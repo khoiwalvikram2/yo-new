@@ -1,0 +1,64 @@
+/* Shell tokens (charcoal chrome, rail, bars, head bars) kept as they are until the shell is restyled.
+   Nothing here follows the new colour values. */
+:root {
+  --rail-w: 64px;
+  --panel-w: 224px;
+
+  /* Chrome: the rail, the topbar and the panel title bar are charcoal in both themes. */
+  --chrome: #2B2F35;
+  --chrome-2: #383B41;
+  --chrome-3: #43444A;
+  --chrome-4: #53555B;
+  --chrome-line: #3A3D43;
+  --chrome-line-2: #4A4D53;
+  --chrome-edge: #1F2226;
+  --chrome-soft: #E2E3E3;
+  --chrome-muted: #AEB0B6;
+  --chrome-link: #7CC4F5;
+  --chrome-red: #FF6A6B;
+}
+
+:root, [data-theme="light"] {
+  --rail: #2B2F35;
+  --rail-h: #53555B;
+  --rail-on: #43444A;
+  --rail-cur: #C51A1B;
+  --rail-cur-h: #A81516;
+  --rail-ic: #E2E3E3;
+  --rail-ic-on: #FFFFFF;
+  --rail-line: #1F2226;
+  --rail-ring: #FFFFFF;
+  --rail-badge: #C51A1B;
+  --rail-badge-ink: #FFFFFF;
+
+  /* Charcoal: the stat tile and a pressed pill (--bar), and muted ink on charcoal (--bar-muted). */
+  --bar: #43444A;
+  --bar-muted: #D0D2D7;
+  /* Head bars are a pale band with a hairline under it, a darker wash for hover and press. */
+  --head-bg: #F5F6F7;
+  --head-line: #E2E3E3;
+  --head-hover: rgba(20, 21, 24, .06);
+  --head-press: rgba(20, 21, 24, .1);
+}
+
+[data-theme="dark"] {
+  --rail: #2B2F35;
+  --rail-h: #53555B;
+  --rail-on: #43444A;
+  --rail-cur: #C51A1B;
+  --rail-cur-h: #D8282A;
+  --rail-ic: #E2E3E3;
+  --rail-ic-on: #FFFFFF;
+  --rail-line: #1F2226;
+  --rail-ring: #FFFFFF;
+  --rail-badge: #C51A1B;
+  --rail-badge-ink: #FFFFFF;
+
+  --bar: #30333A;
+  --bar-muted: #B9BCC3;
+  /* Head bars stay charcoal; each head's dark rule switches its tokens to on-charcoal values. */
+  --head-bg: #30333A;
+  --head-line: transparent;
+  --head-hover: rgba(255, 255, 255, .08);
+  --head-press: rgba(255, 255, 255, .14);
+}
