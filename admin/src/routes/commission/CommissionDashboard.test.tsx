@@ -6,6 +6,7 @@ import { ApolloLink, Observable, InMemoryCache } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import { CLOSED_CYCLE, commissionResponse, type CommissionFixtureOptions } from '../../../test/commissionPreviewData'
 import CommissionDashboard from './CommissionDashboard'
 
@@ -52,11 +53,16 @@ describe('commission overview', () => {
   test('custom calendar range keeps IST start and exclusive next-day end', async () => {
     page(); await screen.findAllByText('Partner with a descriptive account name')
     fireEvent.change(screen.getByLabelText('Commission period'), { target: { value: 'custom' } })
-    fireEvent.click(screen.getByRole('button', { name: /Custom commission range/ }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-03' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    // The custom range starts on the open cycle, shown Monday to Sunday. Another is picked on the field's calendar
+    // (the first day pressed starts it, the second ends it) and reaches the page only on Apply.
+    fireEvent.click(screen.getByRole('button', { name: /^Custom commission range: 05 Oct 2026 – 11 Oct 2026/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Custom commission range' })
+    pickCalendarRange(panel, '2026-09-01', '2026-09-03')
+    assert.equal(calls.some((call) => call.variables.periodFrom === '2026-09-01'), false)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'CommissionSummary' && call.variables.periodFrom === '2026-09-01' && call.variables.periodTo === '2026-09-04')))
+    await waitFor(() => assert.ok(calls.some((call) => call.name === 'SubAgentCommissionSummaries' && call.variables.periodFrom === '2026-09-01' && call.variables.periodTo === '2026-09-04')))
+    assert.ok(screen.getByRole('button', { name: 'Custom commission range: 01 Sep 2026 – 03 Sep 2026, Custom' }))
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     assert.equal((screen.getByLabelText('Commission period') as HTMLSelectElement).value, 'currentWeek')
   })

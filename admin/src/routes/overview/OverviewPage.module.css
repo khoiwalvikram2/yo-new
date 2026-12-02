@@ -17,26 +17,13 @@
   max-width: 1600px;
 }
 
-/* ===================== HEADER — PERIOD ===================== */
-/* The kit popover surface deliberately carries no inner spacing ("content controls its own
-   insets", Popover.module.css), and the picker's panel layout brings its own: a 12px (p-3)
-   inset round the preset grid, the custom dates and Apply/Reset. So this root gives only a
-   width: 346px, the width the surface was first sized to (its 360px cap less 1px of border a
-   side and .menu's 6px inset, M:1206), or the viewport less 28px below 374px. The chip grid
-   fits its columns to that width at 73px or more each (DateRangePicker.tsx PANEL_CHIP_MIN_PX:
-   the pressed "This Month" is 60.69px in Inter 700): four columns from 362px (76px wide from
-   374px), three below. Four fixed columns were only 62.5px at 320px, where that label ran
-   4.19px past its chip's inner edge. Measured in headless Chromium, both themes, at 320, 340,
-   360, 362, 375, 414, 768 and 1280px: every label now ends at least 5.16px inside its chip
-   (at 362px, the narrowest four-column width). */
-.periodPopoverBody {
-  width: min(346px, calc(100vw - 28px));
-  padding: 0;
-}
+/* The glass look of the cards on this page is every page's now: the shell's <main> opts in
+   (shell/AppShell.module.css). */
 
 /* ===================== HEADER ACTIONS ===================== */
-/* The period button, the four-preset seg and Refresh on the PageHeader's charcoal bar (kit .ph__actions:
-   the bar's own tokens dress them). They wrap as one group; on a phone the seg takes its own row. */
+/* The period button (PeriodSheet, which styles its own popover and sheet) and Refresh on the PageHeader's
+   bar (kit .ph__actions: the bar's own tokens dress them). They wrap as one group; on a phone the period
+   button takes the row beside Refresh. */
 .headActions {
   display: flex;
   flex-wrap: wrap;
@@ -44,12 +31,6 @@
   justify-content: flex-end;
   gap: 8px;
   min-width: 0;
-}
-
-/* the applied range is a figure that must not re-measure as it changes */
-.rangeText {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 /* ===================== COLUMNS ===================== */
@@ -164,14 +145,7 @@
     margin-bottom: 12px;
   }
 
-  /* M:1615-1616 — the header's period control takes the full width and divides it between
-     its four segments. The tab strip is deliberately left out: five buttons cannot divide a
-     360px row and still read, so that one keeps scrolling instead. */
-  .periodSeg {
-    flex: 1 1 100%;
-    order: 3;
-  }
-
+  /* The header's actions take the full width: the period button stretches, Refresh keeps its own. */
   .headActions {
     justify-content: flex-start;
     width: 100%;

@@ -2,19 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery, useLazyQuery, gql } from '@apollo/client'
 import type { DocumentNode } from 'graphql'
 import { DIAL_CODES } from '@/shared/config/phoneCodes'
+import { useAuthStore } from '@/shared/core/authStore'
+import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { Card } from '@/ui/components/Card'
 import { TextField } from '@/ui/components/TextField'
 import { PasswordField } from '@/ui/components/PasswordField'
 import { Select } from '@/ui/components/Select'
 import { Combobox } from '@/ui/components/Combobox'
-import { Switch } from '@/ui/components/Switch'
 import { Notice } from '@/ui/components/Notice'
 import { Button } from '@/ui/components/Button'
 import { NumberField } from '@/ui/components/NumberField'
 import type { FormApi } from '@/ui/form/useForm'
 // The chips reads only, not the module's barrel: the form needs no chips component.
 import { useChipAccount, useChipPool } from '@/modules/chips/chipHooks'
-import { PLAYER_TYPES, givesOpeningChips, isAgentPlayer, phoneAvailabilityValue, type PlayerCreateValues } from '../playerCreateModel'
+import { useUsernameBox } from '@/shared/hooks/useUsernameBox'
+import { USERNAME_HELP } from '@/shared/utils/usernameRules'
+import { PLAYER_TYPES, givesOpeningChips, isAgentPlayer, isCreditPlayer, needsPhone, phoneAvailabilityValue, type PlayerCreateValues } from '../playerCreateModel'
 import styles from '../PlayerCreateForm.module.css'
 
 const CREDIT_AGENTS_QUERY = gql`
@@ -94,15 +97,39 @@ const CHECK_PHONE_AVAILABLE_QUERY = gql`
     }
   }
 `;
+const CHECK_USERNAME_AVAILABLE_QUERY = gql`
+  query CheckUsernameAvailable($username: String!) {
+    checkUsernameAvailable(username: $username) {
+      available
+      message
+    }
+  }
+`;
+
+const VIP_TIERS_QUERY = gql`
+  query VipTiersForPlayerCreate {
+    vipTiers {
+      id
+      name
+      status
+    }
+  }
+`;
 /** An agent to own the player. */
 interface AgentOption { id: string; username: string | null; parentAgentId?: string | null; levelIndex?: number | null; schemeType?: string | null; status?: string | null }
 interface AgentsData { agents: { agentsPage: { items: AgentOption[] } } }
 const agentDescription = (agent: AgentOption) => [`L${agent.levelIndex ?? 1}`, agent.schemeType ? agent.schemeType[0] + agent.schemeType.slice(1).toLowerCase() : null].filter(Boolean).join(' · ')
+/**
+ * Every field the create form asks for, in one card (owner, 2026-11-18): the player type and what that type needs
+ * (its agent; a credit player's credit reference and opening chips), full name, username, phone, password and, for
+ * an admin, the VIP tier. An agent's form has no type or agent to pick: both follow the agent. A CREDIT agent's
+ * player is asked for no phone (needsPhone): it signs in to the player site with its username.
+ */
 export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
-  form: FormApi<PlayerCreateValues>; tenant?: string | null; agentMode?: boolean; phoneQuery?: DocumentNode
+  form: FormApi<PlayerCreateValues>; agentMode?: boolean; phoneQuery?: DocumentNode
 }) {
   const { playerType, phone, dialCode } = form.values
-  const { setValue } = form
+  const { setValue, getValue } = form
   const previousType = useRef(playerType)
   useEffect(() => {
     // Another type has another owner, and its opening chips another source (the pool or an agent): both start over.
@@ -117,28 +144,33 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
   const agents = (selected.data?.agents.agentsPage.items || []).filter((agent) => !agent.status || agent.status.toUpperCase() === 'ACTIVE')
   // A credit player's opening chips come from its direct parent only (spec 2026-11-02 §4.4, decision 3): the
   // whitelabel pool for a whitelabel credit player; for an agent credit player, its chosen CREDIT agent's own free
-  // chips, the admin acting for that agent (owner decision 2026-11-04). Its Credit Reference and Opening Chips show
-  // once that parent is known (givesOpeningChips).
+  // chips, the admin acting for that agent (owner decision 2026-11-04); a CREDIT agent's own chips for its own
+  // player. The Credit Reference and Opening Chips show once that parent is known (givesOpeningChips).
   const agentId = form.values.agentId
-  const opensWithChips = !agentMode && givesOpeningChips({ playerType, targetAgentId: form.values.targetAgentId, agentId }, false)
-  const fromAgent = opensWithChips && playerType === 'AGENT_CREDIT'
-  const pool = useChipPool({ skip: !opensWithChips || fromAgent })
+  const opensWithChips = givesOpeningChips({ playerType, targetAgentId: form.values.targetAgentId, agentId }, agentMode)
+  const fromAgent = !agentMode && opensWithChips && playerType === 'AGENT_CREDIT'
+  const pool = useChipPool({ skip: agentMode || !opensWithChips || fromAgent })
   const parent = useChipAccount('AGENT', agentId, { skip: !fromAgent })
   // The chosen agent's figures only: never the agent chosen before it while the new read is on its way.
   const parentAccount = fromAgent && parent.account && parent.account.id.toLowerCase() === agentId.toLowerCase() ? parent.account : null
   const chipsFree = agentMode ? undefined : opensWithChips ? (fromAgent ? parentAccount?.available : pool.pool?.available) ?? null : null
   const parentName = agents.find((agent) => agent.id === agentId)?.username || parentAccount?.username || 'the agent'
-  const { getValue } = form
   useEffect(() => {
     // Agent mode reads the agent's own chips in the form itself.
     if (chipsFree !== undefined && getValue('_chipsFree') !== chipsFree) setValue('_chipsFree', chipsFree)
   }, [chipsFree, getValue, setValue])
-  const free = chipsFree != null ? ` (${Math.max(0, chipsFree).toFixed(2)} free)` : ''
+  const knownFree = agentMode ? form.values._chipsFree : chipsFree
+  const free = knownFree != null ? ` (${Math.max(0, knownFree).toFixed(2)} free)` : ''
+  const chipsSource = agentMode ? 'your chips' : fromAgent ? `${parentName}'s chips` : 'the whitelabel pool'
+
+  const phoneNeeded = needsPhone(playerType)
   const [checking, setChecking] = useState(false)
   const [checkPhone] = useLazyQuery<{ checkPhoneAvailable: { available: boolean; message?: string } }>(phoneQuery || CHECK_PHONE_AVAILABLE_QUERY, { fetchPolicy: 'network-only', errorPolicy: 'all' })
   useEffect(() => {
     let active = true
     setChecking(false); setValue('_phoneError', '')
+    // No phone field, nothing to look up (a number typed before the type changed stays out of it).
+    if (!phoneNeeded) return
     const normalized = phoneAvailabilityValue(phone, agentMode ? undefined : dialCode)
     if (!normalized || normalized.length < 6) return
     const timer = setTimeout(() => {
@@ -150,8 +182,31 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
       }).catch(() => { if (active) setValue('_phoneError', '') }).finally(() => { if (active) setChecking(false) })
     }, 500)
     return () => { active = false; clearTimeout(timer) }
-  }, [phone, dialCode, agentMode, setValue, checkPhone])
-  return <Card title={agentMode ? 'Player Information' : 'Basic Information'}><div className={styles.stack}>
+  }, [phone, dialCode, agentMode, phoneNeeded, setValue, checkPhone])
+
+  // The username box (useUsernameBox; owner, 2026-11-18): only small letters and digits get in, and the name is
+  // looked up when the box is left. The lookup is a courtesy, so one that cannot be made (no connection, a server
+  // that does not have the query yet) raises no toast: skipNotification keeps the API client's error link quiet.
+  const [checkUsername] = useLazyQuery<{ checkUsernameAvailable: { available: boolean; message?: string | null } }>(CHECK_USERNAME_AVAILABLE_QUERY, { fetchPolicy: 'network-only', errorPolicy: 'all' })
+  const usernameField = form.field('username')
+  const usernameBox = useUsernameBox({
+    field: usernameField, getUsername: () => getValue('username'),
+    getLookupError: () => getValue('_usernameError'), setLookupError: (message) => setValue('_usernameError', message),
+    lookup: async (username) => (await checkUsername({ variables: { username }, context: { skipNotification: true } })).data?.checkUsernameAvailable,
+  })
+
+  // Picking a tier pins it, which the server allows only with VIP update rights. A credit player has no tier.
+  const permissions = useAuthStore((state) => state.permissions)
+  const canSetVip = !agentMode && hasPermissionWithNested(permissions, 'players.vip', 'update')
+  const vip = useQuery<{ vipTiers: { id: string; name: string; status: string }[] }>(VIP_TIERS_QUERY, { skip: !canSetVip })
+  const vipOptions = (vip.data?.vipTiers || []).filter((tier) => tier.status === 'active')
+  const creditPlayer = isCreditPlayer(playerType)
+  const showVip = canSetVip && !creditPlayer
+  useEffect(() => {
+    if (creditPlayer && getValue('vipTier')) setValue('vipTier', '')
+  }, [creditPlayer, getValue, setValue])
+
+  return <Card title="Player Details"><div className={styles.stack}>
     {!agentMode && <Select label="Player Type" {...form.field('playerType')} options={PLAYER_TYPES} layout="stacked" required />}
     {!agentMode && isAgentPlayer(playerType) && <Combobox label={playerType === 'AGENT_CREDIT' ? 'Credit Agent' : playerType === 'SHARING_AGENT_PLAYER' ? 'Sharing Agent' : 'Commission Agent'}
       {...form.field('agentId')} value={form.values.agentId || null} onChange={(value) => setValue('agentId', value || '')} required loading={selected.loading}
@@ -162,22 +217,25 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
       <NumberField label="Credit Reference" {...form.field('creditLimit')} value={form.values.creditLimit ?? null} min={0} precision={2}
         help="Optional. A reference only: it moves no chips. The player's Ref P/L is its chips less this. Leave blank for 0." />
       <NumberField label="Opening Chips" {...form.field('openingChips')} value={form.values.openingChips ?? null} min={0} precision={2}
-        help={`Optional. Deposited from ${fromAgent ? `${parentName}'s chips` : 'the whitelabel pool'}${free}.`} />
+        help={`Optional. Deposited from ${chipsSource}${free}.`} />
     </div>}
     <div className={styles.fields}>
       <TextField label="Full Name" {...form.field('name')} required placeholder="e.g., John Smith" />
-      <TextField label="Username" {...form.field('username')} required={agentMode} help={agentMode ? 'Letters, numbers, and underscores. 3–50 characters.' : 'Leave empty to auto-generate'} />
-      <div className={agentMode ? undefined : styles.phone}>
+      <TextField label="Username" {...usernameField} {...usernameBox.inputProps} required placeholder="e.g., rahul99"
+        error={form.errors.username || form.values._usernameError || undefined}
+        help={usernameBox.checking ? 'Checking username…' : `${USERNAME_HELP}${phoneNeeded ? '' : ' The player signs in with this username.'}`} />
+      {phoneNeeded && <div className={agentMode ? undefined : styles.phone}>
         {!agentMode && <Combobox label="Dial Code" {...form.field('dialCode')} options={DIAL_CODES.map((option) => ({ value: option.code, label: option.label }))}
           value={form.values.dialCode || null} onChange={(value) => setValue('dialCode', value || '')} />}
         <TextField label={agentMode ? 'Phone' : 'Phone Number'} {...form.field('phone')} required inputMode="numeric" maxLength={agentMode ? 10 : undefined}
           onChange={(value) => setValue('phone', value.replace(/[^0-9]/g, ''))} error={form.errors.phone || form.values._phoneError || undefined}
           help={checking ? 'Checking phone availability…' : agentMode ? 'Enter a 10-digit phone number' : 'Enter digits only (without country code or spaces)'} />
-      </div>
-      <TextField label={agentMode ? 'Email (Optional)' : 'Email Address'} {...form.field('email')} type="email" />
+      </div>}
       <PasswordField label="Password" {...form.field('password')} autoComplete="new-password" required help="At least 8 characters" />
+      {showVip && <Combobox label="VIP Tier" {...form.field('vipTier')} value={form.values.vipTier || null} loading={vip.loading} clearable placeholder="Automatic"
+        onChange={(value) => setValue('vipTier', value || '')} options={vipOptions.map((tier) => ({ value: tier.id, label: tier.name }))}
+        help="Optional. Left empty, the tier follows the player's monthly deposits." />}
     </div>
-    {!agentMode && <Switch label="Require Reset on Next Login" checked={form.values.requirePasswordReset} onChange={(value) => setValue('requirePasswordReset', value)} />}
+    {showVip && vip.error && <Notice tone="error" title="VIP tiers unavailable">{vip.error.message}</Notice>}
   </div></Card>
 }
-

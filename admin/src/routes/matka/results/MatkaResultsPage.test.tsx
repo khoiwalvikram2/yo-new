@@ -24,6 +24,7 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { istToday } from '@/ui/components/istDate'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import {
   MATKA_RESULTS_QUERY,
   MATKA_RESULT_EVENTS_SUBSCRIPTION,
@@ -443,10 +444,11 @@ describe('MatkaResultsPage', () => {
     await waitFor(() => assert.ok(!('rolledBack' in (lastList().filters as object))))
 
     fireEvent.click(screen.getByRole('button', { name: 'Date range: All dates' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Custom range' }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-15' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const dates = await screen.findByRole('dialog', { name: 'Date range' })
+    const listsBeforeApply = listCalls().length
+    pickCalendarRange(dates, '2026-09-01', '2026-09-15')
+    assert.equal(listCalls().length, listsBeforeApply, 'a staged range asks the server nothing')
+    fireEvent.click(within(dates).getByRole('button', { name: 'Apply' }))
     await waitFor(() => assert.deepEqual(lastList(), {
       filters: {
         matkaId: 'm2',

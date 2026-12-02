@@ -183,9 +183,11 @@
   border: 0;
 }
 
+/* A narrow bar folds its controls into the Filters sheet. The pinned ones (the period field) stay in the bar,
+   and so does a Clear all that has no sheet to live in (.kept: a bar with nothing folded). */
 @container filter-bar (width < 1024px) {
-  .controls,
-  .bar:not(.panel) > .clear {
+  .controls:not(.pinned),
+  .bar:not(.panel) > .clear:not(.kept) {
     display: none;
   }
 
@@ -195,6 +197,32 @@
 
   .search {
     max-width: none;
+  }
+
+  /* beside the search at their own width, not spread over the row as the wide bar's controls are */
+  .pinned {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+  }
+}
+
+/* On a phone-width bar the search and a pinned period field cannot share a row without one of them being
+   cut short, so the bar wraps: the search (and the Filters button) first, the pinned controls on a row of
+   their own under it, at the full width. */
+@container filter-bar (width < 640px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  /* a smaller starting width, so the Filters button still fits on the search's row once the bar may wrap */
+  .search {
+    flex-basis: 140px;
+    min-width: 0;
+  }
+
+  .pinned {
+    order: 5;
+    flex: 1 1 100%;
   }
 }
 
@@ -214,12 +242,20 @@
    classic focus border in --acc, and the text field's own focus outline, which the cell underline
    replaces. The compact popover portals to <body>, so its fields keep their borders. */
 :global(html:not([data-skin='classic'])) .bar:not(.panel) {
+  /* Glass (--card-*, set by the shell's <main>): the strip paints the hairline colour and each cell the
+     card over it, as before, only both are translucent now. A hovered cell lays a veil over its own face
+     instead of swapping it for a solid grey. Without --card-* (in a dialog) both fall back to the solids. */
+  --cell-bg: var(--card-bg, var(--surf));
+  --cell-hover: linear-gradient(var(--glass-fill-2), var(--glass-fill-2)), var(--card-bg, var(--surf));
   align-items: stretch;
   gap: 1px;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--card-line, var(--line));
   border-radius: var(--ui-radius);
-  background: var(--line);
+  background: var(--card-rule, var(--line));
+  -webkit-backdrop-filter: var(--card-blur, none);
+  backdrop-filter: var(--card-blur, none);
+  box-shadow: var(--card-shadow, none);
   /* The strip owns its two rounded ends; cells meet with straight separators.
      Select lists and the compact Filters sheet portal outside this clip. */
   overflow: hidden;
@@ -252,7 +288,7 @@
   max-width: none;
   min-height: 46px;
   padding: 0 4px;
-  background: var(--surf);
+  background: var(--cell-bg);
 }
 
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .search > * {
@@ -281,14 +317,14 @@
   min-height: 46px;
   padding-right: 6px;
   padding-left: 6px;
-  background: var(--surf);
+  background: var(--cell-bg);
 }
 
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .compact {
   box-sizing: border-box;
   padding: 8px;
   align-content: center;
-  background: var(--surf);
+  background: var(--cell-bg);
 }
 
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .search > *,
@@ -311,7 +347,7 @@
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .search:hover,
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .controls > :hover,
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .compact:hover {
-  background: var(--panel-2);
+  background: var(--cell-hover);
 }
 
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .search:focus-within,
@@ -348,7 +384,7 @@
   padding-left: 10px;
   border: 0;
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--cell-bg);
   box-shadow: none;
 }
 
@@ -361,7 +397,7 @@
   padding: 0 16px;
   border: 0;
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--cell-bg);
   box-shadow: none;
   color: var(--ink);
   font-size: 15px;
@@ -369,7 +405,7 @@
 }
 
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .controls > button:not(:disabled):hover {
-  background: var(--panel-2);
+  background: var(--cell-hover);
   color: var(--ink);
 }
 
@@ -434,14 +470,14 @@
   padding: 0 16px;
   border: 0;
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--cell-bg);
   color: var(--link);
   font-size: 14px;
   font-weight: 700;
 }
 
 :global(html:not([data-skin='classic'])) .bar:not(.panel) > .clear.clear:hover {
-  background: var(--panel-2);
+  background: var(--cell-hover);
   color: var(--link);
 }
 
@@ -458,7 +494,7 @@
   min-height: 46px;
   margin-left: 0;
   padding: 0 16px;
-  background: var(--surf);
+  background: var(--cell-bg);
   color: var(--ink-3);
   font-size: 14px;
 }
@@ -469,9 +505,22 @@
 }
 
 /* Account directories opt into separate, labelled controls on a calm surface. */
-.bar.panel { align-items: flex-end; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--surf); }
+.bar.panel { align-items: flex-end; gap: 12px; padding: 16px; border: 1px solid var(--card-line, var(--line)); border-radius: var(--ui-radius); background: var(--card-bg, var(--surf)); -webkit-backdrop-filter: var(--card-blur, none); backdrop-filter: var(--card-blur, none); box-shadow: var(--card-shadow, none); }
 .panel > .search { flex: 1 1 240px; max-width: 420px; }
 .panel > .controls { flex: 1 1 auto; align-items: flex-end; justify-content: flex-end; gap: 10px; }
 .panel > .controls > * { min-width: 125px; max-width: 200px; }
 .panel > .compact { align-self: center; }
 .panel > .clear { align-self: center; }
+
+/* Player skin: the phone-width bar. The skin's own `.controls` (shrink-wrap) and `.search` (250px start)
+   rules are stronger than the base rules above that give the pinned controls their own row and let the
+   Filters button stay on the search's row. */
+@container filter-bar (width < 640px) {
+  :global(html:not([data-skin='classic'])) .bar:not(.panel) > .controls.pinned {
+    flex: 1 1 100%;
+  }
+
+  :global(html:not([data-skin='classic'])) .bar:not(.panel) > .search {
+    flex-basis: 140px;
+  }
+}

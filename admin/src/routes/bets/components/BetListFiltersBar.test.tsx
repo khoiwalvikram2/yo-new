@@ -1,16 +1,24 @@
 /**
  * The Bet List filter bar on its own: each control's name and placeholder, the domain-dependent status and
- * wallet choices, the immediate search, the filter count with its Today rule, Clear all, the legacy date
- * windows (IST, last 7 days = today and six before), and the agent session without an id (no agent filter).
+ * wallet choices, the immediate search, the filter count with its Today rule, Clear all, the date field
+ * (the quick ranges and a range picked on the calendar, as IST days), and the agent session without an id
+ * (no agent filter).
+ *
+ * The date field is the kit's period field: its button states the days in force and their name, and its
+ * panel stages a choice until Apply. Of the quick ranges this page has a name for Today and Yesterday only,
+ * so those arrive as presets its model resolves; Last week and Last month arrive as their days.
  */
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing'
 import type { ComponentProps } from 'react'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import { BetListFiltersBar } from './BetListFiltersBar'
 
+// A Wednesday, so last week is Mon 28 Sep – Sun 04 Oct and last month is September.
 const TODAY = '2026-10-07'
+const TODAY_TRIGGER = 'Date range: 07 Oct 2026 – 07 Oct 2026, Today'
 
 function renderFilters(overrides: Partial<ComponentProps<typeof BetListFiltersBar>> = {}) {
   const handlers = { onDomainChange: vi.fn(), onFiltersChange: vi.fn(), onClear: vi.fn() }
@@ -35,6 +43,20 @@ function renderFilters(overrides: Partial<ComponentProps<typeof BetListFiltersBa
 
 function count() {
   return screen.getByText(/filters? applied/).textContent
+}
+
+/** Opens the date field's panel, a dialog named by the field. */
+async function openDatePanel() {
+  fireEvent.click(screen.getByRole('button', { name: /^Date range:/ }))
+  return screen.findByRole('dialog', { name: 'Date range' })
+}
+
+function chip(panel: HTMLElement, name: string) {
+  return within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name })
+}
+
+function applyIn(panel: HTMLElement) {
+  fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
 }
 
 beforeEach(() => {
@@ -64,7 +86,7 @@ describe('BetListFiltersBar', () => {
     assert.equal(screen.getByRole('combobox', { name: 'Wallet' }).getAttribute('placeholder'), 'Wallet')
     assert.equal(screen.getByRole('combobox', { name: 'Agent' }).getAttribute('placeholder'), 'Agent (search)')
     assert.equal(screen.getByRole('combobox', { name: 'Player' }).getAttribute('placeholder'), 'Player (search)')
-    assert.ok(screen.getByRole('button', { name: 'Date range: Today' }))
+    assert.ok(screen.getByRole('button', { name: TODAY_TRIGGER }))
   })
 
   test('sends the search as typed, and an emptied search as no filter', () => {
@@ -90,10 +112,10 @@ describe('BetListFiltersBar', () => {
     assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }), null)
   })
 
-  test('counts each status and set filter, and Clear all hands over once and resets the date to Today', () => {
+  test('counts each status and set filter, and Clear all hands over once and resets the date to Today', async () => {
     const { handlers, rerender } = renderFilters()
     assert.equal(count(), '0 filters applied')
-    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null, 'nothing to clear')
 
     rerender({
       filters: {
@@ -108,44 +130,47 @@ describe('BetListFiltersBar', () => {
     })
     assert.equal(count(), '6 filters applied')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Today' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const panel = await openDatePanel()
+    fireEvent.click(chip(panel, 'Yesterday'))
+    applyIn(panel)
     assert.equal(count(), '7 filters applied')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     assert.equal(handlers.onClear.mock.calls.length, 1)
     rerender({ filters: { dateFrom: TODAY, dateTo: TODAY } })
     assert.equal(count(), '0 filters applied')
-    assert.ok(screen.getByRole('button', { name: 'Date range: Today' }))
+    assert.ok(screen.getByRole('button', { name: TODAY_TRIGGER }))
   })
 
   test.each([
+    // a preset of this page: it arrives by name and the page's model gives its day
     ['Yesterday', { dateFrom: '2026-10-06', dateTo: '2026-10-06' }],
-    ['Last 7 Days', { dateFrom: '2026-10-01', dateTo: '2026-10-07' }],
-    ['Last 30 Days', { dateFrom: '2026-09-08', dateTo: '2026-10-07' }],
-  ])('applies the staged %s window and nothing before Apply', (label, expected) => {
+    // not presets of this page: they arrive as the days the chip staged
+    ['Last week', { dateFrom: '2026-09-28', dateTo: '2026-10-04' }],
+    ['Last month', { dateFrom: '2026-09-01', dateTo: '2026-09-30' }],
+  ])('applies the staged %s window and nothing before Apply', async (label, expected) => {
     const { handlers } = renderFilters()
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Today' }))
-    fireEvent.click(screen.getByRole('button', { name: label }))
+    const panel = await openDatePanel()
+    fireEvent.click(chip(panel, label))
     assert.equal(handlers.onFiltersChange.mock.calls.length, 0)
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    applyIn(panel)
     assert.deepEqual(handlers.onFiltersChange.mock.calls, [[expected]])
+    assert.equal(count(), '1 filter applied')
   })
 
-  test('applies a complete custom range, and Reset returns to Today', () => {
+  test('applies a range picked on the calendar, and Reset returns to Today', async () => {
     const { handlers } = renderFilters()
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Today' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Custom Range' }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-20' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-25' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const panel = await openDatePanel()
+    pickCalendarRange(panel, '2026-09-20', '2026-09-25')
+    assert.equal(handlers.onFiltersChange.mock.calls.length, 0)
+    applyIn(panel)
     assert.deepEqual(handlers.onFiltersChange.mock.calls, [[{ dateFrom: '2026-09-20', dateTo: '2026-09-25' }]])
     assert.equal(count(), '1 filter applied')
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the panel closed'))
 
     handlers.onFiltersChange.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: /^Date range:/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    const reopened = await openDatePanel()
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Reset' }))
     assert.deepEqual(handlers.onFiltersChange.mock.calls, [[{ dateFrom: TODAY, dateTo: TODAY }]])
     assert.equal(count(), '0 filters applied')
   })

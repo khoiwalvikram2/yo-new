@@ -44,7 +44,7 @@
 
 /* 2026-10-28 redesign (the approved agent-profile mockup), the same anatomy as the player profile. The head:
    who the agent is and the actions, then a strip of figures across the card's foot. */
-.summary { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--surf); }
+.summary { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card-bg, var(--surf)); }
 /* The page title row carries the actions; the page's own gap is the only space under it. */
 .pageHeader.pageHeader { margin-bottom: 0; }
 .summaryTop > .identity { flex: 1 1 480px; }
@@ -66,7 +66,8 @@
 .stripNote { margin: 0; color: var(--ink-3); font-size: 12px; }
 .stripValue.warning { color: var(--warn); }
 
-/* The Overview's wallet + period row above its KPIs. */
+/* The Overview's wallet + period row above its KPIs; and a tab's own period row (Commission, Sharing), which
+   keeps the period field at its own width inside the tab's stretching stack. */
 .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-width: 0; }
 .period { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; min-width: 0; }
 
@@ -89,13 +90,6 @@
 @container agent-main (max-width: 900px) { .overviewKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container agent-main (max-width: 560px) { .figureGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container agent-main (max-width: 380px) { .overviewKpis { grid-template-columns: minmax(0, 1fr); } }
-/* Phones: the period presets stay on one line and scroll sideways, like the tab strip, instead of
-   wrapping one preset onto a line of its own. */
-@media (max-width: 767px) {
-  .period { width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .period::-webkit-scrollbar { display: none; }
-  :global(html:not([data-skin='classic'])) .period.period > [role='group'], .period.period > [role='group'] { flex: none; flex-wrap: nowrap; width: max-content; }
-}
 @media (max-width: 767px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stripCell:nth-child(2n) { border-inline-end: 0; } .stripCell:nth-child(n + 3) { border-top: 1px solid var(--hair); } .stripValue { font-size: 18px; } }
 
 /* The tabs (2026-10-29): each opens with its figures (a row of KPI cards, three or four), then its lists.

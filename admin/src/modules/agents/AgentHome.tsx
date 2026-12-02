@@ -6,9 +6,10 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { AGENT_DASHBOARD_STATS_QUERY } from '@/lib/graphql/agents'
 import { useAgentKPIs } from '@/modules/reporting/hooks'
-import { DashboardDateRangePicker, type AgentDashboardDateRangeApplyPayload } from '@/routes/overview/components/DateRangePicker'
-import { getDateRangeISOForAgentDashboardPreset, type AgentDashboardDatePreset } from '@/shared/utils/agentDashboardDateRange'
-import { istDayOf } from '@/ui/components/istDate'
+import { DateRangeField } from '@/ui/components/DateRangeField'
+import type { DateRangeApply } from '@/ui/components/DateRangePanel'
+import { getDateRangeISOForAgentDashboardPreset, type AgentDashboardDatePreset, type AgentDashboardDateRangeApplyPayload } from '@/shared/utils/agentDashboardDateRange'
+import { istDayEnd, istDayOf, istDayStart, istToday } from '@/ui/components/istDate'
 import { Card } from '@/ui/components/Card'
 import { Stat } from '@/ui/components/Stat'
 import { Tabs } from '@/ui/components/Tabs'
@@ -25,6 +26,17 @@ import PlayerQuickView from './components/PlayerQuickView'
 import ReportingQuickAccess from './components/ReportingQuickAccess'
 import { rawAmount } from './agentHomeModel'
 import styles from './AgentHome.module.css'
+
+/* The periods this page knows by name, for the period field. 'lastWeek' and 'lastMonth' are left out on
+   purpose: this page's own versions of them are rolling windows (the last 7 and the last 30 days), while the
+   field's "Last week" and "Last month" chips are the previous Monday-to-Sunday week and the previous calendar
+   month on every page. Left out, those two chips arrive as the days the calendar showed. */
+const PERIOD_PRESETS = [
+  { value: 'allTime', label: 'All time' },
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'custom', label: 'Custom' },
+]
 
 export default function AgentHome() {
   const navigate = useNavigate()
@@ -51,6 +63,16 @@ export default function AgentHome() {
       setAppliedPreset('custom')
       setDateFromIso(p.dateFrom)
       setDateToIso(p.dateTo)
+    }
+  }
+
+  /* The period field hands back the page's own preset names for All time, Today and Yesterday, and a range
+     of IST days for everything else (Last week, Last month, a range picked on the calendar). */
+  const handleFieldApply = (payload: DateRangeApply) => {
+    if (payload.kind === 'custom') {
+      handlePeriodApply({ kind: 'custom', dateFrom: istDayStart(payload.from), dateTo: istDayEnd(payload.to) })
+    } else if (payload.preset === 'allTime' || payload.preset === 'today' || payload.preset === 'yesterday') {
+      handlePeriodApply({ kind: 'preset', preset: payload.preset })
     }
   }
 
@@ -131,7 +153,7 @@ export default function AgentHome() {
   const handleRefresh = () => window.location.reload()
   return <Page maxWidth="wide" className={styles.page}>
     <PageHeader title="Agent Dashboard" eyebrow="Agent workspace" sub={`Welcome back, ${agent.username || 'Agent'}! Here's your performance overview.`} />
-    <div className={styles.actions}><DashboardDateRangePicker mode="controlled" presetVariant="agent" appliedPreset={appliedPreset} dateFrom={dateFromIso} dateTo={dateToIso} onApply={handlePeriodApply} onReset={handlePeriodReset} /><Button size="sm" icon={<IconRefresh size={16} />} onClick={handleRefresh}>Refresh</Button></div>
+    <div className={styles.actions}><DateRangeField label="Period" presets={PERIOD_PRESETS} appliedPreset={appliedPreset} appliedFrom={periodFrom} appliedTo={periodTo} max={istToday()} onApply={handleFieldApply} onReset={handlePeriodReset} /><Button size="sm" icon={<IconRefresh size={16} />} onClick={handleRefresh}>Refresh</Button></div>
     {statsError && <Notice tone="error" title="Error Loading Data">{statsError.message}</Notice>}
     <div className={styles.tabRail}><Tabs value={activeTab} onChange={setActiveTab} label="Agent Dashboard" idPrefix="agent-dashboard" items={[{ value: 'overview', label: 'Overview', icon: <IconChartBar size={16} /> }, { value: 'financial', label: 'Financial', icon: <IconCoin size={16} /> }]} /></div>
     <div role="tabpanel" id={`agent-dashboard-panel-${activeTab}`} aria-labelledby={`agent-dashboard-tab-${activeTab}`} aria-busy={statsLoading || kpisLoading}>{activeTab === 'overview' ? overview : financial}</div>

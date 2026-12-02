@@ -66,7 +66,7 @@
    strip of wallet figures across the card's foot. */
 /* The page title row carries the actions; the page's own gap is the only space under it. */
 .pageHeader.pageHeader { margin-bottom: 0; }
-.summary { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--surf); }
+.summary { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card-bg, var(--surf)); }
 .summaryTop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 20px; padding: 20px var(--card-pad); min-width: 0; }
 .summaryAvatar.summaryAvatar.summaryAvatar { width: 56px; height: 56px; font-size: 20px; flex: none; }
 .nameRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
@@ -87,9 +87,9 @@
 .walletValue.gain { color: var(--viz-green, var(--pos-ink)); }
 .walletValue.loss { color: var(--viz-rose, var(--neg-ink)); }
 
-/* The period every dated figure reads, and the Overview's wallet + period row above its KPIs. */
+/* The Overview's wallet + period row above its KPIs, and the period field's own row above Bets History and
+   Transactions. */
 .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-width: 0; }
-.period { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; min-width: 0; }
 .periodBar { margin-bottom: 16px; }
 
 /* Overview: the period's figures in a wide column, the player's facts in a narrow one; the narrow one drops
@@ -117,11 +117,4 @@
 @container profile-main (max-width: 900px) { .overviewKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container profile-main (max-width: 380px) { .overviewKpis { grid-template-columns: minmax(0, 1fr); } }
 @container profile-main (max-width: 560px) { .figureGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Phones: the period presets stay on one line and scroll sideways, like the tab strip, instead of
-   wrapping one preset onto a line of its own. */
-@media (max-width: 767px) {
-  .period { width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .period::-webkit-scrollbar { display: none; }
-  :global(html:not([data-skin='classic'])) .period.period > [role='group'], .period.period > [role='group'] { flex: none; flex-wrap: nowrap; width: max-content; }
-}
 @media (max-width: 767px) { .walletStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .walletCell:nth-child(2n) { border-inline-end: 0; } .walletCell:nth-child(n + 3) { border-top: 1px solid var(--hair); } .walletValue { font-size: 18px; } }

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { DocumentNode } from 'graphql';
 import UnifiedSettlementPage from './UnifiedSettlementPage';
 import { useAuthStore } from '@/shared/core/authStore';
+import { pickCalendarRange } from '@/ui/testing/calendarRange';
 import type { PendingSettlement } from './settlementModel';
 
 const mock = vi.hoisted(() => ({ calls: [] as Array<{ name: string; options: Record<string, unknown> }>, pendingLoading: false, pendingCold: false, pendingError: undefined as Error | undefined, refresh: vi.fn(async () => ({})) }));
@@ -103,41 +104,58 @@ test('Refresh refetches active settlement queries without reloading the applicat
   await waitFor(() => assert.equal(mock.refresh.mock.calls.length, 1));
 });
 
+/* The period field (the kit's one date filter): the same four quick ranges on every page, an inline calendar
+   for any other range, nothing sent until Apply. This page names Today, Yesterday and Last month itself, so
+   those chips come back as its presets and its model resolves them; the fixed clock is Saturday 10 Oct 2026. */
+const quickRange = (panel: HTMLElement, name: string) => within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name });
+
 test('Dashboard period stages without a request, applies real query dates, persists across tabs and resets', async () => {
   mount(); await screen.findByText('Admin dashboard content');
   const variables = () => mock.calls.filter(call => call.name === 'SettlementDashboard').at(-1)?.options.variables;
   assert.deepEqual(variables(), { fromDate: '2026-10-01', toDate: '2026-10-10' });
-  fireEvent.click(screen.getByRole('button', { name: 'Activity period: This month' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Activity period: 01 Oct 2026 – 10 Oct 2026, This month' }));
+  const panel = await screen.findByRole('dialog', { name: 'Activity period' });
+  fireEvent.click(quickRange(panel, 'Yesterday'));
+  assert.equal(quickRange(panel, 'Yesterday').getAttribute('aria-pressed'), 'true');
   assert.deepEqual(variables(), { fromDate: '2026-10-01', toDate: '2026-10-10' });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }));
   assert.deepEqual(variables(), { fromDate: '2026-10-09', toDate: '2026-10-09' });
+  assert.ok(screen.getByText('Settlement activity · 09 Oct 2026'));
   fireEvent.click(screen.getByRole('tab', { name: 'Pending' }));
-  assert.equal(screen.queryByRole('button', { name: /Activity period:/ }), null);
+  assert.ok(screen.queryByRole('button', { name: /Activity period:/ }) === null, 'the period field is the Dashboard tab\'s');
   assert.deepEqual(mock.calls.filter(call => call.name === 'EnhancedPendingSettlements').at(-1)?.options.variables, { schemeType: 'SHARING' });
   fireEvent.click(screen.getByRole('tab', { name: 'Dashboard' }));
-  await screen.findByRole('button', { name: 'Activity period: Yesterday' });
+  // the field states the days in force, then the name the page has for them
+  const applied = await screen.findByRole('button', { name: 'Activity period: 09 Oct 2026 – 09 Oct 2026, Yesterday' });
   assert.deepEqual(variables(), { fromDate: '2026-10-09', toDate: '2026-10-09' });
-  fireEvent.click(screen.getByRole('button', { name: 'Activity period: Yesterday' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  fireEvent.click(applied);
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Activity period' })).getByRole('button', { name: 'Reset' }));
   assert.deepEqual(variables(), { fromDate: '2026-10-01', toDate: '2026-10-10' });
+  assert.ok(screen.getByRole('button', { name: 'Activity period: 01 Oct 2026 – 10 Oct 2026, This month' }));
 });
 
-test('Dashboard custom range blocks reversed dates and sends inclusive calendar days on Apply', async () => {
+test('Dashboard period opens staged on the range in force; a calendar range cannot be reversed and sends inclusive calendar days on Apply', async () => {
   mount(); await screen.findByText('Admin dashboard content');
   const variables = () => mock.calls.filter(call => call.name === 'SettlementDashboard').at(-1)?.options.variables;
-  fireEvent.click(screen.getByRole('button', { name: 'Activity period: This month' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
-  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-10-05' } });
-  fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-04' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Activity period: 01 Oct 2026 – 10 Oct 2026, This month' }));
+  const panel = await screen.findByRole('dialog', { name: 'Activity period' });
+  // "This month" is not one of the quick ranges, but the page gives the field its days: the panel opens with
+  // that range staged and no chip pressed.
+  const apply = within(panel).getByRole('button', { name: 'Apply' });
+  assert.ok(within(panel).getByText('01 Oct 2026 – 10 Oct 2026'));
+  assert.ok(within(panel).getByText('10 days'));
+  assert.ok(within(panel).getByRole('group', { name: 'Quick ranges' }).querySelector('[aria-pressed="true"]') === null, 'no quick range is this one');
+  // The typed fields that could hold an end before the start are gone. The later day is picked first here:
+  // the calendar takes the earlier of the two as the start, so no reversed range reaches the query.
+  pickCalendarRange(panel, '2026-10-01', '2026-09-30');
+  assert.ok(within(panel).getByText('30 Sep 2026 – 01 Oct 2026'));
+  assert.ok(within(panel).getByText('2 days'));
   assert.deepEqual(variables(), { fromDate: '2026-10-01', toDate: '2026-10-10' });
-  assert.ok(screen.getByText('The end date is before the start'));
-  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-30' } });
-  fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-01' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  assert.equal(apply.getAttribute('aria-disabled'), null);
+  fireEvent.click(apply);
   assert.deepEqual(variables(), { fromDate: '2026-09-30', toDate: '2026-10-01' });
   assert.ok(screen.getByText('Settlement activity · 30 Sep 2026 – 01 Oct 2026'));
+  assert.ok(screen.getByRole('button', { name: 'Activity period: 30 Sep 2026 – 01 Oct 2026, Custom' }));
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
   await waitFor(() => assert.equal(mock.refresh.mock.calls.length, 1));
   assert.deepEqual(variables(), { fromDate: '2026-09-30', toDate: '2026-10-01' });

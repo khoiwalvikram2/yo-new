@@ -64,6 +64,8 @@ export interface CalendarProps {
   autoFocus?: boolean
   /** The footer line. @default 'Dates in IST' */
   hint?: string
+  /** The foot: the hint line and the Today link. A host with its own "Today" turns it off. @default true */
+  showFoot?: boolean
   /** Today as `yyyy-MM-dd`. @default istToday() */
   today?: string
   className?: string
@@ -80,6 +82,7 @@ export function Calendar({
   defaultFocus,
   autoFocus = false,
   hint = 'Dates in IST',
+  showFoot = true,
   today: todayProp,
   className,
 }: CalendarProps) {
@@ -240,14 +243,16 @@ export function Calendar({
         })}
       </div>
 
-      <div className={styles.foot}>
-        <span className={styles.hint} aria-live="polite">
-          {hint}
-        </span>
-        <Button variant="link" size="sm" className={styles.todayButton} disabled={blocked(today)} onClick={() => pick(today)}>
-          Today
-        </Button>
-      </div>
+      {showFoot && (
+        <div className={styles.foot}>
+          <span className={styles.hint} aria-live="polite">
+            {hint}
+          </span>
+          <Button variant="link" size="sm" className={styles.todayButton} disabled={blocked(today)} onClick={() => pick(today)}>
+            Today
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

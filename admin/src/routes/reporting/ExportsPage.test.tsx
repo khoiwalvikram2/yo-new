@@ -17,7 +17,8 @@ import { GraphQLError } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import ExportsPage from './ExportsPage'
 import { exportAnalytics, type ExportJob } from './exportsPageModel'
-import { EXPORT_JOBS_QUERY, SAVED_REPORTS_QUERY } from './exportsPageQueries'
+import { EXPORT_JOBS_QUERY, SAVED_REPORTS_QUERY } from './exportsPageQueries'
+import { applyQuickRange } from '@/ui/testing/calendarRange'
 
 interface HookCall {
   name: string
@@ -435,14 +436,14 @@ describe('Create Export', () => {
     fireEvent.change(within(filters).getByRole('combobox', { name: 'Category' }), { target: { value: 'payments' } })
     assert.deepEqual(headingNames(3), ['Deposit Requests', 'Withdrawal Requests'])
 
-    fireEvent.click(within(filters).getByRole('button', { name: 'Today' }))
+    applyQuickRange('Period', 'Today')
     within(filters).getByText('2 filters applied')
 
     fireEvent.click(within(filters).getByRole('button', { name: 'Clear all' }))
     within(filters).getByText('0 filters applied')
     assert.equal(headingNames(3).length, 11)
     assert.equal((within(filters).getByRole('combobox', { name: 'Category' }) as HTMLSelectElement).value, '')
-    assert.equal(within(filters).getByRole('button', { name: 'All time' }).getAttribute('aria-pressed'), 'true')
+    assert.ok(within(filters).getByRole('button', { name: 'Period: All time' }), 'the period is back on All time')
   })
 
   test('exporting sends the legacy job input, then thanks the user and opens History', async () => {
@@ -477,7 +478,7 @@ describe('Create Export', () => {
   test("Today's period and an XLSX export; All stores no choice", async () => {
     renderPage()
     await loaded()
-    fireEvent.click(within(screen.getByRole('search', { name: 'Filters' })).getByRole('button', { name: 'Today' }))
+    applyQuickRange('Period', 'Today')
     const agents = screen.getByRole('heading', { level: 3, name: 'Agents Data' }).closest('li') as HTMLElement
     fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent Level' }), { target: { value: '4+' } })
     fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent Status' }), { target: { value: 'inactive' } })
@@ -608,7 +609,7 @@ describe('templates', () => {
     within(card).getByText('Players Data')
     fireEvent.click(within(card).getByRole('button', { name: 'Load' }))
 
-    screen.getByRole('button', { name: 'Period: 07 Sep 2026 – 07 Oct 2026' })
+    screen.getByRole('button', { name: 'Period: 07 Sep 2026 – 07 Oct 2026, Custom' })
     const players = screen.getByRole('heading', { level: 3, name: 'Players Data' }).closest('li') as HTMLElement
     assert.equal((within(players).getByRole('combobox', { name: 'Player Status' }) as HTMLSelectElement).value, 'active')
     within(screen.getByRole('search', { name: 'Filters' })).getByText('1 filter applied')

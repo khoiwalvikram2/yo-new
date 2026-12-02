@@ -1,0 +1,445 @@
+/* Live Casino and Slots lobby, Design A "Exchange Board" (user01/DESIGN-A.md): a sticky white strip of underline
+   category tabs, a search field and a Providers button, then one white panel per category with a hairline head (16px
+   title, mono count, See All link, square arrows) over a row of five game tiles. A tile is the artwork in a 6px
+   frame with the name (600) and provider (muted) under it; hover dims the art and shows a flat green "Play Now".
+   No gradients, glows, lifts or clipped label tabs. The wrapper keeps .nova-ex-grid for the home page's tokens
+   (--ex-red, --ex-link, --ex-line, --ex-text, --ex-muted) and focus rules; the home page's bar, tab and row classes
+   are restyled here inside .nova-lobby only. Every colour is a --mb-* token, so light and dark both follow. */
+
+.nova-ex-grid.nova-lobby {
+  --lobby-accent: var(--ex-red);
+  --lobby-accent-deep: var(--mb-red-hover);
+  --lobby-panel: var(--mb-panel);
+  --lobby-border: var(--mb-line);
+  --lobby-raised: var(--mb-panel);
+  --lobby-card: var(--mb-panel);
+  --lobby-card-line: var(--mb-line);
+  --lobby-text: var(--mb-ink);
+  --lobby-muted: var(--mb-muted);
+  grid-template-columns: minmax(0, 1fr);
+  font-family: var(--font-inter);
+}
+.nova-lobby-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; container: lobby / inline-size; }
+.nova-lobby-rows { display: grid; gap: 16px; min-width: 0; }
+.nova-lobby-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------- category tabs + toolbar */
+/* Underline tabs in a white strip: muted labels, the active one in ink 600 over a 3px green bar; counts in Plex Mono.
+   The strip stays under the site header while the rows scroll. */
+.nova-lobby-tabs { position: sticky; top: var(--header-height, 64px); z-index: 30; }
+.nova-lobby-tabs .nova-ex-sport-tabs { gap: 0; border: 1px solid var(--lobby-border); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a) {
+  position: relative;
+  flex: 0 0 auto;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  color: var(--mb-muted);
+  background: transparent;
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 500;
+}
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a)::after { content: ''; position: absolute; right: 12px; bottom: 0; left: 12px; height: 3px; border-radius: 0; background: transparent; }
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a):hover { color: var(--mb-ink); background: var(--mb-hover); }
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a).active { color: var(--mb-ink); background: transparent; font-weight: 600; }
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a).active::after { background: var(--mb-red); }
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a).active svg { color: var(--mb-ink); }
+.nova-lobby-tabs .nova-ex-sport-tabs svg { width: 16px; height: 16px; }
+.nova-lobby-tabs .nova-ex-sport-tabs img { width: 16px; height: 16px; opacity: .8; object-fit: contain; }
+.nova-lobby-tabs .nova-ex-sport-tabs button.active img { opacity: 1; }
+/* Category icons are uploaded art, usually dark: drawn as they are on the white strip (the shared pill tabs invert an
+   active tab's icon for its ink fill, which this strip does not have), and light on the dark strip. */
+html:not(.dark) .nova-lobby .nova-lobby-tabs .nova-ex-sport-tabs :is(button, a) img:not(.mb-sport-icon-colorful) { filter: none; }
+html.dark .nova-lobby .nova-lobby-tabs .nova-ex-sport-tabs :is(button, a) img:not(.mb-sport-icon-colorful) { filter: brightness(0) invert(.85); }
+.nova-lobby-tabs .nova-ex-sport-tabs small,
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a).active small {
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  --ui-radius: 999px;
+  color: var(--mb-muted);
+  background: var(--mb-soft);
+  font-family: var(--mb-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.nova-lobby-tabs .nova-ex-sport-tabs :is(button, a).active small { color: var(--mb-red-text); background: var(--mb-brand-wash); }
+html.dark .nova-lobby-tabs .nova-ex-sport-tabs :is(button, a).active small { background: color-mix(in srgb, var(--mb-red) 22%, var(--mb-panel)); }
+.nova-lobby-tabs .nova-ex-tabs-arrow { width: 32px; border-color: var(--lobby-border); color: var(--mb-muted); background: var(--mb-panel); }
+.nova-lobby-tabs .nova-ex-tabs-arrow:hover { color: var(--mb-ink); background: var(--mb-hover); }
+.nova-lobby-tabs .nova-ex-tabs-arrow svg { width: 16px; height: 16px; }
+.nova-lobby-tabs .nova-ex-tabs-arrow:first-child { border-radius: var(--ui-radius); }
+.nova-lobby-tabs .nova-ex-tabs-arrow:last-child { border-radius: var(--ui-radius); }
+/* Placeholder tabs until the categories and counts have loaded; tab height, so nothing below moves on the swap. */
+.nova-lobby-tab-skeleton { position: relative; flex: 0 0 132px; min-height: 48px; background: var(--mb-panel); }
+.nova-lobby-tab-skeleton::before { content: ''; position: absolute; inset: calc(50% - 6px) 18px auto; height: 12px; border-radius: var(--ui-radius); background: var(--mb-soft); }
+.nova-lobby-toolbar { display: flex; gap: 8px; }
+.nova-lobby-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid var(--mb-line-2);
+  border-radius: var(--ui-radius);
+  background: var(--mb-field);
+}
+.nova-lobby-search:focus-within { border-color: var(--mb-focus-border); box-shadow: 0 0 0 3px var(--mb-focus-ring); }
+.nova-lobby-search > svg { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--mb-muted); pointer-events: none; }
+/* Scoped past the app-wide `input:not(.field__control):not(.otp-input)` fill (index.css), which would
+   otherwise paint a second, tinted box inside the field. */
+.nova-ex-grid.nova-lobby .nova-lobby-search input {
+  width: 100%;
+  height: 100%;
+  padding: 0 40px 0 36px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  color: var(--mb-ink);
+  background: transparent;
+  font-family: var(--font-inter);
+  font-size: 14px;
+  outline: none;
+}
+.nova-lobby-search input::placeholder { color: var(--mb-faint); }
+.nova-lobby-search-clear {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius);
+  color: var(--mb-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.nova-lobby-search-clear:hover { color: var(--mb-ink); background: var(--mb-hover); }
+.nova-lobby-search-clear svg { width: 15px; height: 15px; }
+.nova-lobby-providers-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--mb-line-2);
+  border-radius: var(--ui-radius);
+  color: var(--mb-ink);
+  background: var(--mb-panel);
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nova-lobby-providers-btn:hover:not(:disabled) { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.nova-lobby-providers-btn[aria-expanded='true'] { border-color: var(--mb-red); color: var(--mb-red-text); }
+.nova-lobby-providers-btn:disabled { color: var(--mb-faint); cursor: default; }
+.nova-lobby-providers-btn svg { width: 16px; height: 16px; }
+.nova-lobby-providers-btn b { min-width: 20px; padding: 0 6px; border-radius: 999px; --ui-radius: 999px; color: var(--mb-on-red); background: var(--lobby-accent); font-family: var(--mb-font-mono); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.nova-lobby-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -6px; }
+.nova-lobby-chips > span:first-child { color: var(--mb-muted); font-size: 12px; }
+.nova-lobby-chip { padding: 2px 10px; border-radius: 999px; --ui-radius: 999px; color: var(--mb-red-text); background: var(--mb-brand-wash); font-size: 12px; font-weight: 600; line-height: 18px; }
+html.dark .nova-lobby-chip { background: color-mix(in srgb, var(--mb-red) 22%, var(--mb-panel)); }
+.nova-lobby-chips button { margin-left: auto; padding: 0; border: 0; color: var(--mb-link); background: none; font-family: var(--font-inter); font-size: 13px; font-weight: 600; cursor: pointer; }
+.nova-lobby-chips button:hover { color: var(--mb-link-hover); text-decoration: underline; }
+
+/* --------------------------------------------------------------- panels */
+/* Each row is a white panel with a hairline head: the title, its count, then See All and the arrows on the right.
+   Rows scrolled to from the tabs land below the site header and the sticky tab strip. */
+.nova-lobby-section {
+  position: relative;
+  min-width: 0;
+  padding: 0 16px 4px;
+  border: 1px solid var(--lobby-border);
+  border-radius: var(--ui-radius);
+  color: var(--lobby-text);
+  background: var(--lobby-panel);
+  scroll-margin-top: calc(var(--header-height, 64px) + 62px);
+}
+.nova-lobby-section > .nova-ex-section-head {
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0 -16px 16px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--lobby-border);
+  color: var(--lobby-text);
+  background: transparent;
+}
+.nova-lobby-section > .nova-ex-section-head > svg,
+.nova-lobby-section > .nova-ex-section-head > .nova-lobby-cat-icon { display: none; }
+.nova-lobby-section > .nova-ex-section-head h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mb-ink);
+  font-family: var(--font-inter);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nova-lobby-section > .nova-ex-section-head .nova-ex-section-count {
+  min-width: 0;
+  padding: 0 7px;
+  border-radius: 999px;
+  --ui-radius: 999px;
+  color: var(--mb-muted);
+  background: var(--mb-soft);
+  font-family: var(--mb-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.nova-lobby-section > .nova-ex-section-head .nova-ex-section-all { font-size: 14px; font-weight: 600; line-height: 20px; }
+.nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows { gap: 4px; margin-left: 8px; }
+.nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--mb-line-2);
+  border-radius: var(--ui-radius);
+  color: var(--mb-ink);
+  background: var(--mb-panel);
+}
+.nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button:hover:not(:disabled) { border-color: var(--mb-line-3); color: var(--mb-ink); background: var(--mb-hover); }
+.nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows svg { width: 15px; height: 15px; }
+/* See All / Show less / Clear are buttons here: they change the page, not the route. */
+.nova-lobby-toggle { padding: 0; border: 0; background: none; font-family: var(--font-inter); cursor: pointer; }
+.nova-lobby-arrows-end { margin-left: auto; }
+/* Loading rows: a muted bar where the head's title will be. */
+.nova-lobby-skeleton-bar {
+  position: relative;
+  height: 48px;
+  margin: 0 -16px 16px;
+  border-bottom: 1px solid var(--lobby-border);
+}
+.nova-lobby-skeleton-bar::before { content: ''; position: absolute; top: 17px; left: 16px; width: 140px; height: 14px; border-radius: var(--ui-radius); background: var(--mb-soft); }
+
+/* ------------------------------------------------------------- rows + grids */
+/* Five whole tiles to a row on desktop (the owner's call, 2026-10-16); the arrows and See All reach the rest.
+   The See All grid uses the same five columns. */
+.nova-lobby-track { gap: 16px; margin: 0; padding: 0 0 14px; scroll-padding-inline-start: 0; scroll-snap-type: x proximity; }
+.nova-lobby-track > .nova-lobby-tile,
+.nova-lobby .nova-lobby-track > .nova-ex-tile.is-skeleton { flex: 0 0 calc((100% - 4 * 16px) / 5); scroll-snap-align: start; }
+.nova-lobby-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 16px; padding: 0 0 14px; }
+.nova-lobby-sentinel { height: 4px; }
+.nova-lobby-foot { display: flex; justify-content: center; padding: 4px 0 12px; }
+/* A loading tile: the artwork's 3:2 frame and two text lines under it. */
+.nova-lobby .nova-ex-tile.is-skeleton {
+  height: auto;
+  aspect-ratio: 3 / 2.62;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--mb-soft), var(--mb-soft)) 0 0 / 100% 76% no-repeat,
+    linear-gradient(var(--mb-soft), var(--mb-soft)) 0 calc(76% + 10px) / 70% 12px no-repeat,
+    linear-gradient(var(--mb-soft), var(--mb-soft)) 0 100% / 40% 10px no-repeat;
+}
+
+/* ------------------------------------------------------------------ tiles */
+/* CasinoCard keeps its markup (the home page and the search modal use it too). In the lobby it is a Design A game
+   tile: the artwork (3:2) in a 6px frame with a hairline, then the name and provider left-aligned under it on the
+   panel. The art button is stretched over the whole tile (the image keeps the top 3:2), so pressing anywhere on it
+   launches the game; the heart sits above it and always shows. */
+.nova-lobby-tile { position: relative; display: flex; min-width: 0; container: lobby-tile / inline-size; }
+.nova-lobby-tile > .nova-game-card { width: 100%; }
+.nova-lobby .nova-game-card {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  color: var(--lobby-text);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+.nova-lobby .nova-game-card:hover { border-color: transparent; box-shadow: none; transform: none; }
+/* aspect-ratio: auto undoes panel-refresh.css's global 4:3 art, which would stop the stretch. */
+.nova-lobby .nova-game-art {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.nova-lobby .nova-game-art img,
+.nova-lobby .nova-game-placeholder { inset: 0 0 auto; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: var(--ui-radius); }
+.nova-lobby .nova-game-art img { outline: 1px solid color-mix(in srgb, var(--mb-ink) 8%, transparent); outline-offset: -1px; transition: none; }
+.nova-lobby .nova-game-placeholder { background: var(--mb-soft); }
+.nova-lobby .nova-game-card:hover .nova-game-art img { transform: none; }
+.nova-lobby .nova-game-art-shade,
+.nova-lobby .nova-game-art-title { display: none; }
+/* Hover / keyboard focus: the artwork dims and a flat green "Play Now" button sits in its centre. Both are drawn by
+   the art button itself, over the image only (the tile is a size container: the art is 2/3 of its width tall). */
+.nova-lobby .nova-game-art::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--ui-radius);
+  background: rgb(10 14 19 / 45%);
+  opacity: 0;
+  transition: opacity .15s ease;
+  pointer-events: none;
+}
+.nova-lobby .nova-game-art::after {
+  content: var(--lobby-play-label, "Play Now");
+  position: absolute;
+  top: calc(100cqi / 3);
+  left: 50%;
+  z-index: 2;
+  padding: 0 14px;
+  border-radius: var(--ui-radius);
+  color: var(--mb-on-red);
+  background: var(--mb-red);
+  font-family: var(--font-inter);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 34px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity .15s ease;
+  pointer-events: none;
+}
+.nova-lobby .nova-game-card:hover .nova-game-art::before,
+.nova-lobby .nova-game-art:focus-visible::before { opacity: 1; }
+.nova-lobby .nova-game-card:hover .nova-game-art::after,
+.nova-lobby .nova-game-art:focus-visible::after { opacity: 1; }
+.nova-ex-grid.nova-lobby .nova-game-art:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; border-radius: var(--ui-radius); }
+/* While a launch is pending the spinner shows instead. */
+.nova-lobby .nova-game-art:disabled::before,
+.nova-lobby .nova-game-art:disabled::after { opacity: 0; }
+.nova-lobby .nova-game-loading { inset: 0 0 auto; aspect-ratio: 3 / 2; border-radius: var(--ui-radius); }
+/* The heart: a small dark disc over the art's corner, so it reads on light and dark art alike; saved, it is green.
+   Scoped with .nova-ex-grid.nova-lobby to outrank nova.css's `html.dark .nova-game-save` rules. */
+.nova-ex-grid.nova-lobby .nova-game-save {
+  --ui-radius: 50%;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  color: #FFFFFF; /* theme: fixed — drawn over game art */
+  background: rgb(10 14 19 / 55%);
+  box-shadow: none;
+  backdrop-filter: none;
+  transition: background-color .15s ease;
+}
+.nova-ex-grid.nova-lobby .nova-game-save:hover { color: var(--mb-on-red); background: var(--lobby-accent); transform: none; }
+.nova-ex-grid.nova-lobby .nova-game-save.is-saved { border: 0; color: var(--mb-on-red); background: var(--lobby-accent); }
+.nova-ex-grid.nova-lobby .nova-game-save > svg { width: 14px; height: 14px; stroke-width: 2.2; }
+.nova-lobby .nova-game-copy {
+  min-height: 0;
+  padding: calc(66.667% + 8px) 0 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.nova-lobby .nova-game-name { display: block; width: 100%; overflow: hidden; color: var(--lobby-text); font-family: var(--font-inter); font-size: 14px; font-weight: 600; line-height: 1.3; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.nova-lobby .nova-game-copy > p { margin-top: 1px; color: var(--lobby-muted); font-size: 12px; line-height: 1.35; text-align: left; }
+.nova-lobby .nova-game-error { color: var(--mb-error); font-size: 12px; }
+
+/* ------------------------------------------------- buttons, panels, states */
+.nova-lobby-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--mb-line-2);
+  border-radius: var(--ui-radius);
+  color: var(--mb-ink);
+  background: var(--mb-panel);
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nova-lobby-btn:hover:not(:disabled) { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.nova-lobby-btn.is-primary { border-color: var(--lobby-accent); color: var(--mb-on-red); background: var(--lobby-accent); }
+.nova-lobby-btn.is-primary:hover:not(:disabled) { border-color: var(--mb-red-hover); color: var(--mb-on-red); background: var(--mb-red-hover); }
+.nova-lobby-btn:disabled { opacity: .7; cursor: wait; }
+.nova-lobby-btn small { min-width: 22px; padding: 0 7px; border-radius: 999px; --ui-radius: 999px; color: var(--mb-on-red); background: var(--lobby-accent); font-family: var(--mb-font-mono); font-size: 11px; line-height: 1.6; }
+.nova-lobby-btn.is-primary small { color: var(--lobby-accent); background: var(--mb-on-red); }
+.nova-lobby-spin { width: 16px; height: 16px; animation: nova-lobby-spin 1s linear infinite; }
+@keyframes nova-lobby-spin { to { transform: rotate(360deg); } }
+.nova-lobby-panel {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  border: 1px solid var(--lobby-border);
+  border-radius: var(--ui-radius);
+  color: var(--lobby-text);
+  background: var(--lobby-panel);
+  text-align: center;
+}
+.nova-lobby-panel strong { color: var(--lobby-text); font-family: var(--font-inter); font-size: 16px; font-weight: 600; }
+.nova-lobby-panel p { max-width: 46ch; margin: 0; color: var(--lobby-muted); font-size: 14px; line-height: 1.5; }
+.nova-lobby-panel.is-error strong { color: var(--mb-error); }
+.nova-lobby-section > .nova-lobby-panel { padding: 20px 16px 24px; border: 0; background: transparent; }
+
+/* ----------------------------------------------------------------- narrow */
+@container lobby (max-width: 899px) {
+  .nova-lobby-track { gap: 12px; }
+  .nova-lobby-track > .nova-lobby-tile,
+  .nova-lobby .nova-lobby-track > .nova-ex-tile.is-skeleton { flex-basis: calc((100% - 3 * 12px) / 3.3); }
+  .nova-lobby-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 12px; }
+}
+@container lobby (max-width: 639px) {
+  .nova-lobby-tabs .nova-ex-sport-tabs :is(button, a) { min-height: 44px; padding: 0 12px; font-size: 14px; }
+  .nova-lobby-tabs .nova-ex-sport-tabs :is(button, a)::after { right: 8px; left: 8px; }
+  .nova-lobby-tab-skeleton { flex-basis: 110px; min-height: 44px; }
+  .nova-lobby-providers-label { display: none; }
+  .nova-lobby-search,
+  .nova-lobby-providers-btn { height: 44px; }
+  .nova-lobby-section { padding: 0 12px 2px; }
+  .nova-lobby-section > .nova-ex-section-head { gap: 6px; min-height: 44px; margin: 0 -12px 12px; padding: 0 8px 0 12px; }
+  .nova-lobby-section > .nova-ex-section-head h2 { font-size: 15px; }
+  .nova-lobby-section > .nova-ex-section-head .nova-ex-section-all { font-size: 13px; }
+  .nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows { margin-left: 4px; }
+  .nova-lobby-skeleton-bar { height: 44px; margin: 0 -12px 12px; }
+  .nova-lobby-skeleton-bar::before { top: 15px; left: 12px; width: 110px; }
+  .nova-lobby-track { gap: 10px; margin-right: -12px; padding-right: 12px; }
+  .nova-lobby-track > .nova-lobby-tile,
+  .nova-lobby .nova-lobby-track > .nova-ex-tile.is-skeleton { flex-basis: calc((100% - 2 * 10px) / 2.3); }
+  .nova-lobby-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .nova-lobby .nova-game-copy { padding-top: calc(66.667% + 6px); }
+  .nova-lobby .nova-game-name { font-size: 13px; }
+  .nova-lobby .nova-game-art::after { padding: 0 12px; font-size: 12px; line-height: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-lobby .nova-game-art::before,
+  .nova-lobby .nova-game-art::after,
+  .nova-ex-grid.nova-lobby .nova-game-save { transition: none; }
+}

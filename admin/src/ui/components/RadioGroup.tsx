@@ -20,7 +20,8 @@ export interface RadioGroupProps<T extends RadioValue> {
   id?: string
   onBlur?: FocusEventHandler<HTMLInputElement>
   orientation?: 'horizontal' | 'vertical'
-  variant?: 'default' | 'segmented'
+  /** 'cards': each option is a card to choose, with its description inside (a scheme, a plan). @default 'default' */
+  variant?: 'default' | 'segmented' | 'cards'
   help?: ReactNode
   error?: ReactNode
   required?: boolean
@@ -32,7 +33,7 @@ export interface RadioGroupProps<T extends RadioValue> {
 const nativeValue = (value: RadioValue): string => `${typeof value}:${String(value)}`
 
 /**
- * A controlled, native radio group. The segmented variant only changes the presentation: it keeps
+ * A controlled, native radio group. The segmented and cards variants only change the presentation: they keep
  * the same inputs, name and browser keyboard behaviour as the default group.
  */
 export function RadioGroup<T extends RadioValue>({
@@ -83,6 +84,7 @@ export function RadioGroup<T extends RadioValue>({
           styles.options,
           orientation === 'vertical' && styles.vertical,
           variant === 'segmented' && styles.segmented,
+          variant === 'cards' && styles.cards,
         )}
       >
         {options.map((option, index) => {
@@ -99,7 +101,7 @@ export function RadioGroup<T extends RadioValue>({
           return (
             <span className={styles.option} key={nativeValue(option.value)}>
               <input
-                className={variant === 'segmented' ? styles.segmentedInput : styles.input}
+                className={variant === 'segmented' ? styles.segmentedInput : variant === 'cards' ? styles.cardInput : styles.input}
                 id={optionId}
                 name={groupName}
                 type="radio"
@@ -115,7 +117,7 @@ export function RadioGroup<T extends RadioValue>({
                   if (!optionDisabled) onChange(option.value)
                 }}
               />
-              <label className={variant === 'segmented' ? styles.segmentedLabel : styles.optionCopy} htmlFor={optionId}>
+              <label className={variant === 'segmented' ? styles.segmentedLabel : variant === 'cards' ? styles.cardLabel : styles.optionCopy} htmlFor={optionId}>
                 <span className={styles.optionLabel} id={optionLabelId}>{option.label}</span>
                 {option.description !== undefined && option.description !== null ? (
                   <span className={styles.description} id={descriptionId}>

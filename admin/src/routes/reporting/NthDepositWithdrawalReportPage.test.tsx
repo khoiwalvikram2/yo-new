@@ -16,6 +16,7 @@ import type { DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import NthDepositWithdrawalReportPage from './NthDepositWithdrawalReportPage'
 import styles from './NthDepositWithdrawalReportPage.module.css'
+import { applyQuickRange } from '@/ui/testing/calendarRange'
 import {
   OVERVIEW_KPIS_QUERY,
   PLAYER_ACTIVITY_DEPOSIT_WITHDRAWAL_STATS_QUERY,
@@ -395,7 +396,7 @@ describe('NthDepositWithdrawalReportPage — paging, search, period and sort', (
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     await loaded('Player 21')
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'Period' })).getByRole('button', { name: 'Today' }))
+    applyQuickRange('Period', 'Today')
     await waitFor(() => {
       assert.deepEqual(lastOptions('OverviewKPIsNthDW').variables, { dateRange: TODAY })
       assert.deepEqual(lastOptions('PlayerActivityDepositWithdrawalStats').variables, {
@@ -405,7 +406,7 @@ describe('NthDepositWithdrawalReportPage — paging, search, period and sort', (
     })
     assert.equal(currentPage(), '1')
     assert.deepEqual(lastOptions('NthDwUsersPage').variables, { query: undefined, offset: 0, limit: 20 })
-    assert.ok(await screen.findByRole('button', { name: 'Period: 07 Oct 2026 – 07 Oct 2026' }))
+    assert.ok(await screen.findByRole('button', { name: 'Period: 07 Oct 2026 – 07 Oct 2026, Today' }))
     assert.ok(screen.getByRole('button', { name: 'Clear all' }))
   })
 

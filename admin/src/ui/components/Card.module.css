@@ -5,9 +5,13 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--line);
+  /* --card-*: a page may redraw its cards (the dashboard's glass, OverviewPage.module.css). Unset, each falls
+     back to the solid card. */
+  border: 1px solid var(--card-line, var(--line));
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
+  -webkit-backdrop-filter: var(--card-blur, none);
+  backdrop-filter: var(--card-blur, none);
   box-shadow: var(--sh);
 }
 
@@ -98,7 +102,13 @@
    Dialog's head); the segmented rail reads --track, which takes the kit's .segc--bar black wash.
    Every selector is (0,2,1) or more, over the base (0,1,0) and the 400px step's .head (0,1,0). */
 :global(html:not([data-skin='classic'])) .card {
-  box-shadow: none;
+  box-shadow: var(--card-shadow, none);
+  /* What is drawn on the card (a table's head band, a tile, a hovered row) is a veil of the ink: it tints
+     the glass instead of covering it, and on a solid card it is the same grey as before. */
+  --surf-3: var(--glass-fill);
+  --panel-2: var(--glass-fill-2);
+  --hover: var(--glass-hover);
+  --press: var(--glass-press);
 }
 
 /* Light in the light theme (owner 2026-10-29): --head-bg with a hairline under it, page ink on it. In the
@@ -111,8 +121,8 @@
   gap: 6px 10px;
   min-height: 46px;
   padding: 7px var(--card-pad);
-  border-bottom: 1px solid var(--head-line);
-  background: var(--head-bg);
+  border-bottom: 1px solid var(--card-rule, var(--head-line));
+  background: var(--card-head-bg, var(--head-bg));
   color: var(--ink);
 }
 

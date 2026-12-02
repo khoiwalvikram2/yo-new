@@ -4,7 +4,8 @@
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; min-width: 0; }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; min-width: 0; }
-.filters { display: grid; grid-template-columns: minmax(140px, 1fr) 140px 150px 150px auto; gap: 12px; align-items: end; min-width: 0; }
+/* Recent bets in the player dialog: search, status, the date range field (as wide as the period it states), export. */
+.filters { display: grid; grid-template-columns: minmax(140px, 1fr) 140px auto auto; gap: 12px; align-items: end; min-width: 0; }
 .tabs { min-width: 0; max-width: 100%; overflow-x: auto; padding-block: 2px; }
 .muted { color: var(--ink-3); font-size: 12px; overflow-wrap: anywhere; }
 .positive { color: var(--pos-ink); font-variant-numeric: tabular-nums; }

@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { pickCalendarDay } from '@/ui/testing/calendarRange'
 import { PayoutAccountsFiltersBar } from './PayoutAccountsFiltersBar'
+
+// How the field names the applied range 1–12 Sep 2026 (no quick range is ever those twelve days).
+const SEPTEMBER_TRIGGER = 'Date range: 01 Sep 2026 – 12 Sep 2026, Custom'
+
+/** Opens the date popover from its trigger and returns the dialog. */
+async function openDates(triggerName: string) {
+  fireEvent.click(screen.getByRole('button', { name: triggerName }))
+  return screen.findByRole('dialog', { name: 'Date range' })
+}
+
+async function datesClosed() {
+  await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the popover closed'))
+}
 
 function renderFilters(overrides: Partial<React.ComponentProps<typeof PayoutAccountsFiltersBar>> = {}) {
   const handlers = {
@@ -51,7 +65,7 @@ describe('PayoutAccountsFiltersBar', () => {
     renderFilters()
     assert.equal(screen.getByRole('status').textContent, '0 filters applied')
     assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }))
-    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null, 'no Clear all while nothing is filtered')
   })
 
   test('counts search, status and a date range once each and delegates Clear all once', () => {
@@ -61,7 +75,7 @@ describe('PayoutAccountsFiltersBar', () => {
       dateRange: { from: '2026-09-01', to: '2026-09-12' },
     })
     assert.equal(screen.getByRole('status').textContent, '3 filters applied')
-    assert.ok(screen.getByRole('button', { name: 'Date range: 2026-09-01 – 2026-09-12' }))
+    assert.ok(screen.getByRole('button', { name: SEPTEMBER_TRIGGER }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     assert.equal(handlers.onClearAll.mock.calls.length, 1)
@@ -70,37 +84,46 @@ describe('PayoutAccountsFiltersBar', () => {
     assert.equal(handlers.onChangeDateRange.mock.calls.length, 0)
   })
 
-  test('applies a complete custom range only after Apply and blocks a half range', () => {
+  test('applies a range picked on the calendar only after Apply, and a single picked day as a one-day range', async () => {
     const { handlers } = renderFilters()
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: All dates' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Custom range' }))
 
-    const start = screen.getByLabelText('Start date')
-    const end = screen.getByLabelText('End date')
-    fireEvent.change(start, { target: { value: '2026-09-08' } })
-    const apply = screen.getByRole('button', { name: 'Apply' })
-    assert.equal(apply.getAttribute('aria-disabled'), 'true')
-    fireEvent.click(apply)
+    const dialog = await openDates('Date range: All dates')
+    pickCalendarDay(dialog, '2026-09-08')
+    assert.ok(within(dialog).getByText('Pick the end date'), 'one day picked: the panel asks for the other')
+    pickCalendarDay(dialog, '2026-09-12')
+    assert.ok(within(dialog).getByText('08 Sep 2026 – 12 Sep 2026'))
     assert.equal(handlers.onChangeDateRange.mock.calls.length, 0, 'the draft must not leak before Apply')
 
-    fireEvent.change(end, { target: { value: '2026-09-12' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+    assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[{ from: '2026-09-08', to: '2026-09-12' }]])
+    await datesClosed()
+
+    // The calendar has no half range to send: a start day with no end day is that one day, so the page
+    // always gets both ends.
+    handlers.onChangeDateRange.mockClear()
+    const reopened = await openDates('Date range: All dates')
+    pickCalendarDay(reopened, '2026-09-08')
+    assert.equal(handlers.onChangeDateRange.mock.calls.length, 0, 'the draft must not leak before Apply')
+    const apply = within(reopened).getByRole('button', { name: 'Apply' })
     assert.equal(apply.getAttribute('aria-disabled'), null)
     fireEvent.click(apply)
-    assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[{ from: '2026-09-08', to: '2026-09-12' }]])
+    assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[{ from: '2026-09-08', to: '2026-09-08' }]])
   })
 
-  test('All dates and Reset both clear the date filter, as clearing the legacy picker did', () => {
+  test('All dates and Reset both clear the date filter, as clearing the legacy picker did', async () => {
     const { handlers } = renderFilters({ dateRange: { from: '2026-09-01', to: '2026-09-12' } })
-    const trigger = screen.getByRole('button', { name: 'Date range: 2026-09-01 – 2026-09-12' })
 
-    fireEvent.click(trigger)
-    fireEvent.click(screen.getByRole('button', { name: 'All dates' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const dialog = await openDates(SEPTEMBER_TRIGGER)
+    const allDates = within(within(dialog).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'All dates' })
+    fireEvent.click(allDates)
+    assert.equal(handlers.onChangeDateRange.mock.calls.length, 0, 'the draft must not leak before Apply')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
     assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[null]])
+    await datesClosed()
 
     handlers.onChangeDateRange.mockClear()
-    fireEvent.click(trigger)
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    const reopened = await openDates(SEPTEMBER_TRIGGER)
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Reset' }))
     assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[null]])
   })
 

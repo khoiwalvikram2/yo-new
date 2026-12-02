@@ -126,7 +126,8 @@ function authClock() {
   return { setTimeout(callback, delay = 0) { const key = ++id; pending.set(key, { callback, at: now + delay }); return key; }, clearTimeout(key) { pending.delete(key); }, advance(ms) { const end = now + ms; let count = 0; while (true) { const next = [...pending].filter(([, item]) => item.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!next) break; if (++count > 10000) throw new Error('Fixture timer loop'); now = next[1].at; pending.delete(next[0]); next[1].callback(); } now = end; } };
 }
 function fillRegistration(view, phone = '9876543210') {
-  fireEvent.change(view.getByLabelText('Full Name'), { target: { value: ' fixture-player ' } });
+  fireEvent.change(view.getByLabelText('Full Name'), { target: { value: ' Fixture Player ' } });
+  fireEvent.change(view.getByLabelText('Username'), { target: { value: 'fixtureplayer' } });
   fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: phone } });
   fireEvent.change(view.getByLabelText('Password'), { target: { value: ' fixture-pass1 ' } });
   fireEvent.change(view.getByLabelText('Confirm Password'), { target: { value: ' fixture-pass1 ' } });
@@ -226,6 +227,199 @@ function requireAuthHarness(initialAuth) {
   );
   return { state, element };
 }
+
+// Owner, 2026-11-18: a CREDIT agent's player has no phone and signs in with its username, so the login offers
+// both ways. The phone way is the one above, unchanged, and stays the default.
+function methodButton(view, name) {
+  return [...view.getByRole('group', { name: 'Sign in with' }).querySelectorAll('button')].find(button => button.textContent.trim() === name);
+}
+
+test('LoginModal offers a username sign-in beside the phone one, and the phone one first', () => {
+  const view = loginModalHarness();
+  assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'true');
+  assert.equal(methodButton(view, 'Username').getAttribute('aria-pressed'), 'false');
+  assert.ok(view.getByLabelText('Phone Number'));
+  assert.equal(view.queryByLabelText('Username'), null);
+
+  fireEvent.click(methodButton(view, 'Username'));
+  assert.equal(methodButton(view, 'Username').getAttribute('aria-pressed'), 'true');
+  assert.equal(view.queryByLabelText('Phone Number'), null);
+  const username = view.getByLabelText('Username');
+  assert.equal(username.getAttribute('autocomplete'), 'username');
+  assert.equal(username.getAttribute('autocapitalize'), 'none');
+  assert.ok(view.getByLabelText('Password'));
+  // A one-time code and the self-service reset both go to a phone, which this player may not have.
+  assert.equal(view.queryByRole('button', { name: 'Send OTP' }), null);
+  assert.equal(view.queryByRole('button', { name: 'Forgot Password?' }), null);
+  // A player who has a phone resets it there; one who has none asks the agent.
+  assert.equal(view.getByText(/Switch to Phone to reset it/).textContent, 'Forgot your password? Switch to Phone to reset it. No phone on your account? Ask your agent.');
+});
+
+test('LoginModal signs in with the username as typed, trimmed, and never asks for a code', async () => {
+  const pending = deferred();
+  const login = spy(() => pending.promise);
+  const view = loginModalHarness({ auth: { login } });
+  fireEvent.click(methodButton(view, 'Username'));
+  const submit = view.getByRole('button', { name: 'Sign in' });
+  assert.equal(submit.disabled, true);
+
+  fireEvent.change(view.getByLabelText('Username'), { target: { value: 'ab' } });
+  fireEvent.change(view.getByLabelText('Password'), { target: { value: '  secret1  ' } });
+  assert.equal(view.getByText('At least 3 characters.').id, 'login-username-error');
+  assert.equal(view.getByLabelText('Username').getAttribute('aria-invalid'), 'true');
+  assert.equal(view.getByLabelText('Username').getAttribute('aria-describedby'), 'login-username-error');
+  assert.equal(submit.disabled, true);
+  fireEvent.submit(submit.closest('form'));
+  assert.equal(login.calls.length, 0);
+
+  // A space inside the name is kept: a player who signed up with "Ravi Kumar" has that username. Only the
+  // spaces around it are dropped, when it is sent.
+  fireEvent.change(view.getByLabelText('Username'), { target: { value: ' Ravi Kumar ' } });
+  assert.equal(view.getByLabelText('Username').value, ' Ravi Kumar ');
+  assert.equal(submit.disabled, false);
+  fireEvent.click(submit);
+  await waitFor(() => assert.equal(login.calls.length, 1));
+  // No +91, and the capitals are left as typed: the server matches a username whatever its case.
+  assert.deepEqual(login.calls[0], ['Ravi Kumar', 'secret1']);
+  // While it is on its way the box keeps focus and what was typed (read-only, not disabled), and the way in
+  // cannot be switched.
+  assert.equal(view.getByLabelText('Username').readOnly, true);
+  assert.equal(view.getByLabelText('Username').disabled, false);
+  assert.equal(methodButton(view, 'Phone').disabled, true);
+  assert.equal(view.calls.requestOtp.calls.length, 0);
+  assert.equal(view.calls.loginWithOtp.calls.length, 0);
+
+  await act(async () => pending.resolve());
+  await waitFor(() => assert.equal(view.notifications.success.calls.length, 1));
+  assert.equal(view.notifications.success.calls[0][0], 'Signed in successfully');
+});
+
+test('LoginModal shows a refused username sign-in and keeps what was typed', async () => {
+  const login = spy(async () => { throw new Error('Invalid credentials'); });
+  const view = loginModalHarness({ auth: { login } });
+  fireEvent.click(methodButton(view, 'Username'));
+  fireEvent.change(view.getByLabelText('Username'), { target: { value: 'rahul99' } });
+  fireEvent.change(view.getByLabelText('Password'), { target: { value: 'wrong-pass' } });
+  fireEvent.click(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => assert.equal(view.getByRole('alert').textContent, 'Invalid credentials'));
+  assert.equal(view.getByLabelText('Username').value, 'rahul99');
+  assert.equal(view.calls.requestOtp.calls.length, 0);
+});
+
+test('LoginModal switching the sign-in method starts that method clean', async () => {
+  const login = spy(async () => { throw new Error('Invalid credentials'); });
+  const view = loginModalHarness({ auth: { login } });
+  fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } });
+  fireEvent.change(view.getByLabelText('Password'), { target: { value: 'wrong-pass' } });
+  fireEvent.click(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => assert.equal(view.getByRole('alert').textContent, 'Invalid credentials'));
+
+  fireEvent.click(methodButton(view, 'Username'));
+  assert.equal(view.queryByRole('alert'), null);
+  assert.equal(view.getByLabelText('Username').value, '');
+  assert.equal(view.getByLabelText('Password').value, '');
+  // And back: the phone way is whole again, with its code and reset links.
+  fireEvent.click(methodButton(view, 'Phone'));
+  assert.equal(view.getByLabelText('Phone Number').value, '');
+  assert.ok(view.getByRole('button', { name: 'Send OTP' }));
+  assert.ok(view.getByRole('button', { name: 'Forgot Password?' }));
+});
+
+test('LoginModal has no method switch while a code or a password reset is under way', async () => {
+  const view = loginModalHarness();
+  fireEvent.click(view.getByRole('button', { name: 'Forgot Password?' }));
+  assert.equal(view.queryByRole('group', { name: 'Sign in with' }), null);
+  fireEvent.click(view.getByRole('button', { name: 'Back to login' }));
+  assert.ok(view.getByRole('group', { name: 'Sign in with' }));
+  fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } });
+  await act(async () => fireEvent.click(view.getByRole('button', { name: 'Send OTP' })));
+  assert.equal(view.queryByRole('group', { name: 'Sign in with' }), null);
+});
+
+test('LoginModal: a way chosen but not used is forgotten when the modal closes, and a refused sign-in is not remembered', async () => {
+  const login = spy(async () => { throw new Error('Invalid credentials'); });
+  const view = loginModalHarness({ auth: { login } });
+  fireEvent.click(methodButton(view, 'Username'));
+  fireEvent.change(view.getByLabelText('Username'), { target: { value: 'rahul99' } });
+  fireEvent.change(view.getByLabelText('Password'), { target: { value: 'wrong-pass' } });
+  fireEvent.click(view.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => assert.equal(view.getByRole('alert').textContent, 'Invalid credentials'));
+  assert.equal(localStorage.getItem('stakex_login_method'), null, 'a refused sign-in is not remembered');
+  // Closed and opened again on the same page: back on the remembered way (the phone), nothing typed kept.
+  view.auth.isAuthModalOpen = false; view.rerenderModal();
+  view.auth.isAuthModalOpen = true; view.rerenderModal();
+  assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'true');
+  assert.equal(view.getByLabelText('Phone Number').value, '');
+  assert.equal(view.queryByRole('alert'), null);
+  fireEvent.click(methodButton(view, 'Username'));
+  assert.equal(view.getByLabelText('Username').value, '');
+});
+
+test('LoginModal works with storage blocked: it opens on the phone and a sign-in still goes through', async () => {
+  const getItem = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(localStorage), 'getItem');
+  const setItem = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(localStorage), 'setItem');
+  const blocked = () => { throw new Error('SecurityError: storage is blocked'); };
+  Object.defineProperty(Object.getPrototypeOf(localStorage), 'getItem', { ...getItem, value: blocked });
+  Object.defineProperty(Object.getPrototypeOf(localStorage), 'setItem', { ...setItem, value: blocked });
+  try {
+    const view = loginModalHarness();
+    assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'true');
+    fireEvent.click(methodButton(view, 'Username'));
+    fireEvent.change(view.getByLabelText('Username'), { target: { value: 'rahul99' } });
+    fireEvent.change(view.getByLabelText('Password'), { target: { value: 'secret1' } });
+    fireEvent.click(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => assert.equal(view.notifications.success.calls.length, 1));
+    assert.deepEqual(view.calls.login.calls[0], ['rahul99', 'secret1']);
+  } finally {
+    Object.defineProperty(Object.getPrototypeOf(localStorage), 'getItem', getItem);
+    Object.defineProperty(Object.getPrototypeOf(localStorage), 'setItem', setItem);
+  }
+});
+
+test('LoginModal: a sign-in by one-time code remembers the phone way', async () => {
+  localStorage.setItem('stakex_login_method', 'username');
+  const timers = authClock(); const view = loginModalHarness({ clock: timers });
+  fireEvent.click(methodButton(view, 'Phone'));
+  fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } });
+  await act(async () => fireEvent.click(view.getByRole('button', { name: 'Send OTP' })));
+  fillOtp(view); await act(async () => fireEvent.click(view.getByRole('button', { name: 'Verify and sign in' })));
+  await waitFor(() => assert.equal(localStorage.getItem('stakex_login_method'), 'phone'));
+});
+
+test('every language has the username sign-in and sign-up strings', () => {
+  const keys = ['loginDescriptionUsername', 'loginMethod', 'methodPhone', 'methodUsername', 'usernameLabel', 'usernamePlaceholder', 'usernameError', 'usernameResetHint', 'usernameRule', 'checkingUsername'];
+  for (const language of ['en', 'hi', 'ta', 'te']) {
+    const strings = loader()(`src/lib/i18n/locales/${language}.ts`)[language].translation.auth;
+    for (const key of keys) assert.equal(typeof strings[key], 'string', `${language}.auth.${key}`);
+    for (const key of keys) assert.ok(strings[key].trim().length > 0, `${language}.auth.${key} is empty`);
+  }
+});
+
+test('LoginModal opens on the sign-in method that last worked on this device', async () => {
+  const first = loginModalHarness();
+  fireEvent.click(methodButton(first, 'Username'));
+  fireEvent.change(first.getByLabelText('Username'), { target: { value: 'rahul99' } });
+  fireEvent.change(first.getByLabelText('Password'), { target: { value: 'secret1' } });
+  // Choosing the method is not enough: it is remembered once it has signed somebody in.
+  assert.equal(localStorage.getItem('stakex_login_method'), null);
+  fireEvent.click(first.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => assert.equal(first.calls.login.calls.length, 1));
+  await waitFor(() => assert.equal(localStorage.getItem('stakex_login_method'), 'username'));
+  first.unmount();
+
+  const again = loginModalHarness();
+  assert.equal(methodButton(again, 'Username').getAttribute('aria-pressed'), 'true');
+  assert.ok(again.getByLabelText('Username'));
+  again.unmount();
+
+  // A phone sign-in afterwards makes the phone the remembered way again.
+  const phone = loginModalHarness();
+  fireEvent.click(methodButton(phone, 'Phone'));
+  fireEvent.change(phone.getByLabelText('Phone Number'), { target: { value: '9876543210' } });
+  fireEvent.change(phone.getByLabelText('Password'), { target: { value: 'secret1' } });
+  fireEvent.click(phone.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => assert.equal(localStorage.getItem('stakex_login_method'), 'phone'));
+});
 
 test('RequireAuth renders private content only for a signed-in user', () => {
   const harness = requireAuthHarness({ isAuthenticated: true });
@@ -505,16 +699,78 @@ test('auth modal modes and disabled registration never render a mismatched nativ
 test('registration invalid fields cannot call password registration or OTP adapters', () => {
   const view = authModalHarness('register');
   const submit = view.getByRole('button', { name: 'Create account' }); assert.equal(submit.disabled, true);
-  for (const [label, value] of [['Full Name', 'a'], ['Phone Number', '12345'], ['Password', 'short'], ['Confirm Password', 'different']]) fireEvent.change(view.getByLabelText(label), { target: { value } });
+  for (const [label, value] of [['Full Name', 'a'], ['Username', 'ab'], ['Phone Number', '12345'], ['Password', 'short'], ['Confirm Password', 'different']]) fireEvent.change(view.getByLabelText(label), { target: { value } });
   fireEvent.submit(submit.closest('form')); assert.equal(submit.disabled, true); assert.equal(view.calls.register.calls.length, 0); assert.equal(view.calls.requestOtp.calls.length, 0); assert.equal(view.calls.registerWithOtp.calls.length, 0);
 });
 test('registration preserves normalized password stage and separate four-digit OTP confirmation', async () => {
   const view = authModalHarness('register'); fillRegistration(view);
   await act(async () => fireEvent.click(view.getByRole('button', { name: 'Create account' })));
-  assert.deepEqual(view.calls.register.calls[0], ['fixture-player', '+919876543210', 'fixture-pass1', 'fixture-pass1']);
+  // The username and, apart from it, the full name (owner, 2026-11-19).
+  assert.deepEqual(view.calls.register.calls[0], ['fixtureplayer', '+919876543210', 'fixture-pass1', 'fixture-pass1', 'Fixture Player']);
   assert.equal(view.calls.requestOtp.calls.length, 0); assert.equal(view.getByRole('button', { name: /Resend in 120s/ }).disabled, true);
   fillOtp(view); await act(async () => fireEvent.click(view.getByRole('button', { name: 'Verify and sign in' })));
-  assert.deepEqual(view.calls.registerWithOtp.calls[0], ['fixture-player', '+919876543210', '1234']); assert.equal(view.calls.register.calls.length, 1); assert.equal(view.calls.closeAuthModal.calls.length, 1);
+  assert.deepEqual(view.calls.registerWithOtp.calls[0], ['fixtureplayer', '+919876543210', '1234']); assert.equal(view.calls.register.calls.length, 1); assert.equal(view.calls.closeAuthModal.calls.length, 1);
+});
+// Owner, 2026-11-19: a player who signs up chooses a username by the rule every new account follows, apart from
+// the full name: small letters and digits only, no spaces, 3 to 50; a taken one says so when the box is left.
+const usernameAnswer = (answer) => async (query, variables) => /CheckUsernameAvailable/.test(query)
+  ? (typeof answer === 'function' ? answer(variables) : answer)
+  : { checkPhoneAvailable: { available: true, message: null } };
+test('registration asks for the full name and a username apart; the username box takes small letters and digits only', () => {
+  const view = authModalHarness('register');
+  fireEvent.change(view.getByLabelText('Full Name'), { target: { value: 'Ravi Kumar' } });
+  assert.equal(view.getByLabelText('Full Name').value, 'Ravi Kumar', 'a full name keeps its space');
+  const box = view.getByLabelText('Username');
+  assert.equal(box.getAttribute('autocapitalize'), 'none');
+  assert.ok(view.getByText('Small letters and numbers only, no spaces. 3–50 characters.'));
+  fireEvent.change(box, { target: { value: 'Ravi Kumar_99' } });
+  assert.equal(box.value, 'ravikumar99');
+  assert.equal(!fireEvent.keyDown(box, { key: ' ' }), true, 'a space does nothing');
+  assert.equal(!fireEvent.keyDown(box, { key: '_' }), true, 'an underscore does nothing');
+  assert.equal(!fireEvent.keyDown(box, { key: '7' }), false);
+  box.setSelectionRange(4, 4);
+  assert.equal(!fireEvent.keyDown(box, { key: 'X' }), true, 'a capital is put in small by the box');
+  assert.equal(box.value, 'ravixkumar99'); assert.equal(box.selectionStart, 5);
+  fireEvent.change(box, { target: { value: '' } });
+  fireEvent.paste(box, { clipboardData: { getData: () => 'John_Doe 7' } });
+  assert.equal(box.value, 'johndoe7', 'a paste is cleaned, not refused');
+});
+test('registration: a username that is taken says so as soon as its box is left, and Create waits for a free one', async () => {
+  const graphqlRequest = usernameAnswer(({ username }) => ({ checkUsernameAvailable: username === 'fixtureplayer'
+    ? { available: false, message: 'This username is already taken' } : { available: true, message: null } }));
+  const view = authModalHarness('register', { graphqlRequest });
+  fillRegistration(view);
+  assert.equal(view.graphql.calls.some(([query]) => /CheckUsernameAvailable/.test(query)), false, 'nothing is asked while typing');
+  fireEvent.blur(view.getByLabelText('Username'));
+  await waitFor(() => assert.ok(view.getByText('This username is already taken')));
+  const lookup = view.graphql.calls.find(([query]) => /CheckUsernameAvailable/.test(query));
+  assert.equal(JSON.stringify(lookup[1]), '{"username":"fixtureplayer"}');
+  assert.equal(view.getByLabelText('Username').getAttribute('aria-invalid'), 'true');
+  await waitFor(() => assert.equal(view.getByRole('button', { name: 'Create account' }).disabled, true));
+  fireEvent.click(view.getByRole('button', { name: 'Create account' }));
+  assert.equal(view.calls.register.calls.length, 0);
+  // Typing again drops the old answer; a free name is accepted when the box is left.
+  fireEvent.change(view.getByLabelText('Username'), { target: { value: 'fixtureplayer2' } });
+  assert.equal(view.queryByText('This username is already taken'), null);
+  fireEvent.blur(view.getByLabelText('Username'));
+  await waitFor(() => assert.equal(view.getByRole('button', { name: 'Create account' }).disabled, false));
+  await act(async () => fireEvent.click(view.getByRole('button', { name: 'Create account' })));
+  assert.deepEqual(view.calls.register.calls[0], ['fixtureplayer2', '+919876543210', 'fixture-pass1', 'fixture-pass1', 'Fixture Player']);
+});
+test('registration: a username lookup that cannot be made shows nothing; the server still checks on Create', async () => {
+  const graphqlRequest = async (query) => { if (/CheckUsernameAvailable/.test(query)) throw new Error('network down'); return { checkPhoneAvailable: { available: true, message: null } }; };
+  const view = authModalHarness('register', { graphqlRequest });
+  fillRegistration(view); fireEvent.blur(view.getByLabelText('Username'));
+  await waitFor(() => assert.ok(view.graphql.calls.some(([query]) => /CheckUsernameAvailable/.test(query))));
+  await waitFor(() => assert.equal(view.getByRole('button', { name: 'Create account' }).disabled, false));
+  assert.equal(view.queryByRole('alert'), null);
+  assert.equal(view.getByLabelText('Username').getAttribute('aria-invalid'), 'false');
+});
+test('registration: a username too short to be anyone\'s shows the rule as the error and asks nothing', async () => {
+  const view = authModalHarness('register', { graphqlRequest: usernameAnswer({ checkUsernameAvailable: { available: true, message: null } }) });
+  fireEvent.change(view.getByLabelText('Username'), { target: { value: 'ab' } }); fireEvent.blur(view.getByLabelText('Username'));
+  assert.equal(view.getByText('Small letters and numbers only, no spaces. 3–50 characters.').className, 'nova-auth-error');
+  assert.equal(view.graphql.calls.some(([query]) => /CheckUsernameAvailable/.test(query)), false);
 });
 test('registration availability uses the original500ms normalized query and blocks a taken phone', async () => {
   const timers = authClock(); const view = authModalHarness('register', { clock: timers, graphqlRequest: async () => ({ checkPhoneAvailable: { available: false, message: 'Fixture phone already used' } }) });
@@ -592,12 +848,13 @@ test('AuthProvider retains referral metadata across the two registration endpoin
   window.history.replaceState({}, '', '/?affiliateCode=url-fixture'); localStorage.setItem('referral_code', JSON.stringify({ code: 'STORED', expiresAt: Date.now() + 10000 }));
   const registerUser = spy(async () => ({ success: true })); const loginWithPassword = spy(async () => ({ token: 'fixture-only-token', user: { id: 'fixture-user', username: 'fixture-player', requirePasswordReset: true } }));
   const view = authProviderHarness({ registerUser, loginWithPassword }); await waitFor(() => assert.equal(view.auth.isHydrating, false));
-  await act(async () => view.auth.register('fixture-player', '+919876543210', 'fixture-pass1', 'fixture-pass1'));
-  assert.equal(JSON.stringify(registerUser.calls[0]), '[{"username":"fixture-player","phone":"+919876543210","password":"fixture-pass1","confirmPassword":"fixture-pass1","affiliateCode":"url-fixture"}]');
+  await act(async () => view.auth.register('fixtureplayer', '+919876543210', 'fixture-pass1', 'fixture-pass1', 'Fixture Player'));
+  assert.equal(JSON.stringify(registerUser.calls[0]), '[{"username":"fixtureplayer","name":"Fixture Player","phone":"+919876543210","password":"fixture-pass1","confirmPassword":"fixture-pass1","affiliateCode":"url-fixture"}]');
   assert.notEqual(localStorage.getItem('referral_code'), null); assert.equal(window.location.search, '?affiliateCode=url-fixture');
   await act(async () => view.auth.registerWithOtp('ignored-new-name', '+919876543210', '1234'));
   assert.equal(localStorage.getItem('referral_code'), null); assert.equal(window.location.search, '');
-  assert.equal(JSON.stringify(registerUser.calls[1]), '[{"username":"fixture-player","phone":"+919876543210","password":"fixture-pass1","confirmPassword":"fixture-pass1","affiliateCode":"url-fixture","otp":"1234"}]');
+  // The code step sends the same details, the full name included.
+  assert.equal(JSON.stringify(registerUser.calls[1]), '[{"username":"fixtureplayer","name":"Fixture Player","phone":"+919876543210","password":"fixture-pass1","confirmPassword":"fixture-pass1","affiliateCode":"url-fixture","otp":"1234"}]');
   assert.deepEqual(loginWithPassword.calls[0], ['+919876543210', 'fixture-pass1']);
 });
 

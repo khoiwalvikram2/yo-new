@@ -95,6 +95,8 @@ export function WithdrawalRequestsFiltersBar({
         label="Date range"
         presets={DATE_PRESETS}
         appliedPreset={appliedPreset}
+        /* the preset is read off the range this page holds, so the days passed are the range in force */
+        showAppliedRange
         appliedFrom={dateRange?.from}
         appliedTo={dateRange?.to}
         onApply={applyDateRange}

@@ -7,8 +7,8 @@ import { getLedgerAggregatesByWalletDb, getManualDepositWithdrawalStatsTenantDb 
 import { listDepositRequests } from '@/repos/deposits/depositRequestsRepo.js';
 import { listWithdrawalRequests } from '@/repos/payments/withdrawalRequestsRepo.js';
 import { db } from '@/db/client.js';
-import { users, ledgerEntries, wallets, agentLedger, agentSettlements, agents, userRoles, roles, depositRequests, withdrawalRequests } from '@shared/db/schema.js';
-import { eq, and, gte, lte, sql, count, notInArray, inArray } from 'drizzle-orm';
+import { users, ledgerEntries, wallets, agentLedger, agentSettlements, agents, userRoles, depositRequests, withdrawalRequests } from '@shared/db/schema.js';
+import { eq, and, gte, lte, sql, count } from 'drizzle-orm';
 import { escapeIanaTimezoneForSql, sqlDateBucketText, settlementDateExpr } from '@/shared/reportingSql.js';
 import { getWhitelabelTimezone } from '@/shared/whitelabelConfig.js';
 import { getUserRoleNames } from '@/repos/rbac/rbacRepo.js';
@@ -17,6 +17,14 @@ import { CurrencyCode } from '@/types/currency.js';
 import { createCommissionReportCalculator } from '@/domains/settlements/services/commissionReportCalculator.js';
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js';
 import { DateTime } from 'luxon';
+
+/**
+ * Staff accounts are not players: a user holding ANY role in its tenant (Whitelabel Admin, a support admin on
+ * "SPORT BUILDER" or "Finance Manager", the Super Admin) is left out of the player counts, the same rule as the
+ * players list (usersRepo's notStaffAccount). This used to leave out only roles NAMED like '%admin%' (owner, 2026-11-19).
+ */
+const userIsNotStaff = sql`NOT EXISTS (SELECT 1 FROM ${userRoles} WHERE ${userRoles.userId} = ${users.id} AND ${userRoles.tenant} = ${users.tenant})`;
+const walletOwnerIsNotStaff = sql`NOT EXISTS (SELECT 1 FROM ${userRoles} WHERE ${userRoles.userId} = ${wallets.userId} AND ${userRoles.tenant} = ${wallets.tenant})`;
 
 export interface DashboardDateRange {
   dateFrom?: Date | string;
@@ -1408,50 +1416,18 @@ async function getAdvancedMetrics(
       ? ((ggr - prevGGR) / prevGGR) * 100 
       : (ggr > 0 && prevGGR === 0) ? 100 : 0; // 100% growth if new data, 0 if no data
 
-    // Get previous period player count (excluding admins)
-    const adminRoleIds = await db
-      .select({ id: roles.id })
-      .from(roles)
-      .where(
-        and(
-          eq(roles.tenant, tenant),
-          sql`LOWER(${roles.name}) LIKE '%admin%'`
-        )
-      );
-    const adminRoleIdList = adminRoleIds.map(r => r.id);
-    let prevPlayersWhere = and(
-      eq(users.tenant, tenant),
-      gte(users.createdAt, previousFrom),
-      lte(users.createdAt, previousTo)
-    );
-    
-    if (adminRoleIdList.length > 0) {
-      const adminUserIds = await db
-        .select({ userId: userRoles.userId })
-        .from(userRoles)
-        .where(
-          and(
-            eq(userRoles.tenant, tenant),
-            inArray(userRoles.roleId, adminRoleIdList)
-          )
-        );
-      const adminUserIdList = adminUserIds.map(u => u.userId);
-      if (adminUserIdList.length > 0) {
-        prevPlayersWhere = and(
-          eq(users.tenant, tenant),
-          gte(users.createdAt, previousFrom),
-          lte(users.createdAt, previousTo),
-          notInArray(users.id, adminUserIdList)
-        ) as any;
-      }
-    }
-
+    // Get previous period player count (staff accounts are not players)
     const [prevPlayersResult] = await db
       .select({
         count: count(),
       })
       .from(users)
-      .where(prevPlayersWhere);
+      .where(and(
+        eq(users.tenant, tenant),
+        gte(users.createdAt, previousFrom),
+        lte(users.createdAt, previousTo),
+        userIsNotStaff
+      ));
 
     const prevPlayers = Number(prevPlayersResult?.count || 0);
     // Only calculate growth if both current and previous periods have data
@@ -1528,72 +1504,24 @@ async function getPlayerStatistics(tenant: string, dateFrom: Date, dateTo: Date)
     throw new Error('Invalid date range provided to getPlayerStatistics');
   }
 
-  // Get all admin role IDs for this tenant to exclude admin users
-  // Include all roles that contain 'admin' (case-insensitive) to exclude all admin types
-  const adminRoleIds = await db
-    .select({ id: roles.id })
-    .from(roles)
-    .where(
-      and(
-        eq(roles.tenant, tenant),
-        sql`LOWER(${roles.name}) LIKE '%admin%'`
-      )
-    );
-
-  const adminRoleIdList = adminRoleIds.map(r => r.id);
-
-  // Get admin user IDs (users who have admin roles)
-  let adminUserIdList: number[] = [];
-  if (adminRoleIdList.length > 0) {
-    const adminUserIds = await db
-      .select({ userId: userRoles.userId })
-      .from(userRoles)
-      .where(
-        and(
-          eq(userRoles.tenant, tenant),
-          inArray(userRoles.roleId, adminRoleIdList)
-        )
-      );
-    
-    adminUserIdList = adminUserIds.map(u => u.userId);
-  }
-
-  // Total players (excluding admins)
-  let totalPlayersWhere = eq(users.tenant, tenant);
-  if (adminUserIdList.length > 0) {
-    totalPlayersWhere = and(
-      eq(users.tenant, tenant),
-      notInArray(users.id, adminUserIdList)
-    ) as any;
-  }
-
+  // Total players (staff accounts are not players)
   const [totalResult] = await db
     .select({ count: count() })
     .from(users)
-    .where(totalPlayersWhere);
+    .where(and(eq(users.tenant, tenant), userIsNotStaff));
 
   const totalPlayers = Number(totalResult?.count || 0);
 
-  // New players (registered in date range, excluding admins)
-  let newPlayersWhere = and(
-    eq(users.tenant, tenant),
-    gte(users.createdAt, fromDate),
-    lte(users.createdAt, toDate)
-  );
-  
-  if (adminUserIdList.length > 0) {
-    newPlayersWhere = and(
-      eq(users.tenant, tenant),
-      gte(users.createdAt, fromDate),
-      lte(users.createdAt, toDate),
-      notInArray(users.id, adminUserIdList)
-    ) as any;
-  }
-
+  // New players (registered in date range, staff left out)
   const [newResult] = await db
     .select({ count: count() })
     .from(users)
-    .where(newPlayersWhere);
+    .where(and(
+      eq(users.tenant, tenant),
+      gte(users.createdAt, fromDate),
+      lte(users.createdAt, toDate),
+      userIsNotStaff
+    ));
 
   const newPlayers = Number(newResult?.count || 0);
 
@@ -1613,8 +1541,8 @@ async function getPlayerStatistics(tenant: string, dateFrom: Date, dateTo: Date)
           eq(ledgerEntries.tenant, tenant),
           gte(ledgerEntries.createdAt, fromDate),
           lte(ledgerEntries.createdAt, toDate),
-          // Exclude admin users
-          adminUserIdList.length > 0 ? notInArray(wallets.userId, adminUserIdList) : sql`TRUE`
+          // Staff accounts are not players
+          walletOwnerIsNotStaff
         )
       );
     

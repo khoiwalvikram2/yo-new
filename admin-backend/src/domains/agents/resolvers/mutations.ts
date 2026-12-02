@@ -18,7 +18,7 @@ import { recordAuditDb } from '@/repos/audit/auditRepo';
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js';
 import { checkLoginRateLimit, recordFailedLoginAttempt, clearLoginAttempts } from '@/middleware/loginRateLimiter.js';
 import { getClientIp, getClientUserAgent } from '@src/utils/getClientIp.js';
-import { validateAgentUsername } from '../agentUsernameValidation.js';
+import { validateAgentUsername, validateNewAgentUsername } from '../agentUsernameValidation.js';
 import {
 	ensureAgentMayActOn,
 	requireCallerTenant,
@@ -210,8 +210,9 @@ export function buildAgentsMutationResolvers() {
 				throw new Error('Tenant ID is required. Please ensure you are authenticated.');
 			}
 
-			// Validate username is provided and format (lowercase, digits, underscore only)
-			const usernameValidation = validateAgentUsername(input.username ?? '');
+			// A new agent's username: small letters and digits only, stored trimmed and in small letters (the
+			// player's rule; owner, 2026-11-18). Uniqueness is the repository's, on the creation transaction.
+			const usernameValidation = validateNewAgentUsername(input.username);
 			if (!usernameValidation.valid) {
 				throw new Error(usernameValidation.message ?? 'Invalid username');
 			}
@@ -599,7 +600,11 @@ export function buildAgentsMutationResolvers() {
 			if (!agent) {
 				throw new Error('Forbidden');
 			}
-			const usernameValidation = validateAgentUsername(input.username ?? '');
+			// The older format (an underscore) only for the name the agent already has: re-keying it under that name
+			// must keep working. A different name is a new one, and follows the new-agent rule.
+			const currentUsername = String((agent as { username?: string | null }).username ?? '').trim().toLowerCase();
+			const keepsItsName = typeof input.username === 'string' && input.username.trim().toLowerCase() === currentUsername && currentUsername !== '';
+			const usernameValidation = keepsItsName ? validateAgentUsername(input.username) : validateNewAgentUsername(input.username);
 			if (!usernameValidation.valid) {
 				throw new Error(usernameValidation.message ?? 'Invalid username');
 			}

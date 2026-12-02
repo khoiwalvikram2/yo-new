@@ -28,7 +28,8 @@ export interface AuthContextType {
   isAuthModalOpen: boolean;
   authModalMode: 'login' | 'register';
   login: (identifier: string, password: string) => Promise<void>;
-  register: (username: string, identifier: string, password: string, confirmPassword?: string) => Promise<void>;
+  /** name: the full name, kept apart from the username (owner, 2026-11-19). */
+  register: (username: string, identifier: string, password: string, confirmPassword?: string, name?: string) => Promise<void>;
   requestOtp: (identifier: string) => Promise<void>;
   loginWithOtp: (identifier: string, otp: string) => Promise<void>;
   registerWithOtp: (username: string, identifier: string, otp: string) => Promise<void>;

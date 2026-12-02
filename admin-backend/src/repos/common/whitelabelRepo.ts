@@ -3,6 +3,7 @@ import { whitelabels, whitelabelSharingConfig, agents, agentLedger, whitelabelCa
 import { and, eq, desc, sql, between, inArray, or, ilike } from 'drizzle-orm'
 import { seedDefaultVipTiers } from '@shared/vip/defaultTiers.js'
 import { seedEmptyCasinoLounge } from '@shared/casino/defaultLounge.js'
+import { seedDefaultOffCasinoProviders } from '@shared/casino/defaultOffProviders.js'
 
 export type WhitelabelRow = {
 	id: string
@@ -136,6 +137,9 @@ export async function upsertWhitelabel(row: WhitelabelRow): Promise<WhitelabelRo
 		await seedDefaultVipTiers(tx, row.id)
 		// Homepage collections start empty; assigning games is an explicit admin action.
 		await seedEmptyCasinoLounge(tx, row.id)
+		// QTech (and any other default-off provider that exists) starts switched off until an admin
+		// enables it in Casino -> Providers. A missing row would read as enabled, so the row is written here.
+		await seedDefaultOffCasinoProviders(tx, row.id)
 	})
 	const created = await getWhitelabelById(row.id)
 	return created!

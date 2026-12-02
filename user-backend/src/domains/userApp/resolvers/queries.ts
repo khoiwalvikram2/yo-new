@@ -305,12 +305,27 @@ export const userAppQueryResolvers = {
         externalId: casinoGames.externalId,
       })
       .from(casinoGames)
-      .where(eq(casinoGames.externalId, args.gameId))
+      .innerJoin(casinoApiProviders, eq(casinoGames.apiProviderId, casinoApiProviders.id))
+      // This legacy launcher only speaks GAP; GMAG and QTech games launch through casinoUrl.
+      .where(and(eq(casinoGames.externalId, args.gameId), eq(casinoApiProviders.key, 'gapcasino')))
       .limit(1)
       .then(rows => rows[0] || null)
 
     if (!game) {
       return { meta: { code: 404, message: 'Game not found' }, data: null }
+    }
+
+    const providerSetting = await db
+      .select({ enabled: whitelabelCasinoProviderSettings.enabled })
+      .from(whitelabelCasinoProviderSettings)
+      .where(and(
+        eq(whitelabelCasinoProviderSettings.tenantId, ctx.auth.requestTenant),
+        eq(whitelabelCasinoProviderSettings.providerId, game.apiProviderId)
+      ))
+      .limit(1)
+      .then(rows => rows[0] || null)
+    if (providerSetting && providerSetting.enabled === false) {
+      return { meta: { code: 403, message: 'This game is not available for your whitelabel' }, data: null }
     }
 
     const vendorSetting = await db
@@ -494,6 +509,21 @@ export const userAppQueryResolvers = {
           username: userDetail?.name ?? userDetail?.username ?? 'User',
           userAgent: headers['user-agent'],
           clientIp: headers['x-forwarded-for'] ?? headers['x-real-ip'],
+        })
+        return { meta: metaOk(), data: { redirectUrl: result.redirectUrl } }
+      }
+      if (gameRow.providerKey === 'qtechcasino') {
+        const { getQtechCasinoRedirectUrl } = await import('../../casino/qtechCasinoLaunchService.js')
+        const { getClientIp, getClientUserAgent } = await import('../../../utils/getClientRequest.js')
+        const result = await getQtechCasinoRedirectUrl({
+          userId: ctx.auth.userId,
+          tenant,
+          gameId: args.gameId,
+          // No header: the launch picks bonus when a casino bonus is active and funded, else cash.
+          walletType: h === 'referralBonus' ? 'referralBonus' : h === 'bonus' ? 'bonus' : h ? 'balance' : undefined,
+          displayName: userDetail?.username ?? userDetail?.name ?? undefined,
+          userAgent: getClientUserAgent(request),
+          clientIp: getClientIp(request),
         })
         return { meta: metaOk(), data: { redirectUrl: result.redirectUrl } }
       }

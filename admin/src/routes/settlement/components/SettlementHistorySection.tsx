@@ -12,12 +12,14 @@ import { FilterBar } from '@/ui/components/FilterBar';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { LoadingState } from '@/ui/components/LoadingState';
 import { SearchField } from '@/ui/components/SearchField';
-import { DateField } from '@/ui/components/DateField';
+import { DateRangeField } from '@/ui/components/DateRangeField';
 import { Select } from '@/ui/components/Select';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { useSettlementTable, type SettlementScheme, type SettlementHistoryRow, type SettlementDetails } from '../settlementModel';
 import styles from '../SettlementCenter.module.css';
+// The history has no named periods: no dates means every settlement, otherwise a range of days (dateRange holds both ends or neither).
+const HISTORY_DATE_PRESETS = [{ value: 'all', label: 'All dates' }, { value: 'custom', label: 'Custom range' }];
 interface SettlementHistorySectionProps { isAgent: boolean; agentSchemeType?: SettlementScheme; settlements?: SettlementHistoryRow[]; downlineSettlements?: SettlementHistoryRow[] }
 export function SettlementHistorySection({ isAgent, agentSchemeType, settlements = [], downlineSettlements }: SettlementHistorySectionProps) {
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency(); const { formatDate, formatDateTime } = useFormatDate(); const navigate = useNavigate(); const money = (value: number) => formatAmount(convertFromWhitelabelCurrency(value));
@@ -66,7 +68,7 @@ export function SettlementHistorySection({ isAgent, agentSchemeType, settlements
   };
   if (isAgent && agentSchemeType === 'COMMISSION') return <Card title="Settlement History"><div className={styles.stack}><p className={styles.note}>Settlement history here is for P&L settlements. Commission history is in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/history')}>Go to Commission history</Button></div></Card>;
   return <div className={styles.stack}><FilterBar label="Settlement history filters" activeCount={activeFilters} onClearAll={() => { setSearchQuery(''); setDateRange(['', '']); setTypeFilter(''); }} search={<SearchField label={isAgent ? 'Search by settlement ID' : 'Search by agent or ID'} placeholder={isAgent ? 'Search by settlement ID...' : 'Search by agent or ID...'} value={searchQuery} onChange={setSearchQuery} size="sm" />}>
-    <DateField label="Start Date" value={dateRange[0]} max={dateRange[1] || undefined} onChange={value => setDateRange([value, dateRange[1]])} size="sm" /><DateField label="End Date" value={dateRange[1]} min={dateRange[0] || undefined} onChange={value => setDateRange([dateRange[0], value])} size="sm" />
+    <DateRangeField label="Date range" size="sm" presets={HISTORY_DATE_PRESETS} appliedPreset={dateRange[0] && dateRange[1] ? 'custom' : 'all'} appliedFrom={dateRange[0]} appliedTo={dateRange[1]} onApply={payload => setDateRange(payload.kind === 'custom' ? [payload.from, payload.to] : ['', ''])} onReset={() => setDateRange(['', ''])} />
     {!isAgent && <Select label="Settlement Type" value={typeFilter} onChange={setTypeFilter} options={[{ value: '', label: 'All types' }, { value: 'P_L', label: 'P&L' }, { value: 'COMMISSION', label: 'Commission' }]} size="sm" />}
   </FilterBar><Card title={<span className={styles.inline}><IconHistory size={18} aria-hidden="true" />Settlement History</span>} body="table" tools={showUplineDownline && <SegmentedControl label="History segment" value={historySegment} onChange={setHistorySegment} options={[{ value: 'upline', label: 'Upline', icon: <IconArrowUp size={16} /> }, { value: 'downline', label: 'Downline', icon: <IconArrowDown size={16} /> }]} />}>
     {showUplineDownline && historySegment === 'downline' ? <DataTable label="Downline settlement history" columns={downlineColumns} {...downlineTable} rowKey={row => row.id} empty="No downline settlement history" expandable={{ expanded: expandedDownline, onToggle: key => toggleDetailed(key, expandedDownline, setExpandedDownline), render: fullDetails }} /> : <DataTable label={showUplineDownline ? 'Upline settlement history' : 'Settlement History'} columns={baseColumns} {...uplineTable} rowKey={row => row.id} empty={showUplineDownline ? 'No upline settlement history' : 'No settlement history'} expandable={{ expanded: showUplineDownline ? expandedUpline : expandedSingle, onToggle: key => { if (showUplineDownline) setExpandedUpline(previous => toggle(previous, key)); else if (isAgent) setExpandedSingle(previous => toggle(previous, key)); else toggleDetailed(key, expandedSingle, setExpandedSingle); }, render: showUplineDownline || isAgent ? notesOnly : fullDetails }} />}

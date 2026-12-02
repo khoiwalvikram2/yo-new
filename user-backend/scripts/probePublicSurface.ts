@@ -26,6 +26,11 @@ const OPEN_BY_DESIGN: Record<string, string> = {
   sportsList: 'the public sports catalogue',
   sportsExtraUrls: 'public links shown alongside it',
   checkPhoneAvailable: 'sign-up availability check',
+  // Owner, 2026-11-19: the signup's username box asks it when left. It says nothing registerUser does not already
+  // say before a code is sent, and the service's rate limit covers both.
+  checkUsernameAvailable: 'sign-up username availability check',
+  // A hash of the public app settings above, so the site can tell when to read them again.
+  appSettingsVersion: 'version of the public app configuration',
 }
 
 type Row = { name: string; anon: string; signedIn: string }

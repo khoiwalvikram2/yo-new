@@ -118,4 +118,56 @@ describe('CheckboxGroup', () => {
     assert.equal(screen.getByRole('checkbox', { name: 'Sports' }).getAttribute('aria-invalid'), 'true')
     assert.ok(screen.getByRole('alert'))
   })
+
+  test('the cards presentation keeps native checkboxes, the option order and the group links', () => {
+    const changes: string[][] = []
+    const { rerender } = render(
+      <CheckboxGroup
+        label="Allowed domains"
+        variant="cards"
+        value={['matka']}
+        error="Select at least one domain"
+        onChange={(value) => changes.push(value)}
+        options={[
+          { value: 'sports', label: 'Sports' },
+          { value: 'casino', label: 'Casino', disabled: true },
+          { value: 'matka', label: 'Matka' },
+        ]}
+      />,
+    )
+
+    const group = screen.getByRole('group', { name: 'Allowed domains' })
+    const sports = screen.getByRole('checkbox', { name: 'Sports' }) as HTMLInputElement
+    const casino = screen.getByRole('checkbox', { name: 'Casino' }) as HTMLInputElement
+    const matka = screen.getByRole('checkbox', { name: 'Matka' }) as HTMLInputElement
+    assert.equal(group.tagName, 'FIELDSET')
+    assert.equal(sports.type, 'checkbox')
+    assert.deepEqual([sports.checked, casino.checked, matka.checked], [false, false, true])
+    assert.equal(casino.disabled, true)
+    assert.equal(sports.getAttribute('aria-invalid'), 'true')
+    const card = sports.nextElementSibling as HTMLLabelElement
+    assert.equal(card.tagName, 'LABEL')
+    assert.equal(card.htmlFor, sports.id)
+
+    // Added in the options' order, whatever order they are ticked in.
+    fireEvent.click(card)
+    assert.deepEqual(changes, [['sports', 'matka']])
+    rerender(
+      <CheckboxGroup
+        label="Allowed domains"
+        variant="cards"
+        value={['sports', 'matka']}
+        onChange={(value) => changes.push(value)}
+        options={[
+          { value: 'sports', label: 'Sports' },
+          { value: 'casino', label: 'Casino', disabled: true },
+          { value: 'matka', label: 'Matka' },
+        ]}
+      />,
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Matka' }))
+    assert.deepEqual(changes[1], ['sports'])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Casino' }))
+    assert.equal(changes.length, 2, 'a disabled card emits nothing')
+  })
 })

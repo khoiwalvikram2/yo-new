@@ -1,24 +1,25 @@
 /**
  * The bonus-awards filter bar on the kit: every legacy control and placeholder, the filter state each one
- * writes, the badge count, the date presets and custom range, and the two server lookups (agent, player)
- * with their exact variables. The lookups are private to the component module, so their mocks are built
- * with graphql's parse() from the same text; a changed document stops matching and fails these tests.
+ * writes, the badge count, the date field (quick ranges and a range picked on the calendar), and the two
+ * server lookups (agent, player) with their exact variables. The lookups are private to the component
+ * module, so their mocks are built with graphql's parse() from the same text; a changed document stops
+ * matching and fails these tests.
+ *
+ * The date field is the kit's period field: its button states the days in force and their name, and its
+ * panel stages a choice until Apply. Of the quick ranges this page has a name for Today and Yesterday only,
+ * so those arrive as presets its model resolves; Last week and Last month arrive as their days.
  *
  * DOM elements are compared by identity, never by a node:assert diff (that exhausts the worker).
  */
-import { beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { parse } from 'graphql'
 import { useState } from 'react'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import { BonusAwardsFiltersBar } from './BonusAwardsFiltersBar'
-import {
-  bonusAwardsToday,
-  getBonusAwardsRangeForPreset,
-  initialBonusAwardsFilters,
-  type BonusAwardsListFiltersState,
-} from '../bonusAwardsModel'
+import { initialBonusAwardsFilters, type BonusAwardsListFiltersState } from '../bonusAwardsModel'
 
 const AGENTS_DOCUMENT = parse(`
   query AgentsForBonusAwardsFilter($query: String, $limit: Int) {
@@ -138,9 +139,30 @@ async function shown(text: string) {
   await waitFor(() => assert.ok(screen.queryAllByText(text).length > 0, text))
 }
 
+/** Opens the date field's panel, a dialog named by the field. */
+async function openDatePanel() {
+  fireEvent.click(screen.getByRole('button', { name: /^Date range:/ }))
+  return screen.findByRole('dialog', { name: 'Date range' })
+}
+
+function chip(panel: HTMLElement, name: string) {
+  return within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name })
+}
+
+/** Presses Apply and waits for the panel to close, so the next opening is a new panel. */
+async function applyIn(panel: HTMLElement) {
+  fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+  await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the panel closed'))
+}
+
 beforeEach(() => {
   lookups = { agents: [], players: [] }
   onClear.mockReset()
+})
+
+afterEach(() => {
+  // the date test pins the clock (Date only; the popover needs real timers)
+  vi.useRealTimers()
 })
 
 describe('BonusAwardsFiltersBar controls', () => {
@@ -155,7 +177,7 @@ describe('BonusAwardsFiltersBar controls', () => {
       within(field('Domain')).getAllByRole('option').map((option) => option.textContent),
       ['All domains', 'Global', 'Sports', 'Casino', 'Matka'],
     )
-    assert.ok(within(bar).getByRole('button', { name: 'Date range: Today' }))
+    assert.ok(within(bar).getByRole('button', { name: /^Date range: .+, Today$/ }))
     assert.ok(within(bar).getByText('0 filters applied'))
     assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null, 'nothing to clear')
     view.unmount()
@@ -193,28 +215,43 @@ describe('BonusAwardsFiltersBar controls', () => {
     await waitFor(() => assert.equal(latest.campaignId, undefined))
   })
 
-  test('date presets apply the legacy IST windows, a custom range its two days, and Reset today', async () => {
+  test('a quick range applies its IST days, a calendar range its two days, and Reset today', async () => {
+    // Wednesday 7 Oct 2026, 11:30 IST: last week is Mon 28 Sep – Sun 04 Oct.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-07T06:00:00.000Z'))
     renderBar()
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Today' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Last 7 Days' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    const week = getBonusAwardsRangeForPreset('last7days')
-    await waitFor(() => assert.deepStrictEqual([latest.dateFrom, latest.dateTo], [week?.from, week?.to]))
-    assert.ok(await screen.findByRole('button', { name: 'Date range: Last 7 Days' }))
+    const applied = () => [latest.dateFrom, latest.dateTo]
+    assert.ok(screen.getByRole('button', { name: 'Date range: 07 Oct 2026 – 07 Oct 2026, Today' }))
+
+    // Yesterday is a preset of this page: the chip arrives by name and the page's model gives its day.
+    let panel = await openDatePanel()
+    fireEvent.click(chip(panel, 'Yesterday'))
+    assert.deepStrictEqual(applied(), ['2026-10-07', '2026-10-07'], 'staging applies nothing')
+    await applyIn(panel)
+    assert.deepStrictEqual(applied(), ['2026-10-06', '2026-10-06'])
+    assert.ok(screen.getByRole('button', { name: 'Date range: 06 Oct 2026 – 06 Oct 2026, Yesterday' }))
     assert.ok(screen.getByText('1 filter applied'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Last 7 Days' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Custom Range' }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-15' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    await waitFor(() => assert.deepStrictEqual([latest.dateFrom, latest.dateTo], ['2026-09-01', '2026-09-15']))
-    assert.ok(await screen.findByRole('button', { name: 'Date range: 2026-09-01 – 2026-09-15' }))
+    // Last week is not: it arrives as its seven days, and the field still names them.
+    panel = await openDatePanel()
+    fireEvent.click(chip(panel, 'Last week'))
+    await applyIn(panel)
+    assert.deepStrictEqual(applied(), ['2026-09-28', '2026-10-04'])
+    assert.ok(screen.getByRole('button', { name: 'Date range: 28 Sep 2026 – 04 Oct 2026, Last week' }))
+    assert.ok(screen.getByText('1 filter applied'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: 2026-09-01 – 2026-09-15' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Reset' }))
-    const today = bonusAwardsToday()
-    await waitFor(() => assert.deepStrictEqual([latest.dateFrom, latest.dateTo], [today, today]))
+    // Any other range is picked on the calendar: the first day pressed starts it, the second ends it.
+    panel = await openDatePanel()
+    pickCalendarRange(panel, '2026-09-01', '2026-09-15')
+    assert.deepStrictEqual(applied(), ['2026-09-28', '2026-10-04'], 'staging applies nothing')
+    await applyIn(panel)
+    assert.deepStrictEqual(applied(), ['2026-09-01', '2026-09-15'])
+    assert.ok(screen.getByRole('button', { name: 'Date range: 01 Sep 2026 – 15 Sep 2026, Custom' }))
+
+    panel = await openDatePanel()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Reset' }))
+    await waitFor(() => assert.deepStrictEqual(applied(), ['2026-10-07', '2026-10-07']))
+    assert.ok(screen.getByRole('button', { name: 'Date range: 07 Oct 2026 – 07 Oct 2026, Today' }))
 
     fireEvent.change(field('Domain'), { target: { value: 'sports' } })
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))

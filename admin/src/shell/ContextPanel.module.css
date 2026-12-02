@@ -186,6 +186,14 @@
    charcoal bar as tall as the topbar, so the two read as one band. Group labels are red caps; the
    current page is a solid red row; rows run edge to edge.
    --------------------------------------------------------------------------------------------- */
+/* The panel is its own tone (tokens.css --panel), so the hover and press faces of everything on it come
+   from the panel's pair, not the page's. The two tokens are switched here once, as the topbar switches its
+   own, and the rows and the footer follow without rules of their own. */
+:global(html:not([data-skin='classic'])) .panel {
+  --hover: var(--panel-hover);
+  --press: var(--panel-press);
+}
+
 :global(html:not([data-skin='classic'])) .header {
   display: flex;
   flex: none;

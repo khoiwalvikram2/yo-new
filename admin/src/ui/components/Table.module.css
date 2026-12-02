@@ -227,7 +227,11 @@
   position: sticky;
   right: 0;
   z-index: 1;
-  background: var(--surf);
+  /* It covers the cells that scroll under it: the denser glass (--card-cover), blurred. Its tints below
+     are laid over that cover, never in place of it: on a glass card --hover and --press are veils. */
+  background: var(--card-cover, var(--surf));
+  -webkit-backdrop-filter: var(--card-blur, none);
+  backdrop-filter: var(--card-blur, none);
   box-shadow: -1px 0 var(--hair);
 }
 
@@ -236,12 +240,12 @@
 }
 
 .interactive:hover .stickyEnd {
-  background: var(--hover);
+  background: linear-gradient(var(--hover), var(--hover)), var(--card-cover, var(--surf));
 }
 
 .interactive:active .stickyEnd,
 .open .stickyEnd {
-  background: var(--press);
+  background: linear-gradient(var(--press), var(--press)), var(--card-cover, var(--surf));
 }
 
 /* Player skin (admin UI kit; off under <html data-skin="classic">). The kit's .tbl: 12px caps heads on
@@ -330,4 +334,20 @@
 
 :global(html:not([data-skin='classic'])) .table .stickyEnd {
   box-shadow: -1px 0 var(--line);
+}
+
+/* The skin tints whole rows and the head band through their cells, the sticky one included. Those tints are
+   veils on a glass card, so the sticky cell keeps its cover under them. (0,4,2) and up: over the head band
+   (0,2,2), the row hover (0,4,3) and the pressed row (0,5,2). */
+:global(html:not([data-skin='classic'])) .table .head th.stickyEnd {
+  background: linear-gradient(var(--surf-3), var(--surf-3)), var(--card-cover, var(--surf));
+}
+
+:global(html:not([data-skin='classic'])) .table .body tr:hover > td.stickyEnd:not([colspan]),
+:global(html:not([data-skin='classic'])) .table .body .open > td.stickyEnd:not([colspan]) {
+  background: linear-gradient(var(--hover), var(--hover)), var(--card-cover, var(--surf));
+}
+
+:global(html:not([data-skin='classic'])) .table .body .interactive:active > td.stickyEnd:not([colspan]) {
+  background: linear-gradient(var(--press), var(--press)), var(--card-cover, var(--surf));
 }

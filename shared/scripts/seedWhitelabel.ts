@@ -4,6 +4,7 @@ import { whitelabels } from '../src/db/schema.js'
 import { eq } from 'drizzle-orm'
 import { logStep, logSuccess, logSkip } from './seedUtils.js'
 import { seedEmptyCasinoLounge } from '../src/casino/defaultLounge.js'
+import { seedDefaultOffCasinoProviders } from '../src/casino/defaultOffProviders.js'
 
 /**
  * Seed the default whitelabel. IDEMPOTENT.
@@ -17,6 +18,7 @@ export async function seedWhitelabel() {
     .limit(1)
   if (existing.length > 0) {
     await seedEmptyCasinoLounge(db, tenant)
+    await seedDefaultOffCasinoProviders(db, tenant)
     logSkip('Default whitelabel already exists')
     console.log('\n✅ Whitelabel seeding complete!')
     return
@@ -36,6 +38,7 @@ export async function seedWhitelabel() {
     settlementBalanceMatka: '0',
   })
   await seedEmptyCasinoLounge(db, tenant)
+  await seedDefaultOffCasinoProviders(db, tenant)
   logSuccess('Default whitelabel created')
   console.log('\n✅ Whitelabel seeding complete!')
 }

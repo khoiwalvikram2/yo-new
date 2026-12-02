@@ -48,6 +48,9 @@ type CheckAvailabilityResult {
 
 input RegisterInput {
   username: String!
+  # The player's full name, kept apart from the username (owner, 2026-11-19). An older client sends none: the
+  # name is then the username, as it was.
+  name: String
   phone: String!
   password: String!
   confirmPassword: String!

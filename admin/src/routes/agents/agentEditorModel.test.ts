@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { agentEditorValues, agentEditorSchema, agentRateInputs, createAgentInput, eligibleParentAgents, givesOpeningChips, tallyIsOn, updateAgentInput, type AgentEditorValues } from './agentEditorModel'
 describe('agent editor contracts', () => {
-  const valid = (): AgentEditorValues => ({ ...agentEditorValues(), username: 'agent_one', password: 'fake-pass-1', allowedDomains: ['sports'], commissionRates: { sports: 10 } })
+  const valid = (): AgentEditorValues => ({ ...agentEditorValues(), username: 'agentone', password: 'fake-pass-1', allowedDomains: ['sports'], commissionRates: { sports: 10 } })
   test('every existing agent scheme may disable all domains; creation still requires a domain', () => {
     for (const schemeType of ['CREDIT', 'SHARING', 'COMMISSION'] as const) {
       const values = { ...valid(), schemeType, levelIndex: 1, allowedDomains: [] }
@@ -12,10 +12,33 @@ describe('agent editor contracts', () => {
     }
   })
   test('create retains normalization, creator parent enforcement and depth suggestion', () => {
-    const values = valid(); values.username = ' agent_one '; values.parentAgentId = 'other'; values.levelIndex = 1
+    const values = valid(); values.username = ' AgentOne '; values.parentAgentId = 'other'; values.levelIndex = 1
     const input = createAgentInput(values, { id: 'creator', schemeType: 'COMMISSION', levelIndex: 2 })
-    assert.equal(input.parentAgentId, 'creator'); assert.equal(input.levelIndex, 3); assert.equal(input.username, 'agent_one')
+    assert.equal(input.parentAgentId, 'creator'); assert.equal(input.levelIndex, 3); assert.equal(input.username, 'agentone')
     assert.equal(createAgentInput(values).parentAgentId, 'other')
+  })
+  test("a new agent's username follows the player's rule: small letters and digits only, no underscore, 3 to 50", () => {
+    const message = (over: Partial<AgentEditorValues>) => agentEditorSchema(false).safeParse({ ...valid(), ...over }).error?.issues.find((issue) => issue.path[0] === 'username')?.message
+    assert.equal(message({}), undefined); assert.equal(message({ username: 'agent7' }), undefined)
+    assert.equal(message({ username: '' }), 'Username is required')
+    assert.equal(message({ username: 'ab' }), 'Username must be at least 3 characters')
+    assert.equal(message({ username: 'x'.repeat(51) }), 'Username must not exceed 50 characters')
+    for (const username of ['agent_one', 'agent one', 'AgentOne', 'agent.one']) assert.equal(message({ username }), 'Username can only contain small letters and numbers', username)
+    assert.equal(message({ _usernameError: 'This username is already taken' }), 'This username is already taken')
+    // An existing agent's name is only shown on the edit page: one with an underscore does not block its save.
+    assert.equal(agentEditorSchema(true).safeParse({ ...valid(), username: 'old_agent', password: '' }).success, true)
+  })
+  test('the password is checked as it is sent, without the spaces round it', () => {
+    const message = (password: string) => agentEditorSchema(false).safeParse({ ...valid(), password }).error?.issues.find((issue) => issue.path[0] === 'password')?.message
+    assert.equal(message('     a'), 'Password must be at least 6 characters')
+    assert.equal(message('   '), 'Please enter password')
+    assert.equal(message(' secret '), undefined)
+  })
+  test('the create input carries no phone and no status choice: a new agent is ACTIVE, in the base currency', () => {
+    const input = createAgentInput({ ...valid(), currency: 'USD' })
+    assert.deepEqual(input, { username: 'agentone', password: 'fake-pass-1', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: null, tallyEnabled: false, tallyDomains: [], currency: 'USD' })
+    assert.equal('phone' in input, false)
+    assert.equal('phone' in agentEditorValues(), false)
   })
   test('update does not introduce password/phone/username changes', () => {
     const input = updateAgentInput('edit', valid())
@@ -31,7 +54,7 @@ describe('agent editor contracts', () => {
     assert.deepEqual(agentRateInputs('a', values, 'now'), [{ agentId: 'a', domain: 'sports', shareRate: 0, effectiveFrom: 'now' }])
   })
   test('edit rate percentages round-trip without a second multiplication', () => {
-    const values = agentEditorValues({ id: 'edit', username: 'agent_one', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1,
+    const values = agentEditorValues({ id: 'edit', username: 'agentone', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1,
       allowedDomains: ['sports'], commissionRates: [{ domain: 'sports', rate: 10 }], sharingRates: [] })
     assert.equal(values.commissionRates.sports, 10)
     assert.equal(agentRateInputs('edit', values, 'now')[0].commissionRate, 0.1)
@@ -48,6 +71,19 @@ describe('agent editor contracts', () => {
     values._caps.blocked = false; values._caps.missingWhitelabelDomains = ['sports']
     assert.equal(agentEditorSchema(false).safeParse(values).success, false)
   })
+  test('a rate above its cap is refused in words that name whose cap it is: the parent, or the whitelabel', () => {
+    const message = (values: AgentEditorValues) => agentEditorSchema(false).safeParse(values).error?.issues.find((issue) => issue.path.join('.') === 'commissionRates.sports')?.message
+    const values = valid(); values.commissionRates = { sports: 25 }
+    assert.equal(message(values), undefined, 'no cap, nothing to exceed')
+    values._caps.limits.sports = 20; values._caps.owner = 'parent'
+    assert.equal(message(values), "Rate cannot exceed parent's rate (20.00%) for sports")
+    values._caps.owner = 'whitelabel'
+    assert.equal(message(values), "Rate cannot exceed the whitelabel's sharing (20.00%) for sports")
+    values.commissionRates = { sports: 20 }; assert.equal(message(values), undefined, 'the cap itself is allowed')
+    values.commissionRates = { sports: 150 }; assert.equal(message(values), 'Rate must be between 0 and 100')
+    values.commissionRates = { sports: -1 }; assert.equal(message(values), 'Rate must be between 0 and 100')
+    assert.equal(agentEditorValues()._caps.owner, null)
+  })
   test('a new agent starts with the tally off; it is sent on for COMMISSION only, and only with a domain (AGE-09)', () => {
     // It started "on" with no domain: every screen showed Tally while commission was paid as off.
     const fresh = valid(); assert.equal(fresh.tallyEnabled, false); assert.equal(createAgentInput(fresh).tallyEnabled, false)
@@ -57,11 +93,11 @@ describe('agent editor contracts', () => {
     assert.equal(createAgentInput(fresh).tallyEnabled, false, 'on with no domain is sent as off')
     fresh.schemeType = 'SHARING'; fresh.tallyEnabled = true; fresh.tallyDomains = ['sports']; fresh.levelIndex = 1
     assert.equal(createAgentInput(fresh).tallyEnabled, false); assert.deepEqual(createAgentInput(fresh).tallyDomains, [])
-    const stored = agentEditorValues({ id: 'edit', username: 'agent_one', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1, tallyEnabled: false })
+    const stored = agentEditorValues({ id: 'edit', username: 'agentone', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1, tallyEnabled: false })
     assert.equal(stored.tallyEnabled, false); assert.equal(updateAgentInput('edit', stored).tallyEnabled, false)
   })
   test('an edit shows a stored tally as it is paid: on only with domains (AGE-09)', () => {
-    const record = { id: 'edit', username: 'agent_one', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1, tallyEnabled: true }
+    const record = { id: 'edit', username: 'agentone', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1, tallyEnabled: true }
     assert.equal(agentEditorValues({ ...record, tallyDomains: [] }).tallyEnabled, false, '12 live agents were stored on with no domain')
     assert.equal(agentEditorValues({ ...record, tallyDomains: null }).tallyEnabled, false)
     assert.equal(agentEditorValues({ ...record, tallyDomains: ['sports', 'casino'] }).tallyEnabled, true)
@@ -77,7 +113,7 @@ describe('agent editor contracts', () => {
     assert.equal(agentEditorSchema(true).safeParse(values).success, false, 'an edit too')
   })
   test('an edit sends only the rates that changed (AGE-18): an unchanged one added another identical rate row', () => {
-    const record = { id: 'edit', username: 'agent_one', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1, allowedDomains: ['sports', 'casino', 'matka'],
+    const record = { id: 'edit', username: 'agentone', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1, allowedDomains: ['sports', 'casino', 'matka'],
       commissionRates: [{ domain: 'sports', rate: 2 }, { domain: 'casino', rate: 3 }, { domain: 'matka', rate: 1.5 }], sharingRates: [] }
     const values = agentEditorValues(record)
     assert.deepEqual(agentRateInputs('edit', values, 'now', record), [], 'nothing changed, nothing sent')

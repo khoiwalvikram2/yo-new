@@ -139,34 +139,34 @@ describe('opening chips only from the direct upline, through the create paths', 
 	})
 
 	it('admin, createAgent: a root CREDIT agent gets its opening chips from the pool', async () => {
-		const row = await agentsMutation.createAgent(null, { input: creditAgent(`oc_root_${RUN}`, { openingChips: 300 }) }, adminCtx())
+		const row = await agentsMutation.createAgent(null, { input: creditAgent(`ocroot${RUN}`, { openingChips: 300 }) }, adminCtx())
 		assert.deepEqual([await chips(row.id), await poolAvailable()], [300, POOL - 10_300])
 	})
 
 	it("admin, createAgent: a sub-agent under A with opening chips is refused; no agent, A's chips untouched", async () => {
 		const before = await chipRows()
 		await assert.rejects(
-			async () => agentsMutation.createAgent(null, { input: creditAgent(`oc_sub_admin_${RUN}`, { parentAgentId: ag.A, openingChips: 300 }) }, adminCtx()),
+			async () => agentsMutation.createAgent(null, { input: creditAgent(`ocsubadmin${RUN}`, { parentAgentId: ag.A, openingChips: 300 }) }, adminCtx()),
 			upline
 		)
-		assert.equal(await agentNamed(`oc_sub_admin_${RUN}`), null, 'the refusal rolled the new agent back')
+		assert.equal(await agentNamed(`ocsubadmin${RUN}`), null, 'the refusal rolled the new agent back')
 		assert.equal(await chips(ag.A), 9_000)
 		assert.equal(await chipRows(), before, 'no chip ledger row')
 
 		// With 0 opening chips the admin may create it; A deposits afterwards if it wants to.
-		const row = await agentsMutation.createAgent(null, { input: creditAgent(`oc_sub_admin_${RUN}`, { parentAgentId: ag.A }) }, adminCtx())
+		const row = await agentsMutation.createAgent(null, { input: creditAgent(`ocsubadmin${RUN}`, { parentAgentId: ag.A }) }, adminCtx())
 		assert.deepEqual([row.parentAgentId, await chips(row.id), await chips(ag.A)], [ag.A, 0, 9_000])
 	})
 
 	it("agent, createAgent: A's own direct sub-agent gets its opening chips from A", async () => {
-		const row = await agentsMutation.createAgent(null, { input: creditAgent(`oc_sub_a_${RUN}`, { openingChips: 200 }) }, agentCtx(ag.A))
+		const row = await agentsMutation.createAgent(null, { input: creditAgent(`ocsuba${RUN}`, { openingChips: 200 }) }, agentCtx(ag.A))
 		assert.deepEqual([row.parentAgentId, await chips(row.id), await chips(ag.A)], [ag.A, 200, 8_800])
 	})
 
 	it('admin, createPlayer: a WHITELABEL_CREDIT player gets its opening chips from the pool', async () => {
 		const out = await usersMutations.createPlayer(
 			null,
-			{ input: { name: 'OC WL', phone: phone(), username: `oc_wl_${RUN}`, password: 'longenough1', playerType: 'WHITELABEL_CREDIT', openingChips: 50 } },
+			{ input: { name: 'OC WL', phone: phone(), username: `ocwl${RUN}`, password: 'longenough1', playerType: 'WHITELABEL_CREDIT', openingChips: 50 } },
 			adminCtx()
 		)
 		assert.deepEqual([await cash(Number(out.user.id)), await poolAvailable()], [50, POOL - 10_350])
@@ -174,7 +174,7 @@ describe('opening chips only from the direct upline, through the create paths', 
 
 	it("admin, createPlayer: an AGENT_CREDIT player of A gets its opening chips from A, its direct parent (owner decision 2026-11-04)", async () => {
 		const before = await chipRows()
-		const input = { name: 'OC AP', phone: phone(), username: `oc_ap_${RUN}`, password: 'longenough1', playerType: 'AGENT_CREDIT', agentId: ag.A }
+		const input = { name: 'OC AP', phone: phone(), username: `ocap${RUN}`, password: 'longenough1', playerType: 'AGENT_CREDIT', agentId: ag.A }
 		const out = await usersMutations.createPlayer(null, { input: { ...input, openingChips: 50 } }, adminCtx())
 		// One level only: from A to its new player. The pool and B do not move.
 		assert.deepEqual([await cash(Number(out.user.id)), await chips(ag.A), await chips(ag.B), await poolAvailable()], [50, 8_750, 1_000, POOL - 10_350])
@@ -184,7 +184,7 @@ describe('opening chips only from the direct upline, through the create paths', 
 	it("agent, createPlayerForAgent: A's own player gets its opening chips from A", async () => {
 		const out = await playersMutations.createPlayerForAgent(
 			null,
-			{ input: { agentId: 'self', name: 'OC Own', username: `oc_own_${RUN}`, phone: phone(), password: 'longenough1', openingChips: 75 } },
+			{ input: { agentId: 'self', name: 'OC Own', username: `ocown${RUN}`, phone: phone(), password: 'longenough1', openingChips: 75 } },
 			agentCtx(ag.A)
 		)
 		assert.deepEqual([await cash(Number(out.playerId)), await chips(ag.A)], [75, 8_675])
@@ -196,14 +196,26 @@ describe('opening chips only from the direct upline, through the create paths', 
 			async () =>
 				playersMutations.createPlayerForAgent(
 					null,
-					{ input: { agentId: ag.B, name: 'OC Sub', username: `oc_subp_${RUN}`, phone: phone(), password: 'longenough1', openingChips: 75 } },
+					{ input: { agentId: ag.B, name: 'OC Sub', username: `ocsubp${RUN}`, phone: phone(), password: 'longenough1', openingChips: 75 } },
 					agentCtx(ag.A)
 				),
 			// createPlayerForAgent refuses this one itself, before the creation transaction, in its own words.
 			(err: any) => (assert.match(String(err?.message), /^Opening chips (must be 0 when creating a player for a sub-agent|can only come from the direct upline)/), true)
 		)
-		assert.equal(await playerNamed(`oc_subp_${RUN}`), null)
+		assert.equal(await playerNamed(`ocsubp${RUN}`), null)
 		assert.deepEqual([await chips(ag.A), await chips(ag.B), await chipRows()], [8_675, 1_000, before])
+	})
+
+	// Owner, 2026-11-18: a CREDIT agent's player is created without a phone and signs in with its username.
+	it("agent, createPlayerForAgent: A's credit players without a phone are created, each holding NULL (no shared empty phone)", async () => {
+		const names = [`ocnophonea${RUN}`, `ocnophoneb${RUN}`]
+		for (const username of names) {
+			const out = await playersMutations.createPlayerForAgent(null, { input: { agentId: 'self', name: 'OC No Phone', username, password: 'longenough1' } }, agentCtx(ag.A))
+			assert.equal(out.success, true)
+		}
+		const rows = await q(sql`SELECT phone, player_type FROM users WHERE tenant = ${T} AND username IN (${names[0]}, ${names[1]}) ORDER BY id`)
+		assert.deepEqual(rows.map((r: any) => [r.phone, r.player_type]), [[null, 'AGENT_CREDIT'], [null, 'AGENT_CREDIT']])
+		assert.equal(await chips(ag.A), 8_675, 'no chips moved')
 	})
 
 	it('admin createPlayer writes its audit row after it returns: let the rows land before the pool closes', async () => {

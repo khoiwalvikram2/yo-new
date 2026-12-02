@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { DateRangeField } from './DateRangeField'
 import { FilterBar } from './FilterBar'
 
 function Search() {
@@ -144,6 +145,63 @@ describe('FilterBar', () => {
     // Clear all stays in the bar, beside the search
     assert.ok(screen.getByRole('search').contains(screen.getByRole('button', { name: 'Clear all' })))
     rect.mockRestore()
+  })
+
+  /* The period field is the one control every list page has, and the owner wants it in sight on every page
+     (2026-11-18): a narrow bar keeps it beside the search and folds only the other controls. */
+  const NARROW = { width: 760, height: 40, top: 0, right: 760, bottom: 40, left: 0, x: 0, y: 0, toJSON: () => ({}) }
+  const period = (
+    <DateRangeField label="Period" presets={[{ value: 'all', label: 'All time' }, { value: 'custom', label: 'Custom' }]}
+      appliedPreset="all" onApply={() => {}} onReset={() => {}} />
+  )
+
+  test('a narrow bar keeps the period field in the bar and folds only the other controls', async () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(NARROW)
+
+    render(
+      <FilterBar activeCount={1} onClearAll={() => {}} search={<Search />}>
+        <button type="button">Status control</button>
+        {period}
+      </FilterBar>,
+    )
+
+    const trigger = await screen.findByRole('button', { name: /Filters/ })
+    const bar = screen.getByRole('search')
+    assert.ok(bar.contains(screen.getByRole('button', { name: 'Period: All time' })), 'the period field is in the bar')
+    assert.ok(screen.queryByRole('button', { name: 'Status control' }) === null, 'the other control is folded')
+
+    fireEvent.click(trigger)
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' })
+    assert.ok(within(sheet).getByRole('button', { name: 'Status control' }))
+    assert.ok(within(sheet).queryByRole('button', { name: /^Period:/ }) === null, 'the period field is not repeated in the sheet')
+    rect.mockRestore()
+  })
+
+  test('a narrow bar whose only control is the period field has no Filters button, and keeps Clear all in the bar', async () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(NARROW)
+
+    render(<FilterBar activeCount={1} onClearAll={() => {}} search={<Search />}>{period}</FilterBar>)
+
+    const bar = screen.getByRole('search')
+    assert.ok(bar.contains(await screen.findByRole('button', { name: 'Period: All time' })))
+    assert.ok(screen.queryByRole('button', { name: /Filters/ }) === null, 'nothing is folded, so there is nothing to open')
+    assert.ok(bar.contains(screen.getByRole('button', { name: 'Clear all' })))
+    rect.mockRestore()
+  })
+
+  test('a wide bar keeps its controls in the order they were given', () => {
+    render(
+      <FilterBar activeCount={0} onClearAll={() => {}}>
+        <button type="button">Status control</button>
+        {period}
+        <button type="button">Method control</button>
+      </FilterBar>,
+    )
+
+    assert.deepEqual(
+      within(screen.getByRole('search')).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent),
+      ['Status control', 'Period: All time', 'Method control'],
+    )
   })
 
   test('after a focused chip is removed, focus moves to the next remaining control', async () => {

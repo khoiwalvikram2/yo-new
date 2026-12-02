@@ -61,6 +61,47 @@ export function bettingFlagsFromAgentDomains(allowedDomains: readonly string[] |
 }
 
 /**
+ * The domain flags a player with no agent gets from its whitelabel: every game the brand has switched on
+ * (app config sportsEnabled / casinoEnabled / matkaEnabled), visible and bettable. Owner, 2026-11-18: a new
+ * player starts with its upline's controls, and the upline of a player with no agent is the whitelabel.
+ *
+ * A game the brand never set counts as on, as the app config itself defaults it. Before this a player with no
+ * agent was created with sports and casino on and matka off, whatever the brand offered.
+ */
+export function bettingFlagsFromWhitelabelGames(
+  config: { sportsEnabled?: boolean | null; casinoEnabled?: boolean | null; matkaEnabled?: boolean | null } | null | undefined,
+): DomainFlags {
+  const sports = config?.sportsEnabled ?? true
+  const casino = config?.casinoEnabled ?? true
+  const matka = config?.matkaEnabled ?? true
+  return {
+    sportsVisible: sports,
+    sportsBetAllowed: sports,
+    casinoVisible: casino,
+    casinoBetAllowed: casino,
+    matkaVisible: matka,
+    matkaBetAllowed: matka,
+  }
+}
+
+/**
+ * The domain flags of a new player: its upline's, unless the caller asked for less. A flag the input leaves out
+ * (or sends as null) takes the upline's value; one sent as false stays off; one sent as true cannot exceed the
+ * upline. The create forms send none of them, so a player starts with exactly its upline's controls.
+ */
+export function newPlayerDomainFlags(input: Partial<Record<keyof DomainFlags, boolean | null>>, upline: DomainFlags): DomainFlags {
+  const flag = (key: keyof DomainFlags) => (input[key] ?? true) && upline[key]
+  return {
+    sportsVisible: flag('sportsVisible'),
+    sportsBetAllowed: flag('sportsBetAllowed'),
+    casinoVisible: flag('casinoVisible'),
+    casinoBetAllowed: flag('casinoBetAllowed'),
+    matkaVisible: flag('matkaVisible'),
+    matkaBetAllowed: flag('matkaBetAllowed'),
+  }
+}
+
+/**
  * The success message of a player creation, named by the player's type. Every type that was not a credit type
  * used to be announced as a "Regular player", including a commission or sharing agent's player.
  */

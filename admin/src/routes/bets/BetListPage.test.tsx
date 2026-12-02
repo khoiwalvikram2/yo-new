@@ -3,8 +3,8 @@
  * records every variable set it is sent (the documents themselves stay in the page's files, untouched).
  * Covers the exact list, totals, agent, sub-agent and player queries and their variables; the RBAC guard
  * with requireAny and bypassForAgents (and that a denied caller starts no query); the agent and admin
- * filter branches; server paging and its resets; Clear all; the date presets; Refresh; the paged export;
- * and the loading, empty and error states.
+ * filter branches; server paging and its resets; Clear all; the date field (a quick range and a range picked
+ * on the calendar); Refresh; the paged export; and the loading, empty and error states.
  */
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
@@ -15,6 +15,7 @@ import { MockedProvider } from '@apollo/client/testing'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { todayISTString } from '@/shared/utils/date'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import BetListPage from './BetListPage'
 import { getBetRangeForPreset } from './betListModel'
 
@@ -390,7 +391,8 @@ describe('BetListPage', () => {
     await waitFor(() => assert.deepEqual(lastSent('BetsPage'), {
       domain: 'SPORTS', filters: { status: ['settled'], dateFrom: '2026-10-01', dateTo: '2026-10-07' }, offset: 0, limit: 50,
     }))
-    assert.ok(screen.getByRole('button', { name: 'Date range: 2026-10-01 – 2026-10-07' }))
+    // Thursday to Wednesday: no quick range is ever these days, so the field calls the range Custom.
+    assert.ok(screen.getByRole('button', { name: 'Date range: 01 Oct 2026 – 07 Oct 2026, Custom' }))
     ranged.unmount()
 
     renderPage(defaultHandler, '/bets?search=BET-77')
@@ -578,20 +580,25 @@ describe('BetListPage', () => {
   test('applies a staged date preset and a custom range; a non-Today date counts as a filter', async () => {
     await renderLoaded()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Today' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Last 7 Days' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    const week = getBetRangeForPreset('last7days')
-    await waitFor(() => assert.deepEqual(lastSent('BetsPage').filters, { dateFrom: week.from, dateTo: week.to }))
+    // Yesterday is a preset of this page: the chip arrives by name and the page's model gives its day.
+    fireEvent.click(screen.getByRole('button', { name: /^Date range: .+, Today$/ }))
+    let panel = await screen.findByRole('dialog', { name: 'Date range' })
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'Yesterday' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+    const yesterday = getBetRangeForPreset('yesterday')
+    await waitFor(() => assert.deepEqual(lastSent('BetsPage').filters, { dateFrom: yesterday.from, dateTo: yesterday.to }))
+    await waitFor(() => assert.deepEqual(lastSent('BetsPageTotals').filters, { dateFrom: yesterday.from, dateTo: yesterday.to }))
     assert.equal(screen.getByText(/filters? applied/).textContent, '1 filter applied')
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the panel closed'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Last 7 Days' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Custom Range' }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-15' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    // Any other range is picked on the calendar: the first day pressed starts it, the second ends it.
+    fireEvent.click(screen.getByRole('button', { name: /^Date range: .+, Yesterday$/ }))
+    panel = await screen.findByRole('dialog', { name: 'Date range' })
+    pickCalendarRange(panel, '2026-09-01', '2026-09-15')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
     await waitFor(() => assert.deepEqual(lastSent('BetsPage').filters, { dateFrom: '2026-09-01', dateTo: '2026-09-15' }))
-    assert.ok(screen.getByRole('button', { name: 'Date range: 2026-09-01 – 2026-09-15' }))
+    assert.ok(screen.getByRole('button', { name: 'Date range: 01 Sep 2026 – 15 Sep 2026, Custom' }))
+    assert.equal(screen.getByText(/filters? applied/).textContent, '1 filter applied')
   })
 
   test('an admin searches agents from two characters and filters by the chosen username', async () => {

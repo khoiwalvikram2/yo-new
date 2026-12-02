@@ -17,7 +17,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--acc);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
   color: var(--ink);
 }
 

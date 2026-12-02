@@ -116,11 +116,16 @@ export function inTenant(column: SQL, tenant?: string): SQL {
   return tenant === undefined ? sql`TRUE` : sql`${column} = ${tenant}`
 }
 
-/** The user `alias` is a player: it holds no admin role in its tenant. */
+/**
+ * The user `alias` is a player: it holds no role in its tenant. Any role makes it a staff account (the Whitelabel
+ * Admin, a support admin on "SPORT BUILDER" or "Finance Manager", the Super Admin), the same rule as the players list
+ * (usersRepo's notStaffAccount) and getAdminUserIds. This used to match only roles NAMED like '%admin%', so the
+ * dashboards counted support admins as players (owner, 2026-11-19).
+ */
 export function isPlayer(alias: SQL): SQL {
   return sql`NOT EXISTS (
-    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-    WHERE ur.user_id = ${alias}.id AND ur.tenant = ${alias}.tenant AND LOWER(r.name) LIKE '%admin%'
+    SELECT 1 FROM user_roles ur
+    WHERE ur.user_id = ${alias}.id AND ur.tenant = ${alias}.tenant
   )`
 }
 
@@ -194,7 +199,7 @@ async function activity(scope: DashboardOperationsScope, from: Date, to: Date, o
     one(sql`SELECT COUNT(DISTINCT b.user_id)::int AS n FROM (${betBranches(scope, (t) => sql`${ALIAS[t]}.status::text IN (${OPEN[t]})`)}) b`),
     // Online: signed in, or placed a bet, in the trailing window. The platform keeps no heartbeat.
     one(sql`SELECT COUNT(DISTINCT o.user_id)::int AS n FROM (
-      SELECT u.id AS user_id FROM users u WHERE ${inTenant(sql`u.tenant`, scope.tenant)} AND u.last_login_at >= ${onlineSince}
+      SELECT u.id AS user_id FROM users u WHERE ${inTenant(sql`u.tenant`, scope.tenant)} AND ${isPlayer(sql`u`)} AND u.last_login_at >= ${onlineSince}
       UNION ALL
       ${betBranches(scope, (t) => sql`${ALIAS[t]}.created_at >= ${onlineSince}`)}
     ) o`),

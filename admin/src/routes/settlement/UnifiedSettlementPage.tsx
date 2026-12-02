@@ -272,6 +272,9 @@ function UnifiedSettlementPageContent() {
         <div><p className={styles.sectionTitle}>Settlement activity · {dashboardRangeLabel}</p><p className={styles.note}>Pending balances are live. The date filter applies to completed settlements and commission payments. Dates use {timeZone}.</p></div>
         <DateRangeField label="Activity period" presets={SETTLEMENT_DATE_PRESETS} appliedPreset={dashboardPeriod.preset}
           appliedFrom={dashboardRange.fromDate} appliedTo={dashboardRange.toDate}
+          /* The page resolves every preset to its days, in the tenant's zone, so they are the range in force;
+             the field counts its quick ranges from the same "today" the page does. */
+          showAppliedRange today={settlementDashboardPeriod({ preset: 'today' }, timeZone, dashboardAsOf).fromDate}
           onReset={() => { setDashboardAsOf(new Date()); setDashboardPeriod({ preset: 'thisMonth' }); }}
           onApply={payload => {
             setDashboardAsOf(new Date());

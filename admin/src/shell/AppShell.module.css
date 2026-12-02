@@ -68,3 +68,48 @@
   scrollbar-width: thin;
   scrollbar-color: var(--sb) transparent;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Glass (player skin; owner, 2026-11-18: the dashboard's light translucent cards, then "aise hi sare
+   page me"). <main> points the kit's --card-* tokens at the glass set (tokens.css --glass-*), so every
+   Card, KPI tile, tab strip, filter strip and sticky bar on every page is drawn as glass, and paints the
+   soft wash they sit over: glass over a flat page has nothing to show through it. The wash scrolls with
+   the page (local) and repeats every 1600px. Dialogs, drawers, menus and popovers portal to <body>,
+   outside <main>, and stay solid.
+     --card-bg     a card, a tile              --card-line   its light edge
+     --card-head-bg the veil of a head bar     --card-rule   a hairline drawn on glass
+     --card-inset  what only matched its card  --card-cover  what covers scrolling content
+     --card-blur / --card-shadow / --card-wash
+   --------------------------------------------------------------------------------------------- */
+:global(html:not([data-skin='classic'])) .main {
+  --card-bg: var(--glass-bg);
+  --card-head-bg: var(--glass-head);
+  --card-line: var(--glass-line);
+  --card-rule: var(--glass-rule);
+  --card-inset: transparent;
+  --card-cover: var(--glass-cover);
+  --card-shadow: var(--glass-shadow);
+  --card-blur: var(--glass-blur);
+  /* the wash, for a page root that goes fullscreen and must paint it itself (LiveWorkspace) */
+  --card-wash: var(--glass-wash);
+  background-image: var(--glass-wash);
+  background-size: 100% 1600px;
+  background-repeat: repeat-y;
+  background-attachment: local;
+}
+
+/* Someone who asked their system for less transparency gets the solid cards back. */
+@media (prefers-reduced-transparency: reduce) {
+  :global(html:not([data-skin='classic'])) .main {
+    --card-bg: initial;
+    --card-head-bg: initial;
+    --card-line: initial;
+    --card-rule: initial;
+    --card-inset: initial;
+    --card-cover: initial;
+    --card-shadow: initial;
+    --card-blur: initial;
+    --card-wash: initial;
+    background-image: none;
+  }
+}

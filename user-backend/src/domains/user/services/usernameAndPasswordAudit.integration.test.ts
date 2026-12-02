@@ -28,7 +28,7 @@ test.before(() => guard(pool))
 test.after(() => pool.end())
 test.afterEach(() => mock.restoreAll())
 
-async function playerWith(tx: any, tenant: string, username: string, password: string, phone: string) {
+async function playerWith(tx: any, tenant: string, username: string, password: string, phone: string | null) {
   const [row] = await tx.insert(t.users).values({ tenant, name: `vfyfix ${username}`, username, phone, passwordHash: await bcrypt.hash(password, 4), status: 'active' }).returning()
   await tx.insert(t.wallets).values({ tenant, userId: row.id, cash: '0', currency: 'INR' })
   return row
@@ -62,6 +62,54 @@ test('the database refuses a duplicate username in the tenant, ignoring case and
     routeDbToTransaction(mock, db, tx)
     assert.equal((await loginWithPassword('vfyfix_twin', 'vfyfix-First1', f.tenant)).user.id, String(first.id))
     await assert.rejects(loginWithPassword('vfyfix_twin', 'vfyfix-Wrong3', f.tenant), { message: 'Invalid credentials' })
+    mock.restoreAll()
+  })
+})
+
+// Owner, 2026-11-18: a CREDIT agent's player is created without a phone and signs in with its username, so the
+// username login has to be forgiving about how it is typed and must not mistake a number for "a phone, or nothing".
+test('a player without a phone signs in with its username: case and spaces ignored, a digits-only name too', async () => {
+  await rollback(db, async (tx) => {
+    const f = await fixture(tx)
+    const credit = await playerWith(tx, f.tenant, 'vfyfixcredit9', 'vfyfix-Credit1', null)
+    const digits = await playerWith(tx, f.tenant, '741998123456', 'vfyfix-Digits1', null)
+    const withPhone = await playerWith(tx, f.tenant, 'vfyfixphone', 'vfyfix-Phone1', '7419981234')
+    routeDbToTransaction(mock, db, tx)
+
+    const signedIn = await loginWithPassword('vfyfixcredit9', 'vfyfix-Credit1', f.tenant)
+    assert.equal(signedIn.user.id, String(credit.id))
+    assert.equal(signedIn.user.phone, '', 'the profile of a player without a phone has an empty one')
+    // Typed with capitals or stray spaces, as on a phone keyboard.
+    assert.equal((await loginWithPassword('  VfyfixCredit9 ', 'vfyfix-Credit1', f.tenant)).user.id, String(credit.id))
+    await assert.rejects(loginWithPassword('vfyfixcredit9', 'vfyfix-Wrong99', f.tenant), { message: 'Invalid credentials' })
+
+    // A username of digits only looks like a phone number: nobody's phone, so it is read as the username it is.
+    assert.equal((await loginWithPassword('741998123456', 'vfyfix-Digits1', f.tenant)).user.id, String(digits.id))
+    await assert.rejects(loginWithPassword('741998123456', 'vfyfix-Wrong99', f.tenant), { message: 'Invalid credentials' })
+
+    // The phone login is as it was, and a number typed with spaces round it is still a phone.
+    assert.equal((await loginWithPassword('+917419981234', 'vfyfix-Phone1', f.tenant)).user.id, String(withPhone.id))
+    assert.equal((await loginWithPassword('7419981234', 'vfyfix-Phone1', f.tenant)).user.id, String(withPhone.id))
+    assert.equal((await loginWithPassword(' 7419981234 ', 'vfyfix-Phone1', f.tenant)).user.id, String(withPhone.id))
+
+    // A digits-only username that is also somebody else's phone number: the password picks the account, and
+    // neither can get into the other's.
+    mock.restoreAll()
+    const clash = await playerWith(tx, f.tenant, '7419981234', 'vfyfix-Clash1', null)
+    routeDbToTransaction(mock, db, tx)
+    assert.equal((await loginWithPassword('7419981234', 'vfyfix-Clash1', f.tenant)).user.id, String(clash.id))
+    assert.equal((await loginWithPassword('7419981234', 'vfyfix-Phone1', f.tenant)).user.id, String(withPhone.id))
+    await assert.rejects(loginWithPassword('7419981234', 'vfyfix-Wrong99', f.tenant), { message: 'Invalid credentials' })
+    // The same password on both: nobody is signed in, and the message asks for help instead of naming a way in
+    // the player may not have (a phone-less player cannot "log in with your phone number").
+    mock.restoreAll()
+    await tx.update(t.users).set({ passwordHash: await bcrypt.hash('vfyfix-Phone1', 4) }).where(eq(t.users.id, clash.id))
+    routeDbToTransaction(mock, db, tx)
+    await assert.rejects(loginWithPassword('7419981234', 'vfyfix-Phone1', f.tenant), { message: 'More than one account matches these details. Please contact support.' })
+    // A username is the tenant's own: the same name signs nobody in on another brand.
+    const other = await (async () => { mock.restoreAll(); const o = await fixture(tx); routeDbToTransaction(mock, db, tx); return o })()
+    await assert.rejects(loginWithPassword('vfyfixcredit9', 'vfyfix-Credit1', other.tenant), { message: 'Invalid credentials' })
+    await new Promise((resolve) => setTimeout(resolve, 150))
     mock.restoreAll()
   })
 })

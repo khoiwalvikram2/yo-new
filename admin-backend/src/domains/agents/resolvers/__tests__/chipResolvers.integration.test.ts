@@ -323,7 +323,7 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 		const poolBefore = await poolAvailable()
 		const row = await agentsResolvers.AgentsMutation.createAgent(
 			null,
-			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipres_root2', password: 'secret123', currency: 'INR', creditLimit: 50000, openingChips: 5000 } },
+			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipresroot2', password: 'secret123', currency: 'INR', creditLimit: 50000, openingChips: 5000 } },
 			adminCtx()
 		)
 		const [agent] = await q(sql`SELECT chip_balance, credit_limit, credit_used FROM agents WHERE id = ${row.id}::uuid`)
@@ -341,7 +341,7 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 	it("createAgent: a sub-agent's opening chips come from its parent; a refused deposit leaves no agent behind", async () => {
 		const row = await agentsResolvers.AgentsMutation.createAgent(
 			null,
-			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipres_sub_ok', password: 'secret123', currency: 'INR', creditLimit: 800, openingChips: 500 } },
+			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipressubok', password: 'secret123', currency: 'INR', creditLimit: 800, openingChips: 500 } },
 			agentCtx(ag.A)
 		)
 		assert.deepEqual([await chips(row.id), await chips(ag.A)], [500, 7600])
@@ -351,12 +351,12 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 			async () =>
 				agentsResolvers.AgentsMutation.createAgent(
 					null,
-					{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipres_sub_poor', password: 'secret123', currency: 'INR', openingChips: 1_000_000 } },
+					{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipressubpoor', password: 'secret123', currency: 'INR', openingChips: 1_000_000 } },
 					agentCtx(ag.A)
 				),
 			refusal('Opening chips: Not enough chips: available 7,600.00')
 		)
-		const left = await q(sql`SELECT count(*)::int AS n FROM agent_credentials WHERE tenant_id = ${T} AND username = 'chipres_sub_poor'`)
+		const left = await q(sql`SELECT count(*)::int AS n FROM agent_credentials WHERE tenant_id = ${T} AND username = 'chipressubpoor'`)
 		assert.equal(left[0].n, 0)
 		assert.equal(await chips(ag.A), 7600)
 	})
@@ -364,7 +364,7 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 	it("createPlayerForAgent: an agent's own credit player with its credit reference and opening chips", async () => {
 		const out = await playersMutations.createPlayerForAgent(
 			null,
-			{ input: { agentId: 'self', name: 'Chip Player', username: `chipres_pn_${RUN}`, phone: `91${Date.now().toString().slice(-8)}`, password: 'longenough1', creditLimit: 1000, openingChips: 250 } },
+			{ input: { agentId: 'self', name: 'Chip Player', username: `chiprespn${RUN}`, phone: `91${Date.now().toString().slice(-8)}`, password: 'longenough1', creditLimit: 1000, openingChips: 250 } },
 			agentCtx(ag.A)
 		)
 		const playerId = Number(out.playerId)
@@ -379,17 +379,17 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 		const poolBefore = await poolAvailable()
 		const wl = await usersMutations.createPlayer(
 			null,
-			{ input: { name: 'WL Chip Player', phone: `92${Date.now().toString().slice(-8)}`, username: `chipres_wl_${RUN}`, password: 'longenough1', playerType: 'WHITELABEL_CREDIT', creditLimit: 2000, openingChips: 150 } },
+			{ input: { name: 'WL Chip Player', phone: `92${Date.now().toString().slice(-8)}`, username: `chipreswl${RUN}`, password: 'longenough1', playerType: 'WHITELABEL_CREDIT', creditLimit: 2000, openingChips: 150 } },
 			adminCtx()
 		)
 		// Chips move only between a direct parent and its child (decision 3). An admin creating an AGENT_CREDIT player
 		// under A may give it opening chips (owner decision 2026-11-04): they come out of A's own chips, not the pool.
-		const apInput = { name: 'Agent Chip Player', phone: `93${Date.now().toString().slice(-8)}`, username: `chipres_ap_${RUN}`, password: 'longenough1', playerType: 'AGENT_CREDIT', agentId: ag.A }
+		const apInput = { name: 'Agent Chip Player', phone: `93${Date.now().toString().slice(-8)}`, username: `chipresap${RUN}`, password: 'longenough1', playerType: 'AGENT_CREDIT', agentId: ag.A }
 		await assert.rejects(
 			async () => usersMutations.createPlayer(null, { input: { ...apInput, openingChips: 100_000 } }, adminCtx()),
 			refusal('Opening chips: Not enough chips: available 7,350.00')
 		)
-		const refused = await q(sql`SELECT count(*)::int AS n FROM users WHERE tenant = ${T} AND username = ${`chipres_ap_${RUN}`}`)
+		const refused = await q(sql`SELECT count(*)::int AS n FROM users WHERE tenant = ${T} AND username = ${`chipresap${RUN}`}`)
 		assert.equal(refused[0].n, 0, 'the refusal rolled the player back')
 		const ap = await usersMutations.createPlayer(null, { input: { ...apInput, openingChips: 100 } }, adminCtx())
 		assert.deepEqual([await cash(Number(wl.user.id)), await cash(Number(ap.user.id))], [150, 100])
@@ -408,12 +408,12 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 			async () =>
 				playersMutations.createPlayerForAgent(
 					null,
-					{ input: { agentId: 'self', name: 'Too Rich', phone: `94${Date.now().toString().slice(-8)}`, username: `chipres_rich_${RUN}`, password: 'longenough1', openingChips: 999999 } },
+					{ input: { agentId: 'self', name: 'Too Rich', phone: `94${Date.now().toString().slice(-8)}`, username: `chipresrich${RUN}`, password: 'longenough1', openingChips: 999999 } },
 					agentCtx(ag.B)
 				),
 			refusal('Opening chips: Not enough chips: available 1,500.00')
 		)
-		const left = await q(sql`SELECT count(*)::int AS n FROM users WHERE tenant = ${T} AND username = ${`chipres_rich_${RUN}`}`)
+		const left = await q(sql`SELECT count(*)::int AS n FROM users WHERE tenant = ${T} AND username = ${`chipresrich${RUN}`}`)
 		assert.equal(left[0].n, 0, 'the refused deposit rolled the player back')
 		assert.equal(await chips(ag.B), 1500)
 	})

@@ -314,7 +314,7 @@
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .selectedCopy strong,

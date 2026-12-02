@@ -1,70 +1,126 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { IconCalendar } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
 import { Button, type ButtonSize } from './Button'
-import {
-  DateRangePanel,
-  type DateRangePanelProps,
-} from './DateRangePanel'
+import { DateRangePanel, type DateRangePanelProps } from './DateRangePanel'
+import { Dialog } from './Dialog'
 import { Popover } from './Popover'
+import { validDay } from './calendarDays'
 import { strokeFor } from './icons'
+import { istToday } from './istDate'
+import { STANDARD_RANGES, formatDayRange } from './rangePresets'
+import { appliedDraft, useDateRangePanel } from './useDateRangePanel'
 import styles from './DateRangeField.module.css'
 
 export interface DateRangeFieldProps
   extends Omit<DateRangePanelProps, 'className' | 'onDone'> {
   /** Names the trigger and its popover. @default 'Period' */
   label?: string
-  /** Visible text for the controlled value. By default it is derived from the preset or custom days. */
+  /** Visible text for the controlled value, in place of the range and its tag. */
   valueLabel?: string
   /** @default 'sm' */
   size?: Extract<ButtonSize, 'sm' | 'md'>
+  /** The button's face: the filter rows' pill, or a plain button beside a page title. @default 'pill' */
+  variant?: 'pill' | 'secondary'
   disabled?: boolean
   className?: string
   panelClassName?: string
 }
 
-function derivedValueLabel({
-  presets,
-  appliedPreset,
-  appliedFrom,
-  appliedTo,
-  customValue = 'custom',
-}: Pick<
-  DateRangeFieldProps,
-  'presets' | 'appliedPreset' | 'appliedFrom' | 'appliedTo' | 'customValue'
->): string {
-  if (appliedPreset === customValue && appliedFrom && appliedTo) {
-    return `${appliedFrom} – ${appliedTo}`
-  }
-  return presets.find((preset) => preset.value === appliedPreset)?.label ?? appliedPreset
+/** What the button says: the range in force and the name it goes by, or a name alone when there is no
+ *  range to state (all dates, or a preset whose days the page did not give). */
+function triggerText(props: DateRangeFieldProps, today: string): { text: string; tag?: string } {
+  const { presets, appliedPreset, customValue = 'custom', valueLabel } = props
+  if (valueLabel !== undefined) return { text: valueLabel }
+  const named = presets.find((preset) => preset.value === appliedPreset)?.label
+  const applied = appliedDraft(props, today)
+  if (!applied.from) return { text: named ?? appliedPreset }
+  const text = formatDayRange(applied.from, applied.to)
+  if (appliedPreset !== customValue) return { text, tag: named ?? appliedPreset }
+  return { text, tag: STANDARD_RANGES.find((range) => range.value === applied.chip)?.label ?? 'Custom' }
+}
+
+interface SheetProps {
+  panel: DateRangePanelProps
+  onClose: () => void
+}
+
+/* The phone sheet. Its own component, mounted only while open, so the staging starts from the applied
+   period on every opening, as the popover's does. */
+function RangeSheet({ panel, onClose }: SheetProps) {
+  const { picker, footer } = useDateRangePanel(panel, { touch: true })
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title="Select dates"
+      size="xl"
+      square
+      className={styles.sheet}
+      overlayClassName={styles.sheetOverlay}
+      footer={footer}
+    >
+      {picker}
+    </Dialog>
+  )
 }
 
 /**
- * Controlled period field. DateRangePanel owns only a temporary draft; the applied preset/range
- * always comes back through props. Closing without Apply therefore discards the draft.
+ * Controlled period field: one button stating the period in force, which opens the period panel (quick
+ * ranges, a calendar, Apply) as a popover, or as a bottom sheet below 640px. The panel owns only a
+ * temporary draft; the applied preset/range always comes back through props, so closing without Apply
+ * discards the draft.
  */
-export function DateRangeField({
-  label = 'Period',
-  valueLabel,
-  size = 'sm',
-  disabled = false,
-  className,
-  panelClassName,
-  presets,
-  appliedPreset,
-  appliedFrom,
-  appliedTo,
-  customValue,
-  onApply,
-  onReset,
-  min,
-  max,
-}: DateRangeFieldProps) {
+export function DateRangeField(props: DateRangeFieldProps) {
+  const { label = 'Period', size = 'sm', variant = 'pill', disabled = false, className, panelClassName } = props
   const [open, setOpen] = useState(false)
-  const currentLabel = useMemo(
-    () => valueLabel ?? derivedValueLabel({ presets, appliedPreset, appliedFrom, appliedTo, customValue }),
-    [valueLabel, presets, appliedPreset, appliedFrom, appliedTo, customValue],
+  const { isMobile } = useBreakpoint()
+  const today = validDay(props.today) ?? istToday()
+  const { text, tag } = triggerText(props, today)
+
+  const panel: DateRangePanelProps = {
+    presets: props.presets,
+    appliedPreset: props.appliedPreset,
+    appliedFrom: props.appliedFrom,
+    appliedTo: props.appliedTo,
+    customValue: props.customValue,
+    showAppliedRange: props.showAppliedRange,
+    onApply: props.onApply,
+    onReset: props.onReset,
+    onDone: () => setOpen(false),
+    min: props.min,
+    max: props.max,
+    today,
+  }
+
+  const face = {
+    variant,
+    size,
+    disabled,
+    className: styles.trigger,
+    icon: <IconCalendar size={16} stroke={strokeFor(16)} />,
+    'aria-label': tag ? `${label}: ${text}, ${tag}` : `${label}: ${text}`,
+  }
+  const faceLabel = (
+    <span className={styles.triggerInner}>
+      <span className={styles.range}>{text}</span>
+      {tag ? <span className={styles.tag}>{tag}</span> : null}
+    </span>
   )
+
+  if (isMobile) {
+    return (
+      <span className={clsx(styles.field, className)} data-caption={label}>
+        <Button {...face} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+          {faceLabel}
+        </Button>
+        {open ? <RangeSheet panel={panel} onClose={() => setOpen(false)} /> : null}
+      </span>
+    )
+  }
 
   return (
     <span className={clsx(styles.field, className)} data-caption={label}>
@@ -73,33 +129,14 @@ export function DateRangeField({
         onOpenChange={setOpen}
         placement="bottom-end"
         label={label}
-        trigger={
-          <Button
-            variant="pill"
-            size={size}
-            disabled={disabled}
-            className={styles.trigger}
-            icon={<IconCalendar size={16} stroke={strokeFor(16)} />}
-            aria-label={`${label}: ${currentLabel}`}
-          >
-            {currentLabel}
-          </Button>
-        }
+        trigger={<Button {...face}>{faceLabel}</Button>}
       >
-        <DateRangePanel
-          presets={presets}
-          appliedPreset={appliedPreset}
-          appliedFrom={appliedFrom}
-          appliedTo={appliedTo}
-          customValue={customValue}
-          onApply={onApply}
-          onReset={onReset}
-          onDone={() => setOpen(false)}
-          min={min}
-          max={max}
-          className={clsx(styles.panel, panelClassName)}
-        />
+        <DateRangePanel {...panel} className={clsx(styles.panel, panelClassName)} />
       </Popover>
     </span>
   )
 }
+
+/* In a FilterBar the period field stays in the bar when the other controls fold into the Filters sheet
+   (FilterBar.tsx, isPinned): the date filter is in sight on every page. */
+DateRangeField.filterBarPinned = true

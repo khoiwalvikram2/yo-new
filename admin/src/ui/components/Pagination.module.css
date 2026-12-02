@@ -9,7 +9,8 @@
   min-width: 0;
   padding: 12px var(--card-pad);
   border-top: 1px solid var(--line);
-  background: var(--surf);
+  /* The bar only ever matched the card it closes: on a glass card (--card-inset) it paints nothing. */
+  background: var(--card-inset, var(--surf));
   color: var(--ink-2);
   font-family: var(--font-ui);
 }

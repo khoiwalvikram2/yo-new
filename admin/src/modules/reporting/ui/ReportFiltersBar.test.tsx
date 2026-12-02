@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useReportingStore } from '@/state/reportingStore'
 import { AGENTS_SEARCH_QUERY, BONUS_CAMPAIGNS_QUERY } from '../drillDownQueries'
 import { ReportFiltersBar } from './ReportFiltersBar'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 
 interface QueryOptions {
   variables: Record<string, unknown>
@@ -54,7 +55,7 @@ describe('ReportFiltersBar', () => {
   test('by default: the date range only, both option queries skipped, one filter applied', () => {
     render(<ReportFiltersBar />)
     const bar = screen.getByRole('search', { name: 'Filters' })
-    assert.ok(within(bar).getByRole('button', { name: 'Date range: 2000-01-01 – 2026-10-07' }))
+    assert.ok(within(bar).getByRole('button', { name: 'Date range: 01 Jan 2000 – 07 Oct 2026, Custom' }))
     assert.equal(within(bar).queryAllByRole('combobox').length, 0)
     assert.equal(within(bar).getByRole('status').textContent, '1 filter applied')
     assert.ok(within(bar).getByRole('button', { name: 'Clear all' }))
@@ -155,16 +156,21 @@ describe('ReportFiltersBar', () => {
 
   test('a custom range applies as calendar days; All dates clears the range', () => {
     render(<ReportFiltersBar />)
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: 2000-01-01 – 2026-10-07' }))
-    const presets = screen.getByRole('group', { name: 'Period presets' })
-    assert.equal(within(presets).getByRole('button', { name: 'Custom range' }).getAttribute('aria-pressed'), 'true')
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Date range: 01 Jan 2000 – 07 Oct 2026, Custom' }))
+    const panel = screen.getByRole('dialog', { name: 'Date range' })
+    // the range in force is staged on the calendar; no quick range is this one
+    assert.deepEqual(
+      Array.from(panel.querySelectorAll('[data-day][aria-pressed="true"]'), (day) => (day as HTMLElement).dataset.day),
+      ['2026-10-07'],
+      'the month shown is the last one of the range; its start is 26 years back',
+    )
+    pickCalendarRange(panel, '2026-09-01', '2026-09-30')
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     assert.equal(filters().dateFrom, '2026-09-01')
     assert.equal(filters().dateTo, '2026-09-30')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: 2026-09-01 – 2026-09-30' }))
+    // the tag after the days depends on today's date (Custom, or Last month during October 2026)
+    fireEvent.click(screen.getByRole('button', { name: /^Date range: 01 Sep 2026 – 30 Sep 2026, / }))
     fireEvent.click(screen.getByRole('button', { name: 'All dates' }))
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     assert.equal(filters().dateFrom, undefined)

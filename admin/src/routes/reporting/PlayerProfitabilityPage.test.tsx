@@ -16,6 +16,7 @@ import type { DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import PlayerProfitabilityPage from './PlayerProfitabilityPage'
 import styles from './PlayerProfitabilityPage.module.css'
+import { applyQuickRange } from '@/ui/testing/calendarRange'
 import {
   CASINO_PLAYER_BREAKDOWN_QUERY,
   MATKA_PLAYER_BREAKDOWN_QUERY,
@@ -438,13 +439,13 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
     await loaded()
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'Period' })).getByRole('button', { name: 'Today' }))
+    applyQuickRange('Period', 'Today')
     await waitFor(() => {
       assert.deepEqual(lastOptions('SportsPlayerBreakdownProfitability').variables, { filter: TODAY })
       assert.deepEqual(lastOptions('MatkaPlayerBreakdownProfitability').variables, { filter: TODAY })
     })
     assert.equal(currentPage(), '1')
-    await screen.findByRole('button', { name: 'Period: 07 Oct 2026 – 07 Oct 2026' })
+    await screen.findByRole('button', { name: 'Period: 07 Oct 2026 – 07 Oct 2026, Today' })
     await waitFor(() => assert.equal(counters.matka, 2))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))

@@ -147,7 +147,8 @@
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  /* --card-bg: see Card.module.css. Unset, the solid strip. */
+  background: var(--card-bg, var(--surf));
   scrollbar-width: none;
 }
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ApolloLink, InMemoryCache, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
@@ -10,6 +10,7 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { usePlayerProfileStore } from '@/state/playerProfileStore'
 import { chipAccountFixture, chipPoolFixture, chipRowFixture } from '@/modules/chips/chipTestKit'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import PlayerProfilePage from './index'
 import { playerProfileResponse, type PlayerFixtureState } from '../../../../../test/playerProfilePreviewData'
 const callbacks = vi.hoisted(() => ({ close: vi.fn(), success: vi.fn() }))
@@ -88,6 +89,23 @@ async function tab(label: string, heading: string) {
   fireEvent.click(screen.getByRole('tab', { name: label }))
   return screen.findByRole('heading', { name: heading })
 }
+// The period is the kit's period field: its button opens the quick ranges and a calendar, and nothing reaches
+// the store until Apply. Its "today" is the IST day: 2026-10-06T18:30Z is midnight starting Wed 7 Oct 2026 there.
+const IST_7_OCT = '2026-10-06T18:30:00.000Z'
+function at(instant: string) { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(instant)) }
+afterEach(() => { vi.useRealTimers() })
+async function openPeriod() {
+  fireEvent.click(screen.getByRole('button', { name: /^Date range:/ }))
+  return screen.findByRole('dialog', { name: 'Date range' })
+}
+async function applyPeriod(stage: (panel: HTMLElement) => void, action = 'Apply') {
+  const panel = await openPeriod(); stage(panel)
+  fireEvent.click(within(panel).getByRole('button', { name: action }))
+  await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Date range' }) === null, 'the period panel closed'))
+}
+const chip = (name: string) => (panel: HTMLElement) => fireEvent.click(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name }))
+// What the Overview last asked for: { playerId, dateRange, dateFrom, dateTo }.
+const overviewInput = () => (calls.filter((call) => call.name === 'PlayerOverview').at(-1)?.variables as { input: Record<string, unknown> } | undefined)?.input
 describe('Player Profile workspace', () => {
   test('keeps all existing page branches and role/type-specific tabs without implicit mutations', async () => {
     workspace({ type: 'WHITELABEL_CREDIT' })
@@ -156,7 +174,7 @@ describe('Player Profile workspace', () => {
     workspace(); await screen.findByRole('heading', { name: 'Performance by product' })
     fireEvent.click(within(screen.getByRole('region', { name: 'Recent bets' })).getByRole('button', { name: 'All bets' }))
     assert.equal(screen.getByRole('tab', { name: 'Bets History' }).getAttribute('aria-selected'), 'true')
-    assert.ok(screen.getByRole('group', { name: 'Date range' }))
+    assert.ok(screen.getByRole('button', { name: /^Date range:/ }))
     fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
     fireEvent.click(await screen.findByRole('button', { name: 'VIP status' }))
     assert.equal(screen.getByRole('tab', { name: 'VIP Status' }).getAttribute('aria-selected'), 'true')
@@ -181,15 +199,48 @@ describe('Player Profile workspace', () => {
     const group = within(screen.getByRole('group', { name: 'Wallet type' })); fireEvent.click(group.getByRole('button', { name: 'Bonus' }))
     assert.ok(screen.getAllByText('••••').length >= 4)
   })
-  test('date preset and explicit custom dates retain the PlayerOverview input contract', async () => {
-    workspace(); await screen.findByRole('heading', { name: 'Performance by product' })
-    const period = within(screen.getByRole('group', { name: 'Date range' }))
-    fireEvent.click(period.getByRole('button', { name: 'Last week' }))
-    await waitFor(() => assert.ok(calls.some((call) => call.name === 'PlayerOverview' && (call.variables as { input: { dateRange: string } }).input.dateRange === '7d')))
-    fireEvent.click(period.getByRole('button', { name: 'Custom' }))
-    fireEvent.change(await screen.findByLabelText('From'), { target: { value: '2026-09-01' } })
-    fireEvent.change(await screen.findByLabelText('To'), { target: { value: '2026-09-30' } })
-    await waitFor(() => assert.ok(calls.some((call) => call.name === 'PlayerOverview' && JSON.stringify(call.variables).includes('"dateFrom":"2026-09-01"') && JSON.stringify(call.variables).includes('"dateTo":"2026-09-30"'))))
+  test('the period is one field: no preset rail and no From / To date inputs beside it', async () => {
+    at(IST_7_OCT); workspace(); await screen.findByRole('heading', { name: 'Performance by product' })
+    assert.ok(screen.getByRole('button', { name: 'Date range: 07 Oct 2026 – 07 Oct 2026, Today' }))
+    assert.ok(screen.queryByRole('group', { name: 'Date range' }) === null, 'no segmented presets')
+    assert.ok(screen.queryByLabelText('From') === null && screen.queryByLabelText('To') === null, 'no date inputs')
+    const panel = await openPeriod()
+    assert.deepEqual(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getAllByRole('button').map((button) => button.textContent), ['All time', 'Today', 'Yesterday', 'Last week', 'Last month'])
+    assert.deepEqual(overviewInput(), { playerId: 'p1', dateRange: 'today', dateFrom: null, dateTo: null })
+  })
+  test('quick ranges keep the PlayerOverview input contract: the store\'s presets by name, the others as their IST days', async () => {
+    at(IST_7_OCT); workspace(); await screen.findByRole('heading', { name: 'Performance by product' })
+    await applyPeriod(chip('Yesterday'))
+    await waitFor(() => assert.deepEqual(overviewInput(), { playerId: 'p1', dateRange: 'yesterday', dateFrom: null, dateTo: null }))
+    // "No date filter" is `all` to the field and `all_time` to the store and the API.
+    await applyPeriod(chip('All time'))
+    await waitFor(() => assert.deepEqual(overviewInput(), { playerId: 'p1', dateRange: 'all_time', dateFrom: null, dateTo: null }))
+    assert.ok(screen.getByRole('button', { name: 'Date range: All time' }))
+    // Wed 7 Oct is in the week of Mon 5 Oct: last week is Mon 28 Sep to Sun 4 Oct, last month is September.
+    await applyPeriod(chip('Last week'))
+    await waitFor(() => assert.deepEqual(overviewInput(), { playerId: 'p1', dateRange: '', dateFrom: '2026-09-28', dateTo: '2026-10-04' }))
+    assert.ok(screen.getByRole('button', { name: 'Date range: 28 Sep 2026 – 04 Oct 2026, Last week' }))
+    await applyPeriod(chip('Last month'))
+    await waitFor(() => assert.deepEqual(overviewInput(), { playerId: 'p1', dateRange: '', dateFrom: '2026-09-01', dateTo: '2026-09-30' }))
+    assert.equal(calls.some((call) => call.name === 'PlayerOverview' && ['7d', '30d'].includes(String((call.variables as { input: { dateRange: string } }).input.dateRange))), false, 'the rolling 7d / 30d presets are no longer sent')
+  })
+  test('a range picked on the calendar reaches PlayerOverview as its two days, on Apply only; Reset returns to Today', async () => {
+    at(IST_7_OCT); workspace(); await screen.findByRole('heading', { name: 'Performance by product' })
+    const reads = () => calls.filter((call) => call.name === 'PlayerOverview').length
+    const before = reads()
+    const panel = await openPeriod()
+    pickCalendarRange(panel, '2026-09-01', '2026-09-18')
+    assert.equal(reads(), before, 'nothing is read until Apply')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+    await waitFor(() => assert.deepEqual(overviewInput(), { playerId: 'p1', dateRange: '', dateFrom: '2026-09-01', dateTo: '2026-09-18' }))
+    assert.ok(await screen.findByRole('button', { name: 'Date range: 01 Sep 2026 – 18 Sep 2026, Custom' }))
+    // Bets History reads the same period, stated by the same field.
+    fireEvent.click(screen.getByRole('tab', { name: 'Bets History' }))
+    assert.ok(screen.getByRole('button', { name: 'Date range: 01 Sep 2026 – 18 Sep 2026, Custom' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+    await applyPeriod(() => {}, 'Reset')
+    await waitFor(() => assert.deepEqual(overviewInput(), { playerId: 'p1', dateRange: 'today', dateFrom: null, dateTo: null }))
+    assert.ok(screen.getByRole('button', { name: 'Date range: 07 Oct 2026 – 07 Oct 2026, Today' }))
   })
   test('notes validate before submit, preserve exact payload and refresh only on confirmed success', async () => {
     workspace(); await screen.findByRole('region', { name: 'Player summary' }); await tab('Notes & Comms', 'Internal Notes')

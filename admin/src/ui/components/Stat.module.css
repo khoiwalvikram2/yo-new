@@ -19,9 +19,12 @@
   gap: 10px;
   overflow: hidden;
   padding: 14px;
-  border: 1px solid var(--line);
+  /* --card-*: see Card.module.css. Unset, each falls back to the solid card. */
+  border: 1px solid var(--card-line, var(--line));
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
+  -webkit-backdrop-filter: var(--card-blur, none);
+  backdrop-filter: var(--card-blur, none);
   box-shadow: var(--sh);
 }
 
@@ -248,7 +251,13 @@
 
 :global(html:not([data-skin='classic'])) .card {
   gap: 12px;
-  box-shadow: none;
+  box-shadow: var(--card-shadow, none);
+  /* What is drawn on the card (a table's head band, a tile, a hovered row) is a veil of the ink: it tints
+     the glass instead of covering it, and on a solid card it is the same grey as before. */
+  --surf-3: var(--glass-fill);
+  --panel-2: var(--glass-fill-2);
+  --hover: var(--glass-hover);
+  --press: var(--glass-press);
 }
 
 /* .stat__icon: (0,2,1) outranks the hue classes (0,1,0) on the same element, so every hue draws the kit's
@@ -325,7 +334,7 @@
 }
 
 :global(html:not([data-skin='classic'])) .accented.card {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--surf)), var(--surf) 60%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--card-bg, var(--surf))), var(--card-bg, var(--surf)) 60%);
 }
 
 :global(html:not([data-skin='classic'])) .accented .sparkLine {

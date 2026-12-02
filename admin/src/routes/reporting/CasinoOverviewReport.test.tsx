@@ -29,6 +29,7 @@ import pager from '@/ui/components/Pagination.module.css'
 import pill from '@/ui/components/StatusPill.module.css'
 import CasinoOverviewReport from './CasinoOverviewReport'
 import styles from './CasinoOverviewReport.module.css'
+import { applyQuickRange } from '@/ui/testing/calendarRange'
 
 interface HookCall {
   name: string
@@ -593,7 +594,7 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     assert.deepEqual(bodyRows(breakdownTable('Vendor breakdown')).map((row) => cellTexts(row)[0]), ['Ezugi'])
     assert.ok(screen.getByText('1 filter applied'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    applyQuickRange('Period', 'Today')
     let state = useReportingStore.getState() as unknown as { filters: Record<string, unknown> }
     assert.equal(state.filters.dateFrom, TODAY)
     assert.equal(state.filters.dateTo, TODAY)

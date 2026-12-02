@@ -16,7 +16,9 @@ import { resolveOwningAgentForCreate, refuseAgentCallerForAdminCreate } from '@s
 import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf, openingChipsRestrictedUplineRefusal } from '@src/domains/agents/services/openingChips.js'
 import { ChipRepo } from '@src/repos/agents/ChipRepo.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
-import { bettingFlagsFromAgentDomains, playerCreatedMessage } from '@src/domains/players/resolvers/agentPlayerCreation.js'
+import { bettingFlagsFromAgentDomains, bettingFlagsFromWhitelabelGames, newPlayerDomainFlags, playerCreatedMessage, type DomainFlags } from '@src/domains/players/resolvers/agentPlayerCreation.js'
+import { generatePlayerUsername, normalizePlayerUsername, playerUsernameProblem } from '@src/domains/users/playerUsername.js'
+import { playerNeedsPhone, playerPhoneOf } from '@src/domains/users/playerPhone.js'
 import { loadPlayerDomains, PLAYER_DOMAINS } from '@shared/access/playerDomains.js'
 import { playerLimitFields, limitInputError } from '@src/domains/players/playerLimitsInput.js'
 // legacy in-memory usersStore removed
@@ -585,6 +587,8 @@ export const usersMutationResolvers = {
           const notificationService = new NotificationService(notificationsRepo);
           const userName = userData.name || userData.username || `User ID ${idNum}`
           const userPhone = userData.phone || 'N/A'
+          // A player without a phone (a CREDIT agent's player) is named by its username, not "(N/A)".
+          const userContact = userData.phone || (userData.username ? `@${userData.username}` : 'N/A')
           await notificationService.createNotification(
             {
               tenant,
@@ -594,7 +598,7 @@ export const usersMutationResolvers = {
               type: 'PLAYER',
               category: 'general',
               title: 'Withdrawal lock enabled',
-              message: `Withdrawal lock has been enabled for player ${userName} (${userPhone}).`,
+              message: `Withdrawal lock has been enabled for player ${userName} (${userContact}).`,
               actionUrl: `/players/profile/${idNum}`,
               metadata: { userId: idNum, userName, userPhone, action: 'withdrawal_lock_enabled' },
             },
@@ -1014,7 +1018,11 @@ export const usersMutationResolvers = {
     // Required here as on the agent path: a blank name was accepted and stored.
     const name: string = typeof input.name === 'string' ? input.name.trim() : ''
     if (!name) throw new Error('Name is required')
-    const phone: string = input.phone
+    // Every player needs a phone except a CREDIT agent's (playerPhone.ts; owner, 2026-11-18), which signs in with
+    // its username. The input type no longer makes the phone non-null, so the rule is this one. A referral code
+    // never changes a credit type, so the type asked for is the one that counts here.
+    const phone: string | null = playerPhoneOf(input.phone)
+    if (!phone && playerNeedsPhone(playerType)) throw new Error('Phone number is required')
     const email: string | null = input.email || null
     // For credit players: always 0. For regular players: use input value
     // Note: This uses input playerType, not finalPlayerType (which is determined after referral processing)
@@ -1030,25 +1038,29 @@ export const usersMutationResolvers = {
     // For credit players: always false. For others: use input value (default true for REGULAR, SHARING_AGENT_PLAYER, COMMISSION_AGENT_PLAYER)
     const bonusAllowed: boolean = canEditBonus ? (input.bonusAllowed ?? true) : false
     const requirePasswordReset: boolean = input.requirePasswordReset ?? false
-    const sportsVisible: boolean = input.sportsVisible ?? true
-    const sportsBetAllowed: boolean = input.sportsBetAllowed ?? true
-    const casinoVisible: boolean = input.casinoVisible ?? true
-    const casinoBetAllowed: boolean = input.casinoBetAllowed ?? true
-    const matkaVisible: boolean = input.matkaVisible ?? false
-    const matkaBetAllowed: boolean = input.matkaBetAllowed ?? false
+    // The domain flags are settled below, once the player's upline is known (newPlayerDomainFlags): a flag the
+    // input leaves out takes the upline's value. They used to default here to sports and casino on, matka off.
     const riskType: 'low' | 'medium' | 'high' | undefined = input.riskType ? input.riskType.toLowerCase?.() : undefined
     const vipTierId: string | undefined = input.vipTierId ?? undefined
     // Pinning a tier at creation is a VIP change like any other.
     if (vipTierId) requirePermission(ctx, 'players.vip', 'update')
 
-    // Generate a unique 12-char alphanumeric username (not exposed on frontend list)
-    function generateUsername(length = 12): string {
-      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-      let out = ''
-      for (let i = 0; i < length; i++) out += alphabet.charAt(Math.floor(Math.random() * alphabet.length))
-      return out
+    // A given username is stored trimmed and in small letters, and must be small letters and digits only
+    // (playerUsername.ts; owner, 2026-11-18). The admin form requires one; a caller that gives none still gets a
+    // generated one, which passes the same rules. Uniqueness is checked on the creation transaction.
+    const givenUsername = normalizePlayerUsername(input.username)
+    if (givenUsername) {
+      const usernameProblem = playerUsernameProblem(givenUsername)
+      if (usernameProblem) throw new Error(usernameProblem)
     }
-    const username = input.username?.trim?.() || generateUsername(12)
+    // The username is the only way in for a player without a phone, so somebody has to have chosen it.
+    if (!phone && !givenUsername) throw new Error('Username is required for a player without a phone number')
+    // A name of digits only that is another player's phone would sign in as that phone (usernameIsAPlayersPhone).
+    if (givenUsername) {
+      const { usernameIsAPlayersPhone } = await import('@/repos/users/usersRepo.js')
+      if (await usernameIsAPlayersPhone(givenUsername, tenant)) throw new Error(`Username ${givenUsername} is already taken`)
+    }
+    const username = givenUsername || generatePlayerUsername(12)
 
     const password: string | undefined = input.password?.trim?.() || undefined
 
@@ -1129,20 +1141,25 @@ export const usersMutationResolvers = {
     }
 
     // The owning agent, whichever route named it (input or referral code), must
-    // belong to this tenant and be ACTIVE. Its allowedDomains cap the new
+    // belong to this tenant and be ACTIVE. Its allowedDomains are the new
     // player's domain flags (owner decision 4: an agent's domains limit its
     // players' betting).
+    //
+    // A new player starts with its upline's controls (owner, 2026-11-18): the owning agent's domains, or, for a
+    // player with no agent, the games the whitelabel has switched on. The create form no longer sends the six
+    // flags; one that is sent can still switch a domain off, never on beyond the upline.
     const { AgentsRepo: OwningAgentsRepo } = await import('@/repos/agents/AgentsRepo.js')
     const owningAgentsRepo = new OwningAgentsRepo()
-    let domainCap: ReturnType<typeof bettingFlagsFromAgentDomains> | null = null
+    let uplineFlags: DomainFlags = bettingFlagsFromWhitelabelGames(appConfig)
     let owningAgentName: string | null = null
     if (finalAgentId) {
       const owningAgent = await owningAgentsRepo.findByIdScoped(String(finalAgentId), tenant)
       if (!owningAgent) throw new Error('Agent not found')
       if (owningAgent.status !== 'ACTIVE') throw new Error(`Agent is not active. Status: ${owningAgent.status}`)
-      domainCap = bettingFlagsFromAgentDomains(owningAgent.allowedDomains)
+      uplineFlags = bettingFlagsFromAgentDomains(owningAgent.allowedDomains)
       owningAgentName = owningAgent.username || owningAgent.id
     }
+    const domainFlags = newPlayerDomainFlags(input, uplineFlags)
 
     // MONEY-CRITICAL: a credit player's opening chips and the player row are one transaction (spec 2026-11-02
     // §4.4). Creating a credit player no longer allocates a limit from its agent or debits the whitelabel pool
@@ -1180,12 +1197,7 @@ export const usersMutationResolvers = {
         status,
         bonusAllowed,
         requirePasswordReset,
-        sportsVisible: sportsVisible && (domainCap?.sportsVisible ?? true),
-        sportsBetAllowed: sportsBetAllowed && (domainCap?.sportsBetAllowed ?? true),
-        casinoVisible: casinoVisible && (domainCap?.casinoVisible ?? true),
-        casinoBetAllowed: casinoBetAllowed && (domainCap?.casinoBetAllowed ?? true),
-        matkaVisible: matkaVisible && (domainCap?.matkaVisible ?? true),
-        matkaBetAllowed: matkaBetAllowed && (domainCap?.matkaBetAllowed ?? true),
+        ...domainFlags,
         riskType,
         vipTierId,
         vipActor: String(ctx?.user?.id || ctx?.user?.sub || 'admin'),

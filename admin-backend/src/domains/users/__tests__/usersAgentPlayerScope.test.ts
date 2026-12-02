@@ -18,6 +18,7 @@
  */
 import { describe, it, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert/strict'
+import { PgDialect } from 'drizzle-orm/pg-core'
 import { pool, db } from '@src/db/client.js'
 import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js'
@@ -329,6 +330,201 @@ describe('createPlayer resolver (admin path)', () => {
       /Opening chips can only be given to credit players/,
     )
     assert.equal(dbTouches, 0)
+  })
+
+  // Owner, 2026-11-18: the create form no longer asks for betting controls. A new player starts with its
+  // upline's: the owning agent's domains, or, with no agent, every game the whitelabel has switched on.
+  const regularInput = { name: 'Regular', username: 'regular1', phone: '9000000004', password: 'longenough1' }
+  const captureCreate = async (input: Record<string, unknown>) => {
+    const inserts: Array<{ table: unknown; values: any }> = []
+    mock.method(db as any, 'transaction', async (cb: (tx: any) => Promise<unknown>) => cb(fakeTx(inserts)))
+    await assert.rejects(() => call('createPlayer', { input }, adminCtx()), /CAPTURED_INSERT/)
+    return inserts[0].values
+  }
+  const flagsOf = (row: any) => ({
+    sportsVisible: row.sportsVisible, sportsBetAllowed: row.sportsBetAllowed,
+    casinoVisible: row.casinoVisible, casinoBetAllowed: row.casinoBetAllowed,
+    matkaVisible: row.matkaVisible, matkaBetAllowed: row.matkaBetAllowed,
+  })
+
+  it('a player with no agent starts with every game the whitelabel has switched on, matka included', async () => {
+    mock.method((db as any).query.appConfigs, 'findFirst', async () => ({ sportsEnabled: true, casinoEnabled: true, matkaEnabled: true }))
+    assert.deepEqual(flagsOf(await captureCreate({ ...regularInput })), {
+      sportsVisible: true, sportsBetAllowed: true, casinoVisible: true, casinoBetAllowed: true, matkaVisible: true, matkaBetAllowed: true,
+    })
+  })
+
+  it('a game the whitelabel has switched off is off for its new player', async () => {
+    mock.method((db as any).query.appConfigs, 'findFirst', async () => ({ sportsEnabled: true, casinoEnabled: false, matkaEnabled: true }))
+    assert.deepEqual(flagsOf(await captureCreate({ ...regularInput })), {
+      sportsVisible: true, sportsBetAllowed: true, casinoVisible: false, casinoBetAllowed: false, matkaVisible: true, matkaBetAllowed: true,
+    })
+  })
+
+  it("an agent's player starts with exactly that agent's domains when the form sends no controls", async () => {
+    mock.method(AgentsRepo.prototype, 'findById', async (id: string) =>
+      ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: ['matka'] }) as any,
+    )
+    assert.deepEqual(flagsOf(await captureCreate({ ...baseInput, username: 'agentplayer1', creditLimit: 0 })), {
+      sportsVisible: false, sportsBetAllowed: false, casinoVisible: false, casinoBetAllowed: false, matkaVisible: true, matkaBetAllowed: true,
+    })
+  })
+
+  // Owner, 2026-11-18: usernames are small letters and digits only.
+  it('stores the username trimmed and in small letters', async () => {
+    const row = await captureCreate({ ...regularInput, username: '  Rahul99 ' })
+    assert.equal(row.username, 'rahul99')
+  })
+
+  it('refuses a username with a space, an underscore or any other character, before anything is written', async () => {
+    const transaction = mock.method(db as any, 'transaction', async () => {
+      throw new Error('the creation transaction must not start')
+    })
+    for (const username of ['rahul kumar', 'rahul_99', 'rahul.99', 'rahul-99']) {
+      await assert.rejects(
+        () => call('createPlayer', { input: { ...regularInput, username } }, adminCtx()),
+        /Username can only contain small letters and numbers/,
+        username,
+      )
+    }
+    await assert.rejects(() => call('createPlayer', { input: { ...regularInput, username: 'ab' } }, adminCtx()), /Username must be at least 3 characters/)
+    assert.equal(transaction.mock.callCount(), 0)
+    assert.equal(dbTouches, 0)
+  })
+
+  // Owner, 2026-11-18: a CREDIT agent's player is created without a phone and signs in with its username.
+  it("a CREDIT agent's player needs no phone: it is stored as NULL, never an empty string", async () => {
+    mock.method(AgentsRepo.prototype, 'findById', async (id: string) =>
+      ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: ['sports'] }) as any,
+    )
+    const { phone: _phone, ...noPhone } = baseInput
+    for (const phone of [undefined, null, '', '   ']) {
+      const row = await captureCreate({ ...noPhone, username: 'creditplayer1', creditLimit: 0, ...(phone === undefined ? {} : { phone }) })
+      assert.equal(row.playerType, 'AGENT_CREDIT')
+      assert.ok(row.phone === null, `phone ${JSON.stringify(phone)} is stored as NULL, got ${JSON.stringify(row.phone)}`)
+    }
+    // One that is given is still kept.
+    const withPhone = await captureCreate({ ...baseInput, username: 'creditplayer2', creditLimit: 0 })
+    assert.equal(withPhone.phone, '9000000001')
+  })
+
+  it('a player without a phone signs in with its username, so that username must be given, not generated', async () => {
+    mock.method(AgentsRepo.prototype, 'findById', async (id: string) =>
+      ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: ['sports'] }) as any,
+    )
+    const transaction = mock.method(db as any, 'transaction', async () => {
+      throw new Error('the creation transaction must not start')
+    })
+    const { phone: _phone, ...noPhone } = baseInput
+    await assert.rejects(
+      () => call('createPlayer', { input: { ...noPhone, creditLimit: 0 } }, adminCtx()),
+      /Username is required for a player without a phone number/,
+    )
+    assert.equal(transaction.mock.callCount(), 0)
+  })
+
+  it('every other player type still needs a phone, before anything is written', async () => {
+    // The owning agent is on the scheme its player's type asks for, so the phone is the only thing missing.
+    let scheme = 'SHARING'
+    mock.method(AgentsRepo.prototype, 'findById', async (id: string) =>
+      ({ id, tenantId: TENANT, schemeType: scheme, status: 'ACTIVE', allowedDomains: ['sports'] }) as any,
+    )
+    const transaction = mock.method(db as any, 'transaction', async () => {
+      throw new Error('the creation transaction must not start')
+    })
+    const noPhone = { name: 'No Phone', username: 'nophone1', password: 'longenough1' }
+    const others: Array<[string, Record<string, unknown>]> = [
+      ['SHARING', {}], ['SHARING', { playerType: 'REGULAR' }], ['SHARING', { playerType: 'WHITELABEL_CREDIT' }],
+      ['SHARING', { playerType: 'SHARING_AGENT_PLAYER', agentId: AGENT_ID }], ['COMMISSION', { playerType: 'COMMISSION_AGENT_PLAYER', agentId: AGENT_ID }],
+    ]
+    for (const [agentScheme, extra] of others) {
+      scheme = agentScheme
+      await assert.rejects(() => call('createPlayer', { input: { ...noPhone, ...extra } }, adminCtx()), /Phone number is required/, JSON.stringify(extra))
+      await assert.rejects(() => call('createPlayer', { input: { ...noPhone, ...extra, phone: '  ' } }, adminCtx()), /Phone number is required/, JSON.stringify(extra))
+    }
+    assert.equal(transaction.mock.callCount(), 0)
+    assert.equal(dbTouches, 0)
+  })
+
+  it('still generates a username, one that passes the same rules, for a caller that gives none', async () => {
+    const row = await captureCreate({ name: 'Regular', phone: '9000000005', password: 'longenough1' })
+    assert.match(row.username, /^[a-z0-9]{12}$/)
+  })
+})
+
+describe('checkUsernameAvailable (the create form asks as the username field is left)', () => {
+  const ask = (args: any, ctx: any) => (usersQueryResolvers as any).checkUsernameAvailable(null, args, ctx)
+  /** Stands in for the one read the answer needs, and keeps the WHERE it was asked with. */
+  const useLookup = (rows: Array<{ id: number }>) => {
+    const wheres: any[] = []
+    mock.method(db as any, 'select', () => ({
+      from: () => ({
+        where: (where: unknown) => {
+          wheres.push(where)
+          return { limit: async () => rows }
+        },
+      }),
+    }))
+    return wheres
+  }
+  const paramsOf = (where: unknown) => new PgDialect().sqlToQuery(where as any).params
+
+  it('is refused to a caller who cannot create players, before the database', async () => {
+    const lookups = useLookup([])
+    const noCreate = { tenant: TENANT, user: { sub: '7', roles: ['Support'] }, permissions: [{ domain: 'players', actions: ['read'] }] }
+    await assert.rejects(() => ask({ username: 'rahul99' }, noCreate))
+    await assert.rejects(() => ask({ username: 'rahul99' }, { tenant: TENANT }))
+    assert.equal(lookups.length, 0)
+    assert.equal(dbTouches, 0)
+  })
+
+  it('answers a name that breaks the rules without looking it up', async () => {
+    const lookups = useLookup([])
+    assert.deepEqual(await ask({ username: 'rahul kumar' }, adminCtx()), { available: false, message: 'Username can only contain small letters and numbers' })
+    assert.deepEqual(await ask({ username: 'ab' }, adminCtx()), { available: false, message: 'Username must be at least 3 characters' })
+    assert.deepEqual(await ask({ username: '  ' }, adminCtx()), { available: false, message: 'Username is required' })
+    assert.equal(lookups.length, 0)
+  })
+
+  it("looks the name up in the admin's whitelabel, in small letters", async () => {
+    const lookups = useLookup([])
+    assert.deepEqual(await ask({ username: ' Rahul99 ' }, adminCtx()), { available: true, message: null })
+    assert.equal(lookups.length, 1)
+    assert.deepEqual(paramsOf(lookups[0]), [TENANT, 'rahul99'])
+  })
+
+  it('takes no excludeUserId: a create form has no player to leave out, and it would map a name to an id', async () => {
+    const lookups = useLookup([])
+    await ask({ username: 'rahul99', excludeUserId: 55 }, adminCtx())
+    assert.deepEqual(paramsOf(lookups[0]), [TENANT, 'rahul99'])
+  })
+
+  it("a name of digits only that is another player's phone is taken: it would sign in as that player's phone", async () => {
+    // Two reads: the name among usernames (free), then among phones (taken).
+    let reads = 0
+    mock.method(db as any, 'select', () => ({
+      from: () => ({
+        where: () => {
+          reads += 1
+          const rows = reads === 1 ? [] : [{ id: 77 }]
+          return { limit: async () => rows, then: (res: any, rej: any) => Promise.resolve(rows).then(res, rej) }
+        },
+      }),
+    }))
+    assert.deepEqual(await ask({ username: '9876543210' }, adminCtx()), { available: false, message: 'This username is already taken' })
+    assert.equal(reads, 2)
+  })
+
+  it('says so when the name is already taken', async () => {
+    useLookup([{ id: 55 }])
+    assert.deepEqual(await ask({ username: 'rahul99' }, adminCtx()), { available: false, message: 'This username is already taken' })
+  })
+
+  it("an agent's check runs in the agent's own whitelabel, the one its new player is created in", async () => {
+    mock.method(AgentsRepo.prototype, 'findById', async (id: string) => ({ id, tenantId: 'agent-whitelabel' }) as any)
+    const lookups = useLookup([])
+    assert.deepEqual(await ask({ username: 'rahul99' }, agentCtx()), { available: true, message: null })
+    assert.deepEqual(paramsOf(lookups[0]), ['agent-whitelabel', 'rahul99'])
   })
 })
 

@@ -3,6 +3,7 @@ type Query {
   me: UserProfile
   userData: UserProfile
   checkPhoneAvailable(phone: String!): CheckAvailabilityResult!
+  checkUsernameAvailable(username: String!): CheckAvailabilityResult!
 }
 
 type Mutation {

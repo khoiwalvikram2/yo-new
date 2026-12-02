@@ -500,6 +500,8 @@ export async function recalculateAndUpdateExposure(
         const formattedBalance = balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         const userName = userRow?.name || userRow?.username || `User ID ${userId}`
         const userPhone = userRow?.phone || 'N/A'
+        // A player without a phone (a CREDIT agent's player) is named by its username, not "(N/A)".
+        const userContact = userRow?.phone || (userRow?.username ? `@${userRow?.username}` : 'N/A')
         await dbCtx.insert(notifications).values({
           tenant,
           whitelabelId: tenant,
@@ -508,7 +510,7 @@ export async function recalculateAndUpdateExposure(
           type: 'SYSTEM',
           category: 'general',
           title: 'High player exposure alert',
-          message: `Player ${userName} (${userPhone}) exposure (${currencySymbol}${formattedExposure}) is ${newExposurePercent.toFixed(1)}% of balance (${currencySymbol}${formattedBalance}).`,
+          message: `Player ${userName} (${userContact}) exposure (${currencySymbol}${formattedExposure}) is ${newExposurePercent.toFixed(1)}% of balance (${currencySymbol}${formattedBalance}).`,
           actionUrl: `/players/profile/${userId}`,
           metadata: { userId, userName, userPhone, exposure: newExposure, balance, exposurePercent: Math.round(newExposurePercent * 10) / 10, currency },
         })

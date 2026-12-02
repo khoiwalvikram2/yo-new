@@ -216,7 +216,7 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .drawerIntroCopy {
@@ -312,7 +312,7 @@
   padding: 11px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .rateIcon {

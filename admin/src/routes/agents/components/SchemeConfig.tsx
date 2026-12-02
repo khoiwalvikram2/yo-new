@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { gql, useQuery } from '@apollo/client'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrentWhitelabel } from '@/shared/core/useWhitelabels'
-// The chips reads and words only, not the module's barrel: the wizard needs no chips component.
+// The chips reads and words only, not the module's barrel: the form needs no chips component.
 import { useChipAccount, useChipPool } from '@/modules/chips/chipHooks'
 import { OPENING_CHIPS_UPLINE_HINT } from '@/modules/chips/chipModel'
 import { Card } from '@/ui/components/Card'
@@ -94,8 +94,11 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
   const { schemeType, allowedDomains, parentAgentId, tallyEnabled } = form.values
   const { setValue, getValue } = form
   const isAgent = Boolean(agent && ['SHARING', 'CREDIT', 'COMMISSION'].includes(agent.schemeType))
-  const isWhitelabelAdmin = roles.some((role) => role === 'Whitelabel Admin' || role.toLowerCase() === 'whitelabel_admin' || role.toLowerCase().includes('whitelabel'))
-  const whitelabelQuerySkip = !isWhitelabelAdmin || !whitelabel?.id || whitelabel.id === 'default'
+  // A root SHARING/CREDIT agent's share is capped by the whitelabel's, for whoever creates it (the server applies
+  // it to every admin): it used to be read for a role named "whitelabel" only. Where the brand has no sharing for a
+  // domain the server refuses any share, except to a Super Admin (and in the core tenant), who has no cap there.
+  const isSuperAdmin = roles.some((role) => role === 'Super Admin' || role.toLowerCase() === 'super_admin' || (role.toLowerCase().includes('super') && role.toLowerCase().includes('admin')))
+  const whitelabelQuerySkip = isAgent || !whitelabel?.id || whitelabel.id === 'default'
   const { data: whitelabelData, loading: whitelabelLoading, error: whitelabelError } = useQuery<{ whitelabel: { sharingRates?: AgentRate[] } }>(WhitelabelQuery, {
     variables: { id: whitelabel?.id || '' }, skip: whitelabelQuerySkip, fetchPolicy: 'network-only',
   })
@@ -115,6 +118,11 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
     variables: { id: parentIdForRates }, skip: parentAgentQuerySkip, fetchPolicy: 'network-only',
   })
   const isParentRateLoading = isAgent && (parentAgentLoading || (!parentAgentData && !parentAgentQuerySkip) || (parentAgentQuerySkip && !parentIdForRates))
+  // An admin's chosen parent: its rates are the caps, so until they are in (or when they could not be read) the rates
+  // wait. On one page Create was a click away while they were on their way, and an agent was created whose rate the
+  // server then refused.
+  const adminParentPending = !isAgent && Boolean(parentAgentId) && !parentAgentQuerySkip && (parentAgentLoading || parentAgentData?.agents.agentProfile?.id !== parentAgentId)
+  const ratesWait = isParentRateLoading || adminParentPending
   const sharingAgents = useMemo(() => {
     let options = (agentsData?.agents.agentsPage?.items || []).filter((option) => option.schemeType === schemeType)
     if (agent && (agent.schemeType === 'SHARING' || agent.schemeType === 'CREDIT')) {
@@ -138,14 +146,18 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
         const parentRate = parentForRates?.sharingRates?.find((rate) => rate.domain === domain)
         // whitelabel.sharingRates answers 0 for a domain that was never configured: 0 or absent both mean "not configured".
         const whitelabelRate = whitelabelData?.whitelabel.sharingRates?.find((rate) => rate.domain === domain && Number(rate.rate) > 0)
-        limits[domain] = parentForRates ? parentRate?.rate ?? (isAgent ? 0 : 100) : isAgent ? 0 : isWhitelabelAdmin && whitelabelRate ? whitelabelRate.rate : 100
-        if (!parentForRates && isWhitelabelAdmin && !whitelabelQuerySkip && !whitelabelRate) missingWhitelabelDomains.push(domain)
+        // null: nothing caps the rate below 100 (a Super Admin's root agent where the brand has no sharing, or the core
+        // tenant). The form then says "From 0 to 100%", not "up to 100%: the whitelabel's sharing".
+        limits[domain] = parentForRates ? parentRate?.rate ?? (isAgent ? 0 : 100) : isAgent ? 0 : !whitelabelQuerySkip && whitelabelRate ? whitelabelRate.rate : null
+        if (!parentForRates && !whitelabelQuerySkip && !whitelabelRate && !isSuperAdmin) missingWhitelabelDomains.push(domain)
       }
     }
     // Until the whitelabel's rates are in, a root agent's caps are unknown: hold the rates rather than guess.
     const whitelabelPending = !parentForRates && schemeType !== 'COMMISSION' && !whitelabelQuerySkip && (whitelabelLoading || !whitelabelData)
-    return { limits, blocked: isParentRateLoading || whitelabelPending, missingWhitelabelDomains: whitelabelPending ? [] : missingWhitelabelDomains }
-  }, [allowedDomains, schemeType, parentForRates, isAgent, isWhitelabelAdmin, whitelabelData, whitelabelLoading, whitelabelQuerySkip, isParentRateLoading])
+    // Whose limit the caps are, for the words only: the parent agent's own rate, or the whitelabel's sharing.
+    const owner: RateCaps['owner'] = parentForRates ? 'parent' : schemeType !== 'COMMISSION' && !whitelabelQuerySkip ? 'whitelabel' : null
+    return { limits, blocked: ratesWait || whitelabelPending, missingWhitelabelDomains: whitelabelPending ? [] : missingWhitelabelDomains, owner }
+  }, [allowedDomains, schemeType, parentForRates, isAgent, isSuperAdmin, whitelabelData, whitelabelLoading, whitelabelQuerySkip, ratesWait])
   useEffect(() => {
     if (JSON.stringify(getValue('_caps')) !== JSON.stringify(caps)) setValue('_caps', caps)
   }, [caps, setValue, getValue])
@@ -170,25 +182,34 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
   // An agent cannot change a sub-agent's tally (the API refuses it); it is shown read-only.
   const tallyReadOnly = isEdit && isAgent
   const rateKey = schemeType === 'COMMISSION' ? 'commissionRates' : 'sharingRates'
+  // The line under a rate: its limit and whose it is, or the plain range when nothing caps it below 100.
+  const capWords = caps.owner === 'parent' ? "the parent's rate" : caps.owner === 'whitelabel' ? "the whitelabel's sharing" : null
+  const rateHelp = (domain: string) => {
+    const cap = caps.limits[domain]
+    return cap != null && capWords && !caps.missingWhitelabelDomains.includes(domain) ? `Up to ${cap.toFixed(2)}%: ${capWords}.` : 'From 0 to 100%.'
+  }
   return <Card title="Scheme Configuration"><div className={styles.stack}>
-    {!allowedDomains.length && (isEdit ? <Notice tone="info" title="All products disabled">Sports, Casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="warn" title="Select Allowed Domains">Please go back to the Basic Info step and select at least one Allowed Domain to configure rates.</Notice>)}
+    {!allowedDomains.length && (isEdit ? <Notice tone="info" title="All products disabled">Sports, Casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="info" title="Select Allowed Domains">Tick at least one Allowed Domain above: its rate is set here.</Notice>)}
     {parentAgentError && <Notice tone="error" title="Parent rate configuration unavailable">{parentAgentError.message}</Notice>}
     {whitelabelError && !parentForRates && schemeType !== 'COMMISSION' && <Notice tone="error" title="Whitelabel sharing rates unavailable">{whitelabelError.message}. Rates cannot be checked against the whitelabel's sharing, so they cannot be saved yet.</Notice>}
-    {isParentRateLoading && <Notice tone="warn">Please wait while we fetch the parent agent's rates to determine your maximum allowed rates.</Notice>}
-    <div className={styles.rates}>{allowedDomains.map((domain) => {
+    {ratesWait && !parentAgentError && <Notice tone="warn">Please wait while we fetch the parent agent's rates to determine your maximum allowed rates.</Notice>}
+    {allowedDomains.length > 0 && <div className={styles.rates}>{allowedDomains.map((domain) => {
       const rate = form.values[rateKey][domain] ?? null
       const maximum = caps.limits[domain] ?? 100
       return <Card key={domain} title={`${domain[0].toUpperCase() + domain.slice(1)} ${schemeType === 'COMMISSION' ? 'Commission' : 'Share Rate'}`} headingLevel={3}>
         <div className={styles.stack}>
+          {/* No min/max on the field itself: the kit field clamps to them when it is left, without a visible word,
+              so 70 typed under a 60% parent was saved as 60 (owner, 2026-11-19). The limits are the form's rules
+              instead (agentEditorSchema): the number stays as typed and the field says why it is refused. */}
           <NumberField label={`${domain[0].toUpperCase() + domain.slice(1)} ${schemeType === 'COMMISSION' ? 'commission' : 'sharing'} rate`} {...form.field(`${rateKey}.${domain}`)}
-            value={rate} min={0} max={maximum} precision={2} step={0.1} suffix="%" required disabled={isParentRateLoading}
-            help={caps.limits[domain] == null ? 'Rate must be between 0 and 100' : `Max: parent's rate (${maximum.toFixed(2)}%)`} />
+            value={rate} precision={2} step={0.1} suffix="%" required disabled={ratesWait}
+            help={rateHelp(domain)} />
           {caps.missingWhitelabelDomains.includes(domain) && <Notice tone="warn">Whitelabel has no sharing configured for {domain}. Cannot assign.</Notice>}
           {rate != null && <><span className={styles.secondary}>{schemeType === 'COMMISSION' ? 'Commission' : 'Share'}: {rate.toFixed(2)}%. Remaining: {maximum - rate >= 0 ? `${(maximum - rate).toFixed(2)}%` : '—'}</span>
             <Meter value={Math.min(rate, maximum)} /></>}
         </div>
       </Card>
-    })}</div>
+    })}</div>}
     {offersChips && <Card title="Chips" headingLevel={3} sub={opensWithChips ? "The agent's credit reference and the chips it starts with" : "The agent's credit reference"}>
       <div className={styles.stack}>
         <NumberField label="Credit reference" {...form.field('creditLimit')} value={form.values.creditLimit} min={0} precision={2}

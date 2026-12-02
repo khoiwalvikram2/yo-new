@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { X, Lock, User2, Loader2, Gift, Phone, Check, CircleAlert } from "lucide-react";
+import { X, Lock, User2, AtSign, Loader2, Gift, Phone, Check, CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../lib/auth";
 import { extractApiMessage } from "@/lib/errors";
@@ -11,6 +11,8 @@ import ModalSurface from "./ModalSurface";
 import AuthIntro from "./AuthIntro";
 import { graphqlRequest } from "@/lib/graphqlClient";
 import { useAppIdentity, useFeatureFlags } from "@/hooks/useAppSettings";
+import { useUsernameBox } from "@/hooks/useUsernameBox";
+import { usernameFollowsRule } from "@/lib/usernameRules";
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -30,6 +32,8 @@ export default function RegisterModal() {
   const whatsAppRegisterUrl = waNumber.length >= 8
     ? "https://wa.me/" + waNumber + "?text=" + encodeURIComponent("Hi, I want to create an account.")
     : null;
+  // The full name and, apart from it, the username (owner, 2026-11-19). The full name used to be the username.
+  const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -41,7 +45,7 @@ export default function RegisterModal() {
   const [error, setError] = useState<string | null>(null);
   const [phoneValidationStatus, setPhoneValidationStatus] = useState<"checking" | "error" | "success" | "">("");
   const [phoneValidationMessage, setPhoneValidationMessage] = useState("");
-  const usernameInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const busyRef = useRef(false);
   const generationRef = useRef(0);
   const isOpen = isAuthModalOpen && authModalMode === "register" && registerEnabled;
@@ -67,12 +71,12 @@ export default function RegisterModal() {
     generationRef.current += 1;
     busyRef.current = false;
     if (!isOpen) {
-      setUsername(""); setIdentifier(""); setPassword(""); setConfirmPassword("");
+      setFullName(""); setUsername(""); setIdentifier(""); setPassword(""); setConfirmPassword("");
       setOtp(""); setOtpSent(false); setResendIn(0); setError(null); setIsSubmitting(false);
       setPhoneValidationStatus(""); setPhoneValidationMessage("");
       return;
     }
-    const timer = setTimeout(() => usernameInputRef.current?.focus(), 0);
+    const timer = setTimeout(() => nameInputRef.current?.focus(), 0);
     return () => clearTimeout(timer);
   }, [isOpen]);
 
@@ -106,12 +110,22 @@ export default function RegisterModal() {
     return () => { active = false; clearTimeout(timer); };
   }, [identifier, isOpen, otpSent, t]);
 
-  const usernameValid = useMemo(() => username.trim().length >= 3, [username]);
+  const usernameBox = useUsernameBox({
+    value: username, setValue: setUsername, readOnly: otpSent || isSubmitting,
+    lookup: async (name) => (await graphqlRequest<{ checkUsernameAvailable: { available: boolean; message: string | null } }>(
+      "query CheckUsernameAvailable($username: String!) { checkUsernameAvailable(username: $username) { available message } }",
+      { username: name }
+    ))?.checkUsernameAvailable,
+  });
+  const resetUsernameBox = usernameBox.reset;
+  useEffect(() => { if (!isOpen) resetUsernameBox(); }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fullNameValid = useMemo(() => fullName.trim().length >= 3, [fullName]);
+  const usernameValid = usernameFollowsRule(username) && !usernameBox.lookupError;
   const phoneValid = useMemo(() => /^[0-9]{10}$/.test(identifier.trim()) && phoneValidationStatus !== "error", [identifier, phoneValidationStatus]);
   const passwordValid = useMemo(() => password.trim().length >= 8, [password]);
   const confirmPasswordValid = useMemo(() => confirmPassword.trim().length >= 6 && confirmPassword === password, [confirmPassword, password]);
   const otpValid = useMemo(() => /^\d{4}$/.test(otp.trim()), [otp]);
-  const canSubmit = usernameValid && (otpSent ? phoneValid && otpValid : phoneValid && passwordValid && confirmPasswordValid);
+  const canSubmit = fullNameValid && usernameValid && (otpSent ? phoneValid && otpValid : phoneValid && passwordValid && confirmPasswordValid);
 
   const runRequest = async (request: () => Promise<void>) => {
     if (busyRef.current) return;
@@ -136,11 +150,11 @@ export default function RegisterModal() {
     await runRequest(async () => {
       const phone = "+91" + identifier.trim();
       if (otpSent) {
-        await registerWithOtp(username.trim(), phone, otp.trim());
+        await registerWithOtp(username, phone, otp.trim());
         notify.success(t("auth.registerSuccess"));
         if (openRef.current && generationRef.current === generation) closeAuthModal();
       } else {
-        await register(username.trim(), phone, password.trim(), confirmPassword.trim());
+        await register(username, phone, password.trim(), confirmPassword.trim(), fullName.trim());
         if (!openRef.current || generationRef.current !== generation) return;
         setOtpSent(true); setResendIn(120); notify.success(t("auth.codeSent"));
       }
@@ -153,7 +167,7 @@ export default function RegisterModal() {
       // A signup code is a 'register' OTP: registerUser checks it under that purpose, so the resend goes
       // through register() (registerUser without an OTP sends one) rather than requestOtp, whose code is
       // a login OTP the signup would always reject. The server's OTP throttle applies to both.
-      await register(username.trim(), "+91" + identifier.trim(), password.trim(), confirmPassword.trim());
+      await register(username, "+91" + identifier.trim(), password.trim(), confirmPassword.trim(), fullName.trim());
       if (!openRef.current || generationRef.current !== generation) return;
       setResendIn(120); notify.success(t("auth.codeSent"));
     });
@@ -169,7 +183,10 @@ export default function RegisterModal() {
     event.preventDefault(); setOtp(digits);
   };
 
-  const usernameError = username.length > 0 && !usernameValid;
+  const nameError = fullName.length > 0 && !fullNameValid;
+  // The rule is the line under the box; it turns red when the name breaks it. A taken name says so instead.
+  const usernameRuleBroken = username.length > 0 && !usernameFollowsRule(username);
+  const usernameError = usernameRuleBroken || Boolean(usernameBox.lookupError);
   const phoneError = identifier.length > 0 && !phoneValid;
   const passwordError = password.length > 0 && !passwordValid;
   const confirmError = confirmPassword.length > 0 && !confirmPasswordValid;
@@ -187,10 +204,19 @@ export default function RegisterModal() {
         <header className="nova-auth-heading"><h2 id="register-modal-title">{title}</h2><p>{otpSent ? t("auth.verifyDescription") : t("auth.registerDescription")}</p></header>
         <form onSubmit={handleSubmit} className="nova-auth-form" aria-busy={isSubmitting}>
           <div>
-            <TextField id="register-username" label={t("auth.nameLabel")} ref={usernameInputRef} type="text" autoComplete="name" required readOnly={otpSent || isSubmitting}
-              value={username} onChange={event => setUsername(event.target.value)} placeholder={t("auth.namePlaceholder")} icon={<User2 size={16} aria-hidden="true" />}
-              aria-invalid={usernameError} aria-describedby={usernameError ? "register-name-error" : undefined} />
-            {usernameError && <p id="register-name-error" className="nova-auth-error">{t("auth.nameRule")}</p>}
+            <TextField id="register-name" label={t("auth.nameLabel")} ref={nameInputRef} type="text" autoComplete="name" required readOnly={otpSent || isSubmitting}
+              value={fullName} onChange={event => setFullName(event.target.value)} placeholder={t("auth.namePlaceholder")} icon={<User2 size={16} aria-hidden="true" />}
+              aria-invalid={nameError} aria-describedby={nameError ? "register-name-error" : undefined} />
+            {nameError && <p id="register-name-error" className="nova-auth-error">{t("auth.nameRule")}</p>}
+          </div>
+          <div>
+            <TextField id="register-username" label={t("auth.usernameLabel")} type="text" required readOnly={otpSent || isSubmitting}
+              value={username} {...usernameBox.inputProps} placeholder={t("auth.usernamePlaceholder")} icon={<AtSign size={16} aria-hidden="true" />}
+              aria-invalid={usernameError} aria-describedby="register-username-hint" />
+            {usernameBox.lookupError
+              ? <p id="register-username-hint" className="nova-auth-error">{usernameBox.lookupError}</p>
+              : <p id="register-username-hint" className={usernameRuleBroken ? "nova-auth-error" : "nova-auth-note"} role={usernameBox.checking ? "status" : undefined}>
+                {usernameBox.checking ? t("auth.checkingUsername") : t("auth.usernameRule")}</p>}
           </div>
           <div className="form-field">
             <label htmlFor="register-phone">{t("auth.phoneLabel")}</label>

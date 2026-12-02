@@ -23,7 +23,8 @@ async function getAgentPlayerIds(agentId: string, tenant: string): Promise<numbe
 }
 
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
-import { requireReadPermission } from '@src/domains/common/auth.js'
+import { requireReadPermission, requirePermission } from '@src/domains/common/auth.js'
+import { normalizePlayerUsername, playerUsernameProblem } from '@src/domains/users/playerUsername.js'
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js'
 import { maySeePlayer, visiblePlayerIds } from '@src/domains/players/services/playerVisibility.js'
 import { attachPlayerChips } from '@src/domains/agents/resolvers/chipResolvers.js'
@@ -690,6 +691,35 @@ export const usersQueryResolvers = {
       ctx?.request?.log?.error?.({ err: error }, 'usersPage failed')
       throw error
     }
+  },
+  /**
+   * Whether a player username can be used, for the create forms: they ask as the username field is left, so a
+   * taken name is refused there and not at the last step (owner, 2026-11-18). Only someone who may create a
+   * player may ask (an admin with players.create, or an agent, who holds it too), and only about their own
+   * tenant: unlike the phone check below this one is not open, because a list of usernames is half of a login.
+   * It answers the format first (playerUsername.ts), then the tenant-wide, case-blind uniqueness the creation
+   * transaction enforces. Advice only: that transaction still decides.
+   */
+  checkUsernameAvailable: async (_: any, args: any, ctx: any) => {
+    requirePermission(ctx, 'players.create', 'create')
+    const username = normalizePlayerUsername(args.username)
+    const problem = playerUsernameProblem(username)
+    if (problem) return { available: false, message: problem }
+
+    // The tenant the creation itself would use: an agent's own (createPlayerForAgent reads it from the agent's
+    // row, not from the request), otherwise the admin's, with a director's chosen brand first.
+    let agentTenant: string | null = null
+    if (ctx?.user?.type === 'agent' && ctx.user.agentId) {
+      const agent = await new AgentsRepo().findById(ctx.user.agentId)
+      agentTenant = typeof agent?.tenantId === 'string' && agent.tenantId.trim() !== '' ? agent.tenantId.trim() : null
+    }
+    const tenant = getEffectiveTenantForDirector(ctx) ?? agentTenant ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
+
+    // No excludeUserId: a create form has no player to leave out, and with one any caller could map a name to the
+    // id of the player who holds it.
+    const { isPlayerUsernameAvailable, usernameIsAPlayersPhone } = await import('@/repos/users/usersRepo.js')
+    const available = await isPlayerUsernameAvailable(username, tenant) && !(await usernameIsAPlayersPhone(username, tenant))
+    return { available, message: available ? null : 'This username is already taken' }
   },
   checkPhoneAvailable: async (_: any, args: any, ctx: any) => {
     const { checkPhoneAvailable: checkPhone } = await import('@/repos/users/usersRepo.js')

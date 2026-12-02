@@ -19,6 +19,8 @@ export interface CheckboxGroupProps {
   id?: string
   onBlur?: FocusEventHandler<HTMLInputElement>
   orientation?: 'horizontal' | 'vertical'
+  /** 'cards': each option is a card to tick, the look of RadioGroup's cards with a box in place of the ring. @default 'default' */
+  variant?: 'default' | 'cards'
   help?: ReactNode
   error?: ReactNode
   required?: boolean
@@ -27,7 +29,10 @@ export interface CheckboxGroupProps {
   className?: string
 }
 
-/** A controlled set of native checkboxes grouped by a fieldset and legend. */
+/**
+ * A controlled set of native checkboxes grouped by a fieldset and legend. The cards variant only changes the
+ * presentation: the inputs, the name and the keyboard behaviour stay native.
+ */
 export function CheckboxGroup({
   label,
   options,
@@ -37,6 +42,7 @@ export function CheckboxGroup({
   id,
   onBlur,
   orientation = 'vertical',
+  variant = 'default',
   help,
   error,
   required = false,
@@ -79,8 +85,42 @@ export function CheckboxGroup({
         ) : null}
       </legend>
 
-      <span className={clsx(styles.options, orientation === 'vertical' && styles.vertical)}>
-        {options.map((option, index) => (
+      <span className={clsx(styles.options, orientation === 'vertical' && styles.vertical, variant === 'cards' && styles.cards)}>
+        {variant === 'cards' ? options.map((option, index) => {
+          const optionId = `${groupId}-option-${index}`
+          const optionLabelId = `${optionId}-label`
+          const descriptionId = option.description ? `${optionId}-description` : undefined
+          const optionDisabled = disabled || option.disabled === true
+          return (
+            <span className={styles.option} key={option.value}>
+              <input
+                className={styles.cardInput}
+                id={optionId}
+                name={groupName}
+                type="checkbox"
+                value={option.value}
+                checked={selected.has(option.value)}
+                disabled={optionDisabled}
+                aria-invalid={hasError ? true : undefined}
+                aria-errormessage={hasError ? errorId : undefined}
+                aria-labelledby={optionLabelId}
+                aria-describedby={descriptionId}
+                onBlur={onBlur}
+                onChange={(event) => {
+                  if (!optionDisabled) changeOption(option.value, event.target.checked)
+                }}
+              />
+              <label className={clsx(styles.cardLabel, styles.cardCheck)} htmlFor={optionId}>
+                <span className={styles.optionLabel} id={optionLabelId}>{option.label}</span>
+                {option.description ? (
+                  <span className={styles.description} id={descriptionId}>
+                    {option.description}
+                  </span>
+                ) : null}
+              </label>
+            </span>
+          )
+        }) : options.map((option, index) => (
           <Checkbox
             key={option.value}
             id={`${groupId}-option-${index}`}

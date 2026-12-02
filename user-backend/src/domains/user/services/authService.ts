@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { getAppConfig } from '../../../config/app.js'
-import { ensureWallet, findUserById, findUserByPhone, findUsersByUsername, isUsernameTaken, mapUserProfile, createUser, updatePassword, incrementTokenVersion, setLastLoginAt, type UserRow } from '../../../repos/userRepo.js'
+import { ensureWallet, findUserById, findUserByPhone, findUsersByUsername, isUsernameTaken, usernameIsAPlayersPhone, mapUserProfile, createUser, updatePassword, incrementTokenVersion, setLastLoginAt, type UserRow } from '../../../repos/userRepo.js'
 import { getReferralLinkByCode, getUnsettledReferralBalance } from '../../../repos/referralRepo.js'
 import {
   isAgentBranchActive,
@@ -12,6 +12,7 @@ import { getWhitelabelCurrency } from '../../../shared/whitelabelConfig.js'
 import { upsertOtp, verifyOtp } from '../../../repos/otpRepo.js'
 import { sendOtpMessage } from '../../../services/otpDeliveryService.js'
 import type { RegisterInput } from '@shared/types/user.js'
+import { normalizePlayerUsername, playerUsernameProblem } from '@shared/validation/playerUsername.js'
 import { recordAudit } from '@shared/audit/recordAudit.js'
 import { db } from '../../../db/client.js'
 import { isIdentifierExcluded } from '@shared/services/exclusionRegister.js'
@@ -73,6 +74,15 @@ export async function requestOtp(phone: string, tenant = 'default', purpose: 'lo
 }
 
 export async function registerUser(input: RegisterInput, tenant = 'default') {
+  // The username follows the rule every new player's does (owner, 2026-11-19): small letters and digits only,
+  // 3 to 50, stored in small letters. Checked first, before anything is looked up or a code is sent. The full name
+  // is kept apart as the player's name; an older client sends none, and the name is the username, as it was.
+  const username = normalizePlayerUsername(input.username)
+  const usernameProblem = playerUsernameProblem(username)
+  if (usernameProblem) throw new Error(usernameProblem)
+  const fullName = typeof input.name === 'string' ? input.name.trim().replace(/\s+/g, ' ').slice(0, 120) : ''
+  const name = fullName || username
+
   // Normalize phone before checking
   const { normalizePhoneForStorage } = await import('../../../utils/phoneUtils.js')
   const normalizedPhone = normalizePhoneForStorage(input.phone)
@@ -92,8 +102,9 @@ export async function registerUser(input: RegisterInput, tenant = 'default') {
     throw new Error('This number cannot be registered. Please contact support.')
   }
   
-  // Check if username is already taken BEFORE sending OTP (ignoring case, the rule every creation path uses)
-  if (await isUsernameTaken(input.username ?? '', tenant)) {
+  // Check if username is already taken BEFORE sending OTP (ignoring case, the rule every creation path uses). A
+  // digits-only name that is a player's phone counts as taken: it would sign in as that phone.
+  if (await isUsernameTaken(username, tenant) || await usernameIsAPlayersPhone(username, tenant)) {
     throw new Error('This username is already taken')
   }
 
@@ -128,10 +139,10 @@ export async function registerUser(input: RegisterInput, tenant = 'default') {
   const userReferrerId = referral.kind === 'user' ? referral.userReferrerId : null
   const user = await createUser({
     phone: normalizedPhone,
-    username: input.username,
+    username,
     password: input.password,
     tenant,
-    name: input.username,
+    name,
     agentId: agentInfo?.agentId ?? null,
     playerType: agentInfo?.playerType,
   })
@@ -375,11 +386,19 @@ export async function loginWithOtp(phone: string, otp: string, tenant = 'default
 
 export async function loginWithPassword(identifier: string, password: string, tenant = 'default', requestMeta?: RequestMeta) {
   const normalizedTenant = (typeof tenant === 'string' && tenant.trim()) ? tenant.trim() : 'default'
-  const candidates = /^\+?[0-9]{6,15}$/.test(identifier)
-    ? [await findUserByPhone(identifier, normalizedTenant)].filter((row): row is UserRow => row != null)
-    : await findUsersByUsername(identifier, normalizedTenant)
-  // Older accounts can share a username (only new usernames are checked). The password picks the account; if it
-  // fits more than one, none is chosen, so a username login never lands in somebody else's account.
+  // What was typed is a phone number or a username. Something that looks like a phone is looked up as one, and
+  // as a username as well: a username may be digits only, and a CREDIT agent's player has no phone at all and
+  // signs in with its username (owner, 2026-11-18). Read only as a phone, such a player could never sign in.
+  // Spaces round it are not part of either: " 9876543210 " is still a phone.
+  const typed = typeof identifier === 'string' ? identifier.trim() : ''
+  const byPhone = /^\+?[0-9]{6,15}$/.test(typed)
+    ? [await findUserByPhone(typed, normalizedTenant)].filter((row): row is UserRow => row != null)
+    : []
+  const byUsername = await findUsersByUsername(typed, normalizedTenant)
+  const candidates = [...byPhone, ...byUsername.filter((row) => !byPhone.some((found) => found.id === row.id))]
+  // More than one account can answer: a number that is one player's phone and another's username, or older
+  // accounts sharing a username. The password picks the account; if it fits more than one, none is chosen, so a
+  // login never lands in somebody else's account.
   let user: UserRow | null = candidates[0] ?? null
   let passwordVerified = false
   if (candidates.length > 1) {
@@ -397,7 +416,8 @@ export async function loginWithPassword(identifier: string, password: string, te
         resourceId: 'unknown',
         after: buildAuditMeta(requestMeta, { success: false }),
       }).catch(() => {})
-      throw new Error('More than one account uses this username. Please log in with your phone number.')
+      // Not "log in with your phone number": the player may have none (a CREDIT agent's player).
+      throw new Error('More than one account matches these details. Please contact support.')
     }
     user = matching[0] ?? null
     passwordVerified = user != null

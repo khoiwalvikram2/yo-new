@@ -3,7 +3,7 @@ import { AgentLedgerRepo } from '../../../repos/agents/AgentLedgerRepo';
 import { AgentSettlementsRepo } from '../../../repos/agents/AgentSettlementsRepo';
 import { AgentListStatsService } from '../services/AgentListStatsService';
 import { HierarchyService } from '../services/HierarchyService';
-import { validateAgentUsername } from '../agentUsernameValidation.js';
+import { validateAgentUsername, validateNewAgentUsername } from '../agentUsernameValidation.js';
 import { CommissionPayoutsRepo } from '../../../repos/settlements/CommissionPayoutsRepo';
 import { settlementDateExpr } from '@src/shared/reportingSql.js';
 
@@ -1612,7 +1612,11 @@ export function buildAgentsQueryResolvers() {
 		},
 
 		checkAgentUsernameAvailable: async (_: any, args: any, ctx: any) => {
-			const formatValidation = validateAgentUsername(args.username ?? '');
+			// The create form asks this about a name for a NEW agent, so it answers by createAgent's rule. With
+			// excludeAgentId it is asked about an agent that exists, whose name may be an older one (an underscore).
+			const formatValidation = args.excludeAgentId
+				? validateAgentUsername(args.username ?? '')
+				: validateNewAgentUsername(args.username);
 			if (!formatValidation.valid) {
 				return {
 					available: false,
@@ -1637,10 +1641,9 @@ export function buildAgentsQueryResolvers() {
 						: "This username is already taken"
 				}
 			} catch (error: any) {
-				return {
-					available: false,
-					message: 'Unable to verify username availability. Please try again.'
-				}
+				// An error, not "taken": the create form treats a failed lookup as a courtesy that could not be given and
+				// stays silent, and the creation itself checks again. "Taken" here blocked Create until the name was retyped.
+				throw new Error('Unable to verify username availability. Please try again.');
 			}
 		},
 	};

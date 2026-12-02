@@ -197,7 +197,9 @@ input LoginInput {
 input CreatePlayerInput {
   name: String!
   email: String
-  phone: String!
+  # Required for every player type except AGENT_CREDIT (a CREDIT agent's player signs in with its username);
+  # the resolver enforces it.
+  phone: String
   username: String
   password: String
   status: PlayerStatus

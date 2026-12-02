@@ -1,5 +1,6 @@
 import {
   Children,
+  isValidElement,
   useCallback,
   useLayoutEffect,
   useRef,
@@ -40,6 +41,16 @@ export interface FilterBarProps
   /** A result count at the right end, e.g. <><b>6</b> of <b>18</b> requests</>. Stays in the bar when the
    *  controls collapse into the Filters popover. */
   summary?: ReactNode
+}
+
+/* A control that stays in the bar when the others fold into the Filters sheet. A component opts in with a
+   static `filterBarPinned = true` (the period field does, and the reports' wrapper round it): the owner
+   wants the date filter in sight on every page (2026-11-18), not one press away behind "Filters" on a
+   page whose column happens to be narrow. Only a direct child is seen; one inside a fragment or another
+   wrapper folds with the rest, as before. */
+function isPinned(child: ReactNode): boolean {
+  return isValidElement(child) && typeof child.type !== 'string'
+    && (child.type as { filterBarPinned?: boolean }).filterBarPinned === true
 }
 
 function focusableIn(scope: HTMLElement): HTMLElement[] {
@@ -128,11 +139,23 @@ export function FilterBar({
       Clear all
     </Button>
   )
+  const clearKept = (
+    <Button variant="link" size="sm" className={clsx(styles.clear, styles.kept)} onClick={onClearAll} data-filter-clear>
+      Clear all
+    </Button>
+  )
 
-  // A bar with only a search has nothing to fold away: it never turns into an empty Filters popover.
-  const hasControls = Children.toArray(children).length > 0
+  /* A narrow bar folds its controls into the Filters sheet, except the pinned ones (the period field), which
+     stay in the bar. A bar with nothing to fold never turns into an empty Filters popover: it is drawn as the
+     wide bar is, and its Clear all stays in the bar. */
+  const all = Children.toArray(children)
+  const pinned = all.filter(isPinned)
+  const folded = all.filter((child) => !isPinned(child))
+  const folds = compact && folded.length > 0
 
-  const controls = compact && hasControls ? (
+  const controls = folds ? (
+    <>
+    {pinned.length > 0 ? <div className={clsx(styles.controls, styles.pinned)}>{pinned}</div> : null}
     <div className={styles.compact}>
       <Popover
         open={popoverOpen}
@@ -163,7 +186,7 @@ export function FilterBar({
               icon={<IconX size={16} stroke={strokeFor(16)} />} onClick={() => setPopoverOpen(false)} />
           </div>
           <div className={styles.popoverControls}>
-            <FilterSheetContext.Provider value={true}>{children}</FilterSheetContext.Provider>
+            <FilterSheetContext.Provider value={true}>{folded}</FilterSheetContext.Provider>
           </div>
           <div className={styles.popoverFoot}>
             {count > 0 ? clear : <span className={styles.popoverHint}>No filters applied</span>}
@@ -172,10 +195,13 @@ export function FilterBar({
         </div>
       </Popover>
     </div>
+    </>
   ) : (
     <>
-      <div className={styles.controls}>{children}</div>
-      {count > 0 ? clear : null}
+      {/* .pinned / .kept: nothing here is folded, so the narrow-bar rules that hide the controls and Clear
+          all must not apply (a bar of pinned controls only, or of a search only) */}
+      <div className={clsx(styles.controls, compact && styles.pinned)}>{children}</div>
+      {count > 0 ? (compact ? clearKept : clear) : null}
     </>
   )
 

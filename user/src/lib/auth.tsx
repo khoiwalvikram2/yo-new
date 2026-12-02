@@ -66,7 +66,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login')
   const [_otpStore, setOtpStore] = useState<Record<string, string>>({})
   const [pendingRegistrations, setPendingRegistrations] = useState<
-    Record<string, { username: string; password: string; confirmPassword: string; affiliateCode?: string }>
+    Record<string, { username: string; name?: string; password: string; confirmPassword: string; affiliateCode?: string }>
   >({})
   const setUserAtom = useSetAtom(authUserAtom)
   const setTokenAtom = useSetAtom(authTokenAtom)
@@ -272,7 +272,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
   }
 
-  const register = async (username: string, identifier: string, password: string, confirmPassword?: string) => {
+  // name: the full name, kept apart from the username (owner, 2026-11-19).
+  const register = async (username: string, identifier: string, password: string, confirmPassword?: string, name?: string) => {
     let affiliateCode: string | undefined
     try {
       // First, try to get from URL params (most reliable)
@@ -300,6 +301,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (_) {}
     const payload = {
       username,
+      name,
       phone: identifier,
       password,
       confirmPassword: confirmPassword ?? password,
@@ -315,6 +317,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         ...prev,
         [identifier]: {
           username,
+          name,
           password,
           confirmPassword: confirmPassword ?? password,
           affiliateCode,
@@ -398,6 +401,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     
     const res = await userBackend.registerUser({
       username: pending.username,
+      name: pending.name,
       phone: identifier,
       password: pending.password,
       confirmPassword: pending.confirmPassword,

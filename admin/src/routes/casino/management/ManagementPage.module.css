@@ -361,7 +361,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
   box-shadow: var(--sh);
   transition: border-color var(--t-1) var(--ease), box-shadow var(--t-1) var(--ease), transform var(--t-1) var(--ease);
 }
@@ -499,7 +499,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
   box-shadow: var(--sh);
 }
 

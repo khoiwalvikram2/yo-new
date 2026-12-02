@@ -14,7 +14,7 @@ import { CopyButton } from '@/ui/components/CopyButton'
 import { IconButton } from '@/ui/components/IconButton'
 import { Popover } from '@/ui/components/Popover'
 import { Select } from '@/ui/components/Select'
-import { DateField } from '@/ui/components/DateField'
+import { DateRangeField } from '@/ui/components/DateRangeField'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -158,6 +158,12 @@ const CATEGORY_SELECT_OPTIONS = [
 const CATEGORY_LABEL_MAP: Record<string, string> = Object.fromEntries(
   CATEGORY_SELECT_OPTIONS.flatMap((group) => group.options.map((o) => [o.value, o.label]))
 )
+
+// The ledger has no named periods: no dates means every entry, otherwise a range of days.
+const LEDGER_DATE_PRESETS = [
+  { value: 'all', label: 'All dates' },
+  { value: 'custom', label: 'Custom range' },
+]
 
 
 type RefTypeConfigItem = {
@@ -311,8 +317,8 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
   const [mainTab, setMainTab] = useState<string>('cash')
   const [referralSubTab, setReferralSubTab] = useState<string>('referralBalance')
   const [category, setCategory] = useState<string | undefined>(undefined)
-  const [dateFrom, setDateFrom] = useState<string | undefined>(undefined)
-  const [dateTo, setDateTo] = useState<string | undefined>(undefined)
+  // The applied date range (yyyy-MM-dd days, both ends), or null for every date.
+  const [dateRange, setDateRange] = useState<{ from: string; to: string } | null>(null)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(50)
 
@@ -329,8 +335,8 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
         categories: filterOverride?.categories ?? undefined,
         direction: filterOverride?.direction ?? undefined,
         includeAdjustmentDirection: filterOverride?.includeAdjustmentDirection ?? undefined,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
+        dateFrom: dateRange?.from || undefined,
+        dateTo: dateRange?.to || undefined,
         limit: pageSize,
         offset: (page - 1) * pageSize,
       },
@@ -384,8 +390,8 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
   }
 
 
-  const activeFiltersCount = [category, dateFrom].filter(Boolean).length
-  const handleClearFilters = () => { setCategory(undefined); setDateFrom(undefined); setDateTo(undefined); setPage(1) }
+  const activeFiltersCount = [category, dateRange].filter(Boolean).length
+  const handleClearFilters = () => { setCategory(undefined); setDateRange(null); setPage(1) }
   const columns: DataTableColumn<WalletLedgerItem>[] = [
     { key: 'createdAt', header: 'Date / Time', minWidth: 160, cell: (row) => row.createdAt ? <span>{formatDate(row.createdAt, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.createdAt)}</span></span> : '—' },
     { key: 'category', header: 'Category', minWidth: 150, cell: (row) => row.category ? <StatusPill tone="neutral">{CATEGORY_LABEL_MAP[resolveCategory(row.category, row.direction)] ?? resolveCategory(row.category, row.direction).replace(/_/g, ' ')}</StatusPill> : '—' },
@@ -403,8 +409,9 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
     </div>
     <FilterBar label="Ledger filters" activeCount={activeFiltersCount} onClearAll={handleClearFilters}>
       <Select label="Category" value={category || ''} options={[{ label: 'All categories', value: '' }, ...CATEGORY_SELECT_OPTIONS.flatMap((group) => group.options)]} onChange={(next) => { setCategory(next || undefined); setPage(1) }} />
-      <DateField label="Start date" value={dateFrom || ''} max={dateTo} onChange={(next) => { setDateFrom(next || undefined); setPage(1) }} />
-      <DateField label="End date" value={dateTo || ''} min={dateFrom} onChange={(next) => { setDateTo(next || undefined); setPage(1) }} />
+      <DateRangeField label="Date range" size="md" presets={LEDGER_DATE_PRESETS} appliedPreset={dateRange ? 'custom' : 'all'} appliedFrom={dateRange?.from} appliedTo={dateRange?.to}
+        onApply={(next) => { setDateRange(next.kind === 'custom' ? { from: next.from, to: next.to } : null); setPage(1) }}
+        onReset={() => { setDateRange(null); setPage(1) }} />
     </FilterBar>
     {error ? <Notice title="Failed to load ledger" tone="error">{error.message || 'Please try again or check your connection.'}</Notice> : null}
     <Card title={`Ledger — ${walletLabel}`} sub={`${total} ${total === 1 ? 'entry' : 'entries'}`} body="table" tools={<Button size="sm" icon={<IconDownload size={16} />} onClick={handleExport}>Export</Button>}>

@@ -5,8 +5,9 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import type { StatHue } from '@/ui/components/Stat'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
-import { DateField } from '@/ui/components/DateField'
-import { PROFILE_STATS_PRESETS, type ProfileStats } from './agentProfileModel'
+import { DateRangeField } from '@/ui/components/DateRangeField'
+import type { DateRangeApply } from '@/ui/components/DateRangePanel'
+import type { ProfileStats } from './agentProfileModel'
 import styles from './AgentProfileComponents.module.css'
 
 /** The stats period: a preset, and the calendar dates agentDashboardStats reads (null to null is all time). */
@@ -15,18 +16,33 @@ export interface ProfileStatsPeriod { preset: string; from: string | null; to: s
 interface PeriodProps {
   period: ProfileStatsPeriod
   onPresetChange: (preset: string) => void
-  /** Both dates set a custom range; clearing either goes back to all time. */
+  /** Both dates set a custom range, in one call; clearing either goes back to all time. */
   onCustomRange: (from: string | null, to: string | null) => void
 }
 
+/* The periods the stats know by name, as the period field lists them. The field's value for "no date
+   filter" is `all`; the stats' is `all_time`. Last week, Last month and a range picked on the calendar are
+   not names the stats have: they arrive as a custom range of days. */
+const ALL_TIME = 'all_time'
+const STATS_PERIODS = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'all', label: 'All time' },
+  { value: 'custom', label: 'Custom' },
+]
+
+/**
+ * The stats period, on the period field every date filter in the admin uses: quick ranges, a calendar, Apply.
+ * `period.from` / `period.to` are the days the stats read whatever the preset, so the field states them.
+ * Reset goes back to Today, the period the profile opens on.
+ */
 export function AgentStatsPeriod({ period, onPresetChange, onCustomRange }: PeriodProps) {
-  return <div className={styles.period}>
-    <SegmentedControl label="Stats date range" size="sm" value={period.preset} options={PROFILE_STATS_PRESETS} onChange={onPresetChange} />
-    {period.preset === 'custom' && <>
-      <DateField label="Stats From" size="sm" value={period.from || ''} max={period.to || undefined} onChange={from => onCustomRange(from || null, period.to)} />
-      <DateField label="Stats To" size="sm" value={period.to || ''} min={period.from || undefined} onChange={to => onCustomRange(period.from, to || null)} />
-    </>}
-  </div>
+  const applyPeriod = (payload: DateRangeApply) => {
+    if (payload.kind === 'custom') onCustomRange(payload.from, payload.to)
+    else onPresetChange(payload.preset === 'all' ? ALL_TIME : payload.preset)
+  }
+  return <DateRangeField label="Stats date range" size="sm" presets={STATS_PERIODS} appliedPreset={period.preset === ALL_TIME ? 'all' : period.preset}
+    appliedFrom={period.from || undefined} appliedTo={period.to || undefined} showAppliedRange onApply={applyPeriod} onReset={() => onPresetChange('today')} />
 }
 
 interface AgentKpiGridProps extends PeriodProps {

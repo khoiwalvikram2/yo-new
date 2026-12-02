@@ -1,8 +1,10 @@
 /**
  * The analytics drawer against a mocked GraphQL server: the provider and vendor queries with the IST range
- * they send, the Today / 7D / 30D presets and a custom range through the kit range field (and Reset), the
+ * they send, the quick ranges and a calendar range through the kit period field (and Reset), the
  * provider and vendor figures (computed from the data, with none of the legacy fixed badges), the vendor
  * breakdown, the empty and loading states, the titles, and the range surviving a close and reopen.
+ * The field's chips are the same on every page (Today, Yesterday, Last week, Last month); the drawer's own
+ * 7D and 30D presets are not among them, so every range applied here reaches it as custom days.
  */
 import { beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
@@ -10,7 +12,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { ApolloLink, Observable, type FetchResult, type Operation } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { istDayEnd, istDayStart, istToday } from '@/ui/components/istDate'
-import { addDays, formatRangeDay, type AnalyticsMode } from '../providersPageModel'
+import { formatDayRange, standardRangeDays } from '@/ui/components/rangePresets'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
+import { addDays, type AnalyticsMode } from '../providersPageModel'
 import { AnalyticsDrawer } from './AnalyticsDrawer'
 
 /** The legacy badges were fixed numbers shown whatever the data: none of them may be on screen. */
@@ -110,6 +114,22 @@ function rangeTrigger(): HTMLElement {
   return screen.getByRole('button', { name: /^Date Range: / })
 }
 
+/** What the period button says: the days in force, then the name they go by. */
+const rangeName = () => rangeTrigger().getAttribute('aria-label')
+const named = (from: string, to: string, name: string) => `Date Range: ${formatDayRange(from, to)}, ${name}`
+
+/** Opens the period popover (quick ranges, a month calendar, Apply) and returns it. */
+async function openRange(): Promise<HTMLElement> {
+  fireEvent.click(rangeTrigger())
+  return screen.findByRole('dialog', { name: 'Date Range' })
+}
+
+/** Stages one of the quick ranges in the open popover, then applies it. */
+function applyQuickRange(panel: HTMLElement, name: string) {
+  fireEvent.click(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name }))
+  fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+}
+
 /** The figure rows: label, sub and value as their text. */
 function figureRows(): string[] {
   const dialog = screen.getByRole('dialog')
@@ -137,7 +157,7 @@ describe('AnalyticsDrawer', () => {
 
     assert.ok(screen.getByRole('dialog', { name: 'Provider Analytics' }))
     assert.ok(screen.getByText('Select a provider or vendor to view analytics'))
-    assert.equal(rangeTrigger().textContent, `Today · ${formatRangeDay(today())}`)
+    assert.equal(rangeName(), named(today(), today(), 'Today'))
     assert.ok(screen.getByText('View real-time performance metrics and analytics'))
     await new Promise((resolve) => setTimeout(resolve, 20))
     assert.equal(server.calls.length, 0)
@@ -196,35 +216,48 @@ describe('AnalyticsDrawer', () => {
     assert.ok(within(ezugi).getByText('-70.0%'), 'and Ezugi lost it 700')
   })
 
-  test('the presets and a custom range change the instants sent; Reset returns to today', async () => {
+  test('the quick ranges and a calendar range change the instants sent; Reset returns to today', async () => {
     renderDrawer(PROVIDER_MODE)
     await screen.findByText('Total GGR')
 
-    fireEvent.click(rangeTrigger())
-    fireEvent.click(await screen.findByRole('button', { name: '7D' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    // The drawer's own presets ('1', '7', '30') are not names the chips go by, so each chip arrives as a
+    // custom range of its days, and the trigger states the days alone.
+    const yesterday = addDays(today(), -1)
+    applyQuickRange(await openRange(), 'Yesterday')
     await waitFor(() =>
       assert.deepEqual(lastSent('ProviderAnalytics'), {
         providerId: 'p1',
-        start: istDayStart(addDays(today(), -6)),
-        end: istDayEnd(today()),
+        start: istDayStart(yesterday),
+        end: istDayEnd(yesterday),
       }),
     )
-    assert.equal(
-      rangeTrigger().textContent,
-      `7D · ${formatRangeDay(addDays(today(), -6))} – ${formatRangeDay(today())}`,
+    assert.equal(rangeName(), named(yesterday, yesterday, 'Yesterday'))
+
+    const lastWeek = standardRangeDays('lastWeek', today())
+    assert.equal(addDays(lastWeek.from, 6), lastWeek.to, 'a whole week')
+    applyQuickRange(await openRange(), 'Last week')
+    await waitFor(() =>
+      assert.deepEqual(lastSent('ProviderAnalytics'), {
+        providerId: 'p1',
+        start: istDayStart(lastWeek.from),
+        end: istDayEnd(lastWeek.to),
+      }),
+    )
+    assert.equal(rangeName(), named(lastWeek.from, lastWeek.to, 'Last week'))
+
+    const lastMonth = standardRangeDays('lastMonth', today())
+    applyQuickRange(await openRange(), 'Last month')
+    await waitFor(() =>
+      assert.deepEqual(lastSent('ProviderAnalytics'), {
+        providerId: 'p1',
+        start: istDayStart(lastMonth.from),
+        end: istDayEnd(lastMonth.to),
+      }),
     )
 
-    fireEvent.click(rangeTrigger())
-    fireEvent.click(await screen.findByRole('button', { name: '30D' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    await waitFor(() => assert.equal(lastSent('ProviderAnalytics')?.start, istDayStart(addDays(today(), -29))))
-
-    fireEvent.click(rangeTrigger())
-    fireEvent.click(await screen.findByRole('button', { name: 'Custom range' }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-01' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-15' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const panel = await openRange()
+    pickCalendarRange(panel, '2026-09-01', '2026-09-15')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
     await waitFor(() =>
       assert.deepEqual(lastSent('ProviderAnalytics'), {
         providerId: 'p1',
@@ -232,26 +265,32 @@ describe('AnalyticsDrawer', () => {
         end: '2026-09-15T18:29:59.999Z',
       }),
     )
-    assert.equal(rangeTrigger().textContent, 'Sep 01, 2026 – Sep 15, 2026')
+    assert.equal(rangeName(), 'Date Range: 01 Sep 2026 – 15 Sep 2026, Custom')
 
-    fireEvent.click(rangeTrigger())
-    fireEvent.click(await screen.findByRole('button', { name: 'Reset' }))
-    await waitFor(() => assert.equal(rangeTrigger().textContent, `Today · ${formatRangeDay(today())}`))
+    fireEvent.click(within(await openRange()).getByRole('button', { name: 'Reset' }))
+    await waitFor(() => assert.equal(rangeName(), named(today(), today(), 'Today')))
+    await waitFor(() =>
+      assert.deepEqual(lastSent('ProviderAnalytics'), {
+        providerId: 'p1',
+        start: istDayStart(today()),
+        end: istDayEnd(today()),
+      }),
+    )
   })
 
   test('the range survives closing and reopening the drawer', async () => {
     const view = renderDrawer(PROVIDER_MODE)
     await screen.findByText('Total GGR')
-    fireEvent.click(rangeTrigger())
-    fireEvent.click(await screen.findByRole('button', { name: '7D' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    await waitFor(() => assert.ok(rangeTrigger().textContent?.startsWith('7D · ')))
+    const lastWeek = standardRangeDays('lastWeek', today())
+    const label = named(lastWeek.from, lastWeek.to, 'Last week')
+    applyQuickRange(await openRange(), 'Last week')
+    await waitFor(() => assert.equal(rangeName(), label))
 
     view.reopen(false)
-    assert.equal(screen.queryByRole('dialog'), null)
+    assert.ok(screen.queryByRole('dialog') === null, 'the drawer closed')
     view.reopen(true)
     await screen.findByRole('dialog', { name: 'Analytics • QTech' })
-    assert.ok(rangeTrigger().textContent?.startsWith('7D · '))
+    assert.equal(rangeName(), label)
   })
 
   test('a provider with no vendor data says so', async () => {

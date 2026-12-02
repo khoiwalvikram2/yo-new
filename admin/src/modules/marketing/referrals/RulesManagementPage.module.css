@@ -139,7 +139,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .summaryTile {
@@ -182,7 +182,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
   container-type: inline-size;
 }
 

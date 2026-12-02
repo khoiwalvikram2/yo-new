@@ -1,0 +1,327 @@
+/* Login / register as an Apple ID style sheet (owner 2026-12-02: reimagine login and register, professional, in the
+   Mac / iPhone look). One centred white sheet over a blurred page: the logo on a graphite tile (it has white
+   lettering), a large title, a segmented Login | Register control, a segmented Phone | Username control, tall fields
+   with the label inside the box, a full-width blue Continue button, quiet blue links, the legal line and a trust line.
+   Phones get an iOS page sheet from the bottom with a grabber. Behaviour lives in LoginModal / RegisterModal; this file
+   only paints them, in either app theme. Radius: the site policy reads --ui-radius on each element, so the sheet sets
+   its own and resets it for its children. */
+.nova-modal-layer:has(.nova-auth-modal)::backdrop {
+  background: rgb(0 0 0 / 32%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+.nova-modal-surface.nova-auth-modal {
+  --modal-width: 460px;
+  --ui-radius: var(--mb-radius-sheet);
+  position: relative;
+  overflow: hidden auto;
+  border: 0;
+  color: var(--mb-text);
+  background: var(--mb-panel);
+  box-shadow: var(--mb-shadow-lg);
+  font-family: var(--font-inter);
+  -webkit-font-smoothing: antialiased;
+}
+.nova-modal-surface.nova-auth-modal:has(.nova-auth-layout.is-register) { --modal-width: 560px; }
+.nova-modal-surface.nova-auth-modal > * { --ui-radius: 10px; }
+html.dark .nova-modal-surface.nova-auth-modal { box-shadow: var(--mb-shadow-lg), inset 0 0 0 1px rgb(255 255 255 / 8%); }
+.nova-modal-surface.nova-auth-modal :is(h2, h3, p) { margin: 0; }
+.nova-modal-surface.nova-auth-modal :is(button, a):focus-visible { outline: 3px solid var(--mb-focus-ring); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ the sheet */
+.nova-modal-surface.nova-auth-modal .nova-auth-layout { display: block; }
+.nova-modal-surface.nova-auth-modal .nova-auth-form-panel { position: relative; display: flex; flex-direction: column; gap: 22px; padding: 36px 40px 26px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-badge { order: 0; }
+.nova-modal-surface.nova-auth-modal .nova-auth-heading { order: 1; }
+.nova-modal-surface.nova-auth-modal .nova-auth-tabs { order: 2; }
+.nova-modal-surface.nova-auth-modal .nova-auth-form { order: 3; }
+.nova-modal-surface.nova-auth-modal .nova-auth-footer { order: 4; }
+
+/* Close: a small grey circle in the corner, as on Apple sheets. */
+.nova-modal-surface.nova-auth-modal .nova-auth-form-panel > .nova-modal-close {
+  --ui-radius: 50%;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--mb-muted);
+  background: var(--mb-fill);
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.nova-modal-surface.nova-auth-modal .nova-auth-form-panel > .nova-modal-close:hover { color: var(--mb-ink); background: var(--mb-fill-2); }
+
+/* The brand: the logo on a graphite tile, centred. */
+.nova-modal-surface.nova-auth-modal .nova-auth-badge {
+  --ui-radius: 14px;
+  display: grid;
+  align-self: center;
+  place-items: center;
+  height: 56px;
+  margin-top: 2px;
+  padding: 0 20px;
+  background: var(--mb-chrome);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 16%);
+}
+html.dark .nova-modal-surface.nova-auth-modal .nova-auth-badge { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%); }
+.nova-modal-surface.nova-auth-modal .nova-auth-badge :is(img, .nova-logo-image) { max-width: 150px; max-height: 30px; }
+
+.nova-modal-surface.nova-auth-modal .nova-auth-heading { text-align: center; }
+.nova-modal-surface.nova-auth-modal .nova-auth-heading h2 { color: var(--mb-ink); font: 600 28px/1.15 var(--font-inter); letter-spacing: -.022em; }
+.nova-modal-surface.nova-auth-modal .nova-auth-heading p { margin-top: 8px; color: var(--mb-muted); font-size: 15px; line-height: 1.45; }
+
+/* ------------------------------------------------------------ segmented controls */
+/* Login | Register and Phone | Username: an iOS segmented control, the chosen side a raised white pill. */
+.nova-modal-surface.nova-auth-modal :is(.nova-auth-tabs, .nova-auth-method) {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  background: var(--mb-fill);
+}
+.nova-modal-surface.nova-auth-modal :is(.nova-auth-tabs, .nova-auth-method) button {
+  --ui-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  color: var(--mb-ink);
+  background: transparent;
+  box-shadow: none;
+  font: 500 14px/1 var(--font-inter);
+  cursor: pointer;
+  transition: background-color .2s, box-shadow .2s;
+}
+.nova-modal-surface.nova-auth-modal :is(.nova-auth-tabs, .nova-auth-method) button::after { content: none; }
+.nova-modal-surface.nova-auth-modal :is(.nova-auth-tabs, .nova-auth-method) button[aria-pressed='true'] {
+  background: var(--mb-panel);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 12%), 0 3px 1px rgb(0 0 0 / 4%);
+  font-weight: 600;
+}
+html.dark .nova-modal-surface.nova-auth-modal :is(.nova-auth-tabs, .nova-auth-method) button[aria-pressed='true'] { background: var(--mb-line-3); }
+.nova-modal-surface.nova-auth-modal :is(.nova-auth-tabs, .nova-auth-method) button:disabled { cursor: default; opacity: .6; }
+.nova-modal-surface.nova-auth-modal .nova-auth-method button { min-height: 30px; font-size: 13px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-method button svg { width: 14px; height: 14px; color: var(--mb-muted); }
+
+/* ------------------------------------------------------------ fields */
+/* Apple ID fields: 56px tall, the label small at the top inside the box, the value under it at 17px. */
+.nova-modal-surface.nova-auth-modal .nova-auth-form { display: grid; gap: 14px; }
+.nova-modal-surface.nova-auth-modal .form-field { position: relative; margin: 0; }
+.nova-modal-surface.nova-auth-modal .form-field > label {
+  position: absolute;
+  top: 9px;
+  left: 16px;
+  z-index: 1;
+  margin: 0;
+  color: var(--mb-muted);
+  font: 500 12px/1.2 var(--font-inter);
+  letter-spacing: 0;
+  text-transform: none;
+  pointer-events: none;
+}
+.nova-modal-surface.nova-auth-modal .form-field:has(.field:focus-within) > label { color: var(--mb-link); }
+.nova-modal-surface.nova-auth-modal .form-field:has(.field--invalid) > label { color: var(--mb-error); }
+.nova-modal-surface.nova-auth-modal .field {
+  --ui-radius: 12px;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: 1px solid var(--mb-line-2);
+  background: var(--mb-field);
+  box-shadow: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.nova-modal-surface.nova-auth-modal .field:hover { border-color: var(--mb-line-3); background: var(--mb-field); }
+.nova-modal-surface.nova-auth-modal .field:focus-within { border-color: var(--mb-focus); box-shadow: 0 0 0 4px var(--mb-focus-ring); }
+.nova-modal-surface.nova-auth-modal .field.field--invalid { border-color: var(--mb-error); }
+.nova-modal-surface.nova-auth-modal .field.field--invalid:focus-within { box-shadow: 0 0 0 4px var(--mb-red-bg); }
+.nova-modal-surface.nova-auth-modal .field__control {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 22px 16px 6px;
+  border: 0;
+  color: var(--mb-ink);
+  background: transparent;
+  box-shadow: none;
+  font: 400 17px/1.25 var(--font-inter);
+  letter-spacing: -.01em;
+  outline: none;
+}
+.nova-modal-surface.nova-auth-modal .field__control::placeholder { color: var(--mb-line-3); opacity: 1; }
+.nova-modal-surface.nova-auth-modal .field__control[readonly] { color: var(--mb-muted); }
+.nova-modal-surface.nova-auth-modal .field__icon:not(.field__icon--right) { display: none; }
+.nova-modal-surface.nova-auth-modal .field__icon--right {
+  --ui-radius: 8px;
+  position: static;
+  display: grid;
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 6px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--mb-muted);
+  background: transparent;
+  cursor: pointer;
+  transform: none;
+}
+.nova-modal-surface.nova-auth-modal .field__icon--right:hover { color: var(--mb-ink); background: var(--mb-fill); }
+/* Phone: the +91 prefix on the value's line, then the number. */
+.nova-modal-surface.nova-auth-modal .nova-auth-phone-code {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 0;
+  padding: 0 0 8px 16px;
+  border: 0;
+  color: var(--mb-ink);
+  background: transparent;
+  font: 400 17px/1.25 var(--font-inter);
+}
+.nova-modal-surface.nova-auth-modal .nova-auth-phone-code svg { display: none; }
+.nova-modal-surface.nova-auth-modal .nova-auth-phone .field__control { padding-left: 8px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-phone-status { display: grid; flex: none; place-items: center; padding: 0 14px; color: var(--mb-muted); }
+.nova-modal-surface.nova-auth-modal .nova-auth-phone-status:empty { display: none; }
+.nova-modal-surface.nova-auth-modal .nova-auth-phone-status svg { width: 18px; height: 18px; }
+.nova-modal-surface.nova-auth-modal .field:not(.field--invalid) .nova-auth-phone-status svg:not(.animate-spin) { color: var(--mb-green); }
+.nova-modal-surface.nova-auth-modal .field--invalid .nova-auth-phone-status svg { color: var(--mb-error); }
+
+/* Hints and errors under a field. */
+.nova-modal-surface.nova-auth-modal :is(.nova-auth-note, .nova-auth-error):not(.nova-auth-error-panel) { margin: 6px 4px 0; font-size: 12px; line-height: 1.45; }
+.nova-modal-surface.nova-auth-modal .nova-auth-note { color: var(--mb-muted); }
+.nova-modal-surface.nova-auth-modal .nova-auth-error { color: var(--mb-error); }
+
+/* Two fields side by side on wide sheets (register: name | username, password | confirm). */
+.nova-modal-surface.nova-auth-modal :is(.nova-auth-row, .nova-auth-passwords) { display: grid; gap: 14px; }
+@media (min-width: 561px) {
+  .nova-modal-surface.nova-auth-modal .is-register :is(.nova-auth-row, .nova-auth-passwords) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+/* Forgot password · Send OTP, and the code step's links: plain blue text. */
+.nova-modal-surface.nova-auth-modal .nova-auth-inline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-inline button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  color: var(--mb-link);
+  background: transparent;
+  font: 500 14px/1 var(--font-inter);
+  cursor: pointer;
+}
+.nova-modal-surface.nova-auth-modal .nova-auth-inline button:hover:not(:disabled) { text-decoration: underline; }
+.nova-modal-surface.nova-auth-modal .nova-auth-inline button:disabled { color: var(--mb-disabled-fg); cursor: default; }
+
+/* The one-time code: four tall boxes. */
+.nova-modal-surface.nova-auth-modal .nova-auth-code { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.nova-modal-surface.nova-auth-modal .nova-auth-code legend { margin-bottom: 4px; padding: 0; color: var(--mb-ink); font: 600 15px/1.3 var(--font-inter); }
+.nova-modal-surface.nova-auth-modal .nova-auth-code .nova-auth-note { margin: 0 0 4px; font-size: 13px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-code [role='group'] > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.nova-modal-surface.nova-auth-modal .otp-input {
+  --ui-radius: 12px;
+  width: 100%;
+  height: 60px;
+  padding: 0;
+  border: 1px solid var(--mb-line-2);
+  color: var(--mb-ink);
+  background: var(--mb-field);
+  box-shadow: none;
+  font: 600 24px/1 var(--font-inter);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: border-color .15s, box-shadow .15s;
+}
+.nova-modal-surface.nova-auth-modal .otp-input:focus { border-color: var(--mb-focus); outline: none; box-shadow: 0 0 0 4px var(--mb-focus-ring); }
+
+/* Referral code carried in from a link. */
+.nova-modal-surface.nova-auth-modal .nova-auth-referral { --ui-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--mb-blue-ink); background: var(--mb-blue-bg); }
+.nova-modal-surface.nova-auth-modal .nova-auth-referral svg { flex: none; }
+.nova-modal-surface.nova-auth-modal .nova-auth-referral span { display: block; font-size: 12px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-referral strong { display: block; color: var(--mb-ink); font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+
+/* A request error: a soft red notice. */
+.nova-modal-surface.nova-auth-modal .nova-auth-error-panel { --ui-radius: 12px; display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; color: var(--mb-red-ink); background: var(--mb-red-bg); font-size: 14px; line-height: 1.4; }
+.nova-modal-surface.nova-auth-modal .nova-auth-error-panel svg { flex: none; margin-top: 1px; }
+
+/* ------------------------------------------------------------ actions */
+.nova-modal-surface.nova-auth-modal .nova-auth-actions { display: grid; gap: 12px; margin-top: 4px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-actions :is(.nova-button-primary, .nova-button-secondary) {
+  --ui-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 0;
+  box-shadow: none;
+  font: 600 17px/1 var(--font-inter);
+  letter-spacing: -.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s, opacity .15s;
+}
+.nova-modal-surface.nova-auth-modal .nova-auth-actions .nova-button-primary { color: var(--mb-on-red); background: var(--mb-red); }
+.nova-modal-surface.nova-auth-modal .nova-auth-actions .nova-button-primary:hover:not(:disabled) { background: var(--mb-red-hover); }
+.nova-modal-surface.nova-auth-modal .nova-auth-actions .nova-button-primary:disabled { opacity: .35; cursor: not-allowed; }
+.nova-modal-surface.nova-auth-modal .nova-auth-actions .nova-button-secondary { color: var(--mb-ink); background: var(--mb-fill); font-size: 16px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-actions .nova-button-secondary:hover:not(:disabled) { background: var(--mb-fill-2); }
+.nova-modal-surface.nova-auth-modal .nova-auth-whatsapp svg { color: #25D366; /* theme: fixed — WhatsApp's own green */ }
+.nova-modal-surface.nova-auth-modal .nova-auth-divider { display: flex; align-items: center; gap: 12px; color: var(--mb-muted); font-size: 13px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-divider::before,
+.nova-modal-surface.nova-auth-modal .nova-auth-divider::after { content: ''; flex: 1 1 auto; height: 1px; background: var(--mb-line); }
+
+/* ------------------------------------------------------------ footer */
+.nova-modal-surface.nova-auth-modal .nova-auth-footer { display: grid; justify-items: center; gap: 10px; margin: 0; padding: 0; border: 0; background: transparent; text-align: center; }
+.nova-modal-surface.nova-auth-modal .nova-auth-footer p { color: var(--mb-muted); font-size: 14px; line-height: 1.45; }
+.nova-modal-surface.nova-auth-modal .nova-auth-footer button { padding: 0; border: 0; color: var(--mb-link); background: transparent; font: 600 14px/1.45 var(--font-inter); cursor: pointer; }
+.nova-modal-surface.nova-auth-modal .nova-auth-footer button:hover:not(:disabled) { text-decoration: underline; }
+.nova-modal-surface.nova-auth-modal .nova-auth-footer .nova-auth-legal { max-width: 340px; font-size: 12px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-footer .nova-auth-legal a { color: var(--mb-link); text-decoration: none; }
+.nova-modal-surface.nova-auth-modal .nova-auth-footer .nova-auth-legal a:hover { text-decoration: underline; }
+.nova-modal-surface.nova-auth-modal .nova-auth-trust { display: inline-flex; align-items: center; gap: 6px; color: var(--mb-muted); font-size: 12px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-trust svg { width: 14px; height: 14px; color: var(--mb-green); }
+
+/* ------------------------------------------------------------ phones: an iOS page sheet */
+@media (max-width: 560px) {
+  .nova-modal-layer:has(.nova-auth-modal) { align-items: flex-end; padding: 0; }
+  .nova-modal-surface.nova-auth-modal {
+    --ui-radius: var(--mb-radius-sheet) var(--mb-radius-sheet) 0 0;
+    width: 100%;
+    max-width: 100%;
+    height: calc(100dvh - 10px);
+    max-height: calc(100dvh - 10px);
+    animation: nova-auth-sheet-in .32s cubic-bezier(.32, .72, 0, 1);
+  }
+  .nova-modal-surface.nova-auth-modal::before { content: ''; position: absolute; top: 7px; left: 50%; z-index: 3; width: 36px; height: 5px; border-radius: 3px; background: var(--mb-line-2); transform: translateX(-50%); }
+  .nova-modal-surface.nova-auth-modal .nova-auth-form-panel { gap: 20px; padding: 34px 20px calc(24px + env(safe-area-inset-bottom)); }
+  .nova-modal-surface.nova-auth-modal .nova-auth-form-panel > .nova-modal-close { top: 18px; right: 14px; }
+  .nova-modal-surface.nova-auth-modal .nova-auth-heading h2 { font-size: 26px; }
+}
+@keyframes nova-auth-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .nova-modal-surface.nova-auth-modal { animation: none; }
+  .nova-modal-surface.nova-auth-modal :is(.field, .otp-input, button) { transition: none; }
+}

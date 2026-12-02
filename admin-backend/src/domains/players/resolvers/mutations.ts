@@ -27,6 +27,8 @@ import { getWhitelabelCurrency } from '@src/shared/whitelabelConfig.js'
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { playerLimitFields, limitInputError } from '../playerLimitsInput.js'
 import { playerCreatedMessage } from './agentPlayerCreation.js'
+import { normalizePlayerUsername, playerUsernameProblem } from '@src/domains/users/playerUsername.js'
+import { playerNeedsPhone, playerPhoneOf } from '@src/domains/users/playerPhone.js'
 import { z } from 'zod'
 
 const playerAuthService = new PlayerAuthService()
@@ -1226,7 +1228,10 @@ export const playersMutationResolvers = {
     }
 
     // Validate required fields
-    if (!args.input.phone || (typeof args.input.phone === 'string' && args.input.phone.trim() === '')) {
+    // Every player needs a phone except a CREDIT agent's (playerPhone.ts; owner, 2026-11-18), which signs in with
+    // its username: that one is required just below, for every agent's player.
+    const playerPhone = playerPhoneOf(args.input.phone)
+    if (!playerPhone && playerNeedsPhone(effectivePlayerType)) {
       throw new Error('Phone number is required')
     }
     if (!args.input.name || (typeof args.input.name === 'string' && args.input.name.trim() === '')) {
@@ -1235,15 +1240,22 @@ export const playersMutationResolvers = {
     if (!args.input.username || (typeof args.input.username === 'string' && args.input.username.trim() === '')) {
       throw new Error('Username is required')
     }
+    // Stored trimmed and in small letters; small letters and digits only (playerUsername.ts; owner, 2026-11-18).
+    // Uniqueness is checked on the creation transaction.
+    const playerUsername = normalizePlayerUsername(args.input.username)
+    const usernameProblem = playerUsernameProblem(playerUsername)
+    if (usernameProblem) throw new Error(usernameProblem)
     if (!args.input.password || (typeof args.input.password === 'string' && args.input.password.trim() === '')) {
       throw new Error('Password is required')
     }
 
-    const { createPlayerDb } = await import('@/repos/users/usersRepo.js')
+    const { createPlayerDb, usernameIsAPlayersPhone } = await import('@/repos/users/usersRepo.js')
     const { normalizePhoneForStorage } = await import('@/utils/phoneUtils.js')
+    // A name of digits only that is another player's phone would sign in as that phone (usernameIsAPlayersPhone).
+    if (await usernameIsAPlayersPhone(playerUsername, tenant)) throw new Error(`Username ${playerUsername} is already taken`)
 
     // Normalize phone number for consistent storage (remove +91 prefix if present)
-    const normalizedPhone = normalizePhoneForStorage(args.input.phone.trim())
+    const normalizedPhone = playerPhone ? normalizePhoneForStorage(playerPhone) || null : null
 
     // The new player's domain flags come from the owning agent's allowedDomains
     // (owner decision 4), not from a hard-coded sports+casino on / matka off.
@@ -1266,10 +1278,10 @@ export const playersMutationResolvers = {
 
       const row = await createPlayerDb({
         tenant,
-        username: args.input.username,
+        username: playerUsername,
         email: args.input.email || null,
         phone: normalizedPhone,
-        name: args.input.name || args.input.username,
+        name: args.input.name || playerUsername,
         password: args.input.password, // Use provided password for agent-created players
         status: (args.input.status || 'active').toLowerCase() as 'active' | 'inactive' | 'suspended',
         bonusAllowed: canEditBonus ? (args.input.bonusAllowed !== false) : false,
@@ -1362,7 +1374,7 @@ export const playersMutationResolvers = {
       resourceType: 'player',
       resourceId: String(userId),
       after: { 
-        username: args.input.username, 
+        username: playerUsername, 
         agentId: targetAgentId,
         playerType: effectivePlayerType,
         creditLimit: isCreditAgent ? args.input.creditLimit : null,
@@ -1416,6 +1428,8 @@ export const playersMutationResolvers = {
         const agentId = (user as { agentId?: string | null })?.agentId ?? null;
         const userName = user.name || user.username || `User ID ${userId}`
         const userPhone = user.phone || 'N/A'
+        // A player without a phone (a CREDIT agent's player) is named by its username, not "(N/A)".
+        const userContact = user.phone || (user.username ? `@${user.username}` : 'N/A')
         await notificationService.createNotification(
           {
             tenant,
@@ -1425,7 +1439,7 @@ export const playersMutationResolvers = {
             type: 'PLAYER',
             category: 'general',
             title: 'Player account suspended',
-            message: `Player ${userName} (${userPhone}) account has been suspended.${args.reason ? ` Reason: ${args.reason}` : ''}`,
+            message: `Player ${userName} (${userContact}) account has been suspended.${args.reason ? ` Reason: ${args.reason}` : ''}`,
             actionUrl: `/players/profile/${userId}`,
             metadata: { userId, userName, userPhone, action: 'suspend', reason: args.reason || null },
           },

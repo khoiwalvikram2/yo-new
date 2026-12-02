@@ -8,6 +8,7 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 export const PERIOD: Record<DateRangePreset, string> = {
   today: 'Today',
   yesterday: 'Yesterday',
+  lastWeek: 'Last week',
   last7days: 'Last 7 days',
   last30days: 'Last 30 days',
   thisMonth: 'This month',

@@ -3,7 +3,11 @@ import { and, eq, ilike, inArray, count, sql, isNull, isNotNull, or, gte, lte } 
 import { casinoApiProviders, casinoGames, casinoMainCategoryEnum, casinoVendors, whitelabelCasinoGameSettings, whitelabelCasinoVendorSettings, whitelabelCasinoProviderSettings, whitelabelCasinoVendorSuperAdminOverride, whitelabelCasinoGameSuperAdminOverride, vipTierCasinoGames, vipTiersTable, casinoGameBetSettings, casinoCategories, casinoCategoryGames, casinoProviderVendorShares, casinoBets, users } from '@/db/schema.js'
 import type { CasinoCategoryDbType } from '@src/domains/casino/categoryType.js'
 import { CASINO_LOUNGE_DEFAULT_CATEGORIES } from '@shared/casino/defaultLounge.js'
+import { isDefaultOffCasinoProvider, switchOffProviderForTenantsWithoutSetting } from '@shared/casino/defaultOffProviders.js'
+import { QTECH_PROVIDER_KEY } from '@shared/casino/qtechCatalogue.js'
+import { QTECH_DEFAULT_CASINO_CATEGORIES, getQtechCategorySlugsForGame } from './qtechCategoryTemplate.js'
 export { CASINO_LOUNGE_DEFAULT_CATEGORIES } from '@shared/casino/defaultLounge.js'
+export { QTECH_DEFAULT_CASINO_CATEGORIES, getQtechCategorySlugsForGame } from './qtechCategoryTemplate.js'
 
 export type CasinoMainCategory = 'live_casino' | 'casino' | 'slots'
 
@@ -1152,13 +1156,17 @@ export async function isProviderEnabledForTenant(tenantId: string, providerId: n
 
 export async function createCasinoProviderDb(args: { key: string; name: string; status?: string }) {
   const { key, name, status } = args
-  const rows = await db
-    .insert(casinoApiProviders)
-    .values({ key, name, status: status ?? 'active' })
-    .returning({ id: casinoApiProviders.id, key: casinoApiProviders.key, name: casinoApiProviders.name, status: casinoApiProviders.status, lastSyncAt: casinoApiProviders.lastSyncAt })
-  const row = rows[0]
-  if (!row) throw new Error('Failed to create casino provider')
-  return row
+  // One transaction: a default-off provider (QTech) is never visible to a whitelabel, not even for an instant.
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .insert(casinoApiProviders)
+      .values({ key, name, status: status ?? 'active' })
+      .returning({ id: casinoApiProviders.id, key: casinoApiProviders.key, name: casinoApiProviders.name, status: casinoApiProviders.status, lastSyncAt: casinoApiProviders.lastSyncAt })
+    const row = rows[0]
+    if (!row) throw new Error('Failed to create casino provider')
+    if (isDefaultOffCasinoProvider(row.key)) await switchOffProviderForTenantsWithoutSetting(tx, row.id)
+    return row
+  })
 }
 
 export async function updateCasinoProviderDb(id: number, args: { key?: string; name?: string; status?: string; lastSyncAt?: Date | null }) {
@@ -1177,12 +1185,19 @@ export async function updateCasinoProviderDb(id: number, args: { key?: string; n
     }).from(casinoApiProviders).where(eq(casinoApiProviders.id, id)).limit(1)
     return rows[0] ?? null
   }
-  const rows = await db
-    .update(casinoApiProviders)
-    .set(patch)
-    .where(eq(casinoApiProviders.id, id))
-    .returning({ id: casinoApiProviders.id, key: casinoApiProviders.key, name: casinoApiProviders.name, status: casinoApiProviders.status, lastSyncAt: casinoApiProviders.lastSyncAt })
-  return rows[0] ?? null
+  // Re-keying a provider into a default-off key (QTech) switches it off where nobody chose, as creating it would.
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .update(casinoApiProviders)
+      .set(patch)
+      .where(eq(casinoApiProviders.id, id))
+      .returning({ id: casinoApiProviders.id, key: casinoApiProviders.key, name: casinoApiProviders.name, status: casinoApiProviders.status, lastSyncAt: casinoApiProviders.lastSyncAt })
+    const row = rows[0] ?? null
+    if (row && typeof args.key === 'string' && isDefaultOffCasinoProvider(row.key)) {
+      await switchOffProviderForTenantsWithoutSetting(tx, row.id)
+    }
+    return row
+  })
 }
 
 export async function getVendorGamesStatsDb(vendorId: number, tenant: string) {
@@ -1487,6 +1502,12 @@ export async function reorderCategoryGamesDb(tenant: string, categoryId: number,
 }
 
 const GAP_GMAG_PROVIDER_KEYS = ['gapcasino', 'gmagcasino'] as const
+/**
+ * Providers whose games "Generate categories" places (each has a template below). QTech is here but NOT in
+ * GAP_GMAG_PROVIDER_KEYS: setGapGmagGamesActiveDb re-activates every game of those providers, which for QTech
+ * would undo an admin's switch-off and the sync's --deactivate-missing.
+ */
+const CATEGORY_TEMPLATE_PROVIDER_KEYS = [...GAP_GMAG_PROVIDER_KEYS, QTECH_PROVIDER_KEY] as const
 
 /** Returns provider id by key (e.g. 'gapcasino', 'gmagcasino'), or null if not found. */
 export async function getProviderIdByKeyDb(key: string): Promise<number | null> {
@@ -1498,12 +1519,16 @@ export async function getProviderIdByKeyDb(key: string): Promise<number | null> 
   return rows[0]?.id ?? null
 }
 
-/** Returns provider IDs that are enabled for the tenant. Uses same rule as UI and isProviderEnabledForTenant: no row = enabled (default true). */
+/**
+ * Returns the GAP/GMAG/QTech provider IDs that are enabled for the tenant. Uses same rule as UI and
+ * isProviderEnabledForTenant: no row = enabled (default true). QTech is off by a stored enabled=false row
+ * (see @shared/casino/defaultOffProviders), so it counts only once an admin enabled it.
+ */
 export async function getEnabledProviderIdsForTenantDb(tenantId: string): Promise<number[]> {
   const gapGmagProviders = await db
     .select({ id: casinoApiProviders.id })
     .from(casinoApiProviders)
-    .where(inArray(casinoApiProviders.key, [...GAP_GMAG_PROVIDER_KEYS]))
+    .where(inArray(casinoApiProviders.key, [...CATEGORY_TEMPLATE_PROVIDER_KEYS]))
   const providerIds = gapGmagProviders.map((p) => p.id)
   if (providerIds.length === 0) return []
   const settingsRows = await db
@@ -1561,6 +1586,8 @@ export type EligibleGameRow = {
   slug: string
   mainCategory: CasinoMainCategory
   features: unknown
+  /** Set by getEligibleGamesForTenantByProvidersDb, so each provider's games use that provider's mapper. */
+  apiProviderId?: number
 }
 
 /** Returns eligible games (Latin name, active) with fields needed for category mapping. */
@@ -1600,6 +1627,7 @@ export async function getEligibleGamesForTenantByProvidersDb(
       slug: casinoGames.slug,
       mainCategory: casinoGames.mainCategory,
       features: casinoGames.features,
+      apiProviderId: casinoGames.apiProviderId,
     })
     .from(casinoGames)
     .where(
@@ -1616,6 +1644,7 @@ export async function getEligibleGamesForTenantByProvidersDb(
       slug: r.slug,
       mainCategory: r.mainCategory as CasinoMainCategory,
       features: r.features,
+      apiProviderId: r.apiProviderId,
     }))
 }
 
@@ -1741,6 +1770,20 @@ export const GMAG_DEFAULT_CASINO_CATEGORIES: Array<{
 
 /** Hardcoded multi-category template when default tenant has no categories. Used for new and backfilled whitelabels. */
 export const HARDCODED_CASINO_CATEGORY_TEMPLATE = GAP_DEFAULT_CASINO_CATEGORIES
+
+/** The "Generate categories" template of one API provider, or null for a provider without one. */
+export function categoryTemplateForProviderKey(key: string | null | undefined) {
+  const keyLower = (key ?? '').toLowerCase()
+  if (keyLower === 'gapcasino') return GAP_DEFAULT_CASINO_CATEGORIES
+  if (keyLower === 'gmagcasino') return GMAG_DEFAULT_CASINO_CATEGORIES
+  if (keyLower === QTECH_PROVIDER_KEY) return QTECH_DEFAULT_CASINO_CATEGORIES
+  return null
+}
+
+/** Merge order of the templates: the first template to name a (tab, slug) decides its name and order. */
+function providerTemplateRank(key: string | null | undefined): number {
+  return (key ?? '').toLowerCase() === QTECH_PROVIDER_KEY ? 1 : 0
+}
 
 export type ProvisionDefaultCasinoCategoriesResult = {
   categoriesCreated: number
@@ -1943,7 +1986,7 @@ export type ProvisionFromProvidersResult = {
 
 /**
  * Provider-based category generation: delete existing categories, build merged template from
- * enabled providers (Gap/GMAG), create categories, assign games by rule-based mapping.
+ * enabled providers (Gap/GMAG/QTech), create categories, assign games by rule-based mapping.
  * Replace mode: always deletes all categories for tenant first.
  */
 export async function provisionCasinoCategoriesFromProvidersForTenant(
@@ -1964,9 +2007,12 @@ export async function provisionCasinoCategoriesFromProvidersForTenant(
     .where(inArray(casinoApiProviders.id, enabledProviderIds))
 
   const mergedByKey = new Map<string, { mainCategory: CasinoMainCategory; name: string; slug: string; order: number; type: CasinoCategoryDbType }>()
-  for (const p of providerRows) {
-    const keyLower = (p.key ?? '').toLowerCase()
-    const template = keyLower === 'gapcasino' ? GAP_DEFAULT_CASINO_CATEGORIES : keyLower === 'gmagcasino' ? GMAG_DEFAULT_CASINO_CATEGORIES : null
+  // GAP/GMAG templates first: when QTech is enabled beside them it only adds its extra categories.
+  const providersInTemplateOrder = [...providerRows].sort(
+    (a, b) => providerTemplateRank(a.key) - providerTemplateRank(b.key)
+  )
+  for (const p of providersInTemplateOrder) {
+    const template = categoryTemplateForProviderKey(p.key)
     if (!template) continue
     for (const t of template) {
       const key = `${t.mainCategory}:${t.slug}`
@@ -2000,9 +2046,15 @@ export async function provisionCasinoCategoriesFromProvidersForTenant(
   }
 
   const games = await getEligibleGamesForTenantByProvidersDb(enabledProviderIds)
+  const qtechProviderIds = new Set(
+    providerRows.filter(p => (p.key ?? '').toLowerCase() === QTECH_PROVIDER_KEY).map(p => p.id)
+  )
   const categoryKeyToGameIds = new Map<string, number[]>()
   for (const g of games) {
-    const slugs = getCategorySlugsForGame(g.mainCategory, g.name, g.slug, g.features)
+    // Each provider's games keep their own rules: GAP/GMAG games map exactly as before QTech existed.
+    const slugs = g.apiProviderId != null && qtechProviderIds.has(g.apiProviderId)
+      ? getQtechCategorySlugsForGame(g.mainCategory, g.name, g.slug, g.features)
+      : getCategorySlugsForGame(g.mainCategory, g.name, g.slug, g.features)
     for (const slug of slugs) {
       const key = `${g.mainCategory}:${slug}`
       const list = categoryKeyToGameIds.get(key) ?? []

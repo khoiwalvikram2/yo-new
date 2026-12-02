@@ -9,6 +9,7 @@ import { getAppConfig } from './config/app.js'
 import { pool } from './db/client.js'
 import { registerCasinoCallbackRoutes } from './domains/casino/casinoCallbackRoutes.js'
 import { registerGmagCallbackRoutes } from './domains/casino/gmagCallbackRoutes.js'
+import { registerQtechCallbackRoutes } from './domains/casino/qtechCallbackRoutes.js'
 import { registerGmagTestRoutes } from './domains/casino/gmagTestRoutes.js'
 import { registerGapTestRoutes } from './domains/casino/gapTestRoutes.js'
 import { registerBetToolRoutes } from './domains/betTool/betToolRoutes.js'
@@ -51,7 +52,7 @@ await app.register(helmet, {
 // Provider callbacks are exempt: casino and payment providers retry
 // aggressively by design (one bet has been seen retried 36 times in five
 // hours), and throttling a settlement callback would stall real money.
-const CALLBACK_PREFIXES = ['/gap/', '/gmag/', '/wlp/', '/api/bet-tool/']
+const CALLBACK_PREFIXES = ['/gap/', '/gmag/', '/qtech/', '/wlp/', '/api/bet-tool/']
 await app.register(rateLimit, {
   max: config.rateLimit.max,
   timeWindow: config.rateLimit.timeWindowMs,
@@ -62,6 +63,8 @@ await app.register(rateLimit, {
 
 await registerCasinoCallbackRoutes(app)
 await registerGmagCallbackRoutes(app)
+// QTech (QT Common Wallet) callbacks under /qtech; uses the root JSON parser registered above.
+await registerQtechCallbackRoutes(app)
 // Provider *test* harnesses. Both sign an arbitrary request body with the real
 // provider secret and post it to the real callback endpoint, and both take the
 // callback parameters — `playerId` and `amount` included — straight from the

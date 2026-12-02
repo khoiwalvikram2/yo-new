@@ -13,29 +13,7 @@ import { users, bonusAwards, bonusCampaigns, sportsResultsTable, sportsRunnersTa
 import { eq, and, inArray, or, ilike, desc, isNull } from 'drizzle-orm'
 import { requireReadPermission } from '@src/domains/common/auth.js'
 import { getBetPageKeys } from '@src/repos/bets/betsPageRepo.js'
-
-/** GMAG provider code: use casino_vendors.slug (actual provider code). Fallback: vendor name -> code map. */
-const GMAG_VENDOR_NAME_TO_CODE: Record<string, string> = {
-  pragmatic: 'pt',
-  'pragmatic play': 'pt',
-  evolution: 'evoplay',
-  'evolution gaming': 'evoplay',
-  evoplay: 'evoplay',
-  ezugi: 'ezugi',
-  playtech: 'pt',
-  spribe: 'spribe',
-}
-
-function getGmagProviderCodeForVendorName(vendorName: string | null | undefined): string | null {
-  if (!vendorName?.trim()) return null
-  const key = vendorName.trim().toLowerCase()
-  const exact = GMAG_VENDOR_NAME_TO_CODE[key]
-  if (exact) return exact
-  for (const [name, code] of Object.entries(GMAG_VENDOR_NAME_TO_CODE)) {
-    if (key.includes(name) || name.includes(key.split(/\s+/)[0] ?? '')) return code
-  }
-  return null
-}
+import { casinoRoundDetailProviderCode } from '@src/domains/bets/casinoRoundDetail.js'
 
 async function getProviderKeyMap(providerIds: number[]): Promise<Map<number, string>> {
   if (providerIds.length === 0) return new Map()
@@ -603,7 +581,7 @@ export const betsQueryResolvers = {
       const list = rows.map((r: any) => {
         const userInfo = userMap.get(Number(r.userId))
         const providerKey = r.providerId != null ? providerKeyMap.get(r.providerId) : undefined
-        const providerCode = providerKey === 'gmagcasino' ? (vendorSlugMap.get(r.vendorId) ?? getGmagProviderCodeForVendorName(r.vendorName)) : null
+        const providerCode = casinoRoundDetailProviderCode(providerKey, vendorSlugMap.get(r.vendorId), r.vendorName)
         return toCasinoBetItem(r, userInfo?.name ?? null, r.bonusAwardId ? campaignMap.get(r.bonusAwardId) ?? null : null, userInfo?.phone ?? null, fallbackCurrency, providerCode)
       })
       return { items: list, total }
@@ -680,7 +658,7 @@ export const betsQueryResolvers = {
       ...withTs(sportsRows as any[], 'SportsBet', (r, info) => { const x = toSportsBetItem(r, fallbackCurrency); x.userName = info?.name ?? null; x.userPhone = info?.phone ?? null; x.eventResult = r.marketId ? (allEventResultMap[String(r.marketId)] ?? null) : null; return x }),
       ...withTs(casinoRows as any[], 'CasinoBet', (r, info) => {
         const providerKey = r.providerId != null ? providerKeyMap.get(r.providerId) : undefined
-        const providerCode = providerKey === 'gmagcasino' ? (vendorSlugMap.get(r.vendorId) ?? getGmagProviderCodeForVendorName(r.vendorName)) : null
+        const providerCode = casinoRoundDetailProviderCode(providerKey, vendorSlugMap.get(r.vendorId), r.vendorName)
         return toCasinoBetItem(r, info?.name ?? null, r.bonusAwardId ? allCampaignMap.get(r.bonusAwardId) ?? null : null, info?.phone ?? null, fallbackCurrency, providerCode)
       }),
       ...withTs(matkaRows as any[], 'MatkaBet', (r, info) => toMatkaBetItem(r, info?.name ?? null, info?.phone ?? null, fallbackCurrency)),

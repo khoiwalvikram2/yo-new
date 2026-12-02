@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import { useMutation, gql } from '@apollo/client'
-import { notify } from '@/shared/services/notification'
-import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import AgentCreatePlayerPage from './AgentCreatePlayerPage'
@@ -24,20 +22,18 @@ export default function CreatePlayerPage() {
   return <RBACGuard required={[{ domain: 'players.create', actions: ['view', 'create'] }]}><AdminPlayerCreateContent /></RBACGuard>
 }
 function AdminPlayerCreateContent() {
-  const { getWhitelabelBaseCurrencyCode } = useCurrency()
   const [createPlayer] = useMutation(gql`${CreatePlayerMutation}`)
   const [revision, setRevision] = useState(0)
-  const [success, setSuccess] = useState('')
   async function save(values: PlayerCreateValues) {
-    try {
-      const result = await createPlayer({ variables: { input: adminPlayerInput(values, getWhitelabelBaseCurrencyCode()) } })
-      if (!result.data?.createPlayer?.success) throw new Error(result.data?.createPlayer?.message || 'Failed to create player. Please try again.')
-      setSuccess(result.data.createPlayer.message || 'Player created successfully')
-      setRevision((value) => value + 1)
-    } catch (error) {
-      notify.error('Failed to create player. Please try again.')
-      throw error
-    }
+    // A refusal is thrown to the form, which shows the server's reason under the button. A second, vaguer
+    // "Failed to create player" toast on top of it said less and said it twice.
+    const result = await createPlayer({ variables: { input: adminPlayerInput(values) } })
+    if (!result.data?.createPlayer?.success) throw new Error(result.data?.createPlayer?.message || 'Failed to create player. Please try again.')
+    // No banner and no toast here: the API client's notification link already shows the mutation's own success
+    // message (owner, 2026-11-18: the green "created successfully" strip above the form is gone). The form
+    // starts over, ready for the next player.
+    setRevision((value) => value + 1)
   }
-  return <PlayerCreateForm key={revision} onSave={save} successMessage={success} />
+  // After a create the old form (and the button that was pressed) is gone: the new one takes focus.
+  return <PlayerCreateForm key={revision} onSave={save} focusFirstField={revision > 0} />
 }

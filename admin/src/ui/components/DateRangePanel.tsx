@@ -1,23 +1,26 @@
-import { useEffect, useId, useState } from 'react'
 import clsx from 'clsx'
-import { Button } from './Button'
-import { DateField } from './DateField'
-import { isDayString } from './istDate'
+import { useDateRangePanel } from './useDateRangePanel'
 import styles from './DateRangePanel.module.css'
 
-/* The period panel: preset chips, a custom range when Custom is chosen, then Apply and Reset.
+/* The period panel every date filter in the admin opens (owner, 2026-11-18: option D of the date-range
+ * mockups, first on the dashboard, then everywhere): quick-range chips, a month calendar for any other
+ * range, a line stating what is staged, then Apply.
  *
- * It stages: nothing reaches the page until Apply, and closing the panel throws the staging away — a
- * host popover unmounts it. Apply cannot be pressed while a custom range is missing a date or ends
- * before it starts, and it says why, because a button that looks pressable and does nothing was the
- * defect this panel shipped with on the dashboard.
+ * The chips are the same on every page: Today, Yesterday, Last week, Last month, and before them the
+ * page's own "no date filter" choice when its presets list one ('all' or 'allTime'). A page's other
+ * presets (Last 7 days, This month…) are no longer offered here; the field still names one while it is
+ * the period in force, and any range can be picked on the calendar.
  *
- * Days are `yyyy-MM-dd` strings throughout (`istDate.ts` turns them into instants), so the panel needs
- * no date library of its own.
+ * It stages: nothing reaches the page until Apply, and closing the panel throws the staging away, because
+ * the host unmounts it. On the calendar the first pick starts a range and the second closes it, whichever
+ * of the two days is earlier; one picked day applies as a one-day range.
  *
- * The two custom fields share one range calendar: opened from Start it picks the start and stays open for
- * the end, opened from End it picks the end, and an end picked before the start swaps the two. A pick
- * stages Custom, like typing a date does, and still applies nothing until Apply. */
+ * What Apply sends is the page's choice of words, not the panel's. A staged range the page lists as a
+ * preset (it has a 'today', say) goes out as that preset, so the page keeps resolving it against the
+ * clock. Any other range goes out as a custom range of days, which every page takes. So a page gets
+ * "Last week" without its model having to learn what last week is.
+ *
+ * Days are `yyyy-MM-dd` strings throughout (`istDate.ts` turns them into instants). */
 
 export interface DateRangePreset {
   value: string
@@ -29,146 +32,43 @@ export type DateRangeApply =
   | { kind: 'custom'; from: string; to: string }
 
 export interface DateRangePanelProps {
+  /** The periods the page knows by name. They decide what Apply sends and how the field names the
+   *  period in force; the chips themselves are the same everywhere. */
   presets: readonly DateRangePreset[]
   /** The preset in force, or `customValue` while a custom range is applied. */
   appliedPreset: string
-  /** The applied range, as IST days; used to seed the custom fields. */
+  /** The applied custom range, as IST days. Read only while `appliedPreset` is the custom value, unless
+   *  `showAppliedRange` says they hold for every preset. */
   appliedFrom?: string
   appliedTo?: string
   /** The preset value that means "a custom range". @default 'custom' */
   customValue?: string
+  /** `appliedFrom` / `appliedTo` are the range in force whatever the preset (the dashboard store resolves
+   *  every preset to its dates). Off, they are trusted only for a custom range: several pages pass the days
+   *  a custom range would start from there, not the applied ones. @default false */
+  showAppliedRange?: boolean
   onApply: (payload: DateRangeApply) => void
-  onReset: () => void
+  /** Puts the page back on its default period. Without it the panel has no Reset button. */
+  onReset?: () => void
   /** Called after an Apply that applied something, and after Reset, so a host popover can close. */
   onDone?: () => void
-  /** Bounds for the custom fields, as IST days. */
+  /** Bounds for the calendar, as IST days. A chip whose range leaves them cannot be pressed. */
   min?: string
   max?: string
+  /** Today as `yyyy-MM-dd`. @default istToday() */
+  today?: string
   className?: string
 }
 
-export function DateRangePanel({
-  presets,
-  appliedPreset,
-  appliedFrom,
-  appliedTo,
-  customValue = 'custom',
-  onApply,
-  onReset,
-  onDone,
-  min,
-  max,
-  className,
-}: DateRangePanelProps) {
-  const [staged, setStaged] = useState(appliedPreset)
-  const [from, setFrom] = useState(appliedFrom && isDayString(appliedFrom) ? appliedFrom : '')
-  const [to, setTo] = useState(appliedTo && isDayString(appliedTo) ? appliedTo : '')
-  const blockedId = useId()
-
-  /* The applied period can change under the panel — the header's own segmented control writes it too —
-     so the staging follows it. */
-  useEffect(() => {
-    setStaged(appliedPreset)
-  }, [appliedPreset])
-
-  const isCustom = staged === customValue
-  const wholeRange = isDayString(from) && isDayString(to) && from <= to
-  const blocked = isCustom && !wholeRange
-  const blockedReason = !isCustom
-    ? undefined
-    : !from || !to
-      ? 'Pick both dates'
-      : from > to
-        ? 'The end date is before the start'
-        : undefined
-
-  function apply() {
-    if (isCustom) {
-      if (!wholeRange) return
-      onApply({ kind: 'custom', from, to })
-    } else {
-      onApply({ kind: 'preset', preset: staged })
-    }
-    onDone?.()
-  }
-
-  function pickRange(start: string, end: string) {
-    setStaged(customValue)
-    setFrom(start)
-    setTo(end)
-  }
-
-  function reset() {
-    onReset()
-    setFrom('')
-    setTo('')
-    onDone?.()
-  }
-
+/** The whole panel in one piece, as a popover shows it. */
+export function DateRangePanel(props: DateRangePanelProps) {
+  const { picker, footer } = useDateRangePanel(props)
   return (
-    <div className={clsx(styles.panel, className)}>
-      <div className={styles.presets} role="group" aria-label="Period presets">
-        {presets.map((preset) => (
-          <button
-            key={preset.value}
-            type="button"
-            className={styles.chip}
-            aria-pressed={staged === preset.value}
-            onClick={() => {
-              setStaged(preset.value)
-              if (preset.value === customValue) {
-                /* seed the fields from the applied range, so Custom opens on what is in force */
-                if (!from && appliedFrom && isDayString(appliedFrom)) setFrom(appliedFrom)
-                if (!to && appliedTo && isDayString(appliedTo)) setTo(appliedTo)
-              }
-            }}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-
-      {isCustom ? (
-        <div className={styles.custom}>
-          <DateField
-            label="Start date"
-            size="sm"
-            value={from}
-            onChange={setFrom}
-            min={min}
-            max={to || max}
-            range={{ edge: 'start', start: from, end: to, onChange: pickRange, min, max }}
-          />
-          <DateField
-            label="End date"
-            size="sm"
-            value={to}
-            onChange={setTo}
-            min={from || min}
-            max={max}
-            range={{ edge: 'end', start: from, end: to, onChange: pickRange, min, max }}
-          />
-        </div>
-      ) : null}
-
-      <div className={styles.actions}>
-        {blocked && blockedReason ? (
-          <span className={styles.blocked} id={blockedId}>
-            {blockedReason}
-          </span>
-        ) : null}
-        <Button size="sm" onClick={reset}>
-          Reset
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          aria-disabled={blocked || undefined}
-          aria-describedby={blocked ? blockedId : undefined}
-          onClick={apply}
-        >
-          Apply
-        </Button>
+    <div className={clsx(styles.panel, props.className)}>
+      {picker}
+      {/* square: the shared radius policy would otherwise round the ends of the divider above the footer */}
+      <div className={styles.panelFoot} data-ui-radius="square">
+        {footer}
       </div>
     </div>
   )

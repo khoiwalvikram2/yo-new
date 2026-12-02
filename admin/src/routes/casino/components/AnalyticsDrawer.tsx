@@ -39,7 +39,6 @@ import {
   playersFigure,
   presetRange,
   providerAnalyticsSummary,
-  rangeLabel,
   rangeVariables,
   trendWord,
   type AnalyticsMode,
@@ -357,7 +356,8 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
             appliedFrom={range.from}
             appliedTo={range.to}
             customValue={ANALYTICS_CUSTOM}
-            valueLabel={rangeLabel(range)}
+            /* the range held here is always real days, whatever the preset */
+            showAppliedRange
             onApply={applyRange}
             onReset={() => setRange(presetRange('1', today))}
           />

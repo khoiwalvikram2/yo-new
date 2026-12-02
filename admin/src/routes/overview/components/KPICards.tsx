@@ -18,6 +18,7 @@ type TablerIcon = typeof IconTrendingUp
 const COMPARISON: Record<DateRangePreset, string> = {
   today: 'vs yesterday',
   yesterday: 'vs the day before',
+  lastWeek: 'vs the week before',
   last7days: 'vs previous 7 days',
   last30days: 'vs previous 30 days',
   thisMonth: 'vs previous period',

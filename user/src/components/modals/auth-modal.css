@@ -202,6 +202,35 @@
 .nova-modal-surface.nova-auth-modal .nova-auth-heading p { margin-top: 6px; color: var(--auth-muted); font-size: 15px; line-height: 1.45; }
 
 .nova-modal-surface.nova-auth-modal .nova-auth-form { display: grid; gap: 16px; }
+
+/* Phone | Username: which of the two ways in the form is asking for. Two equal halves in one hairline box, the
+   chosen one filled; the action colour stays on the Sign in button alone. */
+.nova-modal-surface.nova-auth-modal .nova-auth-method { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 3px; border: 1px solid var(--auth-line); border-radius: var(--ui-radius); background: var(--auth-soft); }
+.nova-modal-surface.nova-auth-modal .nova-auth-method button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  color: var(--auth-muted);
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nova-modal-surface.nova-auth-modal .nova-auth-method button:hover:not(:disabled) { color: var(--auth-ink); }
+.nova-modal-surface.nova-auth-modal .nova-auth-method button[aria-pressed='true'] { color: var(--auth-ink); background: var(--mb-panel); box-shadow: 0 0 0 1px var(--auth-line); }
+.nova-modal-surface.nova-auth-modal .nova-auth-method button:focus-visible { outline: 2px solid var(--auth-link); outline-offset: 1px; }
+.nova-modal-surface.nova-auth-modal .nova-auth-method button:disabled { cursor: not-allowed; opacity: .6; }
+.nova-modal-surface.nova-auth-modal .nova-auth-method svg { width: 15px; height: 15px; }
+/* Dark: the chosen half is lifted above a sunk track, as in light; --mb-panel is darker than --mb-soft there. */
+html.dark .nova-modal-surface.nova-auth-modal .nova-auth-method { background: var(--mb-field); }
+html.dark .nova-modal-surface.nova-auth-modal .nova-auth-method button[aria-pressed='true'] { background: var(--mb-soft); }
 .nova-modal-surface.nova-auth-modal .form-field > label { display: block; margin: 0 0 6px; color: var(--auth-text); font-size: 14px; font-weight: 600; }
 .nova-modal-surface.nova-auth-modal .form-field:has(.field:focus-within) > label { color: var(--auth-ink); }
 

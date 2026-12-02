@@ -267,11 +267,16 @@ test('a newly created whitelabel starts with default VIP tiers and empty Lounge 
     assert.ok(lounges.rows.every(row => row.type === 'lounge'))
     const assignments = await db.execute(sql`SELECT count(*)::int AS count FROM casino_category_games g JOIN casino_categories c ON c.id=g.category_id WHERE c.tenant_id=${id}`)
     assert.equal(assignments.rows[0].count, 0)
+    // QTech, once its provider exists, starts switched off (owner 2026-12-02); no other provider gets a row.
+    const providerRows = await db.execute(sql`SELECT p.key, s.enabled FROM whitelabel_casino_provider_settings s JOIN casino_api_providers p ON p.id=s.provider_id WHERE s.tenant_id=${id}`)
+    const qtechExists = (await db.execute(sql`SELECT 1 FROM casino_api_providers WHERE key='qtechcasino'`)).rows.length > 0
+    assert.deepEqual(providerRows.rows.map(row => [row.key, row.enabled]), qtechExists ? [['qtechcasino', false]] : [])
   } finally {
     await db.transaction(async tx => {
       await tx.execute(sql`DELETE FROM vip_audit WHERE tenant=${id}`)
       await tx.execute(sql`DELETE FROM vip_tiers WHERE tenant=${id}`)
       await tx.execute(sql`DELETE FROM casino_categories WHERE tenant_id=${id}`)
+      await tx.execute(sql`DELETE FROM whitelabel_casino_provider_settings WHERE tenant_id=${id}`)
       await tx.execute(sql`DELETE FROM whitelabels WHERE id=${id}`)
     })
   }

@@ -588,13 +588,15 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
     await waitFor(() => assert.equal(lastPageFilters().campaignId, 14))
     await waitFor(() => assert.equal((server.kpiCalls.at(-1)?.filter as Record<string, unknown>).campaignId, '14'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Date range: Today' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Yesterday' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    // The date field's button states the days in force and their name; its panel stages a choice until Apply.
+    fireEvent.click(screen.getByRole('button', { name: /^Date range: .+, Today$/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Date range' })
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'Yesterday' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
     const yesterday = getBonusAwardsRangeForPreset('yesterday')
     await waitFor(() => assert.equal(lastPageFilters().dateFrom, yesterday?.from))
     assert.equal(lastPageFilters().dateTo, yesterday?.to)
-    assert.ok(screen.getByRole('button', { name: 'Date range: Yesterday' }))
+    assert.ok(screen.getByRole('button', { name: /^Date range: .+, Yesterday$/ }))
     assert.ok(screen.getByText('3 filters applied'))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))

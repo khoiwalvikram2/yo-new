@@ -1,17 +1,24 @@
 /**
- * The panel stages a period and applies it once. The cases that matter are the ones the dashboard's
- * own panel got wrong before it was fixed: Apply must not close the host as if it had applied a range
- * it could not apply, and it must say why it cannot. Closing without applying must throw the staging
- * away, which a host popover gets for free by unmounting.
+ * The panel every date filter opens: the same four quick ranges on every page, a calendar for any other
+ * range, and one Apply. The cases that matter:
+ * - nothing reaches the page until Apply, and Apply cannot be pressed with nothing staged;
+ * - what Apply sends is the page's own preset where the page has that name, a custom range of days where
+ *   it does not, so "Last week" works on a page whose model never heard of it;
+ * - the days a page passes while a preset is in force are not taken for the applied range (several pages
+ *   pass the days a custom range would start from).
+ * Today is pinned to Tuesday 22 Sep 2026 through the `today` prop.
  */
 import { test, describe, afterEach } from 'vitest'
 import assert from 'node:assert/strict'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { DateRangePanel, type DateRangeApply } from './DateRangePanel'
-import calendarStyles from './Calendar.module.css'
+import { pickCalendarDay, pickCalendarRange, shownCalendarMonth } from '@/ui/testing/calendarRange'
 
 afterEach(cleanup)
 
+const TODAY = '2026-09-22'
+
+/** A page that knows Today and Yesterday by name, an older 7D preset, and custom ranges. */
 const PRESETS = [
   { value: 'today', label: 'Today' },
   { value: 'yesterday', label: 'Yesterday' },
@@ -19,16 +26,21 @@ const PRESETS = [
   { value: 'custom', label: 'Custom' },
 ]
 
+/** A page whose only named period is "no date filter". */
+const ALL_OR_CUSTOM = [
+  { value: 'all', label: 'All dates' },
+  { value: 'custom', label: 'Custom range' },
+]
+
 function setup(overrides: Partial<React.ComponentProps<typeof DateRangePanel>> = {}) {
   const applied: DateRangeApply[] = []
   let resets = 0
   let dones = 0
-  render(
+  const view = render(
     <DateRangePanel
       presets={PRESETS}
       appliedPreset="today"
-      appliedFrom="2026-09-01"
-      appliedTo="2026-09-22"
+      today={TODAY}
       onApply={(payload) => applied.push(payload)}
       onReset={() => {
         resets += 1
@@ -37,10 +49,12 @@ function setup(overrides: Partial<React.ComponentProps<typeof DateRangePanel>> =
         dones += 1
       }}
       {...overrides}
-    />
+    />,
   )
   return {
     applied,
+    root: view.container,
+    rerender: view.rerender,
     get resets() {
       return resets
     },
@@ -50,159 +64,187 @@ function setup(overrides: Partial<React.ComponentProps<typeof DateRangePanel>> =
   }
 }
 
-const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value
-const openCalendar = async (button: HTMLElement) => {
-  fireEvent.click(button)
-  return screen.findByRole('dialog', { name: 'Choose a date' })
-}
-const dayIn = (calendar: HTMLElement, name: string) =>
-  within(calendar).getByRole('button', { name: new RegExp(`^${name}(, today)?$`) })
+const chips = () => within(screen.getByRole('group', { name: 'Quick ranges' })).getAllByRole('button')
+const chipNames = () => chips().map((chip) => chip.textContent)
+const pressed = () => chips().filter((chip) => chip.getAttribute('aria-pressed') === 'true').map((chip) => chip.textContent)
+const chip = (name: string) => within(screen.getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name })
+const apply = () => screen.getByRole('button', { name: 'Apply' })
+const markedDays = (root: HTMLElement) =>
+  Array.from(root.querySelectorAll('[data-day][aria-pressed="true"]'), (day) => (day as HTMLElement).dataset.day)
 
 describe('DateRangePanel', () => {
-  test('shows the presets with the applied one pressed, and no date fields', () => {
+  test('offers the same four quick ranges whatever presets the page has, with the applied one pressed', () => {
     setup()
-    assert.equal(screen.getByRole('button', { name: 'Today' }).getAttribute('aria-pressed'), 'true')
-    assert.equal(screen.queryByLabelText('Start date'), null)
+    assert.deepEqual(chipNames(), ['Today', 'Yesterday', 'Last week', 'Last month'])
+    assert.deepEqual(pressed(), ['Today'])
+    assert.ok(screen.queryByRole('button', { name: '7D' }) === null, 'a page preset that is not a quick range is not offered')
+    assert.ok(screen.getByText('22 Sep 2026 – 22 Sep 2026'))
+    assert.ok(screen.getByText('1 day'))
   })
 
-  test('staging a preset changes nothing until Apply', () => {
+  test('a page that lists "all dates" gets it as a chip before the four', () => {
+    setup({ presets: ALL_OR_CUSTOM, appliedPreset: 'all' })
+    assert.deepEqual(chipNames(), ['All dates', 'Today', 'Yesterday', 'Last week', 'Last month'])
+    assert.deepEqual(pressed(), ['All dates'])
+    assert.ok(screen.getByText('All dates', { selector: 'span' }), 'the summary names it')
+  })
+
+  test('staging a chip changes nothing until Apply', () => {
     const state = setup()
-    fireEvent.click(screen.getByRole('button', { name: '7D' }))
+    fireEvent.click(chip('Yesterday'))
+
+    assert.deepEqual(pressed(), ['Yesterday'])
+    assert.ok(screen.getByText('21 Sep 2026 – 21 Sep 2026'))
     assert.deepEqual(state.applied, [])
-    assert.equal(screen.getByRole('button', { name: '7D' }).getAttribute('aria-pressed'), 'true')
+    assert.equal(state.dones, 0)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    assert.deepEqual(state.applied, [{ kind: 'preset', preset: 'last7days' }])
+    fireEvent.click(apply())
+
+    assert.deepEqual(state.applied, [{ kind: 'preset', preset: 'yesterday' }])
     assert.equal(state.dones, 1)
   })
 
-  test('Custom opens two date fields seeded from the applied range', () => {
-    setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
-    assert.equal((screen.getByLabelText('Start date') as HTMLInputElement).value, '2026-09-01')
-    assert.equal((screen.getByLabelText('End date') as HTMLInputElement).value, '2026-09-22')
-  })
-
-  test('Apply is blocked, and says why, while the custom range is incomplete or reversed', () => {
-    const state = setup({ appliedFrom: undefined, appliedTo: undefined })
-    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
-
-    const apply = screen.getByRole('button', { name: 'Apply' })
-    assert.equal(apply.getAttribute('aria-disabled'), 'true')
-    assert.ok(screen.getByText('Pick both dates'))
-    // the reason is linked to the button, not merely near it
-    assert.equal(apply.getAttribute('aria-describedby'), screen.getByText('Pick both dates').id)
-
-    fireEvent.click(apply)
-    assert.deepEqual(state.applied, [], 'a blocked Apply must apply nothing')
-    assert.equal(state.dones, 0, 'and must not let the host close as if it had')
-
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-20' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-10' } })
-    assert.ok(screen.getByText('The end date is before the start'))
-    assert.equal(screen.getByRole('button', { name: 'Apply' }).getAttribute('aria-disabled'), 'true')
-  })
-
-  test('a whole custom range applies as days', () => {
-    const state = setup({ appliedFrom: undefined, appliedTo: undefined })
-    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-10' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-20' } })
-
-    const apply = screen.getByRole('button', { name: 'Apply' })
-    assert.equal(apply.getAttribute('aria-disabled'), null)
-    fireEvent.click(apply)
-    assert.deepEqual(state.applied, [{ kind: 'custom', from: '2026-09-10', to: '2026-09-20' }])
-    assert.equal(state.dones, 1)
-  })
-
-  test('Reset clears the staged dates, tells the page, and lets the host close', () => {
+  test('a quick range the page has no name for is sent as its days', () => {
     const state = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    fireEvent.click(chip('Last week'))
+
+    assert.ok(screen.getByText('14 Sep 2026 – 20 Sep 2026'))
+    assert.ok(screen.getByText('7 days'))
+    fireEvent.click(apply())
+
+    assert.deepEqual(state.applied, [{ kind: 'custom', from: '2026-09-14', to: '2026-09-20' }])
+  })
+
+  test('a chip turns the calendar to its range', () => {
+    const state = setup()
+    fireEvent.click(chip('Last month'))
+
+    assert.equal(shownCalendarMonth(state.root), '2026-08')
+    assert.deepEqual(markedDays(state.root), ['2026-08-01', '2026-08-31'])
+  })
+
+  test('two days picked on the calendar apply as a custom range, whichever was picked first', () => {
+    const state = setup()
+    pickCalendarDay(state.root, '2026-09-20')
+
+    assert.ok(screen.getByText('Pick the end date'), 'one day picked: it asks for the other')
+    assert.deepEqual(pressed(), [])
+
+    pickCalendarDay(state.root, '2026-09-10')
+
+    assert.ok(screen.getByText('10 Sep 2026 – 20 Sep 2026'))
+    assert.ok(screen.getByText('11 days'))
+    fireEvent.click(apply())
+    assert.deepEqual(state.applied, [{ kind: 'custom', from: '2026-09-10', to: '2026-09-20' }])
+  })
+
+  test('one picked day applies as a one-day range', () => {
+    const state = setup()
+    pickCalendarDay(state.root, '2026-09-10')
+    fireEvent.click(apply())
+    assert.deepEqual(state.applied, [{ kind: 'custom', from: '2026-09-10', to: '2026-09-10' }])
+  })
+
+  test('a picked range that is a quick range lights its chip and goes out under the name the page has for it', () => {
+    const state = setup()
+    pickCalendarRange(state.root, '2026-09-21', '2026-09-21')
+
+    assert.deepEqual(pressed(), ['Yesterday'])
+    fireEvent.click(apply())
+    assert.deepEqual(state.applied, [{ kind: 'preset', preset: 'yesterday' }])
+  })
+
+  test('a range can be picked in a month far from today', () => {
+    const state = setup()
+    pickCalendarRange(state.root, '2025-12-29', '2026-01-04')
+    fireEvent.click(apply())
+    assert.deepEqual(state.applied, [{ kind: 'custom', from: '2025-12-29', to: '2026-01-04' }])
+  })
+
+  test('"all dates" is staged like a range and sent as the page\'s own preset', () => {
+    const state = setup({ presets: ALL_OR_CUSTOM, appliedPreset: 'custom', appliedFrom: '2026-09-01', appliedTo: '2026-09-10' })
+    assert.deepEqual(markedDays(state.root), ['2026-09-01', '2026-09-10'])
+
+    fireEvent.click(chip('All dates'))
+
+    assert.deepEqual(markedDays(state.root), [], 'no range is marked')
+    fireEvent.click(apply())
+    assert.deepEqual(state.applied, [{ kind: 'preset', preset: 'all' }])
+  })
+
+  test('a custom range in force opens staged on the calendar, on its month', () => {
+    const state = setup({ appliedPreset: 'custom', appliedFrom: '2026-07-03', appliedTo: '2026-07-19' })
+    assert.equal(shownCalendarMonth(state.root), '2026-07')
+    assert.deepEqual(markedDays(state.root), ['2026-07-03', '2026-07-19'])
+    assert.ok(screen.getByText('03 Jul 2026 – 19 Jul 2026'))
+    assert.deepEqual(pressed(), [])
+  })
+
+  test('the days a page passes under a preset are not taken for the applied range', () => {
+    // ExposurePage and the reports pass the days Custom would start from while "Today" is in force
+    const state = setup({ appliedPreset: 'today', appliedFrom: '2026-08-24', appliedTo: '2026-09-22' })
+    assert.deepEqual(markedDays(state.root), ['2026-09-22'])
+    assert.deepEqual(pressed(), ['Today'])
+  })
+
+  test('a page preset that is not a quick range opens with nothing staged, and Apply says why it is blocked', () => {
+    const state = setup({ appliedPreset: 'last7days', appliedFrom: '2026-09-16', appliedTo: '2026-09-22' })
+
+    assert.deepEqual(pressed(), [])
+    assert.deepEqual(markedDays(state.root), [])
+    assert.equal(apply().getAttribute('aria-disabled'), 'true')
+    const reason = document.getElementById(apply().getAttribute('aria-describedby') ?? '')
+    assert.equal(reason?.textContent, 'Pick a range or a day')
+
+    fireEvent.click(apply())
+    assert.deepEqual(state.applied, [])
+    assert.equal(state.dones, 0, 'the host stays open')
+  })
+
+  test('showAppliedRange takes the passed days as the range in force for any preset', () => {
+    const state = setup({ appliedPreset: 'last7days', appliedFrom: '2026-09-16', appliedTo: '2026-09-22', showAppliedRange: true })
+    assert.deepEqual(markedDays(state.root), ['2026-09-16', '2026-09-22'])
+    assert.ok(screen.getByText('7 days'))
+    assert.equal(apply().getAttribute('aria-disabled'), null)
+  })
+
+  test('Reset tells the page and lets the host close; without onReset there is no Reset', () => {
+    const state = setup()
+    fireEvent.click(chip('Yesterday'))
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+
     assert.equal(state.resets, 1)
     assert.equal(state.dones, 1)
-    assert.deepEqual(state.applied, [])
+    assert.deepEqual(state.applied, [], 'Reset applies nothing itself')
+
+    cleanup()
+    setup({ onReset: undefined })
+    assert.ok(screen.queryByRole('button', { name: 'Reset' }) === null)
   })
 
-  test('follows the applied preset when the page changes it from outside', () => {
-    const { rerender } = render(
-      <DateRangePanel
-        presets={PRESETS}
-        appliedPreset="today"
-        onApply={() => {}}
-        onReset={() => {}}
-      />
+  test('follows the applied period when the page changes it from outside', () => {
+    const state = setup()
+    fireEvent.click(chip('Last month'))
+
+    state.rerender(
+      <DateRangePanel presets={PRESETS} appliedPreset="yesterday" today={TODAY} onApply={() => {}} onReset={() => {}} />,
     )
-    assert.equal(screen.getByRole('button', { name: 'Today' }).getAttribute('aria-pressed'), 'true')
 
-    rerender(
-      <DateRangePanel
-        presets={PRESETS}
-        appliedPreset="yesterday"
-        onApply={() => {}}
-        onReset={() => {}}
-      />
-    )
-    assert.equal(screen.getByRole('button', { name: 'Yesterday' }).getAttribute('aria-pressed'), 'true')
-    assert.equal(screen.getByRole('button', { name: 'Today' }).getAttribute('aria-pressed'), 'false')
+    assert.deepEqual(pressed(), ['Yesterday'])
+    assert.equal(shownCalendarMonth(state.root), '2026-09')
   })
 
-  test('the custom fields share a range calendar: start, then end, and a reversed end swaps', async () => {
-    const state = setup({ appliedPreset: 'custom' })
-    const [startButton] = screen.getAllByRole('button', { name: 'Choose date' })
+  test('bounds disable the days outside them and any quick range that leaves them', () => {
+    const state = setup({ min: '2026-09-01', max: TODAY })
 
-    const calendar = await openCalendar(startButton)
-    assert.ok(within(calendar).getByText('Pick the start date'))
-    assert.equal(dayIn(calendar, '1 September 2026').getAttribute('aria-pressed'), 'true')
-    assert.equal(dayIn(calendar, '22 September 2026').getAttribute('aria-pressed'), 'true')
-    assert.ok(dayIn(calendar, '10 September 2026').classList.contains(calendarStyles.isIn))
-
-    fireEvent.click(dayIn(calendar, '10 September 2026'))
-    assert.equal(value('Start date'), '2026-09-10')
-    assert.equal(value('End date'), '2026-09-22')
-    assert.ok(screen.getByRole('dialog', { name: 'Choose a date' }), 'it stays open for the end')
-    assert.ok(within(calendar).getByText('Pick the end date'))
-    assert.ok(!dayIn(calendar, '5 September 2026').classList.contains(calendarStyles.isIn))
-
-    fireEvent.click(dayIn(calendar, '5 September 2026'))
-    assert.equal(value('Start date'), '2026-09-05')
-    assert.equal(value('End date'), '2026-09-10')
-    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Choose a date' }), null))
-    assert.deepEqual(state.applied, [], 'a pick stages; it applies nothing')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-    assert.deepEqual(state.applied, [{ kind: 'custom', from: '2026-09-05', to: '2026-09-10' }])
+    assert.equal((chip('Last month') as HTMLButtonElement).disabled, true, 'August is before the earliest day')
+    assert.equal((chip('Last week') as HTMLButtonElement).disabled, false)
+    assert.equal((state.root.querySelector('[data-day="2026-09-23"]') as HTMLButtonElement).disabled, true)
+    assert.equal((state.root.querySelector('[data-day="2026-09-22"]') as HTMLButtonElement).disabled, false)
   })
 
-  test('opened from the end field the calendar picks the end; a start after the end clears it', async () => {
-    setup({ appliedPreset: 'custom' })
-    const [startButton, endButton] = screen.getAllByRole('button', { name: 'Choose date' })
-
-    let calendar = await openCalendar(endButton)
-    assert.ok(within(calendar).getByText('Pick the end date'))
-    fireEvent.click(dayIn(calendar, '25 September 2026'))
-    assert.equal(value('Start date'), '2026-09-01')
-    assert.equal(value('End date'), '2026-09-25')
-    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Choose a date' }), null))
-
-    calendar = await openCalendar(startButton)
-    fireEvent.click(dayIn(calendar, '28 September 2026'))
-    assert.equal(value('Start date'), '2026-09-28')
-    assert.equal(value('End date'), '', 'the old end now precedes the start, so it is picked again')
-    assert.ok(screen.getByText('Pick both dates'))
-    fireEvent.click(dayIn(calendar, '30 September 2026'))
-    assert.equal(value('End date'), '2026-09-30')
-  })
-
-  test('the range calendar keeps to the panel bounds, not the narrowed bounds of each field', async () => {
-    setup({ appliedPreset: 'custom', min: '2026-08-01', max: '2026-09-30' })
-    const [startButton] = screen.getAllByRole('button', { name: 'Choose date' })
-    // typing keeps the cross-field bound on the native input
-    assert.equal((screen.getByLabelText('Start date') as HTMLInputElement).max, '2026-09-22')
-
-    const calendar = await openCalendar(startButton)
-    assert.equal((dayIn(calendar, '25 September 2026') as HTMLButtonElement).disabled, false)
-    assert.equal((dayIn(calendar, '1 October 2026') as HTMLButtonElement).disabled, true)
+  test('the Today chip is the only control named Today', () => {
+    setup()
+    assert.equal(screen.getAllByRole('button', { name: 'Today' }).length, 1)
   })
 })

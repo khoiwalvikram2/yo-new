@@ -35,6 +35,8 @@ export async function requestOtp(phone: string) {
 
 export async function registerUser(input: {
   username: string
+  /** The full name, kept apart from the username. */
+  name?: string
   phone: string
   password: string
   confirmPassword: string

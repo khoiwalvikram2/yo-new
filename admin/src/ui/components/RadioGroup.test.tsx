@@ -217,4 +217,62 @@ describe('RadioGroup', () => {
     assert.equal(screen.getByRole('radio', { name: 'Draft' }).getAttribute('aria-invalid'), 'true')
     assert.ok(screen.getByRole('alert'))
   })
+
+  test('the cards presentation keeps native radio semantics, the descriptions and the typed value', () => {
+    const changes: string[] = []
+    render(
+      <RadioGroup
+        label="Scheme type"
+        variant="cards"
+        value="CREDIT"
+        onChange={(value) => changes.push(value)}
+        options={[
+          { value: 'SHARING', label: 'Sharing', description: 'A share of revenue' },
+          { value: 'CREDIT', label: 'Credit', description: 'Chips for the downline' },
+          { value: 'COMMISSION', label: 'Commission', description: 'Commission on activity' },
+        ]}
+      />,
+    )
+
+    const group = screen.getByRole('group', { name: 'Scheme type' })
+    const sharing = screen.getByRole('radio', { name: 'Sharing' }) as HTMLInputElement
+    const credit = screen.getByRole('radio', { name: 'Credit' }) as HTMLInputElement
+    assert.equal(group.tagName, 'FIELDSET')
+    assert.equal(screen.getAllByRole('radio').length, 3)
+    assert.equal(sharing.type, 'radio')
+    assert.equal(credit.checked, true)
+    assert.equal(sharing.checked, false)
+    // The card is the option's own label, so a click anywhere on it chooses the option.
+    const card = sharing.nextElementSibling as HTMLLabelElement
+    assert.equal(card.tagName, 'LABEL')
+    assert.equal(card.htmlFor, sharing.id)
+    assert.ok(card.classList.contains(styles.cardLabel))
+    assert.ok(sharing.classList.contains(styles.cardInput))
+    assert.ok(sharing.closest(`.${styles.cards}`))
+    assert.equal(document.getElementById((sharing.getAttribute('aria-describedby') ?? '').split(' ')[0])?.textContent, 'A share of revenue')
+
+    fireEvent.click(card)
+    assert.deepEqual(changes, ['SHARING'])
+  })
+
+  test('a disabled cards group stays native-disabled and emits nothing', () => {
+    const changes: string[] = []
+    render(
+      <RadioGroup
+        label="Scheme type"
+        variant="cards"
+        value="CREDIT"
+        disabled
+        onChange={(value) => changes.push(value)}
+        options={[
+          { value: 'SHARING', label: 'Sharing' },
+          { value: 'CREDIT', label: 'Credit' },
+        ]}
+      />,
+    )
+
+    for (const radio of screen.getAllByRole('radio')) assert.equal((radio as HTMLInputElement).disabled, true)
+    fireEvent.click(screen.getByRole('radio', { name: 'Sharing' }))
+    assert.deepEqual(changes, [])
+  })
 })

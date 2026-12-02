@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { DocumentNode } from 'graphql';
+import { pickCalendarRange } from '@/ui/testing/calendarRange';
 import { PendingCommissionSection } from './PendingCommissionSection';
 import { PendingSettlementsSection } from './PendingSettlementsSection';
 import { SettlementHistorySection } from './SettlementHistorySection';
@@ -117,11 +118,34 @@ const history: SettlementHistoryRow[] = [
   { id: 'h1', agentId: 'a1', agent: { username: 'Sharing Partner', schemeType: 'SHARING' }, periodFrom: '2026-10-01', periodTo: '2026-10-03', totalAmount: 11, status: 'POSTED', createdAt: '2026-10-04', notes: 'First audit' },
   { id: 'h2', agentId: 'a2', agent: { username: 'Commission Partner', schemeType: 'COMMISSION' }, periodFrom: '2026-10-02', periodTo: '2026-10-04', totalAmount: -22, status: 'COMMISSION', createdAt: '2026-10-05', notes: 'Second audit' },
 ];
-test('history date/search/type filters retain boundary inclusivity, signed rows and clear all', () => {
+// The history's date filter is one period field ("Date range"), in place of the Start Date / End Date pair.
+async function openHistoryDates() { fireEvent.click(screen.getByRole('button', { name: /^Date range:/ })); return screen.findByRole('dialog', { name: 'Date range' }); }
+async function historyDatesClosed() { await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Date range' }) === null, 'the date popover closed')); }
+const historyFilterStatus = () => within(screen.getByRole('search', { name: 'Settlement history filters' })).getByRole('status').textContent;
+test('history date/search/type filters retain boundary inclusivity, signed rows and clear all', async () => {
   render(<MemoryRouter><SettlementHistorySection isAgent={false} settlements={history} /></MemoryRouter>); const table = screen.getByRole('table', { name: 'Settlement History' }); assert.ok(within(table).getByText('₹-44.00'));
-  fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2026-10-02' } }); fireEvent.change(screen.getByLabelText('End Date'), { target: { value: '2026-10-02' } }); assert.equal(within(table).queryByText('Sharing Partner'), null); assert.ok(within(table).getByText('Commission Partner'));
+  assert.ok(screen.queryByLabelText('Start Date') === null, 'no separate start field'); assert.ok(screen.queryByLabelText('End Date') === null, 'no separate end field');
+  const dates = await openHistoryDates(); pickCalendarRange(dates, '2026-10-02', '2026-10-02'); assert.ok(within(table).getByText('Sharing Partner'), 'the staged range filters nothing before Apply');
+  await click(within(dates).getByRole('button', { name: 'Apply' })); assert.ok(within(table).queryByText('Sharing Partner') === null, 'a settlement before the range is filtered out'); assert.ok(within(table).getByText('Commission Partner'));
+  assert.ok(screen.getByRole('button', { name: 'Date range: 02 Oct 2026 – 02 Oct 2026, Custom' })); assert.equal(historyFilterStatus(), '1 filter applied');
   fireEvent.change(screen.getByRole('combobox', { name: 'Settlement Type' }), { target: { value: 'P_L' } }); assert.ok(screen.getByText('No settlement history')); fireEvent.click(screen.getByRole('button', { name: 'Clear all' })); assert.ok(within(table).getByText('Sharing Partner'));
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search by agent or ID' }), { target: { value: 'a2' } }); assert.ok(within(table).getByText('Commission Partner')); assert.equal(within(table).queryByText('Sharing Partner'), null);
+  assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }), 'Clear all removes the date range too');
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search by agent or ID' }), { target: { value: 'a2' } }); assert.ok(within(table).getByText('Commission Partner')); assert.ok(within(table).queryByText('Sharing Partner') === null, 'the search still filters');
+});
+test('a history range includes both of its end days, a quick range filters by its days, and All dates or Reset removes the range', async () => {
+  // Today is 10 Oct 2026 (IST): h1's period starts on 1 Oct, h2's on 2 Oct.
+  render(<MemoryRouter><SettlementHistorySection isAgent={false} settlements={history} /></MemoryRouter>); const table = screen.getByRole('table', { name: 'Settlement History' });
+  const shown = () => ['Sharing Partner', 'Commission Partner'].filter(name => within(table).queryByText(name) !== null);
+  assert.ok(screen.getByRole('button', { name: 'Date range: All dates' })); assert.equal(historyFilterStatus(), '0 filters applied');
+  let dates = await openHistoryDates(); pickCalendarRange(dates, '2026-10-01', '2026-10-02'); await click(within(dates).getByRole('button', { name: 'Apply' })); await historyDatesClosed();
+  assert.deepEqual(shown(), ['Sharing Partner', 'Commission Partner'], 'both end days are inside the range');
+  dates = await openHistoryDates(); await click(within(within(dates).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'Yesterday' })); await click(within(dates).getByRole('button', { name: 'Apply' })); await historyDatesClosed();
+  assert.deepEqual(shown(), []); assert.ok(screen.getByText('No settlement history')); assert.ok(screen.getByRole('button', { name: 'Date range: 09 Oct 2026 – 09 Oct 2026, Yesterday' }));
+  dates = await openHistoryDates(); await click(within(within(dates).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'All dates' })); assert.deepEqual(shown(), [], 'All dates is staged, not applied yet');
+  await click(within(dates).getByRole('button', { name: 'Apply' })); await historyDatesClosed(); assert.deepEqual(shown(), ['Sharing Partner', 'Commission Partner']); assert.equal(historyFilterStatus(), '0 filters applied');
+  dates = await openHistoryDates(); pickCalendarRange(dates, '2026-10-01', '2026-10-01'); await click(within(dates).getByRole('button', { name: 'Apply' })); await historyDatesClosed(); assert.deepEqual(shown(), ['Sharing Partner']);
+  dates = await openHistoryDates(); await click(within(dates).getByRole('button', { name: 'Reset' })); await historyDatesClosed();
+  assert.deepEqual(shown(), ['Sharing Partner', 'Commission Partner']); assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }));
 });
 function expandedBy(key: string) { const controls = screen.getByRole('button', { name: `Collapse ${key}` }).getAttribute('aria-controls')!; return document.getElementById(controls)!; }
 test('two expanded history rows keep their own financial detail cache and reject late wrong-ID responses', async () => {

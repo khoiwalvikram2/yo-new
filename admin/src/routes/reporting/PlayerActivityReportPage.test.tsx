@@ -41,8 +41,9 @@ interface GuardCall {
 
 interface DateRangeFieldProps {
   label?: string
-  valueLabel?: string
   appliedPreset: string
+  appliedFrom?: string
+  appliedTo?: string
   onApply: (payload: { kind: 'preset'; preset: string } | { kind: 'custom'; from: string; to: string }) => void
   onReset: () => void
 }
@@ -104,11 +105,14 @@ vi.mock('@/shared/core/RBACGuard', () => ({
 }))
 
 // The kit pill and its panel have their own suites (DateRangeField, ReportingPeriodFilter); this stand-in
-// applies a custom range in one click and shows the label the page's period filter computes.
+// applies Today or a custom range in one click and shows the period the page's filter hands it.
 vi.mock('@/ui/components/DateRangeField', () => ({
-  DateRangeField: ({ label = 'Period', valueLabel, appliedPreset, onApply, onReset }: DateRangeFieldProps) => (
+  DateRangeField: ({ label = 'Period', appliedPreset, appliedFrom, appliedTo, onApply, onReset }: DateRangeFieldProps) => (
     <div data-testid="period-pill">
-      <output aria-label={`${label} applied`}>{`${appliedPreset}|${valueLabel ?? ''}`}</output>
+      <output aria-label={`${label} applied`}>{`${appliedPreset}|${appliedFrom ?? ''} – ${appliedTo ?? ''}`}</output>
+      <button type="button" onClick={() => onApply({ kind: 'preset', preset: 'today' })}>
+        Apply Today
+      </button>
       <button type="button" onClick={() => onApply({ kind: 'custom', from: '2026-01-02', to: '2026-01-04' })}>
         Apply Custom Range
       </button>
@@ -514,7 +518,7 @@ describe('PlayerActivityReportPage filters, sorting and paging', () => {
     ])
     await loaded()
 
-    fireEvent.click(within(screen.getByRole('group', { name: 'Period' })).getByRole('button', { name: 'Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Today' }))
     await waitFor(() => {
       assert.deepStrictEqual(latest('SportsPlayerBreakdown').options.variables, { filter: today })
       assert.deepStrictEqual(latest('MatkaPlayerBreakdown').options.variables, { filter: today })
@@ -531,7 +535,7 @@ describe('PlayerActivityReportPage filters, sorting and paging', () => {
       })
     })
     await loaded()
-    assert.equal(screen.getByLabelText('Period applied').textContent, 'custom|02 Jan 2026 – 04 Jan 2026')
+    assert.equal(screen.getByLabelText('Period applied').textContent, 'custom|2026-01-02 – 2026-01-04')
     // Three calendar days in the custom period; 15 bets over 3 days.
     assert.match(rowText('rk_sharma88'), /5\.00 bets\/day/)
     assert.match(rowText('rk_sharma88'), /33\.3%3Yes$/)

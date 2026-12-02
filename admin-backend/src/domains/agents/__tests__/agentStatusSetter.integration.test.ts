@@ -74,7 +74,10 @@ before(async () => {
 
   parent = String((await m.createAgent(null, { input: sharing(`vfyfixp${RUN}`) }, admin())).id)
   // Created INACTIVE by the parent itself (AGE-02), and two more by an admin under the same parent.
-  createdInactive = String((await m.createAgent(null, { input: sharing(`vfyfix_c${RUN}`, { status: 'INACTIVE' }) }, asAgent(parent))).id)
+  createdInactive = String((await m.createAgent(null, { input: sharing(`vfyfixc${RUN}`, { status: 'INACTIVE' }) }, asAgent(parent))).id)
+  // A new agent's username cannot hold an underscore any more (owner, 2026-11-18), but older agents' do, and the
+  // search below must still treat '_' as itself. This one is given such a name the way the old rows have it.
+  await db.execute(sql`UPDATE agent_credentials SET username = ${`vfyfix_c${RUN}`} WHERE agent_id = ${createdInactive}::uuid`)
   adminChild = String((await m.createAgent(null, { input: sharing(`vfyfixa${RUN}`, { parentAgentId: parent }) }, admin())).id)
   adminInactive = String((await m.createAgent(null, { input: sharing(`vfyfixi${RUN}`, { parentAgentId: parent, status: 'INACTIVE' }) }, admin())).id)
 })

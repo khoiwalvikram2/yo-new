@@ -212,4 +212,56 @@ describe('createPlayerForAgent', () => {
     await assert.rejects(() => create(input({ openingChips: 10 }), agentCtx('SHARING', ['sports'])), /Opening chips can only be given to credit players/)
     assert.equal(inserts.length, 0)
   })
+
+  // Owner, 2026-11-18: a CREDIT agent's player is created without a phone and signs in with its username.
+  it("a CREDIT agent's player needs no phone: it is stored as NULL, never an empty string", async () => {
+    useAgent('CREDIT', ['sports'])
+    mock.method(AgentsRepo.prototype, 'findRestrictingAncestor', async () => null)
+    for (const phone of [undefined, null, '', '   ']) {
+      inserts = []
+      await assert.rejects(() => create(input({ phone }), agentCtx('CREDIT', ['sports'])), /CAPTURED_INSERT/, JSON.stringify(phone))
+      assert.equal(inserts[0].playerType, 'AGENT_CREDIT')
+      assert.ok(inserts[0].phone === null, `phone ${JSON.stringify(phone)} is stored as NULL, got ${JSON.stringify(inserts[0].phone)}`)
+    }
+    inserts = []
+    await assert.rejects(() => create(input(), agentCtx('CREDIT', ['sports'])), /CAPTURED_INSERT/)
+    assert.equal(inserts[0].phone, '9000000002', 'a phone that is given is still kept')
+  })
+
+  it("a SHARING or COMMISSION agent's player still needs a phone, before anything is written", async () => {
+    for (const scheme of ['SHARING', 'COMMISSION'] as const) {
+      useAgent(scheme, ['sports'])
+      for (const phone of [undefined, null, '', '   ']) {
+        await assert.rejects(() => create(input({ phone }), agentCtx(scheme, ['sports'])), /Phone number is required/, `${scheme} ${JSON.stringify(phone)}`)
+      }
+    }
+    assert.equal(inserts.length, 0)
+  })
+
+  // Owner, 2026-11-18: a player's username is small letters and digits only. The form cleans the input as it is
+  // typed; these prove a caller that skips the form cannot store anything else.
+  it('stores the username trimmed and in small letters', async () => {
+    useAgent('SHARING', ['sports'])
+    await assert.rejects(() => create(input({ username: '  Rahul99 ' }), agentCtx('SHARING', ['sports'])), /CAPTURED_INSERT/)
+    assert.equal(inserts[0].username, 'rahul99')
+  })
+
+  it("refuses a digits-only username that is another player's phone, before anything is written", async () => {
+    useAgent('CREDIT', ['sports'])
+    // The phone lookup finds a player with that number.
+    mock.method(db as any, 'select', () => chain([{ id: 77, phone: '9876543210' }]))
+    await assert.rejects(() => create(input({ username: '9876543210', phone: undefined }), agentCtx('CREDIT', ['sports'])), /Username 9876543210 is already taken/)
+    assert.equal(inserts.length, 0)
+  })
+
+  it('refuses a username with a space, an underscore or any other character, before anything is written', async () => {
+    useAgent('SHARING', ['sports'])
+    const ctx = agentCtx('SHARING', ['sports'])
+    for (const username of ['rahul kumar', 'rahul_99', 'rahul.99', 'rahul-99']) {
+      await assert.rejects(() => create(input({ username }), ctx), /Username can only contain small letters and numbers/, username)
+    }
+    await assert.rejects(() => create(input({ username: 'ab' }), ctx), /Username must be at least 3 characters/)
+    await assert.rejects(() => create(input({ username: '   ' }), ctx), /Username is required/)
+    assert.equal(inserts.length, 0)
+  })
 })

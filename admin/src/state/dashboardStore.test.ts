@@ -76,6 +76,8 @@ describe('dashboardStore: reload recomputes a relative preset', () => {
       last30days: { dateFrom: '2026-08-23T18:30:00.000Z', dateTo: '2026-09-22T18:29:59.999Z' },
       thisMonth: { dateFrom: '2026-08-31T18:30:00.000Z', dateTo: '2026-09-22T18:29:59.999Z' },
       lastMonth: { dateFrom: '2026-07-31T18:30:00.000Z', dateTo: '2026-08-31T18:29:59.999Z' },
+      // 22 Sep is a Tuesday: the week before is Mon 14 - Sun 20 Sep IST
+      lastWeek: { dateFrom: '2026-09-13T18:30:00.000Z', dateTo: '2026-09-20T18:29:59.999Z' },
     } as const
     for (const [preset, range] of Object.entries(expected)) {
       window.localStorage.clear()
@@ -211,6 +213,47 @@ describe('dashboardStore: an open tab across IST midnight', () => {
     assert.deepEqual(useDashboardStore.getState().filters, {
       dateRange: { preset: 'today', ...TODAY_22_SEP },
       productFilter: 'all',
+    })
+  })
+})
+
+/* "Last week" (owner, 2026-11-18) is the Monday-to-Sunday week before the one today is in, in IST: the same
+   week the weekly losing bonus and the commission cycles count (losingBonusWeeklyService.ts, CommissionTab). */
+describe('dashboardStore: Last week is the previous Monday to Sunday', () => {
+  const WEEK_14_TO_20_SEP = { dateFrom: '2026-09-13T18:30:00.000Z', dateTo: '2026-09-20T18:29:59.999Z' }
+
+  test('from any day of a week it is the same seven days', async () => {
+    const { getDateRangeISOForPreset } = await loadStore()
+    // Mon 21 Sep (first minute), Wed 23 Sep, Sun 27 Sep (last second): all in the week of 21-27 Sep
+    for (const instant of ['2026-09-21T00:00:00+05:30', '2026-09-23T12:00:00+05:30', '2026-09-27T23:59:59+05:30']) {
+      at(instant)
+      assert.deepEqual(getDateRangeISOForPreset('lastWeek'), WEEK_14_TO_20_SEP, `at ${instant}`)
+      assert.equal(istDays(getDateRangeISOForPreset('lastWeek')), 7)
+    }
+  })
+
+  test('on a Sunday it is not the week that is ending today', async () => {
+    at('2026-09-20T15:00:00+05:30')
+    const { getDateRangeISOForPreset } = await loadStore()
+    // Sun 20 Sep belongs to 14-20 Sep, so last week is 7-13 Sep
+    assert.deepEqual(getDateRangeISOForPreset('lastWeek'), {
+      dateFrom: '2026-09-06T18:30:00.000Z',
+      dateTo: '2026-09-13T18:29:59.999Z',
+    })
+  })
+
+  test('it is a relative preset: the store keeps the name and follows the clock into the next week', async () => {
+    at('2026-09-22T10:00:00+05:30')
+    const { useDashboardStore } = await loadStore()
+    useDashboardStore.getState().setDateRangePreset('lastWeek')
+    assert.deepEqual(useDashboardStore.getState().filters.dateRange, { preset: 'lastWeek', ...WEEK_14_TO_20_SEP })
+
+    at('2026-09-28T00:00:30+05:30')
+    useDashboardStore.getState().refreshRelativeRange()
+    assert.deepEqual(useDashboardStore.getState().filters.dateRange, {
+      preset: 'lastWeek',
+      dateFrom: '2026-09-20T18:30:00.000Z',
+      dateTo: '2026-09-27T18:29:59.999Z',
     })
   })
 })

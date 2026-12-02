@@ -25,12 +25,35 @@ export async function findUserByPhone(phone: string, tenant = 'default'): Promis
 }
 
 /**
- * Every player of the tenant with exactly this username, oldest first. New usernames are unique per tenant
- * (isUsernameTaken), but older duplicates exist, so a username login has to see all of them: taking whichever
- * row came back first let one duplicate's password log in and the other's fail by physical row order.
+ * Every player of the tenant with this username, oldest first, ignoring case and surrounding spaces: the same
+ * comparison the tenant's uniqueness is kept by (isUsernameTaken, users_tenant_username_ci_unique), so it finds
+ * the one account a name can belong to however it was typed. A CREDIT agent's player has no phone and signs in
+ * with its username alone (owner, 2026-11-18), and on a phone keyboard that name arrives with a capital first
+ * letter or a trailing space; an exact match turned those away as wrong credentials.
+ *
+ * Still a list, and the caller still lets the password pick: a database older than the unique index could hold
+ * two accounts under one name.
  */
 export async function findUsersByUsername(username: string, tenant = 'default'): Promise<UserRow[]> {
-  return db.select().from(users).where(and(eq(users.username, username), eq(users.tenant, tenant))).orderBy(asc(users.id))
+  const normalized = typeof username === 'string' ? username.trim().toLowerCase() : ''
+  if (!normalized) return []
+  return db.select().from(users)
+    // `btrim(username) <> ''` repeats the unique index's predicate (users_tenant_username_ci_unique) as a literal, so
+    // the planner uses that index; without it every login scanned the whole tenant.
+    .where(and(eq(users.tenant, tenant), sql`lower(btrim(${users.username})) = ${normalized}`, sql`btrim(${users.username}) <> ''`))
+    .orderBy(asc(users.id))
+}
+
+/**
+ * Would this new username read as a player's phone at sign-in? The login looks a phone-shaped identifier up both as
+ * a phone and as a username; a username equal to someone's phone would make the two meet, and a phone-less player
+ * could be locked out by its own name. Such a name counts as taken (the rule the admin and agent forms apply too).
+ */
+export async function usernameIsAPlayersPhone(username: string, tenant: string): Promise<boolean> {
+  const { usernameLooksLikeAPhone } = await import('@shared/validation/playerUsername.js')
+  const name = username.trim()
+  if (!usernameLooksLikeAPhone(name)) return false
+  return (await findUserByPhone(name, tenant)) !== null
 }
 
 /** Is this username taken in the tenant, ignoring case and surrounding spaces? */
@@ -40,7 +63,9 @@ export async function isUsernameTaken(username: string, tenant: string, executor
   const rows = await executor
     .select({ id: users.id })
     .from(users)
-    .where(and(eq(users.tenant, tenant), sql`lower(btrim(${users.username})) = ${normalized}`))
+    // `btrim(username) <> ''` repeats the unique index's predicate (users_tenant_username_ci_unique) as a literal, so
+    // the planner uses that index; without it every login scanned the whole tenant.
+    .where(and(eq(users.tenant, tenant), sql`lower(btrim(${users.username})) = ${normalized}`, sql`btrim(${users.username}) <> ''`))
     .limit(1)
   return rows.length > 0
 }

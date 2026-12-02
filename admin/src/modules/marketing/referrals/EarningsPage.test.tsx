@@ -13,6 +13,7 @@ import { ApolloLink, Observable, type FetchResult, type Operation } from '@apoll
 import { print } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import EarningsPage from './EarningsPage'
 import type { ReferralEarning } from './referralEarningsModel'
 
@@ -357,17 +358,19 @@ describe('EarningsPage', () => {
     await waitFor(() => assert.deepEqual(lastSent('ReferralEarnings'), { ruleType: 'RELOAD_DEPOSITS_PCT' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Date range: All dates' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Custom range' }))
-    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-22' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-30' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    const dates = await screen.findByRole('dialog', { name: 'Date range' })
+    const sentBeforeApply = calls('ReferralEarnings').length
+    pickCalendarRange(dates, '2026-09-22', '2026-09-30')
+    assert.equal(calls('ReferralEarnings').length, sentBeforeApply, 'a staged range asks the server nothing')
+    fireEvent.click(within(dates).getByRole('button', { name: 'Apply' }))
+    // The picked days travel as IST day bounds.
     await waitFor(() => assert.deepEqual(lastSent('ReferralEarnings'), {
       ruleType: 'RELOAD_DEPOSITS_PCT',
       fromDate: '2026-09-21T18:30:00.000Z',
       toDate: '2026-09-30T18:29:59.999Z',
     }))
     assert.equal(status(), '2 filters applied')
-    assert.ok(screen.getByRole('button', { name: 'Date range: 2026-09-22 – 2026-09-30' }))
+    assert.ok(screen.getByRole('button', { name: 'Date range: 22 Sep 2026 – 30 Sep 2026, Custom' }))
 
     // Back to no filter: Apollo answers those variables from its cache (cache-first, as before).
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))

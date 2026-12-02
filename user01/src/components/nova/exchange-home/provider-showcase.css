@@ -1,0 +1,58 @@
+/* Game providers (ProviderShowcase), Design A (user01/DESIGN-A.md): one white panel under the section head with a grid
+   of logo tiles, each a hairline box on the panel. The logos are dark ink, so in dark mode a tile keeps a pale plate
+   (dimmed a little) for them to read on. Rows are centred so a short last row looks intended: seven a row on a wide
+   column, five on a mid one, three on phones. Hover only firms the border and tints the tile; no lift, sweep or rule. */
+.pv { display: grid; gap: 0; min-width: 0; overflow: hidden; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.pv > .nova-ex-section-head.nova-ex-nameplate { border-radius: 0; box-shadow: inset 0 -1px 0 var(--mb-line); }
+
+.pv-grid { --pv-per-row: 7; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 12px; list-style: none; }
+.pv-grid > li { flex: 0 0 calc((100% - 8px * (var(--pv-per-row) - 1)) / var(--pv-per-row)); min-width: 0; }
+.pv-tile {
+  position: relative;
+  display: block;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--mb-line);
+  background: var(--mb-panel);
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s;
+}
+.pv-plate { position: relative; display: grid; height: 100%; place-items: center; padding: 6px 10px; overflow: hidden; background: transparent; }
+.pv-plate img { width: auto; max-width: 100%; height: auto; max-height: 40px; object-fit: contain; }
+/* Two providers sharing one logo (Evolution, Evolution Gaming): the logo moves up and the name sits under it. */
+.pv-plate:has(.pv-tag) { padding-bottom: 18px; }
+.pv-plate:has(.pv-tag) img { max-height: 28px; }
+.pv-tag { position: absolute; right: 4px; bottom: 4px; left: 4px; overflow: hidden; color: var(--mb-muted); font-size: 10px; font-weight: 600; letter-spacing: .04em; text-align: center; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.pv-busy { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: color-mix(in srgb, var(--mb-panel) 60%, transparent); }
+.pv-busy svg { width: 20px; height: 20px; color: var(--mb-red-text); animation: nova-ex-spin 1s linear infinite; }
+
+.pv-tile:hover { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.pv-tile:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+/* Dark: the logos are dark ink, so the tile is a pale plate; the tag keeps its own dark ink on it. */
+html.dark .pv-tile { border-color: var(--mb-line); background: #DCDFE4; /* theme: fixed — a plate for dark-ink logos */ }
+html.dark .pv-tile:hover { border-color: var(--mb-line-3); background: #E6E8EC; /* theme: fixed */ }
+html.dark .pv-tag { color: #4B5563; /* theme: fixed — on the pale plate */ }
+
+.pv-grid.is-skeleton .pv-tile,
+html.dark .pv-grid.is-skeleton .pv-tile { border-color: var(--mb-line); background: var(--mb-soft); }
+.pv-note { display: grid; justify-items: center; gap: 10px; margin: 0; padding: 24px 16px; color: var(--mb-muted); font-size: 14px; text-align: center; }
+.pv-note p { margin: 0; }
+.pv-note button { min-height: 36px; padding: 0 16px; border: 1px solid var(--mb-line-2); border-radius: var(--ui-radius); color: var(--mb-ink); background: var(--mb-panel); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pv-note button:hover { border-color: var(--mb-line-3); background: var(--mb-hover); }
+
+@container exmain (max-width: 759px) {
+  .pv-grid { --pv-per-row: 5; }
+}
+@container exmain (max-width: 559px) {
+  .pv-grid { --pv-per-row: 3; gap: 6px; padding: 10px; }
+  .pv-grid > li { flex-basis: calc((100% - 6px * 2) / 3); }
+  .pv-tile { height: 56px; }
+  .pv-plate img { max-height: 34px; }
+  .pv-plate:has(.pv-tag) img { max-height: 24px; }
+  .pv-tag { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-tile { transition: none; }
+  .pv-busy svg { animation: none; }
+}

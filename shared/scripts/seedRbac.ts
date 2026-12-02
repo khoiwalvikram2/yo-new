@@ -83,6 +83,8 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
       { domain: 'roles', action: 'read' }, { domain: 'roles', action: 'write' }, { domain: 'roles', action: 'delete' }, { domain: 'roles', action: 'assign' }, { domain: 'audit', action: 'read' },
       { domain: 'deposits', action: 'view' }, { domain: 'deposits', action: 'manage' }, { domain: 'payments', action: 'view' }, { domain: 'payments', action: 'manage' }, { domain: 'payments', action: 'write' }, { domain: 'currency', action: 'read' },
       { domain: 'agents', action: 'view' }, { domain: 'agents', action: 'read' }, { domain: 'agents', action: 'write' }, { domain: 'agents', action: 'manage' },
+      // Migration 0012 gives every whitelabel-admin role the support chat; without these the seed took them away again.
+      { domain: 'support.chat', action: 'view' }, { domain: 'support.chat', action: 'reply' }, { domain: 'support.chat', action: 'assign' }, { domain: 'support.chat', action: 'settings' },
     ], tenant)
   }
   const whitelabelAdminPerms: PermissionPair[] = [
@@ -94,6 +96,8 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
     { domain: 'roles', action: 'read' }, { domain: 'roles', action: 'write' }, { domain: 'roles', action: 'delete' }, { domain: 'roles', action: 'assign' }, { domain: 'audit', action: 'read' },
     { domain: 'deposits', action: 'view' }, { domain: 'deposits', action: 'manage' }, { domain: 'payments', action: 'view' }, { domain: 'payments', action: 'manage' }, { domain: 'payments', action: 'write' }, { domain: 'currency', action: 'read' },
     { domain: 'agents', action: 'view' }, { domain: 'agents', action: 'read' }, { domain: 'agents', action: 'write' }, { domain: 'agents', action: 'manage' },
+      // Migration 0012 gives every whitelabel-admin role the support chat; without these the seed took them away again.
+      { domain: 'support.chat', action: 'view' }, { domain: 'support.chat', action: 'reply' }, { domain: 'support.chat', action: 'assign' }, { domain: 'support.chat', action: 'settings' },
   ]
   await setRolePermissions('Whitelabel Admin', whitelabelAdminPerms, tenant)
   await setRolePermissions('Manager', [

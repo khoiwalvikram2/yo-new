@@ -262,3 +262,18 @@
     padding: 12px 12px 24px;
   }
 }
+
+/* Glass (shell/AppShell.module.css): <main> paints the soft wash the cards sit over, so under the skin this
+   root is clear while it sits in the page. It still paints the page colour (the base rule) when it is the
+   fullscreen element, alone on screen, and then lays the wash over it itself. A browser that does not know
+   :fullscreen drops both rules and keeps the solid ground. */
+:global(html:not([data-skin='classic'])) .workspace:not(:fullscreen) {
+  background: transparent;
+}
+
+:global(html:not([data-skin='classic'])) .workspace:fullscreen {
+  background-image: var(--card-wash, none);
+  background-size: 100% 1600px;
+  background-repeat: repeat-y;
+  background-attachment: local;
+}

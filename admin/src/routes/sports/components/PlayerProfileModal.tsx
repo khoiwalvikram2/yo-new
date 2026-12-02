@@ -10,7 +10,7 @@ import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
-import { DateField } from '@/ui/components/DateField'
+import { DateRangeField } from '@/ui/components/DateRangeField'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
 import { Dialog } from '@/ui/components/Dialog'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -45,6 +45,8 @@ interface PlayerProfileModalProps { open: boolean; onClose: () => void; userId: 
 interface MutationData { [key: string]: { success?: boolean; message?: string | null } | null }
 type ProfileTab = 'overview' | 'history' | 'statistics' | 'risk' | 'devices' | 'agents'
 type Feedback = { tone: 'ok' | 'error' | 'warn'; message: string }
+// The recent bets have no named periods: no dates means every loaded bet, otherwise a range of days.
+const BET_DATE_PRESETS = [{ value: 'all', label: 'All dates' }, { value: 'custom', label: 'Custom range' }]
 
 export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModalProps) {
   const [activeTab, setActiveTab] = useState<ProfileTab>('overview')
@@ -107,6 +109,8 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
   }
 
   function changeFilter(key: keyof typeof filter, value: string) { setFilter(current => ({ ...current, [key]: value })); setHistoryPage(1) }
+  // Both ends of the date range change together ('' and '' for no range).
+  function changeDates(from: string, to: string) { setFilter(current => ({ ...current, from, to })); setHistoryPage(1) }
   function exportBets() {
     const url = URL.createObjectURL(new Blob([profileBetsCsv(filteredBets)], { type: 'text/csv;charset=utf-8;' }))
     const anchor = document.createElement('a')
@@ -212,8 +216,8 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
     <div className={styles.filters}>
       <TextField label="Search recent bets" value={filter.search} onChange={value => changeFilter('search', value)} clearable />
       <Select label="Status" layout="stacked" value={filter.status} onChange={value => changeFilter('status', value)} options={[{ value: '', label: 'All' }, ...['won', 'lost', 'matched', 'unmatched'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))]} />
-      <DateField label="From" value={filter.from} onChange={value => changeFilter('from', value)} max={filter.to || undefined} />
-      <DateField label="To" value={filter.to} onChange={value => changeFilter('to', value)} min={filter.from || undefined} />
+      <DateRangeField label="Date range" size="md" presets={BET_DATE_PRESETS} appliedPreset={filter.from && filter.to ? 'custom' : 'all'} appliedFrom={filter.from} appliedTo={filter.to}
+        onApply={range => { if (range.kind === 'custom') changeDates(range.from, range.to); else changeDates('', '') }} onReset={() => changeDates('', '')} />
       <Button icon={<IconDownload size={16} />} onClick={exportBets} disabled={!filteredBets.length}>Export CSV</Button>
     </div>
     <Card body="table"><DataTable columns={historyColumns} rows={filteredBets.slice((historyPage - 1) * historySize, historyPage * historySize)} rowKey={bet => bet.id} label="Recent player bets" width="wide"

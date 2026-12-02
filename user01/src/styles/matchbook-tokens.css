@@ -1,0 +1,288 @@
+/* user01 — the Apple look (owner 2026-12-02: "Mac and iPhone ui/ux ki tarah wala design, professional"), on top of
+   Design A's layout (user01/DESIGN-A.md). Apple's system palette: #F5F5F7 page, white cards, #1D1D1F text, #6E6E73
+   secondary, #E5E5EA separators, dark gold #B8860B for actions (dark ink on it) and #8B6508 for links (owner 2026-12-02: "dark golden"), a graphite #161617 global bar
+   (apple.com), SF Pro (Inter where SF is not installed), larger radii, soft shadows and translucent glass bars.
+   Every stylesheet paints with these (--mb-*); the older design-system variables are mapped onto them below. The brand
+   and chrome shades are derived with shared/src/theme/playerTheme.ts (playerThemeTokens), so an admin theme still
+   re-derives the set on top. */
+:root {
+  --mb-page: #F5F5F7;
+  --mb-panel: #FFFFFF;
+  --mb-panel-2: #FAFAFC;
+  --mb-soft: #F2F2F5;
+  --mb-hover: #F5F5F7;
+  --mb-line: #E5E5EA;
+  --mb-line-2: #D2D2D7;
+  --mb-line-3: #AEAEB2;
+  --mb-ink: #1D1D1F;
+  --mb-text: #1D1D1F;
+  --mb-muted: #6E6E73;
+  --mb-faint: #6E6E73;
+  --mb-field: #FFFFFF;
+  --mb-disabled-bg: #E8E8ED;
+  --mb-disabled-fg: #8E8E93;
+  /* Section bars inside cards: the card itself, with a hairline below. */
+  --mb-bar: #FFFFFF;
+  --mb-bar-2: #F5F5F7;
+  --mb-bar-text: #1D1D1F;
+  --mb-bar-muted: #6E6E73;
+  --mb-red: #B8860B;
+  --mb-red-hover: #C79A2B;
+  /* Text and icons on the action colour (buttons, active tabs, badges). */
+  --mb-on-red: #141518;
+  --mb-red-text: #8A6508;
+  --mb-link: #8B6508;
+  --mb-link-hover: #6E5006;
+  --mb-link-hover-on-chrome: #F0C75E;
+  --mb-green: #1D7A36;
+  --mb-amber: #A15C00;
+  --mb-error: #D70015;
+  --mb-green-bg: #E8F5EC;
+  --mb-amber-bg: #FFF4E5;
+  --mb-red-bg: #FDECEE;
+  --mb-blue-bg: #EAF3FE;
+  --mb-neutral-bg: #F2F2F5;
+  --mb-green-ink: #1A6B30;
+  --mb-amber-ink: #8A4F00;
+  --mb-red-ink: #B0001A;
+  --mb-blue-ink: #0058B0;
+  --mb-neutral-ink: #3A3A3C;
+  --mb-focus: #B8860B;
+  --mb-focus-border: #B8860B;
+  --mb-focus-ring: rgb(184 134 11 / 30%);
+  --mb-green-line: #BFE3CB;
+  --mb-amber-line: #F5D9A8;
+  --mb-red-line: #F7C3C8;
+  --mb-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 4px 14px rgb(0 0 0 / 5%);
+  --mb-shadow-lg: 0 24px 64px rgb(0 0 0 / 20%), 0 2px 8px rgb(0 0 0 / 8%);
+  --mb-backdrop: rgb(0 0 0 / 38%);
+  /* Back / lay: light blue and pink in both themes, always with dark ink; they differ in lightness as well as hue. */
+  --mb-back: #8EC5FF;
+  --mb-back-2: #B8DAFF;
+  --mb-back-soft: #EAF3FE;
+  --mb-lay: #FFD1DA;
+  --mb-lay-2: #FFE4EA;
+  --mb-lay-soft: #FFF1F4;
+  --mb-odds-ink: #1D1D1F;
+  --mb-odds-muted: #3A3A3C;
+  --mb-odds-empty: #F2F2F5;
+  --mb-back-text: #0058B0;
+  --mb-lay-text: #B0304E;
+  --mb-fancy-ink: #5B33A6;
+  /* LIVE badges and the in-play dot. */
+  --mb-live: #D70015;
+  --mb-on-live: #FFFFFF;
+  /* Text on the graphite global bar, the same in both themes. */
+  --mb-chrome-link: #E8BE55;
+  --mb-chrome-red: #E8BE55;
+  --mb-chrome-text: #F5F5F7;
+  --mb-chrome-muted: #D2D2D7;
+  --mb-chrome-out: #FF8A80;
+  /* Brand shades and chrome steps, derived from the action and chrome colours (playerThemeTokens). */
+  --mb-brand-deep: #A4770A;
+  --mb-brand-press: #9A700A;
+  --mb-brand-bright: #C19528;
+  --mb-chrome: #161617;
+  --mb-chrome-2: #2D2D2E;
+  --mb-chrome-3: #3E3E3E;
+  --mb-chrome-soft: #1D1D1E;
+  --mb-chrome-deep: #131314;
+  --mb-chrome-line: #2B2B2D;
+  --mb-chrome-line-2: #424245;
+  --mb-brand-top: #C19528;
+  --mb-brand-top-acct: #C19528;
+  --mb-brand-top-action: #C19528;
+  --mb-brand-top-hot: #C19528;
+  --mb-brand-top-hover: #B4830B;
+  --mb-brand-low: #A4770A;
+  --mb-brand-edge: #A77A0A;
+  --mb-brand-accent: #C39830;
+  --mb-brand-lift: #C19528;
+  --mb-brand-lift-2: #C19528;
+  --mb-brand-glow: #C19528;
+  --mb-brand-hover-fill: #C19528;
+  --mb-brand-active: #A4770A;
+  --mb-brand-night: #A4770A;
+  --mb-brand-dusk: #8F6809;
+  --mb-brand-ember: #7E5C08;
+  --mb-brand-lobby: #9A700A;
+  --mb-brand-motion: #AD7E0A;
+  --mb-brand-top-matka: #C19528;
+  --mb-brand-matka-edge: #AA7C0A;
+  --mb-brand-shade: #866208;
+  --mb-brand-shadow: #8F6809;
+  --mb-brand-shadow-2: #946C09;
+  --mb-brand-wash: #FBF3DF;
+  /* The active tab on the graphite bar. */
+  --mb-nav-active: #E8BE55;
+  --mb-chrome-field: #242426;
+  --mb-chrome-field-hover: #303033;
+  --mb-chrome-edge: #101011;
+  --mb-chrome-foot: #111112;
+  --mb-chrome-ticker: #0D0D0E;
+  --mb-chrome-band: #1F1F20;
+  --mb-chrome-sunk: #121213;
+  --mb-chrome-rule: #2B2B2C;
+  --mb-chrome-tile: #262627;
+  --mb-chrome-well: #0F0F0F;
+  --mb-chrome-base: #0E0E0E;
+  --mb-chrome-hero-top: #141415;
+  --mb-chrome-hero-low: #0B0B0C;
+  --mb-chrome-hero-end: #09090A;
+  --mb-chrome-panel: #101011;
+  --mb-chrome-line-3: #39393A;
+  --mb-chrome-line-4: #535353;
+  --mb-chrome-line-5: #5C5C5D;
+  /* Drawers (rail panels, profile sheet) and their rows. */
+  --mb-drawer: #FFFFFF;
+  --mb-drawer-row: #FFFFFF;
+  --mb-drawer-row-hover: #F5F5F7;
+  /* Apple shapes and materials: cards and sheets round more than controls; glass bars blur what scrolls under them. */
+  --mb-radius-card: 16px;
+  --mb-radius-sheet: 20px;
+  --mb-glass: rgb(255 255 255 / 72%);
+  --mb-glass-chrome: rgb(22 22 23 / 82%);
+  --mb-glass-filter: saturate(180%) blur(20px);
+  --mb-fill: rgb(118 118 128 / 12%);
+  --mb-fill-2: rgb(118 118 128 / 20%);
+  /* Type: SF Pro on Apple devices, Inter elsewhere (the closest open face); figures tabular in data. */
+  --mb-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  --mb-font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+}
+html.dark {
+  --mb-page: #000000;
+  --mb-panel: #1C1C1E;
+  --mb-panel-2: #232325;
+  --mb-soft: #2C2C2E;
+  --mb-hover: #2C2C2E;
+  --mb-line: #38383A;
+  --mb-line-2: #48484A;
+  --mb-line-3: #636366;
+  --mb-ink: #F5F5F7;
+  --mb-text: #F5F5F7;
+  --mb-muted: #98989D;
+  --mb-faint: #8E8E93;
+  --mb-field: #1C1C1E;
+  --mb-disabled-bg: #2C2C2E;
+  --mb-disabled-fg: #6E6E73;
+  --mb-bar: #1C1C1E;
+  --mb-bar-2: #232325;
+  --mb-bar-text: #F5F5F7;
+  --mb-bar-muted: #98989D;
+  --mb-red: #B8860B;
+  --mb-red-hover: var(--mb-brand-bright);
+  --mb-red-text: #E3B95A;
+  --mb-link: #E3B95A;
+  --mb-link-hover: #F0CB75;
+  --mb-green: #30D158;
+  --mb-amber: #FF9F0A;
+  --mb-error: #FF453A;
+  --mb-green-bg: rgb(48 209 88 / 15%);
+  --mb-amber-bg: rgb(255 159 10 / 15%);
+  --mb-red-bg: rgb(255 69 58 / 15%);
+  --mb-blue-bg: rgb(41 151 255 / 15%);
+  --mb-neutral-bg: #2C2C2E;
+  --mb-green-ink: #4CD964;
+  --mb-amber-ink: #FFB340;
+  --mb-red-ink: #FF6961;
+  --mb-blue-ink: #64B5FF;
+  --mb-neutral-ink: #D1D1D6;
+  --mb-focus: #E3B95A;
+  --mb-focus-border: #E3B95A;
+  --mb-focus-ring: rgb(227 185 90 / 32%);
+  --mb-green-line: rgb(48 209 88 / 40%);
+  --mb-amber-line: rgb(255 159 10 / 40%);
+  --mb-red-line: rgb(255 69 58 / 40%);
+  --mb-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --mb-shadow-lg: 0 24px 64px rgb(0 0 0 / 60%);
+  --mb-backdrop: rgb(0 0 0 / 60%);
+  --mb-odds-empty: #2C2C2E;
+  --mb-back-text: #64B5FF;
+  --mb-lay-text: #FF8FA8;
+  --mb-fancy-ink: #BF9BFF;
+  --mb-drawer: #1C1C1E;
+  --mb-drawer-row: #1C1C1E;
+  --mb-drawer-row-hover: #2C2C2E;
+  --mb-brand-wash: rgb(227 185 90 / 16%);
+  --mb-glass: rgb(28 28 30 / 72%);
+  --mb-fill: rgb(118 118 128 / 24%);
+  --mb-fill-2: rgb(118 118 128 / 32%);
+  color-scheme: dark;
+}
+
+/* The shell's content palette (panel-refresh.css used literals; these replace them with tokens). The chrome
+   blocks in panel-refresh.css (topbar, sidebar, rail) still override these for the charcoal bars. */
+html .nova-shell-matchbook {
+  --background: var(--mb-page);
+  --surface: var(--mb-panel);
+  --surface-2: var(--mb-soft);
+  --surface-3: var(--mb-line);
+  --muted: var(--mb-line);
+  --border: var(--mb-line);
+  --border-2: var(--mb-line-3);
+  --border-3: var(--mb-faint);
+  --text: var(--mb-text);
+  --subtle: var(--mb-muted);
+  --subtle-2: var(--mb-muted);
+}
+/* Content and everything that renders outside the shell in a portal or the top layer: modals (ModalSurface),
+   the profile drawer, the search dialog, toasts' hosts. */
+html .nova-shell-matchbook > .nova-workspace,
+html .nova-shell-matchbook .nova-panel,
+.nova-modal-layer,
+.nova-profile-dialog,
+.nova-search-dialog {
+  --background: var(--mb-page);
+  --surface: var(--mb-panel);
+  --surface-2: var(--mb-soft);
+  --surface-3: var(--mb-line);
+  --border: var(--mb-line);
+  --text: var(--mb-text);
+  --subtle: var(--mb-muted);
+  --nova-accent: var(--mb-red);
+  --brand-primary: var(--mb-red);
+  --brand-primary-dark: var(--mb-brand-press);
+  --ds-color-slate-50: var(--mb-ink);
+  --ds-color-slate-100: var(--mb-text);
+  --ds-color-slate-150: var(--mb-muted);
+  --ds-color-slate-200: var(--mb-muted);
+  --ds-color-slate-250: var(--mb-muted);
+  --ds-color-slate-300: var(--mb-muted);
+  --ds-color-slate-350: var(--mb-muted);
+  --ds-color-slate-400: var(--mb-muted);
+  --ds-color-slate-450: var(--mb-muted);
+  --ds-color-slate-500: var(--mb-muted);
+  --ds-color-slate-550: var(--mb-muted);
+  --ds-color-slate-600: var(--mb-line);
+  --ds-color-slate-650: var(--mb-line);
+  --ds-color-slate-700: var(--mb-line);
+  --ds-color-slate-750: var(--mb-soft);
+  --ds-color-slate-800: var(--mb-panel-2);
+  --ds-color-slate-850: var(--mb-panel);
+  --ds-color-slate-900: var(--mb-panel);
+  --ds-color-slate-950: var(--mb-page);
+  --ds-color-slate-975: var(--mb-page);
+  color: var(--mb-text);
+}
+/* In light mode slate-50 was white (used for white text on tinted tiles); keep that where it is a background. */
+html:not(.dark) .nova-shell-matchbook > .nova-workspace,
+html:not(.dark) .nova-modal-layer { --ds-color-slate-50: #FFFFFF; }
+html .nova-shell-matchbook > .nova-workspace { background: var(--mb-page); }
+
+/* Status colours written as Tailwind palette classes in the older components. Most were picked for a dark page
+   (the -400 shades), a few for a light one (-600), so each reads in one theme only. These remap the TEXT utilities
+   to the theme's status tokens; backgrounds and borders keep the palette. Same for the brand red used as text. */
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-sky-300, .text-sky-400, .text-sky-500, .text-blue-400, .text-cyan-400) { color: var(--mb-link); }
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-emerald-400, .text-emerald-500, .text-green-400, .text-green-500) { color: var(--mb-green); }
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-rose-400, .text-rose-500, .text-red-400, .text-red-500) { color: var(--mb-error); }
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-amber-400, .text-yellow-400, .text-orange-400, .text-orange-500) { color: var(--mb-amber); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-rose-500, .text-rose-600, .text-red-500, .text-red-600, .text-red-700) { color: var(--mb-error); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-emerald-600, .text-green-600) { color: var(--mb-green); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-sky-600, .text-blue-600) { color: var(--mb-link); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-\[color\:var\(--brand-primary\)\], .text-\[var\(--brand-primary\)\]) { color: var(--mb-red-text); }
+/* The focused field's label turns brand red on the pages (index.css); modals keep it ink (nova-modals.css). */
+html.dark .nova-shell-matchbook > .nova-workspace :is(.form-field:has(.field:focus-within) > label, .field:focus-within .field__label) { color: var(--mb-red-text); }
+
+/* Colourful sport icons (App Configuration → Sports Icons) keep their own colours. The single-colour set is tinted
+   with filters in several places (tab bars, section heads, the event nameplate); !important outranks all of them. */
+img.mb-sport-icon-colorful { filter: none !important; opacity: 1 !important; }

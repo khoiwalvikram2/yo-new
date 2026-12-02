@@ -2,7 +2,15 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nowIST } from '@/shared/utils/date';
 
-export type DateRangePreset = 'today' | 'yesterday' | 'last7days' | 'last30days' | 'thisMonth' | 'lastMonth' | 'custom';
+export type DateRangePreset =
+  | 'today'
+  | 'yesterday'
+  | 'lastWeek'
+  | 'last7days'
+  | 'last30days'
+  | 'thisMonth'
+  | 'lastMonth'
+  | 'custom';
 
 /**
  * Every reload, setDateRange and refreshRelativeRange goes through resolveDateRange; setDateRangePreset and
@@ -50,6 +58,16 @@ export function getDateRangeISOForPreset(preset: DateRangePreset): { dateFrom: s
         dateTo: y.endOf('day').toDate().toISOString(),
       };
     }
+    /* Last week (owner, 2026-11-18) is the Monday-to-Sunday week before the one today is in, the same week
+       the weekly losing bonus and the commission cycles count. The Monday is worked out from the day of the
+       week (dayjs: 0 Sunday … 6 Saturday), not startOf('week'), whose first day follows the dayjs locale. */
+    case 'lastWeek': {
+      const thisMonday = base.subtract((base.day() + 6) % 7, 'day');
+      return {
+        dateFrom: thisMonday.subtract(7, 'day').startOf('day').toDate().toISOString(),
+        dateTo: thisMonday.subtract(1, 'day').endOf('day').toDate().toISOString(),
+      };
+    }
     /* 7D and 30D are 7 and 30 IST calendar days with today included (today and the 6 / 29 days
        before it), as the mockup's own ranges read (M:2737 "29 Aug – 04 Sep", M:2748 "06 Aug –
        04 Sep") and as the agent helper counts (agentDashboardDateRange.ts:29-33). Subtracting
@@ -78,8 +96,8 @@ export function getDateRangeISOForPreset(preset: DateRangePreset): { dateFrom: s
     }
     /* A custom range owns its dates, so a caller that asks for 'custom' here (none does today) or passes
        an unknown preset gets 7D's window. This branch used to subtract 7, an 8-day span that no longer
-       matched 7D once 7D became 7 days; delegating keeps the two from drifting apart again. Only this
-       module and its test import this function. */
+       matched 7D once 7D became 7 days; delegating keeps the two from drifting apart again. Outside this
+       module and its test, only the dashboard's PeriodSheet calls this function, and never with 'custom'. */
     case 'custom':
     default:
       return getDateRangeISOForPreset('last7days');
@@ -87,7 +105,7 @@ export function getDateRangeISOForPreset(preset: DateRangePreset): { dateFrom: s
 }
 
 const RELATIVE_PRESETS: ReadonlySet<DateRangePreset> = new Set<DateRangePreset>([
-  'today', 'yesterday', 'last7days', 'last30days', 'thisMonth', 'lastMonth',
+  'today', 'yesterday', 'lastWeek', 'last7days', 'last30days', 'thisMonth', 'lastMonth',
 ]);
 
 /**

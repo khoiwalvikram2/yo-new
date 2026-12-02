@@ -13,6 +13,7 @@
     "user-backend",
     "admin",
     "user",
+    "user01",
     "crm"
   ],
   "scripts": {
@@ -28,6 +29,7 @@
     "dev:user-backend": "npm run dev -w user-backend",
     "dev:admin": "npm run dev -w admin",
     "dev:user": "npm run dev -w stakex-ui",
+    "dev:user01": "npm run dev -w user01",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:all": "npm run test:all --workspaces --if-present",

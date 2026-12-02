@@ -182,17 +182,78 @@ describe('updateAgent', () => {
   })
 })
 
+// Owner, 2026-11-18: a new agent's username follows the player's rule. The form cleans the input as it is
+// typed; these prove a caller that skips the form cannot store anything else, and that agents who already carry an
+// underscore are not turned away where their own name is used.
+describe("createAgent: a new agent's username", () => {
+  const input = (username: unknown) => ({ schemeType: 'SHARING', allowedDomains: ['sports'], username, password: 'secret123', currency: 'INR' })
+
+  it('refuses an underscore, a space or any other character, before anything is written', async () => {
+    const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
+    let writes = 0
+    stub(AgentsRepo.prototype, 'createAgent', async () => { writes += 1; throw new Error('SENTINEL_CREATE') })
+    for (const username of ['agent_john', 'agent john', 'agent.john', 'agent-john']) {
+      await assert.rejects(m.createAgent(null, { input: input(username) }, asAdmin()), /Username can only contain small letters and numbers/, username)
+    }
+    await assert.rejects(m.createAgent(null, { input: input('ab') }, asAdmin()), /Username must be at least 3 characters/)
+    await assert.rejects(m.createAgent(null, { input: input('   ') }, asAdmin()), /Username is required/)
+    await assert.rejects(m.createAgent(null, { input: input(undefined) }, asAdmin()), /Username is required/)
+    assert.equal(writes, 0, 'nothing reached the repository')
+  })
+
+  it('stores the name trimmed and in small letters', async () => {
+    const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
+    const { db } = await import('@src/db/client.js')
+    stub((db as any).query.appConfigs, 'findFirst', async () => null)
+    const stored: string[] = []
+    stub(AgentsRepo.prototype, 'createAgent', async (row: any) => {
+      stored.push(row.username)
+      return { id: id(77), tenantId: T, schemeType: 'SHARING', status: 'ACTIVE', parentAgentId: null, levelIndex: 1, username: row.username }
+    })
+    await m.createAgent(null, { input: input('  AgentJohn7 ') }, asAdmin())
+    assert.deepEqual(stored, ['agentjohn7'])
+  })
+})
+
+describe('checkAgentUsernameAvailable (the create form asks as the username box is left)', () => {
+  it("answers a new agent's name by createAgent's rule, without looking it up", async () => {
+    const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
+    const q = (await import('@src/domains/agents/resolvers/queries.js')).buildAgentsQueryResolvers() as any
+    const lookups: string[] = []
+    stub(AgentsRepo.prototype, 'checkUsernameAvailable', async (username: string) => { lookups.push(username); return true })
+    assert.deepEqual(await q.checkAgentUsernameAvailable(null, { username: 'agent_john' }, asAdmin()), { available: false, message: 'Username can only contain small letters and numbers' })
+    assert.deepEqual(await q.checkAgentUsernameAvailable(null, { username: 'ab' }, asAdmin()), { available: false, message: 'Username must be at least 3 characters' })
+    assert.deepEqual(lookups, [])
+    assert.deepEqual(await q.checkAgentUsernameAvailable(null, { username: ' AgentJohn7 ' }, asAdmin()), { available: true, message: null })
+    assert.deepEqual(lookups, ['agentjohn7'], 'looked up in small letters')
+  })
+
+  it('a lookup that fails is an error, not "taken": the form stays silent and the server decides on Create', async () => {
+    const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
+    const q = (await import('@src/domains/agents/resolvers/queries.js')).buildAgentsQueryResolvers() as any
+    stub(AgentsRepo.prototype, 'checkUsernameAvailable', async () => { throw new Error('connection reset') })
+    await assert.rejects(q.checkAgentUsernameAvailable(null, { username: 'agentjohn7' }, asAdmin()), /Unable to verify username availability/)
+  })
+
+  it('says so when the name is taken', async () => {
+    const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
+    const q = (await import('@src/domains/agents/resolvers/queries.js')).buildAgentsQueryResolvers() as any
+    stub(AgentsRepo.prototype, 'checkUsernameAvailable', async () => false)
+    assert.deepEqual(await q.checkAgentUsernameAvailable(null, { username: 'agentjohn7' }, asAdmin()), { available: false, message: 'This username is already taken' })
+  })
+})
+
 describe('createAgent depth re-check', () => {
   it('a level-4 SHARING agent cannot create level 5 by omitting parentAgentId', async () => {
-    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'sub_agent_five', password: 'secret123', currency: 'INR' }
+    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'subagentfive', password: 'secret123', currency: 'INR' }
     await assert.rejects(m.createAgent(null, { input }, asAgent(L4)), /Maximum hierarchy depth/)
   })
   it('refuses a credit limit on a non-CREDIT agent', async () => {
-    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'sub_agent_six', password: 'secret123', currency: 'INR', creditLimit: 100 }
+    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'subagentsix', password: 'secret123', currency: 'INR', creditLimit: 100 }
     await assert.rejects(m.createAgent(null, { input }, asAdmin()), /only be set for CREDIT agents/)
   })
   it('looks the parent up in the caller tenant', async () => {
-    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'sub_agent_seven', password: 'secret123', currency: 'INR', parentAgentId: P }
+    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'subagentseven', password: 'secret123', currency: 'INR', parentAgentId: P }
     await assert.rejects(m.createAgent(null, { input }, { ...asAdmin(), tenant: 'other', whitelabel: { id: 'other' } }), /Parent agent not found/)
   })
 })
@@ -215,10 +276,10 @@ describe('legacy settlement mutations: direct children only, never self', () => 
 })
 
 describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4)', () => {
-  const credit = (over: Record<string, unknown> = {}) => ({ schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'credit_sub_new', password: 'secret123', currency: 'INR', ...over })
+  const credit = (over: Record<string, unknown> = {}) => ({ schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'creditsubnew', password: 'secret123', currency: 'INR', ...over })
 
   it('refuses opening chips on a non-CREDIT agent, and negative or non-numeric figures', async () => {
-    const sharing = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'sharing_sub_x', password: 'secret123', currency: 'INR' }
+    const sharing = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'sharingsubx', password: 'secret123', currency: 'INR' }
     await assert.rejects(m.createAgent(null, { input: { ...sharing, openingChips: 10 } }, asAdmin()), /Opening chips can only be given to CREDIT agents/)
     await assert.rejects(m.createAgent(null, { input: credit({ openingChips: -1 }) }, asAgent(CR)), /Opening chips cannot be negative/)
     await assert.rejects(m.createAgent(null, { input: credit({ openingChips: 'lots' }) }, asAgent(CR)), /Opening chips must be a number/)
@@ -245,7 +306,7 @@ describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4
     const placeReads: unknown[] = []
     stub(ChipRepo.prototype, 'readAgent', async (tx: unknown, agentId: string) => {
       placeReads.push(tx)
-      return { id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, creditLimit: 0, username: 'credit_sub_new' }
+      return { id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, creditLimit: 0, username: 'creditsubnew' }
     })
 
     await m.createAgent(null, { input: credit({ creditLimit: 5000, openingChips: 1000.005 }) }, asAgent(CR))
@@ -267,7 +328,7 @@ describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4
       remark: 'Opening chips',
     })
 
-    await m.createAgent(null, { input: credit({ username: 'credit_sub_zero', creditLimit: 0 }) }, asAgent(CR))
+    await m.createAgent(null, { input: credit({ username: 'creditsubzero', creditLimit: 0 }) }, asAgent(CR))
     assert.equal(created.afterInsert, undefined, 'no opening chips, no deposit')
     assert.equal(created.creditLimit, 0)
   })
@@ -287,8 +348,8 @@ describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4
     })
     const { ChipRepo } = await import('@src/repos/agents/ChipRepo.js')
     stub(ChipRepo.prototype, 'readAgent', async (_tx: unknown, agentId: string) =>
-      ({ id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, creditLimit: 0, username: 'credit_sub_poor' }))
-    await m.createAgent(null, { input: credit({ username: 'credit_sub_poor', openingChips: 50 }) }, asAgent(CR))
+      ({ id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, creditLimit: 0, username: 'creditsubpoor' }))
+    await m.createAgent(null, { input: credit({ username: 'creditsubpoor', openingChips: 50 }) }, asAgent(CR))
     await assert.rejects(created.afterInsert({ rollback() {} }, { id: '00000000-0000-4000-8000-000000000778' }), (err: any) => {
       assert.ok(err instanceof ChipError)
       assert.equal(err.code, 'INSUFFICIENT')
@@ -423,6 +484,22 @@ describe('setAgentCredentials: the rules of the other password paths (AGE-05)', 
     audits.length = 0
   }
 
+  // Owner, 2026-11-18: a NEW agent name follows the player's rule. The older format (an underscore) is kept only
+  // for the name the agent already has, so re-keying it under that name still works.
+  it("keeps an agent's own older name with an underscore, and refuses a new name in the older format", async () => {
+    reset()
+    assert.equal(await set(C, { password: 'new-secret', currentPassword: 'child-pass' }, asAgent(C)), true)
+    assert.deepEqual(sets, [{ agentId: C, username: agents[C].username }], 'its own name, underscore and all')
+    reset()
+    await assert.rejects(
+      set(C, { username: 'agent_renamed', password: 'new-secret', currentPassword: 'child-pass' }, asAgent(C)),
+      /Username can only contain small letters and numbers/,
+    )
+    assert.deepEqual([sets.length, bumps.length, audits.length], [0, 0, 0])
+    assert.equal(await set(C, { username: ' AgentRenamed7 ', password: 'new-secret', currentPassword: 'child-pass' }, asAgent(C)), true)
+    assert.deepEqual(sets, [{ agentId: C, username: 'agentrenamed7' }])
+  })
+
   it('refuses an empty, short or blank password before anything is written', async () => {
     reset()
     await assert.rejects(set(C, { password: '', currentPassword: 'parent-pass' }, asAgent(P)), /at least 6 characters/)
@@ -511,7 +588,7 @@ describe('agent audit rows name the real actor (AGE-03, AGE-04)', () => {
 
   it('createAgent records create_agent under the creating agent, with the status it chose and no password', async () => {
     audits.length = 0
-    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'sub_audited', password: 'secret123', currency: 'INR', status: 'INACTIVE' }
+    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'subaudited', password: 'secret123', currency: 'INR', status: 'INACTIVE' }
     await m.createAgent(null, { input }, asAgent(P))
     const row = audits.find((a) => a.action === 'create_agent')
     assert.ok(row, 'the creation is audited')
@@ -521,13 +598,13 @@ describe('agent audit rows name the real actor (AGE-03, AGE-04)', () => {
     assert.equal(row.before, null, 'a creation row has no before, so the status guard counts it as a status change')
     assert.equal(row.after.status, 'INACTIVE')
     assert.equal(row.after.parentAgentId, P)
-    assert.equal(row.after.username, 'sub_audited')
+    assert.equal(row.after.username, 'subaudited')
     assert.equal(/secret123|passwordHash/.test(JSON.stringify(row)), false)
   })
 
   it("an admin's creation and status changes carry the admin's user id, not 'system'", async () => {
     audits.length = 0
-    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'root_audited', password: 'secret123', currency: 'INR' }
+    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'rootaudited', password: 'secret123', currency: 'INR' }
     await m.createAgent(null, { input }, asAdmin())
     await m.updateAgentStatus(null, { agentId: C, status: 'SUSPENDED' }, asAdmin())
     await m.updateAgent(null, { input: { id: C, allowedDomains: ['sports'] } }, asAdmin())
@@ -575,7 +652,7 @@ describe('a tally needs a domain (AGE-09)', () => {
   })
 
   it('createAgent stores a COMMISSION tally with no domain as off, and keeps one with a domain on', async () => {
-    const input = (over: Record<string, unknown>) => ({ schemeType: 'COMMISSION', allowedDomains: ['sports', 'casino'], username: 'tally_new', password: 'secret123', currency: 'INR', ...over })
+    const input = (over: Record<string, unknown>) => ({ schemeType: 'COMMISSION', allowedDomains: ['sports', 'casino'], username: 'tallynew', password: 'secret123', currency: 'INR', ...over })
     await m.createAgent(null, { input: input({ tallyEnabled: true, tallyDomains: [] }) }, asAdmin())
     assert.equal(createInput.tallyEnabled, false, 'on with no domain is paid as off, so it is stored as off')
     await m.createAgent(null, { input: input({ tallyEnabled: true, tallyDomains: ['sports', 'casino'] }) }, asAdmin())

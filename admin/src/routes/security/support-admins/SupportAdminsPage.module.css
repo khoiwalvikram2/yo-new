@@ -162,7 +162,7 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 /* .ftile M:1064 on the info pair the legacy blue glyph used. */
@@ -229,7 +229,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 /* The legacy Effective Permissions panel: one pill per permission domain. */
@@ -240,7 +240,7 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .tagList {
@@ -264,7 +264,7 @@
   padding: 4px 12px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
   list-style: none;
 }
 
@@ -327,7 +327,7 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .ipForm {

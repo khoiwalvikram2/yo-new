@@ -1311,7 +1311,12 @@ export async function listLikedCasinoGames(userId: number, tenant: string) {
     eq(casinoLikes.tenant, tenant),
     eq(casinoGames.isActive, true), // Master control check
     vendorFilter,
-    gameFilter
+    gameFilter,
+    // An aggregator switched off for this tenant (QTech starts off) hides its games here too.
+    sql`NOT EXISTS (
+      SELECT 1 FROM whitelabel_casino_provider_settings pcs
+      WHERE pcs.provider_id = ${casinoGames.apiProviderId} AND pcs.tenant_id = ${tenant} AND pcs.enabled = false
+    )`,
   ]
   
   const rows = await db
@@ -1377,7 +1382,12 @@ export async function listRecentCasinoGames(userId: number, tenant: string, limi
     eq(casinoRecent.tenant, tenant),
     eq(casinoGames.isActive, true), // Master control check
     vendorFilter,
-    gameFilter
+    gameFilter,
+    // An aggregator switched off for this tenant (QTech starts off) hides its games here too.
+    sql`NOT EXISTS (
+      SELECT 1 FROM whitelabel_casino_provider_settings pcs
+      WHERE pcs.provider_id = ${casinoGames.apiProviderId} AND pcs.tenant_id = ${tenant} AND pcs.enabled = false
+    )`,
   ]
   
   const rows = await db
@@ -2218,16 +2228,27 @@ export async function getCasinoProvidersList(tenant: string): Promise<Array<{ na
       SELECT 1 FROM whitelabel_casino_vendor_super_admin_override o
       WHERE o.tenant_id = ${tenant} AND o.vendor_id = ${casinoVendors.id} AND o.disabled = true
     )
+    AND EXISTS (
+      -- Only vendors with a playable game here: an aggregator switched off for this tenant
+      -- (QTech starts off) must not fill the provider drawer with vendors that show no games.
+      SELECT 1 FROM casino_games g
+      WHERE g.vendor_id = ${casinoVendors.id} AND g.is_active = true
+        AND NOT EXISTS (
+          SELECT 1 FROM whitelabel_casino_provider_settings pcs
+          WHERE pcs.provider_id = g.api_provider_id AND pcs.tenant_id = ${tenant} AND pcs.enabled = false
+        )
+    )
   `
-  
+
   const rows = await db
-    .select({ 
-      name: casinoVendors.name, 
-      slug: casinoVendors.slug 
+    .select({
+      name: casinoVendors.name,
+      slug: casinoVendors.slug
     })
     .from(casinoVendors)
     .where(vendorFilter)
-    .limit(200)
+    .orderBy(casinoVendors.name, casinoVendors.id)
+    .limit(500)
   return rows.map((r) => ({ name: r.name, slug: r.slug ?? null }))
 }
 

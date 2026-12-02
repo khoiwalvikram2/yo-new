@@ -1,6 +1,6 @@
 /* BEYOND-MOCKUP: shared VIP create/edit wizard adopts the kit form and card recipes. */
 .workspace { display: grid; gap: 20px; }
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--surf); }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--card-bg, var(--surf)); }
 .step { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink-3); font-size: 12px; }
 .step[aria-current="step"] { color: var(--acc-ink); font-weight: 600; }
 .stepNumber { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--ui-radius-circle); background: var(--track); }

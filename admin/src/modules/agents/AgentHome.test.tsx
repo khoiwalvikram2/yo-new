@@ -7,7 +7,9 @@ import { format } from 'date-fns'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useReportingStore } from '@/state/reportingStore'
 import { getDateRangeISOForAgentDashboardPreset } from '@/shared/utils/agentDashboardDateRange'
-import { istDayOf } from '@/ui/components/istDate'
+import { istDayOf, istToday } from '@/ui/components/istDate'
+import { standardRangeDays } from '@/ui/components/rangePresets'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import type { FetchResult, Operation } from '@apollo/client'
 import { chipAccountFixture } from '@/modules/chips/chipTestKit'
 import AgentHome from './AgentHome'
@@ -72,23 +74,42 @@ test('a non-credit agent gets no chips section and no chips read', async () => {
   assert.equal(screen.queryByRole('link', { name: 'Open chips' }), null)
   assert.equal(calls.some(call => call.name === 'MyChipAccount'), false)
 })
-test('staged agent preset and custom date changes apply only once and query exact IST calendar days', async () => {
+test('a staged period applies only on Apply and queries exact IST calendar days', async () => {
   mount(); await screen.findByText('INR 77500')
-  const initial = calls.filter(call => call.name === 'AgentDashboardStats').length
-  fireEvent.change(screen.getByRole('combobox', { name: 'Period preset' }), { target: { value: 'lastWeek' } })
-  assert.equal(calls.filter(call => call.name === 'AgentDashboardStats').length, initial)
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-  const week = getDateRangeISOForAgentDashboardPreset('lastWeek')
-  await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentDashboardStats' && call.variables.dateFrom === istDayOf(week.dateFrom))))
-  fireEvent.change(screen.getByRole('combobox', { name: 'Period preset' }), { target: { value: 'custom' } })
-  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-21' } })
-  fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-20' } })
-  assert.equal((screen.getByRole('button', { name: 'Apply' }) as HTMLButtonElement).disabled, true)
-  fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-25' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-  await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentDashboardStats' && call.variables.dateFrom === '2026-09-21' && call.variables.dateTo === '2026-09-25')))
-  fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
-  assert.equal((screen.getByRole('combobox', { name: 'Period preset' }) as HTMLSelectElement).value, 'today')
+  const stats = () => calls.filter(call => call.name === 'AgentDashboardStats')
+  const queried = (from: string, to: string) => stats().some(call => call.variables.dateFrom === from && call.variables.dateTo === to)
+  const openPeriod = () => { fireEvent.click(screen.getByRole('button', { name: /^Period:/ })); return screen.getByRole('dialog', { name: 'Period' }) }
+  const initial = stats().length
+
+  // a preset the page knows by name: staged, then applied once
+  let panel = openPeriod()
+  assert.deepEqual(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getAllByRole('button').map(chip => chip.textContent), ['All time', 'Today', 'Yesterday', 'Last week', 'Last month'])
+  fireEvent.click(within(panel).getByRole('button', { name: 'Yesterday' }))
+  assert.equal(stats().length, initial, 'staged, not applied')
+  fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+  const yesterday = getDateRangeISOForAgentDashboardPreset('yesterday')
+  await waitFor(() => assert.ok(queried(istDayOf(yesterday.dateFrom), istDayOf(yesterday.dateTo)), 'yesterday, as one IST day'))
+
+  // Last week is the previous Monday to Sunday here as on every page, not this page's old rolling 7 days
+  panel = openPeriod()
+  fireEvent.click(within(panel).getByRole('button', { name: 'Last week' })); fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+  const week = standardRangeDays('lastWeek', istToday())
+  await waitFor(() => assert.ok(queried(week.from, week.to), 'the week the calendar showed'))
+  assert.notEqual(week.to, istToday(), 'last week ends on a Sunday before today')
+
+  // a range picked on the calendar goes out as its days
+  panel = openPeriod()
+  pickCalendarRange(panel, '2026-09-21', '2026-09-25'); fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+  await waitFor(() => assert.ok(queried('2026-09-21', '2026-09-25')))
+  assert.ok(screen.getByRole('button', { name: 'Period: 21 Sep 2026 – 25 Sep 2026, Custom' }))
+
+  // days after today cannot be picked, and Reset is Today
+  panel = openPeriod()
+  fireEvent.click(within(panel).getByRole('button', { name: 'Today' }))
+  const tomorrow = panel.querySelector(`[data-day="${format(new Date(Date.now() + 86_400_000 + 19_800_000), 'yyyy-MM-dd')}"]`) as HTMLButtonElement | null
+  if (tomorrow) assert.equal(tomorrow.disabled, true)
+  fireEvent.click(within(panel).getByRole('button', { name: 'Reset' }))
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: /^Period: .*, Today$/ })))
 })
 test('all three chart views retain the selected agent and period without mounting dormant business widgets', async () => {
   mount(); await screen.findByRole('heading', { name: 'GGR Trends Over Time' })

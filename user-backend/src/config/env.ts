@@ -3,6 +3,8 @@ import { z, type ZodIssue } from 'zod'
 import { otpEnvSchema } from '@shared/validation/env.js'
 import { isCryptoAllowedForUser } from '@shared/utils/cryptoDeposit.js'
 
+const emptyAsUnset = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
+
 const userBackendEnvSchema = otpEnvSchema.extend({
   /** Global request ceiling for this public API (see index.ts). */
   RATE_LIMIT_MAX: z.string().optional(),
@@ -39,6 +41,17 @@ const userBackendEnvSchema = otpEnvSchema.extend({
   GMAG_GAME_DATA_URL: z.string().url().optional(),
   /** GM-Ag Casino: our callback base URL (for GM-Ag to call /gmag/auth, etc.). */
   GMAG_CALLBACK_ENDPOINT: z.string().url().optional(),
+  // QTech values: an empty line in .env counts as unset rather than failing the URL check at boot.
+  /** QTech (QT Platform): API base URL for auth/token and launch-url. */
+  QT_API_BASE_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
+  /** QTech: operator API username (password grant). */
+  QT_USERNAME: z.preprocess(emptyAsUnset, z.string().optional()),
+  /** QTech: operator API password (password grant). */
+  QT_PASSWORD: z.preprocess(emptyAsUnset, z.string().optional()),
+  /** QTech: shared secret QT sends as the Pass-Key header on every wallet callback. */
+  QT_PASS_KEY: z.preprocess(emptyAsUnset, z.string().optional()),
+  /** QTech: game exit URL override, used only outside production (seeded domains do not resolve locally). */
+  QT_REDIRECT_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
   /** Live TV URL (only served for grandwinn-com tenant). */
   LIVE_TV_URL: z.string().url().optional(),
   /** Score Card URL (only served for grandwinn-com tenant). */
@@ -98,6 +111,29 @@ export function getGmagCasinoEnv(): {
       GMAG_CALLBACK_ENDPOINT: env.GMAG_CALLBACK_ENDPOINT ?? null,
     }
     return result
+  }
+  return null
+}
+
+export interface QtechCasinoEnv {
+  QT_API_BASE_URL: string
+  QT_USERNAME: string
+  QT_PASSWORD: string
+  QT_PASS_KEY: string
+  QT_REDIRECT_URL: string | null
+}
+
+/** QTech (QT Common Wallet) settings, or null until the four required values are all set. */
+export function getQtechCasinoEnv(): QtechCasinoEnv | null {
+  const env = getEnv()
+  if (env.QT_API_BASE_URL && env.QT_USERNAME && env.QT_PASSWORD && env.QT_PASS_KEY) {
+    return {
+      QT_API_BASE_URL: env.QT_API_BASE_URL,
+      QT_USERNAME: env.QT_USERNAME,
+      QT_PASSWORD: env.QT_PASSWORD,
+      QT_PASS_KEY: env.QT_PASS_KEY,
+      QT_REDIRECT_URL: env.QT_REDIRECT_URL ?? null,
+    }
   }
   return null
 }

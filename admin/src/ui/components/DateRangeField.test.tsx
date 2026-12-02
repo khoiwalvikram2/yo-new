@@ -1,8 +1,17 @@
-import { describe, test, vi } from 'vitest'
+/**
+ * The period field: one button stating the period in force, which opens the period panel — a popover from
+ * 640px, a bottom sheet below. What the button says is the range and the name it goes by; a period with no
+ * days to state (all dates, or a page preset whose days the field was not given) is named alone.
+ * Today is pinned to Tuesday 22 Sep 2026 through the `today` prop; useBreakpoint reads window.innerWidth
+ * at mount, so the sheet tests set the width first.
+ */
+import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { DateRangeField } from './DateRangeField'
 import type { DateRangeApply } from './DateRangePanel'
+
+const TODAY = '2026-09-22'
 
 const OVERVIEW_PRESETS = [
   { value: 'today', label: 'Today' },
@@ -18,6 +27,16 @@ const DEPOSIT_PRESETS = [
   { value: 'custom', label: 'Custom range' },
 ]
 
+const innerWidthDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth')
+
+function setViewportWidth(width: number): void {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width })
+}
+
+afterEach(() => {
+  if (innerWidthDescriptor) Object.defineProperty(window, 'innerWidth', innerWidthDescriptor)
+})
+
 function renderField(overrides: Partial<React.ComponentProps<typeof DateRangeField>> = {}) {
   const applied: DateRangeApply[] = []
   const reset = vi.fn()
@@ -25,6 +44,7 @@ function renderField(overrides: Partial<React.ComponentProps<typeof DateRangeFie
     <DateRangeField
       presets={OVERVIEW_PRESETS}
       appliedPreset="today"
+      today={TODAY}
       onApply={(value) => applied.push(value)}
       onReset={reset}
       {...overrides}
@@ -33,39 +53,81 @@ function renderField(overrides: Partial<React.ComponentProps<typeof DateRangeFie
   return { applied, reset }
 }
 
+const chip = (name: string) => within(screen.getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name })
+
 describe('DateRangeField', () => {
-  test('renders a named pill from the controlled applied preset', () => {
+  test('a quick range in force is stated as its days and its name', () => {
     renderField()
-    const trigger = screen.getByRole('button', { name: 'Period: Today' })
+    const trigger = screen.getByRole('button', { name: 'Period: 22 Sep 2026 – 22 Sep 2026, Today' })
     assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog')
     assert.ok(trigger.querySelector('svg.tabler-icon-calendar'))
+    assert.match(trigger.textContent ?? '', /22 Sep 2026 – 22 Sep 2026/)
+    assert.match(trigger.textContent ?? '', /Today/)
   })
 
-  test('passes either pilot preset set to the panel without assuming fixed values', async () => {
+  test('a page preset whose days the field was not given is named alone, and is not offered as a chip', async () => {
     renderField({ presets: DEPOSIT_PRESETS, appliedPreset: 'last30days', label: 'Date range' })
     fireEvent.click(screen.getByRole('button', { name: 'Date range: Last 30 days' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Date range' })
-    assert.ok(dialog)
-    assert.ok(screen.getByRole('button', { name: 'Last 7 days' }))
-    assert.ok(screen.getByRole('button', { name: 'Custom range' }))
-    assert.equal(screen.queryByRole('button', { name: 'Yesterday' }), null)
+    assert.ok(within(dialog).getByRole('group', { name: 'Quick ranges' }))
+    assert.ok(chip('Yesterday'), 'the quick ranges are the same on every page')
+    assert.ok(within(dialog).queryByRole('button', { name: 'Last 7 days' }) === null)
+  })
+
+  test('"all dates" is named alone', () => {
+    renderField({ presets: [{ value: 'all', label: 'All dates' }, { value: 'custom', label: 'Custom range' }], appliedPreset: 'all', label: 'Date range' })
+    assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }))
+  })
+
+  test('a custom range is stated as its days; it takes a quick range\'s name when it is one, and a caller may override the text', () => {
+    const { rerender } = render(
+      <DateRangeField presets={OVERVIEW_PRESETS} appliedPreset="custom" appliedFrom="2026-09-01" appliedTo="2026-09-22" today={TODAY} onApply={() => {}} onReset={() => {}} />,
+    )
+    assert.ok(screen.getByRole('button', { name: 'Period: 01 Sep 2026 – 22 Sep 2026, Custom' }))
+
+    rerender(
+      <DateRangeField presets={OVERVIEW_PRESETS} appliedPreset="custom" appliedFrom="2026-09-14" appliedTo="2026-09-20" today={TODAY} onApply={() => {}} onReset={() => {}} />,
+    )
+    assert.ok(screen.getByRole('button', { name: 'Period: 14 Sep 2026 – 20 Sep 2026, Last week' }))
+
+    rerender(
+      <DateRangeField presets={OVERVIEW_PRESETS} appliedPreset="custom" appliedFrom="2026-09-01" appliedTo="2026-09-22" valueLabel="1–22 Sep 2026" today={TODAY} onApply={() => {}} onReset={() => {}} />,
+    )
+    assert.ok(screen.getByRole('button', { name: 'Period: 1–22 Sep 2026' }))
   })
 
   test('Apply reports the draft, closes, and returns focus without changing controlled text itself', async () => {
     const state = renderField()
-    const trigger = screen.getByRole('button', { name: 'Period: Today' })
+    const trigger = screen.getByRole('button', { name: /^Period:/ })
     trigger.focus()
     fireEvent.click(trigger)
     await screen.findByRole('dialog', { name: 'Period' })
 
-    fireEvent.click(screen.getByRole('button', { name: '7D' }))
+    fireEvent.click(chip('Yesterday'))
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
 
-    assert.deepEqual(state.applied, [{ kind: 'preset', preset: 'last7days' }])
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
-    await waitFor(() => assert.equal(document.activeElement, trigger))
-    assert.ok(screen.getByRole('button', { name: 'Period: Today' }), 'the owner has not updated its controlled value')
+    assert.deepEqual(state.applied, [{ kind: 'preset', preset: 'yesterday' }])
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the popover closed'))
+    await waitFor(() => assert.ok(document.activeElement === trigger, 'focus is back on the button'))
+    assert.ok(screen.getByRole('button', { name: /Today$/ }), 'the owner has not updated its controlled value')
+  })
+
+  test('closing without Apply throws the staging away', async () => {
+    const state = renderField()
+    const trigger = screen.getByRole('button', { name: /^Period:/ })
+    fireEvent.click(trigger)
+    await screen.findByRole('dialog', { name: 'Period' })
+    fireEvent.click(chip('Yesterday'))
+
+    fireEvent.click(trigger)
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the popover closed'))
+    fireEvent.click(trigger)
+    await screen.findByRole('dialog', { name: 'Period' })
+
+    assert.equal(chip('Today').getAttribute('aria-pressed'), 'true')
+    assert.equal(chip('Yesterday').getAttribute('aria-pressed'), 'false')
+    assert.deepEqual(state.applied, [])
   })
 
   test('Reset closes, returns focus, and delegates the controlled reset', async () => {
@@ -78,40 +140,41 @@ describe('DateRangeField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
     assert.equal(state.reset.mock.calls.length, 1)
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
-    await waitFor(() => assert.equal(document.activeElement, trigger))
-  })
-
-  test('custom applied days form the default visible value and a caller may override it', () => {
-    const { rerender } = render(
-      <DateRangeField
-        presets={OVERVIEW_PRESETS}
-        appliedPreset="custom"
-        appliedFrom="2026-09-01"
-        appliedTo="2026-09-22"
-        onApply={() => {}}
-        onReset={() => {}}
-      />,
-    )
-    assert.ok(screen.getByRole('button', { name: 'Period: 2026-09-01 – 2026-09-22' }))
-
-    rerender(
-      <DateRangeField
-        presets={OVERVIEW_PRESETS}
-        appliedPreset="custom"
-        appliedFrom="2026-09-01"
-        appliedTo="2026-09-22"
-        valueLabel="1–22 Sep 2026"
-        onApply={() => {}}
-        onReset={() => {}}
-      />,
-    )
-    assert.ok(screen.getByRole('button', { name: 'Period: 1–22 Sep 2026' }))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the popover closed'))
+    await waitFor(() => assert.ok(document.activeElement === trigger, 'focus is back on the button'))
   })
 
   test('disabled prevents the popover from opening', () => {
     renderField({ disabled: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Period: Today' }))
-    assert.equal(screen.queryByRole('dialog'), null)
+    fireEvent.click(screen.getByRole('button', { name: /^Period:/ }))
+    assert.ok(screen.queryByRole('dialog') === null)
+  })
+
+  test('below 640px it opens a modal sheet with the same panel; Apply reports and closes it', async () => {
+    setViewportWidth(375)
+    const state = renderField()
+    fireEvent.click(screen.getByRole('button', { name: /^Period:/ }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Select dates' })
+    assert.equal(sheet.getAttribute('aria-modal'), 'true')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Last month' }))
+    assert.ok(within(sheet).getByText('01 Aug 2026 – 31 Aug 2026'))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Apply' }))
+
+    assert.deepEqual(state.applied, [{ kind: 'custom', from: '2026-08-01', to: '2026-08-31' }])
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the sheet closed'))
+  })
+
+  test('the sheet\'s close button applies nothing', async () => {
+    setViewportWidth(375)
+    const state = renderField()
+    fireEvent.click(screen.getByRole('button', { name: /^Period:/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Select dates' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Yesterday' }))
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close dialog' }))
+
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the sheet closed'))
+    assert.deepEqual(state.applied, [])
   })
 })

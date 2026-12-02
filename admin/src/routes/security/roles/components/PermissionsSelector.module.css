@@ -457,7 +457,7 @@
   padding: 12px 14px;
   border: 1px solid var(--hair);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .resourcePartial {
@@ -534,7 +534,7 @@
   padding: 4px 10px 4px 8px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
   text-transform: capitalize;
 }
 

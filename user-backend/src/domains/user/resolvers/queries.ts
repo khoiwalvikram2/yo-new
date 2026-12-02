@@ -1,6 +1,7 @@
 import { getProfile } from '../services/authService.js'
 import type { ResolverContext } from '../../../types/context.js'
-import { findUserByPhone } from '../../../repos/userRepo.js'
+import { findUserByPhone, isUsernameTaken, usernameIsAPlayersPhone } from '../../../repos/userRepo.js'
+import { normalizePlayerUsername, playerUsernameProblem } from '@shared/validation/playerUsername.js'
 
 export const userQueryResolvers = {
   me: async (_: unknown, __: unknown, ctx: ResolverContext) => {
@@ -10,6 +11,20 @@ export const userQueryResolvers = {
   userData: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return null
     return getProfile(ctx.auth.userId, ctx.auth.tenant)
+  },
+  /**
+   * Whether a username can be used for a signup, asked by the signup form when its username box is left (owner,
+   * 2026-11-19). Open like checkPhoneAvailable: it says nothing registerUser does not already say before a code is
+   * sent, and the service's rate limit covers both. The rule, the case-blind uniqueness and the phone clash are
+   * registerUser's own, so the answer here is the one the signup will get.
+   */
+  checkUsernameAvailable: async (_: unknown, args: { username: string }, ctx: ResolverContext) => {
+    const username = normalizePlayerUsername(args.username)
+    const problem = playerUsernameProblem(username)
+    if (problem) return { available: false, message: problem }
+    const tenant = ctx.auth.requestTenant || 'default'
+    const taken = await isUsernameTaken(username, tenant) || await usernameIsAPlayersPhone(username, tenant)
+    return { available: !taken, message: taken ? 'This username is already taken' : null }
   },
   checkPhoneAvailable: async (_: unknown, args: { phone: string }, ctx: ResolverContext) => {
     // Validate input

@@ -11,9 +11,13 @@
   max-width: 100%;
   padding: 0 8px;
   overflow-x: auto;
-  border: 1px solid var(--line);
+  /* --card-*: see Card.module.css. The strip is a card-like bar, so it is redrawn with the cards. */
+  border: 1px solid var(--card-line, var(--line));
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
+  -webkit-backdrop-filter: var(--card-blur, none);
+  backdrop-filter: var(--card-blur, none);
+  box-shadow: var(--card-shadow, none);
   scrollbar-width: none;
 }
 

@@ -17,15 +17,6 @@ export type AgentDashboardDateRangeApplyPayload =
   | { kind: 'preset'; preset: Exclude<AgentDashboardDatePreset, 'custom'> }
   | { kind: 'custom'; dateFrom: string; dateTo: string };
 
-export const AGENT_DASHBOARD_PERIOD_PRESETS: Array<{ label: string; value: AgentDashboardDatePreset }> = [
-  { label: 'All time', value: 'allTime' },
-  { label: 'Today', value: 'today' },
-  { label: 'Yesterday', value: 'yesterday' },
-  { label: 'Last week', value: 'lastWeek' },
-  { label: 'Last month', value: 'lastMonth' },
-  { label: 'Custom', value: 'custom' },
-];
-
 /**
  * Rolling-window IST ranges that match the Agent Profile KPI presets exactly:
  *   Last week  = today − 6 days … today  (7 inclusive days)

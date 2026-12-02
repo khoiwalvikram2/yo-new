@@ -10,6 +10,7 @@
  */
 export const VERIFIED_PURE_QUERY_NAMES = [
   "checkPhoneAvailable",
+  "checkUsernameAvailable",
   "appSettings",
   "allAppSettings",
   "appSettingsVersion",

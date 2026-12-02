@@ -1,0 +1,113 @@
+/* Casino lounge (home): the admin's curated games, composed in repeating tall / wide / compact groups, in one white
+   panel under its section head. Design A (user01/DESIGN-A.md): each game is its artwork in a 6px frame with a subtle
+   bottom scrim carrying the provider and the name; no gold rims, glows, light-follow, lifts or dealing motion. */
+.lg { display: grid; gap: 0; min-width: 0; overflow: hidden; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); container: casino-lounge / inline-size; }
+.lg > .nova-ex-section-head.nova-ex-nameplate { border-radius: 0; box-shadow: inset 0 -1px 0 var(--mb-line); }
+.lg-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 168px; grid-auto-flow: dense; gap: 8px; min-width: 0; padding: 12px; }
+.lg-cell { position: relative; min-width: 0; grid-column: span 4; }
+.lg-cell.is-feature { grid-column: span 5; grid-row: span 2; }
+.lg-cell.is-wide { grid-column: span 7; }
+.lg-cell.is-compact { grid-column: span 3; }
+.lg-grid.has-1 .lg-cell { grid-column: 1 / -1; grid-row: span 2; }
+.lg-grid.has-2 .lg-cell { grid-column: span 6; grid-row: span 2; }
+/* Wider than a phone: a list that ends partway through the seven-game group leaves no hole (owner 2026-11-02 polish).
+   The group is: 1 feature (5 cols, 2 rows) | 2 wide (7) over 3 compact (3) + 4 room (4) | then 5, 6, 7 rooms (4 each).
+   The last game takes the rest of its row(s), as the phone mosaic's short last row does. */
+@container casino-lounge (min-width: 640px) {
+  .lg .lg-grid .lg-cell:last-child:nth-child(7n+1):not(:first-child) { grid-column: 1 / -1; grid-row: span 1; }
+  .lg .lg-grid .lg-cell:last-child:nth-child(7n+2) { grid-row: span 2; }
+  .lg .lg-grid .lg-cell:last-child:nth-child(7n+3) { grid-column: span 7; }
+  .lg .lg-grid .lg-cell:last-child:nth-child(7n+5) { grid-column: 1 / -1; }
+  .lg .lg-grid .lg-cell:last-child:nth-child(7n+6) { grid-column: span 8; }
+}
+.lg-portal {
+  position: relative; display: block; width: 100%; height: 100%; padding: 0; overflow: hidden;
+  border: 0; border-radius: var(--ui-radius); color: #FFFFFF; /* theme: fixed — text over game art */
+  background: var(--mb-soft); text-align: left; cursor: pointer; isolation: isolate; font: inherit; container: lounge-card / inline-size;
+}
+.lg-portal::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-ink) 8%, transparent); pointer-events: none; }
+.lg-portal:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+.lg-portal:disabled { cursor: progress; }
+.lg-game-image { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+/* The scrim: clear over the art, darkening only under the caption. */
+.lg-game-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, transparent 52%, rgb(10 14 19 / 78%) 100%); pointer-events: none; transition: background-color .15s; }
+.lg-portal:is(:hover, :focus-visible) .lg-game-shade { background-color: rgb(10 14 19 / 18%); }
+.lg-copy { position: absolute; right: 12px; bottom: 10px; left: 12px; z-index: 3; min-width: 0; }
+.lg-kicker { display: block; overflow: hidden; color: rgb(255 255 255 / 78%); font-size: 11px; font-weight: 500; letter-spacing: .06em; line-height: 1.4; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.lg-copy strong { display: block; margin-top: 1px; overflow: hidden; color: #FFFFFF; /* theme: fixed */ font-size: 15px; font-weight: 600; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.is-feature .lg-copy { right: 16px; bottom: 14px; left: 16px; }
+.is-feature .lg-copy strong { font-size: 22px; }
+.is-wide .lg-copy strong { font-size: 18px; }
+/* The corner action: a small dark square with an arrow; green while hovered or focused. */
+.lg-enter { position: absolute; top: 8px; right: 8px; z-index: 3; display: grid; width: 28px; height: 28px; place-items: center; color: #FFFFFF; /* theme: fixed */ background: rgb(10 14 19 / 55%); transition: background-color .15s; pointer-events: none; }
+.lg-enter svg { width: 16px; height: 16px; }
+.lg-portal:is(:hover, :focus-visible) .lg-enter { color: var(--mb-on-red); background: var(--mb-red); }
+.lg-launch-error { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 4; margin: 0; padding: 8px 40px 8px 10px; border: 1px solid var(--mb-red-line); color: var(--mb-red-ink); background: var(--mb-red-bg); font-size: 12px; }
+.lg-loading { display: grid; grid-template-columns: 5fr 4fr 3fr; gap: 8px; min-height: 168px; padding: 12px; }
+.lg-loading i { border-radius: var(--ui-radius); background: var(--mb-soft); }
+.lg-loading.is-more { display: flex; justify-content: center; min-height: auto; padding: 0 12px 12px; color: var(--mb-muted); }
+.lg-spinner { animation: lg-spin 1s linear infinite; }
+.lg-feedback { display: grid; justify-items: center; gap: 10px; padding: 20px 16px; color: var(--mb-muted); font-size: 14px; text-align: center; }
+.lg-feedback p { margin: 0; }
+.lg-more, .lg-feedback button { justify-self: center; min-height: 36px; margin: 0 0 12px; padding: 0 16px; border: 1px solid var(--mb-line-2); border-radius: var(--ui-radius); color: var(--mb-ink); background: var(--mb-panel); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lg-feedback button { margin: 0; }
+.lg-more:hover, .lg-feedback button:hover { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.lg-more:focus-visible, .lg-feedback button:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+@container lounge-card (max-width: 190px) {
+  .lg-copy { right: 10px; bottom: 8px; left: 10px; }
+  .lg-copy strong { font-size: 14px; }
+  .lg-kicker { font-size: 10px; letter-spacing: .04em; }
+  .lg-enter { top: 6px; right: 6px; width: 24px; height: 24px; }
+}
+/* Phone-only parts: the tile numbers and the poster's Play label. */
+.lg-index, .lg-enter-label { display: none; }
+/* Phone: every game on screen at once, no sideways scroll (owner 2026-11-02). A three-column mosaic repeats every seven
+   games: a 2x2 poster with two tiles beside it, then two rows of a wide tile and a square (every other poster sits on
+   the right). Tiles carry a small mono number like a curated list, and a short last row stretches so the mosaic never
+   shows a hole. */
+@container casino-lounge (max-width: 639px) {
+  .lg .lg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max(96px, 30cqi); grid-auto-flow: row dense; gap: 6px; padding: 10px; }
+  .lg .lg-grid .lg-cell { grid-column: auto; grid-row: auto; }
+  .lg .lg-grid .lg-cell:nth-child(7n+1) { grid-column: span 2; grid-row: span 2; }
+  .lg .lg-grid .lg-cell:nth-child(14n+8) { grid-column: 2 / span 2; }
+  .lg .lg-grid .lg-cell:is(:nth-child(7n+4), :nth-child(7n+7)) { grid-column: span 2; }
+  .lg .lg-grid .lg-cell:last-child:nth-child(7n+1) { grid-column: 1 / -1; }
+  .lg .lg-grid .lg-cell:last-child:nth-child(7n+2) { grid-row: span 2; }
+  .lg .lg-grid .lg-cell:last-child:is(:nth-child(7n+4), :nth-child(7n+6)) { grid-column: 1 / -1; }
+
+  .lg .lg-grid .lg-game-shade { background-image: linear-gradient(180deg, transparent 45%, rgb(10 14 19 / 82%) 100%); }
+  .lg .lg-grid .lg-index {
+    display: block; position: absolute; top: 6px; left: 6px; z-index: 3; padding: 0 5px; --ui-radius: 3px;
+    color: #FFFFFF; /* theme: fixed */ background: rgb(10 14 19 / 60%);
+    font: 500 11px/18px var(--mb-font-mono); font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  .lg .lg-grid .lg-copy { right: 8px; bottom: 7px; left: 8px; }
+  .lg .lg-grid .lg-kicker { font-size: 9px; letter-spacing: .04em; }
+  .lg .lg-grid .lg-copy strong {
+    display: -webkit-box; margin-top: 1px; font-size: 13px; line-height: 1.2; white-space: normal;
+    -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  }
+  .lg .lg-grid .lg-cell:is(:nth-child(7n+4), :nth-child(7n+7), :last-child:nth-child(7n+6)) .lg-copy strong { font-size: 15px; }
+  .lg .lg-grid .lg-enter { top: 6px; right: 6px; width: 24px; height: 24px; }
+  .lg .lg-grid .lg-enter svg { width: 14px; height: 14px; }
+
+  .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-index { top: 10px; left: 10px; font-size: 12px; line-height: 20px; }
+  .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-copy { right: 12px; bottom: 12px; left: 12px; }
+  .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-kicker { font-size: 10px; letter-spacing: .06em; }
+  .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-copy strong { margin-top: 2px; font-size: 19px; line-height: 1.15; }
+  /* The poster's action is a flat green Play button. */
+  .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-enter {
+    top: 10px; right: 10px; display: flex; width: auto; height: 30px; gap: 4px; align-items: center; padding: 0 8px 0 10px;
+    color: var(--mb-on-red); background: var(--mb-red); font-size: 13px; font-weight: 600;
+  }
+  .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-enter-label { display: inline; }
+  .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-enter svg { width: 15px; height: 15px; }
+
+  .lg-loading { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max(96px, 30cqi); gap: 6px; min-height: 0; padding: 10px; }
+  .lg-loading i:first-child { grid-column: span 2; grid-row: span 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-spinner { animation: none; }
+  .lg-game-shade, .lg-enter { transition: none; }
+}

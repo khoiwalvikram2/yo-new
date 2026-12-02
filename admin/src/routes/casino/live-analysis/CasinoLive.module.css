@@ -23,7 +23,7 @@
 .activityHidden { display: none; }
 .feed { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .feedList { display: grid; gap: 10px; overflow-y: auto; max-height: 680px; min-width: 0; }
-.feedItem { border: 1px solid var(--line); border-radius: var(--ui-radius); padding: 12px; background: var(--surf); min-width: 0; }
+.feedItem { border: 1px solid var(--line); border-radius: var(--ui-radius); padding: 12px; background: var(--card-bg, var(--surf)); min-width: 0; }
 .feedNew { border-color: var(--acc); background: var(--acc-soft); }
 .feedTop, .feedBottom { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .feedBottom { border-top: 1px solid var(--hair); padding-top: 8px; margin-top: 10px; }

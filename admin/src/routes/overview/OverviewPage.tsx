@@ -6,7 +6,6 @@ import clsx from 'clsx';
    are the ones the mockup does specify: a .stile in a snapshot row and a .ftile in a feed row. */
 import {
   IconRefresh,
-  IconCalendar,
   IconChartPie,
   IconTrophy,
   IconClock,
@@ -29,11 +28,10 @@ import { Card } from '@/ui/components/Card';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { ListRow } from '@/ui/components/ListRow';
-import { SegmentedControl } from '@/ui/components/SegmentedControl';
 import { Tabs } from '@/ui/components/Tabs';
 import { tabId, tabPanelId } from '@/ui/components/tabIds';
 import { KPICards } from './components/KPICards';
-import { PeriodPanel } from './components/PeriodPanel';
+import { PeriodSheet } from './components/PeriodSheet';
 import { OperationsSections } from './components/OperationsSections';
 import { BigBetsCard, TopRiskEventsCard } from './components/InsightCards';
 import { BonusAnalysisSection, CasinoProvidersCard } from './components/FinancialInsights';
@@ -69,15 +67,13 @@ function ChartFallback({ height }: { height?: number }) {
 }
 import { useQuery, useApolloClient } from '@apollo/client';
 import { DASHBOARD_KPIS_QUERY } from './graphql';
-import { useDashboardStore, type DateRangePreset } from '@/state/dashboardStore';
+import { useDashboardStore } from '@/state/dashboardStore';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useUIStore } from '@/shared/core/uiStore';
 import { useAuthStore } from '@/shared/core/authStore';
 import { useWhitelabels } from '@/shared/core/useWhitelabels';
 import { RBACGuard } from '@/shared/core/RBACGuard';
-import { useFormatDate } from '@/shared/core/useFormatDate';
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
-import { Popover } from '@/ui/components/Popover';
 
 /** Tab keys for dashboard segments */
 const TAB_KEYS = ['overview', 'players', 'financial', 'agents', 'time'] as const;
@@ -131,16 +127,6 @@ const TAB_OPTIONS_BASE: { value: TabKey; label: string; icon: ReactNode }[] = [
   { value: 'time', label: 'Time', icon: <IconClock size={15} stroke={1.75} /> },
 ];
 
-/* The four the mockup's header .seg names (M:1742-1745), on the labels the shared picker
-   already uses for them. The other three presets it offers — This Month, Last Month and a
-   custom range — stay reachable through the pill, so nothing is lost by naming four here. */
-const PERIOD_OPTIONS: { value: DateRangePreset; label: string }[] = [
-  { value: 'today', label: 'Today' },
-  { value: 'yesterday', label: 'Yesterday' },
-  { value: 'last7days', label: '7D' },
-  { value: 'last30days', label: '30D' },
-];
-
 const EMPTY_PERMISSIONS: { domain: string; actions: string[] }[] = [];
 
 
@@ -181,9 +167,8 @@ function OverviewPageContent() {
      Trading panel); the page's own word stands in outside the shell. */
   const pageEyebrow = usePageEyebrow() ?? 'Analytics';
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
-  const { filters, getDateRangeForQuery, setDateRangePreset, refreshRelativeRange } = useDashboardStore();
+  const { getDateRangeForQuery, refreshRelativeRange } = useDashboardStore();
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency();
-  const { formatDate } = useFormatDate();
   const dateRange = getDateRangeForQuery();
 
   /* A relative preset names a window on the IST clock, so the page keeps it on the clock: once
@@ -204,14 +189,6 @@ function OverviewPageContent() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [refreshRelativeRange]);
-
-  /* The pill states the range that is actually applied (M:1739), on the same "dd MMM yyyy" the
-     app formats every other date with. The seg reads the same applied preset, so a period set
-     to This Month, Last Month or a custom range simply leaves all four segments unpressed —
-     the control never claims a period that is not the one in force. The store resolves every
-     range it holds to both dates, so the pill always has a range to state. */
-  const { preset: appliedPreset, dateFrom: appliedFrom, dateTo: appliedTo } = filters.dateRange;
-  const rangeText = `${formatDate(appliedFrom)} – ${formatDate(appliedTo)}`;
 
   const directorMode = useUIStore(s => s.directorMode);
   const selectedWhitelabelId = useUIStore(s => s.selectedWhitelabelId);
@@ -499,45 +476,18 @@ function OverviewPageContent() {
 
   return (
     <div className={clsx(dash.page, styles.pageRoot)}>
-      {/* The kit's page head (.ph): the charcoal bar every admin page opens with. Its actions are the
-          applied range on a button that opens every preset and a custom range (PeriodPanel wires it
-          to the store), the four-preset shortcut, and Refresh. All of them write the same store, so
-          the three controls can never disagree about the period in force; the seg reads the applied
-          preset, so This Month, Last Month or a custom range leaves all four segments unpressed. */}
+      {/* The kit's page head (.ph): the bar every admin page opens with. Its actions are the period
+          button and Refresh. The button states the applied range and its preset and opens the presets,
+          a calendar and Apply — a bottom sheet on a phone, a popover otherwise (PeriodSheet, the
+          owner's pick of 2026-11-18; it replaced a range button, its popover and a four-preset
+          segmented control). On a phone the button takes the row beside Refresh. */}
       <PageHeader
         eyebrow={pageEyebrow}
         title={pageTitle}
         sub="Real-time analytics & operational insights"
         actions={
           <div className={styles.headActions}>
-            <Popover
-              label="Period"
-              trigger={
-                <Button
-                  className={styles.rangeButton}
-                  icon={<IconCalendar size={16} stroke={1.75} />}
-                  aria-label={`Period: ${rangeText}`}
-                >
-                  <span className={styles.rangeText}>{rangeText}</span>
-                </Button>
-              }
-            >
-              {({ close }) => (
-                <div className={styles.periodPopoverBody}>
-                  <PeriodPanel onDone={close} />
-                </div>
-              )}
-            </Popover>
-            {/* On a phone the period control takes the row and divides it between its four
-                segments (the kit's stretch="phone"). */}
-            <SegmentedControl
-              className={styles.periodSeg}
-              value={appliedPreset}
-              options={PERIOD_OPTIONS}
-              onChange={setDateRangePreset}
-              label="Period"
-              stretch="phone"
-            />
+            <PeriodSheet className={styles.rangeButton} />
             <Button
               onClick={handleRefreshAll}
               loading={refreshBusy}

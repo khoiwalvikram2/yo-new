@@ -79,7 +79,7 @@
   padding-top: 10px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 /* The games list keeps the legacy 420px box and scrolls inside it, loading the next page near its end. */
@@ -459,7 +459,7 @@
   padding: 14px var(--card-pad);
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
   box-shadow: var(--sh);
 }
 
@@ -620,7 +620,7 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
-  background: var(--surf);
+  background: var(--card-bg, var(--surf));
 }
 
 .itemHead {

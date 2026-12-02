@@ -34,7 +34,8 @@ let pgPool: any
 let usersMutations: any
 
 const ag = { A: '', B: '', C: '', D: '' }
-const name = (key: string) => `vfyog_apoc_${key.toLowerCase()}_${RUN}`
+// Small letters and digits only: the players are created through the real mutation, which refuses anything else.
+const name = (key: string) => `vfyogapoc${key.toLowerCase()}${RUN}`
 let phoneSeq = 0
 const phone = () => `8${String(Date.now()).slice(-7)}${String(++phoneSeq).padStart(2, '0')}`
 
@@ -224,5 +225,25 @@ describe("admin createPlayer: a credit player's credit reference and opening chi
 
 	it("refused: the D/W service's own rule for the new player, here a player created suspended", async () => {
 		await refused('P6', ag.B, { openingChips: 10, status: 'SUSPENDED' }, `Opening chips: Chips cannot be deposited while player ${name('P6')} is suspended`)
+	})
+
+	// Owner, 2026-11-18: a CREDIT agent's player is created without a phone and signs in with its username.
+	it('credit players of one agent without a phone: each is created holding NULL (no shared empty phone)', async () => {
+		const before = await balances()
+		const ids: number[] = []
+		for (const key of ['NP1', 'NP2']) {
+			const { phone: _phone, ...noPhone } = input(key, ag.B)
+			const out = await usersMutations.createPlayer(null, { input: noPhone }, adminCtx())
+			assert.equal(out.user.phone ?? null, null)
+			ids.push(Number(out.user.id))
+		}
+		const rows = await q(sql`SELECT phone, username, player_type FROM users WHERE id IN (${ids[0]}, ${ids[1]}) ORDER BY id`)
+		assert.deepEqual(rows.map((r: any) => [r.phone, r.username, r.player_type]), [[null, name('NP1'), 'AGENT_CREDIT'], [null, name('NP2'), 'AGENT_CREDIT']])
+		assert.deepEqual(await balances(), before, 'no chips moved')
+		// A whitelabel credit player is not a CREDIT agent's player: it still needs its phone.
+		await assert.rejects(
+			async () => usersMutations.createPlayer(null, { input: { name: 'VFYOG WL', username: name('NP3'), password: 'longenough1', playerType: 'WHITELABEL_CREDIT' } }, adminCtx()),
+			/Phone number is required/
+		)
 	})
 })

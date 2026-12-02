@@ -1,0 +1,36 @@
+/* Settings in Design A: one full-width column of flat hairline rows (icon tile, title, help text, control),
+   as wide as the other account pages. */
+.nova-acct .user-settings-page { max-width: none; gap: 10px; }
+/* Tailwind's space-y-6 on the page adds margins to the children; the grid gap spaces them instead. */
+.nova-acct .user-settings-page > * { margin: 0; }
+.nova-acct .user-settings-page { display: grid; }
+.nova-acct .user-settings-card { padding: 14px 16px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); box-shadow: none; }
+.nova-acct .user-settings-card:hover { border-color: var(--mb-line-2); }
+/* The sync row lifted on hover (Tailwind v4 hover:-translate-y sets `translate`); rows stay put. */
+.nova-acct .user-settings-card > div { translate: none; }
+.nova-acct .user-settings-card .font-medium { color: var(--mb-ink); font-size: 15px; font-weight: 600; }
+.nova-acct .user-settings-card .text-xs { color: var(--mb-muted); font-size: 13px; }
+/* Icon tiles: quiet hairline squares with a muted icon. */
+.nova-acct .user-settings-card .grid.place-items-center { width: 36px; height: 36px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel-2); }
+.nova-acct .user-settings-card .grid.place-items-center svg { width: 18px; height: 18px; color: var(--mb-muted); }
+/* Change password: an outline button. */
+.nova-acct .user-settings-card button:not(.nova-switch, .nova-theme-toggle) {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--mb-line-2);
+  border-radius: var(--ui-radius);
+  color: var(--mb-ink);
+  background: var(--mb-panel);
+  font-size: 14px;
+  font-weight: 600;
+}
+.nova-acct .user-settings-card button:not(.nova-switch, .nova-theme-toggle):hover { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.nova-acct .user-settings-card select { width: 180px; min-height: 40px; padding: 0 10px; border: 1px solid var(--mb-line-2); color: var(--mb-ink); background-color: var(--mb-field); font-size: 14px; }
+.nova-acct .user-settings-page > p { color: var(--mb-muted); font-size: 12px; }
+@media (max-width: 767px) {
+  .nova-acct .user-settings-card button:not(.nova-switch, .nova-theme-toggle), .nova-acct .user-settings-card select { min-height: 44px; }
+}
+/* Phones run the rows edge to edge; the note under them keeps the 12px inset of the page heading. */
+@media (max-width: 800px) {
+  .nova-acct .user-settings-page > p { padding-inline: 12px; }
+}

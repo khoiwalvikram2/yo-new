@@ -88,7 +88,10 @@
   margin: 0 calc(var(--card-pad) * -1) calc(var(--card-pad) * -1);
   padding: 12px var(--card-pad);
   border-top: 1px solid var(--hair);
-  background: var(--surf);
+  /* A sticky bar covers the form that scrolls under it: the denser glass (--card-cover), blurred. */
+  background: var(--card-cover, var(--surf));
+  -webkit-backdrop-filter: var(--card-blur, none);
+  backdrop-filter: var(--card-blur, none);
   box-shadow: 0 -8px 18px color-mix(in srgb, var(--app) 74%, transparent);
 }
 

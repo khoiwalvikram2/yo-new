@@ -25,6 +25,7 @@
     "seed:sports:reset": "RESET=1 tsx scripts/seedSports.ts",
     "seed:gap-casino": "tsx scripts/seedGapCasino.ts",
     "seed:gmag-casino": "tsx scripts/seedGmagCasino.ts",
+    "seed:qtech-casino": "tsx scripts/seedQtechCasino.ts",
     "seed:all": "tsx scripts/seedAll.ts",
     "reset:db": "tsx scripts/resetDb.ts",
     "migrate:0075-bonus-award-snapshot": "tsx scripts/runDrizzleSqlFile.ts drizzle/0075_bonus_awards_distribution_snapshot.sql",

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { DocumentNode } from 'graphql'
 import { useAuthStore } from '@/shared/core/authStore'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import type { PlayerIntelligenceProfile } from './eventDetailModel'
 import { PlayerProfileModal } from './PlayerProfileModal'
 
@@ -32,9 +33,12 @@ function fixture(): PlayerIntelligenceProfile {
   }
 }
 beforeEach(() => { harness.profile = fixture(); harness.loading = false; harness.error = undefined; harness.next = undefined; harness.calls = []; harness.refetch.mockClear(); useAuthStore.setState({ agent: undefined, user: undefined, permissions: [], roles: [] }) })
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers() })
 function mount() { return render(<PlayerProfileModal open userId="player-1" onClose={() => {}} />) }
 function tab(name: string | RegExp) { fireEvent.click(screen.getByRole('tab', { name })) }
+// The recent bets' period field: opens its popover and returns it.
+async function openDates() { fireEvent.click(screen.getByRole('button', { name: /^Date range:/ })); return screen.findByRole('dialog', { name: 'Date range' }) }
+async function datesClosed() { await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Date range' }) === null, 'the date popover closed')) }
 
 describe('event player intelligence dialog', () => {
   test('preserves query skip/scope/error policy and dynamic tabs, masks protected stats and agent credit', () => {
@@ -118,7 +122,7 @@ describe('event player intelligence dialog', () => {
     await act(async () => resolve({ data: { voidBet: { success: true } } }))
     await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Void bet bet-1' })), false))
   })
-  test('filters and paginates only loaded recent bets, exporting the filtered snapshot without another query', () => {
+  test('filters and paginates only loaded recent bets, exporting the filtered snapshot without another query', async () => {
     mount(); tab(/Betting History/)
     const table = screen.getByRole('table', { name: 'Recent player bets' })
     assert.equal(within(table).getAllByRole('row').length, 21)
@@ -129,8 +133,13 @@ describe('event player intelligence dialog', () => {
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'lost' } })
     assert.ok(screen.getByText('No data'))
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'won' } })
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-10-09' } })
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-10-09' } })
+    // One period field in place of From / To; every fixture bet was placed on 9 Oct.
+    assert.ok(screen.queryByLabelText('From') === null, 'no separate start field'); assert.ok(screen.queryByLabelText('To') === null, 'no separate end field')
+    const dates = await openDates()
+    pickCalendarRange(dates, '2026-10-09', '2026-10-09')
+    fireEvent.click(within(dates).getByRole('button', { name: 'Apply' }))
+    assert.ok(screen.getByRole('button', { name: /^Date range: 09 Oct 2026 – 09 Oct 2026/ }))
+    assert.equal(within(table).getAllByRole('row').length, 13)
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test')
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
@@ -139,6 +148,50 @@ describe('event player intelligence dialog', () => {
     assert.equal(revoke.mock.calls[0][0], 'blob:test')
     assert.equal(harness.refetch.mock.calls.length, 0)
     assert.equal(harness.calls.length, 0)
+  })
+  test('a date range filters the loaded bets by their day only on Apply, from the first page; All dates and Reset remove it', async () => {
+    // Today is 10 Oct 2026 (IST). Three bets on 8 Oct, five on 9 Oct, the other sixteen on 1 Oct.
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-10T08:00:00Z'))
+    harness.profile = { ...fixture(), recentBets: fixture().recentBets!.map((bet, index) => ({ ...bet, createdAt: index < 3 ? '2026-10-08T10:00:00Z' : index < 8 ? '2026-10-09T10:00:00Z' : '2026-10-01T10:00:00Z' })) }
+    mount(); tab(/Betting History/)
+    const table = screen.getByRole('table', { name: 'Recent player bets' })
+    const rows = () => within(table).getAllByRole('row').length - 1
+    assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    assert.equal(rows(), 4)
+
+    let dates = await openDates()
+    pickCalendarRange(dates, '2026-10-08', '2026-10-09')
+    assert.equal(rows(), 4, 'the staged range filters nothing before Apply')
+    fireEvent.click(within(dates).getByRole('button', { name: 'Apply' }))
+    assert.equal(rows(), 8, 'both end days are inside the range, shown from the first page')
+    assert.ok(screen.getByRole('button', { name: 'Date range: 08 Oct 2026 – 09 Oct 2026, Custom' }))
+    await datesClosed()
+
+    // A quick range is not a period this list names: it filters by its days.
+    dates = await openDates()
+    fireEvent.click(within(within(dates).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'Yesterday' }))
+    fireEvent.click(within(dates).getByRole('button', { name: 'Apply' }))
+    assert.equal(rows(), 5)
+    assert.ok(screen.getByRole('button', { name: 'Date range: 09 Oct 2026 – 09 Oct 2026, Yesterday' }))
+    await datesClosed()
+
+    dates = await openDates()
+    fireEvent.click(within(within(dates).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'All dates' }))
+    fireEvent.click(within(dates).getByRole('button', { name: 'Apply' }))
+    assert.equal(rows(), 20)
+    assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }))
+    await datesClosed()
+
+    dates = await openDates()
+    pickCalendarRange(dates, '2026-10-08', '2026-10-08')
+    fireEvent.click(within(dates).getByRole('button', { name: 'Apply' }))
+    assert.equal(rows(), 3)
+    await datesClosed()
+    fireEvent.click(within(await openDates()).getByRole('button', { name: 'Reset' }))
+    assert.equal(rows(), 20)
+    assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }))
+    assert.equal(harness.refetch.mock.calls.length, 0, 'the filter never reads the profile again')
   })
   test('shows genuine loading/errors and offers retry without a fabricated empty profile', async () => {
     harness.loading = true

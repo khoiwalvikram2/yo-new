@@ -95,8 +95,9 @@ export function BonusAwardsFiltersBar({
     }))
   }
 
-  /* A preset applies its IST window; a custom range applies its two days (the panel refuses a reversed
-     range, where the legacy RangePicker swapped it). Custom alone changes nothing, as before. */
+  /* A preset the page lists (Today, Yesterday) applies its IST window; anything else the period field
+     offers (Last week, Last month, a range picked on the calendar) arrives as a custom range and applies its
+     two days, which the field always hands over in order. */
   const handleDateApply = (payload: DateRangeApply) => {
     if (payload.kind === 'custom') {
       handleCustomRangeChange(payload.from, payload.to)
@@ -215,6 +216,8 @@ export function BonusAwardsFiltersBar({
         label="Date range"
         presets={BONUS_AWARDS_DATE_PRESETS}
         appliedPreset={appliedPreset}
+        /* the preset is read off the range this page holds, so the days passed are the range in force */
+        showAppliedRange
         appliedFrom={filters.dateFrom}
         appliedTo={filters.dateTo}
         onApply={handleDateApply}

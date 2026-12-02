@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { chipAccountFixture, chipRowFixture, chipTotalsFixture } from '@/modules/chips/chipTestKit'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import AgentProfilePage from './index'
 import { agentProfileResponse, type AgentProfileFixtureState } from '../../../../test/agentProfilePreviewData'
 
@@ -90,7 +91,27 @@ async function onPhone(run: () => Promise<void>) {
   try { await run() } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width }) }
 }
 async function figures() { return within(await screen.findByRole('group', { name: 'Agent figures' })) }
+// The Sharing tab's period field: opens its popover and returns it.
+async function openSharingPeriod() { fireEvent.click(screen.getByRole('button', { name: /^Sharing period:/ })); return screen.findByRole('dialog', { name: 'Sharing period' }) }
 function mutation(name: string) { return calls.filter(call => call.name === name).at(-1)?.variables }
+// The same lookup for a query: the variables of its latest read.
+const lastRead = mutation
+// The Overview's stats period and the Commission tab's period are the kit's period field: the button opens the
+// quick ranges and a calendar, `stage` picks in that panel, and nothing is read until Apply (or Reset).
+async function applyPeriod(label: string, stage: (panel: HTMLElement) => void, action = 'Apply') {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}:`) }))
+  const panel = await screen.findByRole('dialog', { name: label }); stage(panel)
+  fireEvent.click(within(panel).getByRole('button', { name: action }))
+  await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: label }) === null, 'the period panel closed'))
+}
+const quickRange = (name: string) => (panel: HTMLElement) => { fireEvent.click(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name })) }
+// The field's "today" is the IST day. 2026-10-06T18:30Z is midnight starting Wed 7 Oct 2026 there: the week of
+// Mon 5 Oct, after the week of Mon 28 Sep.
+async function onIstClock(instant: string, run: () => Promise<void>) {
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(instant))
+  try { await run() } finally { vi.useRealTimers() }
+}
+const onIst7Oct = (run: () => Promise<void>) => onIstClock('2026-10-06T18:30:00.000Z', run)
 
 test('profile query/stats stay scoped, overview retains all identifiers/rates/hierarchy and header update guard', async () => {
   mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
@@ -151,15 +172,40 @@ test('wallet KPI arrays preserve conversion, counts and credit raw limits across
   for (const text of ['Credit Limit', 'Credit Used', '30% of the limit']) assert.equal(strip.queryByText(text), null, text)
   assert.deepEqual(calls.find(call => call.name === 'ChipAccount')?.variables, { accountType: 'AGENT', accountId: 'root1' })
 })
-test('stats all-time and custom date filters preserve existing nullable API values and ISO calendar strings', async () => {
+test('the stats period is one field: All time keeps the nullable API values, the quick ranges send ISO calendar days', () => onIst7Oct(async () => {
   mount(); await (await figures()).findByText('+INR 2400')
-  const range = within(screen.getByRole('group', { name: 'Stats date range' }))
-  fireEvent.click(range.getByRole('button', { name: 'All time' }))
-  await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentDashboardStats' && call.variables.dateFrom === null && call.variables.dateTo === null)))
-  fireEvent.click(range.getByRole('button', { name: 'Custom' }))
-  fireEvent.change(await screen.findByLabelText('Stats From'), { target: { value: '2026-09-01' } }); fireEvent.change(screen.getByLabelText('Stats To'), { target: { value: '2026-09-30' } })
-  await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentDashboardStats' && call.variables.dateFrom === '2026-09-01' && call.variables.dateTo === '2026-09-30')))
-})
+  // It opens on Today, stated as the days the stats read; no preset rail and no From / To inputs beside it.
+  assert.ok(screen.getByRole('button', { name: 'Stats date range: 07 Oct 2026 – 07 Oct 2026, Today' }))
+  assert.deepEqual(lastRead('AgentDashboardStats'), { id: 'root1', dateFrom: '2026-10-07', dateTo: '2026-10-07' })
+  assert.ok(screen.queryByRole('group', { name: 'Stats date range' }) === null, 'no preset rail')
+  assert.ok(screen.queryByLabelText('Stats From') === null && screen.queryByLabelText('Stats To') === null, 'no From / To inputs')
+  // "No date filter" is `all` to the field and `all_time` to the stats: null to null for the API.
+  await applyPeriod('Stats date range', quickRange('All time'))
+  await waitFor(() => assert.deepEqual(lastRead('AgentDashboardStats'), { id: 'root1', dateFrom: null, dateTo: null }))
+  assert.ok(screen.getByRole('button', { name: 'Stats date range: All time' }))
+  // Yesterday is a period the stats name. Last week (Mon 28 Sep – Sun 4 Oct) and Last month are not: each arrives
+  // as its two days.
+  await applyPeriod('Stats date range', quickRange('Yesterday'))
+  await waitFor(() => assert.deepEqual(lastRead('AgentDashboardStats'), { id: 'root1', dateFrom: '2026-10-06', dateTo: '2026-10-06' }))
+  assert.ok(screen.getByRole('button', { name: 'Stats date range: 06 Oct 2026 – 06 Oct 2026, Yesterday' }))
+  await applyPeriod('Stats date range', quickRange('Last week'))
+  await waitFor(() => assert.deepEqual(lastRead('AgentDashboardStats'), { id: 'root1', dateFrom: '2026-09-28', dateTo: '2026-10-04' }))
+  assert.ok(screen.getByRole('button', { name: 'Stats date range: 28 Sep 2026 – 04 Oct 2026, Last week' }))
+  await applyPeriod('Stats date range', quickRange('Last month'))
+  await waitFor(() => assert.deepEqual(lastRead('AgentDashboardStats'), { id: 'root1', dateFrom: '2026-09-01', dateTo: '2026-09-30' }))
+}))
+test('a stats range picked on the calendar is read on Apply only, and Reset returns to Today', () => onIst7Oct(async () => {
+  mount(); await (await figures()).findByText('+INR 2400')
+  await applyPeriod('Stats date range', panel => {
+    pickCalendarRange(panel, '2026-09-03', '2026-09-18')
+    assert.equal(calls.some(call => call.variables.dateFrom === '2026-09-03'), false, 'the staged range is not read before Apply')
+  })
+  await waitFor(() => assert.deepEqual(lastRead('AgentDashboardStats'), { id: 'root1', dateFrom: '2026-09-03', dateTo: '2026-09-18' }))
+  assert.ok(screen.getByRole('button', { name: 'Stats date range: 03 Sep 2026 – 18 Sep 2026, Custom' }))
+  await applyPeriod('Stats date range', () => {}, 'Reset')
+  await waitFor(() => assert.deepEqual(lastRead('AgentDashboardStats'), { id: 'root1', dateFrom: '2026-10-07', dateTo: '2026-10-07' }))
+  assert.ok(screen.getByRole('button', { name: 'Stats date range: 07 Oct 2026 – 07 Oct 2026, Today' }))
+}))
 test('the Overview groups the period by product and downline money, beside the agent setup and network', async () => {
   mount(); await (await figures()).findByText('+INR 2400')
   const products = within(screen.getByRole('table', { name: 'Performance by product' }))
@@ -261,9 +307,30 @@ test('Sharing dates/rates/ledger amounts and Initiate Settlement keep existing q
   state.scheme = 'SHARING'; mount(); await openTab('Sharing')
   await screen.findByRole('table', { name: 'Sharing ledger entries' })
   assert.ok(screen.getByText('+INR 2000 INR')); assert.ok(screen.getAllByText('40.00%').length > 0)
-  fireEvent.change(screen.getByLabelText('Sharing From'), { target: { value: '2026-09-01' } }); fireEvent.change(screen.getByLabelText('Sharing To'), { target: { value: '2026-09-30' } })
-  await waitFor(() => assert.ok(calls.some(call => call.name === 'SettlementSummary' && call.variables.periodFrom === '2026-09-01' && call.variables.periodTo === '2026-09-30')))
+  // One period field in place of Sharing From / Sharing To: the range reaches the three reads only on Apply.
+  const period = await openSharingPeriod(); pickCalendarRange(period, '2026-09-01', '2026-09-30')
+  assert.equal(calls.some(call => call.variables.periodFrom === '2026-09-01'), false, 'the staged range is not read before Apply')
+  fireEvent.click(within(period).getByRole('button', { name: 'Apply' }))
+  for (const name of ['SettlementSummary', 'AgentLedgers', 'AgentSettlements']) await waitFor(() => assert.ok(calls.some(call => call.name === name && call.variables.periodFrom === '2026-09-01' && call.variables.periodTo === '2026-09-30'), name))
+  assert.ok(screen.getByRole('button', { name: /^Sharing period: 01 Sep 2026 – 30 Sep 2026/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Initiate Settlement' })); assert.ok(screen.getByText('Settlement management'))
+})
+test('the Sharing period opens on the last 30 days, a quick range arrives as its days, and Reset restores the default', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-22T08:00:00Z'))
+  try {
+    state.scheme = 'SHARING'; mount(); await openTab('Sharing'); await screen.findByRole('table', { name: 'Sharing ledger entries' })
+    const initial = { agentId: 'root1', periodFrom: '2026-08-23', periodTo: '2026-09-22' }
+    assert.deepEqual(calls.find(call => call.name === 'SettlementSummary')?.variables, initial)
+    assert.ok(screen.getByRole('button', { name: 'Sharing period: 23 Aug 2026 – 22 Sep 2026, Custom' }))
+    // Last week (Mon 14 – Sun 20 Sep) is not a period this tab names, so it is sent as its two days.
+    const period = await openSharingPeriod()
+    fireEvent.click(within(within(period).getByRole('group', { name: 'Quick ranges' })).getByRole('button', { name: 'Last week' })); fireEvent.click(within(period).getByRole('button', { name: 'Apply' }))
+    await waitFor(() => assert.deepEqual(calls.filter(call => call.name === 'SettlementSummary').at(-1)?.variables, { agentId: 'root1', periodFrom: '2026-09-14', periodTo: '2026-09-20' }))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Sharing period' }) === null, 'the period popover closed'))
+    fireEvent.click(within(await openSharingPeriod()).getByRole('button', { name: 'Reset' }))
+    await waitFor(() => assert.deepEqual(calls.filter(call => call.name === 'SettlementSummary').at(-1)?.variables, initial))
+    assert.ok(screen.getByRole('button', { name: 'Sharing period: 23 Aug 2026 – 22 Sep 2026, Custom' }))
+  } finally { vi.useRealTimers() }
 })
 test('Settlement tab preserves pending/type and trims notes before committing reviewed input', async () => {
   // Pending +4000 = TO_AGENT (pay the agent its share); the settle posts exactly the pending row's window (periodTo).
@@ -289,6 +356,59 @@ test('Commission View Bets passes child/player IDs and cycle range into already-
   fireEvent.click(within(table).getByRole('button', { name: 'View Bets' })); await screen.findByRole('dialog')
   await waitFor(() => assert.ok(calls.some(call => call.name === 'CommissionHistory' && call.variables.agentId === 'child1' && call.variables.playerId === 'player1' && call.variables.limit === 50 && call.variables.offset === 0)))
 })
+// The backend reads periodTo as an exclusive end, so every period goes out ending on the day after its last day.
+test('the Commission period is one field: This week and Last week keep the cycle bounds, Today and other ranges end the day after their last day', () => onIst7Oct(async () => {
+  state.scheme = 'COMMISSION'; mount(); await openTab('Commission'); await screen.findAllByText('INR 1200')
+  // It opens on the current cycle, Mon 5 Oct 00:00 to Mon 12 Oct 00:00 IST, stated as its days (Mon 5 – Sun 11).
+  assert.deepEqual(lastRead('CommissionSummary'), { agentId: 'root1', periodFrom: '2026-10-05', periodTo: '2026-10-12' })
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 05 Oct 2026 – 11 Oct 2026, This week' }))
+  assert.ok(screen.queryByRole('group', { name: 'Commission period' }) === null, 'no preset rail')
+  assert.ok(screen.queryByLabelText('Commission From') === null && screen.queryByLabelText('Commission To') === null, 'no From / To inputs')
+  // Last week is the tab's own cycle: the chip's days (Mon 28 Sep – Sun 4 Oct) are read up to Mon 5 Oct 00:00.
+  await applyPeriod('Commission period', quickRange('Last week'))
+  await waitFor(() => assert.deepEqual(lastRead('CommissionSummary'), { agentId: 'root1', periodFrom: '2026-09-28', periodTo: '2026-10-05' }))
+  await waitFor(() => assert.deepEqual(lastRead('CommissionPayoutsPage'), { agentId: 'root1', fromDate: '2026-09-28', toDate: '2026-10-05', limit: 20, offset: 0 }))
+  await waitFor(() => assert.ok(calls.some(call => call.name === 'SubAgentCommissionSummaries' && call.variables.periodFrom === '2026-09-28' && call.variables.periodTo === '2026-10-05'), 'Payable reads the same period'))
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 28 Sep 2026 – 04 Oct 2026, Last week' }))
+  // Today is the tab's own preset too. Yesterday and Last month are not: each is a custom range, read as its days.
+  await applyPeriod('Commission period', quickRange('Today'))
+  await waitFor(() => assert.deepEqual(lastRead('CommissionSummary'), { agentId: 'root1', periodFrom: '2026-10-07', periodTo: '2026-10-08' }))
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 07 Oct 2026 – 07 Oct 2026, Today' }))
+  await applyPeriod('Commission period', quickRange('Yesterday'))
+  await waitFor(() => assert.deepEqual(lastRead('CommissionSummary'), { agentId: 'root1', periodFrom: '2026-10-06', periodTo: '2026-10-07' }))
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 06 Oct 2026 – 06 Oct 2026, Yesterday' }))
+  await applyPeriod('Commission period', quickRange('Last month'))
+  await waitFor(() => assert.deepEqual(lastRead('CommissionSummary'), { agentId: 'root1', periodFrom: '2026-09-01', periodTo: '2026-10-01' }))
+}))
+test('a Commission range picked on the calendar is read on Apply only; Reset returns to This week; Apply on the week in force changes nothing', () => onIst7Oct(async () => {
+  state.scheme = 'COMMISSION'; mount(); await openTab('Commission'); await screen.findAllByText('INR 1200')
+  const week = { agentId: 'root1', periodFrom: '2026-10-05', periodTo: '2026-10-12' }
+  // The panel opens on the week's days. Apply with nothing changed keeps the cycle (it ends on the next Monday
+  // 00:00); it does not become a custom range of the same days, which would end on the Sunday.
+  await applyPeriod('Commission period', panel => assert.ok(within(panel).getByText('05 Oct 2026 – 11 Oct 2026')))
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 05 Oct 2026 – 11 Oct 2026, This week' }))
+  await applyPeriod('Commission period', panel => {
+    pickCalendarRange(panel, '2026-09-03', '2026-09-18')
+    assert.equal(calls.some(call => call.variables.periodFrom === '2026-09-03'), false, 'the staged range is not read before Apply')
+  })
+  for (const name of ['CommissionSummary', 'SubAgentCommissionSummaries']) await waitFor(() => assert.ok(calls.some(call => call.name === name && call.variables.periodFrom === '2026-09-03' && call.variables.periodTo === '2026-09-19'), name))
+  await waitFor(() => assert.deepEqual(lastRead('CommissionPayoutsPage'), { agentId: 'root1', fromDate: '2026-09-03', toDate: '2026-09-19', limit: 20, offset: 0 }))
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 03 Sep 2026 – 18 Sep 2026, Custom' }))
+  await applyPeriod('Commission period', () => {}, 'Reset')
+  await waitFor(() => assert.deepEqual(lastRead('CommissionSummary'), week))
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 05 Oct 2026 – 11 Oct 2026, This week' }))
+  assert.equal(calls.some(call => call.name === 'CommissionSummary' && call.variables.periodTo === '2026-10-11'), false, 'the week was never read as a custom range ending on its Sunday')
+}))
+test('on a Sunday the Last week chip marks the same Monday-to-Sunday week the Commission tab reads as its last cycle', () => onIstClock('2026-10-11T17:00:00.000Z', async () => {
+  // Sun 11 Oct 2026, 22:30 IST: still the week of Mon 5 Oct, so last week is Mon 28 Sep – Sun 4 Oct.
+  state.scheme = 'COMMISSION'; mount(); await openTab('Commission'); await screen.findAllByText('INR 1200')
+  assert.deepEqual(lastRead('CommissionSummary'), { agentId: 'root1', periodFrom: '2026-10-05', periodTo: '2026-10-12' })
+  await applyPeriod('Commission period', panel => { quickRange('Last week')(panel); assert.ok(within(panel).getByText('28 Sep 2026 – 04 Oct 2026')) })
+  await waitFor(() => assert.deepEqual(lastRead('CommissionSummary'), { agentId: 'root1', periodFrom: '2026-09-28', periodTo: '2026-10-05' }))
+  // The field is given the cycle's own days; the chip is pressed only because they are the days it stages itself.
+  await applyPeriod('Commission period', panel => assert.equal(within(panel).getByRole('button', { name: 'Last week' }).getAttribute('aria-pressed'), 'true'))
+  assert.ok(screen.getByRole('button', { name: 'Commission period: 28 Sep 2026 – 04 Oct 2026, Last week' }))
+}))
 test('Players downline scope, balance sorting, masks and paging preserve server input', async () => {
   mount(); await openTab('Players'); await screen.findByText('Referred by: Referrer Partner (9000000002)')
   assert.ok(calls.some(call => call.name === 'AgentPlayers' && call.variables.includeDownline === true && call.variables.limit === 10 && call.variables.offset === 0))

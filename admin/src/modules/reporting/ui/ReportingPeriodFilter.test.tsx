@@ -1,14 +1,21 @@
+/**
+ * The reports' period control is the kit's period field wired to the reports' own contract:
+ * onChange(dateFrom, dateTo, preset) in IST days. What this file owns is that wiring: All time, Today and
+ * Yesterday go out as the reports' presets, resolved on the IST clock; Last week, Last month and a range
+ * picked on the calendar go out as a custom range of days.
+ */
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { FilterSheetContext } from '@/ui/components/filterSheetContext'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import { ReportingPeriodFilter } from './ReportingPeriodFilter'
 import type { ReportingDatePreset } from '../reportingDateFilter'
 
 type Change = [string, string, ReportingDatePreset]
 
-/* 2026-10-06T18:30:00.000Z is midnight starting 7 Oct in IST; one millisecond earlier is still 6 Oct. */
+/* 2026-10-06T18:30:00.000Z is midnight starting Wed 7 Oct in IST; one millisecond earlier is still 6 Oct. */
 const IST_7_OCT = '2026-10-06T18:30:00.000Z'
 const IST_6_OCT_LAST_MS = '2026-10-06T18:29:59.999Z'
 
@@ -35,39 +42,52 @@ function setup(props: Partial<ComponentProps<typeof ReportingPeriodFilter>> = {}
   return { changes, ...view }
 }
 
-const presets = () => screen.getByRole('group', { name: 'Period' })
-const pressed = () =>
-  within(presets())
+const pill = () => screen.getByRole('button', { name: /^Period:/ })
+
+async function openPanel() {
+  fireEvent.click(pill())
+  return screen.findByRole('dialog', { name: 'Period' })
+}
+
+const chipsIn = (dialog: HTMLElement) => within(within(dialog).getByRole('group', { name: 'Quick ranges' }))
+const pressedIn = (dialog: HTMLElement) =>
+  chipsIn(dialog)
     .getAllByRole('button')
     .filter((button) => button.getAttribute('aria-pressed') === 'true')
     .map((button) => button.textContent)
 
-async function openPanel(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }))
-  return screen.findByRole('dialog', { name: 'Period' })
+/** Opens the panel, presses one chip and Apply, and waits for the panel to close. */
+async function applyChip(name: string) {
+  const dialog = await openPanel()
+  fireEvent.click(chipsIn(dialog).getByRole('button', { name }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+  await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the panel closed'))
 }
 
 describe('ReportingPeriodFilter', () => {
-  test('states the applied period on the pill and presses the matching preset, on kit controls only', () => {
+  test('is one button stating the applied period, on kit controls only', async () => {
     at(IST_7_OCT)
     const { container } = setup()
-    const pill = screen.getByRole('button', { name: 'Period: All time' })
-    assert.equal(pill.getAttribute('aria-haspopup'), 'dialog')
+    assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
+    assert.equal(pill().getAttribute('aria-haspopup'), 'dialog')
+    assert.equal(screen.getAllByRole('button').length, 1, 'no rail of preset buttons beside it')
+    assert.ok(container.querySelector('[class^="ant-"], [class*=" ant-"]') === null)
+    assert.ok(container.querySelector('select') === null)
+
+    const dialog = await openPanel()
     assert.deepEqual(
-      within(presets()).getAllByRole('button').map((button) => button.textContent),
-      ['All time', 'Today', 'Yesterday'],
+      chipsIn(dialog).getAllByRole('button').map((button) => button.textContent),
+      ['All time', 'Today', 'Yesterday', 'Last week', 'Last month'],
     )
-    assert.deepEqual(pressed(), ['All time'])
-    assert.equal(container.querySelector('[class^="ant-"], [class*=" ant-"]'), null)
-    assert.equal(container.querySelector('select'), null)
+    assert.deepEqual(pressedIn(dialog), ['All time'])
   })
 
-  test('a preset button applies its IST range at once, as the legacy select did', () => {
+  test('All time, Today and Yesterday apply the reports\' own presets on their IST ranges', async () => {
     at(IST_7_OCT)
     const { changes } = setup()
-    fireEvent.click(within(presets()).getByRole('button', { name: 'Today' }))
-    fireEvent.click(within(presets()).getByRole('button', { name: 'Yesterday' }))
-    fireEvent.click(within(presets()).getByRole('button', { name: 'All time' }))
+    await applyChip('Today')
+    await applyChip('Yesterday')
+    await applyChip('All time')
     assert.deepEqual(changes, [
       ['2026-10-07', '2026-10-07', 'today'],
       ['2026-10-06', '2026-10-06', 'yesterday'],
@@ -75,154 +95,123 @@ describe('ReportingPeriodFilter', () => {
     ])
   })
 
-  test('"today" is the IST day, one millisecond before IST midnight included', () => {
+  test('"today" is the IST day, one millisecond before IST midnight included', async () => {
     at(IST_6_OCT_LAST_MS)
     const { changes } = setup()
-    fireEvent.click(within(presets()).getByRole('button', { name: 'Today' }))
-    fireEvent.click(within(presets()).getByRole('button', { name: 'Yesterday' }))
+    await applyChip('Today')
+    await applyChip('Yesterday')
     assert.deepEqual(changes, [
       ['2026-10-06', '2026-10-06', 'today'],
       ['2026-10-05', '2026-10-05', 'yesterday'],
     ])
   })
 
-  test('a controlled preset decides what is pressed, and a custom range presses nothing', () => {
+  test('Last week and Last month reach the report as a custom range of days', async () => {
+    at(IST_7_OCT)
+    const { changes } = setup()
+    await applyChip('Last week')
+    await applyChip('Last month')
+    assert.deepEqual(changes, [
+      // Wed 7 Oct is in the week of Mon 5 Oct, so last week is Mon 28 Sep - Sun 4 Oct
+      ['2026-09-28', '2026-10-04', 'custom'],
+      ['2026-09-01', '2026-09-30', 'custom'],
+    ])
+  })
+
+  test('a controlled preset decides what the button states', () => {
     at(IST_7_OCT)
     const { rerender } = setup()
-    fireEvent.click(within(presets()).getByRole('button', { name: 'Today' }))
-    assert.deepEqual(pressed(), ['All time'], 'the owner has not applied it yet')
 
     rerender(
       <ReportingPeriodFilter dateFrom="2026-10-07" dateTo="2026-10-07" preset="today" onChange={() => {}} />,
     )
-    assert.deepEqual(pressed(), ['Today'])
-    assert.ok(screen.getByRole('button', { name: 'Period: 07 Oct 2026 – 07 Oct 2026' }))
+    assert.ok(screen.getByRole('button', { name: 'Period: 07 Oct 2026 – 07 Oct 2026, Today' }))
 
     rerender(
       <ReportingPeriodFilter dateFrom="2026-09-07" dateTo="2026-10-07" preset="custom" onChange={() => {}} />,
     )
-    assert.deepEqual(pressed(), [])
-    assert.ok(screen.getByRole('button', { name: 'Period: 07 Sep 2026 – 07 Oct 2026' }))
+    assert.ok(screen.getByRole('button', { name: 'Period: 07 Sep 2026 – 07 Oct 2026, Custom' }))
+
+    rerender(
+      <ReportingPeriodFilter dateFrom="2026-09-28" dateTo="2026-10-04" preset="custom" onChange={() => {}} />,
+    )
+    assert.ok(screen.getByRole('button', { name: 'Period: 28 Sep 2026 – 04 Oct 2026, Last week' }))
   })
 
-  test('without a preset prop it keeps its own, starting on All time', () => {
+  test('a controlled filter states what its owner applied, not what was last chosen', async () => {
+    at(IST_7_OCT)
+    setup()
+    await applyChip('Today')
+    assert.ok(screen.getByRole('button', { name: 'Period: All time' }), 'the owner has not applied it yet')
+  })
+
+  test('without a preset prop it keeps its own, starting on All time', async () => {
     at(IST_7_OCT)
     const { changes } = setup({ preset: undefined })
-    assert.deepEqual(pressed(), ['All time'])
-    fireEvent.click(within(presets()).getByRole('button', { name: 'Yesterday' }))
-    assert.deepEqual(pressed(), ['Yesterday'])
+    assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
+    await applyChip('Yesterday')
+    assert.ok(screen.getByRole('button', { name: 'Period: 06 Oct 2026 – 06 Oct 2026, Yesterday' }))
     assert.deepEqual(changes, [['2026-10-06', '2026-10-06', 'yesterday']])
   })
 
-  test('Custom opens on the last 30 days and applies the chosen days as they are', async () => {
+  test('a range picked on the calendar applies its days as they are, on Apply only', async () => {
     at(IST_7_OCT)
     const { changes } = setup()
-    const pill = screen.getByRole('button', { name: 'Period: All time' })
-    pill.focus()
-    const dialog = await openPanel('Period: All time')
+    const trigger = pill()
+    trigger.focus()
+    const dialog = await openPanel()
 
-    assert.equal(within(dialog).getByRole('button', { name: 'All time' }).getAttribute('aria-pressed'), 'true')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Custom' }))
-    const start = within(dialog).getByLabelText('Start date') as HTMLInputElement
-    const end = within(dialog).getByLabelText('End date') as HTMLInputElement
-    assert.equal(start.value, '2026-09-07')
-    assert.equal(end.value, '2026-10-07')
+    pickCalendarRange(dialog, '2026-09-01', '2026-09-18')
     assert.deepEqual(changes, [], 'nothing applies until Apply')
+    assert.ok(within(dialog).getByText('01 Sep 2026 – 18 Sep 2026'))
 
-    fireEvent.change(start, { target: { value: '2026-09-01' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
 
-    assert.deepEqual(changes, [['2026-09-01', '2026-10-07', 'custom']])
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
-    await waitFor(() => assert.equal(document.activeElement, pill))
+    assert.deepEqual(changes, [['2026-09-01', '2026-09-18', 'custom']])
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the panel closed'))
+    await waitFor(() => assert.ok(document.activeElement === trigger, 'focus is back on the button'))
   })
 
-  test('an applied custom range seeds the panel, and an incomplete one cannot be applied', async () => {
+  test('an applied custom range opens staged in the panel', async () => {
     at(IST_7_OCT)
-    const { changes } = setup({ preset: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' })
-    const dialog = await openPanel('Period: 01 Aug 2026 – 31 Aug 2026')
+    setup({ preset: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' })
+    const dialog = await openPanel()
 
-    assert.equal(within(dialog).getByRole('button', { name: 'Custom' }).getAttribute('aria-pressed'), 'true')
-    const end = within(dialog).getByLabelText('End date') as HTMLInputElement
-    assert.equal((within(dialog).getByLabelText('Start date') as HTMLInputElement).value, '2026-08-01')
-    assert.equal(end.value, '2026-08-31')
-
-    fireEvent.change(end, { target: { value: '' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
-    assert.ok(within(dialog).getByText('Pick both dates'))
-    assert.deepEqual(changes, [])
+    assert.deepEqual(
+      Array.from(dialog.querySelectorAll('[data-day][aria-pressed="true"]'), (day) => (day as HTMLElement).dataset.day),
+      ['2026-08-01', '2026-08-31'],
+    )
+    assert.ok(within(dialog).getByText('01 Aug 2026 – 31 Aug 2026'))
+    assert.ok(within(dialog).getByText('31 days'))
   })
 
-  test('a preset chosen in the panel applies its range; Reset returns to All time', async () => {
+  test('Reset returns to All time', async () => {
     at(IST_7_OCT)
     const { changes } = setup({ preset: 'today', dateFrom: '2026-10-07', dateTo: '2026-10-07' })
-
-    let dialog = await openPanel('Period: 07 Oct 2026 – 07 Oct 2026')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Yesterday' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
-
-    dialog = await openPanel('Period: 07 Oct 2026 – 07 Oct 2026')
+    const dialog = await openPanel()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset' }))
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the panel closed'))
 
-    assert.deepEqual(changes, [
-      ['2026-10-06', '2026-10-06', 'yesterday'],
-      ['2000-01-01', '2026-10-07', 'allTime'],
-    ])
+    assert.deepEqual(changes, [['2000-01-01', '2026-10-07', 'allTime']])
   })
 
-  test('unusable days fall back to the preset name on the pill', () => {
+  test('unusable days fall back to the preset name on the button', () => {
     at(IST_7_OCT)
     setup({ preset: 'custom', dateFrom: '', dateTo: '' })
     assert.ok(screen.getByRole('button', { name: 'Period: Custom' }))
-    assert.deepEqual(pressed(), [])
   })
-})
 
-describe('ReportingPeriodFilter in the Filters sheet', () => {
-  function sheet(props: Partial<ComponentProps<typeof ReportingPeriodFilter>> = {}) {
+  test('in the FilterBar\'s folded Filters sheet it is the same one button and panel', async () => {
+    at(IST_7_OCT)
     const changes: Change[] = []
     render(
       <FilterSheetContext.Provider value={true}>
         <ReportingPeriodFilter dateFrom="2000-01-01" dateTo="2026-10-07" preset="allTime"
-          onChange={(from, to, preset) => changes.push([from, to, preset])} {...props} />
+          onChange={(from, to, preset) => changes.push([from, to, preset])} />
       </FilterSheetContext.Provider>,
     )
-    return changes
-  }
-  const choices = () => within(screen.getByRole('group', { name: 'Period' }))
-
-  test('shows All time, Today, Yesterday and Custom at once, with no second panel', () => {
-    at(IST_7_OCT)
-    const changes = sheet()
-    assert.deepEqual(choices().getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
-      [['All time', 'true'], ['Today', 'false'], ['Yesterday', 'false'], ['Custom', 'false']])
-    assert.equal(screen.queryByRole('button', { name: /^Period:/ }), null, 'no pill that opens a panel')
-    assert.ok(screen.getByText('All time', { selector: 'b' }))
-    fireEvent.click(choices().getByRole('button', { name: 'Yesterday' }))
+    assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
+    await applyChip('Yesterday')
     assert.deepEqual(changes, [['2026-10-06', '2026-10-06', 'yesterday']])
-  })
-
-  test('Custom opens its two dates and applies them only on Apply range; an incomplete range says why', () => {
-    at(IST_7_OCT)
-    const changes = sheet()
-    fireEvent.click(choices().getByRole('button', { name: 'Custom' }))
-    assert.deepEqual(changes, [], 'choosing Custom applies nothing yet')
-    const start = screen.getByLabelText('Start date') as HTMLInputElement
-    assert.equal(start.value, '2026-09-07')
-    fireEvent.change(start, { target: { value: '2026-10-01' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply range' }))
-    assert.deepEqual(changes, [['2026-10-01', '2026-10-07', 'custom']])
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '' } })
-    assert.ok(screen.getByText('Pick both dates'))
-    assert.equal(screen.getByRole('button', { name: 'Apply range' }).getAttribute('aria-disabled'), 'true')
-  })
-
-  test('an applied custom range opens on Custom with its dates, marked applied', () => {
-    sheet({ preset: 'custom', dateFrom: '2026-10-01', dateTo: '2026-10-05' })
-    assert.equal(choices().getByRole('button', { name: 'Custom' }).getAttribute('aria-pressed'), 'true')
-    assert.equal((screen.getByLabelText('Start date') as HTMLInputElement).value, '2026-10-01')
-    assert.ok(screen.getByRole('button', { name: 'Range applied' }))
   })
 })

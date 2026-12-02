@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconTrendingUp, IconCurrencyDollar, IconPercentage, IconArrowsExchange, IconGift, IconChartLine, IconCash, IconWallet, IconUsers } from '@tabler/icons-react'
-import { nowIST } from '@/shared/utils/date'
 import { usePlayerProfileStore, defaultProfileFilters } from '@/state/playerProfileStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import type { StatHue } from '@/ui/components/Stat'
-import { DateField } from '@/ui/components/DateField'
+import { DateRangeField } from '@/ui/components/DateRangeField'
+import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import type { ProfileKpis, ProfileWallet } from '../profileModel'
 import styles from '../PlayerProfile.module.css'
@@ -30,39 +30,33 @@ interface KpiItem {
   tone?: 'positive' | 'negative'
 }
 
+/* The periods the profile store knows by name, as the period field lists them. The field's value for "no
+   date filter" is `all`; the store's (and the API's) is `all_time`. Last week, Last month and a range picked
+   on the calendar are not names the store has: they arrive as a custom range of days. */
+const ALL_TIME = 'all_time'
 const DATE_PRESET_OPTIONS = [
   { value: 'today', label: 'Today' },
   { value: 'yesterday', label: 'Yesterday' },
-  { value: '7d', label: 'Last week' },
-  { value: '30d', label: 'Last month' },
-  { value: 'all_time', label: 'All time' },
+  { value: 'all', label: 'All time' },
   { value: 'custom', label: 'Custom' },
 ]
 
-/** The period the profile's dated figures read (Overview, Bets History, Transactions): a preset, or two dates. */
+/**
+ * The period the profile's dated figures read (Overview, Bets History, Transactions): a preset, or two dates.
+ * One period field, the one every date filter in the admin uses: quick ranges, a calendar, Apply.
+ */
 export function ProfilePeriod({ playerId }: { playerId: string }) {
   const profileFilters = usePlayerProfileStore((s) => (playerId ? s.profiles[playerId] : undefined))
   const setDateRange = usePlayerProfileStore((s) => s.setDateRange)
   const setCustomRange = usePlayerProfileStore((s) => s.setCustomRange)
   const { dateRange, dateFrom, dateTo } = profileFilters ?? defaultProfileFilters
-  const activePreset = dateFrom && dateTo ? 'custom' : dateRange
-  const choosePreset = (value: string) => {
-    if (value === 'custom') {
-      const to = nowIST()
-      setCustomRange(playerId, to.subtract(30, 'day').format('YYYY-MM-DD'), to.format('YYYY-MM-DD'))
-    } else setDateRange(playerId, value)
+  const activePreset = dateFrom && dateTo ? 'custom' : dateRange === ALL_TIME ? 'all' : dateRange
+  const applyPeriod = (payload: DateRangeApply) => {
+    if (payload.kind === 'custom') setCustomRange(playerId, payload.from, payload.to)
+    else setDateRange(playerId, payload.preset === 'all' ? ALL_TIME : payload.preset)
   }
-  const changeDay = (from: string, to: string) => {
-    if (from && to) setCustomRange(playerId, from, to)
-    else setDateRange(playerId, '30d')
-  }
-  return <div className={styles.period}>
-    <SegmentedControl label="Date range" size="sm" value={activePreset} options={DATE_PRESET_OPTIONS} onChange={choosePreset} />
-    {activePreset === 'custom' && <>
-      <DateField label="From" size="sm" value={dateFrom || ''} max={dateTo || undefined} onChange={(next) => changeDay(next, dateTo || '')} />
-      <DateField label="To" size="sm" value={dateTo || ''} min={dateFrom || undefined} onChange={(next) => changeDay(dateFrom || '', next)} />
-    </>}
-  </div>
+  return <DateRangeField label="Date range" size="sm" presets={DATE_PRESET_OPTIONS} appliedPreset={activePreset} appliedFrom={dateFrom || undefined} appliedTo={dateTo || undefined}
+    onApply={applyPeriod} onReset={() => setDateRange(playerId, defaultProfileFilters.dateRange)} />
 }
 
 /** The Overview's head: which wallet and period, then that wallet's four headline figures. */

@@ -20,7 +20,7 @@
 .headerActions :is(button, a) { border-radius: var(--ui-radius); }
 
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-width: 0; }
-.metric { min-width: 0; min-height: 96px; padding: 15px 16px; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--surf); }
+.metric { min-width: 0; min-height: 96px; padding: 15px 16px; border: 1px solid var(--card-line, var(--line)); border-radius: var(--ui-radius); background: var(--card-bg, var(--surf)); -webkit-backdrop-filter: var(--card-blur, none); backdrop-filter: var(--card-blur, none); box-shadow: var(--card-shadow, none); }
 .metric > div { height: 100%; gap: 12px; }
 .controls { display: grid; gap: 12px; min-width: 0; }
 .groups { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
@@ -32,7 +32,7 @@
    changes. The repeated class outranks RadioGroup's segmented rules in both skins. */
 .groups.groups { overflow: visible; }
 .groups.groups > fieldset { width: 100%; }
-.groups.groups fieldset > span { display: flex; gap: 2px; width: 100%; padding: 0 8px; overflow-x: auto; border: 1px solid var(--line); background: var(--surf); scrollbar-width: none; }
+.groups.groups fieldset > span { display: flex; gap: 2px; width: 100%; padding: 0 8px; overflow-x: auto; border: 1px solid var(--card-line, var(--line)); background: var(--card-bg, var(--surf)); -webkit-backdrop-filter: var(--card-blur, none); backdrop-filter: var(--card-blur, none); box-shadow: var(--card-shadow, none); scrollbar-width: none; }
 .groups.groups fieldset > span::-webkit-scrollbar { display: none; }
 .groups.groups.groups input[type='radio'] + label { position: relative; display: inline-flex; flex: none; align-items: center; min-height: 50px; padding: 0 12px; background: none; color: var(--ink-2); }
 .groups.groups.groups input[type='radio'] + label::after { content: ''; position: absolute; right: 0; bottom: 0; left: 0; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
@@ -44,8 +44,8 @@
 .groups.groups.groups input[type='radio']:checked + label::after { background: var(--acc); }
 .groups.groups.groups input[type='radio']:focus-visible + label { outline: 2px solid var(--ring); outline-offset: -4px; }
 
-.panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--ui-radius); background: var(--surf); }
-.panelHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 17px 18px; border-bottom: 1px solid var(--line); }
+.panel { min-width: 0; border: 1px solid var(--card-line, var(--line)); border-radius: var(--ui-radius); background: var(--card-bg, var(--surf)); -webkit-backdrop-filter: var(--card-blur, none); backdrop-filter: var(--card-blur, none); box-shadow: var(--card-shadow, none); }
+.panelHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 17px 18px; border-bottom: 1px solid var(--card-rule, var(--line)); }
 .panelCopy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
 .panelCopy h2 { color: var(--ink); font-size: 17px; font-weight: 650; letter-spacing: -.01em; line-height: 1.4; }
 .panelCopy p { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -57,8 +57,12 @@
 .page .tablePanel table th { padding-top: 13px; padding-bottom: 13px; background: var(--panel-2, var(--surf-3)); color: var(--ink-3); font-size: 11px; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; white-space: nowrap; }
 .page .tablePanel table td { padding-top: 16px; padding-bottom: 16px; vertical-align: top; }
 .page .tablePanel table :is(th, td):first-child { position: sticky; left: 0; z-index: 2; }
-.page .tablePanel table td:first-child { background: var(--surf); }
-.page .tablePanel table tbody tr:hover > td:first-child { background: var(--hover); }
+/* The sticky first column covers the cells that scroll under it: the denser glass (--card-cover), blurred.
+   Its head band and its hover are laid over that cover, never in place of it: inside the panel they are
+   veils (see the skin block at the foot of the file). */
+.page .tablePanel table td:first-child { background: var(--card-cover, var(--surf)); -webkit-backdrop-filter: var(--card-blur, none); backdrop-filter: var(--card-blur, none); }
+.page .tablePanel table th:first-child { background: linear-gradient(var(--panel-2, var(--surf-3)), var(--panel-2, var(--surf-3))), var(--card-cover, var(--surf)); -webkit-backdrop-filter: var(--card-blur, none); backdrop-filter: var(--card-blur, none); }
+.page .tablePanel table tbody tr:hover > td:first-child { background: linear-gradient(var(--hover), var(--hover)), var(--card-cover, var(--surf)); }
 .tablePanel table a, .tablePanel table button { scroll-margin: 20px; }
 
 @container account-list (max-width: 1000px) {
@@ -83,4 +87,17 @@
 /* Directory surfaces and controls follow the shared 5px radius in every skin. */
 .page :where(div, section, header, footer, fieldset, label, button, a, input:not([type='radio'], [type='checkbox']), select, textarea) {
   border-radius: var(--ui-radius) !important;
+}
+
+/* Player skin (admin UI kit; off under <html data-skin="classic">). The panel, the tiles and the group strip
+   are this module's cards, so what is drawn on them is a veil of the ink, as on the kit Card
+   (ui/components/Card.module.css): a table's head band, a hovered row or a hovered group tints the glass
+   instead of covering it, and on a solid surface it is the same grey as before. */
+:global(html:not([data-skin='classic'])) .panel,
+:global(html:not([data-skin='classic'])) .metric,
+:global(html:not([data-skin='classic'])) .groups.groups fieldset > span {
+  --surf-3: var(--glass-fill);
+  --panel-2: var(--glass-fill-2);
+  --hover: var(--glass-hover);
+  --press: var(--glass-press);
 }

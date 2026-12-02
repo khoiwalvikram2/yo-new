@@ -9,6 +9,7 @@ import { usePlayersUiStore } from '@/state/playersUiStore'
 import { chipAccountFixture, chipPoolFixture } from '@/modules/chips/chipTestKit'
 import { playersSearchResponse, type SearchFixtureOptions } from '../../../test/playersSearchPreviewData'
 import PlayersSearchPage from './SearchPage'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 // The credit players' chips (spec 2026-11-02 §7: Player.chips), added to the fixture's rows here.
 const CREDIT_CHIPS: Record<string, ReturnType<typeof chipAccountFixture>> = {
   'wl-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'wl-credit-1', username: 'wlcredit', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', creditReference: 1000, balance: 1200, exposure: 10, available: 1190, refPnl: 200 }),
@@ -115,9 +116,10 @@ test('search minimum, balance/status/type and IST custom range filters retain ex
   fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'suspended' } })
   fireEvent.change(screen.getByRole('combobox', { name: 'Balance' }), { target: { value: '100-1000' } })
   fireEvent.change(screen.getByRole('combobox', { name: 'Player type' }), { target: { value: 'WHITELABEL_CREDIT' } })
-  fireEvent.change(screen.getByRole('combobox', { name: 'Registration' }), { target: { value: 'custom' } })
-  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-10-01' } })
-  fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-09' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Registration: All Time' }))
+  const registration = screen.getByRole('dialog', { name: 'Registration' })
+  pickCalendarRange(registration, '2026-10-01', '2026-10-09')
+  fireEvent.click(within(registration).getByRole('button', { name: 'Apply' }))
   await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables, { query: 'xy', status: 'SUSPENDED', balanceMin: 100, balanceMax: 1000, registeredFrom: '2026-09-30T18:30:00.000Z', registeredTo: '2026-10-09T18:29:59.999Z', playerType: 'WHITELABEL_CREDIT', offset: 0, limit: 10 }))
   fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
   await waitFor(() => assert.equal(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables.offset, 10))

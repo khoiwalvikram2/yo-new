@@ -120,6 +120,7 @@ type Query {
   movePlayerToAgentPreCheck(playerId: ID!, targetAgentId: ID!): MovePlayerPreCheckResult!
   playerAgentTransferHistory(playerId: ID!, limit: Int): [PlayerAgentTransfer!]!
   checkPhoneAvailable(phone: String!, excludeUserId: Int): CheckAvailabilityResult!
+  checkUsernameAvailable(username: String!): CheckAvailabilityResult!
   roles: [Role!]!
   role(id: ID!): Role
   # full permissions catalog (domain-action pairs)

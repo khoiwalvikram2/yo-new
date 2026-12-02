@@ -1,0 +1,177 @@
+/* VIP page in Design A: a compact white intro panel (no hero art), then white panels under light heads. The tier
+   colour set in admin (--vip-tier-color) is used as an accent only: crest, progress, checks. */
+.nova-acct .nova-vip { display: grid; gap: 12px; }
+.nova-acct .nova-vip h2, .nova-acct .nova-vip h3, .nova-acct .nova-vip h4, .nova-acct .nova-vip p, .nova-acct .nova-vip ul, .nova-acct .nova-vip ol, .nova-acct .nova-vip dl, .nova-acct .nova-vip dd { margin: 0; }
+.nova-acct .nova-vip ul, .nova-acct .nova-vip ol { padding: 0; list-style: none; }
+
+/* ------------------------------------------------------------------ hero */
+.nova-acct .nova-vip-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--mb-line);
+  border-radius: var(--ui-radius);
+  color: var(--mb-text);
+  background: var(--mb-panel);
+}
+.nova-acct .nova-vip-hero > * { position: relative; }
+.nova-acct .nova-vip-eyebrow { display: inline-flex; align-items: center; gap: 6px; color: var(--mb-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.nova-acct .nova-vip-eyebrow svg { width: 14px; height: 14px; }
+.nova-acct .nova-vip-hero h2 { margin-top: 6px; color: var(--mb-ink); font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: 0; }
+.nova-acct .nova-vip-hero-text { max-width: 640px; margin-top: 4px; color: var(--mb-muted); font-size: 14px; line-height: 1.5; }
+.nova-acct .nova-vip-highlights { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.nova-acct .nova-vip-highlights li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--mb-line);
+  border-radius: var(--ui-radius);
+  background: var(--mb-panel-2);
+  font-size: 13px;
+}
+.nova-acct .nova-vip-highlights svg { width: 15px; height: 15px; color: var(--mb-muted); }
+.nova-acct .nova-vip-highlights strong { color: var(--mb-ink); font-weight: 600; }
+.nova-acct .nova-vip-highlights span { color: var(--mb-muted); }
+/* The crown medallion was hero art; Design A has none (the markup stays for the older theme). */
+.nova-acct .nova-vip-medal { display: none; }
+@keyframes nova-vip-turn { to { transform: rotate(360deg); } }
+
+/* ---------------------------------------------------------------- panels */
+.nova-acct .nova-vip-panel > .nova-acct-panel-head { flex-wrap: wrap; row-gap: 2px; padding-block: 10px; }
+.nova-acct .nova-vip-panel-note { margin-left: auto; color: var(--mb-muted); font-size: 12px; }
+
+/* How it works: numbered steps joined by a hairline. */
+.nova-acct .nova-vip-steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nova-acct .nova-vip-steps li { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.nova-acct .nova-vip-steps li + li { border-left: 1px solid var(--mb-line); }
+.nova-acct .nova-vip-step-icon { display: grid; flex: none; width: 36px; height: 36px; place-items: center; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-muted); background: var(--mb-panel-2); }
+.nova-acct .nova-vip-step-icon svg { width: 18px; height: 18px; }
+.nova-acct .nova-vip-step-copy { display: grid; gap: 2px; min-width: 0; }
+.nova-acct .nova-vip-step-copy strong { display: flex; align-items: center; gap: 7px; color: var(--mb-ink); font-size: 14px; font-weight: 600; }
+.nova-acct .nova-vip-step-copy em { --ui-radius: 3px; display: grid; min-width: 18px; height: 18px; padding: 0 4px; place-items: center; border-radius: var(--ui-radius); color: var(--mb-muted); background: var(--mb-soft); font-family: var(--mb-font-mono); font-size: 11px; font-style: normal; font-weight: 600; }
+.nova-acct .nova-vip-step-copy small { color: var(--mb-muted); font-size: 12px; }
+
+/* ---------------------------------------------------------------- status */
+.nova-acct .nova-vip-status { display: grid; gap: 14px; padding: 16px; }
+.nova-acct .nova-vip-status-tier { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--mb-line); }
+.nova-acct .nova-vip-crest {
+  display: grid;
+  flex: none;
+  --ui-radius: 50%;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--vip-tier-color, var(--mb-line-3));
+  border-radius: var(--ui-radius);
+  color: var(--vip-tier-color, var(--mb-faint));
+  background: color-mix(in srgb, var(--vip-tier-color, var(--mb-faint)) 10%, var(--mb-panel));
+}
+.nova-acct .nova-vip-crest svg { width: 22px; height: 22px; }
+.nova-acct .nova-vip-status-tier > div { flex: 1 1 auto; min-width: 0; }
+.nova-acct .nova-vip-status-tier h3 { color: var(--mb-ink); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.nova-acct .nova-vip-status-tier p { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; color: var(--mb-muted); font-size: 13px; }
+.nova-acct .nova-vip-status-tier p span { display: inline-flex; align-items: center; gap: 5px; }
+.nova-acct .nova-vip-status-tier p svg { width: 15px; height: 15px; }
+.nova-acct .nova-vip-active {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  --ui-radius: 999px;
+  padding: 2px 10px;
+  border: 1px solid var(--vip-tier-color, var(--mb-green));
+  border-radius: var(--ui-radius);
+  /* Admin picks the tier colour, so text stays dark on a light tint of it rather than white on it. */
+  color: var(--mb-ink);
+  background: color-mix(in srgb, var(--vip-tier-color, var(--mb-green)) 14%, var(--mb-panel));
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.nova-acct .nova-vip-active svg { width: 14px; height: 14px; color: var(--vip-tier-color, var(--mb-green)); }
+.nova-acct .nova-vip-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.nova-acct .nova-vip-stats > div { padding: 12px 14px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel-2); }
+.nova-acct .nova-vip-stats dt { color: var(--mb-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.nova-acct .nova-vip-stats dd { margin-top: 6px; color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.nova-acct .nova-vip-next { padding: 12px 14px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel-2); }
+.nova-acct .nova-vip-next-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--mb-text); font-size: 14px; }
+.nova-acct .nova-vip-next-head > span { display: inline-flex; align-items: center; gap: 6px; }
+.nova-acct .nova-vip-next-head svg { width: 17px; height: 17px; color: var(--vip-tier-color, var(--mb-red-text)); }
+.nova-acct .nova-vip-next-head strong { color: var(--mb-ink); }
+.nova-acct .nova-vip-next-pct { color: var(--mb-ink); font-family: var(--mb-font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nova-acct .nova-vip-bar { --ui-radius: 999px; height: 8px; overflow: hidden; border-radius: var(--ui-radius); background: var(--mb-soft); }
+.nova-acct .nova-vip-bar > span { display: block; height: 100%; background: var(--vip-tier-color, var(--mb-red)); transition: width .7s ease-out; }
+.nova-acct .nova-vip-next-note { margin-top: 8px; color: var(--mb-muted); font-size: 13px; }
+.nova-acct .nova-vip-next-note strong { color: var(--mb-ink); }
+
+/* ----------------------------------------------------------------- tiers */
+.nova-acct .nova-vip-tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 16px; }
+.nova-acct .nova-vip-tier { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); transition: border-color .15s; }
+.nova-acct .nova-vip-tier:hover { border-color: var(--mb-line-2); }
+.nova-acct .nova-vip-tier.is-current { border-color: var(--vip-tier-color, var(--mb-red)); box-shadow: inset 0 0 0 1px var(--vip-tier-color, var(--mb-red)); }
+.nova-acct .nova-vip-tier.is-locked .nova-vip-crest { filter: grayscale(.6); opacity: .75; }
+.nova-acct .nova-vip-tier-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 10px; }
+.nova-acct .nova-vip-tier-head .nova-vip-crest { width: 36px; height: 36px; }
+.nova-acct .nova-vip-tier-head .nova-vip-crest svg { width: 18px; height: 18px; }
+.nova-acct .nova-vip-tier-name { flex: 1 1 auto; min-width: 0; }
+.nova-acct .nova-vip-tier-name h3 { overflow: hidden; color: var(--mb-ink); font-size: 15px; font-weight: 600; letter-spacing: .04em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.nova-acct .nova-vip-tier-name p { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--mb-muted); font-size: 12px; }
+.nova-acct .nova-vip-tier-name p svg { width: 14px; height: 14px; }
+.nova-acct .nova-vip-unlocked { color: var(--mb-green); }
+.nova-acct .nova-vip-lock { flex: none; width: 18px; height: 18px; color: var(--mb-faint); }
+.nova-acct .nova-vip-requirement { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; margin: 0 14px; padding: 8px 12px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel-2); }
+.nova-acct .nova-vip-requirement span { display: inline-flex; align-items: center; gap: 6px; color: var(--mb-muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.nova-acct .nova-vip-requirement svg { width: 15px; height: 15px; color: var(--vip-tier-color, var(--mb-red-text)); }
+.nova-acct .nova-vip-requirement strong { margin-left: auto; color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nova-acct .nova-vip-requirement small { color: var(--mb-muted); font-size: 12px; font-weight: 500; }
+.nova-acct .nova-vip-tier-progress { margin: 10px 14px 0; }
+.nova-acct .nova-vip-tier-progress .nova-vip-next-head { margin-bottom: 6px; font-size: 13px; }
+.nova-acct .nova-vip-tier-range { display: flex; justify-content: space-between; margin-top: 4px; color: var(--mb-muted); font-family: var(--mb-font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.nova-acct .nova-vip-tier-body { display: grid; gap: 14px; padding: 14px; }
+.nova-acct .nova-vip-tier-body h4 { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--mb-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.nova-acct .nova-vip-tier-body h4 svg { width: 15px; height: 15px; color: var(--vip-tier-color, var(--mb-red-text)); }
+.nova-acct .nova-vip-benefits { display: grid; gap: 6px; }
+.nova-acct .nova-vip-benefits li { display: flex; align-items: flex-start; gap: 7px; color: var(--mb-text); font-size: 13px; line-height: 1.4; }
+.nova-acct .nova-vip-benefits svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--mb-green); }
+.nova-acct .nova-vip-perks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.nova-acct .nova-vip-perks li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 9px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-text); background: var(--mb-panel-2); font-size: 12px; font-weight: 500; }
+.nova-acct .nova-vip-perks li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nova-acct .nova-vip-more { margin-top: 6px; color: var(--mb-muted); font-size: 12px; font-weight: 600; }
+
+/* --------------------------------------------------------------- loading */
+.nova-acct .nova-vip-loading { display: grid; min-height: 400px; place-items: center; }
+.nova-acct .nova-vip-loading span { width: 40px; height: 40px; border: 3px solid var(--mb-line); border-top-color: var(--mb-red); border-radius: 50%; animation: nova-vip-turn .8s linear infinite; }
+
+@media (max-width: 1100px) {
+  .nova-acct .nova-vip-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nova-acct .nova-vip-steps li:nth-child(3) { border-left: 0; }
+  .nova-acct .nova-vip-steps li:nth-child(n + 3) { border-top: 1px solid var(--mb-line); }
+}
+@media (max-width: 640px) {
+  .nova-acct .nova-vip-hero { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .nova-acct .nova-vip-hero h2 { font-size: 17px; }
+  .nova-acct .nova-vip-panel-note { flex-basis: 100%; margin-left: 0; font-size: 12px; }
+  .nova-acct .nova-vip-steps { grid-template-columns: minmax(0, 1fr); }
+  .nova-acct .nova-vip-steps li + li { border-top: 1px solid var(--mb-line); border-left: 0; }
+  .nova-acct .nova-vip-stats { grid-template-columns: minmax(0, 1fr); }
+  .nova-acct .nova-vip-status-tier { flex-wrap: wrap; }
+  .nova-acct .nova-vip-tiers { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-acct .nova-vip-loading span { animation: none; }
+}
+
+/* No tiers yet, or the tier list failed: one centred line (and a retry) instead of an empty panel. */
+.nova-acct .nova-vip-empty { display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+.nova-acct .nova-vip-empty-title { color: var(--mb-ink); font-size: 15px; font-weight: 600; }
+.nova-acct .nova-vip-empty-text { max-width: 420px; color: var(--mb-muted); font-size: 14px; line-height: 1.45; }
+.nova-acct .nova-vip-empty.is-error .nova-vip-empty-title { color: var(--mb-error); }
+.nova-acct .nova-vip-retry { min-height: 40px; margin-top: 8px; padding: 0 18px; border: 1px solid var(--mb-red); border-radius: var(--ui-radius); color: var(--mb-on-red); background: var(--mb-red); font-size: 14px; font-weight: 600; cursor: pointer; }
+.nova-acct .nova-vip-retry:hover { background: var(--mb-red-hover); }

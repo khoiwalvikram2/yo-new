@@ -12,7 +12,7 @@ import { Card } from '@/ui/components/Card'
 import { Button } from '@/ui/components/Button'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { DateField } from '@/ui/components/DateField'
+import { DateRangeField } from '@/ui/components/DateRangeField'
 import { Notice } from '@/ui/components/Notice'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -25,6 +25,9 @@ interface SharingTabProps {
 }
 
 const domainName = (domain?: string) => domain ? domain[0].toUpperCase() + domain.slice(1) : '—'
+// The tab always reads a range (the last 30 days until one is picked), so the period field has no named
+// period of its own: every chip and calendar pick arrives as a custom range of days.
+const PERIOD_PRESETS = [{ value: 'custom', label: 'Custom range' }]
 
 export function SharingTab({ agentId, agent }: SharingTabProps) {
   const navigate = useNavigate()
@@ -114,7 +117,8 @@ export function SharingTab({ agentId, agent }: SharingTabProps) {
   return <div className={clsx(styles.stack, styles.tabPanel)}>
     <Card title="Settlement Summary" sub={`${rangeText} · net P/L and settlement due`} tools={<div className={styles.actions}>{hasDue && <Button variant="primary" size="sm" onClick={() => navigate('/settlement')}>Initiate Settlement</Button>}<Button size="sm" onClick={reload}>Refresh</Button></div>}>
       <div className={styles.stack}>
-        <div className={styles.period}><DateField label="Sharing From" size="sm" value={periodFrom} onChange={from => setDate(from, periodTo)} /><DateField label="Sharing To" size="sm" value={periodTo} onChange={to => setDate(periodFrom, to)} /></div>
+        {/* Reset goes back to the last 30 days: setDate without both days restores that default. */}
+        <div className={styles.period}><DateRangeField label="Sharing period" size="sm" presets={PERIOD_PRESETS} appliedPreset="custom" appliedFrom={periodFrom} appliedTo={periodTo} onApply={range => { if (range.kind === 'custom') setDate(range.from, range.to) }} onReset={() => setDate('', '')} /></div>
         {settlementError && !settlementPending ? <Notice tone="error" action={<Button onClick={reload}>Retry</Button>}>{settlementError.message || 'Failed to load settlement data'}</Notice> : settlement || settlementPending ? <div className={styles.tabKpis} role="group" aria-label="Sharing figures" aria-busy={settlementPending || undefined}>
           <AccountListMetric label="Net P/L" value={net(netPL)} note={netPL >= 0 ? 'Profit' : 'Loss'} icon={<IconChartLine size={18} />} hue="blu" loading={settlementPending} />
           <AccountListMetric label="Share Percentage" value={`${settlement?.sharePercentage || 0}%`} note="This agent's share" icon={<IconPercentage size={18} />} hue="vio" loading={settlementPending} />

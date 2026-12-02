@@ -1,0 +1,181 @@
+/* Design A "Exchange Board" (owner pick 2026-12-02) — shell layer. Loaded last of the global sheets (main.tsx), so the
+   older shell rules in nova.css and panel-refresh.css are overridden here rather than edited in place.
+   The look: a dark ink header + nav row, a light news strip, a light left rail of competitions and sports, white
+   content panels with hairline borders on a light grey page, green actions, blue/pink odds. Page sheets (sports,
+   casino, Matka, account) carry their own Design A rules. Colours come from the --mb-* tokens (matchbook-tokens.css). */
+
+/* ------------------------------------------------------------ shell palette */
+html .nova-shell-matchbook {
+  --background: var(--mb-page);
+  --surface: var(--mb-panel);
+  --surface-2: var(--mb-soft);
+  --surface-3: var(--mb-line);
+  --muted: var(--mb-line);
+  --border: var(--mb-line);
+  --border-2: var(--mb-line-2);
+  --border-3: var(--mb-line-3);
+  --text: var(--mb-text);
+  --subtle: var(--mb-muted);
+  --subtle-2: var(--mb-muted);
+  --brand-secondary: var(--mb-link);
+  --brand-accent: var(--mb-link);
+  --mobile-nav-active: var(--mb-red);
+  font-family: var(--font-inter);
+}
+html .nova-shell-matchbook > .nova-workspace { background: var(--mb-page); }
+
+/* The light side columns (sidebar and utility rail) read the content palette, not the chrome one. */
+html .nova-shell-matchbook > :is(.nova-sidebar, .nova-utility-rail) {
+  --background: var(--mb-panel);
+  --surface: var(--mb-panel);
+  --surface-2: var(--mb-soft);
+  --surface-3: var(--mb-line);
+  --muted: var(--mb-line);
+  --border: var(--mb-line);
+  --border-2: var(--mb-line-2);
+  --border-3: var(--mb-line-3);
+  --text: var(--mb-text);
+  --subtle: var(--mb-muted);
+  --subtle-2: var(--mb-muted);
+  --ds-color-slate-50: var(--mb-ink);
+  --ds-color-slate-100: var(--mb-text);
+  --ds-color-slate-150: var(--mb-muted);
+  --ds-color-slate-200: var(--mb-muted);
+  --ds-color-slate-250: var(--mb-muted);
+  --ds-color-slate-300: var(--mb-muted);
+  --ds-color-slate-350: var(--mb-muted);
+  --ds-color-slate-400: var(--mb-muted);
+  --ds-color-slate-450: var(--mb-muted);
+  --ds-color-slate-500: var(--mb-muted);
+  --ds-color-slate-550: var(--mb-muted);
+  --ds-color-slate-600: var(--mb-line);
+  --ds-color-slate-650: var(--mb-line);
+  --ds-color-slate-700: var(--mb-line);
+  --ds-color-slate-750: var(--mb-soft);
+  --ds-color-slate-800: var(--mb-panel-2);
+  --ds-color-slate-850: var(--mb-panel);
+  --ds-color-slate-900: var(--mb-panel);
+  --ds-color-slate-950: var(--mb-page);
+  --ds-color-slate-975: var(--mb-page);
+  color: var(--mb-text);
+  background: var(--mb-panel);
+}
+
+/* ------------------------------------------------------------ utility rail */
+/* A slim light rail on the right: muted icons with small labels; the open drawer's button and the current page are
+   tinted with the action colour. */
+html .nova-shell-matchbook > .nova-utility-rail { border-left: 1px solid var(--mb-line); }
+html .nova-shell-matchbook .nova-utility-rail :is(a, button) { color: var(--mb-muted); background: transparent; }
+html .nova-shell-matchbook .nova-utility-rail :is(a, button) > span { max-width: 60px; color: inherit; font-family: var(--font-inter); font-size: 9.5px; font-weight: 500; line-height: 1.2; overflow-wrap: normal; word-break: normal; }
+html .nova-shell-matchbook .nova-utility-rail a:hover,
+html .nova-shell-matchbook .nova-utility-rail button:hover { color: var(--mb-ink); background: var(--mb-hover); }
+html .nova-shell-matchbook .nova-utility-rail a[aria-current='page'],
+html .nova-shell-matchbook .nova-utility-rail button[aria-pressed='true'] { color: var(--mb-red-text); background: var(--mb-brand-wash); }
+html.dark .nova-shell-matchbook .nova-utility-rail a[aria-current='page'],
+html.dark .nova-shell-matchbook .nova-utility-rail button[aria-pressed='true'] { background: color-mix(in srgb, var(--mb-red) 22%, var(--mb-panel)); }
+html .nova-shell-matchbook .nova-utility-rail :is(a, button):focus-visible { outline: 2px solid var(--mb-focus); outline-offset: -2px; }
+html .nova-shell-matchbook .nova-utility-rail .nova-rail-chat { color: var(--mb-text); }
+html .nova-shell-matchbook .nova-utility-rail .nova-rail-chat-bubble { --ui-radius: 50%; box-shadow: none; }
+html .nova-shell-matchbook .nova-utility-rail .nova-rail-badge { color: var(--mb-on-live); background: var(--mb-live); box-shadow: 0 0 0 2px var(--mb-panel); }
+
+/* No utility rail (owner 2026-12-02: "right side wala bar remove kr do"; Design A never had one). The rail component
+   stays mounted with its bar hidden: the header's account button opens the account drawer through it. The content
+   column takes the rail's width; My Bets, settings and support stay in the account drawer, header and footer; live chat
+   is the floating button in the corner again. */
+@media (min-width: 801px) {
+  html .nova-shell-matchbook { --nova-rail-w: 0px; grid-template-columns: var(--nova-sidebar-w) minmax(0, 1fr); }
+  html .nova-shell-matchbook > .nova-utility-rail { display: none; }
+  html .nova-shell-matchbook .nova-panel.nova-rail-panel { box-shadow: -10px 0 28px rgb(16 22 31 / 14%); }
+  html .nova-shell-matchbook .gw-support-widget > .gw-chat-launcher { display: inline-block; right: 24px; bottom: 24px; }
+}
+
+/* ------------------------------------------------------------ footer */
+/* The footer stays on the dark ink chrome (the logo has white lettering) with no coloured rule on top. */
+:root .nova-shell-matchbook .nova-site-footer { border-top: 0; }
+
+/* ------------------------------------------------------------ type */
+/* Odds, money, times and counts in IBM Plex Mono with tabular figures. */
+html .nova-shell-matchbook :is(.nova-ex-price, .nova-sx-price, .nova-ev-odd, .nova-odds-back, .nova-odds-lay) :is(strong, b, span:first-child) { font-family: var(--mb-font-mono); font-variant-numeric: tabular-nums; }
+
+/* =====================================================================================================================
+   Apple look (owner 2026-12-02: "Mac and iPhone ui/ux ki tarah", professional). Site-wide layer over Design A's
+   layout: cards round to --mb-radius-card with a soft shadow, large page titles, capsule chips, iOS segmented filters,
+   rounder odds cells, a blue focus ring. Each card sets its radius and hands controls inside it the 10px default (the
+   radius policy reads --ui-radius on every element and the value inherits).
+   ===================================================================================================================== */
+html .nova-shell-matchbook { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+html .nova-shell-matchbook .nova-content { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------ cards */
+html .nova-shell-matchbook :is(
+  .nova-ex-sport-section, .nova-ex-widget, .nova-ex-games, .nova-sx-filters, .nova-sx-group, .nova-ex-empty,
+  .nova-ex-faq-list, .nova-ev-market, .nova-ev-panel, .nova-ev-head-sub, .nova-ex-sport-tabs.nova-ev-tabs,
+  .nova-acct-panel, .nova-acct-error-card, .nova-mb-group, .nova-mb-loading, .nova-mb-error, .nova-mb-empty,
+  .dep-summary, .dep-pay, .nova-fee, .bon-filters, .ref-stat, .nova-legal > section[id] > div,
+  .nova-lobby-section, .m99-market-board-card, .nova-ex-matka-board
+) {
+  --ui-radius: var(--mb-radius-card);
+  overflow: hidden;
+  border: 1px solid var(--mb-line);
+  background: var(--mb-panel);
+  box-shadow: var(--mb-shadow);
+}
+html .nova-shell-matchbook :is(
+  .nova-ex-sport-section, .nova-ex-widget, .nova-ex-games, .nova-sx-filters, .nova-sx-group, .nova-ex-empty,
+  .nova-ex-faq-list, .nova-ev-market, .nova-ev-panel, .nova-ev-head-sub, .nova-ex-sport-tabs.nova-ev-tabs,
+  .nova-acct-panel, .nova-acct-error-card, .nova-mb-group, .nova-mb-loading, .nova-mb-error, .nova-mb-empty,
+  .dep-summary, .dep-pay, .nova-fee, .bon-filters, .ref-stat, .nova-legal > section[id] > div,
+  .nova-lobby-section, .m99-market-board-card, .nova-ex-matka-board
+) > * { --ui-radius: 10px; }
+html.dark .nova-shell-matchbook :is(.nova-ex-sport-section, .nova-ex-widget, .nova-ex-games, .nova-sx-group, .nova-ev-market, .nova-ev-panel, .nova-acct-panel, .nova-mb-group, .nova-lobby-section) { box-shadow: none; }
+/* Cards made of a head and a body: the card draws the frame, so the parts lose their own. */
+html .nova-shell-matchbook :is(.nova-ex-widget, .nova-sx-group) > .nova-ex-nameplate { border-radius: 0; box-shadow: inset 0 -1px 0 var(--mb-line); }
+html .nova-shell-matchbook .nova-ex-widget > .nova-ex-widget-list,
+html .nova-shell-matchbook .nova-sx-group > .nova-sx-rows { border: 0; border-radius: 0; }
+/* Section heads read as Apple list headers: 17px semibold, "See All" in the accent colour. */
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-head-label h2 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-head-tools :is(.nova-ex-section-all, .nova-ex-games-all) { font-size: 14px; font-weight: 500; }
+
+/* ------------------------------------------------------------ large titles */
+html .nova-shell-matchbook [data-page-header='title-only'] h1,
+html .nova-shell-matchbook .nova-sx-head h1 { font-size: 28px; font-weight: 700; letter-spacing: -.022em; }
+@media (max-width: 640px) {
+  html .nova-shell-matchbook [data-page-header='title-only'] h1,
+  html .nova-shell-matchbook .nova-sx-head h1 { font-size: 26px; }
+}
+
+/* ------------------------------------------------------------ capsule chips, segmented filters */
+html .nova-shell-matchbook .nova-ex-sport-tabs-wrap:not(.nova-lobby-tabs) > .nova-ex-sport-tabs:not(.nova-ev-tabs) :is(button, a),
+html .nova-shell-matchbook .nova-sx-leagues button { --ui-radius: 999px; border-color: transparent; background: var(--mb-fill); }
+html .nova-shell-matchbook .nova-ex-sport-tabs-wrap:not(.nova-lobby-tabs) > .nova-ex-sport-tabs:not(.nova-ev-tabs) :is(button, a):hover,
+html .nova-shell-matchbook .nova-sx-leagues button:hover { border-color: transparent; background: var(--mb-fill-2); }
+html .nova-shell-matchbook .nova-ex-sport-tabs-wrap:not(.nova-lobby-tabs) > .nova-ex-sport-tabs:not(.nova-ev-tabs) :is(button, a).active,
+html .nova-shell-matchbook .nova-sx-leagues button.active { border-color: var(--mb-ink); background: var(--mb-ink); }
+html .nova-shell-matchbook .nova-ex-sport-tabs small,
+html .nova-shell-matchbook .nova-sx-leagues button small { --ui-radius: 999px; background: transparent; font-family: var(--font-inter); }
+/* All / In-play / Today / Tomorrow: an iOS segmented control. */
+html .nova-shell-matchbook .nova-sx-time { --ui-radius: 9px; gap: 0; padding: 2px; background: var(--mb-fill); }
+html .nova-shell-matchbook .nova-sx-time button { --ui-radius: 7px; min-height: 32px; color: var(--mb-ink); font-size: 13px; font-weight: 500; }
+html .nova-shell-matchbook .nova-sx-time button:hover { background: transparent; }
+html .nova-shell-matchbook .nova-sx-time button.active { color: var(--mb-ink); background: var(--mb-panel); box-shadow: 0 3px 8px rgb(0 0 0 / 12%), 0 3px 1px rgb(0 0 0 / 4%); font-weight: 600; }
+html.dark .nova-shell-matchbook .nova-sx-time button.active { background: var(--mb-line-3); }
+html .nova-shell-matchbook .nova-sx-filters .nova-sx-search input { --ui-radius: 10px; border-color: transparent; background: var(--mb-fill); }
+html .nova-shell-matchbook .nova-sx-filters .nova-sx-search input:focus { border-color: var(--mb-focus); background: var(--mb-field); }
+
+/* ------------------------------------------------------------ odds, badges, buttons */
+html .nova-shell-matchbook :is(.nova-ex-price, .nova-ev-odd) { --ui-radius: 8px; }
+html .nova-shell-matchbook :is(.nova-ex-price strong, .nova-ev-odd-price) { font-family: var(--font-inter); font-weight: 600; letter-spacing: -.01em; }
+html .nova-shell-matchbook :is(.nova-ex-price small, .nova-ev-odd-size) { font-family: var(--font-inter); }
+html .nova-shell-matchbook :is(.nova-ex-card-time .is-live, .nova-sx-row-when.is-live strong, .nova-ev-live, .nova-sx-live) { --ui-radius: 999px; padding: 1px 8px; }
+html .nova-shell-matchbook :is(.nova-ex-empty button, .nova-sx-cta, .nova-ev-slip-guest button) { --ui-radius: 999px; }
+html .nova-shell-matchbook :is(.nova-slip-place, .nova-slip-cancel) { --ui-radius: 12px; }
+html .nova-shell-matchbook :is(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--mb-focus-ring); outline-offset: 1px; }
+
+/* ------------------------------------------------------------ dark gold accent (owner 2026-12-02) */
+/* Gold is an action colour (buttons, chips, active marks, with dark ink on it); as text it takes its deeper shade
+   (--mb-red-text), which reads at 4.5:1 on white. Older components that wrote the brand colour as text follow here. */
+html .nova-shell-matchbook :is(.text-\[color\:var\(--brand-primary\)\], .text-\[var\(--brand-primary\)\]),
+.nova-modal-layer :is(.text-\[color\:var\(--brand-primary\)\], .text-\[var\(--brand-primary\)\]) { color: var(--mb-red-text); }
+html .nova-shell-matchbook :is(.form-field:has(.field:focus-within) > label, .field:focus-within .field__label),
+.nova-modal-layer .form-field:has(.field:focus-within) > label { color: var(--mb-red-text); }
+.m99-kit .m99-nav-label { color: var(--mb-red-text); }

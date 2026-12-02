@@ -4,6 +4,7 @@ import { beforeEach, test } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { useAuditStore, type AuditFilters } from '@/state/auditStore'
 import { FiltersBar } from './FiltersBar'
+import { pickCalendarRange } from '@/ui/testing/calendarRange'
 const defaults: AuditFilters = { page: 4, limit: 50, sort: 'timestamp:desc' }
 beforeEach(() => useAuditStore.setState({ savedPresets: [], recentSearches: ['recent actor'] }))
 function page() {
@@ -28,12 +29,33 @@ test('preset save, apply, rename, cancel and delete retain the full stored filte
   fireEvent.click(within(manage).getByRole('button', { name: 'Rename Operator focus' })); fireEvent.change(within(manage).getByRole('textbox', { name: 'Preset name' }), { target: { value: 'New name' } }); fireEvent.click(within(manage).getByRole('button', { name: 'Save' })); assert.equal(useAuditStore.getState().savedPresets[0].name, 'New name')
   fireEvent.click(within(manage).getByRole('button', { name: 'Delete New name' })); assert.equal(useAuditStore.getState().savedPresets.length, 0)
 })
-test('custom native dates apply IST day bounds only after both dates are supplied', () => {
-  page(); fireEvent.change(screen.getByRole('combobox', { name: 'Time Range' }), { target: { value: 'custom' } })
-  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-10-02' } }); fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-09' } })
+const timeRange = () => screen.getByRole('button', { name: /^Time Range:/ })
+test('a range picked on the calendar applies IST day bounds, on Apply only', () => {
+  page(); assert.ok(screen.getByRole('button', { name: 'Time Range: All time' }))
+  fireEvent.click(timeRange()); const panel = screen.getByRole('dialog', { name: 'Time Range' })
+  pickCalendarRange(panel, '2026-10-02', '2026-10-09')
+  assert.equal(useAuditStore.getState().filters.from, undefined, 'nothing applies until Apply')
+  fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
   assert.equal(useAuditStore.getState().filters.from, '2026-10-01T18:30:00.000Z'); assert.equal(useAuditStore.getState().filters.to, '2026-10-09T18:29:59.999Z')
+  assert.equal(useAuditStore.getState().filters.page, 1)
+  assert.ok(screen.getByRole('button', { name: /^Time Range: 02 Oct 2026 – 09 Oct 2026, / }))
 })
-
+test('the quick ranges are the four every date filter has, and All time clears the bounds', () => {
+  page(); fireEvent.click(timeRange()); let panel = screen.getByRole('dialog', { name: 'Time Range' })
+  assert.deepEqual(within(within(panel).getByRole('group', { name: 'Quick ranges' })).getAllByRole('button').map((chip) => chip.textContent), ['All time', 'Today', 'Yesterday', 'Last week', 'Last month'])
+  fireEvent.click(within(panel).getByRole('button', { name: 'Yesterday' })); fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+  const { from, to } = useAuditStore.getState().filters
+  assert.match(from ?? '', /T18:30:00\.000Z$/, 'the start of an IST day'); assert.match(to ?? '', /T18:29:59\.999Z$/, 'the end of an IST day')
+  assert.equal(new Date(to as string).getTime() - new Date(from as string).getTime(), 86_400_000 - 1, 'one whole day')
+  fireEvent.click(timeRange()); panel = screen.getByRole('dialog', { name: 'Time Range' })
+  fireEvent.click(within(panel).getByRole('button', { name: 'All time' })); fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }))
+  assert.equal(useAuditStore.getState().filters.from, undefined); assert.equal(useAuditStore.getState().filters.to, undefined)
+  assert.ok(screen.getByRole('button', { name: 'Time Range: All time' }))
+})
+test('a filter with one bound only (a saved preset or a link) says which bound is in force', () => {
+  render(<FiltersBar filters={{ ...defaults, from: '2026-10-01T18:30:00.000Z' }} onFiltersChange={() => {}} onReset={() => {}} />)
+  assert.ok(screen.getByRole('button', { name: 'Time Range: From 02 Oct 2026' }))
+})
 test("the lists are the trail's own values, and a chosen value outside them stays listed", async () => {
   const served = { domains: ['deposits', 'users.security'], actions: ['approve_deposit'], resourceTypes: ['deposit_request'] }
   function Preview() { const [filters, setFilters] = useState<AuditFilters>({ ...defaults, domain: ['retired.domain'] }); return <FiltersBar filters={filters} options={served} onFiltersChange={(next) => setFilters((prior) => ({ ...prior, ...next }))} onReset={() => setFilters(defaults)} /> }

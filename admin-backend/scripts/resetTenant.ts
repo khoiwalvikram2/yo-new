@@ -32,6 +32,14 @@
  *   settlement_balance{,_sports,_casino,_matka} = 0
  *   credit_alert_threshold = kept as-is (config)
  *
+ * Two options keep more of the setup (2026-11-19: "fresh data, keep the settings"):
+ *   --keep-admins  keep EVERY admin-panel account of the tenant (any user that holds a role: Finance Manager,
+ *                  Reports Viewer, a custom role, the Super Admin of 'default'), not only the Whitelabel Admin.
+ *                  Admin accounts live in `users` too; without this flag they are deleted with the players.
+ *   --keep-setup   keep the tenant's matka markets (`matkas`; their rounds, bets and results still go) and the
+ *                  setting-like tables in the wipe list: admin_ip_allowlist, casino_game_bet_settings,
+ *                  matka_rate_versions, reporting_saved_reports.
+ *
  * Usage:
  *   npm run reset:tenant -- --tenant <wl-id>                 # DRY-RUN (counts only, ROLLBACK)
  *   npm run reset:tenant -- --tenant <wl-id> --confirm       # COMMIT (one atomic transaction)
@@ -51,6 +59,10 @@ function arg(name: string): string | undefined {
 const tenant = arg('tenant')
 const confirm = process.argv.includes('--confirm')
 const allowDefault = process.argv.includes('--allow-default')
+const keepAdmins = process.argv.includes('--keep-admins')
+const keepSetup = process.argv.includes('--keep-setup')
+/** Setting-like tables in WIPE that --keep-setup keeps (the matka markets themselves are Phase 2). */
+const SETUP_TABLES = new Set(['admin_ip_allowlist', 'casino_game_bet_settings', 'matka_rate_versions', 'reporting_saved_reports'])
 const limitOverrideStr = arg('limit')
 
 if (!tenant) {
@@ -82,6 +94,8 @@ const WIPE: Wipe[] = [
   { table: 'sports_bets',                   col: 'tenant' },
   { table: 'casino_bets',                   col: 'tenant' },              // before bonus_awards (FK)
   { table: 'matka_bets',                    col: 'tenant' },              // before matkas (FK)
+  // A newer table: it references users and matkas with NO ACTION, so the users step failed while it had rows.
+  { table: 'matka_bet_batches',             col: 'tenant' },              // after matka_bets, before users/matkas
   { table: 'betting_patterns',              col: 'tenant' },
   { table: 'user_casino_sessions',          col: 'tenant' },
   // -- bonuses awarded (no tenant col -> scope by user; campaigns are KEPT) --
@@ -169,19 +183,25 @@ try {
   const tables = new Set<string>(colRows.map((r: any) => r.table_name))
   const plan: Wipe[] = []
   for (const e of WIPE) {
+    if (keepSetup && SETUP_TABLES.has(e.table)) { console.log(`  (keep ${e.table}: setup, --keep-setup)`); continue }
     const ok = e.where ? tables.has(e.table) : tableCols.has(`${e.table}.${e.col}`)
     if (ok) plan.push(e)
     else console.log(`  (skip ${e.table}: ${e.where ? 'table missing' : `column "${e.col}" missing`})`)
   }
 
   // ---------- Resolve admin users to keep + original allocation (reads, pre-txn) ----------
-  const adminQ = await c.query(
-    `SELECT DISTINCT u.id FROM users u
-       JOIN user_roles ur ON ur.user_id = u.id
-       JOIN roles r ON r.id = ur.role_id
-      WHERE u.tenant = $1 AND r.name = 'Whitelabel Admin'`, [tenant])
+  const adminQ = keepAdmins
+    ? await c.query(
+      `SELECT DISTINCT u.id FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+        WHERE u.tenant = $1`, [tenant])
+    : await c.query(
+      `SELECT DISTINCT u.id FROM users u
+         JOIN user_roles ur ON ur.user_id = u.id
+         JOIN roles r ON r.id = ur.role_id
+        WHERE u.tenant = $1 AND r.name = 'Whitelabel Admin'`, [tenant])
   const adminIds = adminQ.rows.map((r: any) => r.id as number)
-  console.log(`\n--- keep ${adminIds.length} whitelabel-admin user(s): [${adminIds.join(', ')}] ---`)
+  console.log(`\n--- keep ${adminIds.length} ${keepAdmins ? 'admin-panel (any role)' : 'whitelabel-admin'} user(s): [${adminIds.join(', ')}] ---`)
 
   const allocQ = await c.query(
     `SELECT amount FROM agent_credit_ledger
@@ -228,7 +248,9 @@ try {
     if (wi.rowCount) console.log(`  matka_worli_instances            ${confirm ? 'deleted' : 'would del'} ${wi.rowCount}`)
   }
   const mk = (await c.query(`SELECT COUNT(*)::int n FROM matkas WHERE tenant=$1`, [tenant])).rows[0].n
-  if (mk) {
+  if (mk && keepSetup) {
+    console.log(`  (keep ${mk} matka market(s): setup, --keep-setup)`)
+  } else if (mk) {
     const del = await c.query(`DELETE FROM matkas WHERE tenant=$1`, [tenant]); total += mk
     console.log(`  matkas                           ${confirm ? 'deleted' : 'would del'} ${confirm ? del.rowCount : mk}`)
   } else { console.log('  (no matka markets)') }

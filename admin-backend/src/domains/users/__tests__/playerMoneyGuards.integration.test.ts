@@ -128,7 +128,7 @@ test("createPlayer: the opening balance is a deposit out of the pool with its le
     routeDbToTransaction(mock, db, tx)
     const start = await poolOf(tx, f.tenant)
 
-    const created = await create(f.tenant, { name: 'vfyfix Opening', username: 'vfyfix_open', phone: '7419990001', initialBalance: 25 })
+    const created = await create(f.tenant, { name: 'vfyfix Opening', username: 'vfyfixopen', phone: '7419990001', initialBalance: 25 })
     const id = Number(created.user.id)
     assert.equal(created.message, 'Regular player created successfully')
     assert.equal(Number((await walletOf(tx, id)).cash), 25)
@@ -141,16 +141,31 @@ test("createPlayer: the opening balance is a deposit out of the pool with its le
     assert.equal((await tx.select().from(t.walletLedger).where(eq(t.walletLedger.userId, id))).length, 1)
 
     // A player without an opening balance starts at 0 and moves nothing.
-    const plain = await create(f.tenant, { name: 'vfyfix Plain', username: 'vfyfix_plain', phone: '7419990002' })
+    const plain = await create(f.tenant, { name: 'vfyfix Plain', username: 'vfyfixplain', phone: '7419990002' })
     assert.equal(Number((await walletOf(tx, Number(plain.user.id))).cash), 0)
     assert.equal((await poolOf(tx, f.tenant)).used, start.used + 25)
 
     // More than the pool holds: refused, and no player is left behind.
-    await assert.rejects(create(f.tenant, { name: 'vfyfix Too Much', username: 'vfyfix_toomuch', phone: '7419990003', initialBalance: 1_000_000 }), /Insufficient whitelabel credit/)
-    assert.equal((await tx.select().from(t.users).where(and(eq(t.users.tenant, f.tenant), eq(t.users.username, 'vfyfix_toomuch')))).length, 0)
-    await assert.rejects(create(f.tenant, { name: 'vfyfix Negative', username: 'vfyfix_negative', phone: '7419990004', initialBalance: -5 }), { message: 'Initial balance must be zero or a positive amount' })
-    await assert.rejects(create(f.tenant, { name: '   ', username: 'vfyfix_noname', phone: '7419990005' }), { message: 'Name is required' })
+    await assert.rejects(create(f.tenant, { name: 'vfyfix Too Much', username: 'vfyfixtoomuch', phone: '7419990003', initialBalance: 1_000_000 }), /Insufficient whitelabel credit/)
+    assert.equal((await tx.select().from(t.users).where(and(eq(t.users.tenant, f.tenant), eq(t.users.username, 'vfyfixtoomuch')))).length, 0)
+    await assert.rejects(create(f.tenant, { name: 'vfyfix Negative', username: 'vfyfixnegative', phone: '7419990004', initialBalance: -5 }), { message: 'Initial balance must be zero or a positive amount' })
+    await assert.rejects(create(f.tenant, { name: '   ', username: 'vfyfixnoname', phone: '7419990005' }), { message: 'Name is required' })
     assert.equal((await poolOf(tx, f.tenant)).used, start.used + 25)
+    await settle()
+    mock.restoreAll()
+  })
+})
+
+test("createPlayer: a digits-only username that is another player's phone is refused; the same digits elsewhere are fine", async () => {
+  await rollback(db, async tx => {
+    const f = await fixture(tx), other = await fixture(tx)
+    routeDbToTransaction(mock, db, tx)
+    await create(f.tenant, { name: 'vfyfix Phone Holder', username: 'vfyfixholder', phone: '7419990021' })
+    await assert.rejects(create(f.tenant, { name: 'vfyfix Digits', username: '7419990021', phone: '7419990022' }), { message: 'Username 7419990021 is already taken' })
+    await assert.rejects(create(f.tenant, { name: 'vfyfix Digits 91', username: '917419990021', phone: '7419990023' }), { message: 'Username 917419990021 is already taken' })
+    // Another whitelabel has no such phone.
+    const elsewhere = await create(other.tenant, { name: 'vfyfix Digits Elsewhere', username: '7419990021', phone: '7419990024' })
+    assert.equal(elsewhere.success, true)
     await settle()
     mock.restoreAll()
   })
@@ -160,16 +175,16 @@ test('createPlayer: a username is unique per tenant, ignoring case and surroundi
   await rollback(db, async tx => {
     const f = await fixture(tx), other = await fixture(tx)
     routeDbToTransaction(mock, db, tx)
-    await create(f.tenant, { name: 'vfyfix Dup One', username: 'vfyfix_dup', phone: '7419990011' })
-    await assert.rejects(create(f.tenant, { name: 'vfyfix Dup Two', username: ' VFYFIX_Dup ', phone: '7419990012' }), { message: 'Username VFYFIX_Dup is already taken' })
+    await create(f.tenant, { name: 'vfyfix Dup One', username: 'vfyfixdup', phone: '7419990011' })
+    await assert.rejects(create(f.tenant, { name: 'vfyfix Dup Two', username: ' VFYFIXDup ', phone: '7419990012' }), { message: 'Username vfyfixdup is already taken' })
     // createPlayerForAgent writes through the same createPlayerDb.
-    const agentPathInput = { tenant: f.tenant, name: 'vfyfix Dup Three', phone: '7419990013', email: null, username: 'Vfyfix_DUP', password: 'vfyfix-Passw0rd', status: 'active' as const, bonusAllowed: true, requirePasswordReset: false, sportsVisible: true, sportsBetAllowed: true, casinoVisible: true, casinoBetAllowed: true, matkaVisible: false, matkaBetAllowed: false }
-    await assert.rejects(createPlayerDb(agentPathInput, tx), { message: 'Username Vfyfix_DUP is already taken' })
+    const agentPathInput = { tenant: f.tenant, name: 'vfyfix Dup Three', phone: '7419990013', email: null, username: 'VfyfixDUP', password: 'vfyfix-Passw0rd', status: 'active' as const, bonusAllowed: true, requirePasswordReset: false, sportsVisible: true, sportsBetAllowed: true, casinoVisible: true, casinoBetAllowed: true, matkaVisible: false, matkaBetAllowed: false }
+    await assert.rejects(createPlayerDb(agentPathInput, tx), { message: 'Username VfyfixDUP is already taken' })
     // The credit-player writer applies the same rule.
-    await assert.rejects(createCreditPlayerDb({ tenant: f.tenant, name: 'vfyfix Dup Credit', phone: '7419990015', email: null, username: 'VFYFIX_DUP', playerType: 'WHITELABEL_CREDIT', creditLimit: 0 }, tx), { message: 'Username VFYFIX_DUP is already taken' })
-    assert.equal((await tx.select().from(t.users).where(eq(t.users.tenant, f.tenant))).filter((u: any) => String(u.username).toLowerCase() === 'vfyfix_dup').length, 1)
+    await assert.rejects(createCreditPlayerDb({ tenant: f.tenant, name: 'vfyfix Dup Credit', phone: '7419990015', email: null, username: 'VFYFIXDUP', playerType: 'WHITELABEL_CREDIT', creditLimit: 0 }, tx), { message: 'Username VFYFIXDUP is already taken' })
+    assert.equal((await tx.select().from(t.users).where(eq(t.users.tenant, f.tenant))).filter((u: any) => String(u.username).toLowerCase() === 'vfyfixdup').length, 1)
     // Another tenant may use the same username.
-    const elsewhere = await create(other.tenant, { name: 'vfyfix Dup Elsewhere', username: 'vfyfix_dup', phone: '7419990014' })
+    const elsewhere = await create(other.tenant, { name: 'vfyfix Dup Elsewhere', username: 'vfyfixdup', phone: '7419990014' })
     assert.equal(elsewhere.success, true)
     await settle()
     mock.restoreAll()

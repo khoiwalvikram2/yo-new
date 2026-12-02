@@ -445,7 +445,8 @@ export async function upsertPlayerLimitsDb(tenant: string, userId: number, limit
 export async function createPlayerDb(args: {
   tenant: string
   name: string
-  phone: string
+  /** null: a player with no phone (a CREDIT agent's player, domains/users/playerPhone.ts). Stored as NULL. */
+  phone: string | null
   email: string | null
   username?: string | null
   status: 'active' | 'inactive' | 'suspended'
@@ -508,7 +509,8 @@ export async function createPlayerDb(args: {
   
   // Normalize phone number for consistent storage (remove +91 prefix if present)
   const { normalizePhoneForStorage } = await import('@/utils/phoneUtils.js')
-  const normalizedPhone = normalizePhoneForStorage(args.phone)
+  // No phone is NULL, never '': an empty string would be one shared "phone" for every player without one.
+  const normalizedPhone = args.phone ? normalizePhoneForStorage(args.phone) || null : null
   
   // Helper function to perform the actual creation logic
   const performCreation = async (dbInstance: any) => {
@@ -1104,7 +1106,8 @@ export async function deleteUserDb(id: number, tenant: string): Promise<boolean>
 export async function createCreditPlayerDb(args: {
   tenant: string
   name: string
-  phone: string
+  /** null: a player with no phone (a CREDIT agent's player, domains/users/playerPhone.ts). Stored as NULL. */
+  phone: string | null
   email: string | null
   username?: string | null
   playerType: 'AGENT_CREDIT' | 'WHITELABEL_CREDIT'
@@ -1132,7 +1135,8 @@ export async function createCreditPlayerDb(args: {
   
   // Normalize phone number for consistent storage (remove +91 prefix if present)
   const { normalizePhoneForStorage } = await import('@/utils/phoneUtils.js')
-  const normalizedPhone = normalizePhoneForStorage(args.phone)
+  // No phone is NULL, never '': an empty string would be one shared "phone" for every player without one.
+  const normalizedPhone = args.phone ? normalizePhoneForStorage(args.phone) || null : null
   
   // Helper function to perform the actual creation logic
   const performCreation = async (dbInstance: any) => {
@@ -1170,9 +1174,12 @@ export async function createCreditPlayerDb(args: {
         creditAvailable: args.creditLimit.toString(),
       }).returning({ id: users.id })
     } catch (error: any) {
-      // Catch unique constraint violations and provide user-friendly error
+      // Catch unique constraint violations and provide user-friendly error. A player without a phone can only clash
+      // on its username (users_tenant_username_ci_unique): "Phone number null is already registered" said nothing.
       if (error?.code === '23505' || error?.message?.includes('unique') ||
           error?.message?.includes('duplicate') || error?.message?.includes('already exists')) {
+        const constraint = String(error?.constraint ?? error?.cause?.constraint ?? '')
+        if (constraint.includes('username') || !args.phone) throw new Error(`Username ${args.username ?? ''} is already taken`.trim())
         throw new Error(`Phone number ${args.phone} is already registered for this tenant`)
       }
       throw error
@@ -1482,10 +1489,40 @@ export async function validateUsernameUniqueness(username: string, tenant: strin
   const [taken] = await tx
     .select({ id: users.id })
     .from(users)
-    .where(and(eq(users.tenant, tenant), sql`lower(btrim(${users.username})) = ${normalized}`))
+    // `btrim(username) <> ''` repeats the unique index's own predicate (users_tenant_username_ci_unique), written as a
+    // literal so the planner can prove it and use that index; without it the lookup scanned the whole tenant.
+    .where(and(eq(users.tenant, tenant), sql`lower(btrim(${users.username})) = ${normalized}`, sql`btrim(${users.username}) <> ''`))
     .limit(1)
   if (taken) {
     throw new Error(`Username ${username.trim()} is already taken`)
   }
+}
+
+/**
+ * Whether a new player's username would read as another player's phone number at sign-in. The player site looks an
+ * identifier that looks like a phone up both as a phone and as a username, and when one password fits both nobody
+ * is signed in; a CREDIT agent's phone-less player would then be locked out by its own name. So a username of
+ * 6 to 15 digits that is some player's phone in the tenant is treated as taken (owner, 2026-11-19 review).
+ */
+export async function usernameIsAPlayersPhone(username: string, tenant: string): Promise<boolean> {
+  const { usernameLooksLikeAPhone } = await import('@shared/validation/playerUsername.js')
+  const name = username.trim()
+  if (!usernameLooksLikeAPhone(name)) return false
+  return (await findUserByPhone(name, tenant)) !== null
+}
+
+/**
+ * Whether a username is free in a tenant, by the comparison validateUsernameUniqueness makes (case and
+ * surrounding spaces ignored). A plain read for the create forms, which ask as the username field is left: it
+ * takes no lock, so it is advice only, and the creation transaction above still decides.
+ */
+export async function isPlayerUsernameAvailable(username: string, tenant: string, excludeUserId?: number): Promise<boolean> {
+  const normalized = username.trim().toLowerCase()
+  if (!normalized) return true
+  // The literal `<> ''` is the unique index's predicate: see validateUsernameUniqueness.
+  const conditions = [eq(users.tenant, tenant), sql`lower(btrim(${users.username})) = ${normalized}`, sql`btrim(${users.username}) <> ''`]
+  if (excludeUserId !== undefined) conditions.push(ne(users.id, excludeUserId))
+  const [taken] = await db.select({ id: users.id }).from(users).where(and(...conditions)).limit(1)
+  return !taken
 }
 

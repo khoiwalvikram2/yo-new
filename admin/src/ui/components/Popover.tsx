@@ -41,7 +41,7 @@ export interface PopoverProps {
 }
 
 /**
- * Click-opened, non-modal dialog. Flips and shifts at viewport edges, closes on Esc and outside press,
+ * Click-opened, non-modal dialog. Flips and shifts at viewport edges (it never leaves the window), closes on Esc and outside press,
  * returns focus to the trigger when it closes. Portaled to <body> with the trigger region's data-theme.
  */
 export function Popover({
@@ -72,7 +72,11 @@ export function Popover({
     placement,
     strategy: 'fixed',
     whileElementsMounted: autoUpdate,
-    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+    /* flip picks the side with more room; shift then keeps the surface inside the window on BOTH axes. On the
+       cross axis that can lay a tall popover over its own trigger, which is the lesser evil: without it a
+       popover taller than the room on either side (the period panel under a button halfway down a short
+       screen) ran off the top of the window with its first rows out of reach. */
+    middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8, crossAxis: true })],
   })
 
   const click = useClick(context)

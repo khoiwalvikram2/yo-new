@@ -321,7 +321,43 @@
   --surf: #FFFFFF;
   --surf-3: #F2F2F3;
   --float: #FFFFFF;
-  --panel: #FFFFFF;
+  /* The page panel beside the rail is its own tone, not the cards' white (owner, 2026-11-18): a cool light
+     grey. Its hover and press are one and two steps darker; the page's own --hover (#F5F5F5) is lighter than
+     the panel and could not be seen on it. ContextPanel.module.css switches --hover/--press to this pair. */
+  --panel: #EEF0F3;
+  --panel-hover: #E2E5EA;
+  --panel-press: #D7DBE1;
+
+  /* Glass: a light translucent card, as macOS draws its panels (owner, 2026-11-18, for the dashboard's
+     cards). A page opts in by pointing the cards' --card-* tokens at these (OverviewPage.module.css); the
+     kit's Card, Stat and Tabs read --card-* and fall back to their solid values everywhere else.
+     --glass-bg is the card, --glass-head the veil its head bar adds, --glass-line the light edge,
+     --glass-rule a hairline drawn on the glass, --glass-blur what the card does to the page behind it, and
+     --glass-wash the soft colour the page puts behind its cards, without which there is nothing to see
+     through to. The wash repeats down the page every 1600px (the page sets that tile height); every blob
+     sits wholly inside the tile's height, centre plus or minus its 15%, so the repeat has no seam. */
+  --glass-bg: rgba(255, 255, 255, .58);
+  --glass-head: rgba(255, 255, 255, .3);
+  --glass-line: rgba(255, 255, 255, .8);
+  --glass-rule: rgba(20, 21, 24, .08);
+  /* What is drawn ON the glass (a table's head band, a tile, a hovered row) is a veil of the ink, not a
+     solid grey: on white these four match --surf-3, --panel-2, --hover and --press to within a shade, and on
+     glass they darken whatever colour is under them instead of covering it. */
+  --glass-fill: rgba(20, 21, 24, .05);
+  --glass-fill-2: rgba(20, 21, 24, .025);
+  --glass-hover: rgba(20, 21, 24, .045);
+  --glass-press: rgba(20, 21, 24, .08);
+  /* What covers scrolling content (a sticky column, a sticky save bar) is solid, in the glass's own tone:
+     what passes under it must not show through. At 86% a table's cells ghosted under the sticky column, and
+     the blur cannot be counted on there (it did not apply to a sticky table cell in Chromium). */
+  --glass-cover: #FAFAFB;
+  --glass-shadow: 0 1px 2px rgba(20, 21, 24, .05), 0 12px 32px rgba(20, 21, 24, .08);
+  --glass-blur: blur(22px) saturate(170%);
+  --glass-wash:
+    radial-gradient(ellipse 40% 15% at 12% 16%, rgba(37, 99, 235, .17), transparent 100%),
+    radial-gradient(ellipse 30% 15% at 74% 34%, rgba(124, 58, 237, .14), transparent 100%),
+    radial-gradient(ellipse 36% 15% at 20% 64%, rgba(5, 150, 105, .12), transparent 100%),
+    radial-gradient(ellipse 30% 15% at 72% 84%, rgba(194, 65, 12, .11), transparent 100%);
 
   --line: #DDDDDD;
   --hair: #E8E8EA;
@@ -460,7 +496,28 @@
   --surf: #1E2125;
   --surf-3: #272A30;
   --float: #23262B;
-  --panel: #1E2125;
+  /* The dark panel follows the light one: its own tone, between the page (#141619) and the cards (#1E2125). */
+  --panel: #181A1E;
+  --panel-hover: #25282D;
+  --panel-press: #2E3238;
+
+  /* Glass, on the dark page: a smoked card with a faint light edge. */
+  --glass-bg: rgba(46, 49, 56, .5);
+  --glass-head: rgba(255, 255, 255, .04);
+  --glass-line: rgba(255, 255, 255, .1);
+  --glass-rule: rgba(255, 255, 255, .08);
+  --glass-fill: rgba(255, 255, 255, .055);
+  --glass-fill-2: rgba(255, 255, 255, .03);
+  --glass-hover: rgba(255, 255, 255, .06);
+  --glass-press: rgba(255, 255, 255, .1);
+  --glass-cover: #24272C;
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 14px 36px rgba(0, 0, 0, .4);
+  --glass-blur: blur(22px) saturate(160%);
+  --glass-wash:
+    radial-gradient(ellipse 40% 15% at 12% 16%, rgba(96, 165, 250, .18), transparent 100%),
+    radial-gradient(ellipse 30% 15% at 74% 34%, rgba(167, 139, 250, .15), transparent 100%),
+    radial-gradient(ellipse 36% 15% at 20% 64%, rgba(52, 211, 153, .11), transparent 100%),
+    radial-gradient(ellipse 30% 15% at 72% 84%, rgba(251, 146, 60, .1), transparent 100%);
 
   --line: #32363D;
   --hair: #2B2F35;

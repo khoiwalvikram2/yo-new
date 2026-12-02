@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
-import dayjs from 'dayjs'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
 import { Combobox } from '@/ui/components/Combobox'
-import { DateField } from '@/ui/components/DateField'
+import { DateRangeField } from '@/ui/components/DateRangeField'
+import type { DateRangeApply } from '@/ui/components/DateRangePanel'
+import { istDayEnd, istDayOf, istDayStart } from '@/ui/components/istDate'
 
 type AgentOption = {
   id: string;
@@ -38,6 +38,16 @@ type FiltersBarProps = {
   onChangePlayerTypeFilter?: (v: '' | 'REGULAR' | 'WHITELABEL_CREDIT') => void
 }
 
+/* The registration filter's periods. The page keeps 'all time' as an empty string; the period field knows it
+   as 'all'. The three day-count presets are no longer offered (the field's quick ranges are Today, Yesterday,
+   Last week and Last month on every page); they stay listed so the button can still name one in force. */
+const REGISTRATION_PRESETS = [
+  { value: 'all', label: 'All Time' },
+  { value: '7days', label: 'Last 7 days' },
+  { value: '30days', label: 'Last 30 days' },
+  { value: '90days', label: 'Last 90 days' },
+  { value: 'custom', label: 'Custom Range' },
+]
 
 export function FiltersBar({
   query, status, balanceRange, registered, registeredRange, onChangeQuery, onChangeStatus,
@@ -46,19 +56,17 @@ export function FiltersBar({
   showPlayerTypeFilter = false, playerTypeFilter = '', onChangePlayerTypeFilter,
 }: FiltersBarProps) {
   const { formatAmount } = useCurrency()
-  const from = registeredRange?.from ? dayjs(registeredRange.from).tz('Asia/Kolkata').format('YYYY-MM-DD') : ''
-  const to = registeredRange?.to ? dayjs(registeredRange.to).tz('Asia/Kolkata').format('YYYY-MM-DD') : ''
-  const [draft, setDraft] = useState({ from, to })
-  useEffect(() => { setDraft({ from, to }) }, [from, to])
+  /* The page holds the range as instants; the field deals in IST days. */
+  const from = registeredRange?.from ? istDayOf(registeredRange.from) : ''
+  const to = registeredRange?.to ? istDayOf(registeredRange.to) : ''
   const count = [query, status, balanceRange, registered,
-    registered === 'custom' && registeredRange?.from && registeredRange?.to ? 'customRange' : null,
     agentId, showPlayerTypeFilter && playerTypeFilter ? playerTypeFilter : null].filter(Boolean).length
-  function updateDate(key: 'from' | 'to', value: string) {
-    const next = { ...draft, [key]: value }; setDraft(next)
-    onChangeRegisteredRange?.(next.from && next.to ? {
-      from: dayjs.tz(next.from, 'Asia/Kolkata').startOf('day').toISOString(),
-      to: dayjs.tz(next.to, 'Asia/Kolkata').endOf('day').toISOString(),
-    } : {})
+  const clearRegistered = () => { onChangeRegistered(''); onChangeRegisteredRange?.({}) }
+  /* A range of days is the page's 'custom': the page keeps the range it is handed while that is the period. */
+  function applyRegistered(payload: DateRangeApply) {
+    if (payload.kind === 'preset') { clearRegistered(); return }
+    onChangeRegistered('custom')
+    onChangeRegisteredRange?.({ from: istDayStart(payload.from), to: istDayEnd(payload.to) })
   }
   return <FilterBar label="Player filters" activeCount={count} onClearAll={onClearAll}
     search={<SearchField label="Search players" value={query} placeholder="Search name, email, phone or ID…" onChange={onChangeQuery} />}>
@@ -67,8 +75,8 @@ export function FiltersBar({
       { value: '', label: 'All Ranges' }, ...['0-100', '100-1000', '1000-10000'].map(value => ({ value, label: value.split('-').map(n => formatAmount(Number(n))).join(' - ') })),
       { value: '10000+', label: formatAmount(10000) + '+' },
     ]} />
-    <Select hideLabel label="Registration" value={registered} onChange={value => { onChangeRegistered(value); if (value !== 'custom') { setDraft({ from: '', to: '' }); onChangeRegisteredRange?.({}) } }} options={[{ value: '', label: 'All Time' }, { value: '7days', label: 'Last 7 days' }, { value: '30days', label: 'Last 30 days' }, { value: '90days', label: 'Last 90 days' }, { value: 'custom', label: 'Custom Range' }]} />
-    {registered === 'custom' && <><DateField label="Start date" value={draft.from} onChange={value => updateDate('from', value)} max={draft.to || undefined} /><DateField label="End date" value={draft.to} onChange={value => updateDate('to', value)} min={draft.from || undefined} /></>}
+    <DateRangeField label="Registration" size="md" presets={REGISTRATION_PRESETS} appliedPreset={registered || 'all'} appliedFrom={from} appliedTo={to}
+      onApply={applyRegistered} onReset={clearRegistered} />
     {showAgentFilter && parentType !== 'DIRECT' && <Combobox hideLabel label="Filter by agent" value={agentId || ''} onChange={value => onChangeAgentId?.(value || undefined)} options={agentsForSelector.map(agent => ({ label: agent.username || agent.id, value: agent.id, description: agent.description }))} clearable placeholder="Filter by agent" />}
     {showPlayerTypeFilter && <Select hideLabel label="Player type" value={playerTypeFilter} onChange={value => onChangePlayerTypeFilter?.(value === 'REGULAR' || value === 'WHITELABEL_CREDIT' ? value : '')} options={[{ value: '', label: 'All player types' }, { value: 'REGULAR', label: 'Regular players' }, { value: 'WHITELABEL_CREDIT', label: 'Whitelabel credit players' }]} />}
   </FilterBar>

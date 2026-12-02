@@ -15,7 +15,8 @@ import { Card } from '@/ui/components/Card'
 import { Button } from '@/ui/components/Button'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { Pagination } from '@/ui/components/Pagination'
-import { DateField } from '@/ui/components/DateField'
+import { DateRangeField } from '@/ui/components/DateRangeField'
+import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Notice } from '@/ui/components/Notice'
 import { Skeleton } from '@/ui/components/Skeleton'
@@ -33,6 +34,10 @@ type DatePreset = 'today' | 'currentWeek' | 'lastWeek' | 'custom'
 
 /**
  * Ranges in IST, aligned with Commission Dashboard / backend Monday–Monday cycle.
+ * Every range is [from, to): the end is the IST midnight AFTER its last day, because the backend reads
+ * periodTo as an exclusive end (commissionSummary parses it as an IST midnight and reads [from, to)).
+ * Until 2026-11-18 Today and a custom range ended ON their last day, so Today read an empty window and a
+ * custom range lost its last day; the Commission Dashboard page already sent the day after.
  * Current week = this Monday 00:00 to next Monday 00:00 (full Sunday included).
  * Last week = last Monday 00:00 to this Monday 00:00.
  */
@@ -42,7 +47,7 @@ function getRangeForPreset(preset: DatePreset): [dayjs.Dayjs, dayjs.Dayjs] {
   const thisMonday = dayjs.tz(startOfWeek(nDate, IST), IST)
   switch (preset) {
     case 'today':
-      return [n.startOf('day'), n.endOf('day')]
+      return [n.startOf('day'), n.startOf('day').add(1, 'day')]
     case 'currentWeek':
       return [thisMonday, thisMonday.clone().add(7, 'day')]
     case 'lastWeek': {
@@ -50,11 +55,12 @@ function getRangeForPreset(preset: DatePreset): [dayjs.Dayjs, dayjs.Dayjs] {
       return [lastMonday, thisMonday]
     }
     default:
-      return [n.subtract(30, 'days').startOf('day'), n.endOf('day')]
+      return [n.subtract(30, 'days').startOf('day'), n.startOf('day').add(1, 'day')]
   }
 }
 
-/** Interpret picker calendar dates as IST and return [from, to] in IST. Uses date strings so parsing is unambiguously in IST. */
+/** Interpret picker calendar dates as IST and return [from, to) in IST: the start of the first day and the midnight after the last.
+ *  Uses date strings so parsing is unambiguously in IST. */
 function rangePickerToIST(dates: [dayjs.Dayjs, dayjs.Dayjs] | null): [dayjs.Dayjs, dayjs.Dayjs] | null {
   if (!dates || !dates[0] || !dates[1]) return null
   const y0 = dates[0].year()
@@ -64,7 +70,7 @@ function rangePickerToIST(dates: [dayjs.Dayjs, dayjs.Dayjs] | null): [dayjs.Dayj
   const m1 = String(dates[1].month() + 1).padStart(2, '0')
   const d1 = String(dates[1].date()).padStart(2, '0')
   const from = dayjs.tz(`${y0}-${m0}-${d0}`, IST).startOf('day')
-  const to = dayjs.tz(`${y1}-${m1}-${d1}`, IST).endOf('day')
+  const to = dayjs.tz(`${y1}-${m1}-${d1}`, IST).startOf('day').add(1, 'day')
   return [from, to]
 }
 
@@ -299,7 +305,7 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
   const cycleOptions = (['lastWeek', 'currentWeek'] as const).map(value => ({ value, label: `${value === 'lastWeek' ? 'Last Week' : 'Current Week'} (${dayjs(getCycleRange(value).from).format('DD MMM')} - ${dayjs(getCycleRange(value).to).subtract(1, 'day').format('DD MMM')})` }))
   const summaryDates = (from: string, to: string) => {
     const range = rangePickerToIST(from && to ? [dayjs(from), dayjs(to)] : null)
-    setDateRange(range || [nowIST().subtract(30, 'days').startOf('day'), nowIST().endOf('day')])
+    setDateRange(range || [nowIST().subtract(30, 'days').startOf('day'), nowIST().startOf('day').add(1, 'day')])
   }
   const currentSubPage = Math.min(subPage, Math.max(1, Math.ceil(subAgentSummaries.length / subPageSize)))
   const currentPlayerPage = Math.min(playerPage, Math.max(1, Math.ceil(playerSummaries.length / playerPageSize)))
@@ -309,9 +315,20 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
   // sub-agents) and its records (payouts, adjustments).
   const PERIODS = [{ value: 'today', label: 'Today' }, { value: 'currentWeek', label: 'This week' }, { value: 'lastWeek', label: 'Last week' }, { value: 'custom', label: 'Custom' }] as const
   const choosePeriod = (value: string) => { const preset = value as DatePreset; setActivePreset(preset); if (preset !== 'custom') setDateRange(getRangeForPreset(preset)) }
-  // A week runs Monday 00:00 to the next Monday 00:00: its last day is the Sunday before the end.
-  const lastDay = activePreset === 'currentWeek' || activePreset === 'lastWeek' ? dateRange[1].clone().subtract(1, 'day') : dateRange[1]
+  // Every range ends on the IST midnight after its last day (a week runs Monday 00:00 to the next Monday 00:00).
+  const lastDay = dateRange[1].clone().subtract(1, 'day')
   const rangeText = dateRange[0].isSame(lastDay, 'day') ? dateRange[0].format('DD MMM YYYY') : `${dateRange[0].format('DD MMM')} – ${lastDay.format('DD MMM YYYY')}`
+  // The period field deals in IST days, both ends included: it is given the days in force whatever the preset.
+  // Apply comes back by name for Today and Last week (the quick ranges this tab has its own bounds for) and as
+  // two days for anything else, which is a custom range.
+  const periodLastDay = dayjs.tz(lastDay.toDate(), IST).format('YYYY-MM-DD')
+  const applyPeriod = (payload: DateRangeApply) => {
+    if (payload.kind === 'preset') { choosePeriod(payload.preset); return }
+    // Apply on the days a named period already covers changes nothing: it keeps its own bounds (a week ends on
+    // the next Monday 00:00), where the same days as a custom range would end on their last day.
+    if (activePreset !== 'custom' && payload.from === periodFrom && payload.to === periodLastDay) return
+    setActivePreset('custom'); summaryDates(payload.from, payload.to)
+  }
   const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '-' : ''}${fmt(Math.abs(value))}`
   const later = (value: string) => payablePending ? <Skeleton width={72} height={10} /> : value
   const rateText = (value: unknown) => { const rate = Number(value ?? 0); return `${(rate <= 1 ? rate * 100 : rate).toFixed(2)}%` }
@@ -331,8 +348,7 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
     <Card title="Commission Summary" sub={`${rangeText} · ${commission?.currency || 'INR'}`} aria-busy={commissionPending || undefined} tools={<Button loading={isCommissionRefetching} onClick={() => { void refetchCommission(); void refetchPayouts() }}>Refresh</Button>}>
       <div className={styles.stack}>
         <div className={styles.period}>
-          <SegmentedControl label="Commission period" size="sm" value={activePreset} options={PERIODS} onChange={choosePeriod} />
-          {activePreset === 'custom' && <><DateField label="Commission From" size="sm" value={dateRange[0].format('YYYY-MM-DD')} onChange={from => summaryDates(from, dateRange[1].format('YYYY-MM-DD'))} /><DateField label="Commission To" size="sm" value={dateRange[1].format('YYYY-MM-DD')} onChange={to => summaryDates(dateRange[0].format('YYYY-MM-DD'), to)} /></>}
+          <DateRangeField label="Commission period" size="sm" presets={PERIODS} appliedPreset={activePreset} appliedFrom={periodFrom} appliedTo={periodLastDay} showAppliedRange onApply={applyPeriod} onReset={() => choosePeriod('currentWeek')} />
         </div>
         {summaryFailed ? <Notice tone="error" action={<Button onClick={() => { void refetchCommission(); void refetchPayouts() }}>Retry</Button>}>{commissionError?.message || 'Failed to load commission data'}</Notice>
           : hasSummary ? <div className={styles.tabKpis} role="group" aria-label="Commission figures">
