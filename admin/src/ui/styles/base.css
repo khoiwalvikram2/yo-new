@@ -25,6 +25,25 @@ html, body {
   font-family: var(--font-ui);
 }
 
+body {
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 /* Admin-wide scrollbar presentation, including portalled drawers and popovers.
    Keep native scrolling and overflow rules intact. Firefox has no per-axis scrollbar styling;
    Chromium/WebKit can hide the vertical track while keeping horizontal table scrollbars. */
