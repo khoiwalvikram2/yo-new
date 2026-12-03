@@ -2,7 +2,7 @@
    `@theme` block, or Tailwind v4 would generate utilities from it. Theme-independent. */
 :root {
   /* Radii */
-  --ui-radius: 8px;
+  --ui-radius: 12px;
   --r-card: var(--ui-radius);
   --r-ctl: var(--ui-radius);
   --r-row: var(--ui-radius);
@@ -11,7 +11,7 @@
   --r-tile-s: 8px;
 
   /* The inset every card head, plot, feed and table shares. */
-  --card-pad: 16px;
+  --card-pad: 20px;
 
   /* Motion */
   --t-1: .15s;
@@ -33,6 +33,6 @@
 
 @media (max-width: 639px) {
   :root {
-    --card-pad: 14px;
+    --card-pad: 16px;
   }
 }
