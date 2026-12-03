@@ -120,4 +120,15 @@ describe('FieldShell', () => {
     render(<FieldShell label="Note" optional>{(props) => <input {...props} />}</FieldShell>)
     assert.ok(screen.getByText('Optional'))
   })
+
+  test('under marks="optional" the word is a description, not part of the name', () => {
+    render(
+      <Form marks="optional" aria-label="f">
+        <FieldShell label="Nickname">{(props) => <input {...props} />}</FieldShell>
+      </Form>,
+    )
+    const input = screen.getByRole('textbox', { name: 'Nickname' })
+    const ids = (input.getAttribute('aria-describedby') ?? '').split(' ')
+    assert.ok(ids.some((id) => document.getElementById(id)?.textContent === 'Optional'))
+  })
 })

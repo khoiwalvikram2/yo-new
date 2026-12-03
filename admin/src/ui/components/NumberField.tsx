@@ -183,12 +183,17 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
 
   useEffect(() => {
     setRaw((currentRaw) => {
-      if (unreadable) return currentRaw
+      if (unreadable && value === null) return currentRaw
       const parsed = parseRaw(currentRaw)
       if (focused && valuesMatch(parsed, value)) return currentRaw
       return focused ? rawNumber(value, normalisedPrecision) : displayNumber(value, grouping, normalisedPrecision)
     })
   }, [focused, grouping, normalisedPrecision, unreadable, value])
+
+  // A value set from outside (a reset, a loaded record) replaces the unreadable text and its error.
+  useEffect(() => {
+    if (value !== null) setUnreadable(false)
+  }, [value])
 
   const shownError = unreadable ? amountMessage(grouping) : error
   const hasError = shownError !== undefined && shownError !== null

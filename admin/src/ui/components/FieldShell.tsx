@@ -62,7 +62,8 @@ export function FieldShell({
   const helpId = help !== undefined && help !== null ? `${controlId}-help` : undefined
   const errorId = error !== undefined && error !== null ? `${controlId}-error` : undefined
   const countId = count !== undefined && count !== null ? `${controlId}-count` : undefined
-  const descriptionIds = [describedBy, helpId, errorId, countId].filter(Boolean).join(' ') || undefined
+  const optionalId = showOptional ? `${controlId}-optional` : undefined
+  const descriptionIds = [describedBy, optionalId, helpId, errorId, countId].filter(Boolean).join(' ') || undefined
   const hasError = error !== undefined && error !== null
   const effectiveStatus: FieldStatus = hasError ? 'error' : status
   const invalid = hasError || effectiveStatus === 'error'
@@ -76,7 +77,7 @@ export function FieldShell({
             *
           </span>
         ) : null}
-        {showOptional ? <span className={styles.optional}>Optional</span> : null}
+        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </label>
 
       {children({

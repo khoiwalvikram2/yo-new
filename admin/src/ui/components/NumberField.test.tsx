@@ -252,4 +252,18 @@ describe('NumberField', () => {
     fireEvent.change(input, { target: { value: '5k' } })
     assert.equal(input.value, '')
   })
+
+  test('an outside value after an unreadable amount replaces the bad text and clears the error', () => {
+    const changed = vi.fn()
+    const { rerender } = render(<NumberField label="Amount" amount grouping="en-IN" value={null} onChange={changed} />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'abc' } })
+    fireEvent.blur(input)
+    assert.deepEqual(changed.mock.calls, [[null]])
+    assert.equal(screen.getByRole('alert').textContent, 'Use digits, like 5000, 10k or 1.5L.')
+    rerender(<NumberField label="Amount" amount grouping="en-IN" value={5000} onChange={changed} />)
+    assert.equal(input.value, '5,000')
+    assert.equal(screen.queryByRole('alert'), null)
+  })
 })

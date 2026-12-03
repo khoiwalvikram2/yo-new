@@ -76,9 +76,10 @@ export function FormField({
   const showOptional = optional || (marks === 'optional' && !required)
   const generatedId = useId()
   const fieldId = id ?? `form-field-${generatedId}`
+  const optionalId = showOptional ? `${fieldId}-optional` : undefined
   const helpId = help !== undefined && help !== null ? `${fieldId}-help` : undefined
   const errorId = error !== undefined && error !== null ? `${fieldId}-error` : undefined
-  const descriptionIds = [describedBy, helpId, errorId].filter(Boolean).join(' ') || undefined
+  const descriptionIds = [describedBy, optionalId, helpId, errorId].filter(Boolean).join(' ') || undefined
   const hasError = error !== undefined && error !== null
 
   return (
@@ -97,7 +98,7 @@ export function FormField({
           </span>
         ) : null}
         {required ? <span className={styles.visuallyHidden}>, required</span> : null}
-        {showOptional ? <span className={styles.optional}>Optional</span> : null}
+        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </legend>
       <div className={styles.fieldBody}>{children}</div>
       {help !== undefined && help !== null ? (
