@@ -12,6 +12,8 @@ import { test, describe, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { createRef, type FormEvent } from 'react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Button } from './Button'
 import { buttonClassName } from './buttonClassName'
 import styles from './Button.module.css'
@@ -156,5 +158,23 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: 'Go to home' })
     const linkClasses = buttonClassName({ variant: 'secondary', size: 'sm' })
     assert.deepEqual(linkClasses.split(' ').sort(), [...button.classList].sort())
+  })
+})
+
+describe('Button look (capsule sizes)', () => {
+  const css = readFileSync(join(__dirname, 'Button.module.css'), 'utf8')
+  test('the default button is as tall as a control', () => assert.match(css, /\.md\s*\{[^}]*height:\s*var\(--ctl\)/s))
+  test('xs and sm share one height', () => assert.match(css, /\.xs,\s*\.sm\s*\{[^}]*height:\s*28px/s))
+  test('lg is a large control', () => assert.match(css, /\.lg\s*\{[^}]*height:\s*var\(--ctl-lg\)/s))
+  test('the main button is ink, pressed shrinks, disabled fades', () => {
+    assert.match(css, /\.primary\s*\{[^}]*background:\s*var\(--prime\)/s)
+    assert.match(css, /:active[^{]*\{[^}]*scale\(\.97\)/s)
+    assert.match(css, /:disabled[^{]*\{[^}]*opacity:\s*\.4/s)
+  })
+  test('a 40-character label is clipped with an ellipsis inside its container', () => {
+    assert.match(css, /\.label\s*\{[^}]*min-width:\s*0[^}]*text-overflow:\s*ellipsis/s)
+    render(<div style={{ width: 120 }}><Button>{'x'.repeat(40)}</Button></div>)
+    const label = screen.getByRole('button').querySelector(`.${styles.label}`)
+    assert.ok(label)
   })
 })
