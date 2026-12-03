@@ -12,10 +12,10 @@ import {
   type ReactNode,
 } from 'react'
 import { useMergeRefs } from '@floating-ui/react'
-import { IconChevronDown, IconSearch, IconX } from '@tabler/icons-react'
+import { IconChevronDown, IconX } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { FieldShell, type FieldStatus } from './FieldShell'
-import { ListboxPopup } from './ListboxPopup'
+import { ListboxPopup, ListboxSearch } from './ListboxPopup'
 import { Spinner } from './Spinner'
 import { strokeFor } from './icons'
 import { usePhonePresentation } from './usePhonePresentation'
@@ -31,8 +31,6 @@ import {
   type OpenEdge,
 } from './useListbox'
 import styles from './Listbox.module.css'
-// The sheet's search box is the themed list's search box, the one Select puts over a long list.
-import searchStyles from './Select.module.css'
 
 export type { ListboxFilter, ListboxOption } from './useListbox'
 
@@ -351,31 +349,16 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           ? `${visible.length} ${visible.length === 1 ? 'option' : 'options'} available`
           : ''
 
-  // The arrows reach the list from here through the sheet's floating-ui handler; Escape closes the sheet.
   const sheetSearch =
     phone && searchable ? (
-      <span className={searchStyles.search}>
-        <IconSearch className={searchStyles.searchIcon} size={15} stroke={strokeFor(15)} aria-hidden="true" />
-        <input
-          type="text"
-          className={searchStyles.searchInput}
-          value={searchText ?? ''}
-          placeholder="Search"
-          aria-label={`Search ${label}`}
-          aria-autocomplete="list"
-          aria-controls={listbox.listboxId}
-          aria-activedescendant={active !== null ? optionId(listbox.listboxId, active) : undefined}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          onChange={(event) => search(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            commitActive()
-          }}
-        />
-      </span>
+      <ListboxSearch
+        listbox={listbox}
+        label={label}
+        value={searchText ?? ''}
+        activeIndex={active}
+        onSearch={search}
+        onEnter={commitActive}
+      />
     ) : undefined
 
   const referenceProps = listbox.getReferenceProps({

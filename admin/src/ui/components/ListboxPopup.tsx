@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { FloatingPortal } from '@floating-ui/react'
-import { IconCheck } from '@tabler/icons-react'
+import { IconCheck, IconSearch } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { strokeFor } from './icons'
 import { Sheet } from './Sheet'
@@ -8,6 +8,8 @@ import { Spinner } from './Spinner'
 import { usePhonePresentation } from './usePhonePresentation'
 import { optionId, type ListboxController, type ListboxOption } from './useListbox'
 import styles from './Listbox.module.css'
+// The phone sheet's search box is the themed list's search box, the one Select puts over a long list.
+import searchStyles from './Select.module.css'
 
 export interface ListboxPopupProps {
   listbox: ListboxController
@@ -210,6 +212,50 @@ export function ListboxPopup({
         {content}
       </div>
     </FloatingPortal>
+  )
+}
+
+export interface ListboxSearchProps {
+  listbox: ListboxController
+  /** The field's label; the box is named "Search <label>". */
+  label: string
+  /** The text in the box: the field's query, or the page's controlled input text. */
+  value: string
+  activeIndex: number | null
+  onSearch: (text: string) => void
+  /** Enter: choose (or toggle) the active option. */
+  onEnter: () => void
+}
+
+/**
+ * The search box at the top of a searchable field's phone sheet (Combobox, MultiSelect), where the field
+ * itself takes no typing. The arrows reach the list through the sheet's floating-ui handler; Escape closes
+ * the sheet. It is not focused as the sheet opens, so no keyboard rises until it is tapped.
+ */
+export function ListboxSearch({ listbox, label, value, activeIndex, onSearch, onEnter }: ListboxSearchProps) {
+  return (
+    <span className={searchStyles.search}>
+      <IconSearch className={searchStyles.searchIcon} size={15} stroke={strokeFor(15)} aria-hidden="true" />
+      <input
+        type="text"
+        className={searchStyles.searchInput}
+        value={value}
+        placeholder="Search"
+        aria-label={`Search ${label}`}
+        aria-autocomplete="list"
+        aria-controls={listbox.listboxId}
+        aria-activedescendant={activeIndex !== null ? optionId(listbox.listboxId, activeIndex) : undefined}
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        onChange={(event) => onSearch(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          onEnter()
+        }}
+      />
+    </span>
   )
 }
 

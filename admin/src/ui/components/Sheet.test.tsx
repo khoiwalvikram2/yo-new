@@ -251,6 +251,81 @@ describe('pickers on a phone', () => {
     await waitFor(() => assert.ok(document.activeElement === input))
   })
 
+  test('on a phone a multi-select searches in its sheet: typing filters and reports the text, Enter toggles', async () => {
+    mockPhone(true)
+    const onChange = vi.fn()
+    const onInputChange = vi.fn()
+    render(
+      <MultiSelect
+        label="Whitelabels"
+        options={[
+          { value: 'rose', label: 'rosebet.club' },
+          { value: 'royal', label: 'RoyalBet' },
+          { value: 'lotus', label: 'Lotus247' },
+        ]}
+        onChange={onChange}
+        onInputChange={onInputChange}
+      />,
+    )
+    const input = screen.getByRole('combobox', { name: 'Whitelabels' })
+    input.focus()
+    fireEvent.click(input)
+    const sheet = await screen.findByRole('dialog', { name: 'Whitelabels' })
+
+    const search = within(sheet).getByRole('textbox', { name: 'Search Whitelabels' })
+    fireEvent.change(search, { target: { value: 'roy' } })
+    assert.deepEqual(onInputChange.mock.calls[0], ['roy'])
+    assert.deepEqual(within(sheet).getAllByRole('option').map((option) => option.textContent), ['RoyalBet'])
+
+    fireEvent.keyDown(search, { key: 'Enter' })
+    assert.deepEqual(onChange.mock.calls.at(-1)?.[0], ['royal'])
+    assert.ok(screen.getByRole('dialog', { name: 'Whitelabels' }), 'the sheet stays open for more choices')
+  })
+
+  test('on a phone a server-searched multi-select shows the page\'s search text and its loading row', async () => {
+    mockPhone(true)
+    const searched = vi.fn()
+    const onChange = vi.fn()
+    // As PlayerSearchSelect: the page owns the text, searches the server and passes the results back.
+    function PlayerSearch() {
+      const [query, setQuery] = useState('')
+      const loading = query === 'ch'
+      const options = loading ? [] : query === 'cha' ? [{ value: 'u7', label: 'Charlie' }] : [{ value: 'u1', label: 'Alpha' }]
+      return (
+        <MultiSelect
+          label="Players"
+          hideLabel
+          options={options}
+          filter={false}
+          inputValue={query}
+          loading={loading}
+          onInputChange={(text) => {
+            searched(text)
+            setQuery(text)
+          }}
+          onChange={onChange}
+        />
+      )
+    }
+    render(<PlayerSearch />)
+    const input = screen.getByRole('combobox', { name: 'Players' })
+    input.focus()
+    fireEvent.click(input)
+    const sheet = await screen.findByRole('dialog', { name: 'Players' })
+    const search = within(sheet).getByRole('textbox', { name: 'Search Players' }) as HTMLInputElement
+
+    fireEvent.change(search, { target: { value: 'ch' } })
+    assert.deepEqual(searched.mock.calls, [['ch']])
+    assert.equal(search.value, 'ch', 'the search box shows the text the page holds')
+    assert.ok(within(sheet).getByText('Loading…'), 'the loading row, as on desktop')
+    assert.equal(within(sheet).getByRole('listbox').getAttribute('aria-busy'), 'true')
+
+    fireEvent.change(search, { target: { value: 'cha' } })
+    assert.equal(search.value, 'cha')
+    fireEvent.click(within(sheet).getByRole('option', { name: 'Charlie' }))
+    assert.deepEqual(onChange.mock.calls.at(-1)?.[0], ['u7'])
+  })
+
   test('on a phone a searchable select opens a sheet titled by its label, with its search box on top', async () => {
     mockPhone(true)
     render(<Combobox label="Bank" options={BANKS} />)

@@ -15,7 +15,7 @@ import { useMergeRefs } from '@floating-ui/react'
 import { IconChevronDown, IconX } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { FieldShell, type FieldStatus } from './FieldShell'
-import { ListboxPopup } from './ListboxPopup'
+import { ListboxPopup, ListboxSearch } from './ListboxPopup'
 import { Spinner } from './Spinner'
 import { strokeFor } from './icons'
 import { usePhonePresentation } from './usePhonePresentation'
@@ -47,8 +47,9 @@ const EMPTY: readonly string[] = []
  * The chosen values are also read out as the input's description ("2 selected: A, B"), and each add or
  * removal is announced.
  *
- * On a phone the list is a bottom sheet (ListboxPopup) and the input takes no typing, so no keyboard rises
- * over the sheet: the field opens the sheet, and the choices and typeahead live there. */
+ * On a phone the list is a bottom sheet (ListboxPopup) and the field takes no typing, so no keyboard rises
+ * over the sheet: a searchable field's search box sits at the top of the sheet instead, with the same
+ * filter, onInputChange and controlled inputValue, and Enter there toggles the active option. */
 
 export interface MultiSelectProps
   extends Omit<
@@ -102,7 +103,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     value,
     defaultValue = EMPTY,
     onChange,
-    searchable: searchableProp = true,
+    searchable = true,
     autoHighlight = true,
     filter,
     inputValue,
@@ -147,7 +148,8 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
   const faceRef = useRef<HTMLSpanElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const phone = usePhonePresentation()
-  const searchable = searchableProp && !phone
+  // Whether the field's own input takes typing; on a phone a searchable field searches in its sheet.
+  const typing = searchable && !phone
 
   const interactive = !disabled && !readOnly
   const searchText = inputValue !== undefined ? inputValue : query
@@ -249,13 +251,13 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
         if (open) {
           event.preventDefault()
           toggleActive()
-        } else if (!searchable) {
+        } else if (!typing) {
           event.preventDefault()
           openList(edgeIndex(visible, 'first'))
         }
         break
       case ' ':
-        if (!searchable && !claimed && !listbox.context.dataRef.current.typing) {
+        if (!typing && !claimed && !listbox.context.dataRef.current.typing) {
           event.preventDefault()
           if (open) toggleActive()
           else openList(edgeIndex(visible, 'first'))
@@ -292,9 +294,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     }
   }
 
-  const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
-    if (!searchable || !interactive) return
-    const typed = event.target.value
+  const search = (typed: string) => {
     setQuery(typed)
     onInputChange?.(typed)
     setAnnouncement('')
@@ -304,11 +304,15 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     )
   }
 
+  const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
+    if (typing && interactive) search(event.target.value)
+  }
+
   const handleClick = (event: MouseEvent<HTMLInputElement>) => {
     onClick?.(event)
     if (event.defaultPrevented || !interactive) return
     if (!open) openList()
-    else if (!searchable) closeList()
+    else if (!typing) closeList()
   }
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
@@ -421,12 +425,12 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
                 value={text}
                 placeholder={values.length === 0 ? placeholder : undefined}
                 disabled={disabled}
-                readOnly={readOnly || !searchable}
+                readOnly={readOnly || !typing}
                 required={required && values.length === 0}
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
-                aria-autocomplete={searchable ? 'list' : 'none'}
+                aria-autocomplete={typing ? 'list' : 'none'}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-controls={open ? listbox.listboxId : undefined}
@@ -434,7 +438,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
                 aria-busy={loading || undefined}
                 aria-invalid={accessibility['aria-invalid'] ?? ariaInvalid}
                 aria-required={accessibility['aria-required'] ?? ariaRequired}
-                className={clsx(styles.input, styles.multiInput, !searchable && styles.selectOnly, inputClassName)}
+                className={clsx(styles.input, styles.multiInput, !typing && styles.selectOnly, inputClassName)}
               />
             </span>
             {canClear ? (
@@ -474,6 +478,18 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
             loadingText={loadingText}
             emptyText={emptyText}
             onPick={toggle}
+            header={
+              phone && searchable ? (
+                <ListboxSearch
+                  listbox={listbox}
+                  label={label}
+                  value={text}
+                  activeIndex={active}
+                  onSearch={search}
+                  onEnter={toggleActive}
+                />
+              ) : undefined
+            }
             sheet
           />
         </>
