@@ -1,9 +1,6 @@
 // File names relative to admin/src/ui/components/. Each restyle task deletes its own group.
 export const KIT_CSS_PENDING: readonly string[] = [
   // Task 5: Buttons
-  'Button.module.css',
-  'IconButton.module.css',
-  'CopyButton.module.css',
   // Task 6: Text fields
   'FieldShell.module.css',
   'TextField.module.css',
