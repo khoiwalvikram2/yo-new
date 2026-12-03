@@ -9,6 +9,8 @@
 import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import { createRef } from 'react'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { IconButton } from './IconButton'
 import styles from './IconButton.module.css'
@@ -84,5 +86,13 @@ describe('IconButton', () => {
     const button = screen.getByRole('button', { name: 'More' })
     assert.ok(button.classList.contains(styles.bordered))
     assert.equal(button.classList.contains(styles.md), false)
+  })
+})
+
+describe('IconButton look', () => {
+  const css = readFileSync(join(__dirname, 'IconButton.module.css'), 'utf8')
+  test('no icon button is smaller than a control', () => assert.equal(/(width|height):\s*(2\d|30|34)px/.test(css), false))
+  test('every size is a round control', () => {
+    assert.match(css, /\.md,\s*\.sm,\s*\.bordered\s*\{[^}]*width:\s*var\(--ctl\)[^}]*height:\s*var\(--ctl\)[^}]*border-radius:\s*50%/s)
   })
 })
