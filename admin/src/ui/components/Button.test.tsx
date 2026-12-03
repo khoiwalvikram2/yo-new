@@ -177,4 +177,9 @@ describe('Button look (capsule sizes)', () => {
     const label = screen.getByRole('button').querySelector(`.${styles.label}`)
     assert.ok(label)
   })
+  test('a pressed pill is an accent tint, not the ink of the main action', () => {
+    const rule = /\.pill\[aria-pressed='true'\][^{]*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+    assert.match(rule, /var\(--acc-soft\)/)
+    assert.doesNotMatch(rule, /--prime/)
+  })
 })
