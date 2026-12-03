@@ -37,6 +37,8 @@ import {
 } from '@floating-ui/react'
 import clsx from 'clsx'
 import { getFloatingTheme, type FloatingTrigger } from './floating'
+import { Sheet } from './Sheet'
+import { sheetTitleFor, usePhonePresentation } from './usePhonePresentation'
 import styles from './Menu.module.css'
 
 interface MenuContextValue {
@@ -44,6 +46,8 @@ interface MenuContextValue {
   getItemProps: UseInteractionsReturn['getItemProps']
   close: () => void
   isTypingRef: MutableRefObject<boolean>
+  /** In the phone sheet every item is a tab stop, so the keyboard reaches them from Done. */
+  sheet: boolean
 }
 
 const MenuContext = createContext<MenuContextValue | null>(null)
@@ -51,15 +55,18 @@ const MenuContext = createContext<MenuContextValue | null>(null)
 export interface MenuProps {
   /** Exactly one element that forwards its ref and spreads props. */
   trigger: FloatingTrigger
-  /** MenuItem / MenuSeparator / MenuLabel elements; FloatingList orders the items by DOM position. */
+  /** MenuItem / MenuSeparator / MenuLabel elements; FloatingList orders the items by DOM position.
+   *  A destructive item (tone="danger") goes last. */
   children: ReactNode
   /** @default 'bottom-end' */
   placement?: Placement
 }
 
+/** A menu button's menu. On a phone it opens as a Sheet titled by the trigger's name. */
 export function Menu({ trigger, children, placement = 'bottom-end' }: MenuProps) {
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const phone = usePhonePresentation()
 
   const elementsRef = useRef<Array<HTMLElement | null>>([])
   const labelsRef = useRef<Array<string | null>>([])
@@ -76,7 +83,8 @@ export function Menu({ trigger, children, placement = 'bottom-end' }: MenuProps)
 
   const click = useClick(context)
   const role = useRole(context, { role: 'menu' })
-  const dismiss = useDismiss(context)
+  // On a phone the sheet dismisses itself (Done, Escape, the scrim).
+  const dismiss = useDismiss(context, { enabled: !phone })
   const listNavigation = useListNavigation(context, {
     listRef: elementsRef,
     activeIndex,
@@ -102,17 +110,40 @@ export function Menu({ trigger, children, placement = 'bottom-end' }: MenuProps)
 
   const close = useCallback(() => setOpen(false), [])
   const contextValue = useMemo<MenuContextValue>(
-    () => ({ activeIndex, getItemProps, close, isTypingRef }),
-    [activeIndex, getItemProps, close],
+    () => ({ activeIndex, getItemProps, close, isTypingRef, sheet: phone }),
+    [activeIndex, getItemProps, close, phone],
   )
 
   const triggerRef = useMergeRefs([refs.setReference, trigger.ref])
   const theme = getFloatingTheme(context.elements.domReference)
+  const items = (
+    <FloatingList elementsRef={elementsRef} labelsRef={labelsRef}>
+      <MenuContext.Provider value={contextValue}>{children}</MenuContext.Provider>
+    </FloatingList>
+  )
 
   return (
     <>
-      {cloneElement(trigger, getReferenceProps({ ...trigger.props, ref: triggerRef }))}
-      {open && (
+      {cloneElement(
+        trigger,
+        getReferenceProps({
+          ...trigger.props,
+          ref: triggerRef,
+          onClick: (event: MouseEvent<HTMLElement>) => {
+            trigger.props.onClick?.(event)
+            // Safari does not focus a pressed button, and the sheet gives focus back to what held it as it opened.
+            if (phone) event.currentTarget.focus()
+          },
+        }),
+      )}
+      {open && phone ? (
+        <Sheet open title={sheetTitleFor(context.elements.domReference)} onOpenChange={setOpen}>
+          <div ref={refs.setFloating} className={styles.sheetMenu} {...getFloatingProps()}>
+            {items}
+          </div>
+        </Sheet>
+      ) : null}
+      {open && !phone && (
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} returnFocus>
             <div
@@ -122,9 +153,7 @@ export function Menu({ trigger, children, placement = 'bottom-end' }: MenuProps)
               data-theme={theme}
               {...getFloatingProps()}
             >
-              <FloatingList elementsRef={elementsRef} labelsRef={labelsRef}>
-                <MenuContext.Provider value={contextValue}>{children}</MenuContext.Provider>
-              </FloatingList>
+              {items}
             </div>
           </FloatingFocusManager>
         </FloatingPortal>
@@ -195,7 +224,7 @@ export const MenuItem = forwardRef<HTMLButtonElement, MenuItemProps>(function Me
       role={role}
       aria-checked={type ? checked : undefined}
       disabled={disabled}
-      tabIndex={isActive ? 0 : -1}
+      tabIndex={isActive || menu.sheet ? 0 : -1}
       className={clsx(styles.item, tone === 'danger' && styles.danger, className)}
       {...menu.getItemProps({
         active: isActive,

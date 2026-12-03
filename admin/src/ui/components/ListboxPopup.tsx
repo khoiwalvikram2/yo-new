@@ -1,16 +1,18 @@
-import type { ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { FloatingPortal } from '@floating-ui/react'
 import { IconCheck } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { strokeFor } from './icons'
+import { Sheet } from './Sheet'
 import { Spinner } from './Spinner'
+import { usePhonePresentation } from './usePhonePresentation'
 import { optionId, type ListboxController, type ListboxOption } from './useListbox'
 import styles from './Listbox.module.css'
 
 export interface ListboxPopupProps {
   listbox: ListboxController
   open: boolean
-  /** The field's label; names the listbox. */
+  /** The field's label; names the listbox, and titles the sheet on a phone. */
   label: string
   /** The visible (already filtered) options. */
   options: readonly ListboxOption[]
@@ -24,13 +26,24 @@ export interface ListboxPopupProps {
   onPick: (option: ListboxOption) => void
   /** Shown above the options and outside the listbox (Select's search box); the options scroll under it. */
   header?: ReactNode
+  /**
+   * On a phone, present the list as a bottom Sheet, which takes focus. Default: yes, unless the field's
+   * reference is an input: a Combobox types there and closes its list when that input loses focus.
+   */
+  sheet?: boolean
 }
 
 /**
- * The portalled list surface shared by Combobox, MultiSelect, Select's themed list and TimeField's time
- * list. Options are never focused: the field keeps DOM focus and points at the active option with
- * aria-activedescendant. A press anywhere on the surface is kept from moving focus, so choosing an option
- * never blurs the field.
+ * The list surface shared by Combobox, MultiSelect, Select's themed list and TimeField's time list.
+ *
+ * Wider than a phone it is a portalled popover whose options are never focused: the field keeps DOM focus
+ * and points at the active option with aria-activedescendant, and a press anywhere on the surface is kept
+ * from moving focus, so choosing an option never blurs the field.
+ *
+ * On a phone it is a Sheet titled by the label. The sheet takes focus (its listbox, unless the header's
+ * search box took it first) and gives it back to the field when it closes; the whole sheet is the list's
+ * floating element, so the field's blur and outside-press checks count Done and the search box as inside.
+ * In the sheet the listbox itself is focusable: the arrows move, Enter or Space picks the active option.
  *
  * Options with a `group` are wrapped, run by run, in a `role="group"` labelled by a heading row (the APG
  * "listbox with grouped options" structure). Headings are not in the navigation list, so the arrows and
@@ -50,9 +63,12 @@ export function ListboxPopup({
   emptyText,
   onPick,
   header,
+  sheet,
 }: ListboxPopupProps) {
+  const phone = usePhonePresentation()
   if (!open) return null
-  const { refs, floatingStyles, getFloatingProps, getItemProps, listRef, listboxId, theme } = listbox
+  const { refs, floatingStyles, getFloatingProps, getItemProps, listRef, listboxId, theme, context } = listbox
+  const asSheet = phone && (sheet ?? !(context.elements.domReference instanceof HTMLInputElement))
   // Entries past the visible list would count as items for the navigation bounds.
   listRef.current.length = options.length
   const message = options.length > 0 ? null : loading ? loadingText : emptyText
@@ -87,7 +103,9 @@ export function ListboxPopup({
             {selected ? tick : null}
           </span>
         ) : null}
-        <span className={styles.optionLabel}>{option.label}</span>
+        <span className={styles.optionLabel} title={option.label}>
+          {option.label}
+        </span>
         {option.description ? <span className={styles.optionDescription}>{option.description}</span> : null}
         {!multiple ? (
           <span className={styles.check} aria-hidden="true">
@@ -125,6 +143,53 @@ export function ListboxPopup({
     )
   }
 
+  const content = (
+    <>
+      {header != null ? <div className={styles.header}>{header}</div> : null}
+      <div
+        role="listbox"
+        id={listboxId}
+        aria-label={label}
+        aria-multiselectable={multiple || undefined}
+        aria-busy={loading || undefined}
+        tabIndex={asSheet ? 0 : undefined}
+        aria-activedescendant={asSheet && activeIndex !== null ? optionId(listboxId, activeIndex) : undefined}
+        className={styles.list}
+      >
+        {rows}
+      </div>
+      {message !== null ? (
+        <div className={styles.none}>
+          {loading ? <Spinner size="sm" decorative /> : null}
+          <span>{message}</span>
+        </div>
+      ) : null}
+    </>
+  )
+
+  if (asSheet) {
+    const pickActive = (event: KeyboardEvent<HTMLDivElement>) => {
+      const option = activeIndex !== null ? options[activeIndex] : undefined
+      const pick = event.key === 'Enter' || (event.key === ' ' && !context.dataRef.current.typing)
+      if (!pick || event.target !== event.currentTarget.querySelector('[role="listbox"]') || !option) return
+      event.preventDefault()
+      if (!option.disabled) onPick(option)
+    }
+    return (
+      <Sheet
+        open
+        title={label}
+        onOpenChange={(next) => {
+          if (!next) context.onOpenChange(false)
+        }}
+      >
+        <SheetList listbox={listbox} activeIndex={activeIndex} onKeyDown={pickActive}>
+          {content}
+        </SheetList>
+      </Sheet>
+    )
+  }
+
   return (
     <FloatingPortal>
       <div
@@ -142,24 +207,54 @@ export function ListboxPopup({
         aria-activedescendant={undefined}
         tabIndex={undefined}
       >
-        {header != null ? <div className={styles.header}>{header}</div> : null}
-        <div
-          role="listbox"
-          id={listboxId}
-          aria-label={label}
-          aria-multiselectable={multiple || undefined}
-          aria-busy={loading || undefined}
-          className={styles.list}
-        >
-          {rows}
-        </div>
-        {message !== null ? (
-          <div className={styles.none}>
-            {loading ? <Spinner size="sm" decorative /> : null}
-            <span>{message}</span>
-          </div>
-        ) : null}
+        {content}
       </div>
     </FloatingPortal>
+  )
+}
+
+interface SheetListProps {
+  listbox: ListboxController
+  activeIndex: number | null
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void
+  children: ReactNode
+}
+
+/** The list inside the phone sheet: it hands the sheet to floating-ui as the list's floating element. */
+function SheetList({ listbox, activeIndex, onKeyDown, children }: SheetListProps) {
+  const { refs, getFloatingProps, listRef } = listbox
+  const listEl = useRef<HTMLElement | null>(null)
+
+  // Runs as the sheet mounts, before the sheet's focus trap marks the page inert: focus must already be in
+  // the sheet, or the field would see a blur to nowhere and close its list.
+  const attach = useCallback(
+    (node: HTMLDivElement | null) => {
+      const surface = node?.closest<HTMLElement>('[role="dialog"]') ?? null
+      refs.setFloating(surface)
+      listEl.current = node?.querySelector<HTMLElement>('[role="listbox"]') ?? null
+      if (surface && !surface.contains(document.activeElement)) listEl.current?.focus({ preventScroll: true })
+    },
+    [refs],
+  )
+
+  // The field only scrolls to moves it made itself; a move made with the arrows in the sheet scrolls here.
+  useLayoutEffect(() => {
+    if (activeIndex === null || document.activeElement !== listEl.current) return
+    listRef.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeIndex, listRef])
+
+  return (
+    <div
+      ref={attach}
+      className={styles.sheetList}
+      {...getFloatingProps({ onMouseDown: (event) => event.preventDefault(), onKeyDown })}
+      id={undefined}
+      role={undefined}
+      aria-orientation={undefined}
+      aria-activedescendant={undefined}
+      tabIndex={undefined}
+    >
+      {children}
+    </div>
   )
 }

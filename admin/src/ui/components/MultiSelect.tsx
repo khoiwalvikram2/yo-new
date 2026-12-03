@@ -18,6 +18,7 @@ import { FieldShell, type FieldStatus } from './FieldShell'
 import { ListboxPopup } from './ListboxPopup'
 import { Spinner } from './Spinner'
 import { strokeFor } from './icons'
+import { usePhonePresentation } from './usePhonePresentation'
 import {
   edgeIndex,
   filterOptions,
@@ -33,17 +34,21 @@ import styles from './Listbox.module.css'
 const EMPTY: readonly string[] = []
 
 /* A many-value picker: Combobox's input and list (aria-multiselectable) with the chosen values as
- * removable chips in the field. It replaces antd `Select mode="multiple"` (14 files). Choosing an option
- * toggles it and keeps the list open, and the typed search is cleared (antd's autoClearSearchValue).
+ * tokens in the field, each token one button that removes its value; past maxTagCount they fold into
+ * "+N more". It replaces antd `Select mode="multiple"` (14 files). Choosing an option toggles it and keeps
+ * the list open, and the typed search is cleared (antd's autoClearSearchValue).
  *
  * Keyboard, in addition to Combobox's (see Combobox.tsx):
  *   Enter            toggle the active option; the list stays open
  *   Backspace        with an empty input, remove the last chosen value
  *   Tab              close without toggling (unlike Combobox, and unlike antd: leaving the field must
  *                    never silently remove a chosen value)
- *   Tab / Shift+Tab  each chip's remove button ("Remove <label>") is a tab stop before the input
+ *   Tab / Shift+Tab  each token ("Remove <label>") is a tab stop before the input
  * The chosen values are also read out as the input's description ("2 selected: A, B"), and each add or
- * removal is announced. */
+ * removal is announced.
+ *
+ * On a phone the list is a bottom sheet (ListboxPopup) and the input takes no typing, so no keyboard rises
+ * over the sheet: the field opens the sheet, and the choices and typeahead live there. */
 
 export interface MultiSelectProps
   extends Omit<
@@ -77,9 +82,9 @@ export interface MultiSelectProps
   emptyText?: string
   /** A button that removes every value (antd `allowClear`). @default false */
   clearable?: boolean
-  /** Chips shown before a "+N" summary (antd `maxTagCount` as a number). Default: every chip. */
+  /** Tokens shown before a "+N more" summary (antd `maxTagCount` as a number); Infinity shows all. @default 3 */
   maxTagCount?: number
-  /** md 36px, sm 30px (filter bars). @default 'md' */
+  /** Both var(--ctl) tall; sm (filter bars) sets smaller text. @default 'md' */
   size?: 'sm' | 'md'
   help?: ReactNode
   error?: ReactNode
@@ -97,7 +102,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     value,
     defaultValue = EMPTY,
     onChange,
-    searchable = true,
+    searchable: searchableProp = true,
     autoHighlight = true,
     filter,
     inputValue,
@@ -106,7 +111,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     loadingText = 'Loading…',
     emptyText = 'No matches',
     clearable = false,
-    maxTagCount,
+    maxTagCount = 3,
     size = 'md',
     help,
     error,
@@ -141,6 +146,8 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
   const [announcement, setAnnouncement] = useState('')
   const faceRef = useRef<HTMLSpanElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const phone = usePhonePresentation()
+  const searchable = searchableProp && !phone
 
   const interactive = !disabled && !readOnly
   const searchText = inputValue !== undefined ? inputValue : query
@@ -306,6 +313,9 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     onBlur?.(event)
+    // Focus moving into the list's phone sheet is not leaving the field (the popover never takes focus).
+    const next = event.relatedTarget
+    if (next instanceof Node && listbox.refs.floating.current?.contains(next)) return
     if (open || query !== null) closeList()
   }
 
@@ -322,7 +332,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
   const hasError = error !== undefined && error !== null
   const effectiveStatus: FieldStatus = hasError ? 'error' : status
   const canClear = clearable && interactive && (values.length > 0 || (inputValue !== undefined && inputValue !== ''))
-  const shownCount = maxTagCount === undefined ? values.length : Math.max(0, Math.floor(maxTagCount))
+  const shownCount = Math.max(0, Math.floor(maxTagCount))
   const shownChips = chosenOptions.slice(0, shownCount)
   const hiddenChips = chosenOptions.slice(shownCount)
   const resultsText = !open
@@ -370,28 +380,36 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
             onMouseDown={handleFaceMouseDown}
           >
             <span className={styles.values}>
-              {shownChips.map((option) => (
-                <span key={option.value} className={styles.chip}>
-                  <span className={styles.chipLabel}>{option.label}</span>
-                  {interactive ? (
-                    <button
-                      type="button"
-                      className={styles.chipRemove}
-                      aria-label={`Remove ${option.label}`}
-                      onClick={() => {
-                        remove(option.value)
-                        inputRef.current?.focus({ preventScroll: true })
-                      }}
-                    >
-                      <IconX size={12} stroke={strokeFor(12)} aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </span>
-              ))}
+              {shownChips.map((option) => {
+                const text = (
+                  <span className={styles.chipLabel} title={option.label}>
+                    {option.label}
+                  </span>
+                )
+                return interactive ? (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={styles.chip}
+                    aria-label={`Remove ${option.label}`}
+                    onClick={() => {
+                      remove(option.value)
+                      inputRef.current?.focus({ preventScroll: true })
+                    }}
+                  >
+                    {text}
+                    <IconX size={12} stroke={strokeFor(12)} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <span key={option.value} className={styles.chip}>
+                    {text}
+                  </span>
+                )
+              })}
               {hiddenChips.length > 0 ? (
                 <span className={clsx(styles.chip, styles.more)} title={hiddenChips.map((o) => o.label).join(', ')}>
-                  +{hiddenChips.length}
-                  <span className={styles.visuallyHidden}> more selected</span>
+                  +{hiddenChips.length} more
+                  <span className={styles.visuallyHidden}> selected</span>
                 </span>
               ) : null}
               <input
@@ -456,6 +474,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
             loadingText={loadingText}
             emptyText={emptyText}
             onPick={toggle}
+            sheet
           />
         </>
       )}
