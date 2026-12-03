@@ -3,12 +3,24 @@
 :root {
   /* Radii */
   --ui-radius: 12px;
-  --r-card: var(--ui-radius);
-  --r-ctl: var(--ui-radius);
-  --r-row: var(--ui-radius);
-  --r-pill: var(--ui-radius);
+  --r-ctl: 12px;
+  --r-row: 12px;
+  --r-card: 26px;
+  --r-panel: 28px;
+  --r-sheet: 30px;
+  --r-pill: 999px;
   --r-tile: 12px;
   --r-tile-s: 8px;
+
+  /* Control heights and spacing */
+  --ctl: 32px;
+  --ctl-lg: 36px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
 
   /* The inset every card head, plot, feed and table shares. */
   --card-pad: 20px;
@@ -29,6 +41,13 @@
   --z-pop: 10300;
   --z-tip: 10400;
   --z-toast: 10500;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  :root {
+    --ctl: 44px;
+    --ctl-lg: 48px;
+  }
 }
 
 @media (max-width: 639px) {
