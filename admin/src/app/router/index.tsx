@@ -18,6 +18,7 @@ import { lazyWithRetry } from '../../shared/utils/lazyWithRetry'
 import { useAuthStore } from '../../shared/core/authStore'
 import { LightRegion } from '../../shell/LightRegion'
 import { PublicRegion } from '../../shell/PublicRegion'
+import { kitRoutes } from '../../routes/kit/kitRoutes'
 
 // Lazy load pages for better performance
 const AdminHomeEntry = lazyWithRetry(() => import('../../routes/overview/AdminHomeEntry'))
@@ -282,6 +283,7 @@ const DefaultRouteError: React.FC = () => {
 // (react-refresh/only-export-components: see the router below)
 /* eslint-disable-next-line react-refresh/only-export-components */
 export const routes: RouteObject[] = [
+  ...kitRoutes(import.meta.env.DEV),
   {
     path: ROUTES.LOGIN,
     element: <PublicRegion>{withSuspense(LoginPage)}</PublicRegion>,
