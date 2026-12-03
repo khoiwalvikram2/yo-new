@@ -4,17 +4,6 @@ export const KIT_CSS_PENDING: readonly string[] = [
   // Task 6: Text fields
   // Task 7: Choices
   // Task 8: Pickers
-  'Select.module.css',
-  'Listbox.module.css',
-  'Calendar.module.css',
-  'DateField.module.css',
-  'DateRangeField.module.css',
-  'DateRangePanel.module.css',
-  'DateTimeField.module.css',
-  'TimeField.module.css',
-  'Menu.module.css',
-  'Popover.module.css',
-  'Tooltip.module.css',
   // Task 9: Overlays
   'Dialog.module.css',
   'Drawer.module.css',

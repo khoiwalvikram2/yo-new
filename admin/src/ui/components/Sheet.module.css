@@ -1,0 +1,105 @@
+/* The phone bottom sheet (mockup .pop.sheet, brand look): the floating surface, --r-sheet corners, 8px off
+   the screen edges and at most 80% of it tall, sliding up from the bottom over the scrim. The head carries a
+   grabber (decoration: a picker sheet does not drag), the title and Done; the body scrolls under it.
+   FloatingOverlay places the scrim (position fixed, inset 0); it stacks with the popovers, above a drawer or
+   dialog a picker may open from. */
+.scrim {
+  z-index: var(--z-pop);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--scrim);
+  animation: scrim-in var(--t-2) var(--ease);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: 80%;
+  margin: 8px;
+  margin-bottom: max(8px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  border-radius: var(--r-sheet);
+  background: var(--float);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: var(--sh-pop);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  animation: sheet-in var(--t-3) var(--ease);
+}
+
+/* the focus manager may focus the surface itself; that must not ring the whole sheet */
+.sheet:focus {
+  outline: none;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 8px 8px 4px 18px;
+}
+
+.head::before {
+  content: '';
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 36px;
+  height: 5px;
+  margin-bottom: 2px;
+  border-radius: var(--r-pill);
+  background: var(--ink-4);
+  opacity: 0.55;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--t-head);
+  line-height: var(--l-head);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.done {
+  font-weight: 600;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 12px;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}

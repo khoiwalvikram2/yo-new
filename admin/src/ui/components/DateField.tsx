@@ -158,6 +158,7 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
           onSelect={pick}
           anchorRef={controlRef}
           placement={range?.edge === 'end' ? 'bottom-end' : 'bottom-start'}
+          title={label}
           trigger={
             <button
               type="button"
