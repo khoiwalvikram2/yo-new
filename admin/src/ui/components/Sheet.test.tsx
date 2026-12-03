@@ -10,6 +10,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, test, vi } from 'vitest'
 import { Drawer } from './Drawer'
 import { Combobox } from './Combobox'
+import { DateField } from './DateField'
+import { DateTimeField } from './DateTimeField'
 import { Menu, MenuItem } from './Menu'
 import { MultiSelect } from './MultiSelect'
 import { Popover } from './Popover'
@@ -46,6 +48,12 @@ const PROCESSING: readonly SelectOption[] = [
   { value: '30m', label: 'Within 30 minutes' },
   { value: '2h', label: 'Within 2 hours' },
   { value: 'day', label: 'Same day' },
+]
+
+const BANKS = [
+  { value: 'hdfc', label: 'HDFC Bank' },
+  { value: 'icici', label: 'ICICI Bank' },
+  { value: 'axis', label: 'Axis Bank' },
 ]
 
 /** A mouse press: the press that opens Select's themed list (touch keeps the native picker). */
@@ -243,9 +251,44 @@ describe('pickers on a phone', () => {
     await waitFor(() => assert.ok(document.activeElement === input))
   })
 
-  test('on a phone a combobox keeps its list beside the input it types into', async () => {
+  test('on a phone a searchable select opens a sheet titled by its label, with its search box on top', async () => {
     mockPhone(true)
-    render(<Combobox label="Bank" options={[{ value: 'hdfc', label: 'HDFC Bank' }]} />)
+    render(<Combobox label="Bank" options={BANKS} />)
+    const input = screen.getByRole('combobox', { name: 'Bank' }) as HTMLInputElement
+    assert.equal(input.readOnly, true, 'the field takes no typing: the search lives in the sheet')
+    input.focus()
+    fireEvent.click(input)
+
+    const sheet = await screen.findByRole('dialog', { name: 'Bank' })
+    assert.ok(within(sheet).getByRole('button', { name: 'Done' }))
+    const search = within(sheet).getByRole('textbox', { name: 'Search Bank' })
+    await waitFor(() => assert.ok(sheet.contains(document.activeElement), 'focus moves into the sheet'))
+    assert.ok(screen.getByRole('dialog', { name: 'Bank' }), 'the field losing focus to the sheet does not close it')
+
+    fireEvent.change(search, { target: { value: 'ic' } })
+    const names = within(sheet).getAllByRole('option').map((option) => option.textContent)
+    assert.deepEqual(names, ['ICICI Bank'])
+  })
+
+  test('choosing an option in a searchable select on a phone closes the sheet and returns focus', async () => {
+    mockPhone(true)
+    const onChange = vi.fn()
+    render(<Combobox label="Bank" options={BANKS} onChange={onChange} />)
+    const input = screen.getByRole('combobox', { name: 'Bank' })
+    input.focus()
+    fireEvent.click(input)
+    const sheet = await screen.findByRole('dialog', { name: 'Bank' })
+
+    fireEvent.click(within(sheet).getByRole('option', { name: 'Axis Bank' }))
+    assert.deepEqual(onChange.mock.calls.map(([value]) => value), ['axis'])
+    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+    await waitFor(() => assert.ok(document.activeElement === input))
+    assert.equal((input as HTMLInputElement).value, 'Axis Bank')
+  })
+
+  test('on a wider screen a searchable select still opens a popover beside the input it types into', async () => {
+    mockPhone(false)
+    render(<Combobox label="Bank" options={BANKS} />)
     const input = screen.getByRole('combobox', { name: 'Bank' })
     input.focus()
     fireEvent.change(input, { target: { value: 'hd' } })
@@ -253,6 +296,47 @@ describe('pickers on a phone', () => {
     await screen.findByRole('listbox', { name: 'Bank' })
     assert.equal(screen.queryByRole('dialog'), null)
     assert.ok(document.activeElement === input)
+  })
+
+  test('on a phone a date field opens its calendar in a sheet, and a day closes it', async () => {
+    mockPhone(true)
+    const onChange = vi.fn()
+    render(<DateField label="Goes live on" value="2026-09-03" onChange={onChange} />)
+    const pick = screen.getByRole('button', { name: 'Choose date' })
+    fireEvent.click(pick)
+
+    const sheet = await screen.findByRole('dialog', { name: 'Goes live on' })
+    assert.ok(within(sheet).getByRole('button', { name: 'Done' }))
+    await waitFor(() => assert.ok(sheet.contains(document.activeElement), 'focus is on a day in the sheet'))
+    fireEvent.click(within(sheet).getByRole('button', { name: '10 September 2026' }))
+    assert.deepEqual(onChange.mock.calls, [['2026-09-10']])
+    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+    await waitFor(() => assert.ok(document.activeElement === pick))
+  })
+
+  test('on a phone a date-time field opens its calendar in a sheet and keeps the typed time', async () => {
+    mockPhone(true)
+    const onChange = vi.fn()
+    render(<DateTimeField label="Starts" value="2026-09-03T09:30" onChange={onChange} />)
+    const pick = screen.getByRole('button', { name: 'Choose date' })
+    fireEvent.click(pick)
+
+    const sheet = await screen.findByRole('dialog', { name: 'Starts' })
+    assert.ok(within(sheet).getByText('Time stays 09:30 IST'))
+    fireEvent.click(within(sheet).getByRole('button', { name: '12 September 2026' }))
+    assert.deepEqual(onChange.mock.calls, [['2026-09-12T09:30']])
+    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+    await waitFor(() => assert.ok(document.activeElement === pick))
+  })
+
+  test('on a wider screen a date field still opens its calendar as a popover', async () => {
+    mockPhone(false)
+    render(<DateField label="Goes live on" value="2026-09-03" onChange={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose date' }))
+
+    await screen.findByRole('dialog', { name: 'Choose a date' })
+    assert.equal(screen.queryByRole('dialog', { name: 'Goes live on' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Done' }), null)
   })
 
   test('on a phone a menu opens as a sheet named by its trigger, and an item closes it', async () => {

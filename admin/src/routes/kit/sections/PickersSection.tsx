@@ -91,6 +91,11 @@ export default function PickersSection() {
         <Cell><Select label="Payout bank" layout="stacked" options={PROCESSING} value="" placeholder="Choose one" onChange={() => {}} error="Choose how fast players are paid." /></Cell>
         <Cell><DateField label="Ends on" value="" onChange={() => {}} disabled /></Cell>
       </Row>
+      <Row label="Small (filter bars)">
+        <Cell width={200}><Select label="Speed" layout="stacked" size="sm" options={PROCESSING} value={processing} onChange={setProcessing} /></Cell>
+        <Cell><DateTimeField label="Until" size="sm" value={starts} onChange={setStarts} /></Cell>
+        <Cell width={200}><TimeField label="Closes" size="sm" defaultValue="21:00" /></Cell>
+      </Row>
       <Row label="Menu and popover">
         <Menu trigger={<IconButton label="More actions" icon={<IconDots size={18} stroke={1.75} />} />}>
           <MenuItem icon={<IconUser size={16} stroke={1.75} />}>View Player</MenuItem>

@@ -136,3 +136,8 @@
 .todayButton {
   flex: none;
 }
+
+/* in a phone sheet the calendar takes the sheet's width */
+.inSheet {
+  width: 100%;
+}

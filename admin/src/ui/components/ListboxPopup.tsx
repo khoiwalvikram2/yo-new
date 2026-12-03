@@ -247,7 +247,13 @@ function SheetList({ listbox, activeIndex, onKeyDown, children }: SheetListProps
     <div
       ref={attach}
       className={styles.sheetList}
-      {...getFloatingProps({ onMouseDown: (event) => event.preventDefault(), onKeyDown })}
+      // A press keeps focus where it is, except in a search box at the top, which takes the caret.
+      {...getFloatingProps({
+        onMouseDown: (event) => {
+          if (!(event.target as Element).closest('input')) event.preventDefault()
+        },
+        onKeyDown,
+      })}
       id={undefined}
       role={undefined}
       aria-orientation={undefined}
