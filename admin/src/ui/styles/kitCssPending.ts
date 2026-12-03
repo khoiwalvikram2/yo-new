@@ -10,10 +10,6 @@ export const KIT_CSS_PENDING: readonly string[] = [
   'NumberField.module.css',
   'Form.module.css',
   // Task 7: Choices
-  'Checkbox.module.css',
-  'RadioGroup.module.css',
-  'Switch.module.css',
-  'SegmentedControl.module.css',
   // Task 8: Pickers
   'Select.module.css',
   'Listbox.module.css',

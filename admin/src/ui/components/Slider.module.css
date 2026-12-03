@@ -1,0 +1,87 @@
+.slider {
+  display: grid;
+  gap: 2px;
+  font-family: var(--font-ui);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  font-weight: 600;
+  line-height: var(--l-sec);
+}
+
+.value {
+  color: var(--ink);
+  font-size: var(--t-sec);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--l-sec);
+}
+
+/* --pos is set inline: how far the accent runs along the 6px rail */
+.range {
+  width: 100%;
+  height: var(--ctl);
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--acc) var(--pos), var(--track) var(--pos));
+}
+
+.range::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--acc) var(--pos), var(--track) var(--pos));
+}
+
+.range::-webkit-slider-thumb {
+  width: 26px;
+  height: 20px;
+  margin-top: -7px;
+  appearance: none;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: white;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+.range::-moz-range-thumb {
+  width: 26px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: white;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+
+.range:focus-visible {
+  outline: none;
+}
+
+.range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.range:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.range:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
