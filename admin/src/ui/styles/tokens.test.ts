@@ -217,18 +217,29 @@ test('every token name declared before is still declared', () => {
   assert.deepEqual(LEGACY_TOKEN_NAMES.filter((n) => !declared.has(n)), [])
 })
 
-test('light values match the design', () => {
+test('light values match the brand look', () => {
   const t = tokensFor('light')
-  assert.equal(t['--app'], '#f3f3f5'); assert.equal(t['--surf'], '#ffffff'); assert.equal(t['--ink'], '#1d1d1f')
-  assert.equal(t['--ink-2'], '#48484d'); assert.equal(t['--ink-3'], '#62626a'); assert.equal(t['--ink-4'], '#8a8a90')
-  assert.equal(t['--acc'], '#0071e3'); assert.equal(t['--acc-ink'], '#0066cc'); assert.equal(t['--prog'], '#00657a')
-  assert.equal(t['--ok'], '#146c35'); assert.equal(t['--warn'], '#9a4a00'); assert.equal(t['--neg-ink'], '#b3261e')
+  assert.equal(t['--app'], '#f3f3f6'); assert.equal(t['--surf'], '#ffffff'); assert.equal(t['--field'], '#f5f5f7')
+  assert.equal(t['--ink'], '#111111'); assert.equal(t['--ink-2'], '#3d3d42'); assert.equal(t['--ink-3'], '#66666e'); assert.equal(t['--ink-4'], '#8c8c93')
+  assert.equal(t['--acc'], '#595afc'); assert.equal(t['--acc-ink'], '#4a4bea'); assert.equal(t['--prime'], '#111111'); assert.equal(t['--prime-on'], '#ffffff')
+  assert.equal(t['--ok'], '#0a7a55'); assert.equal(t['--warn'], '#845700'); assert.equal(t['--neg-ink'], '#b3261e'); assert.equal(t['--prog'], '#035f94')
+  assert.equal(t['--mint'], '#33e1a9'); assert.equal(t['--sun'], '#ffc72e'); assert.equal(t['--hero'], '#141416')
 })
 
-test('dark values match the design', () => {
+test('dark values match the brand look', () => {
   const t = tokensFor('dark')
-  assert.equal(t['--app'], '#0e0e10'); assert.equal(t['--surf'], '#1b1b1e'); assert.equal(t['--ink'], '#f5f5f7')
-  assert.equal(t['--acc'], '#1670e6'); assert.equal(t['--acc-ink'], '#62aaff'); assert.equal(t['--prog'], '#63d2e6')
+  assert.equal(t['--app'], '#0b0b0d'); assert.equal(t['--surf'], '#161618'); assert.equal(t['--ink'], '#f5f5f7')
+  assert.equal(t['--acc'], '#595afc'); assert.equal(t['--acc-ink'], '#8f90ff'); assert.equal(t['--prime'], '#f5f5f7'); assert.equal(t['--prime-on'], '#111111')
+  assert.equal(t['--prog'], '#7dd3fc'); assert.equal(t['--hero'], '#1b1b1f')
+})
+
+test('the interface font is Urbanist', () => assert.match(tokensFor('light')['--font-ui'], /^"Urbanist"/))
+
+test('index.html loads Urbanist 400 to 700 and no longer loads Inter', () => {
+  const html = readFileSync(resolve('index.html'), 'utf8')
+  const link = html.match(/<link[^>]*fonts\.googleapis\.com\/css2[^>]*>/)?.[0] ?? ''
+  assert.ok(link.includes('family=Urbanist:wght@400;500;600;700'), link)
+  assert.ok(!link.includes('Inter'), link)
 })
 
 describe.each(['light', 'dark'] as const)('contrast, %s', (theme) => {
@@ -236,7 +247,7 @@ describe.each(['light', 'dark'] as const)('contrast, %s', (theme) => {
   test('text clears 4.5 to 1 on its surface', () => {
     const pairs: [string, string, string?][] = [
       ['--ink', '--surf'], ['--ink-2', '--surf'], ['--ink-3', '--surf'], ['--acc-ink', '--surf'],
-      ['--acc-on', '--acc'],
+      ['--acc-on', '--acc'], ['--prime-on', '--prime'], ['--hero-text', '--hero'], ['--hero-sec', '--hero'],
       ['--ok', '--ok-bg'], ['--warn', '--warn-bg'], ['--neg-ink', '--neg-bg'], ['--prog', '--prog-bg'],
     ]
     for (const [fg, bg] of pairs) assert.ok(ratio(t, fg, bg) >= 4.5, `${fg} on ${bg}: ${ratio(t, fg, bg).toFixed(2)}`)
@@ -247,7 +258,7 @@ describe.each(['light', 'dark'] as const)('contrast, %s', (theme) => {
 })
 
 test('dark values apply to a descendant region, not only the root', () => {
-  const dark = allRules.find((r) => r.decls['--app'] === '#0e0e10')
+  const dark = allRules.find((r) => r.decls['--app'] === '#0b0b0d')
   assert.ok(dark?.selectors.includes('[data-theme="dark"]'))
 })
 
@@ -259,8 +270,10 @@ test('glass and floating surfaces turn solid when less transparency is asked for
 
 test('old names keep working', () => {
   const t = tokensFor('light')
-  assert.equal(t['--blue'], 'var(--prog)'); assert.equal(t['--ui-radius'], '8px')
+  assert.equal(t['--blue'], 'var(--prog)')
 })
+
+test('the old radius alias is 12px', () => assert.equal(tokensFor('light')['--ui-radius'], '12px'))
 
 test('no token file is over 500 lines', () => {
   for (const f of FILES) assert.ok(readFileSync(resolve(DIR, f), 'utf8').split('\n').length <= 500, f)

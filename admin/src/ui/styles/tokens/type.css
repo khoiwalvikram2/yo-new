@@ -1,5 +1,5 @@
-/* Type tokens. SF Pro is not shipped: Macs supply it, everything else gets Inter (loaded in index.html). */
+/* Type tokens. Urbanist is loaded in index.html; the rest is the fallback chain. */
 :root {
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Urbanist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
