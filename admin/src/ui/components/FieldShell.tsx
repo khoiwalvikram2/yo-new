@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react'
+import { useContext, useId, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { FormMarksContext } from './FormMarks'
 import styles from './FieldShell.module.css'
 
 export type FieldStatus = 'default' | 'error' | 'success'
@@ -17,6 +18,8 @@ export interface FieldShellProps {
   children: (props: FieldControlAccessibilityProps) => ReactNode
   id?: string
   required?: boolean
+  /** Says "Optional" after the label. A form with marks="optional" does this for every field that is not required. */
+  optional?: boolean
   hideLabel?: boolean
   help?: ReactNode
   error?: ReactNode
@@ -40,6 +43,7 @@ export function FieldShell({
   children,
   id,
   required = false,
+  optional = false,
   hideLabel = false,
   help,
   error,
@@ -50,12 +54,16 @@ export function FieldShell({
   describedBy,
   className,
 }: FieldShellProps) {
+  const marks = useContext(FormMarksContext)
+  const showAsterisk = required && marks === 'required'
+  const showOptional = optional || (marks === 'optional' && !required)
   const generatedId = useId()
   const controlId = id ?? `field-${generatedId}`
   const helpId = help !== undefined && help !== null ? `${controlId}-help` : undefined
   const errorId = error !== undefined && error !== null ? `${controlId}-error` : undefined
   const countId = count !== undefined && count !== null ? `${controlId}-count` : undefined
-  const descriptionIds = [describedBy, helpId, errorId, countId].filter(Boolean).join(' ') || undefined
+  const optionalId = showOptional ? `${controlId}-optional` : undefined
+  const descriptionIds = [describedBy, optionalId, helpId, errorId, countId].filter(Boolean).join(' ') || undefined
   const hasError = error !== undefined && error !== null
   const effectiveStatus: FieldStatus = hasError ? 'error' : status
   const invalid = hasError || effectiveStatus === 'error'
@@ -64,11 +72,12 @@ export function FieldShell({
     <span className={clsx(styles.root, effectiveStatus !== 'default' && styles[effectiveStatus], className)}>
       <label htmlFor={controlId} className={hideLabel ? styles.visuallyHidden : styles.label}>
         {label}
-        {required ? (
+        {showAsterisk ? (
           <span className={styles.required} aria-hidden="true">
             *
           </span>
         ) : null}
+        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </label>
 
       {children({

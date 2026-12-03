@@ -1,0 +1,91 @@
+/* Kit .fbar: a floating glass bar, sticky at the foot of the form. */
+.bar {
+  position: sticky;
+  bottom: var(--sp-2);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: calc(var(--sp-2) * -1);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  border-radius: var(--r-panel);
+  background: var(--glass);
+  box-shadow: var(--sh-glass);
+  backdrop-filter: blur(24px) saturate(1.4);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: var(--ctl);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.state {
+  cursor: pointer;
+}
+
+button.state:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--r-ctl);
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-pill);
+}
+
+.waiting {
+  background: var(--warn-fill);
+}
+
+.ready {
+  background: var(--ok-fill);
+}
+
+.count {
+  flex: none;
+  font-weight: 600;
+}
+
+.next {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+@media (max-width: 699px) {
+  .bar {
+    bottom: 10px;
+    padding: var(--sp-2);
+  }
+
+  .next {
+    display: none;
+  }
+}

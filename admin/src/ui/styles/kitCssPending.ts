@@ -2,13 +2,6 @@
 export const KIT_CSS_PENDING: readonly string[] = [
   // Task 5: Buttons
   // Task 6: Text fields
-  'FieldShell.module.css',
-  'TextField.module.css',
-  'Textarea.module.css',
-  'PasswordField.module.css',
-  'SearchField.module.css',
-  'NumberField.module.css',
-  'Form.module.css',
   // Task 7: Choices
   // Task 8: Pickers
   'Select.module.css',

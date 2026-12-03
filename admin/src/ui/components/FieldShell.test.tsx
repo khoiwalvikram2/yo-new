@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { render, screen } from '@testing-library/react'
 import { describe, test } from 'vitest'
 import { FieldShell } from './FieldShell'
+import { Form } from './Form'
 
 describe('FieldShell', () => {
   test('owns the label, required state and every descriptive id', () => {
@@ -95,5 +96,39 @@ describe('FieldShell', () => {
     assert.equal(screen.getByRole('textbox', { name: 'Amount' }).getAttribute('aria-invalid'), 'true')
     assert.ok(root.className.includes('error'))
     assert.equal(root.className.includes('success'), false)
+  })
+
+  test('by default a required field keeps its asterisk', () => {
+    render(<FieldShell label="Name" required>{(props) => <input {...props} />}</FieldShell>)
+    assert.ok(screen.getByText('*'))
+    assert.equal(screen.queryByText('Optional'), null)
+  })
+
+  test('in a form that marks optional fields, required shows nothing and optional says "Optional"', () => {
+    render(
+      <Form marks="optional" aria-label="f">
+        <FieldShell label="Name" required>{(props) => <input {...props} />}</FieldShell>
+        <FieldShell label="Nickname">{(props) => <input {...props} />}</FieldShell>
+      </Form>,
+    )
+    assert.equal(screen.queryByText('*'), null)
+    assert.equal(screen.getAllByText('Optional').length, 1)
+    assert.ok(screen.getByText('Optional').closest('label')?.textContent?.startsWith('Nickname'))
+  })
+
+  test('the optional prop says "Optional" on its own', () => {
+    render(<FieldShell label="Note" optional>{(props) => <input {...props} />}</FieldShell>)
+    assert.ok(screen.getByText('Optional'))
+  })
+
+  test('under marks="optional" the word is a description, not part of the name', () => {
+    render(
+      <Form marks="optional" aria-label="f">
+        <FieldShell label="Nickname">{(props) => <input {...props} />}</FieldShell>
+      </Form>,
+    )
+    const input = screen.getByRole('textbox', { name: 'Nickname' })
+    const ids = (input.getAttribute('aria-describedby') ?? '').split(' ')
+    assert.ok(ids.some((id) => document.getElementById(id)?.textContent === 'Optional'))
   })
 })
