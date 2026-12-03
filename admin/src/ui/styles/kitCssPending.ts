@@ -5,13 +5,6 @@ export const KIT_CSS_PENDING: readonly string[] = [
   'IconButton.module.css',
   'CopyButton.module.css',
   // Task 6: Text fields
-  'FieldShell.module.css',
-  'TextField.module.css',
-  'Textarea.module.css',
-  'PasswordField.module.css',
-  'SearchField.module.css',
-  'NumberField.module.css',
-  'Form.module.css',
   // Task 7: Choices
   'Checkbox.module.css',
   'RadioGroup.module.css',
