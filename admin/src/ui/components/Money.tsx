@@ -75,11 +75,13 @@ export interface MoneyProps {
   className?: string
 }
 
-/** An amount with tabular figures. The title always holds the full grouped value with the symbol. */
+/** An amount with tabular figures. The title always holds the full grouped value with the symbol, paise included. */
 export function Money({ value, symbol = '₹', decimals = 0, units = 'indian', short = false, className }: MoneyProps) {
   if (!Number.isFinite(value)) return <span className={clsx(styles.money, className)} title={DASH}>{DASH}</span>
   const shown = formatMoney(value, { short, units, decimals })
-  const full = formatMoney(value, { units, decimals })
+  // The title is the full value: it keeps the paise even when the visible text rounds them away.
+  const paise = Math.round(Math.abs(value) * 100) % 100 !== 0
+  const full = formatMoney(value, { units, decimals: Math.max(decimals, paise ? 2 : 0) })
   const sign = (negative: boolean) => (negative ? '−' : '')
   return (
     <span className={clsx(styles.money, className)} title={`${sign(full.negative)}${symbol}${full.digits}`}>

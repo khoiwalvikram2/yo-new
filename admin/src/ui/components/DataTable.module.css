@@ -231,6 +231,16 @@
   background: var(--press);
 }
 
+/* a card with nothing to open: no pointer and no press */
+.cardStatic {
+  cursor: default;
+}
+
+.cardStatic:hover,
+.cardStatic:active {
+  background: none;
+}
+
 .card:focus-visible {
   outline: 2px solid var(--acc-ink);
   outline-offset: -2px;

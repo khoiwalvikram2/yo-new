@@ -46,4 +46,11 @@ describe('CapsuleProgress', () => {
     render(<CapsuleProgress label="Paid" value={118000} total={281000} format={(v) => v.toLocaleString('en-US')} />)
     assert.ok(screen.getByRole('img', { name: '42 percent: Paid, 118,000 of 281,000' }))
   })
+
+  test.each([NaN, Infinity, -Infinity])('a value of %s draws empty and says no number', (value) => {
+    const { container } = render(<CapsuleProgress label="Paid" value={value} total={281} capsules={26} />)
+    assert.equal(container.querySelectorAll(`.${styles.on}`).length, 0)
+    assert.ok(screen.getByRole('img', { name: '0 percent: Paid, \u2014 of 281' }))
+    assert.ok(!container.innerHTML.includes('NaN') && !container.innerHTML.includes('Infinity'))
+  })
 })

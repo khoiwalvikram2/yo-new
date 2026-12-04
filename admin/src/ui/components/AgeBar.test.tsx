@@ -26,6 +26,11 @@ describe('AgeBar', () => {
     assert.equal(bar.getAttribute('aria-label'), '44 of the 60 minute target')
   })
 
+  test('says a computed age in whole minutes', () => {
+    render(<AgeBar minutes={37.456} />)
+    assert.equal(screen.getByRole('img').getAttribute('aria-label'), '37 of the 60 minute target')
+  })
+
   test('a fresh request shows no bar', () => {
     const { container } = render(<AgeBar minutes={5} />)
     assert.equal(container.firstChild, null)

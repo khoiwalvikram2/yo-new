@@ -79,7 +79,10 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
 
   const drawn = width > 0 && categories.length > 0
   const px = cx(shown)
-  const y1 = Y(first.values[shown])
+  // A series shorter than the categories has no value for the later ones: it draws and says nothing there.
+  const has = (s: LineSeries) => Number.isFinite(s.values[shown])
+  const told = series.filter(has)
+  const y1 = has(first) ? Y(first.values[shown]) : BASE
   const side = px + 16 + TIP_W > width ? 'left' : 'right'
 
   return (
@@ -113,9 +116,9 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
               <path className={styles.first} d={path1} />
             </g>
             <g className={styles.marks}>
-              <line className={styles.guide} x1={px} x2={px} y1={y1} y2={BASE} />
-              <circle className={styles.mark2} cx={px} cy={Y(second.values[shown])} r={5} />
-              <circle className={styles.mark1} cx={px} cy={y1} r={5.5} />
+              {has(first) ? <line className={styles.guide} x1={px} x2={px} y1={y1} y2={BASE} /> : null}
+              {has(second) ? <circle className={styles.mark2} cx={px} cy={Y(second.values[shown])} r={5} /> : null}
+              {has(first) ? <circle className={styles.mark1} cx={px} cy={y1} r={5.5} /> : null}
             </g>
           </>
         ) : null}
@@ -125,12 +128,12 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
           x={side === 'left' ? Math.max(px, left + TIP_W + 12) : px}
           y={Math.max(46, y1)}
           side={side}
-          say={byKey ? `${title(shown)}: ${series.map((s) => `${s.name} ${format(s.values[shown])}`).join(', ')}` : undefined}
+          say={byKey ? `${title(shown)}: ${told.map((s) => `${s.name} ${format(s.values[shown])}`).join(', ')}` : undefined}
         >
           <span className={styles.tipBody}>
             <b>{title(shown)}</b>
-            {series.map((s, k) => (
-              <span key={s.name} className={clsx(styles.row, k === 0 ? styles.rowFirst : styles.rowSecond)}>
+            {told.map((s) => (
+              <span key={s.name} className={clsx(styles.row, s === first ? styles.rowFirst : styles.rowSecond)}>
                 <i aria-hidden="true" />
                 <span className={styles.name}>{s.name}</span> <b>{format(s.values[shown])}</b>
               </span>

@@ -89,4 +89,21 @@ describe('LineChart', () => {
     const marker = container.querySelector(`circle.${styles.mark1}`)!
     assert.ok(Math.abs(x - Number(marker.getAttribute('cx'))) < 0.1 && Math.abs(y - Number(marker.getAttribute('cy'))) < 0.1, 'the line ends on the marker')
   })
+
+  test('a series shorter than the categories draws and says nothing for the missing months', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    const short: readonly [LineSeries, LineSeries] = [
+      { name: 'Deposits', values: SERIES[0].values.slice(0, 10) },
+      { name: 'Withdrawals', values: SERIES[1].values },
+    ]
+    const asked: unknown[] = []
+    const format = (v: number) => {
+      asked.push(v)
+      return `₹${v.toFixed(0)}L`
+    }
+    const { container } = render(<LineChart label="Year" categories={MONTHS} series={short} yTicks={[]} initial={11} format={format} title={(i) => `${MONTHS[i]} 2026`} />)
+    assert.ok(!container.innerHTML.includes('NaN'))
+    assert.ok(asked.every((v) => typeof v === 'number'))
+    assert.ok(screen.getByText('₹92L'), 'the series that has the month still shows it')
+  })
 })

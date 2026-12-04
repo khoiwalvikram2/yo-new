@@ -20,7 +20,7 @@ export function AgeBar({ minutes, target = 60 }: AgeBarProps) {
   const level = ageLevel(minutes, target)
   if (level === 'fresh') return null
   const share = target > 0 ? Math.min(1, minutes / target) : 1
-  const label = `${minutes} of the ${target} minute target`
+  const label = `${Math.round(minutes)} of the ${target} minute target`
   return (
     <span className={styles.bar} role="img" aria-label={label} title={label}>
       <span className={level === 'hot' ? styles.hot : styles.warm} style={{ width: `${share * 100}%` }} />

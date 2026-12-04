@@ -23,6 +23,7 @@ export interface DataTableColumn<T> {
   sort?: true | ((a: T, b: T) => number)
   sticky?: 'end'
   hidden?: boolean
+  /** The column's footer cell (a total). Not shown when a phone draws the rows as cards (`card`). */
   footer?: ReactNode
 }
 
@@ -60,9 +61,11 @@ export interface DataTableProps<T> {
   bulkActions?: ReactNode
   onRowActivate?: (row: T) => void
   /** On a phone, draws each row as one tappable card (title and value on the first line, meta below) in
-   *  place of the table. Tapping a card calls `onRowActivate`, so the row's details carry any actions.
-   *  Cards have no selection, row-action, expansion or sort controls (and no bulk bar): a page that needs
-   *  them on a phone does not pass `card`, and keeps the table. */
+   *  place of the table. Tapping a card calls `onRowActivate`, so the row's details carry any actions;
+   *  without `onRowActivate` a card is a plain list item, not a button.
+   *  Cards have no selection, row-action, expansion or sort controls (and no bulk bar), and column footers
+   *  (a totals row) are not shown: a page that needs them on a phone does not pass `card`, and keeps the
+   *  table, or prints the totals itself. */
   card?: (row: T) => DataTableCard
   openRowKey?: string
   expandable?: DataTableExpandable<T>
