@@ -23,6 +23,13 @@
   color: var(--ink-3);
 }
 
+/* a form with marks="optional" says "Optional" after the label of a field that is not required */
+.optional {
+  margin-left: 6px;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
 .hiddenLabel {
   position: absolute;
   width: 1px;
