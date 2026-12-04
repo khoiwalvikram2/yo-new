@@ -190,7 +190,7 @@ describe('Drawer', () => {
     assert.equal([...drawer.classList].some((name) => name.includes('_tall_')), false)
   })
 
-  test('a select inside the phone drawer closes with Done and leaves the drawer open with focus inside it', async () => {
+  test('a select inside the phone drawer closes with Done and gives focus back to the field', async () => {
     mockPhone(true)
     function DrawerWithSelect() {
       const [open, setOpen] = useState(true)
@@ -215,12 +215,10 @@ describe('Drawer', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
     await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Processing time' }), null))
     assert.ok(drawer.isConnected)
-    // Focus stays inside the drawer. It lands on the drawer's first control, not back on the field: Done unmounts
-    // the sheet while the drawer's focus manager re-takes focus (finding for Overlay/Sheet, reported in Task 9).
-    await waitFor(() => assert.ok(drawer.contains(document.activeElement)))
+    await waitFor(() => assert.ok(document.activeElement === field))
   })
 
-  test('a menu inside the phone drawer opens a sheet above it, Escape closes only the sheet, an item closes it too', async () => {
+  test('a menu inside the phone drawer opens a sheet above it; Escape, Done and an item each close only the sheet and return focus', async () => {
     mockPhone(true)
     const picked: string[] = []
     function DrawerWithMenu() {
@@ -236,12 +234,19 @@ describe('Drawer', () => {
     render(<DrawerWithMenu />)
     const drawer = await screen.findByRole('dialog', { name: 'Deposit request' })
     const trigger = screen.getByRole('button', { name: 'More actions' })
+    trigger.focus()
 
     fireEvent.click(trigger)
     let sheet = await screen.findByRole('dialog', { name: 'More actions' })
     fireEvent.keyDown(within(sheet).getByRole('menu'), { key: 'Escape' })
     await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'More actions' }), null))
     assert.ok(drawer.isConnected)
+    await waitFor(() => assert.ok(document.activeElement === trigger))
+
+    fireEvent.click(trigger)
+    sheet = await screen.findByRole('dialog', { name: 'More actions' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'More actions' }), null))
     await waitFor(() => assert.ok(document.activeElement === trigger))
 
     fireEvent.click(trigger)

@@ -79,7 +79,6 @@ function ToastItem({ record, paused }: { record: ToastRecord; paused: boolean })
         size="sm"
         label="Dismiss notification"
         icon={<IconX size={16} stroke={strokeFor(16)} />}
-        className={styles.dismiss}
         onClick={() => toast.dismiss(record.id)}
       />
     </li>
@@ -100,35 +99,35 @@ export function Toaster() {
   }, [])
 
   useEffect(() => {
+    const remainingMs = remaining.current
+    const started = startedAt.current
     const live = new Set(toasts.map((t) => t.id))
-    for (const id of remaining.current.keys()) {
+    for (const id of remainingMs.keys()) {
       if (!live.has(id)) {
-        remaining.current.delete(id)
-        startedAt.current.delete(id)
+        remainingMs.delete(id)
+        started.delete(id)
       }
     }
-    if (paused) {
-      // freeze what is left of each timer
-      for (const record of toasts) {
-        const started = startedAt.current.get(record.id)
-        if (started === undefined) continue
-        const left = (remaining.current.get(record.id) ?? record.duration) - (Date.now() - started)
-        remaining.current.set(record.id, Math.max(0, left))
-        startedAt.current.delete(record.id)
-      }
-      return
-    }
+    if (paused) return
 
     const timers: number[] = []
     for (const record of toasts) {
       if (record.duration <= 0) continue
-      const left = remaining.current.get(record.id) ?? record.duration
-      remaining.current.set(record.id, left)
-      startedAt.current.set(record.id, Date.now())
+      const left = remainingMs.get(record.id) ?? record.duration
+      remainingMs.set(record.id, left)
+      started.set(record.id, Date.now())
       timers.push(window.setTimeout(() => dismiss(record.id), left))
     }
     return () => {
       for (const timer of timers) window.clearTimeout(timer)
+      // what is left of each timer this run started, so a new toast or a pause never restarts the others
+      for (const record of toasts) {
+        const begun = started.get(record.id)
+        if (begun === undefined) continue
+        const left = (remainingMs.get(record.id) ?? record.duration) - (Date.now() - begun)
+        remainingMs.set(record.id, Math.max(0, left))
+        started.delete(record.id)
+      }
     }
   }, [toasts, paused, dismiss])
 

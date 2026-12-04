@@ -93,17 +93,19 @@
   }
 
   .drawer > header {
-    padding-top: 26px;
+    padding-top: 22px;
   }
 
   .grabber {
     position: absolute;
     top: 0;
-    left: 0;
-    right: 0;
+    left: 64px;
+    right: 64px;
     z-index: 1;
-    display: block;
-    height: 26px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    height: var(--ctl);
     padding: 0;
     border: 0;
     background: none;
@@ -115,7 +117,7 @@
     display: block;
     width: 36px;
     height: 5px;
-    margin: 8px auto 0;
+    margin-top: 8px;
     border-radius: var(--r-pill);
     background: var(--ink-4);
     opacity: .55;

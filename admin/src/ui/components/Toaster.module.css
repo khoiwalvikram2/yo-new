@@ -113,6 +113,12 @@
   animation-play-state: paused;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    display: none;
+  }
+}
+
 @keyframes countdown {
   from {
     transform: scaleX(1);

@@ -175,4 +175,18 @@ describe('Toaster', () => {
     })
     assert.equal(screen.queryByText('Bet voided'), null)
   })
+
+  test('a toast raised later does not give an earlier one more time', () => {
+    render(<Toaster />)
+    raise({ message: 'First', countdown: true })
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    raise({ message: 'Second', countdown: true })
+    act(() => {
+      vi.advanceTimersByTime(2100)
+    })
+    assert.equal(screen.queryByText('First'), null)
+    assert.ok(screen.getByText('Second'))
+  })
 })
