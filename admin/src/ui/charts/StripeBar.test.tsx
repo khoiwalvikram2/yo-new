@@ -26,7 +26,7 @@ describe('StripeBar', () => {
     fireEvent.pointerEnter(imps)
     assert.deepEqual(dimmed(), [true, false, true, true])
     assert.ok(screen.getByText('IMPS: ₹2,60,600 to 409 players'))
-    fireEvent.pointerLeave(imps.parentElement!)
+    fireEvent.pointerLeave(imps.parentElement!, { pointerType: 'mouse' })
     assert.deepEqual(dimmed(), [false, false, false, false])
     assert.equal(screen.queryByText('IMPS: ₹2,60,600 to 409 players'), null)
   })
@@ -38,5 +38,26 @@ describe('StripeBar', () => {
     fireEvent.pointerEnter(parts()[0])
     assert.deepEqual(dimmed(), [false, true, true, true])
     assert.ok(screen.getByText('UPI: ₹7,69,400 to 1,203 players'))
+  })
+
+  test('a finger lifting off a legend item or a part keeps its detail', () => {
+    render(<StripeBar label="Paid out by method" parts={PARTS} />)
+    const imps = screen.getByRole('button', { name: 'IMPS 21%' })
+    fireEvent.pointerEnter(imps, { pointerType: 'touch' })
+    fireEvent.pointerLeave(imps.parentElement!, { pointerType: 'touch' })
+    assert.deepEqual(dimmed(), [true, false, true, true])
+    fireEvent.pointerEnter(parts()[2], { pointerType: 'touch' })
+    fireEvent.pointerLeave(screen.getByRole('img'), { pointerType: 'touch' })
+    assert.deepEqual(dimmed(), [true, true, false, true])
+    assert.ok(screen.getByText('NEFT: ₹1,48,900 to 233 players'))
+  })
+
+  test('only a focused legend item is read out', () => {
+    const { container } = render(<StripeBar label="Paid out by method" parts={PARTS} />)
+    const live = () => container.querySelector('[aria-live="polite"]')!.textContent
+    fireEvent.pointerEnter(screen.getByRole('button', { name: 'IMPS 21%' }), { pointerType: 'mouse' })
+    assert.equal(live(), '')
+    fireEvent.focus(screen.getByRole('button', { name: 'NEFT 12%' }))
+    assert.equal(live(), 'NEFT: ₹1,48,900 to 233 players')
   })
 })

@@ -2,7 +2,8 @@ import { useId, useRef } from 'react'
 import clsx from 'clsx'
 import { usePhonePresentation } from '../components/usePhonePresentation'
 import { ChartTip } from './ChartTip'
-import { useChartNav, useWidth } from './useChartNav'
+import { useChartNav } from './useChartNav'
+import { useWidth } from './useWidth'
 import styles from './LineChart.module.css'
 
 export interface LineSeries {
@@ -53,7 +54,7 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
   const phone = usePhonePresentation()
   const id = useId().replace(/[^\w-]/g, '')
   const last = Math.max(1, categories.length - 1)
-  const { shown, handlers } = useChartNav({
+  const { shown, byKey, handlers } = useChartNav({
     count: categories.length,
     fallback: initial,
     pick: (e) => {
@@ -68,13 +69,15 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
   const lines = series.map((s) => s.points ?? s.values)
   const all = [...lines.flat(), ...yTicks.map((t) => t.value)]
   const [lo, hi] = [Math.min(...all), Math.max(...all)]
-  const floor = lo - (hi - lo) * 0.06
+  // Room under the lowest point, so the striped area reads as an area and not a strip.
+  const floor = lo - (hi - lo) * 0.2
   const range = hi + (hi - lo) * 0.02 - floor || 1
   const Y = (v: number) => BASE - ((BASE - TOP) * (v - floor)) / range
   const along = (count: number) => (i: number) => left + ((right - left) * i) / Math.max(1, count - 1)
   const cx = along(categories.length)
   const [path1, path2] = lines.map((line) => smooth(line, along(line.length), Y))
 
+  const drawn = width > 0 && categories.length > 0
   const px = cx(shown)
   const y1 = Y(first.values[shown])
   const side = px + 16 + TIP_W > width ? 'left' : 'right'
@@ -82,7 +85,7 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
   return (
     <div ref={ref} className={styles.wrap} role="group" aria-label={label} {...handlers}>
       <svg className={styles.svg} viewBox={`0 0 ${width} ${HEIGHT}`} height={HEIGHT} aria-hidden="true">
-        {width > 0 ? (
+        {drawn ? (
           <>
             <defs>
               <pattern id={`${id}s`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
@@ -105,7 +108,7 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
               ),
             )}
             <g className={styles.lines}>
-              <path className={styles.area} fill={`url(#${id}s)`} mask={`url(#${id}m)`} d={`${path2}L${f(right)},${BASE}L${f(left)},${BASE}Z`} />
+              <path fill={`url(#${id}s)`} mask={`url(#${id}m)`} d={`${path2}L${f(right)},${BASE}L${f(left)},${BASE}Z`} />
               <path className={styles.second} d={path2} />
               <path className={styles.first} d={path1} />
             </g>
@@ -117,17 +120,24 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
           </>
         ) : null}
       </svg>
-      <ChartTip x={side === 'left' ? Math.max(px, left + TIP_W + 12) : px} y={Math.max(46, y1)} side={side}>
-        <span className={styles.tipBody}>
-          <b>{title(shown)}</b>
-          {series.map((s, k) => (
-            <span key={s.name} className={clsx(styles.row, k === 0 ? styles.rowFirst : styles.rowSecond)}>
-              <i aria-hidden="true" />
-              <span className={styles.name}>{s.name}</span> <b>{format(s.values[shown])}</b>
-            </span>
-          ))}
-        </span>
-      </ChartTip>
+      {categories.length > 0 ? (
+        <ChartTip
+          x={side === 'left' ? Math.max(px, left + TIP_W + 12) : px}
+          y={Math.max(46, y1)}
+          side={side}
+          say={byKey ? `${title(shown)}: ${series.map((s) => `${s.name} ${format(s.values[shown])}`).join(', ')}` : undefined}
+        >
+          <span className={styles.tipBody}>
+            <b>{title(shown)}</b>
+            {series.map((s, k) => (
+              <span key={s.name} className={clsx(styles.row, k === 0 ? styles.rowFirst : styles.rowSecond)}>
+                <i aria-hidden="true" />
+                <span className={styles.name}>{s.name}</span> <b>{format(s.values[shown])}</b>
+              </span>
+            ))}
+          </span>
+        </ChartTip>
+      ) : null}
     </div>
   )
 }

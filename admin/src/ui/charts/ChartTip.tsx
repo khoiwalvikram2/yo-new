@@ -10,14 +10,19 @@ export interface ChartTipProps {
   side?: 'left' | 'right'
   /** `light` is the pill on the dark card; `card` a frosted label on a light card. @default 'card' */
   tone?: 'light' | 'card'
+  /** Read out politely. Charts pass it only for keyboard picks, so a pointer sweep or new data stays quiet. */
+  say?: string
   children: ReactNode
 }
 
-/** The label a chart shows for its picked point. Empty, it is invisible; changes are read out politely. */
-export function ChartTip({ x, y, side, tone = 'card', children }: ChartTipProps) {
+/** The label a chart shows for its picked point; empty, it is invisible. It is drawn for the eye only: `say` is what is read out. */
+export function ChartTip({ x, y, side, tone = 'card', say, children }: ChartTipProps) {
   return (
-    <div className={clsx(styles.tip, styles[tone], styles[side ?? 'above'])} style={{ left: x, top: y }} aria-live="polite">
-      {children}
-    </div>
+    <>
+      <div className={clsx(styles.tip, styles[tone], styles[side ?? 'above'])} style={{ left: x, top: y }} aria-hidden="true">
+        {children}
+      </div>
+      <span className={styles.say} aria-live="polite">{say}</span>
+    </>
   )
 }

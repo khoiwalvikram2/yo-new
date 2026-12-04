@@ -42,10 +42,37 @@ describe('LineChart', () => {
   test('draws a dashed line, a striped area and a solid line, and bolds the picked category', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
     const { container } = render(chart())
-    for (const cls of [styles.first, styles.second, styles.area]) assert.ok(container.querySelector(`path.${cls}`), cls)
+    for (const cls of [styles.first, styles.second]) assert.ok(container.querySelector(`path.${cls}`), cls)
+    assert.ok(container.querySelector('path[mask]'), 'the striped area')
     const picked = [...container.querySelectorAll(`text.${styles.on}`)].map((t) => t.textContent)
     assert.deepEqual(picked, ['Nov'])
     assert.equal(container.querySelectorAll('line').length, 1, 'one guide and no grid lines')
+  })
+
+  test('an initial category past the end opens on the last one', () => {
+    render(<LineChart label="Year" categories={MONTHS} series={SERIES} yTicks={[]} initial={20} format={(v) => `₹${v}L`} title={(i) => `${MONTHS[i]} 2026`} />)
+    assert.ok(screen.getByText('Dec 2026'))
+    assert.ok(screen.getByText('₹124L'))
+  })
+
+  test('with no categories it draws nothing and asks for no title', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    let asked = false
+    const empty: readonly [LineSeries, LineSeries] = [{ name: 'A', values: [] }, { name: 'B', values: [] }]
+    const { container } = render(<LineChart label="Empty" categories={[]} series={empty} yTicks={[]} initial={0} format={String} title={() => { asked = true; return 'x' }} />)
+    assert.equal(container.querySelector('svg')!.childElementCount, 0)
+    assert.equal(asked, false)
+    assert.ok(!container.innerHTML.includes('NaN'))
+  })
+
+  test('only a keyboard pick is read out', () => {
+    const { container } = render(chart())
+    const live = () => container.querySelector('[aria-live="polite"]')!.textContent
+    fireEvent.pointerMove(screen.getByRole('group'))
+    assert.equal(live(), '')
+    fireEvent.keyDown(screen.getByRole('group'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group'), { key: 'ArrowLeft' })
+    assert.equal(live(), 'Oct 2026: Deposits ₹109L, Withdrawals ₹80L')
   })
 
   test('a denser line still passes through each category value', () => {

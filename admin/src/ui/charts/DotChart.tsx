@@ -2,7 +2,8 @@ import { useRef, type ReactElement } from 'react'
 import clsx from 'clsx'
 import { usePhonePresentation } from '../components/usePhonePresentation'
 import { ChartTip } from './ChartTip'
-import { clamp, useChartNav, useWidth } from './useChartNav'
+import { useChartNav } from './useChartNav'
+import { clamp, useWidth } from './useWidth'
 import styles from './DotChart.module.css'
 
 export interface DotChartProps {
@@ -39,7 +40,7 @@ export function DotChart({ label, values, current, highlightFrom, futureFaint = 
   const width = useWidth(ref)
   const phone = usePhonePresentation()
   const span = Math.max(1, values.length - 1)
-  const { sel, shown, handlers } = useChartNav({
+  const { sel, shown, byKey, handlers } = useChartNav({
     count: current + 1,
     fallback: current,
     pick: (e) => {
@@ -53,6 +54,7 @@ export function DotChart({ label, values, current, highlightFrom, futureFaint = 
   const { pitch, cols, ox } = grid(width, phone)
   const r = phone ? 2.2 : 2.4
   const height = ROWS * pitch + 4
+  const drawn = width > 0 && values.length > 0
   const max = Math.max(...values) * 1.08 || 1
   const colOf = (i: number) => Math.round((i * (cols - 1)) / span)
   const valueAt = (col: number) => at(values, (col * span) / (cols - 1))
@@ -64,7 +66,7 @@ export function DotChart({ label, values, current, highlightFrom, futureFaint = 
   const my = Math.max(r + 3, Y(level(valueAt(picked))) - 2)
 
   const dots: ReactElement[] = []
-  for (let col = 0; width > 0 && col < cols; col++) {
+  for (let col = 0; drawn && col < cols; col++) {
     const future = futureFaint && (col * span) / (cols - 1) > current + 0.001
     const filled = future ? 1 : level(valueAt(col))
     for (let k = 0; k < Math.max(filled, 2); k++) {
@@ -78,7 +80,7 @@ export function DotChart({ label, values, current, highlightFrom, futureFaint = 
   return (
     <div ref={ref} className={styles.wrap} role="group" aria-label={label} {...handlers}>
       <svg className={styles.svg} viewBox={`0 0 ${width} ${height}`} height={height} aria-hidden="true">
-        {width > 0 ? (
+        {drawn ? (
           <>
             <line className={styles.guide} x1={0} x2={width} y1={my} y2={my} />
             <line className={styles.guide} x1={mx} x2={mx} y1={0} y2={height} />
@@ -87,9 +89,11 @@ export function DotChart({ label, values, current, highlightFrom, futureFaint = 
           </>
         ) : null}
       </svg>
-      <ChartTip tone="light" x={mx} y={my} side={mx < 170 ? 'right' : 'left'}>
-        {tip(shown, sel !== null)}
-      </ChartTip>
+      {values.length > 0 ? (
+        <ChartTip tone="light" x={mx} y={my} side={mx < 170 ? 'right' : 'left'} say={byKey ? tip(shown, true) : undefined}>
+          {tip(shown, sel !== null)}
+        </ChartTip>
+      ) : null}
     </div>
   )
 }

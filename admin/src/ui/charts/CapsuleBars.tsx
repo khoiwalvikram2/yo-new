@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import clsx from 'clsx'
 import { ChartTip } from './ChartTip'
-import { clamp, useChartNav, useWidth } from './useChartNav'
+import { useChartNav } from './useChartNav'
+import { clamp, useWidth } from './useWidth'
 import styles from './CapsuleBars.module.css'
 
 export interface CapsuleBarsProps {
@@ -19,7 +20,7 @@ export function CapsuleBars({ label, values, tip }: CapsuleBarsProps) {
   const ref = useRef<HTMLDivElement>(null)
   const width = useWidth(ref)
   const n = values.length
-  const { sel, shown, handlers } = useChartNav({
+  const { sel, shown, byKey, handlers } = useChartNav({
     count: n,
     fallback: n - 1,
     pick: (e) => {
@@ -43,9 +44,11 @@ export function CapsuleBars({ label, values, tip }: CapsuleBarsProps) {
           </span>
         ))}
       </div>
-      <ChartTip x={clamp((shown + 0.5) * slot, 48, width - 48)} y={HEIGHT - Math.max(MIN_BAR, share(values[shown]) * HEIGHT)}>
-        {sel === null ? null : tip(sel)}
-      </ChartTip>
+      {n > 0 ? (
+        <ChartTip x={clamp((shown + 0.5) * slot, 48, width - 48)} y={HEIGHT - Math.max(MIN_BAR, share(values[shown]) * HEIGHT)} say={byKey ? tip(shown) : undefined}>
+          {sel === null ? null : tip(sel)}
+        </ChartTip>
+      ) : null}
     </div>
   )
 }

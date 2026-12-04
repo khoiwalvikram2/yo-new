@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { usePhonePresentation } from '../components/usePhonePresentation'
 import { ChartTip } from './ChartTip'
-import { clamp, useWidth } from './useChartNav'
+import { clamp, useWidth } from './useWidth'
 import styles from './CapsuleProgress.module.css'
 
 export interface CapsuleProgressProps {
@@ -10,10 +10,15 @@ export interface CapsuleProgressProps {
   total: number
   /** @default 26, 22 on phones */
   capsules?: number
+  /** How `value` and `total` are written. @default Indian digit grouping, as Money's default */
+  format?: (v: number) => string
 }
 
-/** Progress as a row of capsules, the done share in indigo. Pointing at it shows "value of total". */
-export function CapsuleProgress({ label, value, total, capsules }: CapsuleProgressProps) {
+const indian = (v: number) => v.toLocaleString('en-IN')
+const isMouse = (e: PointerEvent) => e.pointerType === 'mouse'
+
+/** Progress as a row of capsules, the done share in indigo. A mouse over it, or a tap, shows "value of total". */
+export function CapsuleProgress({ label, value, total, capsules, format = indian }: CapsuleProgressProps) {
   const ref = useRef<HTMLDivElement>(null)
   const width = useWidth(ref)
   const phone = usePhonePresentation()
@@ -22,15 +27,23 @@ export function CapsuleProgress({ label, value, total, capsules }: CapsuleProgre
   const share = total > 0 ? clamp(value / total, 0, 1) : 0
   const filled = Math.round(count * share)
   const x = clamp(((filled - 0.5) * width) / count, 64, width - 64)
+  const ofTotal = `${format(value)} of ${format(total)}`
 
   return (
-    <div ref={ref} className={styles.wrap} onPointerEnter={() => setPointed(true)} onPointerDown={() => setPointed(true)} onPointerLeave={() => setPointed(false)}>
-      <div className={styles.bar} role="img" aria-label={`${Math.round(share * 100)} percent: ${label}`} style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
+    <div
+      ref={ref}
+      className={styles.wrap}
+      onPointerEnter={(e) => isMouse(e) && setPointed(true)}
+      // A lifted finger also leaves, so on touch the label stays until a second tap.
+      onPointerDown={(e) => (isMouse(e) ? setPointed(true) : setPointed((on) => !on))}
+      onPointerLeave={(e) => isMouse(e) && setPointed(false)}
+    >
+      <div className={styles.bar} role="img" aria-label={`${Math.round(share * 100)} percent: ${label}, ${ofTotal}`} style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {Array.from({ length: count }, (_, i) => (
           <span key={i} className={i < filled ? styles.on : undefined} style={{ animationDelay: `${200 + i * 22}ms` }} />
         ))}
       </div>
-      <ChartTip x={x} y={0}>{pointed && filled > 0 ? `${value} of ${total}` : null}</ChartTip>
+      <ChartTip x={x} y={0}>{pointed && filled > 0 ? ofTotal : null}</ChartTip>
     </div>
   )
 }

@@ -1,6 +1,5 @@
-import { useLayoutEffect, useState, type HTMLAttributes, type PointerEvent, type RefObject } from 'react'
-
-export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+import { useState, type HTMLAttributes, type PointerEvent } from 'react'
+import { clamp } from './useWidth'
 
 export interface ChartNavOptions {
   count: number
@@ -12,8 +11,10 @@ export interface ChartNavOptions {
 
 export interface ChartNav {
   sel: number | null
-  /** `sel ?? fallback` */
+  /** `sel ?? fallback`, held to the points there are (0 when there are none). */
   shown: number
+  /** True while the pick came from an arrow key: only those are read out, so a pointer sweep or new data stays quiet. */
+  byKey: boolean
   handlers: Pick<HTMLAttributes<HTMLElement>, 'onPointerMove' | 'onPointerDown' | 'onPointerLeave' | 'onKeyDown' | 'onBlur' | 'tabIndex'>
 }
 
@@ -21,44 +22,34 @@ const STEP: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 }
 
 /** One way to read every chart: pointer, touch or the arrow keys pick a point; a mouse leaving, blur or Escape go back. */
 export function useChartNav({ count, fallback, pick }: ChartNavOptions): ChartNav {
-  const [sel, setSel] = useState<number | null>(null)
-  const shown = sel ?? fallback
-  const onPointer = (e: PointerEvent<HTMLElement>) => setSel(clamp(pick(e), 0, count - 1))
+  const [picked, setPicked] = useState<{ i: number; byKey: boolean } | null>(null)
+  const last = Math.max(0, count - 1)
+  const shown = clamp(picked?.i ?? fallback, 0, last)
+  const onPointer = (e: PointerEvent<HTMLElement>) => {
+    const i = pick(e)
+    if (Number.isFinite(i)) setPicked({ i: clamp(i, 0, last), byKey: false })
+  }
+  const clear = () => setPicked(null)
   return {
-    sel,
+    sel: picked?.i ?? null,
     shown,
+    byKey: picked?.byKey ?? false,
     handlers: {
       tabIndex: 0,
       onPointerMove: onPointer,
       onPointerDown: onPointer,
       // A lifted finger also leaves; only a mouse leaving clears, so a tapped point stays readable.
       onPointerLeave: (e) => {
-        if (e.pointerType === 'mouse') setSel(null)
+        if (e.pointerType === 'mouse') clear()
       },
       onKeyDown: (e) => {
         const step = STEP[e.key]
         if (step) {
           e.preventDefault()
-          setSel(clamp(shown + step, 0, count - 1))
-        } else if (e.key === 'Escape') setSel(null)
+          setPicked({ i: clamp(shown + step, 0, last), byKey: true })
+        } else if (e.key === 'Escape') clear()
       },
-      onBlur: () => setSel(null),
+      onBlur: clear,
     },
   }
-}
-
-/** The element's width in CSS px, kept current as it resizes; 0 until it has been laid out. */
-export function useWidth(ref: RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const sync = () => setWidth(el.clientWidth)
-    sync()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(sync)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref])
-  return width
 }

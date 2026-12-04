@@ -20,7 +20,23 @@ describe('CapsuleBars', () => {
     assert.equal(screen.queryByText('bar 2'), null)
     fireEvent.keyDown(group, { key: 'ArrowLeft' })
     assert.deepEqual(flags(container, styles.sel), [false, false, true, false])
-    assert.ok(screen.getByText('bar 2'))
+    assert.ok(screen.getByText('bar 2', { selector: 'div[aria-hidden="true"]' }))
+  })
+
+  test('only a keyboard pick is read out', () => {
+    const { container } = render(bars())
+    const live = () => container.querySelector('[aria-live="polite"]')!.textContent
+    fireEvent.pointerMove(screen.getByRole('group'))
+    assert.equal(live(), '')
+    fireEvent.keyDown(screen.getByRole('group'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group'), { key: 'ArrowLeft' })
+    assert.equal(live(), 'bar 2')
+  })
+
+  test('with no values it draws no bars and no label', () => {
+    const { container } = render(<CapsuleBars label="Online" values={[]} tip={() => 'x'} />)
+    assert.equal(container.querySelectorAll(`.${styles.bar}`).length, 0)
+    assert.ok(!container.innerHTML.includes('NaN'))
   })
 
   test('bars are as tall as their share of the largest', () => {

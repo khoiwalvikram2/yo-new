@@ -1,6 +1,7 @@
 /* A stacked breakdown in --cat-1 to --cat-4 with diagonal stripes and a soft top light. Pointing at or
    focusing a part dims the others; the parts grow in on entrance. */
 .root {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -93,6 +94,15 @@
   color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
+}
+
+.say {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @keyframes grow {

@@ -6,6 +6,7 @@ import styles from './DotChart.module.css'
 
 const HOURS = [3.1, 2.2, 1.4, 1, 0.8, 0.9, 1.6, 2.4, 3.2, 3.9, 4.4, 4.1, 4.6, 5.2, 5.6, 5.1, 5.9, 6.8, 8.2, 8.9, 9.4, 8.6, 6.1, 4.2]
 const tip = (i: number, hovered: boolean) => `${hovered ? 'picked' : 'now'} ${i}`
+const drawnTip = (text: string) => screen.getByText(text, { selector: 'div[aria-hidden="true"]' })
 const chart = () => <DotChart label="Net revenue by hour" values={HOURS} current={21} highlightFrom={18} futureFaint tip={tip} />
 
 describe('DotChart', () => {
@@ -17,12 +18,33 @@ describe('DotChart', () => {
 
   test('the tip shows the current value until a column is picked', () => {
     render(chart())
-    assert.ok(screen.getByText('now 21'))
+    assert.ok(drawnTip('now 21'))
     const group = screen.getByRole('group')
     fireEvent.keyDown(group, { key: 'ArrowLeft' })
-    assert.ok(screen.getByText('picked 20'))
+    assert.ok(drawnTip('picked 20'))
     for (let i = 0; i < 3; i++) fireEvent.keyDown(group, { key: 'ArrowRight' })
-    assert.ok(screen.getByText('picked 21'), 'a later hour cannot be picked')
+    assert.ok(drawnTip('picked 21'), 'a later hour cannot be picked')
+  })
+
+  test('a data change and a pointer move say nothing; an arrow key does', () => {
+    const { container, rerender } = render(chart())
+    const live = () => container.querySelector('[aria-live="polite"]')!.textContent
+    rerender(<DotChart label="Net revenue by hour" values={HOURS.map((v, i) => (i === 21 ? v + 1 : v))} current={21} highlightFrom={18} futureFaint tip={tip} />)
+    assert.equal(live(), '')
+    fireEvent.pointerMove(screen.getByRole('group'))
+    assert.equal(live(), '')
+    fireEvent.keyDown(screen.getByRole('group'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('group'), { key: 'ArrowLeft' })
+    assert.equal(live(), 'picked 20')
+  })
+
+  test('with no values it draws nothing and asks for no tip', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(240)
+    let asked = false
+    const { container } = render(<DotChart label="Empty" values={[]} current={0} highlightFrom={0} tip={() => { asked = true; return 'x' }} />)
+    assert.equal(container.querySelector('svg')!.childElementCount, 0)
+    assert.equal(asked, false)
+    assert.ok(!container.innerHTML.includes('NaN'))
   })
 
   test('the recent stretch is mint, later hours faint, and the picked column white', () => {
