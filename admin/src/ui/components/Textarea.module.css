@@ -45,7 +45,7 @@
 }
 
 /* focus on an errored field: a heavier red edge and the focus halo, so focus still shows where it is */
-.textarea.error:focus-visible {
+.textarea.error:not(:disabled):focus-visible {
   box-shadow: inset 0 0 0 2px var(--neg-ink), 0 0 0 3.5px var(--ring);
 }
 

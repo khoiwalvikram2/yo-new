@@ -79,7 +79,7 @@ test.each([
   ['Select.module.css', '.error .select', '.error .select:focus'],
   ['DateField.module.css', '.input.invalid', '.input.invalid:focus:not(:disabled)'],
   ['Listbox.module.css', '.error', '.error:focus-within'],
-  ['Textarea.module.css', '.textarea.error', '.textarea.error:focus-visible'],
+  ['Textarea.module.css', '.textarea.error', '.textarea.error:not(:disabled):focus-visible'],
 ])('%s: an errored field looks different when it takes focus', (file, resting, focused) => {
   const rules = rulesOf(readFileSync(join(dir, file), 'utf8'))
   const shadow = (selector: string) => {
