@@ -1,5 +1,4 @@
-/* Upload (kit p3 .drop / .files / .file). The classic skin has no upload drawing; it takes the same
-   geometry on its own tokens, and the player skin only swaps in the kit-only tokens below. */
+/* Upload: a dashed drop zone on --field, file rows as quiet tiles. */
 
 .root {
   display: grid;
@@ -15,9 +14,9 @@
 .legend {
   padding: 0;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-sec);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 /* The real input stays in the form, out of sight and out of the tab order; the zone's button opens it. */
@@ -45,13 +44,13 @@
   min-width: 0;
   margin: 0;
   padding: 22px 16px;
-  border: 1.5px dashed var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--surf-3);
+  border: 1.5px dashed var(--line-2);
+  border-radius: 16px;
+  background: var(--field);
   color: var(--ink-3);
   font: inherit;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   text-align: center;
   cursor: pointer;
   transition: border-color var(--t-1) ease, background-color var(--t-1) ease;
@@ -74,7 +73,7 @@
 
 .drop:disabled {
   border-color: var(--line);
-  background: var(--surf-3);
+  background: var(--field);
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -85,16 +84,17 @@
   width: 44px;
   height: 44px;
   margin-bottom: 4px;
-  border-radius: var(--ui-radius);
-  background: var(--acc-soft);
-  color: var(--acc-ink);
+  border-radius: var(--r-tile);
+  background: var(--fill);
+  color: var(--ink-2);
 }
 
 .prompt {
   min-width: 0;
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--t-body);
   font-weight: 600;
+  line-height: var(--l-body);
   overflow-wrap: anywhere;
 }
 
@@ -113,9 +113,9 @@
 
 .error {
   color: var(--neg-ink);
-  font-size: 13px;
+  font-size: var(--t-sec);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 /* ---------- file rows ---------- */
@@ -132,13 +132,11 @@
   gap: 12px;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--surf);
+  border-radius: 16px;
+  background: var(--fill);
 }
 
 .fileError {
-  border-color: color-mix(in srgb, var(--neg-ink) 35%, transparent);
   background: var(--neg-bg);
 }
 
@@ -149,12 +147,11 @@
   width: 64px;
   height: 42px;
   overflow: hidden;
-  border-radius: var(--ui-radius);
-  background: var(--surf-3);
+  border-radius: var(--r-tile);
+  background: var(--surf);
   color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: var(--t-cap);
+  font-weight: 600;
 }
 
 .thumb img {
@@ -196,7 +193,7 @@
 }
 
 .zoom img {
-  border-radius: var(--ui-radius);
+  border-radius: var(--r-tile);
 }
 
 /* A zoomable image that will not load has nothing to open: its placeholder fills the tile instead. */
@@ -221,9 +218,9 @@
   display: block;
   overflow: hidden;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: var(--l-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -232,8 +229,8 @@
   display: block;
   margin-top: 1px;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   overflow-wrap: anywhere;
 }
 
@@ -247,7 +244,7 @@
   height: 4px;
   margin-top: 6px;
   overflow: hidden;
-  border-radius: var(--ui-radius);
+  border-radius: var(--r-pill);
   background: var(--track);
 }
 
@@ -263,51 +260,4 @@
   .barFill {
     transition: none;
   }
-}
-
-/* Player skin (admin UI kit; off under <html data-skin="classic">). */
-/* Kit .drop: a 1.5px --line-3 dash on --panel-2 and a charcoal --bar icon tile with a white glyph in both
-   themes; "browse" is the kit link colour; disabled is the kit's grey fill instead of the base opacity.
-   The legend follows the kit field label (14px 600), so it matches its sibling fields. */
-:global(html:not([data-skin='classic'])) .legend {
-  padding: 0 0 6px;
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-:global(html:not([data-skin='classic'])) .drop {
-  border-color: var(--line-3);
-  background: var(--panel-2);
-}
-
-/* The base hover outranks the zone rule above; the drag-over class does not, so it is restated. */
-:global(html:not([data-skin='classic'])) .over {
-  border-color: var(--acc);
-  background: var(--acc-soft);
-}
-
-:global(html:not([data-skin='classic'])) .drop:disabled {
-  border-color: var(--line-2);
-  background: var(--disabled-bg);
-  color: var(--disabled-fg);
-  opacity: 1;
-}
-
-:global(html:not([data-skin='classic'])) .icon {
-  background: var(--bar);
-  color: #FFFFFF;
-}
-
-:global(html:not([data-skin='classic'])) .browse {
-  color: var(--link);
-}
-
-:global(html:not([data-skin='classic'])) .drop:disabled .prompt,
-:global(html:not([data-skin='classic'])) .drop:disabled .browse {
-  color: var(--disabled-fg);
-}
-
-/* Player skin, Step 6: the drag-over wash stays the kit's red tint (--acc-soft is neutral here). */
-:global(html:not([data-skin='classic'])) .over {
-  background: var(--acc-tint);
 }

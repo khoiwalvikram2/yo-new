@@ -46,6 +46,11 @@ describe('Steps', () => {
     assert.equal(second.getAttribute('aria-current'), 'step')
   })
 
+  test('says which step of how many', () => {
+    render(<Steps label="Form steps" steps={[...STEPS, { title: 'Done' }]} current={1} />)
+    assert.ok(screen.getByText('Step 2 of 4'))
+  })
+
   test('without onSelect no step is interactive', () => {
     render(<Steps label="Form steps" steps={STEPS} current={2} />)
     assert.equal(screen.queryByRole('button'), null)

@@ -35,14 +35,16 @@ function stateFor(step: StepItem, index: number, current: number): StepState {
 const SR_STATE: Partial<Record<StepState, string>> = { done: ', completed', error: ', has errors' }
 
 /**
- * Wizard progress (kit p3 .steps): one bordered strip of equal cells, an ordered list with
- * aria-current="step" on the current step. It stacks vertically when its own width runs short.
+ * Wizard progress: numbered markers joined by a thin connector, an ordered list with
+ * aria-current="step" on the current step. "Step n of m" is text on phones, where only the current
+ * title fits, and is read aloud everywhere.
  */
 export function Steps({ label, steps, current, onSelect, className }: StepsProps) {
   const baseId = useId()
 
   return (
     <nav className={clsx(styles.root, className)} aria-label={label}>
+      <p className={styles.progress}>Step {current + 1} of {steps.length}</p>
       <ol className={styles.list}>
         {steps.map((step, index) => {
           const state = stateFor(step, index, current)

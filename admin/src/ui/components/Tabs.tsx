@@ -78,7 +78,7 @@ export function Tabs<T extends string>({
 
   return (
     <div
-      className={clsx(line ? lineStyles.line : styles.seg, size === 'sm' && (line ? lineStyles.sm : styles.sm), className)}
+      className={clsx(line ? lineStyles.line : [styles.seg, lineStyles.scroll], size === 'sm' && (line ? lineStyles.sm : styles.sm), className)}
       role="tablist"
       aria-label={label}
       aria-orientation={orientation}
