@@ -26,7 +26,7 @@ const FIELDS: readonly [string, (required: boolean) => ReactElement][] = [
   ['TextField', (required) => <TextField label="Name" value="" onChange={noop} required={required} />],
   ['NumberField', (required) => <NumberField label="Amount" value={null} onChange={noop} required={required} />],
   ['Textarea', (required) => <Textarea label="Remark" value="" onChange={noop} required={required} />],
-  ['PasswordField', (required) => <PasswordField label="Password" value="" onChange={noop} required={required} />],
+  ['PasswordField', (required) => <PasswordField label="Password" autoComplete="new-password" value="" onChange={noop} required={required} />],
   ['Combobox', (required) => <Combobox label="Fruit" options={options} required={required} />],
   ['MultiSelect', (required) => <MultiSelect label="Fruits" options={options} defaultValue={[]} required={required} />],
   ['DateTimeField', (required) => <DateTimeField label="Starts" value="" onChange={noop} required={required} />],
