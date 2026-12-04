@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Toaster } from './Toaster'
 import { toast, TOAST_DURATION_MS, TOAST_UNDO_DURATION_MS } from './toast'
+import styles from './Toaster.module.css'
 
 beforeEach(() => {
   toast.clear()
@@ -199,5 +200,14 @@ describe('Toaster', () => {
     assert.match(host, /right:\s*12px/)
     assert.doesNotMatch(host, /left:\s*50%/)
     assert.doesNotMatch(host, /translateX/)
+  })
+
+  test('on touch, Undo is as tall as a control; on a desktop it stays small', () => {
+    const css = readFileSync(join(__dirname, 'Toaster.module.css'), 'utf8')
+    assert.match(css, /@media \(max-width: 1023px\), \(pointer: coarse\)\s*\{[^}]*\.action\s*\{[^}]*min-height:\s*var\(--ctl\)/s)
+    assert.doesNotMatch(/\n\.action\s*\{([^}]*)\}/.exec(css)?.[1] ?? '', /min-height/)
+    render(<Toaster />)
+    raise({ message: 'Bet voided', action: { label: 'Undo', onClick: () => {} } })
+    assert.ok(screen.getByRole('button', { name: 'Undo' }).classList.contains(styles.action))
   })
 })

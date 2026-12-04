@@ -133,8 +133,11 @@
   min-width: 0;
 }
 
+/* the text stays small; the target is a whole control */
 .todayButton {
   flex: none;
+  min-width: var(--ctl);
+  min-height: var(--ctl);
 }
 
 /* in a phone sheet the calendar takes the sheet's width */

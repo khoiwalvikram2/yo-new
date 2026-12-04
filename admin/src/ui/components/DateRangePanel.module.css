@@ -140,3 +140,10 @@
     border-top: 0;
   }
 }
+
+/* On touch Reset and Apply are whole controls; a desktop keeps the small buttons. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .action {
+    min-height: var(--ctl);
+  }
+}

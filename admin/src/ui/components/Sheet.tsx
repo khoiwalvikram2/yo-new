@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Button } from './Button'
 import { Overlay } from './Overlay'
 import styles from './Sheet.module.css'
@@ -22,10 +22,11 @@ export function Sheet({ open, onOpenChange, title, children, footer }: SheetProp
   const titleId = `${useId()}-title`
   // What had focus as the sheet opened: its trigger. Done removes the focused element, and a drawer under the
   // sheet would take the focus for its own first control, so Done hands it back to the trigger itself.
+  // Read as the sheet opens, before the focus manager moves focus into it (that runs in a later effect).
   const opener = useRef<Element | null>(null)
-  const wasOpen = useRef(false)
-  if (open && !wasOpen.current && typeof document !== 'undefined') opener.current = document.activeElement
-  wasOpen.current = open
+  useLayoutEffect(() => {
+    if (open) opener.current = document.activeElement
+  }, [open])
   const done = () => {
     onOpenChange(false)
     setTimeout(() => {

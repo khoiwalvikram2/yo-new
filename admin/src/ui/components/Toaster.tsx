@@ -58,6 +58,7 @@ function ToastItem({ record, paused }: { record: ToastRecord; paused: boolean })
         <Button
           variant="ghost"
           size="sm"
+          className={styles.action}
           onClick={() => {
             toast.dismiss(record.id)
             record.action?.onClick()

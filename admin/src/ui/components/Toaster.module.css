@@ -157,3 +157,10 @@
     transform: translateY(24px);
   }
 }
+
+/* On touch the action (Undo) is a whole control; a desktop keeps the small button. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .action {
+    min-height: var(--ctl);
+  }
+}
