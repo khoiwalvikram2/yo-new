@@ -59,16 +59,56 @@ describe('StatusPill', () => {
     assert.ok(screen.getByText(label).closest('span')?.parentElement?.classList.contains(styles[tone]))
   })
 
-  test.each(['ok', 'neg', 'warn', 'info', 'neutral', 'muted'] as const)('the %s tone shows an icon by default', (tone) => {
+  const iconOf = (container: HTMLElement) => container.querySelector(`.${styles.icon}`)
+
+  test.each(['ok', 'neg', 'warn'] as const)('the %s tone shows its icon by default, even on a label', (tone) => {
     const { container } = render(<StatusPill tone={tone}>Label</StatusPill>)
-    const icon = container.querySelector(`.${styles.icon}`)
+    const icon = iconOf(container)
     assert.equal(icon?.getAttribute('aria-hidden'), 'true')
     assert.ok(icon?.querySelector('svg'))
   })
 
-  test('icon={false} removes it', () => {
-    const { container } = render(<StatusPill tone="ok" icon={false}>Label</StatusPill>)
-    assert.equal(container.querySelector(`.${styles.icon}`), null)
+  test('a tone="ok" label shows the tick', () => {
+    const { container } = render(<StatusPill tone="ok">Verified</StatusPill>)
+    assert.ok(iconOf(container)?.querySelector('svg.tabler-icon-circle-check'))
+  })
+
+  test('a bare label shows no icon', () => {
+    const { container } = render(<StatusPill>UPI</StatusPill>)
+    assert.equal(iconOf(container), null)
+  })
+
+  test.each(['neutral', 'info', 'muted'] as const)('a %s label tone without a status shows no icon', (tone) => {
+    const { container } = render(<StatusPill tone={tone}>Scheme</StatusPill>)
+    assert.equal(iconOf(container), null)
+  })
+
+  test('a known status word shows its tone\'s icon: pending is the clock', () => {
+    const { container } = render(<StatusPill status="pending">Pending</StatusPill>)
+    assert.ok(iconOf(container)?.querySelector('svg.tabler-icon-clock'))
+  })
+
+  test('a known status keeps its icon under an explicit label tone', () => {
+    const { container } = render(<StatusPill status="live" tone="info">Live</StatusPill>)
+    assert.ok(iconOf(container)?.querySelector('svg'))
+  })
+
+  test('an unknown status word shows no icon', () => {
+    const { container } = render(<StatusPill status="won">Won</StatusPill>)
+    assert.equal(iconOf(container), null)
+  })
+
+  test('icon={false} and icon={null} remove it', () => {
+    for (const icon of [false, null]) {
+      const { container, unmount } = render(<StatusPill tone="ok" icon={icon}>Label</StatusPill>)
+      assert.equal(iconOf(container), null, String(icon))
+      unmount()
+    }
+  })
+
+  test('an explicit icon shows, even on a label', () => {
+    const { container } = render(<StatusPill icon={<svg data-testid="glyph" />}>UPI</StatusPill>)
+    assert.ok(iconOf(container)?.querySelector('[data-testid="glyph"]'))
   })
 
   test('uses the neutral tone when neither status nor tone is supplied', () => {

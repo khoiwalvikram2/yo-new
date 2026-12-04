@@ -59,12 +59,16 @@ const DEFAULT_ICONS: Readonly<Record<StatusPillTone, ReactNode>> = {
  * Values are case-insensitive and separators are ignored so API spellings such as
  * `IN_PLAY` resolve to the design's `inplay` entry. Unknown values stay neutral.
  */
+const statusKey = (status: string) => status.trim().toLocaleLowerCase('en-US').replace(/[^a-z0-9]+/g, '')
+
 // The public design contract exports this pure mapper beside the component.
 // eslint-disable-next-line react-refresh/only-export-components
 export function toneForStatus(status: string): StatusPillTone {
-  const key = status.trim().toLocaleLowerCase('en-US').replace(/[^a-z0-9]+/g, '')
-  return TONES_BY_STATUS[key] ?? 'neutral'
+  return TONES_BY_STATUS[statusKey(status)] ?? 'neutral'
 }
+
+/** Tones whose icon says something about any label: done, failed, caution. */
+const SAYS_STATUS: ReadonlySet<StatusPillTone> = new Set(['ok', 'neg', 'warn'])
 
 export interface StatusPillProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   /** Visible status label. Colour is never the only carrier of meaning. */
@@ -73,7 +77,11 @@ export interface StatusPillProps extends Omit<HTMLAttributes<HTMLSpanElement>, '
   status?: string
   /** Explicitly overrides the status-derived tone. @default status-derived or 'neutral' */
   tone?: StatusPillTone
-  /** Decorative leading glyph. Omitted shows the tone's own icon; `false` or `null` shows none. */
+  /**
+   * Decorative leading glyph; `false` or `null` shows none. Omitted, the tone's own icon shows when the pill
+   * is a status: the tone is ok, neg or warn, or `status` is a known status word. A label (no status, an
+   * unknown word, or a neutral, info or muted tone) shows none, so a clock never sits beside "UPI".
+   */
   icon?: ReactNode
 }
 
@@ -87,7 +95,8 @@ export function StatusPill({
   ...rest
 }: StatusPillProps) {
   const resolvedTone = tone ?? (status === undefined ? 'neutral' : toneForStatus(status))
-  const glyph = icon === undefined ? DEFAULT_ICONS[resolvedTone] : icon
+  const isStatus = SAYS_STATUS.has(resolvedTone) || (status !== undefined && Object.hasOwn(TONES_BY_STATUS, statusKey(status)))
+  const glyph = icon === undefined ? (isStatus ? DEFAULT_ICONS[resolvedTone] : null) : icon
 
   return (
     <span {...rest} className={clsx(styles.pill, styles[resolvedTone], className)}>
