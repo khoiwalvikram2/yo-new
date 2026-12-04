@@ -1,9 +1,10 @@
 import { afterEach, describe, test } from 'vitest'
 import assert from 'node:assert/strict'
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { PageHeader } from './PageHeader'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from './pageHeaderSlot'
 import styles from './PageHeader.module.css'
 
 afterEach(cleanup)
@@ -77,5 +78,34 @@ describe('PageHeader', () => {
     assert.equal(header?.getAttribute('aria-label'), 'Exposure page header')
     assert.ok(header?.classList.contains('route-header'))
     assert.equal(header?.querySelector('p'), null)
+  })
+})
+
+describe('PageHeader with a shell slot', () => {
+  function Probe({ children }: { children: ReactNode }) {
+    const [value, setValue] = useState<PageHeaderSlotValue | null>(null)
+    const slot = useMemo(() => ({ set: setValue }), [])
+    return (
+      <MemoryRouter>
+        <PageHeaderSlotContext.Provider value={slot}>
+          <output data-testid="slot">{value ? `${String(value.title)}|${String(value.sub)}` : 'empty'}</output>
+          {children}
+        </PageHeaderSlotContext.Provider>
+      </MemoryRouter>
+    )
+  }
+
+  test('hands title, sub, meta and actions to the slot and draws no heading itself', () => {
+    render(<Probe><PageHeader title="Dashboard" sub="Overview" actions={<button>Go</button>} /></Probe>)
+    assert.equal(screen.getByTestId('slot').textContent, 'Dashboard|Overview')
+    assert.equal(screen.queryAllByRole('heading').length, 0)
+    assert.equal(screen.queryByRole('button', { name: 'Go' }), null)
+  })
+
+  test('keeps the back link and clears the slot on unmount', () => {
+    const view = render(<Probe><PageHeader title="Create" back={{ to: '/b', label: 'Back to b' }} /></Probe>)
+    assert.ok(screen.getByRole('link', { name: 'Back to b' }))
+    view.rerender(<Probe><span /></Probe>)
+    assert.equal(screen.getByTestId('slot').textContent, 'empty')
   })
 })
