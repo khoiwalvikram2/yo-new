@@ -2,14 +2,15 @@
  * The period field: one button stating the period in force, which opens the period panel — a popover from
  * 640px, a bottom sheet below. What the button says is the range and the name it goes by; a period with no
  * days to state (all dates, or a page preset whose days the field was not given) is named alone.
- * Today is pinned to Tuesday 22 Sep 2026 through the `today` prop; useBreakpoint reads window.innerWidth
- * at mount, so the sheet tests set the width first.
+ * Today is pinned to Tuesday 22 Sep 2026 through the `today` prop; usePhonePresentation reads the phone
+ * media query, so the sheet tests stub it first.
  */
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { DateRangeField } from './DateRangeField'
 import type { DateRangeApply } from './DateRangePanel'
+import { PHONE_MAX } from './usePhonePresentation'
 
 const TODAY = '2026-09-22'
 
@@ -27,14 +28,28 @@ const DEPOSIT_PRESETS = [
   { value: 'custom', label: 'Custom range' },
 ]
 
-const innerWidthDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth')
+const realMatchMedia = window.matchMedia
 
-function setViewportWidth(width: number): void {
-  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width })
+/** Stubs the media query usePhonePresentation reads, so the next render is a phone's. */
+function mockPhone(): void {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query === `(max-width: ${PHONE_MAX}px)`,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
 }
 
 afterEach(() => {
-  if (innerWidthDescriptor) Object.defineProperty(window, 'innerWidth', innerWidthDescriptor)
+  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: realMatchMedia })
 })
 
 function renderField(overrides: Partial<React.ComponentProps<typeof DateRangeField>> = {}) {
@@ -151,7 +166,7 @@ describe('DateRangeField', () => {
   })
 
   test('below 640px it opens a modal sheet with the same panel; Apply reports and closes it', async () => {
-    setViewportWidth(375)
+    mockPhone()
     const state = renderField()
     fireEvent.click(screen.getByRole('button', { name: /^Period:/ }))
 
@@ -166,13 +181,13 @@ describe('DateRangeField', () => {
   })
 
   test('the sheet\'s close button applies nothing', async () => {
-    setViewportWidth(375)
+    mockPhone()
     const state = renderField()
     fireEvent.click(screen.getByRole('button', { name: /^Period:/ }))
     const sheet = await screen.findByRole('dialog', { name: 'Select dates' })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Yesterday' }))
 
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Close dialog' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the sheet closed'))
     assert.deepEqual(state.applied, [])
