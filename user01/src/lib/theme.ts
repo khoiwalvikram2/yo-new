@@ -3,7 +3,11 @@ import type { BrandTheme, ThemeName, ThemeMode } from '@/types'
 
 const THEME_MODE_STORAGE_KEY = 'stakex_theme_mode'
 const THEME_MODE_VERSION_KEY = 'stakex_theme_mode_version'
-const THEME_MODE_VERSION = '2'
+// Version 3: dark is the default (owner 2026-12-04). Version 2 saved the mode on every startup, so a stored v2
+// "light" was mostly the old default rather than a choice; it is ignored and the visitor starts dark.
+const THEME_MODE_VERSION = '3'
+/** The mode a visitor gets until they pick one with the theme button (owner 2026-12-04: dark). */
+export const DEFAULT_THEME_MODE: ThemeMode = 'dark'
 
 // NOVA's cobalt palette is the fallback; configured whitelabel branding still wins.
 export const defaultTheme: BrandTheme = {
@@ -238,9 +242,10 @@ const darkThemeColors = {
 
 /**
  * Set light or dark theme mode
- * Apply the selected mode, including before the first React render.
+ * Apply the selected mode, including before the first React render. `persist` is false when only applying a mode
+ * (startup), so storage records the visitor's own choice and a later default change still reaches them.
  */
-export function setThemeMode(mode: ThemeMode): void {
+export function setThemeMode(mode: ThemeMode, persist = true): void {
   if (typeof window === 'undefined') return;
 
   const root = document.documentElement;
@@ -253,11 +258,13 @@ export function setThemeMode(mode: ThemeMode): void {
   root.classList.toggle('dark', mode === 'dark');
   root.classList.toggle('light', mode === 'light');
   root.style.colorScheme = mode;
-  try {
-    localStorage.setItem(THEME_MODE_STORAGE_KEY, mode);
-    localStorage.setItem(THEME_MODE_VERSION_KEY, THEME_MODE_VERSION);
-  } catch {
-    // Storage may be blocked; switching this session must still work.
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_MODE_STORAGE_KEY, mode);
+      localStorage.setItem(THEME_MODE_VERSION_KEY, THEME_MODE_VERSION);
+    } catch {
+      // Storage may be blocked; switching this session must still work.
+    }
   }
 
   // Dispatch custom event for app-settings to listen
@@ -282,18 +289,17 @@ export function setThemeMode(mode: ThemeMode): void {
  * Get current theme mode from storage
  */
 export function getThemeMode(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return DEFAULT_THEME_MODE;
   try {
-    // Version 1 always persisted dark during startup, so it was not a real choice.
-    // Only v2+ preferences came from the user's explicit light/dark toggle.
-    if (localStorage.getItem(THEME_MODE_VERSION_KEY) !== THEME_MODE_VERSION) return 'light';
+    // Only a v3 value is the visitor's own pick (see THEME_MODE_VERSION); anything older starts at the default.
+    if (localStorage.getItem(THEME_MODE_VERSION_KEY) !== THEME_MODE_VERSION) return DEFAULT_THEME_MODE;
     const saved = localStorage.getItem(THEME_MODE_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
-    // First visit and blocked storage both use the accessible light default.
+    // First visit and blocked storage both use the default.
   }
 
-  return 'light';
+  return DEFAULT_THEME_MODE;
 }
 
 /**
@@ -311,6 +317,6 @@ export function toggleThemeMode(): void {
  * Initialize theme mode on app startup
  */
 export function initializeThemeMode(): void {
-  const savedMode = getThemeMode();
-  setThemeMode(savedMode);
+  // Apply only: the default is not saved as if the visitor had picked it.
+  setThemeMode(getThemeMode(), false);
 }

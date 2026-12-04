@@ -12,7 +12,7 @@ export default function ThemeSwitch({ variant = 'switch' }: { variant?: 'switch'
   useEffect(() => {
     const sync = () => setThemeModeState(document.documentElement.classList.contains('dark') ? 'dark' : 'light')
     const storage = (event: StorageEvent) => {
-      if (event.key === 'stakex_theme_mode' || event.key === null) setThemeMode(getThemeMode())
+      if (event.key === 'stakex_theme_mode' || event.key === null) setThemeMode(getThemeMode(), false)
     }
     window.addEventListener('theme-mode-change', sync)
     window.addEventListener('storage', storage)
