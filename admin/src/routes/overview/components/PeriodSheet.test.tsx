@@ -5,7 +5,7 @@
  *
  * The chips are the four the owner asked for the same day: Today, Yesterday, Last week, Last month.
  *
- * useBreakpoint reads window.innerWidth at mount, so each test sets the width first. "Now" is pinned to
+ * The kit reads the phone media query (usePhonePresentation), so the sheet tests stub it. "Now" is pinned to
  * Tuesday 22 Sep 2026 IST (only Date is faked: floating-ui and the overlay still need real timers), so last
  * week is Mon 14 - Sun 20 Sep and last month is August.
  */
@@ -13,14 +13,29 @@ import { test, describe, beforeEach, afterEach, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useDashboardStore } from '@/state/dashboardStore'
+import { PHONE_MAX } from '@/ui/components/usePhonePresentation'
 import { PeriodSheet } from './PeriodSheet'
 
 const CHIPS = ['Today', 'Yesterday', 'Last week', 'Last month']
 
-const innerWidthDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth')
+const realMatchMedia = window.matchMedia
 
-function setViewportWidth(width: number): void {
-  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width })
+/** Stubs the media query the kit reads, so the next render is a phone's. */
+function mockPhone(): void {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query === `(max-width: ${PHONE_MAX}px)`,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
 }
 
 const range = () => useDashboardStore.getState().filters.dateRange
@@ -43,12 +58,11 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-09-22T10:00:00+05:30'))
   useDashboardStore.getState().resetFilters()
-  setViewportWidth(1280)
 })
 
 afterEach(() => {
   vi.useRealTimers()
-  if (innerWidthDescriptor) Object.defineProperty(window, 'innerWidth', innerWidthDescriptor)
+  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: realMatchMedia })
 })
 
 describe('PeriodSheet trigger', () => {
@@ -215,7 +229,7 @@ describe('PeriodSheet from 640px: a popover', () => {
 
 describe('PeriodSheet below 640px: a bottom sheet', () => {
   test('opens a modal sheet titled "Select dates" with the same chips, and Apply writes and closes it', async () => {
-    setViewportWidth(375)
+    mockPhone()
     render(<PeriodSheet />)
     const sheet = await openPanel('Select dates')
 
@@ -232,12 +246,12 @@ describe('PeriodSheet below 640px: a bottom sheet', () => {
   })
 
   test('the close button leaves the applied period alone', async () => {
-    setViewportWidth(375)
+    mockPhone()
     render(<PeriodSheet />)
     const sheet = await openPanel('Select dates')
     fireEvent.click(within(sheet).getByRole('button', { name: 'Last week' }))
 
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Close dialog' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the sheet closed'))
     assert.equal(range().preset, 'today')
