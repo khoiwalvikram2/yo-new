@@ -125,6 +125,11 @@
     flex: 1 1 100%;
     order: 2;
   }
+
+  /* The list drops to its own row, so the divider after the title would sit beside the one before Clear all. */
+  .title + .divider {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

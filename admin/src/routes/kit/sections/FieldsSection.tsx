@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { KitSection, type KitSectionMeta } from '../KitSection'
+import { Button } from '../../../ui/components/Button'
 import { Form, FormField } from '../../../ui/components/Form'
 import { FormBar } from '../../../ui/components/FormBar'
 import { FormChecklist } from '../../../ui/components/FormChecklist'
@@ -120,9 +121,9 @@ export default function FieldsSection() {
         <div style={{ width: '100%', display: 'grid', gap: 'var(--sp-3)' }}>
           <FormBar remaining={gaps} submitLabel="Create" onSubmit={noop} onCancel={noop} />
           <FormBar remaining={[]} submitLabel="Create" onSubmit={noop} onCancel={noop} />
-          <button type="button" onClick={() => setLeft((n) => (n === 2 ? 1 : 2))} style={{ justifySelf: 'start' }}>
+          <Button variant="secondary" onClick={() => setLeft((n) => (n === 2 ? 1 : 2))} style={{ justifySelf: 'start' }}>
             {left} left (toggle)
-          </button>
+          </Button>
         </div>
       </div>
       <div className={styles.row}>

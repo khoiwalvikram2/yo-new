@@ -1,6 +1,6 @@
 /* Dev-only preview. Every size comes from a token. */
 .page { display: flex; flex-direction: column; gap: var(--sp-5, 24px); padding: var(--sp-5, 24px); background: var(--app); color: var(--ink); font-family: var(--font-ui); font-size: var(--t-body); line-height: var(--l-body); min-height: 100dvh; }
-.card { background: var(--surf); border-radius: var(--r-card); box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05); padding: 20px 22px; }
+.card { background: var(--surf); border-radius: var(--r-card); box-shadow: var(--sh); padding: var(--card-pad); }
 .head { margin-bottom: var(--sp-4, 16px); }
 .title { margin: 0; font-size: var(--t-head); line-height: var(--l-head); font-weight: 700; }
 .note { margin: 4px 0 0; color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
@@ -19,7 +19,7 @@
 .switch { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--fill); }
 .opt { min-height: var(--ctl); padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
 .opt[aria-pressed='true'] { background: var(--prime); color: var(--prime-on); }
-.frame { display: block; max-width: 100%; border: 1px solid var(--line-2); border-radius: var(--r-card); background: var(--surf); }
+.frame { display: block; max-width: 100%; border: 0; border-radius: var(--r-card); background: var(--surf); }
 .audit { margin: 0; padding: 12px; overflow: auto; border-radius: var(--r-row); background: var(--surf); color: var(--ink-2); font-size: var(--t-cap); line-height: var(--l-cap); white-space: pre-wrap; }
 
 @media (prefers-reduced-motion: reduce) { .opt { transition: none; } }

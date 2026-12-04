@@ -283,7 +283,7 @@ const DefaultRouteError: React.FC = () => {
 // (react-refresh/only-export-components: see the router below)
 /* eslint-disable-next-line react-refresh/only-export-components */
 export const routes: RouteObject[] = [
-  ...kitRoutes(import.meta.env.DEV),
+  ...(import.meta.env.DEV ? kitRoutes(true) : []),
   {
     path: ROUTES.LOGIN,
     element: <PublicRegion>{withSuspense(LoginPage)}</PublicRegion>,

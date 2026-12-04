@@ -64,14 +64,11 @@ describe('Drawer', () => {
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
   })
 
-  test('is square on all four corners: the surface, head, body and foot opt out of the 5px radius policy', async () => {
+  test('has a head, a body and a foot, and carries no radius marker (its corners are set in its own CSS)', async () => {
     render(<DrawerHarness />)
     const drawer = await screen.findByRole('dialog', { name: 'Deposit request' })
-    assert.equal(drawer.getAttribute('data-ui-radius'), 'square')
-    // The overlay clips its content, and the drawer's right corners are its corners.
-    assert.equal(drawer.parentElement?.getAttribute('data-ui-radius'), 'square')
-    assert.deepEqual([...drawer.children].map((part) => [part.tagName, part.getAttribute('data-ui-radius')]),
-      [['HEADER', 'square'], ['DIV', 'square'], ['FOOTER', 'square']])
+    assert.equal(document.querySelector('[data-ui-radius]'), null)
+    assert.deepEqual([...drawer.children].map((part) => part.tagName), ['HEADER', 'DIV', 'FOOTER'])
   })
 
   test.each<DrawerSize>(['sm', 'md', 'lg'])('applies its %s edge width', async (size) => {

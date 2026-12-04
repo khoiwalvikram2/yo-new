@@ -159,7 +159,7 @@ export function FilterBar({
         {/* data-filter-popover: filter controls may lay themselves out for this sheet (e.g. show their
             caption), since the bar's inline labels do not come along. */}
         <div className={styles.popoverBody} data-filter-popover="">
-          <div className={styles.popoverHead} data-ui-radius="panel-head">
+          <div className={styles.popoverHead}>
             {phone ? null : <span className={styles.popoverTitle}>Filters</span>}
             {count > 0 ? <span className={styles.popoverCount}>{count} applied</span> : null}
             <IconButton size="sm" className={styles.popoverClose} label="Close filters"
