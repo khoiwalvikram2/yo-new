@@ -1,6 +1,6 @@
 import { test, describe, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { DotChart } from './DotChart'
 import styles from './DotChart.module.css'
 
@@ -60,4 +60,31 @@ describe('DotChart', () => {
     assert.deepEqual([...new Set(xs(styles.picked))], [205])
     assert.equal(container.querySelector(`.${styles.marker}`)!.getAttribute('cx'), '205')
   })
+
+  describe('with losses', () => {
+    // 240px at a 10px pitch gives 24 columns, one per value. A column draws its level in dots, and at least two.
+    const columns = (values: readonly number[]) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(240)
+      const { container } = render(<DotChart label="Net revenue by hour" values={values} current={23} highlightFrom={18} tip={(i) => `₹${values[i]}`} />)
+      const count = new Map<number, number>()
+      for (const c of container.querySelectorAll(`circle.${styles.dot}`)) count.set(Number(c.getAttribute('cx')), (count.get(Number(c.getAttribute('cx'))) ?? 0) + 1)
+      return [...count.values()]
+    }
+
+    test('an all-negative series draws no full-height column, only the floor', () => {
+      assert.deepEqual([...new Set(columns(HOURS.map((v) => -v)))], [2])
+    })
+
+    test('in a mixed series a loss draws at the floor and its tip keeps the sign', () => {
+      const mixed = HOURS.map((v, i) => (i % 2 ? -v : v))
+      const asZero = columns(HOURS.map((v, i) => (i % 2 ? 0 : v)))
+      cleanup()
+      const counts = columns(mixed)
+      assert.deepEqual(counts, asZero, 'a loss draws as a zero does')
+      assert.ok(counts.every((n, i) => (i % 2 ? n === 2 : true)) && Math.max(...counts) > 2, counts.join(','))
+      fireEvent.keyDown(screen.getByRole('group'), { key: 'ArrowLeft' })
+      assert.ok(drawnTip(`₹${mixed[22]}`))
+    })
+  })
 })
+

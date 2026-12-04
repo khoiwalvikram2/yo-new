@@ -55,7 +55,8 @@ export function DotChart({ label, values, current, highlightFrom, futureFaint = 
   const r = phone ? 2.2 : 2.4
   const height = ROWS * pitch + 4
   const drawn = width > 0 && values.length > 0
-  const max = Math.max(...values) * 1.08 || 1
+  // A loss or a zero draws at the floor (one dot) in the same colour; the tip still says the real number.
+  const max = Math.max(0, ...values) * 1.08 || 1
   const colOf = (i: number) => Math.round((i * (cols - 1)) / span)
   const valueAt = (col: number) => at(values, (col * span) / (cols - 1))
   const X = (col: number) => ox + col * pitch
