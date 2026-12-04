@@ -1,7 +1,8 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import { useLayoutEffect, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { IconArrowLeft } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { usePageHeaderSlot } from './pageHeaderSlot'
 import { strokeFor } from './icons'
 import styles from './PageHeader.module.css'
 
@@ -33,15 +34,38 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
 /** The page-level heading block. It deliberately depends only on the kit and react-router. */
 export function PageHeader({
   title,
+  eyebrow,
+  sub,
   meta,
   actions,
   back,
   className,
   ...rest
 }: PageHeaderProps) {
-  // Consume legacy presentation props without forwarding them to the DOM.
-  delete rest.eyebrow
-  delete rest.sub
+  const slot = usePageHeaderSlot()
+  const set = slot?.set
+  // A shell that draws the title itself (the toolbar) takes the head over; this component keeps only the back link.
+  useLayoutEffect(() => {
+    set?.({ title, eyebrow, sub, meta, actions })
+  }, [set, title, eyebrow, sub, meta, actions])
+  useLayoutEffect(() => () => set?.(null), [set])
+  const backLink = back ? 'to' in back ? (
+    <Link className={styles.back} to={back.to} aria-label={back.label} title={back.label}>
+      <IconArrowLeft size={20} stroke={strokeFor(20)} aria-hidden="true" />
+    </Link>
+    ) : (
+    <button type="button" className={styles.back} onClick={back.onClick} disabled={back.disabled} aria-label={back.label} title={back.label}>
+      <IconArrowLeft size={20} stroke={strokeFor(20)} aria-hidden="true" />
+    </button>
+  ) : null
+  if (slot) {
+    if (!back) return null
+    return (
+      <header {...rest} className={clsx(styles.header, styles.backOnly, className)} data-page-header="slot">
+        <div className={styles.copy}>{backLink}</div>
+      </header>
+    )
+  }
   const hasMeta = meta !== null && meta !== undefined && meta !== false
   const hasActions = actions !== null && actions !== undefined && actions !== false
   return (
@@ -51,15 +75,7 @@ export function PageHeader({
       data-page-header="title-only"
     >
       <div className={styles.copy}>
-        {back ? 'to' in back ? (
-          <Link className={styles.back} to={back.to} aria-label={back.label} title={back.label}>
-            <IconArrowLeft size={20} stroke={strokeFor(20)} aria-hidden="true" />
-          </Link>
-        ) : (
-          <button type="button" className={styles.back} onClick={back.onClick} disabled={back.disabled} aria-label={back.label} title={back.label}>
-            <IconArrowLeft size={20} stroke={strokeFor(20)} aria-hidden="true" />
-          </button>
-        ) : null}
+        {backLink}
         <h1 className={styles.title}>{title}</h1>
       </div>
       {hasMeta || hasActions ? (

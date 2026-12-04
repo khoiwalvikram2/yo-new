@@ -106,3 +106,5 @@
     transition: none;
   }
 }
+
+.backOnly { margin-bottom: 12px; }
