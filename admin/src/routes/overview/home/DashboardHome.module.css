@@ -1,0 +1,288 @@
+/* The Overview dashboard in the mockup's brand look: a greeting block, a row of three small cards and a row of two.
+   Cards are the kit's solid white (radius 26, no edge, soft shadow); the one dark card has a still mint glow in its
+   top right corner and nothing on it reacts but its chart. */
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+
+.greet { min-width: 0; }
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--t-title);
+  line-height: var(--l-title);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* the page tabs sit quietly over the period control, inside the greeting's own height */
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tabs {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  opacity: .8;
+}
+.tabs:hover, .tabs:focus-within { opacity: 1; }
+
+.page {
+  display: grid;
+  gap: 16px;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr);
+  gap: 16px;
+}
+
+.bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 22px 22px;
+  border-radius: var(--r-card);
+  background: var(--surf);
+  box-shadow: var(--sh);
+  animation: rise var(--t-3, .3s) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 60ms);
+}
+
+/* the small cards share a row height; their charts sit at the foot */
+.top > .card > :last-child { margin-top: auto; }
+
+.hero {
+  position: relative;
+  background: var(--hero);
+  color: var(--hero-text);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .55);
+  --ok: var(--mint);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(34% 78% at 100% 0%, color-mix(in srgb, var(--mint) 60%, transparent), color-mix(in srgb, var(--mint) 14%, transparent) 55%, transparent 78%);
+  opacity: .9;
+  pointer-events: none;
+}
+
+.hero > * { position: relative; }
+
+:global([data-theme="dark"]) .hero { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--r-tile);
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.mint {
+  background: var(--mint);
+  color: var(--hero);
+}
+
+.cardTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--t-head);
+  font-weight: 500;
+  line-height: var(--l-head);
+  letter-spacing: -.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.link svg { color: var(--ink-3); transition: transform .2s var(--ease), color .2s; }
+.link:hover svg { transform: translateX(3px); color: var(--ink); }
+
+.live {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--mint);
+  vertical-align: middle;
+}
+
+.heroNum {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.big {
+  font-size: var(--t-title);
+  font-weight: 600;
+  line-height: var(--l-title);
+  letter-spacing: -.022em;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.side {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.side b {
+  color: var(--ink);
+  font-size: var(--t-head);
+  font-weight: 600;
+}
+
+.cap {
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  white-space: nowrap;
+}
+
+.hero .cap { color: var(--hero-sec); }
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: var(--t-cap);
+  font-weight: 600;
+  line-height: var(--l-cap);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.down {
+  background: var(--neg-bg);
+  color: var(--neg-ink);
+}
+
+.hero .delta {
+  background: color-mix(in srgb, var(--mint) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mint) 25%, transparent);
+}
+
+/* where a chart will be: it keeps the card's height while the figures arrive */
+.hold { min-height: 94px; }
+.holdLine { min-height: 188px; }
+
+.empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top > .hero { grid-column: 1 / -1; }
+  .bottom { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 639px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  .controls { align-items: stretch; width: 100%; }
+  .card { gap: 14px; padding: 16px; }
+  .cardHead { flex-wrap: wrap; }
+  .cardTitle { flex: 1 1 auto; }
+  .heroNum {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    margin-left: 0;
+    text-align: left;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+  .link svg { transition: none; }
+}

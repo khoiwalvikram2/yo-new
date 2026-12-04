@@ -26,7 +26,6 @@ import { Notice } from '@/ui/components/Notice';
 import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { ListRow } from '@/ui/components/ListRow';
 import { Tabs } from '@/ui/components/Tabs';
 import { tabId, tabPanelId } from '@/ui/components/tabIds';
@@ -40,6 +39,8 @@ import { FinancialTab } from './components/FinancialTab';
 import { AgentsTab } from './components/AgentsTab';
 import { TimeTab } from './components/TimeTab';
 import { DrillButton, DrilldownProvider } from './components/DrilldownDialog';
+import { DashboardHome } from './home/DashboardHome';
+import { DashboardHead } from './home/DashboardHead';
 import { RealtimeSnapshotCard } from './components/RealtimeSnapshotCard';
 import { ExposureByMarketCard } from './components/ExposureByMarketCard';
 import { RevenueBars } from './components/RevenueBars';
@@ -71,12 +72,12 @@ import { useDashboardStore } from '@/state/dashboardStore';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useUIStore } from '@/shared/core/uiStore';
 import { useAuthStore } from '@/shared/core/authStore';
-import { useWhitelabels } from '@/shared/core/useWhitelabels';
+import { useWhitelabels, useCurrentWhitelabel } from '@/shared/core/useWhitelabels';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
 
 /** Tab keys for dashboard segments */
-const TAB_KEYS = ['overview', 'players', 'financial', 'agents', 'time'] as const;
+const TAB_KEYS = ['overview', 'details', 'players', 'financial', 'agents', 'time'] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
 /* The ids that tie a tab to the panel it controls. The strip derives its own half from the
@@ -90,7 +91,7 @@ function canViewDashboardTab(
   permissions: { domain: string; actions: string[] }[],
   tab: TabKey
 ): boolean {
-  if (tab === 'overview') return true; // Page guard already ensured overview.dashboard:view
+  if (tab === 'overview' || tab === 'details') return true; // Page guard already ensured overview.dashboard:view
   if (tab === 'players')
     return (
       hasPermissionWithNested(permissions, 'players.list', 'view') ||
@@ -121,6 +122,7 @@ function canViewDashboardTab(
    and nothing on this row paints a colour of its own any more. */
 const TAB_OPTIONS_BASE: { value: TabKey; label: string; icon: ReactNode }[] = [
   { value: 'overview', label: 'Overview', icon: <IconChartPie size={15} stroke={1.75} /> },
+  { value: 'details', label: 'Details', icon: <IconChartLine size={15} stroke={1.75} /> },
   { value: 'players', label: 'Players', icon: <IconUsers size={15} stroke={1.75} /> },
   { value: 'financial', label: 'Financial', icon: <IconChartLine size={15} stroke={1.75} /> },
   { value: 'agents', label: 'Agents', icon: <IconTrophy size={15} stroke={1.75} /> },
@@ -165,7 +167,6 @@ function OverviewPageContent() {
   const permissions = useAuthStore(s => s.permissions) ?? EMPTY_PERMISSIONS;
   /* The shell names the section the page opens in (the dashboard keeps "Analytics" inside the merged
      Trading panel); the page's own word stands in outside the shell. */
-  const pageEyebrow = usePageEyebrow() ?? 'Analytics';
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const { getDateRangeForQuery, refreshRelativeRange } = useDashboardStore();
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency();
@@ -194,6 +195,7 @@ function OverviewPageContent() {
   const selectedWhitelabelId = useUIStore(s => s.selectedWhitelabelId);
   const roles = useAuthStore(s => s.roles) || [];
   const { whitelabels } = useWhitelabels();
+  const { whitelabel: currentWhitelabel } = useCurrentWhitelabel();
 
   /* Each of the two links the Overview tab adds is shown only where its destination opens. The
      exposure card (and its "View all") needs the Exposure Report's own gate. The reports band
@@ -265,12 +267,20 @@ function OverviewPageContent() {
     </Notice>
   );
 
+  /* The dashboard the owner chose (the mockup's): a few cards that carry the number only. What the Overview
+     used to hold, the KPI row, revenue bars, operations sections and the rail, moved to the Details tab. */
   const overviewTabContent = (
+    <div role="tabpanel" id={panelId('overview')} aria-labelledby={tabButtonId('overview')}>
+      <DashboardHome />
+    </div>
+  );
+
+  const detailsTabContent = (
     <div
       className={styles.stack}
       role="tabpanel"
-      id={panelId('overview')}
-      aria-labelledby={tabButtonId('overview')}
+      id={panelId('details')}
+      aria-labelledby={tabButtonId('details')}
     >
       {/* KPI Cards: straight under the tabs, as the kit's dashboard sets its .stats row; the heading
           that floated above them is the section's name for assistive tech only. */}
@@ -462,15 +472,13 @@ function OverviewPageContent() {
     </div>
   );
 
-  const pageTitle = isSuperAdmin && directorMode === 'core'
+  /* The page head's second line: where the figures come from (the whitelabel being viewed, or the platform). */
+  const scope = (isSuperAdmin || isDirector) && directorMode === 'core'
     ? 'Core Data Management'
-    : isSuperAdmin && directorMode === 'whitelabel' && selectedWhitelabelId
-      ? `Whitelabel — ${whitelabels.find(w => w.id === selectedWhitelabelId)?.name || 'Selected'}`
-      : isDirector && directorMode === 'core'
-        ? 'Core Data Management'
-        : isDirector && directorMode === 'whitelabel' && selectedWhitelabelId
-          ? `Whitelabel — ${whitelabels.find(w => w.id === selectedWhitelabelId)?.name || 'Selected'}`
-          : 'Executive Dashboard';
+    : (isSuperAdmin || isDirector) && directorMode === 'whitelabel' && selectedWhitelabelId
+      ? whitelabels.find(w => w.id === selectedWhitelabelId)?.name || 'Selected whitelabel'
+      : currentWhitelabel?.name || '';
+  const accountName = useAuthStore(s => s.user?.name ?? s.agent?.username);
 
   const refreshBusy = refreshing || loading;
 
@@ -482,9 +490,8 @@ function OverviewPageContent() {
           owner's pick of 2026-11-18; it replaced a range button, its popover and a four-preset
           segmented control). On a phone the button takes the row beside Refresh. */}
       <PageHeader
-        eyebrow={pageEyebrow}
-        title={pageTitle}
-        sub="Real-time analytics & operational insights"
+        title="Dashboard"
+        sub={scope ? `Overview · ${scope}` : 'Overview'}
         actions={
           <div className={styles.headActions}>
             <PeriodSheet className={styles.rangeButton} />
@@ -496,6 +503,23 @@ function OverviewPageContent() {
               <span className={styles.refreshLabel}>Refresh</span>
             </Button>
           </div>
+        }
+      />
+
+      {/* The greeting, the period control and (quietly) the tab row, over every tab. */}
+      <DashboardHead
+        name={accountName}
+        tabs={
+          visibleTabOptions.length > 0 ? (
+            <Tabs
+              size="sm"
+              value={activeTab}
+              items={visibleTabOptions}
+              onChange={setActiveTab}
+              label="Dashboard tabs"
+              idPrefix={TABS_ID_PREFIX}
+            />
+          ) : null
         }
       />
 
@@ -521,22 +545,9 @@ function OverviewPageContent() {
         </Notice>
       )}
 
-      {/* Pill Tabs */}
-      {visibleTabOptions.length > 0 && (
-        <div className={styles.tabs}>
-          <Tabs
-            size="sm"
-            value={activeTab}
-            items={visibleTabOptions}
-            onChange={setActiveTab}
-            label="Dashboard tabs"
-            idPrefix={TABS_ID_PREFIX}
-          />
-        </div>
-      )}
-
       {/* Tab Content */}
       {visibleTabs.includes('overview') && activeTab === 'overview' && overviewTabContent}
+      {visibleTabs.includes('details') && activeTab === 'details' && detailsTabContent}
       {visibleTabs.includes('players') && activeTab === 'players' && playersTabContent}
       {visibleTabs.includes('financial') && activeTab === 'financial' && financialTabContent}
       {visibleTabs.includes('agents') && activeTab === 'agents' && agentsTabContent}
