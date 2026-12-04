@@ -11,6 +11,8 @@ export const baseEnvSchema = z.object({
   SPORTS_API_MARKET_ODDS_PATH: z.string().optional(),
   /** Upstream path for fancy odds snapshot (same base as SPORTS_API_MARKET_ODDS_PATH). */
   SPORTS_API_FANCY_ODDS_PATH: z.string().optional(),
+  /** Upstream path for a bookmaker market's live quote (default /get-bookmakers; same base). */
+  SPORTS_API_BOOKMAKER_ODDS_PATH: z.string().optional(),
   // No S3 settings: deposit proofs and every other file are stored as base64 data URIs (owner decision 2026-11-04).
 })
 

@@ -45,6 +45,8 @@ export function getAppConfig() {
     upstreamApiBaseUrl: env.UPSTREAM_API_BASE_URL || 'https://api.gamdaddy.com',
     sportsApiMarketOddsPath: env.SPORTS_API_MARKET_ODDS_PATH || '/get-market-odds',
     sportsApiFancyOddsPath: env.SPORTS_API_FANCY_ODDS_PATH || '',
+    /** Live quote for bookmaker markets at bet time (`?event_id=&market_ids=`); same base as the market-odds path. */
+    sportsApiBookmakerOddsPath: env.SPORTS_API_BOOKMAKER_ODDS_PATH || '/get-bookmakers',
     userAppBaseUrl: (env as any).USER_APP_BASE_URL as string | undefined,
     rateLimit: {
       // Public service: registration, login and OTP are all reachable without a

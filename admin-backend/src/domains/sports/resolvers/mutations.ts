@@ -12,7 +12,7 @@ import { upsertLeagueSettingsRepo } from '@src/repos/sports/leagueSettingsRepo.j
 import { upsertEventSettingsRepo } from '@src/repos/sports/eventSettingsRepo.js'
 import { upsertRiskConfig } from '@src/repos/sports/riskConfigRepo.js'
 import { sportsLeaguesTable, sportsEventsTable, sportsMarketsTable, sportsTable } from '@shared/db/schema.js'
-import { eventHasAnyAllowedProviderMarket, NO_ALLOWED_MARKETS_REASON } from '@src/repos/sports/ingestMarketAllowlist.js'
+import { eventHasAnyAllowedProviderMarket, ingestMarketType, NO_ALLOWED_MARKETS_REASON } from '@src/repos/sports/ingestMarketAllowlist.js'
 import { hasPermission } from '@src/domains/common/auth.js'
 
 function slugify(name: string): string {
@@ -153,11 +153,17 @@ export const sportsMutationResolvers = {
       })
       eventsUpserted++
       for (const m of (markets || [])) {
+        // Match Odds and Bookmaker markets are stored (each as its own type); everything else is skipped.
+        const marketType = ingestMarketType(m)
+        if (!marketType) {
+          skippedMarkets++
+          continue
+        }
         const marketId = await upsertMarket({
           eventId,
           marketCode: String(m?.marketId ?? ''),
           name: String(m?.marketName ?? 'Market'),
-          type: 'match_odds',
+          type: marketType,
         })
         if (!marketId) {
           skippedMarkets++
@@ -217,7 +223,7 @@ export const sportsMutationResolvers = {
     return { success: true, message: 'Auto config created' }
   },
   runAutoSportsIngestion: async (_: any, args: any, ctx: any) => {
-    // Fetch events for provided leagues; ingest only Match Odds (allowlisted market name)
+    // Fetch events for provided leagues; ingest Match Odds and Bookmaker markets (see ingestMarketAllowlist)
     const wl = ctx?.whitelabel?.id as string
     const [adapter] = getSportsAdapters('SportsProviderA')
     let leaguesUpserted = 0
@@ -272,11 +278,17 @@ export const sportsMutationResolvers = {
         eventsUpserted++
 
         for (const m of (markets || [])) {
+          // Match Odds and Bookmaker markets are stored (each as its own type); everything else is skipped.
+          const marketType = ingestMarketType(m)
+          if (!marketType) {
+            skippedMarkets++
+            continue
+          }
           const marketId = await upsertMarket({
             eventId: dbEventId,
             marketCode: String(m?.marketId ?? ''),
             name: String(m?.marketName ?? 'Market'),
-            type: 'match_odds',
+            type: marketType,
           })
           if (!marketId) {
             skippedMarkets++

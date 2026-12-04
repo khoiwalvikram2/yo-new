@@ -38,6 +38,7 @@ import { getWhitelabelCurrency, getCurrencySymbol, getWhitelabelTimezone } from 
 import { getStartOfDay, getStartOfWeek } from '../../../shared/dateUtils.js'
 
 import { getClientIp, getClientUserAgent } from '../../../utils/getClientRequest.js'
+import { marketOddsRequest } from './marketOddsRequest.js'
 import { assertPlayerCanStake } from '@shared/services/rgEnforcement.js'
 
 function getIpFromRequest(request: any): string | undefined {
@@ -456,7 +457,7 @@ export async function placeSportsBetForUser(
     // provider must not turn a client supplied price into an executable quote.
     if (marketType === 'exchange' || marketType === 'bookmaker') {
       const marketCode = context.marketCode || leg.marketCode || undefined
-      const live = marketCode ? await fetchMarketOdds(ctx, { marketId: context.marketId, marketCode, selectionId: leg.selectionId }) : null
+      const live = marketCode ? await fetchMarketOdds(ctx, { marketId: context.marketId, marketCode, selectionId: leg.selectionId, marketType, eventCode: context.eventCode }) : null
       if (!live) throw new Error('Market odds are not available. Please try again later.')
       const liveSidePrice = side === 'back' ? live.backOdds : live.layOdds
       if (liveSidePrice == null || liveSidePrice <= 1) throw new Error('Selection price is not available. Please try again later.')
@@ -1259,28 +1260,27 @@ function isUnavailableOddsStatus(value: unknown): boolean {
 
 async function fetchMarketOdds(
   ctx: ResolverContext,
-  params: { marketId: string; marketCode?: string; selectionId: string }
+  params: { marketId: string; marketCode?: string; selectionId: string; marketType?: 'exchange' | 'bookmaker'; eventCode?: string | null }
 ): Promise<MarketOdds | null> {
-  if (!appConfig.sportsApiMarketOddsPath) {
-    return null
-  }
-  
   if (!appConfig.upstreamApiBaseUrl) {
     return null
   }
 
   try {
-    // API expects market codes like "1.251441372", NOT UUIDs
-    // If marketCode is not available, we cannot call the API
-    if (!params.marketCode) {
+    // The API takes provider market codes (e.g. "1.251441372"), never UUIDs; a bookmaker quote also needs the
+    // provider event id. No code (or no configured path) means no quote.
+    const request = marketOddsRequest(params, {
+      marketOddsPath: appConfig.sportsApiMarketOddsPath,
+      bookmakerOddsPath: appConfig.sportsApiBookmakerOddsPath,
+    })
+    if (!request || !params.marketCode) {
       return null
     }
-    
+
     const res = await upstreamRequest<{ data?: any }>(ctx, {
-      path: appConfig.sportsApiMarketOddsPath,
+      path: request.path,
       method: 'GET',
-      // API expects market_ids as query parameter with market code (e.g., "1.251441372")
-      query: { market_ids: params.marketCode },
+      query: request.query,
     })
 
     // Handle different response formats

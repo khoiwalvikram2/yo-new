@@ -16,6 +16,7 @@ import { sql } from 'drizzle-orm'
 
 const STAMP = `vfyog-spo-${Date.now()}`
 const NEW = `${STAMP}-new`
+const BM = `${STAMP}-bm`
 
 let db: (typeof import('@src/db/client.js'))['db']
 let pgPool: (typeof import('@src/db/client.js'))['pool']
@@ -50,7 +51,7 @@ before(async () => {
 
 after(async () => {
   if (db) {
-    await db.execute(sql`DELETE FROM sports_markets WHERE market_code IN (${STAMP}, ${NEW})`)
+    await db.execute(sql`DELETE FROM sports_markets WHERE market_code IN (${STAMP}, ${NEW}, ${BM})`)
     await db.execute(sql`DELETE FROM sports_events WHERE event_code IN (${STAMP}, ${NEW})`)
     await db.execute(sql`DELETE FROM sports_leagues WHERE league_code IN (${STAMP}, ${NEW})`)
     if (ids.sport) await db.execute(sql`DELETE FROM sports WHERE id = ${ids.sport}`)
@@ -101,5 +102,30 @@ describe('catalogue upserts keep the status of an existing row', () => {
       [await statusOf('sports_leagues', leagueId), await statusOf('sports_events', eventId), await statusOf('sports_markets', marketId!)],
       ['active', 'active', 'active'],
     )
+  })
+})
+
+describe('bookmaker markets (owner 2026-12-04: bookmaker must show)', () => {
+  const typeOf = async (id: string) => String((await rows(sql`SELECT type FROM sports_markets WHERE id = ${id}`))[0]?.type)
+
+  it('a bookmaker market is stored with type bookmaker', async () => {
+    const id = await repo.upsertMarket(market({ marketCode: BM, name: 'Bookmaker 0 Commission', type: 'bookmaker' }))
+    assert.ok(id)
+    assert.equal(await typeOf(id!), 'bookmaker')
+    // A re-import of the same bookmaker market updates it in place.
+    assert.equal(await repo.upsertMarket(market({ marketCode: BM, name: 'Bookmaker 0 Commission', type: 'bookmaker' })), id)
+  })
+
+  it('a re-import never changes a market between bookmaker and another type', async () => {
+    const [{ id }] = await rows(sql`SELECT id FROM sports_markets WHERE market_code = ${BM}`)
+    assert.equal(await repo.upsertMarket(market({ marketCode: BM, name: 'Match Odds', type: 'match_odds' })), null)
+    assert.equal(await typeOf(id), 'bookmaker')
+    assert.equal(await repo.upsertMarket(market({ marketCode: STAMP, name: 'Bookmaker 0 Commission', type: 'bookmaker' })), null)
+    assert.equal(await typeOf(ids.market), 'match_odds')
+  })
+
+  it('a name the stored type does not allow is refused', async () => {
+    assert.equal(await repo.upsertMarket(market({ marketCode: `${BM}-toss`, name: 'Bookmaker Toss', type: 'bookmaker' })), null)
+    assert.equal(await repo.upsertMarket(market({ marketCode: `${BM}-x`, name: 'Bookmaker 0 Commission', type: 'match_odds' })), null)
   })
 })

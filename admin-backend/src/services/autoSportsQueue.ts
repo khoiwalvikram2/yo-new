@@ -1,7 +1,7 @@
 import PgBoss from 'pg-boss'
 import { getSportsAdapters } from '@src/adapters/sportsRegistry.js'
 import { getSportById, upsertLeague, upsertEvent, upsertMarket, upsertRunner } from '@src/repos/sports/sportsRepo.js'
-import { eventHasAnyAllowedProviderMarket } from '@src/repos/sports/ingestMarketAllowlist.js'
+import { eventHasAnyAllowedProviderMarket, ingestMarketType } from '@src/repos/sports/ingestMarketAllowlist.js'
 import { getAutoConfig, listActiveAutoConfigs, markAutoConfigFailure, markAutoConfigRunning, markAutoConfigSuccess } from '@src/repos/sports/sportsAutoConfigRepo.js'
 
 const JOB_NAME = 'auto-sports/ingest'
@@ -70,11 +70,14 @@ export async function startAutoSportsQueue(): Promise<void> {
             startTime: startTime ?? null,
           })
           for (const m of (markets || [])) {
+            // Match Odds and Bookmaker markets are stored (each as its own type); everything else is skipped.
+            const marketType = ingestMarketType(m)
+            if (!marketType) continue
             const marketId = await upsertMarket({
               eventId: dbEventId,
               marketCode: String(m?.marketId ?? ''),
               name: String(m?.marketName ?? 'Market'),
-              type: 'match_odds',
+              type: marketType,
             })
             if (!marketId) continue
             for (const rr of (m?.runners || [])) {
