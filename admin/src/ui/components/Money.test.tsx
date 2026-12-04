@@ -27,6 +27,11 @@ describe('formatMoney', () => {
   test('a value that rounds up to 100 lakh rolls into crores', () =>
     assert.deepEqual(formatMoney(9999999, { short: true }), f(false, '1.00', 'Cr')))
   test('a negative that rounds to zero carries no sign', () => assert.deepEqual(formatMoney(-0.2), f(false, '0')))
+  test('rolls 999,999,999 into billions in Western units', () =>
+    assert.deepEqual(formatMoney(999999999, { short: true, units: 'western' }), f(false, '1.00', 'B')))
+  test('a value that is not finite shows a dash', () => {
+    for (const v of [NaN, Infinity, -Infinity]) assert.deepEqual(formatMoney(v), f(false, '\u2014'))
+  })
   test('decimals apply to values that are not shortened', () => assert.deepEqual(formatMoney(1234.5, { decimals: 2 }), f(false, '1,234.50')))
 })
 
@@ -50,6 +55,13 @@ describe('Money', () => {
     const el = container.firstElementChild as HTMLElement
     assert.equal(el.textContent, '−₹18.40L')
     assert.equal(el.title, '−₹18,40,000')
+  })
+
+  test('a value that is not finite shows a dash with a matching title', () => {
+    const { container } = render(<Money value={NaN} short />)
+    const el = container.firstElementChild as HTMLElement
+    assert.equal(el.title, '\u2014')
+    assert.equal(el.textContent, '\u2014')
   })
 
   test('full value shows decimals when asked', () => {

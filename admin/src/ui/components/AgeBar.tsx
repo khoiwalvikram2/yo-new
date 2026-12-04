@@ -5,7 +5,7 @@ export type AgeLevel = 'fresh' | 'warm' | 'hot'
 /** Warm from a quarter of the target, hot above two thirds of it. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function ageLevel(minutes: number, target: number): AgeLevel {
-  if (minutes < target / 4) return 'fresh'
+  if (!Number.isFinite(minutes) || minutes < target / 4) return 'fresh'
   return minutes <= (target * 2) / 3 ? 'warm' : 'hot'
 }
 

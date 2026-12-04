@@ -31,6 +31,12 @@ describe('AgeBar', () => {
     assert.equal(container.firstChild, null)
   })
 
+  test('minutes that are not a number count as fresh', () => {
+    assert.equal(ageLevel(NaN, 60), 'fresh')
+    const { container } = render(<AgeBar minutes={NaN} />)
+    assert.equal(container.firstChild, null)
+  })
+
   test('warm is yellow, hot is red, and the fill follows the age', () => {
     const { container, rerender } = render(<AgeBar minutes={30} />)
     let fill = container.querySelector('span span') as HTMLElement

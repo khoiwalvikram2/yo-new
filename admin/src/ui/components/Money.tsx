@@ -19,6 +19,8 @@ export interface FormattedMoney {
   unit: MoneyUnit
 }
 
+const DASH = '\u2014'
+
 /** Steps from the largest down; the first one the value reaches is used. */
 const STEPS: Record<MoneyUnits, ReadonlyArray<{ unit: MoneyUnit; size: number }>> = {
   indian: [{ unit: 'Cr', size: 1e7 }, { unit: 'L', size: 1e5 }],
@@ -53,6 +55,7 @@ function shorten(abs: number, units: MoneyUnits): { digits: string; unit: MoneyU
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function formatMoney(value: number, opts: FormatMoneyOptions = {}): FormattedMoney {
+  if (!Number.isFinite(value)) return { negative: false, digits: DASH, unit: '' }
   const { short = false, units = 'indian', decimals = 0 } = opts
   const abs = Math.abs(value)
   const shortened = short ? shorten(abs, units) : null
@@ -74,6 +77,7 @@ export interface MoneyProps {
 
 /** An amount with tabular figures. The title always holds the full grouped value with the symbol. */
 export function Money({ value, symbol = '₹', decimals = 0, units = 'indian', short = false, className }: MoneyProps) {
+  if (!Number.isFinite(value)) return <span className={clsx(styles.money, className)} title={DASH}>{DASH}</span>
   const shown = formatMoney(value, { short, units, decimals })
   const full = formatMoney(value, { units, decimals })
   const sign = (negative: boolean) => (negative ? '−' : '')

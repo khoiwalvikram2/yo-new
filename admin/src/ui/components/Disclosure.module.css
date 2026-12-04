@@ -35,6 +35,12 @@
   font-weight: 600;
 }
 
+.summary {
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
 .chevron {
   flex: none;
   transition: transform var(--t-1) ease;
