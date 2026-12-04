@@ -6,9 +6,12 @@
  */
 import { test, describe, afterEach } from 'vitest'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { DateRangePanel, type DateRangeApply } from './DateRangePanel'
 import calendarStyles from './Calendar.module.css'
+import styles from './DateRangePanel.module.css'
 
 afterEach(cleanup)
 
@@ -204,5 +207,14 @@ describe('DateRangePanel', () => {
     const calendar = await openCalendar(startButton)
     assert.equal((dayIn(calendar, '25 September 2026') as HTMLButtonElement).disabled, false)
     assert.equal((dayIn(calendar, '1 October 2026') as HTMLButtonElement).disabled, true)
+  })
+})
+
+describe('DateRangePanel tap targets', () => {
+  test('on touch, Reset and Apply are as tall as a control; on a desktop they stay small', () => {
+    const css = readFileSync(join(__dirname, 'DateRangePanel.module.css'), 'utf8')
+    assert.match(css, /@media \(max-width: 1023px\), \(pointer: coarse\)\s*\{[^}]*\.action\s*\{[^}]*min-height:\s*var\(--ctl\)/s)
+    setup()
+    for (const name of ['Reset', 'Apply']) assert.ok(screen.getByRole('button', { name }).classList.contains(styles.action), name)
   })
 })

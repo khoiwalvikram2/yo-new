@@ -24,13 +24,14 @@ import styles from '../KitPreviewPage.module.css'
 /* eslint-disable-next-line react-refresh/only-export-components */
 export const meta: KitSectionMeta = { id: 'feedback', title: 'Status and display', order: 80 }
 
-const TONES: readonly [StatusPillTone, string][] = [
-  ['neutral', 'Pending'],
-  ['ok', 'Approved'],
-  ['warn', 'Needs review'],
-  ['neg', 'Failed'],
-  ['info', 'Live'],
-  ['muted', 'Paused'],
+// A status word gives the pill its tone and icon; a caution with no status word names its tone.
+const PILLS: readonly { label: string; status?: string; tone?: StatusPillTone }[] = [
+  { label: 'Pending', status: 'pending' },
+  { label: 'Approved', status: 'approved' },
+  { label: 'Needs review', tone: 'warn' },
+  { label: 'Failed', status: 'failed' },
+  { label: 'Live', status: 'live' },
+  { label: 'Paused', status: 'paused' },
 ]
 const FEW_TABS = [
   { value: 'all', label: 'All' },
@@ -71,8 +72,9 @@ export default function FeedbackSection() {
   return (
     <KitSection id={meta.id} title={meta.title} note="Every status has an icon and a word. Grey waits, green is done, yellow is caution, red is danger, sky blue is in progress.">
       <Row label="Status pills">
-        {TONES.map(([tone, label]) => <StatusPill key={tone} tone={tone}>{label}</StatusPill>)}
+        {PILLS.map(({ label, status, tone }) => <StatusPill key={label} status={status} tone={tone}>{label}</StatusPill>)}
         <StatusPill tone="ok" icon={false}>No icon</StatusPill>
+        <StatusPill>UPI</StatusPill>
         <Badge count={7} />
         <Badge count={120} max={99} tone="solid" />
       </Row>

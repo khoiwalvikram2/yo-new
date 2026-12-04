@@ -40,10 +40,3 @@
     transform: rotate(360deg);
   }
 }
-
-/* A frozen arc reads as "stuck", so reduced motion slows the turn instead of stopping it. */
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 1.6s;
-  }
-}

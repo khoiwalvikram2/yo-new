@@ -6,7 +6,11 @@
   touch-action: pan-y;
 }
 
-.wrap:focus-visible { outline: 3px solid var(--ring); }
+/* the kit focus: the solid accent line 4px off the plot, the soft halo over the gap and 3px beyond */
+.wrap:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  box-shadow: 0 0 0 9px var(--ring);
+}
 
 .bars {
   display: flex;

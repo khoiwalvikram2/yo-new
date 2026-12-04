@@ -447,6 +447,16 @@ describe('DataTable', () => {
       assert.deepEqual(activate.mock.calls, [[ROWS[0]]])
     })
 
+    test('without onRowActivate a card is a plain item, not a button that does nothing', () => {
+      mockPhone(true)
+      render(<DataTable columns={COLUMNS} rows={ROWS} rowKey={(row) => row.id} label="Deposits" card={card} />)
+      // (a boolean, so a failure does not print the whole DOM node)
+      assert.equal(screen.queryByRole('button', { name: /^Alpha/ }) === null, true, 'no card is a button')
+      const items = within(screen.getByRole('list', { name: 'Deposits' })).getAllByRole('listitem')
+      assert.equal(items.length, ROWS.length)
+      assert.ok(within(items[0]).getByText('Alpha'))
+    })
+
     test('cards keep the empty state and the pagination', () => {
       mockPhone(true)
       const view = render(<DataTable columns={COLUMNS} rows={[]} rowKey={(row) => row.id} label="Deposits" card={card} />)

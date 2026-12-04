@@ -45,6 +45,13 @@
   color: var(--ink-3);
 }
 
+/* a form with marks="optional" says "Optional" after the label of a field that is not required */
+.optional {
+  margin-left: 6px;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -80,7 +87,6 @@
   padding: 0 36px 0 12px;
   border: 0;
   border-radius: var(--r-ctl);
-  outline: 0;
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
@@ -99,10 +105,11 @@
   line-height: var(--l-sec);
 }
 
+/* A transparent outline stays for forced-colours mode. */
 .select:focus,
 .select:focus-visible,
 .open .select {
-  outline: 0;
+  outline: 2px solid transparent;
   box-shadow: inset 0 0 0 1.5px var(--acc-ink), 0 0 0 3.5px var(--ring);
 }
 
@@ -122,9 +129,14 @@
   cursor: progress;
 }
 
-.error .select,
-.error .select:focus {
+.error .select {
   box-shadow: inset 0 0 0 1.5px var(--neg-ink), 0 0 0 3.5px var(--neg-bg);
+}
+
+/* focus on an errored select: a heavier red edge and the focus halo, so focus still shows where it is */
+.error .select:focus,
+.error .open .select {
+  box-shadow: inset 0 0 0 2px var(--neg-ink), 0 0 0 3.5px var(--ring);
 }
 
 .help,
@@ -213,7 +225,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-  outline: 0;
   background: transparent;
   color: var(--ink);
   font-family: var(--font-ui);
@@ -221,8 +232,10 @@
   line-height: var(--l-body);
 }
 
+/* A transparent outline stays for forced-colours mode; the face draws the ring. */
 .searchInput:focus-visible {
-  outline: 0;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 
 .searchInput::placeholder {

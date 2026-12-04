@@ -5,6 +5,8 @@
  * DOM nodes are compared with assert.ok(a === b) (see Combobox.test.tsx).
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, test, vi } from 'vitest'
@@ -18,6 +20,7 @@ import { Popover } from './Popover'
 import { Select, type SelectOption } from './Select'
 import { Sheet } from './Sheet'
 import { PHONE_MAX } from './usePhonePresentation'
+import sheetStyles from './Sheet.module.css'
 
 const realMatchMedia = window.matchMedia
 
@@ -445,5 +448,20 @@ describe('pickers on a phone', () => {
     assert.ok(within(sheet).getByText('The account name differs from KYC.'))
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+  })
+})
+
+describe('Sheet tap target', () => {
+  test('Done is at least a control tall and wide, though its text stays small', () => {
+    const css = readFileSync(join(__dirname, 'Sheet.module.css'), 'utf8')
+    const done = /\.done\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+    assert.match(done, /min-width:\s*var\(--ctl\)/)
+    assert.match(done, /min-height:\s*var\(--ctl\)/)
+    render(
+      <Sheet open onOpenChange={() => {}} title="Bank">
+        <p>Body</p>
+      </Sheet>,
+    )
+    assert.ok(screen.getByRole('button', { name: 'Done' }).classList.contains(sheetStyles.done))
   })
 })

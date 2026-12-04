@@ -157,12 +157,13 @@ export function DateRangePanel({
             {blockedReason}
           </span>
         ) : null}
-        <Button size="sm" onClick={reset}>
+        <Button size="sm" className={styles.action} onClick={reset}>
           Reset
         </Button>
         <Button
           variant="primary"
           size="sm"
+          className={styles.action}
           aria-disabled={blocked || undefined}
           aria-describedby={blocked ? blockedId : undefined}
           onClick={apply}

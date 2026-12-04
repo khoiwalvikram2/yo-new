@@ -71,7 +71,10 @@
   white-space: nowrap;
 }
 
+/* Done is how every phone sheet closes: its text stays small, its target is a whole control */
 .done {
+  min-width: var(--ctl);
+  min-height: var(--ctl);
   font-weight: 600;
 }
 

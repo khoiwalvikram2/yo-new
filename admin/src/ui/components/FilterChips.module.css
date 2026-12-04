@@ -70,8 +70,9 @@
 }
 
 .chipButton:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 .chipLabel {
@@ -111,8 +112,9 @@
 }
 
 .clearAll:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 @media (max-width: 767px) {

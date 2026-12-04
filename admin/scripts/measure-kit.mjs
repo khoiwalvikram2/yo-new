@@ -1,4 +1,4 @@
-// Opens the kit's device frame in headless Chrome at three widths in both themes and checks the audit it prints.
+// Opens the kit's device frame in headless Chrome at four widths in both themes and checks the audit it prints.
 // Usage: npm run measure:kit -w admin -- <base url>      (the dev server must be running)
 // Chrome: CHROME_BIN, else the macOS default.
 import { spawnSync } from 'node:child_process'
@@ -9,9 +9,12 @@ if (!base) {
   process.exit(2)
 }
 const chrome = process.env.CHROME_BIN ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const WIDTHS = [390, 834, 1512]
+const WIDTHS = [360, 390, 834, 1512]
 const THEMES = ['light', 'dark']
-const sizesFor = (width) => (width === 390 ? [13, 14, 16, 17, 30] : [12, 13, 14, 17, 30])
+// The phone type scale applies under 640px.
+const sizesFor = (width) => (width < 640 ? [13, 14, 16, 17, 30] : [12, 13, 14, 17, 30])
+// One run normally takes a few seconds; a Chrome that hangs is stopped so the check still ends.
+const RUN_TIMEOUT_MS = 90_000
 
 function readAuditOnce(width, theme) {
   const url = `${base.replace(/\/$/, '')}/kit-frame?w=${width}&theme=${theme}`
@@ -19,9 +22,10 @@ function readAuditOnce(width, theme) {
   const run = spawnSync(
     chrome,
     ['--headless=new', '--window-size=1700,1100', '--virtual-time-budget=15000', '--dump-dom', url],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] },
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], timeout: RUN_TIMEOUT_MS },
   )
-  if (run.error) throw run.error
+  // A run stopped by the timeout may still have printed the page.
+  if (run.error && !run.stdout) throw run.error
   const dom = run.stdout
   const match = dom.match(/<pre id="kit-audit"[^>]*>([\s\S]*?)<\/pre>/)
   if (!match?.[1].trim()) return null

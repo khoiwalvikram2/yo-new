@@ -44,4 +44,26 @@ describe('CapsuleBars', () => {
     const heights = [...container.querySelectorAll<HTMLElement>(`.${styles.bar}`)].map((b) => parseFloat(b.style.height))
     assert.ok(Math.abs(heights[0] * 2 - heights[1]) < 0.01)
   })
+
+  describe('with losses', () => {
+    const heights = (values: readonly number[]) => {
+      const { container } = render(<CapsuleBars label="Net revenue" values={values} tip={(i) => `₹${values[i]}`} />)
+      return [...container.querySelectorAll<HTMLElement>(`.${styles.bar}`)].map((b) => parseFloat(b.style.height))
+    }
+
+    test('an all-negative series draws no full-height bar, only the floor', () => {
+      assert.deepEqual(heights([-5100, -4600, -6200, -8410]), [0, 0, 0, 0])
+    })
+
+    test('in a mixed series a loss draws at the floor and its tip keeps the sign', () => {
+      const h = heights([5100, -4600, 6200, 0])
+      assert.equal(h[1], 0)
+      assert.equal(h[3], 0)
+      assert.ok(h[0] > 0 && h[2] > h[0])
+      fireEvent.keyDown(screen.getAllByRole('group').at(-1)!, { key: 'ArrowLeft' })
+      fireEvent.keyDown(screen.getAllByRole('group').at(-1)!, { key: 'ArrowLeft' })
+      assert.ok(screen.getByText('₹-4600', { selector: 'div[aria-hidden="true"]' }))
+    })
+  })
 })
+

@@ -1,5 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 import clsx from 'clsx'
+import { IconAlertTriangle, IconCircleCheck, IconExclamationCircle, IconInfoCircle } from '@tabler/icons-react'
+import { strokeFor } from './icons'
 import styles from './Notice.module.css'
 
 /* The kit's stand-in for antd's Alert and Result: the same message, the same tones, no antd surface
@@ -12,6 +14,15 @@ import styles from './Notice.module.css'
 
 export type NoticeTone = 'neutral' | 'info' | 'warn' | 'error' | 'ok'
 
+/* The toast's glyph for each tone (Toaster.tsx), so an icon means one thing across the feedback parts. */
+const TONE_GLYPH: Record<NoticeTone, typeof IconInfoCircle | null> = {
+  neutral: null,
+  info: IconInfoCircle,
+  ok: IconCircleCheck,
+  warn: IconAlertTriangle,
+  error: IconExclamationCircle,
+}
+
 const TONE_CLASS: Record<NoticeTone, string | undefined> = {
   neutral: undefined,
   info: styles.info,
@@ -23,7 +34,10 @@ const TONE_CLASS: Record<NoticeTone, string | undefined> = {
 export interface NoticeProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'role'> {
   /** @default 'neutral' */
   tone?: NoticeTone
-  /** A glyph for the tone; it is decorative, so the text must carry the meaning. */
+  /**
+   * A decorative glyph; the text must carry the meaning. Omitted shows the tone's own icon, the one a toast of
+   * that tone shows (neutral has none); `false` or `null` shows none.
+   */
   icon?: ReactNode
   /** One short line above the body. */
   title?: ReactNode
@@ -48,6 +62,8 @@ export function Notice({
   className,
   ...rest
 }: NoticeProps) {
+  const Glyph = TONE_GLYPH[tone]
+  const glyph = icon === undefined ? Glyph && <Glyph size={16} stroke={strokeFor(16)} /> : icon
   const liveProps =
     live === 'off'
       ? {}
@@ -59,9 +75,9 @@ export function Notice({
       {...liveProps}
       className={clsx(styles.notice, TONE_CLASS[tone], layout === 'strip' && styles.strip, className)}
     >
-      {icon ? (
+      {glyph ? (
         <span className={styles.icon} aria-hidden="true">
-          {icon}
+          {glyph}
         </span>
       ) : null}
       <div className={styles.body}>

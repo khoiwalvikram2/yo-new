@@ -22,26 +22,36 @@ interface DataTableCardsProps<T> {
   label: string
 }
 
-/** A phone's rows: one tappable card each, with the title and value on the first line and meta below. */
+/** A phone's rows: one tappable card each, with the title and value on the first line and meta below. With no
+ *  `onActivate` a card is a plain item: a button that does nothing would promise an action. */
 export function DataTableCards<T>({ rows, rowKey, card, openRowKey, onActivate, label }: DataTableCardsProps<T>) {
   return (
     <ul className={styles.cards} aria-label={label}>
       {rows.map((row) => {
         const key = rowKey(row)
         const { title, value, meta } = card(row)
+        const content = (
+          <>
+            <span className={styles.cardTitle}>{title}</span>
+            {value !== undefined && value !== null ? <span className={styles.cardValue}>{value}</span> : null}
+            {meta !== undefined && meta !== null ? <span className={styles.cardMeta}>{meta}</span> : null}
+          </>
+        )
         return (
           <li key={key}>
-            <button
-              type="button"
-              className={clsx(styles.card, openRowKey === key && styles.cardOpen)}
-              aria-current={openRowKey === key ? 'true' : undefined}
-              onClick={() => onActivate?.(row)}
-            >
-              <span className={styles.cardTitle}>{title}</span>
-              {value !== undefined && value !== null ? <span className={styles.cardValue}>{value}</span> : null}
-              {meta !== undefined && meta !== null ? <span className={styles.cardMeta}>{meta}</span> : null}
-              <IconChevronRight className={styles.cardChevron} size={14} stroke={1.75} aria-hidden="true" />
-            </button>
+            {onActivate ? (
+              <button
+                type="button"
+                className={clsx(styles.card, openRowKey === key && styles.cardOpen)}
+                aria-current={openRowKey === key ? 'true' : undefined}
+                onClick={() => onActivate(row)}
+              >
+                {content}
+                <IconChevronRight className={styles.cardChevron} size={14} stroke={1.75} aria-hidden="true" />
+              </button>
+            ) : (
+              <div className={clsx(styles.card, styles.cardStatic)}>{content}</div>
+            )}
           </li>
         )
       })}

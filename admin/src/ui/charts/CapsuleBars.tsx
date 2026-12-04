@@ -28,7 +28,8 @@ export function CapsuleBars({ label, values, tip }: CapsuleBarsProps) {
       return Math.floor(((e.clientX - box.left) / box.width) * n)
     },
   })
-  const max = Math.max(...values) * 1.05 || 1
+  // A loss or a zero draws at the floor (the dot) in the same colour; the tip still says the real number.
+  const max = Math.max(0, ...values) * 1.05 || 1
   const share = (v: number) => clamp(v / max, 0, 1)
   const slot = width / n
 

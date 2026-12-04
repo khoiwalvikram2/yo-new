@@ -71,8 +71,9 @@
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 /* the capsule carries the emphasis; the weight stays put so choosing never re-measures neighbours */
@@ -84,6 +85,10 @@
 .button[aria-selected='true'] {
   background: var(--surf);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+}
+
+.button[aria-selected='true']:focus-visible {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 0 0 5px var(--ring);
 }
 
 .button:disabled,

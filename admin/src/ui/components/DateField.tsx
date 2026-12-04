@@ -1,7 +1,8 @@
-import { forwardRef, useId, useRef, useState, type InputHTMLAttributes } from 'react'
+import { forwardRef, useContext, useId, useRef, useState, type InputHTMLAttributes } from 'react'
 import { IconCalendar } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { CalendarPopover } from './Calendar'
+import { FormMarksContext } from './FormMarks'
 import { strokeFor } from './icons'
 import styles from './DateField.module.css'
 
@@ -80,7 +81,11 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
   const labelId = `${inputId}-label`
   const helpId = help ? `${inputId}-help` : undefined
   const errorId = error ? `${inputId}-error` : undefined
-  const describedBy = [helpId, errorId].filter(Boolean).join(' ') || undefined
+  // A form marks either its required fields (asterisk) or its optional ones (the word), as FieldShell does.
+  const marks = useContext(FormMarksContext)
+  const showOptional = marks === 'optional' && !required
+  const optionalId = showOptional ? `${inputId}-optional` : undefined
+  const describedBy = [optionalId, helpId, errorId].filter(Boolean).join(' ') || undefined
 
   const controlRef = useRef<HTMLSpanElement>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -127,11 +132,12 @@ export const DateField = forwardRef<HTMLInputElement, DateFieldProps>(function D
     <div className={clsx(styles.field, className)}>
       <label id={labelId} className={clsx(styles.label, hideLabel && styles.hiddenLabel)} htmlFor={inputId}>
         {label}
-        {required ? (
+        {required && marks === 'required' ? (
           <span className={styles.required} aria-hidden="true">
             *
           </span>
         ) : null}
+        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </label>
       <span ref={controlRef} className={styles.control}>
         <input

@@ -57,6 +57,25 @@ describe('Money', () => {
     assert.equal(el.title, '−₹18,40,000')
   })
 
+  test('the title keeps the paise whatever the visible decimals', () => {
+    const { container, rerender } = render(<Money value={1250.5} />)
+    const el = () => container.firstElementChild as HTMLElement
+    assert.equal(el().textContent, '₹1,251')
+    assert.equal(el().title, '₹1,250.50')
+    rerender(<Money value={1240950.75} short />)
+    assert.equal(el().textContent, '₹12.41L')
+    assert.equal(el().title, '₹12,40,950.75')
+    rerender(<Money value={-1840000.4} />)
+    assert.equal(el().title, '−₹18,40,000.40')
+  })
+
+  test('a whole amount keeps a whole title', () => {
+    const { container } = render(<Money value={1250} decimals={2} />)
+    const el = container.firstElementChild as HTMLElement
+    assert.equal(el.textContent, '₹1,250.00')
+    assert.equal(el.title, '₹1,250.00')
+  })
+
   test('a value that is not finite shows a dash with a matching title', () => {
     const { container } = render(<Money value={NaN} short />)
     const el = container.firstElementChild as HTMLElement

@@ -24,10 +24,12 @@ export function CapsuleProgress({ label, value, total, capsules, format = indian
   const phone = usePhonePresentation()
   const [pointed, setPointed] = useState(false)
   const count = capsules ?? (phone ? 22 : 26)
-  const share = total > 0 ? clamp(value / total, 0, 1) : 0
+  // A value that is not a number draws empty and says a dash, as Money does.
+  const known = Number.isFinite(value)
+  const share = known && total > 0 ? clamp(value / total, 0, 1) : 0
   const filled = Math.round(count * share)
   const x = clamp(((filled - 0.5) * width) / count, 64, width - 64)
-  const ofTotal = `${format(value)} of ${format(total)}`
+  const ofTotal = `${known ? format(value) : '\u2014'} of ${format(total)}`
 
   return (
     <div

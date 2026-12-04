@@ -112,8 +112,14 @@
 }
 
 .day:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--acc-ink);
   outline-offset: -2px;
+  box-shadow: inset 0 0 0 5px var(--ring);
+}
+
+/* on the chosen day's accent fill the line is drawn in the text colour, or it would not show */
+.isSel:focus-visible {
+  outline-color: var(--acc-on);
 }
 
 .foot {
@@ -133,8 +139,11 @@
   min-width: 0;
 }
 
+/* the text stays small; the target is a whole control */
 .todayButton {
   flex: none;
+  min-width: var(--ctl);
+  min-height: var(--ctl);
 }
 
 /* in a phone sheet the calendar takes the sheet's width */

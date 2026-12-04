@@ -88,8 +88,9 @@
 }
 
 .sizeSelect:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 .divider {
@@ -135,8 +136,9 @@
 
 .pageButton:focus-visible,
 .arrowButton:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 .current,
@@ -181,6 +183,26 @@
   .pageButton:not(.current),
   .ellipsis {
     display: none;
+  }
+}
+
+/* A small phone (360px): "Rows per page:" leaves the eye but stays the select's name, and the controls may
+   wrap rather than push past the edge (R17). */
+@media (max-width: 399px) {
+  .sizeLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .controls {
+    flex-wrap: wrap;
   }
 }
 

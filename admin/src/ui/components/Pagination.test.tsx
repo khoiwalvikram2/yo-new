@@ -1,5 +1,7 @@
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Pagination } from './Pagination'
 import styles from './Pagination.module.css'
@@ -172,5 +174,23 @@ describe('Pagination', () => {
       />,
     )
     assert.equal(screen.getByRole('navigation', { name: 'Pagination' }).classList.contains(styles.embedded), true)
+  })
+})
+
+describe('Pagination on a narrow phone', () => {
+  const css = readFileSync(join(__dirname, 'Pagination.module.css'), 'utf8')
+  const narrow = /@media \(max-width: 399px\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
+
+  test('under 400px "Rows per page:" is hidden from the eye but stays the select\'s name', () => {
+    const label = /\.sizeLabel\s*\{([^}]*)\}/.exec(narrow)?.[1] ?? ''
+    assert.match(label, /position:\s*absolute/)
+    assert.match(label, /width:\s*1px/)
+    assert.match(label, /clip:\s*rect\(0 0 0 0\)/)
+    renderPagination()
+    assert.ok(screen.getByRole('combobox', { name: 'Rows per page:' }))
+  })
+
+  test('the controls may wrap rather than push past the edge', () => {
+    assert.match(/\.controls\s*\{([^}]*)\}/.exec(narrow)?.[1] ?? '', /flex-wrap:\s*wrap/)
   })
 })

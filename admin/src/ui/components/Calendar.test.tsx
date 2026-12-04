@@ -4,6 +4,8 @@
  * out that cannot be picked, names a screen reader can say, and an Escape that closes only the calendar —
  * not the Dialog or period popover it was opened from. Today is pinned through the `today` prop.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { useState } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
@@ -243,5 +245,16 @@ describe('CalendarPopover in its hosts', () => {
 
     fireEvent.click(within(period).getByRole('button', { name: 'Apply' }))
     assert.deepEqual(applied, [{ kind: 'custom', from: '2026-09-10', to: '2026-09-15' }])
+  })
+})
+
+describe('Calendar tap target', () => {
+  test('Today is at least a control tall and wide, though its text stays small', () => {
+    const css = readFileSync(join(__dirname, 'Calendar.module.css'), 'utf8')
+    const rule = /\.todayButton\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+    assert.match(rule, /min-width:\s*var\(--ctl\)/)
+    assert.match(rule, /min-height:\s*var\(--ctl\)/)
+    render(<Calendar today={TODAY} onSelect={() => {}} />)
+    assert.ok(screen.getByRole('button', { name: 'Today' }).classList.contains(styles.todayButton))
   })
 })
