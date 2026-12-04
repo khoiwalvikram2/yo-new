@@ -29,11 +29,12 @@ const BANKS = ['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank', 'K
   .map((label) => ({ value: label, label }))
 const WHITELABELS = ['rosebet.club', 'RoyalBet', 'Lotus247', 'TigerExch', 'SkyExchange', 'Rosebet Club Premium Gold Tier']
   .map((label) => ({ value: label, label }))
+// The ranges every date filter in the admin offers (rangePresets.ts): the panel stages them as its chips.
 const PRESETS = [
   { value: 'today', label: 'Today' },
-  { value: 'last7', label: 'Last 7 days' },
-  { value: 'last30', label: 'Last 30 days' },
-  { value: 'month', label: 'This month' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'lastWeek', label: 'Last week' },
+  { value: 'lastMonth', label: 'Last month' },
   { value: 'custom', label: 'Custom' },
 ]
 
@@ -56,7 +57,7 @@ export default function PickersSection() {
   const [labels, setLabels] = useState<string[]>(WHITELABELS.slice(0, 5).map((o) => o.value))
   const [tier, setTier] = useState<string[]>(['Rosebet Club Premium Gold Tier'])
   const [day, setDay] = useState('2026-12-03')
-  const [preset, setPreset] = useState('last7')
+  const [period, setPeriod] = useState<{ preset: string; from?: string; to?: string }>({ preset: 'lastWeek' })
   const [starts, setStarts] = useState('2026-12-03T09:00')
   const [sheetOpen, setSheetOpen] = useState(false)
 
@@ -77,9 +78,11 @@ export default function PickersSection() {
             label="Active dates"
             size="md"
             presets={PRESETS}
-            appliedPreset={preset}
-            onApply={(applied) => setPreset(applied.kind === 'preset' ? applied.preset : 'custom')}
-            onReset={() => setPreset('last7')}
+            appliedPreset={period.preset}
+            appliedFrom={period.from}
+            appliedTo={period.to}
+            onApply={(applied) => setPeriod(applied.kind === 'preset' ? { preset: applied.preset } : { preset: 'custom', from: applied.from, to: applied.to })}
+            onReset={() => setPeriod({ preset: 'lastWeek' })}
           />
         </Cell>
       </Row>

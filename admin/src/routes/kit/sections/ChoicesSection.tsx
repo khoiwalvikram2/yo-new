@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Checkbox } from '../../../ui/components/Checkbox'
+import { CheckboxGroup } from '../../../ui/components/CheckboxGroup'
 import { RadioGroup } from '../../../ui/components/RadioGroup'
 import { RadioCards } from '../../../ui/components/RadioCards'
 import { SegmentedControl } from '../../../ui/components/SegmentedControl'
@@ -22,6 +23,16 @@ const PERIODS = [
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
 ] as const
+const SCHEMES = [
+  { value: 'sharing', label: 'Sharing', description: 'Players pay in and out in the app.' },
+  { value: 'credit', label: 'Credit', description: 'The agent moves chips for its players.' },
+  { value: 'commission', label: 'Commission', description: 'Earns on its players’ play.', disabled: true },
+]
+const DOMAINS = [
+  { value: 'sports', label: 'Sports' },
+  { value: 'casino', label: 'Casino' },
+  { value: 'matka', label: 'Matka', description: 'Not on this site', disabled: true },
+]
 const METHODS = [
   { value: 'card', title: 'Card', description: 'Pays at once' },
   { value: 'bank', title: 'Bank transfer', description: 'Pays in a day' },
@@ -34,12 +45,14 @@ export default function ChoicesSection() {
   const [off, setOff] = useState(false)
   const [role, setRole] = useState('agent')
   const [method, setMethod] = useState<(typeof METHODS)[number]['value']>('card')
+  const [scheme, setScheme] = useState('sharing')
+  const [domains, setDomains] = useState<string[]>(['sports'])
   const [on, setOn] = useState<Record<string, boolean>>({ deposits: true, withdrawals: false, reports: true })
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('week')
   const [limit, setLimit] = useState(60)
 
   return (
-    <KitSection id={meta.id} title={meta.title} note="Checkbox, radio, radio cards, switches, segmented control and slider.">
+    <KitSection id={meta.id} title={meta.title} note="Checkbox, radio, radio cards, choice cards, switches, segmented control and slider.">
       <div className={styles.row}>
         <span className={styles.label}>Checkbox</span>
         <Checkbox label="Checked" checked={checked} onChange={setChecked} />
@@ -65,6 +78,15 @@ export default function ChoicesSection() {
         <span className={styles.label}>Radio cards</span>
         <div className={own.wide}>
           <RadioCards label="Payment type" options={METHODS} value={method} onChange={setMethod} />
+        </div>
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>Choice cards</span>
+        <div className={own.wide}>
+          <RadioGroup label="Scheme" variant="cards" options={SCHEMES} value={scheme} onChange={setScheme} />
+        </div>
+        <div className={own.wide}>
+          <CheckboxGroup label="Allowed domains" variant="cards" orientation="horizontal" options={DOMAINS} value={domains} onChange={setDomains} />
         </div>
       </div>
       <div className={styles.row}>

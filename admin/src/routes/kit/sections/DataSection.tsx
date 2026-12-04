@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { IconArrowDownLeft, IconArrowUpRight, IconUsers } from '@tabler/icons-react'
 import { Button } from '@/ui/components/Button'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { DateRangeField } from '@/ui/components/DateRangeField'
 import { DescriptionList } from '@/ui/components/DescriptionList'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { FilterChips } from '@/ui/components/FilterChips'
@@ -76,6 +77,7 @@ export default function DataSection() {
   const [page, setPage] = useState(2)
   const [size, setSize] = useState(10)
   const [status, setStatus] = useState('pending')
+  const [period, setPeriod] = useState<{ preset: string; from?: string; to?: string }>({ preset: 'today' })
   const [chips, setChips] = useState(['Status', 'Method'])
   const sel = { selected, onChange: setSelected, label: (r: Request) => r.who }
 
@@ -111,6 +113,14 @@ export default function DataSection() {
         summary={<><b>5</b> of <b>86</b> requests</>}
       >
         <Select label="Status" layout="inline" size="sm" options={STATUS} value={status} onChange={setStatus} />
+        <DateRangeField
+          presets={[{ value: 'today', label: 'Today' }, { value: 'yesterday', label: 'Yesterday' }, { value: 'custom', label: 'Custom' }]}
+          appliedPreset={period.preset}
+          appliedFrom={period.from}
+          appliedTo={period.to}
+          onApply={(applied) => setPeriod(applied.kind === 'preset' ? { preset: applied.preset } : { preset: 'custom', from: applied.from, to: applied.to })}
+          onReset={() => setPeriod({ preset: 'today' })}
+        />
       </FilterBar>
       <FilterChips
         chips={chips.map((key) => ({ key, label: key, value: key === 'Status' ? 'Waiting' : 'UPI', onRemove: () => setChips((c) => c.filter((k) => k !== key)) }))}
