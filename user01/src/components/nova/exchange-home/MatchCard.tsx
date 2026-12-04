@@ -61,14 +61,13 @@ function OddsPair({ pair }: { pair?: PricePair; loaded?: boolean }) {
 
 /**
  * The back/lay columns. Before the first odds the tiles are muted (`is-pending`); a suspended market keeps its
- * last prices muted under a label. A card has no fixed columns, so a market without a draw drops the X column
- * there (`collapse`); list rows keep it, blank, to stay aligned with the 1 X 2 header.
+ * last prices muted under a label. Cards and list rows always show every column of the 1 X 2 header: a market
+ * without a draw keeps its X column as two locked boxes (owner 2026-12-04: six boxes on every three-way line).
  */
-function Prices({ ways, pairs, loaded, suspended, collapse, className }: { ways: Ways; pairs: (PricePair | undefined)[]; loaded: boolean; suspended?: boolean; collapse?: boolean; className: string }) {
+function Prices({ ways, pairs, loaded, suspended, className }: { ways: Ways; pairs: (PricePair | undefined)[]; loaded: boolean; suspended?: boolean; className: string }) {
   const { t } = useTranslation()
   if (ways === 0) return <span className="nova-ex-card-race">{t('exchangeHome.raceCard', { defaultValue: 'Race card' })}<ChevronRight aria-hidden="true" /></span>
-  const noDraw = collapse && ways === 3 && loaded && !pairs[1]
-  const shown = noDraw ? [pairs[0], pairs[2]] : Array.from({ length: ways }, (_, index) => pairs[index])
+  const shown = Array.from({ length: ways }, (_, index) => pairs[index])
   const state = !loaded ? ' is-pending' : suspended ? ' is-suspended' : ''
   return <span className={`${className} ways-${shown.length}${state}`}>
     {shown.map((pair, index) => <OddsPair key={index} pair={pair} loaded={loaded} />)}
@@ -106,7 +105,7 @@ export function MatchCard({ to, onOpen, league, home, away, start, live, ways, p
         ? <span className="is-live"><i aria-hidden="true" />{t('nova.live')}<LivePulse /></span>
         : <><Clock aria-hidden="true" />{dayLabel(start)}, {istClock(start)}</>}
     </span>
-    <Prices ways={ways} pairs={pairs} loaded={loaded} suspended={suspended} collapse className="nova-ex-card-odds" />
+    <Prices ways={ways} pairs={pairs} loaded={loaded} suspended={suspended} className="nova-ex-card-odds" />
   </article>
 }
 

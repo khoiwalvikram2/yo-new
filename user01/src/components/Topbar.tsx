@@ -244,8 +244,9 @@ export default function Topbar() {
       className="nova-topbar sticky top-0 z-[100]" aria-label={t('nova.yourWorkspace')}
       data-ui-radius="square"
     >
-      <div className="nova-topbar-inner flex-1 w-full">
-      <div className="nova-topbar-row relative flex items-center justify-between">
+      {/* The dark bar runs edge to edge: both frames are square, or the shared radius policy rounds them (owner 2026-12-04). */}
+      <div className="nova-topbar-inner flex-1 w-full" data-ui-radius="square">
+      <div className="nova-topbar-row relative flex items-center justify-between" data-ui-radius="square">
         <div className="nova-header-left flex items-center min-w-0">
           <NovaNavigationButton />
           <Logo className="nova-header-logo" />

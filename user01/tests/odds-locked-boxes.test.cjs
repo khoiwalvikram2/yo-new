@@ -57,6 +57,15 @@ test('the X column of a two-way market and a not-yet-loaded row show locks', () 
   assert.equal(pending.container.textContent.includes('–'), false);
 });
 
+test('a home card keeps all six boxes when the market has no draw (owner 2026-12-04)', () => {
+  const { container } = view({ ways: 3, loaded: true, pairs: [pair(1.17, 1.18), undefined, pair(6.4, 6.6)] });
+  const odds = container.querySelector('.nova-ex-card-odds');
+  assert.ok(odds.classList.contains('ways-3'));
+  const cells = [...container.querySelectorAll('.nova-ex-price')];
+  assert.equal(cells.length, 6);
+  assert.deepEqual(cells.map(c => c.classList.contains('is-locked')), [false, false, true, true, false, false]);
+});
+
 test('event page OddsButton: no price is a locked non-button, a price is a clickable button', () => {
   const clicks = [];
   const locked = render(h(OddsButton, { value: 0, volume: 0, isMain: true, type: 'back', isVisible: true, onClick: () => clicks.push('x') }));

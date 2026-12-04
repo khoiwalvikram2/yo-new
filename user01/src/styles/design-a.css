@@ -128,6 +128,11 @@ html .nova-shell-matchbook :is(
   .nova-lobby-section, .m99-market-board-card, .nova-ex-matka-board
 ) > * { --ui-radius: 10px; }
 html.dark .nova-shell-matchbook :is(.nova-ex-sport-section, .nova-ex-widget, .nova-ex-games, .nova-sx-group, .nova-ev-market, .nova-ev-panel, .nova-acct-panel, .nova-mb-group, .nova-lobby-section) { box-shadow: none; }
+/* The match page's event strip holds the Switch Event menu, which hangs below the card: clipping it to the card hid
+   the list (owner 2026-12-04). Its chips sit inside the padding, so nothing needs the rounded clip. The card rule's
+   :is() weighs as its heaviest entry (.nova-legal > section[id] > div: two classes, two elements), so this one needs
+   the attribute to outrank it. */
+html .nova-shell-matchbook header.nova-ev-head[data-page-header] > .nova-ev-head-sub { overflow: visible; }
 /* Cards made of a head and a body: the card draws the frame, so the parts lose their own. */
 html .nova-shell-matchbook :is(.nova-ex-widget, .nova-sx-group) > .nova-ex-nameplate { border-radius: 0; box-shadow: inset 0 -1px 0 var(--mb-line); }
 html .nova-shell-matchbook .nova-ex-widget > .nova-ex-widget-list,
