@@ -6,6 +6,8 @@
  */
 import { test, describe, beforeEach, afterEach, vi } from 'vitest'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Toaster } from './Toaster'
 import { toast, TOAST_DURATION_MS, TOAST_UNDO_DURATION_MS } from './toast'
@@ -188,5 +190,14 @@ describe('Toaster', () => {
     })
     assert.equal(screen.queryByText('First'), null)
     assert.ok(screen.getByText('Second'))
+  })
+
+  test('the host spans the screen between 12px margins instead of shrink-wrapping from left: 50%', () => {
+    const css = readFileSync(join(__dirname, 'Toaster.module.css'), 'utf8')
+    const host = /\n\.host \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    assert.match(host, /left:\s*12px/)
+    assert.match(host, /right:\s*12px/)
+    assert.doesNotMatch(host, /left:\s*50%/)
+    assert.doesNotMatch(host, /translateX/)
   })
 })
