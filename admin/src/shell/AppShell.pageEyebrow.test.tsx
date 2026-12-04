@@ -1,4 +1,4 @@
-import { describe, test, vi } from 'vitest'
+import { beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IconPoint } from '@tabler/icons-react'
@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import type { ShellRow, ShellRowEntry, ShellSection } from './shellTypes'
 import { AppShell } from './AppShell'
 import { usePageEyebrow } from './PageEyebrowContext'
+import { SHELL_CHOICE_KEY } from './next/shellChoice'
 
 function row(sectionKey: string, sectionTitle: string, to: string, label: string): ShellRow {
   return {
@@ -185,6 +186,9 @@ async function expectEyebrow(label: string) {
     assert.equal(screen.getByTestId('shown-panel').textContent, label)
   })
 }
+
+// These tests cover the classic shell, which the new one replaced as the default (?shell=classic keeps it).
+beforeEach(() => localStorage.setItem(SHELL_CHOICE_KEY, 'classic'))
 
 describe('AppShell page eyebrow', () => {
   test('publishes the shown section title and changes it with matched navigation', async () => {
