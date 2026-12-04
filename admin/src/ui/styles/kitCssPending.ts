@@ -9,15 +9,6 @@ export const KIT_CSS_PENDING: readonly string[] = [
   'Drawer.module.css',
   'Toaster.module.css',
   // Task 10: Tables and data
-  'Table.module.css',
-  'DataTable.module.css',
-  'Pagination.module.css',
-  'DescriptionList.module.css',
-  'ListRow.module.css',
-  'Stat.module.css',
-  'Meter.module.css',
-  'FilterBar.module.css',
-  'FilterChips.module.css',
   // Task 11: Status and display
   'StatusPill.module.css',
   'Badge.module.css',

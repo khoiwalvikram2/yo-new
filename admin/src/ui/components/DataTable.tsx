@@ -2,14 +2,10 @@ import {
   Fragment,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
 } from 'react'
 import {
   IconArrowDown,
@@ -22,9 +18,7 @@ import {
 import clsx from 'clsx'
 import { Button } from './Button'
 import { Checkbox } from './Checkbox'
-import { EmptyState } from './EmptyState'
 import { IconButton } from './IconButton'
-import { LoadingState } from './LoadingState'
 import { Menu, MenuItem, type MenuItemSpec } from './Menu'
 import { Pagination, type PaginationProps } from './Pagination'
 import {
@@ -35,83 +29,22 @@ import {
   TH,
   THead,
   TR,
-  type TableWidth,
 } from './Table'
+import { DataTableCards, DataTableState } from './DataTableCards'
+import type { DataTableColumn, DataTableProps } from './DataTableTypes'
+import { ActivatableRow } from './DataTableRow'
+import { usePhonePresentation } from './usePhonePresentation'
 import styles from './DataTable.module.css'
 
-export type DataTableSortDirection = 'asc' | 'desc'
-
-export interface DataTableSort {
-  key: string
-  dir: DataTableSortDirection
-}
-
-export interface DataTableColumn<T> {
-  key: string
-  header: ReactNode
-  cell: (row: T, index: number) => ReactNode
-  align?: 'left' | 'right' | 'center'
-  emphasis?: 'key' | 'dim' | 'id'
-  width?: number | string
-  minWidth?: number
-  /** `true` delegates sorting to the owner; a comparator sorts the rows in this component. */
-  sort?: true | ((a: T, b: T) => number)
-  sticky?: 'end'
-  hidden?: boolean
-  footer?: ReactNode
-}
-
-export interface DataTableSelection<T> {
-  selected: ReadonlySet<string>
-  onChange: (next: Set<string>) => void
-  label?: (row: T) => string
-}
-
-export interface DataTableExpandable<T> {
-  render: (row: T) => ReactNode
-  expanded: ReadonlySet<string>
-  onToggle: (key: string) => void
-}
-
-export interface DataTableRowActions {
-  primary?: ReactNode
-  menu?: readonly MenuItemSpec[]
-}
-
-export interface DataTableProps<T> {
-  columns: readonly DataTableColumn<T>[]
-  rows: readonly T[]
-  rowKey: (row: T) => string
-  /** Accessible table/region name. */
-  label: string
-  state?: 'ready' | 'loading' | 'error'
-  error?: ReactNode
-  onRetry?: () => void
-  empty?: ReactNode
-  sort?: DataTableSort | null
-  onSortChange?: (sort: DataTableSort | null) => void
-  pagination?: PaginationProps | 'client' | false
-  selection?: DataTableSelection<T>
-  bulkActions?: ReactNode
-  onRowActivate?: (row: T) => void
-  openRowKey?: string
-  expandable?: DataTableExpandable<T>
-  rowActions?: (row: T) => DataTableRowActions
-  density?: 'default' | 'compact'
-  width?: TableWidth
-  toolbar?: ReactNode
-  className?: string
-}
-
-const FOCUSABLE = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[contenteditable="true"]',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',')
+export type {
+  DataTableColumn,
+  DataTableExpandable,
+  DataTableProps,
+  DataTableRowActions,
+  DataTableSelection,
+  DataTableSort,
+  DataTableSortDirection,
+} from './DataTableTypes'
 
 function pageCount(total: number, pageSize: number): number {
   return Math.max(1, Math.ceil(Math.max(0, total) / Math.max(1, pageSize)))
@@ -134,59 +67,6 @@ function columnStyle<T>(column: DataTableColumn<T>): CSSProperties | undefined {
     width: typeof column.width === 'number' ? `${column.width}px` : column.width,
     minWidth: column.minWidth === undefined ? undefined : `${column.minWidth}px`,
   }
-}
-
-interface ActivatableRowProps {
-  activate?: () => void
-  open: boolean
-  /** Its select checkbox is checked: `data-selected` lets the skin tint the row without reading the box. */
-  selected?: boolean
-  children: ReactNode
-}
-
-/**
- * A row remains clickable from a plain cell, but becomes a keyboard stop only when none of its
- * cells already contains a focusable control. That prevents a row and every control inside it
- * from becoming duplicate stops in the same table record.
- */
-function ActivatableRow({ activate, open, selected = false, children }: ActivatableRowProps) {
-  const ref = useRef<HTMLTableRowElement>(null)
-  const [hasFocusableCell, setHasFocusableCell] = useState(true)
-
-  useLayoutEffect(() => {
-    const next = Boolean(ref.current?.querySelector(FOCUSABLE))
-    setHasFocusableCell((current) => (current === next ? current : next))
-  }, [children])
-
-  const keyboardActive = Boolean(activate) && !hasFocusableCell
-
-  const activateFromClick = (event: MouseEvent<HTMLTableRowElement>) => {
-    if (!activate) return
-    const target = event.target
-    if (target instanceof Element && target.closest(FOCUSABLE)) return
-    activate()
-  }
-
-  const activateFromKeyboard = (event: KeyboardEvent<HTMLTableRowElement>) => {
-    if (!keyboardActive || event.target !== event.currentTarget) return
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    activate?.()
-  }
-
-  return (
-    <TR
-      ref={ref}
-      interactive={Boolean(activate)}
-      open={open}
-      data-selected={selected ? 'true' : undefined}
-      tabIndex={keyboardActive ? 0 : undefined}
-      onClick={activateFromClick}
-      onKeyDown={activateFromKeyboard}
-    >
-      {children}
-    </TR>
-  )
 }
 
 function renderMenuItems(items: readonly MenuItemSpec[]) {
@@ -212,6 +92,7 @@ export function DataTable<T>({
   selection,
   bulkActions,
   onRowActivate,
+  card,
   openRowKey,
   expandable,
   rowActions,
@@ -220,6 +101,7 @@ export function DataTable<T>({
   toolbar,
   className,
 }: DataTableProps<T>) {
+  const asCards = usePhonePresentation()
   const instanceId = useId().replace(/:/g, '')
   const [clientPage, setClientPage] = useState(1)
   const [clientPageSize, setClientPageSize] = useState(10)
@@ -355,7 +237,7 @@ export function DataTable<T>({
   return (
     <div className={clsx(styles.root, density === 'compact' && styles.compact, className)}>
       {toolbar ? <div className={styles.toolbar}>{toolbar}</div> : null}
-      {selection && selection.selected.size > 0 && bulkActions ? (
+      {!(asCards && card) && selection && selection.selected.size > 0 && bulkActions ? (
         <div className={styles.bulk}>
           <span>{selection.selected.size.toLocaleString()} selected</span>
           <div className={styles.bulkActions}>{bulkActions}</div>
@@ -375,207 +257,219 @@ export function DataTable<T>({
       ) : null}
       <div className={styles.region}>
         {isRefetching ? <div className={styles.loadingBar} aria-hidden="true" /> : null}
-        <Table caption={label} width={width} aria-busy={state === 'loading'}>
-          <THead>
-            <TR>
-              {selection ? (
-                <TH align="center" className={styles.selectCell}>
-                  <Checkbox
-                    checked={allOnPage}
-                    indeterminate={someOnPage}
-                    onChange={togglePageSelection}
-                    label="Select all on this page"
-                    hideLabel
-                    disabled={pageKeys.length === 0}
-                  />
-                </TH>
-              ) : null}
-              {expandable ? <TH className={styles.expandCell}><span className={styles.srOnly}>Expand</span></TH> : null}
-              {visibleColumns.map((column) => {
-                const active = sort?.key === column.key
-                const ariaSort = column.sort
-                  ? active
-                    ? sort?.dir === 'asc'
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                  : undefined
-                return (
-                  <TH
-                    key={column.key}
-                    align={column.align}
-                    sticky={column.sticky}
-                    aria-sort={ariaSort}
-                    style={columnStyle(column)}
-                  >
-                    {column.sort ? (
-                      <button
-                        type="button"
-                        className={styles.sortButton}
-                        onClick={() => changeSort(column)}
-                        disabled={!onSortChange}
-                      >
-                        <span>{column.header}</span>
-                        <span className={clsx(styles.sortIcon, active && styles.sortActive)} aria-hidden="true">
-                          {!active ? (
-                            <IconArrowsSort size={12} stroke={1.75} />
-                          ) : sort?.dir === 'asc' ? (
-                            <IconArrowUp size={12} stroke={1.75} />
-                          ) : (
-                            <IconArrowDown size={12} stroke={1.75} />
-                          )}
-                        </span>
-                      </button>
-                    ) : (
-                      column.header
-                    )}
+        {asCards && card ? (
+          isInitialLoading || isInitialError || isEmpty ? (
+            <DataTableState
+              label={label}
+              loading={isInitialLoading}
+              error={isInitialError ? (error ?? 'Unable to load data.') : undefined}
+              onRetry={onRetry}
+              empty={empty}
+            />
+          ) : (
+            <DataTableCards
+              rows={displayedRows}
+              rowKey={rowKey}
+              card={card}
+              openRowKey={openRowKey}
+              onActivate={onRowActivate}
+              label={label}
+            />
+          )
+        ) : (
+          <Table caption={label} width={width} aria-busy={state === 'loading'}>
+            <THead>
+              <TR>
+                {selection ? (
+                  <TH align="center" className={styles.selectCell}>
+                    <Checkbox
+                      checked={allOnPage}
+                      indeterminate={someOnPage}
+                      onChange={togglePageSelection}
+                      label="Select all on this page"
+                      hideLabel
+                      disabled={pageKeys.length === 0}
+                    />
                   </TH>
-                )
-              })}
-              {rowActions ? (
-                <TH align="right" sticky="end">
-                  <span className={styles.srOnly}>Actions</span>
-                </TH>
-              ) : null}
-            </TR>
-          </THead>
-          <TBody>
-            {isInitialLoading || isInitialError || isEmpty ? (
-              <TR>
-                <TD colSpan={columnCount} className={styles.stateCell}>
-                  {/* Pinned to the visible part of the scroller: the cell spans the whole table, so in one wider
-                      than its scroller the centred state sat past the edge ("No bets match your filte"). */}
-                  <div className={styles.stateContent}>
-                    {isInitialLoading ? (
-                      <LoadingState label={`Loading ${label}`} minHeight={192} />
-                    ) : isInitialError ? (
-                      <div className={styles.errorState}>
-                        <div className={styles.errorMessage}>{error ?? 'Unable to load data.'}</div>
-                        {onRetry ? (
-                          <Button size="sm" variant="danger" onClick={onRetry}>
-                            Retry
-                          </Button>
-                        ) : null}
-                      </div>
-                    ) : (
-                      empty ?? <EmptyState title="No data" />
-                    )}
-                  </div>
-                </TD>
-              </TR>
-            ) : (
-              displayedRows.map((row, pageIndex) => {
-                const key = rowKey(row)
-                const rowIndex = firstIndex + pageIndex
-                const expanded = Boolean(expandable?.expanded.has(key))
-                const expansionId = `${instanceId}-expanded-${pageIndex}`
-                const actions = rowActions?.(row)
-                const selected = Boolean(selection?.selected.has(key))
-                return (
-                  <Fragment key={key}>
-                    <ActivatableRow
-                      open={openRowKey === key}
-                      selected={selected}
-                      activate={onRowActivate ? () => onRowActivate(row) : undefined}
+                ) : null}
+                {expandable ? <TH className={styles.expandCell}><span className={styles.srOnly}>Expand</span></TH> : null}
+                {visibleColumns.map((column) => {
+                  const active = sort?.key === column.key
+                  const ariaSort = column.sort
+                    ? active
+                      ? sort?.dir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                    : undefined
+                  return (
+                    <TH
+                      key={column.key}
+                      align={column.align}
+                      sticky={column.sticky}
+                      aria-sort={ariaSort}
+                      style={columnStyle(column)}
                     >
-                      {selection ? (
-                        <TD align="center" className={styles.selectCell}>
-                          <Checkbox
-                            checked={selected}
-                            onChange={(checked) => {
-                              const next = new Set(selection.selected)
-                              if (checked) next.add(key)
-                              else next.delete(key)
-                              selection.onChange(next)
-                            }}
-                            label={`Select ${selection.label?.(row) ?? key}`}
-                            hideLabel
-                          />
-                        </TD>
-                      ) : null}
-                      {expandable ? (
-                        <TD className={styles.expandCell}>
-                          <IconButton
-                            size="sm"
-                            label={`${expanded ? 'Collapse' : 'Expand'} ${key}`}
-                            icon={
-                              expanded ? (
-                                <IconChevronDown size={14} stroke={1.75} />
-                              ) : (
-                                <IconChevronRight size={14} stroke={1.75} />
-                              )
-                            }
-                            aria-expanded={expanded}
-                            aria-controls={expansionId}
-                            onClick={() => expandable.onToggle(key)}
-                          />
-                        </TD>
-                      ) : null}
-                      {visibleColumns.map((column) => (
-                        <TD
-                          key={column.key}
-                          align={column.align}
-                          emphasis={column.emphasis}
-                          sticky={column.sticky}
-                          style={columnStyle(column)}
+                      {column.sort ? (
+                        <button
+                          type="button"
+                          className={styles.sortButton}
+                          onClick={() => changeSort(column)}
+                          disabled={!onSortChange}
                         >
-                          {column.cell(row, rowIndex)}
-                        </TD>
-                      ))}
-                      {rowActions ? (
-                        <TD align="right" sticky="end">
-                          <div className={styles.actions}>
-                            {actions?.primary}
-                            {actions?.menu?.length ? (
-                              <Menu
-                                trigger={
-                                  <IconButton
-                                    size="sm"
-                                    label={`More actions for ${key}`}
-                                    icon={<IconDots size={15} stroke={1.75} />}
-                                  />
-                                }
-                              >
-                                {renderMenuItems(actions.menu)}
-                              </Menu>
-                            ) : null}
-                          </div>
-                        </TD>
-                      ) : null}
-                    </ActivatableRow>
-                    {expanded && expandable ? (
-                      <TR>
-                        <TD colSpan={columnCount} className={styles.expandedCell}>
-                          <div id={expansionId}>{expandable.render(row)}</div>
-                        </TD>
-                      </TR>
-                    ) : null}
-                  </Fragment>
-                )
-              })
-            )}
-          </TBody>
-          {hasFooter ? (
-            <TFoot>
-              <TR>
-                {selection ? <TD /> : null}
-                {expandable ? <TD /> : null}
-                {visibleColumns.map((column) => (
-                  <TD
-                    key={column.key}
-                    align={column.align}
-                    emphasis={column.emphasis}
-                    sticky={column.sticky}
-                    style={columnStyle(column)}
-                  >
-                    {column.footer}
-                  </TD>
-                ))}
-                {rowActions ? <TD sticky="end" /> : null}
+                          <span>{column.header}</span>
+                          <span className={clsx(styles.sortIcon, active && styles.sortActive)} aria-hidden="true">
+                            {!active ? (
+                              <IconArrowsSort size={12} stroke={1.75} />
+                            ) : sort?.dir === 'asc' ? (
+                              <IconArrowUp size={12} stroke={1.75} />
+                            ) : (
+                              <IconArrowDown size={12} stroke={1.75} />
+                            )}
+                          </span>
+                        </button>
+                      ) : (
+                        column.header
+                      )}
+                    </TH>
+                  )
+                })}
+                {rowActions ? (
+                  <TH align="right" sticky="end">
+                    <span className={styles.srOnly}>Actions</span>
+                  </TH>
+                ) : null}
               </TR>
-            </TFoot>
-          ) : null}
-        </Table>
+            </THead>
+            <TBody>
+              {isInitialLoading || isInitialError || isEmpty ? (
+                <TR>
+                  <TD colSpan={columnCount} className={styles.stateCell}>
+                    {/* Pinned to the visible part of the scroller: the cell spans the whole table, so in one wider
+                        than its scroller the centred state sat past the edge ("No bets match your filte"). */}
+                    <DataTableState
+                      label={label}
+                      loading={isInitialLoading}
+                      error={isInitialError ? (error ?? 'Unable to load data.') : undefined}
+                      onRetry={onRetry}
+                      empty={empty}
+                    />
+                  </TD>
+                </TR>
+              ) : (
+                displayedRows.map((row, pageIndex) => {
+                  const key = rowKey(row)
+                  const rowIndex = firstIndex + pageIndex
+                  const expanded = Boolean(expandable?.expanded.has(key))
+                  const expansionId = `${instanceId}-expanded-${pageIndex}`
+                  const actions = rowActions?.(row)
+                  const selected = Boolean(selection?.selected.has(key))
+                  return (
+                    <Fragment key={key}>
+                      <ActivatableRow
+                        open={openRowKey === key}
+                        selected={selected}
+                        activate={onRowActivate ? () => onRowActivate(row) : undefined}
+                      >
+                        {selection ? (
+                          <TD align="center" className={styles.selectCell}>
+                            <Checkbox
+                              checked={selected}
+                              onChange={(checked) => {
+                                const next = new Set(selection.selected)
+                                if (checked) next.add(key)
+                                else next.delete(key)
+                                selection.onChange(next)
+                              }}
+                              label={`Select ${selection.label?.(row) ?? key}`}
+                              hideLabel
+                            />
+                          </TD>
+                        ) : null}
+                        {expandable ? (
+                          <TD className={styles.expandCell}>
+                            <IconButton
+                              size="sm"
+                              label={`${expanded ? 'Collapse' : 'Expand'} ${key}`}
+                              icon={
+                                expanded ? (
+                                  <IconChevronDown size={14} stroke={1.75} />
+                                ) : (
+                                  <IconChevronRight size={14} stroke={1.75} />
+                                )
+                              }
+                              aria-expanded={expanded}
+                              aria-controls={expansionId}
+                              onClick={() => expandable.onToggle(key)}
+                            />
+                          </TD>
+                        ) : null}
+                        {visibleColumns.map((column) => (
+                          <TD
+                            key={column.key}
+                            align={column.align}
+                            emphasis={column.emphasis}
+                            sticky={column.sticky}
+                            style={columnStyle(column)}
+                          >
+                            {column.cell(row, rowIndex)}
+                          </TD>
+                        ))}
+                        {rowActions ? (
+                          <TD align="right" sticky="end">
+                            <div className={styles.actions}>
+                              {actions?.primary}
+                              {actions?.menu?.length ? (
+                                <Menu
+                                  trigger={
+                                    <IconButton
+                                      size="sm"
+                                      label={`More actions for ${key}`}
+                                      icon={<IconDots size={15} stroke={1.75} />}
+                                    />
+                                  }
+                                >
+                                  {renderMenuItems(actions.menu)}
+                                </Menu>
+                              ) : null}
+                            </div>
+                          </TD>
+                        ) : null}
+                      </ActivatableRow>
+                      {expanded && expandable ? (
+                        <TR>
+                          <TD colSpan={columnCount} className={styles.expandedCell}>
+                            <div id={expansionId}>{expandable.render(row)}</div>
+                          </TD>
+                        </TR>
+                      ) : null}
+                    </Fragment>
+                  )
+                })
+              )}
+            </TBody>
+            {hasFooter ? (
+              <TFoot>
+                <TR>
+                  {selection ? <TD /> : null}
+                  {expandable ? <TD /> : null}
+                  {visibleColumns.map((column) => (
+                    <TD
+                      key={column.key}
+                      align={column.align}
+                      emphasis={column.emphasis}
+                      sticky={column.sticky}
+                      style={columnStyle(column)}
+                    >
+                      {column.footer}
+                    </TD>
+                  ))}
+                  {rowActions ? <TD sticky="end" /> : null}
+                </TR>
+              </TFoot>
+            ) : null}
+          </Table>
+        )}
       </div>
       {paginationProps !== false ? <Pagination {...paginationProps} /> : null}
       <div className={styles.srOnly} aria-live="polite" aria-atomic="true">
