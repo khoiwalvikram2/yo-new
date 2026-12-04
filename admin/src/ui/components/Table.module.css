@@ -47,8 +47,9 @@
 }
 
 .scroller:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--acc-ink);
   outline-offset: -2px;
+  box-shadow: inset 0 0 0 5px var(--ring);
   border-radius: var(--r-row);
 }
 
@@ -205,8 +206,9 @@
 }
 
 .interactive:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--acc-ink);
   outline-offset: -2px;
+  box-shadow: inset 0 0 0 5px var(--ring);
   border-radius: var(--r-row);
 }
 

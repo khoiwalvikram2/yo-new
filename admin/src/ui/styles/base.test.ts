@@ -22,9 +22,11 @@ test('the type scale, and the phone scale under 640px', () => {
   assert.match(css, /--t-cap:\s*12px/)
   assert.match(css, /@media \(max-width: 639px\)\s*\{[^}]*--t-body:\s*16px[^}]*--t-sec:\s*14px[^}]*--t-cap:\s*13px/s)
 })
-test('base has a focus ring and stops motion on request', () => {
+test('base draws the kit focus: a solid accent line with the soft halo, and stops motion on request', () => {
   const css = read('src/ui/styles/base.css')
-  assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--ring\)/s)
+  assert.match(css, /\n:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acc-ink\)/s)
+  // the halo is skipped for text controls, whose face draws its own, and for programmatic focus targets
+  assert.match(css, /:where\(:focus-visible:not\(input, textarea, select, \[tabindex='-1'\]\)\)\s*\{[^}]*box-shadow:\s*0 0 0 5px var\(--ring\)/s)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
 })
 test('base follows the kit CSS rules', () => assert.deepEqual(checkCss(read('src/ui/styles/base.css')), []))

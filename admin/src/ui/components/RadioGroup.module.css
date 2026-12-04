@@ -91,8 +91,9 @@
 }
 
 .input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 .optionCopy {
@@ -239,8 +240,13 @@
 }
 
 .segmentedInput:focus-visible + .segmentedLabel {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
+}
+
+.segmentedInput:checked:focus-visible + .segmentedLabel {
+  box-shadow: var(--sh), 0 0 0 5px var(--ring);
 }
 
 .segmentedInput:disabled + .segmentedLabel {

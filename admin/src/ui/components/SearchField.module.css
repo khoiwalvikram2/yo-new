@@ -118,8 +118,9 @@
 }
 
 .clearButton:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -3px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 5px var(--ring);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -34,8 +34,9 @@
 .on { background: var(--hover); }
 
 .item:focus-visible {
-  outline: 3px solid var(--ring);
+  outline: 2px solid var(--acc-ink);
   outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 .dot {

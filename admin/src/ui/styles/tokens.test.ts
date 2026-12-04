@@ -252,6 +252,12 @@ describe.each(['light', 'dark'] as const)('contrast, %s', (theme) => {
     ]
     for (const [fg, bg] of pairs) assert.ok(ratio(t, fg, bg) >= 4.5, `${fg} on ${bg}: ${ratio(t, fg, bg).toFixed(2)}`)
   })
+  test('the focus line clears 3 to 1 on a card and on the page', () => {
+    for (const bg of ['--surf', '--app']) assert.ok(ratio(t, '--acc-ink', bg) >= 3, `--acc-ink on ${bg}: ${ratio(t, '--acc-ink', bg).toFixed(2)}`)
+  })
+  test('the word "Optional" clears 4.5 to 1 on a card and on the page', () => {
+    for (const bg of ['--surf', '--app']) assert.ok(ratio(t, '--ink-3', bg) >= 4.5, `--ink-3 on ${bg}: ${ratio(t, '--ink-3', bg).toFixed(2)}`)
+  })
   test('placeholder grey clears 3 to 1 on a card', () => {
     assert.ok(ratio(t, '--ink-4', '--surf') >= 3, `${ratio(t, '--ink-4', '--surf').toFixed(2)}`)
   })

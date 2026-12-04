@@ -72,13 +72,15 @@
 }
 
 .range:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 0 0 5px var(--ring);
 }
 
 .range:focus-visible::-moz-range-thumb {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 0 0 5px var(--ring);
 }
 
 .range:disabled {
