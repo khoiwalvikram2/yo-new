@@ -5,9 +5,6 @@ export const KIT_CSS_PENDING: readonly string[] = [
   // Task 7: Choices
   // Task 8: Pickers
   // Task 9: Overlays
-  'Dialog.module.css',
-  'Drawer.module.css',
-  'Toaster.module.css',
   // Task 10: Tables and data
   'Table.module.css',
   'DataTable.module.css',

@@ -19,7 +19,7 @@ import styles from './Toaster.module.css'
  * Two live regions are always in the DOM so that a toast inserted into one is announced: failures go
  * to the assertive region, everything else to the polite one. Focus never moves into a toast — the
  * page keeps it — so a toast that carries an action also carries enough time to reach it (7s, the
- * mockup's own, M:2871), and the timer pauses while the pointer or the keyboard is in the stack. Every
+ * mockup's own, M:2871; a countdown toast, 5s, draws its remaining time as a bar), and the timer pauses while the pointer or the keyboard is in the stack. Every
  * toast also carries a dismiss button (kit .toast .ibtn), so one need not be waited out.
  */
 
@@ -39,7 +39,7 @@ const TONE_CLASS: Record<ToastTone, string | undefined> = {
   error: styles.error,
 }
 
-function ToastItem({ record }: { record: ToastRecord }) {
+function ToastItem({ record, paused }: { record: ToastRecord; paused: boolean }) {
   const Glyph = TONE_GLYPH[record.tone]
   return (
     <li className={clsx(styles.toast, TONE_CLASS[record.tone])}>
@@ -65,6 +65,15 @@ function ToastItem({ record }: { record: ToastRecord }) {
         >
           {record.action.label}
         </Button>
+      ) : null}
+      {record.countdown && record.duration > 0 ? (
+        <span
+          className={styles.bar}
+          data-countdown
+          data-paused={paused}
+          style={{ animationDuration: `${record.duration}ms` }}
+          aria-hidden="true"
+        />
       ) : null}
       <IconButton
         size="sm"
@@ -136,12 +145,12 @@ export function Toaster() {
     >
       <ul className={styles.region} role="status" aria-label="Notifications">
         {polite.map((record) => (
-          <ToastItem key={record.id} record={record} />
+          <ToastItem key={record.id} record={record} paused={paused} />
         ))}
       </ul>
       <ul className={styles.region} role="alert" aria-label="Errors">
         {assertive.map((record) => (
-          <ToastItem key={record.id} record={record} />
+          <ToastItem key={record.id} record={record} paused={paused} />
         ))}
       </ul>
     </div>
