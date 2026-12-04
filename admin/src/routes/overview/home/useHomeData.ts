@@ -12,14 +12,17 @@ export function useHomeData() {
   const { getDateRangeForQuery } = useDashboardStore()
   const { convertFromWhitelabelCurrency: conv } = useCurrency()
   const dateRange = getDateRangeForQuery()
+  // the store returns both ends or nothing, but types them as optional
+  const period = dateRange?.dateFrom && dateRange.dateTo ? { dateFrom: dateRange.dateFrom, dateTo: dateRange.dateTo } : undefined
+  const periodKey = period ? `${period.dateFrom}|${period.dateTo}` : ''
 
-  const previous = useMemo(() => (dateRange ? previousRange(dateRange) : undefined), [dateRange])
+  const previous = useMemo(() => (period ? previousRange(period) : undefined), [periodKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const { data: kpiData } = useQuery(DASHBOARD_KPIS_QUERY, { variables: { dateRange }, pollInterval: 60000, errorPolicy: 'all' })
   const { data: prevData } = useQuery(DASHBOARD_KPIS_QUERY, { variables: { dateRange: previous }, skip: !previous, errorPolicy: 'all' })
   const { data: opsData } = useQuery(DASHBOARD_OPERATIONS_QUERY, { variables: { dateRange }, pollInterval: 60000, errorPolicy: 'all' })
 
   // The lines' window: ends today, as long as the period (at least 14 days), fixed while the period stays the same.
-  const span = dateRange ? chartDays(dateRange) : 14
+  const span = period ? chartDays(period) : 14
   const { trendRange, days } = useMemo(() => {
     const now = nowIST()
     return {
