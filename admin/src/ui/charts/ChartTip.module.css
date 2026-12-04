@@ -1,0 +1,49 @@
+/* A chart's label for its picked point: the pill on the dark card, or a frosted label on a light card.
+   14px corners make a one-line label a capsule and a taller one a rounded card. */
+.tip {
+  position: absolute;
+  z-index: 1;
+  border-radius: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity var(--t-1), left .12s var(--ease), top .12s var(--ease);
+  animation: show var(--t-2) var(--ease) .45s both;
+}
+
+.tip:empty { opacity: 0; }
+
+.above { transform: translate(-50%, calc(-100% - 6px)); }
+.left { transform: translate(calc(-100% - 12px), -50%); }
+.right { transform: translate(12px, -50%); }
+
+.light {
+  padding: 5px 11px;
+  background: color-mix(in srgb, var(--hero-text) 92%, transparent);
+  color: var(--hero);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.card {
+  padding: 4px 10px;
+  background: var(--float);
+  color: var(--ink);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  box-shadow: var(--sh-pop);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+}
+
+@keyframes show {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip { transition: none; animation: none; }
+}

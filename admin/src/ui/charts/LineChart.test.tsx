@@ -1,0 +1,65 @@
+import { test, describe, vi } from 'vitest'
+import assert from 'node:assert/strict'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { LineChart, type LineSeries } from './LineChart'
+import styles from './LineChart.module.css'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const SERIES: readonly [LineSeries, LineSeries] = [
+  { name: 'Deposits', values: [82, 88, 79, 95, 101, 97, 108, 104, 112, 109, 118, 124] },
+  { name: 'Withdrawals', values: [61, 66, 60, 71, 74, 70, 79, 77, 83, 80, 86, 92] },
+]
+const chart = () => (
+  <LineChart
+    label="Deposits and withdrawals by month"
+    categories={MONTHS}
+    series={SERIES}
+    yTicks={[{ value: 60, label: '60L' }, { value: 100, label: '1Cr' }]}
+    initial={10}
+    format={(v) => `₹${v}L`}
+    title={(i) => `${MONTHS[i]} 2026`}
+  />
+)
+
+describe('LineChart', () => {
+  test('opens on the initial category with both values in the tooltip', () => {
+    render(chart())
+    assert.ok(screen.getByText('Nov 2026'))
+    assert.ok(screen.getByText('₹118L'))
+    assert.ok(screen.getByText('₹86L'))
+  })
+
+  test('arrow keys move the picked category', () => {
+    render(chart())
+    const group = screen.getByRole('group', { name: 'Deposits and withdrawals by month' })
+    assert.equal(group.getAttribute('tabindex'), '0')
+    fireEvent.keyDown(group, { key: 'ArrowLeft' })
+    assert.ok(screen.getByText('Oct 2026'))
+    assert.ok(screen.getByText('₹109L'))
+    assert.ok(screen.getByText('₹80L'))
+  })
+
+  test('draws a dashed line, a striped area and a solid line, and bolds the picked category', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    const { container } = render(chart())
+    for (const cls of [styles.first, styles.second, styles.area]) assert.ok(container.querySelector(`path.${cls}`), cls)
+    const picked = [...container.querySelectorAll(`text.${styles.on}`)].map((t) => t.textContent)
+    assert.deepEqual(picked, ['Nov'])
+    assert.equal(container.querySelectorAll('line').length, 1, 'one guide and no grid lines')
+  })
+
+  test('a denser line still passes through each category value', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    const dense: readonly [LineSeries, LineSeries] = [
+      { name: 'Deposits', values: [82, 86], points: [82, 90, 86] },
+      { name: 'Withdrawals', values: [61, 66] },
+    ]
+    const { container } = render(
+      <LineChart label="Two months" categories={['Jan', 'Feb']} series={dense} yTicks={[]} initial={1} format={String} title={String} />,
+    )
+    const d = container.querySelector(`path.${styles.first}`)!.getAttribute('d')!
+    const [x, y] = d.split(' ').at(-1)!.split(',').map(Number)
+    const marker = container.querySelector(`circle.${styles.mark1}`)!
+    assert.ok(Math.abs(x - Number(marker.getAttribute('cx'))) < 0.1 && Math.abs(y - Number(marker.getAttribute('cy'))) < 0.1, 'the line ends on the marker')
+  })
+})

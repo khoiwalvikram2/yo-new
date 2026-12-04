@@ -1,0 +1,107 @@
+/* A stacked breakdown in --cat-1 to --cat-4 with diagonal stripes and a soft top light. Pointing at or
+   focusing a part dims the others; the parts grow in on entrance. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--ctl);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  transition: background-color var(--t-1);
+}
+
+.item:hover,
+.on { background: var(--hover); }
+
+.item:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pct {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: flex;
+  gap: 5px;
+  height: 48px;
+}
+
+.part {
+  position: relative;
+  min-width: 8px;
+  border-radius: 12px;
+  background: var(--c);
+  transition: opacity var(--t-2);
+  animation: grow var(--t-3) var(--ease) .2s both;
+}
+
+.part::before,
+.part::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.part::before { background: linear-gradient(180deg, rgba(255, 255, 255, .2), transparent 60%); }
+.part::after { background: repeating-linear-gradient(118deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 8px); }
+
+.dim { opacity: .28; }
+
+.detail {
+  min-height: var(--l-cap);
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+@keyframes grow {
+  from { flex-grow: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .part { transition: none; }
+
+  .part { animation: none; }
+}

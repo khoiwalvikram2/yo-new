@@ -1,0 +1,56 @@
+/* An even dot matrix for the dark card. Mint is the recent stretch (gain), the yellow marker the shown
+   value, the picked column white. Dots pop in on entrance. */
+.wrap {
+  position: relative;
+  border-radius: 12px;
+  outline-offset: 4px;
+  touch-action: pan-y;
+}
+
+.wrap:focus-visible { outline: 3px solid var(--ring); }
+
+.svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.dot {
+  fill: var(--hero-dot);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop .26s var(--spring) both;
+}
+
+.hi { fill: var(--mint); }
+.picked { fill: var(--hero-text); }
+.future { opacity: .4; }
+
+.guide {
+  stroke: var(--hero-text);
+  stroke-opacity: .25;
+  stroke-dasharray: 4 5;
+}
+
+.marker {
+  fill: var(--sun);
+  stroke: var(--hero);
+  stroke-width: 3;
+}
+
+.guide,
+.marker { animation: show var(--t-2) var(--ease) .45s both; }
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0); }
+}
+
+@keyframes show {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .guide,
+  .marker { animation: none; }
+}
