@@ -13,9 +13,9 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 176px;
+  width: 174px;
   max-width: 100%;
-  height: 112px;
+  height: 110px;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
   background: var(--surf-3);
@@ -59,7 +59,7 @@
    stop its icon and label being centred: restated here, after .fullImage, so the kit's inline-flex holds. */
 .missing {
   display: inline-flex;
-  width: 176px;
+  width: 174px;
   max-width: 100%;
-  height: 112px;
+  height: 110px;
 }
