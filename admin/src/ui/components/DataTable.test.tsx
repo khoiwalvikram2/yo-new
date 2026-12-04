@@ -425,6 +425,28 @@ describe('DataTable', () => {
       assert.equal(screen.queryByText('Request a'), null)
     })
 
+    test('cards carry no selection controls or bulk bar, and a tap still opens the row', () => {
+      mockPhone(true)
+      const activate = vi.fn()
+      render(
+        <DataTable
+          columns={COLUMNS}
+          rows={ROWS}
+          rowKey={(row) => row.id}
+          label="Deposits"
+          card={card}
+          onRowActivate={activate}
+          selection={{ selected: new Set(['a']), onChange: () => {} }}
+          bulkActions={<button type="button">Approve</button>}
+        />,
+      )
+      assert.equal(screen.queryByRole('checkbox'), null)
+      assert.equal(screen.queryByText(/selected/), null)
+      assert.equal(screen.queryByRole('button', { name: 'Approve' }), null)
+      fireEvent.click(screen.getByRole('button', { name: /^Alpha/ }))
+      assert.deepEqual(activate.mock.calls, [[ROWS[0]]])
+    })
+
     test('cards keep the empty state and the pagination', () => {
       mockPhone(true)
       const view = render(<DataTable columns={COLUMNS} rows={[]} rowKey={(row) => row.id} label="Deposits" card={card} />)

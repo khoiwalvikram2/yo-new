@@ -245,13 +245,13 @@
 }
 
 .body tr:hover > .stickyEnd:not([colspan]) {
-  background: color-mix(in srgb, var(--surf), var(--ink) 3%);
+  background: linear-gradient(var(--hover), var(--hover)), var(--surf);
 }
 
 .body tr:is(.open, .interactive:active) > .stickyEnd:not([colspan]) {
-  background: color-mix(in srgb, var(--surf), var(--ink) 10%);
+  background: linear-gradient(var(--press), var(--press)), var(--surf);
 }
 
 .body tr[data-selected='true'] > .stickyEnd:not([colspan]) {
-  background: color-mix(in srgb, var(--surf), var(--acc) 12%);
+  background: linear-gradient(var(--acc-soft), var(--acc-soft)), var(--surf);
 }

@@ -77,7 +77,6 @@ function renderMenuItems(items: readonly MenuItemSpec[]) {
   ))
 }
 
-
 export function DataTable<T>({
   columns,
   rows,
@@ -238,7 +237,7 @@ export function DataTable<T>({
   return (
     <div className={clsx(styles.root, density === 'compact' && styles.compact, className)}>
       {toolbar ? <div className={styles.toolbar}>{toolbar}</div> : null}
-      {selection && selection.selected.size > 0 && bulkActions ? (
+      {!(asCards && card) && selection && selection.selected.size > 0 && bulkActions ? (
         <div className={styles.bulk}>
           <span>{selection.selected.size.toLocaleString()} selected</span>
           <div className={styles.bulkActions}>{bulkActions}</div>

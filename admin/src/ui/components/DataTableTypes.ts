@@ -60,7 +60,9 @@ export interface DataTableProps<T> {
   bulkActions?: ReactNode
   onRowActivate?: (row: T) => void
   /** On a phone, draws each row as one tappable card (title and value on the first line, meta below) in
-   *  place of the table. Tapping a card calls `onRowActivate`. Without it a phone still gets the table. */
+   *  place of the table. Tapping a card calls `onRowActivate`, so the row's details carry any actions.
+   *  Cards have no selection, row-action, expansion or sort controls (and no bulk bar): a page that needs
+   *  them on a phone does not pass `card`, and keeps the table. */
   card?: (row: T) => DataTableCard
   openRowKey?: string
   expandable?: DataTableExpandable<T>

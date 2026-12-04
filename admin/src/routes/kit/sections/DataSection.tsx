@@ -124,7 +124,7 @@ export default function DataSection() {
         <Stat variant="bare" label="On hold" value="7" />
       </StatStrip>
       <div className={styles.row}>
-        <div style={{ flex: '1 1 280px', minWidth: 0 }}>
+        <div className={own.col}>
           <DescriptionList
             items={[
               { term: 'Player', value: 'Aarav Mehta' },
@@ -134,12 +134,12 @@ export default function DataSection() {
             ]}
           />
         </div>
-        <ul className={own.list} style={{ flex: '1 1 280px', minWidth: 0, listStyle: 'none' }}>
+        <ul className={own.list}>
           <ListRow variant="feed" icon={<IconArrowDownLeft size={16} stroke={1.75} />} title="Deposit of ₹25,000 waiting" sub="Aarav Mehta" age="2m" />
           <ListRow variant="feed" icon={<IconArrowUpRight size={16} stroke={1.75} />} title="Withdrawal paid" sub="Sana Qureshi" age="14m" hue={3} />
           <ListRow variant="stat" icon={<IconUsers size={16} stroke={1.75} />} label="Active players" value="1,284" />
         </ul>
-        <div style={{ flex: '1 1 220px', minWidth: 0, display: 'grid', gap: 12 }}>
+        <div className={own.colNarrow}>
           <Meter value={62} label="Daily limit used" />
           <Meter value={86} tone="warn" label="Nearly at the limit" />
           <Meter value={104} tone="neg" label="Over the limit" />
