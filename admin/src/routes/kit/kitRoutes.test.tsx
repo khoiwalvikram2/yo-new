@@ -36,8 +36,17 @@ test('the frame asks for the chosen width and theme', () => {
 test('the frame publishes the audit it is sent', () => {
   const { container } = render(<MemoryRouter initialEntries={['/kit-frame']}><KitFramePage /></MemoryRouter>)
   const audit = { width: 390, textSizes: [13], smallTargets: [], sidewaysScroll: false }
-  fireEvent(window, new MessageEvent('message', { data: { type: 'kit-audit', audit }, origin: window.location.origin }))
+  const source = (screen.getByTitle('Kit preview') as HTMLIFrameElement).contentWindow
+  fireEvent(window, new MessageEvent('message', { data: { type: 'kit-audit', audit }, origin: window.location.origin, source }))
   assert.deepEqual(JSON.parse(container.querySelector('#kit-audit')!.textContent!), audit)
+  cleanup()
+})
+
+test('the frame ignores an audit that does not come from its own iframe', () => {
+  const { container } = render(<MemoryRouter initialEntries={['/kit-frame']}><KitFramePage /></MemoryRouter>)
+  const audit = { width: 390, textSizes: [13], smallTargets: [], sidewaysScroll: false }
+  fireEvent(window, new MessageEvent('message', { data: { type: 'kit-audit', audit }, origin: window.location.origin, source: window }))
+  assert.equal(container.querySelector('#kit-audit')!.textContent, '')
   cleanup()
 })
 

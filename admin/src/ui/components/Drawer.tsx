@@ -6,7 +6,7 @@ import styles from './Drawer.module.css'
 
 export type DrawerSize = 'sm' | 'md' | 'lg'
 
-export interface DrawerProps extends Omit<DialogProps, 'size' | 'description' | 'square'> {
+export interface DrawerProps extends Omit<DialogProps, 'size' | 'description'> {
   size?: DrawerSize
   sub?: ReactNode
 }
@@ -27,7 +27,6 @@ export function Drawer({ size = 'md', sub, className, overlayClassName, children
       open={open}
       size="xl"
       description={sub}
-      square
       className={clsx(styles.drawer, styles[size], phone && tall && styles.tall, className)}
       overlayClassName={clsx(styles.drawerOverlay, overlayClassName)}
     >

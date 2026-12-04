@@ -58,6 +58,7 @@ export interface MultiSelectProps
   > {
   /** Always rendered as a <label>; `hideLabel` keeps it for assistive tech only. It also names the list. */
   label: string
+  optional?: boolean
   hideLabel?: boolean
   options: readonly ListboxOption[]
   /** Controlled values, in the order they were chosen. Omit it (and use defaultValue) for uncontrolled. */
@@ -123,6 +124,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     name,
     placeholder,
     required,
+    optional,
     disabled,
     readOnly,
     onKeyDown,
@@ -299,9 +301,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     onInputChange?.(typed)
     setAnnouncement('')
     setOpen(true)
-    setActiveIndex(
-      autoHighlight && typed.trim() !== '' ? firstEnabledIndex(filterOptions(options, typed, filter)) : null,
-    )
+    setActiveIndex(autoHighlight && typed.trim() !== '' ? firstEnabledIndex(filterOptions(options, typed, filter)) : null)
   }
 
   const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
@@ -363,6 +363,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
       id={controlId}
       label={label}
       required={required}
+      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}

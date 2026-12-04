@@ -64,6 +64,8 @@ export interface ComboboxProps
   > {
   /** Always rendered as a <label>; `hideLabel` keeps it for assistive tech only. It also names the list. */
   label: string
+  /** Says "Optional" after the label. */
+  optional?: boolean
   hideLabel?: boolean
   options: readonly ListboxOption[]
   /** Controlled value; `null` is "nothing chosen". Omit it (and use defaultValue) for an uncontrolled field. */
@@ -136,6 +138,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     name,
     placeholder,
     required,
+    optional,
     disabled,
     readOnly,
     onKeyDown,
@@ -374,6 +377,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       id={controlId}
       label={label}
       required={required}
+      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}
