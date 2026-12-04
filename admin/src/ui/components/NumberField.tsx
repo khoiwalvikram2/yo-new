@@ -51,7 +51,8 @@ export interface NumberFieldProps
   stepper?: boolean
   /**
    * Accepts how people write money: 5000, 5,000, 1,20,000, 10k, 1.5m, 1.5L, 2cr, with a currency sign. Typing
-   * is not filtered; the text is read on blur and shown in `grouping`. Without it nothing changes.
+   * is not filtered; text that reads is reported as it is typed, and on blur it is shown in `grouping` (or the
+   * error, if it does not read). Without it nothing changes.
    * @default false
    */
   amount?: boolean
@@ -181,14 +182,17 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
     if (input && input.ownerDocument.activeElement === input) input.select()
   }, [raw])
 
+  // What the text means: a plain number, or in amount mode any way of writing money (10k, 1.5L).
+  const readText = amount ? parseAmount : parseRaw
+
   useEffect(() => {
     setRaw((currentRaw) => {
       if (unreadable && value === null) return currentRaw
-      const parsed = parseRaw(currentRaw)
+      const parsed = readText(currentRaw)
       if (focused && valuesMatch(parsed, value)) return currentRaw
       return focused ? rawNumber(value, normalisedPrecision) : displayNumber(value, grouping, normalisedPrecision)
     })
-  }, [focused, grouping, normalisedPrecision, unreadable, value])
+  }, [focused, grouping, normalisedPrecision, readText, unreadable, value])
 
   // A value set from outside (a reset, a loaded record) replaces the unreadable text and its error.
   useEffect(() => {
@@ -216,7 +220,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
     ) : (help ?? rangeHelp)
 
   const emitSteppedValue = (direction: 1 | -1, multiplier = 1) => {
-    const parsed = parseRaw(raw)
+    const parsed = readText(raw)
     const base = typeof parsed === 'number' ? parsed : value ?? 0
     const usableStep = Number.isFinite(step) && step > 0 ? step : 1
     const unbounded = base + direction * usableStep * multiplier
@@ -302,14 +306,11 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
               className={clsx(styles.input, inputClassName)}
               onChange={(event: ChangeEvent<HTMLInputElement>) => {
                 const nextRaw = event.target.value
-                if (amount) {
-                  setUnreadable(false)
-                  setRaw(nextRaw)
-                  return
-                }
-                if (!EDITABLE_NUMBER.test(nextRaw)) return
+                if (amount) setUnreadable(false)
+                else if (!EDITABLE_NUMBER.test(nextRaw)) return
                 setRaw(nextRaw)
-                const parsed = parseRaw(nextRaw)
+                // Text that reads is reported at once, so Enter submits what was typed; the error waits for blur.
+                const parsed = readText(nextRaw)
                 if (parsed === null) {
                   if (value !== null) onChange(null)
                 } else if (parsed !== undefined && !Object.is(parsed, value)) {
