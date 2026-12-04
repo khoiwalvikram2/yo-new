@@ -1,0 +1,201 @@
+/* The sidebar's whitelabel row (top) and account row (bottom), after the brand mockup (brand.css .brand/.logo/.wm,
+   kit.css .sb-foot/.av, the presence dot). The --nx-* values come from the sidebar (Sidebar.module.css). */
+/* ── the whitelabel row: its logo and name; a super admin's opens the switcher ── */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 8px 6px 6px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+button.brand {
+  cursor: pointer;
+  transition: background var(--t-1) ease;
+}
+
+button.brand:hover,
+button.brand[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--prime);
+  color: var(--prime-on);
+  box-shadow: var(--nx-logo-shadow);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 700;
+}
+
+.logoImage {
+  background: var(--surf);
+}
+
+.logoImage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The wordmark is logo artwork: its own size, outside the five text sizes (spec R1). */
+.wordmark {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wordmark span {
+  font-weight: 500;
+  color: var(--ink-4);
+}
+
+.selector {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-4);
+}
+
+.selector svg {
+  width: var(--nx-ic);
+  height: var(--nx-ic);
+}
+
+.brandMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 240px;
+  padding: 12px;
+}
+
+.brandMenu > * {
+  max-width: 100%;
+}
+
+/* ── the account row ── */
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 8px 2px 0 6px;
+  border-top: 1px solid var(--line);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+  margin: -4px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--t-1) ease;
+}
+
+.who:hover,
+.who[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--press);
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: 1;
+  font-weight: 600;
+}
+
+.presence {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok-fill);
+  box-shadow: 0 0 0 2px var(--surf);
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.whoText b,
+.whoText span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.whoText b {
+  font-weight: 600;
+}
+
+.whoText span {
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+.brand:focus-visible,
+.who:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .who,
+  button.brand {
+    transition: none;
+  }
+}
