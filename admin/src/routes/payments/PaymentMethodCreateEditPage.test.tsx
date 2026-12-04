@@ -15,6 +15,7 @@ import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { UPSERT_WHITELABEL_PAYMENT_METHODS, WHITELABEL_PAYMENT_METHODS } from '@/lib/graphql/deposits'
 import PaymentMethodCreateEditPage from './PaymentMethodCreateEditPage'
+import pageStyles from './PaymentMethodCreateEditPage.module.css'
 import type { StoredBank, StoredCrypto, StoredUpi } from './paymentMethodFormModel'
 
 /** What an upsert sends. A bank or UPI save sends the four legacy keys; a wallet save only `cryptos`. */
@@ -353,6 +354,9 @@ beforeEach(() => {
   feedback.compress.mockResolvedValue(NEW_QR)
 })
 
+// The kit's Steps also prints "Step n of m"; this finds the page's own footer hint.
+const footerHint = (text: string) => screen.getAllByText(text).find((el) => el.classList.contains(pageStyles.footerHint))
+
 describe('PaymentMethodCreateEditPage create', () => {
   test('asks for the type first, then shows the bank step with the legacy fields and copy', async () => {
     renderAt('/payments/methods/create')
@@ -374,7 +378,8 @@ describe('PaymentMethodCreateEditPage create', () => {
     fireEvent.click(button(/Bank Account/))
     assert.match(currentStep(), /1Bank Details/)
     assert.ok(screen.getByRole('group', { name: 'Bank Details' }))
-    assert.ok(screen.getByText('Step 1 of 3'))
+    assert.ok(footerHint('Step 1 of 3'))
+    assert.ok(within(screen.getByRole('navigation', { name: 'Form steps' })).getByText('Step 1 of 3'))
     for (const [label, placeholder] of [
       [/^Account Name/, 'Account holder name'],
       [/^Account Number/, 'Account number'],
@@ -405,7 +410,8 @@ describe('PaymentMethodCreateEditPage create', () => {
     await waitFor(() => assert.match(currentStep(), /Limits/))
     assert.ok(screen.getByRole('group', { name: 'Limits & Priority' }))
     assert.ok(screen.getByText('Set account amount limits, VIP access and display priority.'))
-    assert.ok(screen.getByText('Step 2 of 3'))
+    assert.ok(footerHint('Step 2 of 3'))
+    assert.ok(within(screen.getByRole('navigation', { name: 'Form steps' })).getByText('Step 2 of 3'))
     assert.equal(server.upserts.length, 0)
   })
 

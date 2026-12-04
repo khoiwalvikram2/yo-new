@@ -204,4 +204,117 @@ describe('NumberField', () => {
     assert.equal(input.getAttribute('aria-invalid'), 'true')
     assert.equal(input.getAttribute('aria-required'), 'true')
   })
+
+  test('in amount mode 1.5L reports 150000 as it is typed and shows 1,50,000 on blur', () => {
+    const changed = vi.fn()
+    function Host() {
+      const [value, setValue] = useState<number | null>(null)
+      return <NumberField label="Amount" amount grouping="en-IN" value={value} onChange={(next) => { changed(next); setValue(next) }} />
+    }
+    render(<Host />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '1.5L' } })
+    assert.equal(input.value, '1.5L', 'the typed text stays while the field has focus')
+    assert.deepEqual(changed.mock.calls, [[150000]])
+    fireEvent.blur(input)
+    assert.deepEqual(changed.mock.calls, [[150000]], 'blur does not report it again')
+    assert.equal(input.value, '1,50,000')
+  })
+
+  test('in amount mode, Enter submits the amount just typed', () => {
+    const submitted = vi.fn()
+    function Host() {
+      const [value, setValue] = useState<number | null>(5000)
+      return (
+        <form aria-label="Deposit" onSubmit={(event) => { event.preventDefault(); submitted(value) }}>
+          <NumberField label="Amount" amount grouping="en-IN" value={value} onChange={setValue} />
+        </form>
+      )
+    }
+    render(<Host />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '25k' } })
+    // Enter in a text field submits its form without blurring it.
+    fireEvent.submit(screen.getByRole('form', { name: 'Deposit' }))
+    assert.deepEqual(submitted.mock.calls, [[25000]])
+    assert.equal(input.value, '25k')
+  })
+
+  test('in amount mode the arrow keys step from the typed text, not the last value', () => {
+    const changed = vi.fn()
+    function Host({ step }: { step?: number }) {
+      const [value, setValue] = useState<number | null>(25000)
+      return <NumberField label="Amount" amount step={step} value={value} onChange={(next) => { changed(next); setValue(next) }} />
+    }
+    const { unmount } = render(<Host />)
+    let input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '10k' } })
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    assert.equal(changed.mock.calls.at(-1)?.[0], 10001)
+    unmount()
+    render(<Host step={500} />)
+    input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '10k' } })
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    assert.equal(changed.mock.calls.at(-1)?.[0], 10500)
+  })
+
+  test('in amount mode text that does not read yet reports nothing until blur', () => {
+    const changed = vi.fn()
+    render(<NumberField label="Amount" amount grouping="en-IN" value={null} onChange={changed} />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '10q' } })
+    assert.equal(changed.mock.calls.length, 0)
+    assert.equal(screen.queryByRole('alert'), null, 'the error waits for blur')
+  })
+
+  test('in amount mode a bad value reports null and shows "Use digits, like 5000, 10k or 1.5L."', () => {
+    const changed = vi.fn()
+    render(<NumberField label="Amount" amount grouping="en-IN" value={null} error="Required" onChange={changed} />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'abc' } })
+    fireEvent.blur(input)
+    assert.deepEqual(changed.mock.calls, [[null]])
+    assert.equal(input.value, 'abc')
+    assert.equal(screen.getByRole('alert').textContent, 'Use digits, like 5000, 10k or 1.5L.')
+    fireEvent.focus(input)
+    assert.equal(input.value, 'abc')
+    fireEvent.change(input, { target: { value: '10k' } })
+    assert.equal(screen.getByRole('alert').textContent, 'Required')
+  })
+
+  test('with Western grouping the example ends "or 1.5m."', () => {
+    render(<NumberField label="Amount" amount grouping="en-US" value={null} onChange={() => {}} />)
+    const input = screen.getByRole('textbox', { name: 'Amount' })
+    fireEvent.change(input, { target: { value: 'x' } })
+    fireEvent.blur(input)
+    assert.equal(screen.getByRole('alert').textContent, 'Use digits, like 5000, 10k or 1.5m.')
+  })
+
+  test('without amount mode a letter is still refused while typing', () => {
+    render(<NumberField label="Amount" value={null} onChange={() => {}} />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.change(input, { target: { value: '5k' } })
+    assert.equal(input.value, '')
+  })
+
+  test('an outside value after an unreadable amount replaces the bad text and clears the error', () => {
+    const changed = vi.fn()
+    const { rerender } = render(<NumberField label="Amount" amount grouping="en-IN" value={null} onChange={changed} />)
+    const input = screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'abc' } })
+    fireEvent.blur(input)
+    assert.deepEqual(changed.mock.calls, [[null]])
+    assert.equal(screen.getByRole('alert').textContent, 'Use digits, like 5000, 10k or 1.5L.')
+    rerender(<NumberField label="Amount" amount grouping="en-IN" value={5000} onChange={changed} />)
+    assert.equal(input.value, '5,000')
+    assert.equal(screen.queryByRole('alert'), null)
+  })
 })

@@ -5,6 +5,8 @@
  * popup — not the Dialog it was opened from. Inline in the period popover it keeps no Escape of its own:
  * the key closes that popover, and nothing above it. Today is pinned through the `today` prop.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { useState } from 'react'
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
@@ -291,5 +293,16 @@ describe('The calendar in its hosts', () => {
     assert.deepEqual(applied, [{ kind: 'custom', from: '2026-09-10', to: '2026-09-15' }])
     await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Period' }) === null, 'Apply closed the period popover'))
     assert.equal(onDialogChange.mock.calls.length, 0)
+  })
+})
+
+describe('Calendar tap target', () => {
+  test('Today is at least a control tall and wide, though its text stays small', () => {
+    const css = readFileSync(join(__dirname, 'Calendar.module.css'), 'utf8')
+    const rule = /\.todayButton\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+    assert.match(rule, /min-width:\s*var\(--ctl\)/)
+    assert.match(rule, /min-height:\s*var\(--ctl\)/)
+    render(<Calendar today={TODAY} onSelect={() => {}} />)
+    assert.ok(screen.getByRole('button', { name: 'Today' }).classList.contains(styles.todayButton))
   })
 })

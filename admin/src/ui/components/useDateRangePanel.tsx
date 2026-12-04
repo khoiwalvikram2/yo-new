@@ -202,14 +202,14 @@ export function useDateRangePanel(
       </div>
       <div className={styles.actions}>
         {onReset ? (
-          <Button size={touch ? 'lg' : 'md'} onClick={reset}>
+          <Button size={touch ? 'lg' : 'md'} className={styles.action} onClick={reset}>
             Reset
           </Button>
         ) : null}
         <Button
           variant="primary"
           size={touch ? 'lg' : 'md'}
-          className={styles.apply}
+          className={clsx(styles.action, styles.apply)}
           aria-disabled={blocked || undefined}
           aria-describedby={blocked ? blockedId : undefined}
           onClick={apply}

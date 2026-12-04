@@ -27,6 +27,8 @@ export interface TextFieldProps
   size?: TextFieldSize
   help?: ReactNode
   error?: ReactNode
+  /** Says "Optional" after the label. */
+  optional?: boolean
   hideLabel?: boolean
   prefix?: ReactNode
   suffix?: ReactNode
@@ -58,6 +60,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
     id,
     maxLength,
     required,
+    optional,
     disabled,
     readOnly,
     'aria-describedby': describedBy,
@@ -88,6 +91,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       id={controlId}
       label={label}
       required={required}
+      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}

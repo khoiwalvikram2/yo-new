@@ -25,6 +25,32 @@ html, body {
   font-family: var(--font-ui);
 }
 
+body {
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+}
+
+/* The kit focus: a solid accent line (3:1 on the page and on a card) with the soft --ring halo beyond it.
+   The halo has no weight, so a part's own shadow wins; text controls draw it on their face, and a surface
+   focused by script (tabindex -1) shows none. */
+:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+}
+
+:where(:focus-visible:not(input, textarea, select, [tabindex='-1'])) {
+  box-shadow: 0 0 0 5px var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 /* Admin-wide scrollbar presentation, including portalled drawers and popovers.
    Keep native scrolling and overflow rules intact. Firefox has no per-axis scrollbar styling;
    Chromium/WebKit can hide the vertical track while keeping horizontal table scrollbars. */

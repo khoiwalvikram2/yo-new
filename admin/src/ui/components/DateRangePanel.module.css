@@ -1,6 +1,7 @@
-/* The period panel every date filter opens (DateRangePanel.tsx): quick-range chips, the kit calendar, a
-   line stating the staged range, then Reset and Apply. Tokens only, so it follows both themes. The touch
-   variant is the phone sheet's: 44px chips and days. */
+/* The period panel every date filter opens (DateRangePanel.tsx, useDateRangePanel.tsx): quick-range chips,
+   the kit calendar, a line stating the staged range, then Reset and Apply. The chips are the kit's pills:
+   capsules on --fill, the staged one --acc-soft with --acc-ink text. The touch variant is the phone sheet's:
+   the sheet's body pads the sides, and --ctl already makes the chips and the days whole controls there. */
 .panel {
   display: flex;
   flex-direction: column;
@@ -25,19 +26,20 @@
 }
 
 .chip {
-  height: 36px;
+  min-height: var(--ctl);
   margin: 0;
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--surf);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--fill);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--t-1) ease, color var(--t-1) ease, border-color var(--t-1) ease;
+  transition: background-color var(--t-1) ease, color var(--t-1) ease;
 }
 
 .chipWide {
@@ -45,28 +47,32 @@
 }
 
 .chip:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--press);
 }
 
 .chip:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
-.chip[aria-pressed='true'],
-.chip[aria-pressed='true']:hover {
-  border-color: var(--acc);
-  background: var(--acc);
-  color: var(--acc-on);
+.chip[aria-pressed='true'] {
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font-weight: 600;
 }
 
+.chip[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--acc-soft-h);
+}
+
+/* a quick range that leaves the page's bounds: the kit button's disabled look */
 .chip:disabled {
-  color: var(--ink-3);
-  opacity: .55;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
-/* Doubled class: Calendar's own .calendar (288px wide, 8px padding) is the same weight, and the two
+/* Doubled class: Calendar's own .calendar (296px wide, 8px padding) is the same weight, and the two
    modules' load order is not a guarantee. */
 .calendar.calendar {
   width: 100%;
@@ -97,15 +103,17 @@
 
 .summaryRange {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: var(--l-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .summaryNote {
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   white-space: nowrap;
 }
 
@@ -120,28 +128,20 @@
   flex: 1 1 auto;
 }
 
+/* On touch Reset and Apply are whole controls, whatever size the host gives them. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .action {
+    min-height: var(--ctl);
+  }
+}
+
 /* ----- touch (the phone sheet) -----
-   The sheet's body already pads its sides. [data-day] is the calendar's own mark on a day button. */
+   The sheet's body already pads its sides. */
 .touch .chips {
   gap: 8px;
   padding: 0 0 4px;
 }
 
-.touch .chip {
-  height: 44px;
-  font-size: 14px;
-}
-
 .touch .calendar.calendar {
   padding: 8px 0 0;
-}
-
-.touch [data-day] {
-  height: 44px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chip {
-    transition: none;
-  }
 }

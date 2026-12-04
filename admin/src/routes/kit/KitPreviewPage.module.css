@@ -1,0 +1,25 @@
+/* Dev-only preview. Every size comes from a token. */
+.page { display: flex; flex-direction: column; gap: var(--sp-5, 24px); padding: var(--sp-5, 24px); background: var(--app); color: var(--ink); font-family: var(--font-ui); font-size: var(--t-body); line-height: var(--l-body); min-height: 100dvh; }
+.card { background: var(--surf); border-radius: var(--r-card); box-shadow: var(--sh); padding: var(--card-pad); }
+.head { margin-bottom: var(--sp-4, 16px); }
+.title { margin: 0; font-size: var(--t-head); line-height: var(--l-head); font-weight: 700; }
+.note { margin: 4px 0 0; color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
+.body { display: flex; flex-direction: column; gap: var(--sp-4, 16px); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3, 12px); }
+.label { flex: 0 0 120px; color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
+.swatch { display: inline-flex; flex-direction: column; gap: 4px; min-width: 112px; padding: 10px 12px; border-radius: var(--r-row); font-size: var(--t-cap); line-height: var(--l-cap); }
+.swatchName { font-weight: 700; }
+.sample { margin: 0; }
+.space { display: inline-block; height: 12px; border-radius: var(--r-pill); background: var(--acc); }
+.radius { width: 72px; height: 48px; background: var(--acc-soft); border: 1px solid var(--line-2); }
+.surface { display: flex; align-items: center; justify-content: center; width: 120px; height: 64px; border-radius: var(--r-row); border: 1px solid var(--line-2); font-size: var(--t-cap); line-height: var(--l-cap); }
+
+.frameWrap { display: flex; flex-direction: column; gap: var(--sp-4, 16px); padding: var(--sp-4, 16px); min-height: 100dvh; background: var(--app); color: var(--ink); font-family: var(--font-ui); font-size: var(--t-body); line-height: var(--l-body); }
+.bar { display: flex; flex-wrap: wrap; gap: var(--sp-3, 12px); }
+.switch { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--fill); }
+.opt { min-height: var(--ctl); padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
+.opt[aria-pressed='true'] { background: var(--prime); color: var(--prime-on); }
+.frame { display: block; max-width: 100%; border: 0; border-radius: var(--r-card); background: var(--surf); }
+.audit { margin: 0; padding: 12px; overflow: auto; border-radius: var(--r-row); background: var(--surf); color: var(--ink-2); font-size: var(--t-cap); line-height: var(--l-cap); white-space: pre-wrap; }
+
+@media (prefers-reduced-motion: reduce) { .opt { transition: none; } }

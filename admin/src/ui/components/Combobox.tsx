@@ -15,9 +15,10 @@ import { useMergeRefs } from '@floating-ui/react'
 import { IconChevronDown, IconX } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { FieldShell, type FieldStatus } from './FieldShell'
-import { ListboxPopup } from './ListboxPopup'
+import { ListboxPopup, ListboxSearch } from './ListboxPopup'
 import { Spinner } from './Spinner'
 import { strokeFor } from './icons'
+import { usePhonePresentation } from './usePhonePresentation'
 import {
   edgeIndex,
   filterOptions,
@@ -50,7 +51,11 @@ export type { ListboxFilter, ListboxOption } from './useListbox'
  *                         select-only: typeahead
  *   Home / End            select-only: first / last option (searchable: the caret, as in any input)
  *   Space                 select-only: open, or choose the active option
- * Choosing the option that is already chosen closes the list and calls onSelect, never onChange (as antd). */
+ * Choosing the option that is already chosen closes the list and calls onSelect, never onChange (as antd).
+ *
+ * On a phone the list is a bottom sheet titled by the label (ListboxPopup), with the search box at its top:
+ * the field takes no typing, so no keyboard rises over the sheet, and the field does not close when its
+ * focus moves into the sheet. Choosing closes the sheet and focus comes back to the field. */
 
 export interface ComboboxProps
   extends Omit<
@@ -59,6 +64,8 @@ export interface ComboboxProps
   > {
   /** Always rendered as a <label>; `hideLabel` keeps it for assistive tech only. It also names the list. */
   label: string
+  /** Says "Optional" after the label. */
+  optional?: boolean
   hideLabel?: boolean
   options: readonly ListboxOption[]
   /** Controlled value; `null` is "nothing chosen". Omit it (and use defaultValue) for an uncontrolled field. */
@@ -93,7 +100,7 @@ export interface ComboboxProps
   emptyText?: string
   /** A clear button while there is a value (antd `allowClear`). @default false */
   clearable?: boolean
-  /** md 36px, sm 30px (filter bars). @default 'md' */
+  /** Both var(--ctl) tall; sm (filter bars) sets smaller text. @default 'md' */
   size?: 'sm' | 'md'
   help?: ReactNode
   error?: ReactNode
@@ -131,6 +138,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     name,
     placeholder,
     required,
+    optional,
     disabled,
     readOnly,
     onKeyDown,
@@ -154,6 +162,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const [picked, setPicked] = useState<ListboxOption | null>(null)
   const faceRef = useRef<HTMLSpanElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const phone = usePhonePresentation()
+  // Whether the field's own input takes typing; on a phone a searchable field searches in its sheet.
+  const typing = searchable && !phone
 
   const interactive = !disabled && !readOnly
   const highlightFirst = autoHighlight ?? inputValue === undefined
@@ -246,14 +257,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         if (open) {
           event.preventDefault()
           commitActive()
-        } else if (!searchable) {
+        } else if (!typing) {
           event.preventDefault()
           openList(startIndex('first'))
         }
         break
       case ' ':
         // While a typeahead string is being typed, Space is part of it (useTypeahead claimed it).
-        if (!searchable && !claimed && !listbox.context.dataRef.current.typing) {
+        if (!typing && !claimed && !listbox.context.dataRef.current.typing) {
           event.preventDefault()
           if (open) commitActive()
           else openList(startIndex('first'))
@@ -288,9 +299,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     }
   }
 
-  const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
-    if (!searchable || !interactive) return
-    const text = event.target.value
+  const search = (text: string) => {
     setQuery(text)
     onInputChange?.(text)
     setOpen(true)
@@ -299,16 +308,23 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     )
   }
 
+  const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
+    if (typing && interactive) search(event.target.value)
+  }
+
   const handleClick = (event: MouseEvent<HTMLInputElement>) => {
     onClick?.(event)
     if (event.defaultPrevented || !interactive) return
     if (!open) openList()
-    else if (!searchable) closeList()
+    else if (!typing) closeList()
   }
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     onBlur?.(event)
-    // Presses on the list never move focus, so a blur always means the user left the field.
+    // Presses on the popover never move focus, so a blur means the user left the field, unless focus
+    // went into the list's phone sheet.
+    const next = event.relatedTarget
+    if (next instanceof Node && listbox.refs.floating.current?.contains(next)) return
     if (open || query !== null) closeList()
   }
 
@@ -336,6 +352,18 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           ? `${visible.length} ${visible.length === 1 ? 'option' : 'options'} available`
           : ''
 
+  const sheetSearch =
+    phone && searchable ? (
+      <ListboxSearch
+        listbox={listbox}
+        label={label}
+        value={searchText ?? ''}
+        activeIndex={active}
+        onSearch={search}
+        onEnter={commitActive}
+      />
+    ) : undefined
+
   const referenceProps = listbox.getReferenceProps({
     ...rest,
     onKeyDown: handleKeyDown,
@@ -349,6 +377,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       id={controlId}
       label={label}
       required={required}
+      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}
@@ -377,12 +406,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               value={displayText}
               placeholder={placeholder}
               disabled={disabled}
-              readOnly={readOnly || !searchable}
+              readOnly={readOnly || !typing}
               required={required}
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
-              aria-autocomplete={searchable ? 'list' : 'none'}
+              aria-autocomplete={typing ? 'list' : 'none'}
               aria-haspopup="listbox"
               aria-expanded={open}
               aria-controls={open ? listbox.listboxId : undefined}
@@ -390,7 +419,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               aria-busy={loading || undefined}
               aria-invalid={accessibility['aria-invalid'] ?? ariaInvalid}
               aria-required={accessibility['aria-required'] ?? ariaRequired}
-              className={clsx(styles.input, !searchable && styles.selectOnly, inputClassName)}
+              className={clsx(styles.input, !typing && styles.selectOnly, inputClassName)}
             />
             {canClear ? (
               <button
@@ -423,6 +452,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             loadingText={loadingText}
             emptyText={emptyText}
             onPick={choose}
+            header={sheetSearch}
+            sheet
           />
         </>
       )}

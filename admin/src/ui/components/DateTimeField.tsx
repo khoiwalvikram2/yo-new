@@ -14,6 +14,8 @@ export interface DateTimeFieldProps
     'defaultValue' | 'max' | 'min' | 'onChange' | 'size' | 'step' | 'type' | 'value'
   > {
   label: string
+  /** Says "Optional" after the label. */
+  optional?: boolean
   /** A minute-precision `yyyy-MM-ddTHH:mm` calendar value, or an empty string. */
   value: string
   onChange: (value: string) => void
@@ -65,6 +67,7 @@ export const DateTimeField = forwardRef<HTMLInputElement, DateTimeFieldProps>(fu
     inputClassName,
     id,
     required,
+    optional,
     disabled,
     'aria-describedby': describedBy,
     'aria-invalid': ariaInvalid,
@@ -88,6 +91,7 @@ export const DateTimeField = forwardRef<HTMLInputElement, DateTimeFieldProps>(fu
       id={controlId}
       label={label}
       required={required}
+      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}
@@ -136,6 +140,7 @@ export const DateTimeField = forwardRef<HTMLInputElement, DateTimeFieldProps>(fu
               setPickerOpen(false)
             }}
             anchorRef={faceRef}
+            title={label}
             trigger={
               <button
                 type="button"

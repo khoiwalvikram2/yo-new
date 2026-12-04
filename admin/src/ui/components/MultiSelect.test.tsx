@@ -4,11 +4,14 @@
  * disabled and FieldShell wiring. DOM nodes are compared with assert.ok(a === b) (see Combobox.test.tsx).
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createRef, useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, test, vi } from 'vitest'
 import { MultiSelect, type MultiSelectProps } from './MultiSelect'
 import type { ListboxOption } from './useListbox'
+import listStyles from './Listbox.module.css'
 
 const STATUSES: ListboxOption[] = [
   { value: 'pending', label: 'Pending' },
@@ -295,5 +298,53 @@ describe('MultiSelect', () => {
     fireEvent.keyDown(field, { key: 'p' })
     await screen.findByRole('listbox')
     await waitFor(() => assert.equal(activeLabel(), 'Pending'))
+  })
+
+  const WHITELABELS: ListboxOption[] = [
+    { value: 'rose', label: 'rosebet.club' },
+    { value: 'royal', label: 'RoyalBet' },
+    { value: 'lotus', label: 'Lotus247' },
+    { value: 'tiger', label: 'TigerExch' },
+    { value: 'sky', label: 'SkyExchange' },
+  ]
+
+  test('MultiSelect shows three tokens and then "+2 more" for five values', () => {
+    render(<Controlled label="Whitelabels" options={WHITELABELS} initial={WHITELABELS.map((o) => o.value)} />)
+    assert.deepEqual(chipLabels(), ['Remove rosebet.club', 'Remove RoyalBet', 'Remove Lotus247'])
+    const summary = screen.getByText(/^\+2 more/)
+    assert.equal(summary.getAttribute('title'), 'TigerExch, SkyExchange')
+  })
+
+  test('a token is one button that removes its value', () => {
+    const changed = vi.fn()
+    render(<Controlled label="Whitelabels" options={WHITELABELS} initial={['rose', 'royal']} onChange={changed} />)
+    const token = screen.getByRole('button', { name: 'Remove RoyalBet' })
+    assert.equal(token.textContent, 'RoyalBet', 'the whole token, label included, is the button')
+    assert.equal(token.querySelector('button'), null)
+
+    fireEvent.click(token)
+    assert.deepEqual(changed.mock.calls, [[['rose'], [WHITELABELS[0]]]])
+    assert.deepEqual(chipLabels(), ['Remove rosebet.club'])
+  })
+
+  test('a 30-character option label is cut with an ellipsis and keeps its full text as the title', async () => {
+    const long = 'Rosebet Club Premium Gold Tier'
+    assert.equal(long.length, 30)
+    render(<Controlled label="Tiers" options={[{ value: 'gold', label: long }]} initial={['gold']} />)
+    const tokenLabel = screen.getByRole('button', { name: `Remove ${long}` }).querySelector('span')
+    assert.equal(tokenLabel?.getAttribute('title'), long)
+    assert.ok(tokenLabel?.classList.contains(listStyles.chipLabel))
+
+    fireEvent.keyDown(input('Tiers'), { key: 'ArrowDown' })
+    const option = await screen.findByRole('option', { name: long })
+    const optionLabel = option.querySelector(`.${listStyles.optionLabel}`)
+    assert.equal(optionLabel?.getAttribute('title'), long)
+
+    const css = readFileSync(join(__dirname, 'Listbox.module.css'), 'utf8')
+    for (const name of ['chipLabel', 'optionLabel']) {
+      const rule = css.match(new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+      assert.match(rule, /text-overflow:\s*ellipsis/, name)
+      assert.match(rule, /white-space:\s*nowrap/, name)
+    }
   })
 })

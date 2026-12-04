@@ -367,11 +367,10 @@
 :global(html:not([data-skin='classic'])) .card {
   box-shadow: var(--card-shadow, none);
   /* What is drawn on the card (a table's head band, a tile, a hovered row) is a veil of the ink: it tints
-     the glass instead of covering it, and on a solid card it is the same grey as before. */
-  --surf-3: var(--glass-fill);
+     the glass instead of covering it, and on a solid card it is the same grey as before. --hover and
+     --press are veils already. */
+  --surf-3: var(--fill);
   --panel-2: var(--glass-fill-2);
-  --hover: var(--glass-hover);
-  --press: var(--glass-press);
 }
 
 /* Light in the light theme (owner 2026-10-29): --head-bg with a hairline under it, page ink on it. In the

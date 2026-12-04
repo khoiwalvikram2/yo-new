@@ -1,5 +1,5 @@
-/* Active filter treatment combines the card-tool/link metrics (M:867-886). BEYOND-MOCKUP: the
-   removable pill itself is a button so its whole visible target is keyboard accessible. */
+/* Applied filters. A chip is chosen state, so it takes the indigo tint with indigo text; the whole chip is
+   the one removal button. */
 .root {
   display: inline-flex;
   align-items: center;
@@ -7,43 +7,33 @@
   gap: 8px;
   box-sizing: border-box;
   max-width: 100%;
-  padding: 8px 10px;
-  /* --card-*: see Card.module.css */
-  border: 1px solid var(--card-line, var(--line));
-  border-radius: var(--ui-radius);
-  background: var(--card-bg, var(--surf));
-  -webkit-backdrop-filter: var(--card-blur, none);
-  backdrop-filter: var(--card-blur, none);
   color: var(--ink-2);
   font-family: var(--font-ui);
-  box-shadow: var(--sh);
 }
 
 .title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex: none;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  letter-spacing: .04em;
-  line-height: 1;
-  text-transform: uppercase;
+  line-height: var(--l-cap);
 }
 
 .divider {
   flex: none;
   width: 1px;
-  height: 18px;
-  background: var(--line);
+  height: 16px;
+  background: var(--hair);
 }
 
 .list {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -58,42 +48,40 @@
 .chipButton {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   box-sizing: border-box;
   max-width: 100%;
-  min-height: 26px;
+  min-height: 28px;
   margin: 0;
-  padding: 3px 7px 3px 9px;
-  border: 1px solid var(--acc-soft-h);
-  border-radius: var(--ui-radius);
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-radius: var(--r-pill);
   background: var(--acc-soft);
   color: var(--acc-ink);
   font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.3;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   cursor: pointer;
-  transition: background var(--t-1) ease, border-color var(--t-1) ease, color var(--t-1) ease;
+  transition: background var(--t-1) ease;
 }
 
 .chipButton:hover {
-  border-color: var(--acc);
   background: var(--acc-soft-h);
 }
 
 .chipButton:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 .chipLabel {
-  color: var(--ink-3);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .chipValue {
   min-width: 0;
   overflow: hidden;
-  color: var(--acc-ink);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -101,31 +89,32 @@
 
 .removeIcon {
   flex: none;
-  opacity: .75;
 }
 
 .clearAll {
   flex: none;
   margin: 0;
-  padding: 4px 2px;
+  padding: 4px 8px;
   border: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--r-pill);
   background: none;
   color: var(--ink-3);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--t-sec);
   font-weight: 500;
   cursor: pointer;
   transition: color var(--t-1) ease, background var(--t-1) ease;
 }
 
 .clearAll:hover {
-  color: var(--neg-ink);
+  background: var(--fill);
+  color: var(--ink);
 }
 
 .clearAll:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ring);
 }
 
 @media (max-width: 767px) {
@@ -138,6 +127,11 @@
     flex: 1 1 100%;
     order: 2;
   }
+
+  /* The list drops to its own row, so the divider after the title would sit beside the one before Clear all. */
+  .title + .divider {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -145,75 +139,4 @@
   .clearAll {
     transition: none;
   }
-}
-
-/* Player skin (admin UI kit; off under <html data-skin="classic">). The kit's .fchip: a 30px white chip on a
-   1px --line-2 border, the key muted at 500 and the value in full ink at 700, a 22px x target, and a
-   --link "Clear all". Red is not a filter colour here, so the chip drops the accent tint. The whole chip is
-   still the one removal button (markup unchanged); the x icon is given the kit's 22px box and lights up
-   when the chip is hovered. The holder keeps its hairline but loses the shadow. */
-:global(html:not([data-skin='classic'])) .root {
-  box-shadow: var(--card-shadow, none);
-}
-
-:global(html:not([data-skin='classic'])) .title {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .05em;
-}
-
-:global(html:not([data-skin='classic'])) .chipButton {
-  gap: 5px;
-  height: 30px;
-  min-height: 30px;
-  padding: 0 3px 0 10px;
-  border-color: var(--line-2);
-  border-radius: var(--ui-radius);
-  background: var(--surf);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-:global(html:not([data-skin='classic'])) .chipButton:hover {
-  border-color: var(--line-3);
-  background: var(--surf);
-}
-
-:global(html:not([data-skin='classic'])) .chipLabel {
-  color: var(--ink-3);
-  font-weight: 500;
-}
-
-:global(html:not([data-skin='classic'])) .chipValue {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-:global(html:not([data-skin='classic'])) .removeIcon {
-  box-sizing: border-box;
-  width: 22px;
-  height: 22px;
-  padding: 4px;
-  border-radius: var(--ui-radius);
-  color: var(--ink-3);
-  opacity: 1;
-}
-
-:global(html:not([data-skin='classic'])) .chipButton:hover .removeIcon {
-  background: var(--surf-3);
-  color: var(--ink);
-}
-
-:global(html:not([data-skin='classic'])) .clearAll {
-  border-radius: var(--ui-radius);
-  color: var(--link);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-:global(html:not([data-skin='classic'])) .clearAll:hover {
-  color: var(--link);
-  text-decoration: underline;
 }

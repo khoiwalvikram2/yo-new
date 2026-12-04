@@ -17,6 +17,7 @@ import { IconButton } from './IconButton'
 import { FilterSheetContext } from './filterSheetContext'
 import { Popover } from './Popover'
 import { strokeFor } from './icons'
+import { usePhonePresentation } from './usePhonePresentation'
 import styles from './FilterBar.module.css'
 
 const COLLAPSE_WIDTH = 1024
@@ -72,6 +73,8 @@ export function FilterBar({
   const rootRef = useRef<HTMLDivElement>(null)
   const [compact, setCompact] = useState(false)
   const [popoverOpen, setPopoverOpen] = useState(false)
+  // On a phone the popover is a Sheet that already heads itself with `label`, so the head says it only once.
+  const phone = usePhonePresentation()
   const count = Number.isFinite(activeCount) ? Math.max(0, Math.trunc(activeCount)) : 0
   const previousCountRef = useRef(count)
   const lastFocusedRef = useRef<HTMLElement | null>(null)
@@ -179,8 +182,8 @@ export function FilterBar({
         {/* data-filter-popover: filter controls may lay themselves out for this sheet (e.g. show their
             caption), since the bar's inline labels do not come along. */}
         <div className={styles.popoverBody} data-filter-popover="">
-          <div className={styles.popoverHead} data-ui-radius="panel-head">
-            <span className={styles.popoverTitle}>Filters</span>
+          <div className={styles.popoverHead}>
+            {phone ? null : <span className={styles.popoverTitle}>Filters</span>}
             {count > 0 ? <span className={styles.popoverCount}>{count} applied</span> : null}
             <IconButton size="sm" className={styles.popoverClose} label="Close filters"
               icon={<IconX size={16} stroke={strokeFor(16)} />} onClick={() => setPopoverOpen(false)} />

@@ -1,5 +1,6 @@
-import { useId, type FocusEventHandler, type ReactNode } from 'react'
+import { useContext, useId, type FocusEventHandler, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { FormMarksContext } from './FormMarks'
 import styles from './RadioGroup.module.css'
 
 export type RadioValue = string | number | boolean
@@ -58,7 +59,11 @@ export function RadioGroup<T extends RadioValue>({
   const groupName = name ?? groupId
   const helpId = help !== undefined && help !== null ? `${groupId}-help` : undefined
   const errorId = error !== undefined && error !== null ? `${groupId}-error` : undefined
-  const groupDescription = [helpId, errorId].filter(Boolean).join(' ') || undefined
+  // A form marks either its required fields (asterisk) or its optional ones (the word), as FieldShell does.
+  const marks = useContext(FormMarksContext)
+  const showOptional = marks === 'optional' && !required
+  const optionalId = showOptional ? `${groupId}-optional` : undefined
+  const groupDescription = [optionalId, helpId, errorId].filter(Boolean).join(' ') || undefined
   const hasError = error !== undefined && error !== null
 
   return (
@@ -69,14 +74,13 @@ export function RadioGroup<T extends RadioValue>({
     >
       <legend className={hideLabel ? styles.visuallyHidden : styles.legend}>
         {label}
-        {required ? (
-          <>
-            <span className={styles.required} aria-hidden="true">
-              *
-            </span>
-            <span className={styles.visuallyHidden}>, required</span>
-          </>
+        {required && marks === 'required' ? (
+          <span className={styles.required} aria-hidden="true">
+            *
+          </span>
         ) : null}
+        {required ? <span className={styles.visuallyHidden}>, required</span> : null}
+        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </legend>
 
       <span

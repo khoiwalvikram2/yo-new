@@ -1,10 +1,12 @@
 import {
   cloneElement,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type RefObject,
 } from 'react'
 import {
@@ -29,6 +31,8 @@ import { IconButton } from './IconButton'
 import { getFloatingTheme, type FloatingTrigger } from './floating'
 import { strokeFor } from './icons'
 import { istToday } from './istDate'
+import { Sheet } from './Sheet'
+import { usePhonePresentation } from './usePhonePresentation'
 import { MONTHS, WEEKDAYS, addDays, addMonths, clampDay, firstOfMonth, formatDayLabel, validDay, weekday } from './calendarDays'
 import styles from './Calendar.module.css'
 
@@ -269,6 +273,8 @@ export interface CalendarPopoverProps extends Omit<CalendarProps, 'onClose' | 'a
   placement?: Placement
   /** Names the dialog. @default 'Choose a date' */
   label?: string
+  /** Names and heads the sheet the calendar opens in on a phone, e.g. the field's label. @default label */
+  title?: string
   /** Extra class on the popup surface. */
   className?: string
 }
@@ -278,6 +284,8 @@ export interface CalendarPopoverProps extends Omit<CalendarProps, 'onClose' | 'a
  * trigger region's data-theme, flipped and shifted at the viewport edges, and kept on its anchor by
  * autoUpdate while the page scrolls. A press outside closes it; Escape is the calendar's, so the key can
  * be stopped before an enclosing Dialog sees it (useListbox does the same for the list fields).
+ * On a phone it opens in a Sheet instead, titled by `title`; focus starts on the day and comes back to
+ * the trigger when the sheet closes.
  */
 export function CalendarPopover({
   open,
@@ -286,9 +294,11 @@ export function CalendarPopover({
   anchorRef,
   placement = 'bottom-start',
   label = 'Choose a date',
+  title,
   className,
   ...calendar
 }: CalendarPopoverProps) {
+  const phone = usePhonePresentation()
   const { refs, floatingStyles, context } = useFloating<HTMLElement>({
     open,
     onOpenChange,
@@ -304,17 +314,40 @@ export function CalendarPopover({
   }, [anchorRef, refs, open])
 
   const click = useClick(context)
-  const dismiss = useDismiss(context, { escapeKey: false })
+  // On a phone the sheet dismisses itself (Done, Escape, the scrim).
+  const dismiss = useDismiss(context, { escapeKey: false, enabled: !phone })
   const role = useRole(context, { role: 'dialog' })
   const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss, role])
 
   const triggerRef = useMergeRefs([refs.setReference, trigger.ref])
   const theme = getFloatingTheme(context.elements.domReference)
+  // The day takes focus as the sheet mounts, before the sheet's focus manager would put it on Done.
+  const focusDay = useCallback((node: HTMLDivElement | null) => {
+    node?.querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <>
-      {cloneElement(trigger, getReferenceProps({ ...trigger.props, ref: triggerRef }))}
-      {open && (
+      {cloneElement(
+        trigger,
+        getReferenceProps({
+          ...trigger.props,
+          ref: triggerRef,
+          onClick: (event: MouseEvent<HTMLElement>) => {
+            trigger.props.onClick?.(event)
+            // Safari does not focus a pressed button, and the sheet gives focus back to what held it as it opened.
+            if (phone) event.currentTarget.focus()
+          },
+        }),
+      )}
+      {open && phone ? (
+        <Sheet open title={title ?? label} onOpenChange={onOpenChange}>
+          <div ref={focusDay}>
+            <Calendar {...calendar} autoFocus onClose={() => onOpenChange(false)} className={styles.inSheet} />
+          </div>
+        </Sheet>
+      ) : null}
+      {open && !phone && (
         <FloatingPortal>
           {/* initialFocus -1: the calendar focuses its own day, which the focus manager cannot know */}
           <FloatingFocusManager context={context} modal={false} initialFocus={-1} returnFocus>

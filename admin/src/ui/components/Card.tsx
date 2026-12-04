@@ -56,7 +56,7 @@ export function Card({
       aria-labelledby={hasHead ? titleId : undefined}
     >
       {hasHead ? (
-        <div className={styles.head} data-ui-radius="panel-head">
+        <div className={styles.head}>
           <div className={styles.headText}>
             <Heading className={styles.title} id={titleId}>
               {title}

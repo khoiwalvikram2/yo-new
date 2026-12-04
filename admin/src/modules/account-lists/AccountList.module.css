@@ -90,14 +90,12 @@
 }
 
 /* Player skin (admin UI kit; off under <html data-skin="classic">). The panel, the tiles and the group strip
-   are this module's cards, so what is drawn on them is a veil of the ink, as on the kit Card
-   (ui/components/Card.module.css): a table's head band, a hovered row or a hovered group tints the glass
-   instead of covering it, and on a solid surface it is the same grey as before. */
+   are this module's cards, so what is drawn on them is a veil of the ink: a table's head band, a hovered row
+   or a hovered group tints the glass instead of covering it, and on a solid surface it is the same grey as
+   before. --hover and --press are veils already. */
 :global(html:not([data-skin='classic'])) .panel,
 :global(html:not([data-skin='classic'])) .metric,
 :global(html:not([data-skin='classic'])) .groups.groups fieldset > span {
-  --surf-3: var(--glass-fill);
+  --surf-3: var(--fill);
   --panel-2: var(--glass-fill-2);
-  --hover: var(--glass-hover);
-  --press: var(--glass-press);
 }

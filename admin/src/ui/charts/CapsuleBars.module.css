@@ -1,0 +1,46 @@
+/* Rounded capsule bars: grey, the latest indigo (chart data), the picked one ink. They grow on entrance. */
+.wrap {
+  position: relative;
+  border-radius: 10px;
+  outline-offset: 4px;
+  touch-action: pan-y;
+}
+
+/* the kit focus: the solid accent line 4px off the plot, the soft halo over the gap and 3px beyond */
+.wrap:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  box-shadow: 0 0 0 9px var(--ring);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+}
+
+.slot {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.bar {
+  width: min(16px, calc(100% - 6px));
+  border-radius: var(--r-pill);
+  background: var(--track);
+  transform-origin: bottom;
+  transition: background-color var(--t-1);
+  animation: grow var(--t-3) var(--ease) both;
+}
+
+.on { background: var(--acc); }
+.sel { background: var(--ink); }
+
+@keyframes grow {
+  from { transform: scaleY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: none; transition: none; }
+}

@@ -66,8 +66,7 @@ export function DateRangePanel(props: DateRangePanelProps) {
   return (
     <div className={clsx(styles.panel, props.className)}>
       {picker}
-      {/* square: the shared radius policy would otherwise round the ends of the divider above the footer */}
-      <div className={styles.panelFoot} data-ui-radius="square">
+      <div className={styles.panelFoot}>
         {footer}
       </div>
     </div>

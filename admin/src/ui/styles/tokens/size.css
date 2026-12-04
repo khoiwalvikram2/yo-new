@@ -1,0 +1,57 @@
+/* Size tokens: radii, page insets, motion and stacking. Plain custom properties only: never an
+   `@theme` block, or Tailwind v4 would generate utilities from it. Theme-independent. */
+:root {
+  /* Radii */
+  --ui-radius: 12px;
+  --r-ctl: 12px;
+  --r-row: 12px;
+  --r-card: 26px;
+  --r-panel: 28px;
+  --r-sheet: 30px;
+  --r-pill: 999px;
+  --r-tile: 12px;
+  --r-tile-s: 8px;
+
+  /* Control heights and spacing */
+  --ctl: 32px;
+  --ctl-lg: 36px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* The inset every card head, plot, feed and table shares. */
+  --card-pad: 20px;
+
+  /* Motion */
+  --t-1: .15s;
+  --t-2: .2s;
+  --t-3: .3s;
+  --ease: cubic-bezier(.4,0,.2,1);
+  --spring: cubic-bezier(.3,1.3,.5,1);
+
+  /* Layers. Kit modal layers sit above antd's 10000 base while popovers and tooltips remain above
+     a kit modal: toast > tooltip > menu > drawer > scrim. Shared by both themes; a colour theme
+     must never change stacking. */
+  --z-shell: 100;
+  --z-drawer: 900;
+  --z-modal: 10200;
+  --z-pop: 10300;
+  --z-tip: 10400;
+  --z-toast: 10500;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  :root {
+    --ctl: 44px;
+    --ctl-lg: 48px;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --card-pad: 16px;
+  }
+}

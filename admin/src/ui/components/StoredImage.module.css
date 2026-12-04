@@ -10,12 +10,12 @@
   max-width: 100%;
   padding: 2px 6px;
   overflow: hidden;
-  border-radius: var(--ui-radius);
-  background: var(--surf-3);
+  border-radius: var(--r-tile);
+  background: var(--fill);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: var(--l-cap);
   vertical-align: middle;
 }
 

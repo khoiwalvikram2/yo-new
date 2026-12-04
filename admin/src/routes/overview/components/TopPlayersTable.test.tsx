@@ -135,7 +135,7 @@ describe('TopPlayersTable', () => {
     assert.equal(screen.getAllByText('—').length, 2);
     assert.ok(screen.getByText('DATE:2026-09-01T00:00:00.000Z'));
     assert.ok(screen.getByText('AMT:90'));
-    const avatars = [...screen.getByRole('table', { name: 'Top players by balance' }).querySelectorAll('tbody span[aria-hidden="true"]')];
+    const avatars = [...screen.getByRole('table', { name: 'Top players by balance' }).querySelectorAll(`tbody .${avatarStyles.avatar}`)];
     assert.equal(avatars.length, 3);
     assert.ok(avatars.every((avatar) => avatar.classList.contains(avatarStyles.size22)));
     assert.deepEqual(

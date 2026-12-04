@@ -71,7 +71,7 @@
 
 /* ---------------------------------------------------------------------------------------------
    Glass (player skin; owner, 2026-11-18: the dashboard's light translucent cards, then "aise hi sare
-   page me"). <main> points the kit's --card-* tokens at the glass set (tokens.css --glass-*), so every
+   page me"). <main> points the kit's --card-* tokens at the glass set (ui/styles/tokens/color.css), so every
    Card, KPI tile, tab strip, filter strip and sticky bar on every page is drawn as glass, and paints the
    soft wash they sit over: glass over a flat page has nothing to show through it. The wash scrolls with
    the page (local) and repeats every 1600px. Dialogs, drawers, menus and popovers portal to <body>,
@@ -82,13 +82,13 @@
      --card-blur / --card-shadow / --card-wash
    --------------------------------------------------------------------------------------------- */
 :global(html:not([data-skin='classic'])) .main {
-  --card-bg: var(--glass-bg);
+  --card-bg: var(--glass);
   --card-head-bg: var(--glass-head);
   --card-line: var(--glass-line);
-  --card-rule: var(--glass-rule);
+  --card-rule: var(--hair);
   --card-inset: transparent;
   --card-cover: var(--glass-cover);
-  --card-shadow: var(--glass-shadow);
+  --card-shadow: var(--sh-glass);
   --card-blur: var(--glass-blur);
   /* the wash, for a page root that goes fullscreen and must paint it itself (LiveWorkspace) */
   --card-wash: var(--glass-wash);

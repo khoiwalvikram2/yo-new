@@ -10,16 +10,13 @@
   border: 0;
 }
 
-/* Player skin (admin UI kit; off under <html data-skin="classic">). */
-/* Kit .ibtn.is-done: the copied glyph turns green. CopyButton sets no state class, so the swapped Tabler
-   glyph (tabler-icon-check / tabler-icon-exclamation-circle) tells the state, and `button:has(+
-   .announcement)` keeps it to this component's IconButton: Tooltip clones the button in place and its
-   bubble portals to <body>, so the button is always the live region's previous sibling. (0,3,2) beats
-   IconButton's hover colour (0,3,0); the IconButton skin re-states no colour. */
-:global(html:not([data-skin='classic'])) button:has(+ .announcement):has(:global(.tabler-icon-check)) {
+/* The copied glyph turns green. CopyButton sets no state class, so the swapped Tabler glyph tells the
+   state, and `button:has(+ .announcement)` keeps it to this component's IconButton: the live region is
+   always the button's next sibling. */
+button:has(+ .announcement):has(:global(.tabler-icon-check)) {
   color: var(--pos-ink);
 }
 
-:global(html:not([data-skin='classic'])) button:has(+ .announcement):has(:global(.tabler-icon-exclamation-circle)) {
+button:has(+ .announcement):has(:global(.tabler-icon-exclamation-circle)) {
   color: var(--neg-ink);
 }

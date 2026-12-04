@@ -34,9 +34,6 @@ export interface OverlayProps {
   overlayClassName?: string
   className?: string
   surfaceRef?: Ref<HTMLDivElement>
-  /** Marks the surface and the overlay it sits in data-ui-radius="square", so the shared radius policy leaves
-   *  their corners at 0. The overlay counts too: it clips (overflow auto) and a drawer's outer corners are its corners. */
-  square?: boolean
 }
 
 interface OpenSession {
@@ -64,7 +61,6 @@ export function Overlay({
   overlayClassName,
   className,
   surfaceRef,
-  square = false,
 }: OverlayProps) {
   const sessionRef = useRef<OpenSession>({ active: false, opener: null, theme: undefined })
   const documentActiveElement = typeof document === 'undefined' ? null : document.activeElement
@@ -116,7 +112,6 @@ export function Overlay({
         lockScroll
         className={overlayClassName}
         data-theme={sessionTheme}
-        data-ui-radius={square ? 'square' : undefined}
       >
         <FloatingFocusManager
           context={context}
@@ -137,7 +132,6 @@ export function Overlay({
               'aria-labelledby': labelledBy,
               'aria-describedby': describedBy,
             })}
-            data-ui-radius={square ? 'square' : undefined}
           >
             {children}
           </div>

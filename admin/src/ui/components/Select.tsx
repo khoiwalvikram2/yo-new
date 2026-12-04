@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -16,6 +17,7 @@ import {
 import { useMergeRefs } from '@floating-ui/react'
 import { IconChevronDown, IconSearch } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { FormMarksContext } from './FormMarks'
 import { ListboxPopup } from './ListboxPopup'
 import { Spinner } from './Spinner'
 import { strokeFor } from './icons'
@@ -162,7 +164,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const selectId = id ?? autoId
   const helpId = help !== undefined && help !== null ? `${selectId}-help` : undefined
   const errorId = error !== undefined && error !== null ? `${selectId}-error` : undefined
-  const descriptionIds = [describedBy, helpId, errorId].filter(Boolean).join(' ') || undefined
+  // A form marks either its required fields (asterisk) or its optional ones (the word), as FieldShell does.
+  const marks = useContext(FormMarksContext)
+  const showOptional = marks === 'optional' && !required
+  const optionalId = showOptional ? `${selectId}-optional` : undefined
+  const descriptionIds = [describedBy, optionalId, helpId, errorId].filter(Boolean).join(' ') || undefined
   const invalid = error !== undefined && error !== null
 
   const interactive = !disabled && !loading
@@ -401,11 +407,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     <span className={clsx(styles.root, styles[layout], invalid && styles.error, className)}>
       <label htmlFor={selectId} className={hideLabel ? styles.visuallyHidden : styles.label}>
         {label}
-        {required ? (
+        {required && marks === 'required' ? (
           <span className={styles.required} aria-hidden="true">
             *
           </span>
         ) : null}
+        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </label>
       <span className={styles.control}>
         <span ref={faceRefs} className={clsx(styles.field, styles[size], shown && styles.open)}>
