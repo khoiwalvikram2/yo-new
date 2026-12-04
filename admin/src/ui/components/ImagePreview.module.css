@@ -10,17 +10,16 @@
   margin: 0;
   padding: 3px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--surf-3);
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
   color: inherit;
   cursor: zoom-in;
   transition: background var(--t-1) ease, border-color var(--t-1) ease;
 }
 
 .thumbnailButton:hover {
-  border-color: var(--acc-soft-h);
-  background: var(--hover);
+  background: var(--press);
 }
 
 .thumbnailButton:active {
@@ -37,17 +36,17 @@
   width: 168px;
   max-width: 100%;
   height: 104px;
-  border-radius: var(--ui-radius);
+  border-radius: var(--r-tile);
   background: var(--surf);
 }
 
 /* An image that will not load: the placeholder takes the thumbnail button's whole box (the 168x104 image, its 3px
-   padding and 1px border), so the row keeps its height. Two classes, so it outranks the placeholder's own rule
+   padding), so the row keeps its height. Two classes, so it outranks the placeholder's own rule
    whatever the stylesheet order. */
 .preview .missing {
-  width: 176px;
+  width: 174px;
   max-width: 100%;
-  height: 112px;
+  height: 110px;
 }
 
 .cover {
@@ -64,8 +63,8 @@
   min-height: 220px;
   padding: 10px;
   overflow: auto;
-  border-radius: var(--ui-radius);
-  background: var(--surf-3);
+  border-radius: 16px;
+  background: var(--field);
 }
 
 .fullImage {
@@ -79,28 +78,4 @@
   .thumbnailButton {
     transition: none;
   }
-}
-
-/* Player skin (admin UI kit; off under <html data-skin="classic">). */
-/* .thumb (kit p2): a --line-2 frame with a 3px radius on --panel-2, darkening to --line-3 on hover (the
-   base hover border is --acc-soft-h, a pink in this skin). The skin's resting rule (0,2,1) outranks the
-   base :hover/:active (0,2,0), so both states are restated at (0,3,1). */
-:global(html:not([data-skin='classic'])) .thumbnailButton {
-  border-color: var(--line-2);
-  border-radius: var(--ui-radius);
-  background: var(--panel-2);
-}
-
-:global(html:not([data-skin='classic'])) .thumbnailButton:hover {
-  border-color: var(--line-3);
-  background: var(--hover);
-}
-
-:global(html:not([data-skin='classic'])) .thumbnailButton:active {
-  border-color: var(--line-3);
-  background: var(--press);
-}
-
-:global(html:not([data-skin='classic'])) .thumbnail {
-  border-radius: var(--ui-radius);
 }

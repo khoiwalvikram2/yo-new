@@ -1,104 +1,133 @@
-/* Steps (kit p3 .steps / .step). One bordered strip of equal cells; the current cell carries a 3px
-   accent edge along its foot. The classic skin has no stepper drawing and takes the same geometry on its
-   own tokens; the player skin only swaps in the kit-only tokens below. The wrapper is the size
-   container, so the strip stacks by its own width rather than the viewport's. */
-
+/* Steps: numbered markers joined by a 1.5px connector. Done is green, the current step is ink (the main
+   colour of "you are here"), upcoming is a ring. On a phone only the current title fits, so "Step n of m"
+   appears as text and the other titles stay for assistive tech only. */
 .root {
   min-width: 0;
-  container-type: inline-size;
   font-family: var(--font-ui);
+}
+
+.progress {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
 }
 
 .list {
   display: flex;
+  align-items: center;
   min-width: 0;
   margin: 0;
   padding: 0;
-  overflow: hidden;
   list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--surf);
 }
 
 .step {
   display: flex;
   flex: 1 1 0;
+  align-items: center;
   min-width: 0;
-  border-right: 1px solid var(--line);
+}
+
+/* the connector to the next step */
+.step::after {
+  content: '';
+  flex: 1 1 12px;
+  min-width: 12px;
+  height: 1.5px;
+  margin: 0 8px;
+  background: var(--line-2);
 }
 
 .step:last-child {
-  border-right: 0;
+  flex: none;
 }
 
-.step[aria-current='step'] {
-  box-shadow: inset 0 -3px 0 var(--acc);
+.step:last-child::after {
+  display: none;
+}
+
+.done::after {
+  background: var(--ok);
 }
 
 .cell,
 .select {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   box-sizing: border-box;
-  width: 100%;
   min-width: 0;
-  padding: 12px 14px;
 }
 
 .select {
   margin: 0;
+  padding: 0;
   border: 0;
+  border-radius: var(--r-pill);
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background var(--t-1) ease;
 }
 
-.select:hover {
-  background: var(--hover);
+/* the marker stays 24px; the hit area grows to the touch target around it */
+.select {
+  position: relative;
+}
+
+.select::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  left: -4px;
+  min-height: var(--ctl);
+  transform: translateY(-50%);
+}
+
+.select:hover .title {
+  color: var(--acc-ink);
 }
 
 .select:focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: -2px;
+  outline-offset: 3px;
 }
 
 .marker {
   display: grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--ui-radius);
-  background: var(--surf-3);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-pill);
   color: var(--ink-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 14px;
-  font-weight: 800;
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  font-size: var(--t-cap);
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .done .marker {
-  background: var(--ok-bg);
-  color: var(--ok);
+  background: var(--ok);
+  color: var(--surf);
   box-shadow: none;
 }
 
 .current .marker {
-  background: var(--acc);
-  color: var(--acc-on);
+  background: var(--prime);
+  color: var(--prime-on);
   box-shadow: none;
 }
 
 .error .marker {
   background: var(--neg-bg);
   color: var(--neg-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neg-ink) 40%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--neg-ink);
 }
 
 .text {
@@ -115,10 +144,16 @@
 }
 
 .title {
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
+  transition: color var(--t-1) ease;
+}
+
+.current .title {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-weight: 600;
 }
 
 .upcoming .title {
@@ -127,8 +162,8 @@
 
 .description {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .visuallyHidden {
@@ -143,50 +178,69 @@
   border: 0;
 }
 
-/* Too narrow for equal cells: the strip turns into a column and the copy may wrap. */
-@container (max-width: 640px) {
-  .list {
-    flex-direction: column;
+/* wider than a phone the count is spoken, not shown */
+@media (min-width: 640px) {
+  .progress {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 639px) {
+  .progress {
+    margin-bottom: 8px;
   }
 
-  .step {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
+  .step::after {
+    margin: 0 6px;
   }
 
-  .step:last-child {
-    border-bottom: 0;
+  /* only the current title fits: the rest stay readable to assistive tech */
+  .step:not(.current) .text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
-  .title,
-  .description {
+  .step:not(.current) .description {
+    display: none;
+  }
+
+  /* the current step takes the room its whole title needs; the connectors give way */
+  /* the others stay marker-only and never shrink under their markers */
+  .step:not(.current) {
+    flex: none;
+  }
+
+  .step.current {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  /* a long title wraps instead of widening the page */
+  .step.current .title {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .step.current .description {
     white-space: normal;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .select {
+  .title {
     transition: none;
   }
-}
-
-/* Player skin (admin UI kit; off under <html data-skin="classic">). */
-/* Kit .step__n: a done step is the solid kit green with a white check in both themes (the base tint is
-   the classic idiom); an upcoming tile is ringed in --line-2. */
-:global(html:not([data-skin='classic'])) .marker {
-  box-shadow: inset 0 0 0 1px var(--line-2);
-}
-
-:global(html:not([data-skin='classic'])) .done .marker {
-  background: var(--sw-on);
-  color: #FFFFFF;
-  box-shadow: none;
-}
-
-:global(html:not([data-skin='classic'])) .current .marker {
-  box-shadow: none;
-}
-
-:global(html:not([data-skin='classic'])) .error .marker {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neg-ink) 40%, transparent);
 }

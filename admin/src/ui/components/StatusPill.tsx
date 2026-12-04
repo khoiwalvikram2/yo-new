@@ -1,17 +1,18 @@
 import type { HTMLAttributes, ReactNode } from 'react'
+import { IconAlertTriangle, IconCircleCheck, IconCircleX, IconClock, IconMinus, IconRefresh } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { strokeFor } from './icons'
 import styles from './StatusPill.module.css'
 
 /** Semantic status tones. The visible label, never this tone, carries the meaning. */
 export type StatusPillTone = 'ok' | 'neg' | 'warn' | 'info' | 'neutral' | 'muted'
 
 const TONES_BY_STATUS: Readonly<Record<string, StatusPillTone>> = {
-  pending: 'warn',
+  pending: 'neutral',
 
   approved: 'ok',
   completed: 'ok',
   active: 'ok',
-  live: 'ok',
   enabled: 'ok',
   settled: 'ok',
   ready: 'ok',
@@ -25,6 +26,7 @@ const TONES_BY_STATUS: Readonly<Record<string, StatusPillTone>> = {
   suspended: 'neg',
   blocked: 'neg',
 
+  live: 'info',
   processing: 'info',
   open: 'info',
   inplay: 'info',
@@ -39,6 +41,16 @@ const TONES_BY_STATUS: Readonly<Record<string, StatusPillTone>> = {
   draft: 'muted',
   hidden: 'muted',
   unmatched: 'muted',
+}
+
+const ICON_SIZE = 14
+const DEFAULT_ICONS: Readonly<Record<StatusPillTone, ReactNode>> = {
+  ok: <IconCircleCheck size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />,
+  neg: <IconCircleX size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />,
+  warn: <IconAlertTriangle size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />,
+  info: <IconRefresh size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />,
+  neutral: <IconClock size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />,
+  muted: <IconMinus size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />,
 }
 
 /**
@@ -61,7 +73,7 @@ export interface StatusPillProps extends Omit<HTMLAttributes<HTMLSpanElement>, '
   status?: string
   /** Explicitly overrides the status-derived tone. @default status-derived or 'neutral' */
   tone?: StatusPillTone
-  /** Decorative leading glyph. */
+  /** Decorative leading glyph. Omitted shows the tone's own icon; `false` or `null` shows none. */
   icon?: ReactNode
 }
 
@@ -75,12 +87,13 @@ export function StatusPill({
   ...rest
 }: StatusPillProps) {
   const resolvedTone = tone ?? (status === undefined ? 'neutral' : toneForStatus(status))
+  const glyph = icon === undefined ? DEFAULT_ICONS[resolvedTone] : icon
 
   return (
     <span {...rest} className={clsx(styles.pill, styles[resolvedTone], className)}>
-      {icon !== undefined && icon !== null && icon !== false ? (
+      {glyph !== null && glyph !== false ? (
         <span className={styles.icon} aria-hidden="true">
-          {icon}
+          {glyph}
         </span>
       ) : null}
       <span className={styles.label}>{children}</span>
