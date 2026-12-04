@@ -1,0 +1,20 @@
+/* Yellow is caution, red is loss: the level is also in the title, so colour is never the only signal. */
+.bar {
+  display: block;
+  width: 58px;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  overflow: hidden;
+}
+
+.warm,
+.hot {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+}
+
+.warm { background: var(--warn-fill); }
+.hot { background: var(--neg-fill); }
