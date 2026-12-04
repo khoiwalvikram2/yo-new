@@ -73,6 +73,21 @@
   cursor: pointer;
 }
 
+/* the marker stays 24px; the hit area grows to the touch target around it */
+.select {
+  position: relative;
+}
+
+.select::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  left: -4px;
+  min-height: var(--ctl);
+  transform: translateY(-50%);
+}
+
 .select:hover .title {
   color: var(--acc-ink);
 }
@@ -196,8 +211,22 @@
     white-space: nowrap;
   }
 
-  .description {
+  .step:not(.current) .description {
     display: none;
+  }
+
+  /* the current step takes the room its whole title needs; the connectors give way */
+  .step.current {
+    flex: 0 0 auto;
+  }
+
+  .step.current .title {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .step.current .description {
+    white-space: normal;
   }
 }
 

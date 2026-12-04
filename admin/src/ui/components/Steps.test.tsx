@@ -1,5 +1,7 @@
 import { describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Steps, type StepItem } from './Steps'
 import styles from './Steps.module.css'
@@ -66,5 +68,24 @@ describe('Steps', () => {
     fireEvent.click(back)
     assert.deepStrictEqual(onSelect.mock.calls, [[0]])
     assert.equal(within(items()[2]).queryByRole('button'), null)
+  })
+})
+
+describe('Steps phone layout (stylesheet)', () => {
+  const css = readFileSync(join(__dirname, 'Steps.module.css'), 'utf8')
+  const phone = css.slice(css.indexOf('@media (max-width: 639px)'))
+
+  test('the current step keeps its whole title on a phone', () => {
+    assert.match(phone, /\.step\.current\s*{[^}]*flex:\s*0 0 auto/)
+    assert.match(phone, /\.step\.current \.title\s*{[^}]*overflow:\s*visible/)
+  })
+
+  test('only non-current descriptions are hidden on a phone', () => {
+    assert.match(phone, /\.step:not\(\.current\) \.description\s*{\s*display:\s*none/)
+    assert.doesNotMatch(phone, /(^|\n)\s*\.description\s*{\s*display:\s*none/)
+  })
+
+  test('a done step button reaches the touch target', () => {
+    assert.match(css, /\.select::before\s*{[^}]*min-height:\s*var\(--ctl\)/)
   })
 })
