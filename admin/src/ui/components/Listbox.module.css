@@ -8,8 +8,9 @@
       its value; long labels are cut with an ellipsis and keep the full text as their title.
    3. The popover list floats: --float frosted, radius 18px, --sh-pop (which carries the hairline edge).
       Rows are var(--ctl) tall with --r-row corners, --fill under the pointer, an --acc-ink tick on the
-      chosen one. While the pointer is off the list, the active (keyboard) row also wears the kit focus (the
-      solid accent line and the soft halo), so keyboard position is not a faint tint alone.
+      chosen one. While the pointer is off the list (on a device with one), the active (keyboard) row also
+      wears the kit focus (the solid accent line and the soft halo), so keyboard position is not a faint tint
+      alone.
    4. On a phone the list sits in a Sheet (.sheetList): no surface of its own, the sheet is the surface. */
 
 /* ---------- field face ---------- */
@@ -306,11 +307,14 @@ button.chip:focus-visible {
   background: var(--press);
 }
 
-.surface:not(:hover) .active,
-.sheetList:not(:hover) .active {
-  outline: 2px solid var(--acc-ink);
-  outline-offset: -2px;
-  box-shadow: inset 0 0 0 5px var(--ring);
+/* only where there is a pointer to leave the list: on touch a tapped list would otherwise keep a ring */
+@media (hover: hover) {
+  .surface:not(:hover) .active,
+  .sheetList:not(:hover) .active {
+    outline: 2px solid var(--acc-ink);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 5px var(--ring);
+  }
 }
 
 .optionLabel {
