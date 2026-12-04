@@ -1,5 +1,5 @@
-/* A notice: a 16px-radius row on the tone's tint with the tone's icon. Neutral is grey (waiting); info is
-   sky blue (in progress), warn yellow, error red, ok green. */
+/* A notice: a 16px-radius row on the tone's tint with the tone's icon (a toast's; neutral has none). Neutral
+   is grey (waiting); info is sky blue (in progress), warn yellow, error red, ok green. */
 .notice {
   display: flex;
   align-items: flex-start;
