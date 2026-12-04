@@ -25,6 +25,12 @@ test('sections are listed in the order of their meta', () => {
   assert.deepEqual(sorted.map((s) => s.meta.order), [10, 30])
 })
 
+test('the frame offers a 360px small phone, the narrowest width the kit must fit', () => {
+  render(<MemoryRouter initialEntries={['/kit-frame?w=360']}><KitFramePage /></MemoryRouter>)
+  assert.equal(screen.getByTitle('Kit preview').getAttribute('width'), '360')
+  cleanup()
+})
+
 test('the frame asks for the chosen width and theme', () => {
   render(<MemoryRouter initialEntries={['/kit-frame?w=390&theme=dark']}><KitFramePage /></MemoryRouter>)
   const frame = screen.getByTitle('Kit preview')

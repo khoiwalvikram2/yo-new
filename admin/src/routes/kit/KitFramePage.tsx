@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import type { KitAudit } from './audit'
 import styles from './KitPreviewPage.module.css'
 
-const WIDTHS = [['Phone', '390'], ['Tablet', '834'], ['Desktop', '1512']] as const
+const WIDTHS = [['Small phone', '360'], ['Phone', '390'], ['Tablet', '834'], ['Desktop', '1512']] as const
 const THEMES = [['Light', 'light'], ['Dark', 'dark']] as const
 
 export function KitFramePage() {
