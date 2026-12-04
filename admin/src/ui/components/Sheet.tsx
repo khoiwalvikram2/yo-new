@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { Button } from './Button'
 import { Overlay } from './Overlay'
 import styles from './Sheet.module.css'
@@ -20,6 +20,19 @@ export interface SheetProps {
  */
 export function Sheet({ open, onOpenChange, title, children, footer }: SheetProps) {
   const titleId = `${useId()}-title`
+  // What had focus as the sheet opened: its trigger. Done removes the focused element, and a drawer under the
+  // sheet would take the focus for its own first control, so Done hands it back to the trigger itself.
+  const opener = useRef<Element | null>(null)
+  const wasOpen = useRef(false)
+  if (open && !wasOpen.current && typeof document !== 'undefined') opener.current = document.activeElement
+  wasOpen.current = open
+  const done = () => {
+    onOpenChange(false)
+    setTimeout(() => {
+      const target = opener.current
+      if (target instanceof HTMLElement && target.isConnected) target.focus({ preventScroll: true })
+    })
+  }
   return (
     <Overlay
       open={open}
@@ -32,7 +45,7 @@ export function Sheet({ open, onOpenChange, title, children, footer }: SheetProp
         <h2 id={titleId} className={styles.title}>
           {title}
         </h2>
-        <Button variant="link" className={styles.done} onClick={() => onOpenChange(false)}>
+        <Button variant="link" className={styles.done} onClick={done}>
           Done
         </Button>
       </header>

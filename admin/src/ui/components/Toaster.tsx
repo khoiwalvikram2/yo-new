@@ -19,7 +19,7 @@ import styles from './Toaster.module.css'
  * Two live regions are always in the DOM so that a toast inserted into one is announced: failures go
  * to the assertive region, everything else to the polite one. Focus never moves into a toast — the
  * page keeps it — so a toast that carries an action also carries enough time to reach it (7s, the
- * mockup's own, M:2871), and the timer pauses while the pointer or the keyboard is in the stack. Every
+ * mockup's own, M:2871; a countdown toast, 5s, draws its remaining time as a bar), and the timer pauses while the pointer or the keyboard is in the stack. Every
  * toast also carries a dismiss button (kit .toast .ibtn), so one need not be waited out.
  */
 
@@ -39,7 +39,7 @@ const TONE_CLASS: Record<ToastTone, string | undefined> = {
   error: styles.error,
 }
 
-function ToastItem({ record }: { record: ToastRecord }) {
+function ToastItem({ record, paused }: { record: ToastRecord; paused: boolean }) {
   const Glyph = TONE_GLYPH[record.tone]
   return (
     <li className={clsx(styles.toast, TONE_CLASS[record.tone])}>
@@ -66,11 +66,19 @@ function ToastItem({ record }: { record: ToastRecord }) {
           {record.action.label}
         </Button>
       ) : null}
+      {record.countdown && record.duration > 0 ? (
+        <span
+          className={styles.bar}
+          data-countdown
+          data-paused={paused}
+          style={{ animationDuration: `${record.duration}ms` }}
+          aria-hidden="true"
+        />
+      ) : null}
       <IconButton
         size="sm"
         label="Dismiss notification"
         icon={<IconX size={16} stroke={strokeFor(16)} />}
-        className={styles.dismiss}
         onClick={() => toast.dismiss(record.id)}
       />
     </li>
@@ -91,35 +99,35 @@ export function Toaster() {
   }, [])
 
   useEffect(() => {
+    const remainingMs = remaining.current
+    const started = startedAt.current
     const live = new Set(toasts.map((t) => t.id))
-    for (const id of remaining.current.keys()) {
+    for (const id of remainingMs.keys()) {
       if (!live.has(id)) {
-        remaining.current.delete(id)
-        startedAt.current.delete(id)
+        remainingMs.delete(id)
+        started.delete(id)
       }
     }
-    if (paused) {
-      // freeze what is left of each timer
-      for (const record of toasts) {
-        const started = startedAt.current.get(record.id)
-        if (started === undefined) continue
-        const left = (remaining.current.get(record.id) ?? record.duration) - (Date.now() - started)
-        remaining.current.set(record.id, Math.max(0, left))
-        startedAt.current.delete(record.id)
-      }
-      return
-    }
+    if (paused) return
 
     const timers: number[] = []
     for (const record of toasts) {
       if (record.duration <= 0) continue
-      const left = remaining.current.get(record.id) ?? record.duration
-      remaining.current.set(record.id, left)
-      startedAt.current.set(record.id, Date.now())
+      const left = remainingMs.get(record.id) ?? record.duration
+      remainingMs.set(record.id, left)
+      started.set(record.id, Date.now())
       timers.push(window.setTimeout(() => dismiss(record.id), left))
     }
     return () => {
       for (const timer of timers) window.clearTimeout(timer)
+      // what is left of each timer this run started, so a new toast or a pause never restarts the others
+      for (const record of toasts) {
+        const begun = started.get(record.id)
+        if (begun === undefined) continue
+        const left = (remainingMs.get(record.id) ?? record.duration) - (Date.now() - begun)
+        remainingMs.set(record.id, Math.max(0, left))
+        started.delete(record.id)
+      }
     }
   }, [toasts, paused, dismiss])
 
@@ -136,12 +144,12 @@ export function Toaster() {
     >
       <ul className={styles.region} role="status" aria-label="Notifications">
         {polite.map((record) => (
-          <ToastItem key={record.id} record={record} />
+          <ToastItem key={record.id} record={record} paused={paused} />
         ))}
       </ul>
       <ul className={styles.region} role="alert" aria-label="Errors">
         {assertive.map((record) => (
-          <ToastItem key={record.id} record={record} />
+          <ToastItem key={record.id} record={record} paused={paused} />
         ))}
       </ul>
     </div>

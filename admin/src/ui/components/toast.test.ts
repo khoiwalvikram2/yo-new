@@ -11,6 +11,7 @@ import {
   TOAST_ACTION_DURATION_MS,
   TOAST_DURATION_MS,
   TOAST_LIMIT,
+  TOAST_UNDO_DURATION_MS,
 } from './toast'
 
 beforeEach(() => {
@@ -85,5 +86,15 @@ describe('toast queue', () => {
     stop()
     toast({ message: 'y' })
     assert.deepEqual(seen, [1, 0])
+  })
+  test('a countdown toast lasts five seconds', () => {
+    toast({ message: 'Bet voided', action: { label: 'Undo', onClick: () => {} }, countdown: true })
+    assert.equal(TOAST_UNDO_DURATION_MS, 5000)
+    assert.equal(toast.peek()[0].duration, 5000)
+  })
+
+  test('an explicit duration still wins over the countdown default', () => {
+    toast({ message: 'Bet voided', countdown: true, duration: 9000 })
+    assert.equal(toast.peek()[0].duration, 9000)
   })
 })

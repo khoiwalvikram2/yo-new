@@ -68,11 +68,12 @@ export function ConfirmDialog({
 
   const footer = (
     <>
-      <Button ref={cancelRef} disabled={isPending} onClick={() => requestClose(false)}>
+      <Button ref={cancelRef} size="lg" disabled={isPending} onClick={() => requestClose(false)}>
         {cancelLabel}
       </Button>
       <Button
-        variant={tone === 'danger' ? 'dangerSolid' : 'primary'}
+        size="lg"
+        variant={tone === 'danger' ? 'danger' : 'primary'}
         loading={isPending}
         onClick={() => void submit()}
       >

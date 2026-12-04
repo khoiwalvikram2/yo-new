@@ -26,6 +26,8 @@ export interface ToastOptions {
   duration?: number
   /** Shows a spinner instead of a tone glyph, for work in progress. Implies duration 0. */
   busy?: boolean
+  /** Draws a bar that empties over the toast's time (an Undo). Without a duration it lasts TOAST_UNDO_DURATION_MS. */
+  countdown?: boolean
 }
 
 export interface ToastRecord extends ToastOptions {
@@ -37,6 +39,8 @@ export interface ToastRecord extends ToastOptions {
 /** The mockup's own timings (M:2871). */
 export const TOAST_DURATION_MS = 3400
 export const TOAST_ACTION_DURATION_MS = 7000
+/** A toast with a countdown bar: the Undo window. */
+export const TOAST_UNDO_DURATION_MS = 5000
 /** The mockup keeps at most three (M:2868). */
 export const TOAST_LIMIT = 3
 
@@ -54,7 +58,7 @@ function raise(options: ToastOptions): number {
   const busy = options.busy === true
   const duration =
     options.duration ??
-    (busy ? 0 : options.action ? TOAST_ACTION_DURATION_MS : TOAST_DURATION_MS)
+    (busy ? 0 : options.countdown ? TOAST_UNDO_DURATION_MS : options.action ? TOAST_ACTION_DURATION_MS : TOAST_DURATION_MS)
 
   const record: ToastRecord = {
     ...options,

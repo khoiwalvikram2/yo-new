@@ -8,7 +8,7 @@ import { test, describe, beforeEach, afterEach, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Toaster } from './Toaster'
-import { toast, TOAST_DURATION_MS } from './toast'
+import { toast, TOAST_DURATION_MS, TOAST_UNDO_DURATION_MS } from './toast'
 
 beforeEach(() => {
   toast.clear()
@@ -142,5 +142,51 @@ describe('Toaster', () => {
       toast.dismiss(id)
     })
     assert.equal(screen.queryByText('Exporting'), null)
+  })
+  test('a countdown toast shows its bar', () => {
+    render(<Toaster />)
+    raise({ message: 'Bet voided', action: { label: 'Undo', onClick: () => {} }, countdown: true })
+    const item = screen.getByText('Bet voided').closest('li') as HTMLElement
+    const bar = item.querySelector('[data-countdown]') as HTMLElement
+    assert.ok(bar)
+    assert.equal(bar.style.animationDuration, '5000ms')
+    raise({ message: 'Saved' })
+    const plain = screen.getByText('Saved').closest('li') as HTMLElement
+    assert.equal(plain.querySelector('[data-countdown]'), null)
+  })
+
+  test('the bar stops while the pointer is over the toasts', () => {
+    const { container } = render(<Toaster />)
+    raise({ message: 'Bet voided', countdown: true })
+    const bar = () => container.querySelector('[data-countdown]') as HTMLElement
+    assert.equal(bar().getAttribute('data-paused'), 'false')
+
+    fireEvent.mouseEnter(container.firstElementChild as HTMLElement)
+    assert.equal(bar().getAttribute('data-paused'), 'true')
+    fireEvent.mouseLeave(container.firstElementChild as HTMLElement)
+    assert.equal(bar().getAttribute('data-paused'), 'false')
+  })
+
+  test('a countdown toast leaves by its timer, never by waiting on an animation event', () => {
+    render(<Toaster />)
+    raise({ message: 'Bet voided', countdown: true })
+    act(() => {
+      vi.advanceTimersByTime(TOAST_UNDO_DURATION_MS + 10)
+    })
+    assert.equal(screen.queryByText('Bet voided'), null)
+  })
+
+  test('a toast raised later does not give an earlier one more time', () => {
+    render(<Toaster />)
+    raise({ message: 'First', countdown: true })
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    raise({ message: 'Second', countdown: true })
+    act(() => {
+      vi.advanceTimersByTime(2100)
+    })
+    assert.equal(screen.queryByText('First'), null)
+    assert.ok(screen.getByText('Second'))
   })
 })
