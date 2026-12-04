@@ -1,0 +1,17 @@
+/* The kit card pads 22px sideways; a table, its pagination and card rows run edge to edge inside it. */
+.bleed {
+  margin-inline: -22px;
+}
+
+.pad {
+  padding-inline: 22px;
+}
+
+.narrow {
+  max-width: 390px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+}
