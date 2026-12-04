@@ -216,13 +216,22 @@
   }
 
   /* the current step takes the room its whole title needs; the connectors give way */
-  .step.current {
-    flex: 0 0 auto;
+  /* the others stay marker-only and never shrink under their markers */
+  .step:not(.current) {
+    flex: none;
   }
 
+  .step.current {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  /* a long title wraps instead of widening the page */
   .step.current .title {
     overflow: visible;
     text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .step.current .description {

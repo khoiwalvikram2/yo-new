@@ -76,8 +76,8 @@ describe('Steps phone layout (stylesheet)', () => {
   const phone = css.slice(css.indexOf('@media (max-width: 639px)'))
 
   test('the current step keeps its whole title on a phone', () => {
-    assert.match(phone, /\.step\.current\s*{[^}]*flex:\s*0 0 auto/)
-    assert.match(phone, /\.step\.current \.title\s*{[^}]*overflow:\s*visible/)
+    assert.match(phone, /\.step\.current\s*{[^}]*flex:\s*0 1 auto[^}]*min-width:\s*0/)
+    assert.match(phone, /\.step\.current \.title\s*{[^}]*white-space:\s*normal/)
   })
 
   test('only non-current descriptions are hidden on a phone', () => {

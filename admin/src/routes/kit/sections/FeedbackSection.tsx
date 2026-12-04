@@ -47,6 +47,7 @@ const STEPS = [
   { title: 'Review' },
   { title: 'Publish' },
 ]
+const LONG_STEPS = [{ title: 'Account' }, { title: 'Bank details and verification' }, { title: 'Review' }, { title: 'Publish' }]
 const PICTURE = `data:image/svg+xml;base64,${btoa(
   "<svg xmlns='http://www.w3.org/2000/svg' width='336' height='208'><rect width='336' height='208' fill='#c7c7d1'/><circle cx='110' cy='80' r='28' fill='#ececf1'/><path d='M0 208l120-80 80 50 60-40 76 70z' fill='#9a9aa8'/></svg>",
 )}`
@@ -143,6 +144,11 @@ export default function FeedbackSection() {
       <Row label="Steps">
         <div style={{ flex: '1 1 320px', minWidth: 0 }}>
           <Steps label="Setup" steps={STEPS} current={step} onSelect={setStep} />
+        </div>
+      </Row>
+      <Row label="Steps, long title">
+        <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+          <Steps label="Payout setup" steps={LONG_STEPS} current={1} />
         </div>
       </Row>
       <Row label="Image preview">
