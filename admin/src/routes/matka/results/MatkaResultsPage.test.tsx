@@ -23,6 +23,7 @@ import type { ReactNode } from 'react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import { istToday } from '@/ui/components/istDate'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import {
@@ -238,23 +239,34 @@ function serverLink() {
   }))
 }
 
-function renderPage() {
+function renderPage(slot: { set: (value: PageHeaderSlotValue | null) => void } | null = null) {
   return render(
     <MockedProvider link={serverLink()}>
       <MemoryRouter initialEntries={['/matka/results']}>
         <PageEyebrowProvider value="Trading">
-          <MatkaResultsPage />
+          <PageHeaderSlotContext.Provider value={slot}>
+            <MatkaResultsPage />
+          </PageHeaderSlotContext.Provider>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
   )
 }
 
+async function openRowMenu(row: HTMLElement) {
+  fireEvent.click(within(row).getByRole('button', { name: /^More actions for / }))
+  return screen.findByRole('menu')
+}
+
+function busySegments() {
+  return screen.getByRole('group', { name: 'Matka result statistics' }).querySelectorAll('[aria-busy="true"]').length
+}
+
 async function renderLoaded() {
   const view = renderPage()
   await screen.findByRole('table', { name: 'Matka results' })
   await waitFor(() => assert.ok(screen.queryByText('Loading Matka results') === null))
-  await waitFor(() => assert.equal(screen.getByRole('group', { name: 'Matka result statistics' }).getAttribute('aria-busy'), null))
+  await waitFor(() => assert.equal(busySegments(), 0))
   return view
 }
 
@@ -323,48 +335,48 @@ describe('MatkaResultsPage', () => {
     await renderLoaded()
 
     const stats = screen.getByRole('group', { name: 'Matka result statistics' })
-    assert.ok(within(stats).getByText('Total Results'))
+    assert.ok(within(stats).getByText('Total results'))
     assert.ok(within(stats).getByText('1 today'))
     assert.ok(within(stats).getByText('0 pending close'))
     assert.ok(within(stats).getByText('100% completion'))
     assert.ok(within(stats).getByText('33%'))
 
-    assert.equal(screen.getByRole('heading', { level: 2, name: 'Results' }).textContent, 'Results')
-    assert.ok(screen.getByText('3 results'))
+    // the page's only table card has no title repeating the toolbar; the count is the pagination's, without filler
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Results' }) === null)
+    assert.ok(screen.getByText('1–3 of 3'))
     assert.deepEqual(
       within(table()).getAllByRole('columnheader').map((header) => header.textContent),
-      ['Market', 'Date', 'Type', 'Result', 'Status', 'Declared By', 'Declared At', 'Actions'],
+      ['Market', 'Date', 'Type', 'Result', 'Status', 'Declared by', 'Declared at', 'Actions'],
     )
 
     const [first, second, third] = bodyRows()
     assert.ok(within(first).getByText('Kalyan'))
-    assert.equal(within(first).getAllByText('Today').length, 2, 'day line and Today chip, as before')
-    assert.ok(within(first).getByText('3 bets'))
-    assert.ok(within(first).getByText('3 pending bets waiting for result'))
-    assert.ok(within(first).getByText('3 pending bets need settlement'))
-    assert.ok(within(first).getByText('OPEN'))
+    assert.equal(within(first).getAllByText('Today').length, 1, 'the date says Today once')
+    assert.ok(within(first).getByText('3 bets pending'), 'the pending bets, once, under the market')
     assert.ok(within(first).getByText('45'))
-    assert.ok(within(first).getByText('Open'))
+    assert.equal(within(first).getAllByText('Open').length, 2, 'the type and the status, in sentence case')
     assert.ok(within(first).getByText('Ravi Admin'))
     assert.ok(within(first).getByRole('img', { name: 'Declared within the last hour' }))
-    assert.ok(within(first).getByRole('button', { name: 'Copy Matka ID' }))
-    assert.ok(within(first).getByRole('button', { name: `Rollback Kalyan ${istToday()} OPEN result` }))
+    assert.ok(within(first).getByRole('button', { name: `Rollback Kalyan ${istToday()} Open result` }))
+    // the Matka ID copy is in the row menu; the rollback is the one visible row icon
+    assert.ok(within(first).queryByRole('button', { name: 'Copy Matka ID' }) === null)
+    assert.ok(within(await openRowMenu(first)).getByRole('menuitem', { name: 'Copy Matka ID' }))
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
 
     assert.ok(within(second).getByText('Milan Day'))
-    assert.ok(within(second).getByText('Oct 5'))
     assert.ok(within(second).getByText('2026-10-05'))
     assert.ok(within(second).getByText('Mon'))
-    assert.ok(within(second).getByText('CLOSE'))
+    assert.ok(within(second).getByText('Close'))
     assert.ok(within(second).getByText('Closed'))
     assert.ok(within(second).getByText('u-2'), 'the declarer id when no name was resolved')
-    assert.ok(within(second).getByText('1 bet'))
+    assert.ok(within(second).getByText('1 bet pending'))
     assert.ok(within(second).getByText('Oct 5, 2026'))
     assert.ok(within(second).getByText('9:30 AM'))
     assert.ok(within(second).queryByRole('img', { name: 'Declared within the last hour' }) === null)
 
     assert.ok(within(third).getByText('m9'), 'an unknown matka shows its id')
-    assert.ok(within(third).getByText('Rolled Back'))
-    assert.ok(within(third).getByText('RB'))
+    assert.ok(within(third).getByText('Rolled back'))
+    assert.ok(within(third).queryByText('RB') === null, 'the status says it once')
     assert.ok(within(third).queryByRole('button', { name: /^Rollback / }) === null)
   })
 
@@ -400,7 +412,8 @@ describe('MatkaResultsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View All' }))
     await waitFor(() => assert.equal((lastList().filters as { rolledBack?: boolean }).rolledBack, false))
-    assert.equal(screen.getByText(/filters? applied/).textContent, '1 filter applied')
+    assert.equal(screen.getByRole('tab', { name: 'Active' }).getAttribute('aria-selected'), 'true')
+    assert.equal(screen.getByText(/filters? applied/).textContent, '0 filters applied', 'the status is a tab, not a filter')
   })
 
   test('no notice without pending bets', async () => {
@@ -408,7 +421,7 @@ describe('MatkaResultsPage', () => {
     server.total = 1
     await renderLoaded()
     assert.ok(screen.queryByText(/waiting for settlement/) === null)
-    assert.ok(screen.getByText('1 result'))
+    assert.ok(screen.getByText('1 of 1'))
   })
 
   test('search, market, type, date and status reach the list query, count, and Clear all restores the defaults', async () => {
@@ -436,11 +449,11 @@ describe('MatkaResultsPage', () => {
     fireEvent.change(type, { target: { value: 'close' } })
     await waitFor(() => assert.equal((lastList().filters as { type?: string }).type, 'close'))
 
-    const status = screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement
-    assert.deepEqual([...status.options].map((option) => option.textContent), ['All Status', 'Active', 'Rolled Back'])
-    fireEvent.change(status, { target: { value: 'rolledBack' } })
+    const status = screen.getByRole('tablist', { name: 'Result status' })
+    assert.deepEqual(within(status).getAllByRole('tab').map((tab) => tab.textContent), ['All', 'Active', 'Rolled back'])
+    fireEvent.click(within(status).getByRole('tab', { name: 'Rolled back' }))
     await waitFor(() => assert.equal((lastList().filters as { rolledBack?: boolean }).rolledBack, true))
-    fireEvent.change(status, { target: { value: '' } })
+    fireEvent.click(within(status).getByRole('tab', { name: 'All' }))
     await waitFor(() => assert.ok(!('rolledBack' in (lastList().filters as object))))
 
     fireEvent.click(screen.getByRole('button', { name: 'Date range: All dates' }))
@@ -486,11 +499,20 @@ describe('MatkaResultsPage', () => {
     await waitFor(() => assert.deepEqual(lastList(), { filters: { page: 1, limit: 20, sort: 'createdAt:desc' } }))
   })
 
+  test('the toolbar carries the group and the total, with Running Markets and Refresh in its menu', async () => {
+    const heads: Array<PageHeaderSlotValue | null> = []
+    renderPage({ set: (value) => heads.push(value) })
+    await screen.findByRole('table', { name: 'Matka results' })
+    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Trading · 3 results'))
+    assert.ok(heads.at(-1)?.menu)
+  })
+
   test('Refresh asks for the same list again, with no extra variables', async () => {
     await renderLoaded()
     const before = listCalls().length
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.equal(listCalls().length, before + 1))
     assert.deepEqual(lastList(), { filters: { page: 1, limit: 20, sort: 'createdAt:desc' } })
   })
@@ -523,24 +545,16 @@ describe('MatkaResultsPage', () => {
     assert.equal(listCalls().length, before)
   })
 
-  test('loading, then an empty list with its Adjust Filters notice', async () => {
+  test('loading, then an empty list in one line', async () => {
     server.rows = []
     server.total = 0
     renderPage()
     assert.ok(screen.getByText('Loading Matka results'))
-    assert.ok(screen.getByText('Loading...'))
-    assert.equal(screen.getByRole('group', { name: 'Matka result statistics' }).getAttribute('aria-busy'), 'true')
+    assert.equal(busySegments(), 4, 'the strip holds its four segments with placeholders')
 
     assert.ok(await screen.findByText('No results found'))
-    assert.ok(screen.getByText('Adjust your filters to see results'))
-    assert.ok(screen.getByText('0 results'))
-    fireEvent.click(screen.getByRole('button', { name: 'Adjust Filters' }))
-    assert.deepEqual(feedback.toast.mock.calls[0][0], {
-      title: 'Info',
-      message: 'Adjust filters',
-      tone: 'info',
-      duration: 4500,
-    })
+    assert.ok(screen.queryByText('Adjust your filters to see results') === null)
+    assert.ok(screen.queryByRole('button', { name: 'Adjust Filters' }) === null)
   })
 
   test('a failed list says so with Retry, which asks again', async () => {
@@ -558,7 +572,7 @@ describe('MatkaResultsPage', () => {
   test('rollback: typed confirmation, required reason, exact input and context, then close and refetch', async () => {
     await renderLoaded()
 
-    const trigger = screen.getByRole('button', { name: `Rollback Kalyan ${istToday()} OPEN result` })
+    const trigger = screen.getByRole('button', { name: `Rollback Kalyan ${istToday()} Open result` })
     trigger.focus()
     fireEvent.click(trigger)
     const dialog = await screen.findByRole('alertdialog', { name: 'Rollback Result' })
@@ -568,7 +582,7 @@ describe('MatkaResultsPage', () => {
     assert.deepEqual(facts, ['Market', 'Date', 'Type', 'Result'])
     // The market by its name, as its row shows it (the dialog used to show the raw id "m1").
     assert.deepEqual(within(dialog).getAllByRole('definition').map((value) => value.textContent),
-      ['Kalyan', istToday(), 'OPEN', '45'])
+      ['Kalyan', istToday(), 'Open', '45'])
 
     const reason = within(dialog).getByRole('textbox', { name: /Rollback Reason/ })
     await waitFor(() => assert.ok(document.activeElement === reason))
@@ -612,7 +626,7 @@ describe('MatkaResultsPage', () => {
     server.rollback = { success: false, message: 'Already settled' }
     await renderLoaded()
 
-    fireEvent.click(screen.getByRole('button', { name: `Rollback Kalyan ${istToday()} OPEN result` }))
+    fireEvent.click(screen.getByRole('button', { name: `Rollback Kalyan ${istToday()} Open result` }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Rollback Result' })
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Rollback Reason/ }), { target: { value: '  ' } })
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Confirmation' }), { target: { value: 'ROLLBACK' } })
@@ -671,5 +685,5 @@ describe('MatkaResultsPage', () => {
 async function renderLoadedAfterMount() {
   await screen.findByRole('table', { name: 'Matka results' })
   await waitFor(() => assert.ok(screen.queryByText('Loading Matka results') === null))
-  await waitFor(() => assert.equal(screen.getByRole('group', { name: 'Matka result statistics' }).getAttribute('aria-busy'), null))
+  await waitFor(() => assert.equal(busySegments(), 0))
 }
