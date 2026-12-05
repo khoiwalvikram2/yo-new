@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { DocumentNode } from 'graphql'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import badge from '@/ui/components/Badge.module.css'
 import WhitelabelsListPage from './WhitelabelsListPage'
 import type { Whitelabel } from './whitelabelsListModel'
 
@@ -207,6 +208,13 @@ describe('WhitelabelsListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     assert.ok(await screen.findByText('Partner 11'))
     assert.ok(screen.queryByText('Partner 01') === null)
+  })
+
+  test('each share rate is a grey label badge, a 0 share with the same text', () => {
+    renderPage()
+    const chips = [...screen.getAllByText('Sports: 12.50%'), ...screen.getAllByText('Matka: 0.00%')]
+    assert.ok(chips.length > 0)
+    assert.ok(chips.every(el => el.classList.contains(badge.label)))
   })
 
   test('searches by the legacy debounced name/domain/id filter and resets paging', async () => {

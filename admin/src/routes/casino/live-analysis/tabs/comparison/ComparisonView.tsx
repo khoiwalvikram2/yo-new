@@ -6,6 +6,7 @@ import { MultiSelect } from '@/ui/components/MultiSelect'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { Stat } from '@/ui/components/Stat'
 import { Meter } from '@/ui/components/Meter'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import styles from '../../CasinoLive.module.css'
@@ -165,7 +166,7 @@ export function ComparisonView({ breakdown }: ComparisonViewProps) {
       <MultiSelect className={styles.search} label="Select Items to Compare" help="(up to 5)" value={selectedItems} onChange={values => setSelectedItems(values.slice(0, 5))} placeholder={`Select ${comparisonType}...`} options={comparisonType === 'games' ? gameOptions : comparisonType === 'providers' ? providerOptions : comparisonType === 'vendors' ? vendorOptions : []} maxTagCount={3} />
     </div></Card>
     {!selectedItems.length ? <Card title="Comparison Results"><EmptyState title="Select items to compare" description={`Choose up to 5 ${comparisonType} to see detailed comparative analysis`} /></Card> : <>
-      <Card title="Visual Comparison"><div className={comparisonData.length > 2 ? styles.grid3 : styles.grid2}>{comparisonData.map((item, index) => <article key={item.id} className={styles.comparison}><div className={styles.actions}><h3 className={styles.heading}>{item.name}</h3><StatusPill tone="info">#{index + 1}</StatusPill></div>
+      <Card title="Visual Comparison"><div className={comparisonData.length > 2 ? styles.grid3 : styles.grid2}>{comparisonData.map((item, index) => <article key={item.id} className={styles.comparison}><div className={styles.actions}><h3 className={styles.heading}>{item.name}</h3><Badge label={`#${index + 1}`} /></div>
         <div className={styles.grid2}><Stat variant="bare" size="compact" label="Total Wagered" value={fmt(item.wagered)} /><Stat variant="bare" size="compact" label="GGR" value={fmt(item.ggr)} hue={item.ggr >= 0 ? 'grn' : 'red'} /><Stat variant="bare" size="compact" label="RTP" value={`${item.rtp.toFixed(2)}%`} /><Stat variant="bare" size="compact" label="Bets" value={item.bets} /></div>
         <div className={styles.feedBottom}><span className={styles.muted}>Profit Margin</span><StatusPill tone={item.profitMargin >= 10 ? 'ok' : item.profitMargin >= 0 ? 'info' : 'neg'}>{item.profitMargin >= 0 ? '+' : ''}{item.profitMargin.toFixed(2)}%</StatusPill></div>
       </article>)}</div></Card>

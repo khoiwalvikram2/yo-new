@@ -5,6 +5,7 @@ import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Stat } from '@/ui/components/Stat'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Meter } from '@/ui/components/Meter'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -110,7 +111,7 @@ export function VendorOverview({ breakdown }: VendorOverviewProps) {
       <div ref={scrollContainerRef} className={clsx(styles.carousel, isDragging && styles.dragging)} role="region" aria-label="Top Vendors cards" tabIndex={0} onMouseDown={handleMouseDown} onMouseLeave={handleMouseLeave} onMouseUp={handleMouseUp} onMouseMove={handleMouseMove} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
         <div className={styles.carouselItems}>{vendorStats.map((vendor, index) => { const share = totalWagered > 0 ? vendor.wagered / totalWagered * 100 : 0; return <article key={vendor.name} className={styles.carouselItem}>
           
-          <div className={styles.details}><div className={styles.actions}><StatusPill tone="info">#{index + 1}</StatusPill><h3 className={styles.heading} title={vendor.name}>{vendor.name}</h3></div>
+          <div className={styles.details}><div className={styles.actions}><Badge label={`#${index + 1}`} /><h3 className={styles.heading} title={vendor.name}>{vendor.name}</h3></div>
             <div className={styles.grid2}><Stat variant="bare" size="compact" label="Volume" value={fmt(vendor.wagered)} hue="blu" /><Stat variant="bare" size="compact" label="GGR" value={fmt(vendor.ggr)} hue={vendor.ggr > 0 ? 'grn' : 'red'} /><Stat variant="bare" size="compact" label="Bets" value={vendor.bets.toLocaleString()} /><div className={styles.details}><span className={styles.muted}>RTP</span><StatusPill tone={vendor.rtp < 85 ? 'ok' : vendor.rtp < 95 ? 'info' : vendor.rtp < 105 ? 'warn' : 'neg'}>{vendor.rtp.toFixed(1)}%</StatusPill></div></div>
             <div className={styles.details}><span className={styles.muted}>Share: {share.toFixed(1)}%</span><Meter value={share} /></div>
             <div className={styles.feedBottom}><span className={styles.muted}>Margin</span><StatusPill tone={vendor.margin >= 20 ? 'ok' : vendor.margin >= 10 ? 'info' : vendor.margin >= 5 ? 'warn' : vendor.margin >= 0 ? 'neutral' : 'neg'}>{vendor.margin >= 0 ? '+' : ''}{vendor.margin.toFixed(1)}%</StatusPill></div>

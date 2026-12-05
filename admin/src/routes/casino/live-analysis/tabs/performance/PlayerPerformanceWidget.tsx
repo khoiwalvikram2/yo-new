@@ -5,7 +5,7 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import { nowIST } from '@/shared/utils/date'
 import { Card } from '@/ui/components/Card'
 import { Stat } from '@/ui/components/Stat'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import type { CasinoBet } from '../../casinoLiveModel'
 import styles from '../../CasinoLive.module.css'
 const CASINO_BETS_QUERY = gql`
@@ -191,7 +191,7 @@ export function PlayerPerformanceWidget({ windowMins = 60 }: PlayerPerformanceWi
   const fmt = (value: number) => formatAmount(convertFromWhitelabelCurrency(value))
   const pending = loading && !data
   return <Card title="Player Performance"><div className={styles.stack}><h3 className={styles.heading}>Player Segments</h3><div className={styles.grid3} aria-busy={pending || undefined}><Stat variant="bare" label="High Rollers" value={performance.highRollers} size="compact" loading={pending} /><Stat variant="bare" label="Regular" value={performance.regularPlayers} size="compact" hue="blu" loading={pending} /><Stat variant="bare" label="Low Stakes" value={performance.lowStakes} size="compact" loading={pending} /></div>
-    {performance.topContributors.length > 0 && <><h3 className={styles.heading}>Top GGR Contributors</h3>{performance.topContributors.map((player, index) => <article key={player.userId} className={styles.details}><div className={styles.feedTop}><div className={styles.actions}><StatusPill tone="info">#{index + 1}</StatusPill><strong>{player.userName}</strong></div><strong className={player.ggr >= 0 ? styles.positive : styles.negative}>{fmt(player.ggr)}</strong></div><div className={styles.actions}><span className={styles.muted}>{player.bets} bets</span><span className={styles.muted}>RTP: {player.rtp.toFixed(1)}%</span><span className={styles.muted}>Avg: {fmt(player.avgBet)}</span></div></article>)}</>}
+    {performance.topContributors.length > 0 && <><h3 className={styles.heading}>Top GGR Contributors</h3>{performance.topContributors.map((player, index) => <article key={player.userId} className={styles.details}><div className={styles.feedTop}><div className={styles.actions}><Badge label={`#${index + 1}`} /><strong>{player.userName}</strong></div><strong className={player.ggr >= 0 ? styles.positive : styles.negative}>{fmt(player.ggr)}</strong></div><div className={styles.actions}><span className={styles.muted}>{player.bets} bets</span><span className={styles.muted}>RTP: {player.rtp.toFixed(1)}%</span><span className={styles.muted}>Avg: {fmt(player.avgBet)}</span></div></article>)}</>}
   </div></Card>
 }
 

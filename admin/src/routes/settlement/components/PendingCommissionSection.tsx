@@ -106,5 +106,5 @@ function ExpandedDetail({ agentId, periodFrom, periodTo, formatCurrency }: { age
   // Until the first answer the breakdown keeps its rows, with placeholders for the figures.
   if (loading && !summary) return <div className={styles.stack} aria-busy="true"><div className={styles.row}><span>Effective total: <Skeleton width={72} height={10} /></span></div><DomainSummary formatCurrency={formatCurrency} pending /></div>;
   if (!summary) return <span className={styles.muted}>No summary for this period.</span>;
-  return <div className={styles.stack}><div className={styles.row}><span>Effective total: <strong className={styles.positive}>{formatCurrency(summary.effectiveCalculatedTotal ?? 0)}</strong></span>{summary.tallyApplied?.enabled && <StatusPill tone="info">Tally: {summary.tallyApplied.domains?.join(', ') ?? 'on'}</StatusPill>}</div><DomainSummary summary={summary} formatCurrency={formatCurrency} /></div>;
+  return <div className={styles.stack}><div className={styles.row}><span>Effective total: <strong className={styles.positive}>{formatCurrency(summary.effectiveCalculatedTotal ?? 0)}</strong></span>{summary.tallyApplied?.enabled && <Badge label={`Tally: ${summary.tallyApplied.domains?.join(', ') ?? 'on'}`} />}</div><DomainSummary summary={summary} formatCurrency={formatCurrency} /></div>;
 }

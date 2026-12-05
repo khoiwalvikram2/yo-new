@@ -22,6 +22,7 @@ import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { SearchField } from '@/ui/components/SearchField'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
@@ -157,9 +158,7 @@ export function WhitelabelsTable({
       cell: (whitelabel) => (
         <span className={styles.shareRates}>
           {shareRatesFor(whitelabel).map((rate) => (
-            <StatusPill key={rate.domain} tone={rate.rate > 0 ? 'info' : 'muted'}>
-              {shareChipText(rate)}
-            </StatusPill>
+            <Badge key={rate.domain} label={shareChipText(rate)} />
           ))}
         </span>
       ),

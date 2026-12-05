@@ -4,7 +4,7 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import { nowIST } from '@/shared/utils/date'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { Meter } from '@/ui/components/Meter'
 import type { CasinoBet, CasinoPlayerRecord } from '../../casinoLiveModel'
 import styles from '../../CasinoLive.module.css'
@@ -112,7 +112,7 @@ export function PlayerAnalyticsWidget({ windowMins = 60 }: PlayerAnalyticsWidget
   }, [betsData, usersData])
 
 
-  return <Card title="Player Analytics" sub="Top players & segments"><div className={styles.grid2}><section className={styles.stack}><h3 className={styles.heading}>Top Players by Wagered</h3>{!analytics.topPlayers.length ? <EmptyState title="No player data" /> : analytics.topPlayers.map((player, index) => <div key={player.userId} className={styles.details}><div className={styles.feedTop}><div className={styles.actions}><StatusPill tone="info">#{index + 1}</StatusPill><strong>{player.userName}</strong></div><strong>{formatAmount(convertFromWhitelabelCurrency(player.wagered))}</strong></div><Meter value={player.wagered / analytics.maxWagered * 100} /></div>)}</section>
+  return <Card title="Player Analytics" sub="Top players & segments"><div className={styles.grid2}><section className={styles.stack}><h3 className={styles.heading}>Top Players by Wagered</h3>{!analytics.topPlayers.length ? <EmptyState title="No player data" /> : analytics.topPlayers.map((player, index) => <div key={player.userId} className={styles.details}><div className={styles.feedTop}><div className={styles.actions}><Badge label={`#${index + 1}`} /><strong>{player.userName}</strong></div><strong>{formatAmount(convertFromWhitelabelCurrency(player.wagered))}</strong></div><Meter value={player.wagered / analytics.maxWagered * 100} /></div>)}</section>
     <section className={styles.stack}><h3 className={styles.heading}>VIP Tier Distribution</h3>{!analytics.vipTiers.length ? <EmptyState title="No tier data" /> : analytics.vipTiers.map(({ tier, count, percentage }) => <div key={tier} className={styles.details}><div className={styles.feedTop}><strong>{tier}</strong><strong>{count}</strong></div><Meter value={percentage} /></div>)}</section>
   </div></Card>
 }

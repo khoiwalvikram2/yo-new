@@ -11,6 +11,7 @@ import { useUIStore } from '@/shared/core/uiStore'
 import { usePlayerProfileStore } from '@/state/playerProfileStore'
 import { chipAccountFixture, chipPoolFixture, chipRowFixture } from '@/modules/chips/chipTestKit'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
+import badge from '@/ui/components/Badge.module.css'
 import PlayerProfilePage from './index'
 import { playerProfileResponse, type PlayerFixtureState } from '../../../../../test/playerProfilePreviewData'
 const callbacks = vi.hoisted(() => ({ close: vi.fn(), success: vi.fn() }))
@@ -281,6 +282,13 @@ describe('Player Profile workspace', () => {
     await within(statement).findByText('Preview top-up')
     assert.deepEqual(calls.find((call) => call.name === 'ChipStatement')?.variables, { accountType: 'PLAYER', accountId: 'p1', from: null, to: null, offset: 0, limit: 20 })
     assert.equal(calls.some((call) => ['PlayerCreditStatement', 'PlayerCreditAdjustments', 'PlayerCreditTransactions'].includes(String(call.name))), false)
+  })
+  test('the points at a tier change and a pinned note are grey label badges', async () => {
+    workspace(); await screen.findByRole('region', { name: 'Player summary' })
+    await tab('VIP Status', 'Current VIP Tier')
+    assert.ok((await screen.findByText('2,500 pts')).classList.contains(badge.label))
+    await tab('Notes & Comms', 'Internal Notes')
+    assert.ok((await screen.findByText('Pinned')).classList.contains(badge.label))
   })
   test('no-handler responsible-gaming, session and VIP controls are explicit read-only', async () => {
     workspace(); await screen.findByRole('region', { name: 'Player summary' })

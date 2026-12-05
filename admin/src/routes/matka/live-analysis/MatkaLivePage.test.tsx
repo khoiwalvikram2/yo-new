@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { useMatkaLiveStore } from '@/state/matkaLiveStore'
+import badge from '@/ui/components/Badge.module.css'
 import LiveAnalysisPage from './LiveAnalysisPage'
 import { TestBetsPanel } from './tabs/testing/TestBetsPanel'
 import { BetList } from './tabs/bet-list/BetList'
@@ -74,6 +75,14 @@ test('Players and Bet List load while the dashboard is delayed, with valid open-
   await screen.findByRole('table', { name: 'Live Matka bets' })
   assert.equal(Boolean(screen.queryByText('Loading live Matka intelligence...')), false)
   assert.equal(calls.some(call => call.name === 'CreateTestMatkaBet'), false)
+})
+
+test('the bet list names each payout multiplier with a grey label badge', async () => {
+  workspace()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Bet List' }))
+  const table = await screen.findByRole('table', { name: 'Live Matka bets' })
+  const multipliers = await within(table).findAllByText('9x')
+  assert.ok(multipliers.every(el => el.classList.contains(badge.label)))
 })
 
 test('dashboard failure does not block lists and Retry reconnects statistics', async () => {
