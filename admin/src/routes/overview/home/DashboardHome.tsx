@@ -77,7 +77,7 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
     return `${m.negative ? '−' : ''}${trimZeros(m.digits)}${m.unit}`
   }
   const noDaily = platformWide ? 'No daily figures for these days in any whitelabel.' : 'No daily figures for these days.'
-  const comparison = d.previous ? comparisonText(range.preset, d.previous) : null
+  const comparison = d.previous ? comparisonText(range.preset, d.previous, d.running) : null
 
   // The server works out each day's net revenue from that day's gross at the window's average rates, so a day
   // is an estimate; it is said only for the day picked, so no dot stands beside the card's real figure.
@@ -104,8 +104,8 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
     <div className={styles.page}>
       <div className={styles.top}>
         <section className={clsx(styles.card, styles.hero)} style={rise(0)} aria-label="Net revenue" aria-busy={busy(d.kpis, d.trends)}>
-          <Head tile={icon(IconChartBar)} mint title={<>Net revenue{d.kpis === 'ready' ? <span className={styles.live} aria-hidden="true" /> : null}</>}>
-            {d.kpis === 'ready' ? <span className={styles.vh}>Live: updates every minute.</span> : null}
+          <Head tile={icon(IconChartBar)} mint title={<>Net revenue{d.live ? <span className={styles.live} aria-hidden="true" /> : null}</>}>
+            {d.live ? <span className={styles.vh}>Live: updates every minute.</span> : null}
             <div className={styles.heroNum}>
               <b className={styles.big}>
                 <Figure load={d.kpis} value={d.netRevenue} dark>
@@ -175,7 +175,12 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
       <div className={styles.bottom}>
         <section className={styles.card} style={rise(3)} aria-label="Deposits and withdrawals" aria-busy={busy(d.trends)}>
           <Head tile={icon(IconArrowsExchange)} title="Deposits and withdrawals">
-            {d.netFlowChange ? <Delta change={d.netFlowChange}> net</Delta> : null}
+            {d.netFlowChange ? (
+              <span title={comparison ?? undefined}>
+                <Delta change={d.netFlowChange}> net</Delta>
+                {comparison ? <span className={styles.vh}>{comparison}</span> : null}
+              </span>
+            ) : null}
           </Head>
           <Daily load={d.trends} empty={noDaily} chart="line">
             {flow ? (

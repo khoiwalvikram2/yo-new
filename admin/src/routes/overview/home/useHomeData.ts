@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@apollo/client'
-import { DASHBOARD_KPIS_QUERY, DASHBOARD_OPERATIONS_QUERY, DASHBOARD_TRENDS_QUERY } from '../graphql'
+import { DASHBOARD_KPIS_QUERY, DASHBOARD_OPERATIONS_QUERY, DASHBOARD_PREVIOUS_KPIS_QUERY, DASHBOARD_TRENDS_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
-import { change, chartWindow, dailySeries, previousRange, type IsoRange, type TrendDay } from './homeModel'
+import { change, chartWindow, comparable, compareMinute, dailySeries, isRunning, previousRange, type IsoRange, type TrendDay } from './homeModel'
 import { useIstNow } from './useIstNow'
 
 /** Where a card's query stands: still on its first answer, failed (no figures), or answered. */
@@ -40,12 +40,14 @@ export function useHomeData() {
   const periodKey = period ? `${period.dateFrom}|${period.dateTo}` : ''
   const now = useIstNow()
   const today = now.format('YYYY-MM-DD')
-  const minute = now.startOf('minute').valueOf()
+  const at = compareMinute(now.valueOf())
+  const running = period ? isRunning(period, now.valueOf()) : false
 
-  // A period still running is compared up to this minute of the earlier one, so the window moves each minute.
-  const previous = useMemo(() => (period ? previousRange(period, minute) : undefined), [periodKey, minute]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A period still running is compared up to the same time of the earlier one, in five-minute steps. Only the
+  // two compared figures are asked for, and not cached: the window moves, so each answer is used once.
+  const previous = useMemo(() => (period ? previousRange(period, at) : undefined), [periodKey, at]) // eslint-disable-line react-hooks/exhaustive-deps
   const kpiQ = useQuery(DASHBOARD_KPIS_QUERY, { variables: { dateRange }, pollInterval: 60000, errorPolicy: 'all' })
-  const prevQ = useQuery(DASHBOARD_KPIS_QUERY, { variables: { dateRange: previous }, skip: !previous, errorPolicy: 'all' })
+  const prevQ = useQuery(DASHBOARD_PREVIOUS_KPIS_QUERY, { variables: { dateRange: previous }, skip: !previous, errorPolicy: 'all', fetchPolicy: 'no-cache' })
   const opsQ = useQuery(DASHBOARD_OPERATIONS_QUERY, { variables: { dateRange }, pollInterval: 60000, errorPolicy: 'all' })
 
   // The charts' days end on the period's last day, or today while it runs on; recomputed when either moves.
@@ -70,6 +72,7 @@ export function useHomeData() {
     const n = figure(v)
     return n === undefined ? undefined : conv(n)
   }
+  const compared = previous !== undefined && comparable(previous)
   const direct = money(ops?.directWithdrawals)
   const manual = money(ops?.manualWithdrawals)
 
@@ -79,9 +82,15 @@ export function useHomeData() {
     /** 'empty' when the server answered with no days at all. */
     trends: trendLoad === 'ready' && !daily ? ('empty' as const) : trendLoad,
     previous,
+    running,
+    /** the headline figures answered cleanly: the live dot shows only then (a poll error keeps the last answer) */
+    live: kpis !== undefined && kpis !== null && !kpiQ.error,
     netRevenue: money(kpis?.ngr),
-    netRevenueChange: change(figure(kpis?.ngr), figure(prev?.ngr)),
-    netFlowChange: change(figure(kpis?.netDeposits), figure(prev?.netDeposits)),
+    // The server answers a past window's gaming revenue from whole-day snapshots, so "yesterday until now" would be
+    // the whole of yesterday: while the period runs there is no like-for-like net revenue to compare with.
+    netRevenueChange: compared && !running ? change(figure(kpis?.ngr), figure(prev?.ngr)) : undefined,
+    // Deposits are read by ledger time, so they compare like with like even mid-day.
+    netFlowChange: compared ? change(figure(kpis?.netDeposits), figure(prev?.netDeposits)) : undefined,
     labels: days.map(dayLabel),
     revenueByDay: series((p) => p.ngr, true),
     activeByDay: series((p) => p.activePlayers, false),
