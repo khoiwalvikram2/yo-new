@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { IconUser, IconDownload } from '@tabler/icons-react';
+import { IconDownload } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useNavigate } from 'react-router-dom';
 import { useTableExport } from '@/shared/hooks/useTableExport';
@@ -39,10 +39,10 @@ export function PlayerContributionsSection({ isAgent, agentSchemeType, settlemen
     { key: 'domainBreakdown', header: 'Domain Breakdown', cell: row => <div className={styles.stack}>{(row.domainBreakdown || []).map(domain => <span key={domain.domain}>{domain.domain}: <strong>{money(domain.pl)}</strong> P/L (Agent share: <span className={shareTone(Number(domain.share) || 0)}>{money(domain.share)}</span>)</span>)}</div> },
   ];
   const table = useSettlementTable(playersFiltered, columns, 10);
-  if (settlement && Array.isArray(settlement.topPlayers)) return <Card title={<span className={styles.inline}><IconUser size={18} aria-hidden="true" />Player Contributions</span>} sub="Direct players only. Player P/L: negative = the player lost. Agent Share: positive = the agent earns." body="table" tools={<div className={styles.tools}><SearchField label="Search players" placeholder="Search players..." value={searchQuery} onChange={setSearchQuery} size="sm" /><Button size="sm" icon={<IconDownload size={16} />} loading={exporting} onClick={() => void handleExport()} disabled={!playersFiltered.length}>Export</Button></div>}><DataTable label="Player Contributions" columns={columns} {...table} rowKey={row => row.playerId} empty="No direct player contributions" /></Card>;
+  if (settlement && Array.isArray(settlement.topPlayers)) return <Card title="Player Contributions" sub="Direct players only. Player P/L: negative = the player lost. Agent Share: positive = the agent earns." body="table" tools={<div className={styles.tools}><SearchField label="Search players" placeholder="Search players..." value={searchQuery} onChange={setSearchQuery} size="sm" /><Button size="sm" icon={<IconDownload size={16} />} loading={exporting} onClick={() => void handleExport()} disabled={!playersFiltered.length}>Export</Button></div>}><DataTable label="Player Contributions" columns={columns} {...table} rowKey={row => row.playerId} empty="No direct player contributions" /></Card>;
   if (isAgent && !settlement) {
     if (agentSchemeType === 'COMMISSION') return <Card title="Player Contributions"><div className={styles.stack}><p className={styles.note}>Contributions are shown for P&L settlement agents. Commission agents can see related data in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/overview')}>Go to Commission</Button></div></Card>;
-    return <Card title={<span className={styles.inline}><IconUser size={18} aria-hidden="true" />Player Contributions</span>}><EmptyState title="No contribution data available for this period" /></Card>;
+    return <Card title="Player Contributions"><EmptyState title="No contribution data available for this period" /></Card>;
   }
-  return <Card title={<span className={styles.inline}><IconUser size={18} aria-hidden="true" />Player Contributions</span>}><EmptyState title="Select an agent from the dropdown above to view player contributions" /></Card>;
+  return <Card title="Player Contributions"><EmptyState title="Select an agent from the dropdown above to view player contributions" /></Card>;
 }

@@ -12,7 +12,7 @@
 .row { justify-content: space-between; }
 .tools { justify-content: flex-end; }
 .filters { align-items: end; }
-.dashboardFilters { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; min-width: 0; }
+.dashboardFilters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; min-width: 0; }
 .dashboardFilters > * { min-width: 0; }
 .agentSelect { width: min(100%, 300px); }
 .cellStack { display: grid; justify-items: start; gap: 6px; min-width: 0; }
@@ -22,16 +22,16 @@
 .tabPanel { min-width: 0; }
 .tabPanel:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: var(--ui-radius); }
 .muted { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
-.emphasis { color: var(--acc-ink); font-weight: 600; }
+.emphasis { color: var(--ink); font-weight: 500; }
 .positive { color: var(--pos-ink); }
 .negative { color: var(--neg-ink); }
 .warning { color: var(--warn); }
-.strong { font-weight: 600; }
+.strong { font-weight: 500; }
 .item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hair); min-width: 0; }
 .item:last-child { border-bottom: 0; }
 .item > *, .row > *, .metrics > *, .split > *, .triple > * { min-width: 0; overflow-wrap: anywhere; }
 .details { border: 1px solid var(--line); border-radius: var(--ui-radius); min-width: 0; padding: 12px; }
-.summary { cursor: pointer; color: var(--ink); font-size: var(--t-sec); line-height: var(--l-sec); font-weight: 600; }
+.summary { cursor: pointer; color: var(--ink); font-size: var(--t-sec); line-height: var(--l-sec); font-weight: 500; }
 .summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: var(--ui-radius); }
 .details[open] .summary { margin-bottom: 12px; }
 .note { margin: 0; color: var(--ink-2); font-size: var(--t-sec); line-height: var(--l-sec); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -56,8 +56,7 @@
 @container settlement-center (max-width: 440px) { .metrics { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767px) { .split, .triple { grid-template-columns: minmax(0, 1fr); } }
 
-/* An agent's name links to their profile in the kit's link blue, as every profile link in admin does.
-   After .emphasis, so it wins at the same weight. */
-.profileLink { color: var(--link, var(--acc-ink)); text-decoration: none; }
+/* An agent's name links to their profile: ink at 500, as names in tables are (the page grammar). */
+.profileLink { color: var(--ink); font-weight: 500; text-decoration: none; }
 .profileLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 .profileLink:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--ui-radius); }
