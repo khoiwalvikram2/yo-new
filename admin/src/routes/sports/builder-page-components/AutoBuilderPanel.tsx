@@ -37,7 +37,7 @@ export default function AutoBuilderPanel(props: Props) {
   }
   return <div className={styles.stack}>
     {error && <Notice tone="error" title="Auto ingestion action failed">{error}</Notice>}
-    <Card title="Configure Auto Ingestion" sub="Select sports and set up automated event ingestion" tools={<StatusPill tone="info">{props.autoSportKeys.length} selected</StatusPill>}>
+    <Card title="Configure Auto Ingestion" tools={<StatusPill tone="info">{props.autoSportKeys.length} selected</StatusPill>}>
       <div className={styles.stack}><AutoSportSelector sports={props.sports} selectedKeys={props.autoSportKeys} onToggle={async key => {
         if (props.autoSportKeys.includes(key)) props.setAutoSportKeys(props.autoSportKeys.filter(item => item !== key))
         else { props.setAutoSportKeys([...props.autoSportKeys, key]); await ensureOptions(key) }
@@ -56,7 +56,7 @@ export default function AutoBuilderPanel(props: Props) {
             <Switch label={`Active auto ingestion for ${name}`} checked={active} onChange={value => props.setAutoActiveBySport(previous => ({ ...previous, [key]: value }))} />
             <div className={styles.actions}><StatusPill tone={active ? 'ok' : 'muted'}>{active ? 'Active' : 'Inactive'}</StatusPill>
               <Button loading={saving} disabled={running || !sportId} onClick={() => { void perform(async () => { builderRequireSuccess(await upsertAutoConfig({ variables: { sportId, leagueCodes, frequencyHours, active } }), 'upsertAutoSportsConfig') }) }}>Save</Button>
-              <Button variant="primary" loading={running} disabled={saving || !sportId} onClick={() => { void perform(async () => { builderRequireSuccess(await runAutoNow({ variables: { sportId, leagueCodes } }), 'runAutoSportsIngestion') }) }}>Run Now</Button>
+              <Button loading={running} disabled={saving || !sportId} onClick={() => { void perform(async () => { builderRequireSuccess(await runAutoNow({ variables: { sportId, leagueCodes } }), 'runAutoSportsIngestion') }) }}>Run Now</Button>
             </div>
           </div>
         </Card>

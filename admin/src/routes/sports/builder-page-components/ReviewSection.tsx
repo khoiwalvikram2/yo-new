@@ -10,7 +10,7 @@ export default function ReviewSection(props: ReviewSectionProps) {
   const { formatDate, formatTime } = useFormatDate()
   const leagues = props.leagues.filter(league => league.selected)
   const events = props.events.filter(event => event.selected)
-  return <Card title="Review Selections" sub="Review all your selections before submitting" tools={<div className={styles.actions}>
+  return <Card title="Review Selections" sub="Already added marks leagues and events already on your platform" tools={<div className={styles.actions}>
     <StatusPill tone="info">{props.selectedSports.length} Sports</StatusPill><StatusPill tone="ok">{leagues.length} Leagues</StatusPill><StatusPill tone="neutral">{events.length} Events</StatusPill>
   </div>}><div className={styles.stack}>
     {!props.selectedSports.length && !leagues.length && !events.length && <EmptyState title="No selections made yet" />}
