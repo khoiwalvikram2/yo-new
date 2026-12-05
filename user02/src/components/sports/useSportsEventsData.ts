@@ -37,14 +37,23 @@ const normalizeEventStart = (raw: unknown): string | null => {
   }
 }
 
-/** Loads the sports -> leagues -> events tree once and flattens it into EventItems. */
-export function useSportsEventsData() {
+/**
+ * Loads the sports -> leagues -> events tree once and flattens it into EventItems.
+ * `enabled: false` (sports switched off for the whitelabel) makes no request and returns an empty, settled list.
+ */
+export function useSportsEventsData({ enabled = true }: { enabled?: boolean } = {}) {
   const [events, setAllEvents] = useState<EventItem[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(enabled)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReload] = useState(0)
 
   useEffect(() => {
+    if (!enabled) {
+      setAllEvents([])
+      setError(null)
+      setLoading(false)
+      return
+    }
     let cancelled = false
     const loadEvents = async () => {
       setLoading(true)
@@ -141,7 +150,7 @@ export function useSportsEventsData() {
     }
     loadEvents()
     return () => { cancelled = true }
-  }, [reloadKey])
+  }, [reloadKey, enabled])
 
   const reload = useCallback(() => setReload(value => value + 1), [])
   return { events, loading, error, reload }

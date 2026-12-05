@@ -394,25 +394,62 @@ test('home mounts Matka independently of sports and casino flags, in the main co
             assert.equal(home.querySelector('a[href="/matka"]'), null, 'disabled Matka has no home destination or mounted API adapter');
             continue;
           }
-          const main = home.querySelector(sportsEnabled ? '.nova-ex-main' : '.nova-home-main');
+          // Sports or casino on: the exchange home (2026-12-05); neither: the account home.
+          const main = home.querySelector(sportsEnabled || casinoEnabled ? '.nova-ex-main' : '.nova-home-main');
           assert.equal(strips[0].parentElement, main, 'Matka shares the content column rather than the sidebar');
           if (sportsEnabled) {
             assert.ok(home.querySelector('#nova-ex-games').compareDocumentPosition(strips[0]) & view.Node.DOCUMENT_POSITION_FOLLOWING, 'the sports feed precedes Matka');
           }
-          if (casinoEnabled && sportsEnabled) {
-            // Owner 2026-10-30: Matka comes after the slots row, and the game providers stay at the bottom.
+          if (casinoEnabled) {
+            // Owner 2026-10-30: Matka comes after the slots row, and the game providers stay at the bottom, with sports on or off.
             const slots = home.querySelector('[data-real-adapter="casino-strip"][data-kind="slots"]');
             const providers = home.querySelector('[data-real-adapter="casino-providers"]');
             assert.ok(slots.compareDocumentPosition(strips[0]) & view.Node.DOCUMENT_POSITION_FOLLOWING, 'the slots row precedes Matka');
             assert.ok(strips[0].compareDocumentPosition(providers) & view.Node.DOCUMENT_POSITION_FOLLOWING, 'Matka precedes the game providers');
-          } else if (casinoEnabled) {
-            const casino = home.querySelector('.nova-casino-discovery');
-            assert.ok(strips[0].compareDocumentPosition(casino) & view.Node.DOCUMENT_POSITION_FOLLOWING, 'without sports, Matka precedes casino discovery (that layout has no slots row)');
           }
         } finally { view.close(); }
       }
     }
   }
+});
+
+test('sports off, casino on: the home shows every casino row and no sports (owner 2026-12-05)', () => {
+  const calls = [];
+  // A real upcoming fixture: with sports on it would fill Quick leagues and Up next, so their absence below is the gate.
+  const events = [{ eventId: 'test-fixture-1', eventName: 'Alpha v Beta', sport: 'cricket', league: 'Gate test league', startISO: '2099-01-01T10:00:00Z', isLive: false, runners: [] }];
+  const useFeed = options => { calls.push(options); return { events, loading: false, error: null, reload() {} }; };
+  const view = renderHome({ features: { sportsEnabled: false, casinoEnabled: true, matkaEnabled: false, bonusesEnabled: true }, useFeed });
+  try {
+    const home = view.document.querySelector('.nova-home');
+    assert.ok(home.classList.contains('nova-ex-home'), 'the exchange home, not the account home');
+    const main = home.querySelector('.nova-ex-main');
+    for (const selector of ['[data-real-adapter="casino-lounge"]', '[data-real-adapter="casino-strip"][data-kind="live"]', '[data-real-adapter="casino-strip"][data-kind="slots"]', '[data-real-adapter="casino-providers"]']) {
+      assert.equal(main.querySelectorAll(selector).length, 1, selector);
+    }
+    assert.equal(home.querySelectorAll('.nova-ex-side [data-real-adapter="casino-rail"]').length, 2, 'live casino and slots rails in the side column');
+    assert.equal(home.querySelector('#nova-ex-games'), null, 'no match cards');
+    assert.equal(home.querySelector('#nova-ex-leagues-title, #nova-ex-upnext-title, .nova-ex-brand-card'), null, 'no sports side lists');
+    assert.doesNotMatch(view.document.body.textContent, /Gate test league|Alpha v Beta/);
+    assert.equal(home.querySelector('.nova-hero-account, [data-real-adapter="casino-slider"]'), null, 'no account hero, no Top slider');
+    assert.deepEqual(calls.map(options => options?.enabled), [false], 'the sports hook is told sports is off, so it makes no request');
+  } finally { view.close(); }
+});
+
+test('the sports list hook makes no request while sports is off', async () => {
+  let requests = 0;
+  const states = [], effects = [];
+  const hooks = { ...React,
+    useState(initial) { const index = states.length; states.push(typeof initial === 'function' ? initial() : initial); return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value; }]; },
+    useEffect(callback) { effects.push(callback); }, useCallback: callback => callback,
+  };
+  const load = loader({ react: hooks, [path.join(root, 'src/lib/api/user.ts')]: { getSportsList: async () => { requests += 1; return { data: [] }; } } });
+  const result = load('src/components/sports/useSportsEventsData.ts').useSportsEventsData({ enabled: false });
+  assert.equal(result.loading, false, 'nothing to wait for');
+  effects.forEach(effect => effect());
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests, 0);
+  assert.equal(states[0].length, 0);
+  assert.equal(states[1], false);
 });
 
 // Read the real home strip while isolating its query lifecycle. Any attempt to read a wallet or
@@ -611,8 +648,8 @@ test('configured advertisements render once before Popular navigation and conten
       const view = renderHome({ features: { sportsEnabled, casinoEnabled, bonusesEnabled: true }, ads });
       try {
         const home = view.document.querySelector('.nova-home');
-        if (sportsEnabled) {
-          // The exchange home carries advertisements in its hero, ahead of Popular navigation.
+        if (sportsEnabled || casinoEnabled) {
+          // The exchange home (sports or casino on) carries advertisements in its hero, ahead of Popular navigation.
           const heroes = home.querySelectorAll('.nova-ex-hero');
           assert.equal(heroes.length, 1, 'configured advertisements have exactly one homepage slot');
           assert.equal(home.querySelector('.nova-ex-main').firstElementChild, heroes[0], 'the promotions slot precedes all center content');
@@ -895,8 +932,10 @@ test('home casino rows stay compact, behind the casino flag, and omit the full c
   const exchangeStart = home.indexOf('nova-home nova-center-home nova-ex-home');
   assert.ok(exchangeStart >= 0, 'exchange sports branch exists');
   assert.match(home.slice(exchangeStart), /<NovaExchangeHome \/>/);
-  // Sports off: the account branch keeps the four-card compact slider.
-  assert.match(home.slice(0, exchangeStart), /features\.casinoEnabled && <section className="nova-casino-discovery"[\s\S]*?<TopCasinoSlider\s+compact\s*\/>/);
+  // Sports off with casino on is the exchange home too (owner 2026-12-05: the four-card "Top" slider showed nothing
+  // without a Top category). The account branch is for a whitelabel with neither, and has no casino row.
+  assert.match(home.slice(0, exchangeStart), /if \(!features\.sportsEnabled && !features\.casinoEnabled\)/);
+  assert.doesNotMatch(home, /TopCasinoSlider|nova-casino-discovery/);
   assert.match(slider, /compact\s*\?\s*items\.slice\(0,\s*4\)\s*:\s*items/);
   // Sports on: the Casino Lounge, one live-casino and one slots row, then Matka, then the game providers (2026-10-30)
   // in the main column; featured rails in the side column.

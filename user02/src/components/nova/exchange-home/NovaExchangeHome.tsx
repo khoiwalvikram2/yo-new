@@ -217,7 +217,7 @@ function UpNext({ fixtures }: { fixtures: Fixture[] }) {
 
 /**
  * Casino on: featured live-casino and slot games; casino off: brand promo and featured competition.
- * Quick leagues and Up next follow either way.
+ * Quick leagues and Up next follow when sports is on.
  */
 function SideColumn({ events, loading }: { events: EventItem[]; loading: boolean }) {
   const { t } = useTranslation()
@@ -232,8 +232,10 @@ function SideColumn({ events, loading }: { events: EventItem[]; loading: boolean
         <FeaturedGameRail variant="slots" title={t('nav.slots')} seeAllTo="/slots" />
       </>
       : <FeaturedSports events={events} />}
-    <QuickLeagues fixtures={fixtures} />
-    <UpNext fixtures={fixtures} />
+    {features.sportsEnabled && <>
+      <QuickLeagues fixtures={fixtures} />
+      <UpNext fixtures={fixtures} />
+    </>}
   </aside>
 }
 
@@ -275,9 +277,10 @@ function FeaturedSports({ events }: { events: EventItem[] }) {
 
 /* ------------------------------------------------------------------ page */
 
+/** The home for sports and/or casino: with sports off it shows the casino rows only and asks for no sports list. */
 export default function NovaExchangeHome() {
-  const { events, loading, error, reload } = useSportsEventsData()
   const features = useFeatureFlags()
+  const { events, loading, error, reload } = useSportsEventsData({ enabled: features.sportsEnabled })
   const { t } = useTranslation()
   return <div className="nova-ex-grid nova-ex-home">
     <div className="nova-ex-main">
