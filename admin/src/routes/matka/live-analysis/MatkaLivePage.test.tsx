@@ -60,6 +60,10 @@ function workspace(children = <LiveAnalysisPage />, state: MatkaFixtureState & {
   return { ...view, updateScope: () => view.rerender(tree()), release: (tenant: string) => dashboards.filter(value => value.tenant === tenant).forEach(value => value.send()) }
 }
 
+async function menuItem(name: string, role: 'menuitem' | 'menuitemcheckbox' = 'menuitem') {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole(role, { name })
+}
 test('Players and Bet List load while the dashboard is delayed, with valid open-bet statuses', async () => {
   workspace(<LiveAnalysisPage />, { holdDashboard: true })
   await screen.findByText('Loading live Matka intelligence...')
@@ -123,14 +127,14 @@ test('main page retains all eight views and original subscription/query scopes w
 })
 test('pause keeps the snapshot, ends only dashboard/activity streams and Refresh resumes or restarts exact scopes', async () => {
   workspace(); await screen.findByRole('heading', { name: 'Top Matkas' })
-  fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }))
+  fireEvent.click(await menuItem('Auto-refresh', 'menuitemcheckbox'))
   await screen.findByText('Dashboard and activity streams paused'); screen.getByRole('heading', { name: 'Top Matkas' })
   await waitFor(() => { assert.ok(stops.includes('MatkaLiveDashboard')); assert.ok(stops.includes('MatkaPlayerEvents')) })
   assert.equal(stops.includes('MatkaExposureBook'), false)
   const before = calls.filter(call => call.name === 'MatkaLiveDashboard').length
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh now' })) })
+  const refresh = await menuItem('Refresh now'); await act(async () => { fireEvent.click(refresh) })
   await waitFor(() => assert.equal(calls.filter(call => call.name === 'MatkaLiveDashboard').length, before + 1))
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh now' })) })
+  const refreshAgain = await menuItem('Refresh now'); await act(async () => { fireEvent.click(refreshAgain) })
   await waitFor(() => assert.equal(calls.filter(call => call.name === 'MatkaLiveDashboard').length, before + 2))
   assert.deepEqual(calls.filter(call => call.name === 'MatkaLiveDashboard').at(-1)?.variables, { scope: { tenant: 'tenant-a', whitelabelId: 'tenant-a' } })
 })
@@ -145,7 +149,7 @@ test('an agent subscribes with the LiveScope fields only: the server scopes the 
 })
 test('changing scope while paused clears old snapshot/history and resumes the newly selected tenant', async () => {
   const view = workspace(); await screen.findByRole('heading', { name: 'Top Matkas' })
-  fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' })); await screen.findByText('Dashboard and activity streams paused')
+  fireEvent.click(await menuItem('Auto-refresh', 'menuitemcheckbox')); await screen.findByText('Dashboard and activity streams paused')
   scope.tenant = 'tenant-b'; await act(async () => { view.updateScope() })
   await screen.findByText('Resume streams to load this scope.')
   assert.equal(Boolean(screen.queryByRole('heading', { name: 'Top Matkas' })), false)

@@ -37,6 +37,10 @@ function mount(options: { holdDashboard?: boolean; holdWindow?: number; dashboar
   }))
   return render(<MockedProvider link={link} addTypename={false}><CurrencyProvider><MemoryRouter><LiveAnalysisPage /></MemoryRouter></CurrencyProvider></MockedProvider>)
 }
+async function menuItem(name: string, role: 'menuitem' | 'menuitemcheckbox' = 'menuitem') {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole(role, { name })
+}
 describe('complete casino live workspace', () => {
   test('retains RBAC denial without querying live data', () => {
     useAuthStore.setState({ permissions: [] })
@@ -69,14 +73,15 @@ describe('complete casino live workspace', () => {
     mount()
     await screen.findByRole('region', { name: 'Exposure & Payouts' })
     await waitFor(() => assert.equal(activeSubscriptions.size, 2))
-    fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }))
+    fireEvent.click(await menuItem('Auto-refresh', 'menuitemcheckbox'))
     await waitFor(() => assert.equal(activeSubscriptions.size, 0))
     assert.ok(screen.getByText(/Individual tab queries keep their own polling/))
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }))
+    fireEvent.click(await menuItem('Refresh now'))
     await waitFor(() => assert.equal(activeSubscriptions.size, 2))
-    assert.equal(screen.getByRole('switch', { name: 'Auto-refresh' }).getAttribute('aria-checked'), 'true')
+    assert.equal((await menuItem('Auto-refresh', 'menuitemcheckbox')).getAttribute('aria-checked'), 'true')
     assert.equal(calls.filter(call => call.name === 'CasinoLiveDashboard').length, 2)
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }))
+    // the menu is still open from reading Auto-refresh
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh now' }))
     await waitFor(() => assert.equal(calls.filter(call => call.name === 'CasinoLiveDashboard').length, 3))
   })
   test('preserves complete server pagination, filters, exact server status and clear/reset', async () => {
