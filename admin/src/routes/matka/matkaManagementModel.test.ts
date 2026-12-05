@@ -8,6 +8,7 @@ import {
   bidRuleMarketKind,
   bidTypeOptionsFor,
   buildMatkaFilters,
+  catalogLine,
   cloneVariables,
   coreTotalsFrom,
   defaultRatesInput,
@@ -27,7 +28,9 @@ import {
   scheduleWeekdays,
   settingsPayload,
   sortMatkasByPriority,
+  statusFromTab,
   statusLabel,
+  statusTabs,
   statusMutationTarget,
   statusTone,
   subtractMinutes,
@@ -90,7 +93,12 @@ describe('matkaManagementModel', () => {
 
   test('normalises mixed API/client status spellings and derives statistics', () => {
     assert.equal(matkaStatus(' active '), 'ACTIVE')
-    assert.equal(statusLabel('suspend'), 'SUSPEND')
+    // status words in sentence case on the page; the server's enum is not touched
+    assert.equal(statusLabel('suspend'), 'Suspended')
+    assert.equal(statusLabel('ACTIVE'), 'Active')
+    assert.equal(statusLabel('INACTIVE'), 'Inactive')
+    assert.equal(statusLabel('ARCHIVED'), 'Archived')
+    assert.equal(statusLabel(''), '—')
     assert.equal(statusTone('INACTIVE'), 'muted')
     assert.equal(statusTone('unknown'), 'neutral')
     assert.equal(drawerStatusFor('SUSPEND'), 'suspend')
@@ -104,6 +112,24 @@ describe('matkaManagementModel', () => {
     ]), { total: 3, active: 1, inactive: 1, suspended: 1 })
     assert.equal(percentage(1, 3), '33%')
     assert.equal(percentage(0, 0), '—')
+  })
+
+  test('status tabs carry the catalog counts and send back the enum the list query takes', () => {
+    const tabs = statusTabs({ total: 5, active: 3, inactive: 1, suspended: 1 })
+    assert.deepEqual(tabs.map((tab) => [tab.value, tab.label, tab.count]), [
+      ['ALL', 'All', 5], ['ACTIVE', 'Active', 3], ['INACTIVE', 'Inactive', 1], ['SUSPEND', 'Suspended', 1],
+    ])
+    assert.deepEqual(statusTabs(undefined).map((tab) => tab.count), [undefined, undefined, undefined, undefined])
+    assert.equal(statusFromTab('ALL'), '')
+    assert.equal(statusFromTab('SUSPEND'), 'SUSPEND')
+  })
+
+  test('the toolbar line names the group and the catalog count once it is known', () => {
+    assert.equal(catalogLine('Gaming', 5), 'Gaming · 5 matkas')
+    assert.equal(catalogLine('Gaming', 1), 'Gaming · 1 matka')
+    assert.equal(catalogLine('Gaming', undefined), 'Gaming')
+    assert.equal(catalogLine(null, 12), '12 matkas')
+    assert.equal(catalogLine(null, undefined), undefined)
   })
 
   test('summarises schedules and wraps cut-off times across midnight', () => {

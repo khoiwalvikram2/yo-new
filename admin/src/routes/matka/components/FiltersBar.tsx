@@ -1,43 +1,47 @@
-import { FilterBar } from '@/ui/components/FilterBar'
+import type { ReactNode } from 'react'
 import { SearchField } from '@/ui/components/SearchField'
-import { Select } from '@/ui/components/Select'
-import { countMatkaFilters, MATKA_STATUS_OPTIONS } from '../matkaManagementModel'
+import { Tabs } from '@/ui/components/Tabs'
+import { ALL_STATUSES_TAB, statusFromTab, statusTabs, type CoreTotals } from '../matkaManagementModel'
 import styles from '../ManagementPage.module.css'
+
+export const MATKA_STATUS_TABS_ID = 'matka-status'
 
 interface FiltersBarProps {
   query: string
   status: string
+  /** The catalog's counts for the tabs, once known. */
+  totals?: CoreTotals
   onChangeQuery: (value: string) => void
   onChangeStatus: (value: string) => void
-  onClearAll: () => void
+  /** The bulk actions, shown at the head's end while rows are selected. */
+  tools?: ReactNode
 }
 
-export function FiltersBar({ query, status, onChangeQuery, onChangeStatus, onClearAll }: FiltersBarProps) {
+/** The catalog card's head: the status tabs, then the one search. */
+export function FiltersBar({ query, status, totals, onChangeQuery, onChangeStatus, tools }: FiltersBarProps) {
   return (
-    <FilterBar
-      activeCount={countMatkaFilters(query, status)}
-      onClearAll={onClearAll}
-      search={(
-        <SearchField
-          label="Search matka draws"
-          hideLabel
+    <div className={styles.cardHead}>
+      <div className={styles.headRow}>
+        <Tabs
+          className={styles.tabs}
+          variant="segmented"
           size="sm"
-          placeholder="Search matka draws..."
-          value={query}
-          onChange={onChangeQuery}
+          label="Matka status"
+          idPrefix={MATKA_STATUS_TABS_ID}
+          value={status || ALL_STATUSES_TAB}
+          items={statusTabs(totals)}
+          onChange={(tab) => onChangeStatus(statusFromTab(tab))}
         />
-      )}
-    >
-      <Select
-        label="Status"
+        {tools}
+      </div>
+      <SearchField
+        label="Search matka draws"
         hideLabel
         size="sm"
-        value={status}
-        options={MATKA_STATUS_OPTIONS}
-        onChange={onChangeStatus}
-        className={styles.statusField}
+        placeholder="Search by name or code"
+        value={query}
+        onChange={onChangeQuery}
       />
-    </FilterBar>
+    </div>
   )
 }
-

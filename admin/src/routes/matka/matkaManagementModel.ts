@@ -187,12 +187,34 @@ export function matkaStatus(value: unknown): string {
   return String(value ?? '').trim().toUpperCase()
 }
 
+/** The status word in sentence case for the page ("Active", "Suspended"); the enum stays as the server sends it. */
 export function statusLabel(value: unknown): string {
   const status = matkaStatus(value)
-  if (status === 'ACTIVE') return 'ACTIVE'
-  if (status === 'INACTIVE') return 'INACTIVE'
-  if (status === 'SUSPEND') return 'SUSPEND'
-  return status || '—'
+  if (status === 'SUSPEND') return 'Suspended'
+  return status ? status.charAt(0) + status.slice(1).toLowerCase() : '—'
+}
+
+/** The tab that stands for every status: the list query takes an empty status for it. */
+export const ALL_STATUSES_TAB = 'ALL'
+
+/** The card head's status tabs, with the catalog's counts once they are known. */
+export function statusTabs(totals: CoreTotals | undefined): Array<{ value: string; label: string; count?: number }> {
+  return [
+    { value: ALL_STATUSES_TAB, label: 'All', count: totals?.total },
+    { value: 'ACTIVE', label: 'Active', count: totals?.active },
+    { value: 'INACTIVE', label: 'Inactive', count: totals?.inactive },
+    { value: 'SUSPEND', label: 'Suspended', count: totals?.suspended },
+  ]
+}
+
+export function statusFromTab(tab: string): string {
+  return tab === ALL_STATUSES_TAB ? '' : tab
+}
+
+/** The toolbar's second line: the nav group, then the catalog's size once it has answered. */
+export function catalogLine(group: string | null | undefined, total: number | undefined): string | undefined {
+  const count = total === undefined ? undefined : `${total.toLocaleString('en-US')} ${total === 1 ? 'matka' : 'matkas'}`
+  return [group, count].filter(Boolean).join(' · ') || undefined
 }
 
 export function statusTone(value: unknown): 'ok' | 'muted' | 'warn' | 'neutral' {

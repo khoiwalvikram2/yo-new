@@ -18,6 +18,10 @@ vi.mock('@/shared/core/useFormatDate', () => ({
   }),
 }))
 
+vi.mock('@/shared/core/CurrencyContext', () => ({
+  useCurrency: () => ({ formatAmount: (amount: number) => `INR ${amount.toFixed(2)}` }),
+}))
+
 const feedback = vi.hoisted(() => ({ toasts: [] as Array<Record<string, unknown>> }))
 vi.mock('@/ui/components/toast', () => ({
   toast: (options: Record<string, unknown>) => {
@@ -132,12 +136,32 @@ describe('ActionsDrawer', () => {
     renderDrawer()
     const drawer = await screen.findByRole('dialog', { name: 'Kalyan' })
     assert.ok(within(drawer).getByText('KLN • Priority 3'))
-    assert.ok(within(drawer).getByText('INACTIVE'))
+    assert.ok(within(drawer).getByText('Inactive'))
     assert.ok(within(drawer).getByText('Primary market'))
     assert.ok(within(drawer).getByText('Asia/Kolkata'))
     assert.ok(within(drawer).getByRole('button', { name: 'Activate' }))
     assert.ok(within(drawer).queryByRole('button', { name: 'Deactivate' }) === null)
     assert.ok(within(drawer).getByRole('button', { name: 'Suspend' }))
+  })
+
+  test('holds what the catalog row no longer shows: days, betting cut-offs, exposures, risk and the internal note', async () => {
+    renderDrawer({
+      ...MATKA,
+      schedule: { openTime: '10:00', closeTime: '12:00', daysOfWeek: [1, 3, 5] },
+      limits: { minBet: 10, maxBet: 1000, exposureDaily: 5000, exposureWeekly: 20000, exposureCap: 9000 },
+      settings: { betWindowMinsBeforeOpen: 10, betWindowMinsBeforeClose: 15, riskLevel: 'high', riskThreshold: 500, notes: 'Desk note' },
+    })
+    const drawer = await screen.findByRole('dialog', { name: 'Kalyan' })
+    const fact = (term: string) => within(drawer).getByText(term).nextElementSibling?.textContent
+    assert.equal(fact('Days'), 'Mon, Wed, Fri')
+    assert.equal(fact('Opens'), '10:00 · betting closes 09:50')
+    assert.equal(fact('Closes'), '12:00 · betting closes 11:45')
+    assert.equal(fact('Stake'), 'INR 10.00 – INR 1000.00')
+    assert.equal(fact('Daily exposure'), 'INR 5000.00')
+    assert.equal(fact('Weekly exposure'), 'INR 20000.00')
+    assert.equal(fact('Exposure cap'), 'INR 9000.00')
+    assert.equal(fact('Risk'), 'High · INR 500.00')
+    assert.equal(fact('Internal note'), 'Desk note')
   })
 
   test('clones with the exact historical name/code and closes after refetch', async () => {
@@ -181,7 +205,7 @@ describe('ActionsDrawer', () => {
   test('offers only the statuses a market can move to when the API sends the upper-case enum', async () => {
     renderDrawer({ ...MATKA, status: 'ACTIVE' as never })
     const drawer = await screen.findByRole('dialog', { name: 'Kalyan' })
-    assert.ok(within(drawer).getByText('ACTIVE'))
+    assert.ok(within(drawer).getByText('Active'))
     assert.ok(within(drawer).queryByRole('button', { name: 'Activate' }) === null, 'an active market is not offered Activate')
     assert.ok(within(drawer).getByRole('button', { name: 'Deactivate' }))
     assert.ok(within(drawer).getByRole('button', { name: 'Suspend' }))
