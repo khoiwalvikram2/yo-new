@@ -137,3 +137,12 @@
     padding: 0 8px;
   }
 }
+
+/* on a phone the segments are tighter and one step smaller (the mockup's phone .seg), so four status tabs and
+   their counts fit a 390px row without scrolling */
+@media (max-width: 639px) {
+  .button {
+    padding: 0 8px;
+    font-size: var(--t-sec);
+  }
+}
