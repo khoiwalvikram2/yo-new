@@ -25,7 +25,11 @@ const SECTIONS = [
   section('finance', 'Finance', [row('finance', '/payments/deposits', 'Deposit Requests')]),
 ]
 
-vi.mock('@/shared/core/authStore', () => ({ useAuthStore: (select: (s: { isAgent: () => boolean }) => unknown) => select({ isAgent: () => true }) }))
+vi.mock('@/shared/core/authStore', () => {
+  const state = { isAgent: () => true, token: null, roles: [] as string[] }
+  // uiStore subscribes to the auth store when it loads
+  return { useAuthStore: Object.assign((select: (s: typeof state) => unknown) => select(state), { getState: () => state, subscribe: () => () => {} }) }
+})
 vi.mock('@/shared/core/useSupportPermissionSync', () => ({ useSupportPermissionSync: () => {} }))
 vi.mock('@/shared/hooks/useBreakpoint', () => ({ useBreakpoint: () => ({ isSmallScreen: env.small, isWide: !env.small }) }))
 vi.mock('@/shared/services/badgeService', () => ({ badgeService: { startPolling: () => {}, stopPolling: () => {} } }))

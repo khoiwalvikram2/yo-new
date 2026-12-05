@@ -4,6 +4,7 @@ import { IconChevronDown } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { usePlatformWide } from '@/shared/core/platformScope'
 import { BADGE_POLL_INTERVAL_MS } from '@/shared/services/badgePollInterval'
 import { useBadgeStore } from '@/shared/services/badgeService'
 import { pickLiveItem } from './liveItem'
@@ -24,8 +25,9 @@ function useNow(): number {
 
 /**
  * The toolbar's glass capsule: the live thing that needs a person, a link to its page; a quiet "All clear" once
- * a poll has answered and nothing waits. Before the first answer, for agents (never polled) and for users who
- * can open neither payments page it shows nothing, because it knows nothing.
+ * a poll has answered and nothing waits. Before the first answer, for agents (never polled), for users who can
+ * open neither payments page, and for all whitelabels at once (the lists answer per whitelabel) it shows nothing,
+ * because it knows nothing.
  */
 export function LivePill() {
   const withdrawals = useBadgeStore((state) => state.withdrawals)
@@ -35,9 +37,11 @@ export function LivePill() {
   const permissions = useAuthStore((state) => state.permissions)
   const canSee = !isAgent && (hasPermissionWithNested(permissions ?? [], 'payments.deposits', 'view')
     || hasPermissionWithNested(permissions ?? [], 'payments.withdrawals', 'view'))
+  // The pending lists answer per whitelabel: for all whitelabels at once they say 0, which is not "all clear".
+  const platformWide = usePlatformWide()
   const now = useNow()
   const item = pickLiveItem({ withdrawals, deposits })
-  if (!canSee) return null
+  if (!canSee || platformWide) return null
   // waiting for the first poll: hold the space, so the toolbar does not jump when the pill arrives
   if (lastUpdated === null) return <div className={styles.slot} aria-hidden="true" data-live-pill="pending" />
   // two polls missed: the figures are not known any more, so say nothing about them

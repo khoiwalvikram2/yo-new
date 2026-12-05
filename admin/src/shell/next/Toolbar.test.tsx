@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useUIStore } from '@/shared/core/uiStore'
 import { ROUTES } from '@/shared/core/constants'
 import { BADGE_POLL_INTERVAL_MS } from '@/shared/services/badgePollInterval'
 import { useBadgeStore } from '@/shared/services/badgeService'
@@ -16,7 +17,8 @@ vi.mock('./MoreMenu', () => ({ MoreMenu: () => <button aria-label="More actions"
 afterEach(cleanup)
 beforeEach(() => {
   useBadgeStore.getState().reset()
-  useAuthStore.setState({ permissions: [{ domain: 'payments.withdrawals', actions: ['view'] }] as never, agent: null, userType: 'admin' } as never)
+  useAuthStore.setState({ permissions: [{ domain: 'payments.withdrawals', actions: ['view'] }] as never, agent: null, userType: 'admin', roles: ['Admin'] } as never)
+  useUIStore.setState({ directorMode: 'whitelabel' })
 })
 
 function wrap(node: React.ReactNode, toggle = vi.fn(), open = true) {
@@ -75,6 +77,15 @@ describe('LivePill', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  test('says nothing for all whitelabels at once: the pending lists answer per whitelabel only', () => {
+    useAuthStore.setState({ roles: ['Super Admin'] } as never)
+    useUIStore.setState({ directorMode: 'core' })
+    useBadgeStore.getState().updateAll({})
+    const { container } = wrap(<LivePill />)
+    assert.equal(container.textContent, '')
+    assert.equal(screen.queryByText('All clear') === null, true)
   })
 
   test('shows nothing for a user who can open neither payments page', () => {

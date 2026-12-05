@@ -1,11 +1,9 @@
 import type { CSSProperties, MouseEvent } from 'react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import clsx from 'clsx'
-import { useAuthStore } from '@/shared/core/authStore'
 import { useSupportPermissionSync } from '@/shared/core/useSupportPermissionSync'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
-import { badgeService, useBadgeStore } from '@/shared/services/badgeService'
 import { GlobalSearch } from '@/shared/ui/GlobalSearch'
 import { useSidebarStore } from '@/state/sidebarStore'
 import { PageHeaderSlotContext, type PageHeaderSlot, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
@@ -22,6 +20,7 @@ import { buildNavModel, groupOf } from './navModel'
 import { NextShellContext, type NextShellApi } from './shellApi'
 import { Sidebar } from './Sidebar'
 import { Toolbar } from './Toolbar'
+import { useBadgePolling } from './useBadgePolling'
 import styles from './NextShell.module.css'
 
 /** The toolbar's height until it has been measured (Toolbar then keeps the property up to date). */
@@ -45,20 +44,6 @@ function writeHidden(hidden: boolean) {
   }
 }
 
-/** Badge polling for non-agents, as the classic shell does it. */
-function useBadgePolling() {
-  const isAgent = useAuthStore((s) => s.isAgent())
-  useEffect(() => {
-    if (isAgent) return
-    const deferred = setTimeout(() => badgeService.startPolling(), 500)
-    return () => {
-      clearTimeout(deferred)
-      badgeService.stopPolling()
-      // the next sign-in (maybe another whitelabel) must not see these figures
-      useBadgeStore.getState().reset()
-    }
-  }, [isAgent])
-}
 
 /**
  * The new admin shell (spec 5.7, the brand mockup): a floating glass sidebar, and the content column where the
