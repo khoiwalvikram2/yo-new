@@ -1,31 +1,22 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
-import {
-  IconBallFootball,
-  IconCash,
-  IconChartBar,
-  IconChartLine,
-  IconCoins,
-  IconDice5,
-  IconRefresh,
-  IconStack2,
-  IconUsers,
-} from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter';
 import { ReportingPeriodFilter } from '@/modules/reporting/ui/ReportingPeriodFilter';
-import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { FilterBar } from '@/ui/components/FilterBar';
+import { MenuItem } from '@/ui/components/Menu';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
 import { Stat } from '@/ui/components/Stat';
+import { StatStrip } from '@/ui/components/StatStrip';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { Tabs, type TabItem } from '@/ui/components/Tabs';
 import { strokeFor } from '@/ui/components/icons';
@@ -68,13 +59,6 @@ const DOMAIN_TABS_ID = 'player-profitability-domain';
 
 /* The legacy tab glyphs (layer group, football, dice, bar chart) in Tabler, decorative: the label
    carries the meaning, and the legacy per-tab colours are not kept (tokens only). */
-const DOMAIN_ICONS: Record<ProfitabilityDomain, ReactNode> = {
-  all: <IconStack2 size={14} stroke={strokeFor(14)} />,
-  sports: <IconBallFootball size={14} stroke={strokeFor(14)} />,
-  casino: <IconDice5 size={14} stroke={strokeFor(14)} />,
-  matka: <IconChartBar size={14} stroke={strokeFor(14)} />,
-};
-
 export default function PlayerProfitabilityPage() {
   return (
     <RBACGuard required={[{ domain: 'reporting.players-profitability', actions: ['view'] }]} bypassForAgents>
@@ -259,7 +243,6 @@ function PlayerProfitabilityPageContent() {
     () => visibleProfitabilityDomains(isAgent, allowedDomains).map((domain) => ({
       value: domain,
       label: PROFITABILITY_DOMAIN_LABELS[domain],
-      icon: DOMAIN_ICONS[domain],
     })),
     [isAgent, allowedDomains],
   );
@@ -273,111 +256,94 @@ function PlayerProfitabilityPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Player Profitability Report"
-        sub="Analyze player profitability and revenue across all domains"
-        actions={(
-          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
+        sub={pageEyebrow ? `${pageEyebrow} · ${playerCountLabel(filteredPlayers.length)}` : playerCountLabel(filteredPlayers.length)}
+        menu={(
+          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 
       <div className={styles.content}>
-        {/* Stats Cards */}
-        <div className={styles.statsFrame}>
-          <div className={styles.statGrid}>
-            <Stat
-              label="Total GGR"
-              value={formatAmount(convertFromWhitelabelCurrency(totals.totalGGR))}
-              note={`${filteredPlayers.length} players`}
-              icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-              hue={totals.totalGGR >= 0 ? 'grn' : 'red'}
-            />
-            <Stat
-              label="Total Stakes"
-              value={formatAmount(convertFromWhitelabelCurrency(totals.totalStakes))}
-              note={`${totals.totalBets.toLocaleString()} bets`}
-              icon={<IconCoins size={18} stroke={strokeFor(18)} />}
-              hue="blu"
-            />
-            <Stat
-              label="Total Payouts"
-              value={formatAmount(convertFromWhitelabelCurrency(totals.totalPayouts))}
-              note={payoutShareNote(totals)}
-              icon={<IconCash size={18} stroke={strokeFor(18)} />}
-              hue="ind"
-            />
-            <Stat
-              label="Active Players"
-              value={filteredPlayers.length}
-              note={`${paginatedPlayers.length} showing`}
-              icon={<IconUsers size={18} stroke={strokeFor(18)} />}
-              hue="red"
-            />
-          </div>
-        </div>
+        <StatStrip label="Player profitability figures">
+          <Stat
+            variant="bare"
+            label="Total GGR"
+            value={formatAmount(convertFromWhitelabelCurrency(totals.totalGGR))}
+            note={`${filteredPlayers.length} players`}
+          />
+          <Stat
+            variant="bare"
+            label="Total Stakes"
+            value={formatAmount(convertFromWhitelabelCurrency(totals.totalStakes))}
+            note={`${totals.totalBets.toLocaleString()} bets`}
+          />
+          <Stat
+            variant="bare"
+            label="Total Payouts"
+            value={formatAmount(convertFromWhitelabelCurrency(totals.totalPayouts))}
+            note={payoutShareNote(totals)}
+          />
+          <Stat
+            variant="bare"
+            label="Active Players"
+            value={filteredPlayers.length}
+            note={`${paginatedPlayers.length} showing`}
+          />
+        </StatStrip>
 
-
-        {/* Filters Bar — same UI as Player Activity Report */}
-        <FilterBar
-          activeCount={activeFiltersCount}
-          onClearAll={handleClearFilters}
-          search={(
-            <SearchField
-              label="Search players"
-              placeholder="Search by username, phone, ID..."
+        {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the search,
+            the period and the domain tabs sit in its head. */}
+        <Card className={styles.tableCard} body="table" aria-label="Player Profitability">
+          <div className={styles.cardHead}>
+            <FilterBar
+              activeCount={activeFiltersCount}
+              onClearAll={handleClearFilters}
+              search={(
+                <SearchField
+                  label="Search players"
+                  placeholder="Username, phone or ID"
+                  size="sm"
+                  value={searchQuery}
+                  onChange={(value) => {
+                    setSearchQuery(value);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+            >
+              <ReportingPeriodFilter
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                preset={datePreset}
+                onChange={(f, t, p) => {
+                  handleDateChange(f, t, p);
+                  setCurrentPage(1);
+                }}
+              />
+            </FilterBar>
+            <Tabs
+              variant="segmented"
+              label="Domain"
+              idPrefix={DOMAIN_TABS_ID}
               size="sm"
-              value={searchQuery}
+              value={activeTab}
+              items={tabItems}
               onChange={(value) => {
-                setSearchQuery(value);
+                // The kit tab fires on every press; the legacy radio fired only on a change, so a press on
+                // the selected tab keeps the page.
+                if (value === activeTab) return;
+                setActiveTab(value);
                 setCurrentPage(1);
               }}
             />
-          )}
-        >
-          <ReportingPeriodFilter
-            dateFrom={dateFrom}
-            dateTo={dateTo}
-            preset={datePreset}
-            onChange={(f, t, p) => {
-              handleDateChange(f, t, p);
-              setCurrentPage(1);
-            }}
-          />
-        </FilterBar>
-
-        {/* Domain Tabs — same UI as Player Activity Report */}
-        <div className={styles.domainScroller}>
-          <Tabs
-            className={styles.domainTabs}
-            label="Domain"
-            idPrefix={DOMAIN_TABS_ID}
-            size="sm"
-            value={activeTab}
-            items={tabItems}
-            onChange={(value) => {
-              // The kit tab fires on every press; the legacy radio fired only on a change, so a press on
-              // the selected tab keeps the page.
-              if (value === activeTab) return;
-              setActiveTab(value);
-              setCurrentPage(1);
-            }}
-          />
-        </div>
-
-        {/* Table */}
-        <div
-          className={styles.panel}
-          role="tabpanel"
-          id={tabPanelId(DOMAIN_TABS_ID, activeTab)}
-          aria-labelledby={tabId(DOMAIN_TABS_ID, activeTab)}
-        >
-          <Card
-            className={styles.tableCard}
-            title="Player Profitability"
-            sub={playerCountLabel(filteredPlayers.length)}
-            body="table"
+          </div>
+          <div
+            className={styles.panel}
+            role="tabpanel"
+            id={tabPanelId(DOMAIN_TABS_ID, activeTab)}
+            aria-labelledby={tabId(DOMAIN_TABS_ID, activeTab)}
           >
             <DataTable
               label="Player profitability"
@@ -402,8 +368,8 @@ function PlayerProfitabilityPageContent() {
                 variant: 'embedded',
               }}
             />
-          </Card>
-        </div>
+          </div>
+        </Card>
       </div>
     </Page>
   );
