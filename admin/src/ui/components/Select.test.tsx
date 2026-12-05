@@ -4,10 +4,10 @@
  * tenant state. While whitelabels load the select must be unusable and say it is busy, without a
  * second "Loading" announcement from the spinner.
  *
- * The themed list: a mouse or pen press opens the kit list in place of the native popup (touch keeps the
- * native picker), the native select stays the control that change events drive, and the open list's keys
- * never reach an enclosing Dialog or change the native select underneath it. DOM elements are compared
- * with assert.ok(a === b), never assert.equal (see Combobox.test.tsx).
+ * The themed list: a mouse or pen press opens the kit list in place of the native popup (a tap opens it in
+ * a sheet: Select.touch.test.tsx), the native select stays the control that change events drive, and the
+ * open list's keys never reach an enclosing Dialog or change the native select underneath it. DOM elements
+ * are compared with assert.ok(a === b), never assert.equal (see Combobox.test.tsx).
  */
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
@@ -312,10 +312,10 @@ describe('Select themed list', () => {
     await waitFor(() => assert.equal(screen.queryByRole('listbox'), null))
   })
 
-  test('a touch press keeps the native picker', () => {
+  test('a finger going down is left to the browser, as it may start a scroll; only the tap opens the list', () => {
     render(<Select label="Currency" options={currencies} value="INR" onChange={() => {}} />)
     const select = combobox('Currency')
-    assert.equal(press(select, 'touch'), true, 'the press is left to the browser')
+    assert.equal(press(select, 'touch'), true, 'the press is not cancelled')
     assert.equal(select.getAttribute('aria-expanded'), null)
     assert.equal(screen.queryByRole('listbox'), null)
   })

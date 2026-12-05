@@ -25,6 +25,14 @@ const PROCESSING = [
   { value: '2h', label: 'Within 2 hours' },
   { value: 'day', label: 'Same day' },
 ]
+// Grouped, with secondary text and a row that cannot be chosen: the rows the themed list and its sheet draw.
+const SPEEDS = [
+  { value: 'instant', label: 'Instant', group: 'Automatic', description: 'UPI' },
+  { value: '30m', label: 'Within 30 minutes', group: 'Automatic', description: 'IMPS' },
+  { value: '2h', label: 'Within 2 hours', group: 'Reviewed' },
+  { value: 'day', label: 'Same day', group: 'Reviewed' },
+  { value: 'next', label: 'Next working day', group: 'Reviewed', disabled: true },
+]
 const BANKS = ['HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank', 'Kotak Mahindra Bank', 'Yes Bank', 'Bank of Baroda']
   .map((label) => ({ value: label, label }))
 const WHITELABELS = ['rosebet.club', 'RoyalBet', 'Lotus247', 'TigerExch', 'SkyExchange', 'Rosebet Club Premium Gold Tier']
@@ -62,9 +70,9 @@ export default function PickersSection() {
   const [sheetOpen, setSheetOpen] = useState(false)
 
   return (
-    <KitSection id={meta.id} title={meta.title} note="They open next to the field. On a phone they open as a sheet from the bottom, with a title and Done.">
+    <KitSection id={meta.id} title={meta.title} note="They open next to the field. On a phone, and when a select is tapped with a finger, they open as a sheet from the bottom, with a title and Done.">
       <Row label="Select">
-        <Cell><Select label="Processing time" layout="stacked" options={PROCESSING} value={processing} onChange={setProcessing} /></Cell>
+        <Cell><Select label="Processing time" layout="stacked" options={SPEEDS} value={processing} onChange={setProcessing} /></Cell>
         <Cell><Combobox label="Bank (searchable)" options={BANKS} value={bank} onChange={setBank} clearable /></Cell>
       </Row>
       <Row label="Multi-select">

@@ -33,6 +33,8 @@ export interface ListboxPopupProps {
    * reference is an input: a Combobox types there and closes its list when that input loses focus.
    */
   sheet?: boolean
+  /** The bottom Sheet at every width, not only on a phone: Select opened by a tap. @default false */
+  forceSheet?: boolean
 }
 
 /**
@@ -42,9 +44,10 @@ export interface ListboxPopupProps {
  * and points at the active option with aria-activedescendant, and a press anywhere on the surface is kept
  * from moving focus, so choosing an option never blurs the field.
  *
- * On a phone it is a Sheet titled by the label. The sheet takes focus (its listbox, unless the header's
- * search box took it first) and gives it back to the field when it closes; the whole sheet is the list's
- * floating element, so the field's blur and outside-press checks count Done and the search box as inside.
+ * On a phone, and at any width when the field asks with forceSheet (a Select opened by a tap), it is a
+ * Sheet titled by the label. The sheet takes focus (its listbox, unless the header's search box took it
+ * first) and gives it back to whatever held it as it opened; the whole sheet is the list's floating
+ * element, so the field's blur and outside-press checks count Done and the search box as inside.
  * In the sheet the listbox itself is focusable: the arrows move, Enter or Space picks the active option.
  *
  * Options with a `group` are wrapped, run by run, in a `role="group"` labelled by a heading row (the APG
@@ -66,11 +69,12 @@ export function ListboxPopup({
   onPick,
   header,
   sheet,
+  forceSheet = false,
 }: ListboxPopupProps) {
   const phone = usePhonePresentation()
   if (!open) return null
   const { refs, floatingStyles, getFloatingProps, getItemProps, listRef, listboxId, theme, context } = listbox
-  const asSheet = phone && (sheet ?? !(context.elements.domReference instanceof HTMLInputElement))
+  const asSheet = forceSheet || (phone && (sheet ?? !(context.elements.domReference instanceof HTMLInputElement)))
   // Entries past the visible list would count as items for the navigation bounds.
   listRef.current.length = options.length
   const message = options.length > 0 ? null : loading ? loadingText : emptyText
