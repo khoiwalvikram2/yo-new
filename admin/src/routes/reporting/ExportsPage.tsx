@@ -1,27 +1,19 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client'
-import {
-  IconBolt,
-  IconCircleCheck,
-  IconClock,
-  IconFileText,
-  IconHistory,
-  IconLock,
-  IconPlus,
-  IconRefresh,
-} from '@tabler/icons-react'
+import { IconLock, IconRefresh } from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter'
-import { Button } from '@/ui/components/Button'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { confirm } from '@/ui/components/confirm'
@@ -76,8 +68,6 @@ import styles from './ExportsPage.module.css'
  * ones; every change is named in the page-migration record (task 128). */
 
 const TAB_ID_PREFIX = 'export-center'
-const GLYPH = 14
-const STAT_GLYPH = 18
 
 /** antd's notification default, 4.5 s; the export job's own toasts kept their 4 s and 5 s. */
 const NOTIFICATION_MS = 4500
@@ -85,9 +75,10 @@ const NOTIFICATION_MS = 4500
 /* A stable empty list, so the roles selector does not hand zustand a new array on every read. */
 const NO_ROLES: readonly string[] = []
 
-const TAB_ITEMS: readonly TabItem<ExportsTab>[] = [
-  { value: 'create', label: 'Create Export', icon: <IconPlus size={GLYPH} stroke={strokeFor(GLYPH)} /> },
-  { value: 'history', label: 'History', icon: <IconHistory size={GLYPH} stroke={strokeFor(GLYPH)} /> },
+/** The two tabs, segmented and without icons; History carries the jobs' count (the page grammar puts it there). */
+const tabItems = (historyTotal: number | undefined): readonly TabItem<ExportsTab>[] => [
+  { value: 'create', label: 'Create Export' },
+  { value: 'history', label: 'History', count: historyTotal },
 ]
 
 /** Export Center is only available in whitelabel context (Whitelabel Admin or Director in Whitelabel View).
@@ -351,60 +342,34 @@ function ExportsPageContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title="Export Center"
-        sub="Professional data export management with advanced filtering, scheduling, and analytics"
-        actions={(
-          <Button
+        menu={(
+          <MenuItem
             icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onClick={() => {
+            onSelect={() => {
               void refetchJobs()
               void refetchTemplates()
             }}
           >
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 
       <div className={styles.content}>
-        {/* Quick Stats */}
-        <div className={styles.statsZone}>
-          <div className={styles.stats} role="group" aria-label="Export totals">
-            <Stat
-              label="Total Exports"
-              value={analytics.total}
-              note={`${analytics.completed} completed`}
-              icon={<IconFileText size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
-              hue="blu"
-            />
-            <Stat
-              label="Success Rate"
-              value={`${analytics.successRate}%`}
-              note={`${analytics.failed} failed`}
-              icon={<IconCircleCheck size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
-              hue="grn"
-            />
-            <Stat
-              label="In Progress"
-              value={analytics.pending}
-              note="Pending / processing"
-              icon={<IconClock size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
-              hue="ind"
-            />
-            <Stat
-              label="Avg. Time"
-              value={`${analytics.avgProcessingTime}min`}
-              note="All time"
-              icon={<IconBolt size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
-              hue="red"
-            />
-          </div>
-        </div>
+        <StatStrip label="Export totals">
+          <Stat variant="bare" label="Total Exports" value={analytics.total} note={`${analytics.completed} completed`} />
+          <Stat variant="bare" label="Success Rate" value={`${analytics.successRate}%`} note={`${analytics.failed} failed`} />
+          <Stat variant="bare" label="In Progress" value={analytics.pending} note="Pending / processing" />
+          <Stat variant="bare" label="Avg. Time" value={`${analytics.avgProcessingTime}min`} note="All time" />
+        </StatStrip>
 
         {/* Segmented Tabs */}
         <Tabs
+          variant="segmented"
+          className={styles.pageTabs}
           label="Export Center tabs selector"
           idPrefix={TAB_ID_PREFIX}
-          items={TAB_ITEMS}
+          items={tabItems(exportJobsData?.exportJobsPage?.total)}
           value={activeTab}
           onChange={setActiveTab}
         />
