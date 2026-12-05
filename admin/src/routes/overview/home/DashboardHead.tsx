@@ -23,8 +23,9 @@ function useMinute() {
   return now
 }
 
-/** The date line, the greeting and the period control, over every tab of the dashboard; `tabs` is the quiet tab row. */
-export function DashboardHead({ name, tabs }: { name?: string | null; tabs?: ReactNode }) {
+/** The date line, the greeting and the period control over the dashboard; `tabs` is the quiet tab row. Pass
+ *  `period={false}` where the toolbar's period button already sets the range (the other tabs), so there is one control. */
+export function DashboardHead({ name, tabs, period = true }: { name?: string | null; tabs?: ReactNode; period?: boolean }) {
   const now = useMinute()
   const preset = useDashboardStore((s) => s.filters.dateRange.preset)
   const setPreset = useDashboardStore((s) => s.setDateRangePreset)
@@ -41,13 +42,15 @@ export function DashboardHead({ name, tabs }: { name?: string | null; tabs?: Rea
       </div>
       <div className={styles.controls}>
         {tabs ? <div className={styles.tabs}>{tabs}</div> : null}
-        <SegmentedControl<string>
-          label="Period"
-          value={preset}
-          options={PERIODS}
-          onChange={(value) => setPreset(value as DateRangePreset)}
-          stretch="phone"
-        />
+        {period ? (
+          <SegmentedControl<string>
+            label="Period"
+            value={preset}
+            options={PERIODS}
+            onChange={(value) => setPreset(value as DateRangePreset)}
+            stretch="phone"
+          />
+        ) : null}
       </div>
     </header>
   )

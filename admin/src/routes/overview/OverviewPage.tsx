@@ -473,8 +473,9 @@ function OverviewPageContent() {
   );
 
   /* The page head's second line: where the figures come from (the whitelabel being viewed, or the platform). */
-  const scope = (isSuperAdmin || isDirector) && directorMode === 'core'
-    ? 'Core Data Management'
+  const platformWide = (isSuperAdmin || isDirector) && directorMode === 'core';
+  const scope = platformWide
+    ? 'All whitelabels'
     : (isSuperAdmin || isDirector) && directorMode === 'whitelabel' && selectedWhitelabelId
       ? whitelabels.find(w => w.id === selectedWhitelabelId)?.name || 'Selected whitelabel'
       : currentWhitelabel?.name || '';
@@ -492,7 +493,9 @@ function OverviewPageContent() {
       <PageHeader
         title="Dashboard"
         sub={scope ? `Overview · ${scope}` : 'Overview'}
-        actions={
+        /* The dashboard tab keeps its period in the page (Today / 7 days / 30 days) and polls by itself, so the
+           toolbar shows no actions there, as in the mockup; the other tabs keep the period button and Refresh. */
+        actions={activeTab === 'overview' ? undefined : (
           <div className={styles.headActions}>
             <PeriodSheet className={styles.rangeButton} />
             <Button
@@ -503,12 +506,13 @@ function OverviewPageContent() {
               <span className={styles.refreshLabel}>Refresh</span>
             </Button>
           </div>
-        }
+        )}
       />
 
       {/* The greeting, the period control and (quietly) the tab row, over every tab. */}
       <DashboardHead
         name={accountName}
+        period={activeTab === 'overview'}
         tabs={
           visibleTabOptions.length > 0 ? (
             <Tabs
@@ -523,8 +527,8 @@ function OverviewPageContent() {
         }
       />
 
-      {/* Core Mode Info */}
-      {(isSuperAdmin || isDirector) && directorMode === 'core' && (
+      {/* Core Mode Info: the dashboard tab says it in the toolbar's second line ("Overview · All whitelabels") */}
+      {platformWide && activeTab !== 'overview' && (
         <Notice
           icon={<IconInfoCircle size={18} stroke={1.75} />}
           className={styles.noticeBlock}

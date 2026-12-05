@@ -69,3 +69,8 @@ export function yTicks(values: readonly number[], label: (v: number) => string):
   for (let v = first; v <= hi + 1e-9 && ticks.length < 5; v += step) ticks.push({ value: v, label: label(v) })
   return ticks
 }
+
+/** "4.90" → "4.9", "12.00" → "12"; whole numbers ("0", "100") stay as they are. */
+export function trimZeros(digits: string): string {
+  return digits.includes('.') ? digits.replace(/0+$/, '').replace(/\.$/, '') : digits
+}

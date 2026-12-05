@@ -30,6 +30,8 @@ const TOP = 14
 const BASE = 162
 /** shortcut: the tooltip's usual width, estimated rather than measured; measure it if titles or values grow long. */
 const TIP_W = 180
+/** shortcut: half the two-row tooltip's height, estimated the same way; keeps it between the top and the base line. */
+const TIP_HALF_H = 42
 
 const f = (n: number) => n.toFixed(1)
 const plotX = (width: number, phone: boolean) => ({ left: phone ? 36 : 42, right: width - 8 })
@@ -126,7 +128,7 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
       {categories.length > 0 ? (
         <ChartTip
           x={side === 'left' ? Math.max(px, left + TIP_W + 12) : px}
-          y={Math.max(46, y1)}
+          y={Math.min(BASE - TIP_HALF_H, Math.max(TIP_HALF_H + 4, y1))}
           side={side}
           say={byKey ? `${title(shown)}: ${told.map((s) => `${s.name} ${format(s.values[shown])}`).join(', ')}` : undefined}
         >

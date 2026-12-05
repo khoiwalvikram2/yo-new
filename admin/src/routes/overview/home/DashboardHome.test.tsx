@@ -74,4 +74,9 @@ describe('DashboardHome', () => {
     assert.equal(useDashboardStore.getState().filters.dateRange.preset, 'last7days')
     assert.match(screen.getByRole('heading', { level: 2 }).textContent ?? '', /^Good (morning|afternoon|evening|night), Aarav$/)
   })
+
+  test('without the period control (other tabs keep the period button) the head shows no Today / 7 days / 30 days', () => {
+    mount(<DashboardHead name="aarav mehta" period={false} />)
+    assert.equal(screen.queryByRole('button', { name: '7 days' }) === null, true)
+  })
 })

@@ -106,4 +106,15 @@ describe('LineChart', () => {
     assert.ok(asked.every((v) => typeof v === 'number'))
     assert.ok(screen.getByText('₹92L'), 'the series that has the month still shows it')
   })
+
+  test('the tooltip stays above the date row when the picked point lies on the base line', () => {
+    const flat: readonly [LineSeries, LineSeries] = [
+      { name: 'Deposits', values: MONTHS.map(() => 0) },
+      { name: 'Withdrawals', values: MONTHS.map(() => 0) },
+    ]
+    render(<LineChart label="Flat" categories={MONTHS} series={flat} yTicks={[]} initial={11} format={(v) => `₹${v}`} title={(i) => MONTHS[i]} />)
+    const tip = screen.getByText('Dec').closest('[aria-hidden="true"]') as HTMLElement
+    // the tip is centred on its y; centred at most 42px above the base line (162), its bottom stays over the dates
+    assert.ok(parseFloat(tip.style.top) <= 162 - 42, `top ${tip.style.top}`)
+  })
 })

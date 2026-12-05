@@ -353,14 +353,22 @@
    same title bar (light in the light theme, charcoal in the dark one, where its tokens switch to
    on-charcoal values so the Live marker, "View all" and the expand buttons follow), and the sub sits beside the title on the bar's one line (Card.module.css's
    skin block, which this mirrors). */
-/* Match the shared Page frame (ui/components/Page.module.css), including the phone inset. */
+/* The shared Page frame's side gutters (ui/components/Page.module.css: 24, 18 under 1024, 14 on a phone), which
+   the shell's toolbar also takes, so the greeting lines up under the toolbar's title as in the mockup. The top is
+   small because the toolbar above already gives the room. */
 :global(html:not([data-skin='classic'])) .page {
-  padding: 12px 16px 28px;
+  padding: 6px 24px 40px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   :global(html:not([data-skin='classic'])) .page {
-    padding: 12px 12px 24px;
+    padding: 6px 18px 36px;
+  }
+}
+
+@media (max-width: 639px) {
+  :global(html:not([data-skin='classic'])) .page {
+    padding: 6px 14px 28px;
   }
 }
 

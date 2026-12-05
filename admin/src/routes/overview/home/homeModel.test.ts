@@ -1,6 +1,6 @@
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
-import { chartDays, dailySeries, firstName, greeting, percentChange, previousRange, yTicks } from './homeModel'
+import { chartDays, dailySeries, firstName, greeting, percentChange, previousRange, trimZeros, yTicks } from './homeModel'
 
 describe('homeModel', () => {
   test('previousRange is the window of the same length before this one', () => {
@@ -37,5 +37,13 @@ describe('homeModel', () => {
     const ticks = yTicks([12, 95], (v) => String(v))
     assert.ok(ticks.length >= 2 && ticks.length <= 5)
     assert.ok(ticks.every((t) => t.value >= 12 && t.value <= 95))
+  })
+
+  test('trimZeros drops only the zeros after a decimal point', () => {
+    assert.equal(trimZeros('0'), '0')
+    assert.equal(trimZeros('100'), '100')
+    assert.equal(trimZeros('4.90'), '4.9')
+    assert.equal(trimZeros('12.00'), '12')
+    assert.equal(trimZeros('1,20,000'), '1,20,000')
   })
 })

@@ -6,6 +6,7 @@ import { useLayoutEffect } from 'react'
 import { IconPoint } from '@tabler/icons-react'
 import { usePageHeaderSlot } from '@/ui/components/pageHeaderSlot'
 import { usePageEyebrow } from '../PageEyebrowContext'
+import { useToolRailShownContext } from '../toolRailShown'
 import type { ShellRow, ShellSection } from '../shellTypes'
 import { NextShell, SIDEBAR_HIDDEN_KEY } from './NextShell'
 import { useNextShell } from './shellApi'
@@ -86,6 +87,17 @@ describe('NextShell', () => {
     assert.equal(main.firstElementChild, screen.getByTestId('toolbar'))
     assert.ok(main.textContent?.includes('banner'))
     assert.equal(main.contains(screen.getByText('overlay')), false)
+  })
+
+  test('the floating Assistant steps aside at every width: the More menu holds it', () => {
+    function Overlay() { return <p data-testid="rail">{String(useToolRailShownContext())}</p> }
+    env.small = true
+    render(
+      <MemoryRouter initialEntries={['/payments/deposits']}>
+        <NextShell banner={null} overlay={<Overlay />}><Page title="Deposits" /></NextShell>
+      </MemoryRouter>,
+    )
+    assert.equal(screen.getByTestId('rail').textContent, 'true')
   })
 
   test("hands the page's head to the toolbar through a slot that stays the same object", () => {

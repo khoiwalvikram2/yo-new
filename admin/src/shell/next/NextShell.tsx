@@ -11,6 +11,7 @@ import { PageHeaderSlotContext, type PageHeaderSlot, type PageHeaderSlotValue } 
 import type { AppShellProps } from '../AppShell'
 import { PageEyebrowProvider } from '../PageEyebrowContext'
 import { MAIN_CONTENT_ID } from '../shellIds'
+import { ToolRailShownContext } from '../toolRailShown'
 import { useSearchHotkey } from '../topbar/useSearchHotkey'
 import { useNavDrawer } from '../useNavDrawer'
 import { useShellMainBox } from '../useShellMainBox'
@@ -137,7 +138,8 @@ export function NextShell({ banner, overlay, children }: AppShellProps) {
               {children}
             </main>
           </PageHeaderSlotContext.Provider>
-          {overlay}
+          {/* the More menu holds the Assistant at every width, so the floating launcher steps aside */}
+          <ToolRailShownContext.Provider value>{overlay}</ToolRailShownContext.Provider>
           <GlobalSearch isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
         </div>
       </NextShellContext.Provider>

@@ -59,7 +59,9 @@
 .meta, .actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
 @media (max-width: 639px) {
-  .toolbar { height: 60px; padding-top: 10px; }
+  /* a page's actions take their own row under the title, so the row never runs off the screen */
+  .toolbar { flex-wrap: wrap; row-gap: 8px; height: auto; min-height: 60px; padding-top: 10px; }
+  .actions { order: 1; flex: 1 1 100%; justify-content: flex-end; min-width: 0; padding-bottom: 6px; }
   .sub, .meta, .grow { display: none; }
   .title { flex: 1 1 auto; min-width: 48px; }
   .h1 { overflow: hidden; text-overflow: ellipsis; }

@@ -13,7 +13,7 @@ import { strokeFor } from '@/ui/components/icons'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useDashboardStore, type DateRangePreset } from '@/state/dashboardStore'
 import { ROUTES } from '@/shared/core/constants'
-import { yTicks } from './homeModel'
+import { trimZeros, yTicks } from './homeModel'
 import { useHomeData } from './useHomeData'
 import styles from './DashboardHome.module.css'
 
@@ -60,7 +60,7 @@ export function DashboardHome() {
   const money = (v: number) => `${v < 0 ? '−' : ''}${symbol}${formatMoney(v, { units }).digits}`
   const compact = (v: number) => {
     const m = formatMoney(v, { units, short: true })
-    return `${m.negative ? '−' : ''}${m.digits.replace(/\.?0+$/, '')}${m.unit}`
+    return `${m.negative ? '−' : ''}${trimZeros(m.digits)}${m.unit}`
   }
 
   const revenue = d.revenueByDay
