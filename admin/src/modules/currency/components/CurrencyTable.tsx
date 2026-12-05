@@ -14,8 +14,8 @@ import { confirm } from '@/ui/components/confirm'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
+import type { MenuItemSpec } from '@/ui/components/Menu'
 import { strokeFor } from '@/ui/components/icons'
-import { Spinner } from '@/ui/components/Spinner'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import styles from './CurrencyTable.module.css'
@@ -39,81 +39,17 @@ interface ActionBusy {
 
 const ACTION_ICON_SIZE = 15
 
-/** An action's glyph, or a spinner while that kind of action runs (the legacy shared `loading` flags). */
-function actionIcon(busy: boolean, icon: ReactNode) {
-  return busy ? <Spinner size="sm" decorative /> : icon
-}
-
-function RowActions({
-  currency,
-  busy,
-  canUpdate,
-  canDelete,
-  onEdit,
-  onActivate,
-  onDeactivate,
-  onDelete,
-}: {
-  currency: Currency
-  busy: ActionBusy
-  canUpdate: boolean
-  canDelete: boolean
-  onEdit: () => void
-  onActivate: () => void
-  onDeactivate: () => void
-  onDelete: () => void
-}) {
-  // An active currency cannot be deleted (legacy: a disabled button and Popconfirm); the control stays
-  // focusable so its tooltip is reachable.
-  const deleteBlocked = currency.isActive || busy.delete
+/** The row's one visible icon: Edit, or its spinner while it runs. */
+function EditAction({ currency, onEdit }: { currency: Currency; onEdit: () => void }) {
   return (
-    <span className={styles.rowActions}>
-      {canUpdate ? (
-        <Tooltip content="Edit Currency">
-          <IconButton
-            size="sm"
-            label={`Edit ${currency.code}`}
-            icon={<IconPencil size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />}
-            onClick={onEdit}
-          />
-        </Tooltip>
-      ) : null}
-      {!canUpdate ? null : currency.isActive ? (
-        <Tooltip content="Deactivate Currency">
-          <IconButton
-            size="sm"
-            label={`Deactivate ${currency.code}`}
-            icon={actionIcon(busy.deactivate, <IconBan size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />)}
-            aria-disabled={busy.deactivate ? true : undefined}
-            aria-busy={busy.deactivate ? true : undefined}
-            onClick={onDeactivate}
-          />
-        </Tooltip>
-      ) : (
-        <Tooltip content="Activate Currency">
-          <IconButton
-            size="sm"
-            label={`Activate ${currency.code}`}
-            icon={actionIcon(busy.activate, <IconCircleCheck size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />)}
-            aria-disabled={busy.activate ? true : undefined}
-            aria-busy={busy.activate ? true : undefined}
-            onClick={onActivate}
-          />
-        </Tooltip>
-      )}
-      {canDelete ? (
-        <Tooltip content="Delete Currency">
-          <IconButton
-            size="sm"
-            label={`Delete ${currency.code}`}
-            icon={actionIcon(busy.delete, <IconTrash size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />)}
-            aria-disabled={deleteBlocked ? true : undefined}
-            aria-busy={busy.delete ? true : undefined}
-            onClick={onDelete}
-          />
-        </Tooltip>
-      ) : null}
-    </span>
+    <Tooltip content="Edit Currency">
+      <IconButton
+        size="sm"
+        label={`Edit ${currency.code}`}
+        icon={<IconPencil size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />}
+        onClick={onEdit}
+      />
+    </Tooltip>
   )
 }
 
@@ -178,6 +114,18 @@ export function CurrencyTable({
     delete: actionLoading.delete,
   }
 
+  // An active currency cannot be deleted (legacy: a disabled button), nor anything while that kind of action runs.
+  const rowMenu = (currency: Currency): MenuItemSpec[] => [
+    ...(canUpdate
+      ? [currency.isActive
+        ? { key: 'deactivate', label: 'Deactivate', icon: <IconBan size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />, disabled: busy.deactivate, onSelect: () => requestDeactivate(currency.code) }
+        : { key: 'activate', label: 'Activate', icon: <IconCircleCheck size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />, disabled: busy.activate, onSelect: () => activate(currency.code) }]
+      : []),
+    ...(canDelete
+      ? [{ key: 'delete', label: 'Delete', tone: 'danger' as const, icon: <IconTrash size={ACTION_ICON_SIZE} stroke={strokeFor(ACTION_ICON_SIZE)} />, disabled: currency.isActive || busy.delete, onSelect: () => requestDelete(currency) }]
+      : []),
+  ]
+
   const columns: DataTableColumn<Currency>[] = [
     {
       key: 'currency',
@@ -239,23 +187,10 @@ export function CurrencyTable({
             icon={<IconInbox size={20} stroke={strokeFor(20)} />}
           />
         )}
+        // One visible icon (Edit); Activate or Deactivate and Delete in the row's "…" menu (the page grammar).
         rowActions={canUpdate || canDelete ? (currency) => ({
-          primary: (
-            <RowActions
-              currency={currency}
-              busy={busy}
-              canUpdate={canUpdate}
-              canDelete={canDelete}
-              onEdit={() => onEdit(currency)}
-              onActivate={() => {
-                if (!busy.activate) activate(currency.code)
-              }}
-              onDeactivate={() => {
-                if (!busy.deactivate) requestDeactivate(currency.code)
-              }}
-              onDelete={() => requestDelete(currency)}
-            />
-          ),
+          primary: canUpdate ? <EditAction currency={currency} onEdit={() => onEdit(currency)} /> : undefined,
+          menu: rowMenu(currency),
         }) : undefined}
       />
       {footer}

@@ -260,6 +260,18 @@ function bodyRows(): HTMLElement[] {
   return within(table()).getAllByRole('row').slice(1)
 }
 
+/** Opens the row's "…" menu and returns its items (the menu renders in a portal, outside the row). */
+function rowMenu(name: string): HTMLElement[] {
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: /^More actions for / }))
+  return screen.getAllByRole('menuitem')
+}
+
+function rowMenuItem(name: string, item: string): HTMLElement {
+  const found = rowMenu(name).find((element) => element.textContent === item)
+  assert.ok(found, `${item} in the menu of ${name}`)
+  return found as HTMLElement
+}
+
 function rowOf(name: string): HTMLElement {
   const row = within(table()).getByText(name).closest('tr')
   assert.ok(row, `a row for ${name}`)
@@ -546,10 +558,19 @@ describe('CurrencyManagementPage', () => {
     assert.ok(screen.getByRole('dialog', { name: 'Edit Currency' }))
   })
 
+  test('a row shows one icon, Edit; Activate, Deactivate and Delete wait in its "…" menu', async () => {
+    await renderLoaded()
+    const euro = rowOf('Euro')
+    assert.ok(within(euro).getByRole('button', { name: 'Edit EUR' }))
+    assert.equal(within(euro).queryByRole('button', { name: 'Deactivate EUR' }) === null, true)
+    assert.equal(within(euro).queryByRole('button', { name: 'Delete EUR' }) === null, true)
+    assert.deepEqual(rowMenu('Euro').map((item) => item.textContent), ['Deactivate', 'Delete'])
+  })
+
   test('Deactivate and Delete confirm with the legacy copy; Activate runs at once; an active currency cannot be deleted', async () => {
     await renderLoaded()
 
-    fireEvent.click(within(rowOf('Euro')).getByRole('button', { name: 'Deactivate EUR' }))
+    fireEvent.click(rowMenuItem('Euro', 'Deactivate'))
     assert.equal(feedback.confirm.mock.calls.length, 1)
     const deactivate = confirmOptions(0)
     assert.equal(deactivate.title, 'Deactivate currency?')
@@ -561,15 +582,16 @@ describe('CurrencyManagementPage', () => {
     })
     assert.deepEqual(sentOf('deactivate'), [{ code: 'EUR' }])
 
-    const deleteActive = within(rowOf('US Dollar')).getByRole('button', { name: 'Delete USD' })
-    assert.equal(deleteActive.getAttribute('aria-disabled'), 'true')
+    const deleteActive = rowMenuItem('US Dollar', 'Delete')
+    assert.equal(deleteActive.hasAttribute('disabled') || deleteActive.getAttribute('aria-disabled') === 'true', true)
     fireEvent.click(deleteActive)
+    fireEvent.keyDown(deleteActive, { key: 'Escape' })
     assert.equal(feedback.confirm.mock.calls.length, 1)
 
     // The refetch shows Euro inactive, so it can be deleted now.
     await waitFor(() => assert.ok(within(rowOf('Euro')).getByText('Inactive')))
-    const deleteEuro = within(rowOf('Euro')).getByRole('button', { name: 'Delete EUR' })
-    assert.equal(deleteEuro.getAttribute('aria-disabled'), null)
+    const deleteEuro = rowMenuItem('Euro', 'Delete')
+    assert.equal(deleteEuro.hasAttribute('disabled') || deleteEuro.getAttribute('aria-disabled') === 'true', false)
     fireEvent.click(deleteEuro)
     assert.equal(feedback.confirm.mock.calls.length, 2)
     const remove = confirmOptions(1)
@@ -583,10 +605,10 @@ describe('CurrencyManagementPage', () => {
     assert.deepEqual(sentOf('delete'), [{ code: 'EUR' }])
     await waitFor(() => assert.ok(within(table()).queryByText('Euro') === null, 'expected nothing'))
 
-    fireEvent.click(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Activate JPY' }))
+    fireEvent.click(rowMenuItem('Japanese Yen', 'Activate'))
     await waitFor(() => assert.deepEqual(sentOf('activate'), [{ code: 'JPY' }]))
     assert.equal(feedback.confirm.mock.calls.length, 2)
-    await waitFor(() => assert.ok(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Deactivate JPY' })))
+    await waitFor(() => assert.deepEqual(rowMenu('Japanese Yen').map((item) => item.textContent), ['Deactivate', 'Delete']))
   })
 
   test('Export Excel exports the rows on the page with the legacy columns and title', async () => {
@@ -666,8 +688,8 @@ describe('CurrencyManagementPage', () => {
 
     assert.equal(screen.queryByRole('button', { name: 'Add Currency' }), null)
     assert.ok(within(rowOf('Euro')).getByRole('button', { name: 'Edit EUR' }))
-    assert.ok(within(rowOf('Euro')).getByRole('button', { name: 'Deactivate EUR' }))
-    assert.ok(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Activate JPY' }))
-    assert.equal(within(rowOf('Japanese Yen')).queryByRole('button', { name: 'Delete JPY' }), null)
+    assert.deepEqual(rowMenu('Euro').map((item) => item.textContent), ['Deactivate'])
+    fireEvent.keyDown(screen.getAllByRole('menuitem')[0], { key: 'Escape' })
+    assert.deepEqual(rowMenu('Japanese Yen').map((item) => item.textContent), ['Activate'], 'no Delete without delete permission')
   })
 })

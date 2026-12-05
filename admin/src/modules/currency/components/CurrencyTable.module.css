@@ -29,10 +29,12 @@
   white-space: nowrap;
 }
 
+/* The name keeps its width (up to the name's 240px cap): on a phone the table scrolls sideways rather than
+   cutting the name to "In…". */
 .currencyText {
   display: grid;
+  flex: none;
   gap: 2px;
-  min-width: 0;
 }
 
 /* The key cell's ink and weight (td.k M:996); the legacy cell truncated a long name, the full name stays
@@ -89,10 +91,3 @@
   white-space: nowrap;
 }
 
-/* The row's icon actions, end-aligned as .acts (M:1034). */
-.rowActions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-}
