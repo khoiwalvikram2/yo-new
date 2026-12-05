@@ -14,6 +14,7 @@
     "admin",
     "user",
     "user01",
+    "user02",
     "crm"
   ],
   "scripts": {
@@ -30,6 +31,7 @@
     "dev:admin": "npm run dev -w admin",
     "dev:user": "npm run dev -w stakex-ui",
     "dev:user01": "npm run dev -w user01",
+    "dev:user02": "npm run dev -w user02",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:all": "npm run test:all --workspaces --if-present",

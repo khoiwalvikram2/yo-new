@@ -527,6 +527,22 @@ export const userAppQueryResolvers = {
         })
         return { meta: metaOk(), data: { redirectUrl: result.redirectUrl } }
       }
+      if (gameRow.providerKey === 'pgacasino') {
+        const { getPgaCasinoRedirectUrl } = await import('../../casino/pgaCasinoLaunchService.js')
+        const { getClientIp, getClientUserAgent } = await import('../../../utils/getClientRequest.js')
+        const result = await getPgaCasinoRedirectUrl({
+          userId: ctx.auth.userId,
+          tenant,
+          gameId: args.gameId,
+          // No header: the launch picks bonus when a casino bonus is active and funded, else cash.
+          walletType: h === 'referralBonus' ? 'referralBonus' : h === 'bonus' ? 'bonus' : h ? 'balance' : undefined,
+          // Username only, never the real name: PGA's displayName must not be personal data.
+          username: userDetail?.username ?? null,
+          userAgent: getClientUserAgent(request),
+          clientIp: getClientIp(request),
+        })
+        return { meta: metaOk(), data: { redirectUrl: result.redirectUrl } }
+      }
       const { getGapCasinoRedirectUrl } = await import('../../casino/gapCasinoLaunchService.js')
       const result = await getGapCasinoRedirectUrl({
         userId: ctx.auth.userId,

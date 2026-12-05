@@ -5,6 +5,7 @@ import type { CasinoCategoryDbType } from '@src/domains/casino/categoryType.js'
 import { CASINO_LOUNGE_DEFAULT_CATEGORIES } from '@shared/casino/defaultLounge.js'
 import { isDefaultOffCasinoProvider, switchOffProviderForTenantsWithoutSetting } from '@shared/casino/defaultOffProviders.js'
 import { QTECH_PROVIDER_KEY } from '@shared/casino/qtechCatalogue.js'
+import { PGA_PROVIDER_KEY } from '@shared/casino/pgaApi.js'
 import { QTECH_DEFAULT_CASINO_CATEGORIES, getQtechCategorySlugsForGame } from './qtechCategoryTemplate.js'
 export { CASINO_LOUNGE_DEFAULT_CATEGORIES } from '@shared/casino/defaultLounge.js'
 export { QTECH_DEFAULT_CASINO_CATEGORIES, getQtechCategorySlugsForGame } from './qtechCategoryTemplate.js'
@@ -1507,7 +1508,14 @@ const GAP_GMAG_PROVIDER_KEYS = ['gapcasino', 'gmagcasino'] as const
  * GAP_GMAG_PROVIDER_KEYS: setGapGmagGamesActiveDb re-activates every game of those providers, which for QTech
  * would undo an admin's switch-off and the sync's --deactivate-missing.
  */
-const CATEGORY_TEMPLATE_PROVIDER_KEYS = [...GAP_GMAG_PROVIDER_KEYS, QTECH_PROVIDER_KEY] as const
+const CATEGORY_TEMPLATE_PROVIDER_KEYS = [...GAP_GMAG_PROVIDER_KEYS, QTECH_PROVIDER_KEY, PGA_PROVIDER_KEY] as const
+/**
+ * Aggregators whose games are placed by the QTech template and keyword rules (qtechCategoryTemplate):
+ * their catalogues carry crash, instant-win, lottery and virtual games that GAP/GMAG's never had.
+ * PGA (2026-12-05) joins QTech here; its sync stores PGA's own game type in features.gameType.
+ */
+const AGGREGATOR_TEMPLATE_PROVIDER_KEYS: readonly string[] = [QTECH_PROVIDER_KEY, PGA_PROVIDER_KEY]
+const usesAggregatorTemplate = (key: string | null | undefined) => AGGREGATOR_TEMPLATE_PROVIDER_KEYS.includes((key ?? '').toLowerCase())
 
 /** Returns provider id by key (e.g. 'gapcasino', 'gmagcasino'), or null if not found. */
 export async function getProviderIdByKeyDb(key: string): Promise<number | null> {
@@ -1776,13 +1784,13 @@ export function categoryTemplateForProviderKey(key: string | null | undefined) {
   const keyLower = (key ?? '').toLowerCase()
   if (keyLower === 'gapcasino') return GAP_DEFAULT_CASINO_CATEGORIES
   if (keyLower === 'gmagcasino') return GMAG_DEFAULT_CASINO_CATEGORIES
-  if (keyLower === QTECH_PROVIDER_KEY) return QTECH_DEFAULT_CASINO_CATEGORIES
+  if (usesAggregatorTemplate(keyLower)) return QTECH_DEFAULT_CASINO_CATEGORIES
   return null
 }
 
 /** Merge order of the templates: the first template to name a (tab, slug) decides its name and order. */
 function providerTemplateRank(key: string | null | undefined): number {
-  return (key ?? '').toLowerCase() === QTECH_PROVIDER_KEY ? 1 : 0
+  return usesAggregatorTemplate(key) ? 1 : 0
 }
 
 export type ProvisionDefaultCasinoCategoriesResult = {
@@ -2047,7 +2055,7 @@ export async function provisionCasinoCategoriesFromProvidersForTenant(
 
   const games = await getEligibleGamesForTenantByProvidersDb(enabledProviderIds)
   const qtechProviderIds = new Set(
-    providerRows.filter(p => (p.key ?? '').toLowerCase() === QTECH_PROVIDER_KEY).map(p => p.id)
+    providerRows.filter(p => usesAggregatorTemplate(p.key)).map(p => p.id)
   )
   const categoryKeyToGameIds = new Map<string, number[]>()
   for (const g of games) {

@@ -237,8 +237,8 @@ async function newStakeRefusal(tx: Tx, user: QtechUser): Promise<QtechErrorRespo
   return null
 }
 
-/** The bonus award's campaign when it is an instant-OTP one (profit-only payouts to cash). */
-async function instantOtpCampaign(tx: Tx, tenant: string, bonusAwardId: number | null): Promise<{ campaignId: number } | null> {
+/** The bonus award's campaign when it is an instant-OTP one (profit-only payouts to cash). Also used by PGA. */
+export async function instantOtpCampaign(tx: Tx, tenant: string, bonusAwardId: number | null): Promise<{ campaignId: number } | null> {
   if (bonusAwardId == null) return null
   const [row] = await tx
     .select({ distributionType: bonusCampaigns.distributionType, campaignId: bonusAwards.campaignId })
@@ -283,9 +283,9 @@ function queueReferralReversal(afterCommit: Array<() => Promise<void>>, args: { 
  * Stake limits, as GMAG applies them: max bet, daily / weekly totals (casino and sports together),
  * the exposure cap and the cooldown. The cooldown runs between rounds: QT sends several
  * withdrawals for one round back to back (manual 2.5, examples 3 and 8), so bets of this round
- * do not start it. Returns the refusal message, or null.
+ * do not start it. Returns the refusal message, or null. Also used by PGA.
  */
-async function stakeLimitRefusal(
+export async function stakeLimitRefusal(
   tx: Tx,
   args: { userId: number; tenant: string; amount: number; roundId: string; exposure: number }
 ): Promise<string | null> {

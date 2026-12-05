@@ -1,0 +1,50 @@
+/* Design A "Exchange Board" — account pages, modals, drawers and footer layer (see user01/DESIGN-A.md). Global
+   overrides for rules that live in the shared sheets (nova.css, panel-refresh.css, index.css, theme-switch.css);
+   page-owned rules are edited in their own stylesheets. Loaded last of the global sheets (main.tsx). */
+
+/* ------------------------------------------------------------ backdrops */
+/* Flat dimming behind every dialog and drawer: no blur (nova.css and panel-refresh.css blurred some of them). */
+html body :is(.nova-panel, .nova-profile-dialog, .nova-modal-layer)::backdrop { background: var(--mb-backdrop); backdrop-filter: none; }
+
+/* ------------------------------------------------------- theme switch on panels */
+/* ThemeSwitch is drawn for the dark header (theme-switch.css). On white panels (Settings, the Preferences drawer, the
+   account sheet) the track is a light hairline field, the knob a white tile, the active glyph ink. The phone menu
+   keeps the chrome look (it is dark). */
+html body :is(.nova-acct, .nova-panel:not(.nova-navigation-panel), .nova-profile-sheet) .nova-theme-track { border-color: var(--mb-line-2); background: var(--mb-soft); }
+html body :is(.nova-acct, .nova-panel:not(.nova-navigation-panel), .nova-profile-sheet) button.nova-theme-toggle:hover .nova-theme-track { border-color: var(--mb-line-3); background: var(--mb-hover); }
+html body :is(.nova-acct, .nova-panel:not(.nova-navigation-panel), .nova-profile-sheet) .nova-theme-track svg { color: var(--mb-faint); }
+html body :is(.nova-acct, .nova-panel:not(.nova-navigation-panel), .nova-profile-sheet) .nova-theme-knob { border: 1px solid var(--mb-line-2); background: var(--mb-panel); box-shadow: none; }
+html body :is(.nova-acct, .nova-panel:not(.nova-navigation-panel), .nova-profile-sheet) button.nova-theme-toggle[aria-pressed='false'] .nova-theme-track svg:first-child { color: var(--mb-amber); }
+html body :is(.nova-acct, .nova-panel:not(.nova-navigation-panel), .nova-profile-sheet) button.nova-theme-toggle[aria-pressed='true'] .nova-theme-track svg:nth-child(2) { color: var(--mb-ink); }
+html body :is(.nova-acct, .nova-panel, .nova-profile-sheet) button.nova-theme-toggle:focus-visible { outline-color: var(--mb-focus); }
+
+/* ------------------------------------------------------------ drawers */
+/* Rail drawers (match centre, account, preferences, help & support) and the phone account sheet: a white drawer with
+   a hairline edge; the head and rows come from nova-modals.css. */
+html body .nova-shell-matchbook .nova-panel.nova-rail-panel { border-left: 1px solid var(--mb-line); }
+html body .nova-shell-matchbook :is(.nova-panel, .nova-profile-sheet) .nova-panel-links > p { margin: 0 0 4px; color: var(--mb-muted); font-size: 13px; }
+html body .nova-shell-matchbook :is(.nova-panel, .nova-profile-sheet) .nova-panel-links > p strong { color: var(--mb-ink); font-weight: 600; }
+html body .nova-shell-matchbook :is(.nova-panel, .nova-profile-sheet) .nova-panel-links > :is(a, button):not(.nova-button) svg { width: 18px; height: 18px; }
+html body .nova-shell-matchbook .nova-panel .nova-panel-content > :is(p, .nova-muted) { font-size: 13px; line-height: 1.55; }
+/* The drawer head already leaves 12px under it; nova.css's 22px top padding on the rows doubled the gap. */
+html body .nova-shell-matchbook :is(.nova-panel, .nova-profile-sheet) .nova-panel-links { padding-top: 4px; }
+html body .nova-shell-matchbook .nova-panel .nova-panel-theme { min-height: 44px; padding-block: 0; }
+
+/* ------------------------------------------------------------ toasts */
+/* Sonner toasts: a white hairline panel in Plex with the type shown by the icon colour, no tinted fill. */
+html body [data-sonner-toaster][data-theme] {
+  --normal-bg: var(--mb-panel);
+  --normal-border: var(--mb-line);
+  --normal-text: var(--mb-text);
+  --border-radius: 6px;
+  font-family: var(--font-inter);
+}
+html body [data-sonner-toaster] [data-sonner-toast] { border: 1px solid var(--mb-line); color: var(--mb-text); background: var(--mb-panel); box-shadow: var(--mb-shadow-lg); font-size: 14px; }
+html body [data-sonner-toaster] [data-sonner-toast] [data-title] { color: var(--mb-ink); font-weight: 600; }
+html body [data-sonner-toaster] [data-sonner-toast] [data-description] { color: var(--mb-muted); font-size: 13px; }
+html body [data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] { color: var(--mb-green); }
+html body [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] { color: var(--mb-error); }
+html body [data-sonner-toaster] [data-sonner-toast][data-type='warning'] [data-icon] { color: var(--mb-amber); }
+html body [data-sonner-toaster] [data-sonner-toast][data-type='info'] [data-icon] { color: var(--mb-link); }
+html body [data-sonner-toaster] [data-sonner-toast] [data-close-button] { border-color: var(--mb-line); color: var(--mb-muted); background: var(--mb-panel); }
+html body [data-sonner-toaster] [data-sonner-toast] [data-close-button]:hover { color: var(--mb-ink); background: var(--mb-hover); }

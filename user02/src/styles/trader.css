@@ -1,0 +1,306 @@
+/* user02 — the Trader Desk layer (owner 2026-12-05 picked mockup D1, "pro exchange, full depth, slip always open";
+   https://claude.ai/artifact/YNrcD6HyuQp9eKpJRd2kuZ#artboard-Main; working rules user02/DESIGN-TRADER.md).
+   Loaded after every other global sheet (main.tsx), so it repaints the Apple rules user02 inherited from user01
+   (design-a.css, topbar-controls.css, matchbook-sidebar.css) without editing them. Lazy page sheets load later than
+   this one, so rules for page parts start with `html body` to outrank them.
+   Colours are the --mb-* tokens (matchbook-tokens.css): navy chrome and page, cyan actions with dark ink, deep blue /
+   wine odds cells at night and light blue / rose by day. Type: IBM Plex Sans; IBM Plex Mono for every figure. */
+
+/* ------------------------------------------------------------ type */
+:root { --font-inter: var(--mb-font); }
+html .nova-shell-matchbook,
+.nova-modal-layer,
+.nova-profile-dialog,
+.nova-search-dialog { font-family: var(--mb-font); }
+/* Figures: prices, sizes, counts, balances, clocks and stakes in the mono face, never proportional. */
+html .nova-shell-matchbook :is(
+  .nova-ex-price strong, .nova-ex-price small, .nova-ev-odd-price, .nova-ev-odd-size, .nova-ex-section-count,
+  .nova-mb-side-count, .nova-sport-count, .nova-ex-card-time, .nova-slip-input, .nova-slip-summary strong
+),
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary strong {
+  font-family: var(--mb-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+html .nova-shell-matchbook :is(.nova-ex-price strong, .nova-ev-odd-price) { font-weight: 500; }
+/* Titles: Plex Sans semibold, tight, no capitals. */
+html .nova-shell-matchbook :is([data-page-header='title-only'] h1, .nova-sx-head h1, .nova-acct h1, .nova-legal h1),
+.nova-modal-layer :is(h1, h2).nova-modal-title,
+.nova-modal-layer .nova-auth-title {
+  font-family: var(--mb-font-display);
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+/* ------------------------------------------------------------ wordmark */
+/* No tenant logo: the first letter in a cyan-outlined square, the name, then an EXCHANGE tag. A tenant logo image
+   always replaces all three. */
+html .nova-shell-matchbook .nova-wordmark { gap: 10px; color: var(--mb-chrome-text); font-family: var(--mb-font); font-size: 18px; font-weight: 600; letter-spacing: .04em; }
+html .nova-shell-matchbook .nova-wordmark .nova-brand-symbol {
+  --ui-radius: 5px;
+  display: grid;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1.6px solid var(--mb-chrome-link);
+  color: var(--mb-chrome-link);
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--mb-font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-indent: 0;
+}
+html .nova-shell-matchbook .nova-wordmark > span:last-child { display: inline-flex; align-items: center; gap: 10px; }
+html .nova-shell-matchbook .nova-wordmark small {
+  --ui-radius: 4px;
+  display: inline-block;
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--mb-chrome-link) 35%, transparent);
+  color: var(--mb-chrome-link);
+  font-family: var(--mb-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  line-height: 1.3;
+}
+
+/* ------------------------------------------------------------ header row */
+/* Solid navy, 60px: mark, product links, search field, the wallet figures, cyan Deposit and the avatar. */
+html .nova-shell-matchbook .nova-topbar-row,
+html .nova-shell-matchbook .nova-topbar .nova-topbar-row { background: var(--mb-chrome); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html .nova-shell-matchbook > .nova-topbar { border-bottom: 1px solid var(--mb-chrome-line-2); box-shadow: none; }
+html .nova-shell-matchbook .nova-topbar :is(.nova-header-primary, .nova-auth-register) { --ui-radius: 6px; color: var(--mb-on-red); background: var(--mb-red); border-color: var(--mb-red); font-weight: 600; letter-spacing: 0; }
+html .nova-shell-matchbook .nova-topbar :is(.nova-header-primary, .nova-auth-register):hover { background: var(--mb-red-hover); border-color: var(--mb-red-hover); }
+html .nova-shell-matchbook .nova-topbar :is(.nova-desktop-search, .nova-header-withdraw, .nova-auth-login) { --ui-radius: 6px; }
+html .nova-shell-matchbook .nova-header-right :is(.nova-header-withdraw, .nova-auth-login) { border: 1px solid var(--mb-chrome-line-2); background: transparent; }
+html .nova-shell-matchbook .nova-header-right :is(.nova-header-withdraw, .nova-auth-login):hover { border-color: var(--mb-chrome-line-4); background: var(--mb-chrome-3); }
+html .nova-shell-matchbook .nova-header-right .nova-profile-initials {
+  --ui-radius: 50%;
+  border: 1px solid var(--mb-chrome-line-3);
+  color: var(--mb-chrome-text);
+  background: var(--mb-chrome-3);
+  font-family: var(--mb-font);
+  font-weight: 600;
+}
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary { --ui-radius: 6px; }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary small { color: var(--mb-chrome-muted); font-family: var(--mb-font); font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary strong { color: var(--mb-chrome-text); font-size: 14px; font-weight: 500; }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary .nova-wallet-exposure strong { color: var(--mb-chrome-out); }
+@media (min-width: 801px) {
+  html .nova-shell-matchbook { --header-height: 60px; }
+  html .nova-shell-matchbook:has(> .nova-topbar .nova-news-ticker) { --header-height: 92px; }
+  html .nova-shell-matchbook .nova-topbar-row { gap: 22px; height: 60px; padding-inline: 0 16px; }
+  /* The mark sits over the sports rail, so the product links start where the rail ends (mockup D1). */
+  html .nova-shell-matchbook .nova-header-left { flex: 0 0 calc(var(--nova-sidebar-w) - 22px); padding-left: 18px; }
+  html .nova-shell-matchbook .nova-header-left .nova-header-logo { flex: 0 1 auto; max-width: 100%; margin-right: 0; }
+
+  /* The product links: muted, the current page white with a cyan rule on the row's bottom edge. */
+  html .nova-shell-matchbook .nova-topbar-row > .nova-a-nav {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 22px;
+    min-width: 0;
+    height: 60px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html .nova-shell-matchbook .nova-a-nav-link {
+    --ui-radius: 0;
+    flex: none;
+    height: 60px;
+    padding: 0 1px;
+    color: var(--mb-chrome-muted);
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  html .nova-shell-matchbook .nova-a-nav-link:hover { color: var(--mb-chrome-text); background: transparent; }
+  html .nova-shell-matchbook .nova-a-nav-link.is-active { color: var(--mb-chrome-text); background: transparent; box-shadow: inset 0 -2px 0 var(--mb-chrome-link); font-weight: 500; }
+  html .nova-shell-matchbook .nova-a-nav-link:focus-visible { outline: 2px solid var(--mb-chrome-link); outline-offset: -4px; }
+
+  /* Search: a square-cornered field on a navy step with its shortcut key. */
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search { max-width: 340px; height: 36px; min-height: 36px; border: 1px solid var(--mb-chrome-line-2); color: var(--mb-chrome-muted); background: var(--mb-chrome-2); font-size: 13px; }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search:hover { border-color: var(--mb-chrome-line-3); background: var(--mb-chrome-2); }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search kbd { --ui-radius: 4px; border: 1px solid var(--mb-chrome-line-2); background: transparent; font-family: var(--mb-font-mono); }
+  /* The figures read as a desk strip: label over value, no capsule. */
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary { gap: 20px; border-color: transparent; background: transparent; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary:hover,
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary[aria-expanded='true'] { border-color: var(--mb-chrome-line-2); background: var(--mb-chrome-2); }
+  html .nova-shell-matchbook .nova-header-right :is(.nova-header-primary, .nova-header-withdraw, .nova-auth-login, .nova-auth-register) { height: 36px; min-height: 36px; }
+  html .nova-shell-matchbook .nova-header-right .nova-profile-initials { width: 36px; height: 36px; }
+  /* Bonus is in the product links; on narrower desks Withdraw moves to the account drawer (it is there already). */
+  html .nova-shell-matchbook .nova-header-right .nova-header-bonus { display: none; }
+  @media (max-width: 1440px) {
+    html .nova-shell-matchbook .nova-header-right .nova-header-withdraw { display: none; }
+  }
+  /* Signed in, the wallet figures take the room: the search folds to its icon (Ctrl/Cmd+K still opens it) so every
+     product link stays visible. */
+  @media (max-width: 1600px) {
+    html .nova-shell-matchbook .nova-topbar-row:has(.nova-header-wallet) > .nova-desktop-search { flex: 0 0 36px; justify-content: center; width: 36px; margin-right: auto; padding: 0; cursor: pointer; }
+    html .nova-shell-matchbook .nova-topbar-row:has(.nova-header-wallet) > .nova-desktop-search :is(.nova-search-label, kbd) { display: none; }
+  }
+}
+
+/* ------------------------------------------------------------ news strip */
+.nova-news-ticker { border-bottom: 1px solid var(--mb-line); background: var(--mb-panel-2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.nova-news-label { font-family: var(--mb-font); letter-spacing: .04em; }
+
+/* ------------------------------------------------------------ sports rail (desktop sidebar) */
+/* A panel column: small capital section labels, rows 40px, counts in mono; the chosen row is a cyan-tinted step. */
+html .nova-shell-matchbook > .nova-sidebar.nova-mb-sidebar,
+html.dark .nova-shell-matchbook > .nova-sidebar.nova-mb-sidebar { border-right: 1px solid var(--mb-line); background: var(--mb-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.nova-mb-side-heading { color: var(--mb-muted); font-family: var(--mb-font); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+.nova-mb-side-link { --ui-radius: 6px; font-size: 14px; letter-spacing: 0; }
+.nova-mb-side-link:hover { background: var(--mb-hover); }
+.nova-mb-side-link.active,
+html.dark .nova-mb-side-link.active { color: var(--mb-ink); background: var(--mb-desk-select); box-shadow: none; font-weight: 500; }
+.nova-mb-side-link.active .nova-mb-side-count { color: var(--mb-red-text); }
+.nova-mb-sport-row { --ui-radius: 6px; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.nova-mb-sport-row:hover { background: var(--mb-hover); }
+.nova-mb-sport.is-open > .nova-mb-sport-row { border-color: transparent; background: var(--mb-desk-select); font-weight: 500; }
+.nova-mb-sport.is-open > .nova-mb-sport-row :is(.nova-mb-side-count, .nova-sport-count) { color: var(--mb-red-text); }
+.nova-mb-sport-row.active { background: var(--mb-desk-select); }
+:is(.nova-mb-side-count, .nova-sport-count) { color: var(--mb-muted); font-size: 12px; }
+
+/* ------------------------------------------------------------ cards and their desk bars */
+/* Cards: 8px, a hairline, no shadow at night. Controls inside take 6px, odds cells 4px. */
+html .nova-shell-matchbook :is(
+  .nova-ex-sport-section, .nova-ex-widget, .nova-ex-games, .nova-sx-filters, .nova-sx-group, .nova-ex-empty,
+  .nova-ex-faq-list, .nova-ev-market, .nova-ev-panel, .nova-ev-head-sub, .nova-ex-sport-tabs.nova-ev-tabs,
+  .nova-acct-panel, .nova-acct-error-card, .nova-mb-group, .nova-mb-loading, .nova-mb-error, .nova-mb-empty,
+  .dep-summary, .dep-pay, .nova-fee, .bon-filters, .ref-stat, .nova-legal > section[id] > div,
+  .nova-lobby-section, .m99-market-board-card, .nova-ex-matka-board
+) > * { --ui-radius: 6px; }
+html.dark .nova-shell-matchbook :is(.nova-ex-sport-section, .nova-ex-widget, .nova-ex-games, .nova-sx-group, .nova-ev-market, .nova-ev-panel, .nova-lobby-section) { box-shadow: none; }
+/* Section heads are the navy desk bar: small capital title, cyan "View all" and counts, the sport glyph in cyan. */
+:is(.nova-ex-section-head, .nova-ex-games-head).nova-ex-nameplate,
+.nova-ex-section-head.nova-sx-tabs-head,
+html.dark :is(.nova-ex-section-head, .nova-ex-games-head).nova-ex-nameplate,
+html.dark .nova-ex-section-head.nova-sx-tabs-head {
+  --sh-paper: var(--mb-bar);
+  --sh-ink: var(--mb-bar-text);
+  --sh-muted: var(--mb-chrome-muted);
+  --sh-line: var(--mb-chrome-line-2);
+  --sh-hover: var(--mb-chrome-3);
+  --sh-accent: var(--mb-bar-muted);
+  --sh-icon-bg: transparent;
+  --sh-icon-ink: var(--mb-bar-muted);
+}
+html .nova-shell-matchbook :is(.nova-ex-widget, .nova-sx-group, .nova-ex-games) > .nova-ex-nameplate,
+html body .nova-ex-games > .nova-ex-games-head.nova-ex-nameplate { box-shadow: none; }
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-head-label h2 {
+  color: var(--mb-bar-text);
+  font-family: var(--mb-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-section-count { color: var(--mb-bar-muted); background: transparent; font-size: 12px; }
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-head-icon > img,
+html.dark .nova-shell-matchbook .nova-ex-nameplate .nova-ex-head-icon > img { filter: brightness(0) invert(1); opacity: .85; }
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-head-tools :is(.nova-ex-section-all, .nova-ex-games-all) { color: var(--mb-bar-muted); font-size: 13px; font-weight: 500; }
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-head-tools :is(.nova-ex-section-all, .nova-ex-games-all):hover { color: var(--mb-link-hover-on-chrome); }
+html .nova-shell-matchbook .nova-ex-nameplate :is(button, a):focus-visible { outline-color: var(--mb-bar-muted); }
+/* Tabs inside a bar (Sports: Recent | Bookmarked): muted, the chosen one white with a cyan rule. */
+html .nova-shell-matchbook .nova-sx-tabs-head .nova-sx-head-tabs button { color: var(--mb-chrome-muted); }
+html .nova-shell-matchbook .nova-sx-tabs-head .nova-sx-head-tabs button:hover { color: var(--mb-bar-text); }
+html .nova-shell-matchbook .nova-sx-tabs-head .nova-sx-head-tabs button.active { border-bottom-color: var(--mb-bar-muted); color: var(--mb-bar-text); }
+html .nova-shell-matchbook .nova-sx-tabs-head .nova-sx-head-tabs button small { color: var(--mb-bar-muted); }
+/* The 1 X 2 column labels on a sport bar. */
+html .nova-shell-matchbook .nova-ex-nameplate :is(.nova-sx-cols, .nova-ex-cards-cols) span,
+html .nova-shell-matchbook .nova-ex-nameplate .nova-ex-cards-col { color: var(--mb-chrome-muted); font-family: var(--mb-font); font-weight: 500; }
+
+/* ------------------------------------------------------------ market rows and odds cells */
+/* Rows separated by a hairline; the six cells (back / lay for 1 X 2) 44px tall, price over size in mono. */
+html .nova-shell-matchbook :is(.nova-ex-price, .nova-ev-odd) { --ui-radius: 4px; }
+html .nova-shell-matchbook .nova-ex-sport-section .nova-ex-price { min-height: 44px; }
+html .nova-shell-matchbook .nova-ex-price strong { font-size: 14px; }
+html .nova-shell-matchbook .nova-ex-price small { font-size: 10px; }
+html .nova-shell-matchbook .nova-ex-sport-section .nova-ex-card { border-bottom-color: var(--mb-line); }
+html .nova-shell-matchbook .nova-ex-sport-section .nova-ex-card:hover { background: var(--mb-hover); }
+html .nova-shell-matchbook .nova-ex-card-teams { font-weight: 500; }
+html .nova-shell-matchbook .nova-ex-card-time { color: var(--mb-muted); font-size: 12px; }
+
+/* ------------------------------------------------------------ chips and segmented filters */
+/* Chips are 6px outlined buttons; the chosen one has a cyan edge on a cyan-tinted step. */
+html .nova-shell-matchbook .nova-ex-sport-tabs-wrap:not(.nova-lobby-tabs) > .nova-ex-sport-tabs:not(.nova-ev-tabs) :is(button, a),
+html .nova-shell-matchbook .nova-sx-leagues button { --ui-radius: 6px; border: 1px solid var(--mb-line); color: var(--mb-text); background: transparent; }
+html .nova-shell-matchbook .nova-ex-sport-tabs-wrap:not(.nova-lobby-tabs) > .nova-ex-sport-tabs:not(.nova-ev-tabs) :is(button, a):hover,
+html .nova-shell-matchbook .nova-sx-leagues button:hover { border-color: var(--mb-line-3); background: var(--mb-hover); }
+html .nova-shell-matchbook .nova-ex-sport-tabs-wrap:not(.nova-lobby-tabs) > .nova-ex-sport-tabs:not(.nova-ev-tabs) :is(button, a).active,
+html .nova-shell-matchbook .nova-sx-leagues button.active { border-color: var(--mb-red); color: var(--mb-ink); background: var(--mb-desk-chip); }
+html .nova-shell-matchbook .nova-sx-time { --ui-radius: 6px; padding: 3px; background: var(--mb-soft); box-shadow: inset 0 0 0 1px var(--mb-line); }
+html .nova-shell-matchbook .nova-sx-time button { --ui-radius: 4px; color: var(--mb-muted); font-size: 13px; font-weight: 500; }
+html .nova-shell-matchbook .nova-sx-time button.active,
+html.dark .nova-shell-matchbook .nova-sx-time button.active { color: var(--mb-ink); background: var(--mb-desk-chip); box-shadow: inset 0 0 0 1px var(--mb-red); font-weight: 500; }
+html .nova-shell-matchbook .nova-sx-filters .nova-sx-search input { --ui-radius: 6px; border-color: var(--mb-line); background: var(--mb-field); }
+
+/* ------------------------------------------------------------ buttons and focus */
+html .nova-shell-matchbook :is(.nova-slip-place, .nova-slip-cancel) { --ui-radius: 6px; }
+html .nova-shell-matchbook :is(.nova-ex-empty button, .nova-sx-cta, .nova-ev-slip-guest button) { --ui-radius: 6px; }
+html .nova-shell-matchbook :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ the docked bet slip (event page, 1280px and up) */
+/* BetSlipDock: the slip always open at the top of the side column, under a desk bar with a clear button. */
+html body .nova-slip-dock { overflow: clip; border: 1px solid var(--mb-line); }
+html body .nova-slip-dock > .nova-ex-nameplate { min-height: 44px; }
+html body .nova-slip-dock .nova-slip-dock-body { padding: 14px 16px 16px; }
+html body .nova-slip-dock .nova-slip-hint { margin: 0; font-size: 12px; text-align: center; }
+html body .nova-slip-dock .nova-slip-empty { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--mb-muted); font-size: 14px; }
+.nova-slip-dock-clear {
+  --ui-radius: 6px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--mb-chrome-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.nova-slip-dock-clear:hover { color: var(--mb-bar-text); background: var(--mb-chrome-3); }
+.nova-slip-dock-clear svg { width: 16px; height: 16px; }
+
+/* ------------------------------------------------------------ casino and slots */
+/* Game art on a plain 6px tile; lobby rows (casino, slots, search) get the same navy desk bar as the sport tables. */
+html body .nova-lobby .nova-game-art img,
+html body .nova-lobby .nova-game-placeholder { --ui-radius: 6px; }
+html body .nova-lobby .nova-game-name { font-family: var(--mb-font); font-size: 14px; font-weight: 500; }
+html body .nova-lobby-section { overflow: clip; }
+html body .nova-lobby-section > .nova-ex-section-head { border-bottom: 0; color: var(--mb-bar-text); background: var(--mb-bar); }
+html body .nova-lobby-section > .nova-ex-section-head h2 { color: var(--mb-bar-text); font-family: var(--mb-font); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-count { color: var(--mb-bar-muted); background: transparent; font-family: var(--mb-font-mono); }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-all { color: var(--mb-bar-muted); font-weight: 500; }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-all:hover { color: var(--mb-link-hover-on-chrome); }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button { border-color: var(--mb-chrome-line-2); color: var(--mb-bar-text); background: transparent; }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button:hover:not(:disabled) { border-color: var(--mb-bar-muted); color: var(--mb-bar-text); background: var(--mb-chrome-3); }
+html body .nova-lobby-section > .nova-ex-section-head :is(button, a):focus-visible { outline-color: var(--mb-bar-muted); }
+
+/* ------------------------------------------------------------ phone tab bar */
+html .nova-shell-matchbook .nova-mobile-nav {
+  border-top: 1px solid var(--mb-chrome-line-2);
+  background: var(--mb-chrome);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item { color: var(--mb-chrome-muted); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item.is-active { color: var(--mb-chrome-link); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-label { font-family: var(--mb-font); font-size: 11px; letter-spacing: 0; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-badge { box-shadow: 0 0 0 2px var(--mb-chrome); }
+
+/* ------------------------------------------------------------ footer */
+:root .nova-shell-matchbook .nova-site-footer { border-top: 1px solid var(--mb-chrome-line-2); }
+:root .nova-shell-matchbook .nova-site-footer a:hover { color: var(--mb-chrome-link); }

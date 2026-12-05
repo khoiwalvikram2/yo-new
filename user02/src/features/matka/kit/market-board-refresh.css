@@ -1,0 +1,117 @@
+/* Market directory scorecards: the departure board. Shared home and entry components keep their own styles.
+   Each card reads like a station board. The market name is the destination. Each session is one row: its label,
+   its panna in split flaps, its result time. The jodi is the gate, one cell spanning both rows, red once declared.
+   The session taking entries now is lit green and a declared one settles to grey. The status is a board remark
+   with an indicator lamp: Open lit and breathing, Upcoming lit amber, Closed off. Every colour is a token or a
+   color-mix() of tokens, so both themes follow. */
+
+/* Upcoming's amber, from the status badge's existing literals, as a token for both themes. */
+.gw-matka { --m99-warning: var(--mb-amber-ink); }
+.gw-matka[data-theme='dark'] { --m99-warning: var(--mb-amber-ink); }
+
+/* Board aliases: only the mapping changes per theme. --dep-warm is the board's lamplight, a trace of the amber
+   token in its neutrals. */
+.gw-matka {
+  --dep-warm: var(--m99-warning);
+  --dep-light: var(--m99-surface);
+  --dep-band: color-mix(in oklab, var(--m99-soft) 97.5%, var(--dep-warm));
+  --dep-band-edge: color-mix(in oklab, var(--m99-border) 70%, transparent);
+  --dep-spot: color-mix(in oklab, var(--m99-surface) 85%, transparent);
+  --dep-frame: color-mix(in oklab, color-mix(in oklab, var(--m99-border) 82%, var(--m99-muted)) 96%, var(--dep-warm));
+  --dep-flap-hi: color-mix(in oklab, var(--m99-surface) 98.5%, var(--dep-warm));
+  --dep-flap-lo: color-mix(in oklab, color-mix(in oklab, var(--m99-surface) 55%, var(--m99-soft)) 97%, var(--dep-warm));
+  --dep-flap-shade: color-mix(in oklab, var(--m99-ink) 7%, var(--dep-flap-lo));
+  --dep-hinge: color-mix(in oklab, var(--m99-border) 55%, var(--m99-muted));
+  --dep-char: var(--m99-ink);
+  --dep-rail: color-mix(in oklab, var(--m99-border) 85%, var(--m99-soft));
+  --dep-drop: color-mix(in oklab, var(--m99-ink) 10%, transparent);
+  --dep-glow: transparent;
+  --dep-lamp-glow: transparent;
+  --dep-card-shadow: 0 1px 2px color-mix(in oklab, var(--m99-ink) 6%, transparent);
+  --dep-sheen: color-mix(in oklab, var(--m99-surface) 70%, transparent);
+}
+.gw-matka[data-theme='dark'] {
+  --dep-light: var(--m99-ink);
+  --dep-band: color-mix(in oklab, color-mix(in oklab, var(--m99-canvas) 60%, var(--m99-surface)) 96%, var(--dep-warm));
+  --dep-band-edge: var(--m99-canvas);
+  --dep-spot: color-mix(in oklab, var(--dep-warm) 7%, transparent);
+  --dep-frame: var(--m99-canvas);
+  --dep-flap-hi: color-mix(in oklab, color-mix(in oklab, var(--m99-soft) 88%, var(--m99-ink)) 96%, var(--dep-warm));
+  --dep-flap-lo: color-mix(in oklab, color-mix(in oklab, var(--m99-soft) 96%, var(--m99-ink)) 97%, var(--dep-warm));
+  --dep-flap-shade: color-mix(in oklab, var(--m99-canvas) 45%, var(--dep-flap-lo));
+  --dep-hinge: var(--m99-canvas);
+  --dep-char: color-mix(in oklab, var(--m99-ink) 88%, var(--dep-warm));
+  --dep-rail: var(--m99-canvas);
+  --dep-drop: color-mix(in oklab, var(--m99-canvas) 80%, transparent);
+  --dep-glow: color-mix(in oklab, var(--md-accent-ink) 34%, transparent);
+  --dep-lamp-glow: currentColor;
+  --dep-card-shadow: none;
+  --dep-sheen: color-mix(in oklab, var(--m99-success) 14%, transparent);
+}
+
+.gw-matka .m99-market-board-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; align-items: stretch; }
+.gw-matka .m99-market-board-grid.m99-mobile-market-grid { display: none; }
+
+/* The rules panel the info button opens: laid over the card, dropping in like a flap; it scrolls rather than clip
+   if a card is ever too short. */
+.gw-matka .m99-market-board-rules { position: absolute; inset: 0; z-index: 3; cursor: auto; display: flex; flex-direction: column; gap: 7px; padding: 9px 16px 8px; overflow-y: auto; background: var(--m99-surface); transform-origin: top; animation: m99-board-rules .18s ease-out; }
+.gw-matka .m99-market-board-rules > header { position: relative; display: flex; align-items: flex-start; gap: 8px; padding-bottom: 7px; }
+.gw-matka .m99-market-board-rules > header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--m99-border); }
+.gw-matka .m99-market-board-rules > header > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; margin-right: auto; padding-top: 4px; }
+.gw-matka .m99-market-board-rules > header strong { color: var(--m99-ink); font-size: 15px; font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
+.gw-matka .m99-market-board-rules > header span { color: var(--m99-muted); font-size: 10px; font-weight: 700; line-height: 1.2; letter-spacing: .09em; text-transform: uppercase; }
+.gw-matka .m99-market-board-rules > header button { display: grid; flex: 0 0 28px; width: 28px; height: 28px; margin: -2px -7px -4px 0; place-items: center; color: var(--m99-muted); }
+.gw-matka .m99-market-board-rules > header button:hover { color: var(--m99-ink); background: var(--m99-soft); }
+.gw-matka .m99-market-board-rules dl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 0; }
+.gw-matka .m99-market-board-rules dl > div { min-width: 0; }
+.gw-matka .m99-market-board-rules dt { color: var(--m99-muted); font-size: 10px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; }
+.gw-matka .m99-market-board-rules dd { margin: 1px 0 0; color: var(--m99-ink); font-size: 13px; font-weight: 600; line-height: 1.2; }
+.gw-matka .m99-market-board-rules table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.2; }
+.gw-matka .m99-market-board-rules caption { padding-bottom: 2px; color: var(--m99-ink); font-size: 10px; font-weight: 700; line-height: 1.2; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.gw-matka .m99-market-board-rules :is(th, td) { padding: 3px 0; border-top: 1px solid var(--m99-border); text-align: right; white-space: nowrap; --ui-radius: 0px; }
+.gw-matka .m99-market-board-rules thead th { padding: 0 0 2px; border-top: 0; color: var(--m99-muted); font-size: 10px; font-weight: 600; line-height: 1.2; }
+.gw-matka .m99-market-board-rules tbody th { color: var(--m99-ink); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.gw-matka .m99-market-board-rules tbody td { color: var(--m99-ink); font-weight: 650; }
+.gw-matka .m99-market-board-rules tbody td + td { padding-left: 12px; color: var(--m99-text); font-weight: 500; }
+
+/* Table view */
+.gw-matka .m99-market-board-table-wrap { border: 1px solid var(--m99-border); border-radius: var(--m99-radius); background: var(--m99-surface); }
+.gw-matka .m99-market-board-table { min-width: 860px; }
+.gw-matka .m99-market-board-table thead th { padding: 11px 12px; color: var(--m99-muted); background: var(--m99-sidebar); font-size: 10px; white-space: nowrap; }
+.gw-matka .m99-market-board-table tbody > tr > th, .gw-matka .m99-market-board-table tbody > tr > td { padding: 13px 12px; border-bottom: 1px solid var(--m99-border); text-align: left; }
+.gw-matka .m99-market-board-table tbody > tr:last-child > * { border-bottom: 0; }
+.gw-matka .m99-market-board-table-name { display: flex; flex-direction: column; align-items: flex-start; min-width: 135px; gap: 4px; }
+.gw-matka .m99-market-board-table-name > button { color: var(--m99-ink); text-align: left; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.gw-matka .m99-market-board-table-name > button:hover { color: var(--mb-link-hover); }
+.gw-matka .m99-market-board-table-name > small { margin: 0; color: var(--m99-muted); text-transform: none; font-size: 10px; font-weight: 400; letter-spacing: 0; }
+.gw-matka .m99-market-board-table-result { color: var(--m99-ink); font-size: 19px; font-weight: 700; white-space: nowrap; }
+.gw-matka .m99-market-board-table-session { display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
+.gw-matka .m99-market-board-table-session > strong { color: var(--m99-ink); font-size: 13px; font-weight: 600; }
+.gw-matka .m99-market-board-table-session > small { margin: 0; color: var(--m99-muted); font-size: 10px; }
+.gw-matka .m99-market-board-table-charts { flex-wrap: wrap; column-gap: 12px; row-gap: 1px; }
+.gw-matka .m99-market-board-table-charts > button { white-space: nowrap; min-height: 28px; }
+.gw-matka .m99-market-board-table-actions { display: flex; align-items: center; gap: 5px; }
+.gw-matka .m99-market-board-table .m99-market-board-favorite { flex-shrink: 0; width: 30px; height: 32px; color: var(--m99-muted); }
+.gw-matka .m99-market-board-table .m99-market-board-favorite:hover { color: var(--m99-ink); background: var(--m99-soft); }
+
+@keyframes m99-dep-lamp { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes m99-dep-drop { from { transform: perspective(200px) rotateX(-90deg); } to { transform: none; } }
+@keyframes m99-dep-turn { 0% { transform: none; } 45% { transform: perspective(160px) rotateX(-90deg); } 46% { transform: perspective(160px) rotateX(90deg); } 100% { transform: none; } }
+@keyframes m99-dep-enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes m99-dep-rail { to { background-position: -200% 0; } }
+@keyframes m99-dep-sheen { 0%, 55% { opacity: 0; transform: translateX(-60%); } 62% { opacity: 1; } 80% { opacity: 1; } 88%, 100% { opacity: 0; transform: translateX(240%); } }
+@keyframes m99-dep-scan { 0%, 84% { transform: none; } 88% { transform: perspective(160px) rotateX(-90deg); } 89% { transform: perspective(160px) rotateX(90deg); } 93%, 100% { transform: none; } }
+@keyframes m99-dep-land { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--md-accent-ink) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+@keyframes m99-board-rules { from { opacity: 0; transform: perspective(900px) rotateX(-8deg) translateY(-6px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 760px) {
+  .gw-matka .m99-market-board-table-wrap { display: none; }
+  .gw-matka .m99-market-board-grid.m99-mobile-market-grid { display: grid; }
+  .gw-matka .m99-market-board-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 11px; }
+}
+
+/* The card itself (DirectoryMarketCard) is drawn by market-card.css; only the rules panel over it and the table view
+   stay here. */
+@media (prefers-reduced-motion: reduce) {
+  .gw-matka .m99-market-board-rules { animation: none !important; }
+}

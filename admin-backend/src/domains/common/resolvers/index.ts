@@ -367,7 +367,7 @@ export const commonResolvers = {
         const result = await provisionCasinoCategoriesFromProvidersForTenant(tid)
         const message =
           result.categoriesCreated === 0 && result.gamesAssigned === 0
-            ? 'No categories created. Enable at least one casino provider (Gap, GMAG or QTech) for this whitelabel in Casino Providers, then try again.'
+            ? 'No categories created. Enable at least one casino provider (Gap, GMAG, QTech or PGA) for this whitelabel in Casino Providers, then try again.'
             : `Categories created: ${result.categoriesCreated}, games assigned: ${result.gamesAssigned}, non-Latin disabled: ${result.nonLatinDisabled}`
         return {
           success: true,

@@ -1,0 +1,488 @@
+/* Design A "Exchange Board" header (owner pick 2026-12-02). Three parts:
+   1. the header row on the dark ink chrome: logo, the search field, then the wallet (Main | Exposure | Available),
+      Deposit (green), Withdraw (outline), Bonus, the theme button and the account avatar; Login | Register signed out;
+   2. the product nav row under it (Topbar .nova-a-nav, desktop only): Home, Sports, Casino, Slots, Matka, Bonus, VIP,
+      the active link white with a green bar under it;
+   3. the admin's news ticker as a light strip (NewsTicker): a dark "News" pill and the items in ink.
+   Phones: two dark bands (menu, logo, search, theme, avatar; then the wallet and Deposit), the light news strip, and
+   the flat bottom tab bar. Colours come from the --mb-* tokens, so an admin theme re-derives them. */
+html .nova-shell-matchbook > .nova-topbar { border-bottom: 0; color: var(--mb-chrome-text); background: var(--mb-chrome); box-shadow: none; }
+html .nova-shell-matchbook .nova-header-right {
+  --hc-h: 40px;
+  --hc-bg: var(--mb-chrome-field);
+  --hc-bg-hover: var(--mb-chrome-field-hover);
+  --hc-line: var(--mb-chrome-line-2);
+  --hc-muted: var(--mb-chrome-muted);
+  /* The header's action fill (Deposit, Register): the theme's action colour, flat. */
+  --hc-red: var(--mb-red);
+}
+html .nova-shell-matchbook .nova-topbar :is(button, a):focus-visible { outline: 2px solid var(--mb-chrome-text); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ paint, all widths */
+html .nova-shell-matchbook .nova-header-right .nova-auth-login { border: 1px solid var(--hc-line); color: var(--mb-chrome-text); background: transparent; }
+html .nova-shell-matchbook .nova-header-right .nova-auth-login:hover { background: var(--hc-bg); }
+html .nova-shell-matchbook .nova-header-right .nova-auth-register { position: relative; border: 1px solid var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); box-shadow: none; }
+html .nova-shell-matchbook .nova-header-right .nova-auth-register::after { display: none; }
+html .nova-shell-matchbook .nova-header-right .nova-auth-register:hover { border-color: var(--mb-red-hover); background: var(--mb-red-hover); }
+
+html .nova-shell-matchbook .nova-header-right .nova-header-bonus { border: 1px solid var(--hc-line); color: var(--mb-chrome-text); background: transparent; }
+html .nova-shell-matchbook .nova-header-right .nova-header-bonus svg { color: var(--mb-chrome-text); }
+html .nova-shell-matchbook .nova-header-right .nova-header-bonus:hover { background: var(--hc-bg); }
+
+/* Wallet: three label-over-amount figures on the bar itself; it lights up on hover as the wallet picker's button. */
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary { border: 1px solid transparent; color: var(--mb-chrome-text); background: transparent; text-align: left; }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary:hover,
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary[aria-expanded='true'] { border-color: var(--hc-line); background: var(--hc-bg); }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-icon { color: var(--mb-chrome-text); background: var(--hc-bg); }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary small { color: var(--hc-muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary strong { color: var(--mb-chrome-text); font-family: var(--mb-font-mono); font-variant-numeric: tabular-nums; }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary .nova-wallet-exposure strong { color: var(--mb-chrome-out); }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary .nova-wallet-available strong { color: var(--mb-chrome-text); }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-chevron { color: var(--hc-muted); }
+html .nova-shell-matchbook .nova-header-right .nova-header-primary { border: 0; color: var(--mb-on-red); background: var(--hc-red); box-shadow: none; }
+html .nova-shell-matchbook .nova-header-right .nova-header-primary:hover { background: var(--mb-red-hover); filter: none; }
+html .nova-shell-matchbook .nova-header-right .nova-header-withdraw { border: 1px solid var(--hc-line); color: var(--mb-chrome-text); background: transparent; }
+html .nova-shell-matchbook .nova-header-right .nova-header-withdraw:hover { background: var(--hc-bg); }
+
+/* Account: a round avatar with the initials. */
+html .nova-shell-matchbook .nova-header-right .nova-profile-trigger { border: 1px solid transparent; color: var(--mb-chrome-text); background: transparent; }
+html .nova-shell-matchbook .nova-header-right .nova-profile-trigger:hover,
+html .nova-shell-matchbook .nova-header-right .nova-profile-trigger[aria-expanded='true'] { border-color: var(--hc-line); background: var(--hc-bg); }
+html .nova-shell-matchbook .nova-header-right .nova-profile-initials {
+  --ui-radius: 50%;
+  border: 1px solid var(--hc-line);
+  border-radius: var(--ui-radius);
+  color: var(--mb-chrome-text);
+  background: var(--hc-bg);
+  box-shadow: none;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+html .nova-shell-matchbook .nova-header-right .nova-profile-copy strong { color: var(--mb-chrome-text); }
+html .nova-shell-matchbook .nova-header-right .nova-profile-copy small,
+html .nova-shell-matchbook .nova-header-right .nova-profile-chevron { color: var(--hc-muted); }
+
+/* ------------------------------------------------------- desktop sizes, 801px+ */
+@media (min-width: 801px) {
+  /* 64px row + 44px nav row; the news strip adds its 32px below (see the ticker section). */
+  html .nova-shell-matchbook { --header-height: 108px; }
+  html .nova-shell-matchbook > .nova-topbar { height: var(--header-height); }
+  html .nova-shell-matchbook .nova-topbar-row { height: 64px; padding-inline: 0 20px; background: var(--mb-chrome); }
+  html .nova-shell-matchbook .nova-header-left { padding-left: 20px; }
+  html .nova-shell-matchbook .nova-header-logo { flex: 0 0 150px; width: 150px; max-width: 150px; max-height: 40px; }
+  html .nova-shell-matchbook .nova-header-logo .nova-logo-image { max-width: 150px; max-height: 40px; }
+  html .nova-shell-matchbook .nova-header-right { --hc-h: 40px; gap: 10px; }
+  /* The search field: right after the logo, up to 420px; its auto right margin keeps the account controls right. */
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    min-width: 0;
+    max-width: 420px;
+    height: 40px;
+    min-height: 40px;
+    margin: 0 auto 0 0;
+    padding: 0 8px 0 12px;
+    border: 1px solid var(--mb-chrome-line-2);
+    color: var(--mb-chrome-muted);
+    background: var(--mb-chrome-field);
+    font-family: var(--font-inter);
+    font-size: 14px;
+    font-weight: 400;
+    text-align: left;
+    cursor: text;
+    transition: border-color .15s, background-color .15s;
+  }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search > svg { flex: none; width: 16px; height: 16px; color: var(--mb-chrome-muted); }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search:hover { border-color: var(--mb-chrome-line-4); background: var(--mb-chrome-field-hover); }
+  .nova-search-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search kbd {
+    padding: 1px 6px;
+    border: 1px solid var(--mb-chrome-line-2);
+    color: var(--mb-chrome-muted);
+    background: transparent;
+    font-family: var(--mb-font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  html .nova-shell-matchbook .nova-header-right .nova-auth-actions { gap: 10px; }
+  html .nova-shell-matchbook .nova-header-right :is(.nova-auth-login, .nova-auth-register, .nova-header-primary, .nova-header-withdraw) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    height: var(--hc-h);
+    min-height: var(--hc-h);
+    padding: 0 18px;
+    font-family: var(--font-inter);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+  html .nova-shell-matchbook .nova-header-right :is(.nova-header-primary, .nova-header-withdraw) svg { display: none; }
+  html .nova-shell-matchbook .nova-header-right .nova-header-wallet + .nova-header-primary { margin-left: 4px; }
+  html .nova-shell-matchbook .nova-header-right .nova-header-bonus { display: grid; width: var(--hc-h); height: var(--hc-h); min-height: var(--hc-h); padding: 0; place-items: center; }
+  html .nova-shell-matchbook .nova-header-right .nova-header-bonus svg { width: 18px; height: 18px; }
+  html .nova-shell-matchbook .nova-header-right .nova-header-theme .nova-theme-icon {
+    display: grid;
+    width: var(--hc-h);
+    min-width: var(--hc-h);
+    height: var(--hc-h);
+    min-height: var(--hc-h);
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--hc-line);
+    color: var(--mb-chrome-text);
+    background: transparent;
+  }
+  html .nova-shell-matchbook .nova-header-right .nova-header-theme .nova-theme-icon:hover { background: var(--hc-bg); }
+  html .nova-shell-matchbook .nova-header-right .nova-header-theme .nova-theme-icon svg { width: 18px; height: 18px; }
+  /* Main | Exposure | Available: label over amount, 16px apart. */
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary { display: flex; align-items: center; gap: 16px; height: 46px; min-height: 46px; padding: 0 10px; cursor: pointer; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary .nova-wallet-icon { display: none; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary :is(.nova-wallet-selected, .nova-wallet-exposure, .nova-wallet-available) { display: grid; gap: 1px; padding: 0; border: 0; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary small { font-family: var(--font-inter); font-size: 12px; line-height: 1.2; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary strong { font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-chevron { flex: none; width: 14px; height: 14px; }
+  html .nova-shell-matchbook .nova-header-right .nova-profile-trigger { display: inline-flex; align-items: center; gap: 4px; height: var(--hc-h); min-height: var(--hc-h); padding: 0 6px 0 0; cursor: pointer; }
+  html .nova-shell-matchbook .nova-header-right .nova-profile-initials { display: grid; width: 38px; height: 38px; place-items: center; font-family: var(--font-inter); font-size: 13px; }
+  html .nova-shell-matchbook .nova-header-right .nova-profile-copy { display: none; }
+  html .nova-shell-matchbook .nova-header-right .nova-profile-chevron { width: 14px; height: 14px; }
+
+  /* The product nav row. */
+  html .nova-shell-matchbook .nova-a-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 44px;
+    padding: 0 20px;
+    overflow-x: auto;
+    border-top: 1px solid var(--mb-chrome-line);
+    background: var(--mb-chrome);
+    scrollbar-width: none;
+  }
+  html .nova-shell-matchbook .nova-a-nav-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    padding: 0 14px;
+    color: var(--mb-chrome-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .15s, box-shadow .15s;
+  }
+  html .nova-shell-matchbook .nova-a-nav-link:hover { color: var(--mb-chrome-text); }
+  html .nova-shell-matchbook .nova-a-nav-link.is-active { color: var(--mb-chrome-text); font-weight: 600; box-shadow: inset 0 -3px 0 var(--mb-chrome-red); }
+  html .nova-shell-matchbook .nova-a-nav-link:focus-visible { outline-offset: -3px; }
+}
+/* Where the row runs out of room the search field folds to its icon, and below 1000px Withdraw and Available leave
+   the header (the account drawer and the wallet picker carry them). */
+@media (min-width: 801px) and (max-width: 1240px) {
+  html .nova-shell-matchbook .nova-topbar-row:has(.nova-header-wallet) > .nova-desktop-search { flex: 0 0 40px; justify-content: center; width: 40px; padding: 0; cursor: pointer; }
+  html .nova-shell-matchbook .nova-topbar-row:has(.nova-header-wallet) > .nova-desktop-search :is(.nova-search-label, kbd) { display: none; }
+}
+@media (min-width: 801px) and (max-width: 999px) {
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search { flex: 0 0 40px; justify-content: center; width: 40px; padding: 0; cursor: pointer; }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search :is(.nova-search-label, kbd) { display: none; }
+  html .nova-shell-matchbook .nova-header-right :is(.nova-header-withdraw, .nova-header-bonus) { display: none; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary .nova-wallet-available { display: none; }
+}
+
+/* ------------------------------------------------------------------ phones */
+@media (max-width: 800px) {
+  html .nova-shell-matchbook .nova-a-nav { display: none; }
+  /* Two dark bands: 52px (menu, logo, search, theme, avatar) and 46px (wallet, Deposit). */
+  html .nova-shell-matchbook { --header-height: 98px; }
+  html .nova-shell-matchbook > .nova-topbar { height: var(--header-height); }
+  html .nova-shell-matchbook .nova-topbar .nova-topbar-inner { display: block; height: 100%; padding: 0; }
+  html .nova-shell-matchbook .nova-topbar .nova-topbar-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: 52px 46px;
+    grid-template-areas:
+      "menu logo search theme profile"
+      "wallet wallet wallet deposit deposit";
+    align-items: center;
+    row-gap: 0;
+    column-gap: 4px;
+    height: 98px;
+    padding: 0;
+    background: linear-gradient(180deg, var(--mb-chrome) 0 52px, var(--mb-chrome-foot) 52px 100%);
+  }
+  html .nova-shell-matchbook .nova-topbar :is(.nova-header-left, .nova-header-right) { display: contents; }
+  html .nova-shell-matchbook .nova-topbar .nova-matchbook-product-nav,
+  html .nova-shell-matchbook .nova-topbar .nova-header-bonus,
+  html .nova-shell-matchbook .nova-topbar .nova-header-withdraw { display: none; }
+
+  /* top band */
+  html .nova-shell-matchbook .nova-topbar .nova-menu-button { grid-area: menu; display: grid; width: 44px; height: 44px; margin-left: 4px; place-items: center; border: 0; color: var(--mb-chrome-text); background: transparent; }
+  html .nova-shell-matchbook .nova-topbar .nova-menu-button:hover { background: var(--mb-chrome-field); }
+  html .nova-shell-matchbook .nova-topbar .nova-header-logo { grid-area: logo; display: flex; justify-self: start; min-width: 0; max-width: 140px; max-height: 32px; margin: 0; }
+  html .nova-shell-matchbook .nova-topbar .nova-header-logo :is(img, .nova-logo-image) { max-height: 32px; }
+  html .nova-shell-matchbook .nova-topbar :is(.nova-mobile-search, .nova-header-theme .nova-theme-icon) { display: grid; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; place-items: center; border: 0; color: var(--mb-chrome-text); background: transparent; }
+  html .nova-shell-matchbook .nova-topbar .nova-mobile-search { grid-area: search; }
+  html .nova-shell-matchbook .nova-topbar :is(.nova-mobile-search, .nova-header-theme .nova-theme-icon):hover { background: var(--mb-chrome-field); }
+  html .nova-shell-matchbook .nova-topbar :is(.nova-mobile-search, .nova-header-theme .nova-theme-icon) svg { width: 20px; height: 20px; }
+  html .nova-shell-matchbook .nova-topbar .nova-header-theme { grid-area: theme; position: static; display: inline-flex; margin: 0; }
+  html .nova-shell-matchbook .nova-topbar .nova-header-profile { grid-area: profile; display: inline-flex; margin-right: 8px; }
+  html .nova-shell-matchbook .nova-topbar .nova-profile-trigger { display: grid; width: 44px; height: 44px; min-height: 44px; padding: 0; place-items: center; border: 0; background: transparent; }
+  html .nova-shell-matchbook .nova-topbar .nova-profile-trigger :is(.nova-profile-copy, .nova-profile-chevron) { display: none; }
+  html .nova-shell-matchbook .nova-topbar .nova-profile-initials { display: grid; width: 36px; height: 36px; place-items: center; font-size: 13px; }
+  html .nova-shell-matchbook .nova-topbar .nova-profile-trigger[aria-expanded='true'] .nova-profile-initials { border-color: var(--mb-chrome-text); }
+
+  /* bottom band: the wallet figures, then Deposit flush to the right edge */
+  html .nova-shell-matchbook .nova-topbar .nova-header-wallet { grid-area: wallet; display: flex; align-self: stretch; height: 100%; min-width: 0; margin: 0; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary { display: flex; flex: 1 1 auto; align-items: center; gap: 14px; width: 100%; min-width: 0; height: 100%; min-height: 0; padding: 0 10px 0 12px; border: 0; background: transparent; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary:hover,
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary[aria-expanded='true'] { background: var(--mb-chrome-field); }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary .nova-wallet-icon { display: none; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary :is(.nova-wallet-selected, .nova-wallet-exposure, .nova-wallet-available) { display: grid; gap: 1px; min-width: 0; padding: 0; border: 0; text-align: left; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary small { overflow: hidden; color: var(--mb-chrome-muted); font-size: 11px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary strong { overflow: hidden; color: var(--mb-chrome-text); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary .nova-wallet-exposure strong { color: var(--mb-chrome-out); }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary .nova-wallet-chevron { flex: none; width: 16px; height: 16px; margin-left: auto; color: var(--mb-chrome-muted); }
+  html .nova-shell-matchbook .nova-topbar .nova-header-primary { grid-area: deposit; display: flex; box-sizing: border-box; align-self: center; justify-self: end; justify-content: center; align-items: center; gap: 6px; width: auto; min-width: 104px; height: 40px; min-height: 40px; max-height: none; margin: 0 10px 0 0; padding: 0 14px; border: 0; color: var(--mb-on-red); background: var(--mb-red); box-shadow: none; font-size: 14px; font-weight: 600; }
+  html .nova-shell-matchbook .nova-topbar .nova-header-primary span { display: inline; }
+  html .nova-shell-matchbook .nova-topbar .nova-header-primary svg { display: block; flex: none; width: 17px; height: 17px; }
+  html .nova-shell-matchbook .nova-topbar .nova-header-primary:hover { background: var(--mb-red-hover); }
+  /* Phones show the selected wallet and exposure; Available joins them from 481px (the picker always has it). */
+  @media (max-width: 480px) {
+    html .nova-shell-matchbook .nova-topbar .nova-wallet-summary .nova-wallet-available { display: none; }
+  }
+  @media (max-width: 360px) {
+    html .nova-shell-matchbook .nova-topbar .nova-header-primary { min-width: 92px; padding: 0 10px; }
+  }
+  html .nova-shell-matchbook .nova-topbar .nova-header-wallet:not(:has(~ .nova-header-primary)) { grid-column: 1 / -1; }
+
+  /* bottom band when signed out: Login | Register */
+  html .nova-shell-matchbook .nova-topbar .nova-auth-actions { display: grid; grid-column: 1 / -1; grid-row: 2; grid-template-columns: 1fr 1fr; align-self: center; gap: 8px; height: 40px; margin: 0 10px; }
+  html .nova-shell-matchbook .nova-topbar .nova-auth-actions button { display: grid; width: 100%; height: 100%; min-height: 0; place-items: center; margin: 0; font-size: 14px; font-weight: 600; }
+  html .nova-shell-matchbook .nova-topbar .nova-auth-actions .nova-auth-login { border: 1px solid var(--mb-chrome-line-2); color: var(--mb-chrome-text); background: transparent; }
+  html .nova-shell-matchbook .nova-topbar .nova-auth-actions .nova-auth-register { border: 1px solid var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); box-shadow: none; }
+
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-popover { top: calc(var(--header-height) + 6px); }
+}
+
+/* ------------------------------------------------------- news strip */
+/* The admin's News Ticker (NewsTicker) as a light strip under the dark header: a dark "News" pill, then the items
+   gliding left with a small dot between them. With it the header grows by the strip; --header-height drives the shell
+   grid, the sidebar, the rail and every sticky offset. */
+.nova-news-ticker { display: flex; align-items: center; gap: 12px; height: 32px; padding-left: 20px; overflow: hidden; border-bottom: 1px solid var(--mb-line); color: var(--mb-text); background: var(--mb-panel); }
+.nova-news-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  color: var(--mb-panel);
+  background: var(--mb-ink);
+  font-family: var(--font-inter);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nova-news-label svg { width: 13px; height: 13px; }
+.nova-news-viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 28px), transparent 100%);
+}
+.nova-news-viewport:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: -2px; }
+.nova-news-track { display: flex; width: max-content; height: 100%; animation: nova-news-scroll var(--news-duration, 30s) linear infinite; }
+.nova-news-ticker:hover .nova-news-track,
+.nova-news-viewport:focus-within .nova-news-track { animation-play-state: paused; }
+/* Each copy is at least as wide as the strip, so the loop never shows a gap. */
+.nova-news-items { display: flex; flex: none; align-items: center; min-width: 100cqw; margin: 0; padding: 0; list-style: none; }
+.nova-news-items li { display: inline-flex; align-items: center; padding-right: 36px; color: var(--mb-text); font-family: var(--font-inter); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.nova-news-items li::before { content: ''; flex: none; width: 4px; height: 4px; margin: 0 12px 0 2px; border-radius: 50%; background: var(--mb-line-3); }
+@keyframes nova-news-scroll { to { transform: translateX(-50%); } }
+@media (min-width: 801px) {
+  html .nova-shell-matchbook:has(> .nova-topbar .nova-news-ticker) { --header-height: 140px; }
+}
+@media (max-width: 800px) {
+  html .nova-shell-matchbook:has(> .nova-topbar .nova-news-ticker) { --header-height: 128px; }
+  html .nova-shell-matchbook .nova-topbar .nova-topbar-inner:has(.nova-news-ticker) > .nova-topbar-row { height: 98px; }
+  .nova-news-ticker { gap: 8px; height: 30px; padding-left: 12px; }
+  .nova-news-label { height: 18px; padding: 0 6px; font-size: 11px; }
+  .nova-news-label svg { display: none; }
+  .nova-news-items li { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-news-track { animation: none; }
+  .nova-news-viewport { overflow-x: auto; scrollbar-width: none; }
+  .nova-news-items[aria-hidden] { display: none; }
+}
+
+/* ------------------------------------------------------- phone tab bar */
+/* MobileTabBar as Design A's flat bottom bar: a light bar the full width of the screen, one equal cell per tab, Bet
+   Slip in the middle with its open-bet count. Inactive tabs are muted ink; the active one turns the action colour with
+   a bold label. Follows the app theme (light / dark) through the tokens. */
+html .nova-shell-matchbook .nova-mobile-nav {
+  padding: 0 0 env(safe-area-inset-bottom);
+  border: 0;
+  border-top: 1px solid var(--mb-line);
+  background: var(--mb-panel);
+  box-shadow: none;
+  pointer-events: auto;
+}
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock { position: relative; max-width: none; height: 62px; margin: 0; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-bar {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--dock-count), minmax(0, 1fr));
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  color: var(--mb-muted);
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item::after { display: none; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: -3px; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-icon { position: relative; display: grid; width: 24px; height: 24px; place-items: center; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-icon svg { width: 22px; height: 22px; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-label { max-width: 100%; overflow: hidden; font-family: var(--font-inter); font-size: 11px; font-weight: 500; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item.is-active { color: var(--mb-red-text); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item.is-active .nova-dock-label { font-weight: 700; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item:active .nova-dock-icon { transform: scale(.92); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item:disabled { opacity: .5; cursor: default; }
+/* The open-bet count on the Bet Slip icon's corner. */
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-badge { position: absolute; top: -6px; right: -10px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; --ui-radius: 8px; border-radius: var(--ui-radius); color: var(--mb-on-live); background: var(--mb-live); box-shadow: 0 0 0 2px var(--mb-panel); font-size: 10px; font-style: normal; font-weight: 700; line-height: 16px; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item:active .nova-dock-icon { transform: none; }
+}
+
+/* =====================================================================================================================
+   Apple look (owner 2026-12-02: "Mac and iPhone ui/ux ki tarah", professional). Last in the file, so it repaints the
+   rules above. The header row is apple.com's global bar: graphite glass with the page blurred under it, translucent
+   capsule controls, a blue pill Deposit, round icon buttons. The nav row and the news strip are a light frosted
+   "local nav" with a hairline under it; the current page sits in a soft grey capsule. Phones: the same graphite bands
+   and an iOS tab bar of frosted glass with the active tab in blue.
+   ===================================================================================================================== */
+html .nova-shell-matchbook > .nova-topbar { background: transparent; }
+html .nova-shell-matchbook .nova-topbar-row,
+html .nova-shell-matchbook .nova-topbar .nova-topbar-row {
+  background: var(--mb-glass-chrome);
+  -webkit-backdrop-filter: var(--mb-glass-filter);
+  backdrop-filter: var(--mb-glass-filter);
+}
+html .nova-shell-matchbook .nova-header-right {
+  --hc-bg: rgb(255 255 255 / 10%);
+  --hc-bg-hover: rgb(255 255 255 / 16%);
+  --hc-line: transparent;
+}
+/* Capsules on the bar: search, the wallet, Withdraw, Login; round icon buttons; the blue pill actions. */
+html .nova-shell-matchbook .nova-topbar :is(.nova-desktop-search, .nova-header-withdraw, .nova-auth-login) { --ui-radius: 999px; }
+html .nova-shell-matchbook .nova-topbar :is(.nova-header-primary, .nova-auth-register) { --ui-radius: 999px; }
+html .nova-shell-matchbook .nova-topbar :is(.nova-header-bonus, .nova-header-theme .nova-theme-icon, .nova-mobile-search, .nova-menu-button) { --ui-radius: 50%; }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary { --ui-radius: 14px; }
+html .nova-shell-matchbook .nova-header-right :is(.nova-header-withdraw, .nova-auth-login, .nova-header-bonus) { border-color: transparent; background: rgb(255 255 255 / 12%); }
+html .nova-shell-matchbook .nova-header-right :is(.nova-header-withdraw, .nova-auth-login, .nova-header-bonus):hover { background: rgb(255 255 255 / 20%); }
+html .nova-shell-matchbook .nova-header-right .nova-header-theme .nova-theme-icon { border-color: transparent; background: rgb(255 255 255 / 12%); }
+html .nova-shell-matchbook .nova-header-right .nova-header-theme .nova-theme-icon:hover { background: rgb(255 255 255 / 20%); }
+html .nova-shell-matchbook .nova-header-right .nova-profile-initials { border: 0; background: linear-gradient(180deg, #A1A1A6, #6E6E73); /* theme: fixed — Apple's contact avatar grey */ }
+html .nova-shell-matchbook .nova-header-right .nova-profile-trigger:hover,
+html .nova-shell-matchbook .nova-header-right .nova-profile-trigger[aria-expanded='true'] { border-color: transparent; background: rgb(255 255 255 / 10%); }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary strong { font-family: var(--font-inter); font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+@media (min-width: 801px) {
+  html .nova-shell-matchbook .nova-topbar-row { height: 60px; }
+  html .nova-shell-matchbook .nova-header-right { --hc-h: 36px; }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search { height: 36px; min-height: 36px; padding: 0 8px 0 14px; border: 0; color: var(--mb-chrome-muted); background: rgb(255 255 255 / 10%); font-size: 14px; }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search:hover { background: rgb(255 255 255 / 16%); }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search kbd { --ui-radius: 6px; border: 0; color: var(--mb-chrome-muted); background: rgb(255 255 255 / 10%); font-family: var(--font-inter); }
+  html .nova-shell-matchbook .nova-header-right :is(.nova-auth-login, .nova-auth-register, .nova-header-primary, .nova-header-withdraw) { padding: 0 18px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary { height: 44px; min-height: 44px; }
+  html .nova-shell-matchbook .nova-header-right .nova-profile-initials { width: 34px; height: 34px; font-size: 13px; }
+  /* 60px row + 48px nav row (+ 32px news strip below). */
+  html .nova-shell-matchbook { --header-height: 108px; }
+  /* The local nav: frosted light glass, links in ink, the current page in a soft capsule. */
+  html .nova-shell-matchbook .nova-a-nav {
+    gap: 4px;
+    height: 48px;
+    align-items: center;
+    border-top: 0;
+    border-bottom: 1px solid var(--mb-line);
+    background: var(--mb-glass);
+    -webkit-backdrop-filter: var(--mb-glass-filter);
+    backdrop-filter: var(--mb-glass-filter);
+  }
+  html .nova-shell-matchbook .nova-a-nav-link {
+    --ui-radius: 999px;
+    height: 32px;
+    padding: 0 14px;
+    color: var(--mb-muted);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    transition: color .15s, background-color .15s;
+  }
+  html .nova-shell-matchbook .nova-a-nav-link:hover { color: var(--mb-ink); background: var(--mb-fill); }
+  html .nova-shell-matchbook .nova-a-nav-link.is-active { color: var(--mb-ink); background: var(--mb-fill); box-shadow: none; font-weight: 600; }
+}
+/* The news strip continues the light glass. */
+.nova-news-ticker { border-bottom: 1px solid var(--mb-line); background: var(--mb-glass); -webkit-backdrop-filter: var(--mb-glass-filter); backdrop-filter: var(--mb-glass-filter); }
+.nova-news-label { --ui-radius: 999px; height: 22px; padding: 0 10px; color: var(--mb-on-red); background: var(--mb-red); font-size: 12px; font-weight: 600; }
+.nova-news-items li { color: var(--mb-muted); }
+@media (min-width: 801px) {
+  html .nova-shell-matchbook:has(> .nova-topbar .nova-news-ticker) { --header-height: 140px; }
+}
+@media (max-width: 800px) {
+  html .nova-shell-matchbook .nova-topbar .nova-topbar-row { background: var(--mb-glass-chrome); }
+  html .nova-shell-matchbook .nova-topbar .nova-header-primary { --ui-radius: 999px; height: 36px; min-height: 36px; font-size: 14px; font-weight: 600; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary { --ui-radius: 12px; }
+  html .nova-shell-matchbook .nova-topbar .nova-wallet-summary strong { font-family: var(--font-inter); font-weight: 600; }
+  html .nova-shell-matchbook .nova-topbar .nova-auth-actions button { --ui-radius: 999px; }
+  html .nova-shell-matchbook .nova-topbar .nova-auth-actions .nova-auth-login { border: 0; background: rgb(255 255 255 / 12%); }
+}
+
+/* iOS tab bar: frosted glass, a hairline on top, the active tab in the action colour. */
+html .nova-shell-matchbook .nova-mobile-nav {
+  border-top: .5px solid var(--mb-line-2);
+  background: var(--mb-glass);
+  -webkit-backdrop-filter: var(--mb-glass-filter);
+  backdrop-filter: var(--mb-glass-filter);
+}
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock { height: 58px; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item { gap: 2px; color: var(--mb-muted); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-icon svg { width: 24px; height: 24px; stroke-width: 1.8; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-label { font-size: 10px; font-weight: 500; letter-spacing: .01em; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item.is-active { color: var(--mb-red-text); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item.is-active .nova-dock-label { font-weight: 600; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-badge { --ui-radius: 999px; box-shadow: 0 0 0 2px var(--mb-panel); }
