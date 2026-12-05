@@ -24,6 +24,7 @@ import {
 import { computeReportingDateRange, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import chartStyles from '@/modules/reporting/ui/reportCharts.module.css'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useReportingStore, type DrillDownLevel } from '@/state/reportingStore'
 import SportsOverviewReport from './SportsOverviewReport'
 import styles from './SportsOverviewReport.module.css'
@@ -289,7 +290,9 @@ function renderPage() {
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/reporting/sports']}>
         <PageEyebrowProvider value="Reporting">
-          <SportsOverviewReport />
+          <ToolbarProbe>
+            <SportsOverviewReport />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -394,7 +397,7 @@ describe('SportsOverviewReport contract', () => {
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Sports Overview Report')
     assert.ok(screen.queryByText('Analyze sports betting performance and revenue across all sports') === null)
-    assert.ok(screen.queryByText('Reporting') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
 
     // the hooks' documents and options, in the legacy order
     const documents: Record<string, DocumentNode> = {
@@ -427,8 +430,12 @@ describe('SportsOverviewReport contract', () => {
     assert.deepStrictEqual(lastCall('SportsLeagueBreakdown'), { filter: root })
     assert.equal(count('SportsMarketBreakdown'), 0)
 
-    // the four totals, converted and formatted as before
+    // the four totals, converted and formatted as before, on one strip without icons
     const stats = screen.getByRole('group', { name: 'Sports totals' })
+    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
+    // the Breakdown tab names the table card; it repeats no title
+    assert.equal(screen.queryByRole('heading', { level: 2, name: 'Breakdown' }), null)
+    assert.equal(screen.getByRole('tablist', { name: 'View mode' }).querySelectorAll('svg').length, 0, 'segmented tabs carry no icons')
     for (const text of [
       'Total GGR', '₹1,800.00', 'Hold: 10.00%',
       'Total Stakes', '₹18,000.00', 'Payouts: ₹16,200.00',
@@ -694,8 +701,11 @@ describe('SportsOverviewReport table', () => {
     assert.equal(count('SportsLeagueBreakdown'), before.league)
     assert.equal(count('SportsEventBreakdown'), before.event)
 
+    assert.equal(screen.queryByRole('button', { name: 'Refresh' }), null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const refresh = await screen.findByRole('menuitem', { name: 'Refresh' })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      fireEvent.click(refresh)
     })
     await waitFor(() => assert.equal(count('SportsBreakdown'), before.table + 2))
     assert.equal(count('SportsKPIs'), before.kpis + 2)
