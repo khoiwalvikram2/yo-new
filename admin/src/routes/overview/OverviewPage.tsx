@@ -35,7 +35,7 @@ import { DashboardHome } from './home/DashboardHome';
 import { DashboardHead } from './home/DashboardHead';
 import { useDashboardScope } from './home/useDashboardScope';
 import { useTabLeftOut } from './home/useTabLeftOut';
-import { LeftOutNotice } from './home/LeftOutNotice';
+import { LeftOutNotice, UnreadNotice } from './home/LeftOutNotice';
 /* Only the trigger: the three Financial charts render their own ChartDialog, so that it redraws
    the data they have already fetched rather than mounting a second polling query in here. */
 import { lazyWithRetry } from '@/shared/utils/lazyWithRetry';
@@ -210,8 +210,9 @@ function OverviewPageContent() {
   /* Where the figures come from: the toolbar's second line ("Overview · <whitelabel>"), and the dashboard's
      date line on phones, where the toolbar hides that line. */
   const { scope, platformWide } = useDashboardScope();
-  /* "All whitelabels": the whitelabels the Details or Financial tab's totals leave out. */
-  const tabLeftOut = useTabLeftOut(activeTab, kpis);
+  /* What the Details or Financial tab's figures miss: the whitelabels left out ("All whitelabels") and the parts
+     that could not be read. */
+  const tabGaps = useTabLeftOut(activeTab, kpis);
 
   /* The dashboard the owner chose (the mockup's): a few cards that carry the number only. What the Overview
      used to hold, the KPI row, revenue bars, operations sections and the rail, moved to the Details tab. */
@@ -345,8 +346,8 @@ function OverviewPageContent() {
 
       {/* Core Mode Info: the dashboard tab says it in the toolbar's second line ("Overview · All whitelabels").
           A tab whose totals leave a whitelabel out names it instead of calling them all whitelabels. */}
-      {platformWide && activeTab !== 'overview' && (tabLeftOut.length > 0 ? (
-        <LeftOutNotice names={tabLeftOut} className={styles.noticeBlock} />
+      {platformWide && activeTab !== 'overview' && (tabGaps.leftOut.length > 0 ? (
+        <LeftOutNotice names={tabGaps.leftOut} className={styles.noticeBlock} />
       ) : (
         <Notice
           icon={<IconInfoCircle size={18} stroke={1.75} />}
@@ -355,6 +356,7 @@ function OverviewPageContent() {
           <strong>Platform-wide view</strong> — Aggregated across all whitelabels. Switch to Whitelabel mode for tenant-specific metrics.
         </Notice>
       ))}
+      {activeTab !== 'overview' && <UnreadNotice parts={tabGaps.unread} className={styles.noticeBlock} />}
 
       {/* The dashboard tab's cards say it in place (M2); the other tabs read these KPIs as a whole. */}
       {error && !data && activeTab !== 'overview' && (

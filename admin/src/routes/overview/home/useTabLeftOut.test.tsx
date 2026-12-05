@@ -18,13 +18,14 @@ afterEach(cleanup)
 const RANGE = { dateFrom: '2026-10-22T18:30:00.000Z', dateTo: '2026-10-29T18:29:59.999Z' }
 
 /** The reply to a document: every field it asks of its root field, 0 (no days), and this leftOut. */
-function reply(doc: DocumentNode, typename: string, leftOut: string[]) {
+function reply(doc: DocumentNode, typename: string, leftOut: string[], unread: string[] = []) {
   const root = (doc.definitions[0] as OperationDefinitionNode).selectionSet.selections[0] as FieldNode
   const fields = (root.selectionSet?.selections ?? []).map((field) => (field as FieldNode).name.value)
-  return { [root.name.value]: { __typename: typename, ...Object.fromEntries(fields.map((f) => [f, f === 'days' ? [] : 0])), leftOut } }
+  const lists = fields.includes('unread') ? { leftOut, unread } : { leftOut }
+  return { [root.name.value]: { __typename: typename, ...Object.fromEntries(fields.map((f) => [f, f === 'days' ? [] : 0])), ...lists } }
 }
 
-function render(tab: string, kpis: { leftOut?: string[] } | undefined, replies: Record<string, object>) {
+function render(tab: string, kpis: { leftOut?: string[]; unread?: string[] } | undefined, replies: Record<string, object>) {
   useDashboardStore.setState({ getDateRangeForQuery: () => RANGE } as never)
   const asked: string[] = []
   const link = new ApolloLink((operation) => new Observable((observer) => {
@@ -48,7 +49,7 @@ describe('useTabLeftOut', () => {
     const { hook, asked } = render('details', { leftOut: ['Demo Club'] }, {
       DashboardOperations: reply(DASHBOARD_OPERATIONS_QUERY, 'DashboardOperations', ['Royal Bet', 'Demo Club']),
     })
-    await waitFor(() => assert.deepEqual(hook.result.current, ['Demo Club', 'Royal Bet']))
+    await waitFor(() => assert.deepEqual(hook.result.current.leftOut, ['Demo Club', 'Royal Bet']))
     assert.deepEqual(asked, ['DashboardOperations'])
   })
 
@@ -56,18 +57,27 @@ describe('useTabLeftOut', () => {
     const { hook, asked } = render('financial', { leftOut: [] }, {
       DashboardFinancialSeries: reply(DASHBOARD_FINANCIAL_SERIES_QUERY, 'DashboardTrendSeries', ['Royal Bet']),
     })
-    await waitFor(() => assert.deepEqual(hook.result.current, ['Royal Bet']))
+    await waitFor(() => assert.deepEqual(hook.result.current.leftOut, ['Royal Bet']))
     assert.deepEqual(asked, ['DashboardFinancialSeries'])
+  })
+
+  test('the parts the tab\'s figures could not read: the KPIs\' on Details, and the daily money\'s too on Financial', async () => {
+    const details = render('details', { leftOut: [], unread: ['Sports'] }, {})
+    assert.deepEqual(details.hook.result.current.unread, ['Sports'])
+    const financial = render('financial', { leftOut: [], unread: ['Commission'] }, {
+      DashboardFinancialSeries: reply(DASHBOARD_FINANCIAL_SERIES_QUERY, 'DashboardTrendSeries', [], ['Bonus', 'Commission']),
+    })
+    await waitFor(() => assert.deepEqual(financial.hook.result.current.unread, ['Commission', 'Bonus']))
   })
 
   test('the KPIs alone until the cards have answered', () => {
     const { hook } = render('details', { leftOut: ['Demo Club'] }, {})
-    assert.deepEqual(hook.result.current, ['Demo Club'])
+    assert.deepEqual(hook.result.current, { leftOut: ['Demo Club'], unread: [] })
   })
 
   test('nothing on a tab whose figures are not added per whitelabel', () => {
-    const { hook, asked } = render('players', { leftOut: ['Demo Club'] }, {})
-    assert.deepEqual(hook.result.current, [])
+    const { hook, asked } = render('players', { leftOut: ['Demo Club'], unread: ['Sports'] }, {})
+    assert.deepEqual(hook.result.current, { leftOut: [], unread: [] })
     assert.deepEqual(asked, [])
   })
 })

@@ -20,9 +20,10 @@ function dashboardInsightScope(ctx: any): { tenant?: string } {
   return { tenant: dashboardCaller(ctx).tenant }
 }
 
-/** OverviewKPIs.leftOut is never null: only "All whitelabels" mode can leave a whitelabel out. */
-function withLeftOut<T extends object>(kpis: T): T & { leftOut: string[] } {
-  return { ...kpis, leftOut: (kpis as { leftOut?: string[] }).leftOut ?? [] }
+/** OverviewKPIs.leftOut and .unread are never null: an answer that leaves nothing out and read everything says []. */
+function withLeftOut<T extends object>(kpis: T): T & { leftOut: string[]; unread: string[] } {
+  const lists = kpis as { leftOut?: string[]; unread?: string[] }
+  return { ...kpis, leftOut: lists.leftOut ?? [], unread: lists.unread ?? [] }
 }
 
 /** The dashboard's DashboardDateRange argument as ISO strings. */

@@ -66,6 +66,18 @@ describe('Dashboard report-only reads', () => {
     deps.currency = async tenant => (tenant === 'b' ? 'XYZ' : 'INR');
     assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['totalDeposits', 'leftOut']), deps), { totalDeposits: 130, leftOut: ['Bravo Bet'] });
   });
+  it('an active count it could not read is named in unread for one whitelabel; in core mode that brand is left out', async () => {
+    const { deps } = recording();
+    deps.warnUnread = () => {};
+    const players = deps.players;
+    deps.players = async (tenant, from, to, unread) => {
+      if (tenant !== 'a') unread?.add('Active players', new Error('Unavailable'));
+      return players(tenant, from, to);
+    };
+    assert.deepEqual(await getDashboardReportKPIs('b', 'b', range, new Set(['activePlayers', 'unread']), deps), { activePlayers: 2, unread: ['Active players'] });
+    assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['activePlayers', 'leftOut', 'unread']), deps),
+      { activePlayers: 2, leftOut: ['Bravo Bet'], unread: [] });
+  });
   it('answers leftOut as empty for one whitelabel', async () => {
     const { deps } = recording();
     assert.deepEqual(await getDashboardReportKPIs('brand', 'brand', range, new Set(['totalDeposits', 'leftOut']), deps), { totalDeposits: 130, leftOut: [] });

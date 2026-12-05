@@ -23,6 +23,7 @@ import { currencyService } from '@/services/currencyService.js'
 import { currencyManagementService } from '@/services/currencyManagementService.js'
 import type { CurrencyCode } from '@/types/currency.js'
 import type { DashboardKPIs } from '@/services/dashboardService.js'
+import type { UnreadDetail } from '@/services/dashboardUnread.js'
 
 /** The platform row: core mode's request context, and where its currency is configured. */
 export const PLATFORM_TENANT = 'default'
@@ -44,6 +45,8 @@ export interface CoreDeps {
   rate: (code: string) => Promise<number | undefined>
   /** Told why a whitelabel was left out; defaults to a server log warning. */
   warn?: (detail: { whitelabelId: string; error: unknown }) => void
+  /** Told which part of a whitelabel's figures could not be read (dashboardUnread); defaults to a log warning. */
+  warnUnread?: (detail: UnreadDetail) => void
 }
 
 /** The server log line for a whitelabel left out of the All whitelabels figures. */

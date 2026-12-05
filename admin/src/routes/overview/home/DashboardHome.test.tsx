@@ -195,6 +195,33 @@ describe('DashboardHome', () => {
     assert.match((await within(card('Net revenue')).findByText('vs this time yesterday')).textContent ?? '', /12\.5%/)
   })
 
+  test('a part the figures could not read is named in one line, and the comparison pills hide', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome />, {
+      kpis: [{ ...KPIS(486000, 300), leftOut: [], unread: ['Commission'] }, { ...KPIS(432000, 275), leftOut: [], unread: [] }],
+      trends: { data: { dashboardTrendSeries: { ...SERIES([TREND(todayKey())]), unread: ['Bonus'] } } },
+    })
+    const line = await screen.findByText('Commission and Bonus could not be read; the figures that use them leave them out.')
+    assert.ok(line.compareDocumentPosition(card('Net revenue')) & Node.DOCUMENT_POSITION_FOLLOWING, 'the line comes before the cards')
+    await within(card('Net revenue')).findByText('Live: updates every minute.')
+    await screen.findByRole('group', { name: /Deposits and withdrawals by day/ })
+    assert.equal(screen.queryByText('vs this time yesterday') === null, true)
+    // The figure itself still shows.
+    assert.ok(within(card('Payout queue')).getByText('12'))
+  })
+
+  test('an earlier period with a part it could not read hides the pills and names nothing for this one', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome />, {
+      kpis: [{ ...KPIS(486000, 300), leftOut: [], unread: [] }, { ...KPIS(432000, 275), leftOut: [], unread: ['Sports'] }],
+    })
+    await within(card('Net revenue')).findByText('Live: updates every minute.')
+    await within(card('Payout queue')).findByText('12')
+    await screen.findByRole('group', { name: /Deposits and withdrawals by day/ })
+    assert.equal(screen.queryByText('vs this time yesterday') === null, true)
+    assert.equal(screen.queryByText(/could not be read/) === null, true)
+  })
+
   test('nothing is said when no whitelabel is left out', async () => {
     useDashboardStore.getState().setDateRangePreset('today')
     mount(<DashboardHome platformWide />, {

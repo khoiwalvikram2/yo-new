@@ -18,6 +18,7 @@ import { createCommissionReportCalculator } from '@/domains/settlements/services
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js';
 import { DateTime } from 'luxon';
 import { exchangeRate, readEveryWhitelabel, scaled, sumCoreKPIs, type CoreDeps } from '@/services/dashboardCoreTotals.js';
+import { UnreadParts, listed, readOr, type UnreadDetail } from '@/services/dashboardUnread.js';
 
 /**
  * Staff accounts are not players: a user holding ANY role in its tenant (Whitelabel Admin, a support admin on
@@ -93,6 +94,8 @@ export interface DashboardKPIs {
   bounceRate: number;
   /** "All whitelabels" only: the whitelabels these figures leave out (not readable, or no usable rate). */
   leftOut?: string[];
+  /** One whitelabel: the parts its figures could not read (dashboardUnread), each kept at its old fallback. */
+  unread?: string[];
 }
 
 export interface DashboardTrendPoint {
@@ -161,13 +164,16 @@ async function computeWhitelabelGrossCommission(
   dateFrom: Date,
   dateTo: Date,
   currency: string,
+  unread?: UnreadParts,
 ): Promise<number> {
   try {
-    const parts = await computeWhitelabelGrossCommissionByRootAgent(tenant, dateFrom, dateTo, currency);
+    const parts = await computeWhitelabelGrossCommissionByRootAgent(tenant, dateFrom, dateTo, currency, unread);
     let total = 0;
     for (const part of parts) total += part.amount;
     return total;
-  } catch {
+  } catch (error) {
+    // Still 0 as before, but the dashboard is told: Commission could not be read.
+    unread?.add('Commission', error);
     return 0;
   }
 }
@@ -175,13 +181,15 @@ async function computeWhitelabelGrossCommission(
 /**
  * The parts computeWhitelabelGrossCommission adds up: each root agent's gross commission for the
  * period. Exported for the Gross Revenue and Net GGR drill-downs, whose rows must add up to the card
- * (DAS-KPI-DRILL-GGR). A root agent whose calculation fails is left out, as the sum leaves it out.
+ * (DAS-KPI-DRILL-GGR). A root agent whose calculation fails is left out, as the sum leaves it out; the
+ * dashboard's figures pass `unread` and are told (Commission could not be read).
  */
 export async function computeWhitelabelGrossCommissionByRootAgent(
   tenant: string,
   dateFrom: Date,
   dateTo: Date,
   currency: string,
+  unread?: UnreadParts,
 ): Promise<Array<{ agentId: string; amount: number }>> {
   const agentsRepo = new AgentsRepo();
   const rootAgentIds = await agentsRepo.listRootAgentIds(tenant);
@@ -197,7 +205,10 @@ export async function computeWhitelabelGrossCommissionByRootAgent(
     rootAgentIds.map((agentId) =>
       commissionService
         .calculateCommissionSummary(agentId, dateFrom, dateTo, currency, 'gross')
-        .catch(() => null),
+        .catch((error) => {
+          unread?.add('Commission', error);
+          return null;
+        }),
     ),
   );
 
@@ -211,7 +222,7 @@ export async function computeWhitelabelGrossCommissionByRootAgent(
  * Fetch pending deposit and withdrawal requests for approvalsPending and alerts.
  * Filtered by tenant (whitelabel).
  */
-async function getPendingApprovalsAndAlerts(tenant: string): Promise<{
+async function getPendingApprovalsAndAlerts(tenant: string, unread?: UnreadParts): Promise<{
   approvalsPending: Array<{ id: string; domain: string; action: string; resourceId: string; requestedAt: string }>;
   alerts: Array<{ id: string; level: string; message: string; at: string }>;
 }> {
@@ -262,6 +273,7 @@ async function getPendingApprovalsAndAlerts(tenant: string): Promise<{
       });
     }
   } catch (err: any) {
+    unread?.add('Pending approvals', err);
   }
   return { approvalsPending, alerts };
 }
@@ -270,6 +282,7 @@ const REPORT_PLAYER_FIELDS = new Set(['activePlayers', 'newPlayers', 'totalPlaye
 const REPORT_MONEY_FIELDS = new Set(['totalDeposits', 'totalWithdrawals', 'netDeposits']);
 
 export interface DashboardReportDeps extends CoreDeps {
+  /** Reports an active count it could not read to `unread`, as the full dashboard's reader does. */
   players: typeof getPlayerStatistics;
   ledger: typeof getLedgerAggregatesByWalletDb;
   manual: typeof getManualDepositWithdrawalStatsTenantDb;
@@ -285,8 +298,9 @@ const reportDeps: DashboardReportDeps = {
  * does not need sports analytics, commissions, alerts or advanced metrics.
  * Use the same readers/date semantics as the full dashboard; in core mode the
  * same rule too: money in the platform's currency, a whitelabel that cannot be
- * read left out and named in leftOut. Unsupported fields
- * return null so the caller falls back to the complete calculation. */
+ * read left out and named in leftOut. For one whitelabel an active count that could
+ * not be read is named in unread; in core mode that whitelabel is left out. Unsupported
+ * fields return null so the caller falls back to the complete calculation. */
 export async function getDashboardReportKPIs(
   tenant: string | undefined,
   whitelabelId: string | undefined,
@@ -294,24 +308,29 @@ export async function getDashboardReportKPIs(
   fields: ReadonlySet<string> | undefined,
   deps: DashboardReportDeps = reportDeps,
 ): Promise<Partial<DashboardKPIs> | null> {
-  if (!fields || [...fields].some(field => !REPORT_PLAYER_FIELDS.has(field) && !REPORT_MONEY_FIELDS.has(field) && field !== 'leftOut')) return null;
+  if (!fields || [...fields].some(field => !REPORT_PLAYER_FIELDS.has(field) && !REPORT_MONEY_FIELDS.has(field) && field !== 'leftOut' && field !== 'unread')) return null;
   if (fields.size === 0) return {};
   const from = toDate(dateRange?.dateFrom, new Date(Date.now() - 7 * 86400000));
   const to = toDate(dateRange?.dateTo, new Date());
   const needPlayers = [...fields].some(field => REPORT_PLAYER_FIELDS.has(field));
   const needMoney = [...fields].some(field => REPORT_MONEY_FIELDS.has(field));
+  const core = !tenant || !whitelabelId;
+  const unread = new UnreadParts(tenant ?? '', deps.warnUnread);
   const readOne = async (id: string) => {
+    const missed = core ? new UnreadParts(id, deps.warnUnread) : unread;
     const [players, ledger, manual] = await Promise.all([
-      needPlayers ? deps.players(id, from, to) : null,
+      needPlayers ? deps.players(id, from, to, missed) : null,
       needMoney ? deps.ledger({ tenant: id, dateFrom: from, dateTo: to }) : null,
       needMoney ? deps.manual({ tenant: id, dateFrom: from, dateTo: to }) : null,
     ]);
+    // "All whitelabels": a whitelabel with a part it could not read is left out whole.
+    if (core) missed.orThrow();
     const totalDeposits = (ledger?.depositVolume ?? 0) + (manual?.manualDepositVolume ?? 0);
     const totalWithdrawals = (ledger?.withdrawalVolume ?? 0) + (manual?.manualWithdrawalVolume ?? 0);
     return { activePlayers: players?.activePlayers ?? 0, newPlayers: players?.newPlayers ?? 0, totalPlayers: players?.totalPlayers ?? 0,
       totalDeposits, totalWithdrawals, netDeposits: totalDeposits - totalWithdrawals };
   };
-  const read = !tenant || !whitelabelId
+  const read = core
     ? await readEveryWhitelabel(deps, readOne)
     : { parts: [{ value: await readOne(tenant), factor: 1 }], leftOut: [] };
   const rows = read.parts.map(({ value, factor }) => scaled(value, factor, [...REPORT_MONEY_FIELDS] as Array<keyof typeof value>));
@@ -321,6 +340,10 @@ export async function getDashboardReportKPIs(
       result.leftOut = read.leftOut;
       continue;
     }
+    if (field === 'unread') {
+      result.unread = unread.list();
+      continue;
+    }
     const key = field as keyof typeof rows[number];
     const value = rows.reduce((sum, row) => sum + row[key], 0);
     result[key] = REPORT_PLAYER_FIELDS.has(key) ? Math.floor(value) : value;
@@ -328,44 +351,85 @@ export async function getDashboardReportKPIs(
   return result;
 }
 
-/** The reads behind getDashboardKPIs in "All whitelabels" mode, on one object so the unit tests can stand in for them. */
+type KpiFilter = { tenant: string; whitelabelId: string; dateFrom: Date; dateTo: Date; currency: string };
+type GameKPIs = { totalStakes: number; grossGamingRevenue: number; totalExposure?: number; betCount: number };
+
+/**
+ * Where one whitelabel's KPIs come from; the unit tests stand in for them. The readers that used to count a
+ * failure as 0 (commission, players' active count, agents, advanced metrics, approvals) still answer their old
+ * fallback but report the failure to `unread`.
+ */
+export interface KpiSources {
+  sports: (filter: KpiFilter) => Promise<GameKPIs>;
+  casino: (filter: KpiFilter) => Promise<GameKPIs>;
+  matka: (filter: KpiFilter) => Promise<GameKPIs>;
+  bonus: (filter: KpiFilter) => Promise<{ totalRedeemed: number }>;
+  commission: typeof computeWhitelabelGrossCommission;
+  players: typeof getPlayerStatistics;
+  agents: typeof getAgentStats;
+  advanced: typeof getAdvancedMetrics;
+  approvals: typeof getPendingApprovalsAndAlerts;
+  ledger: typeof getLedgerAggregatesByWalletDb;
+  manual: typeof getManualDepositWithdrawalStatsTenantDb;
+}
+export const kpiSources: KpiSources = {
+  sports: filter => sportsReportingRepo.getSportsKPIs(filter as any),
+  casino: filter => casinoReportingRepo.getCasinoKPIs(filter as any),
+  matka: filter => matkaReportingRepo.getMatkaKPIs(filter as any),
+  bonus: filter => bonusReportingRepo.getBonusKPIs(filter as any),
+  commission: computeWhitelabelGrossCommission,
+  players: getPlayerStatistics,
+  agents: getAgentStats,
+  advanced: getAdvancedMetrics,
+  approvals: getPendingApprovalsAndAlerts,
+  ledger: getLedgerAggregatesByWalletDb,
+  manual: getManualDepositWithdrawalStatsTenantDb,
+};
+
+/** The reads behind getDashboardKPIs, on one object so the unit tests can stand in for them. */
 export interface DashboardKPIDeps extends CoreDeps {
-  /** One whitelabel's KPIs in its own `currency`; rejects when any of its reads fails. */
-  kpis: (tenant: string, currency: string, dateFrom: Date, dateTo: Date) => Promise<DashboardKPIs>;
+  /** "All whitelabels": one whitelabel's KPIs in its own `currency`; rejects when any of its reads fails. Defaults
+   *  to readWhitelabelKPIs over `sources`. */
+  kpis?: (tenant: string, currency: string, dateFrom: Date, dateTo: Date) => Promise<DashboardKPIs>;
+  /** Where each whitelabel's KPIs come from (kpiSources). */
+  sources?: KpiSources;
 }
 
 /**
  * One whitelabel's KPIs for "All whitelabels" mode, in its own `currency`. Every read must answer: a failure
- * rejects, and core mode then leaves the whitelabel out and names it (it used to count that read as 0). The
- * whitelabel path below is unchanged. Readers that keep their own fallback inside them (gross commission, agent
- * stats, advanced metrics, pending approvals) keep it in both modes.
+ * rejects, and so does a part one of the fallback readers could not read (commission, active players, agents,
+ * advanced metrics, approvals); core mode then leaves the whitelabel out and names it (it used to count as 0).
  */
-async function readWhitelabelKPIs(wlId: string, wlCurrency: string, dateFrom: Date, dateTo: Date): Promise<DashboardKPIs> {
+async function readWhitelabelKPIs(
+  wlId: string, wlCurrency: string, dateFrom: Date, dateTo: Date, sources: KpiSources, warnUnread?: (detail: UnreadDetail) => void,
+): Promise<DashboardKPIs> {
+  const unread = new UnreadParts(wlId, warnUnread);
   const commonFilter = { tenant: wlId, whitelabelId: wlId, dateFrom, dateTo, currency: wlCurrency };
   const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission] = await Promise.all([
-    sportsReportingRepo.getSportsKPIs(commonFilter as any),
-    casinoReportingRepo.getCasinoKPIs(commonFilter as any),
-    matkaReportingRepo.getMatkaKPIs(commonFilter as any),
-    bonusReportingRepo.getBonusKPIs(commonFilter as any),
-    computeWhitelabelGrossCommission(wlId, dateFrom, dateTo, wlCurrency),
+    sources.sports(commonFilter),
+    sources.casino(commonFilter),
+    sources.matka(commonFilter),
+    sources.bonus(commonFilter),
+    sources.commission(wlId, dateFrom, dateTo, wlCurrency, unread),
   ]);
 
   const turnover = sportsKPIs.totalStakes + casinoKPIs.totalStakes + matkaKPIs.totalStakes;
   const ggr = sportsKPIs.grossGamingRevenue + casinoKPIs.grossGamingRevenue + matkaKPIs.grossGamingRevenue;
   const ngr = ggr - grossCommission - bonusKPIs.totalRedeemed;
-  const exposure = sportsKPIs.totalExposure + matkaKPIs.totalExposure;
+  const exposure = (sportsKPIs.totalExposure ?? 0) + (matkaKPIs.totalExposure ?? 0);
 
   const [ledgerStats, manualStats] = await Promise.all([
-    getLedgerAggregatesByWalletDb({ tenant: wlId, dateFrom, dateTo }),
-    getManualDepositWithdrawalStatsTenantDb({ tenant: wlId, dateFrom, dateTo }),
+    sources.ledger({ tenant: wlId, dateFrom, dateTo }),
+    sources.manual({ tenant: wlId, dateFrom, dateTo }),
   ]);
   const combinedDepositVolume = (ledgerStats.depositVolume || 0) + (manualStats.manualDepositVolume || 0);
   const combinedWithdrawalVolume = (ledgerStats.withdrawalVolume || 0) + (manualStats.manualWithdrawalVolume || 0);
 
-  const playerStats = await getPlayerStatistics(wlId, dateFrom, dateTo);
-  const agentStats = await getAgentStats(wlId, dateFrom, dateTo);
-  const advancedMetrics = await getAdvancedMetrics(wlId, dateFrom, dateTo, playerStats, ledgerStats, turnover, ggr, exposure);
-  const { approvalsPending, alerts } = await getPendingApprovalsAndAlerts(wlId);
+  const playerStats = await sources.players(wlId, dateFrom, dateTo, unread);
+  const agentStats = await sources.agents(wlId, dateFrom, dateTo, unread);
+  const advancedMetrics = await sources.advanced(wlId, dateFrom, dateTo, playerStats, ledgerStats, turnover, ggr, exposure, undefined, unread);
+  const { approvalsPending, alerts } = await sources.approvals(wlId, unread);
+  unread.orThrow();
 
   return {
     turnover,
@@ -405,7 +469,7 @@ async function readWhitelabelKPIs(wlId: string, wlCurrency: string, dateFrom: Da
   };
 }
 
-const kpiDeps: DashboardKPIDeps = { ...coreDeps, kpis: readWhitelabelKPIs };
+const kpiDeps: DashboardKPIDeps = { ...coreDeps, sources: kpiSources };
 
 /**
  * Get dashboard KPIs by aggregating data from all domains.
@@ -420,11 +484,15 @@ export async function getDashboardKPIs(
   dateRange?: DashboardDateRange,
   deps: DashboardKPIDeps = kpiDeps,
 ): Promise<DashboardKPIs> {
+  const sources = deps.sources ?? kpiSources;
   if (!tenant || !whitelabelId) {
     const dateFrom = toDate(dateRange?.dateFrom, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
     const dateTo = toDate(dateRange?.dateTo, new Date());
-    return sumCoreKPIs(await readEveryWhitelabel(deps, (id, currency) => deps.kpis(id, currency, dateFrom, dateTo)));
+    const read = deps.kpis ?? ((id: string, currency: string, from: Date, to: Date) => readWhitelabelKPIs(id, currency, from, to, sources, deps.warnUnread));
+    return { ...sumCoreKPIs(await readEveryWhitelabel(deps, (id, currency) => read(id, currency, dateFrom, dateTo))), unread: [] };
   }
+  // One whitelabel: a part that could not be read keeps its old figure and is named in `unread`, never a silent 0.
+  const unread = new UnreadParts(tenant, deps.warnUnread);
   // Convert date range to Date objects with validation
   let dateFrom: Date;
   let dateTo: Date;
@@ -472,7 +540,7 @@ export async function getDashboardKPIs(
   const defaultDateTo = new Date();
 
   // Fetch whitelabel base currency so repos filter by it and return amounts in that currency (no round-trip)
-  const whitelabelCurrency = await getWhitelabelBaseCurrency(tenant);
+  const whitelabelCurrency = await deps.currency(tenant);
 
   const commonFilter = {
     tenant,
@@ -486,20 +554,13 @@ export async function getDashboardKPIs(
   const effectiveDateFrom = toDate(dateFrom, defaultDateFrom);
   const effectiveDateTo = toDate(dateTo, defaultDateTo);
 
+  const noGames: GameKPIs = { totalStakes: 0, grossGamingRevenue: 0, totalExposure: 0, betCount: 0 };
   const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission] = await Promise.all([
-    sportsReportingRepo.getSportsKPIs(commonFilter as any).catch(err => {
-      return { totalStakes: 0, grossGamingRevenue: 0, totalExposure: 0, betCount: 0 };
-    }),
-    casinoReportingRepo.getCasinoKPIs(commonFilter as any).catch(err => {
-      return { totalStakes: 0, grossGamingRevenue: 0, betCount: 0 };
-    }),
-    matkaReportingRepo.getMatkaKPIs(commonFilter as any).catch(err => {
-      return { totalStakes: 0, grossGamingRevenue: 0, totalExposure: 0, betCount: 0 };
-    }),
-    bonusReportingRepo.getBonusKPIs(commonFilter as any).catch(err => {
-      return { totalRedeemed: 0 };
-    }),
-    computeWhitelabelGrossCommission(tenant, effectiveDateFrom, effectiveDateTo, whitelabelCurrency),
+    readOr(() => sources.sports(commonFilter), 'Sports', noGames, unread),
+    readOr(() => sources.casino(commonFilter), 'Casino', noGames, unread),
+    readOr(() => sources.matka(commonFilter), 'Matka', noGames, unread),
+    readOr(() => sources.bonus(commonFilter), 'Bonus', { totalRedeemed: 0 }, unread),
+    sources.commission(tenant, effectiveDateFrom, effectiveDateTo, whitelabelCurrency, unread),
   ]);
 
   const turnover = sportsKPIs.totalStakes + casinoKPIs.totalStakes + matkaKPIs.totalStakes;
@@ -515,12 +576,12 @@ export async function getDashboardKPIs(
   // Get deposits and withdrawals from request tables + manual admin deposits/withdrawals
   // These amounts are already stored in the local currency (not USD), so NO conversion needed
   const [ledgerStats, manualStats] = await Promise.all([
-    getLedgerAggregatesByWalletDb({
+    sources.ledger({
       tenant,
       dateFrom: dateFrom,
       dateTo: dateTo,
     }),
-    getManualDepositWithdrawalStatsTenantDb({
+    sources.manual({
       tenant,
       dateFrom: dateFrom,
       dateTo: dateTo,
@@ -536,10 +597,10 @@ export async function getDashboardKPIs(
   };
 
   // Get player statistics
-  const playerStats = await getPlayerStatistics(tenant, dateFrom, dateTo);
+  const playerStats = await sources.players(tenant, dateFrom, dateTo, unread);
 
   // Get agent settlement and commission stats
-  let agentStats = await getAgentStats(tenant, dateFrom, dateTo);
+  let agentStats = await sources.agents(tenant, dateFrom, dateTo, unread);
   
   // Ensure agentStats is always a valid object with all required fields
   if (!agentStats || typeof agentStats !== 'object') {
@@ -561,7 +622,7 @@ export async function getDashboardKPIs(
   };
   
   // Get advanced metrics (pass converted stats and currency conversion function)
-  const advancedMetrics = await getAdvancedMetrics(
+  const advancedMetrics = await sources.advanced(
     tenant, 
     dateFrom, 
     dateTo, 
@@ -570,6 +631,8 @@ export async function getDashboardKPIs(
     turnover, 
     ggr, 
     exposure,
+    undefined,
+    unread,
   );
 
   // Calculate liquidity (simplified: sum of all matched stakes + unmatched liability)
@@ -582,7 +645,7 @@ export async function getDashboardKPIs(
   const upcomingDrawCutoffs = 0; // TODO: Implement actual draw cutoffs query
 
   // Get pending approvals and alerts from deposit/withdrawal requests
-  const { approvalsPending, alerts } = await getPendingApprovalsAndAlerts(tenant);
+  const { approvalsPending, alerts } = await sources.approvals(tenant, unread);
 
   // Get audit spotlight (simplified - would need actual audit system)
   const auditSpotlight: Array<{ id: string; actorId: string; domain: string; action: string; timestamp: string }> = [];
@@ -603,141 +666,82 @@ export async function getDashboardKPIs(
     return String(val);
   };
 
-  try {
-    return {
-      turnover: safeNumber(turnover),
-      sportsTurnover: safeNumber(sportsKPIs.totalStakes || 0),
-      casinoTurnover: safeNumber(casinoKPIs.totalStakes || 0),
-      matkaTurnover: safeNumber(matkaKPIs.totalStakes || 0),
-      ggr: safeNumber(ggr),
-      ngr: safeNumber(ngr),
-      liquidity: safeNumber(liquidity),
-      exposure: safeNumber(exposure),
-      unmatchedOrders: Math.floor(safeNumber(unmatchedOrders)),
-      upcomingDrawCutoffs: Math.floor(safeNumber(upcomingDrawCutoffs)),
-      jackpotStatus: 'Stable', // TODO: Implement actual jackpot status
-      alerts: alerts.map(a => ({
-        id: safeString(a.id),
-        level: safeString(a.level),
-        message: safeString(a.message),
-        at: safeString(a.at || new Date().toISOString()),
-      })),
-      approvalsPending: approvalsPending.map(a => ({
-        id: safeString(a.id),
-        domain: safeString(a.domain),
-        action: safeString(a.action),
-        resourceId: safeString(a.resourceId),
-        requestedAt: safeString(a.requestedAt || new Date().toISOString()),
-      })),
-      auditSpotlight: auditSpotlight.map(a => ({
-        id: safeString(a.id),
-        actorId: safeString(a.actorId),
-        domain: safeString(a.domain),
-        action: safeString(a.action),
-        timestamp: safeString(a.timestamp || new Date().toISOString()),
-      })),
-      // Enhanced metrics (using converted amounts in whitelabel currency)
-      totalDeposits: safeNumber(convertedLedgerStats.depositVolume),
-      totalWithdrawals: safeNumber(convertedLedgerStats.withdrawalVolume),
-      netDeposits: safeNumber(convertedLedgerStats.depositVolume - convertedLedgerStats.withdrawalVolume),
-      sportsGGR: safeNumber(sportsGGR),
-      casinoGGR: safeNumber(casinoGGR),
-      matkaGGR: safeNumber(matkaGGR),
-      activePlayers: Math.floor(safeNumber(playerStats.activePlayers)),
-      newPlayers: Math.floor(safeNumber(playerStats.newPlayers)),
-      totalPlayers: Math.floor(safeNumber(playerStats.totalPlayers)),
-      totalBets: Math.floor(safeNumber(sportsKPIs.betCount + casinoKPIs.betCount + matkaKPIs.betCount)),
-      sportsBets: Math.floor(safeNumber(sportsKPIs.betCount)),
-      casinoBets: Math.floor(safeNumber(casinoKPIs.betCount)),
-      matkaBets: Math.floor(safeNumber(matkaKPIs.betCount)),
-      agentCommission: safeNumber(agentCommission),
-      bonusPayouts: safeNumber(bonusPayouts),
-      // Agent stats — amounts in agent_ledger / agent_settlements are already in whitelabel currency
-      totalSettlement: safeNumber(agentStats.totalSettlement),
-      liveSettlement: safeNumber(agentStats.liveSettlement),
-      liveCommission: safeNumber(agentCommission),
-      totalCommission: safeNumber(agentStats.totalCommission),
-      // Advanced metrics
-      ftd: safeNumber(advancedMetrics.ftd),
-      ftdCount: Math.floor(safeNumber(advancedMetrics.ftdCount)),
-      ltv: safeNumber(advancedMetrics.ltv),
-      arpu: safeNumber(advancedMetrics.arpu),
-      arppu: safeNumber(advancedMetrics.arppu),
-      conversionRate: safeNumber(advancedMetrics.conversionRate),
-      retentionRate: safeNumber(advancedMetrics.retentionRate),
-      churnRate: safeNumber(advancedMetrics.churnRate),
-      dauMauRatio: safeNumber(advancedMetrics.dauMauRatio),
-      avgSessionDuration: safeNumber(advancedMetrics.avgSessionDuration),
-      avgBetSize: safeNumber(advancedMetrics.avgBetSize),
-      winRate: safeNumber(advancedMetrics.winRate),
-      riskScore: safeNumber(advancedMetrics.riskScore),
-      complianceScore: safeNumber(advancedMetrics.complianceScore),
-      revenueGrowth: safeNumber(advancedMetrics.revenueGrowth),
-      playerGrowth: safeNumber(advancedMetrics.playerGrowth),
-      depositGrowth: safeNumber(advancedMetrics.depositGrowth),
-      totalSessions: Math.floor(safeNumber(advancedMetrics.totalSessions)),
-      avgSessionsPerUser: safeNumber(advancedMetrics.avgSessionsPerUser),
-      bounceRate: safeNumber(advancedMetrics.bounceRate),
-    };
-  } catch (error: any) {
-    // Return a safe fallback response
-    const now = new Date().toISOString();
-    return {
-      turnover: 0,
-      sportsTurnover: 0,
-      casinoTurnover: 0,
-      matkaTurnover: 0,
-      ggr: 0,
-      ngr: 0,
-      liquidity: 0,
-      exposure: 0,
-      unmatchedOrders: 0,
-      upcomingDrawCutoffs: 0,
-      jackpotStatus: 'Stable',
-      alerts: [],
-      approvalsPending: [],
-      auditSpotlight: [],
-      totalDeposits: 0,
-      totalWithdrawals: 0,
-      netDeposits: 0,
-      sportsGGR: 0,
-      casinoGGR: 0,
-      matkaGGR: 0,
-      activePlayers: 0,
-      newPlayers: 0,
-      totalPlayers: 0,
-      totalBets: 0,
-      sportsBets: 0,
-      casinoBets: 0,
-      matkaBets: 0,
-      agentCommission: 0,
-      bonusPayouts: 0,
-      totalSettlement: 0,
-      liveSettlement: 0,
-      liveCommission: 0,
-      totalCommission: 0,
-      ftd: 0,
-      ftdCount: 0,
-      ltv: 0,
-      arpu: 0,
-      arppu: 0,
-      conversionRate: 0,
-      retentionRate: 0,
-      churnRate: 0,
-      dauMauRatio: 0,
-      avgSessionDuration: 0,
-      avgBetSize: 0,
-      winRate: 0,
-      riskScore: 0,
-      complianceScore: 0,
-      revenueGrowth: 0,
-      playerGrowth: 0,
-      depositGrowth: 0,
-      totalSessions: 0,
-      avgSessionsPerUser: 0,
-      bounceRate: 0,
-    };
-  }
+  return {
+    turnover: safeNumber(turnover),
+    sportsTurnover: safeNumber(sportsKPIs.totalStakes || 0),
+    casinoTurnover: safeNumber(casinoKPIs.totalStakes || 0),
+    matkaTurnover: safeNumber(matkaKPIs.totalStakes || 0),
+    ggr: safeNumber(ggr),
+    ngr: safeNumber(ngr),
+    liquidity: safeNumber(liquidity),
+    exposure: safeNumber(exposure),
+    unmatchedOrders: Math.floor(safeNumber(unmatchedOrders)),
+    upcomingDrawCutoffs: Math.floor(safeNumber(upcomingDrawCutoffs)),
+    jackpotStatus: 'Stable', // TODO: Implement actual jackpot status
+    alerts: alerts.map(a => ({
+      id: safeString(a.id),
+      level: safeString(a.level),
+      message: safeString(a.message),
+      at: safeString(a.at || new Date().toISOString()),
+    })),
+    approvalsPending: approvalsPending.map(a => ({
+      id: safeString(a.id),
+      domain: safeString(a.domain),
+      action: safeString(a.action),
+      resourceId: safeString(a.resourceId),
+      requestedAt: safeString(a.requestedAt || new Date().toISOString()),
+    })),
+    auditSpotlight: auditSpotlight.map(a => ({
+      id: safeString(a.id),
+      actorId: safeString(a.actorId),
+      domain: safeString(a.domain),
+      action: safeString(a.action),
+      timestamp: safeString(a.timestamp || new Date().toISOString()),
+    })),
+    // Enhanced metrics (using converted amounts in whitelabel currency)
+    totalDeposits: safeNumber(convertedLedgerStats.depositVolume),
+    totalWithdrawals: safeNumber(convertedLedgerStats.withdrawalVolume),
+    netDeposits: safeNumber(convertedLedgerStats.depositVolume - convertedLedgerStats.withdrawalVolume),
+    sportsGGR: safeNumber(sportsGGR),
+    casinoGGR: safeNumber(casinoGGR),
+    matkaGGR: safeNumber(matkaGGR),
+    activePlayers: Math.floor(safeNumber(playerStats.activePlayers)),
+    newPlayers: Math.floor(safeNumber(playerStats.newPlayers)),
+    totalPlayers: Math.floor(safeNumber(playerStats.totalPlayers)),
+    totalBets: Math.floor(safeNumber(sportsKPIs.betCount + casinoKPIs.betCount + matkaKPIs.betCount)),
+    sportsBets: Math.floor(safeNumber(sportsKPIs.betCount)),
+    casinoBets: Math.floor(safeNumber(casinoKPIs.betCount)),
+    matkaBets: Math.floor(safeNumber(matkaKPIs.betCount)),
+    agentCommission: safeNumber(agentCommission),
+    bonusPayouts: safeNumber(bonusPayouts),
+    // Agent stats — amounts in agent_ledger / agent_settlements are already in whitelabel currency
+    totalSettlement: safeNumber(agentStats.totalSettlement),
+    liveSettlement: safeNumber(agentStats.liveSettlement),
+    liveCommission: safeNumber(agentCommission),
+    totalCommission: safeNumber(agentStats.totalCommission),
+    // Advanced metrics
+    ftd: safeNumber(advancedMetrics.ftd),
+    ftdCount: Math.floor(safeNumber(advancedMetrics.ftdCount)),
+    ltv: safeNumber(advancedMetrics.ltv),
+    arpu: safeNumber(advancedMetrics.arpu),
+    arppu: safeNumber(advancedMetrics.arppu),
+    conversionRate: safeNumber(advancedMetrics.conversionRate),
+    retentionRate: safeNumber(advancedMetrics.retentionRate),
+    churnRate: safeNumber(advancedMetrics.churnRate),
+    dauMauRatio: safeNumber(advancedMetrics.dauMauRatio),
+    avgSessionDuration: safeNumber(advancedMetrics.avgSessionDuration),
+    avgBetSize: safeNumber(advancedMetrics.avgBetSize),
+    winRate: safeNumber(advancedMetrics.winRate),
+    riskScore: safeNumber(advancedMetrics.riskScore),
+    complianceScore: safeNumber(advancedMetrics.complianceScore),
+    revenueGrowth: safeNumber(advancedMetrics.revenueGrowth),
+    playerGrowth: safeNumber(advancedMetrics.playerGrowth),
+    depositGrowth: safeNumber(advancedMetrics.depositGrowth),
+    totalSessions: Math.floor(safeNumber(advancedMetrics.totalSessions)),
+    avgSessionsPerUser: safeNumber(advancedMetrics.avgSessionsPerUser),
+    bounceRate: safeNumber(advancedMetrics.bounceRate),
+    unread: unread.list(),
+  };
 }
 
 /** IST, the zone the admin client keys its chart days in: core-mode trends key their days here, and a
@@ -758,7 +762,8 @@ export interface DashboardTrendDeps extends CoreDeps {
   matka: (filter: TrendFilter) => Promise<GameTrendDay[]>;
   money: (tenant: string, dateFrom: Date, dateTo: Date, tz: string) => Promise<MoneyTrendDay[]>;
   players: (tenant: string, dateFrom: Date, dateTo: Date, tz: string) => Promise<PlayerTrendDay[]>;
-  commission: (tenant: string, dateFrom: Date, dateTo: Date, currency: string) => Promise<number>;
+  /** Reports commission it could not work out (a root agent failing) to `unread`. */
+  commission: (tenant: string, dateFrom: Date, dateTo: Date, currency: string, unread?: UnreadParts) => Promise<number>;
   bonus: (filter: TrendFilter) => Promise<{ totalRedeemed: number }>;
 }
 /** The real readers behind getDashboardTrends (a test may replace some, e.g. the whitelabel list). */
@@ -786,23 +791,22 @@ interface TrendParts {
 
 /**
  * Reads one whitelabel's trend inputs: amounts in `currency`, money and player days keyed in `tz`. Every read must
- * answer, except that for one whitelabel (`bonusMayFail`) a failed bonus read counts as none, as it always has.
- * In core mode a failed read leaves the whitelabel out (it used to count as nothing).
+ * answer, except the bonus and the commission: one that fails counts as none but is named in `unread`. In core
+ * mode the caller then leaves the whitelabel out (orThrow), as it does for any failed read.
  */
 async function readTrendParts(
   tenant: string, whitelabelId: string, dateFrom: Date, dateTo: Date, currency: string, tz: string,
-  deps: DashboardTrendDeps, bonusMayFail: boolean,
+  deps: DashboardTrendDeps, unread: UnreadParts,
 ): Promise<TrendParts> {
   const filter: TrendFilter = { tenant, whitelabelId, dateFrom, dateTo, currency };
-  const bonusRead = deps.bonus(filter);
   const [sports, casino, matka, money, players, commission, bonus] = await Promise.all([
     deps.sports(filter),
     deps.casino(filter),
     deps.matka(filter),
     deps.money(tenant, dateFrom, dateTo, tz),
     deps.players(tenant, dateFrom, dateTo, tz),
-    deps.commission(tenant, dateFrom, dateTo, currency),
-    bonusMayFail ? bonusRead.catch(() => ({ totalRedeemed: 0 })) : bonusRead,
+    deps.commission(tenant, dateFrom, dateTo, currency, unread),
+    readOr(() => deps.bonus(filter), 'Bonus', { totalRedeemed: 0 }, unread),
   ]);
   return {
     games: [[sports, 'sportsGGR'], [casino, 'casinoGGR'], [matka, 'matkaGGR']],
@@ -875,10 +879,12 @@ function mergeTrendParts(parts: TrendParts[], dateFrom: Date, dateTo: Date, tz: 
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
-/** The daily charts' days, and in "All whitelabels" mode the whitelabels they leave out (empty otherwise). */
+/** The daily charts' days, in "All whitelabels" mode the whitelabels they leave out, and for one whitelabel the
+ *  parts it could not read (each empty otherwise). */
 export interface DashboardTrendSeries {
   days: DashboardTrendPoint[];
   leftOut: string[];
+  unread: string[];
 }
 
 /**
@@ -903,30 +909,39 @@ export async function getDashboardTrendSeries(
   const dateTo = toDate(dateRange?.dateTo, new Date());
 
   if (!tenant || !whitelabelId) {
-    const read = await readEveryWhitelabel(deps, (id, currency) => readTrendParts(id, id, dateFrom, dateTo, currency, IST_TZ, deps, false));
+    const read = await readEveryWhitelabel(deps, async (id, currency) => {
+      const unread = new UnreadParts(id, deps.warnUnread);
+      const parts = await readTrendParts(id, id, dateFrom, dateTo, currency, IST_TZ, deps, unread);
+      unread.orThrow();
+      return parts;
+    });
     const parts = read.parts.map(({ value, factor }) => scaleTrendParts(value, factor));
-    return { days: mergeTrendParts(parts, dateFrom, dateTo, IST_TZ), leftOut: read.leftOut };
+    return { days: mergeTrendParts(parts, dateFrom, dateTo, IST_TZ), leftOut: read.leftOut, unread: [] };
   }
 
   const [currency, tz] = await Promise.all([deps.currency(tenant), deps.timezone(tenant)]);
-  const parts = await readTrendParts(tenant, whitelabelId, dateFrom, dateTo, currency, tz, deps, true);
-  return { days: mergeTrendParts([parts], dateFrom, dateTo, tz), leftOut: [] };
+  const unread = new UnreadParts(tenant, deps.warnUnread);
+  const parts = await readTrendParts(tenant, whitelabelId, dateFrom, dateTo, currency, tz, deps, unread);
+  return { days: mergeTrendParts([parts], dateFrom, dateTo, tz), leftOut: [], unread: unread.list() };
 }
 
-/** The days of getDashboardTrendSeries alone (Query.dashboardTrends, which other pages and the assistant read). */
+/** The days of getDashboardTrendSeries alone (Query.dashboardTrends, which other pages read). The bare days cannot
+ *  say what they miss, so a part that could not be read fails them instead of showing as none. */
 export async function getDashboardTrends(
   tenant: string | undefined,
   whitelabelId?: string | undefined,
   dateRange?: DashboardDateRange,
   deps: DashboardTrendDeps = dashboardTrendReaders,
 ): Promise<DashboardTrendPoint[]> {
-  return (await getDashboardTrendSeries(tenant, whitelabelId, dateRange, deps)).days;
+  const series = await getDashboardTrendSeries(tenant, whitelabelId, dateRange, deps);
+  if (series.unread.length > 0) throw new Error(`${listed(series.unread)} could not be read`);
+  return series.days;
 }
 
 /**
  * Get agent settlement and commission stats
  */
-async function getAgentStats(tenant: string, dateFrom: Date, dateTo: Date) {
+async function getAgentStats(tenant: string, dateFrom: Date, dateTo: Date, unread?: UnreadParts) {
   try {
     
     // Total settlement (all time) - sum of all SETTLEMENT entries in agent ledger
@@ -997,7 +1012,8 @@ async function getAgentStats(tenant: string, dateFrom: Date, dateTo: Date) {
       totalCommission: isNaN(totalCommission) || !isFinite(totalCommission) ? 0 : totalCommission,
     };
   } catch (error: any) {
-    // Always return valid numbers, never null or undefined
+    // Always return valid numbers, never null or undefined; the dashboard is told they could not be read
+    unread?.add('Agent settlements', error);
     return {
       totalSettlement: 0,
       liveSettlement: 0,
@@ -1018,7 +1034,8 @@ async function getAdvancedMetrics(
   turnover: number,
   ggr: number,
   exposure: number,
-  convertToWhitelabelCurrency?: (usdAmount: number) => number
+  convertToWhitelabelCurrency?: (usdAmount: number) => number,
+  unread?: UnreadParts,
 ) {
   try {
     // Calculate FTD (First Time Deposits) - players who made their first deposit in this period
@@ -1230,6 +1247,7 @@ async function getAdvancedMetrics(
       bounceRate,
     };
   } catch (error: any) {
+    unread?.add('Player metrics', error);
     return {
       ftd: 0,
       ftdCount: 0,
@@ -1258,7 +1276,7 @@ async function getAdvancedMetrics(
 /**
  * Get player statistics
  */
-async function getPlayerStatistics(tenant: string, dateFrom: Date, dateTo: Date) {
+async function getPlayerStatistics(tenant: string, dateFrom: Date, dateTo: Date, unread?: UnreadParts) {
   // Ensure dates are Date objects
   const fromDate = dateFrom instanceof Date ? dateFrom : new Date(dateFrom);
   const toDate = dateTo instanceof Date ? dateTo : new Date(dateTo);
@@ -1312,6 +1330,7 @@ async function getPlayerStatistics(tenant: string, dateFrom: Date, dateTo: Date)
     activePlayersCount = Number(activePlayersQuery[0]?.activeCount || 0);
   } catch (error) {
     activePlayersCount = 0;
+    unread?.add('Active players', error);
   }
 
   return {

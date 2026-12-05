@@ -183,12 +183,30 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
     await assert.rejects(getDashboardTrends('b', 'b', range, deps), /Unavailable/);
   });
 
-  it('leaves a whitelabel out when its bonus read fails; for one whitelabel that read still counts as none, as before', async () => {
+  it('leaves a whitelabel out when its bonus read fails; for one whitelabel Bonus is named, never a silent 0', async () => {
     const { deps } = recording();
+    deps.warnUnread = () => {};
     deps.bonus = async f => (f.tenant === 'b' ? Promise.reject(new Error('Unavailable')) : { totalRedeemed: 10 });
-    assert.deepEqual((await getDashboardTrendSeries(undefined, undefined, range, deps)).leftOut, ['Brand B']);
-    const points = await getDashboardTrends('b', 'b', range, deps);
-    near(points.reduce((sum, p) => sum + p.ngr, 0), 200 - 20, 'NGR with no bonus');
+    const core = await getDashboardTrendSeries(undefined, undefined, range, deps);
+    assert.deepEqual([core.leftOut, core.unread], [['Brand B'], []]);
+    const series = await getDashboardTrendSeries('b', 'b', range, deps);
+    assert.deepEqual(series.unread, ['Bonus']);
+    near(series.days.reduce((sum, p) => sum + p.ngr, 0), 200 - 20, 'NGR without the bonus it could not read');
+    // The bare days cannot say what they miss, so they refuse.
+    await assert.rejects(getDashboardTrends('b', 'b', range, deps), /Bonus could not be read/);
+  });
+
+  it('commission it could not work out (a root agent failing) is named for one whitelabel and leaves it out in core mode', async () => {
+    const { deps } = recording();
+    deps.warnUnread = () => {};
+    const commission = deps.commission;
+    deps.commission = async (tenant, from, to, currency, unread) => {
+      if (tenant === 'b') unread?.add('Commission', new Error('root agent r1 failed'));
+      return commission(tenant, from, to, currency);
+    };
+    const core = await getDashboardTrendSeries(undefined, undefined, range, deps);
+    assert.deepEqual([core.leftOut, core.unread], [['Brand B'], []]);
+    assert.deepEqual((await getDashboardTrendSeries('b', 'b', range, deps)).unread, ['Commission']);
   });
 
   it('fails rather than show no days when no whitelabel could be read', async () => {
@@ -204,7 +222,7 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
 
   it('has no days when there is no whitelabel', async () => {
     const { deps } = recording({});
-    assert.deepEqual(await getDashboardTrendSeries(undefined, undefined, range, deps), { days: [], leftOut: [] });
+    assert.deepEqual(await getDashboardTrendSeries(undefined, undefined, range, deps), { days: [], leftOut: [], unread: [] });
   });
 });
 
@@ -228,7 +246,7 @@ describe('dashboardTrends for one whitelabel', () => {
     const { deps, calls } = recording();
     deps.rate = async () => undefined;
     const series = await getDashboardTrendSeries('b', 'b', range, deps);
-    assert.deepEqual(series.leftOut, []);
+    assert.deepEqual([series.leftOut, series.unread], [[], []]);
     assert.equal(series.days.find(p => p.date === '2026-12-01')?.deposits, 100);
     assert.ok(!calls.some(c => c.read === 'currency' && c.tenant === PLATFORM_TENANT), 'the platform currency is not read');
   });

@@ -72,6 +72,8 @@ export function useHomeData() {
   const trends = trendSeries?.days as TrendDay[] | undefined | null
   // "All whitelabels": the whitelabels any of these answers left out, each named once.
   const leftOut = [...new Set<string>([kpis, prev, trendSeries, ops].flatMap((answer) => answer?.leftOut ?? []))]
+  // The parts this period's figures could not read, each named once (the earlier period's only hide the pills).
+  const unread = [...new Set<string>([kpis, trendSeries].flatMap((answer) => answer?.unread ?? []))]
 
   const trendLoad = load(trends, trendQ.loading)
   // An empty answer is not a run of quiet days: no day in the window has any figure.
@@ -82,8 +84,10 @@ export function useHomeData() {
     const n = figure(v)
     return n === undefined ? undefined : conv(n)
   }
-  // Totals that leave out different whitelabels are not like with like: no comparison then.
+  // Totals that leave out different whitelabels, or miss a part either period could not read, are not like with
+  // like: no comparison then.
   const compared = previous !== undefined && comparable(previous) && sameLeftOut(kpis?.leftOut, prev?.leftOut)
+    && (kpis?.unread ?? []).length === 0 && (prev?.unread ?? []).length === 0
   const direct = money(ops?.directWithdrawals)
   const manual = money(ops?.manualWithdrawals)
 
@@ -112,5 +116,6 @@ export function useHomeData() {
     paidManual: manual,
     onlineNow: figure(ops?.onlineNow),
     leftOut,
+    unread,
   }
 }

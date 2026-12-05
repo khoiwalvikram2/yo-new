@@ -66,6 +66,8 @@ export const DASHBOARD_KPIS_QUERY = gql`
     bounceRate
     # "All whitelabels": the whitelabels these figures leave out (empty otherwise)
     leftOut
+    # One whitelabel: the parts these figures could not read ("Sports", "Commission"; empty otherwise)
+    unread
     }
   }
 `;
@@ -78,6 +80,7 @@ export const DASHBOARD_PREVIOUS_KPIS_QUERY = gql`
       ngr
       netDeposits
       leftOut
+      unread
     }
   }
 `;
@@ -107,6 +110,7 @@ export const DASHBOARD_TREND_SERIES_QUERY = gql`
   query DashboardTrendSeries($dateRange: DashboardDateRange) {
     dashboardTrendSeries(dateRange: $dateRange) {
       leftOut
+      unread
       days {
         date
         ngr
@@ -124,6 +128,7 @@ export const DASHBOARD_FINANCIAL_SERIES_QUERY = gql`
   query DashboardFinancialSeries($dateRange: DashboardDateRange) {
     dashboardTrendSeries(dateRange: $dateRange) {
       leftOut
+      unread
       days {
         date
         ggr
@@ -147,6 +152,7 @@ export const TREND_SERIES_LEFT_OUT_QUERY = gql`
   query DashboardTrendSeriesLeftOut($dateRange: DashboardDateRange) {
     dashboardTrendSeries(dateRange: $dateRange) {
       leftOut
+      unread
     }
   }
 `;
@@ -395,7 +401,7 @@ export const DASHBOARD_DRILLDOWN_QUERY = gql`
       title
       subtitle
       columns { key label kind }
-      rows { id cells playerId agentId }
+      rows { id cells playerId agentId currency }
       total
       page
     }

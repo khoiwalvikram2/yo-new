@@ -106,6 +106,14 @@ type OverviewKPIs {
   config, else INR), each whitelabel's converted at the Currency Management rates before adding.
   """
   leftOut: [String!]!
+  """
+  One whitelabel: the parts of these figures that could not be read, by plain name ("Sports", "Casino", "Matka",
+  "Bonus", "Commission", "Active players", "Agent settlements", "Player metrics", "Pending approvals"). The
+  figures that use a part keep its old fallback (they cannot be null), so a client names the parts and does not
+  compare such figures with another period. Empty when everything was read, and always empty in "All
+  whitelabels" mode, where a whitelabel with a part missing is left out whole and named in leftOut.
+  """
+  unread: [String!]!
 }
 
 type DashboardTrendPoint {
@@ -133,6 +141,12 @@ always empty for one whitelabel).
 type DashboardTrendSeries {
   days: [DashboardTrendPoint!]!
   leftOut: [String!]!
+  """
+  One whitelabel: the parts the days could not read ("Bonus", "Commission"), counted as none in NGR. Empty when
+  everything was read, and always empty in "All whitelabels" mode (such a whitelabel is in leftOut).
+  dashboardTrends, which cannot say this, fails instead.
+  """
+  unread: [String!]!
 }
 
 """
@@ -758,6 +772,12 @@ type DashboardDrillRow {
   cells: [String]!
   playerId: Int
   agentId: String
+  """
+  "All whitelabels" mode, where every whitelabel's rows sit together: the currency this row's money is in (its
+  player's or agent's whitelabel's base currency). Null for one whitelabel (the dashboard's own currency) and when
+  the row cannot tell.
+  """
+  currency: String
 }
 
 """The rows behind a dashboard figure, one page of them."""
