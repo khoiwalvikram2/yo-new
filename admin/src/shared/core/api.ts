@@ -15,6 +15,7 @@ import { localStorageService } from '@/shared/services/storage'
 import { useUIStore } from '@/shared/core/uiStore'
 import { useAuthStore } from '@/shared/core/authStore'
 import { keepSignOutReasonForReload, rememberSignOutReason } from '@/shared/core/signOutReason'
+import { waitForDirectorPrefs } from '@/shared/core/directorPrefsGate'
 
 // Endpoints
 const HTTP_URI = import.meta.env.VITE_GRAPHQL_ENDPOINT || 'http://localhost:4000/graphql'
@@ -33,8 +34,15 @@ function operationTarget(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null
 }
 
+function isSuperAdminRole(roles: string[]): boolean {
+  return roles.some((r: string) =>
+    r === 'Super Admin' || r.toLowerCase() === 'super_admin' ||
+    (r.toLowerCase().includes('super') && r.toLowerCase().includes('admin'))
+  )
+}
+
 // Auth Link - CRITICAL: Read from store first so agent login works before persist writes to localStorage
-const authLink = setContext((_, { headers, targetWhitelabelId }) => {
+const authLink = setContext(async (operation, { headers, targetWhitelabelId }) => {
   const storeState = useAuthStore.getState()
   let token = storeState.token
   let agent = storeState.agent
@@ -45,6 +53,11 @@ const authLink = setContext((_, { headers, targetWhitelabelId }) => {
     token = parsed?.state?.token
     agent = agent ?? parsed?.state?.agent
     roles = roles.length ? roles : (parsed?.state?.roles || [])
+  }
+  // A Super Admin's request waits for the mode saved for them, so it never reads the store's default core mode
+  // (directorPrefsGate.ts). The query that loads the saved mode, and an operation that names its whitelabel, go at once.
+  if (isSuperAdminRole(roles) && !operationTarget(targetWhitelabelId) && operation.operationName !== 'MyAdminPreferences') {
+    await waitForDirectorPrefs()
   }
   // CRITICAL: Use UI store instead of direct localStorage access for consistency
   const directorMode = useUIStore.getState().directorMode
@@ -57,16 +70,13 @@ const authLink = setContext((_, { headers, targetWhitelabelId }) => {
   
   try {
     // CRITICAL: Check if user is Super Admin
-    const isSuperAdmin = roles.some((r: string) =>
-      r === 'Super Admin' || r.toLowerCase() === 'super_admin' || 
-      (r.toLowerCase().includes('super') && r.toLowerCase().includes('admin'))
-    )
-    
+    const isSuperAdmin = isSuperAdminRole(roles)
+
     // CRITICAL: Check if user is Whitelabel Admin (only after login)
     const isWhitelabelAdmin = roles.some((r: string) =>
       r === 'Whitelabel Admin' || r.toLowerCase() === 'whitelabel_admin' || r.toLowerCase().includes('whitelabel')
     )
-    
+
     // Super Admin mode handling
     const target = operationTarget(targetWhitelabelId)
     if (isSuperAdmin && target) {
