@@ -61,7 +61,6 @@ export interface BulkConfirmCopy {
 }
 
 export const PAGE_TITLE = 'Casino Vendor Management'
-export const PAGE_SUB = 'Manage vendors and their game configurations'
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 export const DEFAULT_PAGE_SIZE = 20
@@ -80,10 +79,10 @@ export const CATEGORY_OPTIONS: ReadonlyArray<{ value: VendorCategory; label: str
   { value: 'SLOTS', label: 'Slots' },
 ]
 
-/* The legacy selects were placeholder-only with a clear button; their placeholder is now the option that
-   clears the filter, so the unfiltered state reads exactly as before. */
-export const PROVIDER_PLACEHOLDER = 'Filter by Provider'
-export const CATEGORY_PLACEHOLDER = 'Filter by Category'
+/* The legacy selects were placeholder-only with a clear button; the first option now clears the filter and
+   says what the unfiltered list holds. */
+export const ALL_PROVIDERS = 'All providers'
+export const ALL_CATEGORIES = 'All categories'
 
 /** A role naming a whitelabel or a tenant marks a whitelabel admin, who sees no provider filter. */
 export function isWhitelabelAdminRoles(roles: readonly string[] | null | undefined): boolean {
@@ -136,10 +135,6 @@ export function vendorStats(vendors: readonly VendorWithSettings[]): VendorStats
   const enabled = vendors.filter((v) => v.enabled !== false).length
   const disabled = vendors.filter((v) => v.enabled === false).length
   return { total, enabled, disabled }
-}
-
-export function vendorCountLabel(count: number): string {
-  return `${count} ${count === 1 ? 'vendor' : 'vendors'}`
 }
 
 /* ---------- selection (kept in the order the boxes were ticked, as the legacy array was) ---------- */
