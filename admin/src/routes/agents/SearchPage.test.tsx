@@ -141,7 +141,7 @@ test('CREDIT rows show chips and Ref P/L instead of credit used, with D / W / CR
   assert.ok(within(row).getByRole('button', { name: 'Deposit chips to Root Partner' }))
   assert.ok(within(row).getByRole('button', { name: 'Withdraw chips from Root Partner' }))
   assert.ok(within(row).getByRole('button', { name: 'Set credit reference for Root Partner' }))
-  assert.equal(screen.queryByRole('button', { name: 'Settle Now' }), null)
+  assert.ok(screen.queryByRole('button', { name: 'Settle Now' }) === null)
   // The chips read mirrors the list's filters and page.
   const page = calls.find(call => call.name === 'AgentsPage')?.variables
   assert.deepEqual(calls.find(call => call.name === 'AgentsChips')?.variables, page)
@@ -149,7 +149,7 @@ test('CREDIT rows show chips and Ref P/L instead of credit used, with D / W / CR
 test('the row menu offers Deposit / Withdraw / Credit reference to the direct parent, never Set Credit', async () => {
   signInChipsAdmin(); mount('/agents?type=CREDIT'); await screen.findByText('INR 42000')
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Root Partner' }))
-  assert.equal(screen.queryByRole('menuitem', { name: 'Set Credit' }), null)
+  assert.ok(screen.queryByRole('menuitem', { name: 'Set Credit' }) === null)
   assert.ok(screen.getByRole('menuitem', { name: 'Withdraw chips' })); assert.ok(screen.getByRole('menuitem', { name: 'Set credit reference' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Deposit chips' }))
   assert.ok(await screen.findByRole('dialog', { name: 'Deposit chips' }))
@@ -157,7 +157,7 @@ test('the row menu offers Deposit / Withdraw / Credit reference to the direct pa
 })
 test('without agents.credit:update an admin sees the chips but gets View, not D / W / CR', async () => {
   mount('/agents?type=CREDIT'); const row = (await screen.findByText('INR 42000')).closest('tr')!
-  assert.equal(within(row).queryByRole('button', { name: /Deposit chips/ }), null)
+  assert.ok(within(row).queryByRole('button', { name: /Deposit chips/ }) === null)
   assert.ok(within(row).getByRole('link', { name: 'View profile Root Partner' }))
 })
 test('paging retains limit/offset, and Export reads every agent of the filter from the first row, not the page on screen', async () => {
@@ -187,9 +187,9 @@ test('parent filter remains scheme-scoped and querying child preserves directOnl
 test('agent scope is fixed to own scheme and ID, and level-four credit agents cannot create further children', async () => {
   useAuthStore.setState({ agent: { id: 'logged', username: 'Logged partner', tenantId: 'preview', phone: null, schemeType: 'CREDIT', allowedDomains: [], status: 'ACTIVE', parentAgentId: null, levelIndex: 4, tallyEnabled: false, tallyDomains: [], createdAt: '2026-09-22' } })
   mount('/agents?type=COMMISSION'); await screen.findByText('Child Partner')
-  assert.equal(screen.queryByRole('tablist', { name: 'Agent scheme' }), null)
-  assert.equal(screen.queryByRole('link', { name: 'Add Agent' }), null)
-  assert.equal(screen.queryByRole('button', { name: 'Settle Now' }), null)
+  assert.ok(screen.queryByRole('tablist', { name: 'Agent scheme' }) === null)
+  assert.ok(screen.queryByRole('link', { name: 'Add Agent' }) === null)
+  assert.ok(screen.queryByRole('button', { name: 'Settle Now' }) === null)
   assert.deepEqual(calls.find(call => call.name === 'AgentsPage')?.variables, { schemeType: 'CREDIT', parentAgentId: 'logged', offset: 0, limit: 10 })
 })
 test('tree expansion loads children in small batches and reuses collapsed branches', async () => {
@@ -212,14 +212,14 @@ test('tree pagination reaches the next root page and status changes clear old ex
   await choose('Status', 'Suspended')
   await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentsPage' && call.variables.status === 'SUSPENDED' && call.variables.offset === 0)))
   await screen.findByRole('button', { name: 'Expand Root Partner' })
-  assert.equal(screen.queryByText('Child Partner'), null)
+  assert.ok(screen.queryByText('Child Partner') === null)
   assert.equal(screen.getByRole('tab', { name: 'Tree' }).getAttribute('aria-selected'), 'true')
 })
 test('the row menu changes status with the current one checked, and choosing it again changes nothing', async () => {
   mount(); await screen.findByText('Root Partner')
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Root Partner' }))
   assert.equal(screen.getByRole('menuitemradio', { name: 'Active' }).getAttribute('aria-checked'), 'true')
-  assert.equal(screen.queryByRole('menuitemradio', { name: 'Blocked' }), null)
+  assert.ok(screen.queryByRole('menuitemradio', { name: 'Blocked' }) === null)
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Active' }))
   assert.equal(mutation('UpdateAgentStatus'), undefined)
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Root Partner' }))
@@ -259,7 +259,7 @@ test('sharing stats cards show network P/L and the top-level pending size', asyn
 test('the row menu has no Quick View, and View Profile opens the agent profile', async () => {
   mount('/agents?type=CREDIT'); await screen.findByText('INR 42000')
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Root Partner' }))
-  assert.equal(screen.queryByRole('menuitem', { name: 'Quick View' }), null)
+  assert.ok(screen.queryByRole('menuitem', { name: 'Quick View' }) === null)
   fireEvent.click(screen.getByRole('menuitem', { name: 'View Profile' }))
   await screen.findByText('Agent profile page')
 })
@@ -267,7 +267,7 @@ test('tree rows have no Details button, and View opens the agent profile', async
   mount('/agents?type=CREDIT'); await screen.findByText('INR 42000')
   fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
   const view = await screen.findByRole('link', { name: 'View profile Root Partner' })
-  assert.equal(screen.queryByRole('button', { name: /^Details/ }), null)
+  assert.ok(screen.queryByRole('button', { name: /^Details/ }) === null)
   fireEvent.click(view)
   await screen.findByText('Agent profile page')
 })
@@ -282,7 +282,7 @@ test('the CREDIT tree shows each level\'s chips: a branch reads its own beside i
   assert.ok(await within(branch).findByText('+INR 1500'))
   assert.ok(within(branch).getByText('INR 6500'))
   // The admin is not the sub-agent's parent: no D / W / CR on it.
-  assert.equal(within(branch).queryByRole('button', { name: /Deposit chips/ }), null)
+  assert.ok(within(branch).queryByRole('button', { name: /Deposit chips/ }) === null)
   assert.ok(calls.some(call => call.name === 'AgentsChips' && call.variables.parentAgentId === 'root1' && call.variables.limit === 20 && call.variables.offset === 0))
 })
 test('commission payout picks a closed unpaid week and pays its fixed readiness amount for that week\'s IST dates, with untrimmed notes', async () => {
@@ -328,5 +328,5 @@ test('admins and agents reach Edit Agent from a row; an agent edits its sub-agen
   // The rows are its sub-agents; it edits them, and its own row never appears here.
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Child Partner' }))
   assert.ok(screen.getByRole('menuitem', { name: 'Edit Agent' }))
-  assert.equal(screen.queryByRole('button', { name: 'More actions for Logged partner' }), null)
+  assert.ok(screen.queryByRole('button', { name: 'More actions for Logged partner' }) === null)
 })

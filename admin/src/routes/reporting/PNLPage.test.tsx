@@ -393,7 +393,7 @@ describe('PNLPage contract', () => {
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
     assert.equal(apollo.queries.length, 0)
-    assert.equal(screen.queryByRole('heading', { level: 1 }), null)
+    assert.ok(screen.queryByRole('heading', { level: 1 }) === null)
   })
 
   test('shows the legacy figures, signed amounts, statuses and counts', async () => {
@@ -554,7 +554,7 @@ describe('PNLPage filters', () => {
       ...ALL_TIME,
     })
     screen.getByText('0 filters applied')
-    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
   })
 
   test('Today sends a zero-day range', async () => {

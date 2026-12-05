@@ -276,7 +276,7 @@ describe('/security/support-admins', () => {
     mocks.allowed = new Set(['security.roles:assign'])
     renderPage()
     assert.ok(screen.getAllByRole('heading', { level: 1, name: 'Support Admins' }).length >= 1)
-    assert.equal(screen.queryByRole('button', { name: 'Create Support Admin' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Create Support Admin' }) === null)
   })
 
   test('validates and creates with the exact legacy input, then refetches and closes', async () => {

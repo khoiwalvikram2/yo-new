@@ -318,7 +318,7 @@ describe('ExposurePage query, access and persona contracts', () => {
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
     assert.equal(apollo.useQuery.mock.calls.length, 0)
-    assert.equal(screen.queryByRole('heading', { name: 'Exposure Report' }), null)
+    assert.ok(screen.queryByRole('heading', { name: 'Exposure Report' }) === null)
     assert.deepStrictEqual(guard.calls.at(-1), {
       required: [{ domain: 'reporting.exposure', actions: ['view'] }],
       bypassForAgents: true,

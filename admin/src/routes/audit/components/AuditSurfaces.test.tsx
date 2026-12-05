@@ -45,7 +45,7 @@ test('each chip clears only its filter and resets pagination, including the last
   }
   fireEvent.click(screen.getByRole('button', { name: 'Clear All' })); assert.equal(clear.mock.calls.length, 1)
   view.rerender(<FilterChips filters={{ page: 1, limit: 100, sort: 'timestamp:desc' }} onFiltersChange={change} onClearAll={clear} />)
-  assert.equal(screen.queryByRole('button'), null)
+  assert.ok(screen.queryByRole('button') === null)
 })
 test('the table\'s menu items invoke only the selected action', async () => {
   const column = vi.fn(); const print = vi.fn(); const refresh = vi.fn()

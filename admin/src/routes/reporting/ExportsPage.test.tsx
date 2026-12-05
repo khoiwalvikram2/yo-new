@@ -324,7 +324,7 @@ describe('guards', () => {
     screen.getByText('Export Center is only available in Whitelabel view')
     screen.getByText('Switch to a whitelabel context to create and download exports.')
     assert.equal(screen.getByRole('link', { name: 'Go to Dashboard' }).getAttribute('href'), '/')
-    assert.equal(screen.queryByRole('heading', { level: 1 }), null)
+    assert.ok(screen.queryByRole('heading', { level: 1 }) === null)
     assert.equal(apollo.queries.length, 0)
   })
 })
@@ -404,7 +404,7 @@ describe('Create Export', () => {
     const offered = headingNames(3)
     assert.equal(offered.includes('Audit Logs'), false, 'audit.events:export is not held')
     for (const name of ['Players Data', 'GGR Reports', 'Sports Bets', 'Matka Bets']) assert.ok(offered.includes(name), name)
-    assert.equal(screen.queryByRole('button', { name: 'Export Audit Logs as CSV' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Export Audit Logs as CSV' }) === null)
   })
 
   test('the catalogue: a card per category, a tile per type, the export-limit notice', async () => {
@@ -590,7 +590,7 @@ describe('Create Export', () => {
 
     // a new choice clears the estimates
     fireEvent.change(within(players).getByRole('combobox', { name: 'Player Status' }), { target: { value: 'suspended' } })
-    assert.equal(within(players).queryByText('50 rows • ~9.8 KB'), null)
+    assert.ok(within(players).queryByText('50 rows • ~9.8 KB') === null)
   })
 
   test('the list view: a table per category with the long export labels', async () => {
@@ -680,7 +680,7 @@ describe('templates', () => {
     server.templates = []
     renderPage()
     await screen.findByRole('heading', { level: 2, name: 'Core Data' })
-    assert.equal(screen.queryByRole('heading', { level: 2, name: 'My templates' }), null)
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'My templates' }) === null)
   })
 })
 
@@ -780,7 +780,7 @@ describe('History', () => {
     fireEvent.click(within(drawer).getByRole('button', { name: 'Download File (CSV)' }))
     assert.equal(feedback.download.mock.calls[0]?.[1], 'job-completed-0001')
     fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' }))
-    assert.equal(screen.queryByRole('dialog'), null)
+    assert.ok(screen.queryByRole('dialog') === null)
 
     const failed = within(table).getByText('Audit Logs').closest('tr') as HTMLElement
     fireEvent.click(within(failed).getByRole('button', { name: 'Audit Logs' }))
@@ -788,7 +788,7 @@ describe('History', () => {
     within(failedDrawer).getByText('Error')
     within(failedDrawer).getByText('Export Failed')
     assert.equal(within(failedDrawer).getAllByText('Unsupported filter').length, 2)
-    assert.equal(within(failedDrawer).queryByRole('button', { name: /Download File/ }), null)
+    assert.ok(within(failedDrawer).queryByRole('button', { name: /Download File/ }) === null)
     fireEvent.click(within(failedDrawer).getByRole('button', { name: 'Close dialog' }))
 
     const pending = within(table).getByText('mystery-report').closest('tr') as HTMLElement

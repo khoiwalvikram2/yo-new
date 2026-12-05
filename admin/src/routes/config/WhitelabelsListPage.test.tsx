@@ -246,7 +246,7 @@ describe('WhitelabelsListPage', () => {
     assert.equal((screen.getByRole('searchbox', { name: 'Search whitelabels' }) as HTMLInputElement).value, 'Partner 03')
     // Filtered on the first render, with no debounce wait.
     assert.ok(screen.getByText('Partner 03'))
-    assert.equal(screen.queryByText('Partner 01'), null)
+    assert.ok(screen.queryByText('Partner 01') === null)
     assert.deepEqual((mocks.exportOptions.at(-1)?.data as Whitelabel[]).map((row) => row.id), ['wl-03'])
   })
 
@@ -330,7 +330,7 @@ describe('WhitelabelsListPage', () => {
     mocks.roles = ['Support Admin']
     const regularView = renderPage()
     const menu = await openMore()
-    assert.equal(within(menu).queryByRole('menuitem', { name: 'Reset Admin Password' }), null)
+    assert.ok(within(menu).queryByRole('menuitem', { name: 'Reset Admin Password' }) === null)
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'App Configuration' }))
     assert.ok(await screen.findByText('App configuration route'))
 

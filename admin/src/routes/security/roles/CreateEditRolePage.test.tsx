@@ -236,7 +236,7 @@ describe('CreateEditRolePage guards', () => {
     await settle()
     assert.equal(server.permissionQueries, 0)
     assert.equal(server.roleQueries, 0)
-    assert.equal(screen.queryByRole('textbox'), null)
+    assert.ok(screen.queryByRole('textbox') === null)
   })
 
   test('update alone, or the flat roles:write grant, may open the editor', async () => {
@@ -330,7 +330,7 @@ describe('creating a role', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Role' }))
     await waitFor(() => assert.deepEqual(feedback.error.mock.calls, [['Failed to create role']]))
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Create Role' }))
-    assert.equal(screen.queryByTestId('location'), null)
+    assert.ok(screen.queryByTestId('location') === null)
     first.unmount()
 
     feedback.error.mockReset()
@@ -354,7 +354,7 @@ describe('editing a role', () => {
     renderAt('/security/roles/r7/edit')
     assert.ok(screen.getByText('Loading role'))
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Edit Role' }))
-    assert.equal(screen.queryByRole('textbox'), null)
+    assert.ok(screen.queryByRole('textbox') === null)
 
     const field = (await screen.findByRole('textbox', { name: /^Role Name/ })) as HTMLInputElement
     assert.equal(field.value, 'Support Admin')
@@ -408,7 +408,7 @@ describe('editing a role', () => {
     assert.ok(await screen.findByText('Error Loading Role'))
     assert.ok(screen.getByText('Role not found'))
     assert.equal(screen.getByRole('link', { name: 'Back to Roles' }).getAttribute('href'), '/security/roles')
-    assert.equal(screen.queryByRole('textbox'), null)
+    assert.ok(screen.queryByRole('textbox') === null)
   })
 
   test('a role the server does not return (another whitelabel\'s id) is not found, with no form to save', async () => {
@@ -417,8 +417,8 @@ describe('editing a role', () => {
     assert.ok(await screen.findByText('Role not found'))
     assert.ok(screen.getByText('There is no such role in this whitelabel. It may have been deleted.'))
     assert.equal(screen.getByRole('link', { name: 'Back to Roles' }).getAttribute('href'), '/security/roles')
-    assert.equal(screen.queryByRole('textbox'), null)
-    assert.equal(screen.queryByRole('button', { name: 'Update Role' }), null)
+    assert.ok(screen.queryByRole('textbox') === null)
+    assert.ok(screen.queryByRole('button', { name: 'Update Role' }) === null)
   })
 
   test('a failed permission list shows the closable load error and keeps the form', async () => {
