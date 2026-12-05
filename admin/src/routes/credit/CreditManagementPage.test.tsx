@@ -183,7 +183,9 @@ describe('the Chips page (/credit)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Root accounts' }))
     await screen.findByText('root1')
     const before = { pool: callsOf('ChipPool').length, downline: callsOf('ChipDownline').length }
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    // Refresh is in the page's "…" menu (the toolbar's, in the shell).
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.ok(callsOf('ChipPool').length > before.pool))
     await waitFor(() => assert.ok(callsOf('ChipDownline').length > before.downline))
     fireEvent.click(screen.getByRole('tab', { name: 'Pool statement' }))

@@ -4,8 +4,16 @@
 
 .content {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   min-width: 0;
+}
+
+/* The root accounts card's one line on what D, W and CR do (the card has no title: the tab names it). */
+.caption {
+  margin: 16px 0 4px;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the tab strip scrolls rather than wraps when three labelled tabs do not fit a phone
@@ -63,7 +71,7 @@
 /* Signed amounts: chips into the pool in green, out of it in rose (the owner's colour pass, as the chips
    module colours them); the sign is printed too, so colour never carries the meaning alone. */
 .amount {
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -76,11 +84,10 @@
   color: var(--viz-rose, var(--neg-ink));
 }
 
-/* A player named on an older row links to the profile: the mockup's text link (.linkbtn M:879-886), as on
-   the Withdrawals table. */
+/* A player named on an older row links to the profile: ink at 500, as names in tables are (the page grammar). */
 .playerLink {
   border-radius: var(--ui-radius);
-  color: var(--acc-ink);
+  color: var(--ink);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -163,7 +170,7 @@
   padding: 0 4px;
   color: var(--ink-2);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: var(--l-cap);
   white-space: nowrap;
