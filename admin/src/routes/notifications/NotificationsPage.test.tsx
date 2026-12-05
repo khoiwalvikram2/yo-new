@@ -13,6 +13,7 @@ import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'rea
 import type { ReactNode } from 'react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import {
   MARK_ALL_NOTIFICATIONS_READ_MUTATION,
   MARK_NOTIFICATION_READ_MUTATION,
@@ -169,21 +170,30 @@ function LocationProbe() {
   return <p data-testid="location">{location.pathname}</p>
 }
 
-function renderPage(mocks: MockedResponse[], initialEntries: InitialEntry[] = ['/notifications']) {
+type Slot = { set: (value: PageHeaderSlotValue | null) => void }
+
+function renderPage(mocks: MockedResponse[], initialEntries: InitialEntry[] = ['/notifications'], slot: Slot | null = null) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
       <MockedProvider mocks={mocks}>
         <PageEyebrowProvider value="Home">
-          <Routes>
-            <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/notifications/:id" element={<p>Notification detail route</p>} />
-            <Route path="/notifications/tasks/:id" element={<p>Task detail route</p>} />
-          </Routes>
+          <PageHeaderSlotContext.Provider value={slot}>
+            <Routes>
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/notifications/:id" element={<p>Notification detail route</p>} />
+              <Route path="/notifications/tasks/:id" element={<p>Task detail route</p>} />
+            </Routes>
+          </PageHeaderSlotContext.Provider>
           <LocationProbe />
         </PageEyebrowProvider>
       </MockedProvider>
     </MemoryRouter>,
   )
+}
+
+async function clickRefresh() {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
 }
 
 function lastQueryOptions() {
@@ -235,7 +245,7 @@ describe('NotificationsPage', () => {
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Notifications')
     assert.ok(screen.queryByText('Home') === null)
     assert.ok(screen.queryByText('View and manage your notifications and pending tasks') === null)
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Notifications')
+    assert.ok(screen.queryByRole('heading', { level: 2 }) === null, 'the one card does not repeat the toolbar title')
     assert.deepEqual(
       screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
       ['Today', 'Yesterday', 'Day 2026-10-01 (MMM d, yyyy)'],
@@ -275,14 +285,15 @@ describe('NotificationsPage', () => {
 
   test('switches between General and Tasks, with the store counts on each tab', async () => {
     useNotificationStore.setState({ generalUnread: 2, taskUnread: 1, totalUnread: 3 })
-    renderPage([listMock('general', [DEPOSIT]), listMock('task', [])])
+    const heads: Array<PageHeaderSlotValue | null> = []
+    renderPage([listMock('general', [DEPOSIT]), listMock('task', [])], undefined, { set: (value) => heads.push(value) })
 
     await screen.findByRole('link', { name: /Deposit received/ })
     const tablist = screen.getByRole('tablist', { name: 'Notification categories' })
     const tabs = within(tablist).getAllByRole('tab')
-    assert.deepEqual(tabs.map((tab) => tab.textContent), ['General (2)', 'Tasks (1)'])
+    assert.deepEqual(tabs.map((tab) => tab.getAttribute('aria-label')), ['General, 2', 'Tasks, 1'])
     assert.equal(tabs[0].getAttribute('aria-selected'), 'true')
-    assert.ok(screen.getByText('2 unread'))
+    assert.equal(heads.at(-1)?.sub, 'Home · 2 unread')
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), tabs[0].id)
 
@@ -291,8 +302,9 @@ describe('NotificationsPage', () => {
     assert.ok(await screen.findByText('No pending tasks'))
     assert.deepEqual(lastQueryOptions().variables, variables('task'))
     assert.equal(within(tablist).getAllByRole('tab')[1].getAttribute('aria-selected'), 'true')
-    assert.ok(screen.getByText('1 unread'))
-    assert.equal(screen.queryByRole('button', { name: 'Mark all read' }), null)
+    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Home · 1 unread'))
+    assert.ok(!heads.at(-1)?.actions, 'no Mark all read while nothing shown is unread')
+    assert.ok(heads.at(-1)?.menu, 'Refresh waits in the toolbar menu')
   })
 
   test('opens on the tab the bell asked for', async () => {
@@ -314,8 +326,8 @@ describe('NotificationsPage', () => {
 
     await screen.findByRole('link', { name: /Deposit received/ })
     assert.deepEqual(
-      screen.getAllByRole('tab').map((tab) => tab.textContent),
-      ['General (1)'],
+      screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label')),
+      ['General, 1'],
     )
     assert.ok(apollo.queries.every(({ options }) => (options as { variables: { category: string } }).variables.category === 'general'))
   })
@@ -400,7 +412,8 @@ describe('NotificationsPage', () => {
 
     await screen.findByRole('link', { name: /Withdrawal requested/ })
     assert.equal(screen.queryByRole('button', { name: 'Mark all read' }), null)
-    assert.ok(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.ok(await screen.findByRole('menuitem', { name: 'Refresh' }))
   })
 
   test('realtime rows lead the list and both refetch triggers reach the network', async () => {
@@ -427,7 +440,7 @@ describe('NotificationsPage', () => {
     await waitFor(() => assert.ok(fetches.count > afterMount))
 
     const afterEvent = fetches.count
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await clickRefresh()
     await waitFor(() => assert.ok(fetches.count > afterEvent))
   })
 
