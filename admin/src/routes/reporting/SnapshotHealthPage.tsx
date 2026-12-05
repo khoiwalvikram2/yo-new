@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IconInfoCircle, IconRefresh, IconX } from '@tabler/icons-react'
+import { IconAlertCircleFilled, IconCircleCheckFilled, IconInfoCircle, IconRefresh, IconX } from '@tabler/icons-react'
 import { useQuery, useMutation, useApolloClient } from '@apollo/client'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
-import { Button } from '@/ui/components/Button'
 import { IconButton } from '@/ui/components/IconButton'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { strokeFor } from '@/ui/components/icons'
 import {
   SNAPSHOT_HEALTH_SUMMARY_QUERY,
@@ -25,7 +26,7 @@ import { SnapshotHealthSummaryCards } from './components/SnapshotHealthSummaryCa
 import { SnapshotHealthMissingTable } from './components/SnapshotHealthMissingTable'
 import { SnapshotHealthStaleTable } from './components/SnapshotHealthStaleTable'
 import { SnapshotHealthRunsEvents } from './components/SnapshotHealthRunsEvents'
-import { isSuperAdminRole, leavesForWhitelabel } from './snapshotHealthModel'
+import { isSuperAdminRole, leavesForWhitelabel, pipelineStatus } from './snapshotHealthModel'
 import styles from './SnapshotHealthPage.module.css'
 
 export default function SnapshotHealthPage() {
@@ -113,6 +114,7 @@ function SnapshotHealthContent() {
     refetchQueries,
   })
 
+  const status = summary ? pipelineStatus(summary) : null
   const missingRows = missingData?.snapshotMissingDays ?? []
   const staleRows = staleData?.snapshotStaleDays ?? []
 
@@ -132,17 +134,20 @@ function SnapshotHealthContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Snapshot health"
-        sub="Daily reporting snapshot pipeline (pg-boss) observability"
-        actions={(
-          <Button
-            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onClick={handleRefresh}
-            loading={summaryLoading}
+        sub={pageEyebrow}
+        meta={status ? (
+          <StatusPill
+            tone={status.tone}
+            icon={status.key === 'healthy' ? <IconCircleCheckFilled size={13} /> : <IconAlertCircleFilled size={13} />}
           >
+            {status.label}
+          </StatusPill>
+        ) : undefined}
+        menu={(
+          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} disabled={summaryLoading} onSelect={handleRefresh}>
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 

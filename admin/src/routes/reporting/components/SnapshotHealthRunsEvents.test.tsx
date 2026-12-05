@@ -234,13 +234,14 @@ describe('SnapshotHealthRunsEvents', () => {
     await screen.findByRole('button', { name: 'Load more runs' })
 
     assert.deepEqual(bodyRows('Pipeline runs').map(cellsOf), [
-      ['at 2026-10-01T20:30:00.000Z', 'manual', 'failed', '{"days":1}', 'Events'],
-      ['at 2026-10-02T20:30:00.000Z', 'daily', 'completed', '—', 'Events'],
+      // status words in sentence case (the page grammar)
+      ['at 2026-10-01T20:30:00.000Z', 'manual', 'Failed', '{"days":1}', 'Events'],
+      ['at 2026-10-02T20:30:00.000Z', 'daily', 'Completed', '—', 'Events'],
     ])
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more runs' }))
     await waitFor(() => assert.equal(bodyRows('Pipeline runs').length, 3))
-    assert.deepEqual(bodyRows('Pipeline runs').map((row) => cellsOf(row)[2]), ['failed', 'partial', 'running'])
+    assert.deepEqual(bodyRows('Pipeline runs').map((row) => cellsOf(row)[2]), ['Failed', 'Partial', 'Running'])
     absent(screen.queryByRole('button', { name: 'Load more runs' }))
   })
 
@@ -266,11 +267,11 @@ describe('SnapshotHealthRunsEvents', () => {
     fireEvent.click(open)
 
     const dialog = await screen.findByRole('dialog', { name: 'Run events' })
-    assert.equal(within(dialog).getByTestId('drawer-sub').textContent, 'manual · failed')
+    assert.equal(within(dialog).getByTestId('drawer-sub').textContent, 'manual · Failed')
     assert.equal(drawer.sizes.at(-1), 'lg')
     await within(dialog).findByText('Rollup failed')
     const row = within(within(dialog).getByRole('table', { name: 'Run events' })).getAllByRole('row')[1]
-    assert.deepEqual(cellsOf(row), ['at 2026-10-06T20:31:00.000Z', 'error', 'snapshot.day.complete', 'sports', '—', 'Rollup failed'])
+    assert.deepEqual(cellsOf(row), ['at 2026-10-06T20:31:00.000Z', 'Error', 'snapshot.day.complete', 'sports', '—', 'Rollup failed'])
     const drawerCall = [...apollo.queries].reverse().find((call) => call.options.skip === false)
     assert.deepEqual(drawerCall?.options, {
       variables: { first: 200, after: null, runId: 'run-1', errorsOnly: false },
@@ -297,8 +298,8 @@ describe('SnapshotHealthRunsEvents', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Event log' }))
     await screen.findByText('Snapshot written')
     assert.deepEqual(bodyRows('Event log').map(cellsOf), [
-      ['at 2026-10-06T20:31:00.000Z', 'info', 'snapshot.day.complete', 'sports', '2026-10-06', 'Snapshot written'],
-      ['at 2026-10-06T20:31:00.000Z', 'warn', 'snapshot.day.complete', 'sports', '—', 'Late bet'],
+      ['at 2026-10-06T20:31:00.000Z', 'Info', 'snapshot.day.complete', 'sports', '2026-10-06', 'Snapshot written'],
+      ['at 2026-10-06T20:31:00.000Z', 'Warn', 'snapshot.day.complete', 'sports', '—', 'Late bet'],
     ])
 
     const day = screen.getByText('2026-10-06')
