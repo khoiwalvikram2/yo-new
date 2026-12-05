@@ -10,6 +10,7 @@ import { chipAccountFixture, chipPoolFixture } from '@/modules/chips/chipTestKit
 import { playersSearchResponse, type SearchFixtureOptions } from '../../../test/playersSearchPreviewData'
 import PlayersSearchPage from './SearchPage'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 // The credit players' chips (spec 2026-11-02 §7: Player.chips), added to the fixture's rows here.
 const CREDIT_CHIPS: Record<string, ReturnType<typeof chipAccountFixture>> = {
   'wl-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'wl-credit-1', username: 'wlcredit', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', creditReference: 1000, balance: 1200, exposure: 10, available: 1190, refPnl: 200 }),
@@ -42,20 +43,30 @@ function subtreeResponse(parentAgentId: string) {
   return { data: { agents: { __typename: 'AgentsQuery', agentsPage: { __typename: 'AgentsPageResult', items } } } }
 }
 let calls: { name: string; variables: Record<string, unknown>; context: Record<string, unknown> }[]
+// The list answers with no rows (the view's empty state).
+let emptyList = false
+function emptied(name: string, result: FetchResult): FetchResult {
+  const data = result.data as { usersPage?: { items?: unknown[] | null; total?: number } | null } | null | undefined
+  if (emptyList && name === 'UsersPage' && data?.usersPage) { data.usersPage.items = []; data.usersPage.total = 0 }
+  return result
+}
 const adminPermissions = [
   { domain: 'players.list', actions: ['view'] }, { domain: 'players.profile', actions: ['update'] }, { domain: 'players.wallet', actions: ['view'] },
   { domain: 'players.credit', actions: ['view'] }, { domain: 'players.specialBonus', actions: ['create'] },
   { domain: 'players.move-agent', actions: ['execute'] },
 ]
 function Location() { return <output aria-label="Route">{useLocation().search}</output> }
-function page(route = '/players/search') {
+function page(route = '/players/search', slot?: (value: PageHeaderSlotValue | null) => void) {
   const currentCalls = calls; const fixtureOptions = options
   const link = new ApolloLink(operation => new Observable(observer => {
     currentCalls.push({ name: operation.operationName, variables: JSON.parse(JSON.stringify(operation.variables)) as Record<string, unknown>, context: operation.getContext() })
-    queueMicrotask(() => { try { observer.next(operation.operationName === 'AgentSubtreeChildren' ? subtreeResponse(String(operation.variables.parentAgentId)) : chipsAnswer(operation.operationName, operation.variables) ?? withChips(operation.operationName, playersSearchResponse(operation, fixtureOptions))); observer.complete() } catch (cause) { observer.error(cause) } })
+    queueMicrotask(() => { try { observer.next(operation.operationName === 'AgentSubtreeChildren' ? subtreeResponse(String(operation.variables.parentAgentId)) : chipsAnswer(operation.operationName, operation.variables) ?? emptied(operation.operationName, withChips(operation.operationName, playersSearchResponse(operation, fixtureOptions)))); observer.complete() } catch (cause) { observer.error(cause) } })
   }))
-  return render(<MockedProvider cache={new InMemoryCache({ typePolicies: { Query: { fields: { agents: { merge: true } } } } })} link={link}><MemoryRouter initialEntries={[route]}><Location /><Routes><Route path="/players/search" element={<PlayersSearchPage />} /><Route path="*" element={<div>Destination page</div>} /></Routes></MemoryRouter></MockedProvider>)
+  const tree = <MockedProvider cache={new InMemoryCache({ typePolicies: { Query: { fields: { agents: { merge: true } } } } })} link={link}><MemoryRouter initialEntries={[route]}><Location /><Routes><Route path="/players/search" element={<PlayersSearchPage />} /><Route path="*" element={<div>Destination page</div>} /></Routes></MemoryRouter></MockedProvider>
+  return render(slot ? <PageHeaderSlotContext.Provider value={{ set: slot }}>{tree}</PageHeaderSlotContext.Provider> : tree)
 }
+
+const AGENT = { id: 'agent-1', username: 'Partner', tenantId: 'preview', phone: null, parentAgentId: null, levelIndex: 1, status: 'ACTIVE', allowedDomains: [], tallyEnabled: false, tallyDomains: [], createdAt: '' }
 async function list() { return screen.findByRole('table', { name: 'Players' }) }
 async function choose(label: string, text: string) {
   const input = screen.getByRole('combobox', { name: label })
@@ -63,47 +74,125 @@ async function choose(label: string, text: string) {
   fireEvent.change(input, { target: { value: text } }); fireEvent.keyDown(input, { key: 'ArrowDown' })
   fireEvent.click(await screen.findByRole('option', { name: text }))
 }
-async function drawer(id = 'regular-1') {
-  fireEvent.click(screen.getByRole('button', { name: 'More Actions ' + id }))
+/** A player's row, found by the name the row leads with. */
+function row(name: string) { return within(screen.getByRole('table', { name: 'Players' })).getByRole('button', { name }).closest('tr') as HTMLElement }
+/** The text of one cell, by its column header. */
+function cell(name: string, column: string) {
+  const headers = within(screen.getByRole('table', { name: 'Players' })).getAllByRole('columnheader').map(h => h.textContent)
+  return (row(name).querySelectorAll('td')[headers.indexOf(column)] as HTMLElement).textContent ?? ''
+}
+function headers() { return within(screen.getByRole('table', { name: 'Players' })).getAllByRole('columnheader').map(h => h.textContent) }
+async function rowMenu(id: string) { fireEvent.click(screen.getByRole('button', { name: 'More actions for ' + id })); return screen.findByRole('menu') }
+async function pick(id: string, item: string) { fireEvent.click(within(await rowMenu(id)).getByRole('menuitem', { name: item })) }
+async function drawer(name = 'Preview regular') {
+  fireEvent.click(screen.getByRole('button', { name }))
   return screen.findByRole('dialog', { name: 'Player Actions' })
 }
 beforeEach(() => {
-  options = {}; calls = []; subtree = {}; vi.clearAllMocks()
+  options = {}; calls = []; subtree = {}; emptyList = false; vi.clearAllMocks()
   useAuthStore.setState({ permissions: adminPermissions, agent: undefined, agentPermissions: [], roles: [] })
   usePlayersUiStore.setState({ drawer: { open: false, activeUserId: null, openSection: 'account' }, selectedUser: null, profileFilters: {} })
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(() => Promise.resolve()) } })
 })
 test('denied admin makes no queries; agents bypass the list guard', async () => {
   useAuthStore.setState({ permissions: [] }); const view = page(); screen.getByText('Access denied'); assert.equal(calls.length, 0); view.unmount()
-  useAuthStore.setState({ agent: { id: 'agent-1', username: 'Partner', tenantId: 'preview', phone: null, parentAgentId: null, levelIndex: 1, schemeType: 'COMMISSION', status: 'ACTIVE', allowedDomains: [], tallyEnabled: false, tallyDomains: [], createdAt: '' } })
-  page(); await list(); assert.equal(Boolean(screen.queryByRole('group', { name: 'Player group' })), false)
-  assert.equal(Boolean(screen.queryByRole('button', { name: 'Adjust Balance regular-1' })), false); assert.equal(Boolean(screen.queryByRole('button', { name: 'Update Remark regular-1' })), false)
+  useAuthStore.setState({ agent: { ...AGENT, schemeType: 'COMMISSION' } })
+  page(); await list(); assert.equal(Boolean(screen.queryByRole('tablist', { name: 'Player group' })), false)
+  const menu = await rowMenu('regular-1')
+  assert.equal(Boolean(within(menu).queryByRole('menuitem', { name: 'Adjust balance' })), false); assert.equal(Boolean(within(menu).queryByRole('menuitem', { name: 'Update remark' })), false)
+})
+test('the toolbar reads "Players · People · N players" with Add Player its one main button; Fullscreen and Export sit in its "…" menu', async () => {
+  const heads: (PageHeaderSlotValue | null)[] = []
+  const view = page('/players/search', value => { heads.push(value) }); await list()
+  await waitFor(() => assert.equal(heads.at(-1)?.sub, 'People · 80 players'))
+  assert.equal(heads.at(-1)?.title, 'Players')
+  view.unmount(); cleanup()
+  // Without the shell's toolbar the head draws itself: Add Player, then a "…" with the page's secondary actions.
+  page(); await list()
+  assert.ok(screen.getByRole('link', { name: 'Add Player' }))
+  assert.equal(screen.queryByRole('button', { name: 'Fullscreen' }), null); assert.equal(screen.queryByRole('button', { name: 'Export Excel' }), null)
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  const menu = await screen.findByRole('menu')
+  assert.deepEqual(within(menu).getAllByRole('menuitem').map(item => item.textContent), ['Fullscreen', 'Export Excel'])
+  const requestFullscreen = vi.fn(() => Promise.resolve()); HTMLElement.prototype.requestFullscreen = requestFullscreen
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Fullscreen' })); assert.equal(requestFullscreen.mock.calls.length, 1)
+})
+test("one stat strip holds today's four figures with no icon tiles; the credit view shows its chips figures", async () => {
+  const view = page(); await list()
+  const strip = screen.getByRole('group', { name: 'Players summary' })
+  await waitFor(() => assert.match(strip.textContent ?? '', /Total players80/))
+  for (const text of ['70 active, 10 issues', 'Total balance', 'Bonus ₹200', 'Active rate', '88%', '70 of 80', 'Exposure', '₹100', '5 at risk']) assert.ok(strip.textContent?.includes(text), text)
+  assert.equal(strip.querySelectorAll('svg').length, 0, 'no icon tiles')
+  view.unmount(); cleanup()
+  page('/players/search?playerType=CREDIT'); await list()
+  const credit = screen.getByRole('group', { name: 'Players summary' })
+  await waitFor(() => assert.match(credit.textContent ?? '', /Credit players80/))
+  for (const text of ['Balance', 'Exposure ₹100', 'Credit ref', '₹10,000', 'Ref P/L', '−₹5,000', 'Owes upline']) assert.ok(credit.textContent?.includes(text), text)
+})
+test('rows read one line a cell: name and @username, status, balance with its bonus, deposits, withdrawals and P/L', async () => {
+  page(); await list()
+  assert.deepEqual(headers(), ['Player', 'Status', 'Balance', 'Deposits', 'Withdrawals', 'P/L', 'Actions'])
+  await waitFor(() => assert.equal(cell('Preview regular', 'Deposits'), '₹2,000.00'))
+  assert.equal(cell('Preview regular', 'Player'), 'Preview regular@regular')
+  assert.equal(cell('Preview regular', 'Status'), 'Active')
+  assert.equal(cell('Preview regular', 'Balance'), '₹1,000.00Bonus ₹40.00')
+  assert.equal(cell('Preview regular', 'Withdrawals'), '₹200.00')
+  assert.equal(cell('Preview regular', 'P/L'), '−₹100.00')
+  // A credit row has no cash flows; its balance is its chips.
+  assert.equal(cell('Preview whitelabel credit', 'Deposits'), '—')
+  assert.equal(cell('Preview whitelabel credit', 'Balance'), '₹1,200.00Chips')
+  // Phone, remark, counts, VIP and trend words left the row for the drawer; one "…" is the row's only icon button.
+  for (const text of [/Phone/, /Remark/, /D: /, /Gold/, /bets/]) assert.equal(within(row('Preview regular')).queryByText(text), null, String(text))
+  assert.deepEqual(within(row('Preview regular')).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent), ['Preview regular', 'More actions for regular-1'])
+  const menu = await rowMenu('regular-1')
+  assert.deepEqual(within(menu).getAllByRole('menuitem').map(item => item.textContent), ['View profile', 'Adjust balance', 'Special bonus', 'Update remark'])
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'View profile' })); await screen.findByText('Destination page')
+})
+test('an empty view says so in the kit\'s empty state, in the table', async () => {
+  emptyList = true; page(); await list()
+  assert.equal((await screen.findByText('No players found')).tagName, 'P')
+})
+test('a row opens the details drawer, which holds what left the row: contact, VIP, agent, counts, activity', async () => {
+  page(); await list()
+  fireEvent.click(row('Preview commission').querySelectorAll('td')[2] as HTMLElement)
+  const d = await screen.findByRole('dialog', { name: 'Player Actions' })
+  const details = within(d).getByRole('region', { name: 'Player details' })
+  for (const text of ['@commission', '9000000004', 'Gold', 'Preview partner', '5 deposits, 2 manual', '1 withdrawal, 3 manual', 'GGR', '20', 'Turnover', 'Commission']) assert.ok(details.textContent?.includes(text), text)
+  fireEvent.click(within(details).getByRole('button', { name: 'Copy phone' }))
+  await waitFor(() => assert.equal((navigator.clipboard.writeText as ReturnType<typeof vi.fn>).mock.calls[0][0], '9000000004'))
+  // The drawer carries the row's actions too, for phones, whose card rows have no menu.
+  for (const name of ['View profile', 'Adjust balance', 'Special bonus', 'Update remark']) assert.ok(within(d).getByRole('button', { name }), name)
+})
+test('the Insights disclosure keeps the recent registrations and high-value players closed until asked for', async () => {
+  page(); await list(); await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+  assert.equal(calls.some(c => c.name === 'RecentRegistrations' || c.name === 'HighValuePlayers'), false)
+  fireEvent.click(screen.getByRole('button', { name: /Insights/ }))
+  await screen.findByText('Preview high-value player')
+  assert.ok(calls.some(c => c.name === 'RecentRegistrations'))
 })
 test('URL/admin scope, agent filtering and group changes preserve backend variables and reset selected agent', async () => {
   page('/players/search?playerType=CREDIT'); await list()
   assert.deepEqual(calls.find(c => c.name === 'UsersPage')?.variables, { parentType: 'CREDIT', offset: 0, limit: 10 })
   await choose('Filter by agent', 'Preview partner')
   await waitFor(() => assert.equal(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables.agentId, 'agent-1'))
-  fireEvent.click(screen.getByRole('radio', { name: 'Direct Players' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Direct' }))
   await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables, { parentType: 'DIRECT', offset: 0, limit: 10 }))
   assert.equal(Boolean(screen.queryByRole('combobox', { name: 'Filter by agent' })), false)
   assert.equal(screen.getByLabelText('Route').textContent, '?playerType=DIRECT')
 })
 test('sharing and credit agents map Direct/Sub-Agent views to onlyDirect; their scheme controls columns', async () => {
   for (const schemeType of ['SHARING','CREDIT']) {
-    useAuthStore.setState({ agent: { id: 'agent-1', username: 'Partner', tenantId: 'preview', phone: null, parentAgentId: null, levelIndex: 1, schemeType, status: 'ACTIVE', allowedDomains: [], tallyEnabled: false, tallyDomains: [], createdAt: '' }, permissions: [] })
+    useAuthStore.setState({ agent: { ...AGENT, schemeType }, permissions: [] })
     const view = page(); await list()
-    fireEvent.click(screen.getByRole('radio', { name: 'Direct Players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Direct' }))
     await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables, { onlyDirect: true, offset: 0, limit: 10 }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Sub-Agent Players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Sub-agent' }))
     await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables, { onlyDirect: false, offset: 0, limit: 10 }))
-    const table = screen.getByRole('table', { name: 'Players' })
-    // A CREDIT agent's players are on chips: Credit Ref and Ref P/L beside the Balance, no cash Deposits/Withdrawals.
-    assert.equal(!!within(table).queryByRole('columnheader', { name: 'Credit Ref' }), schemeType === 'CREDIT')
-    assert.equal(!!within(table).queryByRole('columnheader', { name: 'Ref P/L' }), schemeType === 'CREDIT')
-    assert.equal(!!within(table).queryByRole('columnheader', { name: 'Deposits/Withdrawals' }), schemeType === 'SHARING')
-    assert.ok(within(table).getByRole('columnheader', { name: 'Balance' }))
-    assert.equal(within(table).queryByRole('columnheader', { name: 'Settlement' }), null)
+    // A CREDIT agent's players are on chips: Credit ref and Ref P/L beside the Balance, no cash Deposits/Withdrawals.
+    assert.equal(headers().includes('Credit ref'), schemeType === 'CREDIT')
+    assert.equal(headers().includes('Ref P/L'), schemeType === 'CREDIT')
+    assert.equal(headers().includes('Deposits'), schemeType === 'SHARING')
+    assert.ok(headers().includes('Balance')); assert.equal(headers().includes('Settlement'), false)
     view.unmount(); cleanup(); calls = []
   }
 })
@@ -133,17 +222,18 @@ test('a link with ?search= (the global search "See all Players") opens the list 
   // The first list request already carries it: no unfiltered page first.
   assert.equal(calls.find(c => c.name === 'UsersPage')?.variables.query, 'vfypsh')
 })
-test('wallet figures are converted/masked, metadata copying and an Excel export of the whole filtered list', async () => {
-  page(); await list(); screen.getAllByText('Main: ₹1000.00')
-  fireEvent.click(screen.getByRole('button', { name: 'Copy phone regular-1' })); assert.equal((navigator.clipboard.writeText as ReturnType<typeof vi.fn>).mock.calls[0][0], '9000000001')
-  fireEvent.click(screen.getByRole('button', { name: 'Export Excel' })); await waitFor(() => assert.equal(mocks.excel.mock.calls.length, 1))
+test('wallet figures are converted/masked and Export Excel writes the whole filtered list', async () => {
+  page(); await list(); await waitFor(() => assert.equal(cell('Preview regular', 'Balance'), '₹1,000.00Bonus ₹40.00'))
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Export Excel' })); await waitFor(() => assert.equal(mocks.excel.mock.calls.length, 1))
   // Every row of the list (the fixture's total is 80, served 5 a request), with its stats, and a title that counts them.
   const [exported, count] = mocks.excel.mock.calls[0] as [Array<{ stats?: unknown }>, number]
   assert.equal(exported.length, 80); assert.equal(count, 80); assert.ok(exported.every(row => row.stats), 'every exported row carries its stats')
   const exportPages = calls.filter(c => c.name === 'UsersPage' && c.variables.limit === 100)
   assert.equal(exportPages.length, 16); assert.deepEqual(exportPages.slice(0, 2).map(c => c.variables.offset), [0, 5])
   cleanup(); calls = []; useAuthStore.setState({ permissions: [{ domain: 'players.list', actions: ['view'] }] }); page(); await list()
-  assert.equal(Boolean(screen.queryByRole('button', { name: 'Special Bonus regular-1' })), false); assert.ok(screen.getAllByText(/Main: ••••/).length)
+  assert.equal(Boolean(within(await rowMenu('regular-1')).queryByRole('menuitem', { name: 'Special bonus' })), false)
+  assert.equal(cell('Preview regular', 'Balance'), '••••'); assert.equal(cell('Preview regular', 'Deposits'), '••••')
 })
 test('account switches and force logout confirmation preserve exact mutations and UI context', async () => {
   page(); await list(); const d = await drawer()
@@ -187,11 +277,11 @@ test('VIP manual tier and Automatic both go through setUserVipTier', async () =>
 })
 test('credit players get no VIP tier section', async () => {
   useAuthStore.setState({ permissions: [...adminPermissions, { domain: 'players.vip', actions: ['view', 'update'] }] })
-  page(); await list(); const d = await drawer('wl-credit-1')
+  page(); await list(); const d = await drawer('Preview whitelabel credit')
   assert.equal(within(d).queryByRole('button', { name: 'VIP Tier' }), null)
 })
 test('deposit/withdrawal send signed amounts, bonus flags and trimmed audit reason; refusal preserves draft', async () => {
-  page(); await list(); fireEvent.click(screen.getByRole('button', { name: 'Adjust Balance regular-1' }))
+  page(); await list(); await pick('regular-1', 'Adjust balance')
   const d = await screen.findByRole('dialog', { name: 'Adjust Balance' })
   fireEvent.click(within(d).getByRole('button', { name: 'Deposit' })); within(d).getByText('Please enter a valid amount')
   fireEvent.change(screen.getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '25' } })
@@ -202,12 +292,12 @@ test('deposit/withdrawal send signed amounts, bonus flags and trimmed audit reas
   options.refuseMutation = undefined; await act(async () => { fireEvent.click(within(d).getByRole('button', { name: 'Deposit' })) }); await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog')), false))
   // The reason is a mutation argument (the server stores it with the ledger and audit rows), not client context.
   const deposit = calls.find(c => c.name === 'AdjustWallet')!; assert.deepEqual(deposit.variables, { userId: 'regular-1', amount: 25, applyBonus: true, reason: 'Manual correction' }); assert.equal(deposit.context.meta, undefined)
-  fireEvent.click(screen.getByRole('button', { name: 'Adjust Balance regular-1' })); fireEvent.click(screen.getByRole('tab', { name: 'Withdrawal' }))
+  await pick('regular-1', 'Adjust balance'); fireEvent.click(screen.getByRole('tab', { name: 'Withdrawal' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Withdrawal Amount' }), { target: { value: '10' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Return funds' } })
   fireEvent.click(screen.getByRole('button', { name: 'Withdraw' })); await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'AdjustWallet').at(-1)?.variables, { userId: 'regular-1', amount: -10, reason: 'Return funds' }))
 })
 test('a withdrawal above the balance keeps the typed amount, warns and is not sent', async () => {
-  page(); await list(); fireEvent.click(screen.getByRole('button', { name: 'Adjust Balance regular-1' }))
+  page(); await list(); await pick('regular-1', 'Adjust balance')
   const d = await screen.findByRole('dialog', { name: 'Adjust Balance' }); fireEvent.click(within(d).getByRole('tab', { name: 'Withdrawal' }))
   const amount = within(d).getByRole('textbox', { name: 'Withdrawal Amount' }) as HTMLInputElement
   // 495 is within the cash (500) but above what a withdrawal may take, the cash less its exposure (10): the server's rule.
@@ -218,42 +308,50 @@ test('a withdrawal above the balance keeps the typed amount, warns and is not se
   assert.equal(calls.some(c => c.name === 'AdjustWallet'), false, 'nothing is sent')
   assert.ok(Boolean(screen.queryByRole('dialog', { name: 'Adjust Balance' })), 'the dialog stays open')
 })
-test('credit rows show their chips, credit reference and Ref P/L; the admin moves chips for whitelabel credit players only', async () => {
+test('credit rows show their chips; the reference and Ref P/L are in the credit view and the drawer; the admin moves chips for whitelabel credit players only', async () => {
   useAuthStore.setState({ permissions: [...adminPermissions, { domain: 'agents.credit', actions: ['update'] }] })
-  page(); await list()
-  const table = screen.getByRole('table', { name: 'Players' })
-  const wl = within(within(table).getByText('Preview whitelabel credit').closest('tr') as HTMLElement)
+  const view = page('/players/search?playerType=CREDIT'); await list()
   // Chips are shown in the whitelabel's currency, unconverted, as the server keeps them.
-  for (const text of ['Chips: ₹1200.00', 'Available: ₹1190.00', '₹1000.00', '+₹200.00', 'Upline owes']) assert.ok(wl.getByText(text), text)
-  for (const text of [/Limit:/, /Used:/, /Pending:/]) assert.equal(wl.queryByText(text), null, String(text))
-  const own = within(within(table).getByText('Preview agent credit').closest('tr') as HTMLElement)
-  assert.ok(own.getByText('−₹300.00')); assert.ok(own.getByText('Owes upline'))
-  // A whitelabel credit player's direct parent is the admin: D / W / CR. An agent credit player's is its agent.
-  for (const name of ['Deposit chips to wlcredit', 'Withdraw chips from wlcredit', 'Set credit reference for wlcredit']) assert.ok(wl.getByRole('button', { name }), name)
-  assert.equal(own.queryByRole('button', { name: 'Deposit chips to agentcredit' }), null)
-  assert.equal((own.getByRole('button', { name: "Chips managed by the player's agent" }) as HTMLButtonElement).disabled, true)
-  fireEvent.click(wl.getByRole('button', { name: 'Deposit chips to wlcredit' }))
+  assert.equal(cell('Preview whitelabel credit', 'Balance'), '₹1,200.00Chips')
+  assert.equal(cell('Preview whitelabel credit', 'Credit ref'), '₹1,000.00')
+  assert.equal(cell('Preview whitelabel credit', 'Ref P/L'), '+₹200.00Upline owes')
+  assert.equal(cell('Preview agent credit', 'Ref P/L'), '−₹300.00Owes upline')
+  for (const text of [/Limit:/, /Used:/, /Pending:/]) assert.equal(within(row('Preview whitelabel credit')).queryByText(text), null, String(text))
+  // A whitelabel credit player's direct parent is the admin: D / W / CR in its menu. An agent credit player's is its agent.
+  const wl = await rowMenu('wl-credit-1')
+  for (const name of ['Deposit chips', 'Withdraw chips', 'Set credit reference']) assert.ok(within(wl).getByRole('menuitem', { name }), name)
+  fireEvent.keyDown(wl, { key: 'Escape' })
+  const own = await rowMenu('agent-credit-1')
+  assert.equal(within(own).queryByRole('menuitem', { name: 'Deposit chips' }), null)
+  assert.equal((within(own).getByRole('menuitem', { name: "Chips managed by the player's agent" }) as HTMLButtonElement).disabled, true)
+  fireEvent.keyDown(own, { key: 'Escape' })
+  await pick('wl-credit-1', 'Deposit chips')
   assert.ok(await screen.findByRole('dialog'))
   assert.equal(calls.some(c => c.name === 'AdjustPlayerCredit' || c.name === 'DepositChips'), false)
   // The old credit-limit actions are gone.
   for (const name of ['Adjust Credit wl-credit-1', 'Settle Credit wl-credit-1']) assert.equal(screen.queryByRole('button', { name }), null, name)
+  view.unmount(); cleanup()
+  // The mixed view keeps the cash columns; a credit row's reference, available chips and Ref P/L are in its drawer.
+  page(); await list(); const d = await drawer('Preview whitelabel credit')
+  for (const text of ['Available', '₹1190.00', 'Credit Reference', '₹1000.00', '+₹200.00 · Upline owes']) assert.ok(d.textContent?.includes(text), text)
+  for (const name of ['Deposit chips', 'Withdraw chips', 'Set credit reference']) assert.ok(within(d).getByRole('button', { name }), name)
 })
 test('special bonus and remark retain validation and refused drafts before an explicit successful save', async () => {
   page(); await list()
   // Credit players get no bonus (the server refuses them), so their rows offer none.
-  for (const id of ['wl-credit-1', 'agent-credit-1']) assert.equal(Boolean(screen.queryByRole('button', { name: 'Special Bonus ' + id })), false, id)
-  fireEvent.click(screen.getByRole('button', { name: 'Special Bonus regular-1' }))
+  for (const id of ['wl-credit-1', 'agent-credit-1']) { assert.equal(Boolean(within(await rowMenu(id)).queryByRole('menuitem', { name: 'Special bonus' })), false, id); fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' }) }
+  await pick('regular-1', 'Special bonus')
   await screen.findByRole('dialog', { name: 'Grant Special Bonus' }); fireEvent.click(screen.getByRole('button', { name: 'Grant' })); screen.getByText('Please select a campaign and enter a positive amount')
   await choose('Campaign', 'Preview reward (INR)'); fireEvent.change(screen.getByRole('textbox', { name: 'Amount' }), { target: { value: '10' } })
   options.refuseMutation = 'GrantSpecialBonus'; fireEvent.click(screen.getByRole('button', { name: 'Grant' })); await screen.findByText('Preview mutation refused')
   assert.equal((screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement).value, '10')
   options.refuseMutation = undefined; fireEvent.click(screen.getByRole('button', { name: 'Grant' })); await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog')), false))
   assert.deepEqual(calls.find(c => c.name === 'GrantSpecialBonus')?.variables.input, { playerId: 'regular-1', campaignId: 'campaign-1', amount: 10 })
-  fireEvent.click(screen.getByRole('button', { name: 'Update Remark regular-1' })); fireEvent.change(screen.getByRole('textbox', { name: 'Remark' }), { target: { value: '   ' } })
+  await pick('regular-1', 'Update remark'); fireEvent.change(screen.getByRole('textbox', { name: 'Remark' }), { target: { value: '   ' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' })); await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'UpdatePlayerRemark')?.variables, { userId: 'regular-1', remark: null }))
 })
 test('commission transfer validates target eligibility and requires confirmation; refusal preserves reason', async () => {
-  page(); await list(); const d = await drawer('commission-1'); fireEvent.click(within(d).getByRole('button', { name: 'Commission Information' }))
+  page(); await list(); const d = await drawer('Preview commission'); fireEvent.click(within(d).getByRole('button', { name: 'Commission Information' }))
   await screen.findByText('Commission Statistics'); fireEvent.click(screen.getByRole('button', { name: 'Move to Another Agent' }))
   const move = await screen.findByRole('dialog', { name: 'Move Player to Another Agent' })
   assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Player Actions' })), false)
@@ -273,26 +371,25 @@ test('list server errors have an explicit retry without hiding unrelated account
 })
 
 test('a CREDIT agent moves chips for its own players only; chip figures are masked without players.credit:view', async () => {
-  useAuthStore.setState({ agent: { id: 'agent-1', username: 'Partner', tenantId: 'preview', phone: null, parentAgentId: null, levelIndex: 1, schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: [], tallyEnabled: false, tallyDomains: [], createdAt: '' }, permissions: [], isReadOnly: false })
+  useAuthStore.setState({ agent: { ...AGENT, schemeType: 'CREDIT' }, permissions: [], isReadOnly: false })
   const view = page(); await list()
-  const table = screen.getByRole('table', { name: 'Players' })
-  const own = within(within(table).getByText('Preview agent credit').closest('tr') as HTMLElement)
-  for (const name of ['Deposit chips to agentcredit', 'Withdraw chips from agentcredit', 'Set credit reference for agentcredit']) assert.ok(own.getByRole('button', { name }), name)
-  const wl = within(within(table).getByText('Preview whitelabel credit').closest('tr') as HTMLElement)
-  assert.equal((wl.getByRole('button', { name: 'Chips managed by the whitelabel' }) as HTMLButtonElement).disabled, true)
+  const own = await rowMenu('agent-credit-1')
+  for (const name of ['Deposit chips', 'Withdraw chips', 'Set credit reference']) assert.ok(within(own).getByRole('menuitem', { name }), name)
+  fireEvent.keyDown(own, { key: 'Escape' })
+  const wl = await rowMenu('wl-credit-1')
+  assert.equal((within(wl).getByRole('menuitem', { name: 'Chips managed by the whitelabel' }) as HTMLButtonElement).disabled, true)
   view.unmount(); cleanup(); calls = []
   // An admin without players.credit:view sees the credit rows but not their chips.
   useAuthStore.setState({ agent: undefined, permissions: [{ domain: 'players.list', actions: ['view'] }] })
-  page(); await list()
-  const masked = within(within(screen.getByRole('table', { name: 'Players' })).getByText('Preview whitelabel credit').closest('tr') as HTMLElement)
-  assert.equal(masked.queryByText('Chips: ₹1200.00'), null); assert.ok(masked.getByText('Chips: ••••'))
-  assert.equal(masked.queryByText('+₹200.00'), null)
+  page('/players/search?playerType=CREDIT'); await list()
+  assert.equal(cell('Preview whitelabel credit', 'Balance'), '••••Chips')
+  assert.equal(cell('Preview whitelabel credit', 'Ref P/L'), '••••')
 })
 
 test('sharing agents cannot submit balance adjustments through an already-open modal', async () => {
-  page(); await list(); fireEvent.click(screen.getByRole('button', { name: 'Adjust Balance regular-1' }))
+  page(); await list(); await pick('regular-1', 'Adjust balance')
   await screen.findByRole('dialog', { name: 'Adjust Balance' })
-  await act(async () => { useAuthStore.setState({ agent: { id: 'agent-1', username: 'Partner', tenantId: 'preview', phone: null, parentAgentId: null, levelIndex: 1, schemeType: 'SHARING', status: 'ACTIVE', allowedDomains: [], tallyEnabled: false, tallyDomains: [], createdAt: '' } }) })
+  await act(async () => { useAuthStore.setState({ agent: { ...AGENT, schemeType: 'SHARING' } }) })
   fireEvent.change(screen.getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '25' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Restricted adjustment' } })
   fireEvent.click(screen.getByRole('button', { name: 'Deposit' })); screen.getByText('Sharing agents cannot adjust player balances')
   assert.equal(calls.some(c => c.name === 'AdjustWallet'), false)
@@ -300,7 +397,7 @@ test('sharing agents cannot submit balance adjustments through an already-open m
 
 test('an agent filters by any of its sub-agents (every level), not only itself', async () => {
   subtree = { 'agent-1': [{ id: 'sub-1', username: 'Sub one', levelIndex: 2, status: 'ACTIVE' }], 'sub-1': [{ id: 'grand-1', username: 'Grand one', levelIndex: 3, status: 'SUSPENDED' }] }
-  useAuthStore.setState({ agent: { id: 'agent-1', username: 'Partner', tenantId: 'preview', phone: null, parentAgentId: null, levelIndex: 1, schemeType: 'SHARING', status: 'ACTIVE', allowedDomains: [], tallyEnabled: false, tallyDomains: [], createdAt: '' }, permissions: [] })
+  useAuthStore.setState({ agent: { ...AGENT, schemeType: 'SHARING' }, permissions: [] })
   page('/players/search?playerType=SUB_AGENTS'); await list()
   await waitFor(() => assert.ok(calls.some(c => c.name === 'AgentSubtreeChildren' && c.variables.parentAgentId === 'sub-1')), { timeout: 3000 })
   assert.equal(calls.some(c => c.name === 'AgentsForPlayerFilter'), false)

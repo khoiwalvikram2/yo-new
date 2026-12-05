@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { Drawer } from '@/ui/components/Drawer'
 import { Button } from '@/ui/components/Button'
 import { Notice } from '@/ui/components/Notice'
@@ -7,6 +7,8 @@ import { DescriptionList } from '@/ui/components/DescriptionList'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Avatar } from '@/ui/components/Avatar'
 import { MovePlayerToAgentModal } from './MovePlayerToAgentModal'
+import { PlayerDetails } from './PlayerDetails'
+import type { SearchPlayer } from '../playersSearchModel'
 import styles from '../PlayersSearch.module.css'
 import { useQuery, gql } from '@apollo/client'
 import { IconSettings, IconAdjustmentsHorizontal, IconWallet, IconCurrencyDollar, IconShare } from '@tabler/icons-react'
@@ -47,9 +49,11 @@ type ActionsDrawerProps = {
   open: boolean
   onClose: () => void
   onRefetch: () => void
+  /** The player's actions (the row menu's), for a phone, whose card rows have no menu. */
+  actions?: ReactNode
 }
 
-export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerProps) {
+export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: ActionsDrawerProps) {
   const [moveOpen, setMoveOpen] = useState(false)
   const [saving, setSaving] = useState<Record<string, boolean>>({})
   const setSavingFlag = (key: string, val: boolean) => setSaving((s) => ({ ...s, [key]: val }))
@@ -264,15 +268,18 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
   const chipFigure = (value: number | undefined) => !canViewCredit ? mask : chips && value != null ? formatChips(value) : '—'
   const chipItems = [
     { term: 'Balance', value: chipFigure(chips?.balance) },
+    { term: 'Available', value: chipFigure(chips?.available) },
     { term: 'Exposure', value: chipFigure(chips?.exposure) },
     { term: 'Credit Reference', value: chipFigure(chips?.creditReference) },
     { term: 'Ref P/L', value: !canViewCredit || !chips ? chipFigure(undefined) : <span className={chipTone(chips.refPnl) === 'gain' ? styles.positive : chipTone(chips.refPnl) === 'loss' ? styles.negative : undefined}>{`${signedChips(chips.refPnl, formatChips)} · ${refPnlNote(chips.refPnl)}`}</span> },
   ]
   return <>
-    <Drawer title="Player Actions" open={open && !moveOpen} onOpenChange={next => { if (!next) close() }} size="lg" footer={<div className={styles.row}><p className={styles.secondary}>Manage player account settings, limits, and wallet controls</p><Button size="sm" onClick={close}>Close</Button></div>}>
+    <Drawer title="Player Actions" open={open && !moveOpen} onOpenChange={next => { if (!next) close() }} size="lg" footer={<div className={styles.footActions}><Button size="sm" onClick={close}>Close</Button></div>}>
       {drawerLoading && !effectiveUser ? <LoadingState label="Loading player data" /> : effectiveUser ? <div className={styles.stack}>
         <div className={styles.row}><div className={styles.person}><Avatar name={effectiveUser.name} hue="auto" /><div><div className={styles.name}>{effectiveUser.name || effectiveUser.username || 'Player'}</div><p className={styles.secondary}>{effectiveUser.email || effectiveUser.phone || (effectiveUser.username ? '@' + effectiveUser.username : 'No contact info')}</p></div></div><StatusPill tone={effectiveUser.status === 'ACTIVE' ? 'ok' : effectiveUser.status === 'SUSPENDED' ? 'neg' : 'neutral'}>{effectiveUser.status === 'ACTIVE' ? 'Active' : effectiveUser.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill></div>
-        {!isSharingAgent && <div><h3 className={styles.name}>{isCreditPlayer(effectiveUser.playerType) ? 'Chips' : 'Wallet Balance'}</h3><DescriptionList items={isCreditPlayer(effectiveUser.playerType) ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }]} /></div>}
+        {actions ? <div className={styles.quickActions}>{actions}</div> : null}
+        {!isSharingAgent && <div><h3 className={styles.name}>{isCreditPlayer(effectiveUser.playerType) ? 'Chips' : 'Wallet balance'}</h3><DescriptionList items={isCreditPlayer(effectiveUser.playerType) ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }]} /></div>}
+        {user ? <PlayerDetails row={user as SearchPlayer} fresh={effectiveUser} /> : null}
         {drawerLoading && <Notice tone="info">Refreshing player data…</Notice>}
           {/* Content Area */}
           <div className={styles.stack}>

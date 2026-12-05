@@ -9,121 +9,60 @@ export function playerQueryScope(parentType: string, isAgent: boolean) {
   return { parentType: isAgent || parentType === 'ALL' ? undefined : parentType, onlyDirect: isAgent ? parentType === 'DIRECT' ? true : parentType === 'SUB_AGENTS' ? false : undefined : undefined }
 }
 export const isCreditPlayer = (type?: string | null) => type?.toUpperCase().trim() === 'AGENT_CREDIT' || type?.toUpperCase().trim() === 'WHITELABEL_CREDIT'
+/** The player-type views, as segmented tabs. A commission agent's players are one list, so it gets none. */
 export function playerTabOptions(scheme?: string) {
-  return scheme === 'COMMISSION' ? [] : scheme ? [{ label: 'All Players', value: 'ALL' }, { label: 'Direct Players', value: 'DIRECT' }, { label: 'Sub-Agent Players', value: 'SUB_AGENTS' }] : [
-    { label: 'All Players', value: 'ALL' }, { label: 'Direct Players', value: 'DIRECT' }, { label: 'Sharing Agent Players', value: 'SHARING' }, { label: 'Credit Agent Players', value: 'CREDIT' }, { label: 'Commission Agent Players', value: 'COMMISSION' },
+  return scheme === 'COMMISSION' ? [] : scheme ? [{ label: 'All', value: 'ALL' }, { label: 'Direct', value: 'DIRECT' }, { label: 'Sub-agent', value: 'SUB_AGENTS' }] : [
+    { label: 'All', value: 'ALL' }, { label: 'Direct', value: 'DIRECT' }, { label: 'Sharing agent', value: 'SHARING' }, { label: 'Credit agent', value: 'CREDIT' }, { label: 'Commission agent', value: 'COMMISSION' },
   ]
 }
-  // Get all possible column headers. A credit player is on chips (spec 2026-11-02 §2): its Balance is its chips,
-  // with its Credit Ref and Ref P/L beside it (the old Credit limit/used and Settlement columns are gone).
-  export const getAllHeaders = () => {
-    return [
-      'Player',
-      'Status',
-      'Balance',
-      'Credit Ref',
-      'Ref P/L',
-      'Deposits/Withdrawals',
-      'Performance',
-      'Commission',
-      'Turnover',
-      'Exposure',
-      'Last Activity',
-      'Actions'
-    ]
+
+export type PlayerColumn = 'Player' | 'Status' | 'Balance' | 'Deposits' | 'Withdrawals' | 'Credit ref' | 'Ref P/L' | 'P/L'
+
+/** A view of credit players only: a credit agent's own list, or the admin's Credit agent tab. The signed-in
+ *  agent's scheme outranks the tab, as the columns always did. */
+export function isCreditView(parentType: string, agentScheme?: string) {
+  if (agentScheme === 'CREDIT') return true
+  if (agentScheme === 'SHARING' || agentScheme === 'COMMISSION') return false
+  return parentType === 'CREDIT'
+}
+
+/** The list's columns (the row menu makes seven). Credit players are on chips (spec 2026-11-02 §2) and have no
+ *  cash deposits or withdrawals, so a credit view shows their credit reference and Ref P/L in those places; a
+ *  mixed view shows the cash figures, and a credit row's reference sits in its details. Exposure, commission,
+ *  turnover, last activity and the deposit/withdrawal counts are in the details drawer. */
+export function listColumns(parentType: string, agentScheme?: string): PlayerColumn[] {
+  return ['Player', 'Status', 'Balance', ...(isCreditView(parentType, agentScheme) ? ['Credit ref', 'Ref P/L'] as const : ['Deposits', 'Withdrawals'] as const), 'P/L']
+}
+
+const CASH_TYPES = ['REGULAR', 'SHARING_AGENT_PLAYER', 'COMMISSION_AGENT_PLAYER']
+/** Cash deposits and withdrawals: regular, sharing and commission players (an unknown type shows them). */
+export const hasCashFlows = (type?: string | null) => !type || CASH_TYPES.includes(type)
+/** Commission and turnover belong to a commission agent's players. */
+export const isCommissionPlayer = (type?: string | null) => type === 'COMMISSION_AGENT_PLAYER'
+
+/** Whether a row's player type has the column's figure; otherwise the cell shows a dash. */
+export function cellApplies(column: PlayerColumn, type?: string | null) {
+  if (column === 'Deposits' || column === 'Withdrawals') return hasCashFlows(type)
+  if (column === 'Credit ref' || column === 'Ref P/L') return isCreditPlayer(type)
+  return true
+}
+
+export interface PlayerActionContext {
+  /** An agent is signed in. */
+  isAgent: boolean
+  /** players.specialBonus:create (an agent never grants one). */
+  canGrantSpecialBonus: boolean
+}
+
+/** The actions a row offers besides View profile, by today's rules: a cash adjustment for an admin, chips (D / W /
+ *  CR) for a credit player, a special bonus for an admin with the permission on a non-credit player whose bonus
+ *  eligibility is on (the server refuses the rest), and the remark for an admin. */
+export function playerActions(player: Pick<SearchPlayer, 'playerType' | 'bonusAllowed'>, context: PlayerActionContext) {
+  const credit = isCreditPlayer(player.playerType)
+  return {
+    adjustBalance: !credit && !context.isAgent,
+    chips: credit,
+    specialBonus: !context.isAgent && context.canGrantSpecialBonus && !credit && player.bonusAllowed !== false,
+    remark: !context.isAgent,
   }
-
-  // Determine which columns to show based on logged-in agent's scheme type or parentType (selected tab)
-  export const shouldShowColumnForParentType = (column: string, parentType: string, loggedInAgentSchemeType?: string) => {
-    // Priority 1: If logged-in agent has a scheme type, use it to determine columns
-    if (loggedInAgentSchemeType) {
-      switch (loggedInAgentSchemeType) {
-        case 'SHARING':
-          // SHARING Agent: Balance, Deposits/Withdrawals, Performance, Exposure
-          return ['Player', 'Status', 'Balance', 'Deposits/Withdrawals', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
-        
-        case 'CREDIT':
-          // CREDIT Agent: its players' chips (Balance, Credit Ref, Ref P/L), Performance, Exposure
-          return ['Player', 'Status', 'Balance', 'Credit Ref', 'Ref P/L', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
-        
-        case 'COMMISSION':
-          // COMMISSION Agent: Balance, Deposits/Withdrawals, Performance, Commission, Turnover, Exposure
-          return ['Player', 'Status', 'Balance', 'Deposits/Withdrawals', 'Performance', 'Commission', 'Turnover', 'Exposure', 'Last Activity', 'Actions'].includes(column)
-        
-        default:
-          // Unknown scheme type, fall through to parentType logic
-          break
-      }
-    }
-
-    // Priority 2: For 'ALL' tab, show all columns (mixed player types)
-    if (parentType === 'ALL') {
-      return true
-    }
-
-    // Priority 3: For specific tabs, show only relevant columns
-    switch (parentType) {
-      case 'DIRECT':
-        // DIRECT players: REGULAR or WHITELABEL_CREDIT
-        // Balance for both (a whitelabel credit player's is its chips), Credit Ref and Ref P/L (WHITELABEL_CREDIT), Deposits/Withdrawals (REGULAR), Performance, Exposure, Last Activity
-        return ['Player', 'Status', 'Balance', 'Credit Ref', 'Ref P/L', 'Deposits/Withdrawals', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
-      
-      case 'SHARING':
-        // SHARING_AGENT_PLAYER: Balance, Deposits/Withdrawals, Performance, Exposure, Last Activity
-        return ['Player', 'Status', 'Balance', 'Deposits/Withdrawals', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
-      
-      case 'CREDIT':
-        // AGENT_CREDIT: chips (Balance, Credit Ref, Ref P/L), Performance, Exposure, Last Activity (NO Deposits/Withdrawals)
-        return ['Player', 'Status', 'Balance', 'Credit Ref', 'Ref P/L', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
-      
-      case 'COMMISSION':
-        // COMMISSION_AGENT_PLAYER: Balance, Deposits/Withdrawals, Performance, Commission, Turnover, Last Activity
-        return ['Player', 'Status', 'Balance', 'Deposits/Withdrawals', 'Performance', 'Commission', 'Turnover', 'Exposure', 'Last Activity', 'Actions'].includes(column)
-      
-      case 'SUB_AGENTS':
-        // Sub-agents' players: depends on agent scheme type, but show all for flexibility
-        return true
-      
-      default:
-        return true
-    }
-  }
-
-  // Determine which columns to show for a specific player (for conditional rendering within rows)
-  export const shouldShowColumnForPlayer = (column: string, playerType: string | undefined) => {
-    if (!playerType) return true // Show all for unknown types
-    
-    switch (column) {
-      case 'Balance':
-        // Every player: the cash wallet, or a credit player's chips
-        return true
-
-      case 'Credit Ref':
-        // Show only for AGENT_CREDIT, WHITELABEL_CREDIT
-        return playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT'
-
-      case 'Ref P/L':
-        // Show only for AGENT_CREDIT, WHITELABEL_CREDIT
-        return playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT'
-      
-      case 'Deposits/Withdrawals':
-        // Show for REGULAR, SHARING_AGENT_PLAYER, COMMISSION_AGENT_PLAYER
-        // Hide for AGENT_CREDIT, WHITELABEL_CREDIT
-        return playerType === 'REGULAR' || playerType === 'SHARING_AGENT_PLAYER' || playerType === 'COMMISSION_AGENT_PLAYER'
-      
-      case 'Performance':
-        // Show for all player types (REGULAR, SHARING_AGENT_PLAYER, AGENT_CREDIT, WHITELABEL_CREDIT, COMMISSION_AGENT_PLAYER)
-        return true
-      
-      case 'Commission':
-        // Show only for COMMISSION_AGENT_PLAYER
-        return playerType === 'COMMISSION_AGENT_PLAYER'
-      
-      case 'Turnover':
-        // Show only for COMMISSION_AGENT_PLAYER
-        return playerType === 'COMMISSION_AGENT_PLAYER'
-      
-      default:
-        return true // Show all other columns for all types
-    }
-  }
+}
