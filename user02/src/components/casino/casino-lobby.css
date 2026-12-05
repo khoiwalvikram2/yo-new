@@ -242,6 +242,10 @@ html.dark .nova-lobby-chip { background: color-mix(in srgb, var(--mb-red) 22%, v
 .nova-lobby-track { gap: 16px; margin: 0; padding: 0 0 14px; scroll-padding-inline-start: 0; scroll-snap-type: x proximity; }
 .nova-lobby-track > .nova-lobby-tile,
 .nova-lobby .nova-lobby-track > .nova-ex-tile.is-skeleton { flex: 0 0 calc((100% - 4 * 16px) / 5); scroll-snap-align: start; }
+/* Category rows run two lines that scroll together (owner 2026-12-05). Tiles fill column by column at the one-line
+   width, so ten whole games open the row on desktop; the row gap matches the See All grid. A row with fewer than six
+   games has no is-two-row and stays on one line. */
+.nova-lobby-track.is-two-row { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: calc((100% - 4 * 16px) / 5); row-gap: 20px; align-items: start; }
 .nova-lobby-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px 16px; padding: 0 0 14px; }
 .nova-lobby-sentinel { height: 4px; }
 .nova-lobby-foot { display: flex; justify-content: center; padding: 4px 0 12px; }
@@ -413,6 +417,7 @@ html.dark .nova-lobby-chip { background: color-mix(in srgb, var(--mb-red) 22%, v
   .nova-lobby-track { gap: 12px; }
   .nova-lobby-track > .nova-lobby-tile,
   .nova-lobby .nova-lobby-track > .nova-ex-tile.is-skeleton { flex-basis: calc((100% - 3 * 12px) / 3.3); }
+  .nova-lobby-track.is-two-row { grid-auto-columns: calc((100% - 3 * 12px) / 3.3); row-gap: 16px; }
   .nova-lobby-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 12px; }
 }
 @container lobby (max-width: 639px) {
@@ -432,6 +437,7 @@ html.dark .nova-lobby-chip { background: color-mix(in srgb, var(--mb-red) 22%, v
   .nova-lobby-track { gap: 10px; margin-right: -12px; padding-right: 12px; }
   .nova-lobby-track > .nova-lobby-tile,
   .nova-lobby .nova-lobby-track > .nova-ex-tile.is-skeleton { flex-basis: calc((100% - 2 * 10px) / 2.3); }
+  .nova-lobby-track.is-two-row { grid-auto-columns: calc((100% - 2 * 10px) / 2.3); row-gap: 14px; }
   .nova-lobby-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
   .nova-lobby .nova-game-copy { padding-top: calc(66.667% + 6px); }
   .nova-lobby .nova-game-name { font-size: 13px; }

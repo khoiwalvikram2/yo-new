@@ -95,6 +95,21 @@ test('lobby tile wraps the shared CasinoCard and hands the hover label to the st
   assert.match(css, /\.nova-lobby \.nova-game-card:hover \.nova-game-art::after,\s*\.nova-lobby \.nova-game-art:focus-visible::after \{ opacity: 1;/);
 });
 
+test('category rows run two lines from six games, filled column by column; shorter rows stay on one line', () => {
+  const games = count => Array.from({ length: count }, (_, index) => ({ title: `Game ${index + 1}`, provider: 'Studio', gameId: `g${index + 1}` }));
+  const render = count => harness('src/components/casino/CategorySlider.tsx', { items: games(count), catId: 'slots' }).render();
+  const tiles = html => (html.match(/class="nova-lobby-tile"/g) || []).length;
+  assert.match(render(6), /<div id="slider-slots" class="nova-ex-strip-track nova-lobby-track is-two-row">/);
+  assert.match(render(5), /<div id="slider-slots" class="nova-ex-strip-track nova-lobby-track">/, 'five games: one line');
+  assert.equal(tiles(render(40)), 24, 'the row holds 24 games; See All opens the rest');
+  // The tiles stay in catalogue order: CSS (grid-auto-flow: column) places 1 over 2, 3 over 4, and so on.
+  assert.match(render(6), /data-game="Game 1"[\s\S]*data-game="Game 2"[\s\S]*data-game="Game 6"/);
+  const css = fs.readFileSync(file('src/components/casino/casino-lobby.css'), 'utf8');
+  assert.match(css, /\.nova-lobby-track\.is-two-row \{ display: grid; grid-auto-flow: column; grid-template-rows: repeat\(2, auto\); grid-auto-columns: calc\(\(100% - 4 \* 16px\) \/ 5\);/);
+  assert.match(css, /@container lobby \(max-width: 899px\) \{[^}]*\}[^@]*\.nova-lobby-track\.is-two-row \{ grid-auto-columns: calc\(\(100% - 3 \* 12px\) \/ 3\.3\);/);
+  assert.match(css, /@container lobby \(max-width: 639px\) \{[\s\S]*\.nova-lobby-track\.is-two-row \{ grid-auto-columns: calc\(\(100% - 2 \* 10px\) \/ 2\.3\);/);
+});
+
 test('live rows: labelled panel with count, See All and arrows over one row of tiles', async () => {
   const reported = [];
   const api = {

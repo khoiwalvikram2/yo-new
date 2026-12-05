@@ -3,10 +3,17 @@ import LobbyTile from './LobbyTile'
 
 type Props = { items: CasinoCardItem[]; catId: string }
 
-/** One category row: up to 20 tiles side by side, flush under the category bar. The bar's arrows
- *  scroll it by id (`slider-<catId>`); the full list opens with See All. */
+/** Tiles in one category row; See All opens the rest. */
+export const SLIDER_LIMIT = 24
+/** A row this full runs two lines; a shorter one stays on one line (two short columns would leave the row half empty). */
+export const TWO_ROW_MIN = 6
+
+/** One category row, flush under the category bar: two lines of tiles that scroll sideways together (owner 2026-12-05),
+ *  filled column by column so the first games open the row. The bar's arrows scroll it by id (`slider-<catId>`). */
 export default function CategorySlider({ items, catId }: Props) {
-  return <div id={`slider-${catId}`} className="nova-ex-strip-track nova-lobby-track">
-    {items.slice(0, 20).map((item, index) => <LobbyTile key={`${catId}-${item.gameId ?? item.title}-${index}`} item={item} />)}
+  const shown = items.slice(0, SLIDER_LIMIT)
+  const twoRow = shown.length >= TWO_ROW_MIN
+  return <div id={`slider-${catId}`} className={`nova-ex-strip-track nova-lobby-track${twoRow ? ' is-two-row' : ''}`}>
+    {shown.map((item, index) => <LobbyTile key={`${catId}-${item.gameId ?? item.title}-${index}`} item={item} />)}
   </div>
 }

@@ -490,8 +490,9 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
         {Array.from({ length: 3 }, (_, row) => (
           <div key={row} className="nova-lobby-section" aria-hidden="true">
             <div className="nova-lobby-skeleton-bar" />
-            <div className="nova-ex-strip-track nova-lobby-track">
-              {Array.from({ length: 6 }, (_, tile) => <span key={tile} className="nova-ex-tile is-skeleton" />)}
+            {/* Two lines, like the loaded rows, so nothing jumps when the games arrive. */}
+            <div className="nova-ex-strip-track nova-lobby-track is-two-row">
+              {Array.from({ length: 12 }, (_, tile) => <span key={tile} className="nova-ex-tile is-skeleton" />)}
             </div>
           </div>
         ))}
