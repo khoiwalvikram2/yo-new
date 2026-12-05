@@ -2,13 +2,10 @@ import { useCallback, useMemo, useState } from 'react'
 import { gql, useQuery } from '@apollo/client'
 import {
   IconChartBar,
-  IconCoinRupee,
   IconEdit,
   IconLock,
   IconPlus,
-  IconSitemap,
   IconUsers,
-  IconUserCheck,
 } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import HierarchyTree from '@/modules/agents/components/HierarchyTree'
@@ -28,6 +25,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import {
@@ -37,6 +35,7 @@ import {
   hierarchyStatusCount,
   type HierarchyAgentNode,
 } from './hierarchyModel'
+import { sentenceCase } from '../settlement/sentenceCase'
 import styles from './HierarchyPage.module.css'
 
 // A CREDIT agent's chips (spec 2026-11-02 §7 AgentAccount.chips) replace its credit limit, used and available.
@@ -224,9 +223,8 @@ export function HierarchyPageContent() {
     return (
       <Page maxWidth="wide" className={styles.content}>
         <PageHeader
-          eyebrow={pageEyebrow}
           title="Agent Hierarchy"
-          sub="Manage sub-agents and inspect the complete reporting structure"
+          sub={pageEyebrow}
         />
         <Notice
           tone="error"
@@ -242,9 +240,8 @@ export function HierarchyPageContent() {
   return (
     <Page maxWidth="wide" className={styles.content}>
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Agent Hierarchy"
-        sub="Manage sub-agents and inspect the complete reporting structure"
+        sub={pageEyebrow}
         actions={canCreateHierarchyAgent(agent) ? (
           <Button
             variant="primary"
@@ -257,31 +254,25 @@ export function HierarchyPageContent() {
         ) : undefined}
       />
 
-      <div className={styles.stats} aria-label="Hierarchy summary" aria-busy={treePending || undefined}>
-        <Stat
-          label="Total sub-agents"
-          value={hierarchyAgents.length}
-          icon={<IconSitemap size={18} stroke={strokeFor(18)} />}
-          hue="blu"
-          loading={treePending}
-          note="Across the visible hierarchy"
-        />
-        <Stat
-          label="Active agents"
-          value={activeAgents}
-          icon={<IconUserCheck size={18} stroke={strokeFor(18)} />}
-          hue="grn"
-          loading={treePending}
-          note={`${hierarchyAgents.length - activeAgents} inactive or restricted`}
-        />
-        <Stat
-          label={schemeFigure.label}
-          value={schemeFigure.value}
-          icon={<IconCoinRupee size={18} stroke={strokeFor(18)} />}
-          hue="amb"
-          loading={treePending}
-          note={schemeFigure.note}
-        />
+      {/* One figure strip without icons (the page grammar); the wrapper carries aria-busy while the tree loads. */}
+      <div aria-busy={treePending || undefined}>
+        <StatStrip label="Hierarchy summary">
+          <Stat
+            variant="bare"
+            label="Total sub-agents"
+            value={hierarchyAgents.length}
+            loading={treePending}
+            note="Across the visible hierarchy"
+          />
+          <Stat
+            variant="bare"
+            label="Active agents"
+            value={activeAgents}
+            loading={treePending}
+            note={`${hierarchyAgents.length - activeAgents} inactive or restricted`}
+          />
+          <Stat variant="bare" label={schemeFigure.label} value={schemeFigure.value} loading={treePending} note={schemeFigure.note} />
+        </StatStrip>
       </div>
 
       <HierarchyTree
@@ -300,7 +291,6 @@ export function HierarchyPageContent() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         title={selectedAgent ? agentDisplayName(selectedAgent) : 'Agent details'}
-        sub="Account, chips and last-30-day performance"
         size="md"
         footer={selectedAgent ? (
           <div className={styles.drawerFooter}>
@@ -337,8 +327,8 @@ export function HierarchyPageContent() {
                 <span>{selectedAgent.phone || 'No phone number'}</span>
               </div>
               <div className={styles.drawerPills}>
-                <Badge label={selectedAgent.schemeType} />
-                <StatusPill status={selectedAgent.status}>{selectedAgent.status}</StatusPill>
+                <Badge label={sentenceCase(selectedAgent.schemeType)} />
+                <StatusPill status={selectedAgent.status}>{sentenceCase(selectedAgent.status)}</StatusPill>
               </div>
             </div>
 

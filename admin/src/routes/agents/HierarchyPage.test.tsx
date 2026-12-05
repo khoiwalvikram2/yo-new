@@ -135,6 +135,22 @@ describe('/agents/hierarchy', () => {
     expect(within(summary).getByText('Total sub-agents')).toBeTruthy()
     expect(within(summary).getAllByText('2').length).toBeGreaterThan(0)
     expect(screen.getByRole('tree', { name: 'Agent hierarchy' })).toBeTruthy()
+    // The page grammar: one figure strip without icons, no filler line under the title.
+    expect(summary.getAttribute('role')).toBe('group')
+    expect(summary.querySelectorAll('svg')).toHaveLength(0)
+    expect(screen.queryByText('Manage sub-agents and inspect the complete reporting structure')).toBeNull()
+  })
+
+  test('the drawer: no filler line, the scheme and the status in sentence case', async () => {
+    renderPage()
+    await screen.findByText('Credit Partner')
+    fireEvent.click(screen.getByRole('button', { name: 'View Credit Partner details' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Credit Partner' })
+    await within(dialog).findByText('INR 12000.00')
+    expect(within(dialog).queryByText('Account, chips and last-30-day performance')).toBeNull()
+    expect(within(dialog).getByText('Credit')).toBeTruthy()
+    expect(within(dialog).getByText('Active')).toBeTruthy()
+    expect(within(dialog).queryByText('ACTIVE')).toBeNull()
   })
 
   test("names the scheme figure after the signed-in agent's scheme, not credit vs sharing (AGE-17)", async () => {
