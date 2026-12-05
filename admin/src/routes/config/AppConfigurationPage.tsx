@@ -7,6 +7,7 @@ import { APP_CONFIG, UPDATE_APP_CONFIG } from '@/lib/graphql/appConfig'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { notify } from '@/shared/services/notification'
+import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { Notice } from '@/ui/components/Notice'
@@ -99,6 +100,7 @@ interface LegacyFullscreenElement extends HTMLDivElement { webkitRequestFullscre
 interface LegacyFullscreenDocument extends Document { webkitFullscreenElement?: Element; mozFullScreenElement?: Element; msFullscreenElement?: Element; webkitExitFullscreen?: () => void; mozCancelFullScreen?: () => void; msExitFullscreen?: () => void }
 
 export default function AppConfigurationPage() {
+  const pageEyebrow = usePageEyebrow()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const targetId = searchParams.get('whitelabelId')
@@ -203,11 +205,11 @@ export default function AppConfigurationPage() {
   const content = activeKey === 'branding' ? (
     <AppConfigurationBranding form={brandingForm} whitelabel={whitelabel} config={config} targetId={targetId} updateWhitelabelDocument={UPDATE_WHITELABEL} onSaveSuccess={async () => { await refetchWhitelabel() }} />
   ) : <AppConfigurationSection key={activeKey} tab={activeKey} config={config} whitelabel={whitelabel} onSave={saveConfig} onSaveAppName={saveAppName} />
-  if (loading || whitelabelLoading) return <Page><PageHeader title="App Configuration" sub="Manage branding, modules, integrations and platform settings" /><Card><div className={styles.loading} role="status"><Spinner /> Loading configuration…</div></Card></Page>
+  if (loading || whitelabelLoading) return <Page><PageHeader title="App Configuration" sub={pageEyebrow} /><Card><div className={styles.loading} role="status"><Spinner /> Loading configuration…</div></Card></Page>
   return (
     <div ref={containerRef} className={fullscreen ? styles.fullscreen : styles.page}>
       <Page>
-        <PageHeader title="App Configuration" sub="Manage branding, modules, integrations and platform settings" actions={<Button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} icon={fullscreen ? <IconArrowsMinimize size={16} stroke={strokeFor(16)} /> : <IconArrowsMaximize size={16} stroke={strokeFor(16)} />} onClick={() => void toggleFullscreen()} />} />
+        <PageHeader title="App Configuration" sub={pageEyebrow} actions={<Button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} icon={fullscreen ? <IconArrowsMinimize size={16} stroke={strokeFor(16)} /> : <IconArrowsMaximize size={16} stroke={strokeFor(16)} />} onClick={() => void toggleFullscreen()} />} />
         {targetId && whitelabel.name && whitelabel.domain ? <Notice tone="info" title={`Managing: ${text(whitelabel.name)}`} className={styles.target} action={roleState.isSuperAdmin ? <Button onClick={() => navigate('/config/whitelabels')}>Back to Whitelabels</Button> : undefined}>{text(whitelabel.domain)}</Notice> : null}
         {configError || whitelabelError ? <Notice tone="error" title="Configuration could not be loaded" action={<Button onClick={() => { void refetch(); void refetchWhitelabel() }}>Retry</Button>}>{configError?.message || whitelabelError?.message}</Notice> : null}
         <div className={styles.workspace}>
