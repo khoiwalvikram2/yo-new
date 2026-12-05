@@ -12,11 +12,11 @@ export interface PaginationProps {
   loading?: boolean
   onChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
-  /** Plural display name, as in the legacy TablePagination. @default 'items' */
+  /** Plural display name handed to formatSummary (singular when one result remains). @default 'items' */
   itemName?: string
   /** @default [10, 25, 50, 100] */
   pageSizeOptions?: readonly number[]
-  /** Replaces the default "Showing x–y of z items" contents without changing range calculation. */
+  /** Replaces the default "x–y of z" contents without changing range calculation. */
   formatSummary?: (summary: PaginationSummary) => ReactNode
   /** Keeps the native select labelled while visually hiding its label. @default false */
   hidePageSizeLabel?: boolean
@@ -133,7 +133,7 @@ export function Pagination({
         {formatSummary ? (
           formatSummary(summary)
         ) : (
-          <>Showing <strong>{range}</strong> of <strong>{safeTotal.toLocaleString()}</strong> {name}</>
+          `${range} of ${safeTotal.toLocaleString()}`
         )}
       </p>
 

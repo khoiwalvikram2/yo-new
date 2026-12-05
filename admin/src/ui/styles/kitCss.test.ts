@@ -113,7 +113,6 @@ const KIT_SEMIBOLD = [
   'LineChart.module.css .on', // the chosen point's tick
   'LineChart.module.css .row b', // the tooltip's numbers
   'Menu.module.css .check', // the check glyph
-  'Pagination.module.css .summary strong', // emphasis inside "Showing 1–8 of 86"
   'SegmentedControl.module.css .count', // count badge
   'Sheet.module.css .done', // the sheet's one action
   'Stat.module.css .value', // big number

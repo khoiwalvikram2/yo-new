@@ -163,7 +163,7 @@ describe('EventsTable', () => {
       '3h agoOct 7, 14:30',
     ])
     assert.deepEqual(cells(finished).slice(1, 6), ['Oct 7, 12:30Finished', '30Medium', '₹50.0K12 bets', 'Finished', 'Sep 28Sep 28, 17:30'])
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1–4 of 4 events/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1–4 of 4(?!\d)/)
   })
 
   test('the name and View open the event page', () => {

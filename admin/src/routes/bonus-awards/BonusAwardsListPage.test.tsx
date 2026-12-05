@@ -433,7 +433,7 @@ describe('BonusAwardsListPage queries, guard and table', () => {
     assert.ok(within(completed).getByText('Done 05 Oct 26'))
     assert.ok(within(completed).queryByRole('button') === null, 'a completed card has no action')
 
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1–3 of 3 cards/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1–3 of 3(?!\d)/)
   })
 
   test('starts no query when the guard denies access', async () => {
@@ -490,7 +490,7 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
     assert.ok(cardFigures.querySelector('[aria-busy="true"]'), 'the card tiles hold their place while the stats load')
     assert.ok(await screen.findByText('No bonus cards for these filters'))
     assert.ok(screen.getByText('0 bonus cards'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 0 of 0 cards/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^0 of 0(?!\d)/)
   })
 
   test('a failed list query raises the legacy toast and offers Retry in the table', async () => {
@@ -525,7 +525,7 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
       [0, 50],
       'no snap back to the first page',
     )
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 51–100 of 120 cards/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^51–100 of 120(?!\d)/)
 
     fireEvent.change(screen.getByLabelText('Rows per page:'), { target: { value: '20' } })
     await waitFor(() => assert.deepStrictEqual(server.pageCalls.at(-1), {
@@ -546,7 +546,7 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
     assert.ok(screen.queryByText('Page Two Card') === null, 'the second page has not resolved yet')
     assert.ok(next.isConnected, 'Next page was not unmounted')
     assert.ok(document.activeElement === next, 'focus stays on Next page while it loads')
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /of 120 cards/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', / of 120(?!\d)/)
     assert.ok(within(tableCard).getByText('120 bonus cards'), 'the count keeps the last total')
 
     await screen.findByText('Page Two Card')

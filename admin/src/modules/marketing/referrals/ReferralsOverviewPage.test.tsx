@@ -327,7 +327,7 @@ describe('ReferralsOverviewPage', () => {
     assert.equal(rows.length, 10)
     const first = within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent)
     assert.deepEqual(first, ['101', '501', 'L2', 'SIGNUP CPA', 'INR 10.00', 'formatted:2026-10-01T10:00:00.000Z:MMM d, yyyy HH:mm'])
-    assert.ok(screen.getByText((_, node) => node?.textContent === 'Showing 1–10 of 12 earnings'))
+    assert.ok(screen.getByText((_, node) => node?.textContent === '1–10 of 12'))
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     await waitFor(() => assert.equal(bodyRows().length, 2))

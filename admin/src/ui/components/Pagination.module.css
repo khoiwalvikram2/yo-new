@@ -28,11 +28,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.summary strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
 .controls,
 .pages {
   display: flex;

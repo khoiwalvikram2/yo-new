@@ -453,7 +453,7 @@ describe('PaymentMethodsListPage contracts', () => {
     assert.ok(within(sunita).getByText('Inactive'))
 
     const pager = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.match(pager.textContent ?? '', /Showing 1–2 of 2 bank accounts/)
+    assert.match(pager.textContent ?? '', /^1–2 of 2(?!\d)/)
   })
 
   test('starts no query when the guard denies access', async () => {
@@ -517,7 +517,7 @@ describe('PaymentMethodsListPage tabs and paging', () => {
     assert.ok(within(ops).getByText('No QR Code'))
     assert.equal(within(ops).queryByRole('button', { name: /^QR Code Uploaded/ }), null)
     assert.ok(within(ops).getByText('Inactive'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /of 3 UPI accounts/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', / of 3(?!\d)/)
   })
 
   test('pages the list on the client, resets to page 1 on a tab change and honours the page size', async () => {
@@ -807,7 +807,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     assert.ok(within(bsc).getByText('No QR Code'))
     assert.ok(within(bsc).getByText('∞'))
     assert.ok(within(bsc).getByText('Inactive'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /of 2 crypto wallets/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', / of 2(?!\d)/)
   })
 
   test('the rate saves alone, and its example follows what is typed', async () => {

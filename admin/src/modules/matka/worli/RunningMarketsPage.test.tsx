@@ -203,7 +203,7 @@ const statValue = (label: string) => {
 const table = () => screen.getByRole('table')
 const appliedStatus = () => screen.getByText(/^\d+ filters? applied$/)
 const summary = () =>
-  screen.getByText((_, element) => element?.tagName === 'P' && /^Showing /.test(element.textContent ?? ''))
+  screen.getByText((_, element) => element?.tagName === 'P' && /^\d+(–\d+)? of \d+$/.test(element.textContent ?? ''))
 
 /* Elements are compared by identity: a node:assert diff of a jsdom element can exhaust the worker. */
 function assertAbsent(element: Element | null, what = 'element') {
@@ -268,7 +268,7 @@ describe('RunningMarketsPage', () => {
     assert.ok(milan.getByText('C: N/A'))
     assert.ok(milan.getByText('PAUSED'))
     assertAbsent(milan.queryByRole('img', { name: 'Live' }))
-    assert.equal(summary().textContent, 'Showing 1–2 of 2 markets')
+    assert.equal(summary().textContent, '1–2 of 2')
 
     // One WorliInstanceUpdated subscription per session, keyed by its id.
     assert.deepEqual(
@@ -434,15 +434,15 @@ describe('RunningMarketsPage', () => {
     )
     renderPage([listMock({}, many)])
     await screen.findByRole('button', { name: 'Market 0' })
-    assert.equal(summary().textContent, 'Showing 1–25 of 30 markets')
+    assert.equal(summary().textContent, '1–25 of 30')
     assert.equal(within(table()).getAllByRole('row').length, 26)
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
-    assert.equal(summary().textContent, 'Showing 26–30 of 30 markets')
+    assert.equal(summary().textContent, '26–30 of 30')
     assert.ok(screen.getByRole('button', { name: 'Market 29' }))
 
     fireEvent.change(screen.getByLabelText('Rows per page:'), { target: { value: '10' } })
-    assert.equal(summary().textContent, 'Showing 1–10 of 30 markets')
+    assert.equal(summary().textContent, '1–10 of 30')
   })
 
   test('the view switch is one tab stop whose arrow keys switch the card body, labelled as its tab panel', async () => {
