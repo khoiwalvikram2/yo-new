@@ -49,6 +49,25 @@
   scrollbar-color: var(--sb) transparent;
 }
 
+.main:focus { outline: none; }
+
+/* first focusable thing in the shell: invisible until it has focus */
+.skip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: calc(var(--z-shell, 100) + 1);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--float, var(--surf));
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--sh-glass, 0 6px 18px rgba(0, 0, 0, .12));
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible { transform: none; }
+
 .besideSidebar {
   padding-left: 244px;
 }

@@ -1,3 +1,4 @@
+import type { CSSProperties, MouseEvent } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import clsx from 'clsx'
@@ -10,7 +11,7 @@ import { useSidebarStore } from '@/state/sidebarStore'
 import { PageHeaderSlotContext, type PageHeaderSlot, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import type { AppShellProps } from '../AppShell'
 import { PageEyebrowProvider } from '../PageEyebrowContext'
-import { MAIN_CONTENT_ID } from '../shellIds'
+import { MAIN_CONTENT_ID, NAV_DRAWER_ID } from '../shellIds'
 import { ToolRailShownContext } from '../toolRailShown'
 import { useSearchHotkey } from '../topbar/useSearchHotkey'
 import { useNavDrawer } from '../useNavDrawer'
@@ -22,6 +23,9 @@ import { NextShellContext, type NextShellApi } from './shellApi'
 import { Sidebar } from './Sidebar'
 import { Toolbar } from './Toolbar'
 import styles from './NextShell.module.css'
+
+/** The toolbar's height until it has been measured (Toolbar then keeps the property up to date). */
+const TOOLBAR_H_FALLBACK = { '--shell-toolbar-h': '64px' } as CSSProperties
 
 export const SIDEBAR_HIDDEN_KEY = 'gw.admin.sidebarHidden'
 
@@ -115,6 +119,10 @@ export function NextShell({ banner, overlay, children }: AppShellProps) {
   const slot = useMemo<PageHeaderSlot>(() => ({ set: setPage }), [])
 
   const mainRef = useRef<HTMLElement>(null)
+  const skipToContent = (event: MouseEvent) => {
+    event.preventDefault()
+    mainRef.current?.focus()
+  }
   useShellMainBox(mainRef)
 
   return (
@@ -123,6 +131,7 @@ export function NextShell({ banner, overlay, children }: AppShellProps) {
         {/* data-shell-root: presses inside the shell are told apart from presses in a portaled layer */}
         <div className={styles.app} data-shell-root="" data-shell="next">
           <div className={styles.ambient} aria-hidden="true" />
+          <a href={`#${MAIN_CONTENT_ID}`} className={styles.skip} onClick={skipToContent}>Skip to content</a>
           <Sidebar
             model={model}
             activeTo={activeTo}
@@ -132,8 +141,9 @@ export function NextShell({ banner, overlay, children }: AppShellProps) {
             onSearch={openSearch}
           />
           <PageHeaderSlotContext.Provider value={slot}>
-            <main ref={mainRef} id={MAIN_CONTENT_ID} className={clsx(styles.main, !isSmallScreen && !hidden && styles.besideSidebar)}>
-              <Toolbar page={page} />
+            <main ref={mainRef} id={MAIN_CONTENT_ID} tabIndex={-1} style={TOOLBAR_H_FALLBACK} className={clsx(styles.main, !isSmallScreen && !hidden && styles.besideSidebar)}>
+              <Toolbar page={page} fallbackTitle={activeRow?.label} sections={sections} activeTo={activeTo}
+                controls={isSmallScreen ? NAV_DRAWER_ID : undefined} />
               {banner}
               {children}
             </main>

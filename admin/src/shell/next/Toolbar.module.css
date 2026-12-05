@@ -5,8 +5,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 64px;
+  min-height: 64px;
   padding-top: 6px;
+  padding-bottom: 6px;
+  box-sizing: border-box;
   background: transparent;
 }
 
@@ -34,7 +36,7 @@
   color: var(--ink);
 }
 
-.title { min-width: 0; flex: none; }
+.title { min-width: 0; flex: 0 1 auto; }
 
 .h1 {
   margin: 0;
@@ -44,6 +46,8 @@
   letter-spacing: -.01em;
   color: var(--ink);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sub {
@@ -52,17 +56,31 @@
   line-height: var(--l-cap);
   color: var(--ink-3);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.grow { flex: 1; }
+.grow { flex: 1 1 0; min-width: 0; }
 
-.meta, .actions { display: flex; align-items: center; gap: 8px; flex: none; }
+/* The page's own controls shrink and wrap among themselves, so the toolbar grows a second row instead of
+   cutting anything off; the Live pill gives way first, the More button never does. */
+.page { display: contents; }
+.meta { white-space: nowrap; flex: none; }
+.meta, .actions { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.toolbar > :last-child { flex: none; }
+
+/* Under 1280px the page's meta and actions take their own row under the title (the Live pill and More stay on
+   the first row), so a page with many controls grows the toolbar by a row instead of squeezing the title. */
+@media (max-width: 1279px) {
+  .toolbar { flex-wrap: wrap; row-gap: 8px; }
+  .title { flex: 1 1 0; min-width: 96px; }
+  .grow { display: none; }
+  .page { order: 1; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; padding-bottom: 6px; }
+  .page .meta { flex: 1 1 auto; justify-content: flex-start; }
+}
 
 @media (max-width: 639px) {
-  /* a page's actions take their own row under the title, so the row never runs off the screen */
-  .toolbar { flex-wrap: wrap; row-gap: 8px; height: auto; min-height: 60px; padding-top: 10px; }
-  .actions { order: 1; flex: 1 1 100%; justify-content: flex-end; min-width: 0; padding-bottom: 6px; }
-  .sub, .meta, .grow { display: none; }
-  .title { flex: 1 1 auto; min-width: 48px; }
-  .h1 { overflow: hidden; text-overflow: ellipsis; }
+  .toolbar { padding-top: 10px; }
+  .sub { display: none; }
+  .title { min-width: 48px; }
 }

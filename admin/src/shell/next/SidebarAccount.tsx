@@ -3,6 +3,7 @@ import { IconKey, IconLogout } from '@tabler/icons-react'
 import { ChangePasswordModal } from '@/shared/ui/ChangePasswordModal'
 import { initialsOf } from '@/ui/components/initials'
 import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
+import { environmentLabel } from './environmentLabel'
 import { ThemeToggle } from '../topbar/ThemeToggle'
 import { useIstClock } from '../topbar/useIstClock'
 import { useLogout } from '../topbar/useLogout'
@@ -17,6 +18,7 @@ interface WhoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 /** The account itself: avatar with a presence dot, the name, and the IST time and environment under it. */
 const Who = forwardRef<HTMLButtonElement, WhoProps>(function Who({ name, role, ...rest }, ref) {
   const { time } = useIstClock()
+  const environment = environmentLabel(import.meta.env.MODE)
   return (
     <button ref={ref} type="button" className={styles.who} aria-label={`${name}, ${role}. Account menu.`} {...rest}>
       <span className={styles.avatar} aria-hidden="true">
@@ -25,7 +27,7 @@ const Who = forwardRef<HTMLButtonElement, WhoProps>(function Who({ name, role, .
       </span>
       <span className={styles.whoText}>
         <b>{name}</b>
-        <span>{`${time} · ${import.meta.env.MODE}`}</span>
+        <span>{environment ? `${time} · ${environment}` : time}</span>
       </span>
     </button>
   )

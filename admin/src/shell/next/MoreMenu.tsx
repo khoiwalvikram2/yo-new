@@ -1,17 +1,19 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { IconBell, IconDots, IconDownload, IconListCheck, IconSparkles, IconStar } from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
-import { useSidebarStore } from '@/state/sidebarStore'
+import { useUIStore } from '@/shared/core/uiStore'
 import { AiAssistantPanel } from '@/modules/aiAssistant/AiAssistantPanel'
 import { Drawer } from '@/ui/components/Drawer'
-import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { NotificationList } from '../topbar/NotificationList'
 import { useNotificationBell } from '../topbar/useNotificationBell'
 import { useTopbarRoles } from '../topbar/useTopbarRoles'
+import { normalizePath } from '../paths'
+import type { ShellSection } from '../shellTypes'
+import { FavouritesPanel } from '../ToolRail'
 import styles from './MoreMenu.module.css'
 
 const EXPORT_CENTER_PATH = '/reporting/exports'
@@ -32,33 +34,36 @@ function NotificationDrawer({ category, onClose }: { category: 'general' | 'task
   )
 }
 
-function labelOf(path: string): string {
-  const last = path.split('/').filter(Boolean).pop() ?? path
-  return last.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase())
-}
-
-function FavouritesDrawer({ onClose }: { onClose: () => void }) {
-  const favorites = useSidebarStore((state) => state.favorites)
+function FavouritesDrawer({ sections, activeTo, onClose }: { sections: readonly ShellSection[]; activeTo: string | null; onClose: () => void }) {
   return (
     <Drawer open onOpenChange={(open) => { if (!open) onClose() }} title="Favourites" sub="Saved pages">
-      {favorites.length === 0
-        ? <EmptyState title="No saved pages yet" description="Save a page from the sidebar to reach it from any screen." />
-        : <ul className={styles.favs}>{favorites.map((path) => (
-          <li key={path}><Link to={path} className={styles.fav} onClick={onClose}>{labelOf(path)}</Link></li>
-        ))}</ul>}
+      <FavouritesPanel sections={sections} activeTo={activeTo} onNavigate={onClose} />
     </Drawer>
   )
 }
 
+export interface MoreMenuProps {
+  extra?: ReactNode
+  /** the user's navigation: decides whether the Export Center is offered, and resolves the saved pages */
+  sections: readonly ShellSection[]
+  /** the normalised path of the page in view */
+  activeTo: string | null
+}
+
 /** The round "…" at the toolbar's right: the shell's tools. The page's own actions sit beside it in the toolbar. */
-export function MoreMenu({ extra }: { extra?: ReactNode }) {
+export function MoreMenu({ extra, sections, activeTo }: MoreMenuProps) {
   const navigate = useNavigate()
   const roles = useTopbarRoles()
   const user = useAuthStore((state) => state.user)
   const isAgent = useAuthStore((state) => state.isAgent())
+  const tenant = useUIStore((state) => state.tenant)
+  const directorMode = useUIStore((state) => state.directorMode)
+  const selectedWhitelabel = useUIStore((state) => state.selectedWhitelabelId)
   const [tool, setTool] = useState<Tool | null>(null)
   const close = () => setTool(null)
   const canAssist = Boolean(user) && !isAgent
+  const hasExportCenter = sections.some((section) => section.rows.some((row) => normalizePath(row.to) === EXPORT_CENTER_PATH))
+  const hasLiveTool = canAssist || roles.showGeneralBell || roles.showTaskBell
   return (
     <>
       <Menu trigger={<IconButton className={styles.more} label="More actions" icon={<IconDots size={20} stroke={2.4} />} />}>
@@ -66,14 +71,15 @@ export function MoreMenu({ extra }: { extra?: ReactNode }) {
         {canAssist && <MenuItem icon={<IconSparkles size={16} />} onSelect={() => setTool('assistant')}>Assistant</MenuItem>}
         {roles.showGeneralBell && <MenuItem icon={<IconBell size={16} />} onSelect={() => setTool('alerts')}>Alerts</MenuItem>}
         {roles.showTaskBell && <MenuItem icon={<IconListCheck size={16} />} onSelect={() => setTool('tasks')}>Tasks</MenuItem>}
-        <MenuSeparator />
-        <MenuItem icon={<IconDownload size={16} />} onSelect={() => navigate(EXPORT_CENTER_PATH)}>Export Center</MenuItem>
+        {hasLiveTool && <MenuSeparator />}
+        {hasExportCenter && <MenuItem icon={<IconDownload size={16} />} onSelect={() => navigate(EXPORT_CENTER_PATH)}>Export Center</MenuItem>}
         <MenuItem icon={<IconStar size={16} />} onSelect={() => setTool('favourites')}>Favourites</MenuItem>
       </Menu>
-      {tool === 'assistant' && <AiAssistantPanel open onClose={close} />}
+      {/* kept mounted so closing keeps the conversation; the key starts a new one for another user or scope */}
+      {canAssist && <AiAssistantPanel key={`${user?.id}:${tenant}:${directorMode}:${selectedWhitelabel}`} open={tool === 'assistant'} onClose={close} />}
       {tool === 'alerts' && <NotificationDrawer category="general" onClose={close} />}
       {tool === 'tasks' && <NotificationDrawer category="task" onClose={close} />}
-      {tool === 'favourites' && <FavouritesDrawer onClose={close} />}
+      {tool === 'favourites' && <FavouritesDrawer sections={sections} activeTo={activeTo} onClose={close} />}
     </>
   )
 }
