@@ -18,6 +18,7 @@ import {
   IconCircleCheck,
   IconCircleX,
   IconCurrencyRupee,
+  IconDownload,
   IconHourglassHigh,
   IconHistory,
   IconInbox,
@@ -29,6 +30,7 @@ import {
   IconUser,
 } from '@tabler/icons-react'
 import {
+  ADMIN_WITHDRAWAL_REQUEST_STATS,
   ADMIN_WITHDRAWAL_REQUESTS,
   REFRESH_WELIVEPAY_PAYOUT,
   REJECT_WELIVEPAY_PAYOUT,
@@ -41,7 +43,6 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useSearch } from '@/shared/hooks/useSearch'
-import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { confirm } from '@/ui/components/confirm'
 import { CopyButton } from '@/ui/components/CopyButton'
@@ -50,6 +51,7 @@ import { DescriptionList, type DescriptionListItem } from '@/ui/components/Descr
 import { Dialog } from '@/ui/components/Dialog'
 import { Drawer } from '@/ui/components/Drawer'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
@@ -62,6 +64,8 @@ import { strokeFor } from '@/ui/components/icons'
 import { WithdrawalRequestsFiltersBar } from './components/WithdrawalRequestsFiltersBar'
 import { WithdrawalRequestsStatsCards } from './components/WithdrawalRequestsStatsCards'
 import { WithdrawalRequestsTable } from './components/WithdrawalRequestsTable'
+import { useWithdrawalRequestsExport } from './components/useRequestsExport'
+import { pendingLine, rangeSummary } from './queueModel'
 import {
   buildRejectPayoutVariables,
   buildSetWithdrawalStatusInput,
@@ -219,7 +223,6 @@ function WithdrawalRequestsContent() {
   const [selectedStatus, setSelectedStatus] = useState<string>('')
   const [historyModal, setHistoryModal] = useState<{ id: string } | null>(null)
   const drawerTriggerRef = useRef<HTMLElement | null>(null)
-  const pageEyebrow = usePageEyebrow()
   const { formatAmount } = useCurrency()
   const { formatDateTime } = useFormatDate()
 
@@ -250,6 +253,12 @@ function WithdrawalRequestsContent() {
     setStatsRevision(value => value + 1)
     return refetchList()
   }, [refetchList])
+  // The stat strip loads the statistics; the toolbar and the Pending tab read its answer for the pending count.
+  const { data: statsData } = useQuery<{ adminWithdrawalRequestStats?: { pending?: number } }>(
+    ADMIN_WITHDRAWAL_REQUEST_STATS,
+    { fetchPolicy: 'cache-only' },
+  )
+  const pendingCount = statsData?.adminWithdrawalRequestStats?.pending
 
 
   const { data: historyData, loading: historyLoading } = useQuery(ADMIN_WITHDRAWAL_HISTORY, {
@@ -459,6 +468,7 @@ function WithdrawalRequestsContent() {
 
   const requests: WithdrawalRequest[] = data?.adminWithdrawalRequests?.items ?? []
   const total = data?.adminWithdrawalRequests?.total ?? 0
+  const exportRequests = useWithdrawalRequestsExport(total, queryVariables, loading)
   // A request sent to WeLivePay settles only through the gateway; the server refuses manual changes.
   const canUpdateStatus = canSetWithdrawalStatusByHand(selectedRequest)
   const payoutActions = selectedRequest
@@ -587,44 +597,51 @@ function WithdrawalRequestsContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
-        title="Withdrawal Requests"
-        sub="Review and approve/reject withdrawal requests from players"
-        actions={(
-          <Button
-            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onClick={() => void refetch()}
-          >
-            Refresh
-          </Button>
+        title="Withdrawals"
+        sub={pendingLine(pendingCount)}
+        menu={(
+          <>
+            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
+              Refresh
+            </MenuItem>
+            <MenuItem
+              icon={<IconDownload size={15} stroke={strokeFor(15)} />}
+              disabled={exportRequests.disabled}
+              onSelect={() => void exportRequests.run()}
+            >
+              {exportRequests.exporting ? 'Exporting…' : 'Export Excel'}
+            </MenuItem>
+          </>
         )}
       />
 
       <div className={styles.content}>
         <WithdrawalRequestsStatsCards revision={statsRevision} />
 
-        <WithdrawalRequestsFiltersBar
-          status={status}
-          query={query}
-          dateRange={dateRange}
-          onChangeStatus={setStatus}
-          onChangeQuery={setQuery}
-          onChangeDateRange={handleDateRangeChange}
-          onClearAll={() => {
-            setStatus('PENDING')
-            setQuery('')
-            setDateRange(getWithdrawalRangeForPreset('today') ?? {})
-            setCurrentPage(1)
-            void refetch()
-          }}
-        />
-
         <WithdrawalRequestsTable
           requests={requests}
           fetching={loading}
-          total={total}
-          exportFilter={queryVariables}
+          status={status}
           onView={handleView}
+          openId={drawerOpen ? selectedRequest?.id : undefined}
+          head={(
+            <WithdrawalRequestsFiltersBar
+              status={status}
+              query={query}
+              dateRange={dateRange}
+              pendingCount={pendingCount}
+              onChangeStatus={setStatus}
+              onChangeQuery={setQuery}
+              onChangeDateRange={handleDateRangeChange}
+              onClearAll={() => {
+                setStatus('PENDING')
+                setQuery('')
+                setDateRange(getWithdrawalRangeForPreset('today') ?? {})
+                setCurrentPage(1)
+                void refetch()
+              }}
+            />
+          )}
           footer={(
             <Pagination loading={loading}
               current={currentPage}
@@ -634,6 +651,7 @@ function WithdrawalRequestsContent() {
               onPageSizeChange={setPageSize}
               itemName="requests"
               pageSizeOptions={PAGE_SIZE_OPTIONS}
+              formatSummary={rangeSummary}
               variant="embedded"
             />
           )}

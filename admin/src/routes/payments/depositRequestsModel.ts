@@ -5,6 +5,7 @@ import {
   startOfDay,
 } from '@/shared/utils/date'
 import { CRYPTO_COIN, cryptoExplorerTxUrl, cryptoNetworkLabel, formatUsdt } from './cryptoWalletModel'
+import { ALL_STATUSES_TAB, type QueueStatusTab } from './queueModel'
 
 export interface DepositRequest {
   id: string
@@ -270,6 +271,32 @@ const DEPOSIT_STATUS_LABELS: Readonly<Record<string, string>> = {
 
 export function depositStatusLabel(status: string): string {
   return DEPOSIT_STATUS_LABELS[status] ?? status
+}
+
+/** The status tabs' id prefix, which the table's panel shares. */
+export const DEPOSIT_STATUS_TABS_ID = 'deposit-status'
+
+/** The queue's status tabs: the statuses the list query takes, Pending (the queue) first, every request last. */
+export const DEPOSIT_STATUS_TABS: readonly QueueStatusTab[] = [
+  ...(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const).map((value) => ({ value, label: depositStatusLabel(value) })),
+  { value: ALL_STATUSES_TAB, label: 'All' },
+]
+
+/** The status column is needed where the rows do not all read as their tab: the All tab, or a tab where a gateway
+ *  pay-in shows its own state ("Awaiting payment", "Expired"). */
+export function depositRowsMixStatuses(status: string, rows: readonly Pick<DepositRequest, 'status' | 'gateway'>[]): boolean {
+  if (!status) return true
+  const tabLabel = depositStatusLabel(status)
+  return rows.some((row) => depositRowStatusLabel(row) !== tabLabel)
+}
+
+/** The UTR as the method cell's second line; for a crypto deposit the TxID, cut to its ends with the whole hash
+ *  for its title. None when the player gave none. */
+export function depositUtrLine(request: Pick<DepositRequest, 'method' | 'utr'>): { text: string; title?: string } | null {
+  const value = request.utr?.trim()
+  if (!value) return null
+  if (request.method === 'CRYPTO') return { text: `TxID ${shortTxHash(value)}`, title: value }
+  return { text: `UTR ${value}`, title: undefined }
 }
 
 /** The method as the table, drawer and export show it: "Crypto (USDT)", else the stored value spaced out. */

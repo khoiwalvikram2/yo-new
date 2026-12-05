@@ -2,13 +2,17 @@ import { DateRangeField } from '@/ui/components/DateRangeField'
 import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { SearchField } from '@/ui/components/SearchField'
-import { Select } from '@/ui/components/Select'
+import { Tabs } from '@/ui/components/Tabs'
+import { statusFromTab, statusTab } from '../queueModel'
 import {
+  WITHDRAWAL_STATUS_TABS,
+  WITHDRAWAL_STATUS_TABS_ID,
   getWithdrawalPresetFromRange,
   getWithdrawalRangeForPreset,
   type WithdrawalDatePreset,
   type WithdrawalDateRange,
 } from '../withdrawalRequestsModel'
+import styles from './RequestQueue.module.css'
 
 const DATE_PRESETS: ReadonlyArray<{ value: WithdrawalDatePreset; label: string }> = [
   { value: 'today', label: 'Today' },
@@ -22,37 +26,38 @@ const DATE_PRESETS: ReadonlyArray<{ value: WithdrawalDatePreset; label: string }
 // name overflows the compact row at 375px.
 const FILTERS_LABEL = 'Filters'
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'All Status' },
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'PROCESSING', label: 'Processing' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'FAILED', label: 'Failed' },
-  { value: 'CANCELLED', label: 'Cancelled' },
-]
-
 type WithdrawalRequestsFiltersBarProps = {
   status: string
   query: string
   dateRange?: WithdrawalDateRange
+  /** Requests waiting in every period (the statistics); shown on the Pending tab once known. */
+  pendingCount?: number
   onChangeStatus: (v: string) => void
   onChangeQuery: (v: string) => void
   onChangeDateRange: (range: WithdrawalDateRange | null) => void
   onClearAll: () => void
 }
 
+/** The queue card's head: the status tabs, then the one search with the period field beside it (in sight: the owner's
+ *  2026-11-18 ruling). Nothing folds behind a Filters button. */
 export function WithdrawalRequestsFiltersBar({
   status,
   query,
   dateRange,
+  pendingCount,
   onChangeStatus,
   onChangeQuery,
   onChangeDateRange,
   onClearAll,
 }: WithdrawalRequestsFiltersBarProps) {
   const appliedPreset = getWithdrawalPresetFromRange(dateRange)
-  // The date range counts only when it is not the default Today, as before.
-  const activeCount = [query, status, appliedPreset !== 'today' ? true : null].filter(Boolean).length
+  // The status is the tab, not a filter; the date range counts only when it is not the default Today.
+  const activeCount = [query, appliedPreset !== 'today' ? true : null].filter(Boolean).length
+  const presetLabel = appliedPreset === 'custom' ? undefined : DATE_PRESETS.find((preset) => preset.value === appliedPreset)?.label
+
+  const tabs = WITHDRAWAL_STATUS_TABS.map((tab) =>
+    tab.value === 'PENDING' && pendingCount !== undefined ? { ...tab, count: pendingCount } : tab,
+  )
 
   function applyDateRange(payload: DateRangeApply) {
     if (payload.kind === 'custom') {
@@ -69,39 +74,46 @@ export function WithdrawalRequestsFiltersBar({
   }
 
   return (
-    <FilterBar
-      label={FILTERS_LABEL}
-      activeCount={activeCount}
-      onClearAll={onClearAll}
-      search={(
-        <SearchField
-          label="Search withdrawal requests"
-          placeholder="User name, phone, email..."
-          size="sm"
-          value={query}
-          onChange={onChangeQuery}
-        />
-      )}
-    >
-      <Select
-        label="Status"
-        hideLabel
+    <div className={styles.head}>
+      <Tabs
+        className={styles.tabs}
+        variant="segmented"
         size="sm"
-        value={status}
-        options={STATUS_OPTIONS}
-        onChange={onChangeStatus}
+        label="Withdrawal status"
+        idPrefix={WITHDRAWAL_STATUS_TABS_ID}
+        value={statusTab(status)}
+        items={tabs}
+        onChange={(tab) => onChangeStatus(statusFromTab(tab))}
       />
-      <DateRangeField
-        label="Date range"
-        presets={DATE_PRESETS}
-        appliedPreset={appliedPreset}
-        /* the preset is read off the range this page holds, so the days passed are the range in force */
-        showAppliedRange
-        appliedFrom={dateRange?.from}
-        appliedTo={dateRange?.to}
-        onApply={applyDateRange}
-        onReset={resetDateRange}
-      />
-    </FilterBar>
+      <FilterBar
+        className={styles.filterBar}
+        label={FILTERS_LABEL}
+        activeCount={activeCount}
+        onClearAll={onClearAll}
+        search={(
+          <SearchField
+            label="Search withdrawal requests"
+            placeholder="User name, phone, email..."
+            size="sm"
+            value={query}
+            onChange={onChangeQuery}
+          />
+        )}
+      >
+        <DateRangeField
+          label="Date range"
+          presets={DATE_PRESETS}
+          appliedPreset={appliedPreset}
+          /* a named period reads as its name; a custom one states its days */
+          valueLabel={presetLabel}
+          /* the preset is read off the range this page holds, so the days passed are the range in force */
+          showAppliedRange
+          appliedFrom={dateRange?.from}
+          appliedTo={dateRange?.to}
+          onApply={applyDateRange}
+          onReset={resetDateRange}
+        />
+      </FilterBar>
+    </div>
   )
 }

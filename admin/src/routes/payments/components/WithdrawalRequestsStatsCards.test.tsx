@@ -67,15 +67,16 @@ describe('WithdrawalRequestsStatsCards', () => {
     })
     assert.deepEqual(Object.keys(options).sort(), ['errorPolicy', 'fetchPolicy', 'pollInterval'])
 
-    assert.ok(screen.getByLabelText('Withdrawal request statistics'))
+    const strip = screen.getByRole('group', { name: 'Withdrawal request statistics' })
+    assert.equal(strip.querySelectorAll('svg').length, 0, 'one strip of figures, no icon tiles')
     assert.ok(within(stat('Pending')).getByText('2'))
     assert.ok(within(stat('Pending')).getByText('1 processing'))
     assert.ok(within(stat('Completed')).getByText('2'))
     assert.ok(within(stat('Completed')).getByText('AMT:305'))
     assert.ok(within(stat('Failed')).getByText('1'))
     assert.ok(within(stat('Failed')).getByText('14% of total'))
-    assert.ok(within(stat('Completion Rate')).getByText('29%'))
-    assert.ok(within(stat('Completion Rate')).getByText('2 of 7'))
+    assert.ok(within(stat('Completion rate')).getByText('29%'))
+    assert.ok(within(stat('Completion rate')).getByText('2 of 7'))
 
     assert.deepEqual(mocks.convert.mock.calls, [[30.5]])
     assert.deepEqual(mocks.formatAmount.mock.calls, [[305]])
@@ -85,21 +86,19 @@ describe('WithdrawalRequestsStatsCards', () => {
     mocks.useQuery.mockReturnValue({ data: undefined, loading: true })
     const view = render(<WithdrawalRequestsStatsCards />)
 
-    const grid = screen.getByLabelText('Withdrawal request statistics')
-    assert.equal(grid.getAttribute('aria-busy'), 'true')
-    for (const label of ['Pending', 'Completed', 'Failed', 'Completion Rate']) {
+    assert.ok(screen.getByRole('group', { name: 'Withdrawal request statistics' }))
+    for (const label of ['Pending', 'Completed', 'Failed', 'Completion rate']) {
       assert.equal(stat(label).getAttribute('aria-busy'), 'true', `${label} is a placeholder`)
     }
-    assert.equal(screen.queryByText('2 of 7'), null)
+    assert.ok(screen.queryByText('2 of 7') === null)
 
     mocks.useQuery.mockReturnValue({ data: DATA, loading: true })
     view.rerender(<WithdrawalRequestsStatsCards />)
 
-    assert.equal(grid.getAttribute('aria-busy'), null)
-    assert.equal(stat('Pending').getAttribute('aria-busy'), null)
+    assert.ok(stat('Pending').getAttribute('aria-busy') === null)
     assert.ok(within(stat('Pending')).getByText('2'))
     assert.ok(within(stat('Completed')).getByText('AMT:305'))
-    assert.ok(within(stat('Completion Rate')).getByText('2 of 7'))
+    assert.ok(within(stat('Completion rate')).getByText('2 of 7'))
   })
 
   test('keeps the empty-result copy and zero rates while still converting the completed-only zero once', () => {

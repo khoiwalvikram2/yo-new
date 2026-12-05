@@ -17,6 +17,9 @@ import {
   isGatewayDeposit,
   getDepositRangeForPreset,
   depositProofImageSource,
+  DEPOSIT_STATUS_TABS,
+  depositRowsMixStatuses,
+  depositUtrLine,
   hasDepositProof,
   shortTxHash,
   type DepositRequest,
@@ -288,5 +291,36 @@ describe('crypto deposits', () => {
     assert.equal(approveConfirmDescription(cryptoRequest({ cryptoBonusAmount: 0 }), format), APPROVE_CONFIRM_DESCRIPTION)
     assert.equal(approveConfirmDescription({ method: 'UPI', currency: 'INR', cryptoBonusAmount: 500 }, format), APPROVE_CONFIRM_DESCRIPTION)
     assert.equal(APPROVE_CONFIRM_DESCRIPTION, "This will credit the player's wallet. Are you sure?")
+  })
+})
+
+describe('deposit queue', () => {
+  test('offers a tab for every status the list query takes, Pending first and every request last', () => {
+    assert.deepStrictEqual(DEPOSIT_STATUS_TABS.map((tab) => [tab.value, tab.label]), [
+      ['PENDING', 'Pending'],
+      ['APPROVED', 'Approved'],
+      ['REJECTED', 'Rejected'],
+      ['CANCELLED', 'Cancelled'],
+      ['ALL', 'All'],
+    ])
+  })
+
+  test('puts the UTR under the method, and a crypto TxID cut to its ends', () => {
+    const hash = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
+    assert.deepStrictEqual(depositUtrLine({ method: 'UPI', utr: ' 412345678901 ' }), { text: 'UTR 412345678901', title: undefined })
+    assert.deepStrictEqual(depositUtrLine({ method: 'CRYPTO', utr: hash }), { text: 'TxID a1b2c3d4e5…7e8f90', title: hash })
+    assert.equal(depositUtrLine({ method: 'BANK_TRANSFER', utr: null }), null)
+    assert.equal(depositUtrLine({ method: 'BANK_TRANSFER', utr: '  ' }), null)
+  })
+
+  test('mixes statuses on the All tab, or where a gateway pay-in reads other than its tab', () => {
+    const pending = { status: 'PENDING' as const, gateway: null }
+    const awaiting = { status: 'PENDING' as const, gateway: { provider: 'welivepay', gateway: 'QPC', gatewayName: 'QPC', orderId: 'o', status: 'pending', txnRef: null, expiresAt: null } }
+    const paid = { status: 'APPROVED' as const, gateway: { ...awaiting.gateway, status: 'success' } }
+    assert.equal(depositRowsMixStatuses('', [pending]), true)
+    assert.equal(depositRowsMixStatuses('PENDING', [pending, pending]), false)
+    assert.equal(depositRowsMixStatuses('PENDING', [pending, awaiting]), true, 'an unpaid checkout reads Awaiting payment')
+    assert.equal(depositRowsMixStatuses('APPROVED', [paid]), false, 'a paid pay-in reads Approved')
+    assert.equal(depositRowsMixStatuses('PENDING', []), false)
   })
 })

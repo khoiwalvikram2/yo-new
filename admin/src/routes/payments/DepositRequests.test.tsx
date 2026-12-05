@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import {
   ADMIN_DEPOSIT_REQUESTS,
   DEPOSIT_REQUEST_PROOF,
@@ -52,6 +53,7 @@ interface FilterProps {
   status: string
   method: string
   query: string
+  pendingCount?: number
   onChangeStatus: (value: string) => void
   onChangeMethod: (value: string) => void
   onChangeQuery: (value: string) => void
@@ -62,10 +64,11 @@ interface FilterProps {
 interface TableProps {
   requests: DepositRequest[]
   fetching: boolean
-  total?: number
-  exportFilter: Record<string, unknown>
+  status: string
   onView: (request: DepositRequest) => void
+  head?: ReactNode
   footer?: ReactNode
+  openId?: string
 }
 
 interface DrawerProps {
@@ -81,6 +84,9 @@ interface DrawerProps {
 
 const hooks = vi.hoisted(() => ({
   useQuery: vi.fn(),
+  /** useDepositRequestsExport(total, filter, fetching): the toolbar's Export (useRequestsExport.test.tsx). */
+  useExport: vi.fn(),
+  runExport: vi.fn(),
   useMutation: vi.fn(),
   useSubscription: vi.fn(),
   refetch: vi.fn(),
@@ -176,6 +182,10 @@ vi.mock('@/ui/components/Drawer', async () => {
   }
 })
 
+vi.mock('./components/useRequestsExport', () => ({
+  useDepositRequestsExport: (...args: unknown[]) => hooks.useExport(...args),
+}))
+
 vi.mock('./components/DepositRequestsStatsCards', () => ({
   DepositRequestsStatsCards: () => <section aria-label="Deposit request statistics" />,
 }))
@@ -192,7 +202,7 @@ vi.mock('./components/DepositRequestsProof', () => ({
 vi.mock('./components/DepositRequestsFiltersBar', () => ({
   DepositRequestsFiltersBar: (props: FilterProps) => (
     <section aria-label="Mock deposit filters">
-      <output data-testid="filter-state">{`${props.status}|${props.method}|${props.query}`}</output>
+      <output data-testid="filter-state">{`${props.status}|${props.method}|${props.query}|${props.pendingCount ?? 'none'}`}</output>
       <button type="button" onClick={() => props.onChangeStatus('APPROVED')}>Set approved</button>
       <button type="button" onClick={() => props.onChangeMethod('UPI')}>Set UPI</button>
       <button type="button" onClick={() => props.onChangeQuery('x')}>Search one character</button>
@@ -211,8 +221,9 @@ vi.mock('./components/DepositRequestsFiltersBar', () => ({
 vi.mock('./components/DepositRequestsTable', () => ({
   DepositRequestsTable: (props: TableProps) => (
     <section aria-label="Mock deposit table">
+      {props.head}
       <output data-testid="table-state">
-        {JSON.stringify({ fetching: props.fetching, total: props.total, exportFilter: props.exportFilter })}
+        {JSON.stringify({ fetching: props.fetching, status: props.status, openId: props.openId ?? null })}
       </output>
       {props.requests.map((request) => (
         <button
@@ -273,10 +284,40 @@ let latestSubscriptionOptions: SubscriptionOptions | undefined
 let approveOptions: MutationOptions | undefined
 let rejectOptions: MutationOptions | undefined
 let refetchSnapshots: Array<QueryOptions['variables']>
+/** The statistics the stat strip loaded, read from the cache for the toolbar's pending count. */
+let statsData: { adminDepositRequestStats: { pending: number } } | undefined
+let latestStatsOptions: Record<string, unknown> | undefined
 
 function LocationProbe() {
   const location = useLocation()
-  return <output data-testid="location-search">{location.search}</output>
+  return (
+    <>
+      <output data-testid="location-search">{location.search}</output>
+      <output data-testid="location-path">{location.pathname}</output>
+    </>
+  )
+}
+
+/** The shell's toolbar, which shows the page header's title and second line. */
+function ToolbarProbe({ children }: { children: ReactNode }) {
+  const [value, setValue] = useState<PageHeaderSlotValue | null>(null)
+  const slot = useMemo(() => ({ set: setValue }), [])
+  return (
+    <PageHeaderSlotContext.Provider value={slot}>
+      <output data-testid="toolbar">{value ? `${String(value.title)}|${String(value.sub)}` : 'empty'}</output>
+      {children}
+    </PageHeaderSlotContext.Provider>
+  )
+}
+
+function renderInShell() {
+  return render(
+    <MemoryRouter initialEntries={['/payments/deposits']}>
+      <ToolbarProbe>
+        <DepositRequestsPage />
+      </ToolbarProbe>
+    </MemoryRouter>,
+  )
 }
 
 function renderPage(entry = '/payments/deposits') {
@@ -307,11 +348,16 @@ beforeEach(() => {
   approveOptions = undefined
   rejectOptions = undefined
   refetchSnapshots = []
+  statsData = { adminDepositRequestStats: { pending: 4 } }
+  latestStatsOptions = undefined
   rbacCalls.length = 0
   rbacState.allowed = true
   proofPreviews.length = 0
 
   hooks.useQuery.mockReset()
+  hooks.useExport.mockReset()
+  hooks.runExport.mockReset()
+  hooks.useExport.mockImplementation(() => ({ exporting: false, disabled: false, run: hooks.runExport }))
   hooks.useMutation.mockReset()
   hooks.useSubscription.mockReset()
   hooks.refetch.mockReset()
@@ -324,7 +370,11 @@ beforeEach(() => {
     if (latestQueryOptions) refetchSnapshots.push(latestQueryOptions.variables)
     return Promise.resolve({ data: queryData })
   })
-  hooks.useQuery.mockImplementation((_document: unknown, options: QueryOptions & { skip?: boolean }) => {
+  hooks.useQuery.mockImplementation((document: unknown, options: QueryOptions & { skip?: boolean }) => {
+    if (operationName(document) === 'AdminDepositRequestStats') {
+      latestStatsOptions = options as unknown as Record<string, unknown>
+      return { data: statsData, loading: false }
+    }
     if (options.skip !== undefined) {
       latestLinkOptions = options as unknown as typeof latestLinkOptions
       return options.skip ? { data: undefined, loading: false } : { data: linkData, loading: false }
@@ -380,11 +430,56 @@ describe('DepositRequestsPage query and access contracts', () => {
       requireAny: undefined,
     })
     assert.ok(screen.queryByText('Payment operations') === null)
-    assert.ok(screen.getByRole('heading', { name: 'Deposit Requests', level: 1 }))
-    assert.equal(
-      screen.getByRole('link', { name: 'Payment Methods' }).getAttribute('href'),
-      '/payments/methods',
-    )
+    assert.ok(screen.getByRole('heading', { name: 'Deposits', level: 1 }))
+    assert.ok(screen.queryByRole('heading', { name: 'Deposit Requests' }) === null)
+  })
+
+  test('names the page "Deposits", counts what is pending on its second line and on the Pending tab', () => {
+    renderInShell()
+    assert.equal(screen.getByTestId('toolbar').textContent, 'Deposits|Payments · 4 pending')
+    assert.equal(screen.getByTestId('filter-state').textContent, 'PENDING|||4')
+    assert.deepStrictEqual(latestStatsOptions, { fetchPolicy: 'cache-only' }, 'the stat strip loads the statistics; the count reads its answer')
+    assert.match(screen.getByTestId('table-state').textContent ?? '', /"status":"PENDING"/)
+  })
+
+  test('says only "Payments" until the statistics have answered', () => {
+    statsData = undefined
+    renderInShell()
+    assert.equal(screen.getByTestId('toolbar').textContent, 'Deposits|Payments')
+    assert.equal(screen.getByTestId('filter-state').textContent, 'PENDING|||none')
+  })
+
+  test('keeps Refresh, Export and Payment Methods in the toolbar\'s "…" menu, with no buttons on the page', async () => {
+    renderPage()
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
+    assert.ok(screen.queryByRole('button', { name: /Export/ }) === null)
+    assert.ok(screen.queryByRole('link', { name: 'Payment Methods' }) === null)
+
+    hooks.refetch.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    assert.equal(hooks.refetch.mock.calls.length, 1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export Excel' }))
+    assert.equal(hooks.runExport.mock.calls.length, 1)
+    // the export loads every request the list's filters match: the list's total and filter, and its loading state
+    assert.deepStrictEqual(hooks.useExport.mock.calls.at(-1), [
+      25,
+      {
+        status: 'PENDING',
+        method: undefined,
+        query: undefined,
+        fromDate: getDepositRangeForPreset('today')?.from,
+        toDate: getDepositRangeForPreset('today')?.to,
+        includeGatewayOrders: true,
+      },
+      false,
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Payment Methods' }))
+    await waitFor(() => assert.equal(screen.getByTestId('location-path').textContent, '/payments/methods'))
   })
 
   test('does not mount page content or start its query when the OR guard denies access', () => {
@@ -393,7 +488,7 @@ describe('DepositRequestsPage query and access contracts', () => {
 
     assert.ok(screen.getByRole('alert', { name: '' }))
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
-    assert.equal(screen.queryByRole('heading', { name: 'Deposit Requests' }), null)
+    assert.ok(screen.queryByRole('heading', { name: 'Deposits' }) === null)
     assert.equal(hooks.useQuery.mock.calls.length, 0)
     assert.equal(hooks.useSubscription.mock.calls.length, 0)
     assert.equal(hooks.useMutation.mock.calls.length, 0)
@@ -432,6 +527,15 @@ describe('DepositRequestsPage query and access contracts', () => {
       assert.equal(latestQueryOptions?.variables.input.limit, 20)
       assert.equal(latestQueryOptions?.variables.input.offset, 0)
     })
+    assert.deepStrictEqual(hooks.useExport.mock.calls.at(-1)?.[1], {
+      status: 'APPROVED',
+      method: 'UPI',
+      query: 'UT',
+      fromDate: getDepositRangeForPreset('today')?.from,
+      toDate: getDepositRangeForPreset('today')?.to,
+      includeGatewayOrders: true,
+    })
+    assert.match(screen.getByTestId('table-state').textContent ?? '', /"status":"APPROVED"/)
   })
 
   test('Clear All preserves the immediate stale refetch, then applies Pending + Today', async () => {
@@ -490,9 +594,10 @@ describe('DepositRequestsPage drawer and mutations', () => {
     fireEvent.click(trigger)
 
     const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #dep-1' })
+    assert.match(screen.getByTestId('table-state').textContent ?? '', /"openId":"dep-1"/, 'the table marks the open request')
     assert.ok(screen.getByText('Asha Player'))
     assert.equal(screen.getByRole('link', { name: 'View Profile' }).getAttribute('href'), '/players/profile/user-1')
-    assert.equal(screen.queryByRole('link', { name: /undefined/i }), null)
+    assert.ok(screen.queryByRole('link', { name: /undefined/i }) === null)
     const proofSection = screen.getByRole('heading', { level: 3, name: 'Payment Proof' }).closest('section') as HTMLElement
     assert.ok(within(proofSection).getByRole('img', { name: 'Payment proof of dep-1' }))
 
@@ -504,7 +609,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     fireEvent.change(rejectField, { target: { value: 'not valid' } })
 
     fireEvent.click(cancelButton)
-    await waitFor(() => assert.equal(document.querySelector('[role="dialog"]'), null))
+    await waitFor(() => assert.ok(document.querySelector('[role="dialog"]') === null))
     await waitFor(() => assert.equal(document.activeElement, trigger))
 
     fireEvent.click(trigger)
@@ -534,11 +639,11 @@ describe('DepositRequestsPage drawer and mutations', () => {
     assert.ok(dialogButton(dialog, 'Close'))
     assert.equal([...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Reject'), false)
     assert.equal([...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Approve Deposit'), false)
-    assert.equal(screen.queryByRole('textbox'), null)
-    assert.equal(screen.queryByRole('heading', { name: 'Payment Proof' }), null)
+    assert.ok(screen.queryByRole('textbox') === null)
+    assert.ok(screen.queryByRole('heading', { name: 'Payment Proof' }) === null)
     assert.deepEqual(proofPreviews, [], 'no proof is read for a request without one')
-    assert.equal(screen.queryByRole('link', { name: 'View Profile' }), null)
-    assert.equal(document.querySelector('a[href*="undefined"]'), null)
+    assert.ok(screen.queryByRole('link', { name: 'View Profile' }) === null)
+    assert.ok(document.querySelector('a[href*="undefined"]') === null)
   })
 
   test("reads a proof only for the request the drawer shows, when it shows it; none without one", async () => {
@@ -561,14 +666,14 @@ describe('DepositRequestsPage drawer and mutations', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View request dep-2' }))
     const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #dep-2' })
     assert.ok(within(dialog).getByRole('img', { name: 'Payment proof of dep-2' }))
-    assert.equal(within(dialog).queryByRole('img', { name: 'Payment proof of dep-1' }), null)
+    assert.ok(within(dialog).queryByRole('img', { name: 'Payment proof of dep-1' }) === null)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the drawer closes'))
 
     for (const id of ['dep-3', 'dep-4', 'dep-5']) {
       fireEvent.click(screen.getByRole('button', { name: `View request ${id}` }))
       const drawer = await screen.findByRole('dialog', { name: `Deposit Request - #${id}` })
-      assert.equal(within(drawer).queryByRole('heading', { name: 'Payment Proof' }), null, `${id} shows no proof section`)
+      assert.ok(within(drawer).queryByRole('heading', { name: 'Payment Proof' }) === null, `${id} shows no proof section`)
       fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' }))
       await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the drawer closes'))
     }
@@ -597,7 +702,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     fireEvent.change(rejectField, { target: { value: 'keep this draft' } })
     fireEvent.click(approveButton)
 
-    await waitFor(() => assert.equal(document.querySelector('[role="dialog"]'), null))
+    await waitFor(() => assert.ok(document.querySelector('[role="dialog"]') === null))
     const confirmation = feedback.confirm.mock.calls[0]?.[0] as ConfirmOptions
     assert.deepStrictEqual(
       {
@@ -676,7 +781,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     await act(async () => {
       await capturedConfirmation?.onConfirm?.()
     })
-    await waitFor(() => assert.equal(document.querySelector('[role="dialog"]'), null))
+    await waitFor(() => assert.ok(document.querySelector('[role="dialog"]') === null))
     assert.equal(hooks.approve.mock.calls.length, 2)
     assert.deepStrictEqual(hooks.approve.mock.calls[1]?.[0], {
       variables: { input: { id: 'dep-1', note: 'retain me' } },
@@ -707,7 +812,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     })
     fireEvent.click(rejectButton)
 
-    await waitFor(() => assert.equal(document.querySelector('[role="dialog"]'), null))
+    await waitFor(() => assert.ok(document.querySelector('[role="dialog"]') === null))
     const confirmation = feedback.confirm.mock.calls[0]?.[0] as ConfirmOptions
     assert.deepStrictEqual(
       {
@@ -818,8 +923,8 @@ describe('DepositRequestsPage crypto deposits', () => {
     assert.equal(explorer.getAttribute('target'), '_blank')
     assert.equal(explorer.getAttribute('rel'), 'noopener noreferrer')
     // The TxID is not repeated as a UTR or reference in the transaction details.
-    assert.equal(within(dialog).queryByText('UTR Number'), null)
-    assert.equal(within(dialog).queryByText('Reference ID'), null)
+    assert.ok(within(dialog).queryByText('UTR Number') === null)
+    assert.ok(within(dialog).queryByText('Reference ID') === null)
   })
 
   test('approving a crypto deposit with a bonus names the bonus in the confirmation', async () => {
@@ -855,12 +960,12 @@ describe('DepositRequestsPage crypto deposits', () => {
     assert.ok(within(dialog).getByText('wl-2'))
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
     fireEvent.click(screen.getByRole('button', { name: 'View request dep-2' }))
     await screen.findByRole('dialog')
-    assert.equal(within(cryptoSection()).queryByText('Bonus'), null)
+    assert.ok(within(cryptoSection()).queryByText('Bonus') === null)
     assert.ok(within(cryptoSection()).getByText('ARBITRUM'), 'an unknown network is shown as stored')
-    assert.equal(within(cryptoSection()).queryByRole('link', { name: 'View on explorer' }), null)
+    assert.ok(within(cryptoSection()).queryByRole('link', { name: 'View on explorer' }) === null)
   })
 })
 
@@ -886,8 +991,8 @@ describe('DepositRequestsPage gateway deposits', () => {
     assert.ok(within(section).getByText('QuickPayCash'))
     assert.ok(within(section).getAllByText('ORD_7_abc').length >= 1)
     assert.ok(within(section).getByText('Awaiting payment'))
-    assert.equal(within(dialog).queryByRole('button', { name: /Approve Deposit/ }), null)
-    assert.equal(within(dialog).queryByRole('button', { name: /^Reject/ }), null)
+    assert.ok(within(dialog).queryByRole('button', { name: /Approve Deposit/ }) === null)
+    assert.ok(within(dialog).queryByRole('button', { name: /^Reject/ }) === null)
     assert.ok(within(dialog).getByText(/cannot be approved or rejected by hand/))
   })
 
@@ -898,7 +1003,7 @@ describe('DepositRequestsPage gateway deposits', () => {
     const dialog = await screen.findByRole('dialog')
     assert.ok(within(dialog).getByText('UTR998877'))
     assert.ok(within(dialog).getByText('Paid'))
-    assert.equal(within(dialog).queryByRole('button', { name: /Approve Deposit/ }), null)
+    assert.ok(within(dialog).queryByRole('button', { name: /Approve Deposit/ }) === null)
   })
 })
 
@@ -922,7 +1027,7 @@ describe('DepositRequestsPage task links', () => {
     assert.equal(latestQueryOptions?.variables.input.status, 'PENDING', 'the list keeps its own filters')
 
     fireEvent.click(dialogButton(dialog, 'Close'))
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
     await waitFor(() => assert.equal(screen.getByTestId('location-search').textContent, ''))
   })
 
@@ -938,7 +1043,7 @@ describe('DepositRequestsPage task links', () => {
     assert.ok(hooks.useQuery.mock.calls.some(([, options]) => options?.skip === false
       && JSON.stringify(options.variables) === JSON.stringify({ input: { id: '12', offset: 0, limit: 1 } })))
     assert.equal(latestLinkOptions?.skip, true)
-    assert.equal(screen.queryByRole('dialog'), null)
+    assert.ok(screen.queryByRole('dialog') === null)
     await waitFor(() => assert.equal(screen.getByTestId('location-search').textContent, ''))
   })
 
@@ -950,7 +1055,7 @@ describe('DepositRequestsPage task links', () => {
       message: 'Deposit request #2776 was not found',
       tone: 'warn',
     }))
-    assert.equal(screen.queryByRole('dialog'), null)
+    assert.ok(screen.queryByRole('dialog') === null)
   })
 
   test('without a link the lookup is skipped', () => {
