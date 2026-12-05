@@ -5,6 +5,8 @@ import { ApolloLink, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
+import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import RunningMarketsPage, { type RunningMarket } from './RunningMarketsPage'
 const ui = vi.hoisted(() => ({ directorMode: 'whitelabel' }))
 vi.mock('@/shared/core/uiStore', () => ({ useUIStore: (select: (state: unknown) => unknown) => select({ directorMode: ui.directorMode, selectedWhitelabelId: 'qa', tenant: 'qa' }) }))
@@ -17,7 +19,7 @@ function rows(): RunningMarket[] {
   if (kind !== 'worli') { const session = kind === 'starline' ? 'open' : 'close'; return [{ ...base, id: session, session, declareSession: session, resultStatus: 'RESULT_PENDING' }] }
   return [...(!phase ? [{ ...base, id: 'open', session: 'open' as const, declareSession: 'open' as const, resultStatus: 'RESULT_PENDING' }] : []), { ...base, id: 'close', session: 'close' as const, declareSession: phase ? 'close' as const : 'open' as const, resultStatus: phase ? 'RESULT_PENDING' : 'OPEN_RESULT_REQUIRED' }]
 }
-function page() {
+function page(slot: { set: (value: PageHeaderSlotValue | null) => void } | null = null) {
   const link = new ApolloLink(operation => new Observable(observer => {
     calls.push({ name: operation.operationName, variables: operation.variables })
     queueMicrotask(() => {
@@ -37,17 +39,31 @@ function page() {
       observer.next({ data }); observer.complete()
     })
   }))
-  return render(<MockedProvider link={link}><MemoryRouter><RunningMarketsPage /></MemoryRouter></MockedProvider>)
+  return render(<MockedProvider link={link}><MemoryRouter><PageEyebrowProvider value="Gaming"><PageHeaderSlotContext.Provider value={slot}><RunningMarketsPage /></PageHeaderSlotContext.Provider></PageEyebrowProvider></MemoryRouter></MockedProvider>)
 }
 beforeEach(() => {
   calls = []; phase = 0; failure = ''; empty = false; kind = 'worli'; ui.directorMode = 'whitelabel'
   useAuthStore.setState({ agent: undefined, user: { id: 'admin', name: 'QA' }, roles: [], permissions: [{ domain: 'matka.results', actions: ['view','create'] }] })
 })
+test('the page grammar: one strip, no card title, the session tabs and search in the card head, the count in the toolbar', async () => {
+  const heads: Array<PageHeaderSlotValue | null> = []
+  page({ set: value => heads.push(value) }); await screen.findByRole('table', { name: 'Matka running markets' })
+  await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Gaming · 2 sessions pending'))
+  assert.ok(heads.at(-1)?.menu, 'Results history, Refresh and Auto refresh are in the toolbar menu')
+  const strip = screen.getByRole('group', { name: 'Running markets summary' })
+  assert.deepEqual(['Pending market sessions', 'Open bets', 'Awaiting results'].map(label => within(strip).getByText(label).nextElementSibling?.textContent), ['2', '2', '2'])
+  assert.equal(screen.queryByRole('heading', { name: 'Markets awaiting settlement' }), null)
+  assert.equal(screen.queryByText('All unresolved trading dates are included unless filtered.'), null)
+  fireEvent.click(within(screen.getByRole('tablist', { name: 'Result session' })).getByRole('tab', { name: 'Close' }))
+  await waitFor(() => assert.deepEqual(calls.filter(call => call.name === 'MatkaRunningMarkets').at(-1)?.variables.filters, { session: 'close', page: 1, limit: 20 }))
+})
 test('all unresolved dates are loaded; exact player entries are available from View bets', async () => {
   page(); const table = await screen.findByRole('table', { name: 'Matka running markets' })
   assert.ok(within(table).getAllByText(/2026-10-23/).length)
   assert.deepEqual(calls.find(call => call.name === 'MatkaRunningMarkets')?.variables.filters, { page: 1, limit: 20 })
-  fireEvent.click(within(table).getAllByRole('button', { name: 'View bets' })[0])
+  // the row's one visible action is Declare; View bets is in its menu (and the row opens the bets)
+  fireEvent.click(within(table).getAllByRole('button', { name: /^More actions for / })[0])
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'View bets' }))
   const bets = await screen.findByRole('table', { name: 'Open Matka bets' }); await within(bets).findByText('QA Player')
   assert.deepEqual(calls.find(call => call.name === 'MatkaRunningBets')?.variables.filters, { matkaId: marketId, date, session: 'open', page: 1, limit: 20 })
 })

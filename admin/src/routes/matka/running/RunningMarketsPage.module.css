@@ -1,7 +1,15 @@
+/* /matka/running on the page grammar: one stat strip, then the markets card whose head holds the session tabs, the
+   one search, the trading date in sight and the Matka type behind Filters. */
 .content { display: grid; gap: 16px; min-width: 0; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; min-width: 0; }
-.cell { display: grid; gap: 4px; }
-.cell span, .cell small, .toolbar { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.cell { display: grid; gap: 2px; justify-items: start; }
+.cell > span { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
+.cell > .primary { color: var(--ink); font-size: var(--t-sec); line-height: var(--l-sec); }
+.cell > .name { color: var(--ink); font-size: var(--t-body); font-weight: 500; line-height: var(--l-body); }
 .detail { min-width: 0; scroll-margin-top: 20px; }
+.cardHead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px 22px 12px; }
+.tabs { flex: none; min-width: 0; max-width: 100%; }
+.filterSlot { flex: 1 1 420px; min-width: 0; }
+.filterBar { padding: 0; }
+.filterBar > :first-child { flex-grow: 1; max-width: none; }
+.filterBar > div:not(:first-child) { flex: 0 1 auto; }
+.end { justify-items: end; }
