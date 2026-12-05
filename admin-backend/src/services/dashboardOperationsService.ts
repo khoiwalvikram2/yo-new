@@ -14,9 +14,9 @@
  * Period figures follow the dashboard's date range; the pending counts, the online count, balances, the
  * credit pool and the head counts are what is true now. Money is raw, in the whitelabel's own currency, as
  * every other dashboard figure; the client converts and formats it. A tenant of `undefined` is director core
- * mode: every figure is platform-wide (one aggregate, or the per-whitelabel helpers summed). There the money
- * split (direct and manual deposits and withdrawals) is added in the platform's currency and names the
- * whitelabels it leaves out (dashboardCoreTotals); the other money figures are still one raw aggregate.
+ * mode: every figure is platform-wide. There the counts are one platform-wide aggregate, and every money figure
+ * (OPERATIONS_MONEY) is read per whitelabel, taken into the platform's currency and added; a whitelabel that
+ * cannot be read or has no usable rate is left out of the money and named in leftOut (dashboardCoreTotals).
  *
  * Player counts leave out admin users the way getPlayerStatistics does: a user holding any role whose name
  * contains "admin" is not a player.
@@ -110,7 +110,7 @@ export interface DashboardOperations {
   casinoStuckMinutes: number
   overdueMatkaBets: number
   overdueMatkaMarkets: number
-  /** Core mode: the whitelabels the money split leaves out (not readable, or no usable rate). Empty otherwise. */
+  /** Core mode: the whitelabels the money figures leave out (not readable, or no usable rate). Empty otherwise. */
   leftOut: string[]
 }
 
@@ -343,96 +343,51 @@ function awaitingAggregate(scope: DashboardOperationsScope, now: Date): SQL {
         AND m.status::text IN (${OPEN.matka}) AND ${overdue}) AS matka_markets`
 }
 
-/** The reads behind the money split; the unit tests stand in for them. */
-export interface MoneySplitDeps extends CoreDeps {
-  direct: typeof getLedgerAggregatesByWalletDb
-  manual: typeof getManualDepositWithdrawalStatsTenantDb
-}
-const moneySplitDeps: MoneySplitDeps = { ...coreDeps, direct: getLedgerAggregatesByWalletDb, manual: getManualDepositWithdrawalStatsTenantDb }
-
-const SPLIT = ['directDeposits', 'manualDeposits', 'directWithdrawals', 'manualWithdrawals'] as const
-type MoneySplit = Record<(typeof SPLIT)[number], number>
-
-/**
- * Direct (request-table) and manual (admin ledger) money in the period. For one whitelabel, its own amounts. In core
- * mode every whitelabel's, each taken into the platform's currency before adding; a whitelabel that cannot be read
- * or converted is left out and named in leftOut.
- */
-export async function moneySplit(
-  scope: DashboardOperationsScope,
-  from: Date,
-  to: Date,
-  deps: MoneySplitDeps = moneySplitDeps,
-): Promise<MoneySplit & { leftOut: string[] }> {
-  const readOne = async (tenant: string): Promise<MoneySplit> => {
-    const [direct, manual] = await Promise.all([
-      deps.direct({ tenant, dateFrom: from, dateTo: to }),
-      deps.manual({ tenant, dateFrom: from, dateTo: to }),
-    ])
-    return {
-      directDeposits: num(direct.depositVolume),
-      manualDeposits: num(manual.manualDepositVolume),
-      directWithdrawals: num(direct.withdrawalVolume),
-      manualWithdrawals: num(manual.manualWithdrawalVolume),
-    }
+/** Direct (request-table) and manual (admin ledger) money of one whitelabel in the period. */
+async function moneySplit(tenant: string, from: Date, to: Date) {
+  const [direct, manual] = await Promise.all([
+    getLedgerAggregatesByWalletDb({ tenant, dateFrom: from, dateTo: to }),
+    getManualDepositWithdrawalStatsTenantDb({ tenant, dateFrom: from, dateTo: to }),
+  ])
+  return {
+    directDeposits: num(direct.depositVolume),
+    manualDeposits: num(manual.manualDepositVolume),
+    directWithdrawals: num(direct.withdrawalVolume),
+    manualWithdrawals: num(manual.manualWithdrawalVolume),
   }
-  const read = scope.tenant !== undefined
-    ? { parts: [{ value: await readOne(scope.tenant), factor: 1 }], leftOut: [] }
-    : await readEveryWhitelabel(deps, readOne)
-  const total: MoneySplit = { directDeposits: 0, manualDeposits: 0, directWithdrawals: 0, manualWithdrawals: 0 }
-  for (const { value, factor } of read.parts) for (const key of SPLIT) total[key] += value[key] * factor
-  return { ...total, leftOut: read.leftOut }
 }
 
-export async function getDashboardOperations(
-  scope: DashboardOperationsScope,
-  range: { dateFrom?: string; dateTo?: string },
-  now: Date = new Date()
-): Promise<DashboardOperations> {
-  if (scope.tenant === '') throw new Error('dashboardOperations: an empty tenant is not a valid scope')
-  const today = istMidnight(now)
-  const from = range.dateFrom && !isNaN(Date.parse(range.dateFrom)) ? new Date(range.dateFrom) : today
-  const to = range.dateTo && !isNaN(Date.parse(range.dateTo)) ? new Date(range.dateTo) : now
-  const onlineSince = new Date(now.getTime() - ONLINE_WINDOW_MINS * 60_000)
+/** Every money figure of the answer (each Float of DashboardOperations); every other number is a count. */
+export const OPERATIONS_MONEY = [
+  'directDeposits', 'manualDeposits', 'directWithdrawals', 'manualWithdrawals', 'pendingDepositAmount',
+  'pendingWithdrawalAmount', 'walletBalance', 'bonusGiven', 'chipsDepositedByWhitelabel', 'chipsDepositedByAgents',
+  'chipsWithdrawnByWhitelabel', 'chipsWithdrawnByAgents', 'chipsGivenToAgents', 'creditLimit', 'creditUsed',
+  'creditAvailable', 'settlementDue', 'settledAmount', 'chipsWithPlayers',
+] as const satisfies ReadonlyArray<keyof DashboardOperations>
+export type OperationsMoney = Record<(typeof OPERATIONS_MONEY)[number], number>
 
-  const [people, act, agentsRow, pending, money, chips, pool, split, awaiting, settlementDue] = await Promise.all([
-    one(usersAggregate(scope, from, to, today)),
-    activity(scope, from, to, onlineSince),
-    one(agentsAggregate(scope)),
-    one(pendingAggregate(scope)),
+type Row = Record<string, unknown>
+/** One scope's money-only reads (the users and pending rows carry counts too and are read beside the counts). */
+async function moneyRows(scope: DashboardOperationsScope & { tenant: string }, from: Date, to: Date) {
+  const [money, chips, pool, split, settlementDue] = await Promise.all([
     one(moneyAggregate(scope, from, to)),
     one(chipsAggregate(scope, from, to)),
     one(poolAggregate(scope)),
-    moneySplit(scope, from, to),
-    one(awaitingAggregate(scope, now)),
+    moneySplit(scope.tenant, from, to),
     whitelabelRefPnl(scope),
   ])
+  return { money, chips, pool, split, settlementDue }
+}
 
-  const showCredit = num(people.credit_players) > 0 || num(agentsRow.credit_any) > 0
-  const showB2C = num(people.cash_players) > 0 || pending.pg_enabled === true || pending.methods_enabled === true || !showCredit
-
+/** The money figures out of one whitelabel's rows, read the way the answer has always read them. */
+function moneyOf(people: Row, pending: Row, rows: Awaited<ReturnType<typeof moneyRows>>): OperationsMoney {
+  const { money, chips, pool, split, settlementDue } = rows
   return {
-    showB2C,
-    showCredit,
     ...split,
-    pendingDepositRequests: num(pending.deposits),
     pendingDepositAmount: num(pending.deposit_amount),
-    pendingWithdrawalRequests: num(pending.withdrawals),
     pendingWithdrawalAmount: num(pending.withdrawal_amount),
-    pendingPayoutAccounts: num(pending.payout_accounts),
-    onlineNow: act.onlineNow,
-    onlineWindowMins: ONLINE_WINDOW_MINS,
-    loggedInPlayers: num(people.logged_in),
-    playersWhoBet: act.playersWhoBet,
-    playersWithOpenBet: act.playersWithOpenBet,
-    betsPlaced: act.betsPlaced,
-    registeredToday: num(people.registered_today),
-    inactivePlayers: num(people.inactive),
-    suspendedPlayers: num(people.suspended),
     walletBalance: num(money.wallet_balance),
     bonusGiven: num(money.bonus_given),
-    sharingAgentsActive: num(agentsRow.sharing_active),
-    commissionAgentsActive: num(agentsRow.commission_active),
     chipsDepositedByWhitelabel: num(chips.wl_in),
     chipsDepositedByAgents: num(chips.agent_in),
     chipsWithdrawnByWhitelabel: num(chips.wl_out),
@@ -444,6 +399,87 @@ export async function getDashboardOperations(
     settlementDue,
     settledAmount: num(money.settled_amount),
     chipsWithPlayers: num(people.chips_with_players),
+  }
+}
+
+/** One whitelabel's money figures in its own currency: the reads the whitelabel path makes; rejects when one fails. */
+async function readWhitelabelMoney(tenant: string, from: Date, to: Date, today: Date): Promise<OperationsMoney> {
+  const scope = { tenant }
+  const [people, pending, rows] = await Promise.all([
+    one(usersAggregate(scope, from, to, today)),
+    one(pendingAggregate(scope)),
+    moneyRows(scope, from, to),
+  ])
+  return moneyOf(people, pending, rows)
+}
+
+/** The reads behind core mode's money figures; the unit tests stand in for them. */
+export interface OperationsMoneyDeps extends CoreDeps {
+  money: (tenant: string, from: Date, to: Date, today: Date) => Promise<OperationsMoney>
+}
+const operationsMoneyDeps: OperationsMoneyDeps = { ...coreDeps, money: readWhitelabelMoney }
+
+/**
+ * Core mode's money figures: each whitelabel's read on its own in its own currency, taken into the platform's
+ * currency and added; the whitelabels that could not be read or converted are named in leftOut.
+ */
+export async function coreOperationsMoney(
+  from: Date,
+  to: Date,
+  today: Date,
+  deps: OperationsMoneyDeps = operationsMoneyDeps,
+): Promise<OperationsMoney & { leftOut: string[] }> {
+  const read = await readEveryWhitelabel(deps, (tenant) => deps.money(tenant, from, to, today))
+  const total = Object.fromEntries(OPERATIONS_MONEY.map((key) => [key, 0])) as OperationsMoney
+  for (const { value, factor } of read.parts) for (const key of OPERATIONS_MONEY) total[key] += value[key] * factor
+  return { ...total, leftOut: read.leftOut }
+}
+
+export async function getDashboardOperations(
+  scope: DashboardOperationsScope,
+  range: { dateFrom?: string; dateTo?: string },
+  now: Date = new Date(),
+  moneyDeps: OperationsMoneyDeps = operationsMoneyDeps,
+): Promise<DashboardOperations> {
+  if (scope.tenant === '') throw new Error('dashboardOperations: an empty tenant is not a valid scope')
+  const today = istMidnight(now)
+  const from = range.dateFrom && !isNaN(Date.parse(range.dateFrom)) ? new Date(range.dateFrom) : today
+  const to = range.dateTo && !isNaN(Date.parse(range.dateTo)) ? new Date(range.dateTo) : now
+  const onlineSince = new Date(now.getTime() - ONLINE_WINDOW_MINS * 60_000)
+
+  const tenant = scope.tenant
+  const [people, act, agentsRow, pending, awaiting, rows, coreMoney] = await Promise.all([
+    one(usersAggregate(scope, from, to, today)),
+    activity(scope, from, to, onlineSince),
+    one(agentsAggregate(scope)),
+    one(pendingAggregate(scope)),
+    one(awaitingAggregate(scope, now)),
+    tenant === undefined ? null : moneyRows({ tenant }, from, to),
+    tenant === undefined ? coreOperationsMoney(from, to, today, moneyDeps) : null,
+  ])
+  const figures = coreMoney ?? { ...moneyOf(people, pending, rows!), leftOut: [] }
+
+  const showCredit = num(people.credit_players) > 0 || num(agentsRow.credit_any) > 0
+  const showB2C = num(people.cash_players) > 0 || pending.pg_enabled === true || pending.methods_enabled === true || !showCredit
+
+  return {
+    showB2C,
+    showCredit,
+    ...figures,
+    pendingDepositRequests: num(pending.deposits),
+    pendingWithdrawalRequests: num(pending.withdrawals),
+    pendingPayoutAccounts: num(pending.payout_accounts),
+    onlineNow: act.onlineNow,
+    onlineWindowMins: ONLINE_WINDOW_MINS,
+    loggedInPlayers: num(people.logged_in),
+    playersWhoBet: act.playersWhoBet,
+    playersWithOpenBet: act.playersWithOpenBet,
+    betsPlaced: act.betsPlaced,
+    registeredToday: num(people.registered_today),
+    inactivePlayers: num(people.inactive),
+    suspendedPlayers: num(people.suspended),
+    sharingAgentsActive: num(agentsRow.sharing_active),
+    commissionAgentsActive: num(agentsRow.commission_active),
     directPlayers: num(people.direct_players),
     agentPlayers: num(people.agent_players),
     creditAgentsActive: num(agentsRow.credit_active),
