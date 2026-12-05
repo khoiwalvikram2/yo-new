@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { IconCash, IconChartBar, IconChartLine, IconRefresh, IconUsers } from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import clsx from 'clsx';
 import {
   useMatkaKPIs,
@@ -17,7 +17,7 @@ import { useCurrency } from '@/shared/core/CurrencyContext';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingStore } from '@/state/reportingStore';
-import { Button } from '@/ui/components/Button';
+import { MenuItem } from '@/ui/components/Menu';
 import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { EmptyState } from '@/ui/components/EmptyState';
@@ -26,6 +26,7 @@ import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
 import { Stat } from '@/ui/components/Stat';
+import { StatStrip } from '@/ui/components/StatStrip';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { strokeFor } from '@/ui/components/icons';
 import { istToday } from '@/ui/components/istDate';
@@ -53,7 +54,6 @@ import {
   winRateText,
   winRateTone,
   type MatkaColumnKey,
-  type MatkaKpiIcon,
   type MatkaKpis,
   type MatkaRow,
 } from './matkaRiskReportModel';
@@ -68,15 +68,6 @@ interface MatkaTableRow extends MatkaRow {
 }
 
 const EMPTY_ROWS: MatkaRow[] = [];
-
-const TILE_ICON = 18;
-
-const KPI_ICONS: Record<MatkaKpiIcon, ReactNode> = {
-  chart: <IconChartLine size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-  cash: <IconCash size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-  bars: <IconChartBar size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-  users: <IconUsers size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-};
 
 /** What a click inside a row may land on that is a control of its own, not the row. */
 const ROW_CONTROLS = 'a[href], button, input, select, textarea, [contenteditable="true"]';
@@ -315,29 +306,20 @@ function MatkaRiskReportContent() {
         eyebrow={pageEyebrow}
         title="Matka Risk Report"
         sub="Analyze matka betting performance and risk exposure across all markets"
-        actions={(
-          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
+        menu={(
+          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 
       <div className={styles.content}>
         {kpis ? (
-          <div className={styles.statsZone}>
-            <div className={styles.stats} role="group" aria-label="Matka statistics">
-              {matkaKpiTiles(kpis, money).map((tile) => (
-                <Stat
-                  key={tile.key}
-                  label={tile.label}
-                  value={tile.value}
-                  note={tile.note}
-                  icon={KPI_ICONS[tile.icon]}
-                  hue={tile.hue}
-                />
-              ))}
-            </div>
-          </div>
+          <StatStrip label="Matka statistics">
+            {matkaKpiTiles(kpis, money).map((tile) => (
+              <Stat key={tile.key} variant="bare" label={tile.label} value={tile.value} note={tile.note} />
+            ))}
+          </StatStrip>
         ) : null}
 
         {drillDownPath.length > 0 ? (
@@ -351,37 +333,39 @@ function MatkaRiskReportContent() {
           </div>
         ) : null}
 
-        <FilterBar
-          activeCount={matkaClearableFilterCount(searchQuery, datePreset)}
-          onClearAll={handleClearFilters}
-          search={(
-            <SearchField
-              label="Search the matka report"
-              placeholder={matkaSearchPlaceholder(rowsLevel)}
-              size="sm"
-              value={searchQuery}
-              onChange={(value) => {
-                setSearchQuery(value);
-                setCurrentPage(1);
-              }}
-            />
-          )}
-        >
-          <ReportingPeriodFilter
-            dateFrom={filters?.dateFrom || REPORTING_ALL_TIME_FROM}
-            dateTo={filters?.dateTo || istToday()}
-            preset={datePreset}
-            onChange={(f, t, p) => {
-              setFilters({ dateFrom: f, dateTo: t });
-              setDatePreset(p);
-              setCurrentPage(1);
-            }}
-          />
-        </FilterBar>
+        {/* The one table card repeats no title (the page grammar); the search, the period and the chips sit in its head. */}
+        <Card body="table" aria-label="Matka Risk Report">
+          <div className={styles.cardHead}>
+            <FilterBar
+              activeCount={matkaClearableFilterCount(searchQuery, datePreset)}
+              onClearAll={handleClearFilters}
+              search={(
+                <SearchField
+                  label="Search the matka report"
+                  placeholder={matkaSearchPlaceholder(rowsLevel)}
+                  size="sm"
+                  value={searchQuery}
+                  onChange={(value) => {
+                    setSearchQuery(value);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+            >
+              <ReportingPeriodFilter
+                dateFrom={filters?.dateFrom || REPORTING_ALL_TIME_FROM}
+                dateTo={filters?.dateTo || istToday()}
+                preset={datePreset}
+                onChange={(f, t, p) => {
+                  setFilters({ dateFrom: f, dateTo: t });
+                  setDatePreset(p);
+                  setCurrentPage(1);
+                }}
+              />
+            </FilterBar>
 
-        {filterChips.length > 0 ? <FilterChips chips={filterChips} onClearAll={clearAllFilters} /> : null}
-
-        <Card title="Matka Risk Report" body="table">
+            {filterChips.length > 0 ? <FilterChips chips={filterChips} onClearAll={clearAllFilters} /> : null}
+          </div>
           {/* The wrapper only delegates row clicks (activateFromClick); the rows carry the keyboard model. */}
           <div
             ref={tableHostRef}
