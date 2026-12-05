@@ -23,7 +23,7 @@ export function SettingsEditor({ form, variant, tab, onTab, tier, onTier, tiers,
   const name = (domain: string) => domain.charAt(0).toUpperCase() + domain.slice(1)
   const numeric = (key: string, label: string, min = 0, max?: number, step = 1, unit?: string, placeholder?: string) => <NumberField key={key} label={label} value={typeof form.values[key] === 'number' ? form.values[key] as number : null} onChange={value => form.setValue(key, value)} min={min} max={max} step={step} prefix={unit === 'money' ? currencySymbol : undefined} suffix={unit === '%' || unit === 'sec' ? unit : undefined} placeholder={placeholder} error={form.errors[key]} />
   const statusControl = !canEditStatus
-    ? (bulk ? null : <StatusPill tone={active ? 'ok' : 'neutral'}>{active ? 'ACTIVE' : 'INACTIVE'}</StatusPill>)
+    ? (bulk ? null : <StatusPill tone={active ? 'ok' : 'neutral'}>{active ? 'Active' : 'Inactive'}</StatusPill>)
     : bulk
       ? <div className={styles.actions}><Button size="sm" variant={active === null ? 'primary' : 'secondary'} aria-pressed={active === null} onClick={() => onActive(null)}>Keep current</Button><Button size="sm" variant={active === true ? 'primary' : 'secondary'} aria-pressed={active === true} onClick={() => onActive(true)}>Activate all</Button><Button size="sm" variant={active === false ? 'dangerSolid' : 'danger'} aria-pressed={active === false} onClick={() => onActive(false)}>Suspend all</Button></div>
       : <Switch label="Active state" hideLabel checked={active === true} onChange={onActive} />

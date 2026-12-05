@@ -2,7 +2,6 @@
 .stack { display: grid; gap: 16px; min-width: 0; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .priority { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .secondary { color: var(--ink-2); font-size: var(--t-cap); line-height: var(--l-cap); margin: 0; overflow-wrap: anywhere; }
@@ -13,7 +12,7 @@
 .section { padding-block: 12px; border-top: 1px solid var(--line); }
 .fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .tabs { overflow-x: auto; max-width: 100%; }
-.link { appearance: none; border: 0; background: transparent; color: var(--acc-ink); font: inherit; cursor: pointer; padding: 0; text-align: left; }
+.link { appearance: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; padding: 0; text-align: left; }
 .link:hover { text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: var(--ui-radius); }
 .dragHandle { touch-action: none; cursor: grab; }
@@ -26,6 +25,5 @@
 .searchResult:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .selectCell { width: 45px; }
 .tableHead { font-size: var(--t-cap); line-height: var(--l-cap); }
-@media (max-width: 1050px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .two, .three { grid-template-columns: minmax(0, 1fr); } .actions { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .dragRow { transition: none !important; } }

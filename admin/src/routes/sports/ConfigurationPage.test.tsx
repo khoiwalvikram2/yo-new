@@ -62,7 +62,7 @@ test('a whitelabel admin reads status and order but is offered no control that c
   page();await table();screen.getByText(READ_ONLY_NOTE)
   assert.equal(Boolean(screen.queryByRole('button',{name:'Reorder Cricket'})),false)
   fireEvent.click(screen.getByRole('button',{name:'Edit Cricket'}));const dialog=await screen.findByRole('dialog',{name:'Edit Sport Settings'})
-  assert.equal(Boolean(within(dialog).queryByRole('switch',{name:'Active state'})),false);within(dialog).getByText('ACTIVE');within(dialog).getByText(READ_ONLY_NOTE)
+  assert.equal(Boolean(within(dialog).queryByRole('switch',{name:'Active state'})),false);within(dialog).getByText('Active');within(dialog).getByText(READ_ONLY_NOTE)
   fireEvent.click(within(dialog).getByRole('button',{name:'Cancel'}));await waitFor(()=>assert.equal(Boolean(screen.queryByRole('dialog')),false))
   fireEvent.click(screen.getByRole('checkbox',{name:'Select all'}));fireEvent.click(screen.getByRole('button',{name:'Update Settings'}))
   const bulk=await screen.findByRole('dialog',{name:'Bulk Update Sport Settings'})
@@ -123,7 +123,7 @@ test('hierarchy selections navigate sports to leagues to events to markets with 
 })
 test('a whitelabel admin reads a market status without a switch',async()=>{
   useSportsScopeStore.setState({scope:'markets',selectedSportId:'sport-1',selectedLeagueId:'league-1',selectedEventId:'event-1'});page();await table('Markets')
-  await screen.findByText('Match odds');assert.equal(Boolean(screen.queryByRole('switch',{name:'Active Match odds'})),false);screen.getByText('ACTIVE')
+  await screen.findByText('Match odds');assert.equal(Boolean(screen.queryByRole('switch',{name:'Active Match odds'})),false);screen.getByText('Active')
 })
 test('the search typed to find an event does not follow into its markets',async()=>{
   useSportsScopeStore.setState({scope:'events',selectedSportId:'sport-1',selectedLeagueId:'league-1'});page();await table('Events')
@@ -216,4 +216,15 @@ test('league and event bulk editors retain exact selection and omit unvisited ov
   page();await table('Events');fireEvent.click(screen.getByRole('checkbox',{name:'Select all'}));fireEvent.click(screen.getByRole('button',{name:'Update Settings'}));await screen.findByRole('dialog',{name:'Bulk Update Settings'})
   fireEvent.change(screen.getByRole('textbox',{name:'Bookmaker Max Stake'}),{target:{value:'800'}});await apply();await waitFor(()=>assert.equal(Boolean(screen.queryByRole('dialog')),false))
   assert.deepEqual(calls.find(c=>c.name==='UpsertEventSettings')?.variables,{eventIds:['event-1','event-2'],input:{bookmakerMaxStake:800,tierId:null}})
+})
+test('page grammar: one strip of four bare figures, sentence-case status, counts in the card sub and two lines per cell',async()=>{
+  asPlatformAdmin();page();const sports=await table()
+  const strip=screen.getByRole('group',{name:'Sports figures'})
+  assert.deepEqual([...strip.children].map(segment=>segment.firstElementChild?.firstElementChild?.textContent),['Total sports','Active sports','Suspended','Active rate'])
+  assert.equal(strip.querySelectorAll('svg').length,0)
+  assert.equal(screen.queryByText('Configure and monitor sports across global markets'),null)
+  assert.equal(screen.queryByText('Select one or more sports to update settings'),null)
+  const row=within(sports).getAllByRole('row')[1]
+  assert.equal(within(row).queryByText(/^[A-Z]{3,}$/),null,'no capitalised status words')
+  for(const cell of row.querySelectorAll('td')){const lines=cell.querySelector(':scope > div');if(lines && !lines.querySelector('button,input,img'))assert.equal(lines.children.length<=2,true,`at most two lines: ${cell.textContent}`)}
 })

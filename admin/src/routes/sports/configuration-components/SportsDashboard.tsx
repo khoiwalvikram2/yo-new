@@ -32,6 +32,7 @@ import { SettingsEditor } from './SettingsEditor'
 import { useSettingsForm } from './useSettingsForm'
 import { CATALOGUE_READ_ONLY_NOTE, useCanEditCatalogue } from './catalogueAccess'
 import { hydrateSettings, valuesForVisitedTabs, tabsFor, tabFields, limitErrors, tabOfField, type ConfigValues, type SettingsTab, type SportRecord, type LeagueRecord, type EventRecord } from './settingsModel'
+import { sentenceCase } from '../pageText'
 import styles from './SportsConfiguration.module.css'
 const EMPTY_SPORTS: SportRecord[] = []
 const assets = import.meta.glob('/src/assets/images/sports/*.png', { eager: true, import: 'default' }) as Record<string, string>
@@ -66,7 +67,7 @@ function SportEventsCount({ sportId }: { sportId: string }) {
 function SportStakeLimitsCell({ sportId }: { sportId: string }) {
   const { data, loading } = useQuery<{ sportSettings?: ConfigValues }>(SPORT_SETTINGS, { variables: { sportId, tierId: null }, errorPolicy: 'all' })
   const s = data?.sportSettings; const value = (key: string) => s?.[key] == null ? '—' : String(s[key])
-  return <div className={styles.cell}>{loading ? 'Loading…' : <><span>Ex {value('exchangeMinStake')}–{value('exchangeMaxStake')}</span><span>Bk {value('bookmakerMinStake')}–{value('bookmakerMaxStake')}</span><span>Fn {value('fancyMinStake')}–{value('fancyMaxStake')}</span></>}</div>
+  return <div className={styles.cell}>{loading ? 'Loading…' : <><span>Ex {value('exchangeMinStake')}–{value('exchangeMaxStake')}</span><span className={styles.secondary}>Bk {value('bookmakerMinStake')}–{value('bookmakerMaxStake')} · Fn {value('fancyMinStake')}–{value('fancyMaxStake')}</span></>}</div>
 }
 interface RowProps { row: SportRecord; selected: boolean; toggle: () => void; edit: () => void; navigate: () => void; canReorder: boolean }
 function SortableSportRow({ row, selected, toggle, edit, navigate, canReorder }: RowProps) {
@@ -77,10 +78,10 @@ function SortableSportRow({ row, selected, toggle, edit, navigate, canReorder }:
     <TD><Checkbox label={'Select ' + row.name} hideLabel checked={selected} onChange={toggle} /></TD>
     <TD><div className={styles.priority}>{canReorder && <IconButton ref={setActivatorNodeRef} label={'Reorder ' + row.name} icon={<IconGripVertical size={16} />} className={styles.dragHandle} {...attributes} {...listeners} />}<span>{row.sort ?? '—'}</span></div></TD>
     <TD><div className={styles.actions}><SportImage row={row} /><div><button type="button" className={styles.link} onClick={navigate}>{row.name || row.key}</button><p className={styles.secondary}>{row.key}</p></div></div></TD>
-    <TD><div className={styles.cell}><StatusPill tone={String(row.status).toUpperCase() === 'ACTIVE' ? 'ok' : 'neutral'}>{String(row.status).toUpperCase() || '—'}</StatusPill><span className={styles.secondary}>Updated: {row.updatedAt ? formatDateTime(row.updatedAt) : '—'}</span></div></TD>
+    <TD><div className={styles.cell}><StatusPill tone={String(row.status).toUpperCase() === 'ACTIVE' ? 'ok' : 'neutral'}>{sentenceCase(row.status) || '—'}</StatusPill><span className={styles.secondary}>Updated: {row.updatedAt ? formatDateTime(row.updatedAt) : '—'}</span></div></TD>
     <TD><SportStakeLimitsCell sportId={row.id} /></TD>
-    <TD><div className={styles.cell}><SportLeaguesCount sportId={row.id} /><SportEventsCount sportId={row.id} /><span className={styles.secondary}>Exposure: —</span></div></TD>
-    <TD><div className={styles.cell}><span>—</span><span className={styles.secondary}>Bets: —</span><span className={styles.secondary}>Win rate: —</span><span className={styles.secondary}>Avg stake: —</span></div></TD>
+    <TD><div className={styles.cell}><span><SportLeaguesCount sportId={row.id} /> · <SportEventsCount sportId={row.id} /></span><span className={styles.secondary}>Exposure: —</span></div></TD>
+    <TD><div className={styles.cell}><span title="Bets, win rate and average stake: not reported yet">—</span></div></TD>
     <TD><IconButton label={'Edit ' + row.name} icon={<IconSettings size={16} />} onClick={edit} /></TD>
   </TR>
 }
@@ -195,7 +196,7 @@ export function SportsDashboard() {
   </div>
   return <div className={styles.stack}>{controls}
     {scope === 'leagues' ? <LeaguesDashboard /> : scope === 'events' ? <EventsDashboard /> : scope === 'markets' ? <MarketsDashboard /> : <>
-      <Card title="Sports Management" sub="Configure and monitor sports across global markets" body="table" tools={<div className={styles.actions}><TextField label="Search sports" hideLabel value={search} onChange={setSearch} clearable placeholder="Search sports..." />{selectedKeys.size > 0 ? <><StatusPill>{selectedKeys.size} selected</StatusPill><Button variant="primary" size="sm" onClick={() => {setDrawerMode('bulk');setDrawerSport(null);setDrawerActive(null);setDrawerOpen(true)}}>Update Settings</Button><Button size="sm" onClick={() => setSelectedKeys(new Set())}>Clear</Button></> : <p className={styles.secondary}>Select one or more sports to update settings</p>}</div>}>
+      <Card title="Sports Management" sub={`${total.toLocaleString('en-US')} ${total === 1 ? 'sport' : 'sports'}`} body="table" tools={<div className={styles.actions}><TextField label="Search sports" hideLabel value={search} onChange={setSearch} clearable placeholder="Search sports..." />{selectedKeys.size > 0 ? <><StatusPill>{selectedKeys.size} selected</StatusPill><Button variant="primary" size="sm" onClick={() => {setDrawerMode('bulk');setDrawerSport(null);setDrawerActive(null);setDrawerOpen(true)}}>Update Settings</Button><Button size="sm" onClick={() => setSelectedKeys(new Set())}>Clear</Button></> : null}</div>}>
         {error && <Notice tone="error" title="Failed to load sports">{error.message}</Notice>}
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={dragEnd}><Table caption="Sports" width="wide"><THead><TR><TH><Checkbox label="Select all" hideLabel checked={allSelected} indeterminate={selectedKeys.size>0 && !allSelected} onChange={toggleAll} /></TH>{['Priority','Sport Details','Status','Stake Limits','Markets & Exposure','Performance','Actions'].map(label => <TH key={label}>{label}</TH>)}</TR></THead><TBody><SortableContext items={filtered.map(row => row.id)} strategy={verticalListSortingStrategy}>{loading ? <TR><TD colSpan={8}><LoadingState label="Loading sports" /></TD></TR> : filtered.length ? filtered.map(row => <SortableSportRow key={row.id} row={row} selected={selectedKeys.has(String(row.id))} toggle={() => toggle(String(row.id))} edit={() => {setDrawerMode('single');setDrawerSport(row);setDrawerActive(String(row.status || 'active').toLowerCase()==='active');setDrawerOpen(true)}} navigate={() => {setSportId(String(row.id));setScope('leagues')}} canReorder={canEditCatalogue} />) : <TR><TD colSpan={8}><EmptyState title="No sports found" /></TD></TR>}</SortableContext></TBody></Table></DndContext>
       </Card>
