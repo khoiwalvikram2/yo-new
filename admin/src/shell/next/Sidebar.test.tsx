@@ -2,6 +2,8 @@ import { describe, test, vi, beforeEach } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { useAuthStore } from '@/shared/core/authStore'
+import { useUIStore } from '@/shared/core/uiStore'
 import { deriveTopbarRoles, type TopbarRoles } from '../topbar/topbarRoles'
 import type { NavDrawerApi } from '../useNavDrawer'
 import { Sidebar } from './Sidebar'
@@ -50,6 +52,20 @@ describe('Sidebar whitelabel row', () => {
     renderSidebar()
     const row = screen.getByRole('button', { name: 'Whitelabel rosebet.club. Switch whitelabel' })
     assert.equal(row.textContent, 'ROrosebet.club')
+  })
+
+  test('for all whitelabels at once it shows the platform, not the last whitelabel picked', () => {
+    useAuthStore.setState({ roles: ['Super Admin'] } as never)
+    useUIStore.setState({ directorMode: 'core' })
+    try {
+      state.whitelabel = { id: 'demo-club', name: 'Demo Club', logoUrl: 'https://cdn.example/demo.png' }
+      const { container } = renderSidebar()
+      assert.ok(screen.getByRole('button', { name: 'Whitelabel GameDash. Switch whitelabel' }))
+      assert.equal(container.querySelector('img') === null, true)
+    } finally {
+      useAuthStore.setState({ roles: [] } as never)
+      useUIStore.setState({ directorMode: 'whitelabel' })
+    }
   })
 
   test("shows the whitelabel's own logo when it has one", () => {

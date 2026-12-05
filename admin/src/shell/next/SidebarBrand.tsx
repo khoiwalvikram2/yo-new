@@ -1,6 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { IconSelector } from '@tabler/icons-react'
 import { useCurrentWhitelabel } from '@/shared/core/useWhitelabels'
+import { usePlatformWide } from '@/shared/core/platformScope'
 import { Popover } from '@/ui/components/Popover'
 import { AgentCommissionWallet } from '../topbar/AgentCommissionWallet'
 import { AgentCreditWallet } from '../topbar/AgentCreditWallet'
@@ -63,13 +64,16 @@ function BrandMenu({ roles }: { roles: TopbarRoles }) {
 }
 
 /**
- * The sidebar header (spec 5.7): the current whitelabel's own logo and name. For a super admin the row is the
+ * The sidebar header (spec 5.7): the current whitelabel's own logo and name (the platform's for all whitelabels
+ * at once). For a super admin the row is the
  * whitelabel switcher (with a selector chevron); for others with a wallet or tenant controls it opens those. The
  * Alerts and Tasks bells sit beside it for the roles that have them.
  */
 export function SidebarBrand() {
   const roles = useTopbarRoles()
-  const { whitelabel } = useCurrentWhitelabel()
+  const { whitelabel: current } = useCurrentWhitelabel()
+  // For all whitelabels at once there is no current one: the row shows the platform, not the last one picked.
+  const whitelabel = usePlatformWide() ? null : current
   const name = shellWhitelabelName(whitelabel)
   const shownName = name ?? DEFAULT_BRAND_NAME
   const opens = roles.isSuperAdmin || roles.showTenantCurrency || roles.wallet !== null
