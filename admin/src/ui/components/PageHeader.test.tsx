@@ -1,7 +1,7 @@
 import { afterEach, describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import { useMemo, useState, type ReactNode } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { PageHeader } from './PageHeader'
 import { PageHeaderSlotContext, type PageHeaderSlotValue } from './pageHeaderSlot'
@@ -107,5 +107,29 @@ describe('PageHeader with a shell slot', () => {
     assert.ok(screen.getByRole('link', { name: 'Back to b' }))
     view.rerender(<Probe><span /></Probe>)
     assert.equal(screen.getByTestId('slot').textContent, 'empty')
+  })
+
+  function setFullscreen(el: Element | null) {
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => el })
+    act(() => { document.dispatchEvent(new Event('fullscreenchange')) })
+  }
+
+  test('renders in place and clears the slot while a container is fullscreen, and returns to the slot after', () => {
+    render(<Probe><PageHeader title="Config" actions={<button>Exit fullscreen</button>} /></Probe>)
+    assert.ok(screen.queryByRole('button', { name: 'Exit fullscreen' }) === null)
+    setFullscreen(document.body)
+    assert.ok(screen.getByRole('button', { name: 'Exit fullscreen' }))
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Config')
+    assert.equal(screen.getByTestId('slot').textContent, 'empty')
+    setFullscreen(null)
+    assert.ok(screen.queryByRole('button', { name: 'Exit fullscreen' }) === null)
+    assert.equal(screen.getByTestId('slot').textContent, 'Config|undefined')
+  })
+
+  test('whole-page fullscreen keeps the slot', () => {
+    render(<Probe><PageHeader title="Config" /></Probe>)
+    setFullscreen(document.documentElement)
+    assert.equal(screen.getByTestId('slot').textContent, 'Config|undefined')
+    setFullscreen(null)
   })
 })

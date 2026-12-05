@@ -359,7 +359,7 @@
 
   .side {
     position: sticky;
-    top: 16px;
+    top: calc(var(--shell-toolbar-h, 0px) + 16px);
   }
 }
 
