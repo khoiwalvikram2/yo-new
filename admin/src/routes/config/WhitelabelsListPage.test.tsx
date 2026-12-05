@@ -5,6 +5,7 @@ import type { DocumentNode } from 'graphql'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import badge from '@/ui/components/Badge.module.css'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import WhitelabelsListPage from './WhitelabelsListPage'
 import type { Whitelabel } from './whitelabelsListModel'
 
@@ -119,11 +120,13 @@ function calls(name: string) {
 function renderPage(path = '/config/whitelabels') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/config/whitelabels" element={<WhitelabelsListPage />} />
-        <Route path="/config/whitelabels/create" element={<p>Create whitelabel route</p>} />
-        <Route path="/config/app-configuration" element={<p>App configuration route</p>} />
-      </Routes>
+      <ToolbarProbe>
+        <Routes>
+          <Route path="/config/whitelabels" element={<WhitelabelsListPage />} />
+          <Route path="/config/whitelabels/create" element={<p>Create whitelabel route</p>} />
+          <Route path="/config/app-configuration" element={<p>App configuration route</p>} />
+        </Routes>
+      </ToolbarProbe>
     </MemoryRouter>,
   )
 }
@@ -193,6 +196,10 @@ describe('WhitelabelsListPage', () => {
     assert.deepEqual(mocks.guardCalls[0], [{ domain: 'config.whitelabels', actions: ['view'] }])
     assert.equal(screen.getByRole('heading', { level: 1, name: 'Whitelabels' }).textContent, 'Whitelabels')
     assert.ok(screen.queryByText('Manage partners and domains') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Configuration · 12 whitelabels', 'the count is the toolbar second line')
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Whitelabels List' }) === null, 'the one table card repeats no title')
+    const stats = screen.getByRole('group', { name: 'Whitelabel statistics' })
+    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
     assert.ok(screen.getByText('4 active, 8 inactive'))
     assert.ok(screen.getByText('Partner 01'))
     assert.ok(screen.queryByText('Partner 11') === null)
@@ -202,7 +209,9 @@ describe('WhitelabelsListPage', () => {
     assert.equal(latestExport.filename, 'Whitelabels')
     assert.equal(latestExport.sheetName, 'Whitelabels')
     assert.equal(latestExport.title, 'Whitelabels — 12 whitelabel(s)')
-    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    assert.ok(screen.queryByRole('button', { name: 'Export Excel' }) === null, 'Export sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export Excel' }))
     assert.equal(mocks.handleExport.mock.calls.length, 1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
@@ -243,7 +252,10 @@ describe('WhitelabelsListPage', () => {
 
   test('opens the real details drawer with assets, sharing, status and all theme values', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'View details for Partner 01' }))
+    assert.ok(screen.queryByRole('button', { name: 'View details for Partner 01' }) === null, 'one row icon: the menu')
+    assert.ok(within(await openMore()).getByRole('menuitem', { name: 'View Details' }))
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Partner 01' }))
     const drawer = await screen.findByRole('dialog', { name: 'Whitelabel Details' })
     assert.ok(within(drawer).getByText('Basic Information'))
     assert.ok(within(drawer).getByText('Branding Assets'))
