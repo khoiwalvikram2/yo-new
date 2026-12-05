@@ -37,6 +37,7 @@ import {
 	type TaskDetailItem,
 	type TaskTagHue,
 } from './taskDetailModel';
+import { notificationTypeLabel } from './notificationDetailModel';
 import styles from './TaskDetailPage.module.css';
 
 const HUE_CLASS: Record<TaskTagHue, string> = {
@@ -184,7 +185,7 @@ function TaskDetailPageContent() {
 				title={task.title}
 				meta={(
 					<span className={styles.tags}>
-						<span className={clsx(styles.tag, HUE_CLASS[taskTypeHue(task.type)])}>{task.type}</span>
+						<span className={clsx(styles.tag, HUE_CLASS[taskTypeHue(task.type)])}>{notificationTypeLabel(task.type)}</span>
 						<span className={clsx(styles.tag, styles.hueAmb)}>Task</span>
 						<StatusPill tone={statusTag.tone}>{statusTag.label}</StatusPill>
 					</span>
@@ -192,7 +193,7 @@ function TaskDetailPageContent() {
 			/>
 
 			<div className={styles.content}>
-				<Card title="Task Status">
+				<Card title="Task status">
 					<div className={styles.stepsFrame}>
 						<ol className={styles.steps}>
 							{steps.map((step) => {

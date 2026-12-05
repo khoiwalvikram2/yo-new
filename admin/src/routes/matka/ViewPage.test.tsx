@@ -165,6 +165,11 @@ function assertAbsent(element: Element | null, what: string) {
   assert.ok(element === null, `${what} should be absent`)
 }
 
+async function openMenu() {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  await screen.findByRole('menu')
+}
+
 const hasClass = (element: Element, name: string) => [...element.classList].some((cls) => cls.includes(`_${name}_`))
 
 beforeEach(() => {
@@ -197,7 +202,7 @@ describe('MatkaViewPage', () => {
 
     assert.deepEqual(factRows(), [
       ['Code', 'KLM'],
-      ['Status', 'INACTIVE'],
+      ['Status', 'Inactive'],
       ['Timezone', 'Asia/Kolkata'],
       ['Priority', '0'],
       ['Updated', '2026-10-06T10:15:00.000Z'],
@@ -214,13 +219,15 @@ describe('MatkaViewPage', () => {
       assert.ok(screen.getByRole('button', { name: `Copy ${label}` }))
     }
 
-    const edit = screen.getByRole('link', { name: 'Edit' })
-    assert.equal(edit.getAttribute('href'), '/matka/edit/7')
-    assertAbsent(edit.querySelector('button'), 'a button inside the Edit link')
-    assert.ok(screen.getByRole('button', { name: 'Clone' }))
+    // the status action is the one button in sight; Edit and Clone wait in the toolbar menu
     const activate = screen.getByRole('button', { name: 'Activate' })
     assert.ok(hasClass(activate, 'primary'))
     assertAbsent(screen.queryByRole('button', { name: 'Pause' }), 'Pause')
+    assertAbsent(screen.queryByRole('link', { name: 'Edit' }), 'a visible Edit')
+    await openMenu()
+    assert.ok(screen.getByRole('menuitem', { name: 'Clone' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    await screen.findByText('Matka edit route')
     assert.deepEqual(rbac.calls[0], [{ domain: 'matka.management', actions: ['view'] }])
   })
 
@@ -237,7 +244,7 @@ describe('MatkaViewPage', () => {
     await waitFor(() => assert.equal(server.lookups, 2))
     const pause = await screen.findByRole('button', { name: 'Pause' })
     assert.equal(hasClass(pause, 'primary'), false)
-    await waitFor(() => assert.deepEqual(factRows()[1], ['Status', 'ACTIVE']))
+    await waitFor(() => assert.deepEqual(factRows()[1], ['Status', 'Active']))
   })
 
   test('Pause sends the legacy PAUSED value for an ACTIVE matka', async () => {
@@ -280,7 +287,9 @@ describe('MatkaViewPage', () => {
         },
       },
     ])
-    const clone = await screen.findByRole('button', { name: 'Clone' })
+    await screen.findByRole('heading', { level: 1, name: 'Kalyan Morning' })
+    await openMenu()
+    const clone = screen.getByRole('menuitem', { name: 'Clone' })
 
     await act(async () => {
       fireEvent.click(clone)
@@ -307,7 +316,7 @@ describe('MatkaViewPage', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: 'Matka Details' })
     assert.ok(heading)
     assert.ok(screen.getByText('Not found'))
-    assertAbsent(screen.queryByRole('button', { name: 'Clone' }), 'Clone')
+    assertAbsent(screen.queryByRole('button', { name: 'More actions' }), 'the Edit and Clone menu')
   })
 
   test('a failed load says why, and Retry loads the matka', async () => {
@@ -342,8 +351,7 @@ describe('MatkaViewPage', () => {
       assert.equal(server.lookups, 0, 'no Matka lookup')
       assert.equal(apollo.queries.length, 0)
       assert.equal(apollo.mutations.length, 0, 'no clone or status mutation is prepared')
-      assertAbsent(screen.queryByRole('link', { name: 'Edit' }), 'Edit')
-      assertAbsent(screen.queryByRole('button', { name: 'Clone' }), 'Clone')
+      assertAbsent(screen.queryByRole('button', { name: 'More actions' }), 'the Edit and Clone menu')
       assertAbsent(screen.queryByRole('button', { name: 'Activate' }), 'Activate')
       assertAbsent(screen.queryByText('Not found'), 'Not found')
       core.unmount()
@@ -352,7 +360,8 @@ describe('MatkaViewPage', () => {
       renderPage([matkaMock(), listMock])
       await screen.findByRole('heading', { level: 1, name: 'Kalyan Morning' })
       assert.ok(screen.queryByText('Select a whitelabel') === null, 'no select state with a site selected')
-      assert.ok(screen.getByRole('button', { name: 'Clone' }))
+      await openMenu()
+      assert.ok(screen.getByRole('menuitem', { name: 'Clone' }))
     } finally {
       useAuthStore.setState({ roles: auth.roles }); useUIStore.setState({ directorMode: ui.directorMode, selectedWhitelabelId: ui.selectedWhitelabelId })
     }

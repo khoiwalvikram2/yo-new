@@ -23,12 +23,24 @@ export const CURRENCY_VIEWS: ReadonlyArray<{ value: CurrencyView; label: string 
 
 export type CurrencyStatusFilter = '' | 'active' | 'inactive'
 
-/** The legacy status options; '' is the cleared select ("All Status"). */
-export const CURRENCY_STATUS_OPTIONS: ReadonlyArray<{ value: CurrencyStatusFilter; label: string }> = [
-  { value: '', label: 'All Status' },
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-]
+/** The status switch as tabs, with each status's count once the list has answered; '' is "All". */
+export function currencyStatusTabs(
+  total: number | undefined,
+  active: number | undefined,
+  inactive: number | undefined,
+): Array<{ value: CurrencyStatusFilter; label: string; count: number | undefined }> {
+  return [
+    { value: '', label: 'All', count: total },
+    { value: 'active', label: 'Active', count: active },
+    { value: 'inactive', label: 'Inactive', count: inactive },
+  ]
+}
+
+/** The toolbar's second line: the nav group and the number of currencies, once known. */
+export function currencyLine(group: string | null | undefined, total: number | undefined): string | undefined {
+  const count = total == null ? undefined : `${total.toLocaleString()} ${total === 1 ? 'currency' : 'currencies'}`
+  return [group, count].filter(Boolean).join(' · ') || undefined
+}
 
 /** The legacy page started at 10 rows; the kit pager offers the other sizes the migrated pages offer. */
 export const DEFAULT_PAGE_SIZE = 10

@@ -176,12 +176,12 @@ describe('TaskDetailPage', () => {
 
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/notifications')
     assert.ok(screen.queryByText('Home') === null)
-    assert.ok(screen.getByText('WITHDRAWAL'))
+    assert.ok(screen.getByText('Withdrawal'))
     assert.ok(screen.getByText('Task'))
     // Read and no metadata status: completed.
     const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement
     assert.ok(within(header).getByText('Completed'))
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Task Status')
+    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Task status')
     assert.deepEqual(steps(), [
       ['Createdtenant 2026-10-07T04:30:00.000Z as dd MMM yyyy, HH:mm:ss', null],
       ['CompletedTask has been completed', null],

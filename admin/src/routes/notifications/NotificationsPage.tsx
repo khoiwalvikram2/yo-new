@@ -10,7 +10,6 @@ import {
 	IconCircleCheck,
 	IconCreditCard,
 	IconCurrencyDollar,
-	IconRefresh,
 	IconSettings,
 	IconUser,
 	IconWallet,
@@ -28,6 +27,7 @@ import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { LoadingState } from '@/ui/components/LoadingState';
+import { MenuItem } from '@/ui/components/Menu';
 import { Notice } from '@/ui/components/Notice';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -44,7 +44,7 @@ import {
 	notificationDetailPath,
 	notificationIconKey,
 	notificationsErrorText,
-	notificationTabLabel,
+	notificationsLine,
 	notificationTimeAgo,
 	notificationUserName,
 	unreadForTab,
@@ -172,11 +172,13 @@ function NotificationsPageContent() {
 	const hasUnread = hasUnreadNotifications(notifications);
 	const currentUnread = unreadForTab(activeTab, generalUnread, taskUnread);
 
+	/* Each tab carries its unread count, as the legacy pill beside the label did. */
+	const unreadCount = (unread: number) => (unread > 0 ? unread : undefined);
 	const tabItems: TabItem<NotificationCategory>[] = isAgent
-		? [{ value: 'general', label: notificationTabLabel('General', generalUnread), icon: <IconBell size={15} stroke={strokeFor(15)} /> }]
+		? [{ value: 'general', label: 'General', count: unreadCount(generalUnread) }]
 		: [
-			{ value: 'general', label: notificationTabLabel('General', generalUnread), icon: <IconBell size={15} stroke={strokeFor(15)} /> },
-			{ value: 'task', label: notificationTabLabel('Tasks', taskUnread), icon: <IconCircleCheck size={15} stroke={strokeFor(15)} /> },
+			{ value: 'general', label: 'General', count: unreadCount(generalUnread) },
+			{ value: 'task', label: 'Tasks', count: unreadCount(taskUnread) },
 		];
 
 	let body;
@@ -267,38 +269,28 @@ function NotificationsPageContent() {
 	return (
 		<Page>
 			<PageHeader
-				eyebrow={pageEyebrow}
 				title="Notifications"
-				sub="View and manage your notifications and pending tasks"
-				actions={(
-					<>
-						<Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={() => refetch()}>
-							Refresh
-						</Button>
-						{hasUnread && (
-							<Button variant="primary" icon={<IconCheck size={16} stroke={strokeFor(16)} />} onClick={handleMarkAllAsRead}>
-								Mark all read
-							</Button>
-						)}
-					</>
-				)}
+				sub={notificationsLine(pageEyebrow, currentUnread)}
+				menu={<MenuItem onSelect={() => void refetch()}>Refresh</MenuItem>}
+				actions={hasUnread ? (
+					<Button variant="primary" icon={<IconCheck size={16} stroke={strokeFor(16)} />} onClick={handleMarkAllAsRead}>
+						Mark all read
+					</Button>
+				) : undefined}
 			/>
 
-			<Card
-				title="Notifications"
-				sub={currentUnread > 0 ? `${currentUnread} unread` : undefined}
-				tools={(
+			<Card body="flush">
+				<div className={styles.cardHead}>
 					<Tabs
+						variant="segmented"
+						size="sm"
 						value={activeTab}
 						items={tabItems}
 						onChange={(v) => { setActiveTab(v); setPage(0); }}
 						label="Notification categories"
 						idPrefix={TABS_ID}
-						size="sm"
 					/>
-				)}
-				body="flush"
-			>
+				</div>
 				<div
 					role="tabpanel"
 					id={tabPanelId(TABS_ID, activeTab)}

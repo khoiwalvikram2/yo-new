@@ -38,6 +38,8 @@ import {
   PAGE_SIZE_OPTIONS,
   activeCurrenciesOf,
   clampPage,
+  currencyLine,
+  currencyStatusTabs,
   defaultCurrencyOptions,
   defaultCurrencySymbol,
   filterCurrencies,
@@ -45,14 +47,19 @@ import {
   pageSlice,
   readDefaultCurrency,
   storeDefaultCurrency,
+  type CurrencyStatusFilter,
   type CurrencyView,
 } from './currencyManagementModel'
 import { ALL_CURRENCIES } from './currencyQueries'
 import styles from './CurrencyManagementPage.module.css'
 
 const PAGE_TITLE = 'Currency Management'
-const PAGE_SUB = 'Manage currencies, exchange rates, and conversions'
 const VIEWS_ID = 'currency-management'
+const STATUS_TABS_ID = 'currency-status'
+/* The tabs need a non-empty value for their ids; '' (every status) is the "all" tab. */
+const ALL_TAB = 'all'
+
+const rangeSummary = ({ range, total }: { range: string; total: number }) => `${range} of ${total.toLocaleString()}`
 const VIEW_ICON_SIZE = 15
 
 const VIEW_ICONS: Record<CurrencyView, ReactElement> = {
@@ -160,7 +167,7 @@ function CurrencyManagementPageContent() {
 
   // Filter states
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<CurrencyStatusFilter>('')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
 
@@ -170,6 +177,13 @@ function CurrencyManagementPageContent() {
 
   // Filter currencies based on search and status
   const filteredCurrencies = filterCurrencies(currencies, query, status)
+  const listed = Boolean(data?.currencies)
+  const statusTab = status || ALL_TAB
+  const statusItems: TabItem<string>[] = currencyStatusTabs(
+    listed ? currencies.length : undefined,
+    listed ? activeCurrencies.length : undefined,
+    listed ? inactiveCurrencies.length : undefined,
+  ).map((tab) => ({ ...tab, value: tab.value || ALL_TAB }))
 
   // Pagination (a page left past the end by a filter shows the last page)
   const shownPage = clampPage(currentPage, filteredCurrencies.length, pageSize)
@@ -272,17 +286,35 @@ function CurrencyManagementPageContent() {
       case 'currencies':
         return (
           <div className={styles.panel}>
-            <FiltersBar
-              query={query}
-              status={status}
-              onChangeQuery={setQuery}
-              onChangeStatus={setStatus}
-              onClearAll={() => {
-                setQuery('')
-                setStatus('')
-                setCurrentPage(1)
-              }}
-            />
+            <div className={styles.listHead}>
+              <Tabs
+                variant="segmented"
+                size="sm"
+                label="Currency status"
+                idPrefix={STATUS_TABS_ID}
+                value={statusTab}
+                items={statusItems}
+                onChange={(tab) => setStatus(tab === ALL_TAB ? '' : (tab as CurrencyStatusFilter))}
+                className={styles.statusTabs}
+              />
+              <div className={styles.filterSlot}>
+                <FiltersBar
+                  query={query}
+                  onChangeQuery={setQuery}
+                  onClearAll={() => {
+                    setQuery('')
+                    setStatus('')
+                    setCurrentPage(1)
+                  }}
+                />
+              </div>
+            </div>
+            <div
+              className={styles.panel}
+              role="tabpanel"
+              id={tabPanelId(STATUS_TABS_ID, statusTab)}
+              aria-labelledby={tabId(STATUS_TABS_ID, statusTab)}
+            >
             <CurrencyTable
               currencies={paginatedCurrencies}
               loading={loading}
@@ -297,11 +329,13 @@ function CurrencyManagementPageContent() {
                   onChange={setCurrentPage}
                   onPageSizeChange={setPageSize}
                   itemName="currencies"
+                  formatSummary={rangeSummary}
                   pageSizeOptions={PAGE_SIZE_OPTIONS}
                   variant="embedded"
                 />
               ) : null}
             />
+            </div>
           </div>
         )
       case 'converter':
@@ -327,7 +361,7 @@ function CurrencyManagementPageContent() {
   if (error) {
     return (
       <Page maxWidth="wide">
-        <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} sub={PAGE_SUB} />
+        <PageHeader title={PAGE_TITLE} sub={currencyLine(pageEyebrow, undefined)} />
         <Notice
           tone="error"
           live="assertive"
@@ -348,9 +382,8 @@ function CurrencyManagementPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title={PAGE_TITLE}
-        sub={PAGE_SUB}
+        sub={currencyLine(pageEyebrow, listed ? currencies.length : undefined)}
         // "Bulk Actions" stood here with no action behind it; it is gone until there are bulk actions.
         actions={canCreate ? (
           <Button

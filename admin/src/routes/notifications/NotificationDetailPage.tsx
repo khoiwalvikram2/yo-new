@@ -32,6 +32,7 @@ import {
 	notificationDetailErrorText,
 	notificationMetadataLines,
 	notificationTypeHue,
+	notificationTypeLabel,
 	type NotificationDetailItem,
 	type TagHue,
 } from './notificationDetailModel';
@@ -171,7 +172,7 @@ function NotificationDetailPageContent() {
 				meta={(
 					<span className={styles.tags}>
 						<span className={clsx(styles.tag, HUE_CLASS[notificationTypeHue(notification.type)])}>
-							{notification.type}
+							{notificationTypeLabel(notification.type)}
 						</span>
 						<span className={clsx(styles.tag, HUE_CLASS[categoryTag.hue])}>{categoryTag.label}</span>
 						{!notification.isRead && <StatusPill tone="info">Unread</StatusPill>}

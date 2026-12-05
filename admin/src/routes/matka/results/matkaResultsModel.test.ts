@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { MatkaResult } from '@/modules/matka/results'
 import {
   MATKA_RESULT_DATE_PRESETS,
-  MATKA_RESULT_STATUS_FILTER_OPTIONS,
+  MATKA_RESULT_STATUS_TABS,
   MATKA_RESULT_TYPE_FILTER_OPTIONS,
   ROLLBACK_TAG_OPTIONS,
   acceptDeclareDate,
@@ -36,7 +36,7 @@ import {
   pendingBetsSettlementHint,
   pendingBetsTitle,
   pendingBetsWaitingHint,
-  resultCountLabel,
+  resultsLine,
   rollbackActionLabel,
   rollbackFacts,
   rollbackReasonError,
@@ -113,10 +113,11 @@ describe('matkaResultsModel', () => {
   test('filter count, filter changes and the select mappings', () => {
     assert.equal(countActiveMatkaResultFilters(defaultMatkaResultFilters()), 0)
     assert.equal(countActiveMatkaResultFilters({ search: 'a' }), 1, 'one character counts')
-    assert.equal(countActiveMatkaResultFilters({ rolledBack: false }), 1, 'Active counts')
+    // the status is the card's tabs, not one of the filters behind Filters
+    assert.equal(countActiveMatkaResultFilters({ rolledBack: false }), 0, 'a status tab is not a filter')
     assert.equal(countActiveMatkaResultFilters({
       search: '45', matkaId: 'm1', type: 'open', dateFrom: '2026-10-01', dateTo: '2026-10-02', rolledBack: true,
-    }), 5)
+    }), 4)
 
     assert.deepEqual(withMatkaResultFilter({ page: 4, limit: 50 }, { type: 'open' }), { page: 1, limit: 50, type: 'open' })
 
@@ -125,8 +126,9 @@ describe('matkaResultsModel', () => {
     assert.equal(typeFilterFromValue('close'), 'close')
     assert.equal(typeFilterFromValue(''), undefined)
 
-    assert.deepEqual(MATKA_RESULT_STATUS_FILTER_OPTIONS.map((option) => option.label), ['All Status', 'Active', 'Rolled Back'])
-    assert.equal(statusFilterValue(undefined), '')
+    assert.deepEqual(MATKA_RESULT_STATUS_TABS.map((tab) => [tab.value, tab.label]),
+      [['all', 'All'], ['active', 'Active'], ['rolledBack', 'Rolled back']])
+    assert.equal(statusFilterValue(undefined), 'all')
     assert.equal(statusFilterValue(false), 'active')
     assert.equal(statusFilterValue(true), 'rolledBack')
     assert.deepEqual(applyStatusFilter({ page: 3 }, 'rolledBack'), { page: 1, rolledBack: true })
@@ -215,10 +217,10 @@ describe('matkaResultsModel', () => {
     const stats = computeMatkaResultStats(rows, '2026-10-07')
     assert.deepEqual(stats, { total: 4, today: 2, open: 2, close: 1, rolledBack: 1 })
     assert.deepEqual(matkaResultStatCards(stats), [
-      { key: 'total', label: 'Total Results', value: '4', note: '2 today' },
-      { key: 'open', label: 'Open Results', value: 2, note: '1 pending close' },
-      { key: 'close', label: 'Closed Results', value: 1, note: '50% completion' },
-      { key: 'rolledBack', label: 'Rolled Back', value: 1, note: '25%' },
+      { key: 'total', label: 'Total results', value: '4', note: '2 today' },
+      { key: 'open', label: 'Open results', value: 2, note: '1 pending close' },
+      { key: 'close', label: 'Closed results', value: 1, note: '50% completion' },
+      { key: 'rolledBack', label: 'Rolled back', value: 1, note: '25%' },
     ])
     const empty = matkaResultStatCards(computeMatkaResultStats([], '2026-10-07'))
     assert.deepEqual(empty.map((card) => card.note), ['0 today', '0 pending close', '—', '—'])
@@ -227,11 +229,11 @@ describe('matkaResultsModel', () => {
   })
 
   test('row status, type label, recency, action names and the count line', () => {
-    assert.deepEqual(matkaResultStatus({ type: 'open', rolledBackAt: '2026-10-06T10:00:00Z' }), { label: 'Rolled Back', tone: 'neg' })
+    assert.deepEqual(matkaResultStatus({ type: 'open', rolledBackAt: '2026-10-06T10:00:00Z' }), { label: 'Rolled back', tone: 'neg' })
     assert.deepEqual(matkaResultStatus({ type: 'open', rolledBackAt: null }), { label: 'Open', tone: 'ok' })
     assert.deepEqual(matkaResultStatus({ type: 'close' }), { label: 'Closed', tone: 'info' })
-    assert.equal(matkaResultTypeLabel('open'), 'OPEN')
-    assert.equal(matkaResultTypeLabel('close'), 'CLOSE')
+    assert.equal(matkaResultTypeLabel('open'), 'Open')
+    assert.equal(matkaResultTypeLabel('close'), 'Close')
 
     const now = Date.parse('2026-10-07T10:00:00.000Z')
     assert.equal(isRecentDeclaration('2026-10-07T09:30:00.000Z', now), true)
@@ -239,10 +241,12 @@ describe('matkaResultsModel', () => {
     assert.equal(isRecentDeclaration('not a date', now), false)
     assert.equal(isRecentDeclaration(null, now), false)
 
-    assert.equal(rollbackActionLabel({ date: '2026-10-05', type: 'close' }, 'Kalyan'), 'Rollback Kalyan 2026-10-05 CLOSE result')
-    assert.equal(resultCountLabel(true, 4), 'Loading...')
-    assert.equal(resultCountLabel(false, 1), '1 result')
-    assert.equal(resultCountLabel(false, 0), '0 results')
+    assert.equal(rollbackActionLabel({ date: '2026-10-05', type: 'close' }, 'Kalyan'), 'Rollback Kalyan 2026-10-05 Close result')
+    // the toolbar's second line: the group, then the list's total once it has answered
+    assert.equal(resultsLine('Gaming', undefined), 'Gaming')
+    assert.equal(resultsLine('Gaming', 1), 'Gaming · 1 result')
+    assert.equal(resultsLine('Gaming', 40), 'Gaming · 40 results')
+    assert.equal(resultsLine(null, 0), '0 results')
   })
 
   test('rollback: required reason (whitespace counts), the case-sensitive word, input and facts', () => {
@@ -258,7 +262,7 @@ describe('matkaResultsModel', () => {
     assert.deepEqual(rollbackFacts(result({ type: 'close', result: '456' }), 'Kalyan').map((fact) => [fact.term, fact.value]), [
       ['Market', 'Kalyan'],
       ['Date', '2026-10-05'],
-      ['Type', 'CLOSE'],
+      ['Type', 'Close'],
       ['Result', '456'],
     ])
     assert.equal(rollbackFacts(result({ type: 'close', result: '456' }))[0].value, 'm1')

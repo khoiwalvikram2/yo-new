@@ -8,6 +8,13 @@
   min-width: 0;
 }
 
+/* The card's head: only the category tabs (the toolbar already names the page). */
+.cardHead {
+  display: flex;
+  padding: 20px 22px 12px;
+  min-width: 0;
+}
+
 /* The error notice takes the card's closing inset (.card-head padding M:860-863 / --card-pad M:32). */
 .state {
   padding: 0 var(--card-pad) var(--card-pad);

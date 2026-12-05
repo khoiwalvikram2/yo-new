@@ -63,6 +63,12 @@ const HUE_BY_TYPE: Readonly<Record<string, TagHue>> = {
   COMMISSION: 'grn',
 }
 
+/** The raw type for display only, in sentence case: 'BONUS_AWARDED' → 'Bonus awarded'. */
+export function notificationTypeLabel(type: string | null | undefined): string {
+  const words = (type ?? '').trim().replace(/[_-]+/g, ' ').toLowerCase()
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '—'
+}
+
 export function notificationTypeHue(type: string | null | undefined): TagHue {
   return (type && HUE_BY_TYPE[type]) || 'neutral'
 }

@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { IconCoins, IconCrown, IconUserCheck, IconUsers } from '@tabler/icons-react'
 import { useVIPTiers, useVIPStats, useVIPNearNext, useVIPValidate } from '@/modules/vip'
 import type { VIPTier } from '@/modules/vip/types'
 import { useCurrency } from '@/shared/core/CurrencyContext'
@@ -13,8 +12,9 @@ import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Card } from '@/ui/components/Card'
 import { Stat } from '@/ui/components/Stat'
-import { strokeFor } from '@/ui/components/icons'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { MenuItem, type MenuItemSpec } from '@/ui/components/Menu'
 import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { Badge } from '@/ui/components/Badge'
@@ -31,6 +31,14 @@ function tierCreatedDate(value?: string): Date | null {
   if (!value) return null
   const date = new Date(/^-?\d{13}$/.test(value) ? Number(value) : value)
   return Number.isFinite(date.getTime()) ? date : null
+}
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+
+/** The toolbar's second line: the nav group and how many tiers are active. */
+function tiersLine(group: string | null, active: number, total: number, known: boolean): string | undefined {
+  const count = known ? `${active} of ${plural(total, 'tier', 'tiers')} active` : undefined
+  return [group, count].filter(Boolean).join(' · ') || undefined
 }
 
 export default function VIPTiersPage() {
@@ -68,8 +76,8 @@ function VIPTiersPageContent() {
   const columns: DataTableColumn<VIPTier>[] = [
     { key: 'tier', header: 'Tier Details', cell: (tier) => <div className={styles.identity}>
       <span className={styles.swatch} style={{ backgroundColor: tier.color }} aria-hidden="true" />
-      <div><div className={styles.name}><Link to={`/vip/tiers/${tier.id}`} className={styles.nameLink}>{tier.name}</Link></div><div className={styles.secondary}>Benefits: {tier.benefits.length}</div>
-        <div className={styles.secondary}>Perks: {tier.perks.length}</div></div></div> },
+      <div><div className={styles.name}><Link to={`/vip/tiers/${tier.id}`} className={styles.nameLink}>{tier.name}</Link></div>
+        <div className={styles.secondary}>{plural(tier.benefits.length, 'benefit', 'benefits')} · {plural(tier.perks.length, 'perk', 'perks')}</div></div></div> },
     { key: 'level', header: 'Level', cell: (tier) => <Badge label={<>Level {tier.level}</>} /> },
     { key: 'deposit', header: 'Min Monthly Deposit', align: 'right',
       cell: (tier) => formatAmount(convertFromWhitelabelCurrency(tier.minMonthlyDeposit), getWhitelabelBaseCurrencyCode()) },
@@ -82,38 +90,37 @@ function VIPTiersPageContent() {
       const created = tierCreatedDate(tier.createdAt)
       return created ? <div>{formatDate(created, 'MMM d, yyyy')}<div className={styles.secondary}>{formatTime(created, 'HH:mm')}</div></div> : '—'
     } },
-    { key: 'actions', header: 'Actions', align: 'right', sticky: 'end', cell: (tier) => {
-      const change = tierStatusChange(tier)
-      return <div className={styles.rowActions}>
-        <Link to={`/vip/tiers/${tier.id}/edit`} className={buttonClassName({ size: 'sm' })} aria-label={`Edit ${tier.name}`}>Edit</Link>
-        {tierActions.canChangeStatus ? <Button size="sm" aria-label={`${change.label} ${tier.name}`}
-          onClick={() => tierActions.requestStatusChange(tier)}>{change.label}</Button> : null}
-        {tierActions.canDelete ? <Button size="sm" variant="danger" aria-label={`Delete ${tier.name}`}
-          onClick={() => tierActions.requestDelete(tier)}>Delete</Button> : null}
-      </div>
-    } },
   ]
+  /* Edit stays in sight; the status change and Delete wait in the row's menu, for the roles that may make them. */
+  const rowActions = (tier: VIPTier) => {
+    const change = tierStatusChange(tier)
+    const menu: MenuItemSpec[] = [
+      ...(tierActions.canChangeStatus ? [{ key: 'status', label: change.label, onSelect: () => tierActions.requestStatusChange(tier) }] : []),
+      ...(tierActions.canDelete ? [{ key: 'delete', label: 'Delete', tone: 'danger' as const, onSelect: () => tierActions.requestDelete(tier) }] : []),
+    ]
+    return {
+      primary: <Link to={`/vip/tiers/${tier.id}/edit`} className={buttonClassName({ size: 'sm' })} aria-label={`Edit ${tier.name}`}>Edit</Link>,
+      menu,
+    }
+  }
   const issues: { code: string; message: string }[] = validateData?.vipTierValidate || []
   return <Page maxWidth="wide">
-    <PageHeader title="VIP Tiers Management" eyebrow={eyebrow} sub="Configure VIP tiers, benefits, and perks for your loyalty program"
-      actions={<Link to="/vip/tiers/create" className={buttonClassName({ variant: 'primary' })}>Add Tier</Link>} />
+    <PageHeader title="VIP Tiers Management" sub={tiersLine(eyebrow, active, tiers.length, Boolean(tiersData))}
+      actions={<Link to="/vip/tiers/create" className={buttonClassName({ variant: 'primary' })}>Add Tier</Link>}
+      menu={<MenuItem disabled={!tiers.length || loading || exporting} onSelect={() => { void handleExport() }}>Export Excel</MenuItem>} />
     <div className={styles.workspace}>
-      <div className={styles.stats}>
-        <Stat label="Active Tiers" value={active} icon={<IconCrown size={18} stroke={strokeFor(18)} />} hue="amb" />
-        <Stat label="Total Members" value={stats?.totalMembers?.toLocaleString() ?? '—'} icon={<IconUsers size={18} stroke={strokeFor(18)} />} hue="blu" />
-        <Stat label="Active Members" value={stats?.activeMembers?.toLocaleString() ?? '—'} icon={<IconUserCheck size={18} stroke={strokeFor(18)} />} hue="grn" />
-        <Stat label="Points Awarded" value={stats?.totalPointsAwarded?.toLocaleString() ?? '—'} icon={<IconCoins size={18} stroke={strokeFor(18)} />} hue="vio" />
-      </div>
-      {!tiers.length && !loading ? <Notice tone="info" title="No VIP Tiers Configured"
-        action={<Link to="/vip/tiers/create" className={buttonClassName({ variant: 'primary', size: 'sm' })}>Create Tier</Link>}>
-        Create your first VIP tier to start the loyalty program. VIP tiers define different levels of benefits and perks for your players.
-      </Notice> : null}
+      <StatStrip label="VIP summary">
+        <Stat variant="bare" label="Active tiers" value={active} />
+        <Stat variant="bare" label="Total members" value={stats?.totalMembers?.toLocaleString() ?? '—'} />
+        <Stat variant="bare" label="Active members" value={stats?.activeMembers?.toLocaleString() ?? '—'} />
+        <Stat variant="bare" label="Points awarded" value={stats?.totalPointsAwarded?.toLocaleString() ?? '—'} />
+      </StatStrip>
       {error && tiers.length ? <Notice tone="error">{error.message}</Notice> : null}
-      <Card title="VIP Tiers List" sub={`${active} of ${tiers.length} ${tiers.length === 1 ? 'tier' : 'tiers'} active`} body="table"
-        tools={<Button loading={exporting} aria-disabled={!tiers.length || loading} onClick={handleExport}>Export Excel</Button>}>
+      <Card body="table">
         <DataTable columns={columns} rows={tiers} rowKey={(tier) => tier.id} label="VIP Tiers"
           state={loading ? 'loading' : error && !tiers.length ? 'error' : 'ready'} error={error?.message}
-          onRetry={() => void refetch()} empty={<EmptyState title="No VIP tiers configured" />} pagination={false} width="wide" />
+          onRetry={() => void refetch()} empty={<EmptyState title="No VIP tiers configured" />} pagination={false} width="wide"
+          rowActions={rowActions} />
       </Card>
       <Card title="Validation" tools={<Button loading={validating} onClick={() => { void refetchValidate() }}>Re-run</Button>}>
         {issues.length ? <ul className={styles.issues}>{issues.map((issue, index) => <li key={index}><strong>[{issue.code}]</strong> {issue.message}</li>)}</ul> :

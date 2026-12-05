@@ -10,7 +10,7 @@ import {
   notificationDetailPath,
   notificationIconKey,
   notificationsErrorText,
-  notificationTabLabel,
+  notificationsLine,
   notificationTimeAgo,
   notificationUserName,
   unreadForTab,
@@ -139,9 +139,11 @@ describe('notificationsModel', () => {
     assert.equal(unreadForTab('general', 4, 2), 4)
     assert.equal(unreadForTab('task', 4, 2), 2)
 
-    assert.equal(notificationTabLabel('General', 0), 'General')
-    assert.equal(notificationTabLabel('Tasks', 3), 'Tasks (3)')
-    assert.equal(notificationTabLabel('General', 120), 'General (120)')
+    // the toolbar line: the nav group and the shown category's unread count
+    assert.equal(notificationsLine('Home', 0), 'Home')
+    assert.equal(notificationsLine('Home', 3), 'Home · 3 unread')
+    assert.equal(notificationsLine(null, 1200), '1,200 unread')
+    assert.equal(notificationsLine(null, 0), undefined)
   })
 
   test('formats the amount only when the metadata carries one, with its currency', () => {

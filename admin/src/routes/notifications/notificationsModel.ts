@@ -119,9 +119,10 @@ export function unreadForTab(activeTab: NotificationCategory, generalUnread: num
   return activeTab === 'general' ? generalUnread : taskUnread
 }
 
-/** `General` or `General (3)`: the legacy tab carried its unread count in a pill beside the label. */
-export function notificationTabLabel(label: string, unread: number): string {
-  return unread > 0 ? `${label} (${unread})` : label
+/** The toolbar's second line: the nav group and the shown category's unread count, when there is one. */
+export function notificationsLine(group: string | null | undefined, unread: number): string | undefined {
+  const count = unread > 0 ? `${unread.toLocaleString()} unread` : undefined
+  return [group, count].filter(Boolean).join(' · ') || undefined
 }
 
 export type FormatAmount = (amount: number, currencyCode?: string) => string

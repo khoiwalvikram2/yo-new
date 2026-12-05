@@ -1,16 +1,16 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { IconListSearch } from '@tabler/icons-react'
 import { useMatka, useSetMatkaStatus, useCloneMatka } from '../../modules/matka'
 import { MatkaWhitelabelGate } from '../../modules/matka/MatkaWhitelabelGate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
-import { buttonClassName } from '@/ui/components/buttonClassName'
 import { Card } from '@/ui/components/Card'
 import { CodeBlock } from '@/ui/components/CodeBlock'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { LoadingState } from '@/ui/components/LoadingState'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
@@ -26,6 +26,7 @@ import {
   matkaStatusVariables,
   type MatkaDetail,
 } from './matkaViewModel'
+import { statusLabel } from './matkaManagementModel'
 import styles from './ViewPage.module.css'
 
 export default function MatkaViewPage() {
@@ -98,7 +99,7 @@ function MatkaViewPageContent() {
     key: fact.key,
     term: fact.term,
     value: fact.key === 'status' && fact.value
-      ? <StatusPill status={fact.value}>{fact.value}</StatusPill>
+      ? <StatusPill status={fact.value}>{statusLabel(fact.value)}</StatusPill>
       : fact.value,
   }))
 
@@ -108,16 +109,14 @@ function MatkaViewPageContent() {
         eyebrow={pageEyebrow}
         title={m.name}
         actions={(
+          <Button variant={statusAction.variant} onClick={() => void changeStatus()} loading={changing}>
+            {statusAction.label}
+          </Button>
+        )}
+        menu={(
           <>
-            <Link to={`/matka/edit/${m.id}`} className={buttonClassName({ variant: 'secondary' })}>
-              Edit
-            </Link>
-            <Button onClick={() => void cloneAndOpenList()} loading={cloning}>
-              Clone
-            </Button>
-            <Button variant={statusAction.variant} onClick={() => void changeStatus()} loading={changing}>
-              {statusAction.label}
-            </Button>
+            <MenuItem onSelect={() => navigate(`/matka/edit/${m.id}`)}>Edit</MenuItem>
+            <MenuItem disabled={cloning} onSelect={() => void cloneAndOpenList()}>Clone</MenuItem>
           </>
         )}
       />

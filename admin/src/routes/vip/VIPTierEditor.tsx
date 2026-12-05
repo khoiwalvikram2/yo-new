@@ -61,7 +61,7 @@ function VIPTierForm({ tier }: { tier?: VIPTier }) {
     if (await form.validate(fields)) setStep((value) => value + 1)
   }
   return <Page>
-    <PageHeader title={tier ? 'Edit VIP Tier' : 'Create VIP Tier'} eyebrow={eyebrow} sub={tier ? 'Update tier details and benefits' : 'Create and configure a VIP tier'}
+    <PageHeader title={tier ? 'Edit VIP Tier' : 'Create VIP Tier'} eyebrow={eyebrow}
       back={{ to: '/vip/tiers', label: 'Back to list' }} />
     <div className={styles.workspace}>
       <ol className={styles.steps} aria-label="Tier setup steps">
@@ -84,14 +84,14 @@ function VIPTierForm({ tier }: { tier?: VIPTier }) {
           </div>
           {form.values.depositPolicy ? <VipDepositPolicyFields value={form.values.depositPolicy} onChange={value => form.setValue('depositPolicy', value)} errors={form.errors} /> : null}
           {canEditAccounts ? <VipTierAccountsPicker tierId={tier?.id} value={accountIds} onChange={setAccountIds} onAccounts={setAccounts} /> : null}
-        </div></Card> : step === 1 ? <Card title="Tier Benefits" sub="Add key benefits that members of this tier will receive.">
+        </div></Card> : step === 1 ? <Card title="Tier Benefits">
           <div className={styles.rows}>{form.values.benefits.map((_, index) => <div key={index} className={styles.benefit}>
             <TextField label={`Benefit ${index + 1}`} {...form.field(`benefits.${index}`)} required />
             <Button onClick={() => form.array('benefits').remove(index)} aria-label={`Remove benefit ${index + 1}`}>Remove</Button>
           </div>)}</div>
           {!form.values.benefits.length ? <EmptyState title="No benefits added yet" /> : null}
           <Button onClick={() => form.array('benefits').append('')}>+ Add Benefit</Button>
-        </Card> : step === 2 ? <Card title="Exclusive Perks" sub="Define detailed perks with icons and descriptions for this tier.">
+        </Card> : step === 2 ? <Card title="Exclusive Perks">
           <div className={styles.rows}>{form.values.perks.map((_, index) => <div key={index} className={styles.perk}>
             <div className={styles.fields}>
               <TextField label={`Perk ${index + 1} Name`} {...form.field(`perks.${index}.name`)} required />
@@ -103,7 +103,7 @@ function VIPTierForm({ tier }: { tier?: VIPTier }) {
           </div>)}</div>
           {!form.values.perks.length ? <EmptyState title="No perks added yet" /> : null}
           <Button onClick={() => form.array('perks').append({ name: '', description: '', icon: undefined })}>+ Add Perk</Button>
-        </Card> : <Card title="Review" sub="Confirm details before saving. You can go back to edit anything."><div className={styles.review}>
+        </Card> : <Card title="Review"><div className={styles.review}>
           <DescriptionList items={[
             { term: 'Tier Name', value: form.values.name }, { term: 'Level', value: form.values.level },
             { term: 'Min Monthly Deposit', value: formatAmount(convertFromWhitelabelCurrency(Number(form.values.minMonthlyDeposit))) },

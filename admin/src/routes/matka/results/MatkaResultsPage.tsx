@@ -1,16 +1,17 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IconCoin, IconPlus } from '@tabler/icons-react'
+import { IconCoin, IconPlus, IconRefresh, IconPlayerPlay } from '@tabler/icons-react'
 import { useMatkaResults, useMatkaResultEvents } from '../../../modules/matka/results'
 import { useMatkas } from '../../../modules/matka'
 import { MatkaWhitelabelGate } from '../../../modules/matka/MatkaWhitelabelGate'
 import { ResultsTable } from './components/ResultsTable'
-import { FiltersBar } from './components/FiltersBar'
+import { FiltersBar, MATKA_RESULT_STATUS_TABS_ID } from './components/FiltersBar'
 import { StatsCards } from './components/StatsCards'
 import { DeclareResultDrawer } from './components/DeclareResultDrawer'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
@@ -25,6 +26,7 @@ import {
   pendingBetsAcross,
   pendingBetsDescription,
   pendingBetsTitle,
+  resultsLine,
   summarizePendingBets,
 } from './matkaResultsModel'
 import styles from './MatkaResultsPage.module.css'
@@ -78,12 +80,9 @@ function MatkaResultsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Matka Results"
-        sub="Manage and declare Matka results"
+        sub={resultsLine(pageEyebrow, data ? total : undefined)}
         actions={(
-          <>
-          <Button onClick={() => navigate('/matka/running')}>Running Markets</Button>
           <Button
             ref={declareTriggerRef}
             variant="primary"
@@ -92,6 +91,16 @@ function MatkaResultsPageContent() {
           >
             Declare Result
           </Button>
+        )}
+        menu={(
+          <>
+            <MenuItem icon={<IconPlayerPlay size={15} stroke={strokeFor(15)} />} onSelect={() => navigate('/matka/running')}>
+              Running Markets
+            </MenuItem>
+            {/* Called bare: an event passed to Apollo's refetch would be merged into the variables. */}
+            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
+              Refresh
+            </MenuItem>
           </>
         )}
       />
@@ -120,12 +129,6 @@ function MatkaResultsPageContent() {
           </Notice>
         )}
 
-        <FiltersBar
-          filters={filters}
-          onChangeFilters={setFilters}
-          onClearAll={handleClearFilters}
-        />
-
         <ResultsTable
           results={results}
           fetching={loading}
@@ -133,6 +136,14 @@ function MatkaResultsPageContent() {
           onFiltersChange={setFilters}
           onRefetch={refetch}
           error={error && results.length === 0 ? `Failed to load results: ${error.message}` : undefined}
+          tabsId={MATKA_RESULT_STATUS_TABS_ID}
+          head={(
+            <FiltersBar
+              filters={filters}
+              onChangeFilters={setFilters}
+              onClearAll={handleClearFilters}
+            />
+          )}
           footer={(
             <Pagination loading={loading}
               current={filters.page || 1}
@@ -144,6 +155,7 @@ function MatkaResultsPageContent() {
               onPageSizeChange={(pageSize) => setFilters((current) => ({ ...current, page: 1, limit: pageSize }))}
               itemName="results"
               pageSizeOptions={MATKA_RESULT_PAGE_SIZES}
+              formatSummary={({ range, total: count }) => `${range} of ${count.toLocaleString()}`}
               variant="embedded"
             />
           )}

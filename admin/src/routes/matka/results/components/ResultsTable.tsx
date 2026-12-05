@@ -1,30 +1,18 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
-import {
-  IconAlertTriangle,
-  IconArrowBackUp,
-  IconClock,
-  IconCoin,
-  IconFilter,
-  IconInbox,
-  IconMoon,
-  IconRefresh,
-  IconSun,
-} from '@tabler/icons-react'
+import { IconArrowBackUp, IconCopy } from '@tabler/icons-react'
 import dayjs from 'dayjs'
 import { isToday as isTodayIST } from '@/shared/utils/date'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useRollbackMatkaResult } from '../../../../modules/matka/results'
 import { useMatkas } from '../../../../modules/matka'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
-import { CopyButton } from '@/ui/components/CopyButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
-import { Spinner } from '@/ui/components/Spinner'
 import { StatusPill } from '@/ui/components/StatusPill'
+import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
@@ -37,10 +25,8 @@ import {
   matkaResultStatus,
   matkaResultTypeLabel,
   pendingBetsCountLabel,
-  pendingBetsSettlementHint,
-  pendingBetsWaitingHint,
-  resultCountLabel,
   rollbackActionLabel,
+  statusFilterValue,
 } from '../matkaResultsModel'
 import type { MatkaResultFilters, MatkaResult } from '../../../../modules/matka/results'
 import styles from '../MatkaResultsPage.module.css'
@@ -56,20 +42,24 @@ interface ResultsTableProps {
   footer?: ReactNode
   /** The list failed and left nothing to show: the table says so, with Retry (onRefetch). */
   error?: string
+  /** The card's head: the status tabs and the search with its filters. */
+  head?: ReactNode
+  /** The status tabs' id prefix, so the table is the chosen tab's panel. */
+  tabsId?: string
 }
 
-/** A pending-bets count whose hint the legacy tooltip carried; the hint is now in the text itself. */
-function PendingFlag({ count, hint }: { count: number; hint: string }) {
-  return (
-    <span className={styles.betFlag} title={hint}>
-      <IconAlertTriangle size={12} stroke={strokeFor(12)} aria-hidden="true" />
-      <span aria-hidden="true">{count}</span>
-      <span className={styles.srOnly}>{hint}</span>
-    </span>
-  )
+/** Copies the market's id, as the cell's copy button did, and says how it went. */
+function copyMatkaId(id: string) {
+  const done = () => toast({ message: 'Matka ID copied to clipboard', tone: 'ok' })
+  const failed = () => toast({ message: 'Failed to copy to clipboard', tone: 'error' })
+  try {
+    navigator.clipboard.writeText(id).then(done, failed)
+  } catch {
+    failed()
+  }
 }
 
-export function ResultsTable({ results, fetching, onRefetch, footer, error }: ResultsTableProps) {
+export function ResultsTable({ results, fetching, filters, onRefetch, footer, error, head, tabsId }: ResultsTableProps) {
   const { formatDate, formatTime } = useFormatDate()
   const [rollbackModalOpen, setRollbackModalOpen] = useState(false)
   const [selectedResult, setSelectedResult] = useState<MatkaResult | null>(null)
@@ -118,40 +108,11 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
         header: 'Market',
         cell: (result) => {
           const matkaName = matkaNameFor(result, matkas)
-          const isToday = isTodayIST(result.date)
           const pendingBets = result.pendingBetsCount || 0
-          const hasBets = pendingBets > 0
-          const open = result.type === 'open'
           return (
-            <div className={styles.marketCell}>
-              <span className={clsx(styles.typeTile, open ? styles.typeTileOpen : styles.typeTileClose)} aria-hidden="true">
-                {open ? <IconSun size={14} stroke={strokeFor(14)} /> : <IconMoon size={14} stroke={strokeFor(14)} />}
-              </span>
-              <div className={styles.marketText}>
-                <div className={styles.marketLine}>
-                  <span className={styles.marketName} title={matkaName}>{matkaName}</span>
-                  {hasBets ? <PendingFlag count={pendingBets} hint={pendingBetsWaitingHint(pendingBets)} /> : null}
-                  <span className={styles.copySlot}>
-                    <CopyButton
-                      size="sm"
-                      value={result.matkaId}
-                      label="Copy Matka ID"
-                      copiedLabel="Matka ID copied to clipboard"
-                      errorLabel="Failed to copy to clipboard"
-                    />
-                  </span>
-                </div>
-                <div className={styles.marketMeta}>
-                  <span>{isToday ? 'Today' : result.date ? formatDate(result.date, 'MMM d') : '—'}</span>
-                  {isToday ? <span className={styles.todayTag}>Today</span> : null}
-                  {hasBets ? (
-                    <span className={styles.betsTag}>
-                      <IconCoin size={11} stroke={strokeFor(11)} aria-hidden="true" />
-                      {pendingBetsCountLabel(pendingBets)}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
+            <div className={styles.stack}>
+              <span className={styles.marketName} title={matkaName}>{matkaName}</span>
+              {pendingBets > 0 ? <span className={styles.pendingLine}>{pendingBetsCountLabel(pendingBets)} pending</span> : null}
             </div>
           )
         },
@@ -160,39 +121,27 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
         key: 'date',
         header: 'Date',
         cell: (result) => (
-          <span className={styles.dateChip}>
-            <span className={styles.dateValue}>{result.date}</span>
-            <span className={styles.dateDay}>{result.date ? formatDate(result.date, 'EEE') : '—'}</span>
-          </span>
+          <div className={styles.stack}>
+            <span className={styles.primaryLine}>{result.date}</span>
+            <span className={styles.secondary}>
+              {isTodayIST(result.date) ? 'Today' : result.date ? formatDate(result.date, 'EEE') : '—'}
+            </span>
+          </div>
         ),
       },
       {
         key: 'type',
         header: 'Type',
-        cell: (result) => (
-          <span className={clsx(styles.typeTag, result.type === 'open' ? styles.typeTagOpen : styles.typeTagClose)}>
-            <span className={styles.typeDot} aria-hidden="true" />
-            {matkaResultTypeLabel(result.type)}
-          </span>
-        ),
+        cell: (result) => <span className={styles.primaryLine}>{matkaResultTypeLabel(result.type)}</span>,
       },
       {
         key: 'result',
         header: 'Result',
-        cell: (result) => {
-          const pendingBets = result.pendingBetsCount || 0
-          return (
-            <div className={styles.resultCell}>
-              <span className={clsx(styles.resultValue, result.type === 'open' && styles.resultOpen)}>
-                {result.result}
-              </span>
-              {result.rolledBackAt ? <span className={styles.rbTag} title="Rolled Back">RB</span> : null}
-              {pendingBets > 0 && !result.rolledBackAt ? (
-                <PendingFlag count={pendingBets} hint={pendingBetsSettlementHint(pendingBets)} />
-              ) : null}
-            </div>
-          )
-        },
+        cell: (result) => (
+          <span className={clsx(styles.resultValue, result.type === 'open' && styles.resultOpen)}>
+            {result.result}
+          </span>
+        ),
       },
       {
         key: 'status',
@@ -204,20 +153,17 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
       },
       {
         key: 'declaredBy',
-        header: 'Declared By',
+        header: 'Declared by',
         cell: (result) => (
           <div className={styles.stack}>
             <span className={styles.primaryLine}>{result.declaredByName || result.declaredBy}</span>
-            <span className={styles.secondary}>
-              <IconClock size={11} stroke={strokeFor(11)} aria-hidden="true" />
-              {dayjs(result.declaredAt).fromNow()}
-            </span>
+            <span className={styles.secondary}>{dayjs(result.declaredAt).fromNow()}</span>
           </div>
         ),
       },
       {
         key: 'declaredAt',
-        header: 'Declared At',
+        header: 'Declared at',
         cell: (result) => (
           <div className={styles.stack}>
             <span className={styles.primaryLine}>
@@ -232,45 +178,19 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
           </div>
         ),
       },
-      {
-        key: 'actions',
-        header: 'Actions',
-        align: 'right',
-        sticky: 'end',
-        cell: (result) =>
-          !result.rolledBackAt ? (
-            <Tooltip content="Rollback Result">
-              <IconButton
-                size="sm"
-                className={styles.rollbackButton}
-                label={rollbackActionLabel(result, matkaNameFor(result, matkas))}
-                icon={<IconArrowBackUp size={15} stroke={strokeFor(15)} />}
-                onClick={() => handleRollback(result)}
-              />
-            </Tooltip>
-          ) : null,
-      },
     ]
   }
 
+  const tab = statusFilterValue(filters.rolledBack)
+
   return (
-    <Card
-      title="Results"
-      sub={resultCountLabel(fetching, results.length)}
-      body="table"
-      tools={(
-        <Tooltip content="Refresh">
-          <IconButton
-            variant="bordered"
-            label="Refresh"
-            icon={fetching ? <Spinner size="sm" decorative /> : <IconRefresh size={16} stroke={strokeFor(16)} />}
-            aria-disabled={fetching || undefined}
-            aria-busy={fetching || undefined}
-            onClick={() => onRefetch()}
-          />
-        </Tooltip>
-      )}
-    >
+    <Card body="table">
+      {head}
+      <div
+        role={tabsId ? 'tabpanel' : undefined}
+        id={tabsId ? tabPanelId(tabsId, tab) : undefined}
+        aria-labelledby={tabsId ? tabId(tabsId, tab) : undefined}
+      >
       <DataTable
         columns={columns}
         rows={results}
@@ -281,25 +201,28 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
         // Called bare: a click event passed to Apollo's refetch would be merged into the variables.
         onRetry={() => onRefetch()}
         width="wide"
-        empty={(
-          <EmptyState
-            title="No results found"
-            description="Adjust your filters to see results"
-            icon={<IconInbox size={20} stroke={strokeFor(20)} />}
-            action={(
-              <Button
-                variant="primary"
+        rowActions={(result) => ({
+          primary: !result.rolledBackAt ? (
+            <Tooltip content="Rollback Result">
+              <IconButton
                 size="sm"
-                icon={<IconFilter size={15} stroke={strokeFor(15)} />}
-                // The legacy button only raised this notice (notify.info: title Info, 4.5 s).
-                onClick={() => toast({ title: 'Info', message: 'Adjust filters', tone: 'info', duration: 4500 })}
-              >
-                Adjust Filters
-              </Button>
-            )}
-          />
-        )}
+                className={styles.rollbackButton}
+                label={rollbackActionLabel(result, matkaNameFor(result, matkas))}
+                icon={<IconArrowBackUp size={15} stroke={strokeFor(15)} />}
+                onClick={() => handleRollback(result)}
+              />
+            </Tooltip>
+          ) : undefined,
+          menu: [{
+            key: 'copy',
+            label: 'Copy Matka ID',
+            icon: <IconCopy size={15} stroke={strokeFor(15)} />,
+            onSelect: () => copyMatkaId(result.matkaId),
+          }],
+        })}
+        empty={<EmptyState title="No results found" />}
       />
+      </div>
       {footer}
 
       <RollbackModal

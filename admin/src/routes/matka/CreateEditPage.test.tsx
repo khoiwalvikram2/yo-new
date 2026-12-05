@@ -276,6 +276,8 @@ describe('MatkaCreateEditPage create', () => {
     assert.equal(textbox('Code').getAttribute('placeholder'), 'kalyan-morning')
     assert.equal((screen.getByLabelText(/Open Time/) as HTMLInputElement).value, '09:00')
     assert.equal((screen.getByLabelText(/Close Time/) as HTMLInputElement).value, '21:00')
+    assert.ok(screen.getByText('Set open/close in local tenant time.'), 'the section says the zone once')
+    assert.equal(screen.queryAllByText('Local time').length, 0, 'no helper line repeating it under each time')
     assert.equal(button('Sunday').getAttribute('aria-pressed'), 'false')
     assert.equal(button('Monday').getAttribute('aria-pressed'), 'true')
     assert.ok(screen.getByText('6 days selected'))

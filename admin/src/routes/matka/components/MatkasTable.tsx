@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import clsx from 'clsx'
 import {
   DndContext,
   KeyboardSensor,
@@ -18,16 +17,13 @@ import {
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  IconClock,
-  IconDice,
-  IconDotsVertical,
+  IconAdjustmentsHorizontal,
+  IconDots,
   IconEdit,
   IconGripVertical,
-  IconInfoCircle,
   IconMessage,
   IconNotes,
   IconSettings,
-  IconAdjustmentsHorizontal,
 } from '@tabler/icons-react'
 import type { Matka } from '@/modules/matka/types'
 import { useCurrency } from '@/shared/core/CurrencyContext'
@@ -43,16 +39,14 @@ import { Popover } from '@/ui/components/Popover'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Table, TBody, TD, TH, THead, TR } from '@/ui/components/Table'
 import { Textarea } from '@/ui/components/Textarea'
-import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
+import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import {
   reorderMatkaRows,
   scheduleSummary,
   scheduleTimeRange,
-  scheduleWeekdays,
   statusLabel,
   statusTone,
-  subtractMinutes,
   type MatkaRecord,
 } from '../matkaManagementModel'
 import styles from '../ManagementPage.module.css'
@@ -70,7 +64,10 @@ interface MatkasTableProps {
   selectedKeys?: Set<string>
   onToggleSelect?: (id: string) => void
   onToggleSelectAll?: () => void
-  headerActions?: ReactNode
+  /** The card's head: the status tabs and the search. */
+  head?: ReactNode
+  /** The status tab the rows belong to, so the table is that tab's panel. */
+  panel?: { tabs: string; value: string }
 }
 
 function formattedDate(
@@ -85,24 +82,6 @@ function formattedDate(
   } catch {
     return '—'
   }
-}
-
-function TimeChip({
-  kind,
-  time,
-  cutoff,
-}: {
-  kind: 'open' | 'close'
-  time: string
-  cutoff?: number
-}) {
-  const cutoffTime = cutoff && cutoff > 0 ? subtractMinutes(time, cutoff) : ''
-  return (
-    <span className={kind === 'open' ? styles.timeChip : clsx(styles.timeChip, styles.timeChipClose)}>
-      <IconClock size={12} stroke={strokeFor(12)} aria-hidden="true" />
-      {time}{cutoffTime ? ` | ${cutoffTime}` : ''}
-    </span>
-  )
 }
 
 function InlineMessageEditor({
@@ -173,24 +152,6 @@ function InlineMessageEditor({
   )
 }
 
-function InlineNoteViewer({ matka }: { matka: MatkaRecord }) {
-  const note = String(matka.settings?.notes ?? '').trim()
-  return (
-    <Popover
-      label={`Internal note for ${matka.name}`}
-      trigger={(
-        <IconButton
-          label={`View internal note for ${matka.name}`}
-          size="sm"
-          icon={<IconInfoCircle size={16} stroke={strokeFor(16)} />}
-        />
-      )}
-    >
-      <p className={styles.popoverText}>{note || 'No internal note'}</p>
-    </Popover>
-  )
-}
-
 interface SortableRowProps {
   matka: MatkaRecord
   selected: boolean
@@ -229,9 +190,7 @@ function SortableRow({
   }
   const schedule = (matka.schedule ?? {}) as Record<string, unknown>
   const limits = (matka.limits ?? {}) as Record<string, unknown>
-  const settings = (matka.settings ?? {}) as Record<string, unknown>
-  const openTime = schedule.openTime ? String(schedule.openTime) : ''
-  const closeTime = schedule.closeTime ? String(schedule.closeTime) : ''
+  const amount = (value: unknown) => value != null ? formatAmount(Number(value)) : '—'
 
   return (
     <TR ref={setNodeRef} style={style} className={isDragging ? styles.dragging : styles.sortableRow}>
@@ -255,57 +214,30 @@ function SortableRow({
           >
             <IconGripVertical size={16} stroke={strokeFor(16)} aria-hidden="true" />
           </button>
-          <span className={styles.priorityBadge}>{matka.priority ?? 0}</span>
+          <span className={styles.priority}>{matka.priority ?? 0}</span>
         </span>
       </TD>
       <TD>
-        <div className={styles.identity}>
-          <span className={styles.identityTile} aria-hidden="true">
-            <IconDice size={18} stroke={strokeFor(18)} />
-          </span>
-          <div className={styles.identityText}>
-            <span className={styles.identityName}>{matka.name}</span>
-            <span className={styles.identityCode}>{matka.code}</span>
-            {openTime || closeTime ? (
-              <span className={styles.timeList}>
-                {openTime ? (
-                  <TimeChip kind="open" time={openTime} cutoff={Number(settings.betWindowMinsBeforeOpen ?? 0)} />
-                ) : null}
-                {closeTime ? (
-                  <TimeChip kind="close" time={closeTime} cutoff={Number(settings.betWindowMinsBeforeClose ?? 0)} />
-                ) : null}
-              </span>
-            ) : null}
-          </div>
+        <div className={styles.cellStack}>
+          {onOpenDetails ? (
+            <button type="button" className={styles.nameButton} onClick={onOpenDetails}>{matka.name}</button>
+          ) : (
+            <span className={styles.name}>{matka.name}</span>
+          )}
+          <span className={styles.secondaryText}>{matka.code}</span>
         </div>
       </TD>
       <TD className={styles.scheduleColumn}>
         <div className={styles.cellStack}>
-          <span className={styles.primaryText}>{scheduleSummary(schedule)}</span>
-          <span className={styles.secondaryText}>{scheduleTimeRange(schedule)}</span>
-          <span className={styles.timeMeta}>{scheduleWeekdays(schedule)}</span>
+          <span className={styles.primaryText}>{scheduleTimeRange(schedule)}</span>
+          <span className={styles.secondaryText}>{scheduleSummary(schedule)}</span>
         </div>
       </TD>
       <TD className={styles.stakeColumn}>
         <div className={styles.cellStack}>
-          <span className={styles.dataChip}>Min: {limits.minBet != null ? formatAmount(Number(limits.minBet)) : '—'}</span>
-          <span className={styles.dataChip}>Max: {limits.maxBet != null ? formatAmount(Number(limits.maxBet)) : '—'}</span>
-          <span className={styles.chipList}>
-            {limits.exposureDaily != null ? (
-              <span className={clsx(styles.dataChip, styles.exposureChip)}>Daily: {formatAmount(Number(limits.exposureDaily))}</span>
-            ) : null}
-            {limits.exposureWeekly != null ? (
-              <span className={clsx(styles.dataChip, styles.exposureChip)}>Weekly: {formatAmount(Number(limits.exposureWeekly))}</span>
-            ) : null}
-            {limits.exposureCap != null ? (
-              <span className={clsx(styles.dataChip, styles.exposureChip)}>Cap: {formatAmount(Number(limits.exposureCap))}</span>
-            ) : null}
-          </span>
-          {settings.riskLevel ? (
-            <span className={styles.riskChip}>
-              Risk: {String(settings.riskLevel).toUpperCase()}
-              {settings.riskThreshold != null ? ` • ${formatAmount(Number(settings.riskThreshold))}` : ''}
-            </span>
+          <span className={styles.primaryText}>{amount(limits.minBet)} – {amount(limits.maxBet)}</span>
+          {limits.exposureDaily != null ? (
+            <span className={styles.secondaryText}>Daily {amount(limits.exposureDaily)}</span>
           ) : null}
         </div>
       </TD>
@@ -314,40 +246,25 @@ function SortableRow({
           <StatusPill status={statusLabel(matka.status)} tone={statusTone(matka.status)}>
             {statusLabel(matka.status)}
           </StatusPill>
-          <span className={styles.updatedLine}>
-            <IconClock size={12} stroke={strokeFor(12)} aria-hidden="true" />
-            {formattedDate(matka.updatedAt, formatDateTime)}
-          </span>
+          <span className={styles.secondaryText}>{formattedDate(matka.updatedAt, formatDateTime)}</span>
         </div>
-      </TD>
-      <TD align="right" className={clsx(styles.performanceColumn, styles.performance)}>
-        <div className={styles.performanceValue}>—</div>
-        <div>Bets: —</div>
-        <div>Win rate: —</div>
-        <div>Avg stake: —</div>
       </TD>
       <TD align="right" sticky="end" className={styles.actionsCell}>
         <div className={styles.actionStrip}>
-          <Tooltip content="Bid Settings">
-            <IconButton
-              label={`Open bid settings for ${matka.name}`}
-              size="sm"
-              icon={<IconAdjustmentsHorizontal size={16} stroke={strokeFor(16)} />}
-              onClick={onOpenRules}
-            />
-          </Tooltip>
           <InlineMessageEditor matka={matka} onSave={onSaveMessage} />
-          <InlineNoteViewer matka={matka} />
           <Menu
             trigger={(
               <IconButton
                 label={`More actions for ${matka.name}`}
                 size="sm"
-                icon={<IconDotsVertical size={16} stroke={strokeFor(16)} />}
+                icon={<IconDots size={16} stroke={strokeFor(16)} />}
               />
             )}
           >
             <MenuItem icon={<IconEdit size={15} stroke={strokeFor(15)} />} onSelect={onEdit}>Edit</MenuItem>
+            {onOpenRules ? (
+              <MenuItem icon={<IconAdjustmentsHorizontal size={15} stroke={strokeFor(15)} />} onSelect={onOpenRules}>Bid settings</MenuItem>
+            ) : null}
             <MenuItem icon={<IconSettings size={15} stroke={strokeFor(15)} />} onSelect={onOpenSettings}>Settings</MenuItem>
             {onOpenDetails ? (
               <MenuItem icon={<IconNotes size={15} stroke={strokeFor(15)} />} onSelect={onOpenDetails}>Manage actions</MenuItem>
@@ -372,7 +289,8 @@ export function MatkasTable({
   selectedKeys = new Set(),
   onToggleSelect,
   onToggleSelectAll,
-  headerActions,
+  head,
+  panel,
 }: MatkasTableProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -387,12 +305,13 @@ export function MatkasTable({
   }
 
   return (
-    <Card
-      title="Matkas List"
-      sub="Manage matka catalog and schedules"
-      tools={headerActions}
-      body="table"
-    >
+    <Card body="table">
+      {head}
+      <div
+        role={panel ? 'tabpanel' : undefined}
+        id={panel ? tabPanelId(panel.tabs, panel.value) : undefined}
+        aria-labelledby={panel ? tabId(panel.tabs, panel.value) : undefined}
+      >
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -414,27 +333,22 @@ export function MatkasTable({
               <TH align="center" className={styles.priorityCell}>Priority</TH>
               <TH>Matka</TH>
               <TH className={styles.scheduleColumn}>Schedule</TH>
-              <TH className={styles.stakeColumn}>Stake Limits</TH>
+              <TH className={styles.stakeColumn}>Stake limits</TH>
               <TH>Status</TH>
-              <TH align="right" className={styles.performanceColumn}>Performance</TH>
-              <TH align="right" sticky="end">Actions</TH>
+              <TH align="right" sticky="end"><span className={styles.srOnly}>Actions</span></TH>
             </TR>
           </THead>
           <TBody>
             {fetching ? (
               <TR>
-                <TD colSpan={8} className={styles.stateCell}>
+                <TD colSpan={7} className={styles.stateCell}>
                   <LoadingState label="Loading matkas" minHeight={192} />
                 </TD>
               </TR>
             ) : matkas.length === 0 ? (
               <TR>
-                <TD colSpan={8} className={styles.stateCell}>
-                  <EmptyState
-                    title="No matkas found"
-                    description="Try clearing filters or create a new matka."
-                    icon={<IconDice size={20} stroke={strokeFor(20)} />}
-                  />
+                <TD colSpan={7} className={styles.stateCell}>
+                  <EmptyState title="No matkas found" />
                 </TD>
               </TR>
             ) : (
@@ -457,6 +371,7 @@ export function MatkasTable({
           </TBody>
         </Table>
       </DndContext>
+      </div>
       {footer}
     </Card>
   )

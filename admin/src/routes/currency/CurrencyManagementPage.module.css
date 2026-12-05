@@ -20,6 +20,49 @@
   min-width: 0;
 }
 
+/* The list's head above its table card: the status tabs and the one search, on one row while they fit. */
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.statusTabs {
+  flex: none;
+  max-width: 100%;
+}
+
+.filterSlot {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* the kit's search row without its own inset; the search takes the free width */
+.filterBar {
+  padding: 0;
+}
+
+.filterBar > :first-child {
+  flex-grow: 1;
+  max-width: none;
+}
+
+.filterBar > div:not(:first-child) {
+  flex: 0 1 auto;
+}
+
+.filterBar > :first-child > * {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.filterBar > :first-child > * {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
 /* BEYOND-MOCKUP: the legacy Currencies / Currency Converter / Settings switch is the mockup's .seg
    (M:777-794) as a tab strip, start-aligned above the view it switches (converter and settings only, as
    before; neither is reachable until the owner decides). Narrow, it fills its row, as the
