@@ -1,9 +1,10 @@
 import { afterEach, describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import { useMemo, useState, type ReactNode } from 'react'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { PageHeader } from './PageHeader'
+import { MenuItem } from './Menu'
 import { PageHeaderSlotContext, type PageHeaderSlotValue } from './pageHeaderSlot'
 import styles from './PageHeader.module.css'
 
@@ -81,6 +82,19 @@ describe('PageHeader', () => {
   })
 })
 
+describe('PageHeader menu without a shell slot', () => {
+  test('puts the menu items in a "…" menu of its own beside the actions', async () => {
+    renderHeader(<PageHeader title="Withdrawals" menu={<MenuItem onSelect={() => {}}>Export</MenuItem>} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.ok(await screen.findByRole('menuitem', { name: 'Export' }))
+  })
+
+  test('draws no "…" when there is no menu', () => {
+    renderHeader(<PageHeader title="Withdrawals" actions={<button>Go</button>} />)
+    assert.ok(screen.queryByRole('button', { name: 'More actions' }) === null)
+  })
+})
+
 describe('PageHeader with a shell slot', () => {
   function Probe({ children }: { children: ReactNode }) {
     const [value, setValue] = useState<PageHeaderSlotValue | null>(null)
@@ -89,6 +103,7 @@ describe('PageHeader with a shell slot', () => {
       <MemoryRouter>
         <PageHeaderSlotContext.Provider value={slot}>
           <output data-testid="slot">{value ? `${String(value.title)}|${String(value.sub)}` : 'empty'}</output>
+          <div data-testid="slot-menu">{value?.menu}</div>
           {children}
         </PageHeaderSlotContext.Provider>
       </MemoryRouter>
@@ -100,6 +115,12 @@ describe('PageHeader with a shell slot', () => {
     assert.equal(screen.getByTestId('slot').textContent, 'Dashboard|Overview')
     assert.equal(screen.queryAllByRole('heading').length, 0)
     assert.equal(screen.queryByRole('button', { name: 'Go' }), null)
+  })
+
+  test('hands its menu items to the slot for the toolbar\'s "…" and draws no menu itself', () => {
+    render(<Probe><PageHeader title="Withdrawals" menu={<span>Export</span>} /></Probe>)
+    assert.equal(screen.getByTestId('slot-menu').textContent, 'Export')
+    assert.ok(screen.queryByRole('button', { name: 'More actions' }) === null)
   })
 
   test('keeps the back link and clears the slot on unmount', () => {

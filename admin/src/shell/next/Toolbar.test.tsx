@@ -12,7 +12,9 @@ import { pickLiveItem } from './liveItem'
 import { NextShellContext } from './shellApi'
 import { Toolbar } from './Toolbar'
 
-vi.mock('./MoreMenu', () => ({ MoreMenu: () => <button aria-label="More actions" /> }))
+vi.mock('./MoreMenu', () => ({
+  MoreMenu: ({ extra }: { extra?: React.ReactNode }) => <><button aria-label="More actions" /><div data-testid="more-extra">{extra}</div></>,
+}))
 
 afterEach(cleanup)
 beforeEach(() => {
@@ -28,6 +30,19 @@ function wrap(node: React.ReactNode, toggle = vi.fn(), open = true) {
     </MemoryRouter>,
   )
 }
+
+describe('Toolbar "…" menu', () => {
+  test('the page\'s menu items join the shell\'s "…" menu, first', () => {
+    wrap(<Toolbar page={{ title: 'Withdrawals', menu: <span>Export</span> }} />)
+    assert.equal(screen.getByTestId('more-extra').textContent, 'Export')
+    assert.equal(screen.getAllByRole('button', { name: 'More actions' }).length, 1)
+  })
+
+  test('a page without menu items adds nothing to it', () => {
+    wrap(<Toolbar page={{ title: 'Withdrawals' }} />)
+    assert.equal(screen.getByTestId('more-extra').textContent, '')
+  })
+})
 
 describe('pickLiveItem', () => {
   test('withdrawals come before deposits, nothing waiting is null', () => {

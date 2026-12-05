@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { IconLayoutSidebar } from '@tabler/icons-react'
 import { IconButton } from '@/ui/components/IconButton'
+import { MenuSeparator } from '@/ui/components/Menu'
 import type { PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import type { ShellSection } from '../shellTypes'
 import { LivePill } from './LivePill'
@@ -38,7 +39,8 @@ function usePublishHeight(ref: React.RefObject<HTMLElement | null>) {
   }, [ref])
 }
 
-/** The mockup's top row: sidebar toggle, title with its small line, the Live pill, the page's actions, the More menu. */
+/** The mockup's top row: sidebar toggle, title with its small line, the Live pill, the page's actions, the More menu
+ *  (the page's own menu items first, then the shell's tools). */
 export function Toolbar({ page, fallbackTitle, sections = [], activeTo = null, controls }: ToolbarProps) {
   const { sidebarOpen, toggleSidebar } = useNextShell()
   const ref = useRef<HTMLElement>(null)
@@ -63,7 +65,7 @@ export function Toolbar({ page, fallbackTitle, sections = [], activeTo = null, c
           {page.actions ? <div className={styles.actions}>{page.actions}</div> : null}
         </div>
       ) : null}
-      <MoreMenu sections={sections} activeTo={activeTo} />
+      <MoreMenu extra={page?.menu ? <>{page.menu}<MenuSeparator /></> : undefined} sections={sections} activeTo={activeTo} />
       </div>
     </header>
   )

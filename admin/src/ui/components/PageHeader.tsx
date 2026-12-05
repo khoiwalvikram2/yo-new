@@ -1,7 +1,9 @@
 import { useLayoutEffect, useEffect, useState, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { IconArrowLeft, IconDots } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { IconButton } from './IconButton'
+import { Menu } from './Menu'
 import { usePageHeaderSlot } from './pageHeaderSlot'
 import { strokeFor } from './icons'
 import styles from './PageHeader.module.css'
@@ -28,6 +30,9 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
   /** Operational identity/status, displayed beside actions rather than beneath the title. */
   meta?: ReactNode
   actions?: ReactNode
+  /** Secondary actions as MenuItems (Refresh, Export...): in the toolbar's "…" menu when the shell has one, else in a
+   *  "…" menu of the header's own after the actions, so a page keeps one prominent button. */
+  menu?: ReactNode
   back?: PageHeaderBackLink | PageHeaderBackAction
 }
 
@@ -59,6 +64,7 @@ export function PageHeader({
   sub,
   meta,
   actions,
+  menu,
   back,
   className,
   ...rest
@@ -69,8 +75,8 @@ export function PageHeader({
   const set = slot?.set
   // A shell that draws the title itself (the toolbar) takes the head over; this component keeps only the back link.
   useLayoutEffect(() => {
-    set?.({ title, eyebrow, sub, meta, actions })
-  }, [set, title, eyebrow, sub, meta, actions])
+    set?.({ title, eyebrow, sub, meta, actions, menu })
+  }, [set, title, eyebrow, sub, meta, actions, menu])
   useLayoutEffect(() => () => set?.(null), [set])
   const backLink = back ? 'to' in back ? (
     <Link className={styles.back} to={back.to} aria-label={back.label} title={back.label}>
@@ -90,7 +96,8 @@ export function PageHeader({
     )
   }
   const hasMeta = meta !== null && meta !== undefined && meta !== false
-  const hasActions = actions !== null && actions !== undefined && actions !== false
+  const hasMenu = menu !== null && menu !== undefined && menu !== false
+  const hasActions = hasMenu || (actions !== null && actions !== undefined && actions !== false)
   return (
     <header
       {...rest}
@@ -105,6 +112,9 @@ export function PageHeader({
         <div className={styles.actions}>
           {hasMeta ? <div className={styles.meta} data-page-meta="">{meta}</div> : null}
           {actions}
+          {hasMenu ? (
+            <Menu trigger={<IconButton label="More actions" icon={<IconDots size={20} stroke={strokeFor(20)} />} />}>{menu}</Menu>
+          ) : null}
         </div>
       ) : null}
     </header>
