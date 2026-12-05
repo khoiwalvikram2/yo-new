@@ -6,12 +6,12 @@ import {
   IconDeviceGamepad2,
   IconGripVertical,
   IconSettings,
-  IconStar,
   IconVideo,
 } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { Checkbox } from '@/ui/components/Checkbox'
 import { IconButton } from '@/ui/components/IconButton'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { StoredImage } from '@/ui/components/StoredImage'
 import { TD, TR } from '@/ui/components/Table'
@@ -115,7 +115,7 @@ export function SortableRow({
             <span className={styles.inlineBadges}>
               {!row.isActive ? <StatusPill status="blocked">Platform Disabled</StatusPill> : null}
               {row.premiumOnly ? (
-                <StatusPill tone="warn" icon={<IconStar size={11} stroke={strokeFor(11)} />}>Premium</StatusPill>
+                <Badge label="Premium" />
               ) : null}
             </span>
           </span>

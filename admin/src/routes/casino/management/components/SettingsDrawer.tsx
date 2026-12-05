@@ -16,7 +16,6 @@ import {
   IconStar,
   IconTrash,
   IconUser,
-  IconUsers,
   IconX,
 } from '@tabler/icons-react'
 import { CASINO_GAME_BET_SETTINGS } from '@/lib/graphql/casino'
@@ -34,7 +33,7 @@ import { type ListboxOption } from '@/ui/components/Combobox'
 import { MultiSelect } from '@/ui/components/MultiSelect'
 import { Notice } from '@/ui/components/Notice'
 import { NumberField } from '@/ui/components/NumberField'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { Switch } from '@/ui/components/Switch'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
@@ -865,13 +864,9 @@ function BetSettingCard({
       <header className={styles.settingGroupHeader}>
         <button type="button" className={styles.settingGroupSummary} onClick={onToggleCollapsed} aria-expanded={!collapsed}>
           <span className={styles.groupIndex}>{index + 1}</span>
-          <StatusPill tone={group.isAllPlayers ? 'ok' : 'info'} icon={group.isAllPlayers
-            ? <IconUsers size={12} stroke={strokeFor(12)} />
-            : <IconUser size={12} stroke={strokeFor(12)} />}>
-            {group.isAllPlayers
-              ? 'All players'
-              : count === 1 ? setting.playerName || `User #${setting.playerId}` : `Same limits for ${count} players`}
-          </StatusPill>
+          <Badge label={group.isAllPlayers
+            ? 'All players'
+            : count === 1 ? setting.playerName || `User #${setting.playerId}` : `Same limits for ${count} players`} />
           <span className={styles.groupDate}>{setting.createdAt ? formatDate(setting.createdAt, 'MMM d') : '—'}</span>
         </button>
         <div className={styles.groupTools}>

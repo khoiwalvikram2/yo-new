@@ -7,6 +7,7 @@ import { TextField } from '@/ui/components/TextField'
 import { Select } from '@/ui/components/Select'
 import { Combobox } from '@/ui/components/Combobox'
 import { Button } from '@/ui/components/Button'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import styles from '../../MatkaLiveUi.module.css'
@@ -138,9 +139,9 @@ export const BetList: React.FC = () => {
   const columns: DataTableColumn<MatkaBet>[] = [
     { key: 'time', header: 'Time', minWidth: 120, sort: (a, b) => dayjs(a.createdAt).valueOf() - dayjs(b.createdAt).valueOf(), cell: row => row.createdAt ? formatTime(row.createdAt, 'HH:mm:ss') : '—' },
     { key: 'user', header: 'User', minWidth: 170, cell: row => <div className={styles.stack}><strong>{row.userName || `User #${row.userId}`}</strong><span className={styles.muted}>ID: {row.userId}</span></div> },
-    { key: 'matka', header: 'Matka', minWidth: 190, cell: row => <div className={styles.stack}><strong>{row.matkaName || `Matka #${row.matkaId}`}</strong><StatusPill tone="info">{row.matkaType}</StatusPill></div> },
+    { key: 'matka', header: 'Matka', minWidth: 190, cell: row => <div className={styles.stack}><strong>{row.matkaName || `Matka #${row.matkaId}`}</strong><Badge label={row.matkaType} /></div> },
     { key: 'market', header: 'Market', minWidth: 150, cell: row => <div className={styles.stack}><span>{row.marketName}</span>{row.marketSession && <span className={styles.muted}>{row.marketSession}</span>}</div> },
-    { key: 'bid', header: 'Bid Type', minWidth: 110, cell: row => <StatusPill>{row.bidType}</StatusPill> },
+    { key: 'bid', header: 'Bid Type', minWidth: 110, cell: row => <Badge label={row.bidType} /> },
     { key: 'numbers', header: 'Bet Numbers', minWidth: 130, cell: row => row.betNumbers },
     { key: 'amount', header: 'Bet Amount', minWidth: 140, align: 'right', sort: (a, b) => a.betAmount - b.betAmount, cell: row => fmt(row.betAmount) },
     { key: 'potential', header: 'Potential Win', minWidth: 140, align: 'right', sort: (a, b) => (a.potentialWin || 0) - (b.potentialWin || 0), cell: row => row.potentialWin ? <span className={styles.positive}>{fmt(row.potentialWin)}</span> : '-' },

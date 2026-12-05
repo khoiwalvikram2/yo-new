@@ -1,6 +1,7 @@
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { Card } from '@/ui/components/Card'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { DAY_OPTIONS, type MatkaFormValues } from '../matkaFormModel'
 import styles from '../CreateEditPage.module.css'
@@ -30,9 +31,7 @@ export default function ReviewStep({ values }: ReviewStepProps) {
       value: days.length ? (
         <span className={styles.reviewTags}>
           {days.map((day) => (
-            <StatusPill key={day} tone="info">
-              {DAY_OPTIONS.find((option) => option.value === day)?.full}
-            </StatusPill>
+            <Badge key={day} label={DAY_OPTIONS.find((option) => option.value === day)?.full} />
           ))}
         </span>
       ) : 'None',

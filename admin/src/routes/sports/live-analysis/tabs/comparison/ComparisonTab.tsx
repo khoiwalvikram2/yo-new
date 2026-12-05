@@ -1,6 +1,6 @@
 import type { SportsLiveDashboard, SportsLiveHistory, SportsBreakdownRow } from '../../sportsLiveModel';
 import { Card } from '@/ui/components/Card';
-import { StatusPill } from '@/ui/components/StatusPill';
+import { Badge } from '@/ui/components/Badge';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { useLiveTable } from '../../sportsLiveModel';
 import styles from '../../SportsLive.module.css';
@@ -88,7 +88,7 @@ export const ComparisonTab: React.FC<ComparisonTabProps> = ({
   ];
   const sportTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'sportName', header: 'Sport', width: 150, cell: row => row.sportName }, ...financialColumns];
   const leagueTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'leagueName', header: 'League', width: 200, cell: row => row.leagueName }, ...financialColumns.filter(column => column.key !== 'totalLiability')];
-  const marketTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <StatusPill tone={row.marketType === 'exchange' ? 'info' : row.marketType === 'bookmaker' ? 'ok' : 'warn'}>{row.marketType?.toUpperCase() || 'UNKNOWN'}</StatusPill> }, ...financialColumns];
+  const marketTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <Badge label={row.marketType?.toUpperCase() || 'UNKNOWN'} /> }, ...financialColumns];
   const sportTable = useLiveTable(sportComparison, sportTableColumns, 10);
   const leagueTable = useLiveTable(leagueComparison, leagueTableColumns, 10);
   const marketTable = useLiveTable(marketTypeComparison, marketTableColumns, 10);
