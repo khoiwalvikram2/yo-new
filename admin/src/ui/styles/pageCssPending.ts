@@ -23,8 +23,6 @@ export const PAGE_CSS_PENDING: readonly string[] = [
   'routes/payments/PgSettingsPage.module.css',
   'routes/payments/WithdrawalRequests.module.css',
   'routes/payments/components/DepositRequestsProof.module.css',
-  'routes/players/PlayersSearch.module.css',
-  'routes/players/components/actionsDrawer/PlayerDomainControls.module.css',
   'routes/players/profile/[playerId]/PlayerProfile.module.css',
   'routes/players/profile/[playerId]/components/PlayerBets.module.css',
 ]
