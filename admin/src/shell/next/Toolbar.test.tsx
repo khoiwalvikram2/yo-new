@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
 import { ROUTES } from '@/shared/core/constants'
+import { BADGE_POLL_INTERVAL_MS } from '@/shared/services/badgePollInterval'
 import { useBadgeStore } from '@/shared/services/badgeService'
 import { LivePill } from './LivePill'
 import { pickLiveItem } from './liveItem'
@@ -50,6 +51,30 @@ describe('LivePill', () => {
   test('shows nothing before the first poll has answered', () => {
     const { container } = wrap(<LivePill />)
     assert.equal(container.textContent, '')
+  })
+
+  test('holds its space, hidden from readers, while the first poll is pending', () => {
+    const { container } = wrap(<LivePill />)
+    const slot = container.querySelector('[data-live-pill="pending"]')
+    assert.ok(slot !== null)
+    assert.equal(slot?.getAttribute('aria-hidden'), 'true')
+    assert.equal(container.textContent, '')
+  })
+
+  test('goes quiet when the last poll is older than two poll intervals, and returns on a fresh one', () => {
+    vi.useFakeTimers()
+    try {
+      useBadgeStore.getState().updateAll({ withdrawals: 4 })
+      const { container } = wrap(<LivePill />)
+      assert.ok(container.textContent?.includes('4'))
+      act(() => { vi.advanceTimersByTime(BADGE_POLL_INTERVAL_MS * 2 + BADGE_POLL_INTERVAL_MS) })
+      assert.equal(container.textContent, '')
+      assert.ok(container.querySelector('[data-live-pill="stale"]') !== null)
+      act(() => { useBadgeStore.getState().updateAll({ withdrawals: 5 }) })
+      assert.ok(container.textContent?.includes('5'))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test('shows nothing for a user who can open neither payments page', () => {

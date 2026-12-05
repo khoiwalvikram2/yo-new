@@ -126,6 +126,16 @@ describe('PageHeader with a shell slot', () => {
     assert.equal(screen.getByTestId('slot').textContent, 'Config|undefined')
   })
 
+  test('a webkit-only fullscreen (older iPadOS Safari) also takes the head out of the toolbar', () => {
+    render(<Probe><PageHeader title="Config" actions={<button>Exit fullscreen</button>} /></Probe>)
+    Object.defineProperty(document, 'webkitFullscreenElement', { configurable: true, get: () => document.body })
+    act(() => { document.dispatchEvent(new Event('webkitfullscreenchange')) })
+    assert.ok(screen.queryByRole('button', { name: 'Exit fullscreen' }) !== null)
+    Object.defineProperty(document, 'webkitFullscreenElement', { configurable: true, get: () => null })
+    act(() => { document.dispatchEvent(new Event('webkitfullscreenchange')) })
+    assert.ok(screen.queryByRole('button', { name: 'Exit fullscreen' }) === null)
+  })
+
   test('whole-page fullscreen keeps the slot', () => {
     render(<Probe><PageHeader title="Config" /></Probe>)
     setFullscreen(document.documentElement)

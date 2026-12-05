@@ -14,6 +14,8 @@
   background: var(--app);
   padding: 24px;
   overflow-y: auto;
+  /* no toolbar in here: the section menu sticks to the top of this scroller */
+  --shell-toolbar-h: 0px;
 }
 
 .workspace {

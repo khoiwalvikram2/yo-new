@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { IconLayoutSidebar } from '@tabler/icons-react'
 import { IconButton } from '@/ui/components/IconButton'
 import type { PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
@@ -22,7 +22,7 @@ export interface ToolbarProps {
 
 /** Publishes the toolbar's rendered height on <main> as --shell-toolbar-h, for what sticks below it. */
 function usePublishHeight(ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     const main = el?.parentElement
     if (!el || !main) return undefined
@@ -47,6 +47,7 @@ export function Toolbar({ page, fallbackTitle, sections = [], activeTo = null, c
   const second = page?.eyebrow ?? page?.sub
   return (
     <header ref={ref} className={styles.toolbar} data-shell-toolbar="">
+      <div className={styles.row}>
       <IconButton className={styles.tile} label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-expanded={sidebarOpen}
         aria-controls={controls} icon={<IconLayoutSidebar size={20} stroke={1.8} />} onClick={toggleSidebar} />
       <div className={styles.title}>
@@ -63,6 +64,7 @@ export function Toolbar({ page, fallbackTitle, sections = [], activeTo = null, c
         </div>
       ) : null}
       <MoreMenu sections={sections} activeTo={activeTo} />
+      </div>
     </header>
   )
 }

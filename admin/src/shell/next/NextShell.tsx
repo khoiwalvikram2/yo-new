@@ -5,7 +5,7 @@ import clsx from 'clsx'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useSupportPermissionSync } from '@/shared/core/useSupportPermissionSync'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
-import { badgeService } from '@/shared/services/badgeService'
+import { badgeService, useBadgeStore } from '@/shared/services/badgeService'
 import { GlobalSearch } from '@/shared/ui/GlobalSearch'
 import { useSidebarStore } from '@/state/sidebarStore'
 import { PageHeaderSlotContext, type PageHeaderSlot, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
@@ -54,6 +54,8 @@ function useBadgePolling() {
     return () => {
       clearTimeout(deferred)
       badgeService.stopPolling()
+      // the next sign-in (maybe another whitelabel) must not see these figures
+      useBadgeStore.getState().reset()
     }
   }, [isAgent])
 }
