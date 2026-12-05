@@ -41,8 +41,6 @@ import {
 import styles from './AiAssistantSettingsPage.module.css'
 
 const TITLE = 'AI assistant access'
-const SUB =
-  'Choose which whitelabels may use the portal assistant and how many messages each may send. Every message costs money at the provider, so access is off and the allowance is zero until you grant them.'
 const ICON_SIZE = 18
 
 /**
@@ -90,7 +88,9 @@ export default function AiAssistantSettingsPage() {
 
   const commit = (row: AiSettingsRow) => save({ variables: saveVariables(row, drafts) })
 
-  const header = <PageHeader eyebrow={pageEyebrow} title={TITLE} sub={SUB} />
+  // The whitelabel count is the toolbar's second line, once the settings have answered.
+  const count = data ? `${rows.length} whitelabel${rows.length === 1 ? '' : 's'}` : undefined
+  const header = <PageHeader title={TITLE} sub={[pageEyebrow, count].filter(Boolean).join(' · ') || undefined} />
 
   if (error) {
     return (
@@ -209,7 +209,7 @@ export default function AiAssistantSettingsPage() {
   return (
     <Page>
       {header}
-      <Card title={TITLE} body="table">
+      <Card aria-label={TITLE} body="table">
         <DataTable
           columns={columns}
           rows={rows}
@@ -224,7 +224,6 @@ export default function AiAssistantSettingsPage() {
                     <span className={styles.rowActions}>
                       <Button
                         size="xs"
-                        variant="primary"
                         aria-label={`Save ${row.tenant}`}
                         loading={saving}
                         onClick={() => void commit(row)}

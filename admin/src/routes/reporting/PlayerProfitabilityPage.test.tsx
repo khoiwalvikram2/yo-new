@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import type { DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import PlayerProfitabilityPage from './PlayerProfitabilityPage'
 import styles from './PlayerProfitabilityPage.module.css'
 import { applyQuickRange } from '@/ui/testing/calendarRange'
@@ -188,7 +189,9 @@ function renderPage(set: DataSet = STANDARD, counters: Counters = {}) {
     <MemoryRouter>
       <MockedProvider mocks={mocks}>
         <PageEyebrowProvider value="Reporting">
-          <PlayerProfitabilityPage />
+          <ToolbarProbe>
+            <PlayerProfitabilityPage />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MockedProvider>
     </MemoryRouter>,
@@ -279,10 +282,11 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
       required: [{ domain: 'reporting.players-profitability', actions: ['view'] }],
       bypassForAgents: true,
     })
-    assert.ok(screen.queryByText('Reporting') === null)
+    assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ players?$/, 'the section and the count are the toolbar second line')
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player Profitability Report')
     assert.ok(screen.queryByText('Analyze player profitability and revenue across all domains') === null)
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Player Profitability')
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the one table card repeats no title')
+    assert.ok(screen.getByRole('region', { name: 'Player Profitability' }))
     assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
   })
 
@@ -302,6 +306,7 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
     await loaded('Total 25 players')
 
     const domains = screen.getByRole('tablist', { name: 'Domain' })
+    assert.equal(domains.querySelectorAll('svg').length, 0, 'segmented domain tabs carry no icons')
     assert.deepEqual(
       within(domains).getAllByRole('tab').map((tab) => tab.textContent),
       ['All Domains', 'Sports'],
@@ -310,7 +315,8 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
     assert.equal(lastOptions('CasinoPlayerBreakdownProfitability').skip, true)
     assert.equal(lastOptions('MatkaPlayerBreakdownProfitability').skip, true)
     // casino's player 26 never arrives, so only the 25 sports players are listed
-    assert.equal(screen.getAllByText('25 players').length, 2, 'the GGR note and the card subtitle')
+    assert.equal(screen.getAllByText('25 players').length, 1, 'the GGR note')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 25 players')
     assert.equal(screen.queryByRole('link', { name: /player_26/ }), null)
 
     cleanup()
@@ -359,8 +365,10 @@ describe('PlayerProfitabilityPage — rows and figures', () => {
 
     // the 27 listed players' rows: GGR 19,500 + 400 + 0, stakes 32,500 + 1,500 + 3,000, payouts
     // 13,000 + 1,100 + 3,000, bets 325 + 9 + 30, all converted x2
+    assert.equal(screen.getByRole('group', { name: 'Player profitability figures' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
     assert.ok(screen.getByText('INR 39800.00'))
-    assert.equal(screen.getAllByText('27 players').length, 2, 'the GGR note and the card subtitle')
+    assert.equal(screen.getAllByText('27 players').length, 1, 'the GGR note')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 27 players')
     assert.ok(screen.getByText('INR 74000.00'))
     assert.ok(screen.getByText('364 bets'))
     assert.ok(screen.getByText('INR 34200.00'))
@@ -402,7 +410,8 @@ describe('PlayerProfitabilityPage — rows and figures', () => {
     assert.ok(within(first).getByText('INR 1000.00'))
     // F-REP-16: the cards follow the tab: the casino rows' GGR, -400 + 800, converted x2
     assert.ok(screen.getByText('INR 800.00'))
-    assert.equal(screen.getAllByText('2 players').length, 2, 'the GGR note and the card subtitle')
+    assert.equal(screen.getAllByText('2 players').length, 1, 'the GGR note')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 2 players')
   })
 })
 
@@ -414,14 +423,15 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
 
     const bar = screen.getByRole('search', { name: 'Filters' })
     const search = within(bar).getByRole('searchbox', { name: 'Search players' })
-    assert.equal(search.getAttribute('placeholder'), 'Search by username, phone, ID...')
+    assert.equal(search.getAttribute('placeholder'), 'Username, phone or ID')
     assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
     assert.ok(within(bar).getByText('0 filters applied'))
     fireEvent.change(search, { target: { value: 'PLAYER_2' } })
     // player_2, player_20 to player_27: the typed text is lower-cased and matched anywhere in the name
     await screen.findByText('Total 9 players')
     assert.equal(currentPage(), '1')
-    assert.equal(screen.getAllByText('9 players').length, 2)
+    assert.equal(screen.getAllByText('9 players').length, 1)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 9 players')
     assert.ok(within(bar).getByText('1 filter applied'))
 
     const clear = screen.getByRole('button', { name: 'Clear all' })
@@ -487,7 +497,9 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
     await loaded()
     await waitFor(() => assert.equal(counters.matka, 1))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => {
       for (const name of ['sports', 'casino', 'matka']) {
         assert.equal(counters[name], 2, name)
@@ -497,7 +509,8 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Matka' }))
     await screen.findByText('Total 1 players')
     const before = { ...counters }
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.equal(counters.matka, (before.matka ?? 0) + 1))
     assert.equal(counters.sports, before.sports)
     assert.equal(counters.casino, before.casino)
@@ -512,7 +525,8 @@ describe('PlayerProfitabilityPage — loading, empty and error states', () => {
     assert.ok(screen.getByRole('columnheader', { name: /Win Rate/ }))
     assert.ok(await screen.findByText('No data'))
     assert.ok(screen.getByText('Total 0 players'))
-    assert.equal(screen.getAllByText('0 players').length, 2)
+    assert.equal(screen.getAllByText('0 players').length, 1)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 players')
   })
 
   test('a failed breakdown keeps the rows that arrived under an error with Retry', async () => {

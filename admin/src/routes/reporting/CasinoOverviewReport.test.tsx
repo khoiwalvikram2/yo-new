@@ -24,6 +24,7 @@ import {
 } from '@/modules/reporting/graphql'
 import charts from '@/modules/reporting/ui/reportCharts.module.css'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useReportingStore } from '@/state/reportingStore'
 import pager from '@/ui/components/Pagination.module.css'
 import pill from '@/ui/components/StatusPill.module.css'
@@ -260,7 +261,9 @@ function renderPage() {
     <MockedProvider link={link()} addTypename={false}>
       <MemoryRouter initialEntries={['/reporting/casino']}>
         <PageEyebrowProvider value="Reporting">
-          <CasinoOverviewReport />
+          <ToolbarProbe>
+            <CasinoOverviewReport />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -402,14 +405,20 @@ describe('CasinoOverviewReport — page and figures', () => {
     const headings = screen.getAllByRole('heading', { level: 1 })
     assert.equal(headings.length, 1)
     assert.equal(headings[0].textContent, 'Casino Overview Report')
-    assert.ok(screen.queryByText('Reporting') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
     assert.ok(screen.queryByText('Analyze casino gaming performance and revenue across all vendors') === null)
-    assert.ok(screen.getByRole('button', { name: 'Refresh' }))
+    // the page grammar: Refresh in the toolbar menu, segmented view tabs without icons, the Breakdown tab names the table card
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.ok(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    assert.equal(screen.getByRole('tablist', { name: 'View mode' }).querySelectorAll('svg').length, 0)
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Casino Overview Report' }) === null)
   })
 
   test('the four totals keep the legacy figures and lines', async () => {
     renderPage()
     const group = await screen.findByRole('group', { name: 'Casino totals' })
+    assert.equal(group.querySelectorAll('svg').length, 0, 'the strip has no icons')
     const text = group.textContent ?? ''
     for (const piece of [
       'Total GGR',
@@ -449,7 +458,7 @@ describe('CasinoOverviewReport — page and figures', () => {
     assert.ok(within(rowWith(table, 'Evolution')).getByText('₹16,24,800.00').classList.contains(styles.gain))
     assert.deepEqual(cellTexts(rowWith(table, 'N/A')), ['N/A', '₹200.00', '₹0.00', '₹0.00', '0', '0', '0'])
     assert.ok(screen.getByText('Total 3 items'))
-    assert.ok(within(screen.getByRole('region', { name: 'Casino Overview Report' })).getByRole('table'))
+    assert.ok(within(screen.getByRole('region', { name: 'Breakdown' })).getByRole('table'))
   })
 })
 
@@ -589,7 +598,7 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     await vendorsShown()
     const search = screen.getByRole('searchbox', { name: 'Search vendors' })
     assert.equal(search.getAttribute('placeholder'), 'Search by vendor name...')
-    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
     fireEvent.change(search, { target: { value: 'EZU' } })
     assert.deepEqual(bodyRows(breakdownTable('Vendor breakdown')).map((row) => cellTexts(row)[0]), ['Ezugi'])
     assert.ok(screen.getByText('1 filter applied'))
@@ -610,7 +619,7 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     assert.equal(state.filters.dateFrom, '2000-01-01')
     assert.equal(state.filters.dateTo, TODAY)
     assert.equal((screen.getByRole('searchbox', { name: 'Search vendors' }) as HTMLInputElement).value, '')
-    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
     await waitFor(() => assert.equal(bodyRows(breakdownTable('Vendor breakdown')).length, 3))
   })
 
@@ -756,7 +765,7 @@ describe('CasinoOverviewReport — views and charts', () => {
     assert.equal(overview.getAttribute('aria-selected'), 'true')
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), overview.id)
-    assert.equal(screen.queryByRole('table', { name: 'Vendor breakdown' }), null)
+    assert.ok(screen.queryByRole('table', { name: 'Vendor breakdown' }) === null)
     await waitFor(() =>
       assert.deepEqual(
         within(panel).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
@@ -835,7 +844,8 @@ describe('CasinoOverviewReport — loading, empty, error and refresh', () => {
     const page = ['CasinoKPIs', 'CasinoTrends', 'CasinoVendorBreakdown', 'CasinoGameBreakdown']
     const contributors = ['CasinoPlayerBreakdown', 'CasinoAgentBreakdown']
     const before = Object.fromEntries([...page, ...contributors].map((name) => [name, callCount(name)]))
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => {
       for (const name of page) assert.ok(callCount(name) > before[name], name)
     })

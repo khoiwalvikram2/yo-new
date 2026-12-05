@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { gql, useMutation, useQuery } from '@apollo/client'
-import { IconPlus } from '@tabler/icons-react'
+import { IconDownload, IconPlus } from '@tabler/icons-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { WhitelabelsStatsCards } from './components/WhitelabelsStatsCards'
 import { WhitelabelsTable } from './components/WhitelabelsTable'
 import { WhitelabelDetailsDrawer } from './components/WhitelabelDetailsDrawer'
+import { useWhitelabelsExport } from './components/useWhitelabelsExport'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -16,6 +17,7 @@ import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { Dialog } from '@/ui/components/Dialog'
 import { Form } from '@/ui/components/Form'
+import { MenuItem } from '@/ui/components/Menu'
 import { strokeFor } from '@/ui/components/icons'
 import { NumberField } from '@/ui/components/NumberField'
 import { Page } from '@/ui/components/Page'
@@ -30,6 +32,7 @@ import {
   RESET_PASSWORD_FIELD_ORDER,
   adjustCreditVariables,
   clampPage,
+  countLabel,
   creditFormSchema,
   creditInitialValues,
   filterWhitelabels,
@@ -133,7 +136,6 @@ interface ResetResult {
 }
 
 const PAGE_TITLE = 'Whitelabels'
-const PAGE_SUB = 'Manage partners and domains'
 const CREDIT_FORM_ID = 'adjust-whitelabel-credit-form'
 const RESET_FORM_ID = 'reset-whitelabel-password-form'
 
@@ -249,6 +251,7 @@ function WhitelabelsListPageContent() {
   )
   const shownPage = clampPage(currentPage, filteredRows.length, pageSize)
   const rows = pageSlice(filteredRows, shownPage, pageSize)
+  const { exporting, handleExport } = useWhitelabelsExport(filteredRows)
 
   const rememberTrigger = (event: MouseEvent<HTMLElement>) => {
     overlayTriggerRef.current = event.currentTarget
@@ -261,8 +264,8 @@ function WhitelabelsListPageContent() {
     setSelectedWhitelabel(null)
   }
 
-  const openDetails = (whitelabel: Whitelabel, event: MouseEvent<HTMLElement>) => {
-    rememberTrigger(event)
+  const openDetails = (whitelabel: Whitelabel, event?: MouseEvent<HTMLElement>) => {
+    if (event) rememberTrigger(event)
     setSelectedWhitelabel(whitelabel)
     setDrawerOpen(true)
   }
@@ -326,9 +329,13 @@ function WhitelabelsListPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title={PAGE_TITLE}
-        sub={PAGE_SUB}
+        sub={pageEyebrow ? `${pageEyebrow} · ${countLabel(filteredRows.length)}` : countLabel(filteredRows.length)}
+        menu={(
+          <MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={!filteredRows.length || loading || exporting} onSelect={() => void handleExport()}>
+            Export Excel
+          </MenuItem>
+        )}
         actions={(
           <Link to={CREATE_WHITELABEL_PATH} className={buttonClassName({ variant: 'primary' })}>
             <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
@@ -341,7 +348,6 @@ function WhitelabelsListPageContent() {
         <WhitelabelsStatsCards />
         <WhitelabelsTable
           rows={rows}
-          exportRows={filteredRows}
           total={filteredRows.length}
           fetching={loading}
           search={searchQuery}

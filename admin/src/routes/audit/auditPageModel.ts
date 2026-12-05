@@ -59,3 +59,12 @@ export function auditExportFilename(job: { id: string; exportFormat: string; cre
   const extension = (mime ? extensionForMime(mime) : null) || job.exportFormat.trim().toLowerCase() || 'csv'
   return `Audit Trail-${day}-${job.id.slice(0, 8)}.${extension}`
 }
+
+/** Opens the browser's print of the events on screen (the page's "…" menu, Print Table). */
+export function printAuditEvents(...args: Parameters<typeof auditPrintDocument>) {
+  const target = window.open('', '_blank')
+  if (!target) return
+  target.document.write(auditPrintDocument(...args))
+  target.document.close()
+  setTimeout(() => { target.print() }, 250)
+}

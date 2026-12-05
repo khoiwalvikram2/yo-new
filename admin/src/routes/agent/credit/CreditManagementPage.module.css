@@ -22,3 +22,19 @@
 .notice {
   max-width: 820px;
 }
+
+/* The figures: the strip, then Insights under it. Ref P/L in green when the upline owes, rose when this account
+   owes (as every chips screen colours it; the words under it say it too). */
+.figures {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gain {
+  color: var(--viz-green, var(--pos-ink));
+}
+
+.loss {
+  color: var(--viz-rose, var(--neg-ink));
+}

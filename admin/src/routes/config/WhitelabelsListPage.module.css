@@ -5,20 +5,16 @@
 .content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
+}
+
+.cardHead {
+  padding: 16px var(--card-pad) 12px;
 }
 
 .search {
-  flex: 1 1 220px;
-  width: 288px;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.statNote {
-  display: grid;
-  gap: 6px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -61,11 +57,23 @@
 }
 
 .identityName {
+  max-width: 100%;
+  padding: 0;
   overflow: hidden;
+  border: 0;
+  background: none;
   color: var(--ink);
+  font: inherit;
   font-weight: 500;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.identityName:hover,
+.identityName:focus-visible {
+  text-decoration: underline;
 }
 
 .identityId,
@@ -76,7 +84,7 @@
 }
 
 .identityId {
-  max-width: 190px;
+  max-width: 280px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -89,7 +97,7 @@
 
 .shareRates {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
   min-width: 190px;
   white-space: normal;
@@ -101,7 +109,7 @@
 .amountNeg {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 

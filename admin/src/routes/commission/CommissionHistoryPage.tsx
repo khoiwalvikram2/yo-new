@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@apollo/client'
-import { IconHistory, IconRefresh, IconUser } from '@tabler/icons-react'
+import { IconRefresh } from '@tabler/icons-react'
 import { useSearchParams } from 'react-router-dom'
 import {
   DOWNLINE_COMMISSION_SETTLEMENT_HISTORY_QUERY,
@@ -11,12 +11,12 @@ import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { nowIST } from '@/shared/utils/date'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { DateRangeField } from '@/ui/components/DateRangeField'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { FilterBar } from '@/ui/components/FilterBar'
+import { MenuItem } from '@/ui/components/Menu'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Select } from '@/ui/components/Select'
@@ -42,14 +42,8 @@ import styles from './CommissionHistoryPage.module.css'
 import { CommissionAdjustmentsSection } from './components/CommissionAdjustmentsSection'
 
 const TAB_ID_PREFIX = 'commission-history'
-const TAB_ICONS: Record<CommissionHistoryTab, ReactNode> = {
-  my: <IconUser size={15} stroke={strokeFor(15)} />,
-  subAgent: <IconHistory size={15} stroke={strokeFor(15)} />,
-}
-const TAB_ITEMS: readonly TabItem<CommissionHistoryTab>[] = COMMISSION_HISTORY_TABS.map((tab) => ({
-  ...tab,
-  icon: TAB_ICONS[tab.value],
-}))
+// The two views as one segmented control without glyphs (the page grammar).
+const TAB_ITEMS: readonly TabItem<CommissionHistoryTab>[] = COMMISSION_HISTORY_TABS
 
 interface HistoryPageData {
   items?: CommissionPayoutItem[] | null
@@ -171,6 +165,9 @@ export default function CommissionHistoryPage() {
   const total = Number(activeTab === 'my' ? myHistory?.total ?? 0 : downlineHistory?.total ?? 0)
   const loading = activeTab === 'my' ? myLoading : downlineLoading
   const columns = activeTab === 'my' ? myColumns : downlineColumns
+  const noun = activeTab === 'my' ? (total === 1 ? 'settlement' : 'settlements') : (total === 1 ? 'payout' : 'payouts')
+  const countText = loading ? null : `${total.toLocaleString()} ${noun}`
+  const tabTitle = activeTab === 'my' ? 'My Settlements' : 'Sub-agent Settlements'
   const emptyTitle = activeTab === 'my'
     ? 'No settlements received for the selected period'
     : 'No payouts to sub-agents for the selected period'
@@ -192,64 +189,21 @@ export default function CommissionHistoryPage() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Commission History"
-        sub="Settlement history received and payouts to sub-agents"
+        sub={countText ? (pageEyebrow ? `${pageEyebrow} · ${countText}` : countText) : pageEyebrow}
+        menu={(
+          <MenuItem
+            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+            onSelect={() => void (activeTab === 'my' ? refetchMy() : refetchDownline())}
+          >
+            Refresh
+          </MenuItem>
+        )}
       />
-
-      <FilterBar
-        label="Commission history filters"
-        activeCount={activeCommissionHistoryFilters(activeTab, subAgentFilter)}
-        onClearAll={clearFilters}
-      >
-        <DateRangeField
-          label="Settlement period"
-          className={styles.periodField}
-          presets={COMMISSION_HISTORY_DATE_PRESETS}
-          appliedPreset="custom"
-          appliedFrom={periodFrom}
-          appliedTo={periodTo}
-          onApply={(payload) => {
-            setDateRange((current) => applyHistoryDateRange(current, payload))
-            setCurrentPage(1)
-          }}
-          onReset={() => {
-            setDateRange(initialRange())
-            setCurrentPage(1)
-          }}
-        />
-        {activeTab === 'subAgent' ? (
-          <Select
-            label="Sub-agent"
-            hideLabel
-            size="sm"
-            className={styles.agentField}
-            value={subAgentFilter || 'all'}
-            options={subAgentOptions(summariesData?.subAgentCommissionSummaries ?? [])}
-            onChange={(value) => {
-              const id = value === 'all' ? undefined : value
-              setSubAgentFilter(id)
-              setCurrentPage(1)
-              setSearchParams((previous) => {
-                const params = new URLSearchParams(previous)
-                if (id) params.set('subAgentId', id)
-                else params.delete('subAgentId')
-                return params
-              })
-            }}
-          />
-        ) : null}
-        <Button
-          size="sm"
-          icon={<IconRefresh size={15} stroke={strokeFor(15)} />}
-          onClick={() => void (activeTab === 'my' ? refetchMy() : refetchDownline())}
-        >
-          Refresh
-        </Button>
-      </FilterBar>
 
       <div className={styles.tabs}>
         <Tabs
+          variant="segmented"
           value={activeTab}
           items={TAB_ITEMS}
           onChange={changeTab}
@@ -264,11 +218,53 @@ export default function CommissionHistoryPage() {
         id={tabPanelId(TAB_ID_PREFIX, activeTab)}
         aria-labelledby={tabId(TAB_ID_PREFIX, activeTab)}
       >
-        <Card
-          title={activeTab === 'my' ? 'My Settlements' : 'Sub-agent Settlements'}
-          sub={loading ? undefined : `${total.toLocaleString()} ${activeTab === 'my' ? 'settlements' : 'payouts'}`}
-          body="table"
-        >
+        {/* The tab names the table and the toolbar carries the count; the period and the sub-agent sit in the head. */}
+        <Card aria-label={tabTitle} body="table">
+          <div className={styles.cardHead}>
+          <FilterBar
+            label="Commission history filters"
+            activeCount={activeCommissionHistoryFilters(activeTab, subAgentFilter)}
+            onClearAll={clearFilters}
+          >
+            <DateRangeField
+              label="Settlement period"
+              className={styles.periodField}
+              presets={COMMISSION_HISTORY_DATE_PRESETS}
+              appliedPreset="custom"
+              appliedFrom={periodFrom}
+              appliedTo={periodTo}
+              onApply={(payload) => {
+                setDateRange((current) => applyHistoryDateRange(current, payload))
+                setCurrentPage(1)
+              }}
+              onReset={() => {
+                setDateRange(initialRange())
+                setCurrentPage(1)
+              }}
+            />
+            {activeTab === 'subAgent' ? (
+              <Select
+                label="Sub-agent"
+                hideLabel
+                size="sm"
+                className={styles.agentField}
+                value={subAgentFilter || 'all'}
+                options={subAgentOptions(summariesData?.subAgentCommissionSummaries ?? [])}
+                onChange={(value) => {
+                  const id = value === 'all' ? undefined : value
+                  setSubAgentFilter(id)
+                  setCurrentPage(1)
+                  setSearchParams((previous) => {
+                    const params = new URLSearchParams(previous)
+                    if (id) params.set('subAgentId', id)
+                    else params.delete('subAgentId')
+                    return params
+                  })
+                }}
+              />
+            ) : null}
+          </FilterBar>
+          </div>
           <DataTable
             label={activeTab === 'my' ? 'My commission settlements' : 'Sub-agent commission settlements'}
             columns={columns}

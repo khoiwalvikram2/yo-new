@@ -10,6 +10,7 @@ import { beforeEach, describe, test, vi } from 'vitest'
 import { DELETE_RBAC_ROLE_MUTATION, ROLES_QUERY } from '@/lib/graphql/roles'
 import { useAuthStore } from '@/shared/core/authStore'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../../settlement/ToolbarProbe'
 import RolesManagementPage from './RolesManagementPage'
 import type { GraphQLRole } from './types'
 
@@ -147,10 +148,12 @@ function renderPage() {
     <MockedProvider link={from([recordSent(), new MockLink([rolesMock(), deleteMock()])])}>
       <MemoryRouter initialEntries={['/security/roles']}>
         <PageEyebrowProvider value="Security">
-          <Routes>
-            <Route path="/security/roles" element={<RolesManagementPage />} />
-            <Route path="*" element={<LocationProbe />} />
-          </Routes>
+          <ToolbarProbe>
+            <Routes>
+              <Route path="/security/roles" element={<RolesManagementPage />} />
+              <Route path="*" element={<LocationProbe />} />
+            </Routes>
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -186,6 +189,22 @@ function bodyRowNames(): string[] {
     .map((tableRow) => within(tableRow).getAllByRole('cell')[0]?.textContent ?? '')
 }
 
+/** The page grammar: the toolbar's second line carries the count. */
+function toolbarSub(): string {
+  return screen.getByTestId('toolbar-sub').textContent ?? ''
+}
+
+/** A row's actions sit in its one "…" menu. */
+function rowMenu(name: string) {
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: `More actions for ${name}` }))
+  return within(screen.getByRole('menu'))
+}
+
+function pageMenuItem(name: string): HTMLElement {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.getByRole('menuitem', { name })
+}
+
 function confirmAt(index: number): ConfirmOptions {
   const options = feedback.confirm.mock.calls[index]?.[0] as ConfirmOptions | undefined
   assert.ok(options, `Expected confirmation ${index + 1}`)
@@ -216,11 +235,11 @@ describe('RolesManagementPage', () => {
 
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Roles & Permissions')
     assert.ok(screen.queryByText('Manage roles and permissions for admin users') === null)
-    assert.ok(screen.queryByText('Security') === null)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Roles List' }))
-    assert.ok(within(screen.getByRole('region', { name: 'Roles List' })).getByText('3 roles'))
+    assert.equal(toolbarSub(), 'Security · 3 roles')
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Roles List' }) === null, 'the one table card repeats no title')
 
     const stats = screen.getByRole('group', { name: 'Role statistics' })
+    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
     for (const value of ['Total Roles', 'Total Permissions', 'Domains', 'Active Rate', '100%']) {
       assert.ok(within(stats).getAllByText(value).length > 0, value)
     }
@@ -236,7 +255,9 @@ describe('RolesManagementPage', () => {
     assert.equal(exporter.options?.sheetName, 'Roles')
     assert.equal(exporter.options?.title, 'Roles — 3 role(s)')
     assert.equal(exporter.options?.data.length, 3)
-    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    assert.ok(screen.queryByRole('button', { name: 'Export Excel' }) === null, 'Export sits in the toolbar menu')
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(pageMenuItem('Export Excel'))
     assert.equal(exporter.handleExport.mock.calls.length, 1)
   })
 
@@ -258,9 +279,11 @@ describe('RolesManagementPage', () => {
 
     assert.ok(screen.queryByRole('button', { name: 'Create Role' }) === null)
     const row = rowOf('Operations Admin')
-    assert.ok(within(row).getByRole('button', { name: 'View Operations Admin' }))
-    assert.ok(within(row).getByRole('button', { name: 'Edit Operations Admin' }))
-    assert.ok(within(row).queryByRole('button', { name: 'Delete Operations Admin' }) === null)
+    assert.equal(within(row).getAllByRole('button').length, 1, 'one row icon: the menu')
+    const menu = rowMenu('Operations Admin')
+    assert.ok(menu.getByRole('menuitem', { name: 'View permissions' }))
+    assert.ok(menu.getByRole('menuitem', { name: 'Edit role' }))
+    assert.ok(menu.queryByRole('menuitem', { name: 'Delete role' }) === null)
   })
 
   test('searches client-side, clears with focus restored and opens the permission dialog', async () => {
@@ -275,7 +298,7 @@ describe('RolesManagementPage', () => {
     assert.ok(document.activeElement === search)
     await waitFor(() => assert.equal(bodyRowNames().length, 3))
 
-    fireEvent.click(within(rowOf('Operations Admin')).getByRole('button', { name: 'View Operations Admin' }))
+    fireEvent.click(rowMenu('Operations Admin').getByRole('menuitem', { name: 'View permissions' }))
     const dialog = await screen.findByRole('dialog', { name: 'Permissions' })
     assert.ok(within(dialog).getByText('Operations Admin'))
     assert.ok(within(dialog).getByText('Perms:').parentElement?.textContent?.includes('5'))
@@ -290,22 +313,21 @@ describe('RolesManagementPage', () => {
     server.roles = Array.from({ length: 23 }, (_, index) => role(String(index + 1)))
     renderPage()
     await screen.findByText('Role 1')
-    const card = () => within(screen.getByRole('region', { name: 'Roles List' }))
     assert.equal(bodyRowNames().length, 10)
-    assert.ok(card().getByText('23 roles'), 'the card counts every role, not the 10 on this page')
+    assert.equal(toolbarSub(), 'Security · 23 roles', 'the count covers every role, not the 10 on this page')
     assert.equal(exporter.options?.data.length, 23)
     assert.equal(exporter.options?.title, 'Roles — 23 role(s)')
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 3' }))
     await waitFor(() => assert.deepEqual(bodyRowNames(), ['Role 21', 'Role 22', 'Role 23']))
-    assert.ok(card().getByText('23 roles'))
+    assert.equal(toolbarSub(), 'Security · 23 roles')
     assert.deepEqual(exporter.options?.data.map((r) => r.name), server.roles.map((r) => r.name), 'the export holds every role, in list order')
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search roles' }), { target: { value: 'Role 1' } })
     await waitFor(() => assert.deepEqual(bodyRowNames(), ['Role 19']))
     assert.equal(screen.getByRole('button', { name: 'Page 2' }).getAttribute('aria-current'), 'page')
     // A search narrows both to what it matched (Role 1 and Role 10-19), whatever page is shown.
-    assert.ok(card().getByText('11 roles'))
+    assert.equal(toolbarSub(), 'Security · 11 roles')
     assert.equal(exporter.options?.data.length, 11)
     assert.equal(exporter.options?.title, 'Roles — 11 role(s)')
 
@@ -316,7 +338,7 @@ describe('RolesManagementPage', () => {
 
   test('navigates to create and edit with the unchanged paths', async () => {
     const first = await renderLoaded()
-    fireEvent.click(within(rowOf('Risk Auditor')).getByRole('button', { name: 'Edit Risk Auditor' }))
+    fireEvent.click(rowMenu('Risk Auditor').getByRole('menuitem', { name: 'Edit role' }))
     assert.equal(screen.getByTestId('location').textContent, '/security/roles/auditor/edit')
     first.unmount()
 
@@ -340,7 +362,7 @@ describe('RolesManagementPage', () => {
   test('keeps both destructive confirmations, exact mutation variables, toast and refetch', async () => {
     await renderLoaded()
     const queriesBefore = server.queryCalls
-    fireEvent.click(within(rowOf('Operations Admin')).getByRole('button', { name: 'Delete Operations Admin' }))
+    fireEvent.click(rowMenu('Operations Admin').getByRole('menuitem', { name: 'Delete role' }))
 
     const rowConfirm = confirmAt(0)
     assert.equal(rowConfirm.title, 'Delete Role')
@@ -372,13 +394,13 @@ describe('RolesManagementPage', () => {
     const emptyView = renderPage()
     await screen.findByText('No roles found')
     assert.ok(screen.queryByRole('navigation', { name: 'Pagination' }) === null)
-    assert.equal(screen.getByRole('button', { name: 'Export Excel' }).hasAttribute('disabled'), true)
+    assert.equal(pageMenuItem('Export Excel').hasAttribute('disabled'), true)
     emptyView.unmount()
 
     server.roles = [OPERATIONS]
     const view = renderPage()
     await screen.findByText('Operations Admin')
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Operations Admin' }))
+    fireEvent.click(rowMenu('Operations Admin').getByRole('menuitem', { name: 'Delete role' }))
     await act(async () => {
       await (feedback.confirm.mock.calls.at(-1)?.[0] as ConfirmOptions).onConfirm?.()
     })

@@ -49,39 +49,6 @@
   }
 }
 
-/* The four totals (.kpis M:808-810). The mockup steps them by viewport; this row answers to its own
-   width, because the context panel and the contributors column both take some of it (definition of
-   done item 17). A ₹99,99,99,999.00 figure at 24px/700 needs about 290px of tile, so two across from
-   600px and four from 1200px. */
-.statsZone {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px; /* .kpis gap M:808 */
-}
-
-@container (min-width: 600px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1200px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  .stats {
-    gap: 14px; /* .kpis M:1603 */
-  }
-}
-
 /* BEYOND-MOCKUP: the view tabs keep their one-line shape and scroll sideways in their own row when the
    column is narrower than they are, with the mockup's thin scrollbar (M:488-495). */
 .scroller {
@@ -110,11 +77,6 @@
 
 .scroller::-webkit-scrollbar-thumb:hover {
   background-color: var(--sb-h);
-}
-
-/* the strip keeps its natural width inside the scroller (.seg is inline-flex, M:778) */
-.rail {
-  width: max-content;
 }
 
 .panel {

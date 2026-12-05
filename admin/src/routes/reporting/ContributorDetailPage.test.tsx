@@ -7,6 +7,7 @@ import { contributorDetailPath, parseContributorSearch } from '@/modules/reporti
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import ContributorDetailPage from './ContributorDetailPage'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 
 interface QueryOptions { variables: { domain: string; filters: Record<string, any>; limit: number; offset: number }; skip?: boolean; fetchPolicy: string }
 
@@ -61,11 +62,11 @@ function cellsOf(table: HTMLElement): string[][] {
 }
 
 function open(path: string) {
-  return render(<MemoryRouter initialEntries={[path]}><Routes>
+  return render(<MemoryRouter initialEntries={[path]}><ToolbarProbe><Routes>
     <Route path="/reporting/sports/contributors/:kind/:id" element={<ContributorDetailPage />} />
     <Route path="/reporting/casino/contributors/:kind/:id" element={<ContributorDetailPage />} />
     <Route path="/players/profile/:id" element={<p>Profile page</p>} />
-  </Routes></MemoryRouter>)
+  </Routes></ToolbarProbe></MemoryRouter>)
 }
 
 beforeEach(() => {
@@ -101,11 +102,20 @@ describe('Contributor page', () => {
     assert.ok(screen.getByText('Agent Raj Agency'))
     assert.equal(screen.getByRole('link', { name: 'Back to Sports Report' }).getAttribute('href'), '/reporting/sports')
 
+    // one figure strip without icons; its own name already says "in this selection"
     const figures = screen.getByRole('group', { name: 'Figures in this selection' })
     assert.ok(within(figures).getByText('₹200.00'))
     assert.ok(within(figures).getByText('1,200'))
     assert.ok(within(figures).getByText('40%'))
     assert.ok(within(figures).getByText('Avg stake ₹10.00'))
+    assert.equal(figures.querySelectorAll('svg').length, 0)
+    assert.ok(within(figures).queryByText('In this selection') === null)
+    // the one table card repeats no title; the count is the toolbar's second line; the filters sit in its head
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, '2 settled bets')
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    const card = screen.getByRole('region', { name: 'Bets' })
+    within(card).getByRole('searchbox', { name: 'Search bets' })
+    within(card).getByRole('combobox', { name: 'Result' })
 
     const sent = lastOptions('SPORTS').variables
     assert.equal(sent.domain,'SPORTS'); assert.equal(sent.limit,20); assert.equal(sent.offset,0)
@@ -114,8 +124,9 @@ describe('Contributor page', () => {
     const table = screen.getByRole('table', { name: 'Bets in this selection' })
     assert.deepEqual(within(table).getAllByRole('columnheader').map((th) => th.textContent), ['Event', 'Selection', 'Stake', 'Odds', 'P/L', 'Status', 'Placed'])
     assert.deepEqual(cellsOf(table), [
-      ['MI v CSKIPL • Cricket', 'BACKMI', '₹200.00', '2.50', '+₹300.00', 'WON', 'dd MMM yyyy, HH:mm|2026-09-22T10:00:00Z'],
-      ['-IPL • Cricket', 'LAY-', '₹40.00', '-', '-', 'SETTLED', '-'],
+      // the side and the status in sentence case (the page grammar)
+      ['MI v CSKIPL • Cricket', 'BackMI', '₹200.00', '2.50', '+₹300.00', 'Won', 'dd MMM yyyy, HH:mm|2026-09-22T10:00:00Z'],
+      ['-IPL • Cricket', 'Lay-', '₹40.00', '-', '-', 'Settled', '-'],
     ])
   })
 
@@ -123,7 +134,7 @@ describe('Contributor page', () => {
     open(contributorDetailPath('sports', 'player', 'p1', { name: 'asha', filter: SPORTS_FILTER }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Result' }), { target: { value: 'won' } })
     assert.equal(cellsOf(screen.getByRole('table', { name: 'Bets in this selection' })).length, 1)
-    assert.ok(screen.getByText('1 of 1 settled bets'))
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, '1 settled bet')
     fireEvent.change(screen.getByRole('combobox', { name: 'Result' }), { target: { value: 'all' } })
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search bets' }), { target: { value: 'csk' } })
     assert.equal(cellsOf(screen.getByRole('table', { name: 'Bets in this selection' })).length, 1)
@@ -139,7 +150,7 @@ describe('Contributor page', () => {
       const core = open(contributorDetailPath('sports', 'player', 'p1', { name: 'asha', filter: SPORTS_FILTER }))
       const bets = screen.getByRole('region', { name: 'Bets' })
       assert.ok(within(bets).getByText('Select a whitelabel'))
-      assert.equal(screen.queryByRole('table', { name: 'Bets in this selection' }), null)
+      assert.ok(screen.queryByRole('table', { name: 'Bets in this selection' }) === null)
       assert.ok(calls.length > 0 && calls.every((call) => call.options.skip === true), 'the bets query is skipped')
       // The player's figures are not bets of a tenant and still show.
       assert.ok(within(screen.getByRole('group', { name: 'Figures in this selection' })).getByText('₹200.00'))
@@ -162,17 +173,25 @@ describe('Contributor page', () => {
     assert.equal(sent.limit,20); assert.equal(sent.offset,0); assert.deepEqual(sent.filters.status,['won','lost'])
     assert.ok(screen.getByText('Vendor selection'), 'without a drilled path the header names the level')
     assert.deepEqual(cellsOf(screen.getByRole('table', { name: 'Bets in this selection' })), [
-      ['Teen PattiEvo', '₹80.00', '₹0.00', '₹-60.00', 'LOST', 'dd MMM yyyy, HH:mm|2026-09-22T11:00:00Z'],
+      ['Teen PattiEvo', '₹80.00', '₹0.00', '₹-60.00', 'Lost', 'dd MMM yyyy, HH:mm|2026-09-22T11:00:00Z'],
     ])
   })
 
   test('an agent: figures with commission, and the players directly under them, each a link to its page', () => {
     open(contributorDetailPath('sports', 'agent', 'a1', { name: 'Raj Agency', context: 'Cricket › IPL', filter: SPORTS_FILTER }))
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Raj Agency' }))
+    // four figures on the strip; the fifth, the commission, waits under Insights
     const figures = screen.getByRole('group', { name: 'Figures in this selection' })
     assert.ok(within(figures).getByText('₹300.00'))
-    assert.ok(within(figures).getByText('Commission'))
-    assert.ok(within(figures).getByText('₹24.00'))
+    assert.ok(within(figures).queryByText('Commission') === null)
+    fireEvent.click(screen.getByRole('button', { name: /Insights/ }))
+    const insights = screen.getByRole('group', { name: 'Commission in this selection' })
+    assert.ok(within(insights).getByText('Commission'))
+    assert.ok(within(insights).getByText('₹24.00'))
+    // the players card repeats no title; its count is the toolbar's second line
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, '1 player directly under this agent')
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    screen.getByRole('region', { name: 'Players' })
     assert.equal(calls.length, 0, 'an agent loads no bets')
     const table = screen.getByRole('table', { name: 'Players under this agent in this selection' })
     assert.deepEqual(cellsOf(table), [['asha', '1,200', '₹200.00', 'GGR gain ₹50.00', '40%']])

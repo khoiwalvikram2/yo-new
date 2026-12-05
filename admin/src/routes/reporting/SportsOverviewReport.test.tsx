@@ -24,6 +24,7 @@ import {
 import { computeReportingDateRange, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import chartStyles from '@/modules/reporting/ui/reportCharts.module.css'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useReportingStore, type DrillDownLevel } from '@/state/reportingStore'
 import SportsOverviewReport from './SportsOverviewReport'
 import styles from './SportsOverviewReport.module.css'
@@ -289,7 +290,9 @@ function renderPage() {
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/reporting/sports']}>
         <PageEyebrowProvider value="Reporting">
-          <SportsOverviewReport />
+          <ToolbarProbe>
+            <SportsOverviewReport />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -394,7 +397,7 @@ describe('SportsOverviewReport contract', () => {
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Sports Overview Report')
     assert.ok(screen.queryByText('Analyze sports betting performance and revenue across all sports') === null)
-    assert.ok(screen.queryByText('Reporting') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
 
     // the hooks' documents and options, in the legacy order
     const documents: Record<string, DocumentNode> = {
@@ -427,8 +430,12 @@ describe('SportsOverviewReport contract', () => {
     assert.deepStrictEqual(lastCall('SportsLeagueBreakdown'), { filter: root })
     assert.equal(count('SportsMarketBreakdown'), 0)
 
-    // the four totals, converted and formatted as before
+    // the four totals, converted and formatted as before, on one strip without icons
     const stats = screen.getByRole('group', { name: 'Sports totals' })
+    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
+    // the Breakdown tab names the table card; it repeats no title
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Breakdown' }) === null)
+    assert.equal(screen.getByRole('tablist', { name: 'View mode' }).querySelectorAll('svg').length, 0, 'segmented tabs carry no icons')
     for (const text of [
       'Total GGR', '₹1,800.00', 'Hold: 10.00%',
       'Total Stakes', '₹18,000.00', 'Payouts: ₹16,200.00',
@@ -460,14 +467,14 @@ describe('SportsOverviewReport contract', () => {
     renderPage()
     screen.getByRole('alert')
     assert.equal(apollo.queries.length, 0)
-    assert.equal(screen.queryByRole('heading', { level: 1 }), null)
+    assert.ok(screen.queryByRole('heading', { level: 1 }) === null)
   })
 
   test('no totals are shown until the KPI query answers with figures', async () => {
     server.kpis = null
     renderPage()
     await screen.findByText('Cricket')
-    assert.equal(screen.queryByRole('group', { name: 'Sports totals' }), null)
+    assert.ok(screen.queryByRole('group', { name: 'Sports totals' }) === null)
   })
 })
 
@@ -579,7 +586,7 @@ describe('SportsOverviewReport filters', () => {
       `allTime|${ALL_TIME.dateFrom}|${ALL_TIME.dateTo}`,
     )
     screen.getByText('0 filters applied')
-    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
   })
 
   test('drilling down is not a filter: Clear all stays hidden and the path stays put', async () => {
@@ -587,7 +594,7 @@ describe('SportsOverviewReport filters', () => {
     renderPage()
     await screen.findByText('IPL')
     screen.getByText('0 filters applied')
-    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
   })
 
   test('well-formed active filters become chips; allowed keys reach the filter; chips clear', async () => {
@@ -614,7 +621,7 @@ describe('SportsOverviewReport filters', () => {
     fireEvent.click(within(chips).getByRole('button', { name: 'Remove Agent: ag-9' }))
     assert.deepStrictEqual(Object.keys(useReportingStore.getState().activeFilters), ['domain', 'broken'])
     fireEvent.click(screen.getByRole('button', { name: 'Remove Domain: casino' }))
-    assert.equal(screen.queryByLabelText('Active filters'), null)
+    assert.ok(screen.queryByLabelText('Active filters') === null)
   })
 })
 
@@ -635,7 +642,7 @@ describe('SportsOverviewReport table', () => {
     fireEvent.click(sortButton)
     assert.deepStrictEqual(firstCells(), ['Cricket', 'Football', 'Tennis'])
     assert.equal(header.getAttribute('aria-sort'), 'none')
-    assert.equal(within(table()).queryByRole('button', { name: 'Sport' }), null)
+    assert.ok(within(table()).queryByRole('button', { name: 'Sport' }) === null)
   })
 
   test('pages 20 rows at a time; a page-size change returns to page 1', async () => {
@@ -694,8 +701,11 @@ describe('SportsOverviewReport table', () => {
     assert.equal(count('SportsLeagueBreakdown'), before.league)
     assert.equal(count('SportsEventBreakdown'), before.event)
 
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const refresh = await screen.findByRole('menuitem', { name: 'Refresh' })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      fireEvent.click(refresh)
     })
     await waitFor(() => assert.equal(count('SportsBreakdown'), before.table + 2))
     assert.equal(count('SportsKPIs'), before.kpis + 2)
@@ -754,7 +764,7 @@ describe('SportsOverviewReport views', () => {
     assert.deepStrictEqual(trendChart.legend, [['Stakes', 's1'], ['Payouts', 's2'], ['GGR', 's3']])
     assert.deepStrictEqual(trendChart.lines, ['s1', 's2', 's3'])
     // the legend is ours, in series order: recharts' own name-sorted legend is not drawn
-    assert.equal(trendCard.querySelector('.recharts-default-legend'), null)
+    assert.ok(trendCard.querySelector('.recharts-default-legend') === null)
 
     fireEvent.keyDown(trends, { key: 'ArrowLeft' })
     assert.equal(within(tabs).getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected'), 'true')
@@ -765,6 +775,6 @@ describe('SportsOverviewReport views', () => {
     assert.deepStrictEqual(contextChart.lines, ['s1', 's2', 's3'])
     screen.getByRole('region', { name: 'Top Performers (Stakes)' })
     screen.getByRole('region', { name: 'Distribution (GGR)' })
-    assert.equal(screen.queryByRole('table', { name: 'Sports breakdown' }), null)
+    assert.ok(screen.queryByRole('table', { name: 'Sports breakdown' }) === null)
   })
 })

@@ -2,11 +2,12 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useQuery } from '@apollo/client';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { IconHistory, IconArrowUp, IconArrowDown } from '@tabler/icons-react';
+import { IconArrowUp, IconArrowDown } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useFormatDate } from '@/shared/core/useFormatDate';
 import { SETTLEMENT_DETAILS_QUERY } from '@/lib/graphql/settlements';
 import { Card } from '@/ui/components/Card';
+import { sentenceCase } from '../sentenceCase';
 import { Button } from '@/ui/components/Button';
 import { FilterBar } from '@/ui/components/FilterBar';
 import { Badge } from '@/ui/components/Badge';
@@ -39,15 +40,15 @@ export function SettlementHistorySection({ isAgent, agentSchemeType, settlements
   const filteredDownline = useMemo(() => downlineSettlements ? filterList(downlineSettlements) : [], [downlineSettlements, filterList]);
   const baseColumns: DataTableColumn<SettlementHistoryRow>[] = [
     ...(!isAgent ? [
-      { key: 'agent', header: 'Agent', cell: (row: SettlementHistoryRow) => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><Badge label={row.agent?.schemeType || 'N/A'} /></div> },
+      { key: 'agent', header: 'Agent', cell: (row: SettlementHistoryRow) => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><Badge label={sentenceCase(row.agent?.schemeType) || 'N/A'} /></div> },
       { key: 'type', header: 'Type', width: 120, cell: (row: SettlementHistoryRow) => <Badge label={row.status === 'COMMISSION' ? 'Commission' : 'P&L'} /> },
     ] : []),
     { key: 'period', header: 'Period', cell: row => { const from = formatDate(row.periodFrom, 'MMM d, yyyy'); const to = formatDate(row.periodTo, 'MMM d, yyyy'); return from === to ? from : `${from} - ${to}`; }, sort: (a, b) => dayjs(a.periodFrom).unix() - dayjs(b.periodFrom).unix() },
-    { key: 'totalAmount', header: 'Amount', cell: row => { const amount = convertFromWhitelabelCurrency(row.totalAmount ?? 0); const direction = row.direction || (amount >= 0 ? 'TO_AGENT' : 'FROM_AGENT'); return <div className={styles.stack}><strong className={amount >= 0 ? styles.positive : styles.negative}>{formatAmount(amount)}</strong><span className={styles.muted}>{row.status === 'COMMISSION' ? 'Commission Payout' : direction === 'FROM_AGENT' ? 'Collect FROM Agent' : 'Pay TO Agent'}</span></div>; }, sort: (a, b) => a.totalAmount - b.totalAmount },
+    { key: 'totalAmount', header: 'Amount', cell: row => { const amount = convertFromWhitelabelCurrency(row.totalAmount ?? 0); const direction = row.direction || (amount >= 0 ? 'TO_AGENT' : 'FROM_AGENT'); return <div className={styles.stack}><strong className={amount >= 0 ? styles.positive : styles.negative}>{formatAmount(amount)}</strong><span className={styles.muted}>{row.status === 'COMMISSION' ? 'Commission payout' : direction === 'FROM_AGENT' ? 'Collect from agent' : 'Pay to agent'}</span></div>; }, sort: (a, b) => a.totalAmount - b.totalAmount },
     { key: 'createdAt', header: 'Created At', cell: row => formatDateTime(row.createdAt, 'MMM d, yyyy HH:mm'), sort: (a, b) => dayjs(a.createdAt).unix() - dayjs(b.createdAt).unix() },
     { key: 'postedAt', header: 'Posted At', cell: row => row.postedAt ? formatDateTime(row.postedAt, 'MMM d, yyyy HH:mm') : '-' },
   ];
-  const downlineColumns: DataTableColumn<SettlementHistoryRow>[] = [{ key: 'subAgent', header: 'Sub-Agent', cell: row => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><Badge label={row.agent?.schemeType || 'N/A'} /></div> }, ...baseColumns];
+  const downlineColumns: DataTableColumn<SettlementHistoryRow>[] = [{ key: 'subAgent', header: 'Sub-Agent', cell: row => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><Badge label={sentenceCase(row.agent?.schemeType) || 'N/A'} /></div> }, ...baseColumns];
   const uplineTable = useSettlementTable(filteredSettlements, baseColumns, 10); const downlineTable = useSettlementTable(filteredDownline, downlineColumns, 10);
   const activeFilters = [searchQuery, dateRange[0] && dateRange[1], !isAgent && typeFilter].filter(Boolean).length; const showUplineDownline = isAgent && downlineSettlements != null;
   const toggle = (previous: Set<string>, key: string) => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; };
@@ -70,7 +71,7 @@ export function SettlementHistorySection({ isAgent, agentSchemeType, settlements
   return <div className={styles.stack}><FilterBar label="Settlement history filters" activeCount={activeFilters} onClearAll={() => { setSearchQuery(''); setDateRange(['', '']); setTypeFilter(''); }} search={<SearchField label={isAgent ? 'Search by settlement ID' : 'Search by agent or ID'} placeholder={isAgent ? 'Search by settlement ID...' : 'Search by agent or ID...'} value={searchQuery} onChange={setSearchQuery} size="sm" />}>
     <DateRangeField label="Date range" size="sm" presets={HISTORY_DATE_PRESETS} appliedPreset={dateRange[0] && dateRange[1] ? 'custom' : 'all'} appliedFrom={dateRange[0]} appliedTo={dateRange[1]} onApply={payload => setDateRange(payload.kind === 'custom' ? [payload.from, payload.to] : ['', ''])} onReset={() => setDateRange(['', ''])} />
     {!isAgent && <Select label="Settlement Type" value={typeFilter} onChange={setTypeFilter} options={[{ value: '', label: 'All types' }, { value: 'P_L', label: 'P&L' }, { value: 'COMMISSION', label: 'Commission' }]} size="sm" />}
-  </FilterBar><Card title={<span className={styles.inline}><IconHistory size={18} aria-hidden="true" />Settlement History</span>} body="table" tools={showUplineDownline && <SegmentedControl label="History segment" value={historySegment} onChange={setHistorySegment} options={[{ value: 'upline', label: 'Upline', icon: <IconArrowUp size={16} /> }, { value: 'downline', label: 'Downline', icon: <IconArrowDown size={16} /> }]} />}>
+  </FilterBar><Card title="Settlement History" body="table" tools={showUplineDownline && <SegmentedControl label="History segment" value={historySegment} onChange={setHistorySegment} options={[{ value: 'upline', label: 'Upline', icon: <IconArrowUp size={16} /> }, { value: 'downline', label: 'Downline', icon: <IconArrowDown size={16} /> }]} />}>
     {showUplineDownline && historySegment === 'downline' ? <DataTable label="Downline settlement history" columns={downlineColumns} {...downlineTable} rowKey={row => row.id} empty="No downline settlement history" expandable={{ expanded: expandedDownline, onToggle: key => toggleDetailed(key, expandedDownline, setExpandedDownline), render: fullDetails }} /> : <DataTable label={showUplineDownline ? 'Upline settlement history' : 'Settlement History'} columns={baseColumns} {...uplineTable} rowKey={row => row.id} empty={showUplineDownline ? 'No upline settlement history' : 'No settlement history'} expandable={{ expanded: showUplineDownline ? expandedUpline : expandedSingle, onToggle: key => { if (showUplineDownline) setExpandedUpline(previous => toggle(previous, key)); else if (isAgent) setExpandedSingle(previous => toggle(previous, key)); else toggleDetailed(key, expandedSingle, setExpandedSingle); }, render: showUplineDownline || isAgent ? notesOnly : fullDetails }} />}
   </Card></div>;
 }

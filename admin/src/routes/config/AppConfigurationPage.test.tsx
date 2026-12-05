@@ -9,7 +9,9 @@ import type { ReactNode } from 'react'
 import { APP_CONFIG } from '@/lib/graphql/appConfig'
 import { appConfigurationResponse, CONFIG_PREVIEW_DATA, type ConfigFixtureOptions } from '../../../test/appConfigurationPreviewData'
 import { MATCHBOOK_COLORS, PLAYER_THEME_PRESETS } from '../../../../shared/src/theme/playerTheme'
+import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import AppConfigurationPage from './AppConfigurationPage'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { CONFIG_DEFINITIONS, sectionInitialValues, sectionPayload } from './appConfigurationModel'
 const BLUE = PLAYER_THEME_PRESETS.find((preset) => preset.id === 'royal-blue')!.colors
 const state = vi.hoisted(() => ({ roles: ['Super Admin'], allowed: true, guards: [] as unknown[], compress: vi.fn(), success: vi.fn(), error: vi.fn(), info: vi.fn() }))
@@ -26,7 +28,7 @@ function page(path = '/config/app-configuration?whitelabelId=target-tenant', cac
     calls.push({ name: operation.operationName, input: JSON.parse(JSON.stringify(operation.variables.input || {})) as Record<string, unknown>, variables: operation.variables, target: operation.getContext().targetWhitelabelId, quiet: operation.getContext().skipNotification })
     queueMicrotask(() => { try { observer.next(appConfigurationResponse(operation, options)); observer.complete() } catch (error) { observer.error(error) } })
   }))
-  return render(<MockedProvider link={link} cache={cache}><MemoryRouter initialEntries={[path]}>{beside}<Routes><Route path="/config/app-configuration" element={<AppConfigurationPage />} /><Route path="/config/whitelabels" element={<div>Whitelabel list</div>} /></Routes></MemoryRouter></MockedProvider>)
+  return render(<MockedProvider link={link} cache={cache}><MemoryRouter initialEntries={[path]}>{beside}<Routes><Route path="/config/app-configuration" element={<PageEyebrowProvider value="System"><ToolbarProbe><AppConfigurationPage /></ToolbarProbe></PageEyebrowProvider>} /><Route path="/config/whitelabels" element={<div>Whitelabel list</div>} /></Routes></MemoryRouter></MockedProvider>)
 }
 async function ready() { await screen.findByRole('heading', { name: 'Logo & Favicon' }) }
 function section(label: string) { fireEvent.click(within(screen.getByRole('navigation', { name: 'App configuration sections' })).getByRole('button', { name: label })) }
@@ -260,5 +262,12 @@ describe('App Configuration full working UI', () => {
     state.allowed = false; section('Payments & KYC'); assert.equal(screen.queryByRole('heading', { name: 'Deposit & Withdrawal Limits' }), null)
     assert.deepEqual((state.guards.at(-1) as { required: unknown }).required, [{ domain: 'config.app', actions: ['update'] }])
     assert.ok(screen.getByText("You can't change these settings"))
+  })
+  test('the toolbar second line is the page group, with no filler line under the title', async () => {
+    page()
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System', 'while loading')
+    await ready()
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System')
+    assert.equal(screen.queryByText('Manage branding, modules, integrations and platform settings'), null)
   })
 })

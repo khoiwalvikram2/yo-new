@@ -22,7 +22,7 @@ vi.mock('@/shared/core/CurrencyContext', () => ({ useCurrency: () => ({ formatAm
 vi.mock('@/shared/core/useFormatDate', () => ({ useFormatDate: () => ({ formatDateTime: (date: string) => date }) }));
 afterEach(cleanup);
 test('last settlement retains the Never state, posted amount and both contribution counts/values', () => {
-  const view = render(<LastSettlementCard />); assert.ok(screen.getByText('Never')); view.rerender(<LastSettlementCard settlement={{ lastSettlementDate: '2026-10-01', lastSettlementAmount: 50, directPlayersCount: 3, subAgentsCount: 2, directPlayersContribution: 20, subAgentsContribution: 30 }} />); assert.ok(screen.getByText('POSTED')); assert.ok(screen.getByText('₹100.00')); assert.ok(screen.getByText('3 players')); assert.ok(screen.getByText('2 sub-agents')); assert.ok(screen.getByText('Contribution: ₹40.00')); assert.ok(screen.getByText('Contribution: ₹60.00'));
+  const view = render(<LastSettlementCard />); assert.ok(screen.getByText('Never')); view.rerender(<LastSettlementCard settlement={{ lastSettlementDate: '2026-10-01', lastSettlementAmount: 50, directPlayersCount: 3, subAgentsCount: 2, directPlayersContribution: 20, subAgentsContribution: 30 }} />); assert.ok(screen.getByText('Posted')); assert.ok(screen.getByText('₹100.00')); assert.ok(screen.getByText('3 players')); assert.ok(screen.getByText('2 sub-agents')); assert.ok(screen.getByText('Contribution: ₹40.00')); assert.ok(screen.getByText('Contribution: ₹60.00'));
 });
 test('admin dashboard retains its five financial figures including last30 days and commission MTD, with no CREDIT pending', () => {
   // CREDIT left the settlement centre (spec 2026-11-02 §6): its chips move by Deposit / Withdraw on the Chips pages.

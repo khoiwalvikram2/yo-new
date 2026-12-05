@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import ExposurePage from './ExposurePage'
 import {
   exposureRangeDays,
@@ -214,7 +215,9 @@ function renderPage() {
   return render(
     <MemoryRouter>
       <PageEyebrowProvider value="Reporting">
-        <ExposurePage />
+        <ToolbarProbe>
+          <ExposurePage />
+        </ToolbarProbe>
       </PageEyebrowProvider>
     </MemoryRouter>,
   )
@@ -302,8 +305,11 @@ describe('ExposurePage query, access and persona contracts', () => {
       required: [{ domain: 'reporting.exposure', actions: ['view'] }],
       bypassForAgents: true,
     })
-    assert.ok(screen.queryByText('Reporting') === null)
+    // The section and the record count are the toolbar's second line; the table card repeats no title.
+    assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ records?$/)
     assert.ok(screen.getByRole('heading', { name: 'Exposure Report', level: 1 }))
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    assert.equal(screen.getByRole('group', { name: 'Exposure statistics' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
   })
 
   test('does not mount queries when the guard denies an admin', () => {
@@ -312,7 +318,7 @@ describe('ExposurePage query, access and persona contracts', () => {
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
     assert.equal(apollo.useQuery.mock.calls.length, 0)
-    assert.equal(screen.queryByRole('heading', { name: 'Exposure Report' }), null)
+    assert.ok(screen.queryByRole('heading', { name: 'Exposure Report' }) === null)
     assert.deepStrictEqual(guard.calls.at(-1), {
       required: [{ domain: 'reporting.exposure', actions: ['view'] }],
       bypassForAgents: true,
@@ -490,7 +496,7 @@ describe('ExposurePage filters, sorting and pagination', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search exposure' }), {
       target: { value: '₹2,468.00' },
     })
-    await waitFor(() => assert.match(screen.getByText('1 record').textContent ?? '', /1 record/))
+    await waitFor(() => assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 1 record'))
     assert.ok(screen.getAllByText('₹2,468.00').length >= 1)
     assert.ok(screen.queryByText('₹1,400.00') === null)
   })
@@ -539,7 +545,9 @@ describe('ExposurePage metrics and data states', () => {
     assert.ok(screen.getAllByText('₹300.00').length >= 1)
     assert.ok(screen.getByText('Min: ₹200.00'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.equal(apollo.refetchExposure.mock.calls.length, 1))
   })
 
@@ -575,6 +583,7 @@ describe('ExposurePage metrics and data states', () => {
     setReadyData([])
     renderPage()
     assert.ok(screen.getByText('No exposure data'))
+    assert.ok(screen.queryByText('No records match the current domain, period and search filters.') === null, 'a one-line empty state')
     assert.ok(screen.getByText('Total 0 records'))
   })
 

@@ -1,30 +1,24 @@
 import { useMemo, useState } from 'react'
 import { gql, useQuery } from '@apollo/client'
-import {
-  IconActivity,
-  IconChartLine,
-  IconCurrencyRupee,
-  IconRefresh,
-  IconTrendingUp,
-} from '@tabler/icons-react'
+import { IconRefresh } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { DateRangeField } from '@/ui/components/DateRangeField'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { FilterBar } from '@/ui/components/FilterBar'
-import { Grid } from '@/ui/components/LayoutPrimitives'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { SearchField } from '@/ui/components/SearchField'
 import { SegmentedControl, type SegmentedOption } from '@/ui/components/SegmentedControl'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { Badge } from '@/ui/components/Badge'
 import { strokeFor } from '@/ui/components/icons'
 import {
@@ -300,53 +294,47 @@ function ExposurePageContent() {
     setCurrentPage(1)
   }
 
+  const recordsLabel = `${filteredExposureRows.length} ${filteredExposureRows.length === 1 ? 'record' : 'records'}`
+
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Exposure Report"
-        sub="Analyze risk exposure and liability across all domains"
-        actions={(
-          <Button
-            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onClick={() => void refetchExposure()}
-          >
+        sub={pageEyebrow ? `${pageEyebrow} · ${recordsLabel}` : recordsLabel}
+        menu={(
+          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={() => void refetchExposure()}>
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 
       <div className={styles.content}>
-        <Grid cols={{ base: 1, md: 2 }} gap={16} aria-label="Exposure statistics">
+        <StatStrip label="Exposure statistics">
           <Stat
+            variant="bare"
             label="Total Exposure"
             value={formatAmount(totalExposure)}
             note={`Change: ${formatExposureChange(metrics.exposureChange)}`}
-            icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-            hue="blu"
           />
           <Stat
+            variant="bare"
             label="Avg Exposure"
             value={formatAmount(convertFromWhitelabelCurrency(metrics.avgExposure))}
             note={`${domainRows.length} records`}
-            icon={<IconCurrencyRupee size={18} stroke={strokeFor(18)} />}
-            hue="grn"
           />
           <Stat
+            variant="bare"
             label="Peak Exposure"
             value={formatAmount(convertFromWhitelabelCurrency(metrics.maxExposure))}
             note={`Min: ${formatAmount(convertFromWhitelabelCurrency(metrics.minExposure))}`}
-            icon={<IconTrendingUp size={18} stroke={strokeFor(18)} />}
-            hue="vio"
           />
           <Stat
+            variant="bare"
             label="Records"
             value={domainRows.length.toLocaleString()}
             note={`${paginatedExposureRows.length} showing`}
-            icon={<IconActivity size={18} stroke={strokeFor(18)} />}
-            hue="red"
           />
-        </Grid>
+        </StatStrip>
 
         {kpiErrors.length > 0 ? (
           <Notice tone="warn" title="Some totals could not be loaded">
@@ -354,64 +342,62 @@ function ExposurePageContent() {
           </Notice>
         ) : null}
 
-        <FilterBar
-          activeCount={activeFiltersCount}
-          onClearAll={clearFilters}
-          label="Exposure filters"
-          search={(
-            <SearchField
-              label="Search exposure"
-              placeholder="Search by domain, date, amount..."
-              size="sm"
-              value={searchQuery}
-              onChange={(value) => {
-                setSearchQuery(value)
-                setCurrentPage(1)
-              }}
-            />
-          )}
-        >
-          <DateRangeField
-            label="Period"
-            presets={EXPOSURE_DATE_PRESETS}
-            appliedPreset={datePreset}
-            appliedFrom={datePreset === 'custom' ? dateFrom : customSeed.dateFrom}
-            appliedTo={datePreset === 'custom' ? dateTo : customSeed.dateTo}
-            customValue="custom"
-            onApply={(payload) => {
-              if (payload.kind === 'custom') {
-                setDateFrom(payload.from)
-                setDateTo(payload.to)
-                setDatePreset('custom')
-                setCurrentPage(1)
-                return
-              }
-              applyDatePreset(payload.preset as ExposureDatePreset)
-            }}
-            onReset={() => applyDatePreset('allTime')}
-          />
-        </FilterBar>
+        {/* The page grammar: no repeated title (the count is the toolbar's second line); the search, the period and
+            the domain switch sit in the card head. */}
+        <Card className={styles.tableCard} body="table" aria-label="Exposure data">
+          <div className={styles.cardHead}>
+            <FilterBar
+              activeCount={activeFiltersCount}
+              onClearAll={clearFilters}
+              label="Exposure filters"
+              search={(
+                <SearchField
+                  label="Search exposure"
+                  placeholder="Domain, date or amount"
+                  size="sm"
+                  value={searchQuery}
+                  onChange={(value) => {
+                    setSearchQuery(value)
+                    setCurrentPage(1)
+                  }}
+                />
+              )}
+            >
+              <DateRangeField
+                label="Period"
+                presets={EXPOSURE_DATE_PRESETS}
+                appliedPreset={datePreset}
+                appliedFrom={datePreset === 'custom' ? dateFrom : customSeed.dateFrom}
+                appliedTo={datePreset === 'custom' ? dateTo : customSeed.dateTo}
+                customValue="custom"
+                onApply={(payload) => {
+                  if (payload.kind === 'custom') {
+                    setDateFrom(payload.from)
+                    setDateTo(payload.to)
+                    setDatePreset('custom')
+                    setCurrentPage(1)
+                    return
+                  }
+                  applyDatePreset(payload.preset as ExposureDatePreset)
+                }}
+                onReset={() => applyDatePreset('allTime')}
+              />
+            </FilterBar>
 
-        <div className={styles.domainScroller}>
-          <SegmentedControl
-            className={styles.domainControl}
-            label="Domain filter"
-            value={selectedDomain}
-            options={domainOptions}
-            size="sm"
-            onChange={(domain) => {
-              setSelectedDomain(domain)
-              setCurrentPage(1)
-            }}
-          />
-        </div>
-
-        <Card
-          className={styles.tableCard}
-          title="Exposure Data"
-          sub={`${filteredExposureRows.length} ${filteredExposureRows.length === 1 ? 'record' : 'records'}`}
-          body="table"
-        >
+            <div className={styles.domainScroller}>
+              <SegmentedControl
+                className={styles.domainControl}
+                label="Domain filter"
+                value={selectedDomain}
+                options={domainOptions}
+                size="sm"
+                onChange={(domain) => {
+                  setSelectedDomain(domain)
+                  setCurrentPage(1)
+                }}
+              />
+            </div>
+          </div>
           <DataTable
             label="Exposure data"
             rows={tableRows}
@@ -422,11 +408,7 @@ function ExposurePageContent() {
             error={exposureError?.message ?? 'Unable to load exposure data.'}
             onRetry={() => void refetchExposure()}
             empty={(
-              <EmptyState
-                inset="none"
-                title="No exposure data"
-                description="No records match the current domain, period and search filters."
-              />
+              <EmptyState inset="none" title="No exposure data" />
             )}
             sort={sort}
             onSortChange={setSort}

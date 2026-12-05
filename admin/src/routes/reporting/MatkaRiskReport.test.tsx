@@ -23,6 +23,7 @@ import {
 } from '@/modules/reporting/graphql'
 import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useReportingStore, type DrillDownLevel, type ReportingFilters } from '@/state/reportingStore'
 import MatkaRiskReport from './MatkaRiskReport'
 
@@ -176,7 +177,9 @@ function renderPage() {
     <MockedProvider link={serverLink} addTypename={false}>
       <MemoryRouter initialEntries={['/reporting/matka']}>
         <PageEyebrowProvider value="Reporting">
-          <MatkaRiskReport />
+          <ToolbarProbe>
+            <MatkaRiskReport />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -238,11 +241,10 @@ describe('MatkaRiskReport contract', () => {
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka Risk Report')
     assert.ok(screen.queryByText('Analyze matka betting performance and risk exposure across all markets') === null)
-    assert.ok(screen.queryByText('Reporting') === null)
-    assert.deepStrictEqual(
-      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-      ['Matka Risk Report'],
-    )
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
+    // The one table card repeats no title (the page grammar); it is named for assistive tech instead.
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    assert.ok(screen.getByRole('region', { name: 'Matka Risk Report' }))
 
     const documents = [
       ['MatkaKPIs', MATKA_KPIS_QUERY, undefined],
@@ -287,6 +289,7 @@ describe('MatkaRiskReport contract', () => {
     await loaded()
 
     const stats = await screen.findByRole('group', { name: 'Matka statistics' })
+    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
     assert.equal(figure('Total GGR'), 'Total GGR₹5,43,200.00Hold: 14.57%')
     assert.equal(figure('Total Stakes'), 'Total Stakes₹37,28,400.00Payouts: ₹31,85,200.00')
@@ -516,7 +519,9 @@ describe('MatkaRiskReport filters, table and states', () => {
     await screen.findByRole('group', { name: 'Matka statistics' })
     const before = { kpis: sent('MatkaKPIs').length, type: sent('MatkaTypeBreakdown').length, market: sent('MatkaMarketBreakdown').length }
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.equal(sent('MatkaKPIs').length, before.kpis + 1))
     await waitFor(() => assert.equal(sent('MatkaTypeBreakdown').length, before.type + 1))
     assert.equal(sent('MatkaMarketBreakdown').length, before.market)
@@ -532,7 +537,7 @@ describe('MatkaRiskReport filters, table and states', () => {
 
     await screen.findByText('Loading Matka breakdown')
     assert.equal(table().getAttribute('aria-busy'), 'true')
-    assert.equal(screen.queryByRole('group', { name: 'Matka statistics' }), null, 'no figures before the KPIs arrive')
+    assert.ok(screen.queryByRole('group', { name: 'Matka statistics' }) === null, 'no figures before the KPIs arrive')
 
     await act(async () => {
       release(data('matkaTypeBreakdown', []))

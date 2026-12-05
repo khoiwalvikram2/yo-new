@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { beforeEach, afterEach, describe, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import type { ConfirmOptions } from '@/ui/components/confirm'
 import AdvertisementsPage from './AdvertisementsPage'
 
@@ -56,7 +57,11 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-function page() { return render(<MemoryRouter><PageEyebrowProvider value="Configuration"><AdvertisementsPage /></PageEyebrowProvider></MemoryRouter>) }
+function page() { return render(<MemoryRouter><PageEyebrowProvider value="Configuration"><ToolbarProbe><AdvertisementsPage /></ToolbarProbe></PageEyebrowProvider></MemoryRouter>) }
+async function rowAction(title: string, action: 'Edit' | 'Delete') {
+  fireEvent.click(screen.getByRole('button', { name: `More actions for ${title}` }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: action }))
+}
 
 describe('advertisement management workflows', () => {
   test('each action toasts its own outcome once: the global notification link is told to stay quiet', () => {
@@ -71,26 +76,50 @@ describe('advertisement management workflows', () => {
     const image = screen.getByAltText('Welcome bonus')
     const tileClass = image.className
     fireEvent.error(image)
-    assert.equal(screen.queryByAltText('Welcome bonus'), null)
+    assert.ok(screen.queryByAltText('Welcome bonus') === null)
     const placeholder = screen.getByRole('img', { name: 'Welcome bonus' })
     assert.equal(placeholder.className.includes(tileClass), true, 'the placeholder keeps the thumbnail box')
     assert.equal(placeholder.getAttribute('title'), 'Welcome bonus')
-    assert.equal(screen.queryByText('Unavailable'), null)
+    assert.ok(screen.queryByText('Unavailable') === null)
   })
 
-  test('keeps list/aggregate query contracts, status filtering and client filters/export', () => {
+  test('the page grammar: the count in the toolbar, one strip, filters in the card head, one row menu, sentence case', async () => {
+    page()
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Configuration · 2 advertisements')
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    const strip = screen.getByRole('group', { name: 'Advertisement totals' })
+    assert.equal(strip.querySelectorAll('svg').length, 0)
+    for (const label of ['Active', 'Inactive', 'Banners', 'Promotional']) assert.ok(within(strip).getByText(label), label)
+    assert.ok(within(strip).queryByText('Featured') === null)
+    fireEvent.click(screen.getByRole('button', { name: /Insights/ }))
+    assert.ok(within(screen.getByRole('group', { name: 'Advertisement totals: featured' })).getByText('Featured'))
+    const card = screen.getByRole('region', { name: 'Advertisements' })
+    within(card).getByRole('searchbox', { name: 'Search advertisements' })
+    within(card).getByRole('combobox', { name: 'Device' })
+    const row = screen.getByText('Welcome bonus').closest('tr') as HTMLElement
+    assert.ok(within(row).getByText('Banner')); assert.ok(within(row).getByText('Both'))
+    assert.ok(within(row).queryByRole('button', { name: 'Edit Welcome bonus' }) === null)
+    within(row).getByRole('button', { name: 'More actions for Welcome bonus' })
+    // Export and Refresh are the page's menu; Create is the one ink button
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.ok(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    assert.ok(screen.getByRole('menuitem', { name: 'Export Excel' }))
+  })
+
+  test('keeps list/aggregate query contracts, status filtering and client filters/export', async () => {
     page()
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Advertisements' }))
     assert.ok(mocks.query.mock.calls.some(([, options]) => options.variables && options.errorPolicy === 'all'))
     assert.ok(mocks.query.mock.calls.some(([, options]) => !options.variables && options.errorPolicy === 'all'))
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'INACTIVE' } })
-    assert.equal(screen.queryByText('Welcome bonus'), null)
+    assert.ok(screen.queryByText('Welcome bonus') === null)
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: '' } })
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search advertisements' }), { target: { value: 'players' } })
-    assert.equal(screen.queryByText('Sports promo'), null)
+    assert.ok(screen.queryByText('Sports promo') === null)
     assert.ok(screen.getByText('Welcome bonus'))
     assert.equal((mocks.exportOptions as { data: unknown[] }).data.length, 1)
-    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export Excel' }))
     assert.equal(mocks.export.mock.calls.length, 1)
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     assert.ok(screen.getByText('Sports promo'))
@@ -115,12 +144,12 @@ describe('advertisement management workflows', () => {
       title: 'Deposit offer', subtitle: null, type: 'BANNER', url: null, order: null,
       status: 'ACTIVE', deviceType: 'BOTH', imageUrl: 'data:image/png;base64,QUJD',
     } } })
-    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Create Advertisement' }), null))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Create Advertisement' }) === null))
     assert.equal(mocks.refetch.mock.calls.length, 1)
   })
 
   test('edit preserves image/status and includes id while failed saves retain the drawer', async () => {
-    page(); fireEvent.click(screen.getByRole('button', { name: 'Edit Sports promo' }))
+    page(); await rowAction('Sports promo', 'Edit')
     const drawer = screen.getByRole('dialog', { name: 'Edit Advertisement' })
     assert.equal(within(drawer).getByRole('switch', { name: 'Status: Active' }).getAttribute('aria-checked'), 'false')
     mocks.mutation.mockResolvedValue({ data: { updateAdvertisement: { success: false, message: 'Save refused' } } })
@@ -138,7 +167,7 @@ describe('advertisement management workflows', () => {
     page()
     fireEvent.click(screen.getByRole('switch', { name: 'Active: Welcome bonus' }))
     await waitFor(() => assert.deepEqual(mocks.mutation.mock.calls[0][1], { variables: { input: { id: 'banner', status: 'INACTIVE' } } }))
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Welcome bonus' }))
+    await rowAction('Welcome bonus', 'Delete')
     const options = mocks.confirm.mock.calls[0][0] as ConfirmOptions
     assert.equal(options.title, 'Delete advertisement?')
     assert.equal(options.confirmLabel, 'Yes'); assert.equal(options.cancelLabel, 'No')

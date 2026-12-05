@@ -1,37 +1,24 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import {
-  IconBallFootball,
-  IconCash,
-  IconChartBar,
-  IconChartLine,
-  IconChartPie,
-  IconDice,
-  IconDownload,
-  IconPercentage,
-  IconRefresh,
-  IconShare,
-  IconStack2,
-  IconUsers,
-} from '@tabler/icons-react'
+import { useMemo, useState } from 'react'
+import { IconDownload, IconRefresh } from '@tabler/icons-react'
 import { useExport } from '@/shared/hooks/useExport'
 import { useAgentKPIs, useAgentTrends, useAgentPerformance, useAgentPlayerBreakdown } from '@/modules/reporting/hooks'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { DateRangeField } from '@/ui/components/DateRangeField'
 import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { Menu, MenuItem } from '@/ui/components/Menu'
+import { MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import type { PaginationProps } from '@/ui/components/Pagination'
 import { RadioGroup, type RadioOption } from '@/ui/components/RadioGroup'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { strokeFor } from '@/ui/components/icons'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
@@ -76,26 +63,8 @@ import styles from './AgentOverviewReport.module.css'
  * what changed is named in the page-migration record (task 127). */
 
 const TAB_ID_PREFIX = 'agent-overview'
-const GLYPH = 14
-
-const TAB_ICONS: Record<AgentOverviewTab, ReactNode> = {
-  ggr: <IconChartPie size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  activity: <IconChartLine size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  'top-players': <IconUsers size={GLYPH} stroke={strokeFor(GLYPH)} />,
-}
-
-const DOMAIN_ICONS: Record<AgentOverviewDomain, ReactNode> = {
-  all: <IconStack2 size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  sports: <IconBallFootball size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  casino: <IconDice size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  matka: <IconChartBar size={GLYPH} stroke={strokeFor(GLYPH)} />,
-}
-
-const TAB_ITEMS: readonly TabItem<AgentOverviewTab>[] = AGENT_OVERVIEW_TABS.map((tab) => ({
-  value: tab.value,
-  label: tab.label,
-  icon: TAB_ICONS[tab.value],
-}))
+/* The views read as one segmented control without glyphs (the page grammar), as on the other reports. */
+const TAB_ITEMS: readonly TabItem<AgentOverviewTab>[] = AGENT_OVERVIEW_TABS
 
 export default function AgentOverviewReport() {
   return (
@@ -159,12 +128,7 @@ function AgentOverviewReportContent() {
   const domainOptions = useMemo<RadioOption<AgentOverviewDomain>[]>(
     () => visibleAgentOverviewDomains(isAgent, agent?.allowedDomains).map((domain) => ({
       value: domain,
-      label: (
-        <span className={styles.optionLabel}>
-          <span className={styles.optionIcon} aria-hidden="true">{DOMAIN_ICONS[domain]}</span>
-          {AGENT_OVERVIEW_DOMAIN_LABELS[domain]}
-        </span>
-      ),
+      label: AGENT_OVERVIEW_DOMAIN_LABELS[domain],
     })),
     [agent?.allowedDomains, isAgent],
   )
@@ -340,57 +304,50 @@ function AgentOverviewReportContent() {
     variant: 'embedded',
   })
 
-  const headerActions = (
+  // The period stays in view in the toolbar; Refresh and the export are the page's menu (no ink button).
+  const periodField = (
+    <DateRangeField
+      label="Date Range"
+      size="md"
+      presets={AGENT_OVERVIEW_PRESETS}
+      appliedPreset={period.preset}
+      appliedFrom={period.dateFrom}
+      appliedTo={period.dateTo}
+      customValue="custom"
+      onApply={handleApply}
+      onReset={handleClearFilters}
+    />
+  )
+
+  const pageMenu = (
     <>
-      <DateRangeField
-        label="Date Range"
-        size="md"
-        presets={AGENT_OVERVIEW_PRESETS}
-        appliedPreset={period.preset}
-        appliedFrom={period.dateFrom}
-        appliedTo={period.dateTo}
-        customValue="custom"
-        onApply={handleApply}
-        onReset={handleClearFilters}
-      />
-      <Button
-        icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-        onClick={() => void refetchKPIs()}
-        loading={isLoading}
-      >
+      <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} disabled={isLoading} onSelect={() => void refetchKPIs()}>
         Refresh
-      </Button>
-      <Menu
-        trigger={(
-          <Button
-            variant="primary"
-            icon={<IconDownload size={16} stroke={strokeFor(16)} />}
-            loading={loading}
-          >
-            Export Report
-          </Button>
-        )}
-      >
-        <MenuItem onSelect={() => void handleExport('csv')}>Export as CSV</MenuItem>
-        <MenuItem onSelect={() => void handleExport('xlsx')}>Export as Excel</MenuItem>
-      </Menu>
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={loading} onSelect={() => void handleExport('csv')}>
+        Export as CSV
+      </MenuItem>
+      <MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={loading} onSelect={() => void handleExport('xlsx')}>
+        Export as Excel
+      </MenuItem>
     </>
   )
 
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Agent Overview Report"
-        sub="View comprehensive reports and analytics for your agent performance"
-        actions={headerActions}
+        sub={pageEyebrow}
+        actions={periodField}
+        menu={pageMenu}
       />
 
       <div className={styles.content}>
-        {/* Segmented Tabs */}
         <div className={styles.scroller}>
           <Tabs
             className={styles.rail}
+            variant="segmented"
             label="Agent Overview Report tabs selector"
             idPrefix={TAB_ID_PREFIX}
             items={TAB_ITEMS}
@@ -399,7 +356,6 @@ function AgentOverviewReportContent() {
           />
         </div>
 
-        {/* Domain Filter */}
         <div className={styles.scroller}>
           <RadioGroup
             className={styles.rail}
@@ -412,7 +368,6 @@ function AgentOverviewReportContent() {
           />
         </div>
 
-        {/* Error Display */}
         {errorLines.length > 0 ? (
           <Notice tone="error" title="Error Loading Data" live="assertive">
             {errorLines.map((line) => (
@@ -421,7 +376,6 @@ function AgentOverviewReportContent() {
           </Notice>
         ) : null}
 
-        {/* Tab Content */}
         <div
           role="tabpanel"
           id={tabPanelId(TAB_ID_PREFIX, activeTab)}
@@ -431,47 +385,39 @@ function AgentOverviewReportContent() {
           {activeTab === 'ggr' ? (
             kpis || kpisPending ? (
               <>
-                {/* KPI Cards */}
-                <div className={styles.statsZone}>
-                  <div className={styles.stats} role="group" aria-label="Agent overview totals" aria-busy={kpisPending || undefined}>
+                <div aria-busy={kpisPending || undefined}>
+                  <StatStrip label="Agent overview totals">
                     <Stat
+                      variant="bare"
                       label="Total Turnover"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.totalTurnover || 0))}
                       note={agentOverviewPeriodNote(period)}
-                      icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-                      hue="blu"
                       loading={kpisPending}
                     />
                     <Stat
+                      variant="bare"
                       label="Total GGR"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.totalGGR || 0))}
                       note="Gross gaming revenue"
-                      icon={<IconCash size={18} stroke={strokeFor(18)} />}
-                      hue="grn"
                       loading={kpisPending}
                     />
                     <Stat
+                      variant="bare"
                       label="Commission Earned"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.commissionEarned || 0))}
-                      note="All commissions"
-                      icon={<IconPercentage size={18} stroke={strokeFor(18)} />}
-                      hue="ind"
                       loading={kpisPending}
                     />
                     <Stat
+                      variant="bare"
                       label="Share Earned"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.shareEarned || 0))}
-                      note="All shares"
-                      icon={<IconShare size={18} stroke={strokeFor(18)} />}
-                      hue="red"
                       loading={kpisPending}
                     />
-                  </div>
+                  </StatStrip>
                 </div>
 
-                {/* Performance Table */}
                 {kpis && performance.length > 0 ? (
-                  <Card title="Agent Performance" body="table">
+                  <Card aria-label="Agent Performance" body="table">
                     <DataTable
                       label="Agent performance"
                       columns={performanceColumns}
@@ -499,7 +445,7 @@ function AgentOverviewReportContent() {
           ) : null}
 
           {activeTab === 'activity' ? (
-            <Card title="Activity Trends" body="table">
+            <Card aria-label="Activity Trends" body="table">
               <DataTable
                 label="Activity trends"
                 columns={trendColumns}
@@ -522,7 +468,7 @@ function AgentOverviewReportContent() {
           ) : null}
 
           {activeTab === 'top-players' ? (
-            <Card title="Top Players" body="table">
+            <Card aria-label="Top Players" body="table">
               <DataTable
                 label="Top players"
                 columns={playerColumns}

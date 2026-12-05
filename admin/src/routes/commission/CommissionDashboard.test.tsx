@@ -29,7 +29,9 @@ beforeEach(() => { state.agent = { id: 'agent-1', schemeType: 'COMMISSION' }; vi
 async function payDialog() {
   await screen.findAllByText('Partner with a descriptive account name')
   fireEvent.click(within(screen.getByRole('tablist', { name: 'Sub-agent cycle' })).getByRole('tab', { name: /Last Week/ }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Pay' }))
+  // the row's actions are one "…" menu (the page grammar)
+  fireEvent.click(await screen.findByRole('button', { name: 'More actions for Partner with a descriptive account name' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Pay' }))
   const dialog = await screen.findByRole('dialog', { name: /Pay commission/ })
   await within(dialog).findByText('Payable amount (fixed)')
   await waitFor(() => assert.ok(calls.some((call) => call.name === 'CommissionCycleReadiness')))
@@ -42,11 +44,24 @@ describe('commission overview', () => {
     // Receivable = the backend gross after tally (40), not GGR x rate (100); Payable = the sub-agents' effective (15);
     // My Share = the backend net (25 = 40 − 15). Every figure is converted once (x2).
     const receivable = await screen.findByRole('region', { name: 'Receivable' })
-    await within(receivable).findByText('INR 80.00'); assert.equal(within(receivable).queryByText('INR 200.00'), null)
+    await within(receivable).findByText('INR 80.00'); assert.ok(within(receivable).queryByText('INR 200.00') === null)
     assert.ok(within(receivable).getByText('INR 60.00')); assert.ok(within(receivable).getByText('INR 30.00')); assert.ok(within(receivable).getByText('INR -10.00'))
     assert.ok(within(screen.getByRole('region', { name: 'My Share' })).getByText('INR 50.00'))
     assert.ok(within(screen.getByRole('region', { name: 'Payable' })).getByText('INR 30.00'))
     assert.deepEqual(calls.find((call) => call.name === 'CommissionSummary')?.variables, { agentId: 'agent-1', periodFrom: '2026-10-05', periodTo: '2026-10-12' })
+    // The page grammar: GGR is one figure strip without a card title; no filler lines under the titles;
+    // the row actions are one menu, with no ink button in a row; the cycle switches are segmented; tally in sentence case.
+    const ggr = screen.getByRole('group', { name: 'GGR, total and by domain' })
+    assert.ok(within(ggr).getByText('Total GGR'))
+    assert.equal(ggr.querySelectorAll('svg').length, 0)
+    assert.ok(screen.queryByRole('heading', { name: 'GGR (Total & domain-wise)' }) === null)
+    for (const filler of ['View and manage commission earnings', 'Settle commission and view bet-level breakdown by cycle',
+      'Per-player GGR and commission breakdown for all players in your downline']) assert.ok(screen.queryByText(filler) === null, filler)
+    const subTable = screen.getByRole('table', { name: 'Sub-agent commissions' })
+    assert.ok(within(subTable).queryByRole('button', { name: 'Pay' }) === null)
+    assert.ok(within(subTable).queryByRole('button', { name: 'History' }) === null)
+    assert.ok(within(subTable).getAllByText(/^Tally (on|off)/).length > 0)
+    assert.ok(within(subTable).queryByText(/Tally (ON|OFF)/) === null)
     assert.ok(calls.some((call) => call.name === 'SubAgentCommissionSummaries' && call.variables.lastPaidBefore === '2026-09-28'))
     assert.equal(calls.some((call) => call.name === 'CommissionCycleReadiness'), false)
   })
@@ -76,7 +91,7 @@ describe('commission overview', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Pay this cycle' }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'PayCommission')))
     assert.deepEqual(calls.find((call) => call.name === 'PayCommission')?.variables, { input: { agentId: 'sub-1', amount: 250.25, periodFrom: '2026-09-28', periodTo: '2026-10-05', notes: 'Reviewed payout' } })
-    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: /Pay commission/ }), null))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: /Pay commission/ }) === null))
     assert.equal(state.success.mock.calls.length, 1)
   })
   test('failed payout retains the dialog and notes; not-ready cycles are inert', async () => {
@@ -96,7 +111,8 @@ describe('commission overview', () => {
   })
   test('history navigation and non-commission query skips remain', async () => {
     const view = page(); await screen.findAllByText('Partner with a descriptive account name')
-    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Partner with a descriptive account name' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'History' }))
     assert.equal(screen.getByLabelText('Location').textContent, '/commission/history?tab=subAgent&subAgentId=sub-1')
     view.unmount(); calls = []; state.agent = undefined; page()
     assert.ok(screen.getByText('Commission agent account required')); assert.deepEqual(calls, [])
@@ -111,12 +127,12 @@ describe('commission overview: loss carry-forward', () => {
     const lines = await within(receivable).findByLabelText('Loss carry-forward')
     assert.ok(within(lines).getByText('Loss carried from last week')); assert.ok(within(lines).getByText('\u2212INR 60.00'))
     assert.ok(within(lines).getByText("This week's loss (carries to next week)")); assert.ok(within(lines).getByText('\u2212INR 10.00'))
-    assert.equal(within(lines).queryByText('Not recovered (forgiven)'), null)
+    assert.ok(within(lines).queryByText('Not recovered (forgiven)') === null)
   })
   test('no carry figures, no carry lines', async () => {
     page(); await screen.findAllByText('Partner with a descriptive account name')
     const receivable = await screen.findByRole('region', { name: 'Receivable' })
     await within(receivable).findByText('INR 80.00')
-    assert.equal(within(receivable).queryByLabelText('Loss carry-forward'), null)
+    assert.ok(within(receivable).queryByLabelText('Loss carry-forward') === null)
   })
 })

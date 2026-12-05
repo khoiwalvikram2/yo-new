@@ -32,6 +32,7 @@ import {
   type PgBossScheduleRow,
   type RunRow,
 } from '../snapshotHealthModel'
+import { sentenceCase } from '../../settlement/sentenceCase'
 import styles from '../SnapshotHealthPage.module.css'
 
 const RUNS_PAGE = 25
@@ -202,7 +203,7 @@ export function SnapshotHealthRunsEvents() {
       key: 'status',
       header: 'Status',
       width: 100,
-      cell: (r) => <StatusPill tone={runStatusTone(r.status)}>{r.status}</StatusPill>,
+      cell: (r) => <StatusPill tone={runStatusTone(r.status)}>{sentenceCase(r.status)}</StatusPill>,
     },
     {
       key: 'summary',
@@ -220,7 +221,7 @@ export function SnapshotHealthRunsEvents() {
       key: 'level',
       header: 'Level',
       width: 72,
-      cell: (e) => <StatusPill tone={eventLevelTone(e.level)}>{e.level}</StatusPill>,
+      cell: (e) => <StatusPill tone={eventLevelTone(e.level)}>{sentenceCase(e.level)}</StatusPill>,
     },
     {
       key: 'eventType',
@@ -246,6 +247,7 @@ export function SnapshotHealthRunsEvents() {
           <Tabs
             className={styles.tabs}
             label="Pipeline runs & events"
+            variant="segmented"
             idPrefix={TABS_ID}
             value={tab}
             items={TAB_ITEMS}
@@ -367,7 +369,7 @@ export function SnapshotHealthRunsEvents() {
         title="Run events"
         sub={selectedRun ? (
           <StatusPill tone={runStatusTone(selectedRun.status)}>
-            {selectedRun.trigger} · {selectedRun.status}
+            {selectedRun.trigger} · {sentenceCase(selectedRun.status)}
           </StatusPill>
         ) : undefined}
         size="lg"

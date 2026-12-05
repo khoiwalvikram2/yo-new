@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useQuery } from '@apollo/client';
-import { IconCash, IconCalendar, IconDownload } from '@tabler/icons-react';
+import { IconCalendar, IconDownload } from '@tabler/icons-react';
 import { useTableExport } from '@/shared/hooks/useTableExport';
 import type { TableExportColumn } from '@/shared/utils/tableExport';
 import { useCurrency } from '@/shared/core/CurrencyContext';
@@ -73,7 +73,7 @@ export function PendingCommissionSection() {
     { key: 'pendingCommission', header: 'Pending', cell: row => <strong className={Number(row.pendingCommission ?? 0) > 0 ? styles.positive : styles.muted}>{formatCurrency(Number(row.pendingCommission ?? 0))}</strong> },
     { key: 'totalPaid', header: 'Total Paid', cell: row => formatCurrency(Number(row.totalPaid ?? 0)) },
     { key: 'lastPaidAt', header: 'Last Paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
-    { key: 'actions', header: 'Actions', cell: row => <Button variant="primary" size="sm" icon={<IconCash size={15} />} onClick={() => handlePayClick(row)} disabled={!(row.pendingCommission > 0.01)}>Pay Commission</Button> },
+    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => handlePayClick(row)} disabled={!(row.pendingCommission > 0.01)}>Pay Commission</Button> },
   ];
   const table = useSettlementTable(summaries, columns, 10);
   const toggle = (key: string) => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });

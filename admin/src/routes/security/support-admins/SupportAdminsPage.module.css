@@ -14,12 +14,13 @@
   min-width: 0;
 }
 
-/* The legacy 288px (w-72) search, now in the card tools beside Export (.card-tools M:867). It takes the row
-   when the tools wrap on a narrow card. BEYOND-MOCKUP: the mockup has no in-page search. */
+/* The table card's head (the page grammar): one search across the card, as the mockup's queue. */
+.cardHead {
+  padding: 16px var(--card-pad) 12px;
+}
+
 .search {
-  flex: 1 1 220px;
-  width: 288px;
-  max-width: 100%;
+  width: 100%;
   min-width: 0;
 }
 
@@ -378,12 +379,12 @@
 
 .before {
   color: var(--neg-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .after {
   color: var(--pos-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* The drawer footer: the legacy info hint on the left, the actions on the right (.dr-foot M:1165-1167). */

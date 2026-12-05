@@ -3,6 +3,7 @@ import { differenceInCalendarDays } from 'date-fns'
 import { ADMIN_TZ, isDayString } from '@/ui/components/istDate'
 import type { StatusPillTone } from '@/ui/components/StatusPill'
 import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
+import { sentenceCase } from '../settlement/sentenceCase'
 
 /* The logic of /reporting/players/activity, out of the page and free of React (page migration C, W3
  * Task 123). Every rule here is the legacy page's own: the per-player merge of the three domain
@@ -424,8 +425,9 @@ export function playerStatusTone(status: string): StatusPillTone {
   return 'neutral'
 }
 
+/** The status word as people read it ("Active", "Pending review"); filters and the server keep the raw value. */
 export function playerStatusLabel(status: string): string {
-  return String(status).toUpperCase()
+  return sentenceCase(String(status))
 }
 
 export function formatBettingFrequency(value: number): string {
@@ -446,6 +448,6 @@ export function playerCountLabel(count: number): string {
  */
 export function playerActivityEmptyText(filteredCount: number, isLoading: boolean): string {
   return filteredCount === 0 && !isLoading
-    ? 'No players found for the selected period. Try adjusting the date range or search.'
+    ? 'No players in this period'
     : 'No data'
 }

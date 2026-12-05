@@ -282,7 +282,6 @@ function RoleForm({
 
       <Card
         title="Role Permissions"
-        sub="Configure granular access for each module"
         body="flush"
         className={styles.permissionsCard}
       >

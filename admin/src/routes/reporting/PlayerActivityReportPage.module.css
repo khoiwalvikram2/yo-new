@@ -7,65 +7,20 @@
    a phone (M:1603-1604). */
 .content {
   display: grid;
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
 }
 
-/* BEYOND-MOCKUP: the KPI row decides its columns on its own width, not the viewport's (the context
-   panel takes 205px). The mockup's arithmetic (M:797-807) applied to the kit Stat card: 14px insets, a
-   40px tile, a 10px gap and the widest figure the page shows (~194px for ₹99,99,99,999.00 at 24px/700)
-   need a 274px card, so two across from 568px and four across from 1160px. One column below that,
-   with the phone gap, as .kpis does (M:808, M:1603). */
-.statsFrame {
-  min-width: 0;
-  container: player-activity-stats / inline-size;
-}
-
-.stats {
+/* The card head holds the search, the period and the domain tabs (the page grammar). */
+.cardHead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  justify-items: start;
+  gap: 12px;
+  padding: 16px var(--card-pad) 12px;
 }
 
-@container player-activity-stats (min-width: 568px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-  }
-}
-
-@container player-activity-stats (min-width: 1160px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* The domain strip keeps its natural width and scrolls sideways when the column is narrower, as the
-   legacy strip did; the thin scrollbar is the mockup's (M:488-495). */
-.domainScroller {
-  min-width: 0;
+.cardHead > * {
   max-width: 100%;
-  padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--sb) transparent;
-}
-
-.domainScroller::-webkit-scrollbar {
-  height: 6px;
-}
-
-.domainScroller::-webkit-scrollbar-thumb {
-  background: var(--sb);
-  border-radius: var(--ui-radius);
-}
-
-.domainTabs {
-  width: max-content;
-}
-
-.panel {
-  min-width: 0;
 }
 
 /* The table card (.card M:853-856 and .tw M:961 through the kit Card and DataTable). It is an
@@ -107,18 +62,18 @@
 .moneyIn,
 .gain {
   color: var(--pos-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .moneyOut,
 .loss {
   color: var(--neg-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .payout {
   color: var(--h-amb);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -138,13 +93,13 @@
 
 .strong {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .agent {
   color: var(--h-vio);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* win rate: a 44px bar (full at 100%) before the figure */
@@ -187,7 +142,7 @@
 /* The phone number links to the player's profile: the mockup's .linkbtn (M:879-886). */
 .playerLink {
   border-radius: var(--ui-radius);
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -200,7 +155,7 @@
 }
 
 .playerLink:active {
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   text-decoration-color: currentColor;
 }
 

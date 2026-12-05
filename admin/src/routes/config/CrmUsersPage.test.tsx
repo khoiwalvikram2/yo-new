@@ -25,6 +25,7 @@ import {
 } from '@/lib/graphql/crm'
 import type { ConfirmOptions } from '@/ui/components/confirm'
 import CrmUsersPage from './CrmUsersPage'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 
 const feedback = vi.hoisted(() => ({ toast: vi.fn(), confirm: vi.fn(), rbac: vi.fn() }))
 
@@ -198,7 +199,9 @@ function renderPage() {
     <MockedProvider mocks={mocks()}>
       <MemoryRouter>
         <PageEyebrowProvider value="System">
-          <CrmUsersPage />
+          <ToolbarProbe>
+            <CrmUsersPage />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -223,6 +226,27 @@ function lastToast() {
 
 async function openDialog(trigger: string, title: string) {
   fireEvent.click(button(trigger))
+  return screen.findByRole('dialog', { name: title })
+}
+
+/** A row's actions live in its one "…" menu. */
+async function rowMenu(name: string): Promise<HTMLElement> {
+  fireEvent.click(button(`More actions for ${name}`))
+  return screen.findByRole('menu')
+}
+
+async function closeMenu(menu: HTMLElement) {
+  fireEvent.keyDown(menu, { key: 'Escape' })
+  await waitFor(() => assert.ok(screen.queryByRole('menu') === null))
+}
+
+async function rowAction(name: string, action: string) {
+  const menu = await rowMenu(name)
+  fireEvent.click(within(menu).getByRole('menuitem', { name: action }))
+}
+
+async function openRowDialog(name: string, action: string, title: string) {
+  await rowAction(name, action)
   return screen.findByRole('dialog', { name: title })
 }
 
@@ -266,11 +290,12 @@ describe('CrmUsersPage', () => {
     assert.equal(screen.queryByRole('combobox', { name: 'Whitelabel' }), null)
 
     assert.ok(screen.getByRole('heading', { level: 1, name: 'CRM Users' }))
-    assert.ok(screen.queryByText('System') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 2 CRM users')
     assert.ok(screen.queryByText(
         'Logins for the CRM at crm.<your domain>. These are separate accounts from the admin panel — a CRM user cannot sign in here, and an admin cannot sign in there.',
       ) === null)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'CRM Users' }))
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the table card does not repeat the title')
+    assert.ok(screen.getByRole('region', { name: 'CRM users' }))
     assert.ok(screen.getByText('2 of 5 seats used'))
     assert.ok(screen.queryByText('Every seat is taken. A Super Admin can raise the allowance.') === null)
     assert.equal(button('New CRM user').disabled, false)
@@ -282,22 +307,31 @@ describe('CrmUsersPage', () => {
     const asha = rowOf('Asha Menon')
     assert.ok(within(asha).getByText('asha'))
     assert.ok(within(asha).getByText('Retention'))
-    assert.ok(within(asha).getByText('ACTIVE'))
-    assert.ok(within(asha).getByText('must change password'))
+    assert.ok(within(asha).getByText('Active'))
+    assert.ok(within(asha).getByText('Must change password'))
     assert.ok(
       within(asha).getByText(
         new Date('2026-10-04T09:48:00.000Z').toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
       ),
     )
-    for (const name of ['Edit Asha Menon', 'Roles for Asha Menon', 'Reset password for Asha Menon', 'Suspend Asha Menon', 'Remove Asha Menon']) {
-      assert.equal(within(asha).getByRole('button', { name }).hasAttribute('disabled'), false, name)
+    assert.equal(within(asha).getAllByRole('button').length, 1, 'one row icon: the "…" menu')
+    let menu = await rowMenu('Asha Menon')
+    assert.deepStrictEqual(
+      within(menu).getAllByRole('menuitem').map((item) => item.textContent),
+      ['Edit', 'Roles', 'Reset password', 'Suspend', 'Remove'],
+    )
+    for (const item of within(menu).getAllByRole('menuitem')) {
+      assert.equal(item.hasAttribute('disabled'), false, item.textContent ?? '')
     }
+    await closeMenu(menu)
 
     const vivek = rowOf('Vivek T.')
     assert.ok(within(vivek).getByText('None'), 'no roles')
-    assert.ok(within(vivek).getByText('SUSPENDED'))
-    assert.equal(within(vivek).queryByText('must change password'), null)
-    assert.ok(within(vivek).getByRole('button', { name: 'Reinstate Vivek T.' }))
+    assert.ok(within(vivek).getByText('Suspended'))
+    assert.equal(within(vivek).queryByText('Must change password'), null)
+    menu = await rowMenu('Vivek T.')
+    assert.ok(within(menu).getByRole('menuitem', { name: 'Reinstate' }))
+    await closeMenu(menu)
     assert.equal(within(vivek).getAllByText('—').length, 2, 'no username and never seen')
   })
 
@@ -323,8 +357,9 @@ describe('CrmUsersPage', () => {
     )
     assert.ok(screen.queryByText(/seats used/) === null)
     assert.equal(button('New CRM user').disabled, true)
-    for (const name of ['Edit Asha Menon', 'Roles for Asha Menon', 'Reset password for Asha Menon', 'Suspend Asha Menon', 'Remove Asha Menon']) {
-      assert.equal(button(name).disabled, true, name)
+    const menu = await rowMenu('Asha Menon')
+    for (const name of ['Edit', 'Roles', 'Reset password', 'Suspend', 'Remove']) {
+      assert.equal(within(menu).getByRole('menuitem', { name }).hasAttribute('disabled'), true, name)
     }
     assert.deepStrictEqual(server.roleQueries, [], 'roles are not read while the CRM is off')
   })
@@ -349,13 +384,13 @@ describe('CrmUsersPage', () => {
   test('Suspend sends the next status and reports with the legacy toast, then reloads', async () => {
     renderPage()
     await loaded()
-    fireEvent.click(button('Suspend Asha Menon'))
+    await rowAction('Asha Menon', 'Suspend')
     await waitFor(() => assert.equal(server.calls.whitelabelCrmSetUserStatus?.length, 1))
     assert.deepStrictEqual(server.calls.whitelabelCrmSetUserStatus?.[0], { tenant: null, id: 'u1', status: 'SUSPENDED' })
     await waitFor(() => assert.deepStrictEqual(lastToast(), { title: 'Saved', message: 'Status changed', tone: 'ok', duration: 4500 }))
     await waitFor(() => assert.equal(server.userQueries.length, 2))
 
-    fireEvent.click(button('Reinstate Vivek T.'))
+    await rowAction('Vivek T.', 'Reinstate')
     await waitFor(() => assert.equal(server.calls.whitelabelCrmSetUserStatus?.length, 2))
     assert.deepStrictEqual(server.calls.whitelabelCrmSetUserStatus?.[1], { tenant: null, id: 'u2', status: 'ACTIVE' })
   })
@@ -363,7 +398,7 @@ describe('CrmUsersPage', () => {
   test('Remove asks with the legacy copy and removes only when confirmed', async () => {
     renderPage()
     await loaded()
-    fireEvent.click(button('Remove Asha Menon'))
+    await rowAction('Asha Menon', 'Remove')
     await waitFor(() => assert.equal(feedback.confirm.mock.calls.length, 1))
     const options = feedback.confirm.mock.calls[0]?.[0] as ConfirmOptions
     assert.deepStrictEqual(
@@ -383,7 +418,7 @@ describe('CrmUsersPage', () => {
       await confirmOptions.onConfirm?.()
       return true
     })
-    fireEvent.click(button('Remove Asha Menon'))
+    await rowAction('Asha Menon', 'Remove')
     await waitFor(() => assert.equal(server.calls.whitelabelCrmDeleteUser?.length, 1))
     assert.deepStrictEqual(server.calls.whitelabelCrmDeleteUser?.[0], { tenant: null, id: 'u1' })
     await waitFor(() => assert.deepStrictEqual(lastToast(), { title: 'Saved', message: 'User removed', tone: 'ok', duration: 4500 }))
@@ -457,7 +492,7 @@ describe('CrmUsersPage', () => {
   test('Edit opens with the record already in the form and sends id, name, email and phone', async () => {
     renderPage()
     await loaded()
-    const dialog = await openDialog('Edit Asha Menon', 'Edit Asha Menon')
+    const dialog = await openRowDialog('Asha Menon', 'Edit', 'Edit Asha Menon')
     const name = within(dialog).getByRole('textbox', { name: 'Name' }) as HTMLInputElement
     assert.equal(name.value, 'Asha Menon', 'the first render already holds the record')
     assert.equal((within(dialog).getByRole('textbox', { name: 'Email' }) as HTMLInputElement).value, '')
@@ -482,7 +517,7 @@ describe('CrmUsersPage', () => {
   test('Reset password: one message for a short password, then the exact variables; the next opening is empty', async () => {
     renderPage()
     await loaded()
-    let dialog = await openDialog('Reset password for Asha Menon', 'Reset password for Asha Menon')
+    let dialog = await openRowDialog('Asha Menon', 'Reset password', 'Reset password for Asha Menon')
     assert.ok(within(dialog).getByText(/so a password you send over chat cannot stay in use\./))
     let password = within(dialog).getByLabelText('New password') as HTMLInputElement
     await waitFor(() => assert.ok(document.activeElement === password, 'focus starts in New password'))
@@ -494,7 +529,7 @@ describe('CrmUsersPage', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the dialog closed'))
-    dialog = await openDialog('Reset password for Asha Menon', 'Reset password for Asha Menon')
+    dialog = await openRowDialog('Asha Menon', 'Reset password', 'Reset password for Asha Menon')
     password = within(dialog).getByLabelText('New password') as HTMLInputElement
     assert.equal(password.value, '', 'a typed password does not survive Cancel')
 
@@ -515,7 +550,7 @@ describe('CrmUsersPage', () => {
     renderPage()
     await loaded()
     await waitFor(() => assert.equal(server.roleQueries.length, 1))
-    const dialog = await openDialog('Roles for Asha Menon', 'Roles for Asha Menon')
+    const dialog = await openRowDialog('Asha Menon', 'Roles', 'Roles for Asha Menon')
     assert.ok(within(dialog).getByRole('button', { name: 'Remove Retention' }), 'the record roles are chosen at first render')
     fireEvent.keyDown(within(dialog).getByRole('combobox', { name: 'Roles' }), { key: 'ArrowDown' })
     await screen.findByRole('listbox')

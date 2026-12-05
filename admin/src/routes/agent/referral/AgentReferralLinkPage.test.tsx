@@ -186,7 +186,9 @@ describe('/agent/referral', () => {
     renderPage()
     await screen.findByText('Your Referral Link')
     const before = calls.filter((call) => call.operationName === 'AgentReferralLink').length
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    // Refresh is in the page's "…" menu (the toolbar's, in the shell).
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => {
       expect(calls.filter((call) => call.operationName === 'AgentReferralLink').length).toBeGreaterThan(before)
     })

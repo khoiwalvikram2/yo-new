@@ -16,6 +16,7 @@ import {
   SUPPORT_ADMINS,
 } from '@/lib/graphql/rbac'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../../settlement/ToolbarProbe'
 import type { Role } from '@/state/rbacStore'
 import {
   AUDIT_QUERY,
@@ -166,7 +167,9 @@ function renderPage() {
   return render(
     <MemoryRouter>
       <PageEyebrowProvider value="System">
-        <SupportAdminsPage />
+        <ToolbarProbe>
+          <SupportAdminsPage />
+        </ToolbarProbe>
       </PageEyebrowProvider>
     </MemoryRouter>,
   )
@@ -239,7 +242,8 @@ describe('/security/support-admins', () => {
     assert.ok(screen.queryByText('Current User') === null)
     assert.ok(screen.getByText('Online'))
     assert.ok(screen.getByText('Role Assigned'))
-    assert.ok(screen.getByText('2 admins'))
+    // The count is the toolbar's second line.
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 2 admins')
     assert.deepEqual(mocks.guardCalls[0], {
       required: [{ domain: 'security.support-admins', actions: ['view'] }],
       requireAny: undefined,
@@ -251,7 +255,8 @@ describe('/security/support-admins', () => {
     assert.equal(exported.sheetName, 'Support Admins')
     assert.equal(exported.title, 'Support Admins — 2 admin(s)')
     assert.equal((exported.data as AdminUser[]).length, 2)
-    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export Excel' }))
     assert.equal(mocks.handleExport.mock.calls.length, 1)
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search support admins' }), { target: { value: 'viewer' } })
@@ -271,7 +276,7 @@ describe('/security/support-admins', () => {
     mocks.allowed = new Set(['security.roles:assign'])
     renderPage()
     assert.ok(screen.getAllByRole('heading', { level: 1, name: 'Support Admins' }).length >= 1)
-    assert.equal(screen.queryByRole('button', { name: 'Create Support Admin' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Create Support Admin' }) === null)
   })
 
   test('validates and creates with the exact legacy input, then refetches and closes', async () => {
@@ -304,7 +309,8 @@ describe('/security/support-admins', () => {
 
   test('manages roles and shows the selected administrator activity without changing query contracts', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Manage roles for Asha Menon' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Asha Menon' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage Roles' }))
     const drawer = await screen.findByRole('dialog', { name: 'Manage Roles - Administrator' })
     assert.ok(within(drawer).getByText('payments: 2 actions'))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Assign' }))

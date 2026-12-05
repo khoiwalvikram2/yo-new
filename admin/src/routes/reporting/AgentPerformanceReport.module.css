@@ -12,37 +12,28 @@
   display: none;
 }
 
-/* The sections stack like the content column .gcol (M:898): 20px apart, 16px on a phone (M:1605). */
+/* The sections stack 24px apart, 16px on a phone. */
 .content {
   display: grid;
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
 }
 
-/* The four figures (.kpis M:808-810). The mockup steps them by viewport; this row answers to its own
-   width, because the context panel takes 205px of it (definition of done item 17). A ₹99,99,99,999.00
-   figure needs about 290px of tile, so two across from 600px and four from 1200px (Task 127's measure). */
+/* The figure strip's wrapper only carries aria-busy while the figures load. */
 .statsZone {
-  container-type: inline-size;
   min-width: 0;
 }
 
-.stats {
+/* The card head holds the search, the period, the agent type and the domain (the page grammar). */
+.cardHead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px; /* .kpis gap M:808 */
+  justify-items: start;
+  gap: 12px;
+  padding: 16px var(--card-pad) 12px;
 }
 
-@container (min-width: 600px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1200px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.cardHead > * {
+  max-width: 100%;
 }
 
 /* BEYOND-MOCKUP: the agent-type and domain rails (the segmented look of .seg M:777-794) keep their
@@ -68,19 +59,6 @@
 
 .rail {
   width: max-content;
-}
-
-/* A domain's glyph sits beside its name as the segmented buttons draw it (.seg button M:781-785). */
-.optionLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.optionIcon {
-  display: flex;
-  flex: none;
 }
 
 /* The table wrapper takes focus (tabindex -1) only when a pressed crumb has taken the drill-down path
@@ -211,7 +189,7 @@
 /* The cut keeps the legacy green emphasis and GGR the legacy signed colours, on the semantic inks
    (.kpi-d.up / .kpi-d.down M:839-840); a loss also carries its minus sign. */
 .amount {
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -229,13 +207,9 @@
   }
 }
 
-/* the phone step of the page's vertical rhythm (.gcol M:1605, .kpis M:1603) */
+/* the phone step of the page's vertical rhythm (.gcol M:1605) */
 @media (max-width: 767px) {
   .content {
     gap: 16px;
-  }
-
-  .stats {
-    gap: 14px;
   }
 }

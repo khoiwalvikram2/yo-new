@@ -223,7 +223,7 @@ export function filterAgentPerfRows(rows: readonly AgentPerfRow[], level: string
 }
 
 export function agentPerfSearchPlaceholder(level: string): string {
-  return level === 'player' ? 'Search by username, ID...' : 'Search by agent name, ID...'
+  return level === 'player' ? 'Username or ID' : 'Agent name or ID'
 }
 
 /** A row's key; `index` is its place on the page, as antd passed it. */

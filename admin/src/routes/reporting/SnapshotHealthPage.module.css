@@ -6,7 +6,7 @@
 /* The page's groups stack with the mockup's column gap (.gcol M:898). */
 .content {
   display: grid;
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
 }
 
@@ -37,36 +37,6 @@
   font-size: var(--t-cap);
   line-height: var(--l-cap);
   overflow-wrap: anywhere;
-}
-
-/* ---------- pipeline status ---------- */
-
-/* BEYOND-MOCKUP: the four status figures sit in one card (bare Stats, no card inside a card). The
-   frame is the container the grid measures, so the panel opening or closing re-flows it. */
-.statsFrame {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.statGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  min-width: 0;
-}
-
-/* A 24px `2026-10-08 05:30` needs about 255px with its 40px tile; two or four columns open only when
-   every column keeps that room with a margin (272px and 263px at the two thresholds). */
-@container (min-width: 560px) {
-  .statGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1100px) {
-  .statGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 /* ---------- gaps and backfill ---------- */

@@ -16,36 +16,13 @@
 
 .content {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   min-width: 0;
 }
 
 /* The four totals (.kpis M:808-810). The row answers to its own width, not the viewport, because the
    context panel takes 205px of it (definition of done item 17): two across from 520px, four from
    1040px (each tile needs about 240px for "Pending / processing" beside its 40px glyph tile). */
-.statsZone {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px; /* .kpis gap M:808 */
-}
-
-@container (min-width: 520px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1040px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 .tabPanel {
   min-width: 0;
 }
@@ -129,8 +106,31 @@
 }
 
 .typeCellName {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
+  font: inherit;
   font-weight: 500;
+  text-align: left;
+}
+
+button.typeCellName {
+  cursor: pointer;
+}
+
+button.typeCellName:hover,
+button.typeCellName:focus-visible {
+  text-decoration: underline;
+}
+
+.cardHead {
+  padding: 16px var(--card-pad) 12px;
+}
+
+/* the page's two tabs sit at their own width, not stretched over the page */
+.pageTabs {
+  justify-self: start;
 }
 
 /* BEYOND-MOCKUP: the list view prints the whole description, as the legacy table did, so it wraps in
@@ -418,8 +418,7 @@
 /* the phone step of the page's vertical rhythm (M:1603-1606) */
 @media (max-width: 767px) {
   .content,
-  .panel,
-  .stats {
+  .panel {
     gap: 14px;
   }
 }

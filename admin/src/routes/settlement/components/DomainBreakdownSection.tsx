@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { IconChartBar, IconInfoCircle } from '@tabler/icons-react';
+import { IconInfoCircle } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { Card } from '@/ui/components/Card';
 import { Button } from '@/ui/components/Button';
@@ -17,7 +17,7 @@ export function DomainBreakdownSection({ isAgent, agentSchemeType, settlement, p
   if (isAgent && agentSchemeType === 'COMMISSION') return <Card title="Domain Breakdown"><div className={styles.stack}><p className={styles.note}>Domain breakdown is available for P&L settlement agents. Commission agents can see breakdown in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/overview')}>Go to Commission</Button></div></Card>;
   if (isAgent && settlement) {
     const rows = agentSettlementDomains(settlement);
-    if (!rows.length) return <Card title={<span className={styles.inline}><IconChartBar size={18} aria-hidden="true" />Domain Breakdown</span>}><EmptyState title="No domain data available" /></Card>;
+    if (!rows.length) return <Card title="Domain Breakdown"><EmptyState title="No domain data available" /></Card>;
     const totalPL = rows.reduce((sum, row) => sum + Math.abs(row.pl), 0);
     // Players' P/L (negative = players lost), your share (positive = you earn) and the platform's cut (|P/L| − |share|).
     const shareTone = (value: number) => value > 0 ? styles.positive : value < 0 ? styles.negative : undefined;
@@ -31,7 +31,7 @@ export function DomainBreakdownSection({ isAgent, agentSchemeType, settlement, p
       { key: 'cutAmount', header: 'Platform Cut', cell: row => money(row.cutAmount), footer: money(rows.reduce((sum, row) => sum + row.cutAmount, 0)) },
       { key: 'contribution', header: 'Contribution %', cell: row => `${(totalPL > 0 ? Math.abs(row.pl) / totalPL * 100 : 0).toFixed(1)}%`, footer: '100%' },
     ];
-    return <Card title={<span className={styles.inline}><IconChartBar size={18} aria-hidden="true" />Domain Breakdown</span>} body="table"><DataTable label="Domain Breakdown" rows={rows} columns={columns} rowKey={row => row.key} pagination={false} empty="No domain data available" /></Card>;
+    return <Card title="Domain Breakdown" body="table"><DataTable label="Domain Breakdown" rows={rows} columns={columns} rowKey={row => row.key} pagination={false} empty="No domain data available" /></Card>;
   }
   if (!isAgent && pendingSettlements) {
     const rows = aggregateSettlementDomains(pendingSettlements); const totalAbsPL = rows.reduce((sum, row) => sum + Math.abs(row.pl), 0);
@@ -44,7 +44,7 @@ export function DomainBreakdownSection({ isAgent, agentSchemeType, settlement, p
       { key: 'count', header: 'Agent Count', cell: row => row.count },
       { key: 'contribution', header: 'Contribution %', cell: row => `${(totalAbsPL > 0 ? Math.abs(row.pl ?? 0) / totalAbsPL * 100 : 0).toFixed(1)}%` },
     ];
-    return <Card title={<span className={styles.inline}><IconChartBar size={18} aria-hidden="true" />Domain Breakdown (Aggregate)</span>} sub="Per-domain totals from pending settlements. Players' P/L: negative = players lost. Agent Share: positive = the agents earn. Platform Cut: what the platform keeps (|P/L| − |agent share|), summed across agents." body="table"><DataTable label="Domain Breakdown (Aggregate)" rows={rows} columns={columns} rowKey={row => row.key} pagination={false} empty="No domain data available" /></Card>;
+    return <Card title="Domain Breakdown (Aggregate)" sub="Per-domain totals from pending settlements. Players' P/L: negative = players lost. Agent Share: positive = the agents earn. Platform Cut: what the platform keeps (|P/L| − |agent share|), summed across agents." body="table"><DataTable label="Domain Breakdown (Aggregate)" rows={rows} columns={columns} rowKey={row => row.key} pagination={false} empty="No domain data available" /></Card>;
   }
   return <Card title="Domain Breakdown"><EmptyState title="No domain breakdown data available" /></Card>;
 }

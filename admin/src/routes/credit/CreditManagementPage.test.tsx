@@ -131,8 +131,8 @@ describe('the Chips page (/credit)', () => {
     mount()
     const table = await screen.findByRole('table', { name: 'Root accounts' })
     await within(table).findByText('root1')
-    assert.equal(screen.queryByRole('button', { name: 'Deposit chips to root1' }), null)
-    assert.equal(screen.queryByRole('button', { name: 'Set credit reference for wlplayer' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Deposit chips to root1' }) === null)
+    assert.ok(screen.queryByRole('button', { name: 'Set credit reference for wlplayer' }) === null)
   })
 
   test('without the whitelabel role the page asks for credit.management:view, and a refusal reads nothing', async () => {
@@ -148,7 +148,7 @@ describe('the Chips page (/credit)', () => {
     useAuthStore.setState({ roles: ['Finance Manager'], permissions: [{ domain: 'credit.management', actions: ['view'] }] }); guard.allowed = false
     mount()
     await within(screen.getByRole('group', { name: 'Whitelabel pool' })).findByText('INR 1000000.00')
-    assert.equal(screen.queryByRole('alert'), null)
+    assert.ok(screen.queryByRole('alert') === null)
     assert.equal(guard.calls.length, 0, 'the shared rule admitted it; the guard only words a refusal')
   })
 
@@ -183,7 +183,9 @@ describe('the Chips page (/credit)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Root accounts' }))
     await screen.findByText('root1')
     const before = { pool: callsOf('ChipPool').length, downline: callsOf('ChipDownline').length }
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    // Refresh is in the page's "…" menu (the toolbar's, in the shell).
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.ok(callsOf('ChipPool').length > before.pool))
     await waitFor(() => assert.ok(callsOf('ChipDownline').length > before.downline))
     fireEvent.click(screen.getByRole('tab', { name: 'Pool statement' }))
