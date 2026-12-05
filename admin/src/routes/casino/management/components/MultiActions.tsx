@@ -1,6 +1,5 @@
 import { IconSettings, IconX } from '@tabler/icons-react'
 import { Button } from '@/ui/components/Button'
-import { StatusPill } from '@/ui/components/StatusPill'
 import { strokeFor } from '@/ui/components/icons'
 import styles from '../ManagementPage.module.css'
 
@@ -11,13 +10,11 @@ interface MultiActionsProps {
 }
 
 export function MultiActions({ selectedCount, onUpdate, onClear }: MultiActionsProps) {
-  if (selectedCount <= 0) {
-    return <span className={styles.selectionHint}>Select one or more games to update settings</span>
-  }
+  if (selectedCount <= 0) return null
 
   return (
     <div className={styles.multiActions}>
-      <StatusPill status="active">{selectedCount} selected</StatusPill>
+      <span className={styles.selectedCount}>{selectedCount} selected</span>
       <Button
         variant="primary"
         icon={<IconSettings size={14} stroke={strokeFor(14)} />}

@@ -171,15 +171,15 @@ describe('casino management model', () => {
     assert.equal(categoryLabel('ALL'), 'All Categories')
   })
 
-  test('derives the three visible access states', () => {
-    assert.deepEqual(gameAccessStatus({ isActive: false, tenantEnabled: true }), { label: 'BLOCKED', tone: 'neg' })
-    assert.deepEqual(gameAccessStatus({ isActive: true, tenantEnabled: true }), { label: 'ENABLED', tone: 'ok' })
-    assert.deepEqual(gameAccessStatus({ isActive: true, tenantEnabled: false }), { label: 'DISABLED', tone: 'muted' })
+  test('derives the three visible access states, in sentence case', () => {
+    assert.deepEqual(gameAccessStatus({ isActive: false, tenantEnabled: true }), { label: 'Blocked', tone: 'neg' })
+    assert.deepEqual(gameAccessStatus({ isActive: true, tenantEnabled: true }), { label: 'Enabled', tone: 'ok' })
+    assert.deepEqual(gameAccessStatus({ isActive: true, tenantEnabled: false }), { label: 'Disabled', tone: 'muted' })
   })
 
   test('core mode shows the platform flag, the only status a game has across whitelabels', () => {
-    assert.deepEqual(gameAccessStatus({ isActive: true, tenantEnabled: null }, true), { label: 'ACTIVE', tone: 'ok' })
-    assert.deepEqual(gameAccessStatus({ isActive: false, tenantEnabled: null }, true), { label: 'BLOCKED', tone: 'neg' })
+    assert.deepEqual(gameAccessStatus({ isActive: true, tenantEnabled: null }, true), { label: 'Active', tone: 'ok' })
+    assert.deepEqual(gameAccessStatus({ isActive: false, tenantEnabled: null }, true), { label: 'Blocked', tone: 'neg' })
     const stats = casinoStats([], [], { total: 3, items: [game('1', { tenantEnabled: null }), game('2', { isActive: false, tenantEnabled: null }), game('3', { tenantEnabled: null })] }, true)
     assert.deepEqual([stats.gamesEnabled, stats.gamesDisabled], [2, 1])
   })

@@ -5,66 +5,41 @@
   min-width: 0;
 }
 
-/* The container sits on the wrapper: an element cannot answer its own @container query. */
-.statsWrap {
-  container-type: inline-size;
-  min-width: 0;
+/* The kit's filter bar in the card head, without its own inset (the head has it). The search takes the row's
+   free width; the filters keep their own. Scoped by the head so it outranks the kit's rule whatever the order the
+   stylesheets load in. */
+.selectedCount {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-variant-numeric: tabular-nums;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+.gamesHeader .scope {
+  padding: 0;
 }
 
-/* The scope filter bar with the trail of the scope it selects directly under it. */
-.scope {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
+.gamesHeader .scope > :first-child {
+  flex-grow: 1;
+  max-width: none;
+}
+
+.gamesHeader .scope > :first-child > * {
+  width: 100%;
 }
 
 .gamesCard {
   min-width: 0;
 }
 
-.scopeTrail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0 2px;
-  list-style: none;
-}
-
-.scopeTrail li {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 600;
-  line-height: var(--l-cap);
-}
-
-.scopeTrail li + li::before {
-  content: '/';
-  margin-right: 1px;
-  color: var(--line);
-}
-
+/* The games card's head: the category and view switches, then the one filter bar, then a selection's actions. */
 .gamesHeader {
   display: grid;
-  gap: 13px;
-  padding: 15px var(--card-pad);
-  border-bottom: 1px solid var(--line);
-  background: var(--surf);
+  gap: 12px;
+  padding: 20px 22px 12px;
 }
 
 .gamesHeaderTop,
-.gamesToolbar,
-.gamesTitleGroup,
 .multiActions,
 .masterControl,
 .drawerFooter,
@@ -96,18 +71,15 @@
   justify-content: space-between;
 }
 
-.gamesTitleGroup,
 .sectionHeading,
 .settingIntro,
-.gameIdentity,
-.vendorCell {
+.gameIdentity {
   gap: 10px;
   min-width: 0;
 }
 
 .sectionIcon,
 .settingIcon,
-.vendorIcon,
 .playerAvatar {
   display: grid;
   flex: 0 0 auto;
@@ -124,7 +96,6 @@
   border-radius: var(--ui-radius);
 }
 
-.gamesTitle,
 .sectionHeading h3 {
   margin: 0;
   color: var(--ink);
@@ -133,24 +104,12 @@
   line-height: var(--l-body);
 }
 
-.gamesCount,
 .sectionHeading p,
 .helpCopy {
   margin: 2px 0 0;
   color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-}
-
-.gamesToolbar {
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-
-.gameSearch {
-  flex: 1 1 360px;
-  max-width: 560px;
 }
 
 .multiActions,
@@ -164,7 +123,6 @@
   gap: 7px;
 }
 
-.selectionHint,
 .drawerHint,
 .timestamp,
 .secondaryText,
@@ -189,7 +147,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 88px;
+}
+
+.order {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-variant-numeric: tabular-nums;
 }
 
 .dragHandle {
@@ -240,6 +204,14 @@
   min-width: 0;
 }
 
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A game's name is ink at 500, a link only in what it does. */
 .gameName {
   display: block;
   max-width: 260px;
@@ -248,7 +220,7 @@
   border: 0;
   border-radius: var(--ui-radius);
   background: transparent;
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   font: inherit;
   font-size: var(--t-sec);
   font-weight: 500;
@@ -260,7 +232,7 @@
 }
 
 .gameName:hover {
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -312,27 +284,17 @@
 .statusStack {
   align-items: flex-start;
   flex-direction: column;
-  gap: 5px;
+  gap: 2px;
 }
 
 .timestamp {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   white-space: nowrap;
-}
-
-.vendorIcon {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--ui-radius);
 }
 
 .vendorCell {
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 600;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   white-space: nowrap;
 }
 
@@ -431,7 +393,7 @@
   color: var(--ink-2);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
   box-shadow: var(--sh-tip);
@@ -465,7 +427,7 @@
   color: var(--ink-2);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .drawerBody,
@@ -683,7 +645,7 @@
   color: var(--ink-2);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .limitList dt small {
@@ -697,7 +659,7 @@
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .noLimits {
@@ -750,18 +712,6 @@
   line-height: var(--l-cap);
 }
 
-@container (min-width: 560px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1120px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 1199px) {
   .gamesGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -776,7 +726,6 @@
 
 @media (max-width: 767px) {
   .gamesHeaderTop,
-  .gamesToolbar,
   .settingSection,
   .vipHeader,
   .betFormHeader,
@@ -786,8 +735,6 @@
     flex-direction: column;
   }
 
-  .gamesToolbar,
-  .gameSearch,
   .multiActions,
   .drawerFooterActions,
   .choiceActions,
@@ -839,8 +786,7 @@
   }
 }
 
-/* Player skin (admin UI kit; off under <html data-skin="classic">), Step 6: the kit's 3px corner on the vendor tile and the card checkbox. */
-:global(html:not([data-skin='classic'])) .vendorIcon,
+/* Player skin (admin UI kit; off under <html data-skin="classic">), Step 6: the kit's 3px corner on the card checkbox. */
 :global(html:not([data-skin='classic'])) .cardCheckbox {
   border-radius: var(--ui-radius);
 }
