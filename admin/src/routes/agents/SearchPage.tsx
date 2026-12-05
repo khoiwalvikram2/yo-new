@@ -42,6 +42,7 @@ import { IconButton } from '@/ui/components/IconButton'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { Pagination } from '@/ui/components/Pagination'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tabs } from '@/ui/components/Tabs'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
@@ -430,7 +431,7 @@ function AgentsSearchContent() {
       <div className={styles.agentName}>
         <Link to={`/agents/${row.id}`} className={styles.profileLink}>{row.username || '—'}</Link>
         {row.username && <CopyButton value={row.username} label="Copy username" />}
-        {tallyIsOn(row.tallyEnabled, row.tallyDomains) && <StatusPill tone="ok">Tally</StatusPill>}
+        {tallyIsOn(row.tallyEnabled, row.tallyDomains) && <Badge label="Tally" />}
       </div>
       <div className={styles.agentSub}>
         <span>{levelName(row)}</span>

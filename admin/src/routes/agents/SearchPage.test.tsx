@@ -6,6 +6,7 @@ import { Link, MemoryRouter, Routes, Route, useLocation } from 'react-router-dom
 import type { ReactNode } from 'react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { chipAccountFixture, chipPoolFixture } from '@/modules/chips/chipTestKit'
+import badge from '@/ui/components/Badge.module.css'
 import AgentsSearchPage from './SearchPage'
 import { agentsSearchResponse, type AgentsSearchFixtureState } from '../../../test/agentsSearchPreviewData'
 
@@ -68,6 +69,10 @@ test('default commission scheme synchronizes URL and table retains all commissio
   await screen.findByText('INR 1200')
   assert.ok(screen.getByText('INR 450000')); assert.ok(screen.getByText('2.0%')); assert.ok(screen.getByText('?type=COMMISSION'))
   assert.deepEqual(calls.find(call => call.name === 'AgentsPage')?.variables, { schemeType: 'COMMISSION', directOnly: true, offset: 0, limit: 10 })
+})
+test('an agent with tally on carries a grey Tally label beside its name', async () => {
+  mount(); await screen.findByText('Root Partner')
+  assert.ok(screen.getByText('Tally').classList.contains(badge.label))
 })
 test('a link with ?search= (the global search "See all Agents") opens the list already filtered by the term', async () => {
   mount('/agents?search=Root'); await screen.findByText('Root Partner')

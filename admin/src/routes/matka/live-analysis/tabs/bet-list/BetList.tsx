@@ -145,7 +145,7 @@ export const BetList: React.FC = () => {
     { key: 'numbers', header: 'Bet Numbers', minWidth: 130, cell: row => row.betNumbers },
     { key: 'amount', header: 'Bet Amount', minWidth: 140, align: 'right', sort: (a, b) => a.betAmount - b.betAmount, cell: row => fmt(row.betAmount) },
     { key: 'potential', header: 'Potential Win', minWidth: 140, align: 'right', sort: (a, b) => (a.potentialWin || 0) - (b.potentialWin || 0), cell: row => row.potentialWin ? <span className={styles.positive}>{fmt(row.potentialWin)}</span> : '-' },
-    { key: 'multiplier', header: 'Multiplier', minWidth: 110, cell: row => <StatusPill tone="info">{row.payoutMultiplier}x</StatusPill> },
+    { key: 'multiplier', header: 'Multiplier', minWidth: 110, cell: row => <Badge label={<>{row.payoutMultiplier}x</>} /> },
     { key: 'status', header: 'Status', minWidth: 125, cell: row => <StatusPill status={row.status}>{row.status.charAt(0).toUpperCase() + row.status.slice(1)}</StatusPill> },
   ]
   const loadView = (id: string) => {

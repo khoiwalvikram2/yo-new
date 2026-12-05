@@ -8,6 +8,7 @@ import { Avatar } from '@/ui/components/Avatar'
 import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { CopyButton } from '@/ui/components/CopyButton'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { AGENTS_CHIPS_QUERY, chipsById, type AgentsChipsData } from './agentChips'
 import { agentLevelNames, type AgentListRow, type AgentsPageData } from './agentsSearchModel'
@@ -186,7 +187,7 @@ export function AgentTreeView({ roots, schemeType, status, formatAmount, pending
             : <span className={styles.leaf} aria-hidden="true" />}
           <Avatar name={row.username} hue="auto" className={styles.avatar} />
           <div className={styles.person}>
-            <div className={styles.name}><Link to={`/agents/${row.id}`}>{name}</Link><CopyButton value={name} label={`Copy username ${name}`} />{tallyIsOn(row.tallyEnabled, row.tallyDomains) && <StatusPill tone="ok">Tally</StatusPill>}</div>
+            <div className={styles.name}><Link to={`/agents/${row.id}`}>{name}</Link><CopyButton value={name} label={`Copy username ${name}`} />{tallyIsOn(row.tallyEnabled, row.tallyDomains) && <Badge label="Tally" />}</div>
             <div className={styles.meta}>
               {row.levelIndex ? <span className={styles.level}>L{row.levelIndex}</span> : null}
               <span>{row.levelIndex ? agentLevelNames[row.levelIndex] || `Level ${row.levelIndex}` : 'Agent'}</span>

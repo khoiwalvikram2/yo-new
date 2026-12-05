@@ -14,7 +14,6 @@ import { Button } from '@/ui/components/Button'
 import { Menu, MenuItem } from '@/ui/components/Menu'
 import { Pagination } from '@/ui/components/Pagination'
 import { Badge } from '@/ui/components/Badge'
-import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
@@ -55,7 +54,7 @@ export function AuditTable({ data, loading, error, filters, onFiltersChange, onR
     if (key === 'id') return <Button variant="link" size="xs" aria-label={`Copy Event ID ${row.id}`} onClick={() => copy(row.id, 'Event ID copied!')}><code className={styles.code}>{row.id}</code></Button>
     if (key === 'timestamp') return <div className={styles.stack}><Button size="xs" variant="link" aria-label={`Open audit event ${row.id}`} onClick={() => navigate(`/audit/events/${row.id}`)}>{row.timestamp ? formatDate(row.timestamp, 'MMM d, yyyy') : '—'}</Button>
       <span className={styles.secondarySmall}>{row.timestamp ? formatTime(row.timestamp, 'HH:mm:ss') : '—'}</span><span className={styles.secondarySmall}>{formatEvent(row).relativeTime}</span>
-      {Date.now() - new Date(row.timestamp).getTime() < 3600000 && <StatusPill tone="ok">Recent</StatusPill>}</div>
+      {Date.now() - new Date(row.timestamp).getTime() < 3600000 && <Badge label="Recent" />}</div>
     if (key === 'actor') return <div><div className={styles.actions}><span className={styles.strong}>{row.actor?.name || row.actorId}</span>{row.actor?.type && <Badge label={row.actor.type} />}</div>
       {row.actor?.email && <p className={styles.secondary}>{row.actor.email}</p>}{actorNav?.available && <Button variant="link" size="xs" onClick={() => navigate(actorNav.path)}>View Profile</Button>}</div>
     if (key === 'domain' || key === 'action') return <Badge label={row[key]} />

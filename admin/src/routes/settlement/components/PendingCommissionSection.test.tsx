@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter } from 'react-router-dom';
 import type { DocumentNode } from 'graphql';
 import { pickCalendarRange } from '@/ui/testing/calendarRange';
+import badge from '@/ui/components/Badge.module.css';
 import { PendingCommissionSection } from './PendingCommissionSection';
 import { PendingSettlementsSection } from './PendingSettlementsSection';
 import { SettlementHistorySection } from './SettlementHistorySection';
@@ -109,7 +110,7 @@ test('commission strict .01 threshold, all-row export and pagination preserve or
 });
 test('expanded commission row reads same agent/cycle cache policy and retains effective/domain figures', async () => {
   // The (closed) pay dialog stays mounted with its own skipped CommissionSummary read; the row's read is the live one.
-  mountCommission(); await click(screen.getByRole('button', { name: 'Expand c1' })); const call = mock.calls.filter(item => item.name === 'CommissionSummary' && !item.options.skip).at(-1)!; assert.deepEqual(call.options.variables, { agentId: 'c1', periodFrom: '2026-10-05', periodTo: '2026-10-12' }); assert.equal(call.options.fetchPolicy, 'cache-and-network'); assert.ok(screen.getByText('Effective total:')); assert.ok(screen.getByText('Tally: sports, casino')); assert.ok(screen.getByText('15.00%'));
+  mountCommission(); await click(screen.getByRole('button', { name: 'Expand c1' })); const call = mock.calls.filter(item => item.name === 'CommissionSummary' && !item.options.skip).at(-1)!; assert.deepEqual(call.options.variables, { agentId: 'c1', periodFrom: '2026-10-05', periodTo: '2026-10-12' }); assert.equal(call.options.fetchPolicy, 'cache-and-network'); assert.ok(screen.getByText('Effective total:')); assert.ok(screen.getByText('Tally: sports, casino').classList.contains(badge.label)); assert.ok(screen.getByText('15.00%'));
 });
 test('commission loading/error/empty states stay explicit', () => {
   mock.loading = true; const view = mountCommission(); assert.ok(screen.getByText('Loading commission summaries…')); mock.loading = false; mock.queryError = new Error('Unavailable'); view.rerender(<MemoryRouter><PendingCommissionSection /></MemoryRouter>); assert.ok(screen.getByText('Unavailable')); mock.queryError = undefined; mock.summaries = []; view.rerender(<MemoryRouter><PendingCommissionSection /></MemoryRouter>); assert.ok(screen.getByText('No commission agents with pending amount for this period'));

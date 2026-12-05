@@ -100,7 +100,7 @@ export function NotesCommsTab({ playerId }: { playerId: string }) {
       {notesQuery.error ? <Notice tone="error" title="Notes could not be loaded" action={<Button onClick={() => void notesQuery.refetch()}>Retry</Button>}>{notesQuery.error.message}</Notice> : null}
       {!notesQuery.loading && !notes.length && !notesQuery.error ? <EmptyState title="No notes found" /> : null}
       {!notesQuery.loading ? ordered.map((note) => <article key={note.id} className={clsx(styles.note, note.isPinned && styles.pinned)}>
-        <div className={styles.row}>{note.isPinned ? <StatusPill tone="warn">Pinned</StatusPill> : null}{note.category ? <Badge label={note.category} /> : null}</div>
+        <div className={styles.row}>{note.isPinned ? <Badge label="Pinned" /> : null}{note.category ? <Badge label={note.category} /> : null}</div>
         <p className={styles.noteContent}>{note.content}</p>
         <div className={styles.row}>{note.tags?.map((tag, index) => <Badge key={`${tag}-${index}`} label={tag} />)}<span className={styles.subtle}>By {note.createdBy} • {note.createdAt ? formatDateTime(note.createdAt) : '—'}</span></div>
       </article>) : null}
