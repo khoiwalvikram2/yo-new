@@ -14,6 +14,7 @@ import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError, print } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import {
   ACTIVATE_CURRENCY,
   CREATE_CURRENCY,
@@ -221,16 +222,22 @@ function mocks(): MockedResponse[] {
   ]
 }
 
-function renderPage() {
+function renderPage(slot: { set: (value: PageHeaderSlotValue | null) => void } | null = null) {
   return render(
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/currency']}>
         <PageEyebrowProvider value="System">
-          <CurrencyManagementPage />
+          <PageHeaderSlotContext.Provider value={slot}>
+            <CurrencyManagementPage />
+          </PageHeaderSlotContext.Provider>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
   )
+}
+
+function busyFigures(): number {
+  return screen.getByRole('group', { name: 'Currency statistics' }).querySelectorAll('[aria-busy="true"]').length
 }
 
 async function renderLoaded() {
@@ -310,7 +317,7 @@ describe('CurrencyManagementPage', () => {
   test('shows the header, the guard, the statistics and the first page of currencies', async () => {
     renderPage()
 
-    assert.equal(screen.getByRole('group', { name: 'Currency statistics' }).getAttribute('aria-busy'), 'true')
+    assert.ok(busyFigures() > 0, 'the strip holds its place while the list loads')
     assert.ok(screen.getByText('Loading Currencies'))
     await screen.findByText('US Dollar')
 
@@ -326,20 +333,27 @@ describe('CurrencyManagementPage', () => {
     assert.ok(screen.getByRole('button', { name: 'Add Currency' }))
     assert.match(print(ALL_CURRENCIES), /currencies\(includeInactive: true\)/, 'inactive currencies are listed too')
 
+    // one strip of four figures, without icons, in sentence case
     const stats = screen.getByRole('group', { name: 'Currency statistics' })
-    assert.equal(stats.getAttribute('aria-busy'), null)
+    assert.equal(busyFigures(), 0)
     for (const text of [
-      'Total Currencies', '12', '9 active, 3 inactive',
-      'Exchange Rates', '11', '1 missing',
-      'Active Currencies', '9 with rates',
-      'Active Rate', '75%', '9 of 12',
+      'Total currencies', '12', '9 active, 3 inactive',
+      'Exchange rates', '11', '1 missing',
+      'Active currencies', '9 with rates',
+      'Active rate', '75%', '9 of 12',
     ]) {
       assert.ok(within(stats).getAllByText(text).length > 0, text)
     }
+    assert.equal(stats.querySelectorAll('svg').length, 0, 'no icons in the strip')
 
-    // No view switch on the currencies view, as before.
-    assert.ok(screen.queryByRole('tablist') === null, 'expected no view switch')
-    assert.ok(screen.queryByRole('tabpanel') === null, 'expected no tab panel')
+    // No view switch on the currencies view, as before; the status switch is three tabs with their counts.
+    assert.ok(screen.queryByRole('tablist', { name: 'Currency views' }) === null, 'expected no view switch')
+    const statusTabs = screen.getByRole('tablist', { name: 'Currency status' })
+    assert.deepEqual(
+      within(statusTabs).getAllByRole('tab').map((tab) => tab.getAttribute('aria-label') ?? tab.textContent),
+      ['All, 12', 'Active, 9', 'Inactive, 3'],
+    )
+    assert.ok(screen.getByRole('tabpanel'), 'the table is the status tabs\' panel')
 
     assert.ok(screen.getByRole('heading', { level: 2, name: 'Currencies List' }))
     assert.ok(screen.getByText('10 currencies'))
@@ -353,7 +367,15 @@ describe('CurrencyManagementPage', () => {
       assert.ok(within(jpy).getAllByText(text).length > 0, text)
     }
     const pager = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.match(pager.textContent ?? '', /Showing 1–10 of 12 currencies/)
+    assert.match(pager.textContent ?? '', /1–10 of 12/)
+  })
+
+  test('the toolbar second line carries the group and the count', async () => {
+    const heads: Array<PageHeaderSlotValue | null> = []
+    renderPage({ set: (value) => heads.push(value) })
+    await screen.findByText('US Dollar')
+    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'System · 12 currencies'))
+    assert.equal(heads.at(-1)?.title, 'Currency Management')
   })
 
   test('a denied caller sees the denial and starts no query', async () => {
@@ -375,22 +397,22 @@ describe('CurrencyManagementPage', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: 'eu' } })
     await waitFor(() => assert.equal(bodyRows().length, 1))
     assert.ok(within(table()).getByText('Euro'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1 of 1 currency/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /1 of 1/)
     assert.ok(screen.getByText('1 currency'))
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: '¥' } })
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'active' } })
+    fireEvent.click(screen.getByRole('tab', { name: /^Active/ }))
     await screen.findByText('No currencies found')
     assert.ok(screen.queryByRole('navigation', { name: 'Pagination' }) === null, 'expected nothing')
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'inactive' } })
+    fireEvent.click(screen.getByRole('tab', { name: /^Inactive/ }))
     await waitFor(() => assert.equal(bodyRows().length, 2))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => assert.equal(bodyRows().length, 10))
     assert.equal((screen.getByRole('searchbox', { name: 'Search currencies' }) as HTMLInputElement).value, '')
-    assert.equal((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value, '')
+    assert.equal(screen.getByRole('tab', { name: /^All/ }).getAttribute('aria-selected'), 'true')
     assert.equal(screen.getByRole('button', { name: 'Page 1' }).getAttribute('aria-current'), 'page')
     // Filtering never queries again.
     assert.equal(server.queries, 1)
@@ -446,7 +468,7 @@ describe('CurrencyManagementPage', () => {
     assert.ok(server.queries >= 2, 'the list refetched')
     await waitFor(() => assert.match(
       screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '',
-      /of 13 currencies/,
+      /of 13/,
     ))
   })
 
@@ -584,7 +606,7 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
 
     const unreachable = () => {
-      assert.ok(screen.queryByRole('tablist') === null, 'expected no view switch')
+      assert.ok(screen.queryByRole('tablist', { name: 'Currency views' }) === null, 'expected no view switch')
       for (const name of ['Currencies', 'Currency Converter', 'Settings']) {
         assert.ok(screen.queryByRole('tab', { name }) === null, `expected no ${name} tab`)
       }
