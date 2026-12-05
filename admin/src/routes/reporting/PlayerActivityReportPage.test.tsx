@@ -13,6 +13,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { computeReportingDateRange, type ReportingDateRange } from '@/modules/reporting/reportingDateFilter'
 import PlayerActivityReportPage from './PlayerActivityReportPage'
 import {
@@ -246,7 +247,9 @@ function renderPage(mocks: MockedResponse[]) {
     <MockedProvider mocks={mocks} addTypename={false}>
       <MemoryRouter initialEntries={['/reporting/players/activity']}>
         <PageEyebrowProvider value="Reporting">
-          <PlayerActivityReportPage />
+          <ToolbarProbe>
+            <PlayerActivityReportPage />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -369,12 +372,11 @@ describe('PlayerActivityReportPage contracts', () => {
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player Activity Report')
-    assert.ok(screen.queryByText('Reporting') === null)
+    assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ players?$/, 'the section and the count are the toolbar second line')
     assert.ok(screen.queryByText('Analyze player betting activity across all domains') === null)
-    assert.deepStrictEqual(
-      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-      ['Player Activity'],
-    )
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the one table card repeats no title')
+    assert.equal(screen.getByRole('group', { name: 'Player activity statistics' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
+    assert.equal(screen.getByRole('tablist', { name: 'Domain' }).querySelectorAll('svg').length, 0, 'segmented domain tabs carry no icons')
   })
 
   test('starts no query when the guard denies the caller', () => {
@@ -395,8 +397,8 @@ describe('PlayerActivityReportPage contracts', () => {
     await loaded()
 
     const days = playerActivityPeriodDays(ALL_TIME.dateFrom, ALL_TIME.dateTo).toLocaleString()
-    const card = screen.getByRole('region', { name: 'Player Activity' })
-    within(card).getByText('3 players')
+    assert.ok(screen.getByRole('region', { name: 'Player Activity' }))
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 3 players')
     screen.getByText('Total 3 players')
     assert.equal(bodyRows().length, 3)
 
@@ -408,7 +410,7 @@ describe('PlayerActivityReportPage contracts', () => {
         'Rakesh Sharma',
         'rk@example.test',
         '9810000001',
-        'ACTIVE',
+        'Active',
         'Kiran D.',
         '₹10,000.00(3)',
         '₹2,000.00(1)',
@@ -429,10 +431,10 @@ describe('PlayerActivityReportPage contracts', () => {
     const phone = screen.getByRole('link', { name: '9810000001' })
     assert.equal(phone.getAttribute('href'), '/players/profile/101')
     // No name, email, phone or agent: dashes; inactive status; no stats row; no bets in the period.
-    assert.match(rowText('vjy_2401'), /^vjy_2401———INACTIVE—₹0\.00\(0\)/)
+    assert.match(rowText('vjy_2401'), /^vjy_2401———Inactive—₹0\.00\(0\)/)
     assert.match(rowText('vjy_2401'), /No$/)
-    // A status outside active/inactive keeps its text, upper-cased.
-    assert.match(rowText('meena.p'), /^meena\.pMeena Pmeena@example\.test—PENDING—₹0\.00\(0\)/)
+    // A status outside active/inactive keeps its word, in sentence case.
+    assert.match(rowText('meena.p'), /^meena\.pMeena Pmeena@example\.test—Pending—₹0\.00\(0\)/)
 
     const stats = screen.getByRole('group', { name: 'Player activity statistics' })
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
@@ -440,7 +442,7 @@ describe('PlayerActivityReportPage contracts', () => {
     assert.equal(figure('Active Players'), 'Active Players33 showing')
     assert.equal(figure('Total Bets'), 'Total Bets18Avg: 6.0/player')
     assert.equal(figure('Total Stakes'), 'Total Stakes₹4,000.00Avg: ₹1,333.33')
-    assert.equal(figure('Avg Bets/Player'), 'Avg Bets/Player6.0Average per player')
+    assert.equal(figure('Avg Bets/Player'), 'Avg Bets/Player6.0', 'no note repeating the label')
   })
 })
 
@@ -550,16 +552,16 @@ describe('PlayerActivityReportPage filters, sorting and paging', () => {
     await loaded()
 
     const search = screen.getByRole('searchbox', { name: 'Search players' })
-    assert.equal(search.getAttribute('placeholder'), 'Search by username, name, email, phone, ID...')
+    assert.equal(search.getAttribute('placeholder'), 'Username, name, email, phone or ID')
     fireEvent.change(search, { target: { value: 'MEENA@' } })
     await waitFor(() => assert.equal(bodyRows().length, 1))
-    screen.getByText('1 player')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 1 player')
     screen.getByText('1 filter applied')
     // The cards follow the searched players: meena's 3 bets over 1 player (it read every domain's 18).
     screen.getByText('Avg: 3.0/player')
 
     fireEvent.change(search, { target: { value: 'nobody' } })
-    await screen.findByText('No players found for the selected period. Try adjusting the date range or search.')
+    await screen.findByText('No players in this period')
     screen.getByText('Total 0 players')
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
@@ -630,9 +632,9 @@ describe('PlayerActivityReportPage states and refresh', () => {
     screen.getByText('Loading Player activity')
     screen.getByRole('columnheader', { name: /Username/ })
     screen.getByRole('columnheader', { name: /Bets in Period/ })
-    await screen.findByText('No players found for the selected period. Try adjusting the date range or search.')
+    await screen.findByText('No players in this period')
     screen.getByText('Total 0 players')
-    screen.getByText('0 players')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 players')
     assert.equal(latest('UsersByIds').options.skip, true)
     assert.equal(latest('PlayerActivityDepositWithdrawalStats').options.skip, true)
   })
@@ -657,7 +659,8 @@ describe('PlayerActivityReportPage states and refresh', () => {
     await loaded()
 
     apollo.refetches.length = 0
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     assert.deepStrictEqual(apollo.refetches, [
       'SportsPlayerBreakdown',
       'CasinoPlayerBreakdown',
@@ -671,7 +674,8 @@ describe('PlayerActivityReportPage states and refresh', () => {
     await waitFor(() => assert.equal(bodyRows().length, 2))
     await waitFor(() => assert.equal(screen.getByRole('table', { name: 'Player activity' }).getAttribute('aria-busy'), 'false'))
     apollo.refetches.length = 0
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     assert.deepStrictEqual(apollo.refetches, [
       'SportsPlayerBreakdown',
       'UsersByIds',

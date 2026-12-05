@@ -2,32 +2,24 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useQuery } from '@apollo/client';
-import {
-  IconBallFootball,
-  IconCash,
-  IconChartBar,
-  IconChartLine,
-  IconDice5,
-  IconRefresh,
-  IconStack2,
-  IconUsers,
-} from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter';
 import { ReportingPeriodFilter } from '@/modules/reporting/ui/ReportingPeriodFilter';
-import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { FilterBar } from '@/ui/components/FilterBar';
+import { MenuItem } from '@/ui/components/Menu';
 import { Notice } from '@/ui/components/Notice';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
 import { Stat } from '@/ui/components/Stat';
+import { StatStrip } from '@/ui/components/StatStrip';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { Tabs, type TabItem } from '@/ui/components/Tabs';
 import { strokeFor } from '@/ui/components/icons';
@@ -73,15 +65,6 @@ import styles from './PlayerActivityReportPage.module.css';
    file keeps the guard, the data hooks (moved verbatim) and the composition. */
 
 const DOMAIN_TABS_ID = 'player-activity-domain';
-
-/* The legacy tab glyphs (layer group, football, dice, bar chart) in Tabler, decorative: the label
-   carries the meaning, and the legacy per-tab colours are not kept (tokens only). */
-const DOMAIN_ICONS: Record<PlayerActivityDomain, ReactNode> = {
-  all: <IconStack2 size={14} stroke={strokeFor(14)} />,
-  sports: <IconBallFootball size={14} stroke={strokeFor(14)} />,
-  casino: <IconDice5 size={14} stroke={strokeFor(14)} />,
-  matka: <IconChartBar size={14} stroke={strokeFor(14)} />,
-};
 
 export default function PlayerActivityReportPage() {
   return (
@@ -412,7 +395,6 @@ function PlayerActivityReportPageContent() {
       visiblePlayerActivityDomains(isAgent, allowedDomains).map((domain) => ({
         value: domain,
         label: PLAYER_ACTIVITY_DOMAIN_LABELS[domain],
-        icon: DOMAIN_ICONS[domain],
       })),
     [isAgent, allowedDomains],
   );
@@ -426,76 +408,32 @@ function PlayerActivityReportPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Player Activity Report"
-        sub="Analyze player betting activity across all domains"
-        actions={(
-          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
+        sub={pageEyebrow ? `${pageEyebrow} · ${playerCountLabel(filteredPlayers.length)}` : playerCountLabel(filteredPlayers.length)}
+        menu={(
+          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 
       <div className={styles.content}>
-        <div className={styles.statsFrame}>
-          <div className={styles.stats} role="group" aria-label="Player activity statistics">
-            <Stat
-              label="Active Players"
-              value={totals.totalPlayers}
-              note={`${paginatedPlayers.length} showing`}
-              icon={<IconUsers size={18} stroke={strokeFor(18)} />}
-              hue="blu"
-            />
-            <Stat
-              label="Total Bets"
-              value={totals.totalBets.toLocaleString()}
-              note={`Avg: ${totals.avgBetsPerPlayer.toFixed(1)}/player`}
-              icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-              hue="grn"
-            />
-            <Stat
-              label="Total Stakes"
-              value={money(totals.totalStakes)}
-              note={filteredPlayers.length > 0 ? `Avg: ${money(totals.totalStakes / filteredPlayers.length)}` : '—'}
-              icon={<IconCash size={18} stroke={strokeFor(18)} />}
-              hue="ind"
-            />
-            <Stat
-              label="Avg Bets/Player"
-              value={totals.avgBetsPerPlayer.toFixed(1)}
-              note="Average per player"
-              icon={<IconChartBar size={18} stroke={strokeFor(18)} />}
-              hue="blu"
-            />
-          </div>
-        </div>
-
-        <FilterBar
-          activeCount={activeFiltersCount}
-          onClearAll={handleClearFilters}
-          search={(
-            <SearchField
-              label="Search players"
-              placeholder="Search by username, name, email, phone, ID..."
-              size="sm"
-              value={searchQuery}
-              onChange={(value) => {
-                setSearchQuery(value);
-                setCurrentPage(1);
-              }}
-            />
-          )}
-        >
-          <ReportingPeriodFilter
-            dateFrom={dateFrom}
-            dateTo={dateTo}
-            preset={datePreset}
-            onChange={(f, t, p) => {
-              handleDateChange(f, t, p);
-              setCurrentPage(1);
-            }}
+        <StatStrip label="Player activity statistics">
+          <Stat variant="bare" label="Active Players" value={totals.totalPlayers} note={`${paginatedPlayers.length} showing`} />
+          <Stat
+            variant="bare"
+            label="Total Bets"
+            value={totals.totalBets.toLocaleString()}
+            note={`Avg: ${totals.avgBetsPerPlayer.toFixed(1)}/player`}
           />
-        </FilterBar>
+          <Stat
+            variant="bare"
+            label="Total Stakes"
+            value={money(totals.totalStakes)}
+            note={filteredPlayers.length > 0 ? `Avg: ${money(totals.totalStakes / filteredPlayers.length)}` : '—'}
+          />
+          <Stat variant="bare" label="Avg Bets/Player" value={totals.avgBetsPerPlayer.toFixed(1)} />
+        </StatStrip>
 
         {queryErrors.length > 0 ? (
           <Notice tone="error" title="Failed to load some data" live="assertive">
@@ -503,32 +441,54 @@ function PlayerActivityReportPageContent() {
           </Notice>
         ) : null}
 
-        <div className={styles.domainScroller}>
-          <Tabs
-            className={styles.domainTabs}
-            label="Domain"
-            idPrefix={DOMAIN_TABS_ID}
-            size="sm"
-            value={activeTab}
-            items={tabItems}
-            onChange={(value) => {
-              setActiveTab(value);
-              setCurrentPage(1);
-            }}
-          />
-        </div>
-
-        <div
-          className={styles.panel}
-          role="tabpanel"
-          id={tabPanelId(DOMAIN_TABS_ID, activeTab)}
-          aria-labelledby={tabId(DOMAIN_TABS_ID, activeTab)}
-        >
-          <Card
-            className={styles.tableCard}
-            title="Player Activity"
-            sub={playerCountLabel(filteredPlayers.length)}
-            body="table"
+        {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the search,
+            the period and the domain tabs sit in its head. */}
+        <Card className={styles.tableCard} body="table" aria-label="Player Activity">
+          <div className={styles.cardHead}>
+            <FilterBar
+              activeCount={activeFiltersCount}
+              onClearAll={handleClearFilters}
+              search={(
+                <SearchField
+                  label="Search players"
+                  placeholder="Username, name, email, phone or ID"
+                  size="sm"
+                  value={searchQuery}
+                  onChange={(value) => {
+                    setSearchQuery(value);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+            >
+              <ReportingPeriodFilter
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                preset={datePreset}
+                onChange={(f, t, p) => {
+                  handleDateChange(f, t, p);
+                  setCurrentPage(1);
+                }}
+              />
+            </FilterBar>
+            <Tabs
+              variant="segmented"
+              label="Domain"
+              idPrefix={DOMAIN_TABS_ID}
+              size="sm"
+              value={activeTab}
+              items={tabItems}
+              onChange={(value) => {
+                setActiveTab(value);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+          <div
+            className={styles.panel}
+            role="tabpanel"
+            id={tabPanelId(DOMAIN_TABS_ID, activeTab)}
+            aria-labelledby={tabId(DOMAIN_TABS_ID, activeTab)}
           >
             <DataTable
               label="Player activity"
@@ -552,8 +512,8 @@ function PlayerActivityReportPageContent() {
                 variant: 'embedded',
               }}
             />
-          </Card>
-        </div>
+          </div>
+        </Card>
       </div>
     </Page>
   );
