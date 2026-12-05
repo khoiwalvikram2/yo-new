@@ -2,7 +2,7 @@ import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Pagination } from './Pagination'
 import styles from './Pagination.module.css'
 
@@ -73,6 +73,16 @@ describe('Pagination', () => {
     fireEvent.change(select, { target: { value: '20' } })
     assert.deepEqual(onPageSizeChange.mock.calls, [[20]])
     assert.deepEqual(onChange.mock.calls, [[1]])
+  })
+
+  test("the page-size field opens the kit's own list, not the browser's", () => {
+    const { onPageSizeChange } = renderPagination({ pageSizeOptions: [10, 20, 50] })
+    const select = screen.getByRole('combobox', { name: 'Rows per page:' })
+    fireEvent.keyDown(select, { key: 'ArrowDown' })
+    const list = screen.getByRole('listbox')
+    assert.deepEqual(within(list).getAllByRole('option').map((option) => option.textContent), ['10', '20', '50'])
+    fireEvent.click(within(list).getByRole('option', { name: '50' }))
+    assert.deepEqual(onPageSizeChange.mock.calls, [[50]])
   })
 
   test('keeps a current page size available even when the options omit it', () => {
@@ -191,7 +201,7 @@ describe('Pagination on a narrow phone', () => {
   const narrow = /@media \(max-width: 399px\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
 
   test('under 400px "Rows per page:" is hidden from the eye but stays the select\'s name', () => {
-    const label = /\.sizeLabel\s*\{([^}]*)\}/.exec(narrow)?.[1] ?? ''
+    const label = /\.sizeSelect > label\s*\{([^}]*)\}/.exec(narrow)?.[1] ?? ''
     assert.match(label, /position:\s*absolute/)
     assert.match(label, /width:\s*1px/)
     assert.match(label, /clip:\s*rect\(0 0 0 0\)/)

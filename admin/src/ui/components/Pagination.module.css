@@ -43,49 +43,9 @@
   gap: 4px;
 }
 
-.sizeLabel {
-  color: var(--ink-3);
-  font-size: var(--t-sec);
-  white-space: nowrap;
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
+/* The page-size field is the kit Select (sm); its label is the kit's, --t-sec --ink-3 beside it. */
 .sizeSelect {
-  box-sizing: border-box;
-  height: var(--ctl);
-  min-width: 64px;
-  margin: 0;
-  padding: 0 24px 0 12px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--fill);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--t-1) ease;
-}
-
-.sizeSelect:hover {
-  background: var(--press);
-}
-
-.sizeSelect:focus-visible {
-  outline: 2px solid var(--acc-ink);
-  outline-offset: 0;
-  box-shadow: 0 0 0 5px var(--ring);
+  flex: none;
 }
 
 .divider {
@@ -184,7 +144,7 @@
 /* A small phone (360px): "Rows per page:" leaves the eye but stays the select's name, and the controls may
    wrap rather than push past the edge (R17). */
 @media (max-width: 399px) {
-  .sizeLabel {
+  .sizeSelect > label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -202,7 +162,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sizeSelect,
   .pageButton,
   .arrowButton {
     transition: none;
