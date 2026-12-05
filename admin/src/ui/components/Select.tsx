@@ -22,33 +22,32 @@ import { ListboxPopup, ListboxSearch } from './ListboxPopup'
 import { NativeOptions, SelectLabel, SelectSearch } from './SelectParts'
 import { Spinner } from './Spinner'
 import { usePhonePresentation } from './usePhonePresentation'
+import { useSelectKeys } from './useSelectKeys'
 import { useTouchTap } from './useTouchTap'
 import {
-  edgeIndex,
   filterOptions,
   firstEnabledIndex,
   optionId,
-  stepIndex,
-  typeaheadIndex,
   useListbox,
   useRevealActive,
-  useTypeaheadBuffer,
   type ListboxOption,
 } from './useListbox'
 import styles from './Select.module.css'
 
 /* A native <select> in kit field chrome that opens the kit's own list on every device. The <select> stays
- * the real control: its value and change event, form submission, the label/help/error wiring, the keyboard
- * model and what a screen reader hears are the browser's, and pages and tests drive it with change events.
- * Only presses are taken over:
- *   a mouse or pen press is kept from opening the browser's grey popup and opens the kit list
- *     (ListboxPopup, as Combobox's) under the field instead, or in a bottom Sheet on a phone;
- *   a finger's tap on the field or its label (useTouchTap) opens the list in the bottom Sheet at every
- *     width, never the phone's picker. Focus goes to the field face, not the select, and comes back there:
- *     iOS raises its own picker for a select that takes focus inside a tap.
+ * the real control: its value and change event, form submission, the label/help/error wiring, the tab
+ * order and what a screen reader hears are the browser's, and pages and tests drive it with change events.
+ * What would open the browser's own popup or picker opens the kit list (ListboxPopup, as Combobox's) instead:
+ *   a mouse or pen press, and on a closed select (useSelectKeys, the APG select-only combobox)
+ *     Space, Enter, F4, Alt+ArrowDown / Alt+ArrowUp and ArrowDown with the chosen option active, ArrowUp
+ *     with the first: a popover under the field, or a bottom Sheet on a phone; letters stay the native
+ *     typeahead, and every other key on a closed select is the browser's;
+ *   a finger's tap on the field or its label (useTouchTap): the bottom Sheet at every width. Focus goes to
+ *     the field face, not the select, and comes back there: iOS raises its own picker for a select that
+ *     takes focus inside a tap.
  * In the sheet a row applies and closes; Done, Escape and the scrim close without a change.
  *
- * While the themed list is open (DOM focus on the select, or on the list's search box when there are more
+ * While the popover is open (DOM focus on the select, or on the list's search box when there are more
  * than SEARCH_THRESHOLD options; the active option is virtual):
  *   ArrowDown / ArrowUp   move, skipping disabled options and stopping at the ends, as a native select
  *   PageDown / PageUp     move ten;  Home / End  first / last option;  Alt+ArrowUp  close
@@ -170,7 +169,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const pressTakenRef = useRef(false)
   // floating-ui moves the active option only on hover here; such a move is not scrolled to.
   const movedByPointerRef = useRef(false)
-  const typeahead = useTypeaheadBuffer()
   const inSheet = usePhonePresentation() || byTouch
 
   const shown = open && interactive
@@ -191,9 +189,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     if (index !== null) setActiveIndex(index)
   }
 
-  // The list opens on the chosen option, else on the first enabled one.
-  const openList = () => {
-    const chosen = options.findIndex((option) => option.value === value && !option.disabled)
+  // The list opens on the chosen option, else (or when asked) on the first enabled one.
+  const openList = (start?: 'first') => {
+    const chosen = start === 'first' ? -1 : options.findIndex((option) => option.value === value && !option.disabled)
     movedByPointerRef.current = false
     setQuery('')
     setActiveIndex(chosen >= 0 ? chosen : firstEnabledIndex(options))
@@ -267,61 +265,20 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     if (event.target === event.currentTarget && !shown) setFaceHolds(false)
   }
 
-  // The keys of the open list, from the select or from the search box.
-  const handleListKey = (event: KeyboardEvent<HTMLElement>, inSearch: boolean) => {
-    const claim = () => {
-      event.preventDefault()
-      // From the search box the key would bubble on to floating-ui's own handler on the list surface.
-      event.stopPropagation()
-    }
-    switch (event.key) {
-      case 'ArrowDown':
-      case 'ArrowUp':
-        claim()
-        if (event.altKey) {
-          if (event.key === 'ArrowUp') closeList(true)
-        } else {
-          moveTo(stepIndex(visible, active, event.key === 'ArrowDown' ? 1 : -1))
-        }
-        break
-      case 'PageDown':
-      case 'PageUp':
-        claim()
-        moveTo(stepIndex(visible, active, event.key === 'PageDown' ? 10 : -10))
-        break
-      case 'Home':
-      case 'End':
-        claim()
-        moveTo(edgeIndex(visible, event.key === 'Home' ? 'first' : 'last'))
-        break
-      case 'Enter':
-        claim()
-        commitActive()
-        break
-      case 'Escape':
-        claim()
-        closeList(true)
-        break
-      case 'Tab':
-        // Not prevented: with focus back on the select, the browser moves it on from there.
-        closeList(true)
-        break
-      case 'ArrowLeft':
-      case 'ArrowRight':
-        // Some browsers step a closed select's value with these; the search box keeps them for its caret.
-        if (!inSearch) claim()
-        break
-      default:
-        if (inSearch || event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) break
-        claim()
-        if (event.key === ' ' && !typeahead.typing()) commitActive()
-        else moveTo(typeaheadIndex(visible, active, typeahead.push(event.key)))
-    }
-  }
+  const keys = useSelectKeys({
+    open: shown,
+    interactive,
+    options: visible,
+    active,
+    moveTo,
+    commitActive,
+    closeList,
+    openList,
+  })
 
   const handleKeyDown = (event: KeyboardEvent<HTMLSelectElement>) => {
     onKeyDown?.(event)
-    if (shown && !event.defaultPrevented) handleListKey(event, false)
+    if (!event.defaultPrevented) keys.onSelectKey(event)
   }
 
   // A mouse or pen press opens (or closes) the themed list in place of the native popup; a finger is left to
@@ -392,7 +349,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       value={query}
       activeIndex={active}
       onSearch={search}
-      onKeyDown={(event) => handleListKey(event, true)}
+      onKeyDown={keys.onSearchKey}
       onBlur={closeOnFocusOut}
       inputRef={searchRef}
     />
