@@ -306,6 +306,9 @@
 }
 
 @media (max-width: 1023px) {
+  /* the head wraps under the greeting here: the tabs take its left and the period control its right, one row */
+  .controls { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .period { margin-left: auto; } /* stays on the right even when it has to wrap under the tabs */
   .top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .top > .hero { grid-column: 1 / -1; }
   .bottom { grid-template-columns: minmax(0, 1fr); }
@@ -313,8 +316,8 @@
 
 @media (max-width: 639px) {
   .top { grid-template-columns: minmax(0, 1fr); }
-  .controls { align-items: stretch; width: 100%; }
-  .period { justify-content: flex-start; }
+  .controls { flex-direction: column; align-items: stretch; width: 100%; }
+  .period { justify-content: flex-start; margin-left: 0; }
   .scope { display: inline; }
   .card { gap: 14px; padding: 16px; }
   .cardHead { flex-wrap: wrap; }
