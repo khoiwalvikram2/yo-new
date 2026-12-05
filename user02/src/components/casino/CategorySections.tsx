@@ -266,7 +266,8 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
           setTotalByCat(nextTotal)
           }
         } else {
-          const catsRes = await getCasinoCategories({ liveOnly: true })
+          // The Casino lobby: live tables, then the admin's Casino tab (crash, Indian, table, instant-win games; owner 2026-12-05).
+          const catsRes = await getCasinoCategories({ liveOnly: true, includeCasinoTab: true })
           const catData = Array.isArray(catsRes?.data) ? catsRes.data : []
           const catIconMap = new Map<string, string | null>()
           const catNames = Array.from(
@@ -295,9 +296,12 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
           await mapConcurrent(catNames, 3, async (cat) => {
             if (!current()) return
             try {
-              const res = await getCasinoGames({ category: cat, page: 1, limit: 24, liveOnly: true, providers: providers || undefined })
+              const res = await getCasinoGames({ category: cat, page: 1, limit: 24, liveOnly: true, includeCasinoTab: true, providers: providers || undefined })
               if (!current()) return
               const mapped: TopItem[] = mapGames((res as any)?.data)
+              // An empty category is no row, as on /slots: a whitelabel's Casino tab can hold template categories its
+              // providers never fill (GMAG has no Casino-tab games), and a live one can be empty too.
+              if (mapped.length === 0) return
 
               const id = cat.toLowerCase().replace(/\s+/g, '-')
               const total = Number((res as any)?.meta?.total ?? mapped.length)
@@ -319,7 +323,7 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
 
           // Fallback: if nothing seeded, try summary list once
           if (seeded.length === 0) {
-            const summary = await getCasinoSummary({ limit: 50, sort: 'popularity', liveOnly: true, providers: providers || undefined })
+            const summary = await getCasinoSummary({ limit: 50, sort: 'popularity', liveOnly: true, includeCasinoTab: true, providers: providers || undefined })
             const data = Array.isArray(summary?.data) ? summary.data : []
             const grouped = new Map<string, TopItem[]>()
             data.forEach((g: any) => {
@@ -447,7 +451,7 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
       try {
         const existingCursor = cursorByCat[cat.id]
         const filterCategory = cat.filterCategory ?? cat.name
-        const base = { category: filterCategory, limit: slotsOnly ? 48 : 24, liveOnly: !slotsOnly, slots: slotsOnly } as any
+        const base = { category: filterCategory, limit: slotsOnly ? 48 : 24, liveOnly: !slotsOnly, includeCasinoTab: !slotsOnly, slots: slotsOnly } as any
         if (providers && providers.length > 0) base.providers = providers
         const params = existingCursor
           ? { ...base, cursor: existingCursor }

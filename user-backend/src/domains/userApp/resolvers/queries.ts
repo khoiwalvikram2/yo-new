@@ -225,7 +225,7 @@ export const userAppQueryResolvers = {
       })),
     }
   },
-  casinoGames: async (_: unknown, args: { input?: { search?: string; provider?: string; providers?: string[]; category?: string; categoryType?: string; limit?: number; page?: number; slots?: boolean; liveOnly?: boolean; cursor?: string } }, ctx: ResolverContext) => {
+  casinoGames: async (_: unknown, args: { input?: { search?: string; provider?: string; providers?: string[]; category?: string; categoryType?: string; limit?: number; page?: number; slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean; cursor?: string } }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) {
       return { meta: { code: 200, message: 'ok', total: 0, page: 1, hasMore: false }, data: [] }
@@ -241,16 +241,17 @@ export const userAppQueryResolvers = {
       page: args.input?.page,
       slots: args.input?.slots,
       liveOnly: args.input?.liveOnly,
+      includeCasinoTab: args.input?.includeCasinoTab,
     })
     const total = data.total ?? (data[0] as any)?.total ?? data.length
     const page = data.page ?? (data[0] as any)?.page ?? 1
     const hasMore = data.hasMore ?? (data[0] as any)?.hasMore ?? false
     return { meta: { code: 200, message: 'ok', total, page, hasMore }, data }
   },
-  casinoCategories: async (_: unknown, args: { liveOnly?: boolean; slotsOnly?: boolean }, ctx: ResolverContext) => {
+  casinoCategories: async (_: unknown, args: { liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) return { meta: metaOk(), data: [] }
-    const data = await getCasinoCategoriesList({ tenant: ctx.auth.requestTenant, liveOnly: args.liveOnly, slotsOnly: args.slotsOnly })
+    const data = await getCasinoCategoriesList({ tenant: ctx.auth.requestTenant, liveOnly: args.liveOnly, slotsOnly: args.slotsOnly, includeCasinoTab: args.includeCasinoTab })
     return { meta: metaOk(), data }
   },
   casinoProviders: async (_: unknown, __: unknown, ctx: ResolverContext) => {
@@ -259,7 +260,7 @@ export const userAppQueryResolvers = {
     const data = await getCasinoProvidersList(ctx.auth.requestTenant)
     return { meta: metaOk(), data }
   },
-  casinoSummary: async (_: unknown, args: { input?: { limit?: number; slots?: boolean; liveOnly?: boolean; provider?: string; providers?: string[] } }, ctx: ResolverContext) => {
+  casinoSummary: async (_: unknown, args: { input?: { limit?: number; slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean; provider?: string; providers?: string[] } }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) return { meta: metaOk(), data: [] }
     const data = await getCasinoGamesList({
@@ -267,6 +268,7 @@ export const userAppQueryResolvers = {
       limit: args.input?.limit ?? 20,
       slots: args.input?.slots,
       liveOnly: args.input?.liveOnly,
+      includeCasinoTab: args.input?.includeCasinoTab,
       provider: args.input?.provider,
       providers: args.input?.providers,
     })

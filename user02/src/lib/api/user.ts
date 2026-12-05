@@ -589,6 +589,8 @@ export async function getCasinoGames(params?: {
   limit?: number
   sort?: 'popularity' | 'new' | 'alpha'
   liveOnly?: boolean
+  /** With liveOnly: the admin's Casino tab (table, crash, instant-win games) too. Needs the matching user-backend. */
+  includeCasinoTab?: boolean
   cursor?: string
 }) {
   return mapResponse<any[]>(
@@ -604,18 +606,18 @@ export async function getCasinoGames(params?: {
   )
 }
 
-export async function getCasinoCategories(params?: { liveOnly?: boolean; slotsOnly?: boolean }) {
+export async function getCasinoCategories(params?: { liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }) {
   return mapResponse<Array<{ name: string; type: string; slug: string; subtitle: string | null; order: number | null; iconData: string | null }>>(
     graphqlRequest(
       `
-        query CasinoCategories($liveOnly: Boolean, $slotsOnly: Boolean) {
-          casinoCategories(liveOnly: $liveOnly, slotsOnly: $slotsOnly) { 
+        query CasinoCategories($liveOnly: Boolean, $slotsOnly: Boolean, $includeCasinoTab: Boolean) {
+          casinoCategories(liveOnly: $liveOnly, slotsOnly: $slotsOnly, includeCasinoTab: $includeCasinoTab) { 
             meta { code message } 
             data { name type slug subtitle order iconData }
           }
         }
       `,
-      { liveOnly: params?.liveOnly, slotsOnly: params?.slotsOnly }
+      { liveOnly: params?.liveOnly, slotsOnly: params?.slotsOnly, includeCasinoTab: params?.includeCasinoTab }
     ),
     'casinoCategories'
   )
@@ -635,7 +637,7 @@ export async function getCasinoProviders(params?: { category?: string; liveOnly?
   )
 }
 
-export async function getCasinoSummary(params?: { limit?: number; sort?: 'popularity' | 'new' | 'alpha'; liveOnly?: boolean; slots?: boolean; provider?: string; providers?: string[] }) {
+export async function getCasinoSummary(params?: { limit?: number; sort?: 'popularity' | 'new' | 'alpha'; liveOnly?: boolean; includeCasinoTab?: boolean; slots?: boolean; provider?: string; providers?: string[] }) {
   return mapResponse<any[]>(
     graphqlRequest(
       `

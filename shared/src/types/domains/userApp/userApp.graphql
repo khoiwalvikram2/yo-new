@@ -201,6 +201,8 @@ input CasinoGamesInput {
   limit: Int
   sort: String
   liveOnly: Boolean
+  # With liveOnly: the admin's Casino tab (table, crash, instant-win, lottery, virtual games) too, live tab first.
+  includeCasinoTab: Boolean
   cursor: String
 }
 
@@ -765,7 +767,7 @@ extend type Query {
   adminDepositRequests(startDate: String, endDate: String): DepositRequestResponse!
   accountDetails: AccountDetailResponse!
   casinoGames(input: CasinoGamesInput): CasinoGameResponse!
-  casinoCategories(liveOnly: Boolean, slotsOnly: Boolean): CasinoCategoryResponse!
+  casinoCategories(liveOnly: Boolean, slotsOnly: Boolean, includeCasinoTab: Boolean): CasinoCategoryResponse!
   casinoProviders(category: String, liveOnly: Boolean): CasinoProviderResponse!
   casinoSummary(input: CasinoGamesInput): CasinoSummaryResponse!
   recentCasinoGames(limit: Int): CasinoGameResponse!

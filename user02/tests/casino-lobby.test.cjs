@@ -110,6 +110,37 @@ test('category rows run two lines from six games, filled column by column; short
   assert.match(css, /@container lobby \(max-width: 639px\) \{[\s\S]*\.nova-lobby-track\.is-two-row \{ grid-auto-columns: calc\(\(100% - 2 \* 10px\) \/ 2\.3\);/);
 });
 
+test('the Casino lobby reads the Casino tab too, everywhere it asks, and leaves out a category with no games (owner 2026-12-05)', async () => {
+  const calls = [];
+  const api = {
+    getCasinoCategories: async args => { calls.push(['categories', { ...args }]); return { data: [{ name: 'Live Roulette' }, { name: 'Crash Games' }, { name: 'Indian Games' }] }; },
+    getCasinoGames: async args => {
+      calls.push(['games', { ...args }]);
+      return args.category === 'Indian Games' ? { data: [], meta: { total: 0 } } : { data: [game(`${args.category} pick`)], meta: { total: 1, page: 1, hasMore: false } };
+    },
+    getCasinoSummary: async args => { calls.push(['summary', { ...args }]); return { data: [] }; },
+  };
+  const lobby = harness('src/components/casino/CategorySections.tsx', {}, { api });
+  lobby.render();
+  lobby.runEffects();
+  await flush();
+  const html = lobby.render();
+  assert.match(html, /<section id="cat-live-roulette"/);
+  assert.match(html, /<section id="cat-crash-games"[\s\S]*data-game="Crash Games pick"/, 'a Casino-tab category is a row with its games');
+  assert.doesNotMatch(html, /id="cat-indian-games"/, 'an empty category is no row');
+  assert.ok(calls.length >= 4);
+  for (const [kind, args] of calls) {
+    assert.equal(args.liveOnly, true, kind);
+    assert.equal(args.includeCasinoTab, true, kind);
+  }
+  // The search box, the lobby total and See All's next pages ask for the same games.
+  const sources = ['CasinoSearch.tsx', 'useLobbyTotal.ts', 'CategorySections.tsx'].map(name => fs.readFileSync(file(`src/components/casino/${name}`), 'utf8'));
+  assert.equal((sources[0].match(/liveOnly: true, includeCasinoTab: true/g) || []).length, 2, 'both search requests');
+  assert.match(sources[0], /getCasinoCategories\(\{ liveOnly: !slotsOnly, slotsOnly, includeCasinoTab: !slotsOnly \}\)/);
+  assert.match(sources[1], /\{ liveOnly: true, includeCasinoTab: true \}/);
+  assert.match(sources[2], /liveOnly: !slotsOnly, includeCasinoTab: !slotsOnly, slots: slotsOnly/);
+});
+
 test('live rows: labelled panel with count, See All and arrows over one row of tiles', async () => {
   const reported = [];
   const api = {

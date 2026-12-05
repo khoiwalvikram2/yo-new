@@ -1972,6 +1972,20 @@ export function generateFancyOdds(eventId: string, marketCode: string) {
   ]
 }
 
+type LobbyMainCategory = 'slots' | 'live_casino' | 'casino'
+
+/**
+ * The admin tabs (casino_categories / casino_games main_category) one player lobby reads, or null for no lobby filter.
+ * `slots` is the Slots lobby; `liveOnly` the Live Casino lobby. `includeCasinoTab` adds the admin's Casino tab (table,
+ * crash, instant-win, lottery and virtual games) to the Live Casino lobby, live tab first (user02, owner 2026-12-05):
+ * without it those games had no lobby at all. Clients that do not send it read exactly what they read before.
+ */
+function lobbyMainCategories(params: { slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean }): LobbyMainCategory[] | null {
+  if (params.slots) return ['slots']
+  if (params.liveOnly) return params.includeCasinoTab ? ['live_casino', 'casino'] : ['live_casino']
+  return null
+}
+
 export async function getCasinoGamesList(params: {
   tenant: string
   search?: string
@@ -1983,6 +1997,8 @@ export async function getCasinoGamesList(params: {
   page?: number
   slots?: boolean
   liveOnly?: boolean
+  /** With liveOnly: the admin's Casino tab too (see lobbyMainCategories). */
+  includeCasinoTab?: boolean
 }): Promise<
   Array<{ id: string; title: string; provider: string; category?: string | null; imageUrl?: string | null; gameId: string }> & { total?: number; page?: number; hasMore?: boolean }
 > {
@@ -2027,16 +2043,15 @@ export async function getCasinoGamesList(params: {
   // we must check if the whitelabel has ANY categories for that mainCategory.
   // If the whitelabel hasn't created any categories, return empty results.
   // This ensures games only show when whitelabel has explicitly set up categories.
-  if ((params.slots || params.liveOnly) && !categoryType) {
-    const mainCategoryToCheck = params.slots ? 'slots' : 'live_casino'
-    
+  const lobbyMains = lobbyMainCategories(params)
+  if (lobbyMains && !categoryType) {
     // Check if whitelabel has any categories for this mainCategory
     const tenantCategories = await db
       .select({ id: casinoCategories.id })
       .from(casinoCategories)
       .where(and(
         eq(casinoCategories.tenantId, params.tenant),
-        eq(casinoCategories.mainCategory, mainCategoryToCheck),
+        inArray(casinoCategories.mainCategory, lobbyMains),
         ne(casinoCategories.type, 'lounge'),
         eq(casinoCategories.isActive, true)
       ))
@@ -2049,9 +2064,9 @@ export async function getCasinoGamesList(params: {
     }
     
     // Add mainCategory filter
-    filters.push(eq(casinoGames.mainCategory, mainCategoryToCheck))
-  } else if (params.slots || params.liveOnly) {
-    filters.push(eq(casinoGames.mainCategory, params.slots ? 'slots' : 'live_casino'))
+    filters.push(inArray(casinoGames.mainCategory, lobbyMains))
+  } else if (lobbyMains) {
+    filters.push(inArray(casinoGames.mainCategory, lobbyMains))
   }
   let matchedCategoryId: number | null = null
   if (params.category && !categoryType) {
@@ -2069,15 +2084,11 @@ export async function getCasinoGamesList(params: {
     
     // Also filter by mainCategory if slots/liveOnly is specified
     // This ensures that when on Slots page, only slot categories are matched
-    // and when on Casino page, only live_casino categories are matched
-    if (params.slots) {
-      categoryConditions.push(eq(casinoCategories.mainCategory, 'slots'))
-    } else if (params.liveOnly) {
-      categoryConditions.push(eq(casinoCategories.mainCategory, 'live_casino'))
-    }
+    // and when on Casino page, only live_casino categories are matched (plus the Casino tab with includeCasinoTab)
+    if (lobbyMains) categoryConditions.push(inArray(casinoCategories.mainCategory, lobbyMains))
     
     // Try exact match first, then case-insensitive match
-    const catRow = await db
+    const catQuery = db
       .select({
         id: casinoCategories.id,
         mainCategory: casinoCategories.mainCategory,
@@ -2085,7 +2096,10 @@ export async function getCasinoGamesList(params: {
       })
       .from(casinoCategories)
       .where(and(...categoryConditions))
-      .limit(1)
+    // Two tabs can hold the same name: the live tab's category wins, as in the category list.
+    const catRow = await (lobbyMains && lobbyMains.length > 1
+      ? catQuery.orderBy(sql`${casinoCategories.mainCategory} = 'live_casino' desc`, asc(casinoCategories.id))
+      : catQuery).limit(1)
 
     if (catRow[0]) {
       matchedCategoryId = catRow[0].id
@@ -2186,19 +2200,17 @@ export async function getCasinoGamesList(params: {
   })), { total, page, hasMore: offset + limit < total })
 }
 
-export async function getCasinoCategoriesList(params: { tenant: string; liveOnly?: boolean; slotsOnly?: boolean }): Promise<Array<{ name: string; type: string | null; slug: string | null; subtitle: string | null; order: number | null; iconData: string | null }>> {
+export async function getCasinoCategoriesList(params: { tenant: string; liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }): Promise<Array<{ name: string; type: string | null; slug: string | null; subtitle: string | null; order: number | null; iconData: string | null }>> {
   // Lounge is a homepage collection, rather than a casino/slots navigation tab.
   const conditions = [eq(casinoCategories.tenantId, params.tenant), eq(casinoCategories.isActive, true), ne(casinoCategories.type, 'lounge')]
-  if (params.liveOnly) {
-    conditions.push(eq(casinoCategories.mainCategory, 'live_casino'))
-  } else if (params.slotsOnly) {
-    conditions.push(eq(casinoCategories.mainCategory, 'slots'))
-  }
+  const mains = lobbyMainCategories({ slots: !params.liveOnly && params.slotsOnly, liveOnly: params.liveOnly, includeCasinoTab: params.includeCasinoTab })
+  if (mains) conditions.push(inArray(casinoCategories.mainCategory, mains))
   const rows = await db
     .select({ name: casinoCategories.name, type: casinoCategories.type, slug: casinoCategories.slug, subtitle: casinoCategories.subtitle, order: casinoCategories.order, iconData: casinoCategories.iconData })
     .from(casinoCategories)
     .where(and(...conditions))
-    .orderBy(casinoCategories.order, casinoCategories.id)
+    // Live Casino plus the Casino tab: every live category first, each tab in its own admin order.
+    .orderBy(...(mains && mains.length > 1 ? [sql`${casinoCategories.mainCategory} = 'live_casino' desc`] : []), casinoCategories.order, casinoCategories.id)
   
   // Icons are data URIs (or external URLs); a legacy S3 key reads as null and the tab shows no icon
   return rows
