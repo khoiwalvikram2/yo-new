@@ -21,6 +21,7 @@ import {
 } from '@/modules/reporting/graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import AgentOverviewReport from './AgentOverviewReport'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 
 interface HookCall {
   name: string
@@ -329,7 +330,9 @@ function renderPage(mocks: MockedResponse[]) {
     >
       <MemoryRouter initialEntries={['/reporting/agent-overview']}>
         <PageEyebrowProvider value="Reporting">
-          <AgentOverviewReport />
+          <ToolbarProbe>
+            <AgentOverviewReport />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -456,7 +459,12 @@ describe('AgentOverviewReport', () => {
     assert.equal(headings.length, 1)
     assert.equal(headings[0].textContent, 'Agent Overview Report')
     assert.ok(screen.queryByText('View comprehensive reports and analytics for your agent performance') === null)
-    assert.ok(screen.queryByText('Reporting') === null)
+    // the section is the toolbar's second line, and nowhere in the page
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting')
+    assert.equal(screen.getAllByText('Reporting').length, 1)
+    // the views are segmented tabs without glyphs, the domains a segmented switch without glyphs
+    assert.equal(screen.getByRole('tablist', { name: 'Agent Overview Report tabs selector' }).querySelectorAll('svg').length, 0)
+    assert.equal(screen.getByRole('group', { name: 'Domain' }).querySelectorAll('svg').length, 0)
 
     assert.equal(screen.getByTestId('period-state').textContent, 'last30days|2026-09-07|2026-10-07|custom')
     assert.equal(
@@ -465,25 +473,31 @@ describe('AgentOverviewReport', () => {
     )
     assert.ok(screen.getByRole('group', { name: 'Date Range' }))
 
+    // one figure strip, no icons; "All commissions" and "All shares" said nothing the label does not
     const totals = screen.getByRole('group', { name: 'Agent overview totals' })
+    assert.equal(totals.querySelectorAll('svg').length, 0)
     for (const [label, value, note] of [
       // F-REP-09: the note is the applied period, not "All time"
       ['Total Turnover', '₹25,00,000.00', 'Last 30 Days'],
       ['Total GGR', '₹1,64,001.00', 'Gross gaming revenue'],
-      ['Commission Earned', '₹8,200.00', 'All commissions'],
-      ['Share Earned', '₹1,800.00', 'All shares'],
-    ]) {
+      ['Commission Earned', '₹8,200.00', null],
+      ['Share Earned', '₹1,800.00', null],
+    ] as const) {
       assert.ok(within(totals).getByText(label), label)
       assert.ok(within(totals).getByText(value), value)
-      assert.ok(within(totals).getByText(note), note)
+      if (note) assert.ok(within(totals).getByText(note), note)
     }
+    assert.ok(screen.queryByText('All commissions') === null)
+    assert.ok(screen.queryByText('All shares') === null)
   })
 
   test('shows agent performance ten to a page with the legacy cells', async () => {
     renderPage(allMocks(INITIAL))
     await loaded()
 
-    assert.equal(screen.getByRole('heading', { level: 2, name: 'Agent Performance' }).tagName, 'H2')
+    // the table card repeats no title; its name stays for assistive tech
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    screen.getByRole('region', { name: 'Agent Performance' })
     const table = screen.getByRole('table', { name: 'Agent performance' })
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
     assert.deepEqual(headers, ['Agent', 'Turnover', 'GGR', 'Commission', 'Players'])
@@ -529,7 +543,8 @@ describe('AgentOverviewReport', () => {
     assert.equal(activityTab.getAttribute('aria-selected'), 'true')
     assert.equal(document.activeElement, activityTab)
     assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'), activityTab.id)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Activity Trends' }))
+    screen.getByRole('region', { name: 'Activity Trends' })
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
     const trends = screen.getByRole('table', { name: 'Activity trends' })
     assert.deepEqual(within(trends).getAllByRole('columnheader').map((cell) => cell.textContent), [
       'Date',
@@ -542,7 +557,7 @@ describe('AgentOverviewReport', () => {
       within(bodyRows(trends)[1]).getAllByRole('cell').map((cell) => cell.textContent),
       ['2026-10-07', '₹1,200.00', '₹120.00', '₹12.00', '1234'],
     )
-    assert.equal(screen.queryByRole('group', { name: 'Agent overview totals' }), null)
+    assert.ok(screen.queryByRole('group', { name: 'Agent overview totals' }) === null)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
     const players = screen.getByRole('table', { name: 'Top players' })
@@ -567,11 +582,11 @@ describe('AgentOverviewReport', () => {
     const lastPage = bodyRows(screen.getByRole('table', { name: 'Top players' }))
     assert.equal(lastPage.length, 10)
     assert.equal(within(lastPage[9]).getAllByRole('cell')[0].textContent, 'player49ID: p-49')
-    assert.equal(screen.queryByRole('button', { name: 'Page 4' }), null)
+    assert.ok(screen.queryByRole('button', { name: 'Page 4' }) === null)
 
     fireEvent.keyDown(screen.getByRole('tab', { name: 'GGR by Domain' }), { key: 'End' })
     assert.equal(screen.getByRole('tab', { name: 'Top Players' }).getAttribute('aria-selected'), 'true')
-    assert.equal(screen.queryByText('Top events and games will be displayed here'), null)
+    assert.ok(screen.queryByText('Top events and games will be displayed here') === null)
   })
 
   test('filters by domain through a native radio group and re-queries with the domain', async () => {
@@ -682,7 +697,7 @@ describe('AgentOverviewReport', () => {
     assert.deepEqual(lastVariables('AgentKPIs'), { filter: { ...store.filters, ...TODAY } })
     assert.deepEqual(lastVariables('AgentPlayerBreakdown'), { filter: TODAY })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Export Report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Export as CSV' }))
     await waitFor(() => assert.deepEqual(feedback.success.mock.calls, [['Export ready! Downloading...']]))
     assert.deepEqual(exportRequests, [
@@ -698,7 +713,7 @@ describe('AgentOverviewReport', () => {
     await waitFor(() => assert.equal(counts.players, 4))
     assert.equal(screen.getByTestId('period-state').textContent, 'last30days|2026-09-07|2026-10-07|custom')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Export Report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Export as Excel' }))
     await waitFor(() => assert.equal(feedback.success.mock.calls.length, 2))
     assert.deepEqual(exportRequests[1], exportInput('xlsx', {
@@ -712,11 +727,12 @@ describe('AgentOverviewReport', () => {
     renderPage(allMocks(INITIAL))
     await loaded()
 
-    const trigger = screen.getByRole('button', { name: 'Export Report' })
-    assert.equal(trigger.getAttribute('aria-haspopup'), 'menu')
-    fireEvent.click(trigger)
+    // the export sits in the page's menu, after Refresh (one ink button per screen: none here)
+    assert.ok(screen.queryByRole('button', { name: 'Export Report' }) === null)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
     const menu = await screen.findByRole('menu')
     assert.deepEqual(within(menu).getAllByRole('menuitem').map((item) => item.textContent), [
+      'Refresh',
       'Export as CSV',
       'Export as Excel',
     ])
@@ -737,16 +753,22 @@ describe('AgentOverviewReport', () => {
   })
 
   test('Refresh refetches the totals only', async () => {
+    // the first answers arrive a moment late, so the open menu can be read while the queries load
     renderPage([
-      ...allMocks(INITIAL),
+      ...allMocks(INITIAL).map((mock) => ({ ...mock, delay: 300 })),
       kpisMock(INITIAL, { ...KPIS, totalTurnover: 2000000 }),
     ])
-    const refresh = screen.getByRole('button', { name: 'Refresh' })
-    assert.equal(refresh.getAttribute('aria-busy'), 'true')
+    // Refresh is in the page's menu, unavailable while the queries load
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.ok((await screen.findByRole('menuitem', { name: 'Refresh' })).hasAttribute('disabled'))
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     await loaded()
-    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-busy'), null))
+    await waitFor(() => assert.equal(counts.players, 1))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const refresh = await screen.findByRole('menuitem', { name: 'Refresh' })
+    await waitFor(() => assert.ok(!refresh.hasAttribute('disabled')))
+    fireEvent.click(refresh)
     await screen.findByText('₹40,00,000.00')
     assert.deepEqual(counts, { kpis: 2, trends: 1, performance: 1, players: 1 })
   })
@@ -759,11 +781,11 @@ describe('AgentOverviewReport', () => {
       playersMock(INITIAL, []),
     ])
     const pendingTotals = screen.getByRole('group', { name: 'Agent overview totals' })
-    assert.equal(pendingTotals.getAttribute('aria-busy'), 'true')
+    assert.equal(pendingTotals.parentElement?.getAttribute('aria-busy'), 'true')
     assert.equal(within(pendingTotals).getAllByText('Loading').length, 4)
 
     await screen.findByText('No data available for the selected date range')
-    assert.equal(screen.queryByRole('group', { name: 'Agent overview totals' }), null)
+    assert.ok(screen.queryByRole('group', { name: 'Agent overview totals' }) === null)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Player Activity' }))
     await screen.findByText('No activity data available for the selected date range')
@@ -776,7 +798,7 @@ describe('AgentOverviewReport', () => {
     renderPage([kpisMock(INITIAL), trendsMock(INITIAL), performanceMock(INITIAL, []), playersMock(INITIAL)])
     await loaded()
     await waitFor(() => assert.equal(counts.performance, 1))
-    assert.equal(screen.queryByRole('heading', { name: 'Agent Performance' }), null)
+    assert.ok(screen.queryByRole('region', { name: 'Agent Performance' }) === null)
   })
 
   test('lists every failed query in one error notice', async () => {
@@ -791,7 +813,7 @@ describe('AgentOverviewReport', () => {
     await waitFor(() => assert.ok(within(alert).getByText('Players: Players boom')))
     assert.ok(within(alert).getByText('Error Loading Data'))
     assert.ok(within(alert).getByText('KPIs: KPI boom'))
-    assert.equal(within(alert).queryByText(/^Trends:/), null)
+    assert.ok(within(alert).queryByText(/^Trends:/) === null)
     assert.ok(screen.getByText('No data available for the selected date range'))
     await waitFor(() => assert.deepEqual(feedback.notifyError.mock.calls, [['Players boom', 'Failed to load player breakdown']]))
   })
