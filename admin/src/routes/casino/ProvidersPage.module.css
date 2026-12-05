@@ -11,33 +11,6 @@
   min-width: 0;
 }
 
-/* ---------- statistics ---------- */
-
-/* The KPI row (M:796-850) holds four figures. Whether four fit depends on the page's own width (the context
-   panel takes 205px of it), so the row answers a container query, not a viewport query. */
-.statsWrap {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-@container (min-width: 560px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1120px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 /* ---------- per-whitelabel visibility (Super Admin) ---------- */
 
 /* The card's trailing note sits where the mockup puts card tools (.card-tools M:867), in the .card-sub type
@@ -227,7 +200,7 @@
   border: 0;
   border-radius: var(--ui-radius);
   background: none;
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   font: inherit;
   font-size: var(--t-sec);
   font-weight: 500;
@@ -237,8 +210,9 @@
   transition: color var(--t-1) ease;
 }
 
-.nameButton:hover {
-  color: var(--link, var(--acc-ink));
+.nameButton:hover,
+.nameButton:focus-visible {
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -258,7 +232,7 @@
 .nameArrow {
   display: inline-flex;
   flex: none;
-  color: var(--acc-ink);
+  color: var(--ink-3);
   opacity: 0;
   transition: opacity var(--t-1) ease;
 }
@@ -313,7 +287,11 @@
   color: var(--ink);
   font-size: var(--t-sec);
   line-height: var(--l-sec);
-  font-weight: 600;
+}
+
+/* A figure cell in a right-aligned (numeric) column. */
+.figureEnd {
+  justify-items: end;
 }
 
 /* The legacy coloured dot before each figure (.live i M:869 shape). Its colour repeats the trend text beside
@@ -332,10 +310,6 @@
 
 .dotDown {
   background: var(--neg-ink);
-}
-
-.dotInfo {
-  background: var(--blue);
 }
 
 .trendLine {
@@ -384,7 +358,7 @@
 }
 
 .truncate {
-  max-width: 120px;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -437,78 +411,20 @@
   padding: 0 var(--card-pad) 12px;
 }
 
-/* ---------- scope (providers or vendors) ---------- */
+/* ---------- the table card ---------- */
 
-.scope {
-  display: grid;
+/* The card head: the scope tabs and, on the vendors scope, the provider filter (card padding 20px 22px). */
+.scopeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  min-width: 0;
-}
-
-.scopePanel {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-
-/* BEYOND-MOCKUP: the vendors scope's provider filter and trail sit in one bordered surface above the table,
-   as the legacy box did (the .card surface M:853-855; its padding is the card head's, M:862). */
-.scopeFilter {
-  position: relative;
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: 14px var(--card-pad);
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--card-bg, var(--surf));
-  box-shadow: var(--sh);
+  padding: 20px var(--card-pad) 12px;
 }
 
 .scopeProvider {
   width: min(100%, 280px);
-}
-
-/* BEYOND-MOCKUP: the trail back to the providers (the legacy breadcrumb), in the .card-sub type (M:866). */
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-  list-style: none;
-}
-
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.crumbSeparator {
-  display: inline-flex;
-  color: var(--ink-3);
-}
-
-.crumbCurrent {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--ink);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.crumbIcon {
-  display: inline-flex;
-  flex: none;
-  color: var(--h-vio);
 }
 
 /* ---------- drawers ---------- */

@@ -3,11 +3,10 @@ import { useQuery, useMutation } from '@apollo/client'
 import {
   IconAlertCircle,
   IconArrowRight,
-  IconBuildingStore,
   IconChartLine,
+  IconDots,
   IconInbox,
   IconPercentage,
-  IconPlug,
 } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { PROVIDERS_WITH_VENDORS, PROVIDER_ANALYTICS, UPDATE_CASINO_PROVIDER } from '@/lib/graphql/casino'
@@ -17,16 +16,15 @@ import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { startOfDay, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
 import type { ProviderWithVendors } from '@/modules/casino/types'
-import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
+import { Menu, MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Select } from '@/ui/components/Select'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { toast } from '@/ui/components/toast'
-import { Tooltip } from '@/ui/components/Tooltip'
 import {
   MESSAGE_DURATION_MS,
   PROVIDER_COMPARATORS,
@@ -34,11 +32,11 @@ import {
   ggrTrend,
   legacySortCycle,
   normaliseProviderStatus,
-  providerCountLabel,
   providerPerformance,
   providerStatusLabel,
   providerStatusMessage,
   providerStatusOptions,
+  providerTodayLine,
   statusUpdateVariables,
   sumTransactions,
   toProviderRows,
@@ -72,7 +70,7 @@ export function TodayFigure({
   children?: React.ReactNode
 }) {
   return (
-    <div className={styles.figureCell}>
+    <div className={clsx(styles.figureCell, styles.figureEnd)}>
       <span className={styles.figureLine}>
         <span className={clsx(styles.dot, DOT_CLASS[trend])} aria-hidden="true" />
         <span className={styles.figure}>{amount}</span>
@@ -98,56 +96,39 @@ const ProviderAnalyticsCell: React.FC<{ providerId: string }> = ({ providerId })
   const formattedGGR = formatAmount(convertFromWhitelabelCurrency(Number(totalGGR)))
 
   if (loading) {
-    return <span className={styles.figureCell}>Loading…</span>
+    return <span className={clsx(styles.figureCell, styles.figureEnd)}>Loading…</span>
   }
 
   return (
     <TodayFigure amount={formattedGGR} trend={ggrTrend(totalGGR)}>
-      <span>Vendors: {vendorBreakdown.length} active</span>
-      <span>Txns: {sumTransactions(vendorBreakdown)}</span>
+      <span>{providerTodayLine(sumTransactions(vendorBreakdown), vendorBreakdown.length)}</span>
     </TodayFigure>
   )
 }
 
+/* The count over the first names in one line; the whole list is the cell's tooltip. */
 const VendorsSummaryCell: React.FC<{ vendors: Array<{ id: string; name: string }> }> = ({ vendors }) => {
-  const { countLabel, top, remaining } = vendorsSummary(vendors)
+  const { countLabel, names } = vendorsSummary(vendors)
 
   return (
     <div className={styles.figureCell}>
       <span className={styles.figure}>{countLabel}</span>
-      {top.length > 0 && (
-        <ul className={styles.miniList}>
-          {top.map((v) => (
-            <li key={v.id} className={styles.miniItem}>
-              <span className={styles.miniIcon} aria-hidden="true">
-                <IconBuildingStore size={11} stroke={strokeFor(11)} />
-              </span>
-              <span className={styles.truncate} title={v.name}>{v.name}</span>
-            </li>
-          ))}
-          {remaining > 0 && <li className={styles.more}>+{remaining} more</li>}
-        </ul>
-      )}
-      {top.length === 0 && <span>No vendors</span>}
+      <span className={styles.truncate} title={vendors.map((vendor) => vendor.name).join(', ')}>{names || 'No vendors'}</span>
     </div>
   )
 }
 
+/* Every game of the provider's vendors over the active ones; its vendor count is the Vendors column. */
 const ProviderPerformanceCell: React.FC<{ providerId: string }> = ({ providerId }) => {
   const { data: providersData } = useQuery(PROVIDERS_WITH_VENDORS, { errorPolicy: 'all', fetchPolicy: 'cache-and-network' })
   const providers: ProviderWithVendors[] = providersData?.providersWithVendors ?? []
   const provider = providers.find((p) => p.id === providerId)
-  const { totalGames, activeGames, vendorCount } = providerPerformance(provider)
+  const { totalGames, activeGames } = providerPerformance(provider)
 
   return (
-    <div className={styles.figureCell}>
-      <span className={styles.figureLine}>
-        <span className={clsx(styles.dot, styles.dotUp)} aria-hidden="true" />
-        <span className={styles.figure}>{vendorCount}</span>
-      </span>
-      <span>Vendors: {vendorCount}</span>
-      <span>Games: {totalGames}</span>
-      <span>Active: {activeGames}</span>
+    <div className={clsx(styles.figureCell, styles.figureEnd)}>
+      <span className={styles.figure}>{totalGames}</span>
+      <span>{activeGames} active</span>
     </div>
   )
 }
@@ -156,9 +137,6 @@ const ProviderPerformanceCell: React.FC<{ providerId: string }> = ({ providerId 
 function ProviderNameCell({ row, onNavigateToVendors }: { row: ProviderRow; onNavigateToVendors: () => void }) {
   return (
     <div className={styles.entity}>
-      <span className={clsx(styles.tile, styles.tileProvider)} aria-hidden="true">
-        <IconPlug size={16} stroke={strokeFor(16)} />
-      </span>
       <div className={styles.entityBody}>
         <button
           type="button"
@@ -256,10 +234,7 @@ function ProviderStatusCell({ row }: { row: ProviderRow }) {
       )}
       <div className={styles.syncNote}>
         {row.lastSyncAt ? (
-          <>
-            <span>Last sync:</span>
-            <span className={styles.syncTime}>{formatDateTime(row.lastSyncAt)}</span>
-          </>
+          <span>Last sync {formatDateTime(row.lastSyncAt)}</span>
         ) : (
           <span>Never synced</span>
         )}
@@ -285,7 +260,7 @@ export const ProvidersDashboard: React.FC<{
   const columns: DataTableColumn<ProviderRow>[] = [
     {
       key: 'name',
-      header: 'Provider Details',
+      header: 'Provider',
       sort: PROVIDER_COMPARATORS.name,
       cell: (row) => (
         <ProviderNameCell
@@ -299,24 +274,26 @@ export const ProvidersDashboard: React.FC<{
     },
     {
       key: 'status',
-      header: 'Status & Sync',
+      header: 'Status',
       sort: PROVIDER_COMPARATORS.status,
       cell: (row) => <ProviderStatusCell row={row} />,
     },
     {
       key: 'vendorCount',
-      header: 'Vendors & Games',
+      header: 'Vendors',
       sort: PROVIDER_COMPARATORS.vendorCount,
       cell: (row) => <VendorsSummaryCell vendors={row.vendors} />,
     },
     {
       key: 'revenue',
-      header: "Today's Revenue",
+      header: "Today's revenue",
+      align: 'right',
       cell: (row) => <ProviderAnalyticsCell providerId={row.id} />,
     },
     {
       key: 'performance',
-      header: 'Performance',
+      header: 'Games',
+      align: 'right',
       cell: (row) => <ProviderPerformanceCell providerId={row.id} />,
     },
     {
@@ -324,40 +301,25 @@ export const ProvidersDashboard: React.FC<{
       header: 'Actions',
       align: 'right',
       sticky: 'end',
+      // The row's two actions in one "…" menu.
       cell: (row) => {
-        const name = row.name || row.key
+        const provider = providerOf(row)
         return (
-          <div className={styles.rowActions}>
-            <Tooltip content="Manage Vendor Shares">
-              <IconButton
-                size="sm"
-                label={`Manage Vendor Shares for ${name}`}
-                icon={<IconPercentage size={15} stroke={strokeFor(15)} />}
-                onClick={() => {
-                  const provider = providerOf(row)
-                  if (provider) onManageShares(provider)
-                }}
-              />
-            </Tooltip>
-            <Tooltip content="View Analytics">
-              <IconButton
-                size="sm"
-                label={`View Analytics for ${name}`}
-                icon={<IconChartLine size={15} stroke={strokeFor(15)} />}
-                onClick={() => {
-                  const provider = providerOf(row)
-                  if (provider) onViewAnalytics(provider)
-                }}
-              />
-            </Tooltip>
-          </div>
+          <Menu trigger={<IconButton size="sm" label={`Actions for ${row.name || row.key}`} icon={<IconDots size={15} stroke={strokeFor(15)} />} />}>
+            <MenuItem icon={<IconPercentage size={15} stroke={strokeFor(15)} />} onSelect={() => provider && onManageShares(provider)}>
+              Manage vendor shares
+            </MenuItem>
+            <MenuItem icon={<IconChartLine size={15} stroke={strokeFor(15)} />} onSelect={() => provider && onViewAnalytics(provider)}>
+              View analytics
+            </MenuItem>
+          </Menu>
         )
       },
     },
   ]
 
   return (
-    <Card title="Providers" sub={providerCountLabel(rows.length)} body="table">
+    <>
       {error && (
         <div className={styles.cardNotice}>
           <Notice
@@ -381,6 +343,6 @@ export const ProvidersDashboard: React.FC<{
         onSortChange={(next) => setSort((current) => legacySortCycle(current, next))}
         empty={<EmptyState title="No providers found" icon={<IconInbox size={20} stroke={strokeFor(20)} />} />}
       />
-    </Card>
+    </>
   )
 }

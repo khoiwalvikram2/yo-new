@@ -8,7 +8,6 @@ import type { DateRangePreset } from '@/ui/components/DateRangePanel'
 import { istDayEnd, istDayStart } from '@/ui/components/istDate'
 
 export const PAGE_TITLE = 'Casino Providers'
-export const PAGE_SUB = 'Manage providers and vendor sharing configuration'
 
 /** The games override list loads 20 games a page and appends each page as the list scrolls. */
 export const GAME_PAGE_SIZE = 20
@@ -217,10 +216,6 @@ export function legacySortCycle(current: DataTableSort | null, next: DataTableSo
   return current ? { key: current.key, dir: 'asc' } : null
 }
 
-export function providerCountLabel(count: number): string {
-  return `${count} ${count === 1 ? 'provider' : 'providers'}`
-}
-
 export const PROVIDER_STATUS_OPTIONS: readonly Option[] = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
@@ -266,12 +261,12 @@ export function withProviderStatus<T extends { id: string; status: string }>(lis
   return list.map((p) => (p.id === id ? { ...p, status } : p))
 }
 
+/** A provider's vendors in two lines: the count, then the first three names and how many more. */
 export function vendorsSummary(vendors: readonly { id: string; name: string }[]) {
-  const top = vendors.slice(0, 3)
+  const names = vendors.slice(0, 3).map((vendor) => vendor.name).join(', ')
   return {
     countLabel: `${vendors.length} vendor${vendors.length !== 1 ? 's' : ''}`,
-    top,
-    remaining: vendors.length - 3,
+    names: vendors.length > 3 ? `${names} +${vendors.length - 3} more` : names,
   }
 }
 
@@ -313,6 +308,11 @@ export interface VendorBreakdownEntry {
 
 export function sumTransactions(breakdown: readonly VendorBreakdownEntry[]): number {
   return breakdown.reduce((sum: number, v) => sum + (v.transactionCount || 0), 0)
+}
+
+/** The line under a provider's GGR today: its bets, and how many of its vendors took any. */
+export function providerTodayLine(transactions: number, activeVendors: number): string {
+  return `${transactions.toLocaleString()} txn${transactions === 1 ? '' : 's'}, ${activeVendors} vendor${activeVendors === 1 ? '' : 's'} active`
 }
 
 /* ---------- vendors table ---------- */
@@ -409,15 +409,6 @@ export function vendorStatsFor(
     }
   }
   return null
-}
-
-export function gamesLabel(count: number): string {
-  return `${count} game${count !== 1 ? 's' : ''}`
-}
-
-export function vendorsCardSub(count: number, selectedProviderId: string | undefined, providerName: string | undefined): string {
-  const counted = `${count} vendor${count !== 1 ? 's' : ''}`
-  return selectedProviderId ? `${counted} for ${providerName ?? ''}` : `${counted} across all providers`
 }
 
 export function vendorsEmptyText(selectedProviderId: string | undefined): string {
