@@ -51,6 +51,25 @@
 }
 .tabs:hover, .tabs:focus-within { opacity: 1; }
 
+/* a period the control has no button for (picked on another tab) is named beside it */
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.applied {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+/* the scope joins the date line on phones only, where the toolbar hides its second line */
+.scope { display: none; }
+
 .page {
   display: grid;
   gap: 16px;
@@ -237,7 +256,38 @@
 
 /* where a chart will be: it keeps the card's height while the figures arrive */
 .hold { min-height: 94px; }
+.holdBars { min-height: 52px; }
 .holdLine { min-height: 188px; }
+.holdStripe { min-height: 120px; }
+
+/* in a chart's place when it has no days to draw: one quiet line, the chart's height kept */
+.instead {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  text-align: center;
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.hero .instead, .hero .note { color: var(--hero-sec); }
+
+/* the number's placeholder: the kit's Skeleton, at the figure's height */
+.figureSkeleton { display: inline-grid; vertical-align: middle; }
+
+/* on the dark card the placeholder is a tint of its own text, not the light page's fill */
+.darkSkeleton {
+  --fill: color-mix(in srgb, var(--hero-text) 10%, transparent);
+  --press: color-mix(in srgb, var(--hero-text) 18%, transparent);
+}
 
 .empty {
   margin: 0;
@@ -264,6 +314,8 @@
 @media (max-width: 639px) {
   .top { grid-template-columns: minmax(0, 1fr); }
   .controls { align-items: stretch; width: 100%; }
+  .period { justify-content: flex-start; }
+  .scope { display: inline; }
   .card { gap: 14px; padding: 16px; }
   .cardHead { flex-wrap: wrap; }
   .cardTitle { flex: 1 1 auto; }

@@ -10,12 +10,7 @@ import {
   IconTrophy,
   IconClock,
   IconUsers,
-  IconUserCheck,
-  IconUserPlus,
   IconChartLine,
-  IconCurrencyDollar,
-  IconAlertTriangle,
-  IconBell,
   IconInfoCircle,
   IconAlertCircle,
   IconShieldLock,
@@ -26,28 +21,19 @@ import { Notice } from '@/ui/components/Notice';
 import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { ListRow } from '@/ui/components/ListRow';
 import { Tabs } from '@/ui/components/Tabs';
 import { tabId, tabPanelId } from '@/ui/components/tabIds';
-import { KPICards } from './components/KPICards';
 import { PeriodSheet } from './components/PeriodSheet';
-import { OperationsSections } from './components/OperationsSections';
-import { BigBetsCard, TopRiskEventsCard } from './components/InsightCards';
+import { DetailsTab } from './components/DetailsTab';
 import { BonusAnalysisSection, CasinoProvidersCard } from './components/FinancialInsights';
 import { PlayersTab } from './components/PlayersTab';
 import { FinancialTab } from './components/FinancialTab';
 import { AgentsTab } from './components/AgentsTab';
 import { TimeTab } from './components/TimeTab';
-import { DrillButton, DrilldownProvider } from './components/DrilldownDialog';
+import { DrilldownProvider } from './components/DrilldownDialog';
 import { DashboardHome } from './home/DashboardHome';
 import { DashboardHead } from './home/DashboardHead';
-import { RealtimeSnapshotCard } from './components/RealtimeSnapshotCard';
-import { ExposureByMarketCard } from './components/ExposureByMarketCard';
-import { RevenueBars } from './components/RevenueBars';
-import { ReportsBanner } from './components/ReportsBanner';
-/* The Export Center's own whitelabel-context rule, from its small module rather than from
-   ExportsPage, which is a large lazy chunk. */
-import { useCanAccessExportCenterContext } from '../reporting/exportCenterAccess';
+import { useDashboardScope } from './home/useDashboardScope';
 /* Only the trigger: the three Financial charts render their own ChartDialog, so that it redraws
    the data they have already fetched rather than mounting a second polling query in here. */
 import { lazyWithRetry } from '@/shared/utils/lazyWithRetry';
@@ -69,10 +55,7 @@ function ChartFallback({ height }: { height?: number }) {
 import { useQuery, useApolloClient } from '@apollo/client';
 import { DASHBOARD_KPIS_QUERY } from './graphql';
 import { useDashboardStore } from '@/state/dashboardStore';
-import { useCurrency } from '@/shared/core/CurrencyContext';
-import { useUIStore } from '@/shared/core/uiStore';
 import { useAuthStore } from '@/shared/core/authStore';
-import { useWhitelabels, useCurrentWhitelabel } from '@/shared/core/useWhitelabels';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
 
@@ -131,8 +114,6 @@ const TAB_OPTIONS_BASE: { value: TabKey; label: string; icon: ReactNode }[] = [
 
 const EMPTY_PERMISSIONS: { domain: string; actions: string[] }[] = [];
 
-
-
 export default function OverviewPage() {
   return (
     <RBACGuard
@@ -169,7 +150,6 @@ function OverviewPageContent() {
      Trading panel); the page's own word stands in outside the shell. */
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const { getDateRangeForQuery, refreshRelativeRange } = useDashboardStore();
-  const { formatAmount, convertFromWhitelabelCurrency } = useCurrency();
   const dateRange = getDateRangeForQuery();
 
   /* A relative preset names a window on the IST clock, so the page keeps it on the clock: once
@@ -191,22 +171,6 @@ function OverviewPageContent() {
     };
   }, [refreshRelativeRange]);
 
-  const directorMode = useUIStore(s => s.directorMode);
-  const selectedWhitelabelId = useUIStore(s => s.selectedWhitelabelId);
-  const roles = useAuthStore(s => s.roles) || [];
-  const { whitelabels } = useWhitelabels();
-  const { whitelabel: currentWhitelabel } = useCurrentWhitelabel();
-
-  /* Each of the two links the Overview tab adds is shown only where its destination opens. The
-     exposure card (and its "View all") needs the Exposure Report's own gate. The reports band
-     needs the Export Center's two: its permission, and the whitelabel-context rule its guard runs,
-     so a Super Admin in core mode is not sent to a 403. The router mounts this page for admins
-     only (adminRoute), so `permissions` is the list both pages' RBACGuards read. */
-  const canViewExposure = hasPermissionWithNested(permissions, 'reporting.exposure', 'view');
-  const exportCenterInContext = useCanAccessExportCenterContext();
-  const canOpenExportCenter =
-    exportCenterInContext && hasPermissionWithNested(permissions, 'reporting.exports', 'view');
-
   const visibleTabs = useMemo(
     () => TAB_KEYS.filter(tab => canViewDashboardTab(permissions, tab)),
     [permissions]
@@ -221,25 +185,6 @@ function OverviewPageContent() {
       setActiveTab(visibleTabs[0]);
     }
   }, [visibleTabs, activeTab]);
-  const isSuperAdmin = roles.some(r => {
-    const roleLower = r?.toLowerCase() || '';
-    return (
-      r === 'Super Admin' ||
-      roleLower === 'super_admin' ||
-      (roleLower.includes('super') && roleLower.includes('admin'))
-    );
-  });
-  const isDirector = roles.some(r => {
-    const roleLower = r?.toLowerCase() || '';
-    return (
-      r === 'Director Admin' ||
-      r === 'Director' ||
-      roleLower === 'director_admin' ||
-      roleLower === 'director admin' ||
-      roleLower.includes('director')
-    );
-  });
-
   const apolloClient = useApolloClient();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -260,18 +205,15 @@ function OverviewPageContent() {
   }, [apolloClient]);
 
   const kpis = data?.overviewKPIs;
-
-  const renderDataUnavailable = (message: string) => (
-    <Notice tone="info" icon={<IconInfoCircle size={18} stroke={1.75} />}>
-      {message}
-    </Notice>
-  );
+  /* Where the figures come from: the toolbar's second line ("Overview · <whitelabel>"), and the dashboard's
+     date line on phones, where the toolbar hides that line. */
+  const { scope, platformWide } = useDashboardScope();
 
   /* The dashboard the owner chose (the mockup's): a few cards that carry the number only. What the Overview
      used to hold, the KPI row, revenue bars, operations sections and the rail, moved to the Details tab. */
   const overviewTabContent = (
     <div role="tabpanel" id={panelId('overview')} aria-labelledby={tabButtonId('overview')}>
-      <DashboardHome />
+      <DashboardHome platformWide={platformWide} />
     </div>
   );
 
@@ -282,131 +224,7 @@ function OverviewPageContent() {
       id={panelId('details')}
       aria-labelledby={tabButtonId('details')}
     >
-      {/* KPI Cards: straight under the tabs, as the kit's dashboard sets its .stats row; the heading
-          that floated above them is the section's name for assistive tech only. */}
-      <section aria-label="Financial performance">
-        <KPICards />
-      </section>
-
-      {kpis ? (
-        /* The mockup's dashboard body (M:1753-1842): a two-column grid, then the reports band
-           under it. The wide analytical cards sit in the left .gcol (2.2fr) and the compact rail
-           in the right one (1fr), both stacking on the tab's 20px. .grid collapses to one column
-           at 1279px (dashboard.module.css:461), where everything stacks in DOM order: Revenue,
-           the operations sections and insight cards, then the rail's cards, then the band.
-
-           The rail, top to bottom:
-           - Real-time snapshot (M:1810-1817): what is happening now, on its own 10 s poll of
-             Query.realtimeSnapshot. Players who placed a bet in the trailing window the server
-             reports (there is no presence data), bets open now across sports, casino and matka,
-             and deposit and withdrawal requests settled in the last hour. It shows when its
-             reading was taken and wears the Live badge only while its latest poll succeeded.
-           - Exposure by market (M:1819-1826): the open book now, one row per sport plus one for
-             matka, on its own 15 s poll of Query.exposureByMarket. For any period ending today
-             its rows add up to the Exposure figure in the next card; casino is in neither.
-             Shown only with reporting.exposure:view.
-           - Risk & Liquidity and Player Overview: this page's own period KPIs, on the snapshot's
-             .snap row idiom.
-           The two polling cards take no date range, so the period presets above do not move
-           them.
-
-           The band (M:1829-1842) sits inside this kpis-gated branch, next to the grid, so it
-           cannot render above the grid and then jump down when the KPIs land. It is shown only
-           when the Export Center it opens would let this user in. */
-        <>
-          <div className={dash.grid}>
-            <div className={dash.gcol}>
-              {/* The kit's Revenue panel (2026-10-29): gross revenue by day, week or month, its latest bar red.
-                  Its own query and window, like the rail's cards. */}
-              <RevenueBars />
-
-              {/* The owner's operations sections (2026-10-29), in place of Advanced Analytics: money in and
-                  out (or chips, for a credit whitelabel), pending actions, player activity, registrations,
-                  balances and agents. Its own query; the period totals come from these KPIs. */}
-              <OperationsSections kpis={kpis} />
-
-              {/* The period's biggest bets and winners (Query.dashboardInsights). The credit scheme is on chips
-                  since 2026-11-02, so there is no "near credit limit" card any more. */}
-              <BigBetsCard />
-            </div>
-
-            <div className={dash.gcol}>
-              {/* Beside the Revenue panel, as the kit pairs them (2026-10-29). Its own query and poll; hidden,
-                  not replaced by a placeholder, for a user who cannot open the Exposure Report. */}
-              {canViewExposure ? <ExposureByMarketCard /> : null}
-              {/* The same open book by event and draw, largest first; the same permission. */}
-              {canViewExposure ? <TopRiskEventsCard /> : null}
-              {/* Then the live snapshot (M:1810). It runs its own query and poll. */}
-              <RealtimeSnapshotCard />
-              <Card title="Risk & Liquidity" body="flush">
-                <ul className={styles.rowListInset}>
-                  <ListRow
-                    variant="stat"
-                    accent="green"
-                    icon={<IconCurrencyDollar size={16} stroke={1.75} />}
-                    label="Liquidity"
-                    sub="Available"
-                    value={formatAmount(convertFromWhitelabelCurrency(Number(kpis.liquidity ?? 0)))}
-                  />
-                  <ListRow
-                    variant="stat"
-                    accent="amber"
-                    icon={<IconChartLine size={16} stroke={1.75} />}
-                    label="Exposure"
-                    sub="Total risk"
-                    value={<DrillButton drill={{ kind: 'bets', arg: 'exposure', title: 'Open bets (exposure)' }}>{formatAmount(convertFromWhitelabelCurrency(Number(kpis.exposure ?? 0)))}</DrillButton>}
-                  />
-                  <ListRow
-                    variant="stat"
-                    accent="rose"
-                    icon={<IconAlertTriangle size={16} stroke={1.75} />}
-                    label="Unmatched"
-                    sub="Orders"
-                    value={<DrillButton drill={{ kind: 'bets', arg: 'unmatched', title: 'Unmatched bets' }}>{(kpis.unmatchedOrders ?? 0).toLocaleString()}</DrillButton>}
-                  />
-                  <ListRow
-                    variant="stat"
-                    accent="violet"
-                    icon={<IconBell size={16} stroke={1.75} />}
-                    label="Alerts"
-                    sub="Active"
-                    value={String(kpis.alerts?.length ?? 0)}
-                  />
-                </ul>
-              </Card>
-              <Card title="Player Overview" body="flush">
-                <ul className={styles.rowListInset}>
-                  <ListRow
-                    variant="stat"
-                    accent="blue"
-                    icon={<IconUsers size={16} stroke={1.75} />}
-                    label="Total Players"
-                    value={<DrillButton drill={{ kind: 'players', title: 'All players' }}>{(kpis.totalPlayers ?? 0).toLocaleString()}</DrillButton>}
-                  />
-                  <ListRow
-                    variant="stat"
-                    accent="green"
-                    icon={<IconUserCheck size={16} stroke={1.75} />}
-                    label="Active Players"
-                    value={(kpis.activePlayers ?? 0).toLocaleString()}
-                  />
-                  <ListRow
-                    variant="stat"
-                    accent="violet"
-                    icon={<IconUserPlus size={16} stroke={1.75} />}
-                    label="New Players"
-                    value={<DrillButton drill={{ kind: 'players', arg: 'registered:period', title: 'New players' }}>{(kpis.newPlayers ?? 0).toLocaleString()}</DrillButton>}
-                  />
-                </ul>
-              </Card>
-            </div>
-          </div>
-          {/* A direct child of the tab's .stack, so its 20px gap is the mockup's margin-top. */}
-          {canOpenExportCenter ? <ReportsBanner /> : null}
-        </>
-      ) : !loading && !error ? (
-        renderDataUnavailable('Advanced analytics unavailable for this range.')
-      ) : null}
+      <DetailsTab kpis={kpis} loading={loading} error={error} />
     </div>
   );
 
@@ -472,13 +290,6 @@ function OverviewPageContent() {
     </div>
   );
 
-  /* The page head's second line: where the figures come from (the whitelabel being viewed, or the platform). */
-  const platformWide = (isSuperAdmin || isDirector) && directorMode === 'core';
-  const scope = platformWide
-    ? 'All whitelabels'
-    : (isSuperAdmin || isDirector) && directorMode === 'whitelabel' && selectedWhitelabelId
-      ? whitelabels.find(w => w.id === selectedWhitelabelId)?.name || 'Selected whitelabel'
-      : currentWhitelabel?.name || '';
   const accountName = useAuthStore(s => s.user?.name ?? s.agent?.username);
 
   const refreshBusy = refreshing || loading;
@@ -512,6 +323,7 @@ function OverviewPageContent() {
       {/* The greeting, the period control and (quietly) the tab row, over every tab. */}
       <DashboardHead
         name={accountName}
+        scope={scope}
         period={activeTab === 'overview'}
         tabs={
           visibleTabOptions.length > 0 ? (
@@ -537,7 +349,8 @@ function OverviewPageContent() {
         </Notice>
       )}
 
-      {error && !data && (
+      {/* The dashboard tab's cards say it in place (M2); the other tabs read these KPIs as a whole. */}
+      {error && !data && activeTab !== 'overview' && (
         <Notice
           tone="error"
           icon={<IconAlertCircle size={18} stroke={1.75} />}
