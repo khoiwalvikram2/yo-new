@@ -3,7 +3,8 @@
    shell's own layers (--z-shell) because it belongs to the page, not to the chrome. */
 .sticky {
   position: sticky;
-  top: 0;
+  /* below the new shell's toolbar, which publishes its height; the classic shell sets none */
+  top: var(--shell-toolbar-h, 0px);
   z-index: calc(var(--z-shell) - 1);
 }
 

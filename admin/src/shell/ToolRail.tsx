@@ -67,7 +67,7 @@ function NotificationPanel({ state, category }: { state: NotificationBellState; 
 }
 
 /** The saved views (the side panel's Saved views), and a star for the page in view. */
-function FavouritesPanel({ sections, activeTo, onNavigate }: { sections: readonly ShellSection[]; activeTo: string | null; onNavigate: () => void }) {
+export function FavouritesPanel({ sections, activeTo, onNavigate }: { sections: readonly ShellSection[]; activeTo: string | null; onNavigate: () => void }) {
   const favorites = useSidebarStore((state) => state.favorites)
   const maxFavorites = useSidebarStore((state) => state.maxFavorites)
   const addFavorite = useSidebarStore((state) => state.addFavorite)

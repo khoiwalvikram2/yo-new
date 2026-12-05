@@ -89,6 +89,20 @@ describe('NextShell', () => {
     assert.equal(main.contains(screen.getByText('overlay')), false)
   })
 
+  test('has a Skip to content link first in the shell, and it moves focus to <main>', () => {
+    renderShell('/payments/deposits')
+    const skip = screen.getByRole('link', { name: 'Skip to content' })
+    assert.equal(skip.getAttribute('href'), '#main-content')
+    assert.ok(document.querySelector('[data-shell] a, [data-shell] button, [data-shell] [tabindex]') === skip)
+    fireEvent.click(skip)
+    assert.ok(document.activeElement === screen.getByRole('main'))
+  })
+
+  test('main starts with --shell-toolbar-h at 64px until the toolbar has measured itself', () => {
+    renderShell('/payments/deposits')
+    assert.equal(screen.getByRole('main').style.getPropertyValue('--shell-toolbar-h'), '64px')
+  })
+
   test('the floating Assistant steps aside at every width: the More menu holds it', () => {
     function Overlay() { return <p data-testid="rail">{String(useToolRailShownContext())}</p> }
     env.small = true

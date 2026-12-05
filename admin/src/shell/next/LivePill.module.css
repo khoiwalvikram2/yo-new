@@ -1,5 +1,5 @@
 .slot {
-  flex: 0 1 340px;
+  flex: 0 4 340px;
   min-width: 190px;
   height: 36px;
 }
@@ -27,7 +27,8 @@ a.pill:hover { background: var(--glass-fill-2, var(--glass)); }
 .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .text b { font-weight: 700; }
-.long { font-weight: 500; }
+.long, .short { font-weight: 500; }
+.short { display: none; }
 .chev { flex: none; color: var(--ink-3); }
 
 .dot {
@@ -63,5 +64,6 @@ a.pill:hover { background: var(--glass-fill-2, var(--glass)); }
 @media (max-width: 639px) {
   .slot { flex: 0 0 auto; min-width: 0; }
   .long, .chev { display: none; }
+  .short { display: inline; }
   .pill { padding: 0 14px; }
 }
