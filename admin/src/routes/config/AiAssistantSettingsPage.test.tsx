@@ -12,6 +12,7 @@ import { InMemoryCache } from '@apollo/client'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { AI_WHITELABEL_SETTINGS, SET_AI_WHITELABEL_SETTINGS, WHITELABELS_FOR_AI } from '@/lib/graphql/aiAssistant'
 import AiAssistantSettingsPage from './AiAssistantSettingsPage'
 
@@ -107,7 +108,9 @@ function renderPage(mocks: MockedResponse[] = [settingsMock(), whitelabelsMock()
     <MockedProvider mocks={mocks} cache={cache}>
       <MemoryRouter>
         <PageEyebrowProvider value="System">
-          <AiAssistantSettingsPage />
+          <ToolbarProbe>
+            <AiAssistantSettingsPage />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -166,11 +169,12 @@ describe('AiAssistantSettingsPage', () => {
     assert.equal(server.whitelabelQueries, 1)
     assert.equal(feedback.rbac.mock.calls.length, 0, 'the page adds no RBACGuard; the route guard is adminRoute')
     assert.ok(screen.getByRole('heading', { level: 1, name: 'AI assistant access' }))
-    assert.ok(screen.queryByText('System') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 3 whitelabels')
     assert.ok(screen.queryByText(
         'Choose which whitelabels may use the portal assistant and how many messages each may send. Every message costs money at the provider, so access is off and the allowance is zero until you grant them.',
       ) === null)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'AI assistant access' }))
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the table card does not repeat the title')
+    assert.ok(screen.getByRole('region', { name: 'AI assistant access' }))
     assert.deepStrictEqual(
       screen.getAllByRole('columnheader').map((cell) => cell.textContent),
       ['Whitelabel', 'Access', 'Allowance', 'Renews', 'Used', 'Status', 'Actions'],

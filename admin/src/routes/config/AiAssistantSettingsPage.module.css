@@ -19,7 +19,7 @@
 .tenant {
   color: var(--ink);
   font-size: var(--t-sec);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-sec);
 }
 
