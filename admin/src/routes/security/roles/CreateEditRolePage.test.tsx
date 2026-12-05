@@ -260,7 +260,7 @@ describe('creating a role', () => {
     assert.equal(screen.getByRole('link', { name: 'Back to Roles' }).getAttribute('href'), '/security/roles')
     assert.ok(screen.getByRole('heading', { level: 2, name: 'Basic Information' }))
     assert.ok(screen.getByRole('heading', { level: 2, name: 'Role Permissions' }))
-    assert.ok(screen.getByText('Configure granular access for each module'))
+    assert.ok(screen.queryByText('Configure granular access for each module') === null, 'no filler line under the card title')
     assert.equal(nameField().value, '')
     assert.equal(nameField().getAttribute('placeholder'), 'e.g., Support Admin, Content Manager, Marketing Viewer')
     assert.equal(nameField().getAttribute('aria-required'), 'true')
