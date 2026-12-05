@@ -40,7 +40,7 @@
 /* The key cell (td.k M:997). */
 .ruleName {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
 }
 
@@ -49,8 +49,8 @@
   align-items: baseline;
   gap: 6px;
   min-width: 0;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .configTerm {
@@ -76,8 +76,8 @@
 
 .secondary {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the payout type and the drawer's Edit/New marker are categories, not statuses, so they
@@ -91,7 +91,7 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -162,16 +162,16 @@
 .summaryHeading {
   margin: 0;
   color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
   overflow-wrap: anywhere;
 }
 
 .summarySub {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* Each legacy settings card is a quiet tile on the card surface; the section legend and description are
@@ -215,9 +215,9 @@
 
 .statusText {
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--t-sec);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 /* The footer keeps the legacy hint on the left and the three actions on the right (.dr-foot M:1165). */
@@ -237,8 +237,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .footerHint svg {

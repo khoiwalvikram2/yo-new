@@ -44,8 +44,8 @@
 /* The legacy card head's right-hand total, in the card subtitle's metrics (.card-sub M:866). */
 .total {
   color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-variant-numeric: tabular-nums;
 }
 
@@ -92,17 +92,17 @@
 
 .secondary {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The mockup's text link (.linkbtn M:879-886), at the secondary line's size. */
 .statsLink {
   border-radius: var(--ui-radius);
   color: var(--acc-ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-cap);
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 3px;

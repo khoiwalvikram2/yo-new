@@ -33,7 +33,8 @@
 /* Ids in the code face the kit CodeBlock uses (CodeBlock.module.css). */
 .mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   overflow-wrap: anywhere;
 }
 
@@ -47,7 +48,8 @@
 
 .countdown {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
 }
 
@@ -178,13 +180,15 @@
 
 .scheduleLabel {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .scheduleValue {
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -244,8 +248,8 @@
 .dialogError {
   margin: 0;
   color: var(--neg-ink);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* ---------- live bets ---------- */
@@ -271,7 +275,7 @@
 /* A selection (the bet's numbers) in the code face, bold, as the legacy did. */
 .selection {
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -311,8 +315,9 @@
 }
 
 .rank {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -340,21 +345,23 @@
 
 .distributionType {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   overflow-wrap: anywhere;
 }
 
 .distributionCount {
   color: var(--ink);
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--t-head);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .distributionUnit {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* ---------- book groups ---------- */
@@ -410,14 +417,15 @@
   border-radius: var(--ui-radius);
   background: var(--h-vio-bg);
   color: var(--h-vio);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 
 .plFigure {
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   overflow-wrap: anywhere;
 }
 
@@ -481,7 +489,8 @@
 
 .activityTime {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
 }
 
@@ -494,8 +503,8 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   overflow-wrap: anywhere;
 }
 
@@ -512,7 +521,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the sequence number in a soft accent pill, as the legacy blue circle was. */
@@ -526,8 +536,9 @@
   border-radius: var(--ui-radius-circle);
   background: var(--acc-soft);
   color: var(--acc-ink);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -536,7 +547,8 @@
 .userId {
   border-radius: var(--ui-radius);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .userId:focus-visible {

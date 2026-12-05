@@ -21,8 +21,8 @@
 .page {
   padding: 28px 24px 40px;
   font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
 }
@@ -74,17 +74,17 @@
 }
 
 .cardTitle {
-  font-size: 17px;
-  line-height: 1.3;
-  font-weight: 600;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
+  font-weight: 500;
   letter-spacing: -0.018em;
   color: var(--ink);
 }
 
 .cardSub {
   margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   color: var(--ink-3);
 }
 
@@ -101,7 +101,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
   color: var(--ok);
 }
@@ -125,7 +126,8 @@
   border-radius: var(--ui-radius);
   color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -155,7 +157,8 @@
   padding: 0;
   cursor: pointer;
   font-family: var(--font-ui);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 500;
   color: var(--acc-ink);
   text-decoration: underline;
@@ -245,13 +248,15 @@
 .snapLabel {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   color: var(--ink-2);
 }
 
 .snapValue {
   flex: none;
-  font-size: 14px;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -271,8 +276,8 @@
    two-line block rather than the flex child that takes the slack — .snapText does that. */
 .snapName {
   display: block;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -283,8 +288,8 @@
    qualifier that carries a count ("12 requests", "3.2 sessions/user") keeps its digit widths */
 .snapSub {
   display: block;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   color: var(--ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -408,14 +413,14 @@
   --hair: rgba(255, 255, 255, .18);
   --hover: rgba(255, 255, 255, .08);
   --press: rgba(255, 255, 255, .14);
-  --ink: #FFFFFF;
+  --ink: var(--acc-on);
   --ink-2: var(--chrome-soft);
   --ink-3: var(--bar-muted);
   --acc-soft: rgba(255, 255, 255, .1);
   --acc-soft-h: rgba(255, 255, 255, .18);
   --acc-ink: var(--chrome-link);
   --link: var(--chrome-link);
-  --ring: #FFFFFF;
+  --ring: var(--acc-on);
   color-scheme: dark;
 }
 
@@ -428,8 +433,8 @@
 
 :global(html:not([data-skin='classic'])) .cardTitle {
   color: var(--ink);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: var(--t-head);
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1.2;
 }
@@ -437,15 +442,16 @@
 :global(html:not([data-skin='classic'])) .cardSub {
   margin: 0;
   color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* .live on the bar: muted text, the theme's green dot (Card's .live). */
 :global(html:not([data-skin='classic'])) .cardHead .live {
   gap: 7px;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 :global(html:not([data-skin='classic'])) .cardHead .liveDot {
@@ -456,8 +462,9 @@
 }
 
 :global(html:not([data-skin='classic'])) .cardHead .linkButton {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
 }
 
 /* the bar has no bottom inset, so the rows under it take a little room on top */

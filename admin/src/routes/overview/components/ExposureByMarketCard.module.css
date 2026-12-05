@@ -57,8 +57,8 @@
   text-align: left;
   padding-bottom: 8px;
   white-space: nowrap;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 500;
   color: var(--ink-3);
   border-bottom: 1px solid var(--hair);
@@ -68,7 +68,8 @@
 .table tbody td {
   height: 37px;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   color: var(--ink-2);
   border-bottom: 1px solid var(--hair);
   font-variant-numeric: tabular-nums;
@@ -228,8 +229,8 @@
    rail. */
 .state {
   padding: 10px var(--card-pad) 24px;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   color: var(--ink-3);
 }
 

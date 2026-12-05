@@ -75,9 +75,9 @@
 
 .sub {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 400;
-  line-height: 1.35;
+  line-height: var(--l-cap);
 }
 
 /* D / W / CR */
@@ -96,7 +96,7 @@
 .compactButton {
   min-width: 30px;
   padding-inline: 8px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -141,13 +141,14 @@
   gap: 2px;
   margin: 0;
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
 }
 
 .after {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 400;
 }
 
@@ -183,7 +184,8 @@
   align-items: center;
   gap: 4px;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .trail [aria-current='page'] {
@@ -194,7 +196,8 @@
 .parentLine {
   margin: 0;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .parentLine b {
