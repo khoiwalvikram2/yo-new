@@ -87,8 +87,8 @@ export default function BasicInfoStep({ form, isEdit = false }: BasicInfoStepPro
             title="Schedule Times"
             description="Set open/close in local tenant time."
           >
-            <TimeField {...openTime} label="Open Time" step={300} help="Local time" required />
-            <TimeField {...closeTime} label="Close Time" step={300} help="Local time" required />
+            <TimeField {...openTime} label="Open Time" step={300} required />
+            <TimeField {...closeTime} label="Close Time" step={300} required />
             <Switch checked={!!form.values.schedule.closesNextDay} onChange={value => form.setValue('schedule.closesNextDay', value)} label="Worli closes next day" />
           </FormSection>
         </div>
