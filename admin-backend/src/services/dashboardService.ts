@@ -940,224 +940,163 @@ export async function getDashboardKPIs(
   }
 }
 
+/** IST, the zone the admin client keys its chart days in: core-mode trends key their days here, and a
+ *  whitelabel with no time zone falls back to it. */
+const IST_TZ = 'Asia/Kolkata';
+
+/** A betting domain's day as the reporting repos give it (sports, casino and matka alike). */
+type GameTrendDay = { date: string; stakes: number; ggr: number; betCount: number };
+type MoneyTrendDay = { date: string; deposits: number; withdrawals: number };
+type PlayerTrendDay = { date: string; activePlayers: number };
+type TrendFilter = { tenant: string; whitelabelId: string; dateFrom: Date; dateTo: Date; currency: string };
+
+/** The reads behind getDashboardTrends, on one object so the unit tests can stand in for them. */
+export interface DashboardTrendDeps {
+  whitelabels: () => Promise<string[]>;
+  currency: (tenant: string) => Promise<string>;
+  timezone: (tenant: string) => Promise<string>;
+  sports: (filter: TrendFilter) => Promise<GameTrendDay[]>;
+  casino: (filter: TrendFilter) => Promise<GameTrendDay[]>;
+  matka: (filter: TrendFilter) => Promise<GameTrendDay[]>;
+  money: (tenant: string, dateFrom: Date, dateTo: Date, tz: string) => Promise<MoneyTrendDay[]>;
+  players: (tenant: string, dateFrom: Date, dateTo: Date, tz: string) => Promise<PlayerTrendDay[]>;
+  commission: (tenant: string, dateFrom: Date, dateTo: Date, currency: string) => Promise<number>;
+  bonus: (filter: TrendFilter) => Promise<{ totalRedeemed: number }>;
+}
+const trendDeps: DashboardTrendDeps = {
+  // The same whitelabel list the KPIs' core mode walks.
+  whitelabels: () => reportDeps.tenants(),
+  currency: getWhitelabelBaseCurrency,
+  timezone: async tenant => ((await getWhitelabelTimezone(tenant)) ?? '').trim() || IST_TZ,
+  sports: filter => sportsReportingRepo.getSportsTrends(filter),
+  casino: filter => casinoReportingRepo.getCasinoTrends(filter),
+  matka: filter => matkaReportingRepo.getMatkaTrends(filter),
+  money: getDepositWithdrawalTrends,
+  players: getPlayerActivityTrends,
+  commission: computeWhitelabelGrossCommission,
+  bonus: filter => bonusReportingRepo.getBonusKPIs(filter),
+};
+
+/** One whitelabel's inputs to the trends: its days per source, and its commission and bonus for the window. */
+interface TrendParts {
+  games: Array<[GameTrendDay[], 'sportsGGR' | 'casinoGGR' | 'matkaGGR']>;
+  money: MoneyTrendDay[];
+  players: PlayerTrendDay[];
+  commission: number;
+  bonus: number;
+}
+
 /**
- * Get dashboard trends over time
+ * Reads one whitelabel's trend inputs: amounts in `currency`, money and player days keyed in `tz`.
+ * `softly` is core mode's rule, the KPIs' own: a read that fails counts as nothing instead of failing the answer.
+ */
+async function readTrendParts(
+  tenant: string, whitelabelId: string, dateFrom: Date, dateTo: Date, currency: string, tz: string,
+  deps: DashboardTrendDeps, softly: boolean,
+): Promise<TrendParts> {
+  const filter: TrendFilter = { tenant, whitelabelId, dateFrom, dateTo, currency };
+  const read = <T>(pending: Promise<T>, nothing: T) => (softly ? pending.catch(() => nothing) : pending);
+  const [sports, casino, matka, money, players, commission, bonus] = await Promise.all([
+    read(deps.sports(filter), []),
+    read(deps.casino(filter), []),
+    read(deps.matka(filter), []),
+    read(deps.money(tenant, dateFrom, dateTo, tz), []),
+    read(deps.players(tenant, dateFrom, dateTo, tz), []),
+    read(deps.commission(tenant, dateFrom, dateTo, currency), 0),
+    deps.bonus(filter).catch(() => ({ totalRedeemed: 0 })),
+  ]);
+  return {
+    games: [[sports, 'sportsGGR'], [casino, 'casinoGGR'], [matka, 'matkaGGR']],
+    money, players, commission, bonus: bonus.totalRedeemed || 0,
+  };
+}
+
+/**
+ * Adds the parts day by day and keeps the calendar days of [dateFrom, dateTo] in `tz`, so "Yesterday" never
+ * shows an extra UTC-offset day. A day's NGR is its GGR at the window's rates: commission and bonus over GGR,
+ * all parts together, so the days add up to GGR − commission − bonus as the KPIs' NGR does.
+ */
+function mergeTrendParts(parts: TrendParts[], dateFrom: Date, dateTo: Date, tz: string): DashboardTrendPoint[] {
+  const days = new Map<string, DashboardTrendPoint>();
+  const day = (date: string) => {
+    let point = days.get(date);
+    if (!point) {
+      point = { date, turnover: 0, ggr: 0, ngr: 0, deposits: 0, withdrawals: 0, netDeposits: 0, sportsGGR: 0, casinoGGR: 0, matkaGGR: 0, activePlayers: 0, betCount: 0 };
+      days.set(date, point);
+    }
+    return point;
+  };
+  let commission = 0;
+  let bonus = 0;
+  for (const part of parts) {
+    for (const [points, field] of part.games) {
+      for (const p of points) {
+        const point = day(p.date);
+        point.turnover += p.stakes;
+        point.ggr += p.ggr;
+        point[field] += p.ggr;
+        point.betCount += p.betCount;
+      }
+    }
+    // Deposits and withdrawals are already in the whitelabel's currency (request tables and manual ledger lines).
+    for (const p of part.money) {
+      const point = day(p.date);
+      point.deposits += p.deposits;
+      point.withdrawals += p.withdrawals;
+      point.netDeposits += p.deposits - p.withdrawals;
+    }
+    for (const p of part.players) day(p.date).activePlayers += p.activePlayers;
+    commission += part.commission;
+    bonus += part.bonus;
+  }
+
+  let totalGGR = 0;
+  days.forEach(point => { totalGGR += point.ggr; });
+  const commissionRate = totalGGR > 0 ? commission / totalGGR : 0;
+  const bonusRate = totalGGR > 0 ? bonus / totalGGR : 0;
+  days.forEach(point => { point.ngr = point.ggr * (1 - commissionRate - bonusRate); });
+
+  const fromKey = DateTime.fromJSDate(dateFrom, { zone: tz }).toFormat('yyyy-MM-dd');
+  const toKey = DateTime.fromJSDate(dateTo, { zone: tz }).toFormat('yyyy-MM-dd');
+  return Array.from(days.values())
+    .filter(p => /^\d{4}-\d{2}-\d{2}$/.test(p.date) && p.date >= fromKey && p.date <= toKey)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/**
+ * Get dashboard trends over time: one point per day of the window (default: the last 30 days).
+ *
+ * For a whitelabel, its figures in its base currency, days keyed in its own time zone (the admin client keys
+ * days in IST; the two differ only for a whitelabel kept in another zone).
+ *
+ * Director core mode (no tenant and no whitelabel) mirrors overviewKPIs in core mode: every whitelabel is read
+ * on its own, with tenant = whitelabel = its id, in ITS OWN base currency, a failed read counting as nothing, and
+ * the raw amounts are added day by day under IST keys. Like the KPIs, that sum mixes currencies if whitelabels
+ * ever differ in base currency; it is kept so the charts and the headline cannot disagree, not fixed here.
+ * Betting days come from the reporting repos, which key them in each whitelabel's own zone, so for a whitelabel
+ * kept outside IST only its money and player days are IST days.
  */
 export async function getDashboardTrends(
   tenant: string | undefined,
   whitelabelId?: string | undefined,
-  dateRange?: DashboardDateRange
+  dateRange?: DashboardDateRange,
+  deps: DashboardTrendDeps = trendDeps,
 ): Promise<DashboardTrendPoint[]> {
-  // CRITICAL: Handle Director Admin core mode (undefined tenant/whitelabelId)
+  const dateFrom = toDate(dateRange?.dateFrom, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+  const dateTo = toDate(dateRange?.dateTo, new Date());
+
   if (!tenant || !whitelabelId) {
-    // Director Admin in core mode - return empty trends
-    return [];
-  }
-  // Convert date range to Date objects with validation
-  let dateFrom: Date;
-  let dateTo: Date;
-  
-  if (dateRange?.dateFrom) {
-    if (typeof dateRange.dateFrom === 'string') {
-      dateFrom = new Date(dateRange.dateFrom);
-      if (isNaN(dateFrom.getTime())) {
-        dateFrom = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // Fallback to last 30 days
-      }
-    } else if (dateRange.dateFrom instanceof Date) {
-      dateFrom = dateRange.dateFrom;
-    } else {
-      dateFrom = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // Fallback to last 30 days
-    }
-  } else {
-    dateFrom = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // Default: last 30 days
+    const ids = await deps.whitelabels();
+    const parts = await Promise.all(ids.map(async id => {
+      const currency = await deps.currency(id).catch(() => 'INR');
+      return readTrendParts(id, id, dateFrom, dateTo, currency, IST_TZ, deps, true);
+    }));
+    return mergeTrendParts(parts, dateFrom, dateTo, IST_TZ);
   }
 
-  if (dateRange?.dateTo) {
-    if (typeof dateRange.dateTo === 'string') {
-      dateTo = new Date(dateRange.dateTo);
-      if (isNaN(dateTo.getTime())) {
-        dateTo = new Date(); // Fallback to now
-      }
-    } else if (dateRange.dateTo instanceof Date) {
-      dateTo = dateRange.dateTo;
-    } else {
-      dateTo = new Date(); // Fallback to now
-    }
-  } else {
-    dateTo = new Date();
-  }
-
-  // Ensure dates are valid Date objects
-  if (!(dateFrom instanceof Date) || isNaN(dateFrom.getTime())) {
-    dateFrom = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  }
-  if (!(dateTo instanceof Date) || isNaN(dateTo.getTime())) {
-    dateTo = new Date();
-  }
-
-  // Build common filter - ensure dates are valid Date objects
-  const defaultDateFrom = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const defaultDateTo = new Date();
-
-  const whitelabelCurrency = await getWhitelabelBaseCurrency(tenant);
-
-  const commonFilter = {
-    tenant,
-    whitelabelId,
-    dateFrom: toDate(dateFrom, defaultDateFrom),
-    dateTo: toDate(dateTo, defaultDateTo),
-    currency: whitelabelCurrency,
-  };
-
-  // Get trends from all domains (amounts in whitelabel currency when currency filter is set)
-  // These independent, read-only inputs share the same applied scope/window.
-  // Fetch them together instead of serializing ledger, activity and commission
-  // behind the three domain queries. The merge and NGR formula below are unchanged.
-  const [sportsTrends, casinoTrends, matkaTrends, depositWithdrawalTrends, playerTrends, grossCommissionForTrends, bonusKPIsForTrends] = await Promise.all([
-    sportsReportingRepo.getSportsTrends(commonFilter as any),
-    casinoReportingRepo.getCasinoTrends(commonFilter as any),
-    matkaReportingRepo.getMatkaTrends(commonFilter as any),
-    getDepositWithdrawalTrends(tenant, dateFrom, dateTo),
-    getPlayerActivityTrends(tenant, dateFrom, dateTo),
-    computeWhitelabelGrossCommission(tenant, dateFrom, dateTo, whitelabelCurrency),
-    bonusReportingRepo.getBonusKPIs(commonFilter as any).catch(() => ({ totalRedeemed: 0 })),
-  ]);
-
-  // Combine all trends by date
-  const dateMap = new Map<string, DashboardTrendPoint>();
-
-  // Add sports trends (amounts already in whitelabel currency)
-  sportsTrends.forEach(point => {
-    const existing = dateMap.get(point.date) || {
-      date: point.date,
-      turnover: 0,
-      ggr: 0,
-      ngr: 0,
-      deposits: 0,
-      withdrawals: 0,
-      netDeposits: 0,
-      sportsGGR: 0,
-      casinoGGR: 0,
-      matkaGGR: 0,
-      activePlayers: 0,
-      betCount: 0,
-    };
-    existing.turnover += point.stakes;
-    existing.ggr += point.ggr;
-    existing.sportsGGR = point.ggr;
-    existing.betCount += point.betCount;
-    dateMap.set(point.date, existing);
-  });
-
-  // Add casino trends (amounts already in whitelabel currency)
-  casinoTrends.forEach(point => {
-    const existing = dateMap.get(point.date) || {
-      date: point.date,
-      turnover: 0,
-      ggr: 0,
-      ngr: 0,
-      deposits: 0,
-      withdrawals: 0,
-      netDeposits: 0,
-      sportsGGR: 0,
-      casinoGGR: 0,
-      matkaGGR: 0,
-      activePlayers: 0,
-      betCount: 0,
-    };
-    existing.turnover += point.stakes;
-    existing.ggr += point.ggr;
-    existing.casinoGGR = point.ggr;
-    existing.betCount += point.betCount;
-    dateMap.set(point.date, existing);
-  });
-
-  // Add matka trends (amounts already in whitelabel currency)
-  matkaTrends.forEach(point => {
-    const existing = dateMap.get(point.date) || {
-      date: point.date,
-      turnover: 0,
-      ggr: 0,
-      ngr: 0,
-      deposits: 0,
-      withdrawals: 0,
-      netDeposits: 0,
-      sportsGGR: 0,
-      casinoGGR: 0,
-      matkaGGR: 0,
-      activePlayers: 0,
-      betCount: 0,
-    };
-    existing.turnover += point.stakes;
-    existing.ggr += point.ggr;
-    existing.matkaGGR = point.ggr;
-    existing.betCount += point.betCount;
-    dateMap.set(point.date, existing);
-  });
-
-  // Add deposit/withdrawal trends (NO conversion needed - amounts already in local currency from depositRequests/withdrawalRequests)
-  depositWithdrawalTrends.forEach(point => {
-    const existing = dateMap.get(point.date) || {
-      date: point.date,
-      turnover: 0,
-      ggr: 0,
-      ngr: 0,
-      deposits: 0,
-      withdrawals: 0,
-      netDeposits: 0,
-      sportsGGR: 0,
-      casinoGGR: 0,
-      matkaGGR: 0,
-      activePlayers: 0,
-      betCount: 0,
-    };
-    // depositRequests/withdrawalRequests store amounts in original currency (INR), NO conversion needed
-    existing.deposits = point.deposits;
-    existing.withdrawals = point.withdrawals;
-    existing.netDeposits = point.deposits - point.withdrawals;
-    dateMap.set(point.date, existing);
-  });
-
-  // Add player activity trends
-  playerTrends.forEach(point => {
-    const existing = dateMap.get(point.date) || {
-      date: point.date,
-      turnover: 0,
-      ggr: 0,
-      ngr: 0,
-      deposits: 0,
-      withdrawals: 0,
-      netDeposits: 0,
-      sportsGGR: 0,
-      casinoGGR: 0,
-      matkaGGR: 0,
-      activePlayers: 0,
-      betCount: 0,
-    };
-    existing.activePlayers = point.activePlayers;
-    dateMap.set(point.date, existing);
-  });
-
-  // Calculate NGR using actual gross commission and bonus data for the period
-  let totalGGR = 0;
-  dateMap.forEach((point) => { totalGGR += point.ggr; });
-  const effectiveCommissionRate = totalGGR > 0 ? grossCommissionForTrends / totalGGR : 0;
-  const effectiveBonusRate = totalGGR > 0 ? (bonusKPIsForTrends.totalRedeemed || 0) / totalGGR : 0;
-  dateMap.forEach(point => {
-    point.ngr = point.ggr * (1 - effectiveCommissionRate - effectiveBonusRate);
-  });
-
-  // Keep only calendar days inside the selected range (tenant TZ) so "Yesterday" never shows an extra UTC-offset day
-  const wlTz = ((await getWhitelabelTimezone(tenant!)) ?? '').trim() || 'Asia/Kolkata';
-  const fromKey = DateTime.fromJSDate(dateFrom, { zone: wlTz }).toFormat('yyyy-MM-dd');
-  const toKey = DateTime.fromJSDate(dateTo, { zone: wlTz }).toFormat('yyyy-MM-dd');
-
-  return Array.from(dateMap.values())
-    .filter((p) => {
-      const d = String(p.date ?? '').trim();
-      return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= fromKey && d <= toKey;
-    })
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const [currency, tz] = await Promise.all([deps.currency(tenant), deps.timezone(tenant)]);
+  const parts = await readTrendParts(tenant, whitelabelId, dateFrom, dateTo, currency, tz, deps, false);
+  return mergeTrendParts([parts], dateFrom, dateTo, tz);
 }
 
 /**
@@ -1559,9 +1498,9 @@ async function getPlayerStatistics(tenant: string, dateFrom: Date, dateTo: Date)
 }
 
 /**
- * Get deposit/withdrawal trends
+ * Get deposit/withdrawal trends, days keyed in `timeZone`
  */
-async function getDepositWithdrawalTrends(tenant: string, dateFrom: Date, dateTo: Date) {
+async function getDepositWithdrawalTrends(tenant: string, dateFrom: Date, dateTo: Date, timeZone: string) {
   // Ensure dates are Date objects
   const fromDate = dateFrom instanceof Date ? dateFrom : new Date(dateFrom);
   const toDate = dateTo instanceof Date ? dateTo : new Date(dateTo);
@@ -1570,7 +1509,7 @@ async function getDepositWithdrawalTrends(tenant: string, dateFrom: Date, dateTo
     throw new Error('Invalid date range provided to getDepositWithdrawalTrends');
   }
 
-  const tz = escapeIanaTimezoneForSql(await getWhitelabelTimezone(tenant));
+  const tz = escapeIanaTimezoneForSql(timeZone);
   // Bucket deposits/withdrawals by the date money actually moved (approval), not request date.
   const depSettledAt = settlementDateExpr(depositRequests.reviewedAt, depositRequests.createdAt);
   const wdSettledAt = settlementDateExpr(withdrawalRequests.reviewedAt, withdrawalRequests.createdAt);
@@ -1712,9 +1651,9 @@ async function getDepositWithdrawalTrends(tenant: string, dateFrom: Date, dateTo
 }
 
 /**
- * Get player activity trends
+ * Get player activity trends, days keyed in `timeZone`
  */
-async function getPlayerActivityTrends(tenant: string, dateFrom: Date, dateTo: Date) {
+async function getPlayerActivityTrends(tenant: string, dateFrom: Date, dateTo: Date, timeZone: string) {
   // Ensure dates are Date objects
   const fromDate = dateFrom instanceof Date ? dateFrom : new Date(dateFrom);
   const toDate = dateTo instanceof Date ? dateTo : new Date(dateTo);
@@ -1723,7 +1662,7 @@ async function getPlayerActivityTrends(tenant: string, dateFrom: Date, dateTo: D
     throw new Error('Invalid date range provided to getPlayerActivityTrends');
   }
 
-  const tz = escapeIanaTimezoneForSql(await getWhitelabelTimezone(tenant));
+  const tz = escapeIanaTimezoneForSql(timeZone);
   const activityDay = sqlDateBucketText(ledgerEntries.createdAt, tz);
 
   // Count unique users who have ledger entries in the period by joining with wallets

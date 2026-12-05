@@ -1,7 +1,7 @@
 /**
  * The dashboard against stubbed replies: the three small cards and the two wide ones carry the page's own figures,
  * leave out what the queries cannot give (no oldest-wait chip, no cleared share), never show a zero the data did not
- * send (loading, a failed query, the empty daily answer of "All whitelabels"), and the period control moves the
+ * send (loading, a failed query, an empty daily answer), and the period control moves the
  * dashboard store's range.
  */
 import { afterEach, describe, test, vi } from 'vitest'
@@ -128,11 +128,11 @@ describe('DashboardHome', () => {
     assert.ok(await within(card('Paid out by method')).findByText('Nothing paid out in this period.'))
   })
 
-  test('with all whitelabels the empty daily answer is a line in each chart\'s place, not flat zeros', async () => {
+  test('with all whitelabels an empty daily answer is a line in each chart\'s place, not flat zeros', async () => {
     useDashboardStore.getState().setDateRangePreset('today')
     mount(<DashboardHome platformWide />, { trends: { data: { dashboardTrends: [] } } })
     for (const name of ['Net revenue', 'Players online', 'Deposits and withdrawals']) {
-      assert.ok(await within(card(name)).findByText('Daily figures are per whitelabel.'), name)
+      assert.ok(await within(card(name)).findByText('No daily figures for these days in any whitelabel.'), name)
     }
     assert.equal(screen.queryAllByRole('group', { name: /by day/ }).length, 0)
   })
