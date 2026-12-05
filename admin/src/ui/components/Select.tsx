@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useCallback,
   useContext,
   useEffect,
   useId,
@@ -13,35 +12,42 @@ import {
   type PointerEvent,
   type ReactNode,
   type SelectHTMLAttributes,
+  type TouchEvent,
 } from 'react'
 import { useMergeRefs } from '@floating-ui/react'
-import { IconChevronDown, IconSearch } from '@tabler/icons-react'
+import { IconChevronDown } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { FormMarksContext } from './FormMarks'
-import { ListboxPopup } from './ListboxPopup'
+import { ListboxPopup, ListboxSearch } from './ListboxPopup'
+import { NativeOptions, SelectLabel, SelectSearch } from './SelectParts'
 import { Spinner } from './Spinner'
-import { strokeFor } from './icons'
+import { usePhonePresentation } from './usePhonePresentation'
+import { useSelectKeys } from './useSelectKeys'
+import { useTouchTap } from './useTouchTap'
 import {
-  edgeIndex,
   filterOptions,
   firstEnabledIndex,
   optionId,
-  stepIndex,
-  typeaheadIndex,
   useListbox,
   useRevealActive,
-  useTypeaheadBuffer,
   type ListboxOption,
 } from './useListbox'
 import styles from './Select.module.css'
 
-/* A native <select> in kit field chrome, with a themed list for the mouse. The <select> stays the real
- * control: its value and change event, the label/help/error wiring, the keyboard model and what a screen
- * reader hears are the browser's, and pages and tests drive it with change events. Only a mouse or pen
- * press is taken over: it is kept from opening the browser's grey popup and opens the kit list
- * (ListboxPopup, as Combobox's) under the field instead. Touch keeps the native picker phones draw.
+/* A native <select> in kit field chrome that opens the kit's own list on every device. The <select> stays
+ * the real control: its value and change event, form submission, the label/help/error wiring, the tab
+ * order and what a screen reader hears are the browser's, and pages and tests drive it with change events.
+ * What would open the browser's own popup or picker opens the kit list (ListboxPopup, as Combobox's) instead:
+ *   a mouse or pen press, and on a closed select (useSelectKeys, the APG select-only combobox)
+ *     Space, Enter, F4, Alt+ArrowDown / Alt+ArrowUp and ArrowDown with the chosen option active, ArrowUp
+ *     with the first: a popover under the field, or a bottom Sheet on a phone; letters stay the native
+ *     typeahead, and every other key on a closed select is the browser's;
+ *   a finger's tap on the field or its label (useTouchTap): the bottom Sheet at every width. Focus goes to
+ *     the field face, not the select, and comes back there: iOS raises its own picker for a select that
+ *     takes focus inside a tap.
+ * In the sheet a row applies and closes; Done, Escape and the scrim close without a change.
  *
- * While the themed list is open (DOM focus on the select, or on the list's search box when there are more
+ * While the popover is open (DOM focus on the select, or on the list's search box when there are more
  * than SEARCH_THRESHOLD options; the active option is virtual):
  *   ArrowDown / ArrowUp   move, skipping disabled options and stopping at the ends, as a native select
  *   PageDown / PageUp     move ten;  Home / End  first / last option;  Alt+ArrowUp  close
@@ -50,7 +56,8 @@ import styles from './Select.module.css'
  *   Escape                close without choosing (the key does not reach an enclosing Dialog)
  *   Tab                   close; focus moves on from the select
  *   letters               on the select: typeahead; in the search box: filter, first match active
- * Every key it handles is prevented, so the native select never changes underneath the open list. */
+ * Every key it handles is prevented, so the native select never changes underneath the open list. In the
+ * sheet the list has focus (ListboxPopup's keys), and its search box waits for a tap. */
 
 /** More options than this get a search box at the top of the themed list. */
 const SEARCH_THRESHOLD = 6
@@ -102,36 +109,6 @@ export interface SelectProps
   className?: string
 }
 
-/** The native options, each run of consecutive options sharing a group inside one <optgroup>. */
-function nativeOptions(options: readonly SelectOption[]): ReactNode[] {
-  const rows: ReactNode[] = []
-  const option = (item: SelectOption) => (
-    <option key={item.value} value={item.value} disabled={item.disabled}>
-      {item.label}
-    </option>
-  )
-  for (let index = 0; index < options.length; ) {
-    const group = options[index].group
-    if (!group) {
-      rows.push(option(options[index]))
-      index += 1
-      continue
-    }
-    const start = index
-    const members: ReactNode[] = []
-    while (index < options.length && options[index].group === group) {
-      members.push(option(options[index]))
-      index += 1
-    }
-    rows.push(
-      <optgroup key={`group:${start}`} label={group}>
-        {members}
-      </optgroup>,
-    )
-  }
-  return rows
-}
-
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
   {
     label,
@@ -148,8 +125,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     disabled,
     required,
     id,
+    tabIndex,
     className,
     onPointerDown,
+    onPointerUp,
+    onPointerCancel,
+    onTouchEnd,
     onMouseDown,
     onKeyDown,
     onBlur,
@@ -174,6 +155,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const interactive = !disabled && !loading
   const searchable = options.length > SEARCH_THRESHOLD
   const [open, setOpen] = useState(false)
+  // Opened by a tap: the list is a sheet at every width.
+  const [byTouch, setByTouch] = useState(false)
+  // After a tap the face holds focus, and the sheet hands it back there. Until it leaves, the select is out of
+  // the tab order, so the sheet's focus manager cannot pass it on to the select either.
+  const [faceHolds, setFaceHolds] = useState(false)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const [query, setQuery] = useState('')
   const faceRef = useRef<HTMLSpanElement | null>(null)
@@ -183,7 +169,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const pressTakenRef = useRef(false)
   // floating-ui moves the active option only on hover here; such a move is not scrolled to.
   const movedByPointerRef = useRef(false)
-  const typeahead = useTypeaheadBuffer()
+  const inSheet = usePhonePresentation() || byTouch
 
   const shown = open && interactive
   const visible = searchable ? filterOptions(options, query, undefined) : options
@@ -193,6 +179,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   useEffect(() => {
     if (interactive) return
     setOpen(false)
+    setByTouch(false)
     setActiveIndex(null)
     setQuery('')
   }, [interactive])
@@ -202,9 +189,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     if (index !== null) setActiveIndex(index)
   }
 
-  // The list opens on the chosen option, else on the first enabled one.
-  const openList = () => {
-    const chosen = options.findIndex((option) => option.value === value && !option.disabled)
+  // The list opens on the chosen option, else (or when asked) on the first enabled one.
+  const openList = (start?: 'first') => {
+    const chosen = start === 'first' ? -1 : options.findIndex((option) => option.value === value && !option.disabled)
     movedByPointerRef.current = false
     setQuery('')
     setActiveIndex(chosen >= 0 ? chosen : firstEnabledIndex(options))
@@ -213,8 +200,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
 
   const closeList = (refocus: boolean) => {
     // Focus goes back before the search box unmounts; a removed focused element would leave it on <body>.
-    if (refocus) selectRef.current?.focus({ preventScroll: true })
+    // After a tap the sheet hands focus back to the face itself.
+    if (refocus && !byTouch) selectRef.current?.focus({ preventScroll: true })
     setOpen(false)
+    setByTouch(false)
     setActiveIndex(null)
     setQuery('')
   }
@@ -258,66 +247,45 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     listbox.refs.setReference as (node: HTMLElement | null) => void,
   ])
 
-  // The keys of the open list, from the select or from the search box.
-  const handleListKey = (event: KeyboardEvent<HTMLElement>, inSearch: boolean) => {
-    const claim = () => {
-      event.preventDefault()
-      // From the search box the key would bubble on to floating-ui's own handler on the list surface.
-      event.stopPropagation()
+  // A tap on the field or the label. The sheet takes its opener's focus to give back, so the face takes it
+  // first; focusing the select inside a tap is what raises iOS's picker. A tap on an open popover closes it.
+  const tap = useTouchTap(() => {
+    if (shown) {
+      closeList(false)
+      return
     }
-    switch (event.key) {
-      case 'ArrowDown':
-      case 'ArrowUp':
-        claim()
-        if (event.altKey) {
-          if (event.key === 'ArrowUp') closeList(true)
-        } else {
-          moveTo(stepIndex(visible, active, event.key === 'ArrowDown' ? 1 : -1))
-        }
-        break
-      case 'PageDown':
-      case 'PageUp':
-        claim()
-        moveTo(stepIndex(visible, active, event.key === 'PageDown' ? 10 : -10))
-        break
-      case 'Home':
-      case 'End':
-        claim()
-        moveTo(edgeIndex(visible, event.key === 'Home' ? 'first' : 'last'))
-        break
-      case 'Enter':
-        claim()
-        commitActive()
-        break
-      case 'Escape':
-        claim()
-        closeList(true)
-        break
-      case 'Tab':
-        // Not prevented: with focus back on the select, the browser moves it on from there.
-        closeList(true)
-        break
-      case 'ArrowLeft':
-      case 'ArrowRight':
-        // Some browsers step a closed select's value with these; the search box keeps them for its caret.
-        if (!inSearch) claim()
-        break
-      default:
-        if (inSearch || event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) break
-        claim()
-        if (event.key === ' ' && !typeahead.typing()) commitActive()
-        else moveTo(typeaheadIndex(visible, active, typeahead.push(event.key)))
-    }
+    faceRef.current?.focus({ preventScroll: true })
+    if (document.activeElement === faceRef.current) setFaceHolds(true)
+    setByTouch(true)
+    openList()
+  }, interactive)
+
+  // The face's own blur, not the select's: focus leaving for anywhere but the open sheet.
+  const handleFaceBlur = (event: FocusEvent<HTMLSpanElement>) => {
+    if (event.target === event.currentTarget && !shown) setFaceHolds(false)
   }
+
+  const keys = useSelectKeys({
+    open: shown,
+    interactive,
+    options: visible,
+    active,
+    moveTo,
+    commitActive,
+    closeList,
+    openList,
+  })
 
   const handleKeyDown = (event: KeyboardEvent<HTMLSelectElement>) => {
     onKeyDown?.(event)
-    if (shown && !event.defaultPrevented) handleListKey(event, false)
+    if (!event.defaultPrevented) keys.onSelectKey(event)
   }
 
-  // A mouse or pen press opens (or closes) the themed list in place of the native popup; touch is left alone.
+  // A mouse or pen press opens (or closes) the themed list in place of the native popup; a finger is left to
+  // the browser until it lifts, as it may be starting a scroll.
   const handlePointerDown = (event: PointerEvent<HTMLSelectElement>) => {
     onPointerDown?.(event)
+    tap.onPointerDown(event)
     pressTakenRef.current = false
     if (event.defaultPrevented || !interactive || event.button !== 0) return
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return
@@ -358,68 +326,57 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     closeOnFocusOut(event)
   }
 
-  const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {
-    const text = event.target.value
+  const search = (text: string) => {
     movedByPointerRef.current = false
     setQuery(text)
     setActiveIndex(firstEnabledIndex(filterOptions(options, text, undefined)))
   }
 
-  // The search box takes focus as it mounts. FloatingPortal renders it a commit after the list opens, so an
-  // effect here would run before it exists; the stable callback runs once per mount.
-  const attachSearch = useCallback((node: HTMLInputElement | null) => {
-    searchRef.current = node
-    node?.focus({ preventScroll: true })
-  }, [])
-
-  // The list surface keeps every press from moving focus; inside the search box a press may place the caret.
-  const handleSearchPress = (event: MouseEvent<HTMLSpanElement>) => {
-    event.stopPropagation()
-    if (event.target === searchRef.current) return
-    event.preventDefault()
-    searchRef.current?.focus({ preventScroll: true })
-  }
-
-  const search = searchable ? (
-    <span className={styles.search} onMouseDown={handleSearchPress}>
-      <IconSearch className={styles.searchIcon} size={15} stroke={strokeFor(15)} aria-hidden="true" />
-      <input
-        ref={attachSearch}
-        type="text"
-        className={styles.searchInput}
-        value={query}
-        placeholder="Search"
-        aria-label={`Search ${label}`}
-        aria-autocomplete="list"
-        aria-controls={listbox.listboxId}
-        aria-activedescendant={active !== null ? optionId(listbox.listboxId, active) : undefined}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        onChange={handleSearch}
-        onKeyDown={(event) => handleListKey(event, true)}
-        onBlur={closeOnFocusOut}
-      />
-    </span>
-  ) : undefined
+  // In a sheet the search box waits for a tap (no keyboard rises over the list); in the popover it takes focus.
+  const header = !searchable ? undefined : inSheet ? (
+    <ListboxSearch
+      listbox={listbox}
+      label={label}
+      value={query}
+      activeIndex={active}
+      onSearch={search}
+      onEnter={commitActive}
+    />
+  ) : (
+    <SelectSearch
+      label={label}
+      listboxId={listbox.listboxId}
+      value={query}
+      activeIndex={active}
+      onSearch={search}
+      onKeyDown={keys.onSearchKey}
+      onBlur={closeOnFocusOut}
+      inputRef={searchRef}
+    />
+  )
 
   return (
     <span className={clsx(styles.root, styles[layout], invalid && styles.error, className)}>
-      <label htmlFor={selectId} className={hideLabel ? styles.visuallyHidden : styles.label}>
-        {label}
-        {required && marks === 'required' ? (
-          <span className={styles.required} aria-hidden="true">
-            *
-          </span>
-        ) : null}
-        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
-      </label>
+      <SelectLabel
+        htmlFor={selectId}
+        label={label}
+        hidden={hideLabel}
+        asterisk={Boolean(required) && marks === 'required'}
+        optionalId={optionalId}
+        tap={tap}
+      />
       <span className={styles.control}>
-        <span ref={faceRefs} className={clsx(styles.field, styles[size], shown && styles.open)}>
+        <span
+          ref={faceRefs}
+          tabIndex={-1}
+          className={clsx(styles.field, styles[size], shown && styles.open)}
+          onBlur={handleFaceBlur}
+        >
           <select
             {...rest}
             ref={selectRefs}
             id={selectId}
+            tabIndex={faceHolds ? -1 : tabIndex}
             value={value}
             disabled={disabled || loading}
             required={required}
@@ -440,6 +397,18 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
               onChange(next)
             }}
             onPointerDown={handlePointerDown}
+            onPointerUp={(event: PointerEvent<HTMLSelectElement>) => {
+              onPointerUp?.(event)
+              tap.onPointerUp(event)
+            }}
+            onPointerCancel={(event: PointerEvent<HTMLSelectElement>) => {
+              onPointerCancel?.(event)
+              tap.onPointerCancel(event)
+            }}
+            onTouchEnd={(event: TouchEvent<HTMLSelectElement>) => {
+              onTouchEnd?.(event)
+              tap.onTouchEnd(event)
+            }}
             onMouseDown={handleMouseDown}
             onKeyDown={handleKeyDown}
             onBlur={handleBlur}
@@ -449,7 +418,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
                 {placeholder}
               </option>
             )}
-            {nativeOptions(options)}
+            <NativeOptions options={options} />
           </select>
           <span className={styles.chevron} aria-hidden="true">
             {loading ? <Spinner size="sm" decorative /> : <IconChevronDown size={14} stroke={1.75} />}
@@ -477,7 +446,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           loadingText=""
           emptyText="No matches"
           onPick={choose}
-          header={search}
+          header={header}
+          forceSheet={byTouch}
         />
       </span>
     </span>

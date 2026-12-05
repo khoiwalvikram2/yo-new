@@ -1,9 +1,10 @@
 /* Select: a native <select> wearing the kit field face (brand .ctl): var(--ctl) tall at either size,
    --r-ctl, --field with a 1px --line edge drawn inside; focus, and the open themed list, a 1.5px --acc-ink
    edge and a 3.5px --ring; an error the same in --neg-ink on --neg-bg. Label --t-sec 500 --ink-3 above or
-   beside it, help and error --t-cap under it. The open list is ListboxPopup (Listbox.module.css); its
-   search box above more than six options is the mockup's .pop-s, a --fill capsule row. The chevron is a
-   Tabler icon in currentColor, turned over while the list is open. */
+   beside it, help and error --t-cap under it. The open list is ListboxPopup (Listbox.module.css), a
+   popover or, on a phone or after a tap, a bottom Sheet; its search box above more than six options is
+   the mockup's .pop-s, a --fill capsule row var(--ctl) tall. The chevron is a Tabler icon in currentColor,
+   turned over while the list is open. */
 .root {
   display: inline-flex;
   align-items: center;
@@ -108,9 +109,16 @@
 /* A transparent outline stays for forced-colours mode. */
 .select:focus,
 .select:focus-visible,
-.open .select {
+.open .select,
+.field:focus-visible .select {
   outline: 2px solid transparent;
   box-shadow: inset 0 0 0 1.5px var(--acc-ink), 0 0 0 3.5px var(--ring);
+}
+
+/* After a tap the face, not the select, holds focus (Select.tsx); the select draws its ring when the
+   keyboard brought it there. A transparent outline stays for forced-colours mode. */
+.field:focus {
+  outline: 2px solid transparent;
 }
 
 /* the native popup on Windows and Firefox paints <option> backgrounds; keep them on the theme */
@@ -135,7 +143,8 @@
 
 /* focus on an errored select: a heavier red edge and the focus halo, so focus still shows where it is */
 .error .select:focus,
-.error .open .select {
+.error .open .select,
+.error .field:focus-visible .select {
   box-shadow: inset 0 0 0 2px var(--neg-ink), 0 0 0 3.5px var(--ring);
 }
 

@@ -59,7 +59,7 @@ const BANKS = [
   { value: 'axis', label: 'Axis Bank' },
 ]
 
-/** A mouse press: the press that opens Select's themed list (touch keeps the native picker). */
+/** A mouse press: the press that opens Select's themed list (a finger's tap: Select.touch.test.tsx). */
 const press = (element: Element) => fireEvent.pointerDown(element, { pointerType: 'mouse', button: 0 })
 
 function ProcessingTime({ onChange = () => {} }: { onChange?: (value: string) => void }) {
@@ -106,6 +106,51 @@ describe('Sheet', () => {
     fireEvent.keyDown(sheet, { key: 'Escape' })
     fireEvent.pointerDown(sheet.parentElement as HTMLElement)
     assert.deepEqual(onOpenChange.mock.calls, [[false], [false]])
+  })
+
+  test('with onDone, Done calls it in place of closing; Escape and the scrim still ask to close', async () => {
+    const onOpenChange = vi.fn()
+    const onDone = vi.fn()
+    render(
+      <Sheet open onOpenChange={onOpenChange} onDone={onDone} title="Select dates">
+        <p>Choices</p>
+      </Sheet>,
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Select dates' })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    assert.equal(onDone.mock.calls.length, 1)
+    assert.deepEqual(onOpenChange.mock.calls, [])
+
+    fireEvent.keyDown(sheet, { key: 'Escape' })
+    fireEvent.pointerDown(sheet.parentElement as HTMLElement)
+    assert.deepEqual(onOpenChange.mock.calls, [[false], [false]])
+    assert.equal(onDone.mock.calls.length, 1)
+  })
+
+  test('a host that closes the sheet in onDone gets focus back on its trigger', async () => {
+    function Host() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Period
+          </button>
+          <Sheet open={open} onOpenChange={setOpen} onDone={() => setOpen(false)} title="Select dates">
+            <button type="button">Yesterday</button>
+          </Sheet>
+        </>
+      )
+    }
+    render(<Host />)
+    const trigger = screen.getByRole('button', { name: 'Period' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    const sheet = await screen.findByRole('dialog', { name: 'Select dates' })
+    await waitFor(() => assert.ok(sheet.contains(document.activeElement), 'focus moves into the sheet'))
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
+    await waitFor(() => assert.ok(document.activeElement === trigger))
   })
 })
 
