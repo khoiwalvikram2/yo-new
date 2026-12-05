@@ -6,7 +6,7 @@ import { Button } from '@/ui/components/Button'
 import { NumberField } from '@/ui/components/NumberField'
 import { Textarea } from '@/ui/components/Textarea'
 import { Notice } from '@/ui/components/Notice'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { DescriptionList } from '@/ui/components/DescriptionList'
 import styles from './SettlementModal.module.css'
 import { remainingAfterSettlement, settlementModalDirection } from './settlementModalModel'
@@ -90,7 +90,7 @@ export function SettlementModal({ visible, agent, onCancel, onSubmit, formatCurr
     footer={<div className={styles.actions}>{step === 1 ? <><Button onClick={cancel}>Cancel</Button><Button variant="primary" onClick={() => { if (validate()) { setReview({ ...values }); setStep(2) } }}>Review Details</Button></> : <><Button disabled={loading} onClick={() => { setReview(null); setStep(1) }}>Go Back</Button><Button variant={collecting ? 'dangerSolid' : 'primary'} loading={loading} onClick={() => void submit()}>Confirm Settlement</Button></>}</div>}>
     <div className={styles.stack}>
       {step === 1 ? <>
-        <div className={styles.head}><StatusPill tone="info">{agent.agent?.schemeType || agent.schemeType || 'N/A'}</StatusPill>{onRefresh && <Button size="sm" loading={refreshing} onClick={() => void refresh().catch(() => undefined)}>Refresh amount</Button>}</div>
+        <div className={styles.head}><Badge label={agent.agent?.schemeType || agent.schemeType || 'N/A'} />{onRefresh && <Button size="sm" loading={refreshing} onClick={() => void refresh().catch(() => undefined)}>Refresh amount</Button>}</div>
         {Boolean(agent.settlementBreakdownByDomain?.length) && <section className={styles.stack}><h3 className={styles.title}>Breakdown by domain (players' P/L · % of total · agent share · platform cut)</h3><div className={styles.breakdown}>{agent.settlementBreakdownByDomain?.map(item => {
           const playersPl = Number(item.amount || 0)
           const share = item.agentShare != null ? Number(item.agentShare) : null

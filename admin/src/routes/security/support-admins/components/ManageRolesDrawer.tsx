@@ -8,6 +8,7 @@ import { Drawer } from '@/ui/components/Drawer'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { strokeFor } from '@/ui/components/icons'
 import { LoadingState } from '@/ui/components/LoadingState'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
@@ -99,14 +100,13 @@ export function ManageRolesDrawer({
           title={admin.name}
           sub="Role management and permissions"
           tag="Manage Roles"
-          tagTone="info"
         />
         {permissions.length > 0 ? (
           <section className={styles.permissions} aria-label="Effective permissions">
             <h3 className={styles.sectionTitle}>Effective Permissions</h3>
             <div className={styles.tagList}>
               {permissions.map((permission) => (
-                <StatusPill key={permission.domain} tone="info">{permission.label}</StatusPill>
+                <Badge key={permission.domain} label={permission.label} />
               ))}
             </div>
           </section>

@@ -34,6 +34,7 @@ import { PageHeader } from '@/ui/components/PageHeader';
 import { RadioGroup, type RadioOption } from '@/ui/components/RadioGroup';
 import { SearchField } from '@/ui/components/SearchField';
 import { Stat } from '@/ui/components/Stat';
+import { Badge } from '@/ui/components/Badge';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { strokeFor } from '@/ui/components/icons';
 import { istToday } from '@/ui/components/istDate';
@@ -119,7 +120,7 @@ function agentPerfCell(key: AgentPerfColumnKey, row: AgentPerfRow, money: (value
     case 'agent':
       return entityCell(
         row.agentName || 'N/A',
-        row.schemeType ? <StatusPill tone="info">{row.schemeType}</StatusPill> : null,
+        row.schemeType ? <Badge label={row.schemeType} /> : null,
       );
     case 'totalGGR':
       return money(row.totalGGR);

@@ -17,6 +17,7 @@ import { strokeFor } from '@/ui/components/icons'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Notice } from '@/ui/components/Notice'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -69,7 +70,7 @@ function VIPTiersPageContent() {
       <span className={styles.swatch} style={{ backgroundColor: tier.color }} aria-hidden="true" />
       <div><div className={styles.name}><Link to={`/vip/tiers/${tier.id}`} className={styles.nameLink}>{tier.name}</Link></div><div className={styles.secondary}>Benefits: {tier.benefits.length}</div>
         <div className={styles.secondary}>Perks: {tier.perks.length}</div></div></div> },
-    { key: 'level', header: 'Level', cell: (tier) => <StatusPill>Level {tier.level}</StatusPill> },
+    { key: 'level', header: 'Level', cell: (tier) => <Badge label={<>Level {tier.level}</>} /> },
     { key: 'deposit', header: 'Min Monthly Deposit', align: 'right',
       cell: (tier) => formatAmount(convertFromWhitelabelCurrency(tier.minMonthlyDeposit), getWhitelabelBaseCurrencyCode()) },
     { key: 'members', header: 'Members', align: 'right', cell: (tier) => {

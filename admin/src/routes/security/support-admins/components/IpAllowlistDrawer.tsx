@@ -94,7 +94,6 @@ export function IpAllowlistDrawer({
           title={admin.name}
           sub="IP allowlist management"
           tag="IP Allowlist"
-          tagTone="info"
         />
         <DrawerSection title="Add IP Address">
           <div className={styles.ipBox}>

@@ -20,6 +20,7 @@ import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { SearchField } from '@/ui/components/SearchField'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
@@ -135,9 +136,7 @@ export function SupportAdminsTable({
         admin.roles.length > 0 ? (
           <span className={styles.pills}>
             {admin.roles.map((role) => (
-              <StatusPill key={role.id} tone="info">
-                {role.name}
-              </StatusPill>
+              <Badge key={role.id} label={role.name} />
             ))}
           </span>
         ) : (

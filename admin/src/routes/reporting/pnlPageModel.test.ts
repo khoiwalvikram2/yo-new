@@ -20,7 +20,6 @@ import {
   pnlCopy,
   pnlDailyTotals,
   pnlDomainRows,
-  pnlDomainTone,
   pnlExportColumns,
   pnlExportTitle,
   pnlKpiSkips,
@@ -388,7 +387,7 @@ describe('totals that did not load', () => {
 })
 
 describe('labels', () => {
-  test('signs, statuses and tones', () => {
+  test('signs and statuses', () => {
     assert.equal(formatPnlChange(12.5), '+12.50%')
     assert.equal(formatPnlChange(0), '+0.00%')
     assert.equal(formatPnlChange(-3), '-3.00%')
@@ -398,9 +397,6 @@ describe('labels', () => {
     assert.equal(pnlStatusLabel(-1, false), 'Loss')
     assert.equal(pnlStatusLabel(10, true), 'Earned')
     assert.equal(pnlStatusLabel(-1, true), 'Zero')
-    assert.equal(pnlDomainTone('All'), 'info')
-    assert.equal(pnlDomainTone('all'), 'ok')
-    assert.equal(pnlDomainTone('Sports'), 'ok')
   })
 
   test('counts search, domain and period once each, spaces included', () => {

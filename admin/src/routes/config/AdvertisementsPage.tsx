@@ -28,7 +28,7 @@ import { Select } from '@/ui/components/Select'
 import { Switch } from '@/ui/components/Switch'
 import { SearchField } from '@/ui/components/SearchField'
 import { FileField } from '@/ui/components/FileField'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { StoredImage } from '@/ui/components/StoredImage'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -243,10 +243,10 @@ function AdvertisementRow({ ad, onEdit, onDelete, onToggle }: {
         <div className={styles.title}>{ad.title}</div>
         {ad.subtitle ? <div className={styles.sub}>{ad.subtitle}</div> : null}
       </div></TD>
-      <TD><StatusPill>{ad.type}</StatusPill></TD>
+      <TD><Badge label={ad.type} /></TD>
       <TD><Switch label={`Active: ${ad.title}`} checked={ad.status.toUpperCase() === 'ACTIVE'}
         onChange={(active) => void onToggle(ad.id, active ? 'ACTIVE' : 'INACTIVE')} hideLabel size="sm" /></TD>
-      <TD><StatusPill>{ad.deviceType || 'BOTH'}</StatusPill></TD>
+      <TD><Badge label={ad.deviceType || 'BOTH'} /></TD>
       <TD><div>{ad.createdAt ? formatDate(ad.createdAt, 'dd MMM yyyy') : '—'}</div>
         <div className={styles.sub}>{ad.createdAt ? formatTime(ad.createdAt, 'HH:mm') : ''}</div></TD>
       <TD align="right"><div className={styles.actions}>

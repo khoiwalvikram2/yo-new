@@ -79,7 +79,6 @@ export function CreateSupportAdminDrawer({
           title="New Support Admin"
           sub="Create administrator account"
           tag="Create"
-          tagTone="ok"
         />
         <Form
           id={formId}

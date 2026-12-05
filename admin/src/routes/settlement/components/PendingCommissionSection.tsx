@@ -18,6 +18,7 @@ import { Button } from '@/ui/components/Button';
 import { LoadingState } from '@/ui/components/LoadingState';
 import { Skeleton } from '@/ui/components/Skeleton';
 import { EmptyState } from '@/ui/components/EmptyState';
+import { Badge } from '@/ui/components/Badge';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { DescriptionList } from '@/ui/components/DescriptionList';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
@@ -67,7 +68,7 @@ export function PendingCommissionSection() {
   ], []);
   const { exporting, handleExport } = useTableExport({ data: summaries, columns: commissionExportColumns, filename: 'Pending-Commission-Agents', sheetName: 'Commission Agents', title: `Commission Agents — ${summaries.length} agent(s)` });
   const columns: DataTableColumn<CommissionSummary>[] = [
-    { key: 'agent', header: 'Agent', cell: row => <div className={styles.cellStack}><Link to={`/agents/${row.agentId}`} className={clsx(styles.emphasis, styles.profileLink)}>{row.username || row.agentId || '—'}</Link><StatusPill tone="ok">COMMISSION</StatusPill></div> },
+    { key: 'agent', header: 'Agent', cell: row => <div className={styles.cellStack}><Link to={`/agents/${row.agentId}`} className={clsx(styles.emphasis, styles.profileLink)}>{row.username || row.agentId || '—'}</Link><Badge label="COMMISSION" /></div> },
     { key: 'cycle', header: 'Cycle', cell: () => <span className={styles.inline}><IconCalendar size={14} aria-hidden="true" />{cycleLabel}</span> },
     { key: 'pendingCommission', header: 'Pending', cell: row => <strong className={Number(row.pendingCommission ?? 0) > 0 ? styles.positive : styles.muted}>{formatCurrency(Number(row.pendingCommission ?? 0))}</strong> },
     { key: 'totalPaid', header: 'Total Paid', cell: row => formatCurrency(Number(row.totalPaid ?? 0)) },

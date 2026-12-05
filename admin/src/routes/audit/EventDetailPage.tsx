@@ -13,7 +13,7 @@ import { PageHeader } from '@/ui/components/PageHeader'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DescriptionList } from '@/ui/components/DescriptionList'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { AnnotationsSection } from './components/AnnotationsSection'
@@ -48,8 +48,8 @@ function EventDetailPageContent() {
             <DescriptionList items={[
               { term: 'Audit ID', value: <div className={styles.inline}><code>{event.id}</code>
                 <Button size="sm" onClick={() => copy(event.id, 'Event ID copied!')}>Copy Audit ID</Button></div> },
-              { term: 'Domain', value: <StatusPill>{event.domain}</StatusPill> },
-              { term: 'Action', value: <StatusPill>{event.action}</StatusPill> },
+              { term: 'Domain', value: <Badge label={event.domain} /> },
+              { term: 'Action', value: <Badge label={event.action} /> },
               { term: 'Resource Type', value: event.resourceType },
               { term: 'Resource ID', value: <div className={styles.inline}><code>{event.resourceId}</code>
                 {resourceNav.available ? <Button size="sm" onClick={() => navigate(resourceNav.path)}>View Resource</Button> : null}</div> },

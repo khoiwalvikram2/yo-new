@@ -40,6 +40,7 @@ import { Pagination } from '@/ui/components/Pagination'
 import { PasswordField } from '@/ui/components/PasswordField'
 import { Select } from '@/ui/components/Select'
 import { Spinner } from '@/ui/components/Spinner'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Switch } from '@/ui/components/Switch'
 import { TextField } from '@/ui/components/TextField'
@@ -515,9 +516,7 @@ function OtpProviderDrawer({ mode, record, initialValues, saving, onSubmit, onCl
         <span className={styles.drawerTitle}>
           <span>{drawerTitle(mode, provider)}</span>
           {/* The legacy New / Edit tag; the title already says which, so it is not read twice. */}
-          <StatusPill tone={mode === 'create' ? 'info' : 'ok'} aria-hidden="true">
-            {mode === 'create' ? 'New' : 'Edit'}
-          </StatusPill>
+          <Badge label={mode === 'create' ? 'New' : 'Edit'} aria-hidden="true" />
         </span>
       }
       sub={drawerSub(mode, provider)}

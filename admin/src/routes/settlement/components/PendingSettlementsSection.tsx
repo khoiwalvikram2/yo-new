@@ -12,6 +12,7 @@ import type { TableExportColumn } from '@/shared/utils/tableExport';
 import { Card } from '@/ui/components/Card';
 import { Button } from '@/ui/components/Button';
 import { Stat } from '@/ui/components/Stat';
+import { Badge } from '@/ui/components/Badge';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { LoadingState } from '@/ui/components/LoadingState';
@@ -61,12 +62,12 @@ export function PendingSettlementsSection({ isAgent, agentSchemeType, settlement
   };
   const money = (amount: number) => formatAmount(convertFromWhitelabelCurrency(amount));
   const columns: DataTableColumn<PendingSettlement>[] = [
-    { key: 'agent', header: 'Agent', cell: row => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><StatusPill tone={row.agent?.schemeType === 'SHARING' ? 'info' : row.agent?.schemeType === 'CREDIT' ? 'ok' : 'warn'}>{row.agent?.schemeType}</StatusPill></div> },
+    { key: 'agent', header: 'Agent', cell: row => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><Badge label={row.agent?.schemeType} /></div> },
     // settledThisPeriod is signed like the pending amount; the amount settled is its size.
     { key: 'settledThisPeriod', header: 'Settled this period', cell: row => row.settledThisPeriod != null && Number(row.settledThisPeriod) !== 0 ? money(Math.abs(Number(row.settledThisPeriod))) : '—' },
     // Who pays, from the settler's side: TO_AGENT = you pay the agent, FROM_AGENT = you collect from it (in words, not colour alone).
     { key: 'pendingAmount', header: 'Remaining (Pending)', cell: row => { const direction = settlementDirectionOf(row.settlementDirection, row.pendingAmount); const amount = Math.abs(convertFromWhitelabelCurrency(Number(row.pendingAmount) || 0)); const totalShare = row.totalShareForPeriod != null ? Number(row.totalShareForPeriod) : null; return <div className={styles.stack}><strong className={direction === 'TO_AGENT' ? styles.negative : direction === 'FROM_AGENT' ? styles.positive : undefined}>{direction === 'TO_AGENT' ? <IconArrowUp size={14} aria-hidden="true" /> : direction === 'FROM_AGENT' ? <IconArrowDown size={14} aria-hidden="true" /> : null}{formatAmount(amount)}</strong><span className={styles.muted}>{settlerDirectionLabel(direction)}</span>{totalShare != null && Math.abs(totalShare) > 0.01 && <span className={styles.muted}>Total for period: {money(Math.abs(totalShare))}</span>}</div>; } },
-    { key: 'settlementType', header: 'Type', cell: row => <StatusPill>{row.settlementType}</StatusPill> },
+    { key: 'settlementType', header: 'Type', cell: row => <Badge label={row.settlementType} /> },
     { key: 'totalSettledToAgent', header: 'Total Settled (All Time)', cell: row => row.totalSettledToAgent != null ? money(Number(row.totalSettledToAgent)) : '—' },
     { key: 'lastSettlementDate', header: 'Last Settlement', cell: row => row.lastSettlementDate ? formatDateTime(row.lastSettlementDate, 'MMM d, yyyy h:mm a') : 'Never' },
     { key: 'actions', header: 'Actions', cell: row => <Button variant="primary" size="sm" onClick={() => handleSettle(row)}>Settle</Button> },
