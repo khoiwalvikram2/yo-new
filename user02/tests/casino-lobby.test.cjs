@@ -438,7 +438,7 @@ test('category rail: All first, the categories with their icon or a glyph, the a
 test('the rail fills the shell column on the lobbies (desktop); phones keep the strip', () => {
   const layout = fs.readFileSync(file('src/layouts/MainLayout.tsx'), 'utf8');
   assert.match(layout, /const isLobbyPage = pathname === "\/casino" \|\| pathname === "\/slots";/);
-  assert.match(layout, /\{isLobbyPage \? <div id=\{LOBBY_RAIL_SLOT_ID\} className="nova-lobby-sidebar" \/> : <Sidebar \/>\}/);
+  assert.match(layout, /\{isLobbyPage \? <div id=\{LOBBY_RAIL_SLOT_ID\} className="nova-lobby-sidebar" \/> : sportsEnabled \? <Sidebar \/> : null\}/);
   const search = fs.readFileSync(file('src/components/casino/CasinoSearch.tsx'), 'utf8');
   assert.match(search, /setRailTarget\(document\.getElementById\(LOBBY_RAIL_SLOT_ID\)\)/);
   assert.match(search, /\{railTarget && createPortal\(\s*<LobbyRail/);

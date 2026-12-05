@@ -24,6 +24,11 @@
 .nova-ex-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; container: exmain / inline-size; }
 /* The FAQ's own row in the main column's track, so it is last on the page when the columns stack. */
 .nova-ex-foot { grid-column: 1; }
+/* Sports off (owner 2026-12-05): the side column holds only the featured casino rails. Until one of them shows games
+   (an empty or missing featured category shows none) it takes no room and the main column runs full width, so the
+   page keeps equal space on both sides. */
+.nova-ex-grid.nova-ex-home.is-nosports:not(:has(> .nova-ex-side .nova-ex-games-stage)) { grid-template-columns: minmax(0, 1fr); }
+.nova-ex-grid.nova-ex-home.is-nosports > .nova-ex-side:not(:has(.nova-ex-games-stage)) { display: none; }
 .nova-ex-grid h2 { margin: 0; }
 .nova-ex-grid a { text-decoration: none; }
 .nova-ex-grid a:focus-visible,

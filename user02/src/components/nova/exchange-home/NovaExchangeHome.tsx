@@ -282,7 +282,9 @@ export default function NovaExchangeHome() {
   const features = useFeatureFlags()
   const { events, loading, error, reload } = useSportsEventsData({ enabled: features.sportsEnabled })
   const { t } = useTranslation()
-  return <div className="nova-ex-grid nova-ex-home">
+  // Sports off: the side column only has the featured casino rails, so it takes no room until one of them has games
+  // (nova-exchange-home.css, is-nosports).
+  return <div className={`nova-ex-grid nova-ex-home${features.sportsEnabled ? '' : ' is-nosports'}`}>
     <div className="nova-ex-main">
       <PromotionFolio />
       <PopularNavigation onInPlay={reload} />

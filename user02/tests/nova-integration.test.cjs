@@ -427,12 +427,35 @@ test('sports off, casino on: the home shows every casino row and no sports (owne
       assert.equal(main.querySelectorAll(selector).length, 1, selector);
     }
     assert.equal(home.querySelectorAll('.nova-ex-side [data-real-adapter="casino-rail"]').length, 2, 'live casino and slots rails in the side column');
+    assert.ok(home.querySelector('.nova-ex-grid').classList.contains('is-nosports'), 'the side column may fold away (equal margins, owner 2026-12-05)');
     assert.equal(home.querySelector('#nova-ex-games'), null, 'no match cards');
     assert.equal(home.querySelector('#nova-ex-leagues-title, #nova-ex-upnext-title, .nova-ex-brand-card'), null, 'no sports side lists');
     assert.doesNotMatch(view.document.body.textContent, /Gate test league|Alpha v Beta/);
     assert.equal(home.querySelector('.nova-hero-account, [data-real-adapter="casino-slider"]'), null, 'no account hero, no Top slider');
     assert.deepEqual(calls.map(options => options?.enabled), [false], 'the sports hook is told sports is off, so it makes no request');
   } finally { view.close(); }
+});
+
+test('sports off: no sports rail and no empty side column, so desktop has equal space left and right (owner 2026-12-05)', () => {
+  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  const layout = read('src/layouts/MainLayout.tsx');
+  assert.match(layout, /const \{ sportsEnabled \} = useFeatureFlags\(\);/);
+  assert.match(layout, /const shellMode = isLobbyPage \? " nova-shell-lobby" : sportsEnabled \? "" : " nova-shell-nosports";/);
+  assert.match(layout, /nova-shell-matchbook\$\{shellMode\}/);
+  assert.match(layout, /: sportsEnabled \? <Sidebar \/> : null\}/, 'the sports rail is left out, not just hidden');
+  const trader = read('src/styles/trader.css');
+  assert.match(trader, /@media \(min-width: 801px\) \{[^@]*html \.nova-shell-matchbook\.nova-shell-nosports \{ grid-template-columns: minmax\(0, 1fr\); \}\s*html \.nova-shell-matchbook\.nova-shell-nosports > \.nova-workspace \{ grid-column: 1; \}/);
+  const css = read('src/components/nova/exchange-home/nova-exchange-home.css');
+  assert.match(css, /\.nova-ex-grid\.nova-ex-home\.is-nosports:not\(:has\(> \.nova-ex-side \.nova-ex-games-stage\)\) \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match(css, /\.nova-ex-grid\.nova-ex-home\.is-nosports > \.nova-ex-side:not\(:has\(\.nova-ex-games-stage\)\) \{ display: none; \}/);
+  // The games stage is what the rule waits for: it renders only once a rail has games.
+  assert.match(read('src/components/nova/exchange-home/FeaturedGameRail.tsx'), /: count === 0\s*\? <p[^]*: <>\s*<div className="nova-ex-games-stage">/);
+  for (const sportsEnabled of [true, false]) {
+    const view = renderHome({ features: { sportsEnabled, casinoEnabled: true, matkaEnabled: false, bonusesEnabled: true } });
+    try {
+      assert.equal(view.document.querySelector('.nova-ex-grid.nova-ex-home').classList.contains('is-nosports'), !sportsEnabled, `sports=${sportsEnabled}`);
+    } finally { view.close(); }
+  }
 });
 
 test('the sports list hook makes no request while sports is off', async () => {

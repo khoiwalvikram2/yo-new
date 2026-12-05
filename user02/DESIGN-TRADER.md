@@ -60,6 +60,13 @@ Card-bar titles are 12px capitals with 0.1em tracking.
 - Labels are small capitals.
 - The chosen row is a cyan-tinted step (`--mb-desk-select`).
 - The language picker is back at the bottom of the rail; the salon's footer picker is gone.
+- **Sports off** (owner 2026-12-05, asiaclub): there is no sports rail, so the page has the same space on the left and
+  the right at 801px and up.
+  - `MainLayout` leaves `Sidebar` out and marks the shell `.nova-shell-nosports`, whose workspace takes the whole row
+    (trader.css). The language picker is on the Settings page, as on phones.
+  - On the home, the side column holds only the featured casino rails. It takes no room until one of them shows
+    games (`.is-nosports` in nova-exchange-home.css), so an empty or missing featured category leaves no empty column.
+  - The lobbies keep their 88px category rail.
 
 **Card bars.** Section heads (`.nova-ex-nameplate`) are the navy desk bar in both modes. The casino lobbies are the
 exception: see Featured Lounge below.
@@ -111,5 +118,5 @@ The card shape follows the category name (`rowShape` in `lobbyModel.ts`):
 
 ## Checks
 
-- `node scripts/run-tests.cjs` (346 tests) and `npx tsc -b --noEmit`, both run from `user02/`.
+- `node scripts/run-tests.cjs` (347 tests) and `npx tsc -b --noEmit`, both run from `user02/`.
 - Do not run `npm install` in user02.

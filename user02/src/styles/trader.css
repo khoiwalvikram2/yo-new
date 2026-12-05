@@ -280,6 +280,10 @@ html body .nova-slip-dock .nova-slip-empty { display: flex; align-items: center;
    a navy desk bar. Game art on a 6px tile. */
 @media (min-width: 801px) {
   html .nova-shell-matchbook.nova-shell-lobby { grid-template-columns: 88px minmax(0, 1fr); }
+  /* Sports off (owner 2026-12-05): no sports rail (MainLayout leaves it out), so the workspace takes the whole row and
+     the content, centred at its max width, has the same space on the left and the right. */
+  html .nova-shell-matchbook.nova-shell-nosports { grid-template-columns: minmax(0, 1fr); }
+  html .nova-shell-matchbook.nova-shell-nosports > .nova-workspace { grid-column: 1; }
 }
 html .nova-shell-matchbook > .nova-lobby-sidebar {
   grid-column: 1;
