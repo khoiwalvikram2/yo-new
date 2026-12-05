@@ -80,7 +80,7 @@
   padding: 0 var(--card-pad) 10px;
   color: var(--ink);
   font-size: var(--t-sec);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-sec);
   text-align: left;
 }
@@ -132,7 +132,7 @@
   border-bottom: 1px solid var(--hair);
   color: var(--ink-3);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-cap);
   white-space: nowrap;
 }
@@ -162,7 +162,7 @@
   border-top: 1px solid var(--hair);
   color: var(--ink);
   font-size: var(--t-body);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-body);
   white-space: nowrap;
 }
@@ -181,7 +181,7 @@
 
 .table td.key {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .table td.dim {

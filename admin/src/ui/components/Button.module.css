@@ -96,7 +96,6 @@
 .pill[aria-pressed='true']:not(:disabled, [aria-disabled='true']) {
   background: var(--acc-soft);
   color: var(--acc-ink);
-  font-weight: 600;
 }
 
 .pill[aria-pressed='true']:not(:disabled, [aria-disabled='true']):hover {

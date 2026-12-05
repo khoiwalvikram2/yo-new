@@ -43,7 +43,7 @@
 .value {
   margin: 0;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -64,7 +64,7 @@
   margin: 0 0 8px;
   color: var(--ink-3);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-cap);
 }
 

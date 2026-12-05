@@ -59,7 +59,6 @@
 .chip[aria-pressed='true'] {
   background: var(--acc-soft);
   color: var(--acc-ink);
-  font-weight: 600;
 }
 
 .chip[aria-pressed='true']:hover:not(:disabled) {
@@ -104,7 +103,7 @@
 .summaryRange {
   color: var(--ink);
   font-size: var(--t-body);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

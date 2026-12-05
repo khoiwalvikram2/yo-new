@@ -49,7 +49,7 @@ button.brand[aria-expanded='true'] {
   box-shadow: var(--nx-logo-shadow);
   font-size: var(--t-sec);
   line-height: var(--l-sec);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .logoImage {
@@ -69,7 +69,7 @@ button.brand[aria-expanded='true'] {
   overflow: hidden;
   font-size: 22px;
   line-height: 26px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -.03em;
   white-space: nowrap;
   text-overflow: ellipsis;

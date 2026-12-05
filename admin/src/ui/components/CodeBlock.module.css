@@ -19,7 +19,7 @@
   min-width: 0;
   color: var(--ink-3);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-cap);
   overflow: hidden;
   text-overflow: ellipsis;

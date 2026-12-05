@@ -115,9 +115,7 @@
   clip-path: none;
   color: var(--ink-2);
   font-size: var(--t-cap);
-  font-weight: 700;
-  letter-spacing: .05em;
+  font-weight: 500;
   line-height: var(--l-cap);
-  text-transform: uppercase;
   white-space: normal;
 }

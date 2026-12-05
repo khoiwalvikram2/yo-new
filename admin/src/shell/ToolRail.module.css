@@ -71,7 +71,7 @@
   max-width: 56px;
   overflow: hidden;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -89,7 +89,7 @@
   color: var(--rail-badge-ink);
   box-shadow: 0 0 0 2px var(--rail);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 17px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -150,7 +150,7 @@
 .assistantBody{display:flex;flex:1;min-width:0;min-height:0}
 .assistantMark{display:grid;place-items:center;flex:none;width:30px;height:30px;background:var(--acc);color:var(--acc-on)}
 .titleRow{display:flex;align-items:center;gap:7px;min-width:0}
-.aiBadge{padding:2px 5px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);font-size:9px;font-weight:700;letter-spacing:.05em}
+.aiBadge{padding:2px 5px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);font-size:9px;font-weight:600;letter-spacing:.05em}
 .panelHeadActions{display:flex;align-items:center;gap:2px;margin-left:auto;flex:none}
 .assistantPanel .panelHead{gap:9px;padding-left:12px}
 .assistantPanel .panelTitle p{font-size:11px;line-height:1.35;white-space:normal}
@@ -198,7 +198,7 @@
   overflow: hidden;
   color: var(--ink);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -296,7 +296,7 @@
   overflow: hidden;
   color: var(--ink);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -322,7 +322,7 @@
   margin: 0 0 4px;
   color: var(--acc-ink);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -380,7 +380,7 @@
   overflow: hidden;
   color: var(--ink);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

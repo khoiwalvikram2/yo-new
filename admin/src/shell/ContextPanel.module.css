@@ -201,7 +201,7 @@
   overflow: hidden;
   color: #FFFFFF;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.15;
   letter-spacing: 0;
   text-overflow: ellipsis;
@@ -235,7 +235,7 @@
 :global(html:not([data-skin='classic'])) .row[data-current='true']:hover {
   background: var(--acc);
   color: var(--acc-on);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 :global(html:not([data-skin='classic'])) .row[data-current='true']:hover {
@@ -263,7 +263,7 @@
 :global(html:not([data-skin='classic'])) .groupTitle {
   color: var(--acc-ink);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: .06em;
   text-transform: uppercase;
 }

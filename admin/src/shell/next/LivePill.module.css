@@ -26,7 +26,7 @@ a.pill:hover { background: var(--glass-fill-2, var(--glass)); }
 
 .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.text b { font-weight: 700; }
+.text b { font-weight: 600; }
 .long, .short { font-weight: 500; }
 .short { display: none; }
 .chev { flex: none; color: var(--ink-3); }
