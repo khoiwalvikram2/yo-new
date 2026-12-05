@@ -25,7 +25,12 @@ function reply(doc: DocumentNode, typename: string, leftOut: string[], unread: s
   return { [root.name.value]: { __typename: typename, ...Object.fromEntries(fields.map((f) => [f, f === 'days' ? [] : 0])), ...lists } }
 }
 
-function render(tab: string, kpis: { leftOut?: string[]; unread?: string[] } | undefined, replies: Record<string, object>) {
+function render(
+  tab: string,
+  kpis: { leftOut?: string[]; unread?: string[] } | undefined,
+  replies: Record<string, object>,
+  charts: Array<{ leftOut?: string[]; unread?: string[] }> = [],
+) {
   useDashboardStore.setState({ getDateRangeForQuery: () => RANGE } as never)
   const asked: string[] = []
   const link = new ApolloLink((operation) => new Observable((observer) => {
@@ -39,7 +44,7 @@ function render(tab: string, kpis: { leftOut?: string[]; unread?: string[] } | u
   const hook = renderHook(() => {
     useQuery(DASHBOARD_OPERATIONS_QUERY, { variables: { dateRange: RANGE }, skip: tab !== 'details' })
     useQuery(DASHBOARD_FINANCIAL_SERIES_QUERY, { variables: { dateRange: RANGE }, skip: tab !== 'financial' })
-    return useTabLeftOut(tab, kpis)
+    return useTabLeftOut(tab, kpis, charts)
   }, { wrapper })
   return { hook, asked }
 }
@@ -75,8 +80,16 @@ describe('useTabLeftOut', () => {
     assert.deepEqual(hook.result.current, { leftOut: ['Demo Club'], unread: [] })
   })
 
+  test('Details: also what the tab\'s charts report for their own windows (sparklines, Revenue), each named once', () => {
+    const { hook } = render('details', { leftOut: ['Demo Club'], unread: [] }, {}, [
+      { leftOut: ['Royal Bet', 'Demo Club'], unread: [] },
+      { leftOut: [], unread: ['Bonus'] },
+    ])
+    assert.deepEqual(hook.result.current, { leftOut: ['Demo Club', 'Royal Bet'], unread: ['Bonus'] })
+  })
+
   test('nothing on a tab whose figures are not added per whitelabel', () => {
-    const { hook, asked } = render('players', { leftOut: ['Demo Club'], unread: ['Sports'] }, {})
+    const { hook, asked } = render('players', { leftOut: ['Demo Club'], unread: ['Sports'] }, {}, [{ leftOut: ['Royal Bet'], unread: ['Bonus'] }])
     assert.deepEqual(hook.result.current, { leftOut: [], unread: [] })
     assert.deepEqual(asked, [])
   })

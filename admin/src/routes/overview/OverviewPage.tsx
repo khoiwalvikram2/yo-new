@@ -35,6 +35,7 @@ import { DashboardHome } from './home/DashboardHome';
 import { DashboardHead } from './home/DashboardHead';
 import { useDashboardScope } from './home/useDashboardScope';
 import { useTabLeftOut } from './home/useTabLeftOut';
+import { ChartGapsContext, useChartGaps } from './home/chartGaps';
 import { LeftOutNotice, UnreadNotice } from './home/LeftOutNotice';
 /* Only the trigger: the three Financial charts render their own ChartDialog, so that it redraws
    the data they have already fetched rather than mounting a second polling query in here. */
@@ -211,8 +212,9 @@ function OverviewPageContent() {
      date line on phones, where the toolbar hides that line. */
   const { scope, platformWide } = useDashboardScope();
   /* What the Details or Financial tab's figures miss: the whitelabels left out ("All whitelabels") and the parts
-     that could not be read. */
-  const tabGaps = useTabLeftOut(activeTab, kpis);
+     that could not be read, with what the tab's charts report for their own windows (chartGaps). */
+  const charts = useChartGaps();
+  const tabGaps = useTabLeftOut(activeTab, kpis, charts.gaps);
 
   /* The dashboard the owner chose (the mockup's): a few cards that carry the number only. What the Overview
      used to hold, the KPI row, revenue bars, operations sections and the rail, moved to the Details tab. */
@@ -371,13 +373,15 @@ function OverviewPageContent() {
         </Notice>
       )}
 
-      {/* Tab Content */}
-      {visibleTabs.includes('overview') && activeTab === 'overview' && overviewTabContent}
-      {visibleTabs.includes('details') && activeTab === 'details' && detailsTabContent}
-      {visibleTabs.includes('players') && activeTab === 'players' && playersTabContent}
-      {visibleTabs.includes('financial') && activeTab === 'financial' && financialTabContent}
-      {visibleTabs.includes('agents') && activeTab === 'agents' && agentsTabContent}
-      {visibleTabs.includes('time') && activeTab === 'time' && timeTabContent}
+      {/* Tab Content: its charts report what their own windows leave out to the line above. */}
+      <ChartGapsContext.Provider value={charts.report}>
+        {visibleTabs.includes('overview') && activeTab === 'overview' && overviewTabContent}
+        {visibleTabs.includes('details') && activeTab === 'details' && detailsTabContent}
+        {visibleTabs.includes('players') && activeTab === 'players' && playersTabContent}
+        {visibleTabs.includes('financial') && activeTab === 'financial' && financialTabContent}
+        {visibleTabs.includes('agents') && activeTab === 'agents' && agentsTabContent}
+        {visibleTabs.includes('time') && activeTab === 'time' && timeTabContent}
+      </ChartGapsContext.Provider>
     </div>
   );
 }

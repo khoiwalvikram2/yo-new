@@ -5,6 +5,7 @@ import { useDashboardStore } from '@/state/dashboardStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { change, chartWindow, comparable, compareMinute, dailySeries, isRunning, previousRange, type IsoRange, type TrendDay } from './homeModel'
 import { useIstNow } from './useIstNow'
+import { periodsComparable } from './periodsComparable'
 
 /** Where a card's query stands: still on its first answer, failed (no figures), or answered. */
 export type Load = 'loading' | 'failed' | 'ready'
@@ -15,13 +16,6 @@ const figure = (v: unknown): number | undefined => (v === null || v === undefine
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 /** "2026-12-05" -> "5 Dec", from the key itself so no time zone can move it. */
 const dayLabel = (key: string) => `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`
-
-/** The same whitelabels left out of both answers, so their totals are like with like. */
-function sameLeftOut(a: readonly string[] | null | undefined, b: readonly string[] | null | undefined): boolean {
-  const one = new Set(a ?? [])
-  const other = new Set(b ?? [])
-  return one.size === other.size && [...one].every((name) => other.has(name))
-}
 
 function load(value: unknown, loading: boolean): Load {
   if (value !== undefined && value !== null) return 'ready'
@@ -85,9 +79,8 @@ export function useHomeData() {
     return n === undefined ? undefined : conv(n)
   }
   // Totals that leave out different whitelabels, or miss a part either period could not read, are not like with
-  // like: no comparison then.
-  const compared = previous !== undefined && comparable(previous) && sameLeftOut(kpis?.leftOut, prev?.leftOut)
-    && (kpis?.unread ?? []).length === 0 && (prev?.unread ?? []).length === 0
+  // like: no comparison then (periodsComparable, which the Details tab's deltas use too).
+  const compared = previous !== undefined && comparable(previous) && periodsComparable(kpis, prev)
   const direct = money(ops?.directWithdrawals)
   const manual = money(ops?.manualWithdrawals)
 

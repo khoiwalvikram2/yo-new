@@ -87,7 +87,7 @@ function mount(children: ReactNode) {
       DashboardAgentsTab: { dashboardAgentsTab: AGENTS },
       ChipDownline: { agents: CHIP_DOWNLINE },
       DashboardTimeTab: { dashboardTimeTab: TIME },
-      DashboardFinancialSeries: { dashboardTrendSeries: { __typename: 'DashboardTrendSeries', leftOut: [], days: TRENDS } },
+      DashboardFinancialSeries: { dashboardTrendSeries: { __typename: 'DashboardTrendSeries', leftOut: [], unread: [], days: TRENDS } },
       DashboardPlayerRetention: { dashboardPlayerRetention: {
         __typename: 'DashboardPlayerRetention', dailyActive: 1, weeklyActive: 2, monthlyActive: 3, activeInPeriod: 2, activePrevious: 4,
         returning: 1, newPlayers: 10, newDepositors: 5, repeatDepositors: 1, depositors: 2, lapsing: 0,

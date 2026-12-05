@@ -85,6 +85,9 @@ export const DASHBOARD_PREVIOUS_KPIS_QUERY = gql`
   }
 `;
 
+/* The bare days of Query.dashboardTrends, which cannot say what they leave out and fail when a part could not be
+   read. The dashboard's mounted cards read dashboardTrendSeries instead; only RevenueChart and
+   ProductRevenueTrendsChart, which no page mounts, still use this. */
 export const DASHBOARD_TRENDS_QUERY = gql`
   query DashboardTrends($dateRange: DashboardDateRange) {
     dashboardTrends(dateRange: $dateRange) {
@@ -123,7 +126,9 @@ export const DASHBOARD_TREND_SERIES_QUERY = gql`
 `;
 
 /** The Financial tab's daily money: dashboardTrendSeries' days for the period, with the whitelabels "All
- *  whitelabels" mode leaves out of them. */
+ *  whitelabels" mode leaves out of them and the parts it could not read. The tab's charts and its Financial summary
+ *  table read this one document: the same field for the same period selected two ways would make each replace the
+ *  other's days in the cache and ask again. */
 export const DASHBOARD_FINANCIAL_SERIES_QUERY = gql`
   query DashboardFinancialSeries($dateRange: DashboardDateRange) {
     dashboardTrendSeries(dateRange: $dateRange) {
@@ -132,8 +137,28 @@ export const DASHBOARD_FINANCIAL_SERIES_QUERY = gql`
       days {
         date
         ggr
+        ngr
         deposits
         withdrawals
+        netDeposits
+      }
+    }
+  }
+`;
+
+/** The Details tab's charts over their own windows: the KPI sparklines (the last 14 days) and the Revenue bars (14
+ *  days, 12 weeks or 12 months). One document for both, for the same reason as above: their 14 days are the same
+ *  window. What the days leave out is reported to the tab's line (chartGaps). */
+export const DASHBOARD_REVENUE_SERIES_QUERY = gql`
+  query DashboardRevenueSeries($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+      unread
+      days {
+        date
+        turnover
+        ggr
+        ngr
       }
     }
   }

@@ -1,14 +1,16 @@
 /**
  * RevenueBars is the kit dashboard's Revenue panel: gross revenue as bars for its own window (14 days, 12
  * weeks or 12 months), in one readable unit, the latest bar named in the chart's label. This mounts it
- * against a stubbed DashboardTrends reply and checks the window each grouping asks for, the unit and the
- * summary a screen reader hears.
+ * against a stubbed dashboardTrendSeries reply and checks the window each grouping asks for, the unit and the
+ * summary a screen reader hears. What its window leaves out (whitelabels, parts it could not read) is reported to
+ * the tab's line; the bars still draw.
  */
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } from '@apollo/client'
 import { nowIST } from '@/shared/utils/date'
+import { ChartGapsContext, type Gaps } from '../home/chartGaps'
 import { RevenueBars } from './RevenueBars'
 
 vi.mock('@/shared/core/CurrencyContext', () => ({
@@ -24,6 +26,7 @@ afterEach(cleanup)
 
 const DAY = 24 * 60 * 60 * 1000
 let ranges: Array<{ dateFrom: string; dateTo: string }>
+let operations: string[]
 
 /** Today and the 13 days before it, with gross revenue rising one lakh a day (1 lakh 13 days ago, 14 today). */
 function lastFourteenDays() {
@@ -35,14 +38,18 @@ function lastFourteenDays() {
   }))
 }
 
-function mount() {
+function mount(gaps: { leftOut: string[]; unread: string[] } = { leftOut: [], unread: [] }, report?: (chart: string, gaps: Gaps | null) => void) {
   ranges = []
+  operations = []
   const link = new ApolloLink((operation) => new Observable((observer) => {
     ranges.push(operation.variables.dateRange)
-    const timer = setTimeout(() => { observer.next({ data: { dashboardTrends: lastFourteenDays() } }); observer.complete() }, 1)
+    operations.push(operation.operationName)
+    const series = { __typename: 'DashboardTrendSeries', days: lastFourteenDays(), ...gaps }
+    const timer = setTimeout(() => { observer.next({ data: { dashboardTrendSeries: series } }); observer.complete() }, 1)
     return () => clearTimeout(timer)
   }))
-  return render(<ApolloProvider client={new ApolloClient({ link, cache: new InMemoryCache() })}><RevenueBars /></ApolloProvider>)
+  const chart = <ApolloProvider client={new ApolloClient({ link, cache: new InMemoryCache() })}><RevenueBars /></ApolloProvider>
+  return render(report ? <ChartGapsContext.Provider value={report}>{chart}</ChartGapsContext.Provider> : chart)
 }
 
 describe('RevenueBars', () => {
@@ -72,5 +79,14 @@ describe('RevenueBars', () => {
     const chart = await screen.findByRole('img', { name: /^Weekly gross revenue for the last 12 weeks/ })
     const latest = Number(/latest ([\d,.]+)/.exec(chart.getAttribute('aria-label') ?? '')?.[1].replace(/,/g, ''))
     assert.ok(latest >= 14, `latest week ${latest}`)
+  })
+
+  test('reads dashboardTrendSeries; a window that leaves a whitelabel out or misses a part still draws, and says so to the tab', async () => {
+    const reported: Array<Gaps | null> = []
+    mount({ leftOut: ['Royal Bet'], unread: ['Bonus'] }, (_chart, gaps) => { reported.push(gaps) })
+    assert.ok(await screen.findByRole('img', { name: /^Daily gross revenue for the last 14 days, in ₹ lakh: latest 14/ }))
+    assert.deepEqual(operations, ['DashboardRevenueSeries'])
+    await waitFor(() => assert.deepEqual(reported, [{ leftOut: ['Royal Bet'], unread: ['Bonus'] }]))
+    assert.equal(screen.queryByText(/could not be loaded/) !== null, false)
   })
 })
