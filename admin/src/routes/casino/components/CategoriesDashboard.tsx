@@ -40,6 +40,7 @@ import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { LoadingState } from '@/ui/components/LoadingState'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { StoredImage } from '@/ui/components/StoredImage'
 import { Switch } from '@/ui/components/Switch'
@@ -324,7 +325,7 @@ function SortableCategoryRow({
           {row.subtitle ? <span className={styles.secondaryText}>{row.subtitle}</span> : null}
           <span className={styles.slug}>{row.slug}</span>
         </TD>
-        <TD><StatusPill tone="info">{typeLabel(row.type)}</StatusPill></TD>
+        <TD><Badge label={typeLabel(row.type)} /></TD>
         <TD>{row.order ?? '—'}</TD>
         <TD>
           <Button size="xs" variant="link" onClick={() => onAddGames(row)}>

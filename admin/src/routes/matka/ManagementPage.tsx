@@ -22,7 +22,7 @@ import { NumberField } from '@/ui/components/NumberField'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
 import { ActionsDrawer } from './components/ActionsDrawer'
@@ -105,7 +105,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
               <span className={styles.drawerSub}>Set default payout multipliers and odds limits</span>
             </div>
           </div>
-          <StatusPill status="Rates" tone="info">Rates</StatusPill>
+          <Badge label="Rates" />
         </div>
 
         <div className={styles.rateList}>

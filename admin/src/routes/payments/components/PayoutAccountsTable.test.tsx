@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import badge from '@/ui/components/Badge.module.css'
+import pill from '@/ui/components/StatusPill.module.css'
 import { PayoutAccountsTable, type PayoutAccountItem } from './PayoutAccountsTable'
 
 const mocks = vi.hoisted(() => ({
@@ -116,6 +118,18 @@ describe('PayoutAccountsTable', () => {
     assert.ok(within(bank).getByText('TIME:2026-09-21T10:11:12.000Z:HH:mm'))
     assert.equal(within(rejected).getAllByText('—').length, 2, 'a missing date shows a dash on both lines')
     assert.ok(screen.getByText('Server pagination'))
+  })
+
+  test('names the account type with a label badge, while the approval stays a status pill', () => {
+    renderTable({ items: [account(1), account(2, { method: 'UPI', approvalStatus: 'APPROVED', ifscCode: null, bankName: null })] })
+    for (const [row, type, status] of [[bodyRows()[0], 'Bank', 'Pending'], [bodyRows()[1], 'UPI', 'Approved']] as const) {
+      const cells = within(row).getAllByRole('cell')
+      const label = cells[1].querySelector(`.${badge.label}`)
+      assert.equal(label?.textContent, type)
+      assert.equal(label?.querySelector('svg') === null, true, 'a label carries no icon')
+      assert.equal(cells[1].querySelector(`.${pill.pill}`) === null, true)
+      assert.equal(cells[3].querySelector(`.${pill.pill}`)?.textContent, status)
+    }
   })
 
   test('summarises a bank account in four lines and a UPI account in two, each copyable by name', () => {

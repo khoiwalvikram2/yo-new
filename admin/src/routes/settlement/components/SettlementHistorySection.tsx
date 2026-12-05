@@ -9,7 +9,7 @@ import { SETTLEMENT_DETAILS_QUERY } from '@/lib/graphql/settlements';
 import { Card } from '@/ui/components/Card';
 import { Button } from '@/ui/components/Button';
 import { FilterBar } from '@/ui/components/FilterBar';
-import { StatusPill } from '@/ui/components/StatusPill';
+import { Badge } from '@/ui/components/Badge';
 import { LoadingState } from '@/ui/components/LoadingState';
 import { SearchField } from '@/ui/components/SearchField';
 import { DateRangeField } from '@/ui/components/DateRangeField';
@@ -39,15 +39,15 @@ export function SettlementHistorySection({ isAgent, agentSchemeType, settlements
   const filteredDownline = useMemo(() => downlineSettlements ? filterList(downlineSettlements) : [], [downlineSettlements, filterList]);
   const baseColumns: DataTableColumn<SettlementHistoryRow>[] = [
     ...(!isAgent ? [
-      { key: 'agent', header: 'Agent', cell: (row: SettlementHistoryRow) => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><StatusPill tone={row.agent?.schemeType === 'SHARING' ? 'info' : row.agent?.schemeType === 'CREDIT' ? 'warn' : 'ok'}>{row.agent?.schemeType || 'N/A'}</StatusPill></div> },
-      { key: 'type', header: 'Type', width: 120, cell: (row: SettlementHistoryRow) => <StatusPill tone={row.status === 'COMMISSION' ? 'ok' : 'info'}>{row.status === 'COMMISSION' ? 'Commission' : 'P&L'}</StatusPill> },
+      { key: 'agent', header: 'Agent', cell: (row: SettlementHistoryRow) => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><Badge label={row.agent?.schemeType || 'N/A'} /></div> },
+      { key: 'type', header: 'Type', width: 120, cell: (row: SettlementHistoryRow) => <Badge label={row.status === 'COMMISSION' ? 'Commission' : 'P&L'} /> },
     ] : []),
     { key: 'period', header: 'Period', cell: row => { const from = formatDate(row.periodFrom, 'MMM d, yyyy'); const to = formatDate(row.periodTo, 'MMM d, yyyy'); return from === to ? from : `${from} - ${to}`; }, sort: (a, b) => dayjs(a.periodFrom).unix() - dayjs(b.periodFrom).unix() },
     { key: 'totalAmount', header: 'Amount', cell: row => { const amount = convertFromWhitelabelCurrency(row.totalAmount ?? 0); const direction = row.direction || (amount >= 0 ? 'TO_AGENT' : 'FROM_AGENT'); return <div className={styles.stack}><strong className={amount >= 0 ? styles.positive : styles.negative}>{formatAmount(amount)}</strong><span className={styles.muted}>{row.status === 'COMMISSION' ? 'Commission Payout' : direction === 'FROM_AGENT' ? 'Collect FROM Agent' : 'Pay TO Agent'}</span></div>; }, sort: (a, b) => a.totalAmount - b.totalAmount },
     { key: 'createdAt', header: 'Created At', cell: row => formatDateTime(row.createdAt, 'MMM d, yyyy HH:mm'), sort: (a, b) => dayjs(a.createdAt).unix() - dayjs(b.createdAt).unix() },
     { key: 'postedAt', header: 'Posted At', cell: row => row.postedAt ? formatDateTime(row.postedAt, 'MMM d, yyyy HH:mm') : '-' },
   ];
-  const downlineColumns: DataTableColumn<SettlementHistoryRow>[] = [{ key: 'subAgent', header: 'Sub-Agent', cell: row => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><StatusPill tone={row.agent?.schemeType === 'SHARING' ? 'info' : row.agent?.schemeType === 'CREDIT' ? 'ok' : 'warn'}>{row.agent?.schemeType || 'N/A'}</StatusPill></div> }, ...baseColumns];
+  const downlineColumns: DataTableColumn<SettlementHistoryRow>[] = [{ key: 'subAgent', header: 'Sub-Agent', cell: row => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><Badge label={row.agent?.schemeType || 'N/A'} /></div> }, ...baseColumns];
   const uplineTable = useSettlementTable(filteredSettlements, baseColumns, 10); const downlineTable = useSettlementTable(filteredDownline, downlineColumns, 10);
   const activeFilters = [searchQuery, dateRange[0] && dateRange[1], !isAgent && typeFilter].filter(Boolean).length; const showUplineDownline = isAgent && downlineSettlements != null;
   const toggle = (previous: Set<string>, key: string) => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; };

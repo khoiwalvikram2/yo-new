@@ -8,13 +8,14 @@ import {
 } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { IconDeviceGamepad2, IconShieldLock, IconStar } from '@tabler/icons-react'
+import { IconDeviceGamepad2, IconShieldLock } from '@tabler/icons-react'
 import { TOGGLE_CASINO_GAME_ENABLED } from '@/lib/graphql/casino'
 import { Checkbox } from '@/ui/components/Checkbox'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { StoredImage } from '@/ui/components/StoredImage'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Switch } from '@/ui/components/Switch'
 import { Table, TBody, TH, THead, TR } from '@/ui/components/Table'
@@ -210,7 +211,7 @@ export function GamesContent({
               </div>
               <div className={styles.inlineBadges}>
                 {!game.isActive ? <StatusPill status="blocked" icon={<IconShieldLock size={11} stroke={strokeFor(11)} />}>Blocked</StatusPill> : null}
-                {game.premiumOnly ? <StatusPill tone="warn" icon={<IconStar size={11} stroke={strokeFor(11)} />}>Premium</StatusPill> : null}
+                {game.premiumOnly ? <Badge label="Premium" /> : null}
               </div>
               <div className={styles.cardToggle} onMouseDown={(event) => event.stopPropagation()}>
                 {coreMode && toggleMasterActive ? (

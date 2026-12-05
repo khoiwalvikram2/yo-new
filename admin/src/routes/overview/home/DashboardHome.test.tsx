@@ -101,10 +101,8 @@ describe('DashboardHome', () => {
     const revenue = card('Net revenue')
     await within(revenue).findByText('Live: updates every minute.')
     assert.ok(screen.getByRole('heading', { level: 3, name: 'Net revenue' }))
-    // While today runs the server can only give the whole of yesterday's gaming revenue, so no change pill here;
-    // the deposits pill compares like with like (ledger times) and says what with.
-    assert.equal(within(revenue).queryByText(/%/) === null, true)
-    assert.equal(within(revenue).queryByText(/^vs /) === null, true)
+    // While today runs the server counts yesterday's bets up to this time, so the pill compares like with like.
+    assert.match((await within(revenue).findByText('vs this time yesterday')).textContent ?? '', /12\.5%/)
     const flow = card('Deposits and withdrawals')
     assert.match((await within(flow).findByText(/net/)).textContent ?? '', /9\.1%.*net/)
     assert.ok(within(flow).getByText('vs this time yesterday'))

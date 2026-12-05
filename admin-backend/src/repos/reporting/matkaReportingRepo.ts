@@ -1,4 +1,5 @@
 import { financialSnapshotsAreCurrent } from './snapshotFreshness.js'
+import { addKpiParts, splitAtTenantDays } from './partialDays.js'
 import { attributedAgentId, referralAttributions, referrerUsers, referralAttributionJoinOn, referrerJoinOn } from '@src/domains/agents/services/commissionPlayerScope.js'
 import { resolveAgentsToDirectChildren, resolveAgentsToTopLevel } from './casinoReportingRepo.js'
 import { DateTime } from 'luxon';
@@ -138,6 +139,11 @@ export async function getMatkaKPIs(filter: MatkaReportingFilter): Promise<MatkaK
   // When range includes today, always use live data so GGR reflects latest settlements (snapshots are point-in-time and go stale)
   if (drilled(filter) || await rangeIncludesToday(filter)) {
     return await getMatkaKPIsFromBets(filter);
+  }
+  // A range that starts or ends inside a day: the part-days from the bets, the whole days as below.
+  const parts = splitAtTenantDays(filter, await getTenantTimezone(filter.tenant));
+  if (parts) {
+    return addKpiParts(await Promise.all(parts.map((p) => (p.wholeDays ? getMatkaKPIs(p.filter) : getMatkaKPIsFromBets(p.filter)))));
   }
 
   const conditions = buildConditions(filter);
@@ -349,6 +355,10 @@ async function getMatkaTrendsFromBets(filter: MatkaReportingFilter): Promise<Mat
 export async function getMatkaTrends(filter: MatkaReportingFilter): Promise<MatkaTrendPoint[]> {
   if (drilled(filter) || await rangeIncludesToday(filter)) {
     return await getMatkaTrendsFromBets(filter);
+  }
+  const parts = splitAtTenantDays(filter, await getTenantTimezone(filter.tenant));
+  if (parts) {
+    return (await Promise.all(parts.map((p) => (p.wholeDays ? getMatkaTrends(p.filter) : getMatkaTrendsFromBets(p.filter))))).flat();
   }
 
   const conditions = buildConditions(filter);

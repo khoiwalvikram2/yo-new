@@ -31,6 +31,7 @@ import { Card } from '@/ui/components/Card';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { LoadingState } from '@/ui/components/LoadingState';
 import { SearchField } from '@/ui/components/SearchField';
+import { Badge } from '@/ui/components/Badge';
 import { StatusPill, type StatusPillProps } from '@/ui/components/StatusPill';
 import { Tabs } from '@/ui/components/Tabs';
 import { tabId, tabPanelId } from '@/ui/components/tabIds';
@@ -1277,7 +1278,6 @@ export const EventSidebar = ({
           const agentExposure = exposureOfAgent(agentItem, metrics);
           const agentName = agentItem.username || agentItem.phone || 'Unknown';
           const schemeType = agentItem.schemeType || 'N/A';
-          const isSharing = schemeType === 'SHARING' || schemeType === 'CREDIT';
           const risk = calculateRelativeRisk(metrics);
           return <article key={agentItem.id} className={styles.row} aria-label={`Agent ${agentName}`}>
             <Avatar name={agentName} size={34} hue={1} className={clsx(styles.tile, risk.text === 'HIGH' && styles.tileHigh)} />
@@ -1287,7 +1287,7 @@ export const EventSidebar = ({
                 <StatusPill className={styles.pill} tone={sidebarRiskTone(risk.text)}>{risk.text}</StatusPill>
               </div>
               <div className={styles.line2}>
-                <StatusPill className={styles.pill} tone={isSharing ? 'info' : 'neutral'}>{schemeType}</StatusPill>
+                <Badge className={styles.pill} label={schemeType} />
                 <MetaParts parts={[metrics.betCount > 0 && `${metrics.betCount} bets`, metrics.totalStake > 0 && `Vol ${formatAmount(convertFromWhitelabelCurrency(metrics.totalStake))}`]} />
               </div>
               <ShareBar value={agentExposure} largest={largestExposure} />

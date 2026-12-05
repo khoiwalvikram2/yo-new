@@ -13,6 +13,7 @@ import { Table, THead, TBody, TR, TH, TD } from '@/ui/components/Table'
 import { Button } from '@/ui/components/Button'
 import { Menu, MenuItem } from '@/ui/components/Menu'
 import { Pagination } from '@/ui/components/Pagination'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { LoadingState } from '@/ui/components/LoadingState'
@@ -55,9 +56,9 @@ export function AuditTable({ data, loading, error, filters, onFiltersChange, onR
     if (key === 'timestamp') return <div className={styles.stack}><Button size="xs" variant="link" aria-label={`Open audit event ${row.id}`} onClick={() => navigate(`/audit/events/${row.id}`)}>{row.timestamp ? formatDate(row.timestamp, 'MMM d, yyyy') : '—'}</Button>
       <span className={styles.secondarySmall}>{row.timestamp ? formatTime(row.timestamp, 'HH:mm:ss') : '—'}</span><span className={styles.secondarySmall}>{formatEvent(row).relativeTime}</span>
       {Date.now() - new Date(row.timestamp).getTime() < 3600000 && <StatusPill tone="ok">Recent</StatusPill>}</div>
-    if (key === 'actor') return <div><div className={styles.actions}><span className={styles.strong}>{row.actor?.name || row.actorId}</span>{row.actor?.type && <StatusPill>{row.actor.type}</StatusPill>}</div>
+    if (key === 'actor') return <div><div className={styles.actions}><span className={styles.strong}>{row.actor?.name || row.actorId}</span>{row.actor?.type && <Badge label={row.actor.type} />}</div>
       {row.actor?.email && <p className={styles.secondary}>{row.actor.email}</p>}{actorNav?.available && <Button variant="link" size="xs" onClick={() => navigate(actorNav.path)}>View Profile</Button>}</div>
-    if (key === 'domain' || key === 'action') return <StatusPill>{row[key]}</StatusPill>
+    if (key === 'domain' || key === 'action') return <Badge label={row[key]} />
     if (key === 'resource') return <div><span className={styles.strong}>{row.resourceType}</span><div className={styles.actions}><Button size="xs" variant="link" onClick={() => onFiltersChange({ resourceId: row.resourceId, page: 1 })}><code className={styles.code}>{row.resourceId}</code></Button>
       {resourceNav.available && <Button variant="link" size="xs" onClick={() => navigate(resourceNav.path)}>View</Button>}</div></div>
     return <Menu trigger={<Button size="xs" aria-label={`Actions for ${row.id}`} icon={<IconDots size={16} />} />}>

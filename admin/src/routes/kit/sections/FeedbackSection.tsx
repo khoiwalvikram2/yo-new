@@ -70,13 +70,18 @@ export default function FeedbackSection() {
   const [step, setStep] = useState(1)
 
   return (
-    <KitSection id={meta.id} title={meta.title} note="Every status has an icon and a word. Grey waits, green is done, yellow is caution, red is danger, sky blue is in progress.">
+    <KitSection id={meta.id} title={meta.title} note="Every status has an icon and a word. Grey waits, green is done, yellow is caution, red is danger, sky blue is in progress. A label that names a kind or a tag is a grey badge with no icon.">
       <Row label="Status pills">
         {PILLS.map(({ label, status, tone }) => <StatusPill key={label} status={status} tone={tone}>{label}</StatusPill>)}
         <StatusPill tone="ok" icon={false}>No icon</StatusPill>
         <StatusPill>UPI</StatusPill>
+      </Row>
+      <Row label="Badges">
         <Badge count={7} />
         <Badge count={120} max={99} tone="solid" />
+        <Badge label="UPI" />
+        <Badge label="VIP Gold" />
+        <Badge label="Sports" />
       </Row>
       <Row label="Notices">
         <div style={{ display: 'grid', gap: 8, flex: '1 1 320px', minWidth: 0 }}>

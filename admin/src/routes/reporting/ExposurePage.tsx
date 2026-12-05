@@ -25,7 +25,7 @@ import { PageHeader } from '@/ui/components/PageHeader'
 import { SearchField } from '@/ui/components/SearchField'
 import { SegmentedControl, type SegmentedOption } from '@/ui/components/SegmentedControl'
 import { Stat } from '@/ui/components/Stat'
-import { StatusPill, type StatusPillTone } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { strokeFor } from '@/ui/components/icons'
 import {
   EXPOSURE_DATE_PRESETS,
@@ -88,14 +88,6 @@ const DOMAIN_LABELS: Record<ExposureDomain, string> = {
   all: 'All Domains',
   sports: 'Sports',
   matka: 'Matka',
-}
-
-function domainTone(dimension: string): StatusPillTone {
-  const normalised = dimension.toLocaleLowerCase('en-US')
-  if (normalised === 'all') return 'info'
-  if (normalised === 'sports') return 'ok'
-  if (normalised === 'matka') return 'warn'
-  return 'neutral'
 }
 
 export default function ExposurePage() {
@@ -261,7 +253,7 @@ function ExposurePageContent() {
       minWidth: 180,
       cell: (row) => (
         <span className={styles.dimensionCell} title={row.dimension}>
-          <StatusPill tone={domainTone(row.dimension)}>{row.dimension}</StatusPill>
+          <Badge label={row.dimension} />
         </span>
       ),
     },

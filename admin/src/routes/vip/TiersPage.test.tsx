@@ -8,6 +8,8 @@ import type { VIPTier } from '@/modules/vip/types'
 import type { TableExportColumn } from '@/shared/utils/tableExport'
 import type { ConfirmOptions } from '@/ui/components/confirm'
 import { useAuthStore } from '@/shared/core/authStore'
+import badge from '@/ui/components/Badge.module.css'
+import pill from '@/ui/components/StatusPill.module.css'
 import VIPTiersPage from './TiersPage'
 
 const mocks = vi.hoisted(() => ({
@@ -64,6 +66,12 @@ describe('VIP tiers overview', () => {
     assert.equal(screen.getByRole('link', { name: 'Add Tier' }).getAttribute('href'), '/vip/tiers/create')
     assert.ok(screen.getByText('INR 200')); assert.ok(screen.getByText('41.7%'))
     assert.ok(screen.getByText('All good. No validation issues.'))
+  })
+  test('the level is a label badge and the tier state a status pill', () => {
+    page()
+    assert.ok(screen.getByText('Level 2').classList.contains(badge.label))
+    assert.ok(screen.getByText('Level 3').classList.contains(badge.label))
+    assert.ok(screen.getByText('Active').closest(`.${pill.pill}`))
   })
   test('export preserves sorted records, workbook metadata and raw deposit values', () => {
     page()

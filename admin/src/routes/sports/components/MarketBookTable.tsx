@@ -4,7 +4,7 @@ import { Avatar } from '@/ui/components/Avatar';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { SearchField } from '@/ui/components/SearchField';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
-import { StatusPill } from '@/ui/components/StatusPill';
+import { Badge } from '@/ui/components/Badge';
 import { Tooltip } from '@/ui/components/Tooltip';
 import { IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
 import type { EventMarket, EventMarketBet, SportsSharingData } from './eventMarketTypes';
@@ -567,9 +567,9 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
       <Avatar name={row.isAgent ? null : row.name} size={22} className={styles.avatar} />
       <span className={styles.whoText}><span className={styles.row}><strong className={styles.whoName}>{row.name}</strong>{!row.isAgent && !!row.userFlags?.length && <PlayerFlagIndicator flags={row.userFlags} userId={row.key.replace('player-', '')} />}</span>
         <span className={styles.row}>{row.isAgent ? <>
-          <Tooltip content={`${row.agentScheme === 'COMMISSION' ? 'Commission' : 'Sharing'} at ${row.agentRate}%`}><span tabIndex={0}><StatusPill tone="info">{row.agentTag}</StatusPill></span></Tooltip>
+          <Tooltip content={`${row.agentScheme === 'COMMISSION' ? 'Commission' : 'Sharing'} at ${row.agentRate}%`}><span tabIndex={0}><Badge label={row.agentTag} /></span></Tooltip>
           {!!row.playerCount && <span className={styles.muted}>{row.playerCount}P</span>}
-        </> : <StatusPill>Direct</StatusPill>}</span>
+        </> : <Badge label="Direct" />}</span>
       </span>
     </div>, footer: 'Total' },
     ...selections.map((_selection, index): DataTableColumn<TableRowData> => ({

@@ -417,11 +417,6 @@ export function pnlStatusLabel(value: number, commissionAgent: boolean): string 
   return commissionAgent ? 'Zero' : 'Loss'
 }
 
-/** The legacy tag colours: blue for the server's `All` rows, green for a domain. */
-export function pnlDomainTone(dimension: string): 'info' | 'ok' {
-  return dimension === 'All' ? 'info' : 'ok'
-}
-
 /** Search, a domain other than All, and a period other than All time each count once. */
 export function pnlActiveFilterCount(
   search: string,

@@ -48,15 +48,17 @@ interface SheetProps {
 
 /* The phone sheet: the kit's Sheet, with the staged range, Reset and Apply pinned in its foot under the
    scrolling picker. Its own component, mounted only while open, so the staging starts from the applied
-   period on every opening, as the popover's does. */
+   period on every opening, as the popover's does. Done in its head keeps a complete staged range (as
+   Apply would) and then closes; Escape and the scrim close it and throw the staging away. */
 function RangeSheet({ panel, onClose }: SheetProps) {
-  const { picker, footer } = useDateRangePanel(panel, { touch: true })
+  const { picker, footer, done } = useDateRangePanel(panel, { touch: true })
   return (
     <Sheet
       open
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
+      onDone={done}
       title="Select dates"
       footer={footer}
     >
@@ -69,7 +71,7 @@ function RangeSheet({ panel, onClose }: SheetProps) {
  * Controlled period field: one button stating the period in force, which opens the period panel (quick
  * ranges, a calendar, Apply) as a popover, or as a bottom sheet below 640px. The panel owns only a
  * temporary draft; the applied preset/range always comes back through props, so closing without Apply
- * discards the draft.
+ * discards the draft (the sheet's Done excepted: it applies a complete one).
  */
 export function DateRangeField(props: DateRangeFieldProps) {
   const { label = 'Period', size = 'sm', variant = 'pill', disabled = false, className, panelClassName } = props

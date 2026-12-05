@@ -28,6 +28,7 @@ import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { PasswordField } from '@/ui/components/PasswordField'
 import { Select } from '@/ui/components/Select'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { TextField } from '@/ui/components/TextField'
 import { strokeFor } from '@/ui/components/icons'
@@ -208,9 +209,7 @@ export default function CrmUsersPage() {
         user.roleNames.length ? (
           <span className={styles.roles}>
             {user.roleNames.map((name) => (
-              <StatusPill key={name} tone="neutral">
-                {name}
-              </StatusPill>
+              <Badge key={name} label={name} />
             ))}
           </span>
         ) : (

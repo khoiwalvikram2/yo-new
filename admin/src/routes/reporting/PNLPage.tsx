@@ -31,6 +31,7 @@ import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
 import { SegmentedControl, type SegmentedOption } from '@/ui/components/SegmentedControl';
 import { Stat } from '@/ui/components/Stat';
+import { Badge } from '@/ui/components/Badge';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { strokeFor } from '@/ui/components/icons';
 import {
@@ -50,7 +51,6 @@ import {
   pnlCopy,
   pnlDailyTotals,
   pnlDomainRows,
-  pnlDomainTone,
   pnlExportColumns,
   pnlExportTitle,
   pnlKpiSkips,
@@ -249,7 +249,7 @@ function PNLPageContent() {
       key: 'dimension',
       header: 'Domain',
       // The server's dimensions are the three domain names and All (pnlReportingRepo), so the pill shows in full.
-      cell: (row) => <StatusPill tone={pnlDomainTone(row.dimension)}>{row.dimension}</StatusPill>,
+      cell: (row) => <Badge label={row.dimension} />,
     },
     {
       key: 'value',

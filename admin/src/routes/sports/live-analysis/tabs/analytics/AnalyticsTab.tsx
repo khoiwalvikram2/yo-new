@@ -2,6 +2,7 @@ import type { SportsLiveDashboard, SportsLiveHistory, SportsBreakdownRow } from 
 import { Card } from '@/ui/components/Card';
 import { Button } from '@/ui/components/Button';
 import { Notice } from '@/ui/components/Notice';
+import { Badge } from '@/ui/components/Badge';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { useLiveTable } from '../../sportsLiveModel';
@@ -82,7 +83,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
   ];
   const sportTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'sportName', header: 'Sport', cell: row => row.sportName || 'Unknown' }, ...financialColumns];
   const leagueTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'leagueName', header: 'League', cell: row => row.leagueName || 'Unknown' }, ...financialColumns.filter(column => column.key !== 'totalLiability')];
-  const marketTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <StatusPill tone={row.marketType === 'exchange' ? 'info' : row.marketType === 'bookmaker' ? 'ok' : 'warn'}>{row.marketType?.toUpperCase() || 'UNKNOWN'}</StatusPill> }, ...financialColumns];
+  const marketTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <Badge label={row.marketType?.toUpperCase() || 'UNKNOWN'} /> }, ...financialColumns];
   const sportTable = useLiveTable(dashboard?.breakdown?.bySport || [], sportTableColumns, 10);
   const leagueTable = useLiveTable(dashboard?.breakdown?.byLeague || [], leagueTableColumns, 10);
   const marketTable = useLiveTable(dashboard?.breakdown?.byMarketType || [], marketTableColumns, 10);

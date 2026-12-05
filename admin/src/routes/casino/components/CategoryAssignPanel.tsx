@@ -12,7 +12,6 @@ import {
   IconCheck,
   IconChevronLeft,
   IconChevronRight,
-  IconCrown,
   IconDeviceGamepad2,
   IconLayoutGrid,
   IconList,
@@ -39,6 +38,7 @@ import { SearchField } from '@/ui/components/SearchField'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Select } from '@/ui/components/Select'
 import { Stat } from '@/ui/components/Stat'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { StoredImage } from '@/ui/components/StoredImage'
 import { strokeFor } from '@/ui/components/icons'
@@ -454,8 +454,8 @@ export function CategoryAssignPanel({
       />
 
       <div className={styles.metaRow} aria-label="Category details">
-        <StatusPill tone="info">{categoryLabel(mainCategory)}</StatusPill>
-        <StatusPill tone="neutral">{categoryLabel(categoryType)}</StatusPill>
+        <Badge label={categoryLabel(mainCategory)} />
+        <Badge label={categoryLabel(categoryType)} />
         <span>Add Games</span>
       </div>
 
@@ -769,9 +769,9 @@ function GameOption({
         <span title={game.vendorName}>{game.vendorName || game.slug}</span>
         <span className={styles.gameMeta}>
           {game.rtp !== undefined ? <small>{game.rtp}% RTP</small> : null}
-          {game.premiumOnly ? <StatusPill tone="warn" icon={<IconCrown size={11} />}>Premium</StatusPill> : null}
+          {game.premiumOnly ? <Badge label="Premium" /> : null}
           {!game.enabled ? <StatusPill status="disabled">Disabled</StatusPill> : null}
-          {game.featured ? <StatusPill tone="info">Featured</StatusPill> : null}
+          {game.featured ? <Badge label="Featured" /> : null}
         </span>
       </span>
       {selected ? <span className={styles.selectedMark}><IconCheck size={16} stroke={2} /></span> : null}

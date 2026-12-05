@@ -33,6 +33,7 @@ import { Drawer } from '@/ui/components/Drawer'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { toast } from '@/ui/components/toast'
@@ -49,7 +50,6 @@ import {
   payoutAccountDetailLines,
   payoutDrawerContact,
   payoutMethodLabel,
-  payoutMethodTone,
   payoutStatusLabel,
   type PayoutDateRange,
 } from './payoutAccountApprovalsModel'
@@ -250,9 +250,7 @@ function PayoutAccountApprovalsContent() {
           key: 'method',
           term: 'Method',
           value: (
-            <StatusPill tone={payoutMethodTone(selectedAccount.method)}>
-              {payoutMethodLabel(selectedAccount.method)}
-            </StatusPill>
+            <Badge label={payoutMethodLabel(selectedAccount.method)} />
           ),
         },
         ...payoutAccountDetailLines(selectedAccount).map((line) => ({

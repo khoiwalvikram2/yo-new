@@ -8,7 +8,7 @@ import { Card } from '@/ui/components/Card';
 import { Button } from '@/ui/components/Button';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { SearchField } from '@/ui/components/SearchField';
-import { StatusPill } from '@/ui/components/StatusPill';
+import { Badge } from '@/ui/components/Badge';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { useSettlementTable, type SettlementScheme, type SettlementSummary, type PendingSettlement, type PlayerContribution } from '../settlementModel';
 import styles from '../SettlementCenter.module.css';
@@ -32,7 +32,7 @@ export function PlayerContributionsSection({ isAgent, agentSchemeType, settlemen
   // pl = the player's P/L (negative = the player lost); share = the agent's share (positive = the agent earns).
   const shareTone = (value: number) => value > 0 ? styles.positive : value < 0 ? styles.negative : undefined;
   const columns: DataTableColumn<PlayerContribution>[] = [
-    { key: 'player', header: 'Player', cell: row => <div className={styles.stack}><strong>{row.playerName || row.playerUsername || `Player ${row.playerId}`}</strong><StatusPill tone={row.isDirectPlayer ? 'info' : 'warn'}>{row.isDirectPlayer ? 'Direct Player' : `Sub-Agent: ${row.subAgentName || 'N/A'}`}</StatusPill></div> },
+    { key: 'player', header: 'Player', cell: row => <div className={styles.stack}><strong>{row.playerName || row.playerUsername || `Player ${row.playerId}`}</strong><Badge label={row.isDirectPlayer ? 'Direct Player' : `Sub-Agent: ${row.subAgentName || 'N/A'}`} /></div> },
     { key: 'pl', header: 'Player P/L', cell: row => money(row.pl), sort: (a, b) => Math.abs(b.pl) - Math.abs(a.pl) },
     { key: 'share', header: 'Agent Share', cell: row => <strong className={shareTone(Number(row.share) || 0)}>{money(row.share)}</strong> },
     { key: 'contributionPercentage', header: 'Contribution %', cell: row => `${(row.contributionPercentage ?? 0).toFixed(2)}%`, sort: (a, b) => Number(b.contributionPercentage) - Number(a.contributionPercentage) },

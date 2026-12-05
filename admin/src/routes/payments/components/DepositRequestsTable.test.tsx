@@ -5,6 +5,8 @@ import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { MemoryRouter } from 'react-router-dom'
 import { ADMIN_DEPOSIT_REQUESTS, DEPOSIT_REQUEST_PROOF } from '@/lib/graphql/deposits'
 import type { DepositRequest } from '../DepositRequests'
+import badge from '@/ui/components/Badge.module.css'
+import pill from '@/ui/components/StatusPill.module.css'
 import { DepositRequestsTable, type DepositRequestsExportFilter } from './DepositRequestsTable'
 
 const mocks = vi.hoisted(() => ({
@@ -148,8 +150,8 @@ describe('DepositRequestsTable', () => {
     assert.ok(screen.getByText('2 requests'))
     assert.ok(screen.getByText('UTR-1'))
     assert.ok(screen.getByText('REF-1'))
-    assert.ok(screen.getByText('BANK TRANSFER'))
-    assert.ok(screen.getByText('Approved'))
+    assert.ok(screen.getByText('BANK TRANSFER').classList.contains(badge.label), 'the method is a label badge')
+    assert.ok(screen.getByText('Approved').closest(`.${pill.pill}`), 'the status stays a status pill')
     assert.ok(screen.getByText('fallback@example.test'))
     assert.ok(screen.getByText('AMOUNT:1:INR'))
     assert.ok(screen.getAllByText('—').length >= 2)

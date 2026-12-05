@@ -1,5 +1,6 @@
 import { attributedAgentId, referralAttributions as financialReferrals, referrerUsers, referralAttributionJoinOn, referrerJoinOn } from '@src/domains/agents/services/commissionPlayerScope.js'
 import { financialSnapshotsAreCurrent } from './snapshotFreshness.js'
+import { addKpiParts, splitAtTenantDays } from './partialDays.js'
 import { db } from '@/db/client.js';
 import {
   reportingDailySnapshots,
@@ -119,6 +120,11 @@ async function rangeIncludesToday(filter: CasinoReportingFilter): Promise<boolea
 export async function getCasinoKPIs(filter: CasinoReportingFilter): Promise<CasinoKPIs> {
   if (drilled(filter) || await rangeIncludesToday(filter)) {
     return getCasinoKPIsFromBets(filter);
+  }
+  // A range that starts or ends inside a day: the part-days from the bets, the whole days as below.
+  const parts = splitAtTenantDays(filter, await getTenantTimezone(filter.tenant));
+  if (parts) {
+    return addKpiParts(await Promise.all(parts.map((p) => (p.wholeDays ? getCasinoKPIs(p.filter) : getCasinoKPIsFromBets(p.filter)))));
   }
 
   const conditions = buildConditions(filter);
@@ -315,6 +321,10 @@ async function getCasinoTrendsFromBets(filter: CasinoReportingFilter): Promise<C
 export async function getCasinoTrends(filter: CasinoReportingFilter): Promise<CasinoTrendPoint[]> {
   if (drilled(filter) || await rangeIncludesToday(filter)) {
     return getCasinoTrendsFromBets(filter);
+  }
+  const parts = splitAtTenantDays(filter, await getTenantTimezone(filter.tenant));
+  if (parts) {
+    return (await Promise.all(parts.map((p) => (p.wholeDays ? getCasinoTrends(p.filter) : getCasinoTrendsFromBets(p.filter))))).flat();
   }
 
   const conditions = buildConditions(filter);

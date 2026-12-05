@@ -10,6 +10,7 @@ import { Meter } from '@/ui/components/Meter'
 import { Notice } from '@/ui/components/Notice'
 import { Spinner } from '@/ui/components/Spinner'
 import { Stat } from '@/ui/components/Stat'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import styles from '../PlayerProfile.module.css'
 const PLAYER_VIP_QUERY = gql`
@@ -83,7 +84,7 @@ export function VipTab({ playerId }: { playerId: string }) {
         <Notice tone="info" title="Changing the tier">Change this player's tier from the player list: open the player's actions and use VIP Tier (a tier, or Automatic).</Notice>
         <div className={styles.fields}><Stat variant="bare" label="Current Tier" value={`${vip.tierName || ''} (Level ${vip.tierLevel ?? ''})`} /><Stat variant="bare" label="Current Points" value={vip.currentPoints.toLocaleString()} /><Stat variant="bare" label="Lifetime Points" value={vip.lifetimePoints.toLocaleString()} />{vip.nextTierName ? <Stat variant="bare" label="Next Tier" value={vip.nextTierName} note={`${money(next)} more in deposits this month`} /> : null}</div>
         {vip.nextTierName ? <div className={styles.stack}><div className={styles.row}><strong>Progress to Next Tier (approved deposits this month)</strong><span>{money(current)} / {money(current + next)}</span></div><Meter value={percentage} label="Progress to Next Tier" /></div> : null}
-        {vip.benefits?.length ? <div className={styles.stack}><h3 className={styles.text}>Benefits</h3><div className={styles.row}>{vip.benefits.map((benefit, index) => <StatusPill key={`${benefit}-${index}`}>{benefit}</StatusPill>)}</div></div> : null}
+        {vip.benefits?.length ? <div className={styles.stack}><h3 className={styles.text}>Benefits</h3><div className={styles.row}>{vip.benefits.map((benefit, index) => <Badge key={`${benefit}-${index}`} label={benefit} />)}</div></div> : null}
         {vip.perks?.length ? <div className={styles.stack}><h3 className={styles.text}>Exclusive Perks</h3><div className={styles.fields}>{vip.perks.map((perk, index) => <div key={`${perk.name}-${index}`}><strong>{perk.name}</strong><p className={styles.subtle}>{perk.description}</p></div>)}</div></div> : null}
       </div>
     </Card>

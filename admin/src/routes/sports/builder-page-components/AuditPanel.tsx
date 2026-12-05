@@ -6,7 +6,7 @@ import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { BUILDER_AUDIT_LIMIT, builderActionLabels, builderAuditChange, builderAuditCut, builderAuditRows, builderAutoActions } from './builderModel'
 import type { BuilderAuditRow } from './types'
 import styles from './Builder.module.css'
@@ -29,7 +29,7 @@ export default function AuditPanel() {
   const currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)))
   const columns: DataTableColumn<BuilderAuditRow>[] = [
     { key: 'time', header: 'Time', cell: row => formatDateTime(row.timestamp) },
-    { key: 'action', header: 'Action', cell: row => <div className={styles.stack}><span>{builderActionLabels[row.action] ?? row.action}</span>{filter === 'All' && <StatusPill tone={builderAutoActions.has(row.action) ? 'info' : 'muted'}>{builderAutoActions.has(row.action) ? 'Auto' : 'Manual'}</StatusPill>}<span className={styles.muted}>{row.action}</span></div> },
+    { key: 'action', header: 'Action', cell: row => <div className={styles.stack}><span>{builderActionLabels[row.action] ?? row.action}</span>{filter === 'All' && <Badge label={builderAutoActions.has(row.action) ? 'Auto' : 'Manual'} />}<span className={styles.muted}>{row.action}</span></div> },
     { key: 'change', header: 'Change', minWidth: 360, cell: builderAuditChange },
     { key: 'resource', header: 'Resource', cell: row => `${row.resourceType} · ${['autoConfig', 'autoRun'].includes(row.resourceType) ? nameById.get(String(row.resourceId)) ?? row.resourceId : row.resourceId}` },
     { key: 'actor', header: 'Actor', cell: row => row.actorId },
