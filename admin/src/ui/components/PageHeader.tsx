@@ -1,4 +1,4 @@
-import { useLayoutEffect, type HTMLAttributes, type ReactNode } from 'react'
+import { useLayoutEffect, useEffect, useState, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { IconArrowLeft } from '@tabler/icons-react'
 import clsx from 'clsx'
@@ -31,6 +31,22 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
   back?: PageHeaderBackLink | PageHeaderBackAction
 }
 
+/** True while an element other than the whole page is fullscreen: the toolbar is outside it, so the head must render in place. */
+function useContainerFullscreen(): boolean {
+  const read = () => {
+    const el = typeof document === 'undefined' ? null : document.fullscreenElement
+    return Boolean(el) && el !== document.documentElement
+  }
+  const [on, setOn] = useState(read)
+  useEffect(() => {
+    const sync = () => setOn(read())
+    sync()
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  return on
+}
+
 /** The page-level heading block. It deliberately depends only on the kit and react-router. */
 export function PageHeader({
   title,
@@ -42,7 +58,9 @@ export function PageHeader({
   className,
   ...rest
 }: PageHeaderProps) {
-  const slot = usePageHeaderSlot()
+  const shellSlot = usePageHeaderSlot()
+  const inFullscreen = useContainerFullscreen()
+  const slot = inFullscreen ? null : shellSlot
   const set = slot?.set
   // A shell that draws the title itself (the toolbar) takes the head over; this component keeps only the back link.
   useLayoutEffect(() => {

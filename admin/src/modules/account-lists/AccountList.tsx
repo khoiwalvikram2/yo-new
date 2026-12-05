@@ -1,16 +1,12 @@
 import { useId, type ReactNode } from 'react';
 import clsx from 'clsx';
+import { PageHeader } from '@/ui/components/PageHeader';
 import { RadioGroup, type RadioOption } from '@/ui/components/RadioGroup';
 import { Stat, type StatProps } from '@/ui/components/Stat';
 import styles from './AccountList.module.css';
 
 export function AccountListHeader({ title, actions }: { title: string; eyebrow?: string | null; description?: string; actions: ReactNode }) {
-  return <header className={styles.header} data-page-header="title-only">
-    <div className={styles.heading}>
-      <h1>{title}</h1>
-    </div>
-    <div className={styles.headerActions}>{actions}</div>
-  </header>;
+  return <PageHeader title={title} actions={actions} />;
 }
 
 export function AccountListGroups({ label, options, value, onChange }: {

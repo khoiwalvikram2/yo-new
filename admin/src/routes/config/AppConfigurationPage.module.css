@@ -26,11 +26,11 @@
 /* ---- Section menu: the sidebar's page panel in small ------------------------------------------- */
 .menuPanel {
   position: sticky;
-  top: 16px;
+  top: calc(var(--shell-toolbar-h, 0px) + 16px);
   display: flex;
   flex-direction: column;
   min-width: 0;
-  max-height: calc(100dvh - var(--shell-main-top, 64px) - 32px);
+  max-height: calc(100dvh - var(--shell-main-top, 64px) - var(--shell-toolbar-h, 0px) - 32px);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
