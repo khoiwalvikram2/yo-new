@@ -64,7 +64,7 @@ function Daily({ load, empty, chart, children }: { load: Load | 'empty'; empty: 
 }
 
 /** The Overview dashboard: three small cards and two wide ones on the page's own queries. `platformWide` is the
- *  super admin's "All whitelabels", where the server keeps no daily figures. */
+ *  super admin's "All whitelabels", whose daily figures add up every whitelabel's. */
 export function DashboardHome({ platformWide = false }: { platformWide?: boolean }) {
   const d = useHomeData()
   const { getCurrencySymbol, selectedCurrency } = useCurrency()
@@ -76,7 +76,7 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
     const m = formatMoney(v, { units, short: true })
     return `${m.negative ? '−' : ''}${trimZeros(m.digits)}${m.unit}`
   }
-  const noDaily = platformWide ? 'Daily figures are per whitelabel.' : 'No daily figures for these days.'
+  const noDaily = platformWide ? 'No daily figures for these days in any whitelabel.' : 'No daily figures for these days.'
   const comparison = d.previous ? comparisonText(range.preset, d.previous) : null
 
   // The server works out each day's net revenue from that day's gross at the window's average rates, so a day

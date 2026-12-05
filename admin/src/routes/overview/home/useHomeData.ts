@@ -62,7 +62,7 @@ export function useHomeData() {
   const trends = trendQ.data?.dashboardTrends as TrendDay[] | undefined | null
 
   const trendLoad = load(trends, trendQ.loading)
-  // An empty answer is not a run of quiet days: "All whitelabels" gets no daily figures at all.
+  // An empty answer is not a run of quiet days: no day in the window has any figure.
   const daily = trendLoad === 'ready' && trends && trends.length > 0
   const series = (pick: (p: TrendDay) => number | undefined, money: boolean) =>
     daily ? dailySeries(trends, days, pick).map((v) => (money ? conv(v) : v)) : undefined
