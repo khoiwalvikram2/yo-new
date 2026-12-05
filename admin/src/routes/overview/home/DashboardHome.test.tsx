@@ -167,10 +167,32 @@ describe('DashboardHome', () => {
     await within(card('Payout queue')).findByText('12')
   })
 
-  test('a whitelabel the paid-out split leaves out is named too', async () => {
+  test('a whitelabel the operations figures leave out (money and counts alike) is named too', async () => {
     useDashboardStore.getState().setDateRangePreset('today')
     mount(<DashboardHome platformWide />, { ops: { data: { dashboardOperations: { ...OPERATIONS, leftOut: ['Demo Club'] } } } })
     assert.ok(await screen.findByText('Figures leave out Demo Club: its data could not be read or converted.'))
+  })
+
+  test('no comparison pill when this period and the one before leave out different whitelabels', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome platformWide />, {
+      kpis: [{ ...KPIS(486000, 300), leftOut: ['Royal Bet'] }, { ...KPIS(432000, 275), leftOut: [] }],
+    })
+    await screen.findByText('Figures leave out Royal Bet: its data could not be read or converted.')
+    await within(card('Net revenue')).findByText('Live: updates every minute.')
+    await within(card('Payout queue')).findByText('12')
+    await screen.findByRole('group', { name: /Deposits and withdrawals by day/ })
+    // The two totals are not like with like: no "+12.5%" and no "vs this time yesterday".
+    assert.equal(screen.queryByText('vs this time yesterday') === null, true)
+    assert.equal(screen.queryByText(/12\.5%/) === null, true)
+  })
+
+  test('the pills stay when both periods leave out the same whitelabels', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome platformWide />, {
+      kpis: [{ ...KPIS(486000, 300), leftOut: ['Royal Bet'] }, { ...KPIS(432000, 275), leftOut: ['Royal Bet'] }],
+    })
+    assert.match((await within(card('Net revenue')).findByText('vs this time yesterday')).textContent ?? '', /12\.5%/)
   })
 
   test('nothing is said when no whitelabel is left out', async () => {

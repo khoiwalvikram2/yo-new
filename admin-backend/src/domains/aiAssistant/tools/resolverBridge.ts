@@ -50,7 +50,7 @@ export const ALLOWED_QUERIES = new Set<string>([
   // Money in / out
   'adminDepositRequests', 'adminWithdrawalRequests', 'adminWithdrawalHistory',
   // Reporting
-  'pnl', 'dashboardTrends', 'casinoPlayerBreakdown', 'casinoAgentBreakdown',
+  'pnl', 'dashboardTrendSeries', 'casinoPlayerBreakdown', 'casinoAgentBreakdown',
   'matkaPlayerBreakdown', 'matkaAgentBreakdown',
   // Configuration (read side of what the assistant can change)
   'whitelabel', 'whitelabels', 'whitelabelCurrent', 'whitelabelPaymentMethods',

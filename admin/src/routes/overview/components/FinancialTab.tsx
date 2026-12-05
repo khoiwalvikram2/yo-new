@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client'
-import { DASHBOARD_TRENDS_QUERY } from '../graphql'
+import { DASHBOARD_FINANCIAL_SERIES_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
 import type { Accent } from '@/ui/components/accent'
 import { Card } from '@/ui/components/Card'
@@ -15,8 +15,9 @@ import styles from './DashboardTabs.module.css'
 
 /* The Financial tab's own cards (the owner's redesign, 2026-10-29): the period's money as a statement
    (cash in and out, then GGR down to NGR) from the period KPIs, the daily money and GGR from
-   Query.dashboardTrends with every day of the period drawn (a quiet day is a zero, not a gap), and the
-   products side by side. The Financial Summary, Casino Providers and Bonus Analysis follow it on the tab. */
+   Query.dashboardTrendSeries with every day of the period drawn (a quiet day is a zero, not a gap), and the
+   products side by side. In "All whitelabels" mode the page names what the series and the KPIs leave out
+   (useTabLeftOut). The Financial Summary, Casino Providers and Bonus Analysis follow it on the tab. */
 
 export interface FinancialKpis {
   totalDeposits?: number
@@ -103,7 +104,7 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
   const period = periodLabel(filters?.dateRange?.preset)
   const money = useWholeMoney()
   const dateRange = getDateRangeForQuery()
-  const { data, loading } = useQuery(DASHBOARD_TRENDS_QUERY, {
+  const { data, loading } = useQuery(DASHBOARD_FINANCIAL_SERIES_QUERY, {
     variables: { dateRange },
     pollInterval: 120000,
     errorPolicy: 'all',
@@ -111,7 +112,7 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
   const days = useMemo(() => periodDays(dateRange?.dateFrom, dateRange?.dateTo), [dateRange?.dateFrom, dateRange?.dateTo])
   const byDay = useMemo(() => {
     const map = new Map<string, TrendPoint>()
-    for (const point of (data?.dashboardTrends ?? []) as TrendPoint[]) map.set(String(point.date).slice(0, 10), point)
+    for (const point of (data?.dashboardTrendSeries?.days ?? []) as TrendPoint[]) map.set(String(point.date).slice(0, 10), point)
     return map
   }, [data])
   const pick = (key: keyof TrendPoint) => days.map((day) => Number(byDay.get(day)?.[key] ?? 0))

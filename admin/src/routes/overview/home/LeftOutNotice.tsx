@@ -5,8 +5,8 @@ const listed = (names: string[]) => (names.length === 1 ? names[0] : `${names.sl
 
 /** "All whitelabels": one plain line naming the whitelabels the figures leave out (the server could not read them or
  *  convert their money), so a total is never taken for the whole platform. Nothing when none is left out. */
-export function LeftOutNotice({ names }: { names: string[] }) {
+export function LeftOutNotice({ names, className }: { names: string[]; className?: string }) {
   if (names.length === 0) return null
   const their = names.length === 1 ? 'its' : 'their'
-  return <Notice tone="warn">{`Figures leave out ${listed(names)}: ${their} data could not be read or converted.`}</Notice>
+  return <Notice tone="warn" className={className}>{`Figures leave out ${listed(names)}: ${their} data could not be read or converted.`}</Notice>
 }

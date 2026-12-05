@@ -14,9 +14,10 @@
  * Period figures follow the dashboard's date range; the pending counts, the online count, balances, the
  * credit pool and the head counts are what is true now. Money is raw, in the whitelabel's own currency, as
  * every other dashboard figure; the client converts and formats it. A tenant of `undefined` is director core
- * mode: every figure is platform-wide. There the counts are one platform-wide aggregate, and every money figure
- * (OPERATIONS_MONEY) is read per whitelabel, taken into the platform's currency and added; a whitelabel that
- * cannot be read or has no usable rate is left out of the money and named in leftOut (dashboardCoreTotals).
+ * mode: every figure is platform-wide. There the whole answer is read per whitelabel, plus the platform tenant's
+ * own rows, and added (dashboardOperationsParts): money taken into the platform's currency first, counts as they
+ * are. A whitelabel that cannot be read or has no usable rate is left out of the money and the counts alike and
+ * named in leftOut (dashboardCoreTotals), so no answer counts a whitelabel its money leaves out.
  *
  * Player counts leave out admin users the way getPlayerStatistics does: a user holding any role whose name
  * contains "admin" is not a player.
@@ -33,6 +34,7 @@ import { OPEN_SPORTS_STATUSES, OPEN_CASINO_STATUSES, OPEN_MATKA_STATUSES } from 
 import { sumRefPnl, topCreditAgents, whitelabelCreditPlayers } from '@/services/dashboardChipFigures.js'
 import { coreDeps } from '@/services/dashboardService.js'
 import { readEveryWhitelabel, type CoreDeps } from '@/services/dashboardCoreTotals.js'
+import { addOperationsParts, type OperationsPart } from '@/services/dashboardOperationsParts.js'
 
 /** "Online now": a sign-in or a bet in this many trailing minutes. */
 export const ONLINE_WINDOW_MINS = 10
@@ -110,7 +112,7 @@ export interface DashboardOperations {
   casinoStuckMinutes: number
   overdueMatkaBets: number
   overdueMatkaMarkets: number
-  /** Core mode: the whitelabels the money figures leave out (not readable, or no usable rate). Empty otherwise. */
+  /** Core mode: the whitelabels these figures leave out (not readable, or no usable rate). Empty otherwise. */
   leftOut: string[]
 }
 
@@ -320,9 +322,9 @@ async function whitelabelRefPnl(scope: DashboardOperationsScope): Promise<number
 }
 
 /**
- * What should have settled by now and has not: open sports bets older than STALE_SPORTS_HOURS (and their
- * events), casino rounds open longer than the stuck-round alert's age, and open matka bets whose draw day
- * (run_date, else the IST day they were placed) is before today in IST.
+ * What should have settled by now and has not: open sports bets older than STALE_SPORTS_HOURS (and the ids of
+ * their events), casino rounds open longer than the stuck-round alert's age, and open matka bets whose draw day
+ * (run_date, else the IST day they were placed) is before today in IST (and the ids of their draws).
  */
 function awaitingAggregate(scope: DashboardOperationsScope, now: Date): SQL {
   const staleBefore = new Date(now.getTime() - STALE_SPORTS_HOURS * 3_600_000)
@@ -333,13 +335,15 @@ function awaitingAggregate(scope: DashboardOperationsScope, now: Date): SQL {
     SELECT
       (SELECT COUNT(*)::int FROM sports_bets s WHERE ${inTenant(sql`s.tenant`, scope.tenant)}
         AND s.status::text IN (${OPEN.sports}) AND s.created_at < ${staleBefore}) AS sports_bets,
-      (SELECT COUNT(DISTINCT s.event_id)::int FROM sports_bets s WHERE ${inTenant(sql`s.tenant`, scope.tenant)}
+      (SELECT COALESCE(array_agg(DISTINCT s.event_id::text) FILTER (WHERE s.event_id IS NOT NULL), '{}')
+        FROM sports_bets s WHERE ${inTenant(sql`s.tenant`, scope.tenant)}
         AND s.status::text IN (${OPEN.sports}) AND s.created_at < ${staleBefore}) AS sports_events,
       (SELECT COUNT(*)::int FROM casino_bets c WHERE ${inTenant(sql`c.tenant`, scope.tenant)}
         AND c.status::text IN (${OPEN.casino}) AND c.created_at < ${stuckBefore}) AS casino_stuck,
       (SELECT COUNT(*)::int FROM matka_bets m WHERE ${inTenant(sql`m.tenant`, scope.tenant)}
         AND m.status::text IN (${OPEN.matka}) AND ${overdue}) AS matka_bets,
-      (SELECT COUNT(DISTINCT m.matka_id)::int FROM matka_bets m WHERE ${inTenant(sql`m.tenant`, scope.tenant)}
+      (SELECT COALESCE(array_agg(DISTINCT m.matka_id::text) FILTER (WHERE m.matka_id IS NOT NULL), '{}')
+        FROM matka_bets m WHERE ${inTenant(sql`m.tenant`, scope.tenant)}
         AND m.status::text IN (${OPEN.matka}) AND ${overdue}) AS matka_markets`
 }
 
@@ -357,138 +361,124 @@ async function moneySplit(tenant: string, from: Date, to: Date) {
   }
 }
 
-/** Every money figure of the answer (each Float of DashboardOperations); every other number is a count. */
-export const OPERATIONS_MONEY = [
-  'directDeposits', 'manualDeposits', 'directWithdrawals', 'manualWithdrawals', 'pendingDepositAmount',
-  'pendingWithdrawalAmount', 'walletBalance', 'bonusGiven', 'chipsDepositedByWhitelabel', 'chipsDepositedByAgents',
-  'chipsWithdrawnByWhitelabel', 'chipsWithdrawnByAgents', 'chipsGivenToAgents', 'creditLimit', 'creditUsed',
-  'creditAvailable', 'settlementDue', 'settledAmount', 'chipsWithPlayers',
-] as const satisfies ReadonlyArray<keyof DashboardOperations>
-export type OperationsMoney = Record<(typeof OPERATIONS_MONEY)[number], number>
-
-type Row = Record<string, unknown>
-/** One scope's money-only reads (the users and pending rows carry counts too and are read beside the counts). */
-async function moneyRows(scope: DashboardOperationsScope & { tenant: string }, from: Date, to: Date) {
-  const [money, chips, pool, split, settlementDue] = await Promise.all([
-    one(moneyAggregate(scope, from, to)),
-    one(chipsAggregate(scope, from, to)),
-    one(poolAggregate(scope)),
-    moneySplit(scope.tenant, from, to),
-    whitelabelRefPnl(scope),
-  ])
-  return { money, chips, pool, split, settlementDue }
+/** The instants one answer is read at: the period, the IST day, the online window's start and now. */
+export interface OperationsWindow {
+  from: Date
+  to: Date
+  today: Date
+  onlineSince: Date
+  now: Date
 }
 
-/** The money figures out of one whitelabel's rows, read the way the answer has always read them. */
-function moneyOf(people: Row, pending: Row, rows: Awaited<ReturnType<typeof moneyRows>>): OperationsMoney {
-  const { money, chips, pool, split, settlementDue } = rows
+const ids = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : [])
+
+/** One tenant's operations reads, in its own currency; rejects when any read fails. */
+export async function readOperationsPart(tenant: string, w: OperationsWindow): Promise<OperationsPart> {
+  const scope = { tenant }
+  const [people, act, agentsRow, pending, money, chips, pool, split, awaiting, settlementDue] = await Promise.all([
+    one(usersAggregate(scope, w.from, w.to, w.today)),
+    activity(scope, w.from, w.to, w.onlineSince),
+    one(agentsAggregate(scope)),
+    one(pendingAggregate(scope)),
+    one(moneyAggregate(scope, w.from, w.to)),
+    one(chipsAggregate(scope, w.from, w.to)),
+    one(poolAggregate(scope)),
+    moneySplit(tenant, w.from, w.to),
+    one(awaitingAggregate(scope, w.now)),
+    whitelabelRefPnl(scope),
+  ])
   return {
-    ...split,
-    pendingDepositAmount: num(pending.deposit_amount),
-    pendingWithdrawalAmount: num(pending.withdrawal_amount),
-    walletBalance: num(money.wallet_balance),
-    bonusGiven: num(money.bonus_given),
-    chipsDepositedByWhitelabel: num(chips.wl_in),
-    chipsDepositedByAgents: num(chips.agent_in),
-    chipsWithdrawnByWhitelabel: num(chips.wl_out),
-    chipsWithdrawnByAgents: num(chips.agent_out),
-    chipsGivenToAgents: num(chips.to_agents),
-    creditLimit: num(pool.credit_limit),
-    creditUsed: num(pool.credit_used),
-    creditAvailable: num(pool.credit_available),
-    settlementDue,
-    settledAmount: num(money.settled_amount),
-    chipsWithPlayers: num(people.chips_with_players),
+    money: {
+      ...split,
+      pendingDepositAmount: num(pending.deposit_amount),
+      pendingWithdrawalAmount: num(pending.withdrawal_amount),
+      walletBalance: num(money.wallet_balance),
+      bonusGiven: num(money.bonus_given),
+      chipsDepositedByWhitelabel: num(chips.wl_in),
+      chipsDepositedByAgents: num(chips.agent_in),
+      chipsWithdrawnByWhitelabel: num(chips.wl_out),
+      chipsWithdrawnByAgents: num(chips.agent_out),
+      chipsGivenToAgents: num(chips.to_agents),
+      creditLimit: num(pool.credit_limit),
+      creditUsed: num(pool.credit_used),
+      creditAvailable: num(pool.credit_available),
+      settlementDue,
+      settledAmount: num(money.settled_amount),
+      chipsWithPlayers: num(people.chips_with_players),
+    },
+    counts: {
+      pendingDepositRequests: num(pending.deposits),
+      pendingWithdrawalRequests: num(pending.withdrawals),
+      pendingPayoutAccounts: num(pending.payout_accounts),
+      onlineNow: act.onlineNow,
+      loggedInPlayers: num(people.logged_in),
+      playersWhoBet: act.playersWhoBet,
+      playersWithOpenBet: act.playersWithOpenBet,
+      betsPlaced: act.betsPlaced,
+      registeredToday: num(people.registered_today),
+      inactivePlayers: num(people.inactive),
+      suspendedPlayers: num(people.suspended),
+      sharingAgentsActive: num(agentsRow.sharing_active),
+      commissionAgentsActive: num(agentsRow.commission_active),
+      directPlayers: num(people.direct_players),
+      agentPlayers: num(people.agent_players),
+      creditAgentsActive: num(agentsRow.credit_active),
+      staleSportsBets: num(awaiting.sports_bets),
+      stuckCasinoRounds: num(awaiting.casino_stuck),
+      overdueMatkaBets: num(awaiting.matka_bets),
+    },
+    flags: {
+      creditPlayers: num(people.credit_players),
+      cashPlayers: num(people.cash_players),
+      creditAgents: num(agentsRow.credit_any),
+      gatewayEnabled: pending.pg_enabled === true,
+      methodsEnabled: pending.methods_enabled === true,
+    },
+    staleEvents: ids(awaiting.sports_events),
+    overdueMarkets: ids(awaiting.matka_markets),
   }
 }
 
-/** One whitelabel's money figures in its own currency: the reads the whitelabel path makes; rejects when one fails. */
-async function readWhitelabelMoney(tenant: string, from: Date, to: Date, today: Date): Promise<OperationsMoney> {
-  const scope = { tenant }
-  const [people, pending, rows] = await Promise.all([
-    one(usersAggregate(scope, from, to, today)),
-    one(pendingAggregate(scope)),
-    moneyRows(scope, from, to),
-  ])
-  return moneyOf(people, pending, rows)
+/** The reads behind dashboardOperations; the unit tests stand in for them. */
+export interface OperationsDeps extends CoreDeps {
+  part: (tenant: string, window: OperationsWindow) => Promise<OperationsPart>
 }
+export const operationsReaders: OperationsDeps = { ...coreDeps, part: readOperationsPart }
 
-/** The reads behind core mode's money figures; the unit tests stand in for them. */
-export interface OperationsMoneyDeps extends CoreDeps {
-  money: (tenant: string, from: Date, to: Date, today: Date) => Promise<OperationsMoney>
-}
-const operationsMoneyDeps: OperationsMoneyDeps = { ...coreDeps, money: readWhitelabelMoney }
-
-/**
- * Core mode's money figures: each whitelabel's read on its own in its own currency, taken into the platform's
- * currency and added; the whitelabels that could not be read or converted are named in leftOut.
- */
-export async function coreOperationsMoney(
-  from: Date,
-  to: Date,
-  today: Date,
-  deps: OperationsMoneyDeps = operationsMoneyDeps,
-): Promise<OperationsMoney & { leftOut: string[] }> {
-  const read = await readEveryWhitelabel(deps, (tenant) => deps.money(tenant, from, to, today))
-  const total = Object.fromEntries(OPERATIONS_MONEY.map((key) => [key, 0])) as OperationsMoney
-  for (const { value, factor } of read.parts) for (const key of OPERATIONS_MONEY) total[key] += value[key] * factor
-  return { ...total, leftOut: read.leftOut }
+/** The answer from one tenant's part, or every tenant's added up. */
+function finish(part: OperationsPart, leftOut: string[]): DashboardOperations {
+  const showCredit = part.flags.creditPlayers > 0 || part.flags.creditAgents > 0
+  const showB2C = part.flags.cashPlayers > 0 || part.flags.gatewayEnabled || part.flags.methodsEnabled || !showCredit
+  return {
+    showB2C,
+    showCredit,
+    ...part.money,
+    ...part.counts,
+    staleSportsEvents: part.staleEvents.length,
+    overdueMatkaMarkets: part.overdueMarkets.length,
+    onlineWindowMins: ONLINE_WINDOW_MINS,
+    staleSportsHours: STALE_SPORTS_HOURS,
+    casinoStuckMinutes: CASINO_STUCK_MINUTES,
+    leftOut,
+  }
 }
 
 export async function getDashboardOperations(
   scope: DashboardOperationsScope,
   range: { dateFrom?: string; dateTo?: string },
   now: Date = new Date(),
-  moneyDeps: OperationsMoneyDeps = operationsMoneyDeps,
+  deps: OperationsDeps = operationsReaders,
 ): Promise<DashboardOperations> {
   if (scope.tenant === '') throw new Error('dashboardOperations: an empty tenant is not a valid scope')
   const today = istMidnight(now)
-  const from = range.dateFrom && !isNaN(Date.parse(range.dateFrom)) ? new Date(range.dateFrom) : today
-  const to = range.dateTo && !isNaN(Date.parse(range.dateTo)) ? new Date(range.dateTo) : now
-  const onlineSince = new Date(now.getTime() - ONLINE_WINDOW_MINS * 60_000)
-
-  const tenant = scope.tenant
-  const [people, act, agentsRow, pending, awaiting, rows, coreMoney] = await Promise.all([
-    one(usersAggregate(scope, from, to, today)),
-    activity(scope, from, to, onlineSince),
-    one(agentsAggregate(scope)),
-    one(pendingAggregate(scope)),
-    one(awaitingAggregate(scope, now)),
-    tenant === undefined ? null : moneyRows({ tenant }, from, to),
-    tenant === undefined ? coreOperationsMoney(from, to, today, moneyDeps) : null,
-  ])
-  const figures = coreMoney ?? { ...moneyOf(people, pending, rows!), leftOut: [] }
-
-  const showCredit = num(people.credit_players) > 0 || num(agentsRow.credit_any) > 0
-  const showB2C = num(people.cash_players) > 0 || pending.pg_enabled === true || pending.methods_enabled === true || !showCredit
-
-  return {
-    showB2C,
-    showCredit,
-    ...figures,
-    pendingDepositRequests: num(pending.deposits),
-    pendingWithdrawalRequests: num(pending.withdrawals),
-    pendingPayoutAccounts: num(pending.payout_accounts),
-    onlineNow: act.onlineNow,
-    onlineWindowMins: ONLINE_WINDOW_MINS,
-    loggedInPlayers: num(people.logged_in),
-    playersWhoBet: act.playersWhoBet,
-    playersWithOpenBet: act.playersWithOpenBet,
-    betsPlaced: act.betsPlaced,
-    registeredToday: num(people.registered_today),
-    inactivePlayers: num(people.inactive),
-    suspendedPlayers: num(people.suspended),
-    sharingAgentsActive: num(agentsRow.sharing_active),
-    commissionAgentsActive: num(agentsRow.commission_active),
-    directPlayers: num(people.direct_players),
-    agentPlayers: num(people.agent_players),
-    creditAgentsActive: num(agentsRow.credit_active),
-    staleSportsBets: num(awaiting.sports_bets),
-    staleSportsEvents: num(awaiting.sports_events),
-    staleSportsHours: STALE_SPORTS_HOURS,
-    stuckCasinoRounds: num(awaiting.casino_stuck),
-    casinoStuckMinutes: CASINO_STUCK_MINUTES,
-    overdueMatkaBets: num(awaiting.matka_bets),
-    overdueMatkaMarkets: num(awaiting.matka_markets),
+  const window: OperationsWindow = {
+    from: range.dateFrom && !isNaN(Date.parse(range.dateFrom)) ? new Date(range.dateFrom) : today,
+    to: range.dateTo && !isNaN(Date.parse(range.dateTo)) ? new Date(range.dateTo) : now,
+    today,
+    onlineSince: new Date(now.getTime() - ONLINE_WINDOW_MINS * 60_000),
+    now,
   }
+  if (scope.tenant !== undefined) return finish(await deps.part(scope.tenant, window), [])
+  const read = await readEveryWhitelabel(deps, (tenant) => deps.part(tenant, window), { withPlatform: true })
+  return finish(addOperationsParts(read.parts), read.leftOut)
 }

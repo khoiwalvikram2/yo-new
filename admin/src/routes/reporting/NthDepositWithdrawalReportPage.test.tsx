@@ -122,6 +122,8 @@ interface Options {
   users?: User[]
   usersError?: string
   overviewError?: string
+  /** "All whitelabels": the whitelabels the totals leave out. */
+  leftOut?: string[]
 }
 
 function usersMock(
@@ -149,13 +151,13 @@ function statsMock(items: User[], range: Range, counters: Counters): MockedRespo
   }
 }
 
-function overviewMock(range: Range, counters: Counters, error?: string): MockedResponse {
+function overviewMock(range: Range, counters: Counters, error?: string, leftOut: string[] = []): MockedResponse {
   return {
     request: { query: OVERVIEW_KPIS_QUERY, variables: { dateRange: range } },
     maxUsageCount: Number.POSITIVE_INFINITY,
     result: counted('overview', counters, () => (error
       ? { errors: [{ message: error }] }
-      : { data: { overviewKPIs: { __typename: 'OverviewKPIs', totalDeposits: 250000, totalWithdrawals: 100000 } } })),
+      : { data: { overviewKPIs: { __typename: 'OverviewKPIs', totalDeposits: 250000, totalWithdrawals: 100000, leftOut } } })),
   }
 }
 
@@ -178,8 +180,8 @@ function renderPage(options: Options = {}, counters: Counters = {}) {
   mocks.push(
     usersMock({ query: 'asha', offset: 0, limit: 20 }, [ASHA], 1, counters),
     statsMock([ASHA], ALL_TIME, counters),
-    overviewMock(ALL_TIME, counters, options.overviewError),
-    overviewMock(TODAY, counters, options.overviewError),
+    overviewMock(ALL_TIME, counters, options.overviewError, options.leftOut),
+    overviewMock(TODAY, counters, options.overviewError, options.leftOut),
   )
   return render(
     <MemoryRouter>
@@ -247,7 +249,7 @@ describe('NthDepositWithdrawalReportPage — documents and access', () => {
     )
     assert.equal(
       body(OVERVIEW_KPIS_QUERY),
-      'query OverviewKPIsNthDW($dateRange: DashboardDateRange) { overviewKPIs(dateRange: $dateRange) { totalDeposits totalWithdrawals } }',
+      'query OverviewKPIsNthDW($dateRange: DashboardDateRange) { overviewKPIs(dateRange: $dateRange) { totalDeposits totalWithdrawals leftOut } }',
     )
     assert.equal(
       body(PLAYER_ACTIVITY_DEPOSIT_WITHDRAWAL_STATS_QUERY),
@@ -335,6 +337,14 @@ describe('NthDepositWithdrawalReportPage — rows and figures', () => {
     assert.ok(screen.getByText('INR 300000.00'))
     assert.ok(screen.getByText('45 players • All amounts in whitelabel currency'))
     assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1–20 of 45 items/)
+    assert.equal(screen.queryByText(/leave out/) === null, true)
+  })
+
+  test('"All whitelabels" totals that leave a whitelabel out name it beside the KPI row', async () => {
+    renderPage({ leftOut: ['Royal Bet'] })
+    await loaded()
+    assert.ok(screen.getByText('INR 500000.00'))
+    assert.ok(await screen.findByText('Figures leave out Royal Bet: its data could not be read or converted.'))
   })
 })
 

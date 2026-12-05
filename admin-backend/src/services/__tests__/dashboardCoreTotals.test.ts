@@ -6,15 +6,18 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLATFORM_TENANT, readEveryWhitelabel, type CoreDeps } from '../dashboardCoreTotals.js';
+import { PLATFORM_NAME, PLATFORM_TENANT, readEveryWhitelabel, type CoreDeps } from '../dashboardCoreTotals.js';
 
 /** Rates against USD, as the built-in list has them. */
 const RATES: Record<string, number | undefined> = { USD: 1, INR: 83, EUR: 0.92 };
 
-function deps(currencies: Record<string, string>, rates = RATES): CoreDeps & { reads: string[] } {
+function deps(currencies: Record<string, string>, rates = RATES): CoreDeps & { reads: string[]; warnings: Array<{ whitelabelId: string; reason: string }> } {
   const reads: string[] = [];
+  const warnings: Array<{ whitelabelId: string; reason: string }> = [];
   return {
     reads,
+    warnings,
+    warn: ({ whitelabelId, error }) => warnings.push({ whitelabelId, reason: error instanceof Error ? error.message : String(error) }),
     whitelabels: async () => Object.keys(currencies).filter(id => id !== PLATFORM_TENANT).map(id => ({ id, name: `${id.toUpperCase()} Club` })),
     currency: async tenant => {
       const code = currencies[tenant];
@@ -92,5 +95,51 @@ describe('readEveryWhitelabel', () => {
   it('has nothing to read and nothing left out when there is no whitelabel', async () => {
     const d = deps({});
     assert.deepEqual(await readEveryWhitelabel(d, async () => 1), { parts: [], leftOut: [] });
+  });
+
+  it('logs why each whitelabel was left out, with its id and the error', async () => {
+    const d = deps({ [PLATFORM_TENANT]: 'INR', a: 'INR', b: 'XYZ', c: 'INR' });
+    await readEveryWhitelabel(d, async tenant => {
+      if (tenant === 'c') throw new Error('Casino figures unavailable');
+      return tenant;
+    });
+    // Reads run side by side, so the order they finish in is not fixed.
+    assert.deepEqual(d.warnings.sort((x, y) => x.whitelabelId.localeCompare(y.whitelabelId)), [
+      { whitelabelId: 'b', reason: 'No usable exchange rate from XYZ to INR' },
+      { whitelabelId: 'c', reason: 'Casino figures unavailable' },
+    ]);
+  });
+
+  it('does not log when nothing is left out', async () => {
+    const d = deps({ [PLATFORM_TENANT]: 'INR', a: 'INR', b: 'USD' });
+    await readEveryWhitelabel(d, async () => 1);
+    assert.deepEqual(d.warnings, []);
+  });
+});
+
+describe('readEveryWhitelabel with the platform\'s own rows', () => {
+  it('reads the platform tenant as one more part, in the platform currency, after the whitelabels', async () => {
+    const d = deps({ [PLATFORM_TENANT]: 'INR', a: 'INR', b: 'USD' });
+    const read = await readEveryWhitelabel(d, async (tenant, currency) => `${tenant}:${currency}`, { withPlatform: true });
+    assert.deepEqual(read.parts.map(p => [p.whitelabel.id, p.value, p.factor]), [['a', 'a:INR', 1], ['b', 'b:USD', 83], [PLATFORM_TENANT, `${PLATFORM_TENANT}:INR`, 1]]);
+    assert.deepEqual(read.leftOut, []);
+  });
+
+  it('reads the platform rows even with no whitelabel, and never twice when a whitelabel is the platform row', async () => {
+    assert.deepEqual((await readEveryWhitelabel(deps({ [PLATFORM_TENANT]: 'INR' }), async () => 1, { withPlatform: true })).parts.map(p => p.whitelabel.id), [PLATFORM_TENANT]);
+    const d = deps({ [PLATFORM_TENANT]: 'INR', a: 'INR' });
+    d.whitelabels = async () => [{ id: 'a', name: 'A Club' }, { id: PLATFORM_TENANT, name: 'Default' }];
+    const read = await readEveryWhitelabel(d, async tenant => tenant, { withPlatform: true });
+    assert.deepEqual(read.parts.map(p => p.whitelabel.id), ['a', PLATFORM_TENANT]);
+  });
+
+  it('names the platform rows when they cannot be read', async () => {
+    const d = deps({ [PLATFORM_TENANT]: 'INR', a: 'INR' });
+    const read = await readEveryWhitelabel(d, async tenant => {
+      if (tenant === PLATFORM_TENANT) throw new Error('down');
+      return tenant;
+    }, { withPlatform: true });
+    assert.deepEqual(read.leftOut, [PLATFORM_NAME]);
+    assert.deepEqual(d.warnings, [{ whitelabelId: PLATFORM_TENANT, reason: 'down' }]);
   });
 });

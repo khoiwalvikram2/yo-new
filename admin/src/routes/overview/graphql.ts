@@ -118,6 +118,39 @@ export const DASHBOARD_TREND_SERIES_QUERY = gql`
   }
 `;
 
+/** The Financial tab's daily money: dashboardTrendSeries' days for the period, with the whitelabels "All
+ *  whitelabels" mode leaves out of them. */
+export const DASHBOARD_FINANCIAL_SERIES_QUERY = gql`
+  query DashboardFinancialSeries($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+      days {
+        date
+        ggr
+        deposits
+        withdrawals
+      }
+    }
+  }
+`;
+
+/* Only the whitelabels an answer leaves out, read from the cache (useTabLeftOut): the tab's own cards asked for the
+   answer, so these are never sent. */
+export const OPERATIONS_LEFT_OUT_QUERY = gql`
+  query DashboardOperationsLeftOut($dateRange: DashboardDateRange) {
+    dashboardOperations(dateRange: $dateRange) {
+      leftOut
+    }
+  }
+`;
+export const TREND_SERIES_LEFT_OUT_QUERY = gql`
+  query DashboardTrendSeriesLeftOut($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+    }
+  }
+`;
+
 /* The rail's "Real-time snapshot" card. What is happening now, not the selected period, so the
    field takes no arguments — in particular no dateRange. Money fields are raw whitelabel-currency
    amounts, converted and formatted on the client like every other figure on the page. */

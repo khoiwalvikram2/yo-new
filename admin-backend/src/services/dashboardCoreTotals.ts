@@ -13,7 +13,11 @@
  *
  * A whitelabel whose currency cannot be read, whose currency (or the platform's) has no usable rate, or one of
  * whose reads fails is left out of every figure and named in `leftOut`; it used to be read as INR or counted as 0.
- * When no whitelabel can be read at all the answer fails: there is nothing true to show.
+ * Each one left out is logged with its id and the reason. When no whitelabel can be read at all the answer fails:
+ * there is nothing true to show.
+ *
+ * `withPlatform` adds the platform tenant's own rows as one more part (in the platform currency, so no rate), for
+ * the answers that used to be one platform-wide read over every tenant (dashboardOperations).
  */
 import { currencyService } from '@/services/currencyService.js'
 import { currencyManagementService } from '@/services/currencyManagementService.js'
@@ -22,6 +26,8 @@ import type { DashboardKPIs } from '@/services/dashboardService.js'
 
 /** The platform row: core mode's request context, and where its currency is configured. */
 export const PLATFORM_TENANT = 'default'
+/** How the left-out list names the platform tenant's own rows. */
+export const PLATFORM_NAME = "the platform's own accounts"
 
 export interface CoreWhitelabel {
   id: string
@@ -36,6 +42,16 @@ export interface CoreDeps {
   currency: (tenant: string) => Promise<string>
   /** A currency's rate against USD, or undefined when it has none. */
   rate: (code: string) => Promise<number | undefined>
+  /** Told why a whitelabel was left out; defaults to a server log warning. */
+  warn?: (detail: { whitelabelId: string; error: unknown }) => void
+}
+
+/** The server log line for a whitelabel left out of the All whitelabels figures. */
+export function warnLeftOut({ whitelabelId, error }: { whitelabelId: string; error: unknown }): void {
+  console.warn('[dashboard] left out of the All whitelabels figures', {
+    whitelabelId,
+    error: error instanceof Error ? error.message : String(error),
+  })
 }
 
 export interface CoreRead<T> {
@@ -60,21 +76,27 @@ const usable = (rate: number | undefined): rate is number => typeof rate === 'nu
 export async function readEveryWhitelabel<T>(
   deps: CoreDeps,
   read: (tenant: string, currency: string) => Promise<T>,
+  options: { withPlatform?: boolean } = {},
 ): Promise<CoreRead<T>> {
-  const list = await deps.whitelabels()
+  const listed = await deps.whitelabels()
+  const list = options.withPlatform
+    ? [...listed.filter((wl) => wl.id !== PLATFORM_TENANT), { id: PLATFORM_TENANT, name: PLATFORM_NAME }]
+    : listed
   if (list.length === 0) return { parts: [], leftOut: [] }
   const target = await deps.currency(PLATFORM_TENANT)
+  const warn = deps.warn ?? warnLeftOut
   const outcomes = await Promise.all(list.map(async (whitelabel) => {
     try {
-      const currency = await deps.currency(whitelabel.id)
+      const currency = whitelabel.id === PLATFORM_TENANT ? target : await deps.currency(whitelabel.id)
       let factor = 1
       if (currency !== target) {
         const [from, to] = await Promise.all([deps.rate(currency), deps.rate(target)])
-        if (!usable(from) || !usable(to)) return { whitelabel }
+        if (!usable(from) || !usable(to)) throw new Error(`No usable exchange rate from ${currency} to ${target}`)
         factor = to / from
       }
       return { whitelabel, value: await read(whitelabel.id, currency), factor }
-    } catch {
+    } catch (error) {
+      warn({ whitelabelId: whitelabel.id, error })
       return { whitelabel }
     }
   }))

@@ -443,9 +443,10 @@ type DashboardOperations {
   overdueMatkaBets: Int!
   overdueMatkaMarkets: Int!
   """
-  "All whitelabels" (director core mode): the whitelabels left out of the money figures (every Float here), which
-  are added in the platform's base currency, because they could not be read or their currency has no usable
-  exchange rate. The counts stay platform-wide. Empty otherwise.
+  "All whitelabels" (director core mode): the whitelabels these figures leave out, because they could not be read
+  or their currency has no usable exchange rate. Each whitelabel, and the platform's own rows, is read on its own
+  and added: its money (every Float here) taken into the platform's base currency, its counts as they are. A
+  whitelabel left out is left out of the money and the counts alike. Empty otherwise.
   """
   leftOut: [String!]!
 }

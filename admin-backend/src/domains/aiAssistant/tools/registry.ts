@@ -92,9 +92,9 @@ const READ_TOOLS: ReadTool[] = [
   ),
   readTool(
     'get_dashboard_trends',
-    'Headline trends: revenue, active players, bet counts over time.',
+    'Headline trends per day: stakes, revenue, deposits, withdrawals, active players and bet counts. In "All whitelabels" mode the money is in the platform currency, and leftOut names any whitelabel the figures leave out because its data could not be read or converted; say so when it is not empty.',
     objectSchema({ period }),
-    'dashboardTrends'
+    'dashboardTrendSeries'
   ),
   readTool(
     'list_agents',
