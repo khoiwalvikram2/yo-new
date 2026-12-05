@@ -10,6 +10,7 @@ import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
+import { MenuItem } from '@/ui/components/Menu'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
 import {
@@ -98,22 +99,16 @@ export default function AgentReferralLinkPage() {
     <PageHeader
       eyebrow={pageEyebrow}
       title="Invite Players"
-      sub="Share your referral link to grow your player base and increase your earnings"
       actions={access === 'allowed' && data?.agentReferralLink ? (
-        <div className={styles.headerActions}>
-          <Button
-            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onClick={() => void refetch()}
-          >
-            Refresh
-          </Button>
-          <Button
-            icon={<IconArrowLeft size={16} stroke={strokeFor(16)} />}
-            onClick={() => navigate('/agent')}
-          >
-            Back to Dashboard
-          </Button>
-        </div>
+        <Button
+          icon={<IconArrowLeft size={16} stroke={strokeFor(16)} />}
+          onClick={() => navigate('/agent')}
+        >
+          Back to Dashboard
+        </Button>
+      ) : undefined}
+      menu={access === 'allowed' && data?.agentReferralLink ? (
+        <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={() => void refetch()}>Refresh</MenuItem>
       ) : undefined}
     />
   )
