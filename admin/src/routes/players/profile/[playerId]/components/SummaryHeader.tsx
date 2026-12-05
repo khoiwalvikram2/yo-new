@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, gql } from '@apollo/client'
-import { IconChevronDown, IconStarFilled, IconWallet } from '@tabler/icons-react'
+import { IconChevronDown, IconWallet } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -18,6 +18,7 @@ import { CopyButton } from '@/ui/components/CopyButton'
 import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { PageHeader } from '@/ui/components/PageHeader'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
@@ -160,8 +161,8 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
             <h2 className={styles.playerName}>{profile.name}</h2>
             {profile.username ? <span className={styles.subtle}>@{profile.username}</span> : null}
             <StatusPill status={profile.status}>{profile.status === 'ACTIVE' ? 'Active' : profile.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill>
-            {profile.playerType ? <StatusPill>{profilePlayerType(profile.playerType)}</StatusPill> : null}
-            {profile.vipTierName ? <StatusPill tone="warn" icon={<IconStarFilled size={12} aria-hidden />}>{profile.vipTierName}</StatusPill> : null}
+            {profile.playerType ? <Badge label={profilePlayerType(profile.playerType)} /> : null}
+            {profile.vipTierName ? <Badge label={profile.vipTierName} /> : null}
             {profile.kycStatus?.toLowerCase() === 'verified' ? <StatusPill tone="ok">KYC verified</StatusPill> : null}
           </div>
           <div className={styles.meta}>

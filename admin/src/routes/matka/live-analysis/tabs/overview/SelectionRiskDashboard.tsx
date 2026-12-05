@@ -3,7 +3,7 @@ import { EmptyState } from '@/ui/components/EmptyState'
 import { Notice } from '@/ui/components/Notice'
 import { Meter } from '@/ui/components/Meter'
 import { Stat } from '@/ui/components/Stat'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { DescriptionList } from '@/ui/components/DescriptionList'
 import styles from '../../MatkaLiveUi.module.css'
 import { useMemo } from 'react'
@@ -93,7 +93,7 @@ export const SelectionRiskDashboard: React.FC<SelectionRiskDashboardProps> = ({ 
       const concentration = concentrationMetrics.totalExposure > 0 ? selection.exposure / concentrationMetrics.totalExposure * 100 : 0
       // A row is one matka, market, session, bid type and numbers (the server groups them so): the same numbers in the
       // Open and the Close session are two rows, so the key holds all five (JSON keeps a null session apart from '').
-      return <li className={styles.item} key={JSON.stringify([selection.matkaId, selection.marketName, selection.marketSession, selection.bidType, selection.selection])}><div className={styles.inline}><span className={styles.rank}>{idx + 1}</span><h3 className={styles.heading}>{selection.matkaName || `Matka #${selection.matkaId.slice(0, 8)}`}</h3><StatusPill tone="info">{selection.marketName}</StatusPill>{selection.marketSession && <StatusPill>{selection.marketSession}</StatusPill>}</div><p className={styles.text}>{selection.bidType} · {selection.selection}</p><DescriptionList items={[{ term: 'Exposure', value: mask(selection.exposure) }, { term: 'Share of total', value: `${concentration.toFixed(1)}%` }, { term: 'Bets', value: selection.bets }, { term: 'Wagered', value: mask(selection.wagered) }, { term: 'Payouts', value: mask(selection.payouts) }]} /><Meter value={exposurePercent} tone="neg" label={`Exposure for ${selection.bidType} ${selection.selection}`} /></li>
+      return <li className={styles.item} key={JSON.stringify([selection.matkaId, selection.marketName, selection.marketSession, selection.bidType, selection.selection])}><div className={styles.inline}><span className={styles.rank}>{idx + 1}</span><h3 className={styles.heading}>{selection.matkaName || `Matka #${selection.matkaId.slice(0, 8)}`}</h3><Badge label={selection.marketName} />{selection.marketSession && <Badge label={selection.marketSession} />}</div><p className={styles.text}>{selection.bidType} · {selection.selection}</p><DescriptionList items={[{ term: 'Exposure', value: mask(selection.exposure) }, { term: 'Share of total', value: `${concentration.toFixed(1)}%` }, { term: 'Bets', value: selection.bets }, { term: 'Wagered', value: mask(selection.wagered) }, { term: 'Payouts', value: mask(selection.payouts) }]} /><Meter value={exposurePercent} tone="neg" label={`Exposure for ${selection.bidType} ${selection.selection}`} /></li>
     })}</ol></Card>
   </div>
 }

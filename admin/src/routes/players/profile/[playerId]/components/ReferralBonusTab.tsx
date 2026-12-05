@@ -10,6 +10,7 @@ import { Card } from '@/ui/components/Card'
 import { Button } from '@/ui/components/Button'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { Stat } from '@/ui/components/Stat'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
@@ -140,7 +141,7 @@ function ReferralBonusTabContent({ playerId }: { playerId: string }) {
 
   const settledTotal = (profile?.settlements || []).filter((row) => row.status === 'completed').reduce((sum, row) => sum + Number(row.cashAmount || 0) + Number(row.bonusAmount || 0), 0)
   const pendingTotal = (profile?.settlements || []).filter((row) => row.status === 'pending' || row.status === 'processing').reduce((sum, row) => sum + Number(row.cashAmount || 0) + Number(row.bonusAmount || 0), 0)
-  const rule = (type: string) => <StatusPill tone="neutral">{RULE_LABELS[type] || type.replace(/_/g, ' ')}</StatusPill>
+  const rule = (type: string) => <Badge label={RULE_LABELS[type] || type.replace(/_/g, ' ')} />
   const date = (value?: string, fallback = '—') => value ? <span>{formatDate(value, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(value, 'HH:mm')}</span></span> : fallback
   const byRuleColumns: DataTableColumn<RuleEarning>[] = [
     { key: 'ruleType', header: 'Rule type', cell: (row) => rule(row.ruleType) },
@@ -168,7 +169,7 @@ function ReferralBonusTabContent({ playerId }: { playerId: string }) {
     { key: 'id', header: 'ID', emphasis: 'id', cell: (row) => `#${row.id}` },
     { key: 'earningId', header: 'Earning ID', cell: (row) => row.earningId ?? '-' },
     { key: 'referrerId', header: 'Referrer ID', cell: (row) => row.referrerId ?? '-' },
-    { key: 'payoutType', header: 'Payout Type', cell: (row) => <StatusPill tone="neutral">{row.payoutType}</StatusPill> },
+    { key: 'payoutType', header: 'Payout Type', cell: (row) => <Badge label={row.payoutType} /> },
     { key: 'cashAmount', header: 'Cash', align: 'right', minWidth: 130, cell: (row) => formatAmount(row.cashAmount || 0, row.currency) },
     { key: 'bonusAmount', header: 'Bonus', align: 'right', minWidth: 130, cell: (row) => formatAmount(row.bonusAmount || 0, row.currency) },
     { key: 'currency', header: 'Currency', align: 'center', cell: (row) => row.currency },

@@ -9,6 +9,7 @@ import { IconButton } from '@/ui/components/IconButton'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { Stat } from '@/ui/components/Stat'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Select } from '@/ui/components/Select'
 import { FilterBar } from '@/ui/components/FilterBar'
@@ -99,7 +100,7 @@ function SecurityAuditTabContent({ playerId }: { playerId: string }) {
   const uniqueIPs = new Set(events.map((event) => event.ipAddress).filter(Boolean)).size
   const uniqueDevices = new Set(events.map((event) => `${event.browser}-${event.os}-${event.deviceType}`)).size
   const columns: DataTableColumn<ParsedEvent>[] = [
-    { key: 'type', header: 'Type', minWidth: 130, cell: (row) => <StatusPill tone="neutral">{row.type.replace(/_/g, ' ')}</StatusPill> },
+    { key: 'type', header: 'Type', minWidth: 130, cell: (row) => <Badge label={row.type.replace(/_/g, ' ')} /> },
     { key: 'success', header: 'Status', minWidth: 100, cell: (row) => <StatusPill tone={row.success ? 'ok' : 'neg'}>{row.success ? 'Success' : 'Failed'}</StatusPill> },
     { key: 'device', header: 'Device', minWidth: 150, cell: (row) => <span className={styles.row}><DeviceIcon type={row.deviceType} /><span>{row.device}<span className={styles.subtle}> · {row.deviceType}</span></span></span> },
     { key: 'browser', header: 'Browser', minWidth: 130, cell: (row) => row.browser },

@@ -16,6 +16,7 @@ import { IconButton } from '@/ui/components/IconButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { Dialog } from '@/ui/components/Dialog'
 import { Textarea } from '@/ui/components/Textarea'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Avatar } from '@/ui/components/Avatar'
 import { Notice } from '@/ui/components/Notice'
@@ -126,7 +127,7 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
     const stats = u.stats || {}; const type = u.playerType || 'REGULAR'
     if (!shouldShowColumnForPlayer(header, type)) return '—'
     switch (header) {
-      case 'Player': return <div className={styles.cell}><div className={styles.person}><Avatar name={u.name || u.username} hue="auto" /><div><button type="button" className={styles.link} onClick={() => view(u)}>{u.name || u.username || '—'}</button><div className={styles.username}><span>{u.username ? '@' + u.username : 'ID ' + u.id}</span><IconButton label={(u.username ? 'Copy username ' : 'Copy player ID ') + u.id} size="sm" icon={<IconCopy size={12} />} onClick={() => copy(u.username || u.id, u.username ? 'Username' : 'Player ID')} /></div></div>{u.vipTierName && !['null','undefined'].includes(u.vipTierName) && <StatusPill tone="info">{u.vipTierName}</StatusPill>}</div>
+      case 'Player': return <div className={styles.cell}><div className={styles.person}><Avatar name={u.name || u.username} hue="auto" /><div><button type="button" className={styles.link} onClick={() => view(u)}>{u.name || u.username || '—'}</button><div className={styles.username}><span>{u.username ? '@' + u.username : 'ID ' + u.id}</span><IconButton label={(u.username ? 'Copy username ' : 'Copy player ID ') + u.id} size="sm" icon={<IconCopy size={12} />} onClick={() => copy(u.username || u.id, u.username ? 'Username' : 'Player ID')} /></div></div>{u.vipTierName && !['null','undefined'].includes(u.vipTierName) && <Badge label={u.vipTierName} />}</div>
         {[{ label: 'Phone', value: u.phone }].map(row => <div key={row.label} className={styles.row}><span className={styles.secondary}>{row.label}: {row.value || '—'}</span>{row.value && <IconButton label={'Copy ' + row.label.toLowerCase() + ' ' + u.id} size="sm" icon={<IconCopy size={12} />} onClick={() => copy(row.value!, row.label)} />}</div>)}
         {u.parentAgent?.id && !(agent && agent.id === u.agentId) && <p className={styles.secondary}>Agent: {u.parentAgent.username || u.parentAgent.id.substring(0, 8) || 'Agent'}{!agent && ' [' + (u.parentAgent.schemeType || 'SHARING') + ']'}</p>}
         {u.referredBy?.id && <p className={styles.secondary}>Referred by: {u.referredBy.name || u.referredBy.username || u.referredBy.id}{u.referredBy.phone && ' (' + u.referredBy.phone + ')'}</p>}

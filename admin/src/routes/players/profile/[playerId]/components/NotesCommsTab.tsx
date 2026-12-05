@@ -13,7 +13,8 @@ import { EmptyState } from '@/ui/components/EmptyState'
 import { Form } from '@/ui/components/Form'
 import { Notice } from '@/ui/components/Notice'
 import { Spinner } from '@/ui/components/Spinner'
-import { StatusPill, StatusPill as Tag } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { TextField } from '@/ui/components/TextField'
 import { strokeFor } from '@/ui/components/icons'
@@ -85,7 +86,7 @@ export function NotesCommsTab({ playerId }: { playerId: string }) {
   const busy = savingNote || form.submitting
   const timeCell = (value?: string) => value ? <div><p>{formatDate(value, 'dd MMM yyyy')}</p><p className={styles.subtle}>{formatTime(value, 'HH:mm')}</p></div> : '—'
   const columns: DataTableColumn<Communication>[] = [
-    { key: 'type', header: 'Type', cell: (row) => <Tag>{row.type}</Tag> },
+    { key: 'type', header: 'Type', cell: (row) => <Badge label={row.type} /> },
     { key: 'channel', header: 'Channel', cell: (row) => row.channel || '—' },
     { key: 'template', header: 'Template', cell: (row) => row.template || '—' },
     { key: 'status', header: 'Status', cell: (row) => <StatusPill tone={row.bounced ? 'neg' : row.status === 'delivered' ? 'ok' : 'warn'}>{row.bounced ? 'Bounced' : row.status}</StatusPill> },
@@ -99,9 +100,9 @@ export function NotesCommsTab({ playerId }: { playerId: string }) {
       {notesQuery.error ? <Notice tone="error" title="Notes could not be loaded" action={<Button onClick={() => void notesQuery.refetch()}>Retry</Button>}>{notesQuery.error.message}</Notice> : null}
       {!notesQuery.loading && !notes.length && !notesQuery.error ? <EmptyState title="No notes found" /> : null}
       {!notesQuery.loading ? ordered.map((note) => <article key={note.id} className={clsx(styles.note, note.isPinned && styles.pinned)}>
-        <div className={styles.row}>{note.isPinned ? <StatusPill tone="warn">Pinned</StatusPill> : null}{note.category ? <Tag>{note.category}</Tag> : null}</div>
+        <div className={styles.row}>{note.isPinned ? <StatusPill tone="warn">Pinned</StatusPill> : null}{note.category ? <Badge label={note.category} /> : null}</div>
         <p className={styles.noteContent}>{note.content}</p>
-        <div className={styles.row}>{note.tags?.map((tag, index) => <Tag key={`${tag}-${index}`}>{tag}</Tag>)}<span className={styles.subtle}>By {note.createdBy} • {note.createdAt ? formatDateTime(note.createdAt) : '—'}</span></div>
+        <div className={styles.row}>{note.tags?.map((tag, index) => <Badge key={`${tag}-${index}`} label={tag} />)}<span className={styles.subtle}>By {note.createdBy} • {note.createdAt ? formatDateTime(note.createdAt) : '—'}</span></div>
       </article>) : null}
     </Card>
     <Card title="Communication Log" sub={`${communications.length} ${communications.length === 1 ? 'communication' : 'communications'}`} body="table">

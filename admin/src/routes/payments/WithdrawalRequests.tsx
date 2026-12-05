@@ -54,6 +54,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { toast } from '@/ui/components/toast'
@@ -523,9 +524,7 @@ function WithdrawalRequestsContent() {
           term: 'Method',
           value: (
             <>
-              <StatusPill tone={account.method === 'BANK' ? 'neutral' : 'info'}>
-                {account.method || '—'}
-              </StatusPill>
+              <Badge label={account.method || '—'} />
               {account.deletedAt ? (
                 <StatusPill tone="neg" title={DELETED_ACCOUNT_HINT} className={styles.deletedPill}>
                   {DELETED_ACCOUNT_LABEL}

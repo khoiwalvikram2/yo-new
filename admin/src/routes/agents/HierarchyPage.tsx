@@ -28,6 +28,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Stat } from '@/ui/components/Stat'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import {
   agentDisplayName,
@@ -336,9 +337,7 @@ export function HierarchyPageContent() {
                 <span>{selectedAgent.phone || 'No phone number'}</span>
               </div>
               <div className={styles.drawerPills}>
-                <StatusPill tone={selectedAgent.schemeType === 'CREDIT' ? 'info' : 'neutral'}>
-                  {selectedAgent.schemeType}
-                </StatusPill>
+                <Badge label={selectedAgent.schemeType} />
                 <StatusPill status={selectedAgent.status}>{selectedAgent.status}</StatusPill>
               </div>
             </div>

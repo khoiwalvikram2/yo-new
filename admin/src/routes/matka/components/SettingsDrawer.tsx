@@ -27,7 +27,7 @@ import { Drawer } from '@/ui/components/Drawer'
 import { Notice } from '@/ui/components/Notice'
 import { NumberField } from '@/ui/components/NumberField'
 import { Select } from '@/ui/components/Select'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { Switch } from '@/ui/components/Switch'
 import { Table, TBody, TD, TH, THead, TR } from '@/ui/components/Table'
 import { Tabs } from '@/ui/components/Tabs'
@@ -335,9 +335,7 @@ export function SettingsEditor({
               </span>
             </div>
           </div>
-          <StatusPill status={mode === 'single' ? 'Single Edit' : 'Bulk Edit'} tone={mode === 'single' ? 'ok' : 'info'}>
-            {mode === 'single' ? 'Single Edit' : 'Bulk Edit'}
-          </StatusPill>
+          <Badge label={mode === 'single' ? 'Single Edit' : 'Bulk Edit'} />
         </div>}
 
         {!isPage && <section className={styles.statusPanel} aria-labelledby="matka-status-heading">

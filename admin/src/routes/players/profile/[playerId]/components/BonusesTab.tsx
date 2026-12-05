@@ -8,6 +8,7 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Meter } from '@/ui/components/Meter'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
@@ -174,7 +175,7 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
   }
   const columns: DataTableColumn<PlayerBonus>[] = [
     { key: 'name', header: 'Bonus', minWidth: 210, cell: (row) => <span>{row.name}<span className={styles.subtle}> · {getTypeLabel(row.type)} · #{row.campaignId}</span></span> },
-    { key: 'domain', header: 'Domain', align: 'center', minWidth: 100, cell: (row) => <StatusPill tone="neutral">{row.domain}</StatusPill> },
+    { key: 'domain', header: 'Domain', align: 'center', minWidth: 100, cell: (row) => <Badge label={row.domain} /> },
     { key: 'amount', header: 'Amount', align: 'right', minWidth: 140, cell: (row) => formatAmount(row.amount || 0, row.currency) },
     { key: 'distributionType', header: 'Distribution', align: 'center', minWidth: 150, cell: (row) => getDistributionLabel(row.distributionType) },
     { key: 'status', header: 'Status', align: 'center', minWidth: 110, cell: (row) => <StatusPill status={row.status}>{row.status}</StatusPill> },

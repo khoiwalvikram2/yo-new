@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/ui/components/ConfirmDialog'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { Drawer } from '@/ui/components/Drawer'
 import { Notice } from '@/ui/components/Notice'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Switch } from '@/ui/components/Switch'
 import { Tooltip } from '@/ui/components/Tooltip'
@@ -50,7 +51,7 @@ export function AutoConfigsCard({ rows, sports, keyBySportId, leaguesOptionsBySp
     { key: 'leagues', header: 'Leagues', minWidth: 260, cell: row => {
       const codes = row.leagueCodes ?? []; const options = leaguesOptionsBySport[keyBySportId[String(row.sportId)]] ?? []
       const names = codes.map(code => options.find(option => String(option.value) === String(code))?.label ?? String(code))
-      return <div className={styles.actions}><StatusPill tone="info">{codes.length} selected</StatusPill>{names.slice(0, 2).map((name, index) => <StatusPill key={`${name}-${index}`} tone="neutral">{name}</StatusPill>)}
+      return <div className={styles.actions}><StatusPill tone="info">{codes.length} selected</StatusPill>{names.slice(0, 2).map((name, index) => <Badge key={`${name}-${index}`} label={name} />)}
         {names.length > 2 && <Tooltip content={names.slice(2).join(', ')}><Button size="sm" variant="ghost">+{names.length - 2} more</Button></Tooltip>}
       </div>
     } },

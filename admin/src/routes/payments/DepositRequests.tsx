@@ -45,6 +45,7 @@ import { Drawer } from '@/ui/components/Drawer'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { toast } from '@/ui/components/toast'
@@ -600,9 +601,7 @@ function DepositRequestsContent() {
                 </div>
                 <div className={styles.method}>
                   <span>Method</span>
-                  <StatusPill tone={selectedRequest.method === 'UPI' && !gatewayInfo ? 'info' : 'neutral'}>
-                    {depositRowMethodLabel(selectedRequest)}
-                  </StatusPill>
+                  <Badge label={depositRowMethodLabel(selectedRequest)} />
                 </div>
               </section>
 

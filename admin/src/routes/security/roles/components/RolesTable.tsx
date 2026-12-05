@@ -12,7 +12,7 @@ import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { Tooltip } from '@/ui/components/Tooltip'
 import {
   DELETE_ROLE_TITLE,
@@ -88,9 +88,9 @@ function DomainsCell({ role }: { role: GraphQLRole }) {
   return (
     <span className={styles.chips}>
       {shown.map((domain) => (
-        <StatusPill key={domain} tone="info">{domain}</StatusPill>
+        <Badge key={domain} label={domain} />
       ))}
-      {more > 0 ? <StatusPill tone="neutral">+{more}</StatusPill> : null}
+      {more > 0 ? <Badge label={`+${more}`} /> : null}
     </span>
   )
 }

@@ -8,6 +8,7 @@ import { Textarea } from '@/ui/components/Textarea'
 import { Notice } from '@/ui/components/Notice'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { DescriptionList } from '@/ui/components/DescriptionList'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import styles from '../PlayersSearch.module.css'
 const COMMISSION_AGENTS_QUERY = gql`
@@ -122,7 +123,7 @@ export function MovePlayerToAgentModal({ open, playerId, currentAgentId, playerT
   return <>
     <Dialog title="Move Player to Another Agent" open={open && !confirm} onOpenChange={next => { if (!next) close() }} size="lg" dismissible={!moveLoading} footer={<><span className={styles.secondary}>This action cannot be easily undone</span><Button disabled={moveLoading} onClick={close}>Cancel</Button><Button variant="dangerSolid" disabled={!canSubmit} onClick={() => setConfirm(true)}>Move Player</Button></>}>
       <div className={styles.stack}>
-        {playerType && <p className={styles.secondary}>Player type: <StatusPill>{playerType}</StatusPill></p>}
+        {playerType && <p className={styles.secondary}>Player type: <Badge label={playerType} /></p>}
         {check?.sourceAgent && <div><h3 className={styles.name}>Current Agent</h3><DescriptionList items={agentInfo(check.sourceAgent)} /></div>}
         <Combobox label="Select Target Agent" value={targetAgentId} options={options} loading={agentsLoading} clearable placeholder="Search and select a commission agent..." onChange={value => { setTargetAgentId(value); if (value) void runPreCheck({ variables: { playerId: String(playerId), targetAgentId: value } }) }} />
         {agentsError && <Notice tone="error">{agentsError.message}</Notice>}{checkError && <Notice tone="error">{checkError.message}</Notice>}

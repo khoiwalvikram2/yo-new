@@ -10,6 +10,7 @@ import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { toast } from '@/ui/components/toast'
 import type { DepositRequest } from '../DepositRequests'
@@ -162,7 +163,7 @@ export function DepositRequestsTable({
         key: 'method',
         header: 'Method',
         cell: (request) => (
-          <StatusPill tone={request.gateway ? 'neutral' : 'info'}>{depositRowMethodLabel(request)}</StatusPill>
+          <Badge label={depositRowMethodLabel(request)} />
         ),
       },
       {
