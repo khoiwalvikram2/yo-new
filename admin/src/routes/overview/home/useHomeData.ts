@@ -86,9 +86,8 @@ export function useHomeData() {
     /** the headline figures answered cleanly: the live dot shows only then (a poll error keeps the last answer) */
     live: kpis !== undefined && kpis !== null && !kpiQ.error,
     netRevenue: money(kpis?.ngr),
-    // The server answers a past window's gaming revenue from whole-day snapshots, so "yesterday until now" would be
-    // the whole of yesterday: while the period runs there is no like-for-like net revenue to compare with.
-    netRevenueChange: compared && !running ? change(figure(kpis?.ngr), figure(prev?.ngr)) : undefined,
+    // The server counts an earlier window that ends mid-day up to that time, so this compares like with like too.
+    netRevenueChange: compared ? change(figure(kpis?.ngr), figure(prev?.ngr)) : undefined,
     // Deposits are read by ledger time, so they compare like with like even mid-day.
     netFlowChange: compared ? change(figure(kpis?.netDeposits), figure(prev?.netDeposits)) : undefined,
     labels: days.map(dayLabel),

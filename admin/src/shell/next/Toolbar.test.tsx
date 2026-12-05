@@ -88,6 +88,14 @@ describe('LivePill', () => {
     assert.equal(screen.queryByText('All clear') === null, true)
   })
 
+  test("speaks for a director in core mode: the pending lists answer for the director's own whitelabel", () => {
+    useAuthStore.setState({ roles: ['Director Admin'] } as never)
+    useUIStore.setState({ directorMode: 'core' })
+    useBadgeStore.getState().updateAll({ withdrawals: 3 })
+    wrap(<LivePill />)
+    assert.ok(screen.getByRole('link', { name: /^Live: 3 / }))
+  })
+
   test('shows nothing for a user who can open neither payments page', () => {
     useAuthStore.setState({ permissions: [] } as never)
     useBadgeStore.getState().updateAll({})

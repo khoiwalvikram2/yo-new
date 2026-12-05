@@ -1,6 +1,7 @@
 import { getPostedPerformanceCommissions } from './agentPerformanceReads.js'
 import { attributedAgentId, referralAttributions, referrerUsers, referralAttributionJoinOn, referrerJoinOn } from '@src/domains/agents/services/commissionPlayerScope.js'
 import { financialSnapshotsAreCurrent } from './snapshotFreshness.js'
+import { addKpiParts, splitAtTenantDays } from './partialDays.js'
 import { sportsPayoutAggregateSql } from '@src/shared/reportingSql.js'
 import { DateTime } from 'luxon';
 import { db } from '@/db/client.js';
@@ -105,12 +106,12 @@ async function rangeIncludesToday(filter: SportsReportingFilter): Promise<boolea
 export async function getSportsKPIs(filter: SportsReportingFilter): Promise<SportsKPIs> {
   // When range includes today, always use live data so GGR reflects latest settlements (snapshots are point-in-time and go stale)
   if (await rangeIncludesToday(filter)) {
-    const fallbackResult = await getSportsKPIsFromBets(filter);
-    const liveOpenExposure = await getCurrentOpenSportsExposure(filter);
-    return {
-      ...fallbackResult,
-      totalExposure: Math.max(fallbackResult.totalExposure, liveOpenExposure),
-    };
+    return getLiveSportsKPIs(filter);
+  }
+  // A range that starts or ends inside a day: the part-days from the bets, the whole days as below.
+  const parts = splitAtTenantDays(filter, await getTenantTimezone(filter.tenant));
+  if (parts) {
+    return addKpiParts(await Promise.all(parts.map((p) => (p.wholeDays ? getSportsKPIs(p.filter) : getLiveSportsKPIs(p.filter)))));
   }
 
   const conditions = buildConditions(filter);
@@ -157,12 +158,7 @@ export async function getSportsKPIs(filter: SportsReportingFilter): Promise<Spor
 
   // If no snapshot data or all zeros, fallback to real-time query from sportsBets
   if (result.length === 0 || (totalStakes === 0 && totalPayouts === 0 && betCount === 0)) {
-    const fallbackResult = await getSportsKPIsFromBets(filter);
-    const liveOpenExposure = await getCurrentOpenSportsExposure(filter);
-    return {
-      ...fallbackResult,
-      totalExposure: Math.max(fallbackResult.totalExposure, liveOpenExposure),
-    };
+    return getLiveSportsKPIs(filter);
   }
 
   const ggr = Number(kpis.grossGamingRevenue) || 0;
@@ -186,6 +182,16 @@ export async function getSportsKPIs(filter: SportsReportingFilter): Promise<Spor
     betCount: Number(kpis.betCount) || 0,
     playerCount: Number(kpis.playerCount) || 0,
     activePlayerCount: Number(kpis.activePlayerCount) || 0,
+  };
+}
+
+/** KPIs from the live bets, with the current open exposure. */
+async function getLiveSportsKPIs(filter: SportsReportingFilter): Promise<SportsKPIs> {
+  const fallbackResult = await getSportsKPIsFromBets(filter);
+  const liveOpenExposure = await getCurrentOpenSportsExposure(filter);
+  return {
+    ...fallbackResult,
+    totalExposure: Math.max(fallbackResult.totalExposure, liveOpenExposure),
   };
 }
 
@@ -404,6 +410,10 @@ async function getSportsTrendsFromBets(filter: SportsReportingFilter): Promise<S
 export async function getSportsTrends(filter: SportsReportingFilter): Promise<SportsTrendPoint[]> {
   if (await rangeIncludesToday(filter)) {
     return await getSportsTrendsFromBets(filter);
+  }
+  const parts = splitAtTenantDays(filter, await getTenantTimezone(filter.tenant));
+  if (parts) {
+    return (await Promise.all(parts.map((p) => (p.wholeDays ? getSportsTrends(p.filter) : getSportsTrendsFromBets(p.filter))))).flat();
   }
 
   const conditions = buildConditions(filter);
