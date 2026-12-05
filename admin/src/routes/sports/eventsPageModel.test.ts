@@ -137,8 +137,8 @@ describe('filters', () => {
     assert.equal(countActiveEventFilters({ sport: undefined, timeRange: null }, '', null), 0)
   })
 
-  test('quick filter and option lists keep the legacy labels and order', () => {
-    assert.deepEqual(QUICK_FILTERS.map((f) => f.label), ['Live', 'High Liquidity', 'Favorite', 'Starting Soon'])
+  test('quick filter and option lists keep the legacy order, the labels in sentence case', () => {
+    assert.deepEqual(QUICK_FILTERS.map((f) => f.label), ['Live', 'High liquidity', 'Favorite', 'Starting soon'])
     assert.equal(isQuickFilter('favorite'), true)
     assert.equal(isQuickFilter('none'), false)
     assert.deepEqual(EVENT_SPORT_OPTIONS.map((o) => o.value), ['Cricket', 'Football', 'Tennis', 'Basketball', 'Horse Racing'])
@@ -237,22 +237,22 @@ describe('times', () => {
     assert.equal(formatCountdown(49 * HOUR_MS + 30 * MINUTE), '2d 1h')
   })
 
-  test('the table start tag: Finished first, then LIVE NOW, Started, or a countdown flagged inside the hour', () => {
+  test('the table start tag: Finished first, then Live now, Started, or a countdown flagged inside the hour', () => {
     const start = (ms: number) => new Date(NOW + ms).toISOString()
     const finishedLive = sportsEvent({ status: 'finished', inPlay: true })
     assert.equal(eventTimeUntil(finishedLive, NOW), 'Finished')
     assert.deepEqual(eventStartTag(finishedLive, NOW), { label: 'Finished', kind: 'finished' })
-    assert.deepEqual(eventStartTag(sportsEvent({ inPlay: true }), NOW), { label: 'LIVE NOW', kind: 'live' })
+    assert.deepEqual(eventStartTag(sportsEvent({ inPlay: true }), NOW), { label: 'Live now', kind: 'live' })
     assert.deepEqual(eventStartTag(sportsEvent({ startTime: start(-MINUTE) }), NOW), { label: 'Started', kind: 'plain' })
     assert.deepEqual(eventStartTag(sportsEvent({ startTime: start(30 * MINUTE) }), NOW), { label: '30m', kind: 'soon' })
     assert.deepEqual(eventStartTag(sportsEvent({ startTime: start(HOUR_MS) }), NOW), { label: '1h 0m', kind: 'plain' })
     assert.deepEqual(eventStartTag(sportsEvent({ startTime: start(26 * HOUR_MS) }), NOW), { label: '1d 2h', kind: 'plain' })
   })
 
-  test('the card start tag: IN PLAY, or its own countdown (no Finished), flagged inside the hour', () => {
+  test('the card start tag: In play, or its own countdown (no Finished), flagged inside the hour', () => {
     const start = (ms: number) => new Date(NOW + ms).toISOString()
     assert.equal(cardTimeUntil(start(-MINUTE), NOW), 'Started')
-    assert.deepEqual(cardStartTag(sportsEvent({ inPlay: true, startTime: start(10 * MINUTE) }), NOW), { label: 'IN PLAY', soon: false })
+    assert.deepEqual(cardStartTag(sportsEvent({ inPlay: true, startTime: start(10 * MINUTE) }), NOW), { label: 'In play', soon: false })
     assert.deepEqual(cardStartTag(sportsEvent({ startTime: start(-MINUTE) }), NOW), { label: 'Started', soon: false })
     assert.deepEqual(cardStartTag(sportsEvent({ startTime: start(20 * MINUTE) }), NOW), { label: '20m', soon: true })
     assert.deepEqual(
@@ -274,10 +274,10 @@ describe('cells', () => {
     assert.deepEqual(eventStatusBadge(sportsEvent({ status: 'closed' })), { label: 'Upcoming', tone: 'info' })
   })
 
-  test('the card status pill: the raw status upper-cased', () => {
-    assert.deepEqual(cardStatusPill('active'), { label: 'ACTIVE', tone: 'ok' })
-    assert.deepEqual(cardStatusPill('suspended'), { label: 'SUSPENDED', tone: 'warn' })
-    assert.deepEqual(cardStatusPill('finished'), { label: 'FINISHED', tone: 'neutral' })
+  test('the card status pill: the raw status in sentence case', () => {
+    assert.deepEqual(cardStatusPill('active'), { label: 'Active', tone: 'ok' })
+    assert.deepEqual(cardStatusPill('suspended'), { label: 'Suspended', tone: 'warn' })
+    assert.deepEqual(cardStatusPill('FINISHED'), { label: 'Finished', tone: 'neutral' })
   })
 
   test('liquidity health: the matched share in four steps', () => {
@@ -368,7 +368,7 @@ describe('the staged Advanced Filters form', () => {
   })
 
   test('each preset applies its one filter alone and stages just that filter', () => {
-    assert.deepEqual(EVENT_FILTER_PRESETS.map((p) => p.label), ['Live Now', 'Next 24h', 'Cricket Only'])
+    assert.deepEqual(EVENT_FILTER_PRESETS.map((p) => p.label), ['Live now', 'Next 24h', 'Cricket only'])
     assert.deepEqual(eventFilterPreset('live-now', NOW), {
       applied: { status: 'inplay' },
       staged: { ...EMPTY_STAGED_FILTERS, status: 'inplay' },

@@ -4,9 +4,8 @@ import {
   IconArrowsExchange,
   IconBook,
   IconClock,
-  IconFilter,
+  IconCopy,
   IconInbox,
-  IconRefresh,
   IconRestore,
   IconSparkles,
 } from '@tabler/icons-react'
@@ -14,18 +13,17 @@ import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { isToday as isTodayIST } from '@/shared/utils/date'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { copyToClipboard } from '@/shared/utils/clipboard'
 import { useRollbackSportsResult } from '../../../../modules/sports/results'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
-import { CopyButton } from '@/ui/components/CopyButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
-import { Spinner } from '@/ui/components/Spinner'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
+import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { RollbackModal } from './RollbackModal'
 import type { SportsResult } from '../../../../modules/sports/results'
 import {
@@ -38,7 +36,6 @@ import {
   isRecentDeclaration,
   marketCellLabel,
   marketTypeLabel,
-  resultCountLabel,
   resultDisplay,
   resultStatus,
   resultTintKind,
@@ -50,6 +47,7 @@ import {
   typeBadgeKind,
   type ResultTone,
 } from '../manualResultsModel'
+import { RESULT_STATUS_TABS_ID, type ResultStatusTab } from '../resultStatusTabs'
 import styles from '../ManualResultsPage.module.css'
 
 dayjs.extend(relativeTime)
@@ -58,6 +56,10 @@ interface ResultsTableProps {
   results: SportsResult[]
   fetching: boolean
   onRefetch: () => void
+  /** The card's head: the status tabs, the one search, the date range and Filters. */
+  head?: ReactNode
+  /** The status tab in view: the table is its panel. */
+  tab?: ResultStatusTab
   footer?: ReactNode
   error?: string
 }
@@ -88,7 +90,9 @@ const RESULT_TINT = {
 
 const STATUS_TONE: Record<ResultTone, 'ok' | 'neg'> = { ok: 'ok', neg: 'neg' }
 
-export function ResultsTable({ results, fetching, onRefetch, footer, error }: ResultsTableProps) {
+/** The page's one table card. It carries no title or Refresh: the toolbar counts the results and its menu
+ *  refreshes them. */
+export function ResultsTable({ results, fetching, onRefetch, head, tab, footer, error }: ResultsTableProps) {
   const { formatDate, formatTime, formatDateTime } = useFormatDate()
   const [rollbackOpen, setRollbackOpen] = useState(false)
   const [selectedResult, setSelectedResult] = useState<SportsResult | null>(null)
@@ -131,7 +135,7 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
   const columns: DataTableColumn<SportsResult>[] = [
     {
       key: 'scope',
-      header: 'Sport/League/Event',
+      header: 'Sport / league / event',
       cell: (result) => {
         const kind = resultTintKind(result.marketType)
         const TypeIcon = TYPE_ICON[kind]
@@ -142,18 +146,7 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
               <TypeIcon size={14} stroke={strokeFor(14)} />
             </span>
             <div className={styles.scopeText}>
-              <div className={styles.rowInline}>
-                <span className={styles.scopeLine} title={scope}>{scope}</span>
-                <span className={styles.copySlot}>
-                  <CopyButton
-                    size="sm"
-                    value={result.id}
-                    label={COPY_RESULT_ID.label}
-                    copiedLabel={COPY_RESULT_ID.copiedLabel}
-                    errorLabel={COPY_RESULT_ID.errorLabel}
-                  />
-                </span>
-              </div>
+              <span className={styles.scopeLine} title={scope}>{scope}</span>
               {isTodayIST(new Date(result.declaredAt)) ? <span className={clsx(styles.flag, styles.todayTag)}>Today</span> : null}
             </div>
           </div>
@@ -186,7 +179,7 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
         return (
           <div className={styles.resultCell}>
             <span className={clsx(styles.resultValue, RESULT_TINT[kind])}>{resultDisplay(result)}</span>
-            {result.rolledBackAt ? <span className={styles.rbTag} title="Rolled Back">RB</span> : null}
+            {result.rolledBackAt ? <span className={styles.rbTag} title="Rolled back">RB</span> : null}
           </div>
         )
       },
@@ -201,7 +194,7 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
     },
     {
       key: 'declaredBy',
-      header: 'Declared By',
+      header: 'Declared by',
       cell: (result) => (
         <div className={styles.stack}>
           <span className={styles.primaryLine}>{declaredByLabel(result)}</span>
@@ -214,7 +207,7 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
     },
     {
       key: 'declaredAt',
-      header: 'Declared At',
+      header: 'Declared at',
       cell: (result) => (
         <div className={styles.stack}>
           <span className={styles.primaryLine}>
@@ -231,7 +224,7 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
     },
     {
       key: 'rollbackInfo',
-      header: 'Rollback Info',
+      header: 'Rollback info',
       cell: (result) => {
         if (!result.rolledBackAt) return '—'
         const detailLines = rollbackDetailLines(
@@ -258,70 +251,48 @@ export function ResultsTable({ results, fetching, onRefetch, footer, error }: Re
         )
       },
     },
-    {
-      key: 'actions',
-      header: 'Actions',
-      align: 'right',
-      sticky: 'end',
-      cell: (result) => !result.rolledBackAt ? (
-        <Tooltip content="Rollback Result">
-          <IconButton
-            size="sm"
-            className={styles.rollbackButton}
-            label={rollbackActionLabel(result)}
-            icon={<IconRestore size={15} stroke={strokeFor(15)} />}
-            onClick={() => openRollback(result)}
-          />
-        </Tooltip>
-      ) : null,
-    },
   ]
 
   return (
-    <Card
-      title="Results"
-      sub={resultCountLabel(fetching, results.length)}
-      body="table"
-      tools={(
-        <Tooltip content="Refresh">
-          <IconButton
-            variant="bordered"
-            label="Refresh"
-            icon={fetching ? <Spinner size="sm" decorative /> : <IconRefresh size={16} stroke={strokeFor(16)} />}
-            aria-disabled={fetching || undefined}
-            aria-busy={fetching || undefined}
-            onClick={() => onRefetch()}
-          />
-        </Tooltip>
-      )}
-    >
-      <DataTable
-        columns={columns}
-        rows={results}
-        rowKey={(result) => result.id}
-        label="Sports results"
-        state={fetching ? 'loading' : error ? 'error' : 'ready'}
-        error={error}
-        onRetry={() => onRefetch()}
-        width="wide"
-        empty={(
-          <EmptyState
-            title="No results found"
-            description="Adjust your filters to see results"
-            icon={<IconInbox size={20} stroke={strokeFor(20)} />}
-            action={(
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<IconFilter size={15} stroke={strokeFor(15)} />}
-                onClick={() => toast({ title: 'Info', message: 'Adjust filters', tone: 'info', duration: 4500 })}
-              >
-                Adjust Filters
-              </Button>
-            )}
-          />
-        )}
-      />
+    <Card body="table">
+      {head}
+      <div
+        role={tab ? 'tabpanel' : undefined}
+        id={tab ? tabPanelId(RESULT_STATUS_TABS_ID, tab) : undefined}
+        aria-labelledby={tab ? tabId(RESULT_STATUS_TABS_ID, tab) : undefined}
+      >
+        <DataTable
+          columns={columns}
+          rows={results}
+          rowKey={(result) => result.id}
+          label="Sports results"
+          state={fetching ? 'loading' : error ? 'error' : 'ready'}
+          error={error}
+          onRetry={() => onRefetch()}
+          width="wide"
+          empty={<EmptyState title="No results found" icon={<IconInbox size={20} stroke={strokeFor(20)} />} />}
+          rowActions={(result) => ({
+            // The row's one icon: Rollback, for a result not yet rolled back. Copy result ID waits in the "…" menu.
+            primary: !result.rolledBackAt ? (
+              <Tooltip content="Rollback result">
+                <IconButton
+                  size="sm"
+                  className={styles.rollbackButton}
+                  label={rollbackActionLabel(result)}
+                  icon={<IconRestore size={15} stroke={strokeFor(15)} />}
+                  onClick={() => openRollback(result)}
+                />
+              </Tooltip>
+            ) : undefined,
+            menu: [{
+              key: 'copy',
+              label: COPY_RESULT_ID.label,
+              icon: <IconCopy size={15} stroke={strokeFor(15)} />,
+              onSelect: () => void copyToClipboard(result.id, COPY_RESULT_ID.copiedLabel),
+            }],
+          })}
+        />
+      </div>
       {footer}
       <RollbackModal
         open={rollbackOpen}

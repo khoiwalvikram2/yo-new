@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { DocumentNode } from 'graphql'
 import { EventHeaderStatsSection } from './EventHeaderStatsSection'
 
@@ -58,11 +58,25 @@ describe('event KPI panel contracts', () => {
       { ...harness.bets[4], userId: 'u3', createdAt: '2026-10-10T06:59:55Z' }, // settled: neither a player nor a recent bet
     ] }
     render(<EventHeaderStatsSection event={{ id: 'event-1' }} />)
-    const players = screen.getByText('Players').closest('[class*="stat"]')!
+    // Players sits in the Insights disclosure (closed, so the group is hidden)
+    const players = within(screen.getByRole('group', { name: 'More event statistics', hidden: true })).getByText('Players').closest('[class*="stat"]')!
     assert.ok(players.textContent?.includes('2'))
     assert.ok(screen.getByText('in the last minute'))
     const bets = screen.getByText('Bets').closest('[class*="stat"]')!
     assert.ok(bets.textContent?.includes('3')); assert.ok(bets.textContent?.includes('2'))
+  })
+  test('the four head figures make one strip with no glyphs; Players waits in a closed Insights disclosure', () => {
+    render(<EventHeaderStatsSection event={{ id: 'event-1' }} />)
+    const strip = screen.getByRole('group', { name: 'Event statistics' })
+    assert.deepEqual([...strip.children].map(segment => segment.firstElementChild?.firstElementChild?.textContent), ['Bets', 'Wagered', 'Potential payout', 'Exposure'])
+    assert.equal(strip.querySelectorAll('svg').length, 0)
+    const insights = screen.getByRole('button', { name: /Insights/ })
+    assert.equal(insights.getAttribute('aria-expanded'), 'false')
+    const more = document.getElementById(insights.getAttribute('aria-controls') ?? '') as HTMLElement
+    assert.equal(more.hidden, true)
+    fireEvent.click(insights)
+    assert.equal(more.hidden, false)
+    assert.deepEqual([...within(more).getByRole('group', { name: 'More event statistics' }).children].map(segment => segment.firstElementChild?.firstElementChild?.textContent), ['Players'])
   })
   test('skips absent events safely, retaining hook order when event data later arrives', () => {
     const { rerender } = render(<EventHeaderStatsSection event={undefined} />)

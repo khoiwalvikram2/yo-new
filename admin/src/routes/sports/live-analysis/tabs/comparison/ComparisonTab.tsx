@@ -7,6 +7,7 @@ import styles from '../../SportsLive.module.css';
 import React, { useMemo } from "react";
 import { useCurrency } from "@/shared/core/CurrencyContext";
 import { BarChartComponent } from "../../components/charts/BarChartComponent";
+import { sentenceCase } from '../../../pageText';
 
 interface ComparisonTabProps {
   dashboard: SportsLiveDashboard | null;
@@ -88,7 +89,7 @@ export const ComparisonTab: React.FC<ComparisonTabProps> = ({
   ];
   const sportTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'sportName', header: 'Sport', width: 150, cell: row => row.sportName }, ...financialColumns];
   const leagueTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'leagueName', header: 'League', width: 200, cell: row => row.leagueName }, ...financialColumns.filter(column => column.key !== 'totalLiability')];
-  const marketTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <Badge label={row.marketType?.toUpperCase() || 'UNKNOWN'} /> }, ...financialColumns];
+  const marketTableColumns: DataTableColumn<ComparisonRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <Badge label={sentenceCase(row.marketType) || 'Unknown'} /> }, ...financialColumns];
   const sportTable = useLiveTable(sportComparison, sportTableColumns, 10);
   const leagueTable = useLiveTable(leagueComparison, leagueTableColumns, 10);
   const marketTable = useLiveTable(marketTypeComparison, marketTableColumns, 10);

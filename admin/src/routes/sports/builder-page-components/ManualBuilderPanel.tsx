@@ -1,5 +1,4 @@
 import { Meter } from '@/ui/components/Meter'
-import { Notice } from '@/ui/components/Notice'
 import { Button } from '@/ui/components/Button'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { SportsSection } from './SportsSection'
@@ -30,7 +29,6 @@ export default function ManualBuilderPanel(props: Props) {
     <ol className={styles.steps} aria-label="Manual builder progress">{steps.map((label, index) => <li key={label} aria-current={index + 1 === step ? 'step' : undefined}>
       <StatusPill tone={index + 1 === step ? 'info' : 'muted'}>{index + 1}</StatusPill>{label}
     </li>)}</ol>
-    <Notice tone="info" title="Existing platform items">Already added markers identify leagues and events that are on your platform.</Notice>
     {step === 1 && <SportsSection sports={props.sports} selectedCount={props.selectedCount} onToggleSport={props.toggleSport} onSelectAll={props.selectAll} onClearAll={props.clearAll} />}
     {step === 2 && props.selectedSports.length > 0 && <LeaguesSection selectedSports={props.selectedSports} leaguesToShow={props.leaguesToShow}
       onToggleLeague={props.toggleLeague} onSelectAllLeaguesForSport={props.selectAllLeaguesForSport} onClearAllLeaguesForSport={props.clearAllLeaguesForSport}

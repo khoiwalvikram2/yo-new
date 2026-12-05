@@ -1,41 +1,64 @@
-/* Generic table-page rhythm (M:3361-3409). */
+/* Sports Results on the page grammar (the mockup's page=queue): the toolbar counts the results, one stat strip, then
+   one table card whose head holds the status tabs, the one search, the date range and Filters. Type is the
+   grammar's: tokens only, 400 text, 500 for a cell's primary line and the labels. */
 .content {
   display: grid;
   gap: 16px;
-  container-type: inline-size;
+  min-width: 0;
 }
 
-.headerActions,
 .footerActions,
 .rowInline,
 .secondary,
 .openBetsTitle,
-.switchRow,
-.tabLabel {
+.switchRow {
   display: flex;
   align-items: center;
 }
 
-.headerActions,
 .footerActions {
   gap: 8px;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+/* The card's head: the status tabs, then the search row (under them on a narrow card). The sport, league, event and
+   market type fold behind Filters; the date range pins itself in sight. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
+  padding: 20px 22px 12px;
 }
 
-.filterControl {
-  min-width: 138px;
-  flex: 1 1 138px;
+.statusTabs {
+  flex: none;
+  max-width: 100%;
 }
 
-.eventFilter,
+.filterBar {
+  padding: 0;
+}
+
+.head > :last-child {
+  flex: 1 1 560px;
+  min-width: 0;
+}
+
+.filterBar > :first-child {
+  flex-grow: 1;
+  max-width: none;
+}
+
+.filterBar > :first-child > * {
+  width: 100%;
+}
+
+.filterBar > div:not(:first-child) {
+  flex: 0 1 auto;
+}
+
 .dateFilter {
   min-width: 190px;
-  flex-basis: 190px;
 }
 
 /* Entity and result anatomy follows the sibling list recipes (M:2167-2223). */
@@ -90,7 +113,7 @@
 .marketName,
 .resultValue {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .scopeLine {
@@ -105,10 +128,6 @@
   min-width: 0;
 }
 
-.copySlot {
-  flex: none;
-}
-
 .flag,
 .typeTag,
 .rbTag,
@@ -120,7 +139,7 @@
   border: 1px solid var(--line);
   border-radius: var(--ui-radius);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
 }
@@ -206,7 +225,7 @@
   color: var(--neg-ink);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rollbackTag {
@@ -331,7 +350,7 @@
 
 .foundText {
   color: var(--pos-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .emptyText {
@@ -356,10 +375,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-}
-
-.wideField {
-  grid-column: 1 / -1;
 }
 
 .openBets {
@@ -452,11 +467,6 @@
   background: var(--h-vio-bg);
 }
 
-.blockIconAmber {
-  color: var(--h-amb);
-  background: var(--h-amb-bg);
-}
-
 .marketSwitches {
   display: grid;
   gap: 8px;
@@ -473,7 +483,7 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .tabs {
@@ -488,10 +498,6 @@
   padding-top: 16px;
 }
 
-.tabLabel {
-  gap: 6px;
-}
-
 .settingsTable {
   min-width: 0;
   overflow: hidden;
@@ -500,7 +506,7 @@
 .scopeSetting {
   min-width: 220px;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .switchCell,
@@ -514,32 +520,19 @@
   color: var(--neg-ink);
 }
 
-@container (max-width: 920px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @container (max-width: 560px) {
-  .stats,
   .formGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .wideField {
-    grid-column: auto;
   }
 }
 
 @media (max-width: 767px) {
-  .headerActions,
   .drawerFooter,
   .dialogFooter {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .headerActions > *,
   .footerActions > * {
     flex: 1 1 auto;
   }
@@ -547,12 +540,5 @@
   .footerActions {
     width: 100%;
     flex-wrap: wrap;
-  }
-
-  .filterControl,
-  .eventFilter,
-  .dateFilter {
-    min-width: 100%;
-    flex-basis: 100%;
   }
 }

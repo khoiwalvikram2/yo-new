@@ -27,7 +27,7 @@ describe('live statistics contracts', () => {
     // The finding's figures: open bets wagered 1,310 and would pay 43,100; settled wins (payouts) stay 0 on open bets.
     const metrics = liveMetrics('matka', { kpis: { wagered: 1310, payouts: 0, potentialPayouts: 43100 } }, null)
     const tile = (key: string) => metrics.find((metric) => metric.key === key)
-    assert.equal(tile('payouts')?.label, 'Potential Payouts')
+    assert.equal(tile('payouts')?.label, 'Potential payouts')
     assert.equal(tile('payouts')?.value, 43100)
     assert.equal(tile('exposure')?.value, 41790, 'net liability: potential payouts less the stakes already taken')
     assert.equal(tile('exposure')?.tooltip, 'Net liability if every open bet wins (Potential Payouts - Wagered)')
@@ -75,5 +75,15 @@ describe('live statistics contracts', () => {
     assert.deepEqual(liveMetrics('matka', { breakdown: {} }, null), [])
     const metrics = liveMetrics('sports', { kpis: { betsPerMin: NaN, activePlayers: Infinity } }, null)
     assert.ok(metrics.every((metric) => Number.isFinite(metric.value)))
+  })
+
+  test('every figure is named in sentence case', () => {
+    const kpis = { kpis: {} }
+    assert.deepEqual(liveMetrics('sports', kpis, null).map((metric) => metric.label),
+      ['Total stake', 'Liability', 'Markets', 'Players', 'Bets/min', 'Avg odds'])
+    assert.deepEqual(liveMetrics('casino', kpis, null).map((metric) => metric.label),
+      ['Wagered', 'GGR', 'RTP', 'Bets/min', 'Players', 'Payouts', 'House edge'])
+    assert.deepEqual(liveMetrics('matka', kpis, null).map((metric) => metric.label),
+      ['Wagered', 'Exposure', 'Bets/min', 'Players', 'Potential payouts', 'Total bets'])
   })
 })

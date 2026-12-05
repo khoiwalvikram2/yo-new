@@ -1,14 +1,7 @@
 import { Fragment, useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation } from '@apollo/client'
-import {
-  IconBallFootball,
-  IconChartLine,
-  IconDice,
-  IconDownload,
-  IconInbox,
-  IconInfoCircle,
-} from '@tabler/icons-react'
+import { IconInbox, IconInfoCircle } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -22,9 +15,11 @@ import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
+import { tabId, tabPanelId } from '@/ui/components/tabIds'
+import { sentenceCase } from '@/routes/sports/pageText'
+import { BET_DOMAIN_TABS_ID } from '../betDomainTabs'
 import {
   betColumnSet,
-  betCountLabel,
   betDomainLabel,
   betLiability,
   betOutcome,
@@ -52,6 +47,7 @@ import {
   type BetCampaign,
   type BetColumnSet,
   type BetDetailLine,
+  type BetDomain,
   type BetFigureTone,
   type BetItem,
   type CasinoBetItem,
@@ -86,39 +82,19 @@ function StatusBadge({ status }: { status: string }) {
   return <StatusPill tone={betStatusTone(status)}>{betStatusLabel(status)}</StatusPill>
 }
 
+/** Back and lay keep the exchange's own colours (the owner's choice); the word reads in sentence case. */
 function SideBadge({ side }: { side?: string | null }) {
   if (!side) return <Dash />
   return (
-    <span className={clsx(styles.tag, styles.upper, isBackSide(side) ? styles.hueBlu : styles.hueAmb)}>
-      {side}
+    <span className={clsx(styles.tag, isBackSide(side) ? styles.hueBlu : styles.hueAmb)}>
+      {sentenceCase(side)}
     </span>
   )
 }
 
-function DomainBadge({ typename }: { typename: string }) {
-  const label = betDomainLabel(typename)
-  if (label === 'Sports') {
-    return (
-      <span className={clsx(styles.tag, styles.hueGrn)}>
-        <IconBallFootball size={12} stroke={strokeFor(12)} aria-hidden="true" />
-        Sports
-      </span>
-    )
-  }
-  if (label === 'Casino') {
-    return (
-      <span className={clsx(styles.tag, styles.hueAmb)}>
-        <IconDice size={12} stroke={strokeFor(12)} aria-hidden="true" />
-        Casino
-      </span>
-    )
-  }
-  return (
-    <span className={clsx(styles.tag, styles.hueVio)}>
-      <IconChartLine size={12} stroke={strokeFor(12)} aria-hidden="true" />
-      Matka
-    </span>
-  )
+/** The domain is plain secondary text: the tab above the table names the one in view. */
+function DomainText({ typename }: { typename: string }) {
+  return <span className={styles.domain}>{betDomainLabel(typename)}</span>
 }
 
 function WalletBadge({ walletType }: { walletType?: string | null }) {
@@ -250,23 +226,28 @@ function CasinoDetailsCell({ row, roundDetail }: { row: CasinoBetItem; roundDeta
   )
 }
 
+/** The player's name (ink, a link to the profile when the bet names a player id) and the phone under it. */
 function PlayerCell({ row }: { row: BetItem }) {
   const label = row.userName ?? row.userId ?? '—'
   const title = row.userName ?? row.userId ?? undefined
-  if (row.userId) {
-    return (
-      <Link
-        to={`/players/profile/${row.userId}`}
-        className={clsx(styles.playerLink, styles.truncate, styles.nameCell)}
-        title={title}
-      >
-        {label}
-      </Link>
-    )
-  }
-  return (
+  const name = row.userId ? (
+    <Link
+      to={`/players/profile/${row.userId}`}
+      className={clsx(styles.playerLink, styles.truncate, styles.nameCell)}
+      title={title}
+    >
+      {label}
+    </Link>
+  ) : (
     <span className={clsx(styles.keyText, styles.truncate, styles.nameCell)} title={title}>
       {label}
+    </span>
+  )
+  if (!row.userPhone) return name
+  return (
+    <span className={styles.stack}>
+      {name}
+      <span className={styles.secondary}>{row.userPhone}</span>
     </span>
   )
 }
@@ -297,13 +278,13 @@ function SportsEventShort({ row }: { row: SportsBetItem }) {
   )
 }
 
+/** The matka market, its type (single, jodi…) on the line under it. */
 function MatkaMarketCell({ row }: { row: MatkaBetItem }) {
+  if (!row.matkaType) return <span className={styles.keyText}>{row.marketName || '—'}</span>
   return (
-    <span>
+    <span className={styles.stack}>
       <span className={styles.keyText}>{row.marketName || '—'}</span>
-      {row.matkaType ? (
-        <span className={clsx(styles.tag, styles.tagSmall, styles.hueVio, styles.capitalize)}>{row.matkaType}</span>
-      ) : null}
+      <span className={styles.secondary}>{sentenceCase(row.matkaType)}</span>
     </span>
   )
 }
@@ -330,7 +311,7 @@ function SportsResultCell({ row }: { row: SportsBetItem }) {
 }
 
 function MatkaResultCell({ row, bold }: { row: MatkaBetItem; bold?: boolean }) {
-  if (row.result) return <span className={clsx(styles.mono, bold && styles.semibold)}>{row.result}</span>
+  if (row.result) return <span className={clsx(styles.mono, bold && styles.keyText)}>{row.result}</span>
   return <OutcomeText status={row.status} />
 }
 
@@ -373,9 +354,8 @@ function commonColumns(ctx: ColumnContext): BetColumn[] {
         </span>
       ),
     },
-    { key: 'domain', header: 'Domain', minWidth: 85, cell: (row) => <DomainBadge typename={row.__typename} /> },
-    { key: 'name', header: 'Name', minWidth: 110, cell: (row) => <PlayerCell row={row} /> },
-    { key: 'phone', header: 'Phone', minWidth: 110, cell: (row) => row.userPhone || '—' },
+    { key: 'domain', header: 'Domain', minWidth: 70, cell: (row) => <DomainText typename={row.__typename} /> },
+    { key: 'player', header: 'Player', minWidth: 130, cell: (row) => <PlayerCell row={row} /> },
     { key: 'wallet', header: 'Wallet', minWidth: 70, cell: (row) => <WalletBadge walletType={row.walletType} /> },
     { key: 'campaign', header: 'Campaign', minWidth: 110, cell: (row) => <CampaignCell campaign={row.campaign} /> },
   ]
@@ -476,7 +456,7 @@ function casinoColumns(ctx: ColumnContext): BetColumn[] {
     },
     {
       key: 'winAmount',
-      header: 'Win Amt',
+      header: 'Win amount',
       align: 'right',
       minWidth: 90,
       cell: asCasino((row) => <AmountCell value={row.winAmount} currency={row.currency} formatAmount={ctx.formatAmount} />),
@@ -510,21 +490,19 @@ function matkaColumns(ctx: ColumnContext): BetColumn[] {
       key: 'session',
       header: 'Session',
       minWidth: 80,
-      cell: asMatka((row) => <span className={styles.upper}>{row.marketSession || '—'}</span>),
+      cell: asMatka((row) => (row.marketSession ? sentenceCase(row.marketSession) : '—')),
     },
     {
       key: 'bidType',
-      header: 'Bid Type',
+      header: 'Bid type',
       minWidth: 80,
-      cell: asMatka((row) => (
-        <span className={clsx(styles.tag, styles.hueInd, styles.upper)}>{row.bidType || '—'}</span>
-      )),
+      cell: asMatka((row) => (row.bidType ? sentenceCase(row.bidType) : '—')),
     },
     {
       key: 'numbers',
       header: 'Numbers',
       minWidth: 90,
-      cell: asMatka((row) => <span className={clsx(styles.mono, styles.strong)}>{row.betNumbers || '—'}</span>),
+      cell: asMatka((row) => <span className={clsx(styles.mono, styles.keyText)}>{row.betNumbers || '—'}</span>),
     },
     {
       key: 'stake',
@@ -544,7 +522,7 @@ function matkaColumns(ctx: ColumnContext): BetColumn[] {
     },
     {
       key: 'potentialWin',
-      header: 'Potential Win',
+      header: 'Potential win',
       align: 'right',
       minWidth: 100,
       cell: asMatka((row) => (
@@ -569,7 +547,7 @@ function allColumns(ctx: ColumnContext): BetColumn[] {
     ...commonColumns(ctx),
     {
       key: 'event_game',
-      header: 'Event / Game',
+      header: 'Event / game',
       minWidth: 180,
       cell: (row) => {
         if (row.__typename === 'SportsBet') return <SportsEventShort row={row} />
@@ -581,12 +559,12 @@ function allColumns(ctx: ColumnContext): BetColumn[] {
     },
     {
       key: 'market_vendor',
-      header: 'Market / Vendor',
+      header: 'Market / vendor',
       minWidth: 120,
       cell: (row) => {
         if (row.__typename === 'SportsBet') return <TruncatedText value={row.marketName} className={styles.narrowCell} />
         if (row.__typename === 'CasinoBet') return <TruncatedText value={row.vendorName} className={styles.narrowCell} />
-        return <span className={styles.upper}>{row.bidType || '—'}</span>
+        return row.bidType ? sentenceCase(row.bidType) : '—'
       },
     },
     {
@@ -668,25 +646,25 @@ function betColumns(set: BetColumnSet, ctx: ColumnContext): BetColumn[] {
 
 type BetListTableProps = {
   items: BetItem[]
-  total: number
   loading: boolean
   /** The list query's error message: the table says so and offers a retry (the page raises the toast). */
   error?: string | null
   onRetry?: () => void
-  /** Export all rows matching current list filters (not only the current page). */
-  onExportAll: () => Promise<void>
-  exportLoading?: boolean
+  /** The card's head: the domain tabs, the one search, the period and the Filters button. */
+  head?: ReactNode
+  /** The domain tab in force: the table is its panel. */
+  domain?: BetDomain
   footer?: ReactNode
 }
 
+/** The page's one table card. It carries no title: the toolbar names the page and counts the bets. */
 export function BetListTable({
   items,
-  total,
   loading,
   error,
   onRetry,
-  onExportAll,
-  exportLoading = false,
+  head,
+  domain,
   footer,
 }: BetListTableProps) {
   const { formatAmount } = useCurrency()
@@ -737,39 +715,30 @@ export function BetListTable({
   )
 
   return (
-    <Card
-      title="Bet List"
-      sub={betCountLabel(total)}
-      body="table"
-      tools={(
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<IconDownload size={15} stroke={strokeFor(15)} />}
-          loading={exportLoading}
-          onClick={() => void onExportAll()}
-          disabled={total === 0 || loading}
-        >
-          Export Excel
-        </Button>
-      )}
-    >
-      <DataTable
-        columns={columns}
-        rows={items}
-        rowKey={betRowKey}
-        label="Bets"
-        state={error && !loading ? 'error' : loading ? 'loading' : 'ready'}
-        error={error ?? undefined}
-        onRetry={onRetry}
-        width="wide"
-        empty={(
-          <EmptyState
-            title="No bets found"
-            icon={<IconInbox size={20} stroke={strokeFor(20)} />}
-          />
-        )}
-      />
+    <Card body="table">
+      {head}
+      <div
+        role={domain ? 'tabpanel' : undefined}
+        id={domain ? tabPanelId(BET_DOMAIN_TABS_ID, domain) : undefined}
+        aria-labelledby={domain ? tabId(BET_DOMAIN_TABS_ID, domain) : undefined}
+      >
+        <DataTable
+          columns={columns}
+          rows={items}
+          rowKey={betRowKey}
+          label="Bets"
+          state={error && !loading ? 'error' : loading ? 'loading' : 'ready'}
+          error={error ?? undefined}
+          onRetry={onRetry}
+          width="wide"
+          empty={(
+            <EmptyState
+              title="No bets found"
+              icon={<IconInbox size={20} stroke={strokeFor(20)} />}
+            />
+          )}
+        />
+      </div>
       {footer}
     </Card>
   )

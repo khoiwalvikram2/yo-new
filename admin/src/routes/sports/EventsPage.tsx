@@ -1,9 +1,8 @@
 import { useState, useMemo, useId, type ReactNode } from "react";
 import {
+  IconAdjustmentsHorizontal,
   IconBolt,
-  IconClearAll,
   IconClock,
-  IconFilter,
   IconFlame,
   IconLayoutGrid,
   IconRefresh,
@@ -21,11 +20,11 @@ import { Badge } from "@/ui/components/Badge";
 import { Button } from "@/ui/components/Button";
 import { Card } from "@/ui/components/Card";
 import { FilterBar } from "@/ui/components/FilterBar";
+import { MenuItem } from "@/ui/components/Menu";
 import { Page } from "@/ui/components/Page";
 import { PageHeader } from "@/ui/components/PageHeader";
 import { SearchField } from "@/ui/components/SearchField";
 import { SegmentedControl, type SegmentedOption } from "@/ui/components/SegmentedControl";
-import { Switch } from "@/ui/components/Switch";
 import { Tabs, type TabItem } from "@/ui/components/Tabs";
 import { tabId, tabPanelId } from "@/ui/components/tabIds";
 import { strokeFor } from "@/ui/components/icons";
@@ -48,6 +47,7 @@ import {
   type QuickFilter,
 } from "./eventsPageModel";
 import { RBACGuard } from "@/shared/core/RBACGuard";
+import { toolbarLine } from "./pageText";
 import styles from "./EventsPage.module.css";
 
 export default function EventsPage() {
@@ -80,15 +80,40 @@ const VIEW_TABS: readonly TabItem<"table" | "cards">[] = [
 ];
 
 /** The legacy count badge, with the number also said in words for assistive tech. */
-function FilterCount({ count, label, tone = "soft" }: { count: number; label: string; tone?: "soft" | "solid" }) {
+function FilterCount({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null;
   return (
     <span className={styles.filterCount}>
-      <Badge count={count} tone={tone} aria-hidden="true" />
+      <Badge count={count} tone="soft" aria-hidden="true" />
       <span className={styles.visuallyHidden}>{label}</span>
     </span>
   );
 }
+
+interface AdvancedFiltersToggleProps {
+  open: boolean;
+  controls: string;
+  count: number;
+  onToggle: () => void;
+}
+
+/** Opens the staged Advanced filters under the card's head. It stays in the bar (pinned) on a narrow card, so it
+ *  never folds into the kit's own Filters popover. */
+function AdvancedFiltersToggle({ open, controls, count, onToggle }: AdvancedFiltersToggleProps) {
+  return (
+    <Button
+      size="sm"
+      icon={<IconAdjustmentsHorizontal size={15} stroke={strokeFor(15)} />}
+      aria-expanded={open}
+      aria-controls={open ? controls : undefined}
+      onClick={onToggle}
+    >
+      Filters
+      <FilterCount count={count} label={`, ${count} applied`} />
+    </Button>
+  );
+}
+AdvancedFiltersToggle.filterBarPinned = true;
 
 function EventsPageContent() {
   const { viewMode, setViewMode, favoriteEvents } = useSportsEventsStore();
@@ -167,19 +192,16 @@ function EventsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Sports Events"
-        sub="Monitor and manage live and upcoming sporting events"
-        actions={
+        sub={toolbarLine(pageEyebrow, data ? eventCountLabel(filteredEvents.length) : null)}
+        menu={
           <>
-            <Switch label="Auto-refresh" checked={autoRefresh} onChange={setAutoRefresh} />
-            <Button
-              icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-              loading={loading}
-              onClick={handleRefresh}
-            >
+            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={handleRefresh}>
               Refresh
-            </Button>
+            </MenuItem>
+            <MenuItem type="checkbox" checked={autoRefresh} onSelect={() => setAutoRefresh(!autoRefresh)}>
+              Auto-refresh
+            </MenuItem>
           </>
         }
       />
@@ -187,83 +209,45 @@ function EventsPageContent() {
       <div className={styles.content}>
         <EventsStats stats={stats} liability={liabilityDisplay} />
 
-        <FilterBar
-          label="Event filters"
-          activeCount={activeFilterCount}
-          onClearAll={handleClearFilters}
-          search={
-            <SearchField
-              label="Search events"
-              placeholder="Search events..."
+        {/* The page's one table card: no title (the toolbar names the page and counts the events); its head holds
+            the quick filters, the one search, the Filters toggle and the view switch. */}
+        <Card body="table">
+          <div className={styles.head}>
+            <SegmentedControl<QuickFilterValue>
+              className={styles.quick}
+              label="Quick filters"
               size="sm"
-              value={searchQuery}
-              onChange={setSearchQuery}
+              value={quickFilter ?? NO_QUICK_FILTER}
+              options={QUICK_FILTER_OPTIONS}
+              onChange={(value) =>
+                setQuickFilter(isQuickFilter(value) && value !== quickFilter ? value : null)
+              }
             />
-          }
-        >
-          <SegmentedControl<QuickFilterValue>
-            className={styles.quick}
-            label="Quick filters"
-            size="sm"
-            value={quickFilter ?? NO_QUICK_FILTER}
-            options={QUICK_FILTER_OPTIONS}
-            onChange={(value) =>
-              setQuickFilter(isQuickFilter(value) && value !== quickFilter ? value : null)
-            }
-          />
-          <Button
-            size="sm"
-            variant={showFilters ? "primary" : "secondary"}
-            icon={<IconFilter size={15} stroke={strokeFor(15)} />}
-            aria-expanded={showFilters}
-            aria-controls={showFilters ? filtersPanelId : undefined}
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            Filters
-            <FilterCount count={activeFilterCount} label={`, ${activeFilterCount} applied`} />
-          </Button>
-        </FilterBar>
-
-        {showFilters ? (
-          <Card
-            id={filtersPanelId}
-            title="Advanced Filters"
-            sub="Refine your search with detailed filter criteria"
-            tools={
-              <>
-                <FilterCount
-                  count={activeFilterCount}
-                  tone="solid"
-                  label={`${activeFilterCount} applied`}
-                />
-                <Button
+            <FilterBar
+              className={styles.filterBar}
+              label="Event filters"
+              activeCount={activeFilterCount}
+              onClearAll={handleClearFilters}
+              search={
+                <SearchField
+                  label="Search events"
+                  placeholder="Search events"
                   size="sm"
-                  variant="danger"
-                  icon={<IconClearAll size={15} stroke={strokeFor(15)} />}
-                  onClick={handleClearFilters}
-                  disabled={activeFilterCount === 0}
-                >
-                  Clear All
-                </Button>
-              </>
-            }
-          >
-            <EventsFilters
-              key={filtersFormKey}
-              onFilter={setFilters}
-              loading={loading}
-              initialValues={filters}
-              competitionOptions={competitionOptions}
-            />
-          </Card>
-        ) : null}
-
-        <Card
-          title="Events Management"
-          sub={eventCountLabel(filteredEvents.length)}
-          body="table"
-          tools={
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                />
+              }
+            >
+              <AdvancedFiltersToggle
+                open={showFilters}
+                controls={filtersPanelId}
+                count={activeFilterCount}
+                onToggle={() => setShowFilters(!showFilters)}
+              />
+            </FilterBar>
             <Tabs
+              className={styles.viewTabs}
+              variant="segmented"
               label="Events view"
               idPrefix={VIEW_TABS_ID}
               size="sm"
@@ -271,8 +255,20 @@ function EventsPageContent() {
               items={VIEW_TABS}
               onChange={setViewMode}
             />
-          }
-        >
+          </div>
+
+          {showFilters ? (
+            <section id={filtersPanelId} aria-label="Advanced filters" className={styles.advanced}>
+              <EventsFilters
+                key={filtersFormKey}
+                onFilter={setFilters}
+                loading={loading}
+                initialValues={filters}
+                competitionOptions={competitionOptions}
+              />
+            </section>
+          ) : null}
+
           <div
             className={styles.viewPanel}
             role="tabpanel"

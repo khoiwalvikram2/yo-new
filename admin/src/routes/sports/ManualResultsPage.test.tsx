@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, test, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import ManualResultsPage from './ManualResultsPage'
 
 const state = vi.hoisted(() => ({
@@ -58,20 +59,23 @@ vi.mock('./manual-results/components/FiltersBar', () => ({
     <div>
       <span>Search value: {String(filters.search ?? '')}</span>
       <button type="button" onClick={() => onChangeFilters({ ...filters, search: '  goal  ', page: 1 })}>Set search</button>
+      <button type="button" onClick={() => onChangeFilters({ ...filters, rolledBack: true, page: 1 })}>Rolled back tab</button>
       <button type="button" onClick={onClearAll}>Clear all</button>
     </div>
   ),
 }))
 
 vi.mock('./manual-results/components/ResultsTable', () => ({
-  ResultsTable: ({ results, fetching, error, onRefetch, footer }: {
+  ResultsTable: ({ results, fetching, error, onRefetch, head, footer }: {
     results: Array<{ id: string }>
     fetching: boolean
     error?: string
     onRefetch: () => void
+    head?: ReactNode
     footer?: ReactNode
   }) => (
     <section aria-label="Results test double">
+      {head}
       <span>{fetching ? 'Loading rows' : `${results.length} rows`}</span>
       {error ? <span>{error}</span> : null}
       <button type="button" onClick={onRefetch}>Refresh rows</button>
@@ -96,16 +100,26 @@ function Location() {
   return <div data-testid="location">{useLocation().pathname}</div>
 }
 
-function renderPage(initial = '/sports/manual-results') {
-  return render(
+/* The shell's toolbar, when the test asks for it: it records what the page hands over (title, the small line). */
+const toolbar = { head: null as PageHeaderSlotValue | null }
+const toolbarSlot = { set: (value: PageHeaderSlotValue | null) => { toolbar.head = value } }
+
+function renderPage(initial = '/sports/manual-results', { inShell = false } = {}) {
+  const page = (
     <MemoryRouter initialEntries={[initial]}>
       <Location />
       <Routes>
         <Route path="/sports/manual-results" element={<ManualResultsPage />} />
         <Route path="/sports/events" element={<div>Events destination</div>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+  return render(inShell ? <PageHeaderSlotContext.Provider value={toolbarSlot}>{page}</PageHeaderSlotContext.Provider> : page)
+}
+
+async function menuItem(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole('menuitem', { name })
 }
 
 beforeEach(() => {
@@ -119,6 +133,7 @@ beforeEach(() => {
   state.error = null
   state.refetch.mockReset().mockResolvedValue(undefined)
   state.guardCalls = []
+  toolbar.head = null
 })
 
 describe('/sports/manual-results page orchestration', () => {
@@ -142,31 +157,51 @@ describe('/sports/manual-results page orchestration', () => {
     assert.equal(state.queryCalls.length, 0)
   })
 
-  test('opens and closes both page drawers', () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Declare Result' }))
-    assert.ok(screen.getByRole('dialog', { name: 'Declare Sports Result' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close declare' }))
-    assert.equal(screen.queryByRole('dialog', { name: 'Declare Sports Result' }), null)
-    fireEvent.click(screen.getByRole('button', { name: 'Auto Results Settings' }))
-    assert.ok(screen.getByRole('dialog', { name: 'Auto Results Settings' }))
+  test('the toolbar counts the results under the page group', async () => {
+    renderPage(undefined, { inShell: true })
+    await waitFor(() => assert.equal(toolbar.head?.sub, 'Trading · 37 results'))
+    cleanup()
+    state.total = 4559
+    renderPage(undefined, { inShell: true })
+    await waitFor(() => assert.equal(toolbar.head?.sub, 'Trading · 4,559 results'))
+    assert.equal(toolbar.head?.title, 'Sports Results')
   })
 
-  test('sends trimmed two-character search and Clear all restores the full defaults', () => {
+  test('opens and closes both page drawers: Declare result is the one ink button, the settings sit in the menu', async () => {
+    renderPage()
+    assert.equal(screen.queryByRole('button', { name: 'Auto Results Settings' }) === null, true)
+    fireEvent.click(screen.getByRole('button', { name: 'Declare result' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Declare Sports Result' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close declare' }))
+    assert.equal(screen.queryByRole('dialog', { name: 'Declare Sports Result' }) === null, true)
+    fireEvent.click(await menuItem('Auto results settings'))
+    await waitFor(() => assert.ok(screen.getByRole('dialog', { name: 'Auto Results Settings' })))
+  })
+
+  test('Refresh in the menu reloads the list', async () => {
+    renderPage()
+    fireEvent.click(await menuItem('Refresh'))
+    await waitFor(() => assert.equal(state.refetch.mock.calls.length, 1))
+  })
+
+  test('sends trimmed two-character search and Clear all restores the defaults, keeping the status tab', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Set search' }))
     assert.equal(state.queryCalls.at(-1)?.search, 'goal')
+    fireEvent.click(screen.getByRole('button', { name: 'Rolled back tab' }))
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     const last = state.queryCalls.at(-1)
     assert.equal(last?.search, undefined)
     assert.equal(last?.limit, 20)
     assert.equal(last?.sort, 'createdAt:desc')
+    assert.equal(last?.rolledBack, true, 'the tab in view stays')
   })
 
   test('wires refresh and the embedded pager without losing page size', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Refresh rows' }))
     assert.equal(state.refetch.mock.calls.length, 1)
+    assert.equal(screen.getByRole('navigation', { name: 'Pagination' }).querySelector('p')?.textContent, '1–20 of 37')
     const pageSize = screen.getByLabelText(/Rows per page/)
     fireEvent.change(pageSize, { target: { value: '50' } })
     await waitFor(() => assert.equal(state.queryCalls.at(-1)?.limit, 50))

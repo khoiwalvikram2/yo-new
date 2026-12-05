@@ -50,6 +50,12 @@ async function manualReview() {
   fireEvent.click(screen.getByRole('button', { name: 'Review & Continue' }))
   await screen.findByRole('heading', { name: 'Review Selections' })
 }
+// A saved configuration's History and Delete sit in its row's "…" menu; Run now is the row's one icon.
+async function rowMenuItem(row: HTMLElement, name: string) {
+  fireEvent.click(within(row).getByRole('button', { name: /^More actions for/ }))
+  return screen.findByRole('menuitem', { name })
+}
+function savedRow(index = 1) { return within(screen.getByRole('table', { name: 'Saved auto configurations' })).getAllByRole('row')[index] }
 async function auto() {
   await screen.findByRole('checkbox', { name: 'Cricket' }, FIRST_RENDER); fireEvent.click(screen.getByRole('tab', { name: 'Auto' }))
   await screen.findByRole('table', { name: 'Saved auto configurations' })
@@ -107,12 +113,12 @@ test('saved status toggle retains all configuration fields and its uiToast conte
 })
 test('saved per-sport Run and Run All include inactive configurations exactly as before', async () => {
   page(); await auto(); const table = screen.getByRole('table', { name: 'Saved auto configurations' }); const row = within(table).getAllByRole('row')[1]
-  await act(async () => { fireEvent.click(within(row).getByRole('button', { name: 'Run' })) }); await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Run All Now' }) as HTMLButtonElement).disabled, false))
+  await act(async () => { fireEvent.click(within(row).getByRole('button', { name: 'Run now for Cricket' })) }); await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Run All Now' }) as HTMLButtonElement).disabled, false))
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Run All Now' })) }); await waitFor(() => assert.equal(calls.filter(call => call.name === 'RunAutoNow').length, 3))
   assert.deepEqual(calls.filter(call => call.name === 'RunAutoNow').map(call => call.variables), [{ sportId: 'sport-cricket', leagueCodes: ['platform-ipl'] }, { sportId: 'sport-cricket', leagueCodes: ['platform-ipl'] }, { sportId: 'sport-football', leagueCodes: [] }])
 })
 test('history uses server pages of 10, and requires explicit clear confirmation with refusal/retry', async () => {
-  page(); await auto(); fireEvent.click(within(screen.getByRole('table', { name: 'Saved auto configurations' })).getAllByRole('button', { name: 'History' })[0])
+  page(); await auto(); fireEvent.click(await rowMenuItem(savedRow(), 'History'))
   const drawer = await screen.findByRole('dialog', { name: 'Run History · Cricket' }); const table = await within(drawer).findByRole('table', { name: 'Auto run history' })
   assert.equal(within(table).getAllByRole('row').length, 11); assert.deepEqual(calls.find(call => call.name === 'ListAutoRuns')?.variables, { sportId: 'sport-cricket', limit: 10, offset: 0 })
   fireEvent.click(within(drawer).getByRole('button', { name: 'Next page' })); await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 3)); assert.ok(calls.some(call => call.name === 'ListAutoRuns' && call.variables.offset === 10))
@@ -124,7 +130,7 @@ test('history uses server pages of 10, and requires explicit clear confirmation 
   assert.deepEqual(calls.find(call => call.name === 'DeleteAutoRuns')?.variables, { sportId: 'sport-cricket' })
 })
 test('delete configuration stays open on refusal and successful explicit retry removes only selected sport', async () => {
-  page(); await auto(); fireEvent.click(screen.getByRole('button', { name: 'Delete configuration for Cricket' })); const confirm = await screen.findByRole('alertdialog', { name: 'Delete Configuration?' }); assert.equal(calls.some(call => call.name === 'DeleteAutoConfig'), false)
+  page(); await auto(); fireEvent.click(await rowMenuItem(savedRow(), 'Delete configuration')); const confirm = await screen.findByRole('alertdialog', { name: 'Delete Configuration?' }); assert.equal(calls.some(call => call.name === 'DeleteAutoConfig'), false)
   state.refuse = 'DeleteAutoConfig'; await act(async () => { fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' })) }); await screen.findByText('Preview action refused'); assert.equal(state.configs.length, 2)
   state.refuse = undefined; await act(async () => { fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' })) }); await waitFor(() => assert.equal(Boolean(screen.queryByRole('alertdialog', { name: 'Delete Configuration?' })), false))
   assert.deepEqual(calls.find(call => call.name === 'DeleteAutoConfig')?.variables, { sportId: 'sport-cricket' }); assert.deepEqual(state.configs.map(config => config.sportId), ['sport-football'])
@@ -150,10 +156,29 @@ test('a history longer than one read says so, and Load older changes brings the 
   page(); await screen.findByRole('checkbox', { name: 'Cricket' }, FIRST_RENDER); fireEvent.click(screen.getByRole('tab', { name: 'Audits' }))
   await screen.findByRole('table', { name: 'Builder audits' })
   await screen.findByText('The newest 200 changes of each kind are shown; older ones are not loaded')
-  assert.match(document.body.textContent ?? '', / of 200(?!\d)/)
+  assert.ok(document.body.textContent?.includes('1–15 of 200'))
   fireEvent.click(screen.getByRole('button', { name: 'Load older changes' }))
-  await waitFor(() => assert.match(document.body.textContent ?? '', / of 213(?!\d)/, 'the older changes were not loaded'))
+  await waitFor(() => assert.ok(document.body.textContent?.includes('1–15 of 213'), 'the older changes were not loaded'))
   assert.deepEqual(calls.filter(call => call.name === 'ListSportsBuilderAudit').map(call => call.variables), [{ limit: 200 }, { limit: 400 }])
   assert.equal(screen.queryByRole('button', { name: 'Load older changes' }), null, 'nothing older is left to load')
-  assert.ok(screen.getByText('Latest activity across Manual and Auto'))
+  assert.ok(screen.getByText('213 changes'), 'the card head says how many changes it holds')
+})
+test('page grammar: segmented modes, no filler notice, one ink button on Auto, a two-line action cell and sentence-case run status', async () => {
+  page(); await screen.findByRole('checkbox', { name: 'Cricket' }, FIRST_RENDER)
+  assert.match(screen.getByRole('tablist', { name: 'Builder mode' }).className, /seg/)
+  assert.equal(screen.queryByText('Existing platform items'), null, 'the marker note moved to the cards that show the marker')
+  assert.equal(screen.queryByText('Choose the sports you want to add to your platform'), null)
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to Leagues' })); await screen.findByRole('checkbox', { name: 'Indian Premier League' })
+  assert.ok(screen.getByText('Already added marks leagues and events already on your platform'))
+  fireEvent.click(screen.getByRole('tab', { name: 'Auto' })); await screen.findByRole('table', { name: 'Saved auto configurations' })
+  const ink = screen.getAllByRole('button').filter(button => /primary/.test(button.className))
+  assert.deepEqual(ink.map(button => button.textContent), ['Run All Now'])
+  const row = savedRow()
+  assert.equal(within(row).getAllByRole('button').filter(button => !/^More actions for/.test(button.getAttribute('aria-label') ?? '')).length <= 1 + within(row).queryAllByRole('switch').length, true)
+  assert.equal(within(row).queryByRole('button', { name: 'History' }), null)
+  assert.equal(within(row).queryByText(/^(success|failure|never|running)$/), null, 'run status reads in sentence case')
+  fireEvent.click(screen.getByRole('tab', { name: 'Audits' })); const table = await screen.findByRole('table', { name: 'Builder audits' })
+  const action = within(table).getAllByRole('row')[1].querySelectorAll('td')[1]
+  assert.equal(action.querySelectorAll(':scope > div > *').length <= 2, true, 'one primary and one secondary line')
+  assert.match(action.textContent ?? '', /(Manual|Auto) · /)
 })

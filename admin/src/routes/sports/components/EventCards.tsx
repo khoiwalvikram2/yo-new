@@ -23,8 +23,8 @@ import {
 } from '../eventsPageModel'
 import styles from '../EventsPage.module.css'
 
-/* The card's call to action, the full-width primary button (kit Button primary sm, block). */
-const VIEW_DETAILS_CLASS = clsx(buttonClassName({ variant: 'primary', size: 'sm', block: true }), styles.viewLink)
+/* The card's link to the event, a full-width secondary button: the page keeps its one ink button. */
+const VIEW_DETAILS_CLASS = buttonClassName({ variant: 'secondary', size: 'sm', block: true })
 
 interface EventCardsProps {
   events: SportsEvent[]
@@ -109,7 +109,7 @@ export function EventCards({ events, loading = false, error, onRetry }: EventCar
                 {event.inPlay ? (
                   <span className={styles.liveNow}>
                     <span className={styles.liveNowDot} aria-hidden="true" />
-                    Live Now
+                    Live now
                   </span>
                 ) : (
                   <span className={styles.tileStart}>
@@ -141,7 +141,7 @@ export function EventCards({ events, loading = false, error, onRetry }: EventCar
                   <div className={clsx(styles.tileFact, styles.tileFactRow)}>
                     <span className={styles.factLabel}>
                       <IconClock size={12} stroke={strokeFor(12)} aria-hidden="true" />
-                      Last Bet
+                      Last bet
                     </span>
                     <span className={styles.lastBet}>
                       {formatTimeSince(event.lastBetAt, now, (instant) => formatDate(instant, 'MMM d'))}
@@ -161,7 +161,7 @@ export function EventCards({ events, loading = false, error, onRetry }: EventCar
                   />
                   {event.betsCount !== undefined && event.betsCount !== null ? (
                     <div className={clsx(styles.factLine, styles.factLineRule)}>
-                      <span className={styles.factLabel}>Total Bets</span>
+                      <span className={styles.factLabel}>Total bets</span>
                       <span className={styles.strong}>{event.betsCount.toLocaleString()}</span>
                     </div>
                   ) : null}
@@ -170,7 +170,7 @@ export function EventCards({ events, loading = false, error, onRetry }: EventCar
 
               <Link to={eventDetailPath(event.id)} className={VIEW_DETAILS_CLASS} aria-label={`View details for ${event.name}`}>
                 <IconEye size={14} stroke={strokeFor(14)} aria-hidden="true" />
-                View Details
+                View details
               </Link>
             </li>
           )

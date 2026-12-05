@@ -14,7 +14,7 @@ interface LeaguesSectionProps {
 }
 export function LeaguesSection(props: LeaguesSectionProps) {
   const { selectedSports, leaguesToShow, leaguesExpanded, leaguesLoadingBySport } = props
-  return <Card title="Select Leagues" sub="Choose competitions from your selected sports" tools={<div className={styles.actions}>
+  return <Card title="Select Leagues" sub="Already added marks leagues and events already on your platform" tools={<div className={styles.actions}>
     <Button size="sm" onClick={props.onExpandAllLeagues}>Expand all</Button><Button size="sm" onClick={props.onCollapseAllLeagues}>Collapse all</Button>
   </div>}><div className={styles.stack}>
     {props.loading ? <LoadingState label="Loading leagues" /> : <>

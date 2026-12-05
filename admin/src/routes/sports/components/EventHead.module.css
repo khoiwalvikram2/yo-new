@@ -53,82 +53,27 @@
   margin-right: 8px;
 }
 
-.auto {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 4px;
-}
-
-.autoNote {
-  color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-}
-
 @media (max-width: 767px) {
-  .desktopLabel,
-  .fullscreen {
+  .desktopLabel {
     display: none;
   }
 }
 
-.barIcon[aria-pressed='true'] { background: var(--acc-soft); color: var(--acc-ink); }
-.auto [role='switch'] { font-weight: 600; }
 
-/* ---- stats: the kit's .stats.ev-stats, one row of compact tiles that steps to 3 and then 2 columns with
-   the room the page gives it */
+/* ---- stats: one strip of four figures; Players waits under it in a closed Insights disclosure */
 .statsFrame {
-  min-width: 0;
-  container-type: inline-size;
-}
-
-.stats {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
-/* The kit steps at 1240px of its whole app frame; this frame is the page's content column only, so the
-   same look (five across on a laptop) steps at 1000px. Below it: three across on six tracks, so a short
-   last row splits its width instead of leaving a hole (five tiles go 3 + 2 halves, four go 2 + 2). */
-@container (max-width: 999px) {
-  .stats {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .stats > * {
-    grid-column: span 2;
-  }
-
-  .stats > :nth-child(4):nth-last-child(2),
-  .stats > :nth-child(5):nth-last-child(1),
-  .stats > :first-child:nth-last-child(4),
-  .stats > :first-child:nth-last-child(4) ~ * {
-    grid-column: span 3;
-  }
+.insights > div > [id] {
+  align-self: stretch;
+  padding-left: 0;
 }
 
-/* Two across; an odd last tile takes the whole row. */
-@container (max-width: 640px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stats > *,
-  .stats > :nth-child(4):nth-last-child(2),
-  .stats > :nth-child(5):nth-last-child(1),
-  .stats > :first-child:nth-last-child(4),
-  .stats > :first-child:nth-last-child(4) ~ * {
-    grid-column: auto;
-  }
-
-  .stats > :nth-child(odd):last-child {
-    grid-column: 1 / -1;
-  }
+.insights > div > [id] > [role='group'] {
+  margin-top: 4px;
 }
 
 /* the figure is a house loss */

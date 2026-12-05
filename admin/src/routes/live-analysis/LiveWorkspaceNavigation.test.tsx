@@ -32,4 +32,12 @@ describe('live workspace navigation contracts', () => {
     assert.equal(change.mock.calls[0][0], 'exposure')
     assert.ok(screen.getByText('Waiting for data'))
   })
+  test('the views are words in the kit\'s segmented strip: no glyph in any tab', () => {
+    for (const feature of ['sports', 'casino', 'matka'] as const) {
+      render(<LiveWorkspaceNavigation {...state} feature={feature} activeTab={feature === 'sports' ? 'running-events' : 'overview'} setActiveTab={() => {}} />)
+      const tabs = screen.getAllByRole('tab')
+      assert.equal(tabs.every((tab) => tab.querySelector('svg') === null), true, feature)
+      cleanup()
+    }
+  })
 })

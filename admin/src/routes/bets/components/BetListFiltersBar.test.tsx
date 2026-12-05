@@ -69,18 +69,22 @@ afterEach(() => {
 })
 
 describe('BetListFiltersBar', () => {
-  test('names every control, keeps the legacy placeholders and offers the four domains', () => {
-    const { handlers } = renderFilters()
+  test('names every control, keeps the legacy placeholders and offers the four domains as tabs', () => {
+    const { handlers, rerender } = renderFilters()
 
     assert.ok(screen.getByRole('search', { name: 'Filters' }))
     const search = screen.getByRole('searchbox', { name: 'Search bets' })
     assert.equal(search.getAttribute('placeholder'), 'Search')
-    const domain = screen.getByRole('combobox', { name: 'Domain' }) as HTMLSelectElement
-    assert.deepEqual([...domain.options].map((option) => [option.value, option.text]), [
-      ['ALL', 'All'], ['SPORTS', 'Sports'], ['CASINO', 'Casino'], ['MATKA', 'Matka'],
+    const domains = screen.getByRole('tablist', { name: 'Domain' })
+    assert.deepEqual(within(domains).getAllByRole('tab').map((tab) => [tab.textContent, tab.getAttribute('aria-selected')]), [
+      ['All', 'true'], ['Sports', 'false'], ['Casino', 'false'], ['Matka', 'false'],
     ])
-    fireEvent.change(domain, { target: { value: 'MATKA' } })
+    fireEvent.click(within(domains).getByRole('tab', { name: 'Matka' }))
     assert.deepEqual(handlers.onDomainChange.mock.calls, [['MATKA']])
+    rerender({ domain: 'MATKA' })
+    assert.equal(within(domains).getByRole('tab', { name: 'Matka' }).getAttribute('aria-selected'), 'true')
+    assert.equal(screen.queryByRole('combobox', { name: 'Domain' }) === null, true, 'the domain is a tab, not a filter')
+    rerender({ domain: 'ALL' })
 
     assert.equal(screen.getByRole('combobox', { name: 'Status' }).getAttribute('placeholder'), 'Status')
     assert.equal(screen.getByRole('combobox', { name: 'Wallet' }).getAttribute('placeholder'), 'Wallet')
@@ -102,14 +106,14 @@ describe('BetListFiltersBar', () => {
     // Open lists the casino rounds still in play (the stuck rounds alert's list).
     assert.deepEqual(
       within(screen.getByRole('listbox', { name: 'Status' })).getAllByRole('option').map((option) => option.textContent),
-      ['Open', 'won', 'lost', 'cancelled', 'void'],
+      ['Open', 'Won', 'Lost', 'Cancelled', 'Void'],
     )
     assert.ok(screen.getByRole('combobox', { name: 'Wallet' }))
 
     rerender({ domain: 'MATKA' })
-    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }), null)
+    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }) === null, true)
     rerender({ domain: 'SPORTS' })
-    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }), null)
+    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }) === null, true)
   })
 
   test('counts each status and set filter, and Clear all hands over once and resets the date to Today', async () => {
@@ -177,7 +181,7 @@ describe('BetListFiltersBar', () => {
 
   test('an agent session without an id gets no agent filter and the plain Player placeholder', () => {
     renderFilters({ isAgent: true })
-    assert.equal(screen.queryByRole('combobox', { name: 'Agent' }), null)
+    assert.equal(screen.queryByRole('combobox', { name: 'Agent' }) === null, true)
     assert.equal(screen.getByRole('combobox', { name: 'Player' }).getAttribute('placeholder'), 'Player')
   })
 })

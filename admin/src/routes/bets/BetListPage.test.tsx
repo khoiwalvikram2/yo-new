@@ -14,6 +14,7 @@ import { ApolloLink, Observable, type FetchResult, type Operation } from '@apoll
 import { MockedProvider } from '@apollo/client/testing'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import { todayISTString } from '@/shared/utils/date'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import BetListPage from './BetListPage'
@@ -302,8 +303,12 @@ function serverLink(handler: Handler) {
   }))
 }
 
-function renderPage(handler: Handler = defaultHandler, entry = '/bets') {
-  return render(
+/* The shell's toolbar, when the test asks for it: it records what the page hands over (title, the small line). */
+const toolbar = { head: null as PageHeaderSlotValue | null }
+const toolbarSlot = { set: (value: PageHeaderSlotValue | null) => { toolbar.head = value } }
+
+function renderPage(handler: Handler = defaultHandler, entry = '/bets', { inShell = false } = {}) {
+  const page = (
     <MockedProvider link={serverLink(handler)}>
       <MemoryRouter initialEntries={[entry]}>
         <PageEyebrowProvider value="Trading">
@@ -312,16 +317,28 @@ function renderPage(handler: Handler = defaultHandler, entry = '/bets') {
           </Routes>
         </PageEyebrowProvider>
       </MemoryRouter>
-    </MockedProvider>,
+    </MockedProvider>
   )
+  return render(inShell ? <PageHeaderSlotContext.Provider value={toolbarSlot}>{page}</PageHeaderSlotContext.Provider> : page)
+}
+
+/** True while a figure of the stat strip waits for its first answer. */
+function statsBusy() {
+  return screen.getByRole('group', { name: 'Bet statistics' }).querySelector('[aria-busy="true"]') !== null
+}
+
+/** Opens the page's "…" menu and returns its item by name. */
+async function menuItem(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole('menuitem', { name })
 }
 
 async function renderLoaded(handler?: Handler) {
   const view = renderPage(handler)
   await screen.findByRole('table', { name: 'Bets' })
   await waitFor(() => assert.ok(screen.queryByText('Loading Bets') === null))
-  await screen.findByText('Total Bets')
-  await waitFor(() => assert.equal(screen.getByRole('group', { name: 'Bet statistics' }).getAttribute('aria-busy'), null))
+  await screen.findByText('Total bets')
+  await waitFor(() => assert.equal(statsBusy(), false))
   return view
 }
 
@@ -345,6 +362,7 @@ beforeEach(() => {
   ui.selectedWhitelabelId = null
   guard.allowed = true
   guard.calls.length = 0
+  toolbar.head = null
   feedback.toast.mockReset()
   feedback.exportBets.mockReset()
   feedback.exportBets.mockResolvedValue(undefined)
@@ -423,50 +441,65 @@ describe('BetListPage', () => {
     assert.ok(screen.queryByText('Trading') === null)
     assert.ok(screen.queryByText('View and filter all bets across Sports, Casino, Matka') === null)
 
+    // One strip of four figures: the bets in scope with their stake under the count, then each domain's.
     const stats = screen.getByRole('group', { name: 'Bet statistics' })
     for (const [label, value] of [
-      ['Total Bets', (1234).toLocaleString()],
+      ['Total bets', (1234).toLocaleString()],
       ['Sports', (600).toLocaleString()],
       ['Casino', (400).toLocaleString()],
       ['Matka', (234).toLocaleString()],
-      ['Total Stake', 'INR 4823791.50'],
     ]) {
       assert.ok(within(stats).getByText(label))
       assert.ok(within(stats).getByText(value), `${label} shows ${value}`)
     }
+    assert.ok(within(stats).getByText('Total stake INR 4823791.50'))
 
-    const card = screen.getByRole('region', { name: 'Bet List' })
-    assert.ok(within(card).getByText('3 bets'))
+    // The table card carries no title of its own: the toolbar names the page and counts the bets.
+    assert.equal(screen.queryByRole('heading', { level: 2 }) === null, true)
+    assert.equal(screen.queryByText('3 bets') === null, true)
+    assert.ok(screen.getByText('1–3 of 3'))
     assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Name', 'Phone', 'Wallet', 'Campaign', 'Event / Game', 'Market / Vendor', 'Type',
+      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Event / game', 'Market / vendor', 'Type',
       'Stake', 'Odds', 'Liability', 'P/L', 'Result', 'Details', 'Status',
     ])
 
     const [sports, casino, matka] = bodyRows()
     const sportsCells = within(sports).getAllByRole('cell').map((cell) => cell.textContent)
     assert.equal(sportsCells[1], 'Sports')
-    assert.equal(within(sports).getByRole('link', { name: 'rk_sharma88' }).getAttribute('href'), '/players/profile/u-1')
-    assert.equal(sportsCells[3], '9876543210')
-    assert.equal(sportsCells[4], 'Cash')
-    assert.equal(sportsCells[6], 'Cricket › Ind vs Aus')
-    assert.equal(sportsCells[7], 'Match Odds')
-    assert.equal(sportsCells[8], 'back')
-    assert.deepEqual(sportsCells.slice(9, 13), ['INR 25000.00', '1.86', 'INR 21500.00', '+INR 120.00'])
-    assert.equal(sportsCells[15], 'Open')
+    const sportsPlayer = within(sports).getAllByRole('cell')[2]
+    assert.equal(within(sportsPlayer).getByRole('link', { name: 'rk_sharma88' }).getAttribute('href'), '/players/profile/u-1')
+    assert.ok(within(sportsPlayer).getByText('9876543210'), 'the phone is the player cell\'s second line')
+    assert.equal(sportsCells[3], 'Cash')
+    assert.equal(sportsCells[5], 'Cricket › Ind vs Aus')
+    assert.equal(sportsCells[6], 'Match Odds')
+    assert.equal(sportsCells[7], 'Back')
+    assert.deepEqual(sportsCells.slice(8, 12), ['INR 25000.00', '1.86', 'INR 21500.00', '+INR 120.00'])
+    assert.equal(sportsCells[14], 'Open')
 
     const casinoCells = within(casino).getAllByRole('cell').map((cell) => cell.textContent)
-    assert.equal(within(casino).queryByRole('link'), null, 'no profile link without a user id')
-    assert.deepEqual([casinoCells[2], casinoCells[3], casinoCells[4]], ['meena.p', '—', 'Bonus'])
-    assert.deepEqual(casinoCells.slice(6, 14), [
+    assert.equal(within(casino).queryByRole('link') === null, true, 'no profile link without a user id')
+    assert.deepEqual([casinoCells[2], casinoCells[3]], ['meena.p', 'Bonus'])
+    assert.deepEqual(casinoCells.slice(5, 13), [
       'Lightning Roulette', 'Evolution', '—', 'INR 500.00', '—', 'INR 17500.00', 'INR -500.00', 'Lost',
     ])
-    assert.equal(casinoCells[15], 'Lost')
+    assert.equal(casinoCells[14], 'Lost')
 
     const matkaCells = within(matka).getAllByRole('cell').map((cell) => cell.textContent)
-    assert.deepEqual(matkaCells.slice(6, 15), [
-      'Kalyansingle', 'jodi', '47', 'INR 100.00', '9.0x', 'INR 900.00', 'INR 0.00', 'Void', '—',
+    assert.deepEqual(matkaCells.slice(5, 14), [
+      'KalyanSingle', 'Jodi', '47', 'INR 100.00', '9.0x', 'INR 900.00', 'INR 0.00', 'Void', '—',
     ])
-    assert.equal(matkaCells[15], 'Void')
+    assert.equal(matkaCells[14], 'Void')
+  })
+
+  test('in the shell the toolbar takes the title, the section with the bet count, and Refresh and Export', async () => {
+    renderPage(defaultHandler, '/bets', { inShell: true })
+    await screen.findByRole('table', { name: 'Bets' })
+    await waitFor(() => assert.equal(toolbar.head?.sub, 'Trading · 3 bets'))
+    assert.equal(toolbar.head?.title, 'Bet List')
+    assert.equal(toolbar.head?.eyebrow, undefined, 'the section rides on the count line')
+    assert.equal(toolbar.head?.actions, undefined, 'no button competes with the table')
+    assert.ok(toolbar.head?.menu)
+    assert.equal(screen.queryAllByRole('heading', { level: 1 }).length, 0, 'the toolbar draws the title')
   })
 
   test('wraps the page in the bet guard (any of three, agents bypass) and queries nothing when denied', async () => {
@@ -487,7 +520,7 @@ describe('BetListPage', () => {
       await Promise.resolve()
     })
     assert.equal(server.calls.length, 0)
-    assert.equal(screen.queryByRole('heading', { level: 1 }), null)
+    assert.equal(screen.queryByRole('heading', { level: 1 }) === null, true)
   })
 
   test('changing the domain refetches from offset 0, swaps the column set and the headline labels', async () => {
@@ -500,7 +533,7 @@ describe('BetListPage', () => {
 
     server.byDomain.SPORTS = [sportsBet('s9', { oddsSize: 120.4, price: 1.9, sportsStatus: 'won', eventResult: 'India won' })]
     server.total = 1
-    fireEvent.change(screen.getByRole('combobox', { name: 'Domain' }), { target: { value: 'SPORTS' } })
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Domain' })).getByRole('tab', { name: 'Sports' }))
 
     await waitFor(() => assert.deepEqual(lastSent('BetsPage'), {
       domain: 'SPORTS',
@@ -510,16 +543,16 @@ describe('BetListPage', () => {
     }))
     await waitFor(() => assert.equal(bodyRows().length, 1))
     assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Name', 'Phone', 'Wallet', 'Campaign', 'Event', 'Market', 'Selection', 'Type',
+      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Event', 'Market', 'Selection', 'Type',
       'Stake', 'Odds', 'Liability', 'P/L', 'Result', 'Status', 'Details',
     ])
     const cells = within(bodyRows()[0]).getAllByRole('cell').map((cell) => cell.textContent)
-    assert.equal(cells[11], '120 / 1.90')
-    assert.equal(cells[14], 'India wonWon')
-    assert.equal(cells[15], 'Won')
+    assert.equal(cells[10], '120 / 1.90')
+    assert.equal(cells[13], 'India wonWon')
+    assert.equal(cells[14], 'Won')
     await screen.findByText('Bets in list')
-    assert.ok(screen.getByText('Stake in list'))
-    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }), null, 'no wallet filter for sports')
+    assert.ok(screen.getByText(/^Stake in list /))
+    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }) === null, true, 'no wallet filter for sports')
   })
 
   test('pages on the server and goes back to the first page when the page size or a filter changes', async () => {
@@ -554,9 +587,9 @@ describe('BetListPage', () => {
     fireEvent.keyDown(status, { key: 'ArrowDown' })
     const statusList = screen.getByRole('listbox', { name: 'Status' })
     assert.deepEqual(within(statusList).getAllByRole('option').map((option) => option.textContent), [
-      'Open', 'won', 'lost', 'void', 'cancelled', 'settled',
+      'Open', 'Won', 'Lost', 'Void', 'Cancelled', 'Settled',
     ])
-    fireEvent.click(within(statusList).getByRole('option', { name: 'won' }))
+    fireEvent.click(within(statusList).getByRole('option', { name: 'Won' }))
     fireEvent.click(within(screen.getByRole('listbox', { name: 'Status' })).getByRole('option', { name: 'Open' }))
     fireEvent.keyDown(status, { key: 'Escape' })
     await waitFor(() => assert.deepEqual((lastSent('BetsPage').filters as { status?: string[] }).status, ['won', 'matched']))
@@ -629,7 +662,7 @@ describe('BetListPage', () => {
     assert.equal(agent.getAttribute('aria-activedescendant'), null)
     fireEvent.keyDown(agent, { key: 'Enter' })
     await waitFor(() => assert.equal((lastSent('BetsPage').filters as { agentUsername?: string }).agentUsername, 'ravi'))
-    assert.equal(screen.queryByRole('listbox', { name: 'Agent' }), null)
+    assert.equal(screen.queryByRole('listbox', { name: 'Agent' }) === null, true)
     assert.equal((screen.getByRole('combobox', { name: 'Agent' }) as HTMLInputElement).value, 'ravi')
   })
 
@@ -727,7 +760,7 @@ describe('BetListPage', () => {
     await waitFor(() => assert.equal(userId(), '7'))
     assert.equal(playerSearch(), undefined)
     assert.equal(player.value, label)
-    assert.equal(screen.queryByRole('listbox', { name: 'Player' }), null)
+    assert.equal(screen.queryByRole('listbox', { name: 'Player' }) === null, true)
 
     // Opening the list and leaving it again keeps the pick.
     const lists = calls('BetsPage').length
@@ -763,7 +796,7 @@ describe('BetListPage', () => {
     const lists = calls('BetsPage').length
     const totals = calls('BetsPageTotals').length
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(await menuItem('Refresh'))
     await waitFor(() => assert.equal(calls('BetsPage').length, lists + 1))
     await waitFor(() => assert.equal(calls('BetsPageTotals').length, totals + 1))
   })
@@ -774,7 +807,7 @@ describe('BetListPage', () => {
     await renderLoaded()
     const before = calls('BetsPage').length
 
-    fireEvent.click(within(screen.getByRole('region', { name: 'Bet List' })).getByRole('button', { name: 'Export Excel' }))
+    fireEvent.click(await menuItem('Export Excel'))
     await waitFor(() => assert.equal(feedback.exportBets.mock.calls.length, 1))
 
     const exportCalls = calls('BetsPage').slice(before).map(sent)
@@ -798,21 +831,24 @@ describe('BetListPage', () => {
     feedback.exportBets.mockRejectedValue(new Error('Workbook failed'))
     await renderLoaded()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    fireEvent.click(await menuItem('Export Excel'))
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls.at(-1)?.[0], {
       title: 'Export Failed',
       message: 'Workbook failed',
       tone: 'error',
       duration: 4500,
     }))
-    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Export Excel' }).getAttribute('aria-busy'), null))
+    // The export is over: the item is offered again under its own name.
+    assert.equal(((await menuItem('Export Excel')) as HTMLButtonElement).disabled, false)
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    await waitFor(() => assert.equal(screen.queryByRole('menu') === null, true))
 
     server.items = []
     server.total = 0
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(await menuItem('Refresh'))
     await screen.findByText('No bets found')
-    assert.equal((screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement).disabled, true)
-    assert.ok(screen.getByText('0 bets'))
+    assert.equal(((await menuItem('Export Excel')) as HTMLButtonElement).disabled, true)
+    assert.ok(screen.getByText('0 of 0'))
   })
 
   test('shows the loading state first, then an empty list with the mixed columns', async () => {
@@ -821,10 +857,11 @@ describe('BetListPage', () => {
     renderPage()
 
     assert.ok(screen.getByText('Loading Bets'))
-    assert.equal(screen.getByRole('group', { name: 'Bet statistics' }).getAttribute('aria-busy'), 'true')
-    assert.equal((screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement).disabled, true)
+    assert.equal(statsBusy(), true)
+    assert.equal(((await menuItem('Export Excel')) as HTMLButtonElement).disabled, true)
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     await screen.findByText('No bets found')
-    assert.equal(headers()[6], 'Event / Game')
+    assert.equal(headers()[5], 'Event / game')
   })
 
   test('a failed list raises the legacy error toast and an error row with Retry', async () => {

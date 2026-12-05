@@ -6,10 +6,10 @@ import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
-import { Badge } from '@/ui/components/Badge'
 import { BUILDER_AUDIT_LIMIT, builderActionLabels, builderAuditChange, builderAuditCut, builderAuditRows, builderAutoActions } from './builderModel'
 import type { BuilderAuditRow } from './types'
 import styles from './Builder.module.css'
+import { rangeSummary } from '../pageText'
 type Mode = 'All' | 'Manual' | 'Auto'
 export default function AuditPanel() {
   const [filter, setFilter] = useState<Mode>('All')
@@ -29,18 +29,18 @@ export default function AuditPanel() {
   const currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)))
   const columns: DataTableColumn<BuilderAuditRow>[] = [
     { key: 'time', header: 'Time', cell: row => formatDateTime(row.timestamp) },
-    { key: 'action', header: 'Action', cell: row => <div className={styles.stack}><span>{builderActionLabels[row.action] ?? row.action}</span>{filter === 'All' && <Badge label={builderAutoActions.has(row.action) ? 'Auto' : 'Manual'} />}<span className={styles.muted}>{row.action}</span></div> },
+    { key: 'action', header: 'Action', cell: row => <div className={styles.stack}><span>{builderActionLabels[row.action] ?? row.action}</span><span className={styles.muted}>{filter === 'All' ? `${builderAutoActions.has(row.action) ? 'Auto' : 'Manual'} · ` : ''}{row.action}</span></div> },
     { key: 'change', header: 'Change', minWidth: 360, cell: builderAuditChange },
     { key: 'resource', header: 'Resource', cell: row => `${row.resourceType} · ${['autoConfig', 'autoRun'].includes(row.resourceType) ? nameById.get(String(row.resourceId)) ?? row.resourceId : row.resourceId}` },
     { key: 'actor', header: 'Actor', cell: row => row.actorId },
   ]
-  return <Card title="Recent Changes" sub={cut ? `The newest ${limit} changes of each kind are shown; older ones are not loaded` : 'Latest activity across Manual and Auto'} body="table" tools={<div className={styles.actions}>
+  return <Card title="Recent Changes" sub={cut ? `The newest ${limit} changes of each kind are shown; older ones are not loaded` : `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'change' : 'changes'}`} body="table" tools={<div className={styles.actions}>
     <SegmentedControl label="Audit source" value={filter} options={(['All', 'Manual', 'Auto'] as const).map(value => ({ value, label: value }))} onChange={value => { setFilter(value); setPage(1) }} />
     {cut || loadingOlder ? <Button size="sm" loading={loadingOlder} onClick={() => setLimit(limit + BUILDER_AUDIT_LIMIT)}>Load older changes</Button> : null}
     <Button size="sm" onClick={() => { void refetch().catch(() => undefined) }}>Refresh audits</Button>
   </div>}>
     <DataTable label="Builder audits" rows={rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)} columns={columns} rowKey={row => row.id} width="wide"
       state={error ? 'error' : loading ? 'loading' : 'ready'} error={error?.message} onRetry={() => { void refetch().catch(() => undefined) }}
-      pagination={{ current: currentPage, pageSize, total: rows.length, onChange: setPage, onPageSizeChange: size => { setPageSize(size); setPage(1) }, pageSizeOptions: [15, 30, 50, 100], itemName: 'changes' }} />
+      pagination={{ current: currentPage, pageSize, total: rows.length, onChange: setPage, onPageSizeChange: size => { setPageSize(size); setPage(1) }, pageSizeOptions: [15, 30, 50, 100], itemName: 'changes', formatSummary: rangeSummary }} />
   </Card>
 }

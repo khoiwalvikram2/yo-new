@@ -31,6 +31,7 @@ import { LoadingState } from '@/ui/components/LoadingState';
 import { toast } from '@/ui/components/toast';
 import { sidebarCut, sidebarPotentialPayout, sidebarBetPnL, resolveSidebarMarket, resolveSidebarRunner, type SidebarBet, type ProcessedSidebarBet, type SidebarPattern, type SidebarMarket, type SidebarRunner, type SidebarAgent, type SidebarUserSummary } from '../live-analysis/sportsLiveModel';
 import styles from './EventBetsSidebar.module.css';
+import { sentenceCase } from '../pageText';
 const EVENT_BETS_QUERY = gql`
   query EventBets($query: SportsBetsQuery) {
     sportsBets(query: $query) {
@@ -974,7 +975,7 @@ function BetRow({ bet, marketsMap, runnersByMarketId, onViewPlayer, showSportsHi
   const oddsSize = bet.oddsSize ?? bet.odds_size ?? null;
   const odds = isFancy ? bet.price ? Math.round(Number(bet.price)) : '-' : bet.price ? Number(bet.price).toFixed(2) : '-';
   const status = String(bet.status || '').toLowerCase();
-  const statusText = status === 'matched' ? 'OPEN' : status === 'unmatched' ? 'UNMATCHED' : status.toUpperCase() || 'UNKNOWN';
+  const statusText = status === 'matched' ? 'Open' : sentenceCase(status) || 'Unknown';
   const pnl = sidebarBetPnL(bet);
   const mid = bet.marketId != null ? String(bet.marketId) : '';
   const runnerName = !isFancy && bet.selectionId ? resolveSidebarRunner(runnersByMarketId[mid] || runnersByMarketId[Number(mid)], String(bet.selectionId)) : null;
@@ -987,7 +988,7 @@ function BetRow({ bet, marketsMap, runnersByMarketId, onViewPlayer, showSportsHi
   const morePatterns = bet.patterns.length - 1;
   const eventPath = [bet.sportName, bet.leagueName, bet.eventName].filter(Boolean).join(' • ') || '—';
   return <tr className={isLay ? styles.lay : undefined} data-bet-id={bet.id}>
-    <td><div className={styles.bet}><span className={isLay ? `${styles.tag} ${styles.tagLay}` : styles.tag}>{isLay ? 'LAY' : 'BACK'}</span><span className={styles.sel}><b title={selection}>{selection}</b>{runnerName ? <small>{marketName}</small> : marketKind ? <small className={styles.kind}>{marketKind}</small> : null}</span></div></td>
+    <td><div className={styles.bet}><span className={isLay ? `${styles.tag} ${styles.tagLay}` : styles.tag}>{isLay ? 'Lay' : 'Back'}</span><span className={styles.sel}><b title={selection}>{selection}</b>{runnerName ? <small>{marketName}</small> : marketKind ? <small className={styles.kind}>{marketKind}</small> : null}</span></div></td>
     <td className={styles.num}><b className={styles.figure}>@{odds}{isFancy && oddsSize !== null && !isNaN(Number(oddsSize)) ? `/${Number(oddsSize).toFixed(0)}` : ''}</b></td>
     <td className={styles.num}>{fmt(bet.stake || 0)}</td>
     <td className={styles.num}>{fmt(bet.liability ?? 0)}</td>

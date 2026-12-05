@@ -14,6 +14,7 @@ import { ApolloLink, Observable, type FetchResult, type Operation } from '@apoll
 import { MockedProvider } from '@apollo/client/testing'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import { useSportsEventsStore } from '@/state/sportsEventsStore'
 import type { SportsEvent } from './eventsPageModel'
 import EventsPage from './EventsPage'
@@ -229,7 +230,13 @@ function choose(fieldName: string, optionName: string) {
 
 function openFilters() {
   fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
-  return screen.getByRole('region', { name: 'Advanced Filters' })
+  return screen.getByRole('region', { name: 'Advanced filters' })
+}
+
+/** Opens the page's "…" menu and returns its item by name. */
+async function menuItem(name: string, role: 'menuitem' | 'menuitemcheckbox' = 'menuitem') {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole(role, { name })
 }
 
 beforeEach(() => {
@@ -253,19 +260,41 @@ describe('EventsPage', () => {
     assert.deepEqual(hookOptions.calls[0], { pollInterval: 5000, fetchPolicy: 'network-only' })
   })
 
-  test('renders one h1, the five figures and the events table', async () => {
+  test('renders one h1, the five figures in one strip and the events table under no title of its own', async () => {
     await renderLoaded()
     assert.deepEqual(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent), ['Sports Events'])
     assert.ok(screen.queryByText('Trading') === null)
     assert.ok(screen.queryByText('Monitor and manage live and upcoming sporting events') === null)
+    // Four segments; the events active in the last hour ride under the bets.
     assert.deepEqual(
-      ['Live', 'Markets', 'Bets', 'Liability', 'Active'].map(stat),
-      ['1', '120', (1249).toLocaleString(), '₹1.4M', '1'],
+      ['Live', 'Markets', 'Bets', 'Liability'].map(stat),
+      ['1', '120', (1249).toLocaleString(), '₹1.4M'],
     )
-    const card = screen.getByRole('region', { name: 'Events Management' })
-    assert.ok(within(card).getByText('4 events'))
+    assert.ok(within(screen.getByRole('group', { name: 'Event statistics' })).getByText('1 active in the last hour'))
+    assert.equal(screen.queryByText('Events Management') === null, true)
+    assert.equal(screen.queryByText('4 events') === null, true, 'the count is the toolbar\'s')
     assert.deepEqual(rowNames(), ['India vs Australia', 'Man City vs Arsenal', 'Alcaraz vs Sinner', 'Lakers vs Celtics'])
-    assert.equal(screen.getByRole('link', { name: 'View Lakers vs Celtics' }).getAttribute('href'), '/sports/event/e4')
+  })
+
+  test('in the shell the toolbar takes the title and the section with the event count; nothing else competes', async () => {
+    const heads: Array<PageHeaderSlotValue | null> = []
+    render(
+      <PageHeaderSlotContext.Provider value={{ set: (value) => { heads.push(value) } }}>
+        <MockedProvider link={serverLink()}>
+          <MemoryRouter initialEntries={['/sports/events']}>
+            <PageEyebrowProvider value="Trading">
+              <Routes>
+                <Route path="/sports/events" element={<EventsPage />} />
+              </Routes>
+            </PageEyebrowProvider>
+          </MemoryRouter>
+        </MockedProvider>
+      </PageHeaderSlotContext.Provider>,
+    )
+    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Trading · 4 events'))
+    assert.equal(heads.at(-1)?.title, 'Sports Events')
+    assert.equal(heads.at(-1)?.actions, undefined)
+    assert.ok(heads.at(-1)?.menu)
   })
 
   test('the guard requires sports.events view and lets agents through; a denied caller starts no query', async () => {
@@ -291,7 +320,6 @@ describe('EventsPage', () => {
     await renderLoaded()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search events' }), { target: { value: 'epl' } })
     assert.deepEqual(rowNames(), ['Man City vs Arsenal'])
-    assert.ok(screen.getByText('1 event'))
     assert.equal(stat('Markets'), '21', 'the figures follow the filtered list')
     assert.equal(calls().length, 1)
     assert.equal(screen.getByRole('button', { name: 'Filters, 1 applied' }).getAttribute('aria-expanded'), 'false')
@@ -313,13 +341,13 @@ describe('EventsPage', () => {
     assert.equal(quick('Live').getAttribute('aria-pressed'), 'false')
     assert.equal(rowNames().length, 4)
 
-    fireEvent.click(quick('High Liquidity'))
+    fireEvent.click(quick('High liquidity'))
     assert.deepEqual(rowNames(), ['India vs Australia', 'Man City vs Arsenal'])
-    fireEvent.click(quick('Starting Soon'))
-    assert.equal(quick('High Liquidity').getAttribute('aria-pressed'), 'false')
+    fireEvent.click(quick('Starting soon'))
+    assert.equal(quick('High liquidity').getAttribute('aria-pressed'), 'false')
     assert.deepEqual(rowNames(), ['Man City vs Arsenal'])
 
-    fireEvent.click(quick('Starting Soon'))
+    fireEvent.click(quick('Starting soon'))
     fireEvent.click(screen.getByRole('button', { name: 'Add Alcaraz vs Sinner to favorites' }))
     fireEvent.click(quick('Favorite'))
     assert.deepEqual(rowNames(), ['Alcaraz vs Sinner'])
@@ -334,17 +362,17 @@ describe('EventsPage', () => {
     const panel = openFilters()
     assert.equal(toggle.getAttribute('aria-expanded'), 'true')
     assert.equal(toggle.getAttribute('aria-controls'), panel.id)
-    assert.ok(within(panel).getByText('Refine your search with detailed filter criteria'))
-    assert.equal((within(panel).getByRole('button', { name: 'Clear All' }) as HTMLButtonElement).disabled, true)
+    assert.equal(within(panel).queryByText('Refine your search with detailed filter criteria') === null, true)
+    assert.equal(screen.queryByRole('button', { name: /^Clear all$/i }) === null, true, 'nothing to clear yet')
 
-    choose('Sport Type', 'Football')
+    choose('Sport type', 'Football')
     assert.equal(calls().length, 1, 'nothing applies before Apply')
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await waitFor(() => assert.deepEqual(lastSent(), { sport: 'Football' }))
     await waitFor(() => assert.equal(rowNames().length, 4))
 
     // Finished is a status the server reports (Closed and Suspended were offered and matched nothing).
-    choose('Event Status', 'Finished')
+    choose('Event status', 'Finished')
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-10-07T17:30' } })
     fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-10-08T17:30' } })
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
@@ -357,7 +385,6 @@ describe('EventsPage', () => {
     )
     await waitFor(() => assert.deepEqual(rowNames(), ['Lakers vs Celtics']))
     assert.ok(screen.getByRole('button', { name: 'Filters, 3 applied' }))
-    assert.ok(within(panel).getByText('3 applied'))
 
     choose('Competition', 'Wimbledon')
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
@@ -372,17 +399,17 @@ describe('EventsPage', () => {
   test('a preset applies its one filter and drops every other', async () => {
     await renderLoaded()
     openFilters()
-    choose('Sport Type', 'Tennis')
+    choose('Sport type', 'Tennis')
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await waitFor(() => assert.deepEqual(lastSent(), { sport: 'Tennis' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Live Now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Live now' }))
     await waitFor(() => assert.deepEqual(lastSent(), {}))
     await waitFor(() => assert.deepEqual(rowNames(), ['India vs Australia']))
-    assert.equal(combobox('Sport Type').value, '')
-    assert.equal(combobox('Event Status').value, 'In-Play')
+    assert.equal(combobox('Sport type').value, '')
+    assert.equal(combobox('Event status').value, 'In-Play')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cricket Only' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cricket only' }))
     await waitFor(() => assert.deepEqual(lastSent(), { sport: 'Cricket' }))
     await waitFor(() => assert.equal(rowNames().length, 4, 'the status filter went with the preset'))
 
@@ -402,22 +429,22 @@ describe('EventsPage', () => {
     assert.equal(calls().length, 1)
   })
 
-  test('Clear All clears the filters, the search, the quick filter and the open form', async () => {
+  test('Clear all clears the filters, the search, the quick filter and the open form', async () => {
     await renderLoaded()
-    const panel = openFilters()
+    openFilters()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search events' }), { target: { value: 'a' } })
     fireEvent.click(quick('Live'))
-    choose('Sport Type', 'Cricket')
+    choose('Sport type', 'Cricket')
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     await waitFor(() => assert.deepEqual(lastSent(), { sport: 'Cricket' }))
     assert.ok(screen.getByRole('button', { name: 'Filters, 3 applied' }))
 
-    fireEvent.click(within(panel).getByRole('button', { name: 'Clear All' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => assert.deepEqual(lastSent(), {}))
     assert.equal((screen.getByRole('searchbox', { name: 'Search events' }) as HTMLInputElement).value, '')
     assert.equal(quick('Live').getAttribute('aria-pressed'), 'false')
-    assert.equal(combobox('Sport Type').value, '', 'the open form is emptied too')
-    assert.equal((within(panel).getByRole('button', { name: 'Clear All' }) as HTMLButtonElement).disabled, true)
+    assert.equal(combobox('Sport type').value, '', 'the open form is emptied too')
+    assert.equal(screen.queryByRole('button', { name: 'Clear all' }) === null, true, 'nothing left to clear')
     await waitFor(() => assert.equal(rowNames().length, 4))
   })
 
@@ -435,7 +462,7 @@ describe('EventsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
     assert.deepEqual(rowNames(), ['Alcaraz vs Sinner'])
     fireEvent.click(screen.getByRole('button', { name: 'Filters, 1 applied' }))
-    assert.equal(screen.queryByRole('region', { name: 'Advanced Filters' }), null)
+    assert.equal(screen.queryByRole('region', { name: 'Advanced filters' }) === null, true)
     fireEvent.click(screen.getByRole('button', { name: 'Filters, 1 applied' }))
     assert.equal(combobox('Competition').value, 'Wimbledon')
   })
@@ -451,20 +478,20 @@ describe('EventsPage', () => {
 
     const [live, soon] = tiles
     assert.equal(within(live).getByRole('heading', { level: 3 }).textContent, 'India vs Australia')
-    assert.ok(within(live).getByText('Live Now'))
-    assert.ok(within(live).getByText('IN PLAY'))
-    assert.ok(within(live).getByText('ACTIVE'))
+    assert.ok(within(live).getByText('Live now'))
+    assert.ok(within(live).getByText('In play'))
+    assert.ok(within(live).getByText('Active'))
     assert.ok(within(live).getByText('5m ago'))
     assert.ok(within(live).getByText('₹1.2M'))
     assert.ok(within(live).getByText((1234).toLocaleString()))
     assert.equal(within(live).getByRole('meter', { name: 'Liquidity health' }).getAttribute('aria-valuenow'), '100')
-    assert.equal(
-      within(live).getByRole('link', { name: 'View details for India vs Australia' }).getAttribute('href'),
-      '/sports/event/e1',
-    )
+    const viewDetails = within(live).getByRole('link', { name: 'View details for India vs Australia' })
+    assert.equal(viewDetails.getAttribute('href'), '/sports/event/e1')
+    assert.equal(viewDetails.textContent, 'View details')
+    assert.equal(document.querySelectorAll('main a[class*="primary"], a[class*="primary"]').length, 0, 'no ink button per card')
     assert.ok(within(soon).getByText('30m'))
     assert.ok(within(soon).getByText('Oct 7, 18:00'))
-    assert.equal(within(soon).queryByText('Last Bet'), null, 'no Last Bet row without a bet')
+    assert.equal(within(soon).queryByText('Last bet') === null, true, 'no Last bet row without a bet')
 
     fireEvent.click(screen.getByRole('tab', { name: 'Table' }))
     assert.equal(useSportsEventsStore.getState().viewMode, 'table')
@@ -478,18 +505,19 @@ describe('EventsPage', () => {
     assert.equal(screen.getByRole('tab', { name: 'Cards' }).getAttribute('aria-selected'), 'true')
   })
 
-  test('Refresh asks again; the auto-refresh switch turns the 5-second poll off and on', async () => {
+  test('Refresh asks again; the auto-refresh item turns the 5-second poll off and on (both in the "…" menu)', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(await menuItem('Refresh'))
     await waitFor(() => assert.equal(calls().length, 2))
 
-    const toggle = screen.getByRole('switch', { name: 'Auto-refresh' })
+    let toggle = await menuItem('Auto-refresh', 'menuitemcheckbox')
     assert.equal(toggle.getAttribute('aria-checked'), 'true')
     fireEvent.click(toggle)
+    await waitFor(() => assert.equal(hookOptions.calls[hookOptions.calls.length - 1]?.pollInterval, 0))
+    toggle = await menuItem('Auto-refresh', 'menuitemcheckbox')
     assert.equal(toggle.getAttribute('aria-checked'), 'false')
-    assert.equal(hookOptions.calls[hookOptions.calls.length - 1]?.pollInterval, 0)
     fireEvent.click(toggle)
-    assert.equal(hookOptions.calls[hookOptions.calls.length - 1]?.pollInterval, 5000)
+    await waitFor(() => assert.equal(hookOptions.calls[hookOptions.calls.length - 1]?.pollInterval, 5000))
   })
 
   test('loading first, then the empty state', async () => {
@@ -497,8 +525,7 @@ describe('EventsPage', () => {
     renderPage()
     assert.ok(screen.getByText('Loading Events'))
     await waitFor(() => assert.ok(screen.getByText('No events found')))
-    assert.ok(screen.getByText('Try adjusting your filters or search query'))
-    assert.ok(screen.getByText('0 events'))
+    assert.equal(screen.queryByText('Try adjusting your filters or search query') === null, true, 'one line')
   })
 
   test('a failed request says so in the table and Retry asks again', async () => {

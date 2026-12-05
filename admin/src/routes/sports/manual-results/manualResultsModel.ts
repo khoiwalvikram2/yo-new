@@ -87,7 +87,7 @@ export function withEvent(filters: SportsResultFilters, eventId: string | undefi
 }
 
 export const MARKET_TYPE_FILTER_OPTIONS: readonly ChoiceOption[] = [
-  { value: '', label: 'All Types' },
+  { value: '', label: 'All types' },
   { value: 'exchange', label: 'Exchange' },
   { value: 'bookmaker', label: 'Bookmaker' },
   { value: 'fancy', label: 'Fancy' },
@@ -98,9 +98,9 @@ export function withMarketType(filters: SportsResultFilters, value: string): Spo
 }
 
 export const STATUS_FILTER_OPTIONS: readonly ChoiceOption[] = [
-  { value: '', label: 'All Status' },
+  { value: '', label: 'All' },
   { value: 'active', label: 'Active' },
-  { value: 'rolledBack', label: 'Rolled Back' },
+  { value: 'rolledBack', label: 'Rolled back' },
 ]
 
 export function statusFilterValue(rolledBack: boolean | undefined): '' | 'active' | 'rolledBack' {
@@ -177,7 +177,7 @@ export function resultTintKind(type: string): MarketType {
 }
 
 export function marketTypeLabel(type: string): string {
-  return type.toUpperCase()
+  return type ? type.charAt(0).toUpperCase() + type.slice(1).toLowerCase() : type
 }
 
 export function scopeLine(result: Pick<SportsResult, 'sport' | 'league' | 'event'>): string {
@@ -196,7 +196,7 @@ export type ResultTone = 'ok' | 'neg'
 
 /** Rolled Back (was antd's red dot) or Active (green), on the approved tones. */
 export function resultStatus(result: Pick<SportsResult, 'rolledBackAt'>): { label: string; tone: ResultTone } {
-  return result.rolledBackAt ? { label: 'Rolled Back', tone: 'neg' } : { label: 'Active', tone: 'ok' }
+  return result.rolledBackAt ? { label: 'Rolled back', tone: 'neg' } : { label: 'Active', tone: 'ok' }
 }
 
 /** Declared within the last hour (the legacy green dot); an unreadable time is never recent. */
@@ -212,7 +212,7 @@ export function rollbackActionLabel(result: Pick<SportsResult, 'event' | 'eventI
 
 export function resultCountLabel(fetching: boolean, count: number): string {
   if (fetching) return 'Loading...'
-  return `${count} ${count === 1 ? 'result' : 'results'}`
+  return `${count.toLocaleString('en-US')} ${count === 1 ? 'result' : 'results'}`
 }
 
 export interface RollbackDetailLine {
@@ -227,7 +227,7 @@ export function rollbackDetailLines(
   result: Pick<SportsResult, 'rolledBackByName' | 'rollbackReason' | 'rollbackTag'>,
   rolledBackAtText: string,
 ): RollbackDetailLine[] {
-  const lines: RollbackDetailLine[] = [{ key: 'at', label: 'Rolled Back:', value: rolledBackAtText }]
+  const lines: RollbackDetailLine[] = [{ key: 'at', label: 'Rolled back:', value: rolledBackAtText }]
   if (result.rolledBackByName) lines.push({ key: 'by', label: 'By:', value: result.rolledBackByName })
   if (result.rollbackReason) lines.push({ key: 'reason', label: 'Reason:', value: result.rollbackReason })
   if (result.rollbackTag) lines.push({ key: 'tag', label: 'Tag:', value: result.rollbackTag })
@@ -235,7 +235,7 @@ export function rollbackDetailLines(
 }
 
 export const COPY_RESULT_ID = {
-  label: 'Copy Result ID',
+  label: 'Copy result ID',
   copiedLabel: 'Result ID copied to clipboard',
   errorLabel: 'Failed to copy',
 } as const
@@ -282,10 +282,10 @@ export interface ManualResultStatCard {
 export function manualResultStatCards(stats: ManualResultStats): ManualResultStatCard[] {
   const share = (count: number) => (stats.total > 0 ? `${Math.round((count / stats.total) * 100)}%` : '—')
   return [
-    { key: 'total', label: 'Total Results', value: stats.total.toLocaleString(), note: `${stats.today} today` },
-    { key: 'exchange', label: 'Exchange', value: stats.exchange, note: share(stats.exchange) },
-    { key: 'bookmaker', label: 'Bookmaker', value: stats.bookmaker, note: `${stats.fancy} fancy` },
-    { key: 'rolledBack', label: 'Rolled Back', value: stats.rolledBack, note: share(stats.rolledBack) },
+    { key: 'total', label: 'Total results', value: stats.total.toLocaleString(), note: `${stats.today} today` },
+    { key: 'exchange', label: 'Exchange', value: stats.exchange.toLocaleString(), note: share(stats.exchange) },
+    { key: 'bookmaker', label: 'Bookmaker', value: stats.bookmaker.toLocaleString(), note: `${stats.fancy} fancy` },
+    { key: 'rolledBack', label: 'Rolled back', value: stats.rolledBack.toLocaleString(), note: share(stats.rolledBack) },
   ]
 }
 
@@ -340,7 +340,7 @@ export function rollbackFacts(
     { key: 'league', term: 'League', value: result.league?.name || result.leagueId },
     { key: 'event', term: 'Event', value: result.event?.name || result.eventId },
     { key: 'market', term: 'Market', value: result.market?.name || result.marketId },
-    { key: 'type', term: 'Type', value: result.marketType.toUpperCase() },
+    { key: 'type', term: 'Type', value: marketTypeLabel(result.marketType) },
     { key: 'result', term: 'Result', value: resultDisplay(result) },
   ]
 }

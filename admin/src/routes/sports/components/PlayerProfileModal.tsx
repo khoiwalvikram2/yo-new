@@ -27,6 +27,7 @@ import { Tooltip } from '@/ui/components/Tooltip'
 import { filterProfileBets, profileBetPnL, profileBetsCsv, riskTone, type PlayerIntelligenceProfile, type ProfileBet } from './eventDetailModel'
 import { PatternBadge } from './PatternBadge'
 import styles from './EventDetailUi.module.css'
+import { sentenceCase } from '../pageText'
 
 const SET_USER_STATUS_MUTATION = gql`
   mutation SetUserStatus($id: ID!, $status: PlayerStatus!) {
@@ -126,8 +127,8 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
     { key: 'selectionId', header: 'Selection', width: 100, cell: bet => bet.selectionId },
     { key: 'stake', header: 'Stake', width: 100, cell: bet => formatAmount(bet.stake || 0) },
     { key: 'price', header: 'Odds', width: 80, cell: bet => bet.price?.toFixed(2) },
-    { key: 'side', header: 'Side', width: 80, cell: bet => <StatusPill tone={bet.side === 'back' ? 'info' : 'warn'}>{bet.side?.toUpperCase()}</StatusPill> },
-    { key: 'status', header: 'Status', width: 100, cell: bet => <StatusPill tone={bet.status?.toLowerCase() === 'won' ? 'ok' : bet.status?.toLowerCase() === 'lost' ? 'neg' : bet.status?.toLowerCase() === 'matched' ? 'info' : bet.status?.toLowerCase() === 'unmatched' ? 'warn' : ['void', 'cancelled'].includes(String(bet.status || '').toLowerCase()) ? 'muted' : 'neutral'}>{bet.status?.toUpperCase()}</StatusPill> },
+    { key: 'side', header: 'Side', width: 80, cell: bet => <StatusPill tone={bet.side === 'back' ? 'info' : 'warn'}>{sentenceCase(bet.side)}</StatusPill> },
+    { key: 'status', header: 'Status', width: 100, cell: bet => <StatusPill tone={bet.status?.toLowerCase() === 'won' ? 'ok' : bet.status?.toLowerCase() === 'lost' ? 'neg' : bet.status?.toLowerCase() === 'matched' ? 'info' : bet.status?.toLowerCase() === 'unmatched' ? 'warn' : ['void', 'cancelled'].includes(String(bet.status || '').toLowerCase()) ? 'muted' : 'neutral'}>{sentenceCase(bet.status)}</StatusPill> },
     { key: 'pnl', header: 'P&L', width: 100, cell: bet => {
       if (!['won', 'lost'].includes(String(bet.status || '').toLowerCase())) return '—'
       const pnl = profileBetPnL(bet)
@@ -161,7 +162,7 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
   if (patterns?.peakBettingHours?.length) patternDetails.push({ term: 'Peak Betting Hours', value: patterns.peakBettingHours.join(', ') })
   if (patterns?.averageSessionDuration !== undefined) patternDetails.push({ term: 'Average Session Duration', value: `${patterns.averageSessionDuration.toFixed(1)} minutes` })
   if (patterns?.typicalStakeRange) patternDetails.push({ term: 'Typical Stake Range', value: `${formatAmount(patterns.typicalStakeRange.min || 0)} – ${formatAmount(patterns.typicalStakeRange.max || 0)}` })
-  if (patterns?.bettingSidePreference) patternDetails.push({ term: 'Betting Side Preference', value: <StatusPill tone={patterns.bettingSidePreference === 'back' ? 'info' : 'warn'}>{patterns.bettingSidePreference.toUpperCase()}</StatusPill> })
+  if (patterns?.bettingSidePreference) patternDetails.push({ term: 'Betting Side Preference', value: <StatusPill tone={patterns.bettingSidePreference === 'back' ? 'info' : 'warn'}>{sentenceCase(patterns.bettingSidePreference)}</StatusPill> })
   if (patterns?.streakBehavior) patternDetails.push(
     { term: 'Chasing Losses', value: patterns.streakBehavior.chasingLosses ? 'Yes' : 'No' },
     { term: 'Stop After Win', value: patterns.streakBehavior.stopAfterWin ? 'Yes' : 'No' },
@@ -172,8 +173,8 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
     <Card title="Player Information" headingLevel={3}><DescriptionList items={[
       { term: 'Name', value: user?.name || 'N/A' }, { term: 'Username', value: user?.username || 'N/A' },
       { term: 'Email', value: user?.email || 'N/A' }, { term: 'Phone', value: user?.phone || 'N/A' },
-      { term: 'Status', value: <StatusPill tone={user?.status?.toUpperCase() === 'ACTIVE' ? 'ok' : 'neg'}>{user?.status?.toUpperCase() || 'UNKNOWN'}</StatusPill> },
-      { term: 'Risk Type', value: <StatusPill tone={riskTone(riskProfile?.riskLevel)}>{riskProfile?.riskLevel || 'UNKNOWN'}</StatusPill> },
+      { term: 'Status', value: <StatusPill tone={user?.status?.toUpperCase() === 'ACTIVE' ? 'ok' : 'neg'}>{sentenceCase(user?.status) || 'Unknown'}</StatusPill> },
+      { term: 'Risk Type', value: <StatusPill tone={riskTone(riskProfile?.riskLevel)}>{sentenceCase(riskProfile?.riskLevel) || 'Unknown'}</StatusPill> },
     ]} /></Card>
     {statistics && <div className={styles.metrics}>
       <Stat label="Total Bets" value={statistics.totalBets || 0} size="compact" />
@@ -228,8 +229,8 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
     {!!patterns?.marketPreferences?.length && <Card title="Market Preferences" headingLevel={3}><ul className={styles.list}>{patterns.marketPreferences.map((preference, index) => <li key={`${preference.marketType}-${index}`} className={styles.between}><span>{preference.marketType}</span><span>{preference.percentage?.toFixed(1)}% <span className={styles.muted}>({preference.totalBets} bets)</span></span></li>)}</ul></Card>}
   </>
   else if (selectedTab === 'risk') content = <>
-    <Card title="Current Risk Level" headingLevel={3}><div className={styles.row}><StatusPill tone={riskTone(riskProfile?.riskLevel)}>{riskProfile?.riskLevel || 'UNKNOWN'}</StatusPill><span>Suspicious Activity Count: {riskProfile?.suspiciousActivityCount || 0}</span>{riskProfile?.lastReviewedAt && <span className={styles.muted}>Last Reviewed: {formatDateTime(riskProfile.lastReviewedAt, 'MMM d, yyyy HH:mm')}</span>}</div></Card>
-    {riskProfile?.patterns?.length ? <Card title={`Detected Patterns (${riskProfile.patterns.length})`} headingLevel={3}><ul className={styles.list}>{riskProfile.patterns.map(pattern => <li key={pattern.id} className={styles.listItem}><div className={styles.between}><div className={styles.row}><PatternBadge patternType={pattern.patternType} severity={pattern.severity} /><span>{pattern.patternType.replace(/_/g, ' ')}</span><StatusPill tone={riskTone(pattern.severity)}>{pattern.severity}</StatusPill></div><span className={styles.muted}>{pattern.detectedAt ? formatDateTime(pattern.detectedAt, 'MMM d, HH:mm') : '—'}</span></div></li>)}</ul></Card> : <EmptyState title="No patterns detected" />}
+    <Card title="Current Risk Level" headingLevel={3}><div className={styles.row}><StatusPill tone={riskTone(riskProfile?.riskLevel)}>{sentenceCase(riskProfile?.riskLevel) || 'Unknown'}</StatusPill><span>Suspicious Activity Count: {riskProfile?.suspiciousActivityCount || 0}</span>{riskProfile?.lastReviewedAt && <span className={styles.muted}>Last Reviewed: {formatDateTime(riskProfile.lastReviewedAt, 'MMM d, yyyy HH:mm')}</span>}</div></Card>
+    {riskProfile?.patterns?.length ? <Card title={`Detected Patterns (${riskProfile.patterns.length})`} headingLevel={3}><ul className={styles.list}>{riskProfile.patterns.map(pattern => <li key={pattern.id} className={styles.listItem}><div className={styles.between}><div className={styles.row}><PatternBadge patternType={pattern.patternType} severity={pattern.severity} /><span>{pattern.patternType.replace(/_/g, ' ')}</span><StatusPill tone={riskTone(pattern.severity)}>{sentenceCase(pattern.severity)}</StatusPill></div><span className={styles.muted}>{pattern.detectedAt ? formatDateTime(pattern.detectedAt, 'MMM d, HH:mm') : '—'}</span></div></li>)}</ul></Card> : <EmptyState title="No patterns detected" />}
     <Card title="Notes" headingLevel={3}><Textarea label="Player risk notes" value={riskProfile?.notes || ''} onChange={() => {}} rows={3} readOnly help="Read-only notes supplied by the risk profile." />{riskProfile?.notes && <p className={styles.muted}>Last updated: {riskProfile.lastReviewedAt ? formatDateTime(riskProfile.lastReviewedAt, 'MMM d, yyyy HH:mm') : 'N/A'}</p>}</Card>
   </>
   else if (selectedTab === 'devices') content = <>

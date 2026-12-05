@@ -230,14 +230,15 @@ const STATUS_OPTIONS_SPORTS = ['matched', 'cancelled', 'settled', 'won', 'lost',
 const STATUS_OPTIONS_CASINO = ['matched', 'won', 'lost', 'cancelled', 'void']
 const STATUS_OPTIONS_MATKA = ['matched', 'won', 'lost', 'cancelled', 'void']
 
-/** The statuses a domain offers, in the legacy order; `matched` reads `Open`, the rest keep the raw value. */
+/** The statuses a domain offers, in the legacy order; `matched` reads `Open`, the rest in sentence case (the value
+ *  sent stays the raw status). */
 export function betStatusOptions(domain: BetDomain): ListboxOption[] {
   const statuses =
     domain === 'SPORTS' ? STATUS_OPTIONS_SPORTS
     : domain === 'CASINO' ? STATUS_OPTIONS_CASINO
     : domain === 'MATKA' ? STATUS_OPTIONS_MATKA
     : STATUS_OPTIONS_ALL
-  return statuses.map((status) => ({ value: status, label: status === 'matched' ? 'Open' : status }))
+  return statuses.map((status) => ({ value: status, label: betStatusLabel(status) }))
 }
 
 const OPEN_STATUS_ALIASES = new Set(['open', 'active', 'pending', 'matched'])
@@ -427,7 +428,7 @@ export function betHeadline(totals: BetsPageTotals | null | undefined, domain: B
 
 export function betHeadlineLabels(domain: BetDomain) {
   return domain === 'ALL'
-    ? { count: 'Total Bets', stake: 'Total Stake' }
+    ? { count: 'Total bets', stake: 'Total stake' }
     : { count: 'Bets in list', stake: 'Stake in list' }
 }
 

@@ -1,6 +1,7 @@
 import type { SportsLiveDashboard, SportsAggregateBet, SportsPlayerSummary } from '../../sportsLiveModel';
 import { Card } from '@/ui/components/Card';
 import { Stat } from '@/ui/components/Stat';
+import { StatStrip } from '@/ui/components/StatStrip';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { useLiveTable } from '../../sportsLiveModel';
@@ -130,11 +131,11 @@ export const PlayersTab: React.FC<PlayersTabProps> = ({
   const topTable = useLiveTable(topPlayers, tableColumns, 20);
   const allTable = useLiveTable(playerStats, tableColumns, 20);
   return <div className={styles.stack}>
-    <div className={styles.metrics}>
-      <Stat label="Active Players" value={totalPlayers} hue="grn" />
-      <Stat label="Total Player Stake" value={formatAmount(convertFromWhitelabelCurrency(totalPlayerStake))} hue="blu" />
-      <Stat label="Total Player Liability" value={formatAmount(convertFromWhitelabelCurrency(totalPlayerLiability))} hue="red" />
-    </div>
+    <StatStrip label="Player figures">
+      <Stat variant="bare" label="Active players" value={totalPlayers} />
+      <Stat variant="bare" label="Total player stake" value={formatAmount(convertFromWhitelabelCurrency(totalPlayerStake))} />
+      <Stat variant="bare" label="Total player liability" value={formatAmount(convertFromWhitelabelCurrency(totalPlayerLiability))} />
+    </StatStrip>
     <Card title="Top Players by Stake" body="table"><DataTable columns={tableColumns} {...topTable} rowKey={(row) => String(row.userId)} label="Top Players by Stake" state={loading ? 'loading' : 'ready'} /></Card>
     <Card title="All Active Players" sub="Calculated from up to 10,000 loaded bets. Only matched and unmatched bets are included." body="table"><DataTable columns={tableColumns} {...allTable} rowKey={(row) => String(row.userId)} label="All Active Players" state={loading ? 'loading' : 'ready'} /></Card>
   </div>;

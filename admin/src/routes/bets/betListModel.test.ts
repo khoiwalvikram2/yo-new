@@ -195,9 +195,12 @@ describe('betListModel — date presets', () => {
 })
 
 describe('betListModel — filter options and counts', () => {
-  test('offers each domain its statuses in the legacy order, matched reading Open', () => {
+  test('offers each domain its statuses in the legacy order, matched reading Open, every label in sentence case', () => {
     assert.deepEqual(betStatusOptions('ALL').map((option) => option.label), [
-      'Open', 'won', 'lost', 'void', 'cancelled', 'settled',
+      'Open', 'Won', 'Lost', 'Void', 'Cancelled', 'Settled',
+    ])
+    assert.deepEqual(betStatusOptions('ALL').map((option) => option.value), [
+      'matched', 'won', 'lost', 'void', 'cancelled', 'settled',
     ])
     assert.deepEqual(betStatusOptions('SPORTS').map((option) => option.value), [
       'matched', 'cancelled', 'settled', 'won', 'lost', 'void',
@@ -334,7 +337,7 @@ describe('betListModel — filter options and counts', () => {
     assert.deepEqual(betHeadline(totals, 'MATKA'), { count: 3, stake: 250 })
     assert.deepEqual(betHeadline(undefined, 'ALL'), { count: 0, stake: 0 })
     assert.deepEqual(betHeadline({ totalSports: null }, 'SPORTS'), { count: 0, stake: 0 })
-    assert.deepEqual(betHeadlineLabels('ALL'), { count: 'Total Bets', stake: 'Total Stake' })
+    assert.deepEqual(betHeadlineLabels('ALL'), { count: 'Total bets', stake: 'Total stake' })
     assert.deepEqual(betHeadlineLabels('CASINO'), { count: 'Bets in list', stake: 'Stake in list' })
   })
 })
