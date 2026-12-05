@@ -353,7 +353,7 @@ describe('CurrencyManagementPage', () => {
       assert.ok(within(jpy).getAllByText(text).length > 0, text)
     }
     const pager = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.match(pager.textContent ?? '', /Showing 1–10 of 12 currencies/)
+    assert.match(pager.textContent ?? '', /^1–10 of 12(?!\d)/)
   })
 
   test('a denied caller sees the denial and starts no query', async () => {
@@ -375,7 +375,7 @@ describe('CurrencyManagementPage', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: 'eu' } })
     await waitFor(() => assert.equal(bodyRows().length, 1))
     assert.ok(within(table()).getByText('Euro'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1 of 1 currency/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1 of 1(?!\d)/)
     assert.ok(screen.getByText('1 currency'))
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: '¥' } })
@@ -446,7 +446,7 @@ describe('CurrencyManagementPage', () => {
     assert.ok(server.queries >= 2, 'the list refetched')
     await waitFor(() => assert.match(
       screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '',
-      /of 13 currencies/,
+      / of 13(?!\d)/,
     ))
   })
 

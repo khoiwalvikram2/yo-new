@@ -38,8 +38,8 @@
   /* the kit's .stats gap, on the skin's 12px rhythm */
   gap: 12px;
   font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
 }
@@ -108,8 +108,8 @@
 .splitLegend {
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.3;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -135,7 +135,8 @@
   align-items: flex-end;
   height: 100%;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* Shared by the legacy Overview figures that have not moved to kit Stat in this task. */
@@ -178,15 +179,15 @@
 /* sentence case at 13px, not the uppercase label the old card used (M:832) */
 .lab {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   color: var(--ink-3);
 }
 
 .val {
   margin: 4px 0 0;
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--t-title);
+  font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -200,8 +201,8 @@
   flex-wrap: wrap;
   gap: 2px 6px;
   margin-top: 8px;
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .delta b {
@@ -245,8 +246,8 @@
   border-radius: var(--ui-radius);
   color: var(--neg-ink);
   font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .error p {
@@ -264,17 +265,18 @@
    theme tokens, so the rows below read the page ink: dark on charcoal in the light theme, unreadable.
    The breakdown switches its tokens to on-charcoal values, as every charcoal surface does. */
 :global(html:not([data-skin='classic'])) .tip {
-  --ink: #FFFFFF;
+  --ink: var(--acc-on);
   --ink-2: var(--chrome-soft);
   --ink-3: var(--chrome-muted);
   --line: var(--chrome-line-2);
   min-width: 200px;
-  color: #FFFFFF;
+  color: var(--acc-on);
 }
 
 .tipHead {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
   color: var(--ink);
   margin-bottom: 6px;
 }

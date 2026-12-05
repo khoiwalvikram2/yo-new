@@ -330,13 +330,13 @@ describe('NthDepositWithdrawalReportPage — rows and figures', () => {
     assert.ok(fourth)
     assert.ok(within(fourth).getByText('—'))
 
-    assert.equal(screen.getAllByText('45').length, 2, 'the Players figure and the pager summary')
+    assert.equal(screen.getAllByText('45').length, 1, 'the Players figure')
     assert.ok(screen.getByText('20 on this page'))
     assert.ok(screen.getByText('INR 500000.00'))
     assert.ok(screen.getByText('INR 200000.00'))
     assert.ok(screen.getByText('INR 300000.00'))
     assert.ok(screen.getByText('45 players • All amounts in whitelabel currency'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1–20 of 45 items/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1–20 of 45(?!\d)/)
     assert.equal(screen.queryByText(/leave out/) === null, true)
   })
 

@@ -500,7 +500,7 @@ describe('AgentOverviewReport', () => {
     ])
     assert.equal(within(rows[1]).getAllByRole('cell')[0].textContent, 'Agent 1a1b2c3d4...')
     const pager = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.ok(pager.textContent?.includes('of 12 agents'), pager.textContent ?? '')
+    assert.match(pager.textContent ?? '', /^1–10 of 12(?!\d)/)
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     rows = bodyRows(screen.getByRole('table', { name: 'Agent performance' }))

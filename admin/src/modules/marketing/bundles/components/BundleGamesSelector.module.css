@@ -63,8 +63,8 @@
 .gameCopy span,
 .marketCell span {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.35;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   overflow-wrap: anywhere;
 }
 

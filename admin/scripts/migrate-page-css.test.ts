@@ -51,7 +51,7 @@ test('a title, heading, name, label or header cell becomes 500, and each such ca
   ])
 })
 
-test('a link, the primary cell text, a tab and the current item are 500 too; a count or the main button is not', () => {
+test('a link, the primary cell text, a tab and the current item (.active) are 500 too; a count, the main button (.primary) or an "active" figure is not', () => {
   assert.deepEqual(rules(`.rowLink { font-weight: 700; }
 .name a { font-weight: 650; }
 .primaryText { font-weight: 650; }
@@ -60,13 +60,17 @@ test('a link, the primary cell text, a tab and the current item are 500 too; a c
 .figureLabel { font-weight: 700; }
 .tabCount { font-weight: 700; }
 .playerValue { font-weight: 700; }
-.primaryButton { font-weight: 700; }`), [
+.primaryButton { font-weight: 700; }
+.primary { font-weight: 700; }
+.activeBetting { font-weight: 700; }`), [
     'weight-title 700 -> 500',
     'weight-title 650 -> 500',
     'weight-title 650 -> 500',
     'weight-title 700 -> 500',
     'weight-title 700 -> 500',
     'weight-title 700 -> 500',
+    'weight 700 -> 600',
+    'weight 700 -> 600',
     'weight 700 -> 600',
     'weight 700 -> 600',
     'weight 700 -> 600',
@@ -133,6 +137,16 @@ test('a hex becomes the token with exactly that value, in the theme the rule app
 :global([data-theme='dark']) .c { background: var(--surf); }
 .d { background: #161618; box-shadow: 0 0 0 1px #123456; }`)
   assert.deepEqual(out.leftovers.map(l => `${l.line} ${l.rule} ${l.text}`), ['3 hex #161618', '3 hex #123456'])
+})
+
+test('in a themed rule a token that is the same in both themes wins over one that only matches in that theme', () => {
+  const tokens = parseColorTokens(`
+:root, [data-theme="light"] { --prime-h: #2c2c30; --acc-on: #ffffff; }
+[data-theme="dark"] { --prime-h: #ffffff; --acc-on: #ffffff; }`)
+  assert.equal(
+    migrateCss(":global([data-theme='dark']) .head { --ink: #FFFFFF; }", tokens).css,
+    ":global([data-theme='dark']) .head { --ink: var(--acc-on); }",
+  )
 })
 
 test('comments, at-rules and keyframes are left as they are', () => {

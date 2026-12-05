@@ -35,8 +35,9 @@
 .rank {
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -51,9 +52,9 @@
 .name {
   overflow: hidden;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -66,8 +67,8 @@
 .sub {
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.35;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -82,8 +83,9 @@
 
 .amount {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -115,7 +117,8 @@
 
 .more {
   color: var(--link);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 600;
   text-decoration: none;
 }
@@ -128,7 +131,8 @@
   margin: 0;
   padding: 14px var(--card-pad) 16px;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* Big Bets & Winners: the two lists side by side, stacked when the card is narrow. The container is the
@@ -161,8 +165,7 @@
   margin: 0;
   padding: 12px var(--card-pad) 2px;
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }

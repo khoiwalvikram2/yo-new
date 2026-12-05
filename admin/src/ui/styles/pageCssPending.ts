@@ -1,21 +1,8 @@
 // Page stylesheets (relative to admin/src/) that still break the page rules in cssRules.ts: a weight past 600
-// or a pixel font size. scripts/migrate-page-css.ts moved every other page over (2026-12-05); a file leaves this
-// list once it passes.
+// or a pixel font size. scripts/migrate-page-css.ts moved every other page over (2026-12-05: routes/, then
+// modules/, shared/, components/ and the Overview); a file leaves this list once it passes.
 export const PAGE_CSS_PENDING: readonly string[] = [
-  // The Overview, Payments and Players: their own tasks rebuild these pages.
-  'routes/overview/OverviewPage.module.css',
-  'routes/overview/components/DashboardTabs.module.css',
-  'routes/overview/components/DrilldownDialog.module.css',
-  'routes/overview/components/ExposureByMarketCard.module.css',
-  'routes/overview/components/FigureSection.module.css',
-  'routes/overview/components/FinancialInsights.module.css',
-  'routes/overview/components/InsightCards.module.css',
-  'routes/overview/components/KpiCards.module.css',
-  'routes/overview/components/ReportsBanner.module.css',
-  'routes/overview/components/RevenueBars.module.css',
-  'routes/overview/components/TabCharts.module.css',
-  'routes/overview/components/charts.module.css',
-  'routes/overview/dashboard.module.css',
+  // Payments and Players: their own tasks rebuild these pages.
   'routes/payments/DepositRequests.module.css',
   'routes/payments/PaymentMethodCreateEditPage.module.css',
   'routes/payments/PaymentMethodsListPage.module.css',

@@ -16,7 +16,8 @@
 .chart text {
   fill: var(--ink-3);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
@@ -59,12 +60,14 @@
 
 .chart .value {
   fill: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
 }
 
 .error {
   margin: 0;
   color: var(--neg-ink);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }

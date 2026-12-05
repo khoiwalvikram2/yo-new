@@ -18,7 +18,8 @@
 .chart text {
   fill: var(--ink-3);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
@@ -49,7 +50,8 @@
   padding: 0;
   list-style: none;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .legend li {
@@ -87,7 +89,7 @@
 .heatHour,
 .heatDay {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
 }
@@ -118,7 +120,8 @@
   gap: 4px;
   margin-top: 10px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .heatKey .heatCell {
@@ -141,16 +144,16 @@
 
 .splitTitle {
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }
 
 .splitTotal {
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -175,7 +178,8 @@
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .splitLegend li {
@@ -202,7 +206,7 @@
 
 .splitValue {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -231,14 +235,16 @@
 
 .funnelLabel {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  font-weight: 500;
 }
 
 .funnelValue {
   color: var(--accent, var(--ink));
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -251,5 +257,6 @@
 
 .funnelNote {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }

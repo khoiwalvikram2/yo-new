@@ -21,8 +21,8 @@
 
 .footerHint {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .requiredMark {

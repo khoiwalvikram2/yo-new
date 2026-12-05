@@ -29,7 +29,7 @@ describe('Pagination', () => {
   test('renders a labelled nav, clamped range and exactly one current page', () => {
     renderPagination()
     const nav = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.match(nav.textContent ?? '', /Showing 11–20 of 42 payments/)
+    assert.equal(nav.querySelector('p')?.textContent, '11–20 of 42')
     assert.equal(nav.querySelector('[aria-live]'), null)
     const current = nav.querySelectorAll('[aria-current="page"]')
     assert.equal(current.length, 1)
@@ -38,14 +38,14 @@ describe('Pagination', () => {
 
   test('clamps a stale controlled page before deriving range or navigation', () => {
     renderPagination({ current: 99, total: 21 })
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 21 of 21/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^21 of 21/)
     assert.equal(screen.getByRole('button', { name: 'Page 3' }).getAttribute('aria-current'), 'page')
     assert.equal((screen.getByRole('button', { name: 'Next page' }) as HTMLButtonElement).disabled, true)
   })
 
   test('normalises negative totals and invalid paging inputs without negative ranges', () => {
     renderPagination({ current: -4, pageSize: 0, total: -100 })
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 0 of 0 payments/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^0 of 0/)
     assert.equal(screen.getByRole('button', { name: 'Page 1' }).getAttribute('aria-current'), 'page')
     assert.equal((screen.getByRole('button', { name: 'Previous page' }) as HTMLButtonElement).disabled, true)
   })
@@ -82,11 +82,20 @@ describe('Pagination', () => {
     assert.equal(select.value, '30')
   })
 
-  test('uses a singular item name when exactly one result remains', () => {
-    renderPagination({ current: 1, total: 1, itemName: 'entries' })
+  test('says only the range and the total, with no filler words or item name', () => {
+    renderPagination({ current: 1, pageSize: 25, total: 312 })
     const summary = screen.getByRole('navigation', { name: 'Pagination' }).querySelector('p')
     assert.ok(summary)
-    assert.match(summary.textContent ?? '', /Showing 1 of 1 entry$/)
+    assert.equal(summary.textContent, '1–25 of 312')
+    assert.equal(summary.querySelector('strong') === null, true)
+  })
+
+  test('hands the formatter a singular item name when exactly one result remains', () => {
+    const formatSummary = vi.fn(({ range, total, itemName }) => `${range} of ${total} ${itemName}`)
+    renderPagination({ current: 1, total: 1, itemName: 'entries', formatSummary })
+    const summary = screen.getByRole('navigation', { name: 'Pagination' }).querySelector('p')
+    assert.ok(summary)
+    assert.equal(summary.textContent, '1 of 1 entry')
   })
 
   test('collapses a long page list with presentation-only ellipses', () => {

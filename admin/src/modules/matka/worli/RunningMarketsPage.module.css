@@ -151,7 +151,7 @@
   background: none;
   color: var(--link, var(--acc-ink));
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -203,7 +203,7 @@
   height: 20px;
   padding: 0 8px;
   border-radius: var(--ui-radius);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -246,23 +246,23 @@
 
 .betCaption {
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }
 
 .betCount {
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .betStake {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
 }
 
@@ -288,12 +288,14 @@
 
 .figureSub {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .figureNote {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The exposure amount over its health bar (.mk M:1088-1090 draws a fixed 56px bar beside the amount;
@@ -377,9 +379,9 @@
   margin: 0;
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -388,8 +390,8 @@
 .sessionCardMeta {
   margin: 2px 0 0;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .sessionCardTimes {
@@ -399,7 +401,8 @@
   gap: 6px;
   margin: 0;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
 }
 
@@ -430,7 +433,8 @@
 
 .sessionCardFigure dt {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -439,8 +443,9 @@
 .sessionCardFigure dd {
   margin: 2px 0 0;
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }

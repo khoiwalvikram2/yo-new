@@ -203,7 +203,8 @@
 }
 
 .lgText {
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   color: var(--ink-3);
 }
 
@@ -220,8 +221,9 @@
    theme's pale one. */
 .pieLabel {
   fill: var(--acc-on);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -239,9 +241,9 @@
 
 .tipLabel {
   margin: 0 0 8px;
-  font-size: 12px;
-  line-height: 1.4;
-  font-weight: 600;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -263,13 +265,15 @@
 .tipName {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   color: var(--ink-3);
 }
 
 .tipValue {
   flex: none;
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -319,14 +323,15 @@
 }
 
 .footItem {
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   color: var(--ink-3);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .footName {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -337,8 +342,8 @@
   border-radius: var(--ui-radius);
   background: var(--neg-bg);
   color: var(--neg-ink);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* ===================== REDUCED MOTION ===================== */

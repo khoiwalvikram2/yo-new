@@ -15,7 +15,8 @@ const stylesheets = (folder: string): string[] =>
     return name.endsWith('.css') ? [relative(src, path)] : []
   })
 const read = (file: string) => readFileSync(join(src, file), 'utf8')
-const pages = stylesheets(join(src, 'routes'))
+// pages: the routes and the page code outside them (modules/, shared/, components/); the kit (ui/) has its own checker
+const pages = ['routes', 'modules', 'shared', 'components'].flatMap((folder) => stylesheets(join(src, folder)))
 
 test('the shell keeps to the three weights', () => {
   const shell = stylesheets(join(src, 'shell'))

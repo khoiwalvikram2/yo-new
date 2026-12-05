@@ -33,25 +33,30 @@ export function nearestSize(px: number): SizeToken {
 
 // The grammar's 500s: a selector "plainly names" a title, heading, name, label, header cell, link, a row's primary
 // text, a tab or the current item when every selector in its list has a subject (its last compound) whose element
-// or class words include one of these, unless it ends in a number or count word (.tabCount) or is the main button.
-const HEADING_WORDS = new Set(['title', 'heading', 'headline', 'head', 'header', 'name', 'label', 'caption', 'legend', 'term', 'eyebrow', 'divider', 'th', 'thead', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'link', 'primary', 'tab', 'active', 'current'])
+// or class words include one of these, unless it ends in a number or count word (.tabCount) or is the main button
+// (.primary, .primaryButton). The current item counts only as a class of its own (.item.active), not .activeBetting.
+const HEADING_WORDS = new Set(['title', 'heading', 'headline', 'head', 'header', 'name', 'label', 'caption', 'legend', 'term', 'eyebrow', 'divider', 'th', 'thead', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'link', 'primary', 'tab'])
+const STATE_CLASSES = new Set(['active', 'current'])
 const NUMBER_WORDS = new Set(['count', 'badge', 'value', 'amount', 'total', 'figure', 'score'])
 
-function subjectWords(complex: string): string[] {
+function subjectParts(complex: string): { words: string[]; classes: string[] } {
   const unwrapped = complex.replace(/:global\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g, '$1')
   const subject = (unwrapped.trim().split(/\s*[\s>+~]\s*/).pop() ?? '').replace(/::?[\w-]+(\([^)]*\))?/g, ' ').replace(/\[[^\]]*\]/g, ' ')
   // an <a> is a link; a class named "a" is not
   const element = /^a(?![\w-])/.test(subject) ? ['link'] : []
-  const names = subject.match(/[A-Za-z][\w-]*/g) ?? []
-  return [...element, ...names.flatMap(n => n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[\s_-]+/))]
+  const classes = subject.match(/[A-Za-z][\w-]*/g) ?? []
+  const words = [...element, ...classes.flatMap(n => n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[\s_-]+/))]
+  return { words, classes }
 }
 
 export function namesHeading(selector: string): boolean {
   const list = selector.split(/,(?![^(]*\))/)
   return list.every(complex => {
-    const words = subjectWords(complex)
-    const mainButton = words.includes('primary') && (words.includes('button') || words.includes('btn'))
-    return words.some(w => HEADING_WORDS.has(w)) && !NUMBER_WORDS.has(words[words.length - 1]) && !mainButton
+    const { words, classes } = subjectParts(complex)
+    const last = words[words.length - 1]
+    const mainButton = words.includes('primary') && (last === 'primary' || words.includes('button') || words.includes('btn'))
+    const named = words.some(w => HEADING_WORDS.has(w)) || classes.some(c => STATE_CLASSES.has(c))
+    return named && !NUMBER_WORDS.has(last) && !mainButton
   })
 }
 
@@ -223,9 +228,9 @@ export function migrateCss(css: string, tokens: ColorTokens): Migration {
     }
 
     function migrateHex(d: Declaration) {
-      const map = tokens[theme]
       for (const h of d.value.matchAll(/(?<![\w&-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g)) {
-        const name = map.get(normalHex(h[0]))
+        // a token that is the same in both themes first, so a themed rule does not borrow a role from that theme
+        const name = tokens.both.get(normalHex(h[0])) ?? (theme === 'both' ? undefined : tokens[theme].get(normalHex(h[0])))
         const start = d.valueStart + (h.index ?? 0)
         if (name) {
           replace(start, start + h[0].length, `var(${name})`)

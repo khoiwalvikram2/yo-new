@@ -349,7 +349,7 @@ describe('VendorManagementPage contracts', () => {
     await waitFor(() => assert.equal(provider.options.length, 3))
     assert.deepStrictEqual([...provider.options].map((o) => o.text), ['Filter by Provider', 'QTech', 'Evolution Direct'])
 
-    assert.equal(paginationSummary(), 'Showing 1–4 of 4 vendors')
+    assert.equal(paginationSummary(), '1–4 of 4')
     assert.equal((screen.getByLabelText('Rows per page:') as HTMLSelectElement).value, '20')
     assert.equal(screen.queryByRole('group', { name: 'Bulk actions' }), null)
   })
@@ -426,7 +426,7 @@ describe('VendorManagementPage contracts', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search vendors' }), { target: { value: 'EVO' } })
     assert.deepStrictEqual(bodyRows().map((row) => within(row).getAllByRole('cell')[1]?.textContent), ['evolution'])
     assert.ok(screen.getByText('1 vendor'))
-    assert.equal(paginationSummary(), 'Showing 1 of 1 vendor')
+    assert.equal(paginationSummary(), '1 of 1')
     // the stats still count every vendor the query returned
     assert.ok(within(screen.getByRole('group', { name: 'Vendor statistics' })).getByText('4'))
     assert.equal(server.vendorRequests.length, requests)
@@ -586,19 +586,19 @@ describe('VendorManagementPage contracts', () => {
     await renderLoaded()
 
     assert.equal(bodyRows().length, 20)
-    assert.equal(paginationSummary(), 'Showing 1–20 of 45 vendors')
+    assert.equal(paginationSummary(), '1–20 of 45')
     fireEvent.click(screen.getByRole('button', { name: 'Page 3' }))
-    assert.equal(paginationSummary(), 'Showing 41–45 of 45 vendors')
+    assert.equal(paginationSummary(), '41–45 of 45')
     assert.ok(within(table()).getByText('Vendor 45'))
 
     // the legacy search did not reset the page; a page past the end now shows the last page
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search vendors' }), { target: { value: 'vendor 0' } })
     assert.equal(bodyRows().length, 9)
-    assert.equal(paginationSummary(), 'Showing 1–9 of 9 vendors')
+    assert.equal(paginationSummary(), '1–9 of 9')
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search vendors' }), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('Rows per page:'), { target: { value: '10' } })
-    assert.equal(paginationSummary(), 'Showing 1–10 of 45 vendors')
+    assert.equal(paginationSummary(), '1–10 of 45')
     assert.equal(bodyRows().length, 10)
     assert.deepStrictEqual(
       [...(screen.getByLabelText('Rows per page:') as HTMLSelectElement).options].map((o) => o.value),
