@@ -9,13 +9,13 @@ import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { toast } from '@/ui/components/toast'
 import {
   exportFailureMessage,
   payoutAccountSummaryLines,
   payoutMethodLabel,
-  payoutMethodTone,
   payoutStatusLabel,
   payoutTableContact,
   type PayoutAccountItem,
@@ -110,7 +110,7 @@ export function PayoutAccountsTable({ items, fetching, total, onView, footer }: 
         key: 'method',
         header: 'Type',
         cell: (item) => (
-          <StatusPill tone={payoutMethodTone(item.method)}>{payoutMethodLabel(item.method)}</StatusPill>
+          <Badge label={payoutMethodLabel(item.method)} />
         ),
       },
       {

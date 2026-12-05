@@ -15,7 +15,6 @@ import {
   payoutAccountSummaryLines,
   payoutDrawerContact,
   payoutMethodLabel,
-  payoutMethodTone,
   payoutStatusLabel,
   payoutTableContact,
 } from './payoutAccountApprovalsModel'
@@ -95,12 +94,10 @@ describe('labels and tones', () => {
     }
   })
 
-  test('labels UPI as UPI and every other method as Bank, with the matching tone and number label', () => {
+  test('labels UPI as UPI and every other method as Bank, with the matching number label', () => {
     assert.equal(payoutMethodLabel('UPI'), 'UPI')
     assert.equal(payoutMethodLabel('BANK'), 'Bank')
     assert.equal(payoutMethodLabel('WALLET'), 'Bank')
-    assert.equal(payoutMethodTone('UPI'), 'info')
-    assert.equal(payoutMethodTone('BANK'), 'neutral')
     assert.equal(payoutAccountNumberLabel('UPI'), 'UPI ID')
     assert.equal(payoutAccountNumberLabel('BANK'), 'Account Number')
     assert.equal(payoutAccountNumberLabel(undefined), 'Account Number')

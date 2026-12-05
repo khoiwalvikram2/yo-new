@@ -7,6 +7,7 @@ import { Card } from '@/ui/components/Card'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import styles from '../PlayerProfile.module.css'
 interface PayoutAccount { id: string; method: string; approvalStatus: string; accountHolderName?: string | null; accountNumber?: string | null; ifscCode?: string | null; bankName?: string | null; rejectionReason?: string | null; createdAt: string }
@@ -19,7 +20,7 @@ export function PayoutAccountTab({ playerId }: { playerId: string }) {
   const items = data?.adminPayoutAccounts?.items || []
   const total = data?.adminPayoutAccounts?.total || 0
   const columns: DataTableColumn<PayoutAccount>[] = [
-    { key: 'type', header: 'Type', cell: (row) => <StatusPill>{row.method === 'UPI' ? 'UPI' : 'Bank'}</StatusPill> },
+    { key: 'type', header: 'Type', cell: (row) => <Badge label={row.method === 'UPI' ? 'UPI' : 'Bank'} /> },
     { key: 'details', header: 'Account Details', cell: (row) => <div className={styles.stack}>
       <AccountValue label="Holder" value={row.accountHolderName} />
       {row.method === 'BANK' ? <><AccountValue label="Acc No" value={row.accountNumber} /><AccountValue label="IFSC" value={row.ifscCode} /><AccountValue label="Bank" value={row.bankName} /></> : <AccountValue label="UPI" value={row.accountNumber} />}

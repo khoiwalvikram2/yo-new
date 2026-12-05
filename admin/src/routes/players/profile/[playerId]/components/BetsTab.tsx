@@ -13,6 +13,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Popover } from '@/ui/components/Popover'
 import { Select } from '@/ui/components/Select'
 import { Stat } from '@/ui/components/Stat'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tabs } from '@/ui/components/Tabs'
 import { TextField } from '@/ui/components/TextField'
@@ -126,11 +127,11 @@ function SideBadge({ side }: { side?: string | null }) {
   return side ? <StatusPill tone={side.toLowerCase() === 'back' ? 'info' : 'warn'}>{side}</StatusPill> : <span className={styles.secondary}>—</span>
 }
 function DomainBadge({ product }: { product: string }) {
-  return <StatusPill tone={product === 'sports' ? 'ok' : product === 'casino' ? 'warn' : 'info'}>{product === 'sports' ? 'Sports' : product === 'casino' ? 'Casino' : 'Matka'}</StatusPill>
+  return <Badge label={product === 'sports' ? 'Sports' : product === 'casino' ? 'Casino' : 'Matka'} />
 }
 function WalletBadge({ walletType }: { walletType?: string | null }) {
   const value = String(walletType || 'cash').toLowerCase().replace(/_/g, '')
-  return <StatusPill tone={value === 'bonus' || value === 'referralbonus' ? 'warn' : 'muted'}>{value === 'bonus' ? 'Bonus' : value === 'referralbonus' ? 'Referral' : 'Cash'}</StatusPill>
+  return <Badge label={value === 'bonus' ? 'Bonus' : value === 'referralbonus' ? 'Referral' : 'Cash'} />
 }
 function CampaignCell({ campaign }: { campaign?: BetCampaign | null }) {
   const { formatDate } = useFormatDate()
@@ -406,9 +407,7 @@ const getMatkaCols = (formatDate: (d: string, f?: string) => string, formatTime:
       <div className={styles.text}>
         <span className={clsx(styles.text, styles.strong)}>{row.matkaName || row.marketName || '—'}</span>
         {row.matkaType && (
-          <StatusPill tone="info">
-            {row.matkaType}
-          </StatusPill>
+          <Badge label={row.matkaType} />
         )}
       </div>
     ),
@@ -428,9 +427,7 @@ const getMatkaCols = (formatDate: (d: string, f?: string) => string, formatTime:
     header: 'Bid Type',
     minW: '80px',
     render: (row) => (
-      <StatusPill tone="info">
-        {row.bidType || '—'}
-      </StatusPill>
+      <Badge label={row.bidType || '—'} />
     ),
   },
   {
@@ -558,7 +555,7 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
         <div className={styles.text}>
           <span className={clsx(styles.text, styles.strong)}>{row.matkaName || row.marketName || '—'}</span>
           {row.matkaType && (
-            <StatusPill tone="info">{row.matkaType}</StatusPill>
+            <Badge label={row.matkaType} />
           )}
         </div>
       )

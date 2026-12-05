@@ -9,7 +9,7 @@ import { ROUTES } from '@/shared/core/constants'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { IconButton } from '@/ui/components/IconButton'
 import { Popover } from '@/ui/components/Popover'
@@ -293,7 +293,7 @@ function ReferenceCell({ row }: { row: LedgerReferenceRow }) {
   const linkPath = config.linkPath && refId ? config.linkPath(refId) : undefined
   const tooltipContent = getReferenceTooltipContent(row)
   return <div className={styles.reference}>
-    <span className={styles.row}><StatusPill tone="neutral">{config.label}</StatusPill>{tooltipContent ? <Popover label={config.tooltipTitle || config.label} trigger={<IconButton label={`Reference details ${refId || refType}`} size="sm" icon={<IconInfoCircle size={14} />} />}>{tooltipContent}</Popover> : null}</span>
+    <span className={styles.row}><Badge label={config.label} />{tooltipContent ? <Popover label={config.tooltipTitle || config.label} trigger={<IconButton label={`Reference details ${refId || refType}`} size="sm" icon={<IconInfoCircle size={14} />} />}>{tooltipContent}</Popover> : null}</span>
     {refId ? <span className={styles.row}>{linkPath ? <Link to={linkPath} className={styles.link} onClick={(event) => event.stopPropagation()}>{config.idPrefix}{truncateId(refId)}</Link> : <span>{config.idPrefix}{truncateId(refId)}</span>}<CopyButton value={refId} label="Copy ID" copiedLabel="Copied" /></span> : null}
     {details.length ? <span className={styles.subtle}>{details.slice(0, 2).join(' · ')}{details.length > 2 ? ` · +${details.length - 2} more` : ''}</span> : null}
     {!refId && (meta?.roundId != null || meta?.transactionId != null) ? <CopyButton value={String(meta.roundId ?? meta.transactionId)} label={meta.roundId ? 'Copy round ID' : 'Copy transaction ID'} copiedLabel="Copied" /> : null}
@@ -394,7 +394,7 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
   const handleClearFilters = () => { setCategory(undefined); setDateRange(null); setPage(1) }
   const columns: DataTableColumn<WalletLedgerItem>[] = [
     { key: 'createdAt', header: 'Date / Time', minWidth: 160, cell: (row) => row.createdAt ? <span>{formatDate(row.createdAt, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.createdAt)}</span></span> : '—' },
-    { key: 'category', header: 'Category', minWidth: 150, cell: (row) => row.category ? <StatusPill tone="neutral">{CATEGORY_LABEL_MAP[resolveCategory(row.category, row.direction)] ?? resolveCategory(row.category, row.direction).replace(/_/g, ' ')}</StatusPill> : '—' },
+    { key: 'category', header: 'Category', minWidth: 150, cell: (row) => row.category ? <Badge label={CATEGORY_LABEL_MAP[resolveCategory(row.category, row.direction)] ?? resolveCategory(row.category, row.direction).replace(/_/g, ' ')} /> : '—' },
     { key: 'description', header: 'Description', minWidth: 180, cell: (row) => row.description || '—' },
     { key: 'balanceBefore', header: 'Balance Before', align: 'right', minWidth: 140, cell: (row) => row.balanceBefore != null ? formatAmount(Number(row.balanceBefore)) : '—' },
     { key: 'credit', header: 'Credit', align: 'right', minWidth: 120, cell: (row) => row.amount === 0 || row.amount === '0' ? formatAmount(0) : row.direction === 'credit' && row.amount != null ? <span className={styles.positive}>{formatAmount(Number(row.amount))}</span> : '—' },

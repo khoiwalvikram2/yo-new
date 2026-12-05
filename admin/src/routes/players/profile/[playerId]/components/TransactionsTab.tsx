@@ -7,6 +7,7 @@ import { startOfDay, endOfDay, addDays, DEFAULT_ADMIN_TZ } from '@/shared/utils/
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Select } from '@/ui/components/Select'
 import { TextField } from '@/ui/components/TextField'
@@ -167,7 +168,7 @@ export function TransactionsTab({
       : display === 'chip_deposit' ? 'Chip Deposit' : display === 'chip_withdrawal' ? 'Chip Withdrawal' : display
   }
   const columns: DataTableColumn<ProfileTransaction>[] = [
-    { key: 'type', header: 'Type', minWidth: 170, cell: (row) => <StatusPill tone="neutral">{typeLabel(row)}</StatusPill> },
+    { key: 'type', header: 'Type', minWidth: 170, cell: (row) => <Badge label={typeLabel(row)} /> },
     { key: 'method', header: 'Method', minWidth: 150, cell: (row) => row.method || '—' },
     { key: 'amount', header: 'Amount', align: 'right', minWidth: 150, cell: (row) => formatAmount(row.amount || 0, row.currency) },
     { key: 'netAmount', header: 'Net Amount', align: 'right', minWidth: 150, cell: (row) => formatAmount(row.netAmount || 0, row.currency) },

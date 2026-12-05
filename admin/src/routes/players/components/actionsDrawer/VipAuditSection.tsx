@@ -3,7 +3,7 @@ import { notify } from '@/shared/services/notification'
 import { useVIPTiers } from '@/modules/vip/hooks/useVIP'
 import type { Player } from '@/shared/types/player'
 import { Combobox } from '@/ui/components/Combobox'
-import { StatusPill } from '@/ui/components/StatusPill'
+import { Badge } from '@/ui/components/Badge'
 import styles from '../../PlayersSearch.module.css'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
@@ -45,7 +45,7 @@ export function VipAuditSection({ user, saving, setSavingFlag, onRefetch }: VipA
     <Combobox label="VIP Tier" value={user.vipTierMode === 'AUTO' || !user.vipTierId ? 'AUTO' : user.vipTierId}
       options={[{ label: 'Automatic — monthly approved deposits', value: 'AUTO' }, ...(data?.vipTiers || []).filter(t => t.status === 'active').map(t => ({ label: t.name + ' (L' + t.level + ')', value: t.id }))]}
       onChange={value => void change(value)} placeholder="Select VIP tier" disabled={!canUpdate || loading || !!error || !!saving['vip-' + user.id]} loading={!!saving['vip-' + user.id]} />
-    {user.vipTierName ? <StatusPill tone="info">Current: {user.vipTierName}</StatusPill> : null}
+    {user.vipTierName ? <Badge label={`Current: ${user.vipTierName}`} /> : null}
     <p className={styles.secondary}>Manual assignments stay fixed. Automatic uses approved deposits from the current month after program activation. Changes apply to new deposit requests.</p>
     {user.vipDepositAccess?.message ? <Notice tone="info">{user.vipDepositAccess.message}</Notice> : null}
   </div>

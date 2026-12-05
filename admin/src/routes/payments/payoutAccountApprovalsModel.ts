@@ -112,11 +112,6 @@ export function payoutMethodLabel(method: string | null | undefined): 'UPI' | 'B
   return method === 'UPI' ? 'UPI' : 'Bank'
 }
 
-/** UPI takes the informational tone and Bank stays neutral; the label, not the tone, names the method. */
-export function payoutMethodTone(method: string | null | undefined): 'info' | 'neutral' {
-  return method === 'UPI' ? 'info' : 'neutral'
-}
-
 /** A UPI account carries its VPA in accountNumber; every other method carries a bank account number. */
 export function payoutAccountNumberLabel(method: string | null | undefined): string {
   return method === 'UPI' ? 'UPI ID' : 'Account Number'
