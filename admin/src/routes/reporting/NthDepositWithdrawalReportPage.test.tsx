@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import type { DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import NthDepositWithdrawalReportPage from './NthDepositWithdrawalReportPage'
 import styles from './NthDepositWithdrawalReportPage.module.css'
 import { applyQuickRange } from '@/ui/testing/calendarRange'
@@ -187,7 +188,9 @@ function renderPage(options: Options = {}, counters: Counters = {}) {
     <MemoryRouter>
       <MockedProvider mocks={mocks}>
         <PageEyebrowProvider value="Reporting">
-          <NthDepositWithdrawalReportPage />
+          <ToolbarProbe>
+            <NthDepositWithdrawalReportPage />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MockedProvider>
     </MemoryRouter>,
@@ -277,10 +280,13 @@ describe('NthDepositWithdrawalReportPage — documents and access', () => {
       required: [{ domain: 'reporting.players-activity', actions: ['view'] }],
       bypassForAgents: true,
     })
-    assert.ok(screen.queryByText('Reporting') === null)
+    assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · [\d,]+ players?$/, 'the section and the count are the toolbar second line')
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Nth D/W')
     assert.ok(screen.queryByText('Player deposit and withdrawal totals — all-time and date range. Times in IST.') === null)
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Deposit & Withdrawal Summary')
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the one table card repeats no title')
+    assert.ok(screen.getByRole('region', { name: 'Deposit & Withdrawal Summary' }))
+    assert.ok(screen.getByText('All amounts in whitelabel currency · Times in IST'))
+    assert.equal(screen.getByRole('group', { name: 'Deposit and withdrawal figures' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
     assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
   })
 
@@ -335,7 +341,7 @@ describe('NthDepositWithdrawalReportPage — rows and figures', () => {
     assert.ok(screen.getByText('INR 500000.00'))
     assert.ok(screen.getByText('INR 200000.00'))
     assert.ok(screen.getByText('INR 300000.00'))
-    assert.ok(screen.getByText('45 players • All amounts in whitelabel currency'))
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 45 players')
     assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1–20 of 45 items/)
     assert.equal(screen.queryByText(/leave out/) === null, true)
   })
@@ -379,7 +385,7 @@ describe('NthDepositWithdrawalReportPage — paging, search, period and sort', (
 
     const bar = screen.getByRole('search', { name: 'Filters' })
     const search = within(bar).getByRole('searchbox', { name: 'Search players' })
-    assert.equal(search.getAttribute('placeholder'), 'Search by username, name, phone, ID...')
+    assert.equal(search.getAttribute('placeholder'), 'Username, name, phone or ID')
     assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
     fireEvent.change(search, { target: { value: '   ' } })
     assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null, 'spaces alone are not a filter')
@@ -388,7 +394,7 @@ describe('NthDepositWithdrawalReportPage — paging, search, period and sort', (
     assert.ok(within(bar).getByText('1 filter applied'))
     await loaded('Asha Rao')
     assert.deepEqual(lastOptions('NthDwUsersPage').variables, { query: 'asha', offset: 0, limit: 20 })
-    assert.ok(screen.getByText('1 player • All amounts in whitelabel currency'))
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 1 player')
 
     const clear = screen.getByRole('button', { name: 'Clear all' })
     clear.focus()
@@ -449,14 +455,17 @@ describe('NthDepositWithdrawalReportPage — paging, search, period and sort', (
     await loaded()
     const before = { ...counters }
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    assert.equal(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-busy'), 'true')
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.equal(screen.getByRole('menuitem', { name: 'Refresh' }).hasAttribute('disabled'), true, 'Refresh waits for the answers')
     await waitFor(() => {
       assert.equal(counters.users, (before.users ?? 0) + 1)
       assert.equal(counters.stats, (before.stats ?? 0) + 1)
       assert.equal(counters.overview, (before.overview ?? 0) + 1)
     })
-    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-busy'), null))
+    await waitFor(() => assert.equal(screen.getByRole('menuitem', { name: 'Refresh' }).hasAttribute('disabled'), false))
   })
 })
 
@@ -467,9 +476,9 @@ describe('NthDepositWithdrawalReportPage — loading, empty and error states', (
     assert.ok(screen.getByText('Loading Deposit and withdrawal summary'))
     assert.ok(screen.getByRole('columnheader', { name: /Range Withdraw/ }))
     assert.ok(await screen.findByText('No players found'))
-    assert.ok(screen.getByText('Try adjusting your search or date range.'))
+    assert.ok(screen.queryByText('Try adjusting your search or date range.') === null, 'a one-line empty state')
     assert.equal(lastOptions('PlayerActivityDepositWithdrawalStats').skip, true)
-    assert.ok(screen.getByText('0 players • All amounts in whitelabel currency'))
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 players')
   })
 
   test('a failed player list shows its error with Retry; failed totals say so', async () => {

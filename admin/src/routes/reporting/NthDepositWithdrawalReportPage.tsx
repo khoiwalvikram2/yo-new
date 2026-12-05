@@ -2,24 +2,25 @@ import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { IconArrowDown, IconArrowUp, IconRefresh, IconUsers, IconWallet } from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { useSearch } from '@/shared/hooks/useSearch';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingDateFilter, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter';
 import { ReportingPeriodFilter } from '@/modules/reporting/ui/ReportingPeriodFilter';
-import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { FilterBar } from '@/ui/components/FilterBar';
+import { MenuItem } from '@/ui/components/Menu';
 import { Notice } from '@/ui/components/Notice';
 import { LeftOutNotice } from '../overview/home/LeftOutNotice';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
 import { Stat } from '@/ui/components/Stat';
+import { StatStrip } from '@/ui/components/StatStrip';
 import { strokeFor } from '@/ui/components/icons';
 import {
   OVERVIEW_KPIS_QUERY,
@@ -235,51 +236,26 @@ function NthDepositWithdrawalReportPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Nth D/W"
-        sub="Player deposit and withdrawal totals — all-time and date range. Times in IST."
-        actions={(
-          <Button
+        sub={pageEyebrow ? `${pageEyebrow} · ${nthDwSummary(total)}` : nthDwSummary(total)}
+        menu={(
+          <MenuItem
             icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onClick={() => void handleRefresh()}
-            loading={isRefreshing}
+            disabled={isRefreshing}
+            onSelect={() => void handleRefresh()}
           >
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 
       <div className={styles.content}>
-        {/* Stats Cards */}
-        <div className={styles.statsFrame}>
-          <div className={styles.statGrid}>
-            <Stat
-              label="Players"
-              value={total.toLocaleString()}
-              note={`${tableData.length} on this page`}
-              icon={<IconUsers size={18} stroke={strokeFor(18)} />}
-              hue="blu"
-            />
-            <Stat
-              label="Total Deposits"
-              value={formatAmount(convertFromWhitelabelCurrency(totals.totalDeposit))}
-              icon={<IconArrowDown size={18} stroke={strokeFor(18)} />}
-              hue="grn"
-            />
-            <Stat
-              label="Total Withdrawals"
-              value={formatAmount(convertFromWhitelabelCurrency(totals.totalWithdraw))}
-              icon={<IconArrowUp size={18} stroke={strokeFor(18)} />}
-              hue="red"
-            />
-            <Stat
-              label="Net Flow"
-              value={formatAmount(convertFromWhitelabelCurrency(totals.netFlow))}
-              icon={<IconWallet size={18} stroke={strokeFor(18)} />}
-              hue="ind"
-            />
-          </div>
-        </div>
+        <StatStrip label="Deposit and withdrawal figures">
+          <Stat variant="bare" label="Players" value={total.toLocaleString()} note={`${tableData.length} on this page`} />
+          <Stat variant="bare" label="Total Deposits" value={formatAmount(convertFromWhitelabelCurrency(totals.totalDeposit))} />
+          <Stat variant="bare" label="Total Withdrawals" value={formatAmount(convertFromWhitelabelCurrency(totals.totalWithdraw))} />
+          <Stat variant="bare" label="Net Flow" value={formatAmount(convertFromWhitelabelCurrency(totals.netFlow))} />
+        </StatStrip>
 
         {totalsError ? (
           <Notice tone="warn" title="Some totals could not be loaded">
@@ -289,38 +265,35 @@ function NthDepositWithdrawalReportPageContent() {
         {/* "All whitelabels": the whitelabels the totals leave out, named rather than taken for the platform. */}
         <LeftOutNotice names={overviewData?.overviewKPIs?.leftOut ?? []} />
 
-        {/* Filters Bar — same responsive pattern as Player Activity Report */}
-        <FilterBar
-          activeCount={activeFiltersCount}
-          onClearAll={handleClearFilters}
-          search={(
-            <SearchField
-              label="Search players"
-              placeholder="Search by username, name, phone, ID..."
-              size="sm"
-              value={searchQuery ?? ''}
-              onChange={(value) => {
-                setSearchQuery(value);
-                setCurrentPage(1);
-              }}
-            />
-          )}
-        >
-          <ReportingPeriodFilter
-            dateFrom={dateFrom}
-            dateTo={dateTo}
-            preset={preset}
-            onChange={onReportingDateChange}
-          />
-        </FilterBar>
-
-        {/* Data Table Card */}
-        <Card
-          className={styles.tableCard}
-          title="Deposit & Withdrawal Summary"
-          sub={nthDwSummary(total)}
-          body="table"
-        >
+        {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the search
+            and the period sit in its head, with the note on amounts and times. */}
+        <Card className={styles.tableCard} body="table" aria-label="Deposit & Withdrawal Summary">
+          <div className={styles.cardHead}>
+            <FilterBar
+              activeCount={activeFiltersCount}
+              onClearAll={handleClearFilters}
+              search={(
+                <SearchField
+                  label="Search players"
+                  placeholder="Username, name, phone or ID"
+                  size="sm"
+                  value={searchQuery ?? ''}
+                  onChange={(value) => {
+                    setSearchQuery(value);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+            >
+              <ReportingPeriodFilter
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                preset={preset}
+                onChange={onReportingDateChange}
+              />
+            </FilterBar>
+            <p className={styles.caption}>All amounts in whitelabel currency · Times in IST</p>
+          </div>
           <DataTable
             label="Deposit and withdrawal summary"
             rows={tableRows}
@@ -331,11 +304,7 @@ function NthDepositWithdrawalReportPageContent() {
             error={tableError?.message ?? 'Unable to load players.'}
             onRetry={() => void handleRefresh()}
             empty={(
-              <EmptyState
-                inset="none"
-                title="No players found"
-                description="Try adjusting your search or date range."
-              />
+              <EmptyState inset="none" title="No players found" />
             )}
             sort={sort}
             onSortChange={setSort}

@@ -137,9 +137,10 @@ describe('totals, sorting and copy', () => {
   })
 
   test('the card subtitle, the pager sizes and the Clear all rule', () => {
-    assert.equal(nthDwSummary(1), '1 player • All amounts in whitelabel currency')
-    assert.equal(nthDwSummary(0), '0 players • All amounts in whitelabel currency')
-    assert.equal(nthDwSummary(12345), `${(12345).toLocaleString()} players • All amounts in whitelabel currency`)
+    // the count alone: it rides the toolbar's second line; the currency note is the card head's caption
+    assert.equal(nthDwSummary(1), '1 player')
+    assert.equal(nthDwSummary(0), '0 players')
+    assert.equal(nthDwSummary(12345), `${(12345).toLocaleString()} players`)
     assert.deepEqual([...NTH_DW_PAGE_SIZE_OPTIONS], [10, 25, 50, 100])
     assert.equal(nthDwActiveFilterCount('', 'allTime'), 0)
     assert.equal(nthDwActiveFilterCount('   ', 'allTime'), 0)
