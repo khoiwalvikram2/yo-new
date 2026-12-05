@@ -13,6 +13,7 @@ import { MockedProvider, MockLink, type MockedResponse } from '@apollo/client/te
 import { ApolloLink, Observable } from '@apollo/client'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { OTP_PROVIDERS, UPSERT_OTP_PROVIDER } from '@/lib/graphql/otp'
 import OtpProvidersPage from './OtpProvidersPage'
 import type { OtpProviderRow } from './otpProvidersModel'
@@ -179,7 +180,9 @@ function renderPage(mocks: MockedResponse[] = [queryMock(), upsertMock()], held?
     <MockedProvider mocks={mocks} link={link}>
       <MemoryRouter initialEntries={['/config/otp-providers']}>
         <PageEyebrowProvider value="System">
-          <OtpProvidersPage />
+          <ToolbarProbe>
+            <OtpProvidersPage />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -214,6 +217,12 @@ function type(input: HTMLElement, value: string) {
   fireEvent.change(input, { target: { value } })
 }
 
+/** Opens the toolbar's "…" menu and returns one of its items. */
+async function pageMenuItem(name: string): Promise<HTMLElement> {
+  if (!screen.queryByRole('menu')) fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole('menuitem', { name })
+}
+
 function toastCalls() {
   return feedback.toast.mock.calls.map((call) => call[0])
 }
@@ -231,10 +240,12 @@ describe('OtpProvidersPage list', () => {
   test('loads the providers with the legacy header, guard, card copy and every cell', async () => {
     renderPage()
 
-    assert.ok(screen.getByText('Loading...'))
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System', 'no count before the answer')
     assert.ok(screen.getByText('Loading OTP providers'))
     assert.ok(screen.queryByRole('navigation', { name: 'Pagination' }) === null)
-    assert.ok(screen.queryByRole('button', { name: 'Export Excel' }) === null)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.equal(screen.getByRole('menuitem', { name: 'Export Excel' }).hasAttribute('disabled'), true, 'nothing to export while loading')
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     await screen.findByRole('switch', { name: 'Twilio active' })
 
     assert.deepStrictEqual(rbacCalls.at(-1), {
@@ -242,11 +253,13 @@ describe('OtpProvidersPage list', () => {
       requireAny: undefined,
     })
     assert.equal(server.queries, 1)
-    assert.ok(screen.queryByText('System') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 4 providers')
     assert.ok(screen.getByRole('heading', { level: 1, name: 'OTP Providers' }))
     assert.ok(screen.queryByText('Manage Twilio, AWS SNS, MSG91, and 2Factor credentials for sending OTPs.') === null)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'OTP Providers List' }))
-    assert.ok(screen.getByText('4 providers'))
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the table card does not repeat the title')
+    assert.ok(screen.getByRole('region', { name: 'OTP providers' }))
+    assert.ok(screen.getByRole('button', { name: 'Add Provider' }))
+    assert.equal(screen.queryByRole('button', { name: 'Refresh' }), null, 'Refresh is in the page menu')
     assert.equal(bodyRowCount(), 4)
 
     const headers = within(screen.getByRole('table', { name: 'OTP providers' }))
@@ -294,7 +307,7 @@ describe('OtpProvidersPage list', () => {
     assert.deepStrictEqual(exportOptions.columns.map((column) => column.header), [
       'Provider', 'Region', 'Sender ID', 'Template ID', 'Priority', 'Active',
     ])
-    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    fireEvent.click(await pageMenuItem('Export Excel'))
     assert.equal(feedback.handleExport.mock.calls.length, 1)
   })
 
@@ -313,8 +326,8 @@ describe('OtpProvidersPage list', () => {
     renderPage()
 
     await screen.findByText('No OTP providers found')
-    assert.ok(screen.getByText('0 providers'))
-    assert.ok(screen.queryByRole('button', { name: 'Export Excel' }) === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 0 providers')
+    assert.equal((await pageMenuItem('Export Excel')).hasAttribute('disabled'), true)
     assert.ok(screen.queryByRole('navigation', { name: 'Pagination' }) === null)
   })
 
@@ -331,7 +344,7 @@ describe('OtpProvidersPage list', () => {
     assert.equal(bodyRowCount(), 2)
     assert.equal(server.queries, 1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(await pageMenuItem('Refresh'))
     await waitFor(() => assert.equal(server.queries, 2))
   })
 })
