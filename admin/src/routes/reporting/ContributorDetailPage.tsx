@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, type ReactNode } from 'react'
 import { useQuery, gql } from '@apollo/client'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { IconCash, IconChartLine, IconPercentage, IconReceipt, IconScale, IconTrophy, IconUser, IconUsers } from '@tabler/icons-react'
+import { IconTrophy, IconUser } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useCurrency } from '@/shared/core/CurrencyContext'
@@ -11,6 +11,7 @@ import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { Disclosure } from '@/ui/components/Disclosure'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { LoadingState } from '@/ui/components/LoadingState'
@@ -18,7 +19,8 @@ import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
-import { Stat, type StatHue } from '@/ui/components/Stat'
+import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { strokeFor } from '@/ui/components/icons'
 import {
@@ -50,6 +52,7 @@ import {
 } from '@/modules/reporting/ui/contributorDetailModel'
 import { usePaymentWhitelabelScope } from '@/routes/payments/usePaymentWhitelabelScope'
 import { SelectWhitelabelForBets } from '@/routes/bets/SelectWhitelabelForBets'
+import { sentenceCase } from '../settlement/sentenceCase'
 import styles from './ContributorDetailPage.module.css'
 
 interface SportsBetRow extends SportsBet {
@@ -66,7 +69,6 @@ interface CasinoBetRow extends CasinoBet {
   createdAt?: string | null
 }
 
-const GLYPH = 18
 const REPORT_NAME: Record<ContributorDomain, string> = { sports: 'Sports Report', casino: 'Casino Report' }
 
 /**
@@ -117,7 +119,7 @@ interface DetailProps {
   /** the drilled path in words, for the header */
   where: string
   filter: DetailFilter
-  eyebrow: ReactNode
+  eyebrow: string | null
   back: { to: string; label: string }
 }
 
@@ -136,12 +138,19 @@ function GgrFigure({ value, money }: { value: number; money: (value: number) => 
   )
 }
 
+/** The figures as one strip without icons (the page grammar); its name says "in this selection". */
 function StatRow({ children }: { children: ReactNode }) {
-  return <div className={styles.stats} role="group" aria-label="Figures in this selection">{children}</div>
+  return <StatStrip label="Figures in this selection">{children}</StatStrip>
 }
 
-function figure(label: string, value: ReactNode, icon: ReactNode, hue: StatHue, note?: ReactNode, loading = false) {
-  return <Stat key={label} label={label} value={value} icon={icon} hue={hue} note={note} loading={loading} size="compact" />
+function figure(label: string, value: ReactNode, note?: ReactNode, loading = false) {
+  return <Stat key={label} variant="bare" label={label} value={value} note={note} loading={loading} />
+}
+
+/** The toolbar's second line: the section, then the count the one table card used to carry. */
+function toolbarSub(eyebrow: string | null, count: string | null) {
+  if (!count) return eyebrow ?? undefined
+  return eyebrow ? `${eyebrow} · ${count}` : count
 }
 
 // ---------------------------------------------------------------- player
@@ -198,14 +207,14 @@ function PlayerDetail({ domain, id, name, where, filter, eyebrow, back }: Detail
     onPageSizeChange: (size: number) => { setPageSize(size); setPage(1) }, pageSizeOptions: [10,20,50,100], itemName: 'bets' }
 
   const statusCell = (value: string | null | undefined) =>
-    value ? <StatusPill tone={betStatusTone(domain, value)}>{value.toUpperCase()}</StatusPill> : null
+    value ? <StatusPill tone={betStatusTone(domain, value)}>{sentenceCase(value)}</StatusPill> : null
   const timeCell = (value: string | null | undefined) => <span className={styles.dim}>{value ? formatDateTime(value, 'dd MMM yyyy, HH:mm') : '-'}</span>
   const pnlCell = (pl: number | null) => pl === null ? <span className={styles.dim}>-</span>
     : <span className={pl >= 0 ? styles.gain : styles.loss}>{signedAmount(pl, money)}</span>
 
   const sportsColumns: DataTableColumn<SportsBetRow>[] = [
     { key: 'event', header: 'Event', cell: (bet) => <span className={styles.cellStack}><span className={styles.cellMain}>{bet.eventName || '-'}</span><span className={styles.cellSub}>{bet.leagueName} • {bet.sportName}</span></span> },
-    { key: 'selection', header: 'Selection', cell: (bet) => <span className={styles.selection}>{bet.side ? <span className={clsx(styles.side, bet.side === 'back' ? styles.back : styles.lay)}>{bet.side.toUpperCase()}</span> : null}<span>{bet.selectionId || '-'}</span></span> },
+    { key: 'selection', header: 'Selection', cell: (bet) => <span className={styles.selection}>{bet.side ? <span className={clsx(styles.side, bet.side === 'back' ? styles.back : styles.lay)}>{sentenceCase(bet.side)}</span> : null}<span>{bet.selectionId || '-'}</span></span> },
     { key: 'stake', header: 'Stake', align: 'right', cell: (bet) => money(Number(bet.stake ?? 0)) },
     // a missing price prints a dash, a zero price prints 0.00
     { key: 'odds', header: 'Odds', align: 'right', cell: (bet) => (bet.price != null ? Number(bet.price).toFixed(2) : '-') },
@@ -230,22 +239,23 @@ function PlayerDetail({ domain, id, name, where, filter, eyebrow, back }: Detail
     ...(domain === 'sports' ? [{ value: 'settled', label: 'Settled' }] : []),
   ]
   const activeCount = (needle ? 1 : 0) + (status !== 'all' ? 1 : 0)
+  const betsCount = selectionRequired || betsLoading ? null : `${totalBets.toLocaleString(formatLocale)} settled ${totalBets === 1 ? 'bet' : 'bets'}`
 
   return (
     <Page maxWidth="wide">
-      <PageHeader eyebrow={eyebrow} title={title} back={back}
+      <PageHeader sub={toolbarSub(eyebrow, betsCount)} title={title} back={back}
         meta={<span className={styles.where}><span className={styles.kind}>Player</span><span>{where}</span>{player?.directAgentName ? <span>Agent {player.directAgentName}</span> : null}</span>}
         actions={<Button icon={<IconUser size={16} stroke={strokeFor(16)} />} onClick={() => navigate(`/players/profile/${encodeURIComponent(id)}`)}>Player profile</Button>} />
       <div className={styles.stack}>
         <StatRow>
-          {figure('Total stakes', player ? money(player.totalStakes ?? 0) : '—', <IconCash size={GLYPH} stroke={strokeFor(GLYPH)} />, 'grn', 'In this selection', figuresLoading && !player)}
-          {figure('GGR', player ? <GgrFigure value={player.grossGamingRevenue ?? 0} money={money} /> : '—', <IconChartLine size={GLYPH} stroke={strokeFor(GLYPH)} />, 'blu', 'House result', figuresLoading && !player)}
-          {figure('Bets', player ? Number(player.betCount ?? 0).toLocaleString(formatLocale) : '—', <IconReceipt size={GLYPH} stroke={strokeFor(GLYPH)} />, 'amb', player?.avgStake != null ? `Avg stake ${money(player.avgStake)}` : 'Settled bets', figuresLoading && !player)}
-          {figure('Win rate', player?.winRate != null ? `${(player.winRate * 100).toFixed(0)}%` : '—', <IconPercentage size={GLYPH} stroke={strokeFor(GLYPH)} />, 'vio', 'Bets won', figuresLoading && !player)}
+          {figure('Total stakes', player ? money(player.totalStakes ?? 0) : '—', undefined, figuresLoading && !player)}
+          {figure('GGR', player ? <GgrFigure value={player.grossGamingRevenue ?? 0} money={money} /> : '—', 'House result', figuresLoading && !player)}
+          {figure('Bets', player ? Number(player.betCount ?? 0).toLocaleString(formatLocale) : '—', player?.avgStake != null ? `Avg stake ${money(player.avgStake)}` : 'Settled bets', figuresLoading && !player)}
+          {figure('Win rate', player?.winRate != null ? `${(player.winRate * 100).toFixed(0)}%` : '—', 'Bets won', figuresLoading && !player)}
         </StatRow>
 
         {selectionRequired ? <Card title="Bets"><SelectWhitelabelForBets /></Card> :
-        <Card title="Bets" sub={betsLoading ? 'Loading…' : `${shown.length.toLocaleString(formatLocale)} of ${totalBets.toLocaleString(formatLocale)} settled bets`} body="flush">
+        <Card aria-label="Bets" body="flush">
           <div className={styles.filters}>
             <FilterBar label="Bet filters" activeCount={activeCount} onClearAll={() => { setQuery(''); setStatus('all') }}
               search={<SearchField label="Search bets" placeholder={domain === 'casino' ? 'Game or vendor' : 'Event, league or selection'} size="sm" value={query} onChange={setQuery} />}>
@@ -280,6 +290,7 @@ function AgentDetail({ domain, id, name, where, filter, eyebrow, back, context }
   const agent = agents.find((row) => String(row.agentId) === id)
   const underAgent = players.filter((row) => String(row.directAgentId ?? '') === id)
   const title = agent?.agentName ?? name ?? `Agent ${id}`
+  const playersCount = playersLoading ? null : `${underAgent.length.toLocaleString(formatLocale)} ${underAgent.length === 1 ? 'player' : 'players'} directly under this agent`
 
   const columns: DataTableColumn<ContributorPlayer>[] = [
     { key: 'player', header: 'Player', cell: (row) => <Link className={styles.rowLink}
@@ -294,25 +305,28 @@ function AgentDetail({ domain, id, name, where, filter, eyebrow, back, context }
   if (!loading && !agent) {
     return (
       <Page maxWidth="wide">
-        <PageHeader eyebrow={eyebrow} title={title} back={back} meta={<span className={styles.where}><span className={styles.kind}>Agent</span><span>{where}</span></span>} />
-        <EmptyState title="Agent not found in this selection" description="The agent has no bets in the drilled selection any more." />
+        <PageHeader sub={toolbarSub(eyebrow, null)} title={title} back={back} meta={<span className={styles.where}><span className={styles.kind}>Agent</span><span>{where}</span></span>} />
+        <EmptyState title="Agent not found in this selection" />
       </Page>
     )
   }
   return (
     <Page maxWidth="wide">
-      <PageHeader eyebrow={eyebrow} title={title} back={back} meta={<span className={styles.where}><span className={styles.kind}>Agent</span><span>{where}</span></span>} />
+      <PageHeader sub={toolbarSub(eyebrow, playersCount)} title={title} back={back} meta={<span className={styles.where}><span className={styles.kind}>Agent</span><span>{where}</span></span>} />
       <div className={styles.stack}>
         <StatRow>
-          {figure('Total stakes', agent ? money(agent.totalStakes ?? 0) : '—', <IconCash size={GLYPH} stroke={strokeFor(GLYPH)} />, 'grn', 'In this selection', loading)}
-          {figure('GGR', agent ? <GgrFigure value={agent.grossGamingRevenue ?? 0} money={money} /> : '—', <IconChartLine size={GLYPH} stroke={strokeFor(GLYPH)} />, 'blu', agent?.netGgr != null ? `Net ${money(agent.netGgr)}` : 'House result', loading)}
-          {figure('Players', agent ? Number(agent.playerCount ?? 0).toLocaleString(formatLocale) : '—', <IconUsers size={GLYPH} stroke={strokeFor(GLYPH)} />, 'vio', 'With bets here', loading)}
-          {figure('Bets', agent ? Number(agent.betCount ?? 0).toLocaleString(formatLocale) : '—', <IconReceipt size={GLYPH} stroke={strokeFor(GLYPH)} />, 'amb', 'Settled bets', loading)}
-          {agent && agent.commission != null && agent.commission > 0
-            ? figure('Commission', money(agent.commission), <IconScale size={GLYPH} stroke={strokeFor(GLYPH)} />, 'ind', 'Earned here', loading)
-            : null}
+          {figure('Total stakes', agent ? money(agent.totalStakes ?? 0) : '—', undefined, loading)}
+          {figure('GGR', agent ? <GgrFigure value={agent.grossGamingRevenue ?? 0} money={money} /> : '—', agent?.netGgr != null ? `Net ${money(agent.netGgr)}` : 'House result', loading)}
+          {figure('Players', agent ? Number(agent.playerCount ?? 0).toLocaleString(formatLocale) : '—', 'With bets here', loading)}
+          {figure('Bets', agent ? Number(agent.betCount ?? 0).toLocaleString(formatLocale) : '—', 'Settled bets', loading)}
         </StatRow>
-        <Card title="Players" sub={playersLoading ? 'Loading…' : `${underAgent.length.toLocaleString(formatLocale)} directly under this agent`} body="flush">
+        {/* A strip holds four; the commission, when there is one, waits under Insights. */}
+        {agent && agent.commission != null && agent.commission > 0 ? (
+          <Disclosure title="Insights" summary="Commission">
+            <StatStrip label="Commission in this selection">{figure('Commission', money(agent.commission), 'Earned here')}</StatStrip>
+          </Disclosure>
+        ) : null}
+        <Card aria-label="Players" body="flush">
           {playersLoading ? <LoadingState label="Loading players..." minHeight={192} />
             : <DataTable<ContributorPlayer> columns={columns} rows={underAgent} rowKey={(row) => String(row.playerId)} label="Players under this agent in this selection" pagination="client"
               empty={<EmptyState title="No direct players in this selection" inset="none" />} />}

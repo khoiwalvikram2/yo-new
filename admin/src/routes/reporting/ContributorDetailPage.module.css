@@ -3,15 +3,14 @@
 .stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 24px;
   min-width: 0;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 12px;
-  min-width: 0;
+@media (max-width: 767px) {
+  .stack {
+    gap: 16px;
+  }
 }
 
 /* the header sub: "Player · <drilled path> · Agent <name>" */
@@ -47,7 +46,7 @@
 .cellMain {
   overflow: hidden;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
 }
 
@@ -97,14 +96,20 @@
   color: var(--odds-ink);
 }
 
+/* A signed GGR: 500 in a table cell, the figure's own weight on the strip. */
 .gain {
   color: var(--pos-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .loss {
   color: var(--neg-ink);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+[role='group'] .gain,
+[role='group'] .loss {
+  font-weight: inherit;
 }
 
 .dim {
@@ -112,7 +117,7 @@
 }
 
 .rowLink {
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   font-weight: 500;
   text-decoration: none;
 }
