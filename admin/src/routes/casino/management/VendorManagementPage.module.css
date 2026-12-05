@@ -11,6 +11,25 @@
   min-width: 0;
 }
 
+/* The table card's head (the page grammar): the one search with the filters beside it, folding behind Filters
+   on a narrow card. The kit's bar loses its own inset (the head has it); the search takes the free width. */
+.head {
+  padding: 20px 22px 12px;
+}
+
+.head .filterBar {
+  padding: 0;
+}
+
+.head .filterBar > :first-child {
+  flex-grow: 1;
+  max-width: none;
+}
+
+.head .filterBar > :first-child > * {
+  width: 100%;
+}
+
 /* BEYOND-MOCKUP: the filter selects take a steady width in the FilterBar row (the .card-tools row,
    M:867) instead of growing to their longest provider name; in the compact popover the FilterBar
    stretches them to its width. */
@@ -36,7 +55,7 @@
   background: var(--acc-soft);
   color: var(--acc-ink);
   font-size: var(--t-sec);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-sec);
 }
 
@@ -62,9 +81,7 @@
   gap: 8px;
 }
 
-/* The vendor cell: the row's box, then the name as the key cell (td.k M:997) over its status pill
-   (.pill M:1018-1028; Enabled takes the ok pair, Disabled the muted pair, as M:1025 and M:1028 do).
-   The .who-cell layout (M:1008) lays the box beside the two lines. */
+/* The vendor cell: the row's box, then the name (ink at 500) over its slug; the box beside the two lines. */
 .vendorCell {
   display: flex;
   align-items: center;
@@ -76,16 +93,26 @@
 .vendorBody {
   display: grid;
   justify-items: start;
-  gap: 4px;
   min-width: 0;
 }
 
-.vendorName {
+.vendorName,
+.vendorSlug {
   max-width: 280px;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vendorName {
   color: var(--ink);
   font-weight: 500;
-  text-overflow: ellipsis;
+}
+
+.vendorSlug {
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* Counts are right-aligned figures, as the mockup's >Games column is (td.r M:996). */
@@ -104,10 +131,10 @@
 }
 
 /* BEYOND-MOCKUP: the status switch with a fixed slot beside it for the in-flight spinner, so the switch
-   does not move while a toggle is saved (legacy: antd's loading switch). */
+   does not move while a toggle is saved (legacy: antd's loading switch), then the status in words. */
 .statusCell {
   display: inline-grid;
-  grid-template-columns: auto 14px;
+  grid-template-columns: auto 14px auto;
   align-items: center;
   gap: 6px;
   vertical-align: middle;
@@ -118,4 +145,10 @@
   place-items: center;
   width: 14px;
   height: 14px;
+}
+
+.statusWord {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }

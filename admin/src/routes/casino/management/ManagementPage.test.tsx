@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, test, vi } from 'vitest'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { useCasinoStore } from '@/state/casinoStore'
@@ -186,6 +187,10 @@ function calls(operationName: string) {
   return serverCalls.filter((call) => call.operationName === operationName)
 }
 
+/** What the page last handed the shell's toolbar (title, second line, menu). */
+let toolbar: PageHeaderSlotValue | null
+const slot = { set: (value: PageHeaderSlotValue | null) => { if (value) toolbar = value } }
+
 function renderPage(path = '/casino/management', extra?: ReactNode) {
   return render(
     <MockedProvider link={serverLink()} cache={undefined}>
@@ -207,6 +212,7 @@ async function renderLoaded() {
 }
 
 beforeEach(() => {
+  toolbar = null
   serverCalls = []
   switched = {}
   guard.allowed = true
@@ -237,7 +243,8 @@ describe('/casino/management', () => {
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino Management' }))
     assert.ok(screen.queryByText('Manage games by provider, category, and vendor') === null)
     assert.ok(screen.getByRole('search', { name: 'Scope filters' }))
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Casino Games' }))
+    // The games card does not repeat the toolbar's title; its count is the toolbar's second line.
+    assert.ok(!screen.queryByRole('heading', { level: 2, name: 'Casino Games' }))
     assert.ok(screen.getByText('Poker Elite'))
     assert.ok(screen.getByText('Aviator'))
     // One paged query for All, with no category: the server pages the three together. (The statistics count the
@@ -266,13 +273,14 @@ describe('/casino/management', () => {
     await renderLoaded()
     assert.ok(screen.getByText(/Core mode lists every game on the platform/))
     assert.ok(screen.getByRole('columnheader', { name: 'Master Control' }))
-    for (const header of ['Priority', 'VIP Tiers', 'Bet Settings', 'Actions']) {
+    for (const header of ['Priority', 'VIP tiers', 'Bet settings', 'Actions']) {
       assert.equal(screen.queryByRole('columnheader', { name: header }), null, header)
     }
     assert.equal(screen.queryByRole('button', { name: 'Edit settings for Roulette Gold' }), null)
     assert.equal(screen.queryByRole('checkbox', { name: 'Select Roulette Gold' }), null)
     assert.equal(screen.queryByRole('button', { name: 'Reorder Roulette Gold' }), null)
-    assert.equal(screen.getAllByText('ACTIVE').length, 3, 'the platform flag is the status')
+    const table = screen.getByRole('table', { name: 'Casino games' })
+    assert.equal(within(table).getAllByText('Active').length, 3, 'the platform flag is the status')
     assert.equal(calls('GameVipTiers').length, 0, 'no per-game VIP lookups')
   })
 
@@ -321,7 +329,8 @@ describe('/casino/management', () => {
     await renderLoaded()
     const scope = screen.getByRole('search', { name: 'Scope filters' })
     assert.equal(within(scope).queryByRole('button', { name: 'Clear all' }), null)
-    fireEvent.click(within(scope).getByRole('button', { name: 'Casino' }))
+    // The category is the card head's segmented switch, not one of the filters.
+    fireEvent.click(screen.getByRole('button', { name: 'Casino' }))
     fireEvent.change(within(scope).getByRole('combobox', { name: 'Status' }), { target: { value: 'inactive' } })
     assert.equal(useCasinoStore.getState().enabled, false)
     fireEvent.click(within(scope).getByRole('button', { name: 'Clear all' }))
@@ -330,6 +339,70 @@ describe('/casino/management', () => {
     assert.equal(state.selectedProviderId, 'p1')
     assert.equal(state.selectedCategory, 'CASINO')
     assert.equal(within(scope).queryByRole('button', { name: 'Clear all' }), null)
+  })
+
+  test('the toolbar carries the section and the games count; the card head holds the one search, without filler', async () => {
+    render(
+      <PageHeaderSlotContext.Provider value={slot}>
+        <MockedProvider link={serverLink()} cache={undefined}>
+          <MemoryRouter initialEntries={['/casino/management']}>
+            <PageEyebrowProvider value="Gaming">
+              <ManagementPage />
+            </PageEyebrowProvider>
+          </MemoryRouter>
+        </MockedProvider>
+      </PageHeaderSlotContext.Provider>,
+    )
+    await screen.findByText('Roulette Gold')
+    await waitFor(() => assert.equal(toolbar?.sub, 'Gaming · 3 games'))
+    assert.equal(toolbar?.title, 'Casino Management')
+    // The toolbar shows the eyebrow before the second line, so the page hands it none.
+    assert.equal(toolbar?.eyebrow, undefined)
+    const search = screen.getByRole('searchbox', { name: 'Search games' }) as HTMLInputElement
+    assert.equal(search.placeholder, 'Search games')
+    // The search sits with the other filters in the card's one filter bar.
+    assert.ok(within(screen.getByRole('search', { name: 'Scope filters' })).getByRole('searchbox', { name: 'Search games' }))
+    assert.ok(!screen.queryByText('Select one or more games to update settings'))
+    assert.ok(screen.getByText('1–3 of 3'))
+    assert.ok(!screen.queryByText(/Showing/))
+  })
+
+  test('the statistics are one strip of segments without icon tiles', async () => {
+    await renderLoaded()
+    const strip = screen.getByRole('group', { name: 'Casino statistics' })
+    await waitFor(() => assert.equal(stat('Games').value, '3'))
+    for (const label of ['API providers', 'Vendors', 'Games', 'Active rate']) assert.ok(within(strip).getByText(label), label)
+    assert.equal(strip.querySelectorAll('svg').length, 0)
+  })
+
+  test('status words are in sentence case', async () => {
+    useAuthStore.setState({ roles: ['Whitelabel Admin'] })
+    await renderLoaded()
+    const table = screen.getByRole('table', { name: 'Casino games' })
+    assert.equal(within(table).getAllByText('Enabled').length, 2)
+    assert.equal(within(table).getAllByText('Disabled').length, 1)
+    assert.ok(!within(table).queryByText(/^(ENABLED|DISABLED|BLOCKED)$/))
+  })
+
+  test('the reorder handle shows only where a drag can be saved: one vendor in one category', async () => {
+    await renderLoaded()
+    assert.ok(!screen.queryByRole('button', { name: 'Reorder Roulette Gold' }), 'the All view cannot be reordered')
+    useCasinoStore.setState({ selectedVendorId: 'v1', selectedCategory: 'CASINO' })
+    assert.ok(await screen.findByRole('button', { name: 'Reorder Poker Elite' }))
+  })
+
+  test('a phone opens on the game cards, the table a press away', async () => {
+    const width = window.innerWidth
+    window.innerWidth = 390
+    try {
+      renderPage()
+      assert.ok(await screen.findByRole('switch', { name: 'Enable Roulette Gold' }))
+      assert.ok(!screen.queryByRole('table', { name: 'Casino games' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Table' }))
+      assert.ok(screen.getByRole('table', { name: 'Casino games' }))
+    } finally {
+      window.innerWidth = width
+    }
   })
 
   test('debounces search and omits terms shorter than three characters', async () => {

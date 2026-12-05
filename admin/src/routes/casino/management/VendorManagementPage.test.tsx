@@ -12,6 +12,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import {
   BULK_UPDATE_VENDOR_SETTINGS,
   CASINO_API_PROVIDERS,
@@ -220,15 +221,22 @@ function defaultMocks(): MockedResponse[] {
   return [providersMock(), vendorsMock(), toggleMock(), bulkMock()]
 }
 
+/** What the page last handed the shell's toolbar (the title and its second line). */
+let toolbar: PageHeaderSlotValue | null = null
+const slot = { set: (value: PageHeaderSlotValue | null) => { if (value) toolbar = value } }
+
+/** Rendered in the shell's toolbar slot, as the app does: the toolbar draws the title and the count line. */
 function renderPage(mocks: MockedResponse[] = defaultMocks()) {
   return render(
-    <MockedProvider mocks={mocks}>
-      <MemoryRouter initialEntries={['/casino/vendors']}>
-        <PageEyebrowProvider value="Trading">
-          <VendorManagementPage />
-        </PageEyebrowProvider>
-      </MemoryRouter>
-    </MockedProvider>,
+    <PageHeaderSlotContext.Provider value={slot}>
+      <MockedProvider mocks={mocks}>
+        <MemoryRouter initialEntries={['/casino/vendors']}>
+          <PageEyebrowProvider value="Trading">
+            <VendorManagementPage />
+          </PageEyebrowProvider>
+        </MemoryRouter>
+      </MockedProvider>
+    </PageHeaderSlotContext.Provider>,
   )
 }
 
@@ -279,6 +287,7 @@ function confirmCopy(index = 0) {
 }
 
 beforeEach(() => {
+  toolbar = null
   server = {
     vendors: initialVendors(),
     vendorRequests: [],
@@ -306,48 +315,50 @@ describe('VendorManagementPage contracts', () => {
     await screen.findByText('Pragmatic Play')
 
     assert.deepStrictEqual(rbacCalls.at(-1), { required: [{ domain: 'casino.vendors', actions: ['view'] }] })
-    assert.ok(screen.queryByText('Trading') === null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino Vendor Management' }))
+    // The toolbar names the page and counts the vendors; the table card repeats neither.
+    assert.equal(toolbar?.title, 'Casino Vendor Management')
+    assert.equal(toolbar?.sub, 'Trading · 4 vendors')
+    assert.equal(toolbar?.eyebrow, undefined)
     assert.ok(screen.queryByText('Manage vendors and their game configurations') === null)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Casino Vendor Management' }))
-    assert.ok(screen.getByText('4 vendors'))
-    assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
+    assert.ok(!screen.queryByRole('heading', { level: 2 }))
 
     // both queries, once each; the vendor query with no filter sends no variables
     assert.equal(server.providerRequests, 1)
     assert.deepStrictEqual(server.vendorRequests, [{}])
 
+    // One strip of segments, no icon tiles.
     const stats = screen.getByRole('group', { name: 'Vendor statistics' })
-    for (const text of ['Total Vendors', '4', 'Enabled', '3', 'Disabled', '1']) {
+    for (const text of ['Total vendors', '4', 'Enabled', '3', 'Disabled', '1']) {
       assert.ok(within(stats).getByText(text), text)
     }
+    assert.equal(stats.querySelectorAll('svg').length, 0)
 
     const headers = within(table()).getAllByRole('columnheader').map((th) => (th.textContent ?? '').trim())
-    // the first header carries the select-all box (its label is visually hidden) beside "Vendor Details"
-    assert.equal(headers[0], 'Select all vendorsVendor Details')
-    assert.deepStrictEqual(headers.slice(1), ['Slug', 'Total Games', 'Enabled Games', 'Status', 'Actions'])
+    // the first header carries the select-all box (its label is visually hidden) beside "Vendor"
+    assert.equal(headers[0], 'Select all vendorsVendor')
+    assert.deepStrictEqual(headers.slice(1), ['Games', 'Enabled games', 'Status', 'Actions'])
     assert.equal(bodyRows().length, 4)
-    assert.deepStrictEqual(cellTexts(rowOf('Evolution')).slice(0, 4), [
-      'Select EvolutionEvolutionEnabled', 'evolution', '128', '120',
-    ])
+    // The vendor cell is the name over its slug; the status word sits by its switch.
+    assert.deepStrictEqual(cellTexts(rowOf('Evolution')).slice(0, 3), ['Select EvolutionEvolutionevolution', '128', '120'])
+    assert.ok(within(rowOf('Evolution')).getByText('Enabled'))
     // a null flag reads as enabled; false as disabled, with a zero enabled-games figure
-    assert.deepStrictEqual(cellTexts(rowOf('Ezugi')).slice(0, 4), ['Select EzugiEzugiEnabled', 'ezugi', '94', '90'])
-    assert.deepStrictEqual(cellTexts(rowOf('Pragmatic Play')).slice(0, 4), [
-      'Select Pragmatic PlayPragmatic PlayDisabled', 'pragmatic-play', '216', '0',
-    ])
+    assert.deepStrictEqual(cellTexts(rowOf('Ezugi')).slice(0, 3), ['Select EzugiEzugiezugi', '94', '90'])
+    assert.ok(within(rowOf('Ezugi')).getByText('Enabled'))
+    assert.deepStrictEqual(cellTexts(rowOf('Pragmatic Play')).slice(0, 3), ['Select Pragmatic PlayPragmatic Playpragmatic-play', '216', '0'])
+    assert.ok(within(rowOf('Pragmatic Play')).getByText('Disabled'))
 
     assert.equal(screen.getByRole('switch', { name: 'Ezugi enabled' }).getAttribute('aria-checked'), 'true')
     assert.equal(screen.getByRole('switch', { name: 'Pragmatic Play enabled' }).getAttribute('aria-checked'), 'false')
     assert.ok(screen.getByRole('button', { name: 'Disable Evolution' }))
     assert.ok(screen.getByRole('button', { name: 'Enable Pragmatic Play' }))
 
-    assert.ok(screen.getByRole('searchbox', { name: 'Search vendors' }))
-    assert.ok(screen.getByRole('combobox', { name: 'Filter by Provider' }))
-    const category = screen.getByRole('combobox', { name: 'Filter by Category' }) as HTMLSelectElement
-    assert.deepStrictEqual([...category.options].map((o) => o.text), ['Filter by Category', 'Live Casino', 'Casino', 'Slots'])
-    const provider = screen.getByRole('combobox', { name: 'Filter by Provider' }) as HTMLSelectElement
+    assert.equal((screen.getByRole('searchbox', { name: 'Search vendors' }) as HTMLInputElement).placeholder, 'Search vendors')
+    assert.ok(screen.getByRole('combobox', { name: 'Provider' }))
+    const category = screen.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement
+    assert.deepStrictEqual([...category.options].map((o) => o.text), ['All categories', 'Live Casino', 'Casino', 'Slots'])
+    const provider = screen.getByRole('combobox', { name: 'Provider' }) as HTMLSelectElement
     await waitFor(() => assert.equal(provider.options.length, 3))
-    assert.deepStrictEqual([...provider.options].map((o) => o.text), ['Filter by Provider', 'QTech', 'Evolution Direct'])
+    assert.deepStrictEqual([...provider.options].map((o) => o.text), ['All providers', 'QTech', 'Evolution Direct'])
 
     assert.equal(paginationSummary(), '1–4 of 4')
     assert.equal((screen.getByLabelText('Rows per page:') as HTMLSelectElement).value, '20')
@@ -371,9 +382,9 @@ describe('VendorManagementPage contracts', () => {
 
     assert.equal(server.providerRequests, 0)
     assert.deepStrictEqual(server.vendorRequests, [{}])
-    assert.equal(screen.queryByRole('combobox', { name: 'Filter by Provider' }), null)
+    assert.equal(screen.queryByRole('combobox', { name: 'Provider' }), null)
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by Category' }), { target: { value: 'SLOTS' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'SLOTS' } })
     await waitFor(() => assert.deepStrictEqual(server.vendorRequests.at(-1), { category: 'SLOTS' }))
     await waitFor(() => assert.equal(bodyRows().length, 1))
   })
@@ -386,14 +397,14 @@ describe('VendorManagementPage contracts', () => {
 
     assert.ok(screen.getByText(/Core mode lists every vendor on the platform/))
     const stats = screen.getByRole('group', { name: 'Vendor statistics' })
-    for (const text of ['Total Vendors', '4', 'Total Games', '450']) {
+    for (const text of ['Total vendors', '4', 'Total games', '450']) {
       assert.ok(within(stats).getByText(text), text)
     }
     assert.equal(within(stats).queryByText('Enabled'), null)
     assert.equal(within(stats).queryByText('Disabled'), null)
     const headers = within(table()).getAllByRole('columnheader').map((th) => (th.textContent ?? '').trim())
-    assert.deepStrictEqual(headers, ['Vendor Details', 'Slug', 'Total Games'])
-    assert.deepStrictEqual(cellTexts(rowOf('Pragmatic Play')), ['Pragmatic Play', 'pragmatic-play', '216'])
+    assert.deepStrictEqual(headers, ['Vendor', 'Games'])
+    assert.deepStrictEqual(cellTexts(rowOf('Pragmatic Play')), ['Pragmatic Playpragmatic-play', '216'])
     assert.equal(screen.queryByRole('switch'), null)
     assert.equal(screen.queryByRole('checkbox'), null)
     assert.equal(screen.queryByRole('group', { name: 'Bulk actions' }), null)
@@ -402,17 +413,17 @@ describe('VendorManagementPage contracts', () => {
   test('provider and category filter on the server; search filters locally; Clear all resets them', async () => {
     await renderLoaded()
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by Provider' }), { target: { value: 'p2' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Provider' }), { target: { value: 'p2' } })
     await waitFor(() => assert.deepStrictEqual(server.vendorRequests.at(-1), { providerId: 'p2' }))
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    assert.ok(screen.getByText('2 vendors'))
+    assert.equal(toolbar?.sub, 'Trading · 2 vendors')
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by Category' }), { target: { value: 'SLOTS' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'SLOTS' } })
     await waitFor(() => assert.deepStrictEqual(server.vendorRequests.at(-1), { providerId: 'p2', category: 'SLOTS' }))
     assert.ok(screen.getByText('2 filters applied'))
 
     // the provider placeholder option clears that filter alone
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by Provider' }), { target: { value: '' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Provider' }), { target: { value: '' } })
     await waitFor(() => assert.deepStrictEqual(server.vendorRequests.at(-1), { category: 'SLOTS' }))
     await waitFor(() => assert.equal(bodyRows().length, 1))
 
@@ -421,11 +432,11 @@ describe('VendorManagementPage contracts', () => {
     await waitFor(() => assert.equal(bodyRows().length, 4))
     // the unfiltered result is already cached: clearing asks the server nothing new
     assert.equal(server.vendorRequests.length, requests)
-    assert.equal((screen.getByRole('combobox', { name: 'Filter by Category' }) as HTMLSelectElement).value, '')
+    assert.equal((screen.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement).value, '')
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search vendors' }), { target: { value: 'EVO' } })
-    assert.deepStrictEqual(bodyRows().map((row) => within(row).getAllByRole('cell')[1]?.textContent), ['evolution'])
-    assert.ok(screen.getByText('1 vendor'))
+    assert.deepStrictEqual(bodyRows().map((row) => within(row).getAllByRole('cell')[0]?.textContent), ['Select EvolutionEvolutionevolution'])
+    assert.equal(toolbar?.sub, 'Trading · 1 vendor')
     assert.equal(paginationSummary(), '1 of 1')
     // the stats still count every vendor the query returned
     assert.ok(within(screen.getByRole('group', { name: 'Vendor statistics' })).getByText('4'))
@@ -434,7 +445,7 @@ describe('VendorManagementPage contracts', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search vendors' }), { target: { value: 'nothing' } })
     assert.ok(screen.getByText('No vendors found'))
     assert.equal(screen.queryByRole('navigation', { name: 'Pagination' }), null)
-    assert.ok(screen.getByText('0 vendors'))
+    assert.equal(toolbar?.sub, 'Trading · 0 vendors')
   })
 
   test('the status switch sends the next state, is inert while saving, toasts and refetches', async () => {
@@ -612,7 +623,7 @@ describe('VendorManagementPage contracts', () => {
     await renderLoaded()
 
     assert.ok(screen.getByText('No vendors found'))
-    assert.ok(screen.getByText('0 vendors'))
+    assert.equal(toolbar?.sub, 'Trading · 0 vendors')
     assert.equal(screen.queryByRole('navigation', { name: 'Pagination' }), null)
     const stats = screen.getByRole('group', { name: 'Vendor statistics' })
     assert.equal(within(stats).getAllByText('0').length, 3)
@@ -624,7 +635,7 @@ describe('VendorManagementPage contracts', () => {
     const alert = await screen.findByRole('alert')
     assert.ok(within(alert).getByText('Error loading vendors'))
     assert.ok(within(alert).getByText('Network down'))
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino Vendor Management' }))
+    assert.equal(toolbar?.title, 'Casino Vendor Management')
     assert.equal(screen.queryByRole('table'), null)
     assert.equal(server.vendorRequests.length, 0)
 

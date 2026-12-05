@@ -1,13 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import {
-  IconClock,
-  IconDeviceGamepad2,
-  IconGripVertical,
-  IconSettings,
-  IconVideo,
-} from '@tabler/icons-react'
+import { IconDeviceGamepad2, IconGripVertical, IconSettings } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { Checkbox } from '@/ui/components/Checkbox'
 import { IconButton } from '@/ui/components/IconButton'
@@ -33,6 +27,8 @@ interface SortableRowProps {
   isWhitelabelAdmin?: boolean
   /** Super Admin core mode: no per-whitelabel column applies (priority, VIP tiers, bet rules, settings). */
   coreMode?: boolean
+  /** The row can be dragged: its order is saved (one vendor in one category). */
+  canReorder?: boolean
 }
 
 export function SortableRow({
@@ -44,6 +40,7 @@ export function SortableRow({
   toggleMasterActive,
   isWhitelabelAdmin = false,
   coreMode = false,
+  canReorder = false,
 }: SortableRowProps) {
   const { formatDateTime } = useFormatDate()
   const {
@@ -54,7 +51,7 @@ export function SortableRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: row.id, disabled: coreMode })
+  } = useSortable({ id: row.id, disabled: coreMode || !canReorder })
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -84,16 +81,18 @@ export function SortableRow({
         <TD>
           {/* The flex row lives inside the cell: display:flex on the <td> took it out of the row's height and border. */}
           <div className={styles.priorityCell}>
-            <IconButton
-              ref={setActivatorNodeRef}
-              label={`Reorder ${row.name}`}
-              size="sm"
-              icon={<IconGripVertical size={15} stroke={strokeFor(15)} />}
-              className={styles.dragHandle}
-              {...attributes}
-              {...listeners}
-            />
-            <span className={styles.orderBadge}>{row.order ?? '—'}</span>
+            {canReorder ? (
+              <IconButton
+                ref={setActivatorNodeRef}
+                label={`Reorder ${row.name}`}
+                size="sm"
+                icon={<IconGripVertical size={15} stroke={strokeFor(15)} />}
+                className={styles.dragHandle}
+                {...attributes}
+                {...listeners}
+              />
+            ) : null}
+            <span className={styles.order}>{row.order ?? '—'}</span>
           </div>
         </TD>
       ) : null}
@@ -103,21 +102,20 @@ export function SortableRow({
             {/* No thumbnail, or one that will not load: the gamepad glyph, never a broken image (SYS-18). */}
             <StoredImage src={row.thumbnailUrl} alt="" fallback={<IconDeviceGamepad2 size={19} stroke={strokeFor(19)} />} />
           </span>
+          {/* Two lines: the name (with Premium beside it) and the slug. A platform block is the Status column's
+              "Blocked", so it is not repeated here. */}
           <span className={styles.gameCopy}>
-            {coreMode ? (
-              <span className={`${styles.gameName} ${styles.gameNameStatic}`}>{row.name}</span>
-            ) : (
-              <button type="button" onClick={onOpenDrawer} className={styles.gameName}>
-                {row.name}
-              </button>
-            )}
-            <span className={styles.secondaryText}>{row.slug}</span>
-            <span className={styles.inlineBadges}>
-              {!row.isActive ? <StatusPill status="blocked">Platform Disabled</StatusPill> : null}
-              {row.premiumOnly ? (
-                <Badge label="Premium" />
-              ) : null}
+            <span className={styles.nameLine}>
+              {coreMode ? (
+                <span className={`${styles.gameName} ${styles.gameNameStatic}`}>{row.name}</span>
+              ) : (
+                <button type="button" onClick={onOpenDrawer} className={styles.gameName}>
+                  {row.name}
+                </button>
+              )}
+              {row.premiumOnly ? <Badge label="Premium" /> : null}
             </span>
+            <span className={styles.secondaryText}>{row.slug}</span>
           </span>
         </div>
       </TD>
@@ -130,25 +128,19 @@ export function SortableRow({
         <div className={styles.statusStack}>
           <StatusPill tone={access.tone}>{access.label}</StatusPill>
           {row.updatedAt ? (
-            <span className={styles.timestamp}>
-              <IconClock size={11} stroke={strokeFor(11)} aria-hidden="true" />
-              {formatDateTime(row.updatedAt, 'MMM d, yyyy HH:mm')}
-            </span>
+            <span className={styles.timestamp}>{formatDateTime(row.updatedAt, 'MMM d, yyyy HH:mm')}</span>
           ) : null}
         </div>
       </TD>
       <TD>
-        <span className={styles.vendorCell}>
-          <span className={styles.vendorIcon} aria-hidden="true"><IconVideo size={13} stroke={strokeFor(13)} /></span>
-          <span>{row.vendorName}</span>
-        </span>
+        <span className={styles.vendorCell}>{row.vendorName}</span>
       </TD>
       {!coreMode ? (
         <>
           <TD><VipTierBadges gameId={row.id} vipTiers={vipTiers} onManage={onOpenDrawer} /></TD>
           <TD>
             {row.betSettingsCount && row.betSettingsCount > 0 ? (
-              <StatusPill tone="info">{row.betSettingsCount.toLocaleString()} configured</StatusPill>
+              <span className={styles.vendorCell}>{row.betSettingsCount.toLocaleString()} configured</span>
             ) : (
               <span className={styles.mutedDash}>—</span>
             )}

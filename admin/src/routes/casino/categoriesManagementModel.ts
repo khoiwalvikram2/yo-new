@@ -67,7 +67,6 @@ export interface CategorySubmitValues {
 }
 
 export const PAGE_TITLE = 'Casino Categories'
-export const PAGE_SUB = 'Create and manage custom categories for casino games'
 export const CREATE_CATEGORY_LABEL = 'Create Category'
 
 /* The legacy page raised antd notifications (4.5 s by default) and antd messages (3 s by default); the kit
@@ -135,7 +134,8 @@ export function categoryStatusLabel(isActive: boolean): 'Active' | 'Inactive' {
 }
 
 export function gamesCountLabel(gameCount: number | null | undefined): string {
-  return `${gameCount ?? 0} games`
+  const count = gameCount ?? 0
+  return `${count} ${count === 1 ? 'game' : 'games'}`
 }
 
 /** The type filter, then the legacy order: by `order`, a missing order counting as 999. */
@@ -147,10 +147,6 @@ export function filterCategories(categories: readonly CasinoCategory[], typeFilt
 /** The rows in the order the drag list holds, dropping ids the latest data no longer has. */
 export function rowsInOrder<T extends { id: string }>(ids: readonly string[], rows: readonly T[]): T[] {
   return ids.map((id) => rows.find((row) => row.id === id)).filter(Boolean) as T[]
-}
-
-export function categoryCountLabel(count: number): string {
-  return `${count} ${count === 1 ? 'category' : 'categories'} · Click a category to see its games`
 }
 
 /** The legacy drag end: the next order of ids, or null when the drop changes nothing. */

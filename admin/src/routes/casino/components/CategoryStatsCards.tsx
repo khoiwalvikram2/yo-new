@@ -1,21 +1,14 @@
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client'
-import {
-  IconChartBar,
-  IconDeviceGamepad2,
-  IconFolders,
-  IconStar,
-} from '@tabler/icons-react'
 import { CASINO_CUSTOM_CATEGORIES } from '@/lib/graphql/casino'
 import { Stat } from '@/ui/components/Stat'
-import { strokeFor } from '@/ui/components/icons'
+import { StatStrip } from '@/ui/components/StatStrip'
 import {
   categoryStats,
   type CasinoCustomCategoriesData,
   type MainCategory,
   type TypeFilter,
 } from '../categoriesManagementModel'
-import styles from '../CategoriesManagementPage.module.css'
 
 export interface CategoryStatsCardsProps {
   mainCategory: MainCategory
@@ -36,42 +29,37 @@ export function CategoryStatsCards({ mainCategory, typeFilter }: CategoryStatsCa
 
   const pending = loading && !data
 
+  // One strip of four segments; each marks itself busy while it waits.
   return (
-    <section className={styles.statsWrap} aria-label="Category statistics">
-      <div className={styles.statsGrid} aria-busy={pending || undefined}>
-        <Stat
-          label="Total Categories"
-          value={stats.totalCategories}
-          note={`${stats.activeCategories} active, ${stats.inactiveCategories} inactive`}
-          hue="blu"
-          icon={<IconFolders size={18} stroke={strokeFor(18)} />}
-          loading={pending}
-        />
-        <Stat
-          label="Total Games"
-          value={stats.totalGames}
-          note={`Across ${stats.totalCategories} categories`}
-          hue="vio"
-          icon={<IconDeviceGamepad2 size={18} stroke={strokeFor(18)} />}
-          loading={pending}
-        />
-        <Stat
-          label="Featured"
-          value={stats.featuredCount}
-          note={`${stats.topCount} top`}
-          hue="amb"
-          icon={<IconStar size={18} stroke={strokeFor(18)} />}
-          loading={pending}
-        />
-        <Stat
-          label="Active Rate"
-          value={`${stats.activeRate}%`}
-          note={`${stats.activeCategories} of ${stats.totalCategories}`}
-          hue="grn"
-          icon={<IconChartBar size={18} stroke={strokeFor(18)} />}
-          loading={pending}
-        />
-      </div>
-    </section>
+    <StatStrip label="Category statistics">
+      <Stat
+        variant="bare"
+        label="Total categories"
+        value={stats.totalCategories}
+        note={`${stats.activeCategories} active, ${stats.inactiveCategories} inactive`}
+        loading={pending}
+      />
+      <Stat
+        variant="bare"
+        label="Total games"
+        value={stats.totalGames}
+        note={`Across ${stats.totalCategories} ${stats.totalCategories === 1 ? 'category' : 'categories'}`}
+        loading={pending}
+      />
+      <Stat
+        variant="bare"
+        label="Featured"
+        value={stats.featuredCount}
+        note={`${stats.topCount} top`}
+        loading={pending}
+      />
+      <Stat
+        variant="bare"
+        label="Active rate"
+        value={`${stats.activeRate}%`}
+        note={`${stats.activeCategories} of ${stats.totalCategories}`}
+        loading={pending}
+      />
+    </StatStrip>
   )
 }

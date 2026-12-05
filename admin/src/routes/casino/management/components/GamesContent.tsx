@@ -49,6 +49,8 @@ interface GamesContentProps {
   isWhitelabelAdmin?: boolean
   /** Super Admin core mode: every whitelabel at once, so only the platform's Master Control applies. */
   coreMode?: boolean
+  /** One vendor in one category is in view, the only order a drag can save: the rows offer their handles. */
+  canReorder?: boolean
 }
 
 export function GamesContent({
@@ -74,6 +76,7 @@ export function GamesContent({
   toggleMasterActive,
   isWhitelabelAdmin = false,
   coreMode = false,
+  canReorder = false,
 }: GamesContentProps) {
   const [toggleEnabled] = useMutation(TOGGLE_CASINO_GAME_ENABLED)
 
@@ -91,7 +94,6 @@ export function GamesContent({
     return (
       <EmptyState
         title="No games found"
-        description="Try adjusting your filters or select a different provider"
         icon={<IconDeviceGamepad2 size={22} stroke={strokeFor(22)} />}
       />
     )
@@ -120,12 +122,12 @@ export function GamesContent({
                 </TH>
               ) : null}
               {!coreMode ? <TH>Priority</TH> : null}
-              <TH>Game Details</TH>
+              <TH>Game</TH>
               {!isWhitelabelAdmin ? <TH>Master Control</TH> : null}
               <TH>Status</TH>
               <TH>Vendor</TH>
-              {!coreMode ? <TH>VIP Tiers</TH> : null}
-              {!coreMode ? <TH>Bet Settings</TH> : null}
+              {!coreMode ? <TH>VIP tiers</TH> : null}
+              {!coreMode ? <TH>Bet settings</TH> : null}
               {!coreMode ? <TH align="right" sticky="end">Actions</TH> : null}
             </TR>
           </THead>
@@ -145,6 +147,7 @@ export function GamesContent({
                     toggleMasterActive={toggleMasterActive}
                     isWhitelabelAdmin={isWhitelabelAdmin}
                     coreMode={coreMode}
+                    canReorder={canReorder}
                   />
                 )
               })}
@@ -172,7 +175,7 @@ export function GamesContent({
             )} />
             <span className={styles.posterVendor}>{game.vendorName}</span>
             <span className={styles.posterStatus}>
-              <StatusPill status={on ? 'enabled' : 'disabled'}>{on ? 'ON' : 'OFF'}</StatusPill>
+              <StatusPill status={on ? 'enabled' : 'disabled'}>{on ? 'On' : 'Off'}</StatusPill>
             </span>
           </>
         )
@@ -221,7 +224,7 @@ export function GamesContent({
                   </>
                 ) : (
                   <>
-                    <span>Enable Game</span>
+                    <span>Enable game</span>
                     <Switch
                       checked={Boolean(game.tenantEnabled)}
                       label={`Enable ${game.name}`}

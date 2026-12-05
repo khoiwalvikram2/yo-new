@@ -1,13 +1,11 @@
 import React from 'react'
 import { useQuery } from '@apollo/client'
-import { IconApi, IconBuildingStore, IconChartLine, IconCoin } from '@tabler/icons-react'
 import { PROVIDERS_WITH_VENDORS, PROVIDER_ANALYTICS } from '@/lib/graphql/casino'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { startOfDay, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
-import { strokeFor } from '@/ui/components/icons'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { providerStats, statsAnalyticsVariables, type ProviderStatsInput } from '../providersPageModel'
-import styles from '../ProvidersPage.module.css'
 
 /* The four provider figures (the KPI row, M:796-850). The queries are the legacy ones, verbatim; the legacy
    Active Rate bar never rendered (DashboardStatCard draws it only when `tight` is false, and it defaults to
@@ -40,43 +38,37 @@ export const ProviderStatsCards: React.FC = () => {
   const providersPending = providersLoading && !providersData
   const ggrPending = providersPending || (analyticsLoading && !analyticsData)
 
+  // One strip of four segments; each marks itself busy while it waits.
   return (
-    <div className={styles.statsWrap}>
-      <div className={styles.stats} role="group" aria-label="Provider statistics" aria-busy={ggrPending || undefined}>
-        <Stat
-          label="Total Providers"
-          value={totalProviders}
-          note={`${activeProviders} active, ${suspendedProviders} suspended`}
-          icon={<IconApi size={18} stroke={strokeFor(18)} />}
-          hue="blu"
-          loading={providersPending}
-        />
-        <Stat
-          label="Vendors"
-          value={totalVendors}
-          note={`${activeVendors} with active games`}
-          icon={<IconBuildingStore size={18} stroke={strokeFor(18)} />}
-          hue="vio"
-          loading={providersPending}
-        />
-        <Stat
-          label="Today's GGR"
-          value={formattedGgr}
-          note={`${totalProviders} providers`}
-          icon={<IconCoin size={18} stroke={strokeFor(18)} />}
-          hue="grn"
-          loading={ggrPending}
-        />
-        <Stat
-          label="Active Rate"
-          value={`${activeRate}%`}
-          note={`${activeProviders} of ${totalProviders}`}
-          icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-          hue="blu"
-          loading={providersPending}
-        />
-      </div>
-    </div>
+    <StatStrip label="Provider statistics">
+      <Stat
+        variant="bare"
+        label="Total providers"
+        value={totalProviders}
+        note={`${activeProviders} active, ${suspendedProviders} suspended`}
+        loading={providersPending}
+      />
+      <Stat
+        variant="bare"
+        label="Vendors"
+        value={totalVendors}
+        note={`${activeVendors} with active games`}
+        loading={providersPending}
+      />
+      <Stat
+        variant="bare"
+        label="Today's GGR"
+        value={formattedGgr}
+        note={`${totalProviders} ${totalProviders === 1 ? 'provider' : 'providers'}`}
+        loading={ggrPending}
+      />
+      <Stat
+        variant="bare"
+        label="Active rate"
+        value={`${activeRate}%`}
+        note={`${activeProviders} of ${totalProviders}`}
+        loading={providersPending}
+      />
+    </StatStrip>
   )
 }
-

@@ -1,4 +1,5 @@
 import { Pagination } from '@/ui/components/Pagination'
+import { rangeSummary } from '../../casinoFormat'
 import { PAGE_SIZE_OPTIONS } from '../casinoManagementModel'
 
 interface GamesPaginationProps {
@@ -22,6 +23,7 @@ export function GamesPagination({
       pageSize={pageSize}
       total={totalGames}
       itemName="games"
+      formatSummary={rangeSummary}
       pageSizeOptions={PAGE_SIZE_OPTIONS}
       variant="embedded"
       onChange={onPageChange}
