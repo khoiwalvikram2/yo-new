@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useQuery, useApolloClient } from '@apollo/client'
-import { IconRefresh } from '@tabler/icons-react'
+import { IconDownload, IconRefresh } from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { todayISTString } from '@/shared/utils/date'
@@ -9,13 +9,14 @@ import { BETS_PAGE_QUERY } from '@/lib/graphql/bets'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { usePaymentWhitelabelScope } from '@/routes/payments/usePaymentWhitelabelScope'
 import { SELECT_WHITELABEL_TITLE } from '@/routes/payments/paymentWhitelabelScope'
-import { Button } from '@/ui/components/Button'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
+import { rangeSummary, toolbarLine } from '@/routes/sports/pageText'
 import { BetListStatsCards } from './components/BetListStatsCards'
 import { BetListFiltersBar } from './components/BetListFiltersBar'
 import { BetListTable } from './components/BetListTable'
@@ -23,6 +24,7 @@ import { exportBetListToExcel } from './utils/exportBetList'
 import {
   BETS_EXPORT_BATCH,
   BET_PAGE_SIZE_OPTIONS,
+  betCountLabel,
   betExportCompleteMessage,
   betListStateFromSearch,
   betsPageNumber,
@@ -68,7 +70,7 @@ function SelectWhitelabelNotice() {
   const pageEyebrow = usePageEyebrow()
   return (
     <Page maxWidth="wide">
-      <PageHeader eyebrow={pageEyebrow} title="Bet List" sub="View and filter all bets across Sports, Casino, Matka" />
+      <PageHeader title="Bet List" sub={toolbarLine(pageEyebrow, null)} />
       <Notice tone="info" title={SELECT_WHITELABEL_TITLE}>{SELECT_WHITELABEL_FOR_BETS}</Notice>
     </Page>
   )
@@ -201,45 +203,51 @@ function BetListContent({ search }: { search: string }) {
     }
   }, [client, domain, filtersPayload, total])
 
+  // The toolbar's small line: the section and, once the list has answered, how many bets match.
+  const countLine = data?.betsPage != null ? betCountLabel(displayTotal) : null
+
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Bet List"
-        sub="View and filter all bets across Sports, Casino, Matka"
-        actions={(
-          <Button
-            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            loading={loading}
-            onClick={handleRefresh}
-          >
-            Refresh
-          </Button>
+        sub={toolbarLine(pageEyebrow, countLine)}
+        menu={(
+          <>
+            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={handleRefresh}>
+              Refresh
+            </MenuItem>
+            <MenuItem
+              icon={<IconDownload size={15} stroke={strokeFor(15)} />}
+              disabled={displayTotal === 0 || loading || exportLoading}
+              onSelect={() => void handleExportAll()}
+            >
+              {exportLoading ? 'Exporting…' : 'Export Excel'}
+            </MenuItem>
+          </>
         )}
       />
 
       <div className={styles.content}>
         <BetListStatsCards filters={filtersPayload} domain={domain} />
 
-        <BetListFiltersBar
-          domain={domain}
-          filters={filters}
-          initialDatePreset={initial.datePreset}
-          onDomainChange={setDomain}
-          onFiltersChange={setFilters}
-          onClear={() => setFilters({ dateFrom: todayISTString(), dateTo: todayISTString() })}
-          isAgent={isAgent}
-          agentId={agent?.id}
-        />
-
         <BetListTable
           items={items}
-          total={displayTotal}
           loading={loading}
           error={error?.message}
           onRetry={handleRefresh}
-          exportLoading={exportLoading}
-          onExportAll={handleExportAll}
+          domain={domain}
+          head={(
+            <BetListFiltersBar
+              domain={domain}
+              filters={filters}
+              initialDatePreset={initial.datePreset}
+              onDomainChange={setDomain}
+              onFiltersChange={setFilters}
+              onClear={() => setFilters({ dateFrom: todayISTString(), dateTo: todayISTString() })}
+              isAgent={isAgent}
+              agentId={agent?.id}
+            />
+          )}
           footer={(
             <Pagination loading={loading}
               current={page}
@@ -252,6 +260,7 @@ function BetListContent({ search }: { search: string }) {
               }}
               itemName="bets"
               pageSizeOptions={BET_PAGE_SIZE_OPTIONS}
+              formatSummary={rangeSummary}
               variant="embedded"
             />
           )}

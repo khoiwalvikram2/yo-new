@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
 import { useQuery, gql } from '@apollo/client'
-import { IconChartLine, IconCoins, IconLayoutGrid, IconList, IconTrophy } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import type { BetDomain, BetsPageFilters } from '@/lib/graphql/bets'
-import { strokeFor } from '@/ui/components/icons'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { betHeadline, betHeadlineLabels, type BetsPageTotals } from '../betListModel'
-import styles from '../BetListPage.module.css'
 
 const BETS_PAGE_TOTALS_QUERY = gql`
   query BetsPageTotals($filters: BetsPageFilters) {
@@ -26,10 +24,11 @@ const BETS_PAGE_TOTALS_QUERY = gql`
 export type BetListStatsCardsProps = {
   /** Same payload as `betsPage` — stats match the filter bar + table. */
   filters: BetsPageFilters
-  /** Domain dropdown: headline count + stake match the table scope. */
+  /** Domain tab: headline count + stake match the table scope. */
   domain: BetDomain
 }
 
+/** The page's one stat strip: the bets in scope (their stake on the line under the count), then each domain's. */
 export function BetListStatsCards({ filters, domain }: BetListStatsCardsProps) {
   const { formatAmount } = useCurrency()
   const variables = useMemo(() => ({ filters }), [filters])
@@ -45,45 +44,17 @@ export function BetListStatsCards({ filters, domain }: BetListStatsCardsProps) {
   const pending = loading && !data
 
   return (
-    <div className={styles.statsFrame}>
-      <div className={styles.stats} role="group" aria-label="Bet statistics" aria-busy={pending || undefined}>
-        <Stat
-          label={labels.count}
-          value={headline.count.toLocaleString()}
-          icon={<IconList size={18} stroke={strokeFor(18)} />}
-          hue="blu"
-          loading={pending}
-        />
-        <Stat
-          label="Sports"
-          value={(totalsData?.totalSports ?? 0).toLocaleString()}
-          icon={<IconTrophy size={18} stroke={strokeFor(18)} />}
-          hue="grn"
-          loading={pending}
-        />
-        <Stat
-          label="Casino"
-          value={(totalsData?.totalCasino ?? 0).toLocaleString()}
-          icon={<IconLayoutGrid size={18} stroke={strokeFor(18)} />}
-          hue="red"
-          loading={pending}
-        />
-        <Stat
-          label="Matka"
-          value={(totalsData?.totalMatka ?? 0).toLocaleString()}
-          icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-          hue="ind"
-          loading={pending}
-        />
-        <Stat
-          className={styles.stakeStat}
-          label={labels.stake}
-          value={formatAmount(headline.stake)}
-          icon={<IconCoins size={18} stroke={strokeFor(18)} />}
-          hue="vio"
-          loading={pending}
-        />
-      </div>
-    </div>
+    <StatStrip label="Bet statistics">
+      <Stat
+        variant="bare"
+        label={labels.count}
+        value={headline.count.toLocaleString()}
+        note={`${labels.stake} ${formatAmount(headline.stake)}`}
+        loading={pending}
+      />
+      <Stat variant="bare" label="Sports" value={(totalsData?.totalSports ?? 0).toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Casino" value={(totalsData?.totalCasino ?? 0).toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Matka" value={(totalsData?.totalMatka ?? 0).toLocaleString()} loading={pending} />
+    </StatStrip>
   )
 }

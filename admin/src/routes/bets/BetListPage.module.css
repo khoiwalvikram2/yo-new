@@ -1,7 +1,7 @@
-/* Bet List (M:2224-2232). The mockup draws this page with the generic table template (M:3361-3409):
-   a page head, then one table card. The statistics, the filter row, the domain-specific columns and the
-   two detail popovers are the legacy page's and are not drawn there, so they are BEYOND-MOCKUP where
-   noted and borrow the nearest mockup idiom. */
+/* Bet List on the page grammar (the mockup's page=queue): the toolbar names the page and counts the bets, one stat
+   strip, then one table card whose head holds the domain tabs, the one search, the period and Filters. The
+   domain-specific columns and the two detail popovers are the legacy page's (BEYOND-MOCKUP where noted). Type is
+   the grammar's: tokens only, 400 text, 500 for a cell's primary line and the labels, 600 for the strip's figures. */
 
 .content {
   display: grid;
@@ -9,55 +9,53 @@
   min-width: 0;
 }
 
-/* ---------- statistics ---------- */
+/* ---------- the table card's head ---------- */
 
-/* BEYOND-MOCKUP: five figures in the KPI anatomy (M:811-850). The four counts share a row; the stake, the
-   one long money figure, takes a wider fifth column when the page is wide and its own full row when it is
-   not, so a crore-sized amount is not cut. The width test is on the page's own column, not the viewport,
-   because the shell's context panel changes that column by 205px. */
-.statsFrame {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* The domain tabs, then the search row beside them while the card is wide, under them when it is not. The bar is
+   then narrower than the kit's 1024px, so the status, wallet, agent and player filters fold behind Filters; the
+   period field pins itself in sight. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
+  padding: 20px 22px 12px;
+}
+
+/* the tabs keep their own width and scroll inside their capsule when the card is narrower */
+.tabs {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The kit's search-and-filter row without its own inset (the card head has it): the search takes the free width. */
+.filterBar {
+  padding: 0;
+}
+
+.head > :last-child {
+  flex: 1 1 560px;
   min-width: 0;
 }
 
-.stakeStat {
-  grid-column: 1 / -1;
+.filterBar > :first-child {
+  flex-grow: 1;
+  max-width: none;
 }
 
-@container (min-width: 640px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.filterBar > :first-child > * {
+  width: 100%;
 }
 
-@container (min-width: 1100px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr);
-  }
-
-  .stakeStat {
-    grid-column: auto;
-  }
+.filterBar > div:not(:first-child) {
+  flex: 0 1 auto;
 }
 
-/* ---------- filters ---------- */
-
-/* BEYOND-MOCKUP: the mockup draws no filter row for this page (M:2224-2232), so these are the legacy row's
-   control widths (domain 112, status 160, wallet 128, agent 144, player 160). They apply
-   only while the controls sit in the kit FilterBar's own row, a container named filter-bar; in the
-   compact Filters popover (portalled outside that container) the kit stretches each control instead. */
+/* BEYOND-MOCKUP: the legacy control widths (status 160, wallet 128, agent 144, player 160), only while the
+   controls sit in the kit FilterBar's own row (a container named filter-bar); in the Filters popover the kit
+   stretches each control instead. */
 @container filter-bar (width >= 1024px) {
-  .domainField {
-    width: 112px;
-  }
-
   .statusField,
   .playerField {
     width: 160px;
@@ -120,31 +118,19 @@
   max-width: 110px;
 }
 
-/* The key ink of a cell's main value (td.k M:997) at the legacy medium weight. */
+/* The key ink of a cell's main value (td.k M:997) at the grammar's 500. */
 .keyText {
   color: var(--ink);
   font-weight: 500;
-}
-
-.strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.semibold {
-  font-weight: 600;
 }
 
 .dimText {
   color: var(--ink-3);
 }
 
-.upper {
-  text-transform: uppercase;
-}
-
-.capitalize {
-  text-transform: capitalize;
+/* the domain reads as plain text: the tab above names the one in view */
+.domain {
+  color: var(--ink-2);
 }
 
 .mono {
@@ -158,10 +144,10 @@
   color: var(--ink-3);
 }
 
-/* The player name links to the profile: the mockup's text link (.linkbtn M:879-886). */
+/* The player name links to the profile: ink at 500 like any row's name, underlined on hover. */
 .playerLink {
   border-radius: var(--ui-radius);
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -174,7 +160,6 @@
 }
 
 .playerLink:active {
-  color: var(--link, var(--acc-ink));
   text-decoration-color: currentColor;
 }
 
@@ -183,9 +168,9 @@
   outline-offset: 2px;
 }
 
-/* BEYOND-MOCKUP: the categorical badges (domain, wallet, side, matka type and bid type) take the .flag
-   shape (M:1029-1033) on the decorative hue ramp (.av.a1-a5 M:1013-1017), so they never read as a status;
-   the status column alone uses the semantic .pill tones. */
+/* BEYOND-MOCKUP: the wallet and the exchange side (back and lay keep their colours: the owner's choice) take the
+   .flag shape (M:1029-1033) on the decorative hue ramp, so they never read as a status; the status column alone
+   uses the semantic .pill tones. */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -196,26 +181,9 @@
   background: var(--surf-3);
   color: var(--ink-2);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-}
-
-.tag svg {
-  flex: none;
-}
-
-.tagSmall {
-  height: 18px;
-  margin-left: 6px;
-  padding: 0 6px;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-}
-
-.hueGrn {
-  background: var(--h-grn-bg);
-  color: var(--h-grn);
 }
 
 .hueAmb {
@@ -223,19 +191,9 @@
   color: var(--h-amb);
 }
 
-.hueVio {
-  background: var(--h-vio-bg);
-  color: var(--h-vio);
-}
-
 .hueBlu {
   background: var(--h-blu-bg);
   color: var(--h-blu);
-}
-
-.hueInd {
-  background: var(--h-ind-bg);
-  color: var(--h-ind);
 }
 
 /* Money cells: tabular figures (tbody td M:990-995); the stake in the key weight (td.k M:997). */
@@ -245,36 +203,35 @@
 }
 
 .amountStrong {
-  font-weight: 600;
+  font-weight: 500;
 }
 
-/* P/L and outcomes keep the legacy gain/loss colouring on the semantic inks. */
+/* P/L and outcomes keep the legacy gain/loss colouring on the semantic inks, at the primary line's 500. */
 .pos {
   color: var(--pos-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .neg {
   color: var(--neg-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .zero {
   color: var(--ink-2);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .outcome {
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .outcomeDim {
   color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
 }
 
 /* The details cell: the popover trigger and, for a settled casino round, the round link side by side. */
@@ -334,7 +291,7 @@
 
 .detailList dd {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;

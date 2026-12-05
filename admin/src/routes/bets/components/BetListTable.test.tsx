@@ -1,8 +1,8 @@
 /**
  * The Bet List table card: the column set the rows choose (sports, casino, matka or mixed, with the Details
  * column where the legacy table put it), every cell rule, the two detail popovers, the GM-Ag Round Detail
- * mutation (MockedProvider) with its new-tab open and its three failure toasts, and the card's count,
- * export button and loading, empty and error states.
+ * mutation (MockedProvider) with its new-tab open and its three failure toasts, the head the card is given (no
+ * title, count or export of its own: the toolbar has them) and the loading, empty and error states.
  */
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
@@ -132,7 +132,7 @@ function matka(id: string, overrides: Partial<MatkaBetItem> = {}): MatkaBetItem 
 
 type HeldRound = { release?: () => void }
 function renderTable(props: Partial<ComponentProps<typeof BetListTable>> = {}, mocks: MockedResponse[] = [], held?: HeldRound) {
-  const handlers = { onExportAll: vi.fn(async () => {}), onRetry: vi.fn() }
+  const handlers = { onRetry: vi.fn() }
   const link = held ? ApolloLink.from([new ApolloLink((operation, forward) => new Observable((observer) => {
     let cancel: (() => void) | undefined
     held.release = () => {
@@ -144,7 +144,7 @@ function renderTable(props: Partial<ComponentProps<typeof BetListTable>> = {}, m
   render(
     <MockedProvider mocks={mocks} link={link}>
       <MemoryRouter>
-        <BetListTable items={[]} total={0} loading={false} {...handlers} {...props} />
+        <BetListTable items={[]} loading={false} {...handlers} {...props} />
       </MemoryRouter>
     </MockedProvider>,
   )
@@ -183,82 +183,91 @@ afterEach(() => {
 
 describe('BetListTable', () => {
   test('a sports-only page gets the sports columns, Details after Status, the full path and spaced odds', () => {
-    renderTable({ items: [sports('1')], total: 1 })
+    renderTable({ items: [sports('1')] })
 
     assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Name', 'Phone', 'Wallet', 'Campaign', 'Event', 'Market', 'Selection', 'Type',
+      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Event', 'Market', 'Selection', 'Type',
       'Stake', 'Odds', 'Liability', 'P/L', 'Result', 'Status', 'Details',
     ])
     const cells = rowCells(0)
     const text = cells.map((cell) => cell.textContent)
     assert.equal(text[0], '07 Oct 2610:30:00')
-    assert.equal(text[4], 'Referral')
-    assert.equal(text[5], 'Weekend Boost')
-    assert.equal(text[6], 'Cricket › ICC › Ind vs Aus')
-    assert.equal(within(cells[6]).getByTitle('Cricket › ICC › Ind vs Aus').tagName, 'SPAN')
-    assert.deepEqual(text.slice(7, 14), [
-      'Match Odds', 'India', 'lay', 'INR 25000.00', '120 / 1.90', 'INR 21500.00', 'INR -25000.00',
+    assert.equal(text[3], 'Referral')
+    assert.equal(text[4], 'Weekend Boost')
+    assert.equal(text[5], 'Cricket › ICC › Ind vs Aus')
+    assert.equal(within(cells[5]).getByTitle('Cricket › ICC › Ind vs Aus').tagName, 'SPAN')
+    assert.deepEqual(text.slice(6, 13), [
+      'Match Odds', 'India', 'Lay', 'INR 25000.00', '120 / 1.90', 'INR 21500.00', 'INR -25000.00',
     ])
-    assert.equal(text[14], 'Australia wonLost')
-    assert.equal(text[15], 'Lost')
-    assert.equal(text[16], 'View')
+    assert.equal(text[13], 'Australia wonLost')
+    assert.equal(text[14], 'Lost')
+    assert.equal(text[15], 'View')
+  })
+
+  test('the player cell holds the name, linked to the profile, and the phone on the line under it', () => {
+    renderTable({ items: [sports('1'), sports('2', { userId: null, userPhone: null })] })
+
+    const player = rowCells(0)[2]
+    assert.equal(within(player).getByRole('link', { name: 'rk_sharma88' }).getAttribute('href'), '/players/profile/u1')
+    assert.ok(within(player).getByText('9876543210'))
+    assert.equal(within(rowCells(1)[2]).queryByRole('link') === null, true, 'no profile link without a user id')
+    assert.equal(rowCells(1)[2].textContent, 'rk_sharma88', 'no phone line without a phone')
   })
 
   test('a casino-only page: Table and Win Amt, outcomes only for won or lost, Round Detail only when settled', () => {
     renderTable({
       items: [casino('1'), casino('2', { status: 'cancelled', settledAt: null, sessionId: null, gameRoundId: null })],
-      total: 2,
     })
 
     assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Name', 'Phone', 'Wallet', 'Campaign', 'Game', 'Vendor', 'Table', 'Stake', 'Payout',
-      'Win Amt', 'P/L', 'Result', 'Status', 'Details',
+      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Game', 'Vendor', 'Table', 'Stake', 'Payout',
+      'Win amount', 'P/L', 'Result', 'Status', 'Details',
     ])
     const settled = rowCells(0).map((cell) => cell.textContent)
-    assert.deepEqual(settled.slice(1, 6), ['Casino', '—', '—', 'Cash', '—'])
-    assert.deepEqual(settled.slice(6, 15), [
+    assert.deepEqual(settled.slice(1, 5), ['Casino', '—', 'Cash', '—'])
+    assert.deepEqual(settled.slice(5, 14), [
       'Aviator', 'Spribe', '—', 'INR 5000.00', 'INR 12000.00', 'INR 12000.00', '+INR 7000.00', 'Won', 'Won',
     ])
-    assert.ok(within(rowCells(0)[15]).getByRole('button', { name: 'Round Detail' }))
+    assert.ok(within(rowCells(0)[14]).getByRole('button', { name: 'Round Detail' }))
 
     const open = rowCells(1).map((cell) => cell.textContent)
-    assert.equal(open[13], '—', 'a cancelled casino bet has no outcome')
-    assert.equal(open[14], 'Cancelled')
-    assert.equal(open[15], '—', 'no identifiers and no settled round: a dash')
+    assert.equal(open[12], '—', 'a cancelled casino bet has no outcome')
+    assert.equal(open[13], 'Cancelled')
+    assert.equal(open[14], '—', 'no identifiers and no settled round: a dash')
   })
 
   test('a matka-only page puts a dash Details column before Status and derives P/L from the win', () => {
-    renderTable({ items: [matka('1'), matka('2', { status: 'cancelled', result: null, actualWin: null })], total: 2 })
+    renderTable({ items: [matka('1'), matka('2', { status: 'cancelled', result: null, actualWin: null })] })
 
     assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Name', 'Phone', 'Wallet', 'Campaign', 'Matka', 'Session', 'Bid Type', 'Numbers', 'Stake',
-      'Multiplier', 'Potential Win', 'P/L', 'Result', 'Details', 'Status',
+      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Matka', 'Session', 'Bid type', 'Numbers', 'Stake',
+      'Multiplier', 'Potential win', 'P/L', 'Result', 'Details', 'Status',
     ])
     const won = rowCells(0).map((cell) => cell.textContent)
-    assert.deepEqual(won.slice(6, 17), [
-      'Kalyan', 'close', '—', '—', 'INR 100.00', '—', '—', '+INR 800.00', '47', '—', 'Won',
+    assert.deepEqual(won.slice(5, 16), [
+      'Kalyan', 'Close', '—', '—', 'INR 100.00', '—', '—', '+INR 800.00', '47', '—', 'Won',
     ])
     const cancelled = rowCells(1).map((cell) => cell.textContent)
-    assert.deepEqual([cancelled[13], cancelled[14], cancelled[16]], ['INR 0.00', 'Cancelled', 'Cancelled'])
+    assert.deepEqual([cancelled[12], cancelled[13], cancelled[15]], ['INR 0.00', 'Cancelled', 'Cancelled'])
   })
 
   test('a mixed page uses the shared columns with Details before Status', () => {
-    renderTable({ items: [sports('1'), casino('2'), matka('3')], total: 3 })
+    renderTable({ items: [sports('1'), casino('2'), matka('3')] })
 
     assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Name', 'Phone', 'Wallet', 'Campaign', 'Event / Game', 'Market / Vendor', 'Type',
+      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Event / game', 'Market / vendor', 'Type',
       'Stake', 'Odds', 'Liability', 'P/L', 'Result', 'Details', 'Status',
     ])
-    assert.equal(rowCells(0)[10].textContent, '120/1.90', 'the mixed list writes odds without spaces')
-    assert.equal(rowCells(0)[6].textContent, 'Cricket › Ind vs Aus')
-    assert.equal(rowCells(2)[13].textContent, '47')
-    assert.equal(rowCells(2)[14].textContent, '—')
+    assert.equal(rowCells(0)[9].textContent, '120/1.90', 'the mixed list writes odds without spaces')
+    assert.equal(rowCells(0)[5].textContent, 'Cricket › Ind vs Aus')
+    assert.equal(rowCells(2)[12].textContent, '47')
+    assert.equal(rowCells(2)[13].textContent, '—')
   })
 
   test('View opens the bet details popover; the campaign name opens its details', async () => {
-    renderTable({ items: [sports('1')], total: 1 })
+    renderTable({ items: [sports('1')] })
 
-    fireEvent.click(within(rowCells(0)[16]).getByRole('button', { name: 'View' }))
+    fireEvent.click(within(rowCells(0)[15]).getByRole('button', { name: 'View' }))
     const details = await screen.findByRole('dialog', { name: 'Bet Details' })
     assert.deepEqual(within(details).getAllByRole('term').map((term) => term.textContent), ['IP', 'Country', 'Device'])
     assert.deepEqual(
@@ -266,9 +275,9 @@ describe('BetListTable', () => {
       ['10.1.2.3', 'IN', 'Android 14'],
     )
     fireEvent.keyDown(details, { key: 'Escape' })
-    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Bet Details' }), null))
+    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Bet Details' }) === null, true))
 
-    const campaign = within(rowCells(0)[5]).getByRole('button', { name: 'Weekend Boost' })
+    const campaign = within(rowCells(0)[4]).getByRole('button', { name: 'Weekend Boost' })
     assert.equal(campaign.getAttribute('title'), 'Weekend Boost')
     fireEvent.click(campaign)
     const campaignDetails = await screen.findByRole('dialog', { name: 'Campaign details' })
@@ -283,15 +292,15 @@ describe('BetListTable', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     const held: HeldRound = {}
     renderTable(
-      { items: [casino('1'), casino('2')], total: 2 },
+      { items: [casino('1'), casino('2')] },
       [roundMock('1', { data: { gmagRoundDetail: { __typename: 'GmagRoundDetail', url: 'https://gm.example.test/r/1' } } })],
       held,
     )
 
-    const first = within(rowCells(0)[15]).getByRole('button', { name: 'Round Detail' })
+    const first = within(rowCells(0)[14]).getByRole('button', { name: 'Round Detail' })
     fireEvent.click(first)
     await waitFor(() => assert.equal(first.getAttribute('aria-busy'), 'true'))
-    const second = within(rowCells(1)[15]).getByRole('button', { name: 'Round Detail' })
+    const second = within(rowCells(1)[14]).getByRole('button', { name: 'Round Detail' })
     assert.equal(second.getAttribute('aria-disabled'), 'true', 'another round waits while one is opening')
     assert.equal(open.mock.calls.length, 0)
     assert.ok(held.release)
@@ -305,7 +314,7 @@ describe('BetListTable', () => {
   test('Round Detail reports a refusal, a missing URL and a network failure as Round Detail toasts', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     renderTable(
-      { items: [casino('1'), casino('2'), casino('3')], total: 3 },
+      { items: [casino('1'), casino('2'), casino('3')] },
       [
         roundMock('1', { errors: [{ message: 'Round not found' }] as never }),
         roundMock('2', { data: { gmagRoundDetail: { __typename: 'GmagRoundDetail', url: null } } }),
@@ -314,7 +323,7 @@ describe('BetListTable', () => {
     )
 
     for (const [row, message] of [[0, 'Round not found'], [1, 'No URL returned.'], [2, 'Provider timeout']] as const) {
-      fireEvent.click(within(rowCells(row)[15]).getByRole('button', { name: 'Round Detail' }))
+      fireEvent.click(within(rowCells(row)[14]).getByRole('button', { name: 'Round Detail' }))
       await waitFor(() => assert.deepEqual(feedback.toast.mock.calls.at(-1)?.[0], {
         title: 'Round Detail',
         message,
@@ -322,41 +331,36 @@ describe('BetListTable', () => {
         duration: 4500,
       }))
       await waitFor(() => assert.equal(
-        within(rowCells(row)[15]).getByRole('button', { name: 'Round Detail' }).getAttribute('aria-busy'),
+        within(rowCells(row)[14]).getByRole('button', { name: 'Round Detail' }).getAttribute('aria-busy'),
         null,
       ))
     }
     assert.equal(open.mock.calls.length, 0)
   })
 
-  test('the card counts the bets and exports on demand', () => {
-    const { onExportAll } = renderTable({ items: [matka('1')], total: 1 })
-    const card = screen.getByRole('region', { name: 'Bet List' })
-    assert.equal(within(card).getByRole('heading', { level: 2 }).textContent, 'Bet List')
-    assert.ok(within(card).getByText('1 bet'))
-    fireEvent.click(within(card).getByRole('button', { name: 'Export Excel' }))
-    assert.equal(onExportAll.mock.calls.length, 1)
+  test('the card carries the head it is given and no title of its own (the toolbar names the page)', () => {
+    renderTable({ items: [matka('1')], head: <div role="search" aria-label="Bet filters" /> })
+    assert.equal(screen.queryByRole('heading', { level: 2 }) === null, true)
+    assert.equal(screen.queryByText('1 bet') === null, true)
+    assert.ok(screen.getByRole('search', { name: 'Bet filters' }))
+    assert.equal(screen.queryByRole('button', { name: 'Export Excel' }) === null, true, 'export is in the toolbar menu')
   })
 
-  test('a refetch keeps the rows, marks the table busy and holds the export', () => {
-    renderTable({ items: [matka('1')], total: 1, loading: true })
+  test('a refetch keeps the rows and marks the table busy', () => {
+    renderTable({ items: [matka('1')], loading: true })
     assert.equal(screen.getByRole('table', { name: 'Bets' }).getAttribute('aria-busy'), 'true')
     assert.equal(rowCells(0)[2].textContent, 'neha_21')
-    assert.equal((screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement).disabled, true)
   })
 
   test('the first load shows the loading state under the mixed headers', () => {
     renderTable({ loading: true })
     assert.ok(screen.getByText('Loading Bets'))
-    assert.equal(headers()[6], 'Event / Game')
-    assert.equal((screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement).disabled, true)
+    assert.equal(headers()[5], 'Event / game')
   })
 
-  test('an empty page says no bets were found and cannot be exported', () => {
+  test('an empty page says no bets were found in one line', () => {
     renderTable()
     assert.ok(screen.getByText('No bets found'))
-    assert.ok(screen.getByText('0 bets'))
-    assert.equal((screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement).disabled, true)
   })
 
   test('a failed page shows the error under the headers and Retry asks again', () => {
