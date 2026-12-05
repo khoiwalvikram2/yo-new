@@ -139,6 +139,25 @@
   color: var(--ink-3);
 }
 
+/* A segment of a StatStrip (the mockup's .stat): the label, the figure, and at most one sub line in caption
+   grey. The strip draws no tile (Stat leaves it out). */
+.segment .label {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.segment .value {
+  margin-top: 2px;
+}
+
+.segment .delta {
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
 /* the containing block of .srOnly, so the hidden text never positions against a scroller outside the card */
 .pending {
   position: relative;

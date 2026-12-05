@@ -94,7 +94,7 @@
 .popoverTitle {
   color: var(--ink);
   font-size: var(--t-head);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* "N applied" counts chosen filters, so it takes the indigo tint */

@@ -44,8 +44,8 @@
    (M:866). */
 .cardNote {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .visibility {
@@ -62,8 +62,8 @@
 .hint {
   margin: 0;
   color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .tabPanel {
@@ -137,8 +137,8 @@
   padding: 8px var(--card-pad);
   border-top: 1px solid var(--hair);
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
 }
 
@@ -199,9 +199,9 @@
   max-width: 280px;
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -210,8 +210,8 @@
   max-width: 280px;
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -229,9 +229,9 @@
   background: none;
   color: var(--link, var(--acc-ink));
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-align: left;
   cursor: pointer;
   transition: color var(--t-1) ease;
@@ -281,8 +281,8 @@
 .syncNote {
   display: grid;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .syncTime {
@@ -298,8 +298,8 @@
   justify-items: start;
   gap: 2px;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
 }
 
@@ -311,7 +311,8 @@
 
 .figure {
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 600;
 }
 
@@ -413,7 +414,8 @@
 .switchState {
   min-width: 2em;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 500;
   text-align: left;
 }
@@ -476,8 +478,8 @@
   margin: 0;
   padding: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   list-style: none;
 }
 
@@ -499,7 +501,7 @@
   gap: 6px;
   min-width: 0;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -530,18 +532,16 @@
 .sectionTitle {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 .sectionSub {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* BEYOND-MOCKUP: three small figures in muted tiles (the .stile ground, M:1079). */
@@ -564,19 +564,17 @@
 .summaryTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 .summaryValue {
   margin: 0;
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: var(--l-body);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -600,8 +598,8 @@
   gap: 8px;
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .list {
@@ -665,18 +663,16 @@
 .pairTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .pairValue {
   margin: 0;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-sec);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -695,11 +691,9 @@
 
 .rangeCaption {
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 .metrics {
@@ -720,8 +714,8 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the trend chip of a breakdown row (the .pill shape M:1018-1021 on the semantic grounds). */
@@ -765,8 +759,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .footerHint svg {

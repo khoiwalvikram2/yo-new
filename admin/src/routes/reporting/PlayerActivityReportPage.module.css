@@ -95,7 +95,8 @@
 .count {
   margin-left: 4px;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* Colour that says what each figure is (the owner, 2026-10-21), on the app's meanings rather than

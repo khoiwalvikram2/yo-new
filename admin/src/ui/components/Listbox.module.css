@@ -389,7 +389,7 @@ button.chip:focus-visible {
   color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
+  font-weight: 500;
   cursor: default;
   user-select: none;
 }

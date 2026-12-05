@@ -61,7 +61,7 @@
   background: var(--fill);
   color: var(--ink-2);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-cap);
   white-space: nowrap;
 }

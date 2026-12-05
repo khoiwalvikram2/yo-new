@@ -4,7 +4,7 @@
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .stack { display: grid; gap: 20px; min-width: 0; }
 .rates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.secondary { color: var(--ink-3); font-size: 12px; overflow-wrap: anywhere; }
+.secondary { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); overflow-wrap: anywhere; }
 .footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 1023px) {

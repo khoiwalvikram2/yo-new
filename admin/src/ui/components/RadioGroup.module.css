@@ -14,7 +14,7 @@
   padding: 0 0 6px;
   color: var(--ink-2);
   font-size: var(--t-sec);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-sec);
 }
 
@@ -141,7 +141,7 @@
   align-items: flex-start;
   gap: 5px;
   color: var(--neg-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .error::before {
@@ -314,7 +314,7 @@
 
 .cardLabel .optionLabel {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .cardLabel::before,

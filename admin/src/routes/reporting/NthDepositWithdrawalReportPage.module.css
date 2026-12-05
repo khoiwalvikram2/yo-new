@@ -62,7 +62,7 @@
   overflow: hidden;
   border-radius: var(--ui-radius);
   color: var(--link, var(--acc-ink));
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-overflow: ellipsis;
@@ -87,8 +87,8 @@
 
 .playerPhone {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* Amounts keep the legacy reading on the delta inks (M:839-840): money in green, money out red, the

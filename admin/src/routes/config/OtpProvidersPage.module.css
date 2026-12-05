@@ -67,9 +67,9 @@
 .providerName {
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -94,8 +94,8 @@
 .detailTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The CopyButton's visually hidden announcement is absolutely positioned; this value is its containing block,
@@ -108,16 +108,17 @@
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 /* The full value stays in the title and is what the copy action copies. */
 .detailText {
   max-width: 220px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -128,8 +129,8 @@
   padding-top: 6px;
   border-top: 1px solid var(--hair);
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* ---------- Configuration cell ---------- */
@@ -174,14 +175,16 @@
 
 .chipLabel {
   flex: none;
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 500;
 }
 
 .chipValue {
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -189,7 +192,8 @@
 
 .noConfig {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* ---------- Priority cell ---------- */
@@ -214,9 +218,9 @@
 
 .priorityText {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 /* ---------- row actions ---------- */
@@ -260,9 +264,9 @@
 
 .statusText {
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--t-sec);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 /* The legacy tooltip beside "Delivery Metadata", now a visible line under the section's description. */
@@ -314,8 +318,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .footActions {

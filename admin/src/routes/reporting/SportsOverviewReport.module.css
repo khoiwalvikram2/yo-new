@@ -111,12 +111,13 @@
 
 .entityName {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .entitySub {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* A figure reads in the cell's tabular digits (tbody td, M:990-995) at the legacy medium weight. */

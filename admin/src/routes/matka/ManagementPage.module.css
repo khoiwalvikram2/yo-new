@@ -22,7 +22,7 @@
 }
 
 .rateSetupNotice > div { flex: 1 1 280px; }
-.rateSetupNotice p { margin: 4px 0 0; color: var(--ink-3); font-size: 13px; }
+.rateSetupNotice p { margin: 4px 0 0; color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
 
 .headerActions,
 .inlineActions,
@@ -49,7 +49,8 @@
 
 .selectedCount {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -137,9 +138,9 @@
   min-height: 22px;
   padding: 0 7px;
   border-radius: var(--ui-radius);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--l-cap);
   white-space: nowrap;
 }
 
@@ -185,8 +186,9 @@
 .identityName,
 .primaryText {
   color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
 }
 
 .identityCode,
@@ -196,7 +198,8 @@
 .helper,
 .footerHint {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .timeList,
@@ -237,20 +240,22 @@
   align-items: center;
   gap: 5px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   white-space: nowrap;
 }
 
 .performance {
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.55;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-align: right;
 }
 
 .performanceValue {
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 600;
 }
 
@@ -286,8 +291,8 @@
   max-width: min(320px, calc(100vw - 32px));
   margin: 0;
   color: var(--ink-2);
-  font-size: 12.5px;
-  line-height: 1.55;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   white-space: pre-wrap;
 }
 
@@ -295,8 +300,9 @@
 .sectionTitle {
   margin: 0;
   color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
 }
 
 .stateCell {
@@ -349,8 +355,9 @@
 .drawerTitle {
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -378,13 +385,15 @@
 
 .fact dt {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .fact dd {
   margin: 0;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   overflow-wrap: anywhere;
 }
 
@@ -438,8 +447,8 @@
 .settingsHelp {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.5;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .tabBarScroll {
@@ -464,8 +473,9 @@
 
 .rateTitle {
   color: var(--ink);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }
 
 .rateFields {
@@ -511,7 +521,8 @@
   border-top: 1px solid var(--line);
   background: var(--surf-3);
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .srOnly {

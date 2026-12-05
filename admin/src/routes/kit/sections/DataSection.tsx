@@ -9,10 +9,12 @@ import { FilterChips } from '@/ui/components/FilterChips'
 import { ListRow } from '@/ui/components/ListRow'
 import { Meter } from '@/ui/components/Meter'
 import { Pagination } from '@/ui/components/Pagination'
+import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
 import { Stat } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
 import { StatusPill } from '@/ui/components/StatusPill'
+import { Tabs } from '@/ui/components/Tabs'
 import { KitSection, type KitSectionMeta } from '../KitSection'
 import styles from '../KitPreviewPage.module.css'
 import own from './DataSection.module.css'
@@ -66,6 +68,14 @@ const card = (r: Request) => ({
   meta: <><span>{r.id}</span><span>{r.method}</span><span>{r.at}</span></>,
 })
 
+// The head of a page's table card: the status tabs (segmented, with counts) and one search field.
+const QUEUE_TABS = [
+  { value: 'pending', label: 'Pending', count: 12 },
+  { value: 'hold', label: 'On hold', count: 0 },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+]
+
 const STATUS = [
   { value: 'all', label: 'All' },
   { value: 'pending', label: 'Waiting' },
@@ -79,6 +89,8 @@ export default function DataSection() {
   const [status, setStatus] = useState('pending')
   const [period, setPeriod] = useState<{ preset: string; from?: string; to?: string }>({ preset: 'today' })
   const [chips, setChips] = useState(['Status', 'Method'])
+  const [queue, setQueue] = useState('pending')
+  const [query, setQuery] = useState('')
   const sel = { selected, onChange: setSelected, label: (r: Request) => r.who }
 
   return (
@@ -89,6 +101,12 @@ export default function DataSection() {
           rows={REQUESTS}
           rowKey={(r) => r.id}
           label="Deposit requests, default density"
+          toolbar={
+            <div className={own.head}>
+              <Tabs variant="segmented" label="Status" idPrefix="kit-queue" items={QUEUE_TABS} value={queue} onChange={setQueue} />
+              <SearchField label="Search requests" hideLabel placeholder="Search a player" value={query} onChange={setQuery} className={own.search} />
+            </div>
+          }
           selection={sel}
           rowActions={rowActions}
           openRowKey="D-1042"

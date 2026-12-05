@@ -90,3 +90,74 @@ test.each([
   assert.ok(shadow(focused), `${focused} has its own look`)
   assert.notEqual(shadow(focused), shadow(resting))
 })
+
+/** The weight a rule body sets, from font-weight or the font shorthand. */
+const weightOf = (body: string) =>
+  /(?<![\w-])font-weight:\s*([^;]+)/.exec(body)?.[1].trim() ?? /(?<![\w-])font:\s*(\d{3})\s/.exec(body)?.[1]
+const ruleIn = (file: string, selector: string) => rulesOf(readFileSync(join(dir, file), 'utf8')).find(r => r.selector === selector)?.body ?? ''
+
+// The page grammar's three weights: 400 text, 500 titles, labels and the current item, and 600 only for big
+// numbers, count badges, the main (and solid danger) button, a short emphasis inside a sentence, and glyphs.
+const KIT_SEMIBOLD = [
+  'Avatar.module.css .avatar', // initials
+  'Badge.module.css .badge', // count badge
+  'Button.module.css .primary',
+  'Button.module.css .dangerSolid',
+  'Calendar.module.css .isSel, .isSel:hover:not(:disabled)', // the chosen day's number
+  'ChartTip.module.css .tip', // the number under the pointer
+  'CountUp.module.css .bump', // the "+₹…" rising from a figure
+  'FieldShell.module.css .count.over', // a count past its limit
+  'FilterBar.module.css .summary :is(b, strong)', // emphasis inside "5 of 86 requests"
+  'FilterBar.module.css .popoverCount', // count badge
+  'FormBar.module.css .count', // count badge
+  'LineChart.module.css .on', // the chosen point's tick
+  'LineChart.module.css .row b', // the tooltip's numbers
+  'Menu.module.css .check', // the check glyph
+  'Pagination.module.css .summary strong', // emphasis inside "Showing 1–8 of 86"
+  'SegmentedControl.module.css .count', // count badge
+  'Sheet.module.css .done', // the sheet's one action
+  'Stat.module.css .value', // big number
+  'Stat.module.css .movement', // the delta's number
+  'Steps.module.css .marker', // the step number
+  'Tabs.module.css .count', // count badge
+]
+
+test('600 is kept for numbers, counts, the main button and emphasis; titles, labels and the current item are 500', () => {
+  const semibold = sheets.flatMap(({ file, css }) =>
+    rulesOf(css).filter(r => weightOf(r.body) === '600').map(r => `${file} ${r.selector}`))
+  assert.deepEqual(semibold.filter(s => !KIT_SEMIBOLD.includes(s)), [])
+  assert.deepEqual(KIT_SEMIBOLD.filter(s => !semibold.includes(s)), [], 'remove these from KIT_SEMIBOLD')
+})
+
+test('a table header is small, grey, 500 and in sentence case', () => {
+  const th = ruleIn('Table.module.css', '.head th')
+  assert.match(th, /font-size:\s*var\(--t-cap\)/)
+  assert.equal(weightOf(th), '500')
+  assert.match(th, /(?<![\w-])color:\s*var\(--ink-3\)/)
+  assert.doesNotMatch(th, /text-transform|letter-spacing/)
+})
+
+test('a row\'s primary cell and a card title are ink at 500', () => {
+  const key = ruleIn('Table.module.css', '.table td.key')
+  assert.equal(weightOf(key), '500')
+  assert.match(key, /(?<![\w-])color:\s*var\(--ink\)/)
+  assert.equal(weightOf(ruleIn('Card.module.css', '.title')), '500')
+  assert.equal(weightOf(ruleIn('DataTable.module.css', '.cardTitle')), '500')
+})
+
+test('a status tab\'s count is grey, and ink on the chosen tab', () => {
+  assert.match(ruleIn('SegmentedControl.module.css', '.count'), /background:\s*var\(--track\)/)
+  const chosen = ruleIn('SegmentedControl.module.css', ".button[aria-pressed='true'] .count, .button[aria-selected='true'] .count")
+  assert.match(chosen, /background:\s*var\(--prime\)/)
+  assert.match(chosen, /(?<![\w-])color:\s*var\(--prime-on\)/)
+})
+
+test('a stat in a strip: the label in --ink-2, one sub line in caption grey', () => {
+  const label = ruleIn('Stat.module.css', '.segment .label')
+  assert.match(label, /(?<![\w-])color:\s*var\(--ink-2\)/)
+  assert.match(label, /font-size:\s*var\(--t-sec\)/)
+  const sub = ruleIn('Stat.module.css', '.segment .delta')
+  assert.match(sub, /font-size:\s*var\(--t-cap\)/)
+  assert.match(sub, /line-height:\s*var\(--l-cap\)/)
+  assert.match(sub, /(?<![\w-])color:\s*var\(--ink-3\)/)
+})

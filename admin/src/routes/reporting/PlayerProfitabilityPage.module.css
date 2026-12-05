@@ -107,9 +107,9 @@
 
 .playerPhone {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: a long agent chain wraps inside its column (mockup cells never wrap, M:991) so the

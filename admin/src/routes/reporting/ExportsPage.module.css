@@ -88,7 +88,7 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -130,7 +130,7 @@
 
 .typeCellName {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* BEYOND-MOCKUP: the list view prints the whole description, as the legacy table did, so it wraps in
@@ -138,14 +138,15 @@
 .typeCellDescription {
   min-width: 240px;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   white-space: normal;
 }
 
 .dim {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .twoLine {
@@ -208,17 +209,17 @@
   max-width: 200px;
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .templateType {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .templateActions {
@@ -232,7 +233,8 @@
 .noticeNote {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the catalogue in tiles, at most three across as the legacy grid was (lg 8 of 24),
@@ -276,16 +278,16 @@
 .typeName {
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
 }
 
 .typeDescription {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The formats and the estimate, ruled off from the filters as before (the hairline of .srow M:1077).
@@ -308,7 +310,8 @@
 .estimate {
   min-width: 0;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -358,7 +361,8 @@
   gap: 8px;
   margin: 0;
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* BEYOND-MOCKUP: the job's two moments, the legacy antd Timeline as a plain ordered list with the
@@ -397,8 +401,9 @@
 
 .timelineTitle {
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
 }
 
 /* ---------- Job drawer ---------- */

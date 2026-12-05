@@ -14,7 +14,7 @@
   border: 0;
 }
 
-.muted { color: var(--ink-3); font-size: 12px; }
+.muted { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
 .positive { color: var(--pos-ink); font-variant-numeric: tabular-nums; }
 .negative { color: var(--neg-ink); font-variant-numeric: tabular-nums; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
@@ -54,7 +54,7 @@
 
 .bar[aria-expanded='true'] .chevron { transform: rotate(180deg); }
 
-.title { font-size: 15px; font-weight: 700; }
+.title { font-size: var(--t-body); line-height: var(--l-body); font-weight: 500; }
 
 /* The kit's .badge--soft. Badge itself prints a bare count, and these read "12P" / "3A". */
 .count {
@@ -68,19 +68,21 @@
   background: var(--surf-3);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .worstCase {
   margin-left: auto;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-variant-numeric: tabular-nums;
 }
 
-.worstCase b { font-size: 14px; font-weight: 700; }
+.worstCase b { font-size: var(--t-body); line-height: var(--l-body); font-weight: 600; }
 
 .body {
   display: grid;
@@ -135,12 +137,12 @@
   padding: 1px 6px;
   border-radius: var(--ui-radius);
   background: var(--neg-bg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .whoText { display: grid; gap: 3px; min-width: 0; }
-.whoName { color: var(--ink); font-size: 14px; font-weight: 700; }
+.whoName { color: var(--ink); font-size: var(--t-body); line-height: var(--l-body); font-weight: 500; }
 
 /* the kit's .ava--soft over Avatar's hue ramp */
 :is(.who, .players) .avatar {
@@ -153,7 +155,8 @@
   margin: 0;
   padding: 16px 12px;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   text-align: center;
   white-space: normal;
 }
@@ -164,8 +167,8 @@
   gap: 6px;
   margin: 0;
   color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .note svg { flex: none; margin-top: 2px; }
@@ -192,11 +195,9 @@
 .fancyTitle {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .05em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 .fancyTitle b { color: var(--ink); letter-spacing: normal; text-transform: none; }
@@ -206,8 +207,9 @@
   align-items: center;
   gap: 8px;
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
 }
 
 /* positioned so each column's offsetLeft is measured from the strip when it scrolls to the break-even */
@@ -242,11 +244,11 @@
 .profit .fill { background: var(--ok); }
 .loss .fill { background: var(--neg-ink); }
 
-.compact { margin-top: 4px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.compact { margin-top: 4px; font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 600; font-variant-numeric: tabular-nums; }
 .profit .compact { color: var(--pos-ink); }
 .loss .compact { color: var(--neg-ink); }
 
-.score { color: var(--ink-3); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.score { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* the position where the book turns, as the table's Break Even tag marks it */
 .breakEven { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line); }

@@ -20,7 +20,8 @@
   display: block;
   margin-top: 6px;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .accessCode {
@@ -58,9 +59,9 @@
   max-width: 240px;
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -77,9 +78,9 @@
   align-items: center;
   gap: 5px;
   color: var(--h-blu);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--l-cap);
   white-space: nowrap;
 }
 
@@ -103,7 +104,7 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: 10.5px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -127,17 +128,17 @@
 
 .updatedDate {
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: var(--l-sec);
   white-space: nowrap;
 }
 
 .updatedTime,
 .dash {
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.3;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .rowActions {
@@ -151,8 +152,8 @@
   display: block;
   margin-top: 8px;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* ---------- permission dialog (BEYOND-MOCKUP: no role-detail overlay is drawn) ---------- */
@@ -169,8 +170,8 @@
   gap: 18px;
   margin: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .viewCount {
@@ -211,9 +212,9 @@
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-sec);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 .srOnly {

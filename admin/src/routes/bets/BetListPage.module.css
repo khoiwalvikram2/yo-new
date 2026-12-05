@@ -83,8 +83,8 @@
 
 .secondary {
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The legacy cells truncate long names at a fixed measure; the full value stays in the DOM and in the
@@ -149,7 +149,8 @@
 
 .mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The event path: sport, league and separators in the dim ink (td.dim M:998); the event takes .keyText. */
@@ -194,7 +195,7 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -208,7 +209,8 @@
   height: 18px;
   margin-left: 6px;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .hueGrn {
@@ -263,13 +265,15 @@
 }
 
 .outcome {
-  font-size: 11.5px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
 .outcomeDim {
   color: var(--ink-3);
-  font-size: 11.5px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
@@ -302,11 +306,9 @@
 .popTitle {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 .detailList {
@@ -321,8 +323,8 @@
   margin: 0;
   padding: 6px 0;
   border-bottom: 1px solid var(--hair);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .detailList dt {

@@ -26,7 +26,7 @@
 
 .amount {
   color: var(--pos-ink);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
