@@ -201,6 +201,19 @@
   color: var(--neg-ink);
 }
 
+/* A plain link in a cell is the row's name, not a control: ink at 500, underlined on hover and keyboard focus.
+   :where() keeps both rules at an element's specificity, so a page's own link class and a Button-styled link
+   (buttonClassName) keep their look. */
+:where(.table td) a {
+  color: var(--ink);
+  font-weight: 500;
+  text-underline-offset: 2px;
+}
+
+:where(.table td) a:where(:hover, :focus-visible) {
+  text-decoration-line: underline;
+}
+
 .interactive {
   cursor: pointer;
 }

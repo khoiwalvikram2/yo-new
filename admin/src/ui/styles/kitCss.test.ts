@@ -144,6 +144,17 @@ test('a row\'s primary cell and a card title are ink at 500', () => {
   assert.equal(weightOf(ruleIn('DataTable.module.css', '.cardTitle')), '500')
 })
 
+// A link in a cell is the row's name, not a control: ink at 500, underlined on hover and keyboard focus. The
+// selectors stay at an element's specificity (:where), so a page's own link class and a Button-styled link win.
+test('a plain link in a table cell is ink at 500, underlined on hover and focus, and yields to any class', () => {
+  const link = ruleIn('Table.module.css', ':where(.table td) a')
+  assert.match(link, /(?<![\w-])color:\s*var\(--ink\)/)
+  assert.equal(weightOf(link), '500')
+  assert.doesNotMatch(link, /text-decoration:\s*underline/)
+  const hover = ruleIn('Table.module.css', ':where(.table td) a:where(:hover, :focus-visible)')
+  assert.match(hover, /text-decoration(-line)?:\s*underline/)
+})
+
 test('a status tab\'s count is grey, and ink on the chosen tab', () => {
   assert.match(ruleIn('SegmentedControl.module.css', '.count'), /background:\s*var\(--track\)/)
   const chosen = ruleIn('SegmentedControl.module.css', ".button[aria-pressed='true'] .count, .button[aria-selected='true'] .count")
