@@ -13,6 +13,7 @@ import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError } from 'graphql'
 import { computeReportingDateRange, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import PNLPage from './PNLPage'
 import { pnlRangeDays, type PnlDataPoint } from './pnlPageModel'
 import {
@@ -253,7 +254,9 @@ function renderPage(mocks: MockedResponse[]) {
     <MockedProvider mocks={mocks}>
       <MemoryRouter initialEntries={['/reporting/pnl']}>
         <PageEyebrowProvider value="Reporting">
-          <PNLPage />
+          <ToolbarProbe>
+            <PNLPage />
+          </ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -325,11 +328,9 @@ describe('PNLPage contract', () => {
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Profit & Loss Report')
     assert.ok(screen.queryByText('Analyze profit and loss performance across all domains') === null)
-    assert.ok(screen.queryByText('Reporting') === null)
-    assert.deepStrictEqual(
-      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-      ['Profit & Loss Data'],
-    )
+    // The page grammar: the table card repeats no title; the count rides the toolbar's second line.
+    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    screen.getByRole('table', { name: 'Profit & Loss Data' })
 
     const pnl = latest('PNL')
     assert.equal(pnl.document, PNL_QUERY)
@@ -400,6 +401,7 @@ describe('PNLPage contract', () => {
     await loaded()
 
     const stats = screen.getByRole('group', { name: 'P&L statistics' })
+    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
     // all domains: (100 + 50 + 25) converted ×2; the change runs from the oldest day (300) to the newest (100)
     assert.equal(figure('Total P&L'), 'Total P&L₹350.00Change: -66.67%')
@@ -417,7 +419,7 @@ describe('PNLPage contract', () => {
         ['yyyy-MM-dd HH:mm 2026-01-01', 'Matka', '+₹600.00', 'Profit'],
       ],
     )
-    screen.getByText('4 records')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 4 records')
     screen.getByText('Total 4 records')
     assert.equal(within(table()).getByRole('columnheader', { name: /P&L/ }).getAttribute('aria-sort'), 'none')
   })
@@ -438,7 +440,7 @@ describe('PNLPage contract', () => {
 
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Commission Earned Report')
     assert.ok(screen.queryByText('Track your commission earnings from player turnover') === null)
-    screen.getByRole('heading', { level: 2, name: 'Commission Earned Data' })
+    screen.getByRole('table', { name: 'Commission Earned Data' })
     const stats = screen.getByRole('group', { name: 'Commission statistics' })
     for (const label of ['Total Commission', 'Avg Commission', 'Earning Rate', 'Best Earning']) {
       within(stats).getByText(label)
@@ -521,7 +523,7 @@ describe('PNLPage filters', () => {
     await waitFor(() => assert.equal(currentPage(), '1'))
     // 10 × 137 = 1370, converted ×2 = 2740
     screen.getByText('Total 1 records')
-    screen.getByText('1 record')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 1 record')
     assert.equal(bodyRows().length, 1)
     assert.equal(lastExport().data.length, 1)
   })
@@ -611,8 +613,13 @@ describe('PNLPage table', () => {
 
   test('exports the filtered rows under the legacy names, and Export waits for rows', async () => {
     renderPage(mocksFor())
-    const exportButton = () => screen.getByRole('button', { name: 'Export Excel' })
+    // Export Excel sits in the toolbar's menu.
+    const exportButton = () => {
+      if (!screen.queryByRole('menu')) fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      return screen.getByRole('menuitem', { name: 'Export Excel' })
+    }
     assert.equal(exportButton().hasAttribute('disabled'), true)
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     await loaded()
     assert.equal(exportButton().hasAttribute('disabled'), false)
 
@@ -646,7 +653,9 @@ describe('PNLPage table', () => {
     await loaded()
     assert.deepStrictEqual(counts, { pnl: 1, sports: 1, matka: 1, casino: 1 })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.equal(counts.pnl, 2))
     assert.deepStrictEqual(counts, { pnl: 2, sports: 1, matka: 1, casino: 1 })
   })
@@ -664,13 +673,14 @@ describe('PNLPage states', () => {
   test('empty: the empty state, zero figures and a disabled export', async () => {
     renderPage(mocksFor({ rows: [] }))
     await screen.findByText('No P&L data')
-    screen.getByText('No records match the current domain, period and search filters.')
+    assert.ok(screen.queryByText('No records match the current domain, period and search filters.') === null, 'a one-line empty state')
     screen.getByText('Total 0 records')
-    screen.getByText('0 records')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 records')
     const stats = screen.getByRole('group', { name: 'P&L statistics' })
     within(stats).getByText('0 days')
     within(stats).getByText('0 profitable, 0 loss')
-    assert.equal(screen.getByRole('button', { name: 'Export Excel' }).hasAttribute('disabled'), true)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.equal(screen.getByRole('menuitem', { name: 'Export Excel' }).hasAttribute('disabled'), true)
   })
 
   test('a failed PNL query shows its message and Retry fetches again', async () => {
