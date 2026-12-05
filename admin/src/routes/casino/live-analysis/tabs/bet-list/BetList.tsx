@@ -17,6 +17,7 @@ import { Pagination } from '@/ui/components/Pagination'
 import { usePaymentWhitelabelScope } from '@/routes/payments/usePaymentWhitelabelScope'
 import { SelectWhitelabelForBets } from '@/routes/bets/SelectWhitelabelForBets'
 import { signedNet, type CasinoBet } from '../../casinoLiveModel'
+import { rangeSummary } from '../../../casinoFormat'
 import styles from '../../CasinoLive.module.css'
 const CASINO_BETS_QUERY = gql`
   query CasinoLiveBetsPage($filters: BetsPageFilters, $offset: Int, $limit: Int) {
@@ -67,22 +68,23 @@ export function BetList({ windowMins = 10 }: BetListProps) {
   const currencySymbol = getCurrencySymbol()
   const fmt = (value: number) => formatAmount(convertFromWhitelabelCurrency(value))
   const columns: DataTableColumn<CasinoBet>[] = [
-    { key: 'time', header: 'Time', cell: bet => <div className={styles.details} title={formatDateTime(bet.createdAt, 'yyyy-MM-dd HH:mm:ss')}><span>{formatTime(bet.createdAt, 'HH:mm:ss')}</span><span className={styles.muted}>{formatDate(bet.createdAt, 'MM/dd/yy')}</span></div> },
-    { key: 'user', header: 'User', cell: bet => <div className={styles.details}><strong>{bet.userName || `User #${bet.userId}`}</strong><span className={styles.muted}>ID: {bet.userId}</span></div> },
+    { key: 'time', header: 'Time', cell: bet => <div className={styles.cellLines} title={formatDateTime(bet.createdAt, 'yyyy-MM-dd HH:mm:ss')}><span>{formatTime(bet.createdAt, 'HH:mm:ss')}</span><span className={styles.muted}>{formatDate(bet.createdAt, 'MM/dd/yy')}</span></div> },
+    { key: 'user', header: 'User', cell: bet => <div className={styles.cellLines}><span className={styles.feedTitle}>{bet.userName || `User #${bet.userId}`}</span><span className={styles.muted}>ID: {bet.userId}</span></div> },
     { key: 'game', header: 'Game', cell: bet => bet.gameName || `Game ${bet.gameId}` },
     { key: 'vendor', header: 'Vendor', cell: bet => bet.vendorName || '-' },
     { key: 'stake', header: 'Stake', align: 'right', cell: bet => fmt(bet.stake) },
     { key: 'payout', header: 'Payout', align: 'right', cell: bet => bet.payout ? fmt(bet.payout) : '-' },
-    { key: 'net', header: 'Net', align: 'right', cell: bet => { const net = bet.netAmount ?? (bet.payout ? bet.payout - bet.stake : -bet.stake); return <strong className={net > 0 ? styles.positive : styles.negative}>{signedNet(net, fmt)}</strong> } },
+    { key: 'net', header: 'Net', align: 'right', cell: bet => { const net = bet.netAmount ?? (bet.payout ? bet.payout - bet.stake : -bet.stake); return <span className={net > 0 ? styles.positive : styles.negative}>{signedNet(net, fmt)}</span> } },
     { key: 'status', header: 'Status', cell: bet => <StatusPill status={bet.status}>{bet.status.charAt(0).toUpperCase() + bet.status.slice(1)}</StatusPill> },
     { key: 'transaction', header: 'Transaction ID', cell: bet => bet.transactionId ? <span className={styles.mono} title={bet.transactionId}>{bet.transactionId.slice(0, 10)}...</span> : '-' },
   ]
   const clear = () => { setSearchQuery(''); setStatusFilter(undefined); setVendorFilter(undefined); setGameFilter(undefined); setStakeRange(undefined); setDateRange(null); setDateDraft(['', '']); setCurrentPage(1) }
   const editDate = (index: 0 | 1, value: string) => { const next: [string, string] = [...dateDraft]; next[index] = value; setDateDraft(next); setDateRange(next[0] && next[1] ? next : null) }
-  if (selectionRequired) return <div className={styles.stack}><Card title="Bet List" sub="All casino bets & transactions"><SelectWhitelabelForBets /></Card></div>
+  if (selectionRequired) return <div className={styles.stack}><Card title="Bet List"><SelectWhitelabelForBets /></Card></div>
+  // One card: the filters in its head, the count on its second line, the range in the pager.
   return <div className={styles.stack}>
-    <Card title="Bet List" sub="All casino bets & transactions" tools={<Button size="sm" onClick={() => void refetch()}>Refresh</Button>}>
-      <FilterBar label="Casino bet filters" activeCount={activeFiltersCount} onClearAll={clear} search={<SearchField label="Search casino bets" placeholder="Search user, game, transaction..." value={searchQuery} onChange={setSearchQuery} size="sm" />}>
+    <Card title="Bet List" sub={loading && !data ? undefined : `${total.toLocaleString('en-US')} ${total === 1 ? 'bet' : 'bets'}`} body="table" tools={<Button size="sm" onClick={() => void refetch()}>Refresh</Button>}>
+      <div className={styles.cardHead}><FilterBar label="Casino bet filters" activeCount={activeFiltersCount} onClearAll={clear} search={<SearchField label="Search casino bets" placeholder="Search user, game, transaction..." value={searchQuery} onChange={setSearchQuery} size="sm" />}>
         <Select label="Status" size="sm" value={statusFilter || ''} onChange={value => setStatusFilter(value || undefined)} options={[{ label: 'All statuses', value: '' }, ...['won', 'lost', 'pending', 'active', 'cancelled', 'void'].map(value => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }))]} />
         <Combobox label="Vendor" value={vendorFilter || null} onChange={value => setVendorFilter(value || undefined)} clearable options={uniqueVendors.map(value => ({ value, label: value }))} size="sm" />
         {/* The advanced fields are cells of this bar with no wrapper to name, so the toggle controls each one. */}
@@ -92,10 +94,9 @@ export function BetList({ windowMins = 10 }: BetListProps) {
           <Select id="casino-bets-stake" label="Stake Range" size="sm" value={stakeRange || ''} onChange={value => setStakeRange(value || undefined)} options={[{ value: '', label: 'All stakes' }, { value: '0-10', label: `${currencySymbol}0 - ${currencySymbol}10` }, { value: '10-100', label: `${currencySymbol}10 - ${currencySymbol}100` }, { value: '100-1000', label: `${currencySymbol}100 - ${currencySymbol}1,000` }, { value: '1000-10000', label: `${currencySymbol}1,000 - ${currencySymbol}10,000` }, { value: '10000+', label: `${currencySymbol}10,000+` }]} />
           <DateTimeField id="casino-bets-from" label="Bet date From" size="sm" value={dateDraft[0]} onChange={value => editDate(0, value)} /><DateTimeField id="casino-bets-to" label="Bet date To" size="sm" value={dateDraft[1]} onChange={value => editDate(1, value)} />
         </>}
-      </FilterBar>
-    </Card>
-    <Card title="Bets List" sub={`Showing ${paginatedBets.length} of ${total} bets`} body="table"><DataTable label="Live casino bets" columns={columns} rows={paginatedBets} rowKey={bet => bet.id} pagination={false} state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message || 'Failed to load bets'} onRetry={() => void refetch()} empty={activeFiltersCount > 0 ? 'No bets match your filters' : 'No bets found'} />
-      {total > 0 && <Pagination loading={loading} current={currentPage} pageSize={pageSize} total={total} onChange={setCurrentPage} onPageSizeChange={size => { setPageSize(size); setCurrentPage(1) }} itemName="bets" pageSizeOptions={[10, 20, 50, 100]} />}
+      </FilterBar></div>
+      <DataTable label="Live casino bets" columns={columns} rows={paginatedBets} rowKey={bet => bet.id} pagination={false} state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message || 'Failed to load bets'} onRetry={() => void refetch()} empty={activeFiltersCount > 0 ? 'No bets match your filters' : 'No bets found'} />
+      {total > 0 && <Pagination loading={loading} current={currentPage} pageSize={pageSize} total={total} onChange={setCurrentPage} onPageSizeChange={size => { setPageSize(size); setCurrentPage(1) }} itemName="bets" formatSummary={rangeSummary} pageSizeOptions={[10, 20, 50, 100]} />}
     </Card>
   </div>
 }

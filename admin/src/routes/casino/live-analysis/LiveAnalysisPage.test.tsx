@@ -81,15 +81,21 @@ describe('complete casino live workspace', () => {
   })
   test('preserves complete server pagination, filters, exact server status and clear/reset', async () => {
     mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet List' }))
-    await screen.findByText('Showing 20 of 24 bets')
+    // One card: the filters in its head, the count on its second line, the range in the pager (no "Showing").
+    const region = await screen.findByRole('region', { name: 'Bet List' })
+    await within(region).findByText('1–20 of 24')
+    assert.ok(within(region).getByText('24 bets'))
+    assert.ok(within(region).getByRole('table', { name: 'Live casino bets' }))
+    assert.equal(screen.queryAllByText(/^Showing/).length, 0)
+    assert.equal(Boolean(screen.queryByText('All casino bets & transactions')), false)
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
-    await screen.findByText('Showing 4 of 24 bets')
+    await screen.findByText('21–24 of 24')
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search casino bets' }), { target: { value: 'Asha' } })
-    await screen.findByText('Showing 8 of 8 bets')
+    await screen.findByText('1–8 of 8')
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'won' } })
     await waitFor(() => assert.ok(calls.some(call => call.name === 'CasinoLiveBetsPage' && JSON.stringify((call.variables.filters as { status?: string[] }).status) === '["won"]')))
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-    await screen.findByText('Showing 20 of 24 bets')
+    await screen.findByText('1–20 of 24')
   })
   test('a Super Admin with no whitelabel selected is asked to pick one on the Bet List, which queries and polls nothing', async () => {
     // Core mode read the platform's own tenant, which holds no bets: the tab showed "0 bets" every 5 seconds.
@@ -106,7 +112,7 @@ describe('complete casino live workspace', () => {
       // With a site selected the same admin gets the list.
       useUIStore.setState({ directorMode: 'whitelabel', selectedWhitelabelId: 'grandwinn-com' })
       mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet List' }))
-      await screen.findByText('Showing 20 of 24 bets')
+      await screen.findByText('1–20 of 24')
       assert.ok(calls.some(call => call.name === 'CasinoLiveBetsPage'))
     } finally {
       useAuthStore.setState({ roles: [] }); useUIStore.setState({ directorMode: ui.directorMode, selectedWhitelabelId: ui.selectedWhitelabelId })
@@ -118,8 +124,10 @@ describe('complete casino live workspace', () => {
     const table = await within(top).findByRole('table', { name: 'Top players' })
     await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 4))
     assert.equal(within(table).getAllByRole('columnheader').length, 10)
-    fireEvent.click(within(top).getByRole('button', { name: 'GGR' }))
-    assert.equal(within(top).getByRole('button', { name: 'GGR' }).getAttribute('aria-pressed'), 'true')
+    // The sort is one segmented switch, not four buttons with an ink one among them.
+    const sortBy = within(top).getByRole('group', { name: 'Sort top players by' })
+    fireEvent.click(within(sortBy).getByRole('button', { name: 'GGR' }))
+    assert.equal(within(sortBy).getByRole('button', { name: 'GGR' }).getAttribute('aria-pressed'), 'true')
     assert.ok(within(table).getAllByRole('row')[1].textContent?.includes('Mina'))
   })
   test('the Testing tab is offered only to the platform administrator, whom the server lets place test bets', async () => {

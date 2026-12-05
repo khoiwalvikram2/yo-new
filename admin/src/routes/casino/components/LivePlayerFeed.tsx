@@ -7,7 +7,7 @@ import { StatusPill } from "@/ui/components/StatusPill";
 import { EmptyState } from "@/ui/components/EmptyState";
 import { Notice } from "@/ui/components/Notice";
 import styles from "../live-analysis/CasinoLive.module.css";
-import type { CasinoBet } from '../live-analysis/casinoLiveModel';
+import { sentenceCase, type CasinoBet } from '../live-analysis/casinoLiveModel';
 import { useCurrency } from "@/shared/core/CurrencyContext";
 import { useFormatDate } from "@/shared/core/useFormatDate";
 import { gql, useQuery } from "@apollo/client";
@@ -212,7 +212,7 @@ export const LivePlayerFeed: React.FC<Props> = ({
 
   // Kit feed rows (.ev-bet): game, provider and time; stake, payout and net; the player, when, and the result.
   const renderFeedContent = () => <div className={styles.actList} aria-label="Live activity events">
-    {!filteredItems.length ? <EmptyState title={playerFilter ? "No matching activities" : "No activity yet"} description={playerFilter ? "Try a different search" : "Waiting for events..."} /> : filteredItems.map((event, index) => {
+    {!filteredItems.length ? <EmptyState title={playerFilter ? "No matching activities" : "No activity yet"} /> : filteredItems.map((event, index) => {
       const isNew = index === 0 && latestEvent?.id === event.id;
       const netAmount = event.payout != null && event.payout > 0 ? event.payout - event.stake : 0;
       const status = String(event.status || "");
@@ -220,7 +220,7 @@ export const LivePlayerFeed: React.FC<Props> = ({
         <div className={styles.actTop}><b className={styles.actGame} title={event.gameName || event.gameId}>{event.gameName || event.gameId}</b>{event.vendorName && <span className={styles.actVendor} title={event.vendorName}>{event.vendorName}</span>}<time className={styles.actTime} dateTime={event.at}>{formatProperTime(event.at)}</time></div>
         <div className={styles.actNums}><span>Stake <b>{fmt(event.stake)}</b></span>{event.payout != null && event.payout > 0 && <><span>Payout <b>{fmt(event.payout)}</b></span><span>Net <b className={netAmount > 0 ? styles.positive : styles.negative}>{netAmount > 0 ? "+" : ""}{fmt(netAmount)}</b></span></>}</div>
         <div className={styles.actFoot}><span className={styles.actPlayer}>{event.userName || `User #${event.userId}`}</span><span className={styles.muted}>{formatTimeRelativeOrTz(event.at)}</span>
-          <StatusPill className={styles.actStatus} status={status}>{["WON", "LOST", "PENDING"].includes(status.toUpperCase()) ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : status}</StatusPill></div>
+          <StatusPill className={styles.actStatus} status={status}>{sentenceCase(status)}</StatusPill></div>
       </article>;
     })}
   </div>;
