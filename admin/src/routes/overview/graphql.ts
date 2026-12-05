@@ -64,20 +64,30 @@ export const DASHBOARD_KPIS_QUERY = gql`
     totalSessions
     avgSessionsPerUser
     bounceRate
+    # "All whitelabels": the whitelabels these figures leave out (empty otherwise)
+    leftOut
+    # One whitelabel: the parts these figures could not read ("Sports", "Commission"; empty otherwise)
+    unread
     }
   }
 `;
 
-/** The earlier window's two figures the dashboard compares with (its change pills); nothing else of the KPIs. */
+/** The earlier window's two figures the dashboard compares with (its change pills), and the whitelabels they leave
+ *  out in "All whitelabels" mode; nothing else of the KPIs. */
 export const DASHBOARD_PREVIOUS_KPIS_QUERY = gql`
   query DashboardPreviousKPIs($dateRange: DashboardDateRange) {
     overviewKPIs(dateRange: $dateRange) {
       ngr
       netDeposits
+      leftOut
+      unread
     }
   }
 `;
 
+/* The bare days of Query.dashboardTrends, which cannot say what they leave out and fail when a part could not be
+   read. The dashboard's mounted cards read dashboardTrendSeries instead; only RevenueChart and
+   ProductRevenueTrendsChart, which no page mounts, still use this. */
 export const DASHBOARD_TRENDS_QUERY = gql`
   query DashboardTrends($dateRange: DashboardDateRange) {
     dashboardTrends(dateRange: $dateRange) {
@@ -93,6 +103,81 @@ export const DASHBOARD_TRENDS_QUERY = gql`
       matkaGGR
       activePlayers
       betCount
+    }
+  }
+`;
+
+/** The dashboard home's daily charts: dashboardTrends' days, with the whitelabels "All whitelabels" mode leaves out
+ *  of them (each whitelabel's money is in the platform's currency there). */
+export const DASHBOARD_TREND_SERIES_QUERY = gql`
+  query DashboardTrendSeries($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+      unread
+      days {
+        date
+        ngr
+        deposits
+        withdrawals
+        activePlayers
+      }
+    }
+  }
+`;
+
+/** The Financial tab's daily money: dashboardTrendSeries' days for the period, with the whitelabels "All
+ *  whitelabels" mode leaves out of them and the parts it could not read. The tab's charts and its Financial summary
+ *  table read this one document: the same field for the same period selected two ways would make each replace the
+ *  other's days in the cache and ask again. */
+export const DASHBOARD_FINANCIAL_SERIES_QUERY = gql`
+  query DashboardFinancialSeries($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+      unread
+      days {
+        date
+        ggr
+        ngr
+        deposits
+        withdrawals
+        netDeposits
+      }
+    }
+  }
+`;
+
+/** The Details tab's charts over their own windows: the KPI sparklines (the last 14 days) and the Revenue bars (14
+ *  days, 12 weeks or 12 months). One document for both, for the same reason as above: their 14 days are the same
+ *  window. What the days leave out is reported to the tab's line (chartGaps). */
+export const DASHBOARD_REVENUE_SERIES_QUERY = gql`
+  query DashboardRevenueSeries($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+      unread
+      days {
+        date
+        turnover
+        ggr
+        ngr
+      }
+    }
+  }
+`;
+
+/* Only the whitelabels an answer leaves out, read from the cache (useTabLeftOut): the tab's own cards asked for the
+   answer, so these are never sent. */
+export const OPERATIONS_LEFT_OUT_QUERY = gql`
+  query DashboardOperationsLeftOut($dateRange: DashboardDateRange) {
+    dashboardOperations(dateRange: $dateRange) {
+      leftOut
+    }
+  }
+`;
+export const TREND_SERIES_LEFT_OUT_QUERY = gql`
+  query DashboardTrendSeriesLeftOut($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+      unread
     }
   }
 `;
@@ -182,6 +267,7 @@ export const DASHBOARD_OPERATIONS_QUERY = gql`
       casinoStuckMinutes
       overdueMatkaBets
       overdueMatkaMarkets
+      leftOut
     }
   }
 `;
@@ -340,7 +426,7 @@ export const DASHBOARD_DRILLDOWN_QUERY = gql`
       title
       subtitle
       columns { key label kind }
-      rows { id cells playerId agentId }
+      rows { id cells playerId agentId currency }
       total
       page
     }

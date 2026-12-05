@@ -2,7 +2,9 @@ import { useMemo, type ReactNode } from 'react'
 import { useQuery } from '@apollo/client'
 import clsx from 'clsx'
 import { IconChartBar, IconCoins, IconReceipt, IconTrendingUp } from '@tabler/icons-react'
-import { DASHBOARD_KPIS_QUERY, DASHBOARD_TRENDS_QUERY } from '../graphql'
+import { DASHBOARD_KPIS_QUERY, DASHBOARD_REVENUE_SERIES_QUERY } from '../graphql'
+import { useReportChartGaps } from '../home/chartGaps'
+import { periodsComparable } from '../home/periodsComparable'
 import { useDashboardStore, type DateRangePreset } from '@/state/dashboardStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { nowIST } from '@/shared/utils/date'
@@ -218,11 +220,14 @@ export function KPICards() {
       sparkDays: Array.from({ length: SPARK_DAYS }, (_, index) => now.subtract(SPARK_DAYS - 1 - index, 'day').format('YYYY-MM-DD')),
     }
   }, [])
-  const { data: trendsData, loading: trendsLoading } = useQuery(DASHBOARD_TRENDS_QUERY, {
+  // dashboardTrendSeries, whose answer names what its days leave out: the tab's line says so (chartGaps) and the
+  // lines draw what was read, where the bare dashboardTrends would fail.
+  const { data: trendsData, loading: trendsLoading } = useQuery(DASHBOARD_REVENUE_SERIES_QUERY, {
     variables: { dateRange: sparkRange },
     pollInterval: 60000,
     errorPolicy: 'all',
   })
+  useReportChartGaps(trendsData?.dashboardTrendSeries)
 
   const kpis = data?.overviewKPIs
   const prev = previousData?.overviewKPIs
@@ -230,15 +235,17 @@ export function KPICards() {
   const fmt = (val: number) => `${val < 0 ? '-' : ''}${formatAmount(convertFromWhitelabelCurrency(Math.abs(val)), undefined, { fractionDigits: 0 })}`
   // Until both periods answer the cards hold their height with placeholders; a refetch keeps the last figures.
   const pending = (loading && !data) || (previousLoading && !previousData)
+  // As the Overview's pills: no delta when the two periods leave out different whitelabels or either missed a part.
+  const compared = periodsComparable(kpis, prev)
 
   const trend = (cur: number, pre?: number): Trend | undefined => {
     if (pending && previousDateRange) return PENDING_TREND
-    if (pre === undefined || pre === 0) return undefined
+    if (!compared || pre === undefined || pre === 0) return undefined
     const pct = ((cur - pre) / Math.abs(pre)) * 100
     return { percent: pct, isPositive: pct >= 0 }
   }
 
-  const byDay = new Map<string, TrendPoint>(((trendsData?.dashboardTrends ?? []) as TrendPoint[]).map((point) => [String(point.date).slice(0, 10), point]))
+  const byDay = new Map<string, TrendPoint>(((trendsData?.dashboardTrendSeries?.days ?? []) as TrendPoint[]).map((point) => [String(point.date).slice(0, 10), point]))
   const series = (pick: (point: TrendPoint) => number | undefined): readonly number[] => {
     if (trendsLoading && !trendsData) return []
     return sparkDays.map((day) => { const point = byDay.get(day); return point ? Number(pick(point) ?? 0) : 0 })

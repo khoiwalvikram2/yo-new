@@ -15,6 +15,7 @@ import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/compon
 import { EmptyState } from '@/ui/components/EmptyState';
 import { FilterBar } from '@/ui/components/FilterBar';
 import { Notice } from '@/ui/components/Notice';
+import { LeftOutNotice } from '../overview/home/LeftOutNotice';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
@@ -285,6 +286,8 @@ function NthDepositWithdrawalReportPageContent() {
             The figures that did load are shown. Refresh to try again.
           </Notice>
         ) : null}
+        {/* "All whitelabels": the whitelabels the totals leave out, named rather than taken for the platform. */}
+        <LeftOutNotice names={overviewData?.overviewKPIs?.leftOut ?? []} />
 
         {/* Filters Bar — same responsive pattern as Player Activity Report */}
         <FilterBar

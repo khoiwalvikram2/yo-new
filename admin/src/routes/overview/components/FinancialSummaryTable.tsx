@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { IconDownload, IconInbox } from '@tabler/icons-react';
 import { useQuery } from '@apollo/client';
-import { DASHBOARD_TRENDS_QUERY } from '../graphql';
+import { DASHBOARD_FINANCIAL_SERIES_QUERY } from '../graphql';
+import { useReportChartGaps } from '../home/chartGaps';
 import { useDashboardStore } from '@/state/dashboardStore';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useFormatDate } from '@/shared/core/useFormatDate';
@@ -46,8 +47,15 @@ interface DashboardTrendPoint {
   ngr?: number | null;
 }
 
+/* dashboardTrendSeries for the tab's period, through the Financial tab's own document (one cache shape for the
+   tab). Its answer names what the days leave out; the tab's line says so (chartGaps) and the table shows the days
+   that were read, where the bare dashboardTrends would fail. */
 interface DashboardTrendsData {
-  dashboardTrends?: DashboardTrendPoint[] | null;
+  dashboardTrendSeries?: {
+    days?: DashboardTrendPoint[] | null;
+    leftOut?: string[] | null;
+    unread?: string[] | null;
+  } | null;
 }
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -86,16 +94,19 @@ export function FinancialSummaryTable() {
 
   const dateRange = getDateRangeForQuery();
 
-  const { data, loading, error } = useQuery<DashboardTrendsData>(DASHBOARD_TRENDS_QUERY, {
+  const { data, loading, error } = useQuery<DashboardTrendsData>(DASHBOARD_FINANCIAL_SERIES_QUERY, {
     variables: { dateRange },
     pollInterval: 60000,
     errorPolicy: 'all',
   });
 
-  const tableData = useMemo<FinancialSummaryRow[]>(() => {
-    if (!data?.dashboardTrends) return [];
+  useReportChartGaps(data?.dashboardTrendSeries);
 
-    return data.dashboardTrends.map((point, index) => ({
+  const tableData = useMemo<FinancialSummaryRow[]>(() => {
+    const days = data?.dashboardTrendSeries?.days;
+    if (!days) return [];
+
+    return days.map((point, index) => ({
       key: `${point.date}-${index}`,
       date: formatDate(point.date, 'yyyy MMM d'),
       // The backend already returns these three fields in local currency.

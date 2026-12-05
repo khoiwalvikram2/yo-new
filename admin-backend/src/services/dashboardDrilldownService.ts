@@ -16,7 +16,8 @@
  *
  * Every source selects `row_id`, a `search_text` (the player's or agent's names and phone), the columns'
  * keys, and `player_id` / `agent_id` where a row links to a player or an agent. Players leave out admin
- * users; a tenant of undefined is director core mode. Money is raw, in the whitelabel's own currency.
+ * users; a tenant of undefined is director core mode. Money is raw, in the whitelabel's own currency; in core mode,
+ * where rows of every whitelabel sit together, each row names that currency (dashboardDrillCurrency).
  */
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client.js'
@@ -32,6 +33,7 @@ import {
   istMidnight,
 } from '@/services/dashboardOperationsService.js'
 import { allBets } from '@/services/dashboardTabsService.js'
+import { rowCurrencies } from '@/services/dashboardDrillCurrency.js'
 
 export type DrillColumnKind = 'text' | 'player' | 'agent' | 'money' | 'count' | 'datetime' | 'status' | 'percent' | 'duration'
 
@@ -47,6 +49,8 @@ export interface DrillRow {
   cells: Array<string | null>
   playerId: number | null
   agentId: string | null
+  /** Core mode: the currency the row's money is in (its whitelabel's); null for one whitelabel or when unknown. */
+  currency: string | null
 }
 
 export interface Drilldown {
@@ -935,18 +939,22 @@ export async function getDashboardDrilldown(
     db.execute(sql`SELECT * FROM (${source}) q ${filter} ORDER BY ${spec.order}, q.row_id LIMIT ${limit} OFFSET ${offset}`),
     db.execute(sql`SELECT COUNT(*)::int AS n FROM (${source}) q ${filter}`),
   ])
-  const rows = found.rows as Record<string, unknown>[]
+  const rows = (found.rows as Record<string, unknown>[]).map((r) => ({
+    id: String(r.row_id ?? ''),
+    cells: columns.map((col) => cell(r[col.key], col.kind)),
+    playerId: r.player_id === null || r.player_id === undefined ? null : Number(r.player_id),
+    agentId: r.agent_id === null || r.agent_id === undefined ? null : String(r.agent_id),
+  }))
+  // Core mode: every whitelabel's rows together, each in its own whitelabel's currency, so each says which.
+  const core = scope.tenant === undefined
+  const currencies = core ? await rowCurrencies(rows) : rows.map(() => null)
+  const money = columns.some((col) => col.kind === 'money')
   return {
     kind: input.kind,
     title: input.kind === 'bets' && BET_TITLES[c.arg] ? BET_TITLES[c.arg] : spec.title,
-    subtitle: spec.subtitle(c),
+    subtitle: core && money ? `${spec.subtitle(c)} · each amount in its own whitelabel's currency` : spec.subtitle(c),
     columns,
-    rows: rows.map((r) => ({
-      id: String(r.row_id ?? ''),
-      cells: columns.map((col) => cell(r[col.key], col.kind)),
-      playerId: r.player_id === null || r.player_id === undefined ? null : Number(r.player_id),
-      agentId: r.agent_id === null || r.agent_id === undefined ? null : String(r.agent_id),
-    })),
+    rows: rows.map((row, index) => ({ ...row, currency: currencies[index] })),
     total: Number((counted.rows[0] as Record<string, unknown> | undefined)?.n ?? 0),
     page: spec.page ?? null,
   }

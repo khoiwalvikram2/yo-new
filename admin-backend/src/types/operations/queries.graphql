@@ -22,6 +22,10 @@ type Query {
   overviewKPIs(dateRange: DashboardDateRange): OverviewKPIs!
   dashboardTrends(dateRange: DashboardDateRange): [DashboardTrendPoint!]!
   """
+  dashboardTrends' days with the whitelabels they leave out in "All whitelabels" mode. Same gate.
+  """
+  dashboardTrendSeries(dateRange: DashboardDateRange): DashboardTrendSeries!
+  """
   What is happening right now. Takes no arguments on purpose: it ignores the
   dashboard period presets. activePlayers is betting activity in a short
   trailing window (activityWindowMins), not presence. An agent sees only its

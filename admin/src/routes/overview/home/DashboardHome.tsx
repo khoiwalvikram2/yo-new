@@ -15,6 +15,7 @@ import { useDashboardStore } from '@/state/dashboardStore'
 import { ROUTES } from '@/shared/core/constants'
 import { comparisonText, periodName, signedMoney, trimZeros, yTicks, type Change } from './homeModel'
 import { useHomeData, type Load } from './useHomeData'
+import { LeftOutNotice, UnreadNotice } from './LeftOutNotice'
 import styles from './DashboardHome.module.css'
 
 const FAILED = 'Could not load these figures.'
@@ -102,6 +103,8 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
 
   return (
     <div className={styles.page}>
+      <LeftOutNotice names={d.leftOut} />
+      <UnreadNotice parts={d.unread} />
       <div className={styles.top}>
         <section className={clsx(styles.card, styles.hero)} style={rise(0)} aria-label="Net revenue" aria-busy={busy(d.kpis, d.trends)}>
           <Head tile={icon(IconChartBar)} mint title={<>Net revenue{d.live ? <span className={styles.live} aria-hidden="true" /> : null}</>}>

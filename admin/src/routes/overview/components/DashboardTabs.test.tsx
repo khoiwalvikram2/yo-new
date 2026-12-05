@@ -1,6 +1,6 @@
 /**
  * The rebuilt Players, Financial, Agents and Time tabs against stubbed replies: each draws its figures
- * from its own query (Financial from the period KPIs and dashboardTrends), compares periods as labelled,
+ * from its own query (Financial from the period KPIs and dashboardTrendSeries), compares periods as labelled,
  * links players and agents to their pages, draws every day of the period, and names its charts.
  */
 import { afterEach, describe, test, vi } from 'vitest'
@@ -87,7 +87,7 @@ function mount(children: ReactNode) {
       DashboardAgentsTab: { dashboardAgentsTab: AGENTS },
       ChipDownline: { agents: CHIP_DOWNLINE },
       DashboardTimeTab: { dashboardTimeTab: TIME },
-      DashboardTrends: { dashboardTrends: TRENDS },
+      DashboardFinancialSeries: { dashboardTrendSeries: { __typename: 'DashboardTrendSeries', leftOut: [], unread: [], days: TRENDS } },
       DashboardPlayerRetention: { dashboardPlayerRetention: {
         __typename: 'DashboardPlayerRetention', dailyActive: 1, weeklyActive: 2, monthlyActive: 3, activeInPeriod: 2, activePrevious: 4,
         returning: 1, newPlayers: 10, newDepositors: 5, repeatDepositors: 1, depositors: 2, lapsing: 0,
@@ -144,7 +144,8 @@ describe('Dashboard tabs', () => {
     assert.ok(within(flow).getByText('INR 82000'))
     assert.ok(within(flow).getByText('− INR 5000'))
     assert.ok(within(flow).getByText('INR 77000'))
-    const chart = await screen.findByRole('img', { name: /^Daily GGR: 23 Oct to 29 Oct/ })
+    // The daily money is dashboardTrendSeries' days: 27 Oct's GGR is in the chart's totals.
+    const chart = await screen.findByRole('img', { name: /^Daily GGR: 23 Oct to 29 Oct.*100900/ })
     assert.ok(chart)
     // Seven IST days, the quiet ones drawn as zero rather than dropped.
     assert.equal(screen.getByText('Per IST day · 7 days') !== null, true)

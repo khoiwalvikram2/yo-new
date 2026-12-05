@@ -32,6 +32,8 @@ interface DrillColumn {
 
 interface DrillRow {
   id: string
+  /** "All whitelabels": the currency this row's money is in (its whitelabel's); null when it cannot tell. */
+  currency?: string | null
   cells: Array<string | null>
   playerId: number | null
   agentId: string | null
@@ -98,9 +100,15 @@ function DrilldownDialog({ request, onClose }: { request: DrillRequest; onClose:
   // ("Player not found", PLA-05): the name is plain text there, as on the dashboard's cards (DashboardPlayerName).
   const crossSite = useNeedsWhitelabelSelection()
 
-  const money = (value: string) => {
+  /* One whitelabel: its money, converted into the display currency as the cards are. "All whitelabels" (core
+     mode): every whitelabel's rows together, so each amount stays in its own whitelabel's currency with that
+     currency's symbol, and a row that cannot tell its currency shows the bare amount rather than a guessed one. */
+  const money = (value: string, row: DrillRow) => {
     const n = Number(value)
-    return `${n < 0 ? '-' : ''}${formatAmount(convertFromWhitelabelCurrency(Math.abs(n)))}`
+    const sign = n < 0 ? '-' : ''
+    if (!crossSite) return `${sign}${formatAmount(convertFromWhitelabelCurrency(Math.abs(n)))}`
+    if (row.currency) return `${sign}${formatAmount(Math.abs(n), row.currency)}`
+    return `${sign}${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
   }
 
   const render = (column: DrillColumn, value: string | null, row: DrillRow): ReactNode => {
@@ -113,7 +121,7 @@ function DrilldownDialog({ request, onClose }: { request: DrillRequest; onClose:
       case 'agent':
         return row.agentId ? <Link className={styles.link} to={`/agents/${row.agentId}`} onClick={onClose}>{value}</Link> : value
       case 'money':
-        return money(value)
+        return money(value, row)
       case 'count':
         return count(Number(value))
       case 'percent':

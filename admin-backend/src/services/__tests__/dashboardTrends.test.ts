@@ -1,11 +1,14 @@
 /**
  * dashboardTrends: the Overview's daily charts. In director core mode ("All whitelabels") they add every
- * whitelabel's days the way overviewKPIs adds its figures, so the charts and the headline agree; days are keyed
- * in IST there, the zone the admin client keys its chart days in.
+ * whitelabel's days the way overviewKPIs adds its figures, so the charts and the headline agree: each whitelabel's
+ * money is taken into the platform's currency first, and a whitelabel that cannot be read is left out and named
+ * (dashboardTrendSeries.leftOut), never counted as nothing. Days are keyed in IST there, the zone the admin client
+ * keys its chart days in.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { getDashboardTrends, type DashboardTrendDeps } from '../dashboardService.js';
+import { getDashboardTrends, getDashboardTrendSeries, type DashboardTrendDeps } from '../dashboardService.js';
+import { PLATFORM_TENANT } from '../dashboardCoreTotals.js';
 import { getEffectiveTenantForDirector, shouldSkipTenantFiltering } from '@/domains/common/directorModeUtils.js';
 
 /** 1 Dec 00:00 IST to 2 Dec 23:59:59.999 IST. In UTC it starts on 30 Nov. */
@@ -24,6 +27,9 @@ interface Brand {
   bonus?: number;
 }
 type Call = { read: string; tenant?: string; whitelabelId?: string; currency?: string; tz?: string };
+
+/** Rates against USD: a dollar is 80 rupees. The platform counts in rupees. */
+const RATES: Record<string, number> = { USD: 1, INR: 80 };
 
 /** Brand a reads in INR, brand b in USD and keeps New York days. */
 const BRANDS = (): Record<string, Brand> => ({
@@ -49,7 +55,7 @@ const BRANDS = (): Record<string, Brand> => ({
   },
 });
 
-function recording(brands: Record<string, Brand> = BRANDS()) {
+function recording(brands: Record<string, Brand> = BRANDS(), platform = 'INR') {
   const calls: Call[] = [];
   const brand = (tenant: string) => {
     const found = brands[tenant];
@@ -61,8 +67,9 @@ function recording(brands: Record<string, Brand> = BRANDS()) {
     return brand(f.tenant)[read] ?? [];
   };
   const deps: DashboardTrendDeps = {
-    whitelabels: async () => { calls.push({ read: 'whitelabels' }); return Object.keys(brands); },
-    currency: async tenant => { calls.push({ read: 'currency', tenant }); return brand(tenant).currency; },
+    whitelabels: async () => { calls.push({ read: 'whitelabels' }); return Object.keys(brands).map(id => ({ id, name: `Brand ${id.toUpperCase()}` })); },
+    currency: async tenant => { calls.push({ read: 'currency', tenant }); return tenant === PLATFORM_TENANT ? platform : brand(tenant).currency; },
+    rate: async code => RATES[code],
     timezone: async tenant => { calls.push({ read: 'timezone', tenant }); return brand(tenant).zone; },
     sports: game('sports'),
     casino: game('casino'),
@@ -83,9 +90,10 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
   it('adds every whitelabel\'s days, each read as its own whitelabel in its own base currency', async () => {
     const { deps, calls } = recording();
     const points = await getDashboardTrends(undefined, undefined, range, deps);
+    // b's dollars are taken into rupees (x 80) before they are added; counts are added as they are.
     assert.deepEqual(withoutNgr(points), [
-      { date: '2026-12-01', turnover: 1200, ggr: 300, deposits: 5100, withdrawals: 2000, netDeposits: 3100, sportsGGR: 300, casinoGGR: 0, matkaGGR: 0, activePlayers: 10, betCount: 12 },
-      { date: '2026-12-02', turnover: 550, ggr: 300, deposits: 0, withdrawals: 30, netDeposits: -30, sportsGGR: 0, casinoGGR: 300, matkaGGR: 0, activePlayers: 1, betCount: 6 },
+      { date: '2026-12-01', turnover: 17000, ggr: 16100, deposits: 13000, withdrawals: 2000, netDeposits: 11000, sportsGGR: 16100, casinoGGR: 0, matkaGGR: 0, activePlayers: 10, betCount: 12 },
+      { date: '2026-12-02', turnover: 4500, ggr: 300, deposits: 0, withdrawals: 2400, netDeposits: -2400, sportsGGR: 0, casinoGGR: 300, matkaGGR: 0, activePlayers: 1, betCount: 6 },
     ]);
     for (const [id, currency] of [['a', 'INR'], ['b', 'USD']]) {
       for (const read of ['sports', 'casino', 'matka', 'bonus']) {
@@ -98,20 +106,37 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
     }
   });
 
-  it('adds amounts as they are, with no conversion, exactly as the headline figures do', async () => {
+  it('converts each whitelabel\'s money into the platform\'s currency before adding, as the headline does', async () => {
     const { deps } = recording();
     const [first] = await getDashboardTrends(undefined, undefined, range, deps);
-    // 5,000 INR of brand a and 100 USD of brand b: the headline's totalDeposits adds them the same way.
-    assert.equal(first.deposits, 5100);
+    // 5,000 INR of brand a and 100 USD of brand b: 5,000 + 8,000 rupees. They used to be added raw: 5,100.
+    assert.equal(first.deposits, 13000);
+    assert.equal(first.activePlayers, 10);
+    assert.equal(first.betCount, 12);
+  });
+
+  it('takes rupees into dollars when the platform counts in dollars', async () => {
+    const { deps } = recording(BRANDS(), 'USD');
+    const [first] = await getDashboardTrends(undefined, undefined, range, deps);
+    assert.equal(first.deposits, 5000 / 80 + 100);
   });
 
   it('spreads net revenue so the days add up to GGR minus commission minus bonus, the headline\'s NGR', async () => {
-    const { deps } = recording();
+    const brands = BRANDS();
+    brands.b.currency = 'INR';
+    const { deps } = recording(brands);
     const points = await getDashboardTrends(undefined, undefined, range, deps);
     // GGR 600, commission 40 + 20, bonus 10 + 30: NGR 500, and each day keeps its share of GGR.
     near(points.reduce((sum, p) => sum + p.ngr, 0), 500, 'NGR over the days');
     near(points[0].ngr, 250, '1 Dec');
     near(points[1].ngr, 250, '2 Dec');
+  });
+
+  it('converts commission and bonus too, so NGR is the converted GGR less the converted costs', async () => {
+    const { deps } = recording();
+    const points = await getDashboardTrends(undefined, undefined, range, deps);
+    // GGR 16,400; commission 40 + 20 x 80; bonus 10 + 30 x 80.
+    near(points.reduce((sum, p) => sum + p.ngr, 0), 16400 - 1640 - 2410, 'NGR over the days');
   });
 
   it('keys days in IST, whatever zone a whitelabel keeps', async () => {
@@ -126,27 +151,78 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
     }
   });
 
-  it('reads a whitelabel in INR when its currency cannot be read, as the headline does', async () => {
+  it('leaves out and names a whitelabel whose currency cannot be read, instead of reading it as INR', async () => {
     const { deps, calls } = recording();
     const currency = deps.currency;
     deps.currency = async tenant => (tenant === 'b' ? Promise.reject(new Error('no config')) : currency(tenant));
-    await getDashboardTrends(undefined, undefined, range, deps);
-    assert.equal(calls.find(c => c.read === 'sports' && c.tenant === 'b')?.currency, 'INR');
+    const series = await getDashboardTrendSeries(undefined, undefined, range, deps);
+    assert.deepEqual(series.leftOut, ['Brand B']);
+    assert.equal(calls.some(c => c.read === 'sports' && c.tenant === 'b'), false);
+    assert.equal(series.days[0].deposits, 5000);
   });
 
-  it('counts a failed read as nothing, as the headline does, while the whitelabel path still fails', async () => {
+  it('leaves out and names a whitelabel whose currency has no rate', async () => {
+    const brands = BRANDS();
+    brands.b.currency = 'XYZ';
+    const { deps } = recording(brands);
+    const series = await getDashboardTrendSeries(undefined, undefined, range, deps);
+    assert.deepEqual(series.leftOut, ['Brand B']);
+    assert.equal(series.days[0].deposits, 5000);
+  });
+
+  it('leaves out and names a whitelabel whose read fails, instead of counting it as nothing; the whitelabel path still fails', async () => {
     const { deps } = recording();
     const sports = deps.sports;
     deps.sports = async f => (f.tenant === 'b' ? Promise.reject(new Error('Unavailable')) : sports(f));
-    const points = await getDashboardTrends(undefined, undefined, range, deps);
-    assert.equal(points[0].turnover, 1000);
-    assert.equal(points[0].deposits, 5100);
+    const series = await getDashboardTrendSeries(undefined, undefined, range, deps);
+    assert.deepEqual(series.leftOut, ['Brand B']);
+    // None of b's figures stay: not its turnover, not its deposits, not its players.
+    assert.equal(series.days[0].turnover, 1000);
+    assert.equal(series.days[0].deposits, 5000);
+    assert.equal(series.days[0].activePlayers, 7);
     await assert.rejects(getDashboardTrends('b', 'b', range, deps), /Unavailable/);
+  });
+
+  it('leaves a whitelabel out when its bonus read fails; for one whitelabel Bonus is named, never a silent 0', async () => {
+    const { deps } = recording();
+    deps.warnUnread = () => {};
+    deps.bonus = async f => (f.tenant === 'b' ? Promise.reject(new Error('Unavailable')) : { totalRedeemed: 10 });
+    const core = await getDashboardTrendSeries(undefined, undefined, range, deps);
+    assert.deepEqual([core.leftOut, core.unread], [['Brand B'], []]);
+    const series = await getDashboardTrendSeries('b', 'b', range, deps);
+    assert.deepEqual(series.unread, ['Bonus']);
+    near(series.days.reduce((sum, p) => sum + p.ngr, 0), 200 - 20, 'NGR without the bonus it could not read');
+    // The bare days cannot say what they miss, so they refuse.
+    await assert.rejects(getDashboardTrends('b', 'b', range, deps), /Bonus could not be read/);
+  });
+
+  it('commission it could not work out (a root agent failing) is named for one whitelabel and leaves it out in core mode', async () => {
+    const { deps } = recording();
+    deps.warnUnread = () => {};
+    const commission = deps.commission;
+    deps.commission = async (tenant, from, to, currency, unread) => {
+      if (tenant === 'b') unread?.add('Commission', new Error('root agent r1 failed'));
+      return commission(tenant, from, to, currency);
+    };
+    const core = await getDashboardTrendSeries(undefined, undefined, range, deps);
+    assert.deepEqual([core.leftOut, core.unread], [['Brand B'], []]);
+    assert.deepEqual((await getDashboardTrendSeries('b', 'b', range, deps)).unread, ['Commission']);
+  });
+
+  it('fails rather than show no days when no whitelabel could be read', async () => {
+    const { deps } = recording();
+    deps.players = async () => Promise.reject(new Error('Unavailable'));
+    await assert.rejects(getDashboardTrendSeries(undefined, undefined, range, deps), /Brand A, Brand B/);
+  });
+
+  it('names nothing when every whitelabel was read', async () => {
+    const { deps } = recording();
+    assert.deepEqual((await getDashboardTrendSeries(undefined, undefined, range, deps)).leftOut, []);
   });
 
   it('has no days when there is no whitelabel', async () => {
     const { deps } = recording({});
-    assert.deepEqual(await getDashboardTrends(undefined, undefined, range, deps), []);
+    assert.deepEqual(await getDashboardTrendSeries(undefined, undefined, range, deps), { days: [], leftOut: [], unread: [] });
   });
 });
 
@@ -164,6 +240,15 @@ describe('dashboardTrends for one whitelabel', () => {
     assert.deepEqual(points.map(p => p.date), ['2026-11-30', '2026-12-01', '2026-12-02']);
     // Commission 20 and bonus 30 on GGR 200: NGR 150.
     near(points.reduce((sum, p) => sum + p.ngr, 0), 150, 'NGR over the days');
+  });
+
+  it('keeps its own currency, needs no rate and leaves nothing out', async () => {
+    const { deps, calls } = recording();
+    deps.rate = async () => undefined;
+    const series = await getDashboardTrendSeries('b', 'b', range, deps);
+    assert.deepEqual([series.leftOut, series.unread], [[], []]);
+    assert.equal(series.days.find(p => p.date === '2026-12-01')?.deposits, 100);
+    assert.ok(!calls.some(c => c.read === 'currency' && c.tenant === PLATFORM_TENANT), 'the platform currency is not read');
   });
 });
 

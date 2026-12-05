@@ -26,11 +26,13 @@ export const USERS_PAGE_QUERY = gql`
   }
 `;
 
+/* leftOut: in "All whitelabels" mode the whitelabels these totals leave out, which the page names. */
 export const OVERVIEW_KPIS_QUERY = gql`
   query OverviewKPIsNthDW($dateRange: DashboardDateRange) {
     overviewKPIs(dateRange: $dateRange) {
       totalDeposits
       totalWithdrawals
+      leftOut
     }
   }
 `;

@@ -12,14 +12,22 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { DrillButton, DrilldownProvider } from './DrilldownDialog'
 
+/* The display currency's rate, so a test can tell a converted amount from one shown as it is. */
+const currency = vi.hoisted(() => ({ rate: 1 }))
 vi.mock('@/shared/core/CurrencyContext', () => ({
   useCurrency: () => ({
-    convertFromWhitelabelCurrency: (amount: number) => amount,
-    formatAmount: (amount: number) => `INR ${amount}`,
+    convertFromWhitelabelCurrency: (amount: number) => amount * currency.rate,
+    formatAmount: (amount: number, code?: string) => `${code ?? 'INR'} ${amount}`,
   }),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  currency.rate = 1
+})
+
+/** "All whitelabels" rows: each names its whitelabel's currency, or none when the row cannot tell. */
+let rowCurrencies: Array<string | null> | null = null
 
 let asks: Array<Record<string, unknown>>
 
@@ -32,7 +40,10 @@ function reply(offset: number) {
       { __typename: 'DashboardDrillColumn', key: 'staked', label: 'Staked', kind: 'money' },
       { __typename: 'DashboardDrillColumn', key: 'status', label: 'Status', kind: 'status' },
     ],
-    rows: [{ __typename: 'DashboardDrillRow', id: `r${offset}`, cells: [`player${offset}`, 'neha', '-250', 'active'], playerId: 10 + offset, agentId: 'agent-9' }],
+    rows: (rowCurrencies ?? [null]).map((code, index) => ({
+      __typename: 'DashboardDrillRow', id: `r${offset}-${index}`, cells: [`player${offset + index}`, 'neha', '-250', 'active'],
+      playerId: 10 + offset + index, agentId: 'agent-9', currency: code,
+    })),
     total: 60,
     page: null,
   }
@@ -104,6 +115,32 @@ describe('DrilldownDialog', () => {
     } finally {
       useAuthStore.setState({ roles }); useUIStore.setState({ directorMode: ui.directorMode, selectedWhitelabelId: ui.selectedWhitelabelId })
     }
+  })
+
+  test('in core mode each row keeps its own whitelabel\'s currency: its symbol, no conversion', async () => {
+    const ui = useUIStore.getState(); const roles = useAuthStore.getState().roles
+    useAuthStore.setState({ roles: ['Super Admin'] }); useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
+    currency.rate = 3
+    rowCurrencies = ['USD', 'INR', null]
+    try {
+      mount()
+      fireEvent.click(screen.getByRole('button', { name: '42' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+      const amounts = (await within(dialog).findAllByRole('row')).slice(1).map((row) => within(row).getAllByRole('cell')[2].textContent)
+      // Not converted (the rate is 3); a row that cannot tell its currency shows the bare amount, no guessed symbol.
+      assert.deepEqual(amounts, ['-USD 250', '-INR 250', '-250'])
+    } finally {
+      rowCurrencies = null
+      useAuthStore.setState({ roles }); useUIStore.setState({ directorMode: ui.directorMode, selectedWhitelabelId: ui.selectedWhitelabelId })
+    }
+  })
+
+  test('for one whitelabel the amounts are converted into the display currency, as before', async () => {
+    currency.rate = 3
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: '42' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+    assert.ok(await within(dialog).findByText('-INR 750'))
   })
 
   test('outside a provider the figure stays plain text', () => {

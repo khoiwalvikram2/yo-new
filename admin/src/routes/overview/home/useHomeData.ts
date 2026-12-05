@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@apollo/client'
-import { DASHBOARD_KPIS_QUERY, DASHBOARD_OPERATIONS_QUERY, DASHBOARD_PREVIOUS_KPIS_QUERY, DASHBOARD_TRENDS_QUERY } from '../graphql'
+import { DASHBOARD_KPIS_QUERY, DASHBOARD_OPERATIONS_QUERY, DASHBOARD_PREVIOUS_KPIS_QUERY, DASHBOARD_TREND_SERIES_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { change, chartWindow, comparable, compareMinute, dailySeries, isRunning, previousRange, type IsoRange, type TrendDay } from './homeModel'
 import { useIstNow } from './useIstNow'
+import { periodsComparable } from './periodsComparable'
 
 /** Where a card's query stands: still on its first answer, failed (no figures), or answered. */
 export type Load = 'loading' | 'failed' | 'ready'
@@ -29,7 +30,7 @@ function useHeld<T>(value: T | undefined, key: string): T | undefined {
 }
 
 /** What the dashboard cards show, from the page's own queries (overviewKPIs for this and the previous period,
- *  dashboardTrends for the daily charts, dashboardOperations for the queue), money in the display currency.
+ *  dashboardTrendSeries for the daily charts, dashboardOperations for the queue), money in the display currency.
  *  A figure the queries have not given is undefined, never 0; each query's state says why. */
 export function useHomeData() {
   const { getDateRangeForQuery } = useDashboardStore()
@@ -55,13 +56,18 @@ export function useHomeData() {
     () => chartWindow(period ?? { dateFrom: now.startOf('day').toISOString(), dateTo: now.endOf('day').toISOString() }, today),
     [periodKey, today], // eslint-disable-line react-hooks/exhaustive-deps
   )
-  const trendQ = useQuery(DASHBOARD_TRENDS_QUERY, { variables: { dateRange: trendRange }, pollInterval: 60000, errorPolicy: 'all' })
+  const trendQ = useQuery(DASHBOARD_TREND_SERIES_QUERY, { variables: { dateRange: trendRange }, pollInterval: 60000, errorPolicy: 'all' })
 
   const kpis = kpiQ.data?.overviewKPIs
   // The previous window moves each minute; until its new answer lands the last one for this period stands.
   const prev = useHeld(prevQ.data?.overviewKPIs ?? undefined, periodKey)
   const ops = opsQ.data?.dashboardOperations
-  const trends = trendQ.data?.dashboardTrends as TrendDay[] | undefined | null
+  const trendSeries = trendQ.data?.dashboardTrendSeries
+  const trends = trendSeries?.days as TrendDay[] | undefined | null
+  // "All whitelabels": the whitelabels any of these answers left out, each named once.
+  const leftOut = [...new Set<string>([kpis, prev, trendSeries, ops].flatMap((answer) => answer?.leftOut ?? []))]
+  // The parts this period's figures could not read, each named once (the earlier period's only hide the pills).
+  const unread = [...new Set<string>([kpis, trendSeries].flatMap((answer) => answer?.unread ?? []))]
 
   const trendLoad = load(trends, trendQ.loading)
   // An empty answer is not a run of quiet days: no day in the window has any figure.
@@ -72,7 +78,9 @@ export function useHomeData() {
     const n = figure(v)
     return n === undefined ? undefined : conv(n)
   }
-  const compared = previous !== undefined && comparable(previous)
+  // Totals that leave out different whitelabels, or miss a part either period could not read, are not like with
+  // like: no comparison then (periodsComparable, which the Details tab's deltas use too).
+  const compared = previous !== undefined && comparable(previous) && periodsComparable(kpis, prev)
   const direct = money(ops?.directWithdrawals)
   const manual = money(ops?.manualWithdrawals)
 
@@ -100,5 +108,7 @@ export function useHomeData() {
     paidDirect: direct,
     paidManual: manual,
     onlineNow: figure(ops?.onlineNow),
+    leftOut,
+    unread,
   }
 }
