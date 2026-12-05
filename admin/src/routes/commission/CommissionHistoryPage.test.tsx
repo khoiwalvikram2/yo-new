@@ -6,6 +6,7 @@ import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import CommissionHistoryPage from './CommissionHistoryPage'
+import { ToolbarProbe } from '../settlement/ToolbarProbe'
 
 interface MockAgent { id: string; schemeType: string }
 interface Call { operationName: string; variables: Record<string, unknown> }
@@ -82,7 +83,7 @@ function renderPage(entry = '/commission/history') {
       <MemoryRouter initialEntries={[entry]}>
         <PageEyebrowProvider value="Analytics">
           <Routes>
-            <Route path="/commission/history" element={<><CommissionHistoryPage /><LocationProbe /></>} />
+            <Route path="/commission/history" element={<ToolbarProbe><CommissionHistoryPage /><LocationProbe /></ToolbarProbe>} />
           </Routes>
         </PageEyebrowProvider>
       </MemoryRouter>
@@ -105,6 +106,23 @@ describe('/commission/history', () => {
       limit: 50, offset: 0, fromDate: '2026-09-07', toDate: '2026-10-07',
     })
     expect(calls.some((call) => call.operationName === 'DownlineCommissionSettlementHistory')).toBe(false)
+  })
+
+  test('the page grammar: the count in the toolbar, segmented views, filters in the card head, no repeated title', async () => {
+    renderPage()
+    await screen.findByText('Weekly payout received')
+    await waitFor(() => expect(screen.getByTestId('toolbar-sub').textContent).toBe('Analytics · 120 settlements'))
+    expect(screen.queryByText('Settlement history received and payouts to sub-agents')).toBeNull()
+    expect(screen.getByRole('tablist', { name: 'Commission history views' }).querySelectorAll('svg')).toHaveLength(0)
+    // the tab already names the table: only the Adjustments card keeps a heading
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Adjustments'])
+    const card = screen.getByRole('region', { name: 'My Settlements' })
+    within(card).getByRole('search', { name: 'Commission history filters' })
+    within(card).getByRole('button', { name: /^Settlement period: / })
+
+    fireEvent.click(screen.getByRole('tab', { name: /Sub-agent Settlements/ }))
+    await screen.findByText('Paid to partner')
+    await waitFor(() => expect(screen.getByTestId('toolbar-sub').textContent).toBe('Analytics · 1 payout'))
   })
 
   test('switches to the downline tab, URL and exact unfiltered query', async () => {
@@ -150,8 +168,9 @@ describe('/commission/history', () => {
     renderPage()
     await screen.findByText('Weekly payout received')
     const before = calls.filter((call) => call.operationName === 'MyCommissionSettlementHistory').length
-    // Scoped: the Adjustments card has its own Refresh.
-    fireEvent.click(within(screen.getByRole('search', { name: 'Commission history filters' })).getByRole('button', { name: 'Refresh' }))
+    // The page's Refresh is in its menu (the Adjustments card keeps its own).
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => expect(calls.filter((call) => call.operationName === 'MyCommissionSettlementHistory').length).toBeGreaterThan(before))
   })
 
