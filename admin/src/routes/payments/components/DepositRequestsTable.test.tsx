@@ -1,49 +1,31 @@
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { ADMIN_DEPOSIT_REQUESTS, DEPOSIT_REQUEST_PROOF } from '@/lib/graphql/deposits'
-import type { DepositRequest } from '../DepositRequests'
-import badge from '@/ui/components/Badge.module.css'
+import { PHONE_MAX } from '@/ui/components/usePhonePresentation'
 import pill from '@/ui/components/StatusPill.module.css'
-import { DepositRequestsTable, type DepositRequestsExportFilter } from './DepositRequestsTable'
+import type { DepositRequest } from '../DepositRequests'
+import { DepositRequestsTable } from './DepositRequestsTable'
+
+/* The queue's table (2026-12-05, the mockup's page=queue): one line per cell plus at most one secondary line,
+   Status only where the rows mix statuses, Waiting on the Pending tab. The reference ID and the payment proof
+   are in the drawer (DepositRequests.test.tsx); Export is in the toolbar's "…" menu (useRequestsExport.test.tsx). */
 
 const mocks = vi.hoisted(() => ({
-  query: vi.fn(),
-  exportDeposits: vi.fn(),
-  toast: vi.fn(),
-  formatAmount: vi.fn((amount: number, currency?: string) => `AMOUNT:${amount}:${currency}`),
-  formatDate: vi.fn((value: string, pattern?: string) => `DATE:${value}:${pattern}`),
-  formatTime: vi.fn((value: string, pattern?: string) => `TIME:${value}:${pattern}`),
+  getCurrencySymbol: vi.fn((currency?: string) => (currency === 'INR' ? '₹' : '$')),
+  formatDateTime: vi.fn((value: string, pattern?: string) => `DATETIME:${value}:${pattern}`),
 }))
 
-vi.mock('@apollo/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@apollo/client')>()
-  return { ...actual, useApolloClient: () => ({ query: mocks.query }) }
-})
-
 vi.mock('@/shared/core/CurrencyContext', () => ({
-  useCurrency: () => ({ formatAmount: mocks.formatAmount }),
+  useCurrency: () => ({ getCurrencySymbol: mocks.getCurrencySymbol }),
 }))
 
 vi.mock('@/shared/core/useFormatDate', () => ({
-  useFormatDate: () => ({ formatDate: mocks.formatDate, formatTime: mocks.formatTime }),
+  useFormatDate: () => ({ formatDateTime: mocks.formatDateTime }),
 }))
 
-vi.mock('@/ui/components/toast', () => ({ toast: mocks.toast }))
-
-vi.mock('../utils/exportDeposits', () => ({
-  exportDepositsToExcel: mocks.exportDeposits,
-}))
-
-const FILTER: DepositRequestsExportFilter = {
-  status: 'PENDING',
-  method: 'UPI',
-  query: 'player',
-  fromDate: '2026-09-01',
-  toDate: '2026-09-30',
-}
+// 10:00 UTC; request(n) below was made at 09:08 UTC, 52 minutes before.
+const NOW = new Date('2026-12-05T10:00:00.000Z')
 
 function request(id: number | string, overrides: Partial<DepositRequest> = {}): DepositRequest {
   const key = String(id)
@@ -62,8 +44,8 @@ function request(id: number | string, overrides: Partial<DepositRequest> = {}): 
     reviewedAt: null,
     note: null,
     walletTxnId: null,
-    createdAt: '2026-09-21T10:11:12.000Z',
-    updatedAt: '2026-09-21T10:11:12.000Z',
+    createdAt: '2026-12-05T09:08:00.000Z',
+    updatedAt: '2026-12-05T09:08:00.000Z',
     user: {
       id: `user-${key}`,
       name: `Player ${key}`,
@@ -74,315 +56,214 @@ function request(id: number | string, overrides: Partial<DepositRequest> = {}): 
   }
 }
 
+const AWAITING_GATEWAY: DepositRequest['gateway'] = {
+  provider: 'welivepay',
+  gateway: 'QPC',
+  gatewayName: 'QPC',
+  orderId: 'order-1',
+  status: 'pending',
+  txnRef: null,
+  expiresAt: null,
+}
+
 interface RenderOptions {
   requests?: DepositRequest[]
   fetching?: boolean
-  total?: number
+  status?: string
   onView?: (item: DepositRequest) => void
   footer?: React.ReactNode
+  openId?: string
 }
 
-function renderTable({
-  requests = [request(1)],
-  fetching = false,
-  total = requests.length,
-  onView = () => {},
-  footer,
-}: RenderOptions = {}) {
+function renderTable({ requests = [request(1)], fetching = false, status = 'PENDING', onView = () => {}, footer, openId }: RenderOptions = {}) {
   return render(
     <MemoryRouter>
       <DepositRequestsTable
         requests={requests}
         fetching={fetching}
-        total={total}
-        exportFilter={FILTER}
+        status={status}
+        head={<div>Queue head</div>}
         onView={onView}
+        openId={openId}
         footer={footer}
       />
     </MemoryRouter>,
   )
 }
 
-function exportButton(): HTMLButtonElement {
-  return screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement
+function headers(): string[] {
+  return within(screen.getByRole('table', { name: 'Deposit requests' })).getAllByRole('columnheader').map((header) => header.textContent ?? '')
 }
 
-function queryResult(items: DepositRequest[], total: number, error?: Error) {
-  return { data: { adminDepositRequests: { items, total } }, error }
+function rows(): HTMLElement[] {
+  return within(screen.getByRole('table', { name: 'Deposit requests' })).getAllByRole('row').slice(1)
+}
+
+const realMatchMedia = window.matchMedia
+
+function mockPhone(on: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: on && query === `(max-width: ${PHONE_MAX}px)`,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mocks.query.mockResolvedValue(queryResult([request(1)], 1))
-  mocks.exportDeposits.mockResolvedValue(undefined)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: realMatchMedia })
+})
 
 describe('DepositRequestsTable', () => {
-  test('uses shared table semantics, split identifiers, formatting, status and preserved footer', () => {
-    const footer = <div>Server pagination</div>
+  test('reads one line per cell on the Pending tab: player, amount, method with its UTR, waiting', () => {
     renderTable({
-      total: 2,
-      footer,
+      footer: <div>Server pagination</div>,
       requests: [
         request(1),
         request(2, {
           method: 'BANK_TRANSFER',
           utr: null,
-          referenceId: null,
-          status: 'APPROVED',
-          user: {
-            id: 'user-2',
-            name: '',
-            email: 'fallback@example.test',
-            phone: null,
-          },
+          amount: 2500.5,
+          user: { id: 'user-2', name: '', email: 'fallback@example.test', phone: null },
         }),
       ],
     })
 
-    const table = screen.getByRole('table', { name: 'Deposit requests' })
-    assert.deepEqual(
-      within(table).getAllByRole('columnheader').map((header) => header.textContent),
-      ['ID', 'User', 'Amount', 'Method', 'UTR', 'Reference ID', 'Proof', 'Status', 'Created', 'Actions'],
-    )
-    assert.ok(screen.getByText('2 requests'))
-    assert.ok(screen.getByText('UTR-1'))
-    assert.ok(screen.getByText('REF-1'))
-    assert.ok(screen.getByText('BANK TRANSFER').classList.contains(badge.label), 'the method is a label badge')
-    assert.ok(screen.getByText('Approved').closest(`.${pill.pill}`), 'the status stays a status pill')
-    assert.ok(screen.getByText('fallback@example.test'))
-    assert.ok(screen.getByText('AMOUNT:1:INR'))
-    assert.ok(screen.getAllByText('—').length >= 2)
-    assert.equal(screen.getAllByText('DATE:2026-09-21T10:11:12.000Z:dd MMM yyyy').length, 2)
-    assert.equal(screen.getAllByText('TIME:2026-09-21T10:11:12.000Z:HH:mm').length, 2)
+    assert.deepEqual(headers(), ['Player', 'Amount', 'Method', 'Waiting', 'Actions'])
+    assert.ok(screen.queryByRole('heading', { name: 'Deposit Requests' }) === null, 'the toolbar holds the title')
+    assert.ok(screen.queryByText('2 requests') === null)
+    assert.ok(screen.getByText('Queue head'))
     assert.ok(screen.getByText('Server pagination'))
+
+    const [first, second] = rows()
+    assert.ok(within(first).getByText('Player 1'))
+    assert.ok(within(first).getByText('9000001'))
+    assert.ok(within(first).getByTitle('₹1'))
+    assert.ok(within(first).getByText('UPI'))
+    assert.ok(within(first).getByText('UTR UTR-1'), 'the UTR is the method’s second line')
+    assert.ok(within(first).getByText('52 min'))
+    assert.ok(within(first).queryByText('REF-1') === null, 'the reference ID is in the drawer')
+    assert.ok(within(first).queryByText(/^#1$/) === null, 'the request ID is in the drawer')
+
+    assert.ok(within(second).getByText('N/A'))
+    assert.ok(within(second).getByText('fallback@example.test'))
+    assert.ok(within(second).getByTitle('₹2,500.50'))
+    assert.ok(within(second).getByText('BANK TRANSFER'))
+    assert.ok(within(second).queryByText(/^UTR/) === null, 'no UTR line when the player gave none')
   })
 
   test('labels a crypto deposit and cuts its long TxID to its ends, the whole hash on hover', () => {
     const hash = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
     renderTable({ requests: [request(3, { method: 'CRYPTO', utr: hash, referenceId: hash })] })
-
     assert.ok(screen.getByText('Crypto (USDT)'))
-    const cut = screen.getAllByText('a1b2c3d4e5…7e8f90')
-    assert.equal(cut.length, 2, 'the UTR and the reference both hold the TxID')
-    assert.ok(cut.every((cell) => cell.getAttribute('title') === hash))
-    assert.equal(screen.queryByText('CRYPTO'), null)
+    const cut = screen.getByText('TxID a1b2c3d4e5…7e8f90')
+    assert.equal(cut.getAttribute('title'), hash)
+    assert.ok(screen.queryByText('CRYPTO') === null)
   })
 
-  test('keeps a real player link only when the row has a player id and invokes the matching view action', () => {
-    const onView = vi.fn()
-    const withoutId = request(2, {
-      user: { id: '', name: 'Unlinked Player', email: null, phone: null },
+  test('shows Status on the All tab, and on a tab where a gateway pay-in reads its own state', () => {
+    const view = renderTable({
+      status: '',
+      requests: [request(1), request(2, { status: 'APPROVED' })],
     })
-    renderTable({ requests: [request(1), withoutId], onView })
+    assert.deepEqual(headers(), ['Player', 'Amount', 'Method', 'Status', 'Created', 'Actions'])
+    assert.ok(screen.getByText('Approved').closest(`.${pill.pill}`), 'the status stays a status pill')
+    assert.equal(screen.getAllByText('DATETIME:2026-12-05T09:08:00.000Z:dd MMM yyyy, HH:mm').length, 2)
+
+    view.rerender(
+      <MemoryRouter>
+        <DepositRequestsTable
+          requests={[request(1), request(2, { gateway: AWAITING_GATEWAY })]}
+          fetching={false}
+          status="PENDING"
+          onView={() => {}}
+        />
+      </MemoryRouter>,
+    )
+    assert.deepEqual(headers(), ['Player', 'Amount', 'Method', 'Status', 'Waiting', 'Actions'])
+    assert.ok(screen.getByText('Awaiting payment'))
+    assert.ok(screen.getByText('Gateway · QPC'))
+
+    view.rerender(
+      <MemoryRouter>
+        <DepositRequestsTable requests={[request(1, { status: 'REJECTED' })]} fetching={false} status="REJECTED" onView={() => {}} />
+      </MemoryRouter>,
+    )
+    assert.deepEqual(headers(), ['Player', 'Amount', 'Method', 'Created', 'Actions'])
+  })
+
+  test('keeps a real player link only when the row has a player id, and opens a request from its row or its one action', () => {
+    const onView = vi.fn()
+    const withoutId = request(2, { user: { id: '', name: 'Unlinked Player', email: null, phone: null } })
+    renderTable({ requests: [request(1), withoutId], onView, openId: '1' })
 
     assert.equal(screen.getByRole('link', { name: 'Player 1' }).getAttribute('href'), '/players/profile/user-1')
-    assert.equal(screen.getByText('Unlinked Player').closest('a'), null)
+    assert.ok(screen.getByText('Unlinked Player').closest('a') === null)
 
     fireEvent.click(screen.getByRole('button', { name: 'View details for deposit 2' }))
     assert.equal(onView.mock.calls.length, 1)
-    assert.equal(onView.mock.calls[0][0], withoutId)
+    assert.ok(onView.mock.calls[0][0] === withoutId)
+
+    fireEvent.click(within(rows()[0]).getByText('UTR UTR-1'))
+    assert.equal(onView.mock.calls.length, 2)
+    assert.equal(onView.mock.calls[1][0].id, '1')
   })
 
-  test("offers a proof only where the server says there is one, and reads none until a row's is pressed", async () => {
-    const screenshot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
-    const asked: string[] = []
-    const proof: MockedResponse = {
-      request: { query: DEPOSIT_REQUEST_PROOF },
-      variableMatcher: (variables: Record<string, unknown>) => {
-        asked.push(String(variables.id))
-        return true
-      },
-      maxUsageCount: Number.POSITIVE_INFINITY,
-      result: { data: { depositRequestProof: screenshot } },
-    }
-    const rows = [
-      request('inline'),
-      request('also-inline', { proofKey: 'inline', hasProof: true }),
-      // Whatever proofKey says, the server's hasProof decides: the sentinels and an old S3 key have none.
-      request('manual', { proofKey: 'manual', hasProof: false }),
-      request('missing', { proofKey: 'proof-missing', hasProof: false }),
-      request('gateway', { proofKey: 'welivepay', hasProof: false }),
-      request('s3-era', { proofKey: 'deposits/folder/proof.jpeg', hasProof: false }),
-    ]
-    render(
-      <MockedProvider mocks={[proof]}>
-        <MemoryRouter>
-          <DepositRequestsTable requests={rows} fetching={false} total={rows.length} exportFilter={FILTER} onView={() => {}} />
-        </MemoryRouter>
-      </MockedProvider>,
-    )
-
-    const buttons = screen.getAllByRole('button', { name: /^View payment proof for deposit / })
-    assert.deepEqual(
-      buttons.map((button) => button.getAttribute('aria-label')),
-      ['View payment proof for deposit inline', 'View payment proof for deposit also-inline'],
-    )
-    assert.equal(screen.getAllByText('—').length, 4, 'the four rows without a proof show the no-proof dash')
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    assert.deepEqual(asked, [], 'a page of requests read no screenshot')
-
-    fireEvent.click(buttons[1])
-    const dialog = await screen.findByRole('dialog', { name: 'Payment proof - #also-inline' })
-    const image = await within(dialog).findByRole('img', { name: 'Payment proof' })
-    assert.equal(image.getAttribute('src'), screenshot)
-    assert.deepEqual(asked, ['also-inline'], 'one read, for the row pressed')
+  test('reads no payment proof in the list: one action per row, the proof is in the drawer', () => {
+    renderTable({ requests: [request('inline'), request('manual', { proofKey: 'manual', hasProof: false })] })
+    assert.ok(screen.queryByRole('button', { name: /^View payment proof/ }) === null)
+    assert.ok(screen.queryByRole('columnheader', { name: 'Proof' }) === null)
+    assert.equal(rows().filter((row) => within(row).queryAllByRole('button').length > 1).length, 0)
   })
 
-  test('keeps old rows and actions visible during refetch, but disables export', () => {
-    const onView = vi.fn()
-    renderTable({ fetching: true, requests: [request(7)], onView })
-
+  test('keeps old rows and actions visible during refetch', () => {
+    renderTable({ fetching: true, requests: [request(7)] })
     assert.ok(screen.getByText('Player 7'))
     assert.ok(screen.getByRole('button', { name: 'View details for deposit 7' }))
-    assert.equal(screen.queryByRole('status'), null)
+    assert.ok(screen.queryByRole('status') === null)
     assert.equal(screen.getByRole('table', { name: 'Deposit requests' }).getAttribute('aria-busy'), 'true')
-    assert.equal(exportButton().disabled, true)
   })
 
   test('shows the shared initial loading and empty states without fabricating rows', () => {
-    const view = renderTable({ fetching: true, requests: [], total: 0 })
+    const view = renderTable({ fetching: true, requests: [] })
     assert.ok(screen.getByRole('status').textContent?.includes('Loading Deposit requests'))
 
     view.rerender(
       <MemoryRouter>
-        <DepositRequestsTable
-          requests={[]}
-          fetching={false}
-          total={0}
-          exportFilter={FILTER}
-          onView={() => {}}
-        />
+        <DepositRequestsTable requests={[]} fetching={false} status="PENDING" onView={() => {}} />
       </MemoryRouter>,
     )
     assert.ok(screen.getByText('No deposit requests found'))
-    assert.equal(screen.queryByRole('button', { name: /View details for deposit/ }), null)
+    assert.ok(screen.queryByRole('button', { name: /View details for deposit/ }) === null)
   })
 
-  test('disables export and never queries when the server total is zero', () => {
-    renderTable({ requests: [], total: 0 })
-    const button = exportButton()
-    assert.equal(button.disabled, true)
-    fireEvent.click(button)
+  test('draws each request as one tappable card on a phone', () => {
+    mockPhone(true)
+    const onView = vi.fn()
+    renderTable({ requests: [request(1)], onView })
 
-    assert.equal(mocks.query.mock.calls.length, 0)
-    assert.equal(mocks.exportDeposits.mock.calls.length, 0)
-    assert.equal(mocks.toast.mock.calls.length, 0)
-    assert.equal(exportButton().getAttribute('aria-busy'), null)
-  })
-
-  test('exports one network-only batch with the exact query input and singular success copy', async () => {
-    const only = request(41)
-    mocks.query.mockResolvedValue(queryResult([only], 1))
-    renderTable({ total: 1 })
-    fireEvent.click(exportButton())
-
-    await waitFor(() => assert.equal(mocks.exportDeposits.mock.calls.length, 1))
-    assert.equal(mocks.query.mock.calls.length, 1)
-    assert.equal(mocks.query.mock.calls[0][0].query, ADMIN_DEPOSIT_REQUESTS)
-    assert.deepEqual(mocks.query.mock.calls[0][0], {
-      query: ADMIN_DEPOSIT_REQUESTS,
-      variables: { input: { ...FILTER, offset: 0, limit: 500 } },
-      fetchPolicy: 'network-only',
-    })
-    assert.deepEqual(mocks.exportDeposits.mock.calls[0], [[only], 1])
-    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Complete',
-      message: '1 deposit request exported to Excel.',
-      tone: 'ok',
-    }))
-    assert.equal(exportButton().getAttribute('aria-busy'), null)
-  })
-
-  test('follows changing server totals and advances by the actual returned batch length', async () => {
-    const first = Array.from({ length: 501 }, (_, index) => request(`a-${index}`))
-    const second = [request('b-0')]
-    mocks.query
-      .mockResolvedValueOnce(queryResult(first, 1_200))
-      .mockResolvedValueOnce(queryResult(second, 502))
-    renderTable({ total: 1_500 })
-    fireEvent.click(exportButton())
-
-    await waitFor(() => assert.equal(mocks.exportDeposits.mock.calls.length, 1))
-    assert.deepEqual(
-      mocks.query.mock.calls.map(([options]) => options.variables.input.offset),
-      [0, 501],
-    )
-    assert.ok(mocks.query.mock.calls.every(([options]) => options.variables.input.limit === 500))
-    assert.deepEqual(mocks.exportDeposits.mock.calls[0], [[...first, ...second], 502])
-    assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Complete',
-      message: '502 deposit requests exported to Excel.',
-      tone: 'ok',
-    })
-  })
-
-  test('writes a short first page, but warns and skips the writer for an empty fetch', async () => {
-    const short = [request(8), request(9)]
-    mocks.query.mockResolvedValueOnce(queryResult(short, 99))
-    const view = renderTable({ total: 99 })
-    fireEvent.click(exportButton())
-    await waitFor(() => assert.equal(mocks.exportDeposits.mock.calls.length, 1))
-    assert.deepEqual(mocks.exportDeposits.mock.calls[0], [short, 2])
-
-    vi.clearAllMocks()
-    mocks.query.mockResolvedValueOnce(queryResult([], 99))
-    mocks.exportDeposits.mockResolvedValue(undefined)
-    view.rerender(
-      <MemoryRouter>
-        <DepositRequestsTable
-          requests={[request(1)]}
-          fetching={false}
-          total={99}
-          exportFilter={FILTER}
-          onView={() => {}}
-        />
-      </MemoryRouter>,
-    )
-    fireEvent.click(exportButton())
-    await waitFor(() => assert.equal(mocks.toast.mock.calls.length, 1))
-    assert.equal(mocks.exportDeposits.mock.calls.length, 0)
-    assert.deepEqual(mocks.toast.mock.calls[0][0], {
-      title: 'No Data',
-      message: 'There are no deposit requests to export.',
-      tone: 'warn',
-    })
-    assert.equal(exportButton().getAttribute('aria-busy'), null)
-  })
-
-  test.each([
-    ['GraphQL result error', () => Promise.resolve(queryResult([], 4, new Error('GraphQL export failed'))), 'GraphQL export failed'],
-    ['query rejection', () => Promise.reject(new Error('Network export failed')), 'Network export failed'],
-    ['non-Error rejection', () => Promise.reject('offline'), 'Something went wrong during export.'],
-  ])('reports %s and always clears the exporting state', async (_case, result, copy) => {
-    mocks.query.mockImplementationOnce(result)
-    renderTable({ total: 4 })
-    fireEvent.click(exportButton())
-
-    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Failed',
-      message: copy,
-      tone: 'error',
-    }))
-    assert.equal(mocks.exportDeposits.mock.calls.length, 0)
-    assert.equal(exportButton().getAttribute('aria-busy'), null)
-  })
-
-  test('reports a writer rejection, retains the plural failure copy and resets the loading button', async () => {
-    mocks.query.mockResolvedValueOnce(queryResult([request(1), request(2)], 2))
-    mocks.exportDeposits.mockRejectedValueOnce(new Error('Workbook save failed'))
-    renderTable({ total: 2 })
-    fireEvent.click(exportButton())
-
-    await waitFor(() => assert.equal(exportButton().getAttribute('aria-busy'), 'true'))
-    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Failed',
-      message: 'Workbook save failed',
-      tone: 'error',
-    }))
-    assert.equal(mocks.exportDeposits.mock.calls.length, 1)
-    await waitFor(() => assert.equal(exportButton().getAttribute('aria-busy'), null))
+    const list = screen.getByRole('list', { name: 'Deposit requests' })
+    const card = within(list).getByRole('button')
+    assert.ok(within(card).getByText('Player 1'))
+    assert.ok(within(card).getByTitle('₹1'))
+    assert.ok(within(card).getByText('UPI · 52 min'))
+    fireEvent.click(card)
+    assert.equal(onView.mock.calls.length, 1)
   })
 })

@@ -5,13 +5,16 @@ import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import { WithdrawalRequestsFiltersBar } from './WithdrawalRequestsFiltersBar'
 import type { WithdrawalDateRange } from '../withdrawalRequestsModel'
 
+/* The queue card's head (2026-12-05, the mockup's page=queue): the status tabs, the period field beside them
+   (in sight, the owner's 2026-11-18 ruling; no Filters button, since nothing folds), the one search below. */
+
 // The clock below is pinned to Saturday 3 Oct 2026 (IST), for the page's model and the field alike.
 const TODAY: WithdrawalDateRange = { from: '2026-10-03', to: '2026-10-03' }
-const TODAY_TRIGGER = 'Date range: 03 Oct 2026 – 03 Oct 2026, Today'
+// A named period reads as its name alone, so the field stays compact beside the tabs.
+const TODAY_TRIGGER = 'Date range: Today'
 // The model's own window: today and the seven days before it.
 const LAST_7_DAYS: WithdrawalDateRange = { from: '2026-09-26', to: '2026-10-03' }
-// The page reads the preset off the range it holds, so the field states the days and the page's name for them.
-const LAST_7_DAYS_TRIGGER = 'Date range: 26 Sep 2026 – 03 Oct 2026, Last 7 Days'
+const LAST_7_DAYS_TRIGGER = 'Date range: Last 7 Days'
 
 /** Opens the date popover from its trigger and returns the dialog. */
 async function openDates(triggerName: string) {
@@ -53,39 +56,42 @@ afterEach(() => {
 })
 
 describe('WithdrawalRequestsFiltersBar', () => {
-  test('keeps the controlled search placeholder, the five statuses plus All and their callbacks', () => {
-    const { handlers } = renderFilters()
+  test('offers the five statuses and All as tabs, with the pending count on Pending, and keeps the search', () => {
+    const { handlers, rerender, props } = renderFilters({ pendingCount: 4 })
 
     const search = screen.getByRole('searchbox', { name: 'Search withdrawal requests' })
     assert.equal(search.getAttribute('placeholder'), 'User name, phone, email...')
     fireEvent.change(search, { target: { value: '98765' } })
     assert.deepEqual(handlers.onChangeQuery.mock.calls, [['98765']])
 
-    const status = screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement
-    assert.deepEqual([...status.options].map((option) => [option.value, option.text]), [
-      ['', 'All Status'],
-      ['PENDING', 'Pending'],
-      ['PROCESSING', 'Processing'],
-      ['COMPLETED', 'Completed'],
-      ['FAILED', 'Failed'],
-      ['CANCELLED', 'Cancelled'],
+    const tabs = within(screen.getByRole('tablist', { name: 'Withdrawal status' })).getAllByRole('tab')
+    assert.deepEqual(tabs.map((tab) => tab.getAttribute('aria-label') ?? tab.textContent), [
+      'Pending, 4',
+      'Processing',
+      'Completed',
+      'Failed',
+      'Cancelled',
+      'All',
     ])
-    assert.equal(status.value, 'PENDING')
-    fireEvent.change(status, { target: { value: 'FAILED' } })
-    fireEvent.change(status, { target: { value: '' } })
+    assert.equal(screen.getByRole('tab', { name: 'Pending, 4' }).getAttribute('aria-selected'), 'true')
+    assert.equal(screen.getByRole('tab', { name: 'Pending, 4' }).getAttribute('aria-controls'), 'withdrawal-status-panel-PENDING')
+    fireEvent.click(screen.getByRole('tab', { name: 'Failed' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
     assert.deepEqual(handlers.onChangeStatus.mock.calls, [['FAILED'], ['']])
+    assert.ok(screen.queryByRole('combobox', { name: 'Status' }) === null, 'the tabs replace the Status select')
     assert.ok(screen.queryByRole('combobox', { name: 'Method' }) === null, 'withdrawals have no Method filter')
+    assert.ok(screen.queryByRole('button', { name: /^Filters/ }) === null, 'nothing folds behind a Filters button')
+
+    rerender(<WithdrawalRequestsFiltersBar {...props} status="" pendingCount={undefined} />)
+    assert.equal(screen.getByRole('tab', { name: 'All' }).getAttribute('aria-selected'), 'true')
+    assert.ok(screen.getByRole('tab', { name: 'Pending' }), 'no count until the statistics answer')
   })
 
-  test('counts Pending as the initial filter, treats Today as the default and delegates Clear all once', () => {
+  test('counts only the search and a period other than Today, and offers Clear all only then', () => {
     const { handlers, rerender, props } = renderFilters()
-    assert.equal(screen.getByRole('status').textContent, '1 filter applied')
+    assert.equal(screen.getByRole('status').textContent, '0 filters applied', 'the status tab is not a filter')
     assert.ok(screen.getByRole('button', { name: TODAY_TRIGGER }))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-    assert.equal(handlers.onClearAll.mock.calls.length, 1)
-    assert.equal(handlers.onChangeStatus.mock.calls.length, 0)
-    assert.equal(handlers.onChangeDateRange.mock.calls.length, 0)
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
 
     rerender(
       <WithdrawalRequestsFiltersBar
@@ -95,8 +101,13 @@ describe('WithdrawalRequestsFiltersBar', () => {
         dateRange={LAST_7_DAYS}
       />,
     )
-    assert.equal(screen.getByRole('status').textContent, '3 filters applied')
+    assert.equal(screen.getByRole('status').textContent, '2 filters applied')
     assert.ok(screen.getByRole('button', { name: LAST_7_DAYS_TRIGGER }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    assert.equal(handlers.onClearAll.mock.calls.length, 1)
+    assert.equal(handlers.onChangeStatus.mock.calls.length, 0)
+    assert.equal(handlers.onChangeDateRange.mock.calls.length, 0)
   })
 
   // Today and Yesterday are periods this page names, so they arrive as presets and the page's model turns
@@ -149,6 +160,7 @@ describe('WithdrawalRequestsFiltersBar', () => {
     const { rerender, props } = renderFilters({ status: '', dateRange: { from: '2026-09-01' } })
     assert.ok(screen.getByRole('button', { name: TODAY_TRIGGER }))
     assert.equal(screen.getByRole('status').textContent, '0 filters applied')
+    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
 
     rerender(
       <WithdrawalRequestsFiltersBar

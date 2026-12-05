@@ -1,286 +1,150 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { useApolloClient } from '@apollo/client'
-import { IconDownload, IconEye, IconInbox } from '@tabler/icons-react'
-import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useMemo, type ReactNode } from 'react'
+import { IconEye, IconInbox } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
-import { ADMIN_WITHDRAWAL_REQUESTS } from '@/lib/graphql/withdrawals'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
-import { CopyButton } from '@/ui/components/CopyButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { toast } from '@/ui/components/toast'
+import { tabId, tabPanelId } from '@/ui/components/tabIds'
+import { formatWaiting, statusTab, waitingMinutes } from '../queueModel'
 import {
   DELETED_ACCOUNT_HINT,
   DELETED_ACCOUNT_LABEL,
+  WITHDRAWAL_STATUS_TABS_ID,
+  withdrawalAccountTitle,
+  withdrawalMethodLine,
   withdrawalStatusLabel,
   type WithdrawalRequest,
-  type WithdrawalRequestsFilter,
 } from '../withdrawalRequestsModel'
-import { exportWithdrawalsToExcel } from '../utils/exportWithdrawals'
-import styles from '../WithdrawalRequests.module.css'
+import { PlayerCell, RequestAmount, WaitingAge } from './queueCells'
+import { useMinuteClock } from './useMinuteClock'
+import styles from './RequestQueue.module.css'
 
 // The export utility reads the row type from here, as it always has.
 export type { WithdrawalRequest } from '../withdrawalRequestsModel'
 
-/** Filter fields for adminWithdrawalRequests (excluding offset/limit). */
-export type WithdrawalRequestsExportFilter = WithdrawalRequestsFilter
-
 type WithdrawalRequestsTableProps = {
   requests: WithdrawalRequest[]
   fetching: boolean
-  total?: number
-  /** Same filters as the list query; export loads all matching rows (paged), not only the current page. */
-  exportFilter: WithdrawalRequestsExportFilter
+  /** The status in force ('' for every status): Status shows only on the All tab, Waiting only on Pending. */
+  status: string
   onView: (request: WithdrawalRequest) => void
+  /** The card's head: the status tabs, the period field and the search. */
+  head?: ReactNode
   footer?: ReactNode
+  /** The request open in the drawer, marked in the table. */
+  openId?: string
 }
 
-function CopyableAccountValue({ value, label }: { value?: string; label: string }) {
+function MethodCell({ account }: { account: WithdrawalRequest['account'] }) {
   return (
-    <>
-      <code className={styles.code}>{value || '—'}</code>
-      {value ? (
-        <CopyButton
-          size="sm"
-          value={value}
-          label={`Copy ${label}`}
-          copiedLabel={`${label} copied`}
-          errorLabel="Failed to copy"
-        />
+    <span className={styles.method}>
+      <span className={styles.methodText} title={withdrawalAccountTitle(account)}>
+        {withdrawalMethodLine(account)}
+      </span>
+      {account?.deletedAt ? (
+        <StatusPill tone="neg" title={DELETED_ACCOUNT_HINT}>{DELETED_ACCOUNT_LABEL}</StatusPill>
       ) : null}
-    </>
+    </span>
   )
 }
 
-/** The legacy three-line account summary: holder, number, then IFSC for a bank or the method otherwise.
- *  An account the player has since deleted is still shown, with a Deleted pill beside its holder. */
-function AccountCell({ account }: { account: WithdrawalRequest['account'] }) {
-  if (!account) return <>—</>
-
-  return (
-    <dl className={styles.accountList}>
-      <div className={styles.accountRow}>
-        <dt className={styles.accountTerm}>Name</dt>
-        <dd className={styles.accountValue}>
-          <span className={styles.accountName} title={account.accountHolderName || '—'}>
-            {account.accountHolderName || '—'}
-          </span>
-          {account.deletedAt ? (
-            <StatusPill tone="neg" title={DELETED_ACCOUNT_HINT}>{DELETED_ACCOUNT_LABEL}</StatusPill>
-          ) : null}
-        </dd>
-      </div>
-      <div className={styles.accountRow}>
-        <dt className={styles.accountTerm}>Acc No.</dt>
-        <dd className={styles.accountValue}>
-          <CopyableAccountValue value={account.accountNumber} label="Account Number" />
-        </dd>
-      </div>
-      {account.method === 'BANK' ? (
-        <div className={styles.accountRow}>
-          <dt className={styles.accountTerm}>IFSC</dt>
-          <dd className={styles.accountValue}>
-            <CopyableAccountValue value={account.ifscCode} label="IFSC" />
-          </dd>
-        </div>
-      ) : (
-        <div className={styles.accountRow}>
-          <dt className={styles.accountTerm}>Method</dt>
-          <dd className={styles.accountValue}>{account.method}</dd>
-        </div>
-      )}
-    </dl>
-  )
-}
-
-const EXPORT_CHUNK = 500
-
+/** The withdrawal queue: one line per request, the drawer for the rest. The card carries no title, since the
+ *  toolbar names the page and counts what is pending. */
 export function WithdrawalRequestsTable({
   requests,
   fetching,
-  total = 0,
-  exportFilter,
+  status,
   onView,
+  head,
   footer,
+  openId,
 }: WithdrawalRequestsTableProps) {
-  const client = useApolloClient()
-  const { formatAmount } = useCurrency()
-  const { formatDate, formatTime } = useFormatDate()
-  const [exporting, setExporting] = useState(false)
-
-  const handleExport = async () => {
-    if (total <= 0) {
-      toast({
-        title: 'No Data',
-        message: 'There are no withdrawal requests to export for the current filters.',
-        tone: 'warn',
-      })
-      return
-    }
-
-    setExporting(true)
-    try {
-      const allRows: WithdrawalRequest[] = []
-      let offset = 0
-      let serverTotal = total
-
-      while (true) {
-        const { data, error } = await client.query<{
-          adminWithdrawalRequests: { items: WithdrawalRequest[]; total: number }
-        }>({
-          query: ADMIN_WITHDRAWAL_REQUESTS,
-          variables: {
-            input: {
-              ...exportFilter,
-              offset,
-              limit: EXPORT_CHUNK,
-            },
-          },
-          fetchPolicy: 'network-only',
-        })
-        if (error) throw error
-
-        const batch = data?.adminWithdrawalRequests?.items ?? []
-        serverTotal = data?.adminWithdrawalRequests?.total ?? serverTotal
-        if (!batch.length) break
-        allRows.push(...batch)
-        if (allRows.length >= serverTotal || batch.length < EXPORT_CHUNK) break
-        offset += batch.length
-      }
-
-      if (!allRows.length) {
-        toast({
-          title: 'No Data',
-          message: 'There are no withdrawal requests to export.',
-          tone: 'warn',
-        })
-        return
-      }
-
-      await exportWithdrawalsToExcel(allRows, allRows.length)
-      toast({
-        title: 'Export Complete',
-        message: `${allRows.length.toLocaleString()} withdrawal request${allRows.length === 1 ? '' : 's'} exported to Excel.`,
-        tone: 'ok',
-      })
-    } catch (err: unknown) {
-      const messageText = err instanceof Error ? err.message : 'Something went wrong during export.'
-      toast({ title: 'Export Failed', message: messageText, tone: 'error' })
-    } finally {
-      setExporting(false)
-    }
-  }
+  const { formatDateTime } = useFormatDate()
+  const now = useMinuteClock()
+  const pending = status === 'PENDING'
 
   const columns = useMemo<DataTableColumn<WithdrawalRequest>[]>(
     () => [
       {
-        key: 'id',
-        header: 'ID',
-        cell: (request) => `#${request.id}`,
-        emphasis: 'id',
-      },
-      {
         key: 'user',
-        header: 'User',
-        cell: (request) => {
-          const contact = request.user?.phone || request.user?.email || ''
-          return (
-            <div className={styles.stack}>
-              {request.user?.id ? (
-                <Link className={styles.playerLink} to={`/players/profile/${request.user.id}`}>
-                  {request.user.name || 'N/A'}
-                </Link>
-              ) : (
-                <span>{request.user?.name || 'N/A'}</span>
-              )}
-              {contact ? <span className={styles.secondary}>{contact}</span> : null}
-            </div>
-          )
-        },
+        header: 'Player',
+        cell: (request) => <PlayerCell user={request.user} />,
+        minWidth: 160,
       },
       {
         key: 'amount',
         header: 'Amount',
-        cell: (request) => formatAmount(request.amount, request.currency),
+        cell: (request) => <RequestAmount amount={request.amount} currency={request.currency} />,
         align: 'right',
-        emphasis: 'key',
       },
       {
-        key: 'account',
-        header: 'Account',
-        cell: (request) => <AccountCell account={request.account} />,
+        key: 'method',
+        header: 'Method',
+        cell: (request) => <MethodCell account={request.account} />,
       },
       {
         key: 'status',
         header: 'Status',
-        cell: (request) => (
-          <StatusPill status={request.status}>{withdrawalStatusLabel(request.status)}</StatusPill>
-        ),
+        cell: (request) => <StatusPill status={request.status}>{withdrawalStatusLabel(request.status)}</StatusPill>,
+        hidden: status !== '',
       },
-      {
-        key: 'createdAt',
-        header: 'Created',
-        cell: (request) => (
-          <div className={styles.stack}>
-            <span>{formatDate(request.createdAt, 'dd MMM yyyy')}</span>
-            <span className={styles.secondary}>{formatTime(request.createdAt, 'HH:mm')}</span>
-          </div>
-        ),
-      },
+      pending
+        ? {
+            key: 'waiting',
+            header: 'Waiting',
+            cell: (request) => <WaitingAge createdAt={request.createdAt} now={now} />,
+          }
+        : {
+            key: 'createdAt',
+            header: 'Created',
+            cell: (request) => (
+              <span className={styles.created}>{formatDateTime(request.createdAt, 'dd MMM yyyy, HH:mm')}</span>
+            ),
+          },
     ],
-    [formatAmount, formatDate, formatTime],
+    [formatDateTime, now, pending, status],
   )
 
-  const requestCount = total ?? requests.length
-
   return (
-    <Card
-      title="Withdrawal Requests"
-      sub={`${requestCount.toLocaleString()} ${requestCount === 1 ? 'request' : 'requests'}`}
-      body="table"
-      tools={
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<IconDownload size={15} stroke={strokeFor(15)} />}
-          loading={exporting}
-          onClick={handleExport}
-          disabled={total <= 0 || fetching}
-        >
-          Export Excel
-        </Button>
-      }
-    >
-      <DataTable
-        columns={columns}
-        rows={requests}
-        rowKey={(request) => request.id}
-        label="Withdrawal requests"
-        state={fetching ? 'loading' : 'ready'}
-        width="wide"
-        empty={
-          <EmptyState
-            title="No withdrawal requests found"
-            icon={<IconInbox size={20} stroke={strokeFor(20)} />}
-          />
-        }
-        rowActions={(request) => ({
-          primary: (
-            <IconButton
-              size="sm"
-              label={`View details for withdrawal ${request.id}`}
-              icon={<IconEye size={15} stroke={strokeFor(15)} />}
-              onClick={() => onView(request)}
-            />
-          ),
-        })}
-      />
-      {footer}
+    <Card body="table">
+      {head}
+      <div
+        role="tabpanel"
+        id={tabPanelId(WITHDRAWAL_STATUS_TABS_ID, statusTab(status))}
+        aria-labelledby={tabId(WITHDRAWAL_STATUS_TABS_ID, statusTab(status))}
+      >
+        <DataTable
+          columns={columns}
+          rows={requests}
+          rowKey={(request) => request.id}
+          label="Withdrawal requests"
+          state={fetching ? 'loading' : 'ready'}
+          empty={<EmptyState title="No withdrawal requests found" icon={<IconInbox size={20} stroke={strokeFor(20)} />} />}
+          onRowActivate={onView}
+          openRowKey={openId}
+          card={(request) => ({
+            title: request.user?.name || 'N/A',
+            value: <RequestAmount amount={request.amount} currency={request.currency} />,
+            meta: pending
+              ? `${withdrawalMethodLine(request.account)} · ${formatWaiting(waitingMinutes(request.createdAt, now))}`
+              : `${withdrawalMethodLine(request.account)} · ${withdrawalStatusLabel(request.status)}`,
+          })}
+          rowActions={(request) => ({
+            primary: (
+              <IconButton
+                size="sm"
+                label={`View details for withdrawal ${request.id}`}
+                icon={<IconEye size={15} stroke={strokeFor(15)} />}
+                onClick={() => onView(request)}
+              />
+            ),
+          })}
+        />
+        {footer}
+      </div>
     </Card>
   )
 }

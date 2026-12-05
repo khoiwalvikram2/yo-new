@@ -4,6 +4,7 @@ import {
   formatInTimeZone,
   startOfDay,
 } from '@/shared/utils/date'
+import { accountTail, ALL_STATUSES_TAB, type QueueStatusTab } from './queueModel'
 
 export type WithdrawalStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
 
@@ -234,6 +235,33 @@ const WITHDRAWAL_STATUS_LABELS: Readonly<Record<string, string>> = {
 
 export function withdrawalStatusLabel(status: string): string {
   return WITHDRAWAL_STATUS_LABELS[status] ?? status
+}
+
+/** The status tabs' id prefix, which the table's panel shares. */
+export const WITHDRAWAL_STATUS_TABS_ID = 'withdrawal-status'
+
+/** The queue's status tabs: the statuses the list query takes, Pending (the queue) first, every request last. */
+export const WITHDRAWAL_STATUS_TABS: readonly QueueStatusTab[] = [
+  ...(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED'] as const).map((value) => ({ value, label: withdrawalStatusLabel(value) })),
+  { value: ALL_STATUSES_TAB, label: 'All' },
+]
+
+/** The payout account in one short line: the bank and the last four digits, a UPI ID whole. The full holder,
+ *  number, IFSC and bank, with copy actions, are in the request's drawer. */
+export function withdrawalMethodLine(account: WithdrawalRequest['account']): string {
+  if (!account) return '—'
+  const number = account.accountNumber?.trim() ?? ''
+  if (account.method === 'UPI') return number ? `UPI · ${number}` : 'UPI'
+  const name = account.method === 'BANK' ? (account.bankName?.trim() || 'Bank') : account.method
+  const tail = accountTail(number)
+  return tail ? `${name} ·· ${tail}` : name
+}
+
+/** The account's holder, number and IFSC, for the short line's hover title. */
+export function withdrawalAccountTitle(account: WithdrawalRequest['account']): string | undefined {
+  if (!account) return undefined
+  const parts = [account.accountHolderName, account.accountNumber, account.ifscCode].map((part) => part?.trim()).filter(Boolean)
+  return parts.length ? parts.join(' · ') : undefined
 }
 
 /* ---- WeLivePay IMPS payouts ------------------------------------------------------------------ */

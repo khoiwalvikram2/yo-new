@@ -1,0 +1,115 @@
+/* The Withdrawals and Deposits queues (the mockup's page=queue): the table card's head (the status tabs, then the
+   one search with the period field beside it and, for Deposits, the Method select, which folds behind Filters on
+   a narrow card) and the cells. Type is the page grammar's: tokens only, 400 text, 500 for a cell's primary
+   line. */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 20px 22px 12px;
+}
+
+/* the tabs keep their own width and scroll inside their capsule when the card is narrower */
+.tabs {
+  align-self: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The kit's search-and-filter row, without its own inset (the card head has it). The search takes the row's
+   free width, as the mockup's does; the period field and the Filters button keep their own. */
+.filterBar {
+  padding: 0;
+}
+
+.filterBar > :first-child {
+  flex-grow: 1;
+  max-width: none;
+}
+
+.filterBar > :first-child > * {
+  width: 100%;
+}
+
+.filterBar > div:not(:first-child) {
+  flex: 0 1 auto;
+}
+
+/* ---- Cells: one primary line, at most one secondary line ---- */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* a player's name is ink at 500, a link only in what it does */
+.name {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.name:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a.name:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 2px;
+}
+
+.secondary {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the method in one short line; a pill beside it when the player deleted the account */
+.method {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.methodText {
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.method > :not(.methodText) {
+  flex: none;
+}
+
+.waiting {
+  display: inline-flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* past two thirds of the hour: the text turns red as its bar does */
+.late {
+  color: var(--neg-ink);
+}
+
+.created {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

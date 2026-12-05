@@ -7,12 +7,13 @@ import {
   type ReactNode,
 } from 'react'
 import { useMutation, useQuery, useSubscription } from '@apollo/client'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   IconCheck,
   IconCreditCard,
   IconCurrencyRupee,
   IconCurrencyTether,
+  IconDownload,
   IconExternalLink,
   IconInfoCircle,
   IconMessage,
@@ -26,6 +27,7 @@ import {
   IconX,
 } from '@tabler/icons-react'
 import {
+  ADMIN_DEPOSIT_REQUEST_STATS,
   ADMIN_DEPOSIT_REQUESTS,
   APPROVE_DEPOSIT_REQUEST,
   DEPOSIT_REQUEST_UPDATED_SUBSCRIPTION,
@@ -35,13 +37,12 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useSearch } from '@/shared/hooks/useSearch'
-import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
-import { buttonClassName } from '@/ui/components/buttonClassName'
 import { confirm } from '@/ui/components/confirm'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DescriptionList } from '@/ui/components/DescriptionList'
 import { Drawer } from '@/ui/components/Drawer'
+import { MenuItem } from '@/ui/components/Menu'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
@@ -54,6 +55,8 @@ import { DepositRequestsFiltersBar } from './components/DepositRequestsFiltersBa
 import { DepositRequestsProofPreview } from './components/DepositRequestsProof'
 import { DepositRequestsStatsCards } from './components/DepositRequestsStatsCards'
 import { DepositRequestsTable } from './components/DepositRequestsTable'
+import { useDepositRequestsExport } from './components/useRequestsExport'
+import { pendingLine, rangeSummary } from './queueModel'
 import {
   approveConfirmDescription,
   buildDepositRequestFilter,
@@ -122,7 +125,7 @@ function DepositRequestsContent() {
   const [approveNote, setApproveNote] = useState('')
   const approveNoteRef = useRef<HTMLTextAreaElement>(null)
   const drawerTriggerRef = useRef<HTMLElement | null>(null)
-  const pageEyebrow = usePageEyebrow()
+  const navigate = useNavigate()
   const { formatAmount } = useCurrency()
   const { formatDateTime } = useFormatDate()
 
@@ -153,6 +156,12 @@ function DepositRequestsContent() {
     setStatsRevision(value => value + 1)
     return refetchList()
   }, [refetchList])
+  // The stat strip loads the statistics; the toolbar and the Pending tab read its answer for the pending count.
+  const { data: statsData } = useQuery<{ adminDepositRequestStats?: { pending?: number } }>(
+    ADMIN_DEPOSIT_REQUEST_STATS,
+    { fetchPolicy: 'cache-only' },
+  )
+  const pendingCount = statsData?.adminDepositRequestStats?.pending
 
 
   useSubscription(DEPOSIT_REQUEST_UPDATED_SUBSCRIPTION, {
@@ -320,6 +329,7 @@ function DepositRequestsContent() {
 
   const requests: DepositRequestRecord[] = data?.adminDepositRequests?.items ?? []
   const total = data?.adminDepositRequests?.total ?? 0
+  const exportRequests = useDepositRequestsExport(total, queryVariables, loading)
   // A gateway deposit is credited only when WeLivePay confirms it: it is never approved or rejected by hand.
   const isPending = canReviewDeposit(selectedRequest)
   const gatewayInfo = selectedRequest?.gateway ?? null
@@ -454,24 +464,23 @@ function DepositRequestsContent() {
   return (
     <Page maxWidth="wide">
         <PageHeader
-          eyebrow={pageEyebrow}
-          title="Deposit Requests"
-          sub="Review and approve/reject deposit requests from players"
-          actions={(
+          title="Deposits"
+          sub={pendingLine(pendingCount)}
+          menu={(
             <>
-              <Button
-                icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-                onClick={() => void refetch()}
-              >
+              <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
                 Refresh
-              </Button>
-              <Link
-                to="/payments/methods"
-                className={buttonClassName({ variant: 'secondary' })}
+              </MenuItem>
+              <MenuItem
+                icon={<IconDownload size={15} stroke={strokeFor(15)} />}
+                disabled={exportRequests.disabled}
+                onSelect={() => void exportRequests.run()}
               >
-                <IconSettings size={16} stroke={strokeFor(16)} aria-hidden="true" />
-                <span>Payment Methods</span>
-              </Link>
+                {exportRequests.exporting ? 'Exporting…' : 'Export Excel'}
+              </MenuItem>
+              <MenuItem icon={<IconSettings size={15} stroke={strokeFor(15)} />} onSelect={() => navigate('/payments/methods')}>
+                Payment Methods
+              </MenuItem>
             </>
           )}
         />
@@ -479,31 +488,33 @@ function DepositRequestsContent() {
         <div className={styles.content}>
           <DepositRequestsStatsCards revision={statsRevision} />
 
-          <DepositRequestsFiltersBar
-            status={status}
-            method={method}
-            query={query}
-            dateRange={dateRange}
-            onChangeStatus={setStatus}
-            onChangeMethod={setMethod}
-            onChangeQuery={setQuery}
-            onChangeDateRange={handleDateRangeChange}
-            onClearAll={() => {
-              setStatus('PENDING')
-              setMethod('')
-              setQuery('')
-              setDateRange(getDepositRangeForPreset('today') ?? {})
-              setCurrentPage(1)
-              void refetch()
-            }}
-          />
-
           <DepositRequestsTable
             requests={requests}
             fetching={loading}
-            total={total}
-            exportFilter={queryVariables}
+            status={status}
             onView={handleView}
+            openId={drawerOpen ? selectedRequest?.id : undefined}
+            head={(
+              <DepositRequestsFiltersBar
+                status={status}
+                method={method}
+                query={query}
+                dateRange={dateRange}
+                pendingCount={pendingCount}
+                onChangeStatus={setStatus}
+                onChangeMethod={setMethod}
+                onChangeQuery={setQuery}
+                onChangeDateRange={handleDateRangeChange}
+                onClearAll={() => {
+                  setStatus('PENDING')
+                  setMethod('')
+                  setQuery('')
+                  setDateRange(getDepositRangeForPreset('today') ?? {})
+                  setCurrentPage(1)
+                  void refetch()
+                }}
+              />
+            )}
             footer={(
               <Pagination loading={loading}
                 current={currentPage}
@@ -513,6 +524,7 @@ function DepositRequestsContent() {
                 onPageSizeChange={setPageSize}
                 itemName="requests"
                 pageSizeOptions={PAGE_SIZE_OPTIONS}
+                formatSummary={rangeSummary}
                 variant="embedded"
               />
             )}
