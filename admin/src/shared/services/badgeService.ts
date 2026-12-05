@@ -3,6 +3,7 @@ import { gql } from '@apollo/client'
 import { apolloClient } from '@/shared/core/api'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { BADGE_POLL_INTERVAL_MS } from './badgePollInterval'
 
 const PENDING_DEPOSITS_COUNT = gql`
   query PendingDepositsCount($input: ListDepositRequestsInput) {
@@ -79,7 +80,8 @@ export const useBadgeStore = create<BadgeState>((set) => ({
  */
 export class BadgeService {
   private pollingInterval: ReturnType<typeof setInterval> | null = null
-  private readonly POLLING_INTERVAL = 30000 // 30 seconds
+  /** bumped whenever polling stops, so an answer that was in flight then is dropped, not shown */
+  private generation = 0
 
   /**
    * Start polling for badge counts
@@ -94,13 +96,14 @@ export class BadgeService {
     // Set up polling
     this.pollingInterval = setInterval(() => {
       this.fetchBadgeCounts()
-    }, this.POLLING_INTERVAL)
+    }, BADGE_POLL_INTERVAL_MS)
   }
 
   /**
    * Stop polling
    */
   stopPolling() {
+    this.generation += 1
     if (this.pollingInterval) {
       clearInterval(this.pollingInterval)
       this.pollingInterval = null
@@ -119,6 +122,7 @@ export class BadgeService {
         return
       }
 
+      const generation = this.generation
       useBadgeStore.setState({ isLoading: true })
 
       const permissions = useAuthStore.getState().permissions ?? []
@@ -163,6 +167,8 @@ export class BadgeService {
         withdrawals = Math.max(0, withdrawalsRes.data?.adminWithdrawalRequests?.total ?? 0)
       }
 
+      // polling was stopped (logout) while this was in flight: the answer belongs to nobody now
+      if (generation !== this.generation) return
       const payments = deposits + withdrawals
       const alerts = payments
 

@@ -34,7 +34,8 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
 /** True while an element other than the whole page is fullscreen: the toolbar is outside it, so the head must render in place. */
 function useContainerFullscreen(): boolean {
   const read = () => {
-    const el = typeof document === 'undefined' ? null : document.fullscreenElement
+    const el = typeof document === 'undefined' ? null
+      : document.fullscreenElement ?? (document as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement
     return Boolean(el) && el !== document.documentElement
   }
   const [on, setOn] = useState(read)
@@ -42,7 +43,11 @@ function useContainerFullscreen(): boolean {
     const sync = () => setOn(read())
     sync()
     document.addEventListener('fullscreenchange', sync)
-    return () => document.removeEventListener('fullscreenchange', sync)
+    document.addEventListener('webkitfullscreenchange', sync)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      document.removeEventListener('webkitfullscreenchange', sync)
+    }
   }, [])
   return on
 }

@@ -108,7 +108,7 @@ button.todo:focus-visible {
 @media (min-width: 1024px) {
   .side {
     position: sticky;
-    top: 76px;
+    top: calc(var(--shell-toolbar-h, 64px) + 12px);
   }
 
   .summary {
