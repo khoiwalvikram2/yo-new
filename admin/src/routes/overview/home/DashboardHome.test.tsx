@@ -1,45 +1,73 @@
 /**
  * The dashboard against stubbed replies: the three small cards and the two wide ones carry the page's own figures,
- * leave out what the queries cannot give (no oldest-wait chip, no online change), and the period control moves
- * the dashboard store's range.
+ * leave out what the queries cannot give (no oldest-wait chip, no cleared share), never show a zero the data did not
+ * send (loading, a failed query, the empty daily answer of "All whitelabels"), and the period control moves the
+ * dashboard store's range.
  */
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } from '@apollo/client'
+import dayjs from 'dayjs'
 import { useDashboardStore } from '@/state/dashboardStore'
 import { ROUTES } from '@/shared/core/constants'
-import { nowIST } from '@/shared/utils/date'
 import { DashboardHome } from './DashboardHome'
 import { DashboardHead } from './DashboardHead'
 
+/* The display currency's rate, so a test can tell converted figures from counts. */
+const currency = vi.hoisted(() => ({ rate: 1 }))
 vi.mock('@/shared/core/CurrencyContext', () => ({
   useCurrency: () => ({
-    convertFromWhitelabelCurrency: (amount: number) => amount,
+    convertFromWhitelabelCurrency: (amount: number) => amount * currency.rate,
     getCurrencySymbol: () => '₹',
     selectedCurrency: 'INR',
   }),
 }))
 
-afterEach(cleanup)
+/* The IST clock, held still where a test sets it. */
+const clock = vi.hoisted(() => ({ at: null as number | null }))
+vi.mock('@/shared/utils/date', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@/shared/utils/date')>()
+  const { default: dj } = await import('dayjs')
+  return { ...mod, nowIST: () => (clock.at === null ? mod.nowIST() : dj(clock.at).tz(mod.DEFAULT_ADMIN_TZ)) }
+})
+
+afterEach(() => {
+  cleanup()
+  currency.rate = 1
+  clock.at = null
+  vi.useRealTimers()
+})
 
 const KPIS = (ngr: number, netDeposits: number) => ({ __typename: 'OverviewKPIs', ngr, netDeposits })
 const OPERATIONS = {
   __typename: 'DashboardOperations', directWithdrawals: 60000, manualWithdrawals: 40000,
   pendingWithdrawalRequests: 12, pendingWithdrawalAmount: 100000, onlineNow: 8412,
 }
+const todayKey = () => dayjs().tz('Asia/Kolkata').format('YYYY-MM-DD')
+const TREND = (date: string) => ({ __typename: 'DashboardTrend', date, ngr: 5000, activePlayers: 900, deposits: 120000, withdrawals: 80000 })
 
-function mount(ui = <DashboardHome />, kpis = [KPIS(486000, 300), KPIS(432000, 275)]) {
+type Reply = { data: object } | 'fail' | 'never'
+interface Replies { kpis?: object[] | 'never'; ops?: Reply; trends?: Reply }
+const asks: { name: string; variables: Record<string, unknown> }[] = []
+
+function mount(ui = <DashboardHome />, replies: Replies = {}) {
+  const kpis = replies.kpis ?? [KPIS(486000, 300), KPIS(432000, 275)]
   let kpiCalls = 0
-  const today = nowIST().format('YYYY-MM-DD')
+  asks.length = 0
   const link = new ApolloLink((operation) => new Observable((observer) => {
     const name = operation.operationName
-    const data =
-      name === 'DashboardKPIs' ? { overviewKPIs: kpis[Math.min(kpiCalls++, kpis.length - 1)] }
-      : name === 'DashboardOperations' ? { dashboardOperations: OPERATIONS }
-      : { dashboardTrends: [{ __typename: 'DashboardTrend', date: today, ngr: 5000, activePlayers: 900, deposits: 120000, withdrawals: 80000 }] }
-    const timer = setTimeout(() => { observer.next({ data }); observer.complete() }, 1)
+    asks.push({ name, variables: operation.variables })
+    const reply: Reply =
+      name === 'DashboardKPIs' ? (kpis === 'never' ? 'never' : { data: { overviewKPIs: kpis[Math.min(kpiCalls++, kpis.length - 1)] } })
+      : name === 'DashboardOperations' ? replies.ops ?? { data: { dashboardOperations: OPERATIONS } }
+      : replies.trends ?? { data: { dashboardTrends: [TREND(todayKey())] } }
+    if (reply === 'never') return () => {}
+    const timer = setTimeout(() => {
+      if (reply === 'fail') observer.error(new Error('Forbidden'))
+      else { observer.next(reply); observer.complete() }
+    }, 1)
     return () => clearTimeout(timer)
   }))
   return render(
@@ -49,34 +77,144 @@ function mount(ui = <DashboardHome />, kpis = [KPIS(486000, 300), KPIS(432000, 2
   )
 }
 
+const card = (name: string) => screen.getByRole('region', { name })
+
 describe('DashboardHome', () => {
   test('the cards show the queries\' figures and nothing the data cannot give', async () => {
     useDashboardStore.getState().setDateRangePreset('today')
     mount()
-    const queue = screen.getByRole('region', { name: 'Payout queue' })
-    await within(queue).findByText('50%')
+    const queue = card('Payout queue')
+    await within(queue).findByText('12')
     assert.equal(within(queue).getByRole('link', { name: 'Payout queue' }).getAttribute('href'), ROUTES.PAYMENTS_WITHDRAWALS)
-    assert.ok(within(queue).getByText('12 requests'))
-    // The queries have no age for the oldest request, so no chip for it.
-    assert.equal(screen.queryByText(/oldest/i), null)
+    assert.match(within(queue).getByText('12').parentElement?.textContent ?? '', /12 requests/)
+    // The queue waits now while the paid figures are the period's: no share of the two, and no oldest-wait chip.
+    assert.equal(within(queue).queryByText(/cleared/) === null, true)
+    assert.equal(within(queue).queryByRole('img') === null, true)
+    assert.equal(screen.queryByText(/oldest/i) === null, true)
 
-    const revenue = screen.getByRole('region', { name: 'Net revenue' })
-    await within(revenue).findByText('vs yesterday')
+    const revenue = card('Net revenue')
+    await within(revenue).findByText('vs this time yesterday')
     assert.ok(within(revenue).getByText(/12\.5%/))
-    assert.ok(screen.getByRole('region', { name: 'Paid out by method' }))
+    assert.ok(screen.getByRole('heading', { level: 3, name: 'Net revenue' }))
+    assert.ok(card('Paid out by method'))
     assert.ok(await screen.findByRole('group', { name: /Deposits and withdrawals by day/ }))
   })
 
+  test('while the queries load, no card shows a zero or says nothing was paid out', () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome />, { ops: 'never', trends: 'never', kpis: 'never' })
+    for (const name of ['Net revenue', 'Payout queue', 'Players online', 'Deposits and withdrawals', 'Paid out by method']) {
+      assert.equal(card(name).getAttribute('aria-busy'), 'true', name)
+      assert.doesNotMatch(card(name).textContent ?? '', /\d/, name)
+    }
+    assert.equal(screen.queryByText(/Nothing paid out/) === null, true)
+  })
+
+  test('a failed operations query says so in its cards instead of showing zeros', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome />, { ops: 'fail' })
+    for (const name of ['Payout queue', 'Players online', 'Paid out by method']) {
+      await within(card(name)).findByText('Could not load these figures.')
+      assert.doesNotMatch(card(name).textContent ?? '', /\d/, name)
+    }
+    assert.equal(screen.queryByText(/Nothing paid out/) === null, true)
+    // The cards fed by the other queries still draw.
+    await within(card('Net revenue')).findByText('vs this time yesterday')
+  })
+
+  test('"Nothing paid out" only when the period really paid nothing', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome />, { ops: { data: { dashboardOperations: { ...OPERATIONS, directWithdrawals: 0, manualWithdrawals: 0 } } } })
+    assert.ok(await within(card('Paid out by method')).findByText('Nothing paid out in this period.'))
+  })
+
+  test('with all whitelabels the empty daily answer is a line in each chart\'s place, not flat zeros', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome platformWide />, { trends: { data: { dashboardTrends: [] } } })
+    for (const name of ['Net revenue', 'Players online', 'Deposits and withdrawals']) {
+      assert.ok(await within(card(name)).findByText('Daily figures are per whitelabel.'), name)
+    }
+    assert.equal(screen.queryAllByRole('group', { name: /by day/ }).length, 0)
+  })
+
+  test('a whitelabel with no daily figures says so too', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome />, { trends: { data: { dashboardTrends: [] } } })
+    assert.equal((await screen.findAllByText('No daily figures for these days.')).length, 3)
+  })
+
+  test('player counts stay counts in another display currency; money is converted', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    currency.rate = 2
+    mount()
+    const players = await screen.findByRole('group', { name: /Active players by day/ })
+    fireEvent.keyDown(players, { key: 'ArrowRight' })
+    assert.ok(within(card('Players online')).getAllByText(/^900 active · /).length > 0)
+
+    const dots = screen.getByRole('group', { name: /Net revenue by day/ })
+    fireEvent.keyDown(dots, { key: 'ArrowRight' })
+    assert.ok(within(card('Net revenue')).getAllByText(/^≈ \+₹10,000 est\. · /).length > 0)
+  })
+
+  test('the net revenue dots are estimates and say nothing until one is picked', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount()
+    const dots = await screen.findByRole('group', { name: /estimated/ })
+    assert.doesNotMatch(dots.textContent ?? '', /₹/)
+  })
+
+  test('a period the control has no button for is named in the comparison and the methods card', async () => {
+    useDashboardStore.getState().setDateRangePreset('lastMonth')
+    mount()
+    const range = /^vs \d{1,2} [A-Z][a-z]{2}( \d{4})? – \d{1,2} [A-Z][a-z]{2}( \d{4})?$/
+    assert.ok(await within(card('Net revenue')).findByText(range))
+    assert.match(within(card('Paid out by method')).getByText(/^Last month · /).textContent ?? '', /^Last month · ₹1L$/)
+    const trends = asks.find((a) => a.name === 'DashboardTrends')
+    const end = dayjs(String((trends?.variables.dateRange as { dateTo: string }).dateTo)).tz('Asia/Kolkata')
+    assert.equal(end.format('YYYY-MM-DD'), dayjs().tz('Asia/Kolkata').subtract(1, 'month').endOf('month').format('YYYY-MM-DD'))
+  })
+
+  test('the charts move on to the new IST day while the page stays open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    clock.at = Date.parse('2026-12-05T18:29:00.000Z') // 5 Dec, 11:59 PM IST
+    useDashboardStore.getState().setDateRange({ preset: 'custom', dateFrom: '2026-11-30T18:30:00.000Z', dateTo: '2026-12-12T18:29:59.999Z' })
+    mount()
+    const lastDay = () => {
+      const ask = asks.filter((a) => a.name === 'DashboardTrends').at(-1)
+      return dayjs(String((ask?.variables.dateRange as { dateTo: string }).dateTo)).tz('Asia/Kolkata').format('YYYY-MM-DD')
+    }
+    await waitFor(() => assert.equal(lastDay(), '2026-12-05'))
+    clock.at = Date.parse('2026-12-05T18:31:00.000Z') // 6 Dec, 12:01 AM IST
+    act(() => { vi.advanceTimersByTime(30_000) })
+    await waitFor(() => assert.equal(lastDay(), '2026-12-06'))
+  })
+})
+
+describe('DashboardHead', () => {
   test('the period control sets the dashboard store range', () => {
     useDashboardStore.getState().setDateRangePreset('today')
     mount(<DashboardHead name="aarav mehta" />)
     fireEvent.click(screen.getByRole('button', { name: '7 days' }))
     assert.equal(useDashboardStore.getState().filters.dateRange.preset, 'last7days')
-    assert.match(screen.getByRole('heading', { level: 2 }).textContent ?? '', /^Good (morning|afternoon|evening|night), Aarav$/)
+    assert.match(screen.getByRole('heading', { level: 2 }).textContent ?? '', /^Good (morning|afternoon|evening), Aarav$/)
   })
 
   test('without the period control (other tabs keep the period button) the head shows no Today / 7 days / 30 days', () => {
     mount(<DashboardHead name="aarav mehta" period={false} />)
     assert.equal(screen.queryByRole('button', { name: '7 days' }) === null, true)
+  })
+
+  test('a stored period the control has no button for is shown as text beside it', () => {
+    useDashboardStore.getState().setDateRangePreset('lastMonth')
+    mount(<DashboardHead name="aarav" />)
+    assert.match(screen.getByText(/^Last month · /).textContent ?? '', /^Last month · \d{1,2} [A-Z][a-z]{2} – \d{1,2} [A-Z][a-z]{2}$/)
+    for (const name of ['Today', '7 days', '30 days']) {
+      assert.equal(screen.getByRole('button', { name }).getAttribute('aria-pressed'), 'false')
+    }
+  })
+
+  test('the date line carries the scope, for phones where the toolbar hides its second line', () => {
+    mount(<DashboardHead name="aarav" scope="All whitelabels" />)
+    assert.match(screen.getByText(/IST/).textContent ?? '', /IST · All whitelabels$/)
   })
 })

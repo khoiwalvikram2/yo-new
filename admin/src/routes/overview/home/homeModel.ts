@@ -1,5 +1,9 @@
-/* The Overview dashboard's arithmetic, kept out of the component: windows, changes and series. Everything here
-   works on figures the page's own queries already return; nothing is estimated. */
+/* The Overview dashboard's arithmetic, kept out of the component: windows, changes, series and their names.
+   Everything here works on figures the page's own queries already return; nothing is made up. */
+import dayjs from 'dayjs'
+import { formatMoney, type MoneyUnits } from '@/ui/components/Money'
+import { DEFAULT_ADMIN_TZ, nowIST } from '@/shared/utils/date'
+import type { DateRangePreset } from '@/state/dashboardStore'
 
 export interface IsoRange {
   dateFrom: string
@@ -14,11 +18,23 @@ export interface TrendDay {
   withdrawals?: number
 }
 
-/** The window of the same length that ends where this one starts (what the Overview's KPI cards compare with). */
-export function previousRange(range: IsoRange): IsoRange {
-  const from = new Date(range.dateFrom).getTime()
-  const to = new Date(range.dateTo).getTime()
-  return { dateFrom: new Date(from - (to - from)).toISOString(), dateTo: new Date(from).toISOString() }
+const DAY = 86_400_000
+const iso = (ms: number) => new Date(ms).toISOString()
+const istDay = (instant: string) => dayjs(instant).tz(DEFAULT_ADMIN_TZ)
+
+/**
+ * The window the figures are compared with: as long as this one, just before it. The store's ranges run from a
+ * day's first millisecond to its last, so those step back whole days. A window still running (it ends after
+ * `now`, as "today" does) is compared up to the same time of the earlier window, so 9 AM is not set against
+ * the whole of yesterday.
+ */
+export function previousRange(range: IsoRange, now: number): IsoRange {
+  const from = Date.parse(range.dateFrom)
+  const to = Date.parse(range.dateTo)
+  const span = to - from
+  const step = (span + 1) % DAY === 0 ? span + 1 : span
+  const end = Math.min(to, Math.max(from, now))
+  return { dateFrom: iso(from - step), dateTo: iso(end - step) }
 }
 
 /** The change from `previous` to `current` in percent; undefined when there is nothing to compare with. */
@@ -27,7 +43,22 @@ export function percentChange(current: number, previous: number | undefined): nu
   return ((current - previous) / Math.abs(previous)) * 100
 }
 
-/** One value per day key (oldest first); a day the server sent nothing for is 0, so it draws as a quiet day. */
+/** A change pill's content: a percent, or `null` for "new" when the earlier figure was next to nothing. */
+export interface Change {
+  percent: number | null
+  down: boolean
+}
+
+/** How a figure moved. Against an earlier figure under 1% of it, a percent says nothing ("↑ 49,999%"), so it is "new". */
+export function change(current: number | undefined, previous: number | undefined): Change | undefined {
+  if (current === undefined || previous === undefined || !Number.isFinite(current) || !Number.isFinite(previous)) return undefined
+  if (current === previous) return previous === 0 ? undefined : { percent: 0, down: false }
+  const down = current < previous
+  if (Math.abs(previous) < Math.abs(current) / 100) return { percent: null, down }
+  return { percent: percentChange(current, previous) ?? 0, down }
+}
+
+/** One value per day key (oldest first); a day the server sent nothing for, inside an answer that has days, is 0. */
 export function dailySeries(points: readonly TrendDay[], days: readonly string[], pick: (p: TrendDay) => number | undefined): number[] {
   const byDay = new Map(points.map((p) => [String(p.date).slice(0, 10), p]))
   return days.map((day) => {
@@ -36,14 +67,62 @@ export function dailySeries(points: readonly TrendDay[], days: readonly string[]
   })
 }
 
-/** The window the charts draw: the last 14 days, or the whole period when it is longer. */
+/** How many days the charts draw: the last 14, or the whole period when it is longer. */
 export function chartDays(range: IsoRange): number {
-  const span = Math.round((new Date(range.dateTo).getTime() - new Date(range.dateFrom).getTime()) / 86_400_000)
+  const span = Math.round((new Date(range.dateTo).getTime() - new Date(range.dateFrom).getTime()) / DAY)
   return Math.max(14, span)
 }
 
+/** The charts' days (IST keys, oldest first) and their query window: they end on the period's last day, or on
+ *  `today` (an IST day key) while the period runs past it. */
+export function chartWindow(period: IsoRange, today: string): { days: string[]; range: IsoRange } {
+  const span = chartDays(period)
+  const periodEnd = istDay(period.dateTo).format('YYYY-MM-DD')
+  const last = dayjs.tz(periodEnd < today ? periodEnd : today, DEFAULT_ADMIN_TZ)
+  const first = last.subtract(span - 1, 'day')
+  return {
+    days: Array.from({ length: span }, (_, i) => first.add(i, 'day').format('YYYY-MM-DD')),
+    range: { dateFrom: first.startOf('day').toDate().toISOString(), dateTo: last.endOf('day').toDate().toISOString() },
+  }
+}
+
+/** "1 Nov – 30 Nov", or "5 Dec" for one day, in IST; the year only when it is not `year`. */
+export function rangeText(range: IsoRange, year = nowIST().year()): string {
+  const from = istDay(range.dateFrom)
+  const to = istDay(range.dateTo)
+  const day = (d: dayjs.Dayjs) => d.format(from.year() === year && to.year() === year ? 'D MMM' : 'D MMM YYYY')
+  return from.isSame(to, 'day') ? day(from) : `${day(from)} – ${day(to)}`
+}
+
+const PERIOD_NAME: Partial<Record<DateRangePreset, string>> = {
+  today: 'Today',
+  yesterday: 'Yesterday',
+  lastWeek: 'Last week',
+  last7days: 'Last 7 days',
+  last30days: 'Last 30 days',
+  thisMonth: 'This month',
+  lastMonth: 'Last month',
+}
+
+/** The period's name: the preset's, or a custom range's dates. */
+export function periodName(preset: DateRangePreset, period: IsoRange): string {
+  return PERIOD_NAME[preset] ?? rangeText(period)
+}
+
+const COMPARISON: Partial<Record<DateRangePreset, string>> = {
+  today: 'vs this time yesterday',
+  last7days: 'vs previous 7 days',
+  last30days: 'vs previous 30 days',
+}
+
+/** What a change pill compares with: the three periods the control offers by name, any other by its dates. */
+export function comparisonText(preset: DateRangePreset, previous: IsoRange): string {
+  return COMPARISON[preset] ?? `vs ${rangeText(previous)}`
+}
+
+/** Evening runs on past midnight to 4:59, as a late shift would say it. */
 export function greeting(hour: number): string {
-  if (hour < 5) return 'Good night'
+  if (hour < 5) return 'Good evening'
   if (hour < 12) return 'Good morning'
   if (hour < 17) return 'Good afternoon'
   return 'Good evening'
@@ -53,6 +132,14 @@ export function greeting(hour: number): string {
 export function firstName(name: string | undefined | null): string {
   const first = (name ?? '').trim().split(/\s+/)[0]
   return first ? first.charAt(0).toUpperCase() + first.slice(1) : ''
+}
+
+/** An amount in full with its sign in front of the symbol; a figure that rounds to nothing has no sign. `plus`
+ *  writes "+" on a gain too, as the day tips do. */
+export function signedMoney(v: number, symbol: string, units: MoneyUnits, plus = false): string {
+  const m = formatMoney(v, { units })
+  const sign = m.negative ? '−' : plus && /[1-9]/.test(m.digits) ? '+' : ''
+  return `${sign}${symbol}${m.digits}`
 }
 
 /** The y-axis labels: four round steps over the series, in the page's own short money form. */
