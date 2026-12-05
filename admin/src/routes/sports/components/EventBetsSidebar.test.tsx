@@ -58,7 +58,7 @@ test('bets render as one captioned table with the kit columns, side tag and open
   const table = await screen.findByRole('table', { name: 'All bets' });
   assert.deepEqual(within(table).getAllByRole('columnheader').map(th => th.textContent), ['Bet', 'Odds', 'Stake', 'Liability', 'P&L', 'Player', 'Status', 'Placed', 'Event', 'Actions']);
   const row = within(table).getAllByRole('row')[1];
-  assert.ok(within(row).getByText('BACK')); assert.ok(within(row).getByText('fancy')); assert.ok(within(row).getByText('OPEN'));
+  assert.ok(within(row).getByText('Back')); assert.ok(within(row).getByText('fancy')); assert.ok(within(row).getByText('Open'));
   assert.ok(within(row).getByText('₹200.00')); assert.ok(within(row).getByText('₹150.00')); assert.ok(within(row).getByText('Oct 10 12:00:00'));
 });
 test('cancelled dialog never mutates and empty reason blocks the exact void mutation', async () => {

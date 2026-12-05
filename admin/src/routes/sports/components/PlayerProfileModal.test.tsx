@@ -122,6 +122,14 @@ describe('event player intelligence dialog', () => {
     await act(async () => resolve({ data: { voidBet: { success: true } } }))
     await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Void bet bet-1' })), false))
   })
+  test('status, side and risk words read in sentence case; what the server sent is unchanged', () => {
+    mount()
+    assert.ok(screen.getByText('Active')); assert.ok(screen.getByText('High'))
+    assert.equal(harness.profile?.user?.status, 'ACTIVE')
+    tab(/Betting History/)
+    const row = within(screen.getByRole('table', { name: 'Recent player bets' })).getAllByRole('row')[1]
+    assert.ok(within(row).getByText('Back')); assert.ok(within(row).getByText('Won'))
+  })
   test('filters and paginates only loaded recent bets, exporting the filtered snapshot without another query', async () => {
     mount(); tab(/Betting History/)
     const table = screen.getByRole('table', { name: 'Recent player bets' })

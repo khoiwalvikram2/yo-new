@@ -35,7 +35,7 @@ describe('event detail kit surfaces', () => {
     rerender(<MarketHeader market={{ name: 'Match Odds', state: 'suspended' }} isExpanded onToggle={toggle} exposure={-150} />)
     assert.equal(screen.getByRole('button', { name: 'Fold Match Odds' }).getAttribute('aria-expanded'), 'true')
     assert.ok(screen.getByText('+$300.00'))
-    assert.ok(screen.getByText('SUSPENDED'))
+    assert.ok(screen.getByText('Suspended'))
   })
   test('market filters derive from kind/type and react when a same-id market changes category', () => {
     const change = vi.fn()
