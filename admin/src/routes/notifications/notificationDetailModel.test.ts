@@ -14,12 +14,22 @@ import {
   notificationDetailErrorText,
   notificationMetadataLines,
   notificationTypeHue,
+  notificationTypeLabel,
 } from './notificationDetailModel'
 
 const formatAmount = (amount: number) => `INR ${amount.toFixed(2)}`
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe('notification type label', () => {
+  test('the raw type reads in sentence case; the server value is left alone', () => {
+    assert.equal(notificationTypeLabel('DEPOSIT'), 'Deposit')
+    assert.equal(notificationTypeLabel('BONUS_AWARDED'), 'Bonus awarded')
+    assert.equal(notificationTypeLabel(''), '—')
+    assert.equal(notificationTypeLabel(null), '—')
+  })
 })
 
 describe('notificationDetailModel', () => {

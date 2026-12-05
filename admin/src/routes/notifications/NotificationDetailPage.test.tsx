@@ -171,7 +171,7 @@ describe('NotificationDetailPage', () => {
 
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/notifications')
     assert.ok(screen.queryByText('Home') === null)
-    assert.ok(screen.getByText('DEPOSIT'))
+    assert.ok(screen.getByText('Deposit'))
     assert.ok(screen.getByText('General'))
     assert.ok(screen.queryByText('Unread') === null)
 
@@ -264,7 +264,7 @@ describe('NotificationDetailPage', () => {
     assert.deepEqual(detailRows(), ['Message', 'Created'])
     assert.ok(screen.getByText('Invalid date'))
     assert.ok(screen.queryByText(/ago\)/) === null)
-    assert.ok(screen.getByText('MYSTERY'))
+    assert.ok(screen.getByText('Mystery'))
     assert.ok(screen.getByText('Task'))
     assert.equal(screen.queryByRole('button', { name: 'Go to Action' }), null)
   })
