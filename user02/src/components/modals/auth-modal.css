@@ -31,7 +31,6 @@ html.dark .nova-modal-surface.nova-auth-modal { box-shadow: var(--mb-shadow-lg),
 /* ------------------------------------------------------------ the sheet */
 .nova-modal-surface.nova-auth-modal .nova-auth-layout { display: block; }
 .nova-modal-surface.nova-auth-modal .nova-auth-form-panel { position: relative; display: flex; flex-direction: column; gap: 22px; padding: 36px 40px 26px; }
-.nova-modal-surface.nova-auth-modal .nova-auth-badge { order: 0; }
 .nova-modal-surface.nova-auth-modal .nova-auth-heading { order: 1; }
 .nova-modal-surface.nova-auth-modal .nova-auth-tabs { order: 2; }
 .nova-modal-surface.nova-auth-modal .nova-auth-form { order: 3; }
@@ -57,21 +56,6 @@ html.dark .nova-modal-surface.nova-auth-modal { box-shadow: var(--mb-shadow-lg),
   transition: background-color .15s, color .15s;
 }
 .nova-modal-surface.nova-auth-modal .nova-auth-form-panel > .nova-modal-close:hover { color: var(--mb-ink); background: var(--mb-fill-2); }
-
-/* The brand: the logo on a graphite tile, centred. */
-.nova-modal-surface.nova-auth-modal .nova-auth-badge {
-  --ui-radius: 14px;
-  display: grid;
-  align-self: center;
-  place-items: center;
-  height: 56px;
-  margin-top: 2px;
-  padding: 0 20px;
-  background: var(--mb-chrome);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 16%);
-}
-html.dark .nova-modal-surface.nova-auth-modal .nova-auth-badge { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%); }
-.nova-modal-surface.nova-auth-modal .nova-auth-badge :is(img, .nova-logo-image) { max-width: 150px; max-height: 30px; }
 
 .nova-modal-surface.nova-auth-modal .nova-auth-heading { text-align: center; }
 .nova-modal-surface.nova-auth-modal .nova-auth-heading h2 { color: var(--mb-ink); font: 600 28px/1.15 var(--font-inter); letter-spacing: -.022em; }

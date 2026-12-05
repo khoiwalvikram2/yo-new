@@ -104,7 +104,7 @@ input LimitInput {
 # --- Casino Management Hierarchy ---
 
 enum CasinoMainCategory { LIVE_CASINO CASINO SLOTS }
-enum CasinoCategoryType { GENERAL TOP FEATURED LOUNGE }
+enum CasinoCategoryType { GENERAL TOP FEATURED LOUNGE CRASH }
 
 type CasinoApiProvider {
   id: ID!

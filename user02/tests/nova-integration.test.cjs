@@ -34,6 +34,7 @@ function app({ features = { sportsEnabled: true, casinoEnabled: true, matkaEnabl
     [path.join(root, 'src/components/nova/exchange-home/GameStrip.tsx')]: marker('casino-strip'),
     [path.join(root, 'src/components/nova/exchange-home/FeaturedGameRail.tsx')]: marker('casino-rail'),
     [path.join(root, 'src/components/nova/exchange-home/CasinoLounge.tsx')]: marker('casino-lounge'),
+    [path.join(root, 'src/components/nova/exchange-home/CrashZone.tsx')]: marker('crash-zone'),
     [path.join(root, 'src/components/nova/exchange-home/ProviderShowcase.tsx')]: marker('casino-providers'),
     [path.join(root, 'src/components/casino/TopCasinoSlider.tsx')]: marker('casino-slider'),
     [path.join(root, 'src/components/casino/UserGamesSection.tsx')]: marker('casino-catalogue'),
@@ -121,7 +122,7 @@ test('exchange home keeps Popular destinations available while sports load, with
     assert.doesNotMatch(home.textContent, placeholderPattern);
     assert.doesNotMatch(home.textContent, /10,000 credits/);
     assert.deepEqual([...home.querySelectorAll('[data-real-adapter]')].map(node => `${node.dataset.realAdapter}:${node.dataset.kind}`),
-      ['casino-lounge:undefined', 'casino-strip:live', 'casino-strip:slots', 'matka-strip:undefined', 'casino-providers:undefined', 'casino-rail:default', 'casino-rail:slots'], 'the Casino Lounge leads the API-backed casino rows, Matka follows the slots row and the providers close (2026-10-30)');
+      ['crash-zone:undefined', 'casino-lounge:undefined', 'casino-strip:live', 'casino-strip:slots', 'matka-strip:undefined', 'casino-providers:undefined', 'casino-rail:default', 'casino-rail:slots'], 'the Crash Zone and then the Casino Lounge lead the API-backed casino rows (gw order, 2026-12-05), Matka follows the slots row and the providers close (2026-10-30)');
     assert.equal(home.querySelector('[data-real-adapter="casino-catalogue"]'), null);
   } finally { view.close(); }
 });
@@ -423,7 +424,7 @@ test('sports off, casino on: the home shows every casino row and no sports (owne
     const home = view.document.querySelector('.nova-home');
     assert.ok(home.classList.contains('nova-ex-home'), 'the exchange home, not the account home');
     const main = home.querySelector('.nova-ex-main');
-    for (const selector of ['[data-real-adapter="casino-lounge"]', '[data-real-adapter="casino-strip"][data-kind="live"]', '[data-real-adapter="casino-strip"][data-kind="slots"]', '[data-real-adapter="casino-providers"]']) {
+    for (const selector of ['[data-real-adapter="crash-zone"]', '[data-real-adapter="casino-lounge"]', '[data-real-adapter="casino-strip"][data-kind="live"]', '[data-real-adapter="casino-strip"][data-kind="slots"]', '[data-real-adapter="casino-providers"]']) {
       assert.equal(main.querySelectorAll(selector).length, 1, selector);
     }
     assert.equal(home.querySelectorAll('.nova-ex-side [data-real-adapter="casino-rail"]').length, 2, 'live casino and slots rails in the side column');
@@ -786,7 +787,10 @@ test('utility rail respects sports flag and native dialog is accessibly named', 
   assert.match(html, /aria-label="Preferences"/);
   assert.match(html, /<dialog[^>]+aria-label="Workspace panel"/);
   assert.doesNotMatch(html, /aria-label="Match centre"/);
-  assert.match(html, /href="\/my-bets"/, "accepted Sports/Matka bets remain accessible when sports is disabled");
+  // My Bets lists open sports and matka bets only: with both off there is no link (owner 2026-12-05).
+  assert.doesNotMatch(html, /href="\/my-bets"/, 'no My Bets with sports and matka off');
+  const matka = app({ features: { sportsEnabled: false, casinoEnabled: true, matkaEnabled: true } });
+  assert.match(matka.render(matka.load('src/components/nova/NovaWorkspace.tsx').NovaUtilityRail), /href="\/my-bets"/, 'open Matka bets stay reachable with sports off');
 });
 
 test('mobile navigation exposes a labelled dialog trigger', () => {
@@ -906,7 +910,10 @@ test('tablet header keeps one responsive logo while desktop sidebar owns its log
 // sidebar's Popular section (2026-10-29); the sidebar links are checked by the rendered sidebar tests.
 test('Matchbook header keeps one search control and its account controls, with no product links', () => {
   const source = fs.readFileSync(path.join(root, 'src/components/Topbar.tsx'), 'utf8');
-  assert.equal((source.match(/aria-label=\{t\('nova\.searchTeamsMarkets'\)\}/g) || []).length, 1, 'one search control, whatever the width');
+  assert.equal((source.match(/aria-label=\{searchLabel\}/g) || []).length, 1, 'one search control, whatever the width');
+  // Teams and markets only with sports on; a game search otherwise (owner 2026-12-05).
+  assert.match(source, /const searchLabel = features\.sportsEnabled \? t\('nova\.searchTeamsMarkets'\) : t\('nova\.searchGames', \{ defaultValue: 'Search games' \}\);/);
+  assert.equal((source.match(/nova\.searchTeamsMarkets/g) || []).length, 1, 'no other spot names teams and markets');
   assert.match(source, /className=\{`nova-header-search \$\{phoneHeader \? "nova-mobile-search" : "nova-desktop-search"\}`\}/);
   assert.doesNotMatch(source, /<nav className="nova-matchbook-product-nav"/);
   assert.match(source, /className="nova-wallet-summary"/);
@@ -960,9 +967,9 @@ test('home casino rows stay compact, behind the casino flag, and omit the full c
   assert.match(home.slice(0, exchangeStart), /if \(!features\.sportsEnabled && !features\.casinoEnabled\)/);
   assert.doesNotMatch(home, /TopCasinoSlider|nova-casino-discovery/);
   assert.match(slider, /compact\s*\?\s*items\.slice\(0,\s*4\)\s*:\s*items/);
-  // Sports on: the Casino Lounge, one live-casino and one slots row, then Matka, then the game providers (2026-10-30)
+  // Sports on: the Crash Zone, the Casino Lounge, one live-casino and one slots row, then Matka, then the game providers (2026-10-30)
   // in the main column; featured rails in the side column.
-  assert.match(exchange, /\{features\.casinoEnabled && <>\s*<CasinoLounge \/>\s*<GameStrip kind="live"[^>]*\/>\s*<GameStrip kind="slots"[^>]*\/>\s*<\/>\}[\s\S]*?\{features\.matkaEnabled && <MatkaStrip \/>\}\s*\{features\.casinoEnabled && <ProviderShowcase \/>\}/);
+  assert.match(exchange, /\{features\.casinoEnabled && <>\s*\{\/\*[^*]*\*\/\}\s*<CrashZone \/>\s*<CasinoLounge \/>\s*<GameStrip kind="live"[^>]*\/>\s*<GameStrip kind="slots"[^>]*\/>\s*<\/>\}[\s\S]*?\{features\.matkaEnabled && <MatkaStrip \/>\}\s*\{features\.casinoEnabled && <ProviderShowcase \/>\}/);
   assert.match(exchange, /features\.casinoEnabled\s*\?\s*<>\s*<FeaturedGameRail variant="default"[^>]*\/>\s*<FeaturedGameRail variant="slots"[^>]*\/>/);
   assert.doesNotMatch(`${home}\n${exchange}`, /<UserGamesSection\b/);
 });
@@ -2090,7 +2097,8 @@ test('actual sidebar retains feature gates and carries no bonus or support links
       try {
         header.fireEvent.click(header.getByRole('button', { name: 'tenant-player' }));
         const account = header.getByRole('dialog', { name: translate('nova.yourAccount') });
-        assert.ok(account.querySelector('a[href="/my-bets"]'), 'accepted Sports/Matka bets remain accessible regardless of product flags');
+        // matkaEnabled is off in this loop, so My Bets follows sports (owner 2026-12-05).
+        assert.equal(Boolean(account.querySelector('a[href="/my-bets"]')), sportsEnabled, 'My Bets only while sports or matka bets can be open');
       } finally { header.close(); }
     }
   }
@@ -2385,10 +2393,15 @@ test('sports-disabled wallet card shows credit players their chips and exposure,
     [{ playerType: 'WHITELABEL_CREDIT', balance: 999, exposure: 25, creditLimit: 5000, creditAvailable: 750 }, true, true],
     [{ playerType: 'REGULAR', balance: 999, exposure: 25 }, false, false],
   ]) {
-    const { load, render } = app({ features: { sportsEnabled: false, casinoEnabled: true }, auth: { isAuthenticated: true, user, openAuthModal() {} }, settings: { hideDW } });
+    // Exposure only while a matka bet can be open (sports is off here); with matka off too it is left out (owner 2026-12-05).
+    for (const matkaEnabled of [false, true]) {
+      const view = app({ features: { sportsEnabled: false, casinoEnabled: true, matkaEnabled }, auth: { isAuthenticated: true, user, openAuthModal() {} }, settings: { hideDW } });
+      const rows = new JSDOM(view.render(view.load('src/components/nova/NovaWorkspace.tsx').NovaMatchDesk)).window.document.querySelectorAll('.nova-wallet-card dl > div');
+      assert.deepEqual([...rows].map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent]),
+        [[translate('nova.mainBalance'), inr(999)], ...(matkaEnabled ? [[translate('nova.openExposure'), inr(25)]] : [])], `${user.playerType} matka=${matkaEnabled}`);
+    }
+    const { load, render } = app({ features: { sportsEnabled: false, casinoEnabled: true, matkaEnabled: true }, auth: { isAuthenticated: true, user, openAuthModal() {} }, settings: { hideDW } });
     const card = new JSDOM(render(load('src/components/nova/NovaWorkspace.tsx').NovaMatchDesk)).window.document.querySelector('.nova-wallet-card');
-    assert.deepEqual([...card.querySelectorAll('dl > div')].map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent]),
-      [[translate('nova.mainBalance'), inr(999)], [translate('nova.openExposure'), inr(25)]], user.playerType);
     assert.equal(card.querySelector('.nova-wallet-note')?.textContent ?? null, credit ? translate('wallet.chipsManagedByAgent') : null);
     assert.equal(Boolean(card.querySelector('a[href="/deposit"]')), !credit && !hideDW, 'funding only for cash players on tenants that show it');
     assert.ok(card.querySelector('a[href="/statements"]'));
@@ -2456,4 +2469,88 @@ test('header news ticker shows the admin News Ticker text one item per line, and
     const empty = chromeHarness('Topbar', { settings: { newsTicker } });
     try { assert.equal(empty.container.querySelector('.nova-news-ticker'), null, `no ticker for ${JSON.stringify(newsTicker)}`); } finally { empty.close(); }
   }
+});
+
+// Owner 2026-12-05 (asiaclub): with sports and matka off nothing in the panel may speak of exposure, open bets,
+// teams or markets. Exposure and My Bets follow lib/openBets (sports or matka on).
+test('sports and matka off: no exposure, no My Bets and no sports wording in the header, menus, FAQ or statements', () => {
+  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  const user = { username: 'casino-player', balance: 1000, exposure: -40 };
+  for (const [sportsEnabled, matkaEnabled] of [[false, false], [false, true], [true, false]]) {
+    const label = `sports=${sportsEnabled}, matka=${matkaEnabled}`;
+    const open = sportsEnabled || matkaEnabled;
+    const header = chromeHarness('Topbar', { features: { sportsEnabled, casinoEnabled: true, matkaEnabled }, auth: { isAuthenticated: true, user } });
+    try {
+      const summary = header.container.querySelector('.nova-wallet-summary');
+      assert.equal(Boolean(summary.querySelector('.nova-wallet-exposure')), open, `header exposure, ${label}`);
+      assert.equal(Boolean(summary.querySelector('.nova-wallet-available')), open, `header available, ${label}`);
+      header.fireEvent.click(summary);
+      const sheet = header.dom.window.document.querySelector('#topbar-wallet-panel');
+      assert.ok(sheet, 'the wallet sheet opens');
+      assert.equal(Boolean(sheet.querySelector('.nova-wallet-exposure-row')), open, `wallet sheet exposure, ${label}`);
+      assert.equal(header.container.querySelector('.nova-header-search').getAttribute('aria-label'),
+        translate(sportsEnabled ? 'nova.searchTeamsMarkets' : 'nova.searchGames'), `search wording, ${label}`);
+    } finally { header.close(); }
+    const tiles = app({ features: { sportsEnabled, casinoEnabled: true, matkaEnabled } });
+    assert.equal(/href="\/my-bets"/.test(tiles.render(() => React.createElement(tiles.load('src/components/nova/MobileMenuTiles.tsx').default, { onNavigate() {} }))), open, `phone menu My Bets, ${label}`);
+  }
+  // The other My Bets doors, the route and the Statements tabs.
+  assert.match(read('src/components/Footer.tsx'), /\{hasOpenBetProducts\(features\) && <FooterLink to="\/my-bets">/);
+  assert.match(read('src/components/nova/AccountLinks.tsx'), /\{hasOpenBetProducts\(features\) && <Link to="\/my-bets"/);
+  assert.match(read('src/main.tsx'), /<RequireFeature feature=\{\['sportsEnabled', 'matkaEnabled'\]\}>\s*<MyBetsPage \/>/);
+  assert.match(read('src/lib/RequireFeature.tsx'), /const isEnabled = keys\.some\(key => parsedSettings\.features\[key\] \?\? false\)/);
+  const statements = read('src/pages/Statements.tsx');
+  assert.match(statements, /\(key === 'sports' \? features\.sportsEnabled : key === 'casino' \? features\.casinoEnabled : features\.matkaEnabled\)/);
+  assert.match(statements, /\]\.filter\(tab => tabOn\(tab\.key as TabKey\)\)\}/);
+  assert.match(statements, /useEffect\(\(\) => \{ if \(!activeOn\) setActive\('wallet'\) \}, \[activeOn\]\)/);
+  // The search dialog's own wording.
+  const search = read('src/components/modals/SearchModal.tsx');
+  assert.match(search, /const searchTitle = sportsEnabled \? t\('nova\.searchTeamsMarkets'\) : t\('nova\.searchGames'/);
+  assert.match(search, /: !sportsEnabled\s*\? 'Search casino games, slots and providers\. Try "Roulette" or "Teen Patti"\.'/);
+  assert.equal(translate('userPanel.searchPlaceholderGames'), 'Search games or providers…');
+});
+
+test('home FAQ: no exchange questions with sports off, and no exposure wording with sports and matka off', () => {
+  for (const [sportsEnabled, matkaEnabled] of [[false, false], [false, true], [true, false]]) {
+    const view = renderHome({ features: { sportsEnabled, casinoEnabled: true, matkaEnabled, bonusesEnabled: true } });
+    try {
+      const faq = view.document.querySelector('.nova-ex-faq');
+      const questions = [...faq.querySelectorAll('summary')].map(summary => summary.textContent);
+      const label = `sports=${sportsEnabled}, matka=${matkaEnabled}`;
+      for (const id of ['1', '2', '3']) assert.equal(questions.includes(translate(`homeFaq.q${id}`)), sportsEnabled, `exchange question ${id}, ${label}`);
+      const last = [...faq.querySelectorAll('details p')].pop().textContent;
+      assert.equal(last, translate(sportsEnabled || matkaEnabled ? 'homeFaq.a5' : 'homeFaq.a5NoExposure'), label);
+      if (!sportsEnabled && !matkaEnabled) assert.doesNotMatch(faq.textContent, /exposure|Back and Lay|odds|match/i);
+    } finally { view.close(); }
+  }
+});
+
+test('phone header: no menu button while sports and matka are both off, and the logo keeps its edge (owner 2026-12-05)', () => {
+  for (const [sportsEnabled, matkaEnabled] of [[false, false], [false, true], [true, false], [true, true]]) {
+    const shown = sportsEnabled || matkaEnabled;
+    const header = chromeHarness('Topbar', { phone: true, features: { sportsEnabled, casinoEnabled: true, matkaEnabled } });
+    try {
+      const label = `sports=${sportsEnabled}, matka=${matkaEnabled}`;
+      assert.equal(Boolean(header.container.querySelector(`button[aria-label="${translate('nova.openNavigation')}"]`)), shown, `menu button, ${label}`);
+      assert.equal(header.container.querySelector('.nova-topbar').classList.contains('is-no-menu'), !shown, label);
+      assert.ok(header.container.querySelector('.nova-header-logo'), 'the logo stays');
+    } finally { header.close(); }
+  }
+  const trader = fs.readFileSync(path.join(root, 'src/styles/trader.css'), 'utf8');
+  assert.match(trader, /@media \(max-width: 800px\) \{\s*html \.nova-shell-matchbook \.nova-topbar\.is-no-menu \.nova-header-logo \{ margin-left: 8px; \}/);
+});
+
+test('phone header, signed out: the logo, Login and Register share one band (owner 2026-12-05)', () => {
+  for (const isAuthenticated of [false, true]) {
+    const header = chromeHarness('Topbar', { phone: true, auth: { isAuthenticated, user: isAuthenticated ? { username: 'p1', balance: 10 } : null } });
+    try {
+      assert.equal(header.container.querySelector('.nova-topbar').classList.contains('is-guest'), !isAuthenticated, `signed in: ${isAuthenticated}`);
+      assert.equal(Boolean(header.container.querySelector('.nova-auth-actions')), !isAuthenticated);
+    } finally { header.close(); }
+  }
+  const trader = fs.readFileSync(path.join(root, 'src/styles/trader.css'), 'utf8');
+  assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar\.is-guest\) \{ --header-height: 52px; \}/);
+  assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar\.is-guest \.nova-news-ticker\) \{ --header-height: 82px; \}/);
+  assert.match(trader, /grid-template-rows: 52px;\s*grid-template-areas: "menu logo search theme profile";\s*height: 52px;/);
+  assert.match(trader, /\.nova-topbar\.is-guest \.nova-auth-actions \{ display: flex; grid-area: profile;/);
 });

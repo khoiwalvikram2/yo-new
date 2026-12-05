@@ -47,7 +47,7 @@ async function seed(tx: Transaction) {
     const id = randomUUID()
     return (await tx.insert(schema.casinoGames).values({ apiProviderId: provider!.id, vendorId: vendor!.id, mainCategory, externalId: id, name, slug: id }).returning())[0]!
   }
-  const category = async (mainCategory: Main, name: string, order: number, type: 'general' | 'lounge' = 'general') =>
+  const category = async (mainCategory: Main, name: string, order: number, type: 'general' | 'lounge' | 'crash' = 'general') =>
     (await tx.insert(schema.casinoCategories).values({ tenantId: tenant, mainCategory, type, name, slug: randomUUID(), order }).returning())[0]!
   const assign = async (categoryId: number, gameId: number) => { await tx.insert(schema.casinoCategoryGames).values({ categoryId, gameId, order: 0 }) }
   return { tenant, game, category, assign }
@@ -112,4 +112,15 @@ test('a name used in both tabs resolves to the live category', { skip: !testData
   await f.assign(casinoSide.id, casino.id)
   await f.assign(liveSide.id, live.id)
   assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, liveOnly: true, includeCasinoTab: true, category: 'Roulette' })), ['Test live roulette'])
+}))
+
+test('a Crash Zone category stays off every lobby; the home page reads it by type, and an unknown name matches nothing', { skip: !testDatabaseUrl }, async () => scenario(async f => {
+  const zone = await f.category('casino', 'Crash Zone', 1, 'crash')
+  const rocket = await f.game('casino', 'Test rocket')
+  await f.assign(zone.id, rocket.id)
+  assert.deepEqual(names(await repo.getCasinoCategoriesList({ tenant: f.tenant, liveOnly: true, includeCasinoTab: true })), [])
+  // No other Casino-tab category: a crash category alone must not open the lobby.
+  assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, liveOnly: true, includeCasinoTab: true })), [])
+  assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, categoryType: 'CRASH' })), ['Test rocket'])
+  assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, category: 'crash-games' })), [], 'no such category and no such main category')
 }))

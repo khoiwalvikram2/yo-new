@@ -16,6 +16,7 @@ import { getStatementPage, type StatementTransaction } from '@/lib/api/user'
 import { useAuth } from '@/lib/auth'
 import { useTranslation } from "react-i18next";
 import { usePageSEO } from '@/hooks/usePageSEO'
+import { useFeatureFlags } from '@/hooks/useAppSettings'
 import '@/styles/account/statements.css'
 import { 
   getStartOfDayKolkata, 
@@ -71,9 +72,15 @@ export default function StatementsPage() {
     description: 'View your transaction history and account statements' 
   })
   const [params, setParams] = useSearchParams();
+  const features = useFeatureFlags()
+  // A product the whitelabel has switched off gets no tab (owner 2026-12-05); the wallet tab always stays.
+  const tabOn = (key: TabKey) => key === 'wallet'
+    || (key === 'sports' ? features.sportsEnabled : key === 'casino' ? features.casinoEnabled : features.matkaEnabled)
   const requestedTab = params.get('tab') || 'wallet'
-  const initialTab: TabKey = ['wallet','sports','casino','matka'].includes(requestedTab) ? requestedTab as TabKey : 'wallet'
+  const initialTab: TabKey = ['wallet','sports','casino','matka'].includes(requestedTab) && tabOn(requestedTab as TabKey) ? requestedTab as TabKey : 'wallet'
   const [active, setActive] = useState<TabKey>(initialTab);
+  const activeOn = tabOn(active)
+  useEffect(() => { if (!activeOn) setActive('wallet') }, [activeOn])
   const [pageWallet, setPageWallet] = useState(Number(params.get("pw") || 1));
   const [pageSports, setPageSports] = useState(Number(params.get("ps") || 1));
   const [pageCasino, setPageCasino] = useState(Number(params.get("pc") || 1));
@@ -269,7 +276,7 @@ export default function StatementsPage() {
               icon: <Dice1 className="h-4 w-4" />,
             },
             { key: 'matka', label: 'Matka', icon: <Dices className="h-4 w-4" /> },
-          ]}
+          ].filter(tab => tabOn(tab.key as TabKey))}
           value={active}
           onChange={(k: string) => setActive(k as TabKey)}
         />

@@ -873,3 +873,19 @@ test('signedInAt is set by a sign-in made on this page, not by a restored sessio
   assert.equal(typeof view.auth.signedInAt, 'number');
   assert.ok(view.auth.signedInAt >= before);
 });
+
+test('the login and register sheets carry no logo and open on their heading (owner 2026-12-05)', () => {
+  const fs = require('node:fs');
+  for (const mode of ['login', 'register']) {
+    const view = authModalHarness(mode);
+    try {
+      const sheet = view.baseElement.querySelector('.nova-auth-form-panel');
+      assert.ok(sheet, `${mode} sheet renders`);
+      assert.equal(sheet.querySelector('.nova-auth-badge, [class*="logo"], .nova-wordmark, .nova-brand-symbol, img'), null, `${mode}: no logo`);
+      assert.equal(sheet.querySelector(':scope > :not(.nova-modal-close)').className, 'nova-auth-heading', `${mode}: the heading comes first`);
+    } finally { view.unmount(); }
+  }
+  const source = fs.readFileSync(path.join(root, 'src/components/modals/AuthIntro.tsx'), 'utf8');
+  assert.doesNotMatch(source, /export function AuthBrand/, 'the brand tile is gone');
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'src/components/modals/auth-modal.css'), 'utf8'), /nova-auth-badge/);
+});

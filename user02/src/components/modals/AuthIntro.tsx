@@ -17,11 +17,6 @@ const BOARD = [
   { back: "4.10", lay: "4.30" },
 ];
 
-/** The brand mark at the top of the sign-in sheet (Apple look): the logo on a graphite tile, as it has white lettering. */
-export function AuthBrand() {
-  return <div className="nova-auth-badge"><Logo size="md" /></div>;
-}
-
 /** A quiet line under the sign-in sheet: how sign-in is protected, and the age limit. */
 export function AuthTrust() {
   const { t } = useTranslation();

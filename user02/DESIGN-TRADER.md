@@ -67,6 +67,17 @@ Card-bar titles are 12px capitals with 0.1em tracking.
   - On the home, the side column holds only the featured casino rails. It takes no room until one of them shows
     games (`.is-nosports` in nova-exchange-home.css), so an empty or missing featured category leaves no empty column.
   - The lobbies keep their 88px category rail.
+- **Sports and Matka off** (owner 2026-12-05): nothing in the panel speaks of exposure, open bets, teams or markets.
+  - Exposure and My Bets exist only while sports or matka is on (`hasOpenBetProducts`, `src/lib/openBets.ts`). The
+    header drops Exposure and Available, and the wallet sheet drops its exposure row. My Bets leaves the footer,
+    the account menu, the phone menu and the rail, and its route needs sports or matka (`RequireFeature` takes a list).
+  - My Bets and Statements show a tab only for a product that is on; a link to a hidden tab lands on the first one.
+  - With sports off the search is "Search games" (header, dialog title, hint, placeholder and empty states), and the
+    home FAQ leaves out the three exchange questions (Back/Lay, MO/BM/F, locks). With matka off too, the last
+    answer drops the exposure wording (`homeFaq.a5NoExposure`).
+  - Phones get no menu button (☰): the header is marked `.is-no-menu` and the logo keeps 12px from the edge. The
+    tab bar, the account sheet and the header's light/dark button cover what the menu held.
+  - The news ticker and the footer description are the admin's own text: change them in admin.
 
 **Card bars.** Section heads (`.nova-ex-nameplate`) are the navy desk bar in both modes. The casino lobbies are the
 exception: see Featured Lounge below.
@@ -81,6 +92,12 @@ exception: see Featured Lounge below.
 - Only one `DesktopBetSlipSidebar` is ever mounted.
 
 **Phone.** The header and tab bar are navy, and the current tab is cyan.
+- Signed out (owner 2026-12-05): one 52px band holds the menu (if any), the logo, search, light/dark, Login and
+  Register (`.is-guest` in trader.css; 82px with the news strip). The second band (wallet, Deposit) is for signed-in
+  players. Below 361px the light/dark button gives way (it is also in Settings).
+
+**Login and Register sheets.** No logo (owner 2026-12-05): the sheet opens on its heading. `AuthBrand` and the
+`.nova-auth-badge` styles are gone.
 
 ## Live Casino and Slots: Featured Lounge
 
@@ -116,7 +133,48 @@ The card shape follows the category name (`rowShape` in `lobbyModel.ts`):
   The tile passes its art to the stylesheet in `--lobby-art`.
 - See All opens a grid in the same shape.
 
+## Home: Crash Zone
+
+The owner asked on 2026-12-05 for gw's Crash Games section, with the same look, UX and behaviour. It is a port of gw's
+`CrashArena` (grandwinn-user), rewritten for this panel: `CrashZone.tsx`, `crash-zone.css` and
+`casino/useCrashGames.ts`.
+
+**Place.** On the home, after the matches and before the Casino lounge, only when casino is on.
+
+**Games.**
+- The admin sets a category's type to **Crash zone** (`CRASH`; enum value `crash`, migration 0023) and adds its games.
+- The panel reads `casinoGames(categoryType: CRASH)`, 20 at a time.
+- With no such category it reads the category named `crash-games`, as gw does. With neither, the section is left out:
+  no skeleton and no error.
+- A Crash zone category never appears among the /casino or /slots categories (user-backend `HOME_ONLY_CATEGORY_TYPES`,
+  as for the lounge).
+- Crash zone games use their normal thumbnails. There is no custom-image upload for this type.
+
+**Look.**
+- The panel is a dark night sky in both themes, with twinkling stars. The tenant colour (`--mb-red`) comes in at the
+  top right.
+- The head has a "Crash zone" pill, then "See all" with the count and the scroll arrows. Under them come the title
+  "Crash Games" and the line "Ride the rocket. Cash out before it crashes."
+- The layout follows the panel's own width (container `crash-zone`):
+  - Under 600px: the graph on top, then two rows of tiles scrolling sideways. Phones show the first 12, then a See all
+    tile with "+N more games".
+  - From 600px: the mosaic of 20 games. Every fifth game is a big tile with "Top pick". Small tiles show their name on
+    hover.
+  - From 760px: the graph (300px) sits beside the mosaic.
+
+**The crash round.**
+- The rounds crash at 2.47, 1.32, 5.86, 3.14, 11.2, 1.78, 4.05, 2.02 and 7.38x, in a loop.
+- The rocket climbs the curve while the multiplier counts up. It turns gold at 2x and pink at 10x. Then it crashes (red,
+  a burst, a shake), and the next round starts.
+- Each round shows the next of up to 8 games that have a picture: the picture behind the graph and its name in the
+  corner. A tap on the graph opens that game.
+- The round plays only while it is on screen and the tab is visible. With reduced motion, the graph shows one still
+  frame.
+
+**See all.** Opens every game in place, in a grid of 2 to 6 columns. More games load as the list scrolls, and a "More
+games" button does the same. "Show less" brings the round back.
+
 ## Checks
 
-- `node scripts/run-tests.cjs` (347 tests) and `npx tsc -b --noEmit`, both run from `user02/`.
+- `node scripts/run-tests.cjs` (359 tests) and `npx tsc -b --noEmit`, both run from `user02/`.
 - Do not run `npm install` in user02.

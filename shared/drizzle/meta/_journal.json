@@ -162,6 +162,13 @@
       "when": 1793404800006,
       "tag": "0022_pga_casino",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793404800007,
+      "tag": "0023_casino_crash_category",
+      "breakpoints": true
     }
   ]
 }

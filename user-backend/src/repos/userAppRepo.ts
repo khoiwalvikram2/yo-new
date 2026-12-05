@@ -9,7 +9,7 @@ import { settledSportsBetProfit } from '../domains/userApp/services/sportsBetDis
 import { sportsEventIdentifier } from '../domains/userApp/services/sportsEventIdentifier.js'
 import { DEPOSIT_PROOF_INLINE } from '../domains/userApp/services/depositProof.js'
 import { displayableAsset } from '@shared/utils/dataUri.js'
-import { and, asc, desc, eq, ne, gte, lte, ilike, inArray, or, isNull, isNotNull, sql, sum, getTableColumns } from 'drizzle-orm'
+import { and, asc, desc, eq, ne, gte, lte, ilike, inArray, notInArray, or, isNull, isNotNull, sql, sum, getTableColumns } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import {
   ledgerEntries,
@@ -21,6 +21,7 @@ import {
   casinoGames,
   casinoVendors,
   casinoCategoryTypeEnum,
+  casinoMainCategoryEnum,
   casinoCategories,
   casinoCategoryGames,
   whitelabelCasinoVendorSettings,
@@ -1986,6 +1987,9 @@ function lobbyMainCategories(params: { slots?: boolean; liveOnly?: boolean; incl
   return null
 }
 
+/** Category types the home page shows in their own sections (Lounge, the Crash Zone); never casino/slots lobby tabs. */
+const HOME_ONLY_CATEGORY_TYPES: Array<'lounge' | 'crash'> = ['lounge', 'crash']
+
 export async function getCasinoGamesList(params: {
   tenant: string
   search?: string
@@ -2052,7 +2056,7 @@ export async function getCasinoGamesList(params: {
       .where(and(
         eq(casinoCategories.tenantId, params.tenant),
         inArray(casinoCategories.mainCategory, lobbyMains),
-        ne(casinoCategories.type, 'lounge'),
+        notInArray(casinoCategories.type, HOME_ONLY_CATEGORY_TYPES),
         eq(casinoCategories.isActive, true)
       ))
       .limit(1)
@@ -2104,8 +2108,12 @@ export async function getCasinoGamesList(params: {
     if (catRow[0]) {
       matchedCategoryId = catRow[0].id
     } else {
-      // Fallback to mainCategory match when custom category not found
-      filters.push(eq(casinoGames.mainCategory, params.category as any))
+      // Fallback to mainCategory match when custom category not found. A name that is no main category
+      // (e.g. the Crash Zone's 'crash-games' on a tenant without that category) matches nothing; casting it
+      // to the enum would fail the whole query.
+      const mainCategory = casinoMainCategoryEnum.enumValues.find(value => value === params.category)
+      if (!mainCategory) return []
+      filters.push(eq(casinoGames.mainCategory, mainCategory))
     }
   }
   
@@ -2201,8 +2209,8 @@ export async function getCasinoGamesList(params: {
 }
 
 export async function getCasinoCategoriesList(params: { tenant: string; liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }): Promise<Array<{ name: string; type: string | null; slug: string | null; subtitle: string | null; order: number | null; iconData: string | null }>> {
-  // Lounge is a homepage collection, rather than a casino/slots navigation tab.
-  const conditions = [eq(casinoCategories.tenantId, params.tenant), eq(casinoCategories.isActive, true), ne(casinoCategories.type, 'lounge')]
+  // Lounge and Crash are homepage collections, rather than casino/slots navigation tabs.
+  const conditions = [eq(casinoCategories.tenantId, params.tenant), eq(casinoCategories.isActive, true), notInArray(casinoCategories.type, HOME_ONLY_CATEGORY_TYPES)]
   const mains = lobbyMainCategories({ slots: !params.liveOnly && params.slotsOnly, liveOnly: params.liveOnly, includeCasinoTab: params.includeCasinoTab })
   if (mains) conditions.push(inArray(casinoCategories.mainCategory, mains))
   const rows = await db

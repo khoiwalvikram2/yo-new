@@ -141,6 +141,7 @@ describe('category add-games model', () => {
   test('formats category enum labels', () => {
     expect(categoryLabel('LIVE_CASINO')).toBe('LIVE CASINO')
     expect(categoryLabel('LOUNGE')).toBe('Casino lounge')
+    expect(categoryLabel('CRASH')).toBe('Crash zone')
   })
 
   test('detects every visible filter and the default state', () => {

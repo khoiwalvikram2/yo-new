@@ -5,6 +5,7 @@ import StakePageHeader from "@/components/StakePageHeader";
 import { formatAmount, getDefaultLocale } from "@/lib/currency";
 import { usePageSEO } from "@/hooks/usePageSEO";
 import { useMyOpenBets } from "@/hooks/useMyOpenBets";
+import { useFeatureFlags } from "@/hooks/useAppSettings";
 import { groupMatkaMarkets, groupSportsMarkets, matkaGameLabel, type SportsOpenBet as BetItem } from "@/features/my-bets/model";
 import type { MatkaBet } from "@/lib/api/matka";
 import "@/styles/account/my-bets.css";
@@ -203,7 +204,11 @@ function MarketAccordion({ title, subtitle, count, to, linkLabel, children }: { 
 export default function MyBetsPage() {
   usePageSEO({ title: 'My Bets', description: 'View your open Sports and Matka bets by market' })
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'matka' ? 'matka' : 'sports'
+  const features = useFeatureFlags()
+  // Only the products the whitelabel has on get a tab (owner 2026-12-05); the route needs one of them (main.tsx).
+  const tabs = (['sports', 'matka'] as const).filter(key => key === 'sports' ? features.sportsEnabled : features.matkaEnabled)
+  const requested = params.get('tab') === 'matka' ? 'matka' : 'sports'
+  const tab = tabs.includes(requested) ? requested : tabs[0] ?? requested
   const { sports, matka } = useMyOpenBets(tab)
   const read = tab === 'sports' ? sports : matka
   const sportsGroups = useMemo(() => groupSportsMarkets(sports.data), [sports.data])
@@ -215,7 +220,7 @@ export default function MyBetsPage() {
     <StakePageHeader title="My Bets" />
     <div className="nova-mb-toolbar">
       <div className="nova-mb-tabs" role="group" aria-label="Bet category">
-        {(['sports', 'matka'] as const).map(key => <button key={key} type="button" aria-pressed={tab === key} aria-controls="my-open-bets" onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', key); return next.toString() }, { replace: true })}>
+        {tabs.map(key => <button key={key} type="button" aria-pressed={tab === key} aria-controls="my-open-bets" onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', key); return next.toString() }, { replace: true })}>
           {key === 'sports' ? <Trophy aria-hidden="true" size={18} /> : <Dices aria-hidden="true" size={18} />}{key === 'sports' ? 'Sports' : 'Matka'}
         </button>)}
       </div>

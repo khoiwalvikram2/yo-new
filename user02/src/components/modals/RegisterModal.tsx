@@ -8,7 +8,7 @@ import { notify } from "@/lib/notify";
 import TextField from "../forms/TextField";
 import OtpInput from "../forms/OtpInput";
 import ModalSurface from "./ModalSurface";
-import { AuthBrand, AuthTrust } from "./AuthIntro";
+import { AuthTrust } from "./AuthIntro";
 import { graphqlRequest } from "@/lib/graphqlClient";
 import { useAppIdentity, useFeatureFlags } from "@/hooks/useAppSettings";
 import { useUsernameBox } from "@/hooks/useUsernameBox";
@@ -197,7 +197,7 @@ export default function RegisterModal() {
     <div className="nova-auth-layout is-register">
       <section className="nova-auth-form-panel">
         <button type="button" className="nova-modal-close" aria-label={t("common.close")} onClick={closeAuthModal}><X size={18} aria-hidden="true" /></button>
-        <AuthBrand />
+        {/* No logo in the sheet (owner 2026-12-05): it opens on the heading. */}
         <header className="nova-auth-heading"><h2 id="register-modal-title">{title}</h2><p>{otpSent ? t("auth.verifyDescription") : t("auth.registerDescription")}</p></header>
         <form onSubmit={handleSubmit} className="nova-auth-form" aria-busy={isSubmitting}>
           <div className="nova-auth-row">

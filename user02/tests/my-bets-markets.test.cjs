@@ -24,6 +24,8 @@ function harness(options = {}) {
     '@/lib/api/user': { getUserBets: input => { calls.sports.push(input); return (options.sports || (() => Promise.resolve(ok([]))))(input); } },
     '@/lib/api/matka': { getMyMatkaBets: input => { calls.matka.push(input); return (options.matka || (() => Promise.resolve(ok([]))))(input); } },
     '@/hooks/usePageSEO': { usePageSEO() {} },
+    // My Bets shows a tab per enabled product (owner 2026-12-05); options.features narrows them.
+    '@/hooks/useAppSettings': { useFeatureFlags: () => ({ sportsEnabled: true, matkaEnabled: true, ...options.features }) },
     '@/components/StakePageHeader': { __esModule: true, default: ({ title }) => React.createElement('h1', null, title) },
     '@/lib/currency': { formatAmount: value => `INR ${Number(value).toFixed(2)}`, getDefaultLocale: () => 'en-IN' },
   }, { window, document, localStorage, URLSearchParams: dom.window.URLSearchParams });
@@ -135,4 +137,22 @@ test('a market accordion is keyboard-operable without nesting its View link insi
   fireEvent.click(toggle); assert.equal(toggle.getAttribute('aria-expanded'), 'false'); assert.equal(view.queryByRole('table'), null);
   assert.ok(view.getByRole('link', { name: 'View Event' }));
   fireEvent.click(toggle); assert.ok(view.getByRole('table'));
+});
+
+test('only enabled products get a tab: sports off opens Matka and never reads sports bets (owner 2026-12-05)', async () => {
+  const view = harness({ features: { sportsEnabled: false }, matka: async () => ok([matkaBet()]) });
+  await waitFor(() => assert.equal(view.container.querySelectorAll('.nova-mb-group').length, 1));
+  const tabs = [...view.container.querySelectorAll('.nova-mb-tabs button')].map(button => button.textContent);
+  assert.deepEqual(tabs, ['Matka'], 'no Sports tab while sports is off');
+  assert.equal(view.calls.sports.length, 0, 'no sports read');
+  assert.ok(view.calls.matka.length > 0);
+  cleanup();
+  const asked = harness({ url: '/my-bets?tab=sports', features: { sportsEnabled: false }, matka: async () => ok([]) });
+  await waitFor(() => assert.ok(asked.calls.matka.length > 0, 'a Sports link lands on Matka'));
+  assert.equal(asked.calls.sports.length, 0);
+  cleanup();
+  const sportsOnly = harness({ features: { matkaEnabled: false }, url: '/my-bets?tab=matka' });
+  await waitFor(() => assert.ok(sportsOnly.calls.sports.length > 0, 'a Matka link lands on Sports while matka is off'));
+  assert.deepEqual([...sportsOnly.container.querySelectorAll('.nova-mb-tabs button')].map(button => button.textContent), ['Sports']);
+  assert.equal(sportsOnly.calls.matka.length, 0);
 });

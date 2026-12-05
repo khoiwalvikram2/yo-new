@@ -1,5 +1,5 @@
 export type CasinoMainCategory = 'LIVE_CASINO' | 'CASINO' | 'SLOTS'
-export type CasinoCategoryType = 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE'
+export type CasinoCategoryType = 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE' | 'CRASH'
 export type QuickFilter = 'all' | 'enabled' | 'disabled' | 'premium' | 'selected'
 export type CategoryFilter = 'all' | 'in-categories' | 'not-in-categories'
 export type GameSort = 'name' | 'vendor' | 'rtp' | 'popular'
@@ -172,6 +172,7 @@ export function shouldLoadNextPage({
 
 export function categoryLabel(value: string) {
   if (value === 'LOUNGE') return 'Casino lounge'
+  if (value === 'CRASH') return 'Crash zone'
   return value.replaceAll('_', ' ')
 }
 

@@ -72,6 +72,14 @@ function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
   const features = useFeatureFlags()
   const sportsEnabled = features?.sportsEnabled ?? true
   const casinoEnabled = features?.casinoEnabled ?? true
+  // With sports off nothing here may speak of teams, events or markets (owner 2026-12-05): it is a game search.
+  const searchTitle = sportsEnabled ? t('nova.searchTeamsMarkets') : t('nova.searchGames', { defaultValue: 'Search games' })
+  const searchHint = sportsEnabled
+    ? t('userPanel.searchHint', { defaultValue: 'Find events and casino games' })
+    : t('userPanel.searchHintGames', { defaultValue: 'Find casino games and providers' })
+  const searchPlaceholder = sportsEnabled
+    ? t('userPanel.searchPlaceholder', { defaultValue: 'Search events, games or providers…' })
+    : t('userPanel.searchPlaceholderGames', { defaultValue: 'Search games or providers…' })
 
   // Casino results state
   const [casinoLoading, setCasinoLoading] = useState(false)
@@ -273,8 +281,8 @@ function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                   <Search className="h-[18px] w-[18px]" />
                 </div>
                 <div>
-                  <h2 id="search-modal-title" className="text-base font-semibold text-[color:var(--mb-ink)]">{t('nova.searchTeamsMarkets')}</h2>
-                  <p className="text-xs text-[color:var(--mb-muted)] mt-0.5">{t('userPanel.searchHint', { defaultValue: 'Find events and casino games' })}</p>
+                  <h2 id="search-modal-title" className="text-base font-semibold text-[color:var(--mb-ink)]">{searchTitle}</h2>
+                  <p className="text-xs text-[color:var(--mb-muted)] mt-0.5">{searchHint}</p>
                 </div>
               </div>
               <button
@@ -296,10 +304,10 @@ function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                 </div>
                 <input
                   ref={inputRef}
-                  aria-label={t('nova.searchTeamsMarkets')}
+                  aria-label={searchTitle}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t('userPanel.searchPlaceholder', { defaultValue: 'Search events, games or providers…' })}
+                  placeholder={searchPlaceholder}
                   className="w-full h-11 pl-10 sm:pl-16 pr-12 border border-[color:var(--mb-line-2)] bg-[color:var(--mb-field)] text-[color:var(--mb-ink)] text-[15px] placeholder-[color:var(--mb-faint)] focus:outline-none focus:border-[color:var(--mb-focus)] focus:ring-[3px] focus:ring-[color:var(--mb-focus-ring)] transition-colors duration-200"
                 />
                 {query.length > 0 && (
@@ -327,7 +335,11 @@ function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
               <p className="text-sm text-[color:var(--subtle)] max-w-md">
                 {!sportsEnabled && !casinoEnabled
                   ? 'Search is not available for this site.'
-                  : 'Search for sports events, casino games, slots, providers, and more. Try "IPL" or "Roulette".'}
+                  : !sportsEnabled
+                    ? 'Search casino games, slots and providers. Try "Roulette" or "Teen Patti".'
+                    : !casinoEnabled
+                      ? 'Search for sports events, teams and leagues. Try "IPL".'
+                      : 'Search for sports events, casino games, slots, providers, and more. Try "IPL" or "Roulette".'}
               </p>
             </div>
           ) : waitingForQuery || ((casinoLoading || sportsLoading) && !hasResults) ? (
@@ -349,7 +361,11 @@ function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
               <p className="text-sm text-[color:var(--subtle)] max-w-md">
                 {!sportsEnabled && !casinoEnabled
                   ? 'Search has no modules enabled for this site.'
-                  : 'Try adjusting your search terms. Popular searches: "Cricket", "Slots", "Evolution".'}
+                  : !sportsEnabled
+                    ? 'Try adjusting your search terms. Popular searches: "Roulette", "Slots", "Evolution".'
+                    : !casinoEnabled
+                      ? 'Try adjusting your search terms. Popular searches: "Cricket", "IPL", "Football".'
+                      : 'Try adjusting your search terms. Popular searches: "Cricket", "Slots", "Evolution".'}
               </p>
             </div>
           ) : (

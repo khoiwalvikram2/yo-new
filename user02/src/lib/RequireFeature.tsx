@@ -1,9 +1,12 @@
 import { Navigate } from 'react-router-dom'
 import { useAppSettings } from '../hooks/useAppSettings'
 
+type FeatureKey = 'sportsEnabled' | 'casinoEnabled' | 'matkaEnabled' | 'agentsEnabled' | 'referralsEnabled' | 'bonusesEnabled'
+
 type RequireFeatureProps = {
   children: React.ReactNode
-  feature: 'sportsEnabled' | 'casinoEnabled' | 'matkaEnabled' | 'agentsEnabled' | 'referralsEnabled' | 'bonusesEnabled'
+  /** One feature, or a list of which any one is enough (My Bets: sports or matka). */
+  feature: FeatureKey | readonly FeatureKey[]
   fallback?: React.ReactNode
 }
 
@@ -17,7 +20,8 @@ export default function RequireFeature({ children, feature, fallback }: RequireF
     return null
   }
 
-  const isEnabled = parsedSettings.features[feature] ?? false
+  const keys: readonly FeatureKey[] = typeof feature === 'string' ? [feature] : feature
+  const isEnabled = keys.some(key => parsedSettings.features[key] ?? false)
 
   if (!isEnabled) {
     if (fallback) {

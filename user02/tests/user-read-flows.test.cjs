@@ -24,6 +24,8 @@ const common = {
   '@/hooks/usePageSEO': { usePageSEO() {} },
   '@/components/StakePageHeader': mod(({ title }) => React.createElement('h1', null, title)),
   '@/lib/currency': { formatAmount: String, getDefaultLocale: () => 'en-IN' },
+  // Every product on: My Bets and Statements show a tab per enabled product.
+  '@/hooks/useAppSettings': { useFeatureFlags: () => ({ sportsEnabled: true, casinoEnabled: true, matkaEnabled: true }) },
 };
 const bet = (id, eventId = 'event') => ({ id, eventId, eventName: id, selection: id, side: 'back', type: 'back', odds: 2, stake: 50, status: 'matched', createdAt: '2026-10-24T00:00:00Z' });
 test.afterEach(() => { cleanup(); localStorage.clear(); document.body.innerHTML = ''; document.head.innerHTML = ''; });

@@ -285,6 +285,33 @@ html body .nova-slip-dock .nova-slip-empty { display: flex; align-items: center;
   html .nova-shell-matchbook.nova-shell-nosports { grid-template-columns: minmax(0, 1fr); }
   html .nova-shell-matchbook.nova-shell-nosports > .nova-workspace { grid-column: 1; }
 }
+/* Sports and Matka off (owner 2026-12-05): the phone header has no menu button (Topbar), so the logo keeps the 12px
+   the profile button keeps on the right instead of meeting the screen edge. */
+@media (max-width: 800px) {
+  html .nova-shell-matchbook .nova-topbar.is-no-menu .nova-header-logo { margin-left: 8px; }
+
+  /* Signed out on phones (owner 2026-12-05): the logo, Login and Register share one band. The second band (wallet,
+     Deposit) is for signed-in players only, so the header is 52px (82px with the news strip). */
+  html .nova-shell-matchbook:has(> .nova-topbar.is-guest) { --header-height: 52px; }
+  html .nova-shell-matchbook:has(> .nova-topbar.is-guest .nova-news-ticker) { --header-height: 82px; }
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-topbar-row,
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-topbar-inner:has(.nova-news-ticker) > .nova-topbar-row {
+    grid-template-rows: 52px;
+    grid-template-areas: "menu logo search theme profile";
+    height: 52px;
+  }
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-auth-actions { display: flex; grid-area: profile; gap: 6px; height: 34px; margin: 0 10px 0 2px; }
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-auth-actions button { width: auto; padding: 0 14px; font-size: 13px; white-space: nowrap; }
+  /* Room for both buttons: the logo shrinks inside its column, the two icons are a little narrower. */
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-header-logo { max-width: 124px; }
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-header-logo :is(img, .nova-logo-image) { max-width: 100%; max-height: 28px; }
+  html .nova-shell-matchbook .nova-topbar.is-guest :is(.nova-mobile-search, .nova-header-theme .nova-theme-icon) { width: 36px; min-width: 36px; }
+}
+@media (max-width: 360px) {
+  /* Small phones: light/dark stays in Settings, so the buttons keep their size. */
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-header-theme { display: none; }
+  html .nova-shell-matchbook .nova-topbar.is-guest .nova-auth-actions button { padding: 0 11px; }
+}
 html .nova-shell-matchbook > .nova-lobby-sidebar {
   grid-column: 1;
   grid-row: 2 / -1;

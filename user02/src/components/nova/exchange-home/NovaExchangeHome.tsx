@@ -6,6 +6,7 @@ import type { EventItem, SportType } from '@/types'
 import { useFeatureFlags, useLogo, useParsedSettings, useSportsIconStyle } from '../../../hooks/useAppSettings'
 import { useSportsEventsData } from '../../sports/useSportsEventsData'
 import CasinoLounge from './CasinoLounge'
+import CrashZone from './CrashZone'
 import FeaturedGameRail from './FeaturedGameRail'
 import GameStrip from './GameStrip'
 import HomeFaq from './HomeFaq'
@@ -290,6 +291,8 @@ export default function NovaExchangeHome() {
       <PopularNavigation onInPlay={reload} />
       {features.sportsEnabled && <SportsGames events={events} loading={loading} error={error} onRetry={reload} />}
       {features.casinoEnabled && <>
+        {/* The Crash Zone sits under the matches, above the lounge, as on gw (owner 2026-12-05). */}
+        <CrashZone />
         <CasinoLounge />
         <GameStrip kind="live" title={t('nav.liveCasino')} allTo="/casino" />
         <GameStrip kind="slots" title={t('nav.slots')} allTo="/slots" />

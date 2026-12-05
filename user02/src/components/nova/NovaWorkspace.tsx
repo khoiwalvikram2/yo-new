@@ -6,6 +6,7 @@ import type { EventItem } from '@/types'
 import { useAuth } from '../../lib/auth'
 import { useAppIdentity, useFeatureFlags, useParsedSettings } from '../../hooks/useAppSettings'
 import { formatAmount } from '../../lib/currency'
+import { hasOpenBetProducts } from '../../lib/openBets'
 import ThemeSwitch from '../ThemeSwitch'
 import ChangePasswordModal from '../modals/ChangePasswordModal'
 import AccountLinks from './AccountLinks'
@@ -125,7 +126,8 @@ function NovaPanels({ mobileNavigation = false }: { mobileNavigation?: boolean }
         <div className="nova-utility-group">
           {actions.filter(({ key }) => key === 'matches').map(({ key, label, icon: Icon }) => <button key={key} type="button" aria-label={label}
             aria-haspopup="dialog" aria-pressed={panel === key} title={label} onClick={event => toggle(key, event.currentTarget)}><Icon size={20} /><span>{label}</span></button>)}
-          <Link to="/my-bets" aria-label={t('nav.myBets')} title={t('nav.myBets')} aria-current={pathname.startsWith('/my-bets') ? 'page' : undefined}><Ticket size={20} /><span>{t('nav.myBets')}</span></Link>
+          {/* My Bets lists open sports and matka bets only (lib/openBets). */}
+          {hasOpenBetProducts(features) && <Link to="/my-bets" aria-label={t('nav.myBets')} title={t('nav.myBets')} aria-current={pathname.startsWith('/my-bets') ? 'page' : undefined}><Ticket size={20} /><span>{t('nav.myBets')}</span></Link>}
         </div>
         <div className="nova-utility-group">
           {actions.filter(({ key }) => key === 'controls' || key === 'support').map(({ key, label, icon: Icon }) => <button key={key} type="button" aria-label={label}
@@ -200,8 +202,9 @@ export function NovaMatchDesk({ events = [], loading = false, error = null }: { 
       <header><Wallet size={18} /><h3>{t('nova.yourWallet')}</h3></header>
       {isAuthenticated ? <>
         {/* A credit player's chips are the wallet cash, so the card shows them the cash player's figures. */}
+        {/* Exposure only while a matka bet can be open (sports is off in this branch); lib/openBets. */}
         <dl><div><dt>{t('nova.mainBalance')}</dt><dd>{formatAmount(Number(user?.balance ?? 0))}</dd></div>
-          <div><dt>{t('nova.openExposure')}</dt><dd>{formatAmount(Math.abs(Number(user?.exposure ?? 0)))}</dd></div></dl>
+          {hasOpenBetProducts(features) && <div><dt>{t('nova.openExposure')}</dt><dd>{formatAmount(Math.abs(Number(user?.exposure ?? 0)))}</dd></div>}</dl>
         <Link to="/statements" className="nova-text-link">{t('nova.viewStatements')} <ArrowRight size={15} /></Link>
         {/* Only the upline deposits or withdraws a credit player's chips, so they get a note instead of funding. */}
         {credit ? <p className="nova-wallet-note">{t('wallet.chipsManagedByAgent')}</p>

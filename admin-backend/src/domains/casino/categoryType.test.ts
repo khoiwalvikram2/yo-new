@@ -5,13 +5,15 @@ import { parse } from 'graphql'
 import { toCasinoCategoryDbType, toCasinoCategoryType, type CasinoCategoryType } from './categoryType.js'
 
 describe('Casino category type contract', () => {
-  const types: CasinoCategoryType[] = ['GENERAL', 'TOP', 'FEATURED', 'LOUNGE']
+  const types: CasinoCategoryType[] = ['GENERAL', 'TOP', 'FEATURED', 'LOUNGE', 'CRASH']
 
   it('round-trips Casino lounge and existing category types for create, update and queries', () => {
     for (const type of types) {
       assert.equal(toCasinoCategoryType(toCasinoCategoryDbType(type)), type)
     }
     assert.equal(toCasinoCategoryDbType('LOUNGE'), 'lounge')
+    assert.equal(toCasinoCategoryDbType('CRASH'), 'crash')
+    assert.equal(toCasinoCategoryType('crash'), 'CRASH')
   })
 
   it('keeps the existing general default when create omits the category type', () => {

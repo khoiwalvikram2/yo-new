@@ -9,7 +9,7 @@ import { notify } from "@/lib/notify";
 import TextField from "../forms/TextField";
 import OtpInput from "../forms/OtpInput";
 import ModalSurface from "./ModalSurface";
-import { AuthBrand, AuthTrust } from "./AuthIntro";
+import { AuthTrust } from "./AuthIntro";
 
 const RESEND_MAX = 120;
 
@@ -185,7 +185,7 @@ export default function LoginModal() {
     <div className="nova-auth-layout">
       <section className="nova-auth-form-panel">
         <button type="button" className="nova-modal-close" aria-label={t("common.close")} onClick={closeAuthModal}><X size={18} aria-hidden="true" /></button>
-        <AuthBrand />
+        {/* No logo in the sheet (owner 2026-12-05): it opens on the heading. */}
         <header className="nova-auth-heading"><h2 id="login-modal-title">{title}</h2><p>{forgotPasswordMode ? t("auth.resetDescription") : byUsername ? t("auth.loginDescriptionUsername") : t("auth.loginDescription")}</p></header>
         <form onSubmit={handleSubmit} className="nova-auth-form" aria-busy={isSubmitting}>
           {showMethods && <div className="nova-auth-method" role="group" aria-label={t("auth.loginMethod")}>

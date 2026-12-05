@@ -4,6 +4,7 @@ import { ArrowDownCircle, ArrowUpCircle, FileText, Gift, Lock, LogOut, Ticket, U
 import { useAuth } from '../../lib/auth'
 import { useFeatureFlags, useParsedSettings } from '../../hooks/useAppSettings'
 import { formatAmount } from '../../lib/currency'
+import { hasOpenBetProducts } from '../../lib/openBets'
 
 /**
  * The signed-in "Your account" list, shared by the rail drawer (NovaWorkspace, 801px and up) and the header's
@@ -44,7 +45,8 @@ export default function AccountLinks({ onClose, onChangePassword, onLogout }: { 
       {referrals && <Link to="/referral" data-tone="violet" onClick={onClose}>{t('referral.title')} <Users size={17} /></Link>}
       <hr className="nova-panel-divider" />
     </>}
-    <Link to="/my-bets" data-tone="teal" onClick={onClose}>{t('nav.myBets')} <Ticket size={17} /></Link>
+    {/* My Bets lists open sports and matka bets only. */}
+    {hasOpenBetProducts(features) && <Link to="/my-bets" data-tone="teal" onClick={onClose}>{t('nav.myBets')} <Ticket size={17} /></Link>}
     <Link to="/statements" data-tone="blue" onClick={onClose}>{t('nav.statements')} <FileText size={17} /></Link>
     <Link to="/settings" data-tone="cyan" onClick={onClose}>{t('nova.accountSettings')} <UserRound size={17} /></Link>
     <button type="button" className="nova-panel-action" data-tone="amber" onClick={onChangePassword}>{t('settings.changePassword')} <Lock size={17} /></button>

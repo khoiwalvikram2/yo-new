@@ -581,7 +581,7 @@ export async function getGapCasinoUrl(gameId: string, walletType?: 'balance' | '
 export async function getCasinoGames(params?: {
   slots?: boolean
   category?: string
-  categoryType?: 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE'
+  categoryType?: 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE' | 'CRASH'
   provider?: string
   providers?: string[]
   search?: string

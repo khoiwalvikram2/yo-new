@@ -17,6 +17,7 @@ import {
   useSEO,
   useSocialLinks,
 } from "../hooks/useAppSettings";
+import { hasOpenBetProducts } from "../lib/openBets";
 import "./footer-matchbook.css";
 
 const SOCIAL_PLATFORMS = [
@@ -178,7 +179,7 @@ export default function Footer() {
         </FooterGroup>
 
         <FooterGroup id="footer-account" title={t("footer.account")}>
-          <FooterLink to="/my-bets">{t("footer.myBets")}</FooterLink>
+          {hasOpenBetProducts(features) && <FooterLink to="/my-bets">{t("footer.myBets")}</FooterLink>}
           <FooterLink to="/statements">{t("footer.statements")}</FooterLink>
           <FooterLink to="/settings">{t("footer.settings")}</FooterLink>
           {features.referralsEnabled && <FooterLink to="/referral">{t("footer.referral")}</FooterLink>}

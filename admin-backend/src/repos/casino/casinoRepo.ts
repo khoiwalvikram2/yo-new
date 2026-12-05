@@ -1938,7 +1938,8 @@ export async function provisionDefaultCasinoCategoriesForTenant(
       const categories = await listCasinoCategoriesDb(targetTenant, main)
       const gameIds = eligibleByMain.get(main) ?? []
       for (const cat of categories) {
-        if (cat.type === 'lounge') continue
+        // Lounge and Crash hold games the admin picks; every eligible game would flood the home sections.
+        if (cat.type === 'lounge' || cat.type === 'crash') continue
         const { inserted } = await assignGamesToCategoryDb(targetTenant, cat.id, gameIds)
         result.gamesAssigned += inserted
       }

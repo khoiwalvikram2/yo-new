@@ -20,6 +20,7 @@ import ThemeSwitch from "./ThemeSwitch";
 import { NovaNavigationButton, PANEL_CHANGE_EVENT, TOGGLE_PANEL_EVENT, type TogglePanelDetail } from "./nova/NovaWorkspace";
 import AccountLinks from "./nova/AccountLinks";
 import { useFeatureFlags, useParsedSettings } from "../hooks/useAppSettings";
+import { hasOpenBetProducts } from "../lib/openBets";
 import "./topbar-controls.css";
 
 /** Shown in the desktop search pill; the Ctrl/⌘+K listener in Topbar below opens search. */
@@ -72,6 +73,14 @@ export default function Topbar() {
   const parsedSettings = useParsedSettings();
   const hideDW = parsedSettings.hideDW ?? false;
   const navItems = getPopularNavigation(features);
+  // Exposure exists only while sports or matka bets can be open; with both off the header leaves it out, and the
+  // Available figure with it (it equals the main wallet then). Owner 2026-12-05.
+  const showExposure = hasOpenBetProducts(features);
+  // The search finds teams and markets only when sports is on; otherwise it is a game search.
+  const searchLabel = features.sportsEnabled ? t('nova.searchTeamsMarkets') : t('nova.searchGames', { defaultValue: 'Search games' });
+  // The phone menu is for sports and the Matka tile; with both off the tab bar, the account sheet and the header's own
+  // light/dark button cover the rest, so there is no menu button (owner 2026-12-05).
+  const showMenu = Boolean(features.sportsEnabled || features.matkaEnabled);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const phoneHeader = usePhoneHeader();
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
@@ -241,14 +250,14 @@ export default function Topbar() {
 
   return (
     <header
-      className="nova-topbar sticky top-0 z-[100]" aria-label={t('nova.yourWorkspace')}
+      className={`nova-topbar${showMenu ? "" : " is-no-menu"}${isAuthenticated ? "" : " is-guest"} sticky top-0 z-[100]`} aria-label={t('nova.yourWorkspace')}
       data-ui-radius="square"
     >
       {/* The dark bar runs edge to edge: both frames are square, or the shared radius policy rounds them (owner 2026-12-04). */}
       <div className="nova-topbar-inner flex-1 w-full" data-ui-radius="square">
       <div className="nova-topbar-row relative flex items-center justify-between" data-ui-radius="square">
         <div className="nova-header-left flex items-center min-w-0">
-          <NovaNavigationButton />
+          {showMenu && <NovaNavigationButton />}
           <Logo className="nova-header-logo" />
         </div>
 
@@ -275,16 +284,16 @@ export default function Topbar() {
           type="button"
           disabled={Boolean(user?.requirePasswordReset)}
           aria-haspopup="dialog"
-          aria-label={t('nova.searchTeamsMarkets')}
+          aria-label={searchLabel}
           aria-keyshortcuts="Control+K Meta+K"
           onClick={() => { setIsWalletDropdownOpen(false); setIsUserDropdownOpen(false); setIsSearchOpen(true) }}
           className={`nova-header-search ${phoneHeader ? "nova-mobile-search" : "nova-desktop-search"}`}
-          title={phoneHeader ? undefined : t('nova.searchTeamsMarkets')}
+          title={phoneHeader ? undefined : searchLabel}
         >
           <Search aria-hidden="true" />
-          <span className="sr-only">{t('nova.searchTeamsMarkets')}</span>
+          <span className="sr-only">{searchLabel}</span>
           {!phoneHeader && <>
-            <span className="nova-search-label" aria-hidden="true">{t('nova.searchTeamsMarkets')}</span>
+            <span className="nova-search-label" aria-hidden="true">{searchLabel}</span>
             <kbd aria-hidden="true">{SEARCH_SHORTCUT}</kbd>
           </>}
         </button>
@@ -310,8 +319,10 @@ export default function Topbar() {
                     : activeWallet === "referralBonus" ? 'Referral Bonus' : t('wallet.bonus')}</small>
                   <strong>{formatAmount(getWalletBalance())}</strong>
                 </span>
-                <span className="nova-wallet-exposure"><small>{t('wallet.exposure')}</small><strong>{formatAmount(Math.abs(exposure))}</strong></span>
-                <span className="nova-wallet-available"><small>{t('financial.available')}</small><strong>{formatAmount(Math.max(0, mainBalance - Math.abs(exposure)))}</strong></span>
+                {showExposure && <>
+                  <span className="nova-wallet-exposure"><small>{t('wallet.exposure')}</small><strong>{formatAmount(Math.abs(exposure))}</strong></span>
+                  <span className="nova-wallet-available"><small>{t('financial.available')}</small><strong>{formatAmount(Math.max(0, mainBalance - Math.abs(exposure)))}</strong></span>
+                </>}
                 <ChevronDown className={`nova-wallet-chevron ${isWalletDropdownOpen ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
 
@@ -360,10 +371,10 @@ export default function Topbar() {
                       ))}
                     </div>
 
-                    <div className="nova-wallet-exposure-row">
+                    {showExposure && <div className="nova-wallet-exposure-row">
                       <span><BarChart3 aria-hidden="true" />{t('wallet.exposure')}</span>
                       <strong className={exposure !== 0 ? 'is-out' : undefined}>{exposure < 0 ? '−' : ''}{formatAmount(Math.abs(exposure))}</strong>
-                    </div>
+                    </div>}
                   </div>
                 </div>
               )}

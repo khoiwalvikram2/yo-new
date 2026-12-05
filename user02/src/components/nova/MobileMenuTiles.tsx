@@ -6,6 +6,7 @@ import { useFeatureFlags, useSportsIconStyle } from '../../hooks/useAppSettings'
 import { sportIcon, sportIconClass } from './exchange-home/exchangeShared'
 import { ALL_SPORTS_SIDEBAR } from '../sports/allSportsList'
 import { ChipIcon, CherriesIcon, MatkaIcon } from './productIcons'
+import { hasOpenBetProducts } from '../../lib/openBets'
 import './mobile-menu.css'
 
 /** The four sports the menu leads with, then In-Play (owner 2026-11-02: a "Top 5 sports" row). */
@@ -44,7 +45,7 @@ export default function MobileMenuTiles({ onNavigate }: { onNavigate: () => void
       { key: 'casino', to: '/casino', label: t('nav.liveCasino'), icon: <ChipIcon /> },
       { key: 'slots', to: '/slots', label: t('nav.slots'), icon: <CherriesIcon /> },
     ] : []),
-    { key: 'my-bets', to: '/my-bets', label: t('nav.myBets'), icon: <Ticket /> },
+    ...(hasOpenBetProducts(features) ? [{ key: 'my-bets', to: '/my-bets', label: t('nav.myBets'), icon: <Ticket /> }] : []),
   ]
 
   return <div className="nova-mm">

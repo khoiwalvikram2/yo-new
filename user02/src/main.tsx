@@ -110,7 +110,10 @@ const router = createBrowserRouter([
             path: 'my-bets', 
             element: (
               <RequireAuth>
-                <MyBetsPage />
+                {/* Open sports and matka bets only: with both off there is nothing to list (owner 2026-12-05). */}
+                <RequireFeature feature={['sportsEnabled', 'matkaEnabled']}>
+                  <MyBetsPage />
+                </RequireFeature>
               </RequireAuth>
             )
           },
