@@ -127,7 +127,7 @@ export function periodName(preset: DateRangePreset, period: IsoRange): string {
 }
 
 const COMPARISON: Partial<Record<DateRangePreset, string>> = {
-  today: 'vs this time yesterday',
+  today: 'vs yesterday',
   last7days: 'vs previous 7 days',
   last30days: 'vs previous 30 days',
 }
@@ -137,6 +137,13 @@ const COMPARISON: Partial<Record<DateRangePreset, string>> = {
 export function comparisonText(preset: DateRangePreset, previous: IsoRange, running = true): string {
   if (preset === 'today' && !running) return 'vs the day before'
   return COMPARISON[preset] ?? `vs ${rangeText(previous)}`
+}
+
+/** The fuller words behind a short comparison, for its tooltip: a running period is compared up to the same time. */
+export function comparisonHint(preset: DateRangePreset, running: boolean): string | undefined {
+  if (!running) return undefined
+  if (preset === 'today') return 'Compared with yesterday up to this time of day'
+  return 'Compared with the period before, up to the same point'
 }
 
 /** Evening runs on past midnight to 4:59, as a late shift would say it. */

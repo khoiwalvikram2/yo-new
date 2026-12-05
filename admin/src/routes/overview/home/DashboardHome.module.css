@@ -27,7 +27,7 @@
   margin: 0;
   font-size: var(--t-title);
   line-height: var(--l-title);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -.02em;
   color: var(--ink);
   overflow-wrap: anywhere;

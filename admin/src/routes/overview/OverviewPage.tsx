@@ -6,11 +6,6 @@ import clsx from 'clsx';
    are the ones the mockup does specify: a .stile in a snapshot row and a .ftile in a feed row. */
 import {
   IconRefresh,
-  IconChartPie,
-  IconTrophy,
-  IconClock,
-  IconUsers,
-  IconChartLine,
   IconInfoCircle,
   IconAlertCircle,
   IconShieldLock,
@@ -102,17 +97,14 @@ function canViewDashboardTab(
   return false;
 }
 
-/* The five tabs, same order and same copy. The Font Awesome glyphs are gone and with them the
-   four hardcoded hex values they were tinted with: a .seg button's glyph takes the button's own
-   colour, so it moves through --ink-2 / --ink / --acc-on with the label as the mockup intends,
-   and nothing on this row paints a colour of its own any more. */
-const TAB_OPTIONS_BASE: { value: TabKey; label: string; icon: ReactNode }[] = [
-  { value: 'overview', label: 'Overview', icon: <IconChartPie size={15} stroke={1.75} /> },
-  { value: 'details', label: 'Details', icon: <IconChartLine size={15} stroke={1.75} /> },
-  { value: 'players', label: 'Players', icon: <IconUsers size={15} stroke={1.75} /> },
-  { value: 'financial', label: 'Financial', icon: <IconChartLine size={15} stroke={1.75} /> },
-  { value: 'agents', label: 'Agents', icon: <IconTrophy size={15} stroke={1.75} /> },
-  { value: 'time', label: 'Time', icon: <IconClock size={15} stroke={1.75} /> },
+/* The tabs, same order and same copy. Words only: the mockup's tab row has no glyphs. */
+const TAB_OPTIONS_BASE: { value: TabKey; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'details', label: 'Details' },
+  { value: 'players', label: 'Players' },
+  { value: 'financial', label: 'Financial' },
+  { value: 'agents', label: 'Agents' },
+  { value: 'time', label: 'Time' },
 ];
 
 const EMPTY_PERMISSIONS: { domain: string; actions: string[] }[] = [];

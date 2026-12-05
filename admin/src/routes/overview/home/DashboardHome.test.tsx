@@ -102,10 +102,10 @@ describe('DashboardHome', () => {
     await within(revenue).findByText('Live: updates every minute.')
     assert.ok(screen.getByRole('heading', { level: 3, name: 'Net revenue' }))
     // While today runs the server counts yesterday's bets up to this time, so the pill compares like with like.
-    assert.match((await within(revenue).findByText('vs this time yesterday')).textContent ?? '', /12\.5%/)
+    assert.match((await within(revenue).findByText('vs yesterday')).textContent ?? '', /12\.5%/)
     const flow = card('Deposits and withdrawals')
     assert.match((await within(flow).findByText(/net/)).textContent ?? '', /9\.1%.*net/)
-    assert.ok(within(flow).getByText('vs this time yesterday'))
+    assert.ok(within(flow).getByText('vs yesterday'))
     assert.ok(card('Paid out by method'))
     assert.ok(await screen.findByRole('group', { name: /Deposits and withdrawals by day/ }))
   })
@@ -129,7 +129,7 @@ describe('DashboardHome', () => {
     }
     assert.equal(screen.queryByText(/Nothing paid out/) === null, true)
     // The cards fed by the other queries still draw.
-    await within(card('Deposits and withdrawals')).findByText('vs this time yesterday')
+    await within(card('Deposits and withdrawals')).findByText('vs yesterday')
   })
 
   test('"Nothing paid out" only when the period really paid nothing', async () => {
@@ -182,8 +182,8 @@ describe('DashboardHome', () => {
     await within(card('Net revenue')).findByText('Live: updates every minute.')
     await within(card('Payout queue')).findByText('12')
     await screen.findByRole('group', { name: /Deposits and withdrawals by day/ })
-    // The two totals are not like with like: no "+12.5%" and no "vs this time yesterday".
-    assert.equal(screen.queryByText('vs this time yesterday') === null, true)
+    // The two totals are not like with like: no "+12.5%" and no "vs yesterday".
+    assert.equal(screen.queryByText('vs yesterday') === null, true)
     assert.equal(screen.queryByText(/12\.5%/) === null, true)
   })
 
@@ -192,7 +192,7 @@ describe('DashboardHome', () => {
     mount(<DashboardHome platformWide />, {
       kpis: [{ ...KPIS(486000, 300), leftOut: ['Royal Bet'] }, { ...KPIS(432000, 275), leftOut: ['Royal Bet'] }],
     })
-    assert.match((await within(card('Net revenue')).findByText('vs this time yesterday')).textContent ?? '', /12\.5%/)
+    assert.match((await within(card('Net revenue')).findByText('vs yesterday')).textContent ?? '', /12\.5%/)
   })
 
   test('a part the figures could not read is named in one line, and the comparison pills hide', async () => {
@@ -205,7 +205,7 @@ describe('DashboardHome', () => {
     assert.ok(line.compareDocumentPosition(card('Net revenue')) & Node.DOCUMENT_POSITION_FOLLOWING, 'the line comes before the cards')
     await within(card('Net revenue')).findByText('Live: updates every minute.')
     await screen.findByRole('group', { name: /Deposits and withdrawals by day/ })
-    assert.equal(screen.queryByText('vs this time yesterday') === null, true)
+    assert.equal(screen.queryByText('vs yesterday') === null, true)
     // The figure itself still shows.
     assert.ok(within(card('Payout queue')).getByText('12'))
   })
@@ -218,7 +218,7 @@ describe('DashboardHome', () => {
     await within(card('Net revenue')).findByText('Live: updates every minute.')
     await within(card('Payout queue')).findByText('12')
     await screen.findByRole('group', { name: /Deposits and withdrawals by day/ })
-    assert.equal(screen.queryByText('vs this time yesterday') === null, true)
+    assert.equal(screen.queryByText('vs yesterday') === null, true)
     assert.equal(screen.queryByText(/could not be read/) === null, true)
   })
 
@@ -314,14 +314,14 @@ describe('DashboardHead', () => {
     useDashboardStore.getState().setDateRangePreset('today')
     mount(<DashboardHome />, { kpiErrors: true })
     await within(card('Payout queue')).findByText('12')
-    await within(card('Deposits and withdrawals')).findByText('vs this time yesterday')
+    await within(card('Deposits and withdrawals')).findByText('vs yesterday')
     assert.equal(within(card('Net revenue')).queryByText('Live: updates every minute.') === null, true)
   })
 
   test('the earlier window is asked for with a slim query that is not kept in the cache', async () => {
     useDashboardStore.getState().setDateRangePreset('today')
     mount()
-    await within(card('Deposits and withdrawals')).findByText('vs this time yesterday')
+    await within(card('Deposits and withdrawals')).findByText('vs yesterday')
     const prev = asks.find((a) => a.name === 'DashboardPreviousKPIs')
     assert.ok(prev, 'previous-window query sent')
     const to = Date.parse(String((prev?.variables.dateRange as { dateTo: string }).dateTo))

@@ -1,6 +1,7 @@
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
 import {
+  comparisonHint,
   change, chartDays, chartWindow, comparable, compareMinute, comparisonText, dailySeries, firstName, greeting, isRunning, periodName,
   percentChange, previousRange, rangeText, signedMoney, trimZeros, yTicks,
 } from './homeModel'
@@ -82,7 +83,7 @@ describe('homeModel', () => {
   })
 
   test('the comparison names the earlier window it was measured against', () => {
-    assert.equal(comparisonText('today', previousRange(TODAY, NINE_AM)), 'vs this time yesterday')
+    assert.equal(comparisonText('today', previousRange(TODAY, NINE_AM)), 'vs yesterday')
     assert.equal(comparisonText('last7days', TODAY), 'vs previous 7 days')
     assert.equal(comparisonText('lastMonth', previousRange(NOVEMBER, NINE_AM)), 'vs 2 Oct – 31 Oct')
     assert.equal(comparisonText('yesterday', { dateFrom: '2026-12-02T18:30:00.000Z', dateTo: '2026-12-03T18:29:59.999Z' }), 'vs 3 Dec')
@@ -130,7 +131,7 @@ describe('homeModel', () => {
   test('"today" after its end (past midnight, before the store moves) compares with the day before', () => {
     const prev = previousRange(TODAY, Date.parse(TODAY.dateTo) + 1)
     assert.equal(comparisonText('today', prev, false), 'vs the day before')
-    assert.equal(comparisonText('today', previousRange(TODAY, NINE_AM), true), 'vs this time yesterday')
+    assert.equal(comparisonText('today', previousRange(TODAY, NINE_AM), true), 'vs yesterday')
   })
 
   test('an earlier window under a minute long is nothing to compare with', () => {
@@ -141,5 +142,13 @@ describe('homeModel', () => {
   test('the comparison moves in five-minute steps, so the earlier window is not refetched every minute', () => {
     assert.equal(compareMinute(Date.parse('2026-12-05T03:34:59.000Z')), Date.parse('2026-12-05T03:30:00.000Z'))
     assert.equal(compareMinute(Date.parse('2026-12-05T03:35:00.000Z')), Date.parse('2026-12-05T03:35:00.000Z'))
+  })
+})
+
+describe('comparisonHint', () => {
+  test('a running period explains its short comparison; a finished one needs none', () => {
+    assert.equal(comparisonHint('today', true), 'Compared with yesterday up to this time of day')
+    assert.equal(comparisonHint('last7days', true), 'Compared with the period before, up to the same point')
+    assert.equal(comparisonHint('today', false), undefined)
   })
 })

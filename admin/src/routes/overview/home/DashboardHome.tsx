@@ -13,7 +13,7 @@ import { strokeFor } from '@/ui/components/icons'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useDashboardStore } from '@/state/dashboardStore'
 import { ROUTES } from '@/shared/core/constants'
-import { comparisonText, periodName, signedMoney, trimZeros, yTicks, type Change } from './homeModel'
+import { comparisonHint, comparisonText, periodName, signedMoney, trimZeros, yTicks, type Change } from './homeModel'
 import { useHomeData, type Load } from './useHomeData'
 import { LeftOutNotice, UnreadNotice } from './LeftOutNotice'
 import styles from './DashboardHome.module.css'
@@ -79,6 +79,7 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
   }
   const noDaily = platformWide ? 'No daily figures for these days in any whitelabel.' : 'No daily figures for these days.'
   const comparison = d.previous ? comparisonText(range.preset, d.previous, d.running) : null
+  const hint = comparisonHint(range.preset, d.running)
 
   // The server works out each day's net revenue from that day's gross at the window's average rates, so a day
   // is an estimate; it is said only for the day picked, so no dot stands beside the card's real figure.
@@ -116,7 +117,7 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
                 </Figure>
               </b>
               {d.netRevenueChange ? (
-                <span className={styles.cap}>
+                <span className={styles.cap} title={hint}>
                   <Delta change={d.netRevenueChange} /> {comparison}
                 </span>
               ) : d.kpis === 'failed' ? (
@@ -154,7 +155,7 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
             ) : null}
           </div>
           {/* The queue is what waits now, whatever its age; the period above does not move it. */}
-          <p className={styles.note}>{d.ops === 'failed' ? FAILED : 'Waiting now, from any day.'}</p>
+          {d.ops === 'failed' ? <p className={styles.note}>{FAILED}</p> : null}
         </section>
 
         <section className={styles.card} style={rise(2)} aria-label="Players online" aria-busy={busy(d.ops, d.trends)}>
@@ -179,7 +180,7 @@ export function DashboardHome({ platformWide = false }: { platformWide?: boolean
         <section className={styles.card} style={rise(3)} aria-label="Deposits and withdrawals" aria-busy={busy(d.trends)}>
           <Head tile={icon(IconArrowsExchange)} title="Deposits and withdrawals">
             {d.netFlowChange ? (
-              <span title={comparison ?? undefined}>
+              <span title={hint ?? comparison ?? undefined}>
                 <Delta change={d.netFlowChange}> net</Delta>
                 {comparison ? <span className={styles.vh}>{comparison}</span> : null}
               </span>
