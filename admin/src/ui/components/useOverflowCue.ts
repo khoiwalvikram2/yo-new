@@ -71,7 +71,12 @@ export function useOverflowCue<T extends HTMLElement = HTMLDivElement>(
     // loading/error/empty row spans the whole table, so in a wide one its centred text sat past the
     // scroller's edge. Written only when it changes, since this also runs on every scroll. A hidden
     // scroller measures 0, which is no width to pin to: the property is dropped and readers fall back.
-    const viewWidth = element.clientWidth > 0 ? `${element.clientWidth}px` : ''
+    // clientWidth counts the scroller's own inline padding (the kit table's 8px row inset); pinned content
+    // that wide overflowed by the padding and made an empty table scroll sideways, so it is left out.
+    const style = getComputedStyle(element)
+    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+    const inner = element.clientWidth - padding
+    const viewWidth = element.clientWidth > 0 && inner > 0 ? `${inner}px` : ''
     if (element.style.getPropertyValue(VIEW_WIDTH_PROPERTY) !== viewWidth) {
       if (viewWidth) element.style.setProperty(VIEW_WIDTH_PROPERTY, viewWidth)
       else element.style.removeProperty(VIEW_WIDTH_PROPERTY)

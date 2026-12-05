@@ -187,6 +187,24 @@ describe('useOverflowCue', () => {
     assert.equal(scroller.style.getPropertyValue(VIEW_WIDTH_PROPERTY), '')
   })
 
+  test("the published width leaves out the scroller's own padding, so pinned content never widens what it sits in", () => {
+    // The kit table's scroller has 8px of inline padding (the row inset). An empty /players list pinned its
+    // "No players" box to the full client width, 16px past the content box: the table scrolled sideways and
+    // the sticky "…" column sat over the last header.
+    globalThis.ResizeObserver = ResizeObserverHarness
+    render(<Probe />)
+    const scroller = screen.getByTestId('scroller')
+    // jsdom does not expand padding-inline; a browser computes the same two sides from it
+    scroller.style.paddingLeft = '8px'
+    scroller.style.paddingRight = '8px'
+    const observer = ResizeObserverHarness.instances.at(-1)
+    assert.ok(observer)
+    setMetric(scroller, 'scrollWidth', 1220)
+    setMetric(scroller, 'clientWidth', 1220)
+    act(() => observer.notify())
+    assert.equal(scroller.style.getPropertyValue(VIEW_WIDTH_PROPERTY), '1204px')
+  })
+
   test('disconnects its ResizeObserver on unmount', () => {
     globalThis.ResizeObserver = ResizeObserverHarness
     const { unmount } = render(<Probe />)
