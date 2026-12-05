@@ -30,7 +30,7 @@ function EventDetailPageContent() {
     variables: { filters: { id, limit: 1 } }, errorPolicy: 'all', skip: !id,
   })
   const event = data?.auditEvents?.items?.[0]
-  const header = <PageHeader title="Audit Detail Page" eyebrow={eyebrow}
+  const header = <PageHeader title="Audit event" eyebrow={eyebrow}
     meta={event ? `Audit ID: ${event.id}` : undefined}
     back={{ to: ROUTES.AUDIT_EVENTS, label: 'Back to Audit Trail' }} />
   if (loading && !data) return <Page>{header}<LoadingState label="Loading audit event" /></Page>

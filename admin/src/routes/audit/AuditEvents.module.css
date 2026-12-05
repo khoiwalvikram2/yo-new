@@ -7,8 +7,14 @@
 .name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ink); font-size: var(--t-sec); line-height: var(--l-sec); }
 .secondary { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); margin: 0; overflow-wrap: anywhere; }
 .secondarySmall { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
-.strong { color: var(--ink); font-size: var(--t-sec); line-height: var(--l-sec); font-weight: 600; }
-.code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: var(--t-cap); line-height: var(--l-cap); overflow-wrap: anywhere; }
+.strong { color: var(--ink); font-size: var(--t-sec); line-height: var(--l-sec); font-weight: 500; }
+/* A cell: one line, then at most one quiet line (the page grammar). */
+.cell { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+/* The date opens the event: ink at 500, as a row's name is, not indigo. */
+.rowLink { color: var(--ink); font-weight: 500; }
+/* The events card's head: the search and the filters (the period field stays in sight). */
+.cardHead { display: grid; gap: 12px; padding: 16px 0 12px; }
+.code { color: var(--ink-2); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: var(--t-cap); line-height: var(--l-cap); overflow-wrap: anywhere; }
 .details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; }
 .description { overflow-wrap: anywhere; }
 .tabs { overflow-x: auto; max-width: 100%; }

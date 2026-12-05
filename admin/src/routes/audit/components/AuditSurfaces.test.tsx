@@ -4,7 +4,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { test, vi } from 'vitest'
 import type { AuditFilters } from '@/state/auditStore'
 import { ColumnSettings } from './ColumnSettings'
-import { AuditTableToolbar } from './AuditTableToolbar'
+import { AuditTableMenuItems } from './AuditTableToolbar'
+import { Menu } from '@/ui/components/Menu'
 import { FilterChips } from './FilterChips'
 import { AuditStatsCards } from './AuditStatsCards'
 import type { AuditStatistics } from './auditStatsModel'
@@ -46,11 +47,10 @@ test('each chip clears only its filter and resets pagination, including the last
   view.rerender(<FilterChips filters={{ page: 1, limit: 100, sort: 'timestamp:desc' }} onFiltersChange={change} onClearAll={clear} />)
   assert.equal(screen.queryByRole('button'), null)
 })
-test('toolbar invokes only the selected action', () => {
+test('the table\'s menu items invoke only the selected action', async () => {
   const column = vi.fn(); const print = vi.fn(); const refresh = vi.fn()
-  render(<AuditTableToolbar eventsLength={2} total={81} onOpenColumnSettings={column} onPrint={print} onRefresh={refresh} />)
-  screen.getByText('2 of 81 events')
-  fireEvent.click(screen.getByRole('button', { name: 'Column Settings' })); fireEvent.click(screen.getByRole('button', { name: 'Print Table' })); fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  render(<Menu trigger={<button type="button">More actions</button>}><AuditTableMenuItems onOpenColumnSettings={column} onPrint={print} onRefresh={refresh} /></Menu>)
+  for (const name of ['Column Settings', 'Print Table', 'Refresh']) { fireEvent.click(screen.getByRole('button', { name: 'More actions' })); fireEvent.click(await screen.findByRole('menuitem', { name })) }
   assert.equal(column.mock.calls.length, 1); assert.equal(print.mock.calls.length, 1); assert.equal(refresh.mock.calls.length, 1)
 })
 const statistics: AuditStatistics = { total: 1234, today: 12, uniqueActors: 8, byDomain: [{ domain: 'sports', count: 40 }, { domain: 'casino', count: 20 }], byAction: [{ action: 'update', count: 31 }], recentEvents: [{ id: '1', domain: 'sports', action: 'update', timestamp: '2026-10-09T12:00:00Z' }] }
@@ -58,12 +58,15 @@ test('statistics retain totals, distributions and the explicit sample-only chart
   render(<AuditStatsCards data={statistics} activeFilterCount={2} />)
   const figures = screen.getByRole('group', { name: 'Audit figures' }); within(figures).getByText('1,234'); within(figures).getByText('12'); within(figures).getByText('8'); within(figures).getByText('1')
   screen.getByText('Statistics reflect current filters (2 active).')
+  // The charts are under Insights, closed until asked for.
+  fireEvent.click(screen.getByRole('button', { name: /^Insights/ }))
   within(screen.getByRole('list', { name: 'Domain event counts' })).getByText('sports: 40')
   within(screen.getByRole('list', { name: 'Action event counts' })).getByText('update: 31')
   screen.getByRole('heading', { name: 'Events Timeline (sample: 5 most recent)' }); screen.getByRole('heading', { name: 'Events by Hour (sample: 5 most recent)' })
 })
 test('loading, failure, empty distributions and stale-data warning remain distinct', () => {
-  const view = render(<AuditStatsCards loading />); assert.equal(screen.getByRole('group', { name: 'Audit figures' }).getAttribute('aria-busy'), 'true')
+  const view = render(<AuditStatsCards loading />); assert.equal(screen.getByRole('group', { name: 'Audit figures' }).querySelectorAll('[aria-busy="true"]').length, 4)
+  fireEvent.click(screen.getByRole('button', { name: /^Insights/ }))
   assert.deepEqual(screen.getAllByRole('status').map((status) => status.textContent), ['Loading domain chart', 'Loading action chart', 'Loading timeline chart', 'Loading hourly chart'])
   view.rerender(<AuditStatsCards error={{ message: 'offline' }} />); screen.getByText('Failed to load statistics: offline')
   view.rerender(<AuditStatsCards />); assert.equal(screen.getAllByText('No data').length, 2)

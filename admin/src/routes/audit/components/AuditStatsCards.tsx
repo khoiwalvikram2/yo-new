@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { IconFileAnalytics, IconClock, IconUsers, IconChartBar } from '@tabler/icons-react'
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import type { PieLabelRenderProps } from 'recharts'
 import { Card } from '@/ui/components/Card'
 import { Stat } from '@/ui/components/Stat'
-import { strokeFor } from '@/ui/components/icons'
+import { StatStrip } from '@/ui/components/StatStrip'
+import { Disclosure } from '@/ui/components/Disclosure'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { Notice } from '@/ui/components/Notice'
@@ -32,12 +32,14 @@ export function AuditStatsCards({ data, loading, error, activeFilterCount = 0 }:
   return <div className={styles.workspace}><div className={styles.stack}>
     {activeFilterCount > 0 && <p className={styles.secondary}>Statistics reflect current filters ({activeFilterCount} active).</p>}
     {error && data && <Notice tone="warn">Statistics could not refresh: {error.message ?? 'Unknown error'}. Showing the last available figures.</Notice>}
-    <div className={styles.metrics} role="group" aria-label="Audit figures" aria-busy={pending || undefined}>
-      <Stat label="Total Events" value={stats.total.toLocaleString()} icon={<IconFileAnalytics size={18} stroke={strokeFor(18)} />} hue="blu" loading={pending} />
-      <Stat label="Events Today" value={stats.today.toLocaleString()} icon={<IconClock size={18} stroke={strokeFor(18)} />} hue="grn" loading={pending} />
-      <Stat label="Active Actors" value={stats.uniqueActors.toLocaleString()} icon={<IconUsers size={18} stroke={strokeFor(18)} />} hue="ind" loading={pending} />
-      <Stat label="Recent Events" value={stats.recentEvents.length} icon={<IconChartBar size={18} stroke={strokeFor(18)} />} hue="red" loading={pending} />
-    </div>
+    <StatStrip label="Audit figures">
+      <Stat variant="bare" label="Total Events" value={stats.total.toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Events Today" value={stats.today.toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Active Actors" value={stats.uniqueActors.toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Recent Events" value={stats.recentEvents.length} loading={pending} />
+    </StatStrip>
+    {/* The table reads first: the four charts wait under Insights, closed until asked for. */}
+    <Disclosure title="Insights" summary="Events by domain, action and hour, and the timeline">
     <div className={styles.charts}>
       <Card title="Events by Domain">
         {pending ? <LoadingState label="Loading domain chart" height={250} /> : domains.length ? <>
@@ -73,5 +75,6 @@ export function AuditStatsCards({ data, loading, error, activeFilterCount = 0 }:
         </BarChart></ResponsiveContainer></div>}
       </Card>
     </div>
+    </Disclosure>
   </div></div>
 }

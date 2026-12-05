@@ -36,10 +36,12 @@ beforeEach(() => {
   useAuthStore.setState({ permissions: [{ domain: 'audit.events', actions: ['view', 'export'] }], agent: undefined, agentPermissions: [], roles: [] })
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:preview') }); Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() }); vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 })
+// The exports and the table's actions are in the page's "…" menu (the toolbar's, in the shell).
+async function fromMenu(name: string) { fireEvent.click(screen.getByRole('button', { name: 'More actions' })); fireEvent.click(await screen.findByRole('menuitem', { name })) }
 test('denial starts no queries or subscriptions and view-only cannot export by keyboard', async () => {
   useAuthStore.setState({ permissions: [] }); const view = page(); screen.getByText('Access denied'); assert.equal(calls.length, 0); view.unmount()
   useAuthStore.setState({ permissions: [{ domain: 'audit.events', actions: ['view'] }] }); page(); await screen.findByRole('table', { name: 'Audit events' })
-  assert.equal(screen.queryByRole('button', { name: 'Export CSV' }), null); fireEvent.keyDown(window, { key: 'e', ctrlKey: true }); assert.equal(calls.some((call) => call.name === 'AuditExportCSV'), false)
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' })); assert.equal(screen.queryByRole('menuitem', { name: 'Export CSV' }), null); fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }); fireEvent.keyDown(window, { key: 'e', ctrlKey: true }); assert.equal(calls.some((call) => call.name === 'AuditExportCSV'), false)
 })
 test('initial URL filters are used by the first queries and paging/sorting preserve their scope', async () => {
   page('/audit/events?domain=players&actorId=admin-1&from=2026-10-01T18%3A30%3A00.000Z&to=2026-10-09T18%3A29%3A59.999Z&page=2&limit=50')
@@ -51,10 +53,10 @@ test('initial URL filters are used by the first queries and paging/sorting prese
 })
 test('CSV keeps filters and raises only its cap; JSON exports only the current page', async () => {
   page('/audit/events?domain=players&page=2&limit=50'); await screen.findByRole('table', { name: 'Audit events' })
-  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' })); await waitFor(() => assert.equal(feedback.success.mock.calls.length, 1))
+  await fromMenu('Export CSV'); await waitFor(() => assert.equal(feedback.success.mock.calls.length, 1))
   const csv = calls.find((call) => call.name === 'AuditExportCSV')!; assert.deepEqual(csv.variables.filters, { page: 2, limit: 10000, sort: 'timestamp:desc', domain: ['players'] })
   assert.equal((URL.createObjectURL as ReturnType<typeof vi.fn>).mock.calls.length, 1)
-  fireEvent.click(screen.getByRole('button', { name: 'Export current page (JSON)' })); assert.equal((URL.createObjectURL as ReturnType<typeof vi.fn>).mock.calls.length, 2)
+  await fromMenu('Export current page (JSON)'); assert.equal((URL.createObjectURL as ReturnType<typeof vi.fn>).mock.calls.length, 2)
   assert.equal((HTMLAnchorElement.prototype.click as ReturnType<typeof vi.fn>).mock.calls.length, 2)
 })
 test('server permission refusal displays the explicit denial', async () => {
@@ -79,7 +81,7 @@ test('expansion, drawer diff/raw/related/notes and explicit event navigation rem
   fireEvent.click(within(table).getByRole('button', { name: 'Open audit event event-1' })); await screen.findByText('Destination page'); assert.ok(screen.getByLabelText('Current route').textContent?.startsWith('/audit/events/event-1'))
 })
 test('export jobs use the exact current filters and a refused create retains the selected format', async () => {
-  page('/audit/events?domain=players'); await screen.findByRole('table', { name: 'Audit events' }); fireEvent.click(screen.getByRole('button', { name: 'Export Jobs' })); const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' }); await within(jobs).findByRole('button', { name: 'Download' })
+  page('/audit/events?domain=players'); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export Jobs'); const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' }); await within(jobs).findByRole('button', { name: 'Download' })
   fireEvent.click(within(jobs).getByRole('button', { name: 'New export job' })); const create = await screen.findByRole('dialog', { name: 'Create export job' }); fireEvent.click(within(create).getByRole('button', { name: 'Create job' })); within(create).getByText('Please select a format'); assert.equal(calls.some((call) => call.name === 'CreateAuditExportJob'), false)
   options.refuseJob = true; fireEvent.change(within(create).getByRole('combobox', { name: 'Format' }), { target: { value: 'JSON' } }); await act(async () => { fireEvent.click(within(create).getByRole('button', { name: 'Create job' })) }); await waitFor(() => assert.equal(feedback.error.mock.calls.length, 1)); assert.ok(create.textContent?.includes('Export queue unavailable')); assert.equal((within(create).getByRole('combobox', { name: 'Format' }) as HTMLSelectElement).value, 'JSON')
   options.refuseJob = false; await act(async () => { fireEvent.click(within(create).getByRole('button', { name: 'Create job' })) }); await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Create export job' }), null))
@@ -89,7 +91,7 @@ test('Download asks auditExportJobDownload for the file and saves its data URI a
   const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
   const saved: string[] = []
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) { saved.push(this.download) })
-  page(); await screen.findByRole('table', { name: 'Audit events' }); fireEvent.click(screen.getByRole('button', { name: 'Export Jobs' }))
+  page(); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export Jobs')
   const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' })
   await act(async () => { fireEvent.click(await within(jobs).findByRole('button', { name: 'Download' })) })
   await waitFor(() => assert.equal(feedback.success.mock.calls.length, 1))
@@ -102,7 +104,7 @@ test('Download asks auditExportJobDownload for the file and saves its data URI a
 })
 test("a refused audit download shows the server's words and saves nothing", async () => {
   downloadAnswer = { data: { auditExportJobDownload: null }, errors: [{ message: 'This export was made before files moved into the database; run it again' }] as never }
-  page(); await screen.findByRole('table', { name: 'Audit events' }); fireEvent.click(screen.getByRole('button', { name: 'Export Jobs' }))
+  page(); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export Jobs')
   const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' })
   await act(async () => { fireEvent.click(await within(jobs).findByRole('button', { name: 'Download' })) })
   await waitFor(() => assert.equal(feedback.error.mock.calls.length, 1))
