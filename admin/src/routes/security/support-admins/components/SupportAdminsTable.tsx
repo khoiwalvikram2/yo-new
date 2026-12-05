@@ -1,7 +1,6 @@
 import type { MouseEvent } from 'react'
 import {
   IconDots,
-  IconDownload,
   IconHistory,
   IconKey,
   IconLock,
@@ -13,7 +12,6 @@ import {
   IconUsers,
 } from '@tabler/icons-react'
 import { Avatar } from '@/ui/components/Avatar'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -22,11 +20,9 @@ import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { SearchField } from '@/ui/components/SearchField'
 import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import {
   activityTone,
-  adminCountLabel,
   adminStatus,
   formatAction,
   isActiveAdmin,
@@ -66,8 +62,6 @@ export interface SupportAdminsTableProps {
   formatTime: (value: string, pattern?: string) => string
   search: string
   onSearchChange: (value: string) => void
-  exporting: boolean
-  onExport: () => void
   page: number
   pageSize: number
   onPageChange: (page: number) => void
@@ -75,7 +69,7 @@ export interface SupportAdminsTableProps {
   actions: SupportAdminActions
 }
 
-/** The support admins card: the legacy six columns, the row gear and menu, search, export and the pager. */
+/** The support admins card: the legacy six columns, the row menu (Manage Roles first), the search and the pager. */
 export function SupportAdminsTable({
   rows,
   total,
@@ -87,8 +81,6 @@ export function SupportAdminsTable({
   formatTime,
   search,
   onSearchChange,
-  exporting,
-  onExport,
   page,
   pageSize,
   onPageChange,
@@ -107,16 +99,8 @@ export function SupportAdminsTable({
               <span className={styles.name}>{admin.name}</span>
               {onlineIds.has(admin.id) ? <StatusPill tone="ok">Online</StatusPill> : null}
             </span>
-            <dl className={styles.meta}>
-              <span className={styles.metaRow}>
-                <dt className={styles.metaTerm}>Email:</dt>
-                <dd className={styles.metaValue}>{admin.email || '—'}</dd>
-              </span>
-              <span className={styles.metaRow}>
-                <dt className={styles.metaTerm}>ID:</dt>
-                <dd className={styles.metaValue}>{shortAdminId(admin.id)}</dd>
-              </span>
-            </dl>
+            {/* One quiet line: the email, then the short id. */}
+            <span className={styles.secondary}>{admin.email || '—'} · {shortAdminId(admin.id)}</span>
           </span>
         </span>
       ),
@@ -173,33 +157,19 @@ export function SupportAdminsTable({
   ]
 
   return (
-    <Card
-      title="Support Admins"
-      sub={adminCountLabel(total)}
-      body="table"
-      tools={
-        <>
-          <SearchField
-            className={styles.search}
-            size="sm"
-            label="Search support admins"
-            placeholder="Search by name, email or role"
-            value={search}
-            onChange={onSearchChange}
-          />
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<IconDownload size={ROW_ICON} stroke={strokeFor(ROW_ICON)} />}
-            loading={exporting}
-            disabled={!total}
-            onClick={onExport}
-          >
-            Export Excel
-          </Button>
-        </>
-      }
-    >
+    /* The page's only table card: no title of its own (the toolbar names the page and counts the admins), one
+       search in its head. Export is in the toolbar's "…" menu. */
+    <Card body="table" aria-label="Support admins">
+      <div className={styles.cardHead}>
+        <SearchField
+          className={styles.search}
+          label="Search support admins"
+          hideLabel
+          placeholder="Search by name, email or role"
+          value={search}
+          onChange={onSearchChange}
+        />
+      </div>
       <DataTable
         columns={columns}
         rows={rows}
@@ -232,24 +202,13 @@ export function SupportAdminsTable({
   )
 }
 
-/** The legacy gear (Manage Roles) and the More Actions menu, in the legacy order with its dividers. */
+/** The row's one menu, in the legacy order with its dividers. */
 function RowActions({ admin, actions }: { admin: AdminUser; actions: SupportAdminActions }) {
   const active = isActiveAdmin(admin)
   const icon = (Glyph: typeof IconHistory) => <Glyph size={MENU_ICON} stroke={strokeFor(MENU_ICON)} />
 
   return (
     <span className={styles.rowActions}>
-      <Tooltip content="Manage Roles">
-        <IconButton
-          size="sm"
-          label={`Manage roles for ${admin.name}`}
-          icon={<IconSettings size={ROW_ICON} stroke={strokeFor(ROW_ICON)} />}
-          onClick={(event) => {
-            actions.onTrigger(event)
-            actions.onManageRoles(admin)
-          }}
-        />
-      </Tooltip>
       <Menu
         trigger={
           <IconButton
@@ -260,12 +219,12 @@ function RowActions({ admin, actions }: { admin: AdminUser; actions: SupportAdmi
           />
         }
       >
-        <MenuItem icon={icon(IconHistory)} onSelect={() => actions.onOpenAudit(admin)}>
-          View All Activity
-        </MenuItem>
-        <MenuSeparator />
+        {/* Manage Roles first: it was the row's own gear button. */}
         <MenuItem icon={icon(IconSettings)} onSelect={() => actions.onManageRoles(admin)}>
           Manage Roles
+        </MenuItem>
+        <MenuItem icon={icon(IconHistory)} onSelect={() => actions.onOpenAudit(admin)}>
+          View All Activity
         </MenuItem>
         <MenuSeparator />
         {active ? (
