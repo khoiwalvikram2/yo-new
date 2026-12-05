@@ -100,6 +100,8 @@ export default function CrmAccessPage() {
   const edit = (tenant: string, patch: Partial<CrmAccessRow>) => setDrafts((prev) => withEdit(prev, tenant, patch))
 
   const rows: CrmAccessRow[] = data?.crmWhitelabels ?? []
+  // The toolbar's second line: the section and the count the one table card would otherwise carry.
+  const countText = `${rows.length} ${rows.length === 1 ? 'whitelabel' : 'whitelabels'}`
 
   const columns: DataTableColumn<CrmAccessRow>[] = [
     {
@@ -177,14 +179,8 @@ export default function CrmAccessPage() {
   return (
     <Page>
       <PageHeader
-        eyebrow={pageEyebrow}
         title="CRM Access"
-        sub={
-          <>
-            Which whitelabels have a CRM at <code className={styles.code}>crm.&lt;their-domain&gt;</code>, and how
-            many people each may put on it.
-          </>
-        }
+        sub={pageEyebrow ? `${pageEyebrow} · ${countText}` : countText}
       />
 
       <div className={styles.content}>
@@ -208,7 +204,8 @@ export default function CrmAccessPage() {
           </Notice>
         ) : null}
 
-        <Card title="CRM Access" body="table">
+        {/* One table card: it does not repeat the page's title (the page grammar). */}
+        <Card aria-label="CRM Access" body="table">
           <span id={seatRangeId} className={styles.visuallyHidden}>
             {`Seats can be set from ${SEAT_LIMIT_MIN} to ${SEAT_LIMIT_MAX}.`}
           </span>
@@ -231,9 +228,9 @@ export default function CrmAccessPage() {
                       Create first administrator
                     </Button>
                   ) : null}
+                  {/* A plain button: a row holds no ink button (one per screen). */}
                   <Button
                     size="xs"
-                    variant="primary"
                     aria-label={`Save ${row.name}`}
                     disabled={!isDirty(drafts, row.tenant)}
                     loading={saving}
