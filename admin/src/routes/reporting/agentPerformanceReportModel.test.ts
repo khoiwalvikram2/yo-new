@@ -261,8 +261,8 @@ describe('agentPerformanceReportModel', () => {
     assert.equal(filterAgentPerfRows(players, 'player', '7').length, 1)
     assert.equal(filterAgentPerfRows(players, 'sport', 'zzz').length, 2)
 
-    assert.equal(agentPerfSearchPlaceholder('player'), 'Search by username, ID...')
-    assert.equal(agentPerfSearchPlaceholder('all'), 'Search by agent name, ID...')
+    assert.equal(agentPerfSearchPlaceholder('player'), 'Username or ID')
+    assert.equal(agentPerfSearchPlaceholder('all'), 'Agent name or ID')
     assert.equal(agentPerfRowKey('all', row({ agentId: 'ag-1' }), 0), 'ag-1')
     assert.equal(agentPerfRowKey('agent', row({}), 2), 'agent-2')
     assert.equal(agentPerfRowKey('player', row({ playerId: 41 }), 0), '41')

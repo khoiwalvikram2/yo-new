@@ -1,15 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  IconBallFootball,
-  IconCash,
-  IconChartBar,
-  IconChartLine,
-  IconDice,
-  IconPercentage,
-  IconRefresh,
-  IconStack2,
-  IconUsers,
-} from '@tabler/icons-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { IconRefresh } from '@tabler/icons-react';
 import clsx from 'clsx';
 import {
   useAgentKPIs,
@@ -24,29 +14,25 @@ import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingStore, type ReportingFilters } from '@/state/reportingStore';
-import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { FilterBar } from '@/ui/components/FilterBar';
+import { MenuItem } from '@/ui/components/Menu';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { RadioGroup, type RadioOption } from '@/ui/components/RadioGroup';
 import { SearchField } from '@/ui/components/SearchField';
 import { Stat } from '@/ui/components/Stat';
-import { Badge } from '@/ui/components/Badge';
-import { StatusPill } from '@/ui/components/StatusPill';
+import { StatStrip } from '@/ui/components/StatStrip';
 import { strokeFor } from '@/ui/components/icons';
 import { istToday } from '@/ui/components/istDate';
 import {
-  AGENT_PERF_DOMAIN_CUTS,
   AGENT_PERF_DOMAIN_LABELS,
   AGENT_PERF_PAGE_SIZE,
   AGENT_PERF_PAGE_SIZE_OPTIONS,
   AGENT_TYPE_OPTIONS,
   agentAllowedDomains,
-  agentCut,
-  agentDomainCut,
   agentPerfAllTimeRange,
   agentPerfClearableFilterCount,
   agentPerfColumns,
@@ -69,13 +55,9 @@ import {
   filterAgentPerfRows,
   isAgentLevel,
   sortAgentPerfPage,
-  winRateText,
-  winRateTone,
-  type AgentPerfColumnKey,
-  type AgentPerfDomain,
-  type AgentPerfKpiIcon,
   type AgentPerfRow,
 } from './agentPerformanceReportModel';
+import { agentPerfCell } from './agentPerformanceCells';
 import styles from './AgentPerformanceReport.module.css';
 
 /* /reporting/agents/performance on the kit (page migration C, W3 Task 132). The three agent queries run
@@ -85,86 +67,6 @@ import styles from './AgentPerformanceReport.module.css';
 
 interface AgentPerfTableRow extends AgentPerfRow {
   rowKey: string;
-}
-
-const TILE_ICON = 18;
-const GLYPH = 14;
-
-const KPI_ICONS: Record<AgentPerfKpiIcon, ReactNode> = {
-  chart: <IconChartLine size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-  cash: <IconCash size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-  percent: <IconPercentage size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-  users: <IconUsers size={TILE_ICON} stroke={strokeFor(TILE_ICON)} />,
-};
-
-const DOMAIN_ICONS: Record<AgentPerfDomain, ReactNode> = {
-  all: <IconStack2 size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  sports: <IconBallFootball size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  casino: <IconDice size={GLYPH} stroke={strokeFor(GLYPH)} />,
-  matka: <IconChartBar size={GLYPH} stroke={strokeFor(GLYPH)} />,
-};
-
-/** A name in the key cell's weight over an optional caption line. */
-function entityCell(name: ReactNode, caption?: ReactNode) {
-  return (
-    <span className={styles.entity}>
-      <span className={styles.entityName}>{name}</span>
-      {caption ? <span className={styles.entityCaption}>{caption}</span> : null}
-    </span>
-  );
-}
-
-/** One cell, as the legacy column's render drew it (amounts through the whitelabel conversion). */
-function agentPerfCell(key: AgentPerfColumnKey, row: AgentPerfRow, money: (value: number) => string): ReactNode {
-  switch (key) {
-    case 'agent':
-      return entityCell(
-        row.agentName || 'N/A',
-        row.schemeType ? <Badge label={row.schemeType} /> : null,
-      );
-    case 'totalGGR':
-      return money(row.totalGGR);
-    case 'cut':
-      return <span className={clsx(styles.amount, styles.gain)}>{money(agentCut(row))}</span>;
-    case 'commission':
-      return money(row.commissionEarned);
-    case 'share':
-      return money(row.shareEarned);
-    case 'sportsCut':
-    case 'casinoCut':
-    case 'matkaCut': {
-      const domain = AGENT_PERF_DOMAIN_CUTS.find((candidate) => candidate.key === key)?.domain ?? '';
-      const { cut, formula } = agentDomainCut(row, domain);
-      return (
-        <span className={styles.domainCut}>
-          <span>{money(cut)}</span>
-          {formula ? <span className={styles.entityCaption}>{formula}</span> : null}
-        </span>
-      );
-    }
-    case 'playerCount':
-      return row.playerCount.toLocaleString();
-    case 'betCount':
-      return row.betCount.toLocaleString();
-    case 'player':
-      return entityCell(row.playerUsername || 'N/A', <>ID: {row.playerId}</>);
-    case 'totalStakes':
-      return money(row.totalStakes);
-    case 'totalPayouts':
-      return money(row.totalPayouts);
-    case 'ggr':
-      return (
-        <span className={clsx(styles.amount, row.grossGamingRevenue >= 0 ? styles.gain : styles.loss)}>
-          {money(row.grossGamingRevenue)}
-        </span>
-      );
-    case 'avgStake':
-      return money(row.avgStake);
-    case 'winRate':
-      return <StatusPill tone={winRateTone(row.winRate)}>{winRateText(row.winRate)}</StatusPill>;
-    default:
-      return null;
-  }
 }
 
 export default function AgentPerformanceReport() {
@@ -351,12 +253,7 @@ function AgentPerformanceReportContent() {
   const domainOptions = useMemo<RadioOption<string>[]>(
     () => agentPerfDomainOptions(isAgent, allowedDomains).map((domain) => ({
       value: domain,
-      label: (
-        <span className={styles.optionLabel}>
-          <span className={styles.optionIcon} aria-hidden="true">{DOMAIN_ICONS[domain]}</span>
-          {AGENT_PERF_DOMAIN_LABELS[domain]}
-        </span>
-      ),
+      label: AGENT_PERF_DOMAIN_LABELS[domain],
     })),
     [isAgent, allowedDomains],
   );
@@ -414,107 +311,108 @@ function AgentPerformanceReportContent() {
   ) : null;
 
   const tableTitle = agentPerfTableTitle(currentLevel);
+  const countText = agentPerfCountText(total, currentLevel);
 
   return (
     <Page maxWidth="wide" className={styles.page}>
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Agent Performance Report"
-        sub="Analyze agent performance, turnover, and earnings across all domains"
-        actions={(
-          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
+        sub={pageEyebrow ? `${pageEyebrow} · ${countText}` : countText}
+        menu={(
+          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
             Refresh
-          </Button>
+          </MenuItem>
         )}
       />
 
       <div className={styles.content}>
         {isAgentLevel(currentLevel) || currentLevel === 'player' ? (
-          <div className={styles.statsZone}>
-            <div className={styles.stats} role="group" aria-label="Agent performance statistics" aria-busy={kpisPending || undefined}>
+          <div className={styles.statsZone} aria-busy={kpisPending || undefined}>
+            <StatStrip label="Agent performance statistics">
               {agentPerfKpiTiles(kpis ?? {}, money).map((tile) => (
                 <Stat
                   key={tile.key}
+                  variant="bare"
                   label={tile.label}
                   value={kpis ? tile.value : '—'}
                   note={kpis ? tile.note : '—'}
                   loading={kpisPending}
-                  icon={KPI_ICONS[tile.icon]}
-                  hue={tile.hue}
                 />
               ))}
-            </div>
+            </StatStrip>
           </div>
         ) : null}
 
-        <FilterBar
-          activeCount={agentPerfClearableFilterCount(searchQuery, datePreset)}
-          onClearAll={handleClearFilters}
-          search={(
-            <SearchField
-              label="Search the agent performance report"
-              placeholder={agentPerfSearchPlaceholder(currentLevel)}
-              size="sm"
-              value={searchQuery}
-              onChange={(value) => {
-                setSearchQuery(value);
-                setCurrentPage(1);
-              }}
-            />
-          )}
-        >
-          <ReportingPeriodFilter
-            dateFrom={filters.dateFrom || REPORTING_ALL_TIME_FROM}
-            dateTo={filters.dateTo || istToday()}
-            preset={datePreset}
-            onChange={(f, t, p) => {
-              setFilters({ dateFrom: f, dateTo: t });
-              setDatePreset(p);
-              setCurrentPage(1);
-            }}
-          />
-        </FilterBar>
+        {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the
+            search, the period, the agent type and the domain sit in its head. */}
+        <Card body="table" aria-label={tableTitle}>
+          <div className={styles.cardHead}>
+            <FilterBar
+              activeCount={agentPerfClearableFilterCount(searchQuery, datePreset)}
+              onClearAll={handleClearFilters}
+              search={(
+                <SearchField
+                  label="Search the agent performance report"
+                  placeholder={agentPerfSearchPlaceholder(currentLevel)}
+                  size="sm"
+                  value={searchQuery}
+                  onChange={(value) => {
+                    setSearchQuery(value);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
+            >
+              <ReportingPeriodFilter
+                dateFrom={filters.dateFrom || REPORTING_ALL_TIME_FROM}
+                dateTo={filters.dateTo || istToday()}
+                preset={datePreset}
+                onChange={(f, t, p) => {
+                  setFilters({ dateFrom: f, dateTo: t });
+                  setDatePreset(p);
+                  setCurrentPage(1);
+                }}
+              />
+            </FilterBar>
 
-        {/* Agent type (whitelabel only) */}
-        {!isAgent && drillDownPath.length === 0 ? (
-          <div className={styles.scroller}>
-            <RadioGroup
-              className={styles.rail}
-              label="Agent type"
-              hideLabel
-              variant="segmented"
-              options={AGENT_TYPE_OPTIONS}
-              value={selectedAgentType}
-              onChange={(scheme) => {
-                setSelectedAgentType(scheme);
-                setFilters({ schemeType: scheme as ReportingFilters['schemeType'] });
-                setCurrentPage(1);
-              }}
-            />
+            {!isAgent && drillDownPath.length === 0 ? (
+              <div className={styles.scroller}>
+                <RadioGroup
+                  className={styles.rail}
+                  label="Agent type"
+                  hideLabel
+                  variant="segmented"
+                  options={AGENT_TYPE_OPTIONS}
+                  value={selectedAgentType}
+                  onChange={(scheme) => {
+                    setSelectedAgentType(scheme);
+                    setFilters({ schemeType: scheme as ReportingFilters['schemeType'] });
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+            ) : null}
+
+            {drillDownPath.length === 0 ? (
+              <div className={styles.scroller}>
+                <RadioGroup
+                  className={styles.rail}
+                  label="Domain"
+                  hideLabel
+                  variant="segmented"
+                  options={domainOptions}
+                  value={selectedDomain}
+                  onChange={(domain) => {
+                    setSelectedDomain(domain);
+                    setFilters({ domain: domain === 'all' ? undefined : (domain as ReportingFilters['domain']) });
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+            ) : null}
+
+            {filterChips.length > 0 ? <FilterChips chips={filterChips} onClearAll={clearAllFilters} /> : null}
           </div>
-        ) : null}
-
-        {drillDownPath.length === 0 ? (
-          <div className={styles.scroller}>
-            <RadioGroup
-              className={styles.rail}
-              label="Domain"
-              hideLabel
-              variant="segmented"
-              options={domainOptions}
-              value={selectedDomain}
-              onChange={(domain) => {
-                setSelectedDomain(domain);
-                setFilters({ domain: domain === 'all' ? undefined : (domain as ReportingFilters['domain']) });
-                setCurrentPage(1);
-              }}
-            />
-          </div>
-        ) : null}
-
-        {filterChips.length > 0 ? <FilterChips chips={filterChips} onClearAll={clearAllFilters} /> : null}
-
-        <Card title={tableTitle} sub={agentPerfCountText(total, currentLevel)} body="table">
           <div ref={tableHostRef} className={styles.tableHost} tabIndex={-1}>
             <DataTable
               label={tableTitle}
