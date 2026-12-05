@@ -250,6 +250,12 @@ function table() {
   return screen.getByRole('table', { name: 'Currencies' })
 }
 
+/** Export Excel sits in the toolbar's More actions menu. */
+async function exportItem(): Promise<HTMLElement> {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole('menuitem', { name: 'Export Excel' })
+}
+
 function bodyRows(): HTMLElement[] {
   return within(table()).getAllByRole('row').slice(1)
 }
@@ -355,8 +361,10 @@ describe('CurrencyManagementPage', () => {
     )
     assert.ok(screen.getByRole('tabpanel'), 'the table is the status tabs\' panel')
 
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Currencies List' }))
-    assert.ok(screen.getByText('10 currencies'))
+    // The table card repeats neither the toolbar title nor its count, and Add Currency is the one ink button.
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Currencies List' }) === null, 'expected no card title')
+    assert.ok(screen.queryByText('10 currencies') === null, 'expected no card count')
+    assert.ok(screen.queryByRole('button', { name: 'Export Excel' }) === null, 'Export Excel is in the menu')
     assert.equal(bodyRows().length, 10)
     const usd = rowOf('US Dollar')
     for (const text of ['USD', '$', '2', '1.000000', 'Active']) {
@@ -398,7 +406,6 @@ describe('CurrencyManagementPage', () => {
     await waitFor(() => assert.equal(bodyRows().length, 1))
     assert.ok(within(table()).getByText('Euro'))
     assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1 of 1(?!\d)/)
-    assert.ok(screen.getByText('1 currency'))
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: '¥' } })
     await waitFor(() => assert.equal(bodyRows().length, 2))
@@ -422,7 +429,7 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
     fireEvent.change(screen.getByRole('combobox', { name: 'Rows per page:' }), { target: { value: '25' } })
     await waitFor(() => assert.equal(bodyRows().length, 12))
-    assert.ok(screen.getByText('12 currencies'))
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1–12 of 12(?!\d)/)
   })
 
   test('shows the load error with Retry, which loads the page', async () => {
@@ -592,13 +599,13 @@ describe('CurrencyManagementPage', () => {
     assert.equal(options.title, 'Currencies — 10 currency(ies)')
     assert.equal(options.columns.length, 6)
 
-    const exportButton = screen.getByRole('button', { name: 'Export Excel' })
-    fireEvent.click(exportButton)
+    fireEvent.click(await exportItem())
     assert.equal(exporter.handleExport.mock.calls.length, 1)
+    await waitFor(() => assert.ok(screen.queryByRole('menu') === null, 'the menu closes'))
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: 'nothing' } })
     await screen.findByText('No currencies found')
-    assert.equal(screen.getByRole('button', { name: 'Export Excel' }).hasAttribute('disabled'), true)
+    assert.equal((await exportItem()).hasAttribute('disabled'), true)
   })
 
   test('the converter and settings views stay unreachable, as before; the stored default is left alone', async () => {
@@ -650,7 +657,7 @@ describe('CurrencyManagementPage', () => {
       }
     }
     assert.ok(within(rowOf('Japanese Yen')).getByText('Inactive'), 'inactive currencies are still listed')
-    assert.ok(screen.getByRole('button', { name: 'Export Excel' }), 'reading and exporting stay available')
+    assert.equal((await exportItem()).hasAttribute('disabled'), false, 'reading and exporting stay available')
   })
 
   test('each kind of change needs its own permission', async () => {

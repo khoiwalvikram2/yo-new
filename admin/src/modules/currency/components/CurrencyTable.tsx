@@ -2,21 +2,13 @@ import type { ReactNode } from 'react'
 import {
   IconBan,
   IconCircleCheck,
-  IconDownload,
   IconInbox,
   IconPencil,
   IconTrash,
 } from '@tabler/icons-react'
 import type { Currency } from '@/shared/types/currency'
 import { useCurrencyActions } from '@/shared/core/useCurrency'
-import { useTableExport } from '@/shared/hooks/useTableExport'
-import {
-  CURRENCY_EXPORT_COLUMNS,
-  currencyCountLabel,
-  exportTitle,
-  formatExchangeRate,
-} from '@/routes/currency/currencyManagementModel'
-import { Button } from '@/ui/components/Button'
+import { formatExchangeRate } from '@/routes/currency/currencyManagementModel'
 import { Card } from '@/ui/components/Card'
 import { confirm } from '@/ui/components/confirm'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
@@ -126,9 +118,9 @@ function RowActions({
 }
 
 /**
- * The currencies card: the rows of the current page, their actions and Export Excel (which, as before,
- * exports the rows it is given). The table's own mutations, confirmations and copy are the legacy ones; the
- * Apollo notification link still reports each action's server message.
+ * The currencies card: the rows of the current page and their actions. It has no head: the toolbar carries
+ * the title and the count, and Export Excel is in the toolbar menu. The table's own mutations, confirmations
+ * and copy are the legacy ones; the Apollo notification link still reports each action's server message.
  */
 export function CurrencyTable({
   currencies,
@@ -151,14 +143,6 @@ export function CurrencyTable({
   const handleDeactivate = async (code: string) => {
     await deactivateCurrency(code)
   }
-
-  const { exporting, handleExport } = useTableExport({
-    data: currencies,
-    columns: CURRENCY_EXPORT_COLUMNS,
-    filename: 'Currencies',
-    sheetName: 'Currencies',
-    title: exportTitle(currencies.length),
-  })
 
   // The legacy Popconfirm copy, now the modal confirmation (D5). A rejected mutation keeps it open with its
   // error for a retry.
@@ -242,23 +226,7 @@ export function CurrencyTable({
   ]
 
   return (
-    <Card
-      title="Currencies List"
-      sub={currencyCountLabel(currencies.length)}
-      body="table"
-      tools={(
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<IconDownload size={15} stroke={strokeFor(15)} />}
-          loading={exporting}
-          onClick={() => void handleExport()}
-          disabled={!currencies.length || loading}
-        >
-          Export Excel
-        </Button>
-      )}
-    >
+    <Card body="table">
       <DataTable
         columns={columns}
         rows={currencies}

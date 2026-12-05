@@ -16,7 +16,6 @@ import {
   conversionWarning,
   converterOptions,
   countActiveFilters,
-  currencyCountLabel,
   currencyLine,
   currencyStatusTabs,
   currencyFormSchema,
@@ -106,10 +105,7 @@ describe('currency list', () => {
     assert.deepEqual(pageSlice([], 2, 10), [])
   })
 
-  test('labels the count and the rate as the legacy table did', () => {
-    assert.equal(currencyCountLabel(0), '0 currencies')
-    assert.equal(currencyCountLabel(1), '1 currency')
-    assert.equal(currencyCountLabel(12), '12 currencies')
+  test('labels the rate as the legacy table did', () => {
     assert.equal(formatExchangeRate(83.12), '83.120000')
     assert.equal(formatExchangeRate(0.0123456789), '0.012346')
     assert.equal(formatExchangeRate(0), 'N/A')

@@ -78,11 +78,6 @@ export function pageSlice<T>(rows: readonly T[], page: number, pageSize: number)
   return rows.slice(start, start + pageSize)
 }
 
-/** The table head's count: `1 currency`, `N currencies`. */
-export function currencyCountLabel(count: number): string {
-  return `${count} ${count === 1 ? 'currency' : 'currencies'}`
-}
-
 /** Six decimals, or `N/A` for a missing or zero rate, as the legacy cell. */
 export function formatExchangeRate(rate: number | null | undefined): string {
   return rate ? rate.toFixed(6) : 'N/A'
