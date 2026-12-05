@@ -98,14 +98,14 @@ test('a later link that names a scheme switches the mounted list to it, with its
   fireEvent.click(screen.getByRole('link', { name: 'Test: See all Agents' }))
   await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentsPage' && call.variables.schemeType === 'SHARING' && call.variables.query === 'Root'), 'the list was not read for SHARING with the term'))
   await screen.findByText('INR 250000')
-  assert.equal((screen.getByRole('radio', { name: /^Sharing Agents/ }) as HTMLInputElement).checked, true)
+  assert.equal(screen.getByRole('tab', { name: /^Sharing/ }).getAttribute('aria-selected'), 'true')
   assert.equal((screen.getByRole('searchbox', { name: 'Search agents' }) as HTMLInputElement).value, 'Root')
   assert.equal(window.sessionStorage.getItem('agents-list-scheme-type'), null, 'a link is not a choice to remember')
 })
 test('URL precedes persisted selection and changing scheme persists session choice without altering API scheme', async () => {
   window.sessionStorage.setItem('agents-list-scheme-type', 'CREDIT')
   mount('/agents?type=SHARING'); await screen.findByText('INR 250000')
-  fireEvent.click(screen.getByRole('radio', { name: /^Commission Agents/ }))
+  fireEvent.click(screen.getByRole('tab', { name: /^Commission/ }))
   await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentsPage' && call.variables.schemeType === 'COMMISSION')))
   assert.equal(window.sessionStorage.getItem('agents-list-scheme-type'), 'COMMISSION')
 })
@@ -165,7 +165,9 @@ test('paging retains limit/offset, and Export reads every agent of the filter fr
   fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
   await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentsPage' && call.variables.offset === 10 && call.variables.limit === 10)))
   calls = []
-  fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+  // Export is a secondary action: the page's "…" menu (the toolbar's, in the shell).
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Export Excel' }))
   await waitFor(() => assert.equal(feedback.exporting.mock.calls.length, 1))
   // AGE-08: the sheet said "21 agents" over the 10 rows of the page shown. Now the export reads from offset 0 in
   // pages of 100 (the preview data answers one row whatever the page), with the stats the rows show.
@@ -185,7 +187,7 @@ test('parent filter remains scheme-scoped and querying child preserves directOnl
 test('agent scope is fixed to own scheme and ID, and level-four credit agents cannot create further children', async () => {
   useAuthStore.setState({ agent: { id: 'logged', username: 'Logged partner', tenantId: 'preview', phone: null, schemeType: 'CREDIT', allowedDomains: [], status: 'ACTIVE', parentAgentId: null, levelIndex: 4, tallyEnabled: false, tallyDomains: [], createdAt: '2026-09-22' } })
   mount('/agents?type=COMMISSION'); await screen.findByText('Child Partner')
-  assert.equal(screen.queryByRole('group', { name: 'Agent scheme' }), null)
+  assert.equal(screen.queryByRole('tablist', { name: 'Agent scheme' }), null)
   assert.equal(screen.queryByRole('link', { name: 'Add Agent' }), null)
   assert.equal(screen.queryByRole('button', { name: 'Settle Now' }), null)
   assert.deepEqual(calls.find(call => call.name === 'AgentsPage')?.variables, { schemeType: 'CREDIT', parentAgentId: 'logged', offset: 0, limit: 10 })
