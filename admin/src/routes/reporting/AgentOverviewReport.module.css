@@ -92,12 +92,13 @@
 
 .entityName {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .entityId {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: commission earned keeps the legacy green emphasis on the semantic positive ink, the

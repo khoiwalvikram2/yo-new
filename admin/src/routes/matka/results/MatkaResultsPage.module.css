@@ -99,7 +99,7 @@
   max-width: 180px;
   overflow: hidden;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -117,8 +117,8 @@
   align-items: center;
   gap: 6px;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the legacy day and bet chips, shaped as the mockup's .flag (M:1029-1033) at caption
@@ -133,7 +133,7 @@
   height: 18px;
   padding: 0 6px;
   border-radius: var(--ui-radius);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -178,12 +178,14 @@
 }
 
 .dateValue {
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
 .dateDay {
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 500;
 }
 
@@ -196,7 +198,7 @@
   height: 22px;
   padding: 0 8px;
   border-radius: var(--ui-radius);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -229,8 +231,8 @@
 
 .resultValue {
   color: var(--ink);
-  font-size: 19px;
-  font-weight: 750;
+  font-size: var(--t-head);
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -.01em;
   font-variant-numeric: tabular-nums;
@@ -249,7 +251,8 @@
 
 .primaryLine {
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 500;
 }
 
@@ -258,8 +261,8 @@
   align-items: center;
   gap: 5px;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The "declared within the last hour" dot: the mockup's live dot (.live i M:869). */
@@ -358,16 +361,16 @@
 .blockTitle {
   margin: 0;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
 }
 
 .blockSub {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .blockFields {
@@ -398,8 +401,9 @@
   align-items: center;
   gap: 6px;
   color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
 }
 
 .previewTitle svg {
@@ -408,7 +412,8 @@
 
 .previewLine {
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .previewLine strong {
@@ -418,7 +423,8 @@
 
 .previewNote {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The drawer footer: the legacy hint at the start, the three actions at the end (.dr-foot M:1165). */
@@ -438,8 +444,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-3);
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .footerHint svg {

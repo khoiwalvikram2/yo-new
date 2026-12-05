@@ -30,10 +30,9 @@
 .statSectionTitle {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: ten and eleven compact tiles (the Overview KPI anatomy, M:811-842), dense like the legacy
@@ -86,8 +85,8 @@
 
 .secondary {
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The campaign and player names link out: the mockup's text link (.linkbtn M:879-886). */
@@ -142,7 +141,8 @@
 /* The legacy wagering figure is the small secondary size. */
 .small {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .dim {
@@ -167,7 +167,8 @@
 .percent {
   flex: none;
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-variant-numeric: tabular-nums;
 }
 
@@ -176,13 +177,15 @@
   min-width: 120px;
   max-width: 160px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 500;
 }
 
 .remark {
   max-width: 140px;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the Details cell lists only the facts a card has, one per line. */
@@ -190,7 +193,8 @@
   display: grid;
   gap: 2px;
   max-width: 200px;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   white-space: normal;
 }
 

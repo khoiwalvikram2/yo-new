@@ -21,11 +21,9 @@
 .groupLabel {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 /* An inline identifier inside a note (snapshot_date, pgboss.job): the flat --surf-3 chip the kit's
@@ -36,7 +34,8 @@
   background: var(--surf-3);
   color: var(--ink);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   overflow-wrap: anywhere;
 }
 
@@ -124,7 +123,8 @@
 .mono {
   color: var(--ink-3);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: an event's reporting day offers its timezone note as a tooltip; the dotted rule says
@@ -193,8 +193,8 @@
   margin: 0;
   padding: 0 var(--card-pad) 10px;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The schedules note opens the second table, a group gap below the first (.gcol M:898). */

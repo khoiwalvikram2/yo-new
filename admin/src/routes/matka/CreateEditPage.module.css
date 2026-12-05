@@ -58,8 +58,9 @@
 .quickLabel {
   margin-right: 2px;
   color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }
 
 .quickButton,
@@ -78,7 +79,8 @@
   min-height: 30px;
   padding: 0 11px;
   border-radius: var(--ui-radius);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
@@ -135,15 +137,15 @@
 }
 
 .dayShort {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  font-weight: 600;
   line-height: 1.2;
 }
 
 .dayLabel {
   max-width: 100%;
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--t-cap);
   line-height: 1.2;
   text-overflow: ellipsis;
 }
@@ -152,8 +154,8 @@
   padding-top: 12px;
   border-top: 1px solid var(--hair);
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-align: center;
 }
 
@@ -220,7 +222,8 @@
   gap: 10px;
   min-height: 36px;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 500;
 }
 
@@ -323,9 +326,9 @@
 .progressCount,
 .progressLabel {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 .progressCount {

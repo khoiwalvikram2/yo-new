@@ -37,8 +37,8 @@
 .seatsText {
   margin: 0 0 8px;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-variant-numeric: tabular-nums;
 }
 
@@ -51,8 +51,8 @@
 .seatsFull {
   margin: 8px 0 0;
   color: var(--warn);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 /* ---------- table cells ---------- */
@@ -67,15 +67,15 @@
 
 .userName {
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
 }
 
 .userLogin {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* BEYOND-MOCKUP: the legacy role tags, as neutral pills (.pill M:1018-1023) that wrap inside the cell. */
@@ -102,8 +102,8 @@
 
 .statusNote {
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.35;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* .acts M:1034: actions end-aligned, 6px apart. BEYOND-MOCKUP: the five buttons wrap inside a bounded group,
@@ -133,5 +133,6 @@
 /* The kit Form keeps its 20px rhythm between fields; this only stops the dialog body's copy size from
    reaching the field labels (as the Change Password dialog does). */
 .form {
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }

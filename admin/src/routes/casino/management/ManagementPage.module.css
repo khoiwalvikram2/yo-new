@@ -43,9 +43,9 @@
   align-items: center;
   gap: 5px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--l-cap);
 }
 
 .scopeTrail li + li::before {
@@ -128,9 +128,9 @@
 .sectionHeading h3 {
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
 }
 
 .gamesCount,
@@ -138,8 +138,8 @@
 .helpCopy {
   margin: 2px 0 0;
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .gamesToolbar {
@@ -173,8 +173,8 @@
 .updatedAt,
 .noLimits {
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .stateInset {
@@ -250,9 +250,9 @@
   background: transparent;
   color: var(--link, var(--acc-ink));
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -304,8 +304,9 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
 }
 
 .statusStack {
@@ -329,8 +330,9 @@
 
 .vendorCell {
   color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -427,8 +429,9 @@
   border-radius: var(--ui-radius);
   background: var(--float);
   color: var(--ink-2);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
   box-shadow: var(--sh-tip);
@@ -460,8 +463,9 @@
   padding-top: 9px;
   border-top: 1px solid var(--hair);
   color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
 }
 
 .drawerBody,
@@ -520,14 +524,14 @@
 
 .settingIntro strong {
   color: var(--ink);
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .settingIntro small {
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .vipSection {
@@ -586,7 +590,8 @@
   padding: 9px 11px;
   border-bottom: 1px solid var(--hair);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .selectedPlayers li:last-child,
@@ -617,10 +622,9 @@
   align-items: center;
   gap: 10px;
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }
 
 .settingsDivider::before,
@@ -677,7 +681,8 @@
 
 .limitList dt {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
@@ -690,8 +695,9 @@
   margin: 0;
   color: var(--ink);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
 }
 
 .noLimits {
@@ -732,14 +738,16 @@
 .playersDialogList strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .playersDialogList small {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 @container (min-width: 560px) {

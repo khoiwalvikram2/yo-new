@@ -125,7 +125,8 @@
 
 .rateReview strong {
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
   font-variant-numeric: tabular-nums;
 }
 
@@ -144,8 +145,8 @@
   margin: 0;
   padding-left: 22px;
   color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .themeNote {
@@ -202,9 +203,9 @@
 .progressCount,
 .footerHint {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 .progressCount {

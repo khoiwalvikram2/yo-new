@@ -62,7 +62,8 @@
 
 .autoNote {
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 @media (max-width: 767px) {
@@ -148,7 +149,8 @@ div.alert {
 }
 
 :global(html:not([data-skin='classic'])) .alert p {
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .alertActions {

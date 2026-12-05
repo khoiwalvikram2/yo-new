@@ -49,15 +49,16 @@
 .menuTitle {
   margin: 0;
   color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
 }
 
 .menuSub {
   margin: 2px 0 0;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The list scrolls when the window is short; like the drawers, without a visible scrollbar. */
@@ -77,10 +78,9 @@
   margin: 0;
   padding: 12px 16px 4px;
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }
 
 .menuList {
@@ -100,9 +100,9 @@
   background: none;
   color: var(--ink-2);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--t-body);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: var(--l-body);
   text-align: left;
   cursor: pointer;
   transition: background var(--t-1) ease, color var(--t-1) ease;
@@ -135,7 +135,7 @@
 .menuItem.active {
   background: var(--acc-soft);
   color: var(--acc-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .menuItem.active .menuIcon {
@@ -159,25 +159,24 @@
 .sectionEyebrow {
   margin: 0 0 2px;
   color: var(--acc-ink);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 500;
 }
 
 .sectionTitle {
   margin: 0;
   color: var(--ink);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: var(--t-head);
+  font-weight: 500;
+  line-height: var(--l-head);
 }
 
 .sectionSub {
   margin: 4px 0 0;
   color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .sectionForm,
@@ -213,8 +212,8 @@
 .help {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   overflow-wrap: anywhere;
 }
 
@@ -254,9 +253,9 @@
 
 .toggleLabel {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
   cursor: pointer;
 }
 
@@ -294,7 +293,8 @@
   gap: 8px;
   margin-inline-end: auto;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .saveDot {
@@ -350,14 +350,16 @@
 
 .assetLabel {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  font-weight: 500;
 }
 
 .assetHint {
   margin-inline-start: auto;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .assetBadge {
@@ -365,8 +367,9 @@
   border-radius: var(--ui-radius);
   background: var(--h-amb-bg);
   color: var(--h-amb);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
   letter-spacing: .02em;
 }
 
@@ -428,7 +431,8 @@
   border-radius: var(--ui-radius);
   background: var(--surf);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -446,7 +450,8 @@
   gap: 4px;
   padding: 12px;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   text-align: center;
 }
 
@@ -456,7 +461,8 @@
 }
 
 .stageDrop {
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .stageBusy {
@@ -468,7 +474,8 @@
   gap: 8px;
   background: color-mix(in srgb, var(--surf) 86%, transparent);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 600;
 }
 
@@ -528,13 +535,15 @@
   gap: 8px;
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
+  font-weight: 500;
 }
 
 .colorGroupTitle > span {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 500;
 }
 
@@ -597,7 +606,8 @@
   overflow: hidden;
   border: 1px solid;
   border-radius: var(--ui-radius);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .previewBar {
@@ -622,8 +632,9 @@
   flex: none;
   padding: 6px 12px;
   border-radius: var(--ui-radius);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
 }
 
 .previewBody {
@@ -633,12 +644,14 @@
 }
 
 .previewCaption {
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .previewAmount {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -657,12 +670,14 @@
   display: grid;
   gap: 2px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .previewNote {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-align: center;
 }
 
@@ -690,7 +705,8 @@
   border-radius: var(--ui-radius);
   background: var(--surf);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .chip > span {
@@ -838,30 +854,33 @@
 
 :global(html:not([data-skin='classic'])) .menuTitle {
   color: var(--ink);
-  font-size: 17px;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
 }
 
 :global(html:not([data-skin='classic'])) .menuSub {
   margin: 0;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 :global(html:not([data-skin='classic'])) .groupLabel {
   color: var(--acc-ink);
-  font-size: 12px;
-  letter-spacing: .06em;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 :global(html:not([data-skin='classic'])) .menuItem {
-  font-size: 14px;
+  font-size: var(--t-body);
+  line-height: var(--l-body);
 }
 
 :global(html:not([data-skin='classic'])) .menuItem.active,
 :global(html:not([data-skin='classic'])) .menuItem.active:hover {
   background: var(--acc);
   color: var(--acc-on);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 :global(html:not([data-skin='classic'])) .menuItem.active:hover {
@@ -895,7 +914,7 @@
 .iconStyleOption { display: grid; gap: 8px; }
 .iconPreview { display: inline-flex; gap: 8px; }
 .iconPreview img { width: 40px; height: 40px; object-fit: contain; }
-.previewLink { display: block; margin-top: 10px; font-size: 12px; font-weight: 600; }
+.previewLink { display: block; margin-top: 10px; font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 500; }
 
 /* Glass (shell/AppShell.module.css): <main> paints the soft wash the cards sit over, so under the skin this
    root is clear while it sits in the page. It still paints the page colour (the base rule) when it is the

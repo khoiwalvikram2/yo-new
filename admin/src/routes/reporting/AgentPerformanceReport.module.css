@@ -140,7 +140,7 @@
   border-radius: var(--ui-radius);
   background: none;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--t-sec);
   font-weight: 500;
   line-height: 28px;
   color: var(--ink-3);
@@ -168,7 +168,7 @@
 
 .current {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* The current crumb takes focus (tabindex -1) when the crumb that was pressed leaves the DOM. */
@@ -192,12 +192,13 @@
 
 .entityName {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .entityCaption {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* A domain cut over its `user% − agent% = cut%` line, both right-aligned in the cell. */

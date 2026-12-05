@@ -58,12 +58,13 @@
 
 .entityName {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .entityCaption {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* GGR keeps the legacy signed colours on the semantic inks, as the KPI delta draws them

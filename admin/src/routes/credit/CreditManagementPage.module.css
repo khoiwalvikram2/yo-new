@@ -50,9 +50,9 @@
 
 .sub {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  line-height: var(--l-cap);
 }
 
 .dateCell {
@@ -131,9 +131,9 @@
 .pagerSummary {
   min-width: 0;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 .pagerSummary strong {
@@ -162,10 +162,10 @@
 .pagerPage {
   padding: 0 4px;
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4;
+  line-height: var(--l-cap);
   white-space: nowrap;
 }
 

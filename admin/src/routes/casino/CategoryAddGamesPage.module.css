@@ -17,7 +17,8 @@
 
 .metaRow {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   font-weight: 600;
 }
 
@@ -38,7 +39,8 @@
   padding: 8px var(--card-pad);
   border-bottom: 1px solid var(--hair);
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .catalogActions strong {
@@ -187,13 +189,14 @@
 }
 
 .gameCopy > strong {
-  font-size: 12px;
-  line-height: 1.35;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .gameCopy > span:not(.gameMeta) {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .gameMeta {
@@ -206,8 +209,9 @@
 
 .gameMeta small {
   color: var(--acc-ink);
-  font-size: 10px;
-  font-weight: 650;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-weight: 600;
 }
 
 .selectedMark {
@@ -270,13 +274,15 @@
 
 .selectedHeader strong {
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .selectedHeader span,
 .selectedCopy span {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .selectedContent {
@@ -326,7 +332,8 @@
 
 .selectedCopy strong {
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .loungeImageActions {
@@ -339,8 +346,8 @@
 .loungeImageHint {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .selectedFooter {
@@ -355,7 +362,8 @@
   border-top: 1px solid var(--line);
   background: var(--surf-3);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .catalogFooter span:last-child {
@@ -366,7 +374,8 @@
   grid-column: 1 / -1;
   padding: 12px;
   color: var(--acc-ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
   text-align: center;
 }
 

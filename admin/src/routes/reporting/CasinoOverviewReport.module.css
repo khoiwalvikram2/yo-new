@@ -140,9 +140,9 @@
 /* --ink-2, not td.dim's --ink-3: the drilled game's row is the kit's open row on --press, where 12px
    --ink-3 is 4.41:1 in light (--ink-2 is 5.14:1 there, 5.66:1 in dark). */
 .subLine {
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: var(--l-cap);
   color: var(--ink-2);
 }
 

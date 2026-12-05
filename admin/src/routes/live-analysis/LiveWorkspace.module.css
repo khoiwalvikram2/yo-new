@@ -83,8 +83,8 @@
 
 .sectionIdentity { display: flex; align-items: center; min-width: 0; gap: 10px; }
 .sectionIcon { display: flex; color: var(--acc-ink); }
-.sectionTitle { margin: 0; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
-.sectionMeta { flex: none; color: var(--ink-3); font-size: 12px; }
+.sectionTitle { margin: 0; font-size: var(--t-body); line-height: var(--l-body); font-weight: 500; overflow-wrap: anywhere; }
+.sectionMeta { flex: none; color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
 .panel { position: relative; min-width: 0; padding: 16px; background: var(--surf); }
 .feedback { display: grid; gap: 12px; }
 
