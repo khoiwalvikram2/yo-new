@@ -29,6 +29,25 @@
   color: var(--acc-on);
 }
 
+/* Label = what something is (a type, role, method, tier, tag). A quiet grey capsule with no icon, as tall as
+   a StatusPill so a label and a state sit on one line. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--t-cap);
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* The context panel's current row (data-current, a plain attribute) fills the badge itself. */
 [data-current='true'] .soft {
   box-shadow: none;
