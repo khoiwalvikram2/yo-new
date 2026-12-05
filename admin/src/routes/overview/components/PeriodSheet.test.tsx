@@ -245,15 +245,20 @@ describe('PeriodSheet below 640px: a bottom sheet', () => {
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the sheet closed'))
   })
 
-  test('the close button leaves the applied period alone', async () => {
+  test('Done applies the staged period and closes; Escape leaves the applied period alone', async () => {
     mockPhone()
     render(<PeriodSheet />)
-    const sheet = await openPanel('Select dates')
+    let sheet = await openPanel('Select dates')
     fireEvent.click(within(sheet).getByRole('button', { name: 'Last week' }))
-
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
-
+    fireEvent.keyDown(sheet, { key: 'Escape' })
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the sheet closed'))
     assert.equal(range().preset, 'today')
+
+    sheet = await openPanel('Select dates')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Last week' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+
+    assert.equal(range().preset, 'lastWeek')
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the sheet closed'))
   })
 })
