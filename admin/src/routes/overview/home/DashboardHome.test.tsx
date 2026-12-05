@@ -49,7 +49,7 @@ const todayKey = () => dayjs().tz('Asia/Kolkata').format('YYYY-MM-DD')
 const TREND = (date: string) => ({ __typename: 'DashboardTrend', date, ngr: 5000, activePlayers: 900, deposits: 120000, withdrawals: 80000 })
 
 type Reply = { data: object } | 'fail' | 'never'
-interface Replies { kpis?: object[] | 'never'; ops?: Reply; trends?: Reply }
+interface Replies { kpis?: object[] | 'never'; kpiErrors?: boolean; ops?: Reply; trends?: Reply }
 const asks: { name: string; variables: Record<string, unknown> }[] = []
 
 function mount(ui = <DashboardHome />, replies: Replies = {}) {
@@ -60,7 +60,11 @@ function mount(ui = <DashboardHome />, replies: Replies = {}) {
     const name = operation.operationName
     asks.push({ name, variables: operation.variables })
     const reply: Reply =
-      name === 'DashboardKPIs' ? (kpis === 'never' ? 'never' : { data: { overviewKPIs: kpis[Math.min(kpiCalls++, kpis.length - 1)] } })
+      name === 'DashboardKPIs' || name === 'DashboardPreviousKPIs'
+        ? (kpis === 'never' ? 'never' : {
+          data: { overviewKPIs: kpis[Math.min(kpiCalls++, kpis.length - 1)] },
+          ...(replies.kpiErrors && name === 'DashboardKPIs' ? { errors: [{ message: 'Casino figures unavailable' }] } : {}),
+        })
       : name === 'DashboardOperations' ? replies.ops ?? { data: { dashboardOperations: OPERATIONS } }
       : replies.trends ?? { data: { dashboardTrends: [TREND(todayKey())] } }
     if (reply === 'never') return () => {}
@@ -93,9 +97,15 @@ describe('DashboardHome', () => {
     assert.equal(screen.queryByText(/oldest/i) === null, true)
 
     const revenue = card('Net revenue')
-    await within(revenue).findByText('vs this time yesterday')
-    assert.ok(within(revenue).getByText(/12\.5%/))
+    await within(revenue).findByText('Live: updates every minute.')
     assert.ok(screen.getByRole('heading', { level: 3, name: 'Net revenue' }))
+    // While today runs the server can only give the whole of yesterday's gaming revenue, so no change pill here;
+    // the deposits pill compares like with like (ledger times) and says what with.
+    assert.equal(within(revenue).queryByText(/%/) === null, true)
+    assert.equal(within(revenue).queryByText(/^vs /) === null, true)
+    const flow = card('Deposits and withdrawals')
+    assert.match((await within(flow).findByText(/net/)).textContent ?? '', /9\.1%.*net/)
+    assert.ok(within(flow).getByText('vs this time yesterday'))
     assert.ok(card('Paid out by method'))
     assert.ok(await screen.findByRole('group', { name: /Deposits and withdrawals by day/ }))
   })
@@ -119,7 +129,7 @@ describe('DashboardHome', () => {
     }
     assert.equal(screen.queryByText(/Nothing paid out/) === null, true)
     // The cards fed by the other queries still draw.
-    await within(card('Net revenue')).findByText('vs this time yesterday')
+    await within(card('Deposits and withdrawals')).findByText('vs this time yesterday')
   })
 
   test('"Nothing paid out" only when the period really paid nothing', async () => {
@@ -167,7 +177,9 @@ describe('DashboardHome', () => {
     useDashboardStore.getState().setDateRangePreset('lastMonth')
     mount()
     const range = /^vs \d{1,2} [A-Z][a-z]{2}( \d{4})? – \d{1,2} [A-Z][a-z]{2}( \d{4})?$/
+    // A finished period is whole days on both sides, so the net revenue pill shows.
     assert.ok(await within(card('Net revenue')).findByText(range))
+    assert.ok(within(card('Net revenue')).getByText(/12\.5%/))
     assert.match(within(card('Paid out by method')).getByText(/^Last month · /).textContent ?? '', /^Last month · ₹1L$/)
     const trends = asks.find((a) => a.name === 'DashboardTrends')
     const end = dayjs(String((trends?.variables.dateRange as { dateTo: string }).dateTo)).tz('Asia/Kolkata')
@@ -216,5 +228,23 @@ describe('DashboardHead', () => {
   test('the date line carries the scope, for phones where the toolbar hides its second line', () => {
     mount(<DashboardHead name="aarav" scope="All whitelabels" />)
     assert.match(screen.getByText(/IST/).textContent ?? '', /IST · All whitelabels$/)
+  })
+
+  test('the live dot goes when the figures come back with errors', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome />, { kpiErrors: true })
+    await within(card('Payout queue')).findByText('12')
+    await within(card('Deposits and withdrawals')).findByText('vs this time yesterday')
+    assert.equal(within(card('Net revenue')).queryByText('Live: updates every minute.') === null, true)
+  })
+
+  test('the earlier window is asked for with a slim query that is not kept in the cache', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount()
+    await within(card('Deposits and withdrawals')).findByText('vs this time yesterday')
+    const prev = asks.find((a) => a.name === 'DashboardPreviousKPIs')
+    assert.ok(prev, 'previous-window query sent')
+    const to = Date.parse(String((prev?.variables.dateRange as { dateTo: string }).dateTo))
+    assert.equal(to % 300_000, 0)
   })
 })

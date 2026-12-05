@@ -37,6 +37,23 @@ export function previousRange(range: IsoRange, now: number): IsoRange {
   return { dateFrom: iso(from - step), dateTo: iso(end - step) }
 }
 
+/** A period is still running while its last millisecond is ahead of `now` ("today", or a range ending today). */
+export function isRunning(range: IsoRange, now: number): boolean {
+  return now < Date.parse(range.dateTo)
+}
+
+/** An earlier window under a minute long (just after midnight) holds nothing worth comparing with. */
+export function comparable(previous: IsoRange): boolean {
+  return Date.parse(previous.dateTo) - Date.parse(previous.dateFrom) >= 60_000
+}
+
+const FIVE_MINUTES = 300_000
+/** The time a running comparison is measured to, in five-minute steps, so the earlier window is asked for twelve
+ *  times an hour rather than every minute. */
+export function compareMinute(now: number): number {
+  return now - (now % FIVE_MINUTES)
+}
+
 /** The change from `previous` to `current` in percent; undefined when there is nothing to compare with. */
 export function percentChange(current: number, previous: number | undefined): number | undefined {
   if (previous === undefined || !Number.isFinite(previous) || previous === 0) return undefined
@@ -115,8 +132,10 @@ const COMPARISON: Partial<Record<DateRangePreset, string>> = {
   last30days: 'vs previous 30 days',
 }
 
-/** What a change pill compares with: the three periods the control offers by name, any other by its dates. */
-export function comparisonText(preset: DateRangePreset, previous: IsoRange): string {
+/** What a change pill compares with: the three periods the control offers by name, any other by its dates.
+ *  "Today" once it has ended (past midnight, before the store moves on) was a whole day: compared with the day before. */
+export function comparisonText(preset: DateRangePreset, previous: IsoRange, running = true): string {
+  if (preset === 'today' && !running) return 'vs the day before'
   return COMPARISON[preset] ?? `vs ${rangeText(previous)}`
 }
 

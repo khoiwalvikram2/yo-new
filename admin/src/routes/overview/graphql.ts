@@ -68,6 +68,16 @@ export const DASHBOARD_KPIS_QUERY = gql`
   }
 `;
 
+/** The earlier window's two figures the dashboard compares with (its change pills); nothing else of the KPIs. */
+export const DASHBOARD_PREVIOUS_KPIS_QUERY = gql`
+  query DashboardPreviousKPIs($dateRange: DashboardDateRange) {
+    overviewKPIs(dateRange: $dateRange) {
+      ngr
+      netDeposits
+    }
+  }
+`;
+
 export const DASHBOARD_TRENDS_QUERY = gql`
   query DashboardTrends($dateRange: DashboardDateRange) {
     dashboardTrends(dateRange: $dateRange) {

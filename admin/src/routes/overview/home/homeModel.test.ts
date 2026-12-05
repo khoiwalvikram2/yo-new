@@ -1,8 +1,8 @@
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
 import {
-  change, chartDays, chartWindow, comparisonText, dailySeries, firstName, greeting, periodName, percentChange, previousRange,
-  rangeText, signedMoney, trimZeros, yTicks,
+  change, chartDays, chartWindow, comparable, compareMinute, comparisonText, dailySeries, firstName, greeting, isRunning, periodName,
+  percentChange, previousRange, rangeText, signedMoney, trimZeros, yTicks,
 } from './homeModel'
 
 /* IST is UTC+5:30, so an IST day starts at 18:30 UTC the day before. */
@@ -119,5 +119,27 @@ describe('homeModel', () => {
     assert.equal(trimZeros('4.90'), '4.9')
     assert.equal(trimZeros('12.00'), '12')
     assert.equal(trimZeros('1,20,000'), '1,20,000')
+  })
+
+  test('a period is running until its last millisecond has passed', () => {
+    assert.equal(isRunning(TODAY, NINE_AM), true)
+    assert.equal(isRunning(NOVEMBER, NINE_AM), false)
+    assert.equal(isRunning(TODAY, Date.parse(TODAY.dateTo) + 1), false)
+  })
+
+  test('"today" after its end (past midnight, before the store moves) compares with the day before', () => {
+    const prev = previousRange(TODAY, Date.parse(TODAY.dateTo) + 1)
+    assert.equal(comparisonText('today', prev, false), 'vs the day before')
+    assert.equal(comparisonText('today', previousRange(TODAY, NINE_AM), true), 'vs this time yesterday')
+  })
+
+  test('an earlier window under a minute long is nothing to compare with', () => {
+    assert.equal(comparable(previousRange(TODAY, Date.parse(TODAY.dateFrom) + 20_000)), false)
+    assert.equal(comparable(previousRange(TODAY, NINE_AM)), true)
+  })
+
+  test('the comparison moves in five-minute steps, so the earlier window is not refetched every minute', () => {
+    assert.equal(compareMinute(Date.parse('2026-12-05T03:34:59.000Z')), Date.parse('2026-12-05T03:30:00.000Z'))
+    assert.equal(compareMinute(Date.parse('2026-12-05T03:35:00.000Z')), Date.parse('2026-12-05T03:35:00.000Z'))
   })
 })
