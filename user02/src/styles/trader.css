@@ -275,19 +275,45 @@ html body .nova-slip-dock .nova-slip-empty { display: flex; align-items: center;
 .nova-slip-dock-clear svg { width: 16px; height: 16px; }
 
 /* ------------------------------------------------------------ casino and slots */
-/* Game art on a plain 6px tile; lobby rows (casino, slots, search) get the same navy desk bar as the sport tables. */
+/* Featured Lounge (owner 2026-12-05, mockup C): on /casino and /slots the shell's left column is the lobby's slim
+   category rail (MainLayout renders the slot, CasinoSearch fills it); rows sit on the page under a plain heading, not in
+   a navy desk bar. Game art on a 6px tile. */
+@media (min-width: 801px) {
+  html .nova-shell-matchbook.nova-shell-lobby { grid-template-columns: 88px minmax(0, 1fr); }
+}
+html .nova-shell-matchbook > .nova-lobby-sidebar {
+  grid-column: 1;
+  grid-row: 2 / -1;
+  position: sticky;
+  top: var(--header-height);
+  align-self: start;
+  height: calc(100dvh - var(--header-height));
+  overflow-y: auto;
+  border-right: 1px solid var(--mb-line);
+  background: var(--mb-panel);
+  scrollbar-width: none;
+}
+html .nova-shell-matchbook > .nova-lobby-sidebar::-webkit-scrollbar { display: none; }
+@media (max-width: 800px) {
+  html .nova-shell-matchbook > .nova-lobby-sidebar { display: none; }
+}
 html body .nova-lobby .nova-game-art img,
 html body .nova-lobby .nova-game-placeholder { --ui-radius: 6px; }
 html body .nova-lobby .nova-game-name { font-family: var(--mb-font); font-size: 14px; font-weight: 500; }
-html body .nova-lobby-section { overflow: clip; }
-html body .nova-lobby-section > .nova-ex-section-head { border-bottom: 0; color: var(--mb-bar-text); background: var(--mb-bar); }
-html body .nova-lobby-section > .nova-ex-section-head h2 { color: var(--mb-bar-text); font-family: var(--mb-font); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
-html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-count { color: var(--mb-bar-muted); background: transparent; font-family: var(--mb-font-mono); }
-html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-all { color: var(--mb-bar-muted); font-weight: 500; }
-html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-all:hover { color: var(--mb-link-hover-on-chrome); }
-html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button { border-color: var(--mb-chrome-line-2); color: var(--mb-bar-text); background: transparent; }
-html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button:hover:not(:disabled) { border-color: var(--mb-bar-muted); color: var(--mb-bar-text); background: var(--mb-chrome-3); }
-html body .nova-lobby-section > .nova-ex-section-head :is(button, a):focus-visible { outline-color: var(--mb-bar-muted); }
+/* Outranks the card panel (design-a.css, trader.css) and the watermark wash (page-watermarks.css, by id). */
+html body :is(#casino-main, #slots-main) .nova-lobby-section { overflow: visible; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html body .nova-lobby-section > .nova-ex-section-head { gap: 10px; min-height: 40px; margin: 0 0 12px; padding: 0; border-bottom: 0; color: var(--mb-ink); background: transparent; }
+html body .nova-lobby-section > .nova-ex-section-head h2 { color: var(--mb-ink); font-family: var(--mb-font); font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: 0; text-transform: none; }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-count { color: var(--mb-muted); background: var(--mb-soft); font-family: var(--mb-font-mono); }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-all { margin-left: auto; color: var(--mb-link); font-weight: 600; }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-all:hover { color: var(--mb-link-hover); }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button { border-color: var(--mb-line-2); color: var(--mb-ink); background: var(--mb-panel); }
+html body .nova-lobby-section > .nova-ex-section-head .nova-ex-section-arrows button:hover:not(:disabled) { border-color: var(--mb-line-3); color: var(--mb-ink); background: var(--mb-hover); }
+html body .nova-lobby-section > .nova-lobby-skeleton-bar { height: 40px; margin: 0 0 12px; border-bottom: 0; }
+html body .nova-lobby-section > .nova-lobby-skeleton-bar::before { top: 12px; left: 0; width: 180px; height: 16px; }
+@media (max-width: 639px) {
+  html body .nova-lobby-section > .nova-ex-section-head h2 { font-size: 17px; }
+}
 
 /* ------------------------------------------------------------ phone tab bar */
 html .nova-shell-matchbook .nova-mobile-nav {

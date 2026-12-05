@@ -607,17 +607,19 @@ export async function getCasinoGames(params?: {
 }
 
 export async function getCasinoCategories(params?: { liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }) {
+  // The argument is sent only when asked for: a backend without it rejects the whole query, and Slots never needs it.
+  const casinoTab = params?.includeCasinoTab === true
   return mapResponse<Array<{ name: string; type: string; slug: string; subtitle: string | null; order: number | null; iconData: string | null }>>(
     graphqlRequest(
       `
-        query CasinoCategories($liveOnly: Boolean, $slotsOnly: Boolean, $includeCasinoTab: Boolean) {
-          casinoCategories(liveOnly: $liveOnly, slotsOnly: $slotsOnly, includeCasinoTab: $includeCasinoTab) { 
+        query CasinoCategories($liveOnly: Boolean, $slotsOnly: Boolean${casinoTab ? ', $includeCasinoTab: Boolean' : ''}) {
+          casinoCategories(liveOnly: $liveOnly, slotsOnly: $slotsOnly${casinoTab ? ', includeCasinoTab: $includeCasinoTab' : ''}) { 
             meta { code message } 
             data { name type slug subtitle order iconData }
           }
         }
       `,
-      { liveOnly: params?.liveOnly, slotsOnly: params?.slotsOnly, includeCasinoTab: params?.includeCasinoTab }
+      casinoTab ? { liveOnly: params?.liveOnly, slotsOnly: params?.slotsOnly, includeCasinoTab: true } : { liveOnly: params?.liveOnly, slotsOnly: params?.slotsOnly }
     ),
     'casinoCategories'
   )

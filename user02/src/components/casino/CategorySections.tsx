@@ -5,7 +5,7 @@ import type { CasinoCardItem } from "@/types";
 import CategorySlider from "./CategorySlider";
 import CategoryHeaderControls from "./CategoryHeaderControls";
 import LobbyTile from "./LobbyTile";
-import { categoryIconSrc, type LobbyCategory } from "./lobbyModel";
+import { categoryIconSrc, rowShape, type LobbyCategory } from "./lobbyModel";
 import { scrollBehavior } from "./lobbyScroll";
 import { getCasinoCategories, getCasinoGames, getCasinoSummary } from '@/lib/api/user'
 import { useLocation } from 'react-router-dom'
@@ -451,7 +451,8 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
       try {
         const existingCursor = cursorByCat[cat.id]
         const filterCategory = cat.filterCategory ?? cat.name
-        const base = { category: filterCategory, limit: slotsOnly ? 48 : 24, liveOnly: !slotsOnly, includeCasinoTab: !slotsOnly, slots: slotsOnly } as any
+        // includeCasinoTab only on the Casino lobby: Slots must not send a field an older backend rejects.
+        const base = { category: filterCategory, limit: slotsOnly ? 48 : 24, liveOnly: !slotsOnly, slots: slotsOnly, ...(slotsOnly ? {} : { includeCasinoTab: true }) } as any
         if (providers && providers.length > 0) base.providers = providers
         const params = existingCursor
           ? { ...base, cursor: existingCursor }
@@ -536,6 +537,8 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
       {categories.map((cat) => {
         const isExpanded = expanded === cat.id
         const items = cat.items.slice(0, visibleByCat[cat.id] ?? 24) as CasinoCardItem[]
+        // Featured Lounge (owner 2026-12-05): Indian card games as posters, crash/instant/jackpot rows as wide cards.
+        const shape = rowShape(cat.name)
         return (
           <section key={cat.id} id={`cat-${cat.id}`} className="nova-lobby-section" aria-labelledby={`cat-title-${cat.id}`}>
             <header className="nova-ex-section-head">
@@ -549,7 +552,7 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
             <div id={`cat-body-${cat.id}`}>
               {isExpanded ? (
                 <>
-                  <div className="nova-lobby-grid">
+                  <div className={`nova-lobby-grid${shape === 'classic' ? '' : ` is-${shape}`}`}>
                     {items.map((item, index) => <LobbyTile key={`${cat.id}-${item.gameId ?? item.title}-${index}`} item={item} />)}
                   </div>
                   {/* Infinite scroll sentinel: the next page loads as it nears the viewport. */}
@@ -559,7 +562,7 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
                   </div>
                 </>
               ) : (
-                <CategorySlider items={cat.items as CasinoCardItem[]} catId={cat.id} />
+                <CategorySlider items={cat.items as CasinoCardItem[]} catId={cat.id} shape={shape} />
               )}
             </div>
           </section>

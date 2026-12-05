@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import CategorySections from "../components/casino/CategorySections";
 import CasinoSearch from "../components/casino/CasinoSearch";
+import LoungeFeature from "../components/casino/LoungeFeature";
 import type { LobbyCategory } from "../components/casino/lobbyModel";
 import UserGamesSection from "../components/casino/UserGamesSection";
 import useLobbyTotal from "../components/casino/useLobbyTotal";
@@ -16,6 +17,7 @@ export default function CasinoPage() {
   const [globalProviders, setGlobalProviders] = useProvidersParam();
   const [rows, setRows] = useState<LobbyCategory[] | null>(null);
   const total = useLobbyTotal("live", globalProviders);
+  const providers = globalProviders.length > 0 ? globalProviders : undefined;
 
   usePageSEO({
     title: "Casino",
@@ -33,9 +35,10 @@ export default function CasinoPage() {
           rowCategories={rows}
           totalCount={total}
         />
+        <LoungeFeature kind="live" providers={providers} />
         <UserGamesSection />
         <CategorySections
-          providers={globalProviders.length > 0 ? globalProviders : undefined}
+          providers={providers}
           onCategoriesChange={setRows}
           onClearProviders={() => setGlobalProviders([])}
         />

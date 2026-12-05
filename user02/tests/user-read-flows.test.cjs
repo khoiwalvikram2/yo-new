@@ -208,7 +208,7 @@ test('casino publishes the first ready category, ignores obsolete providers, and
   const CategorySections = loader({ 'react-i18next': common['react-i18next'], '@/lib/api/user': api,
     './CategorySlider': mod(({ items }) => React.createElement('div', null, items.map(item => React.createElement(tile, { key: item.gameId, item })))),
     './LobbyTile': mod(tile), './CategoryHeaderControls': mod(({ onToggle }) => React.createElement('button', { onClick: onToggle }, 'Expand')),
-    './lobbyScroll': { scrollBehavior: () => 'auto' }, './lobbyModel': { categoryIconSrc: value => value },
+    './lobbyScroll': { scrollBehavior: () => 'auto' }, './lobbyModel': { categoryIconSrc: value => value, rowShape: () => 'classic' },
   }, { ...baseGlobals, IntersectionObserver: IO })('src/components/casino/CategorySections.tsx').default;
   dom.window.HTMLElement.prototype.scrollIntoView = function () {};
   const element = providers => React.createElement(MemoryRouter, null, React.createElement(CategorySections, { slotsOnly: true, providers }));

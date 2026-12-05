@@ -61,7 +61,8 @@ Card-bar titles are 12px capitals with 0.1em tracking.
 - The chosen row is a cyan-tinted step (`--mb-desk-select`).
 - The language picker is back at the bottom of the rail; the salon's footer picker is gone.
 
-**Card bars.** Section heads (`.nova-ex-nameplate`) are the navy desk bar in both modes. Lobby heads get the same bar.
+**Card bars.** Section heads (`.nova-ex-nameplate`) are the navy desk bar in both modes. The casino lobbies are the
+exception: see Featured Lounge below.
 
 **Bet slip, always open** (`src/components/sport-event/BetSlipDock.tsx`):
 - **1280px and up** (`useSlipDock`): the slip is docked at the top of the event page's side column for a signed-in
@@ -74,7 +75,41 @@ Card-bar titles are 12px capitals with 0.1em tracking.
 
 **Phone.** The header and tab bar are navy, and the current tab is cyan.
 
+## Live Casino and Slots: Featured Lounge
+
+The owner picked **C · Featured Lounge** on 2026-12-05 ("live tables up front, mixed card shapes"). The mockup is at
+https://claude.ai/artifact/1ZYz1CgRfKd7mxmQdQqMdg#artboard-DirC, with the phone version beside it. A copy of the earlier
+lobby files is in `tmp/user02-lobby-backup-2026-12-05/`.
+
+**Rail.** On /casino and /slots, at 801px and up, the shell's left column is a slim category rail instead of the sports
+rail.
+- The column is 88px wide (`.nova-shell-lobby` in trader.css).
+- `MainLayout` renders the empty slot `#nova-lobby-rail`. `CasinoSearch` renders `LobbyRail` into it through a
+  portal, so the rail and the phone strip share one set of tabs, one active tab and one provider drawer.
+- Each item is an icon over a two-line name. The icon is the admin's upload, or a glyph picked from the name
+  (`CategoryGlyph`). The active item is the cyan-tinted step with a cyan edge. Providers is the last item.
+- Phones (800px and down) keep the category strip (`LobbyTabs`). The rail column is hidden there.
+
+**Top band** (`LoungeFeature`). /casino shows "Live tables" (live_casino games only, never the Casino tab). /slots
+shows "Popular slots".
+- Six games are read. Three show on desktop; phones swipe through all six.
+- Each card is the art on a 16:9 blurred copy of itself, then the name, the provider and one button: "Join table" or
+  "Play Now". The button's hit area covers the card.
+- The band follows the provider filter. It shows three placeholders while it loads, and is left out when there is
+  nothing to show or the read fails.
+
+**Rows.** Rows sit on the page under a plain 20px heading (17px on phones). They are not boxed panels or navy bars.
+The card shape follows the category name (`rowShape` in `lobbyModel.ts`):
+- **Poster:** Indian card games (Indian, Teen Patti, Andar Bahar, Dragon Tiger, Poker…). A tall framed card with the art
+  in a square well, then the name on two lines. One line of cards.
+- **Wide:** crash, instant, game shows, jackpot and Megaways rows. The art on the left half, the name and provider
+  beside it, and Play Now always showing. One line of cards.
+- **Classic:** every other row. The 3:2 tile in two lines, as before.
+- Provider art is mostly 300×200, so no shape crops it. Poster and wide cards are framed in the art's own blurred copy.
+  The tile passes its art to the stylesheet in `--lobby-art`.
+- See All opens a grid in the same shape.
+
 ## Checks
 
-- `node scripts/run-tests.cjs` (337 tests) and `npx tsc -b --noEmit`, both run from `user02/`.
+- `node scripts/run-tests.cjs` (346 tests) and `npx tsc -b --noEmit`, both run from `user02/`.
 - Do not run `npm install` in user02.

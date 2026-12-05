@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { Search, X, Loader2, Filter } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import ProviderFilterDrawer from './ProviderFilterDrawer'
 import LobbyTabs from './LobbyTabs'
-import { ALL_TAB, type LobbyCategory } from './lobbyModel'
+import LobbyRail from './LobbyRail'
+import { ALL_TAB, LOBBY_RAIL_SLOT_ID, type LobbyCategory } from './lobbyModel'
 import LobbyTile from './LobbyTile'
 import { scrollBehavior } from './lobbyScroll'
 import type { CasinoCardItem } from '@/types'
@@ -48,6 +50,9 @@ export default function CasinoSearch({
   const [providerList, setProviderList] = useState<Array<{ name: string; slug: string | null }>>([])
   const [providerDrawerOpen, setProviderDrawerOpen] = useState(false)
   const [activeCategoryId, setActiveCategoryId] = useState<string>(ALL_TAB)
+  // The shell's rail column (MainLayout renders it on /casino and /slots); the tabs show there as a vertical rail.
+  const [railTarget, setRailTarget] = useState<HTMLElement | null>(null)
+  useEffect(() => { setRailTarget(document.getElementById(LOBBY_RAIL_SLOT_ID)) }, [])
 
   const mapGame = useCallback((g: any): CasinoCardItem | null => {
     if (!g) return null
@@ -221,9 +226,27 @@ export default function CasinoSearch({
 
   const providerCount = selectedProviders.length
 
+  const categoriesLabel = t('casinoLobby.categories', { defaultValue: 'Game categories' })
+  const providersLabel = t('casinoLobby.providers', { defaultValue: 'Providers' })
+
   return (
     <>
-      <LobbyTabs tabs={tabs} active={activeCategoryId} onSelect={selectTab} loading={tabsLoading} label={t('casinoLobby.categories', { defaultValue: 'Game categories' })} />
+      {railTarget && createPortal(
+        <LobbyRail
+          tabs={tabs}
+          active={activeCategoryId}
+          onSelect={selectTab}
+          loading={tabsLoading}
+          label={categoriesLabel}
+          providersLabel={providersLabel}
+          providerCount={providerCount}
+          providersOpen={providerDrawerOpen}
+          onProviders={onProvidersChange ? () => setProviderDrawerOpen(open => !open) : undefined}
+          providersDisabled={providerList.length === 0}
+        />,
+        railTarget,
+      )}
+      <LobbyTabs tabs={tabs} active={activeCategoryId} onSelect={selectTab} loading={tabsLoading} label={categoriesLabel} />
 
       <div className="nova-lobby-toolbar">
         <div className="nova-lobby-search">
@@ -247,7 +270,7 @@ export default function CasinoSearch({
         {onProvidersChange && (
           <button type="button" className="nova-lobby-providers-btn" onClick={() => setProviderDrawerOpen(open => !open)} disabled={providerList.length === 0} aria-haspopup="dialog" aria-expanded={providerDrawerOpen}>
             <Filter aria-hidden="true" />
-            <span className="nova-lobby-providers-label">{t('casinoLobby.providers', { defaultValue: 'Providers' })}</span>
+            <span className="nova-lobby-providers-label">{providersLabel}</span>
             {providerCount > 0 && <b>{providerCount}</b>}
           </button>
         )}

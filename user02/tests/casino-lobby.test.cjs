@@ -1,5 +1,6 @@
 // The Live Casino / Slots lobby (Matchbook theme): page bar, category tabs, toolbar, rows,
-// See All grid, search results, the signed-in Recent/Favourites rows and the lobby states.
+// See All grid, search results, the signed-in Recent/Favourites rows and the lobby states; and the
+// Featured Lounge (owner 2026-12-05, mockup C): the category rail, the top band and the row shapes.
 // Components run in the source VM (tests/load-source.cjs) with hooks shimmed by hand, like the
 // top-casino harness in nova-integration.test.cjs: state survives re-renders, effects run on demand.
 const test = require('node:test');
@@ -138,7 +139,11 @@ test('the Casino lobby reads the Casino tab too, everywhere it asks, and leaves 
   assert.equal((sources[0].match(/liveOnly: true, includeCasinoTab: true/g) || []).length, 2, 'both search requests');
   assert.match(sources[0], /getCasinoCategories\(\{ liveOnly: !slotsOnly, slotsOnly, includeCasinoTab: !slotsOnly \}\)/);
   assert.match(sources[1], /\{ liveOnly: true, includeCasinoTab: true \}/);
-  assert.match(sources[2], /liveOnly: !slotsOnly, includeCasinoTab: !slotsOnly, slots: slotsOnly/);
+  assert.match(sources[2], /liveOnly: !slotsOnly, slots: slotsOnly, \.\.\.\(slotsOnly \? \{\} : \{ includeCasinoTab: true \}\)/);
+  // Slots never sends the new argument, so it keeps working against a backend without it.
+  const apiSource = fs.readFileSync(file('src/lib/api/user.ts'), 'utf8');
+  assert.match(apiSource, /const casinoTab = params\?\.includeCasinoTab === true/);
+  assert.match(apiSource, /casinoTab \? \{ liveOnly: params\?\.liveOnly, slotsOnly: params\?\.slotsOnly, includeCasinoTab: true \} : \{ liveOnly: params\?\.liveOnly, slotsOnly: params\?\.slotsOnly \}/);
 });
 
 test('live rows: labelled panel with count, See All and arrows over one row of tiles', async () => {
@@ -163,6 +168,7 @@ test('live rows: labelled panel with count, See All and arrows over one row of t
   assert.match(html, /<div id="slider-roulette" class="nova-ex-strip-track nova-lobby-track">/);
   assert.match(html, /<div class="nova-lobby-tile" style="[^"]*"><div data-game="Speed Roulette">/);
   assert.match(html, /<span class="nova-lobby-cat-icon" aria-hidden="true"><img src="data:image\/png;base64,BBBB"/);
+  assert.match(html, /<div id="slider-andar-bahar" class="nova-ex-strip-track nova-lobby-track is-poster">/, 'Indian card games are poster rows');
 
   // The harness re-runs every effect (it has no dependency tracking), so the rows reload once; let them settle.
   lobby.runEffects();
@@ -182,6 +188,8 @@ test('live rows: labelled panel with count, See All and arrows over one row of t
   assert.match(expanded, /data-infinite-sentinel/);
   assert.match(expanded, /<div class="nova-lobby-foot"><button type="button" class="nova-lobby-btn">Show less<\/button>/);
   assert.match(expanded, /<div id="slider-andar-bahar"/);
+  lobby.states[0] = 'andar-bahar';
+  assert.match(lobby.render(), /<div id="cat-body-andar-bahar"><div class="nova-lobby-grid is-poster">/, 'See All keeps the row\'s card shape');
 });
 
 test('slots categories typed featured/top render as ordinary rows', async () => {
@@ -371,7 +379,115 @@ test('pages: lobby layout and stylesheets, no banner, a hidden page title; neutr
     assert.match(source, new RegExp(`<h1 className="nova-lobby-sr-only">\\{t\\("${key.replace('.', '\\.')}"\\)\\}</h1>`), page);
     assert.doesNotMatch(source, /LobbyHeader|nova-lobby-hero/, page);
   }
-  for (const component of ['CasinoSearch', 'CategorySections', 'CategorySlider', 'CategoryHeaderControls', 'UserGamesSection', 'LobbyTabs', 'LobbyTile']) {
+  assert.match(fs.readFileSync(file('src/pages/Casino.tsx'), 'utf8'), /<LoungeFeature kind="live" providers=\{providers\} \/>/);
+  assert.match(fs.readFileSync(file('src/pages/Slots.tsx'), 'utf8'), /<LoungeFeature kind="slots" providers=\{providers\} \/>/);
+  for (const component of ['CasinoSearch', 'CategorySections', 'CategorySlider', 'CategoryHeaderControls', 'UserGamesSection', 'LobbyTabs', 'LobbyTile', 'LobbyRail', 'LoungeFeature', 'CategoryGlyph']) {
     assert.doesNotMatch(fs.readFileSync(file(`src/components/casino/${component}.tsx`), 'utf8'), /text-white/, component);
   }
+});
+
+// ------------------------------------------------------------------ Featured Lounge (owner 2026-12-05, mockup C)
+const plain = value => JSON.parse(JSON.stringify(value));
+
+test('row shapes: Indian card games are posters, crash/instant/show/jackpot rows wide, the rest the 3:2 tile', () => {
+  const { rowShape, glyphKey } = loader()('src/components/casino/lobbyModel.ts');
+  for (const name of ['Indian Games', 'Live Teen Patti', 'Andar Bahar', 'Dragon Tiger', 'Poker', '32 Cards']) assert.equal(rowShape(name), 'poster', name);
+  for (const name of ['Crash Games', 'Instant Win', 'Live Game Shows', 'Jackpot Slots', 'Megaways Slots', 'Aviator']) assert.equal(rowShape(name), 'wide', name);
+  for (const name of ['Live Roulette', 'Live Blackjack', 'Video Slots', 'Featured Games', 'Top Casino', 'Table Games']) assert.equal(rowShape(name), 'classic', name);
+  assert.equal(glyphKey('Live Roulette'), 'roulette');
+  assert.equal(glyphKey('Live Teen Patti'), 'cards');
+  assert.equal(glyphKey('Crash Games'), 'crash');
+  assert.equal(glyphKey('Video Slots'), 'slots');
+  assert.equal(glyphKey('Something else'), 'game');
+});
+
+test('poster and wide rows run one line of their own cards; classic rows keep two lines', () => {
+  const games = count => Array.from({ length: count }, (_, index) => ({ title: `Game ${index + 1}`, provider: 'Studio', gameId: `g${index + 1}`, imageUrl: `/g${index + 1}.png` }));
+  const render = shape => harness('src/components/casino/CategorySlider.tsx', { items: games(12), catId: 'row', shape }).render();
+  assert.match(render('poster'), /<div id="slider-row" class="nova-ex-strip-track nova-lobby-track is-poster">/);
+  assert.match(render('wide'), /<div id="slider-row" class="nova-ex-strip-track nova-lobby-track is-wide">/);
+  assert.match(render(undefined), /<div id="slider-row" class="nova-ex-strip-track nova-lobby-track is-two-row">/);
+  // The tile hands its art to the stylesheet for the blurred frame.
+  assert.match(render('poster'), /<div class="nova-lobby-tile" style="--lobby-play-label:&quot;Play Now&quot;;--lobby-art:url\(&quot;\/g1\.png&quot;\)">/);
+  const css = fs.readFileSync(file('src/components/casino/casino-lobby.css'), 'utf8');
+  assert.match(css, /:is\(\.nova-lobby-track, \.nova-lobby-grid\):is\(\.is-poster, \.is-wide\) > \.nova-lobby-tile::before \{[^}]*background: var\(--lobby-art, none\) center \/ cover no-repeat;[^}]*filter: blur/);
+  assert.match(css, /\.nova-lobby \.is-poster \.nova-game-art img \{ object-fit: contain;/, 'posters never crop the 3:2 art');
+});
+
+test('category rail: All first, the categories with their icon or a glyph, the active one marked, Providers with its count', () => {
+  const tabs = [
+    { id: 'all', name: 'All', count: 248, iconData: null },
+    { id: 'live-roulette', name: 'Live Roulette', count: 42, iconData: null },
+    { id: 'indian-games', name: 'Indian Games', count: null, iconData: 'AAAA' },
+  ];
+  const props = { tabs, active: 'live-roulette', onSelect() {}, label: 'Game categories', providersLabel: 'Providers', providerCount: 2, providersOpen: false, onProviders() {} };
+  const html = harness('src/components/casino/LobbyRail.tsx', props).render();
+  assert.match(html, /^<nav class="nova-lobby-rail" aria-label="Game categories">/);
+  assert.match(html, /<button type="button" data-tab="all" aria-pressed="false" title="All · 248">/);
+  assert.match(html, /<button type="button" data-tab="live-roulette" class="active" aria-pressed="true" title="Live Roulette · 42"><span class="nova-lobby-rail-icon" aria-hidden="true"><svg/);
+  assert.match(html, /data-tab="indian-games"[^>]*title="Indian Games"><span class="nova-lobby-rail-icon" aria-hidden="true"><img src="data:image\/png;base64,AAAA"/);
+  assert.match(html, /<span class="nova-lobby-rail-name">Indian Games<\/span>/);
+  assert.match(html, /<button type="button" class="nova-lobby-rail-providers" aria-haspopup="dialog" aria-expanded="false">.*<span class="nova-lobby-rail-name">Providers<\/span><b>2<\/b><\/button><\/nav>$/);
+
+  const loading = harness('src/components/casino/LobbyRail.tsx', { ...props, loading: true, onProviders: undefined }).render();
+  assert.equal(loading.match(/<span class="nova-lobby-rail-skeleton" aria-hidden="true"><\/span>/g)?.length, 7);
+  assert.match(loading, /aria-busy="true"/);
+  assert.doesNotMatch(loading, /data-tab=|nova-lobby-rail-providers/);
+});
+
+test('the rail fills the shell column on the lobbies (desktop); phones keep the strip', () => {
+  const layout = fs.readFileSync(file('src/layouts/MainLayout.tsx'), 'utf8');
+  assert.match(layout, /const isLobbyPage = pathname === "\/casino" \|\| pathname === "\/slots";/);
+  assert.match(layout, /\{isLobbyPage \? <div id=\{LOBBY_RAIL_SLOT_ID\} className="nova-lobby-sidebar" \/> : <Sidebar \/>\}/);
+  const search = fs.readFileSync(file('src/components/casino/CasinoSearch.tsx'), 'utf8');
+  assert.match(search, /setRailTarget\(document\.getElementById\(LOBBY_RAIL_SLOT_ID\)\)/);
+  assert.match(search, /\{railTarget && createPortal\(\s*<LobbyRail/);
+  const trader = fs.readFileSync(file('src/styles/trader.css'), 'utf8');
+  assert.match(trader, /html \.nova-shell-matchbook\.nova-shell-lobby \{ grid-template-columns: 88px minmax\(0, 1fr\); \}/);
+  assert.match(trader, /@media \(max-width: 800px\) \{\s*html \.nova-shell-matchbook > \.nova-lobby-sidebar \{ display: none; \}/);
+  const css = fs.readFileSync(file('src/components/casino/casino-lobby.css'), 'utf8');
+  assert.match(css, /@media \(min-width: 801px\) \{[^}]*\.nova-lobby \.nova-lobby-tabs \{ display: none; \}/);
+});
+
+test('the top band: live tables with a Live badge and Join table, popular slots with Play Now, nothing when empty', async () => {
+  const stubs = {
+    [file('src/lib/auth.tsx')]: { useAuth: () => ({ isAuthenticated: true, openAuthModal() {} }) },
+    [file('src/lib/walletUtils.ts')]: { getSelectedWallet: () => 'balance' },
+  };
+  const calls = [];
+  const api = { getCasinoGames: async params => { calls.push(params); return { data: [game('Speed Roulette'), game('Andar Bahar')], meta: { total: 2 } }; } };
+  const live = harness('src/components/casino/LoungeFeature.tsx', { kind: 'live', providers: ['Ezugi'] }, { api, stubs });
+  const loading = live.render();
+  assert.match(loading, /<section class="nova-lounge-feature" aria-labelledby="nova-lounge-feature-title" aria-busy="true">/);
+  assert.equal(loading.match(/<span class="nova-lounge-card is-skeleton" aria-hidden="true"><\/span>/g)?.length, 3, 'the band holds its height while it loads');
+  live.runEffects();
+  await flush();
+  const html = live.render();
+  assert.deepEqual(plain(calls[0]), { liveOnly: true, page: 1, limit: 6, providers: ['Ezugi'] }, 'live tables only, never the Casino tab');
+  assert.match(html, /<span class="nova-lounge-live" aria-hidden="true">Live<\/span><h2 id="nova-lounge-feature-title">Live tables<\/h2>/);
+  assert.match(html, /<article class="nova-lounge-card" style="--lounge-art:url\(&quot;\/Speed Roulette\.webp&quot;\)"><div class="nova-lounge-card-art" aria-hidden="true"><img src="\/Speed Roulette\.webp"/);
+  assert.match(html, /<div class="nova-lounge-card-copy"><strong>Speed Roulette<\/strong><span>Evolution<\/span><\/div>/);
+  assert.match(html, /<button type="button" class="nova-lobby-btn is-primary nova-lounge-card-cta" aria-label="Join table: Speed Roulette">Join table<\/button>/);
+  assert.doesNotMatch(html, /aria-busy/);
+
+  const slots = harness('src/components/casino/LoungeFeature.tsx', { kind: 'slots' }, { api, stubs });
+  slots.render();
+  slots.runEffects();
+  await flush();
+  const slotsHtml = slots.render();
+  assert.deepEqual(plain(calls[1]), { slots: true, page: 1, limit: 6 });
+  assert.match(slotsHtml, /<header class="nova-lounge-feature-head"><h2 id="nova-lounge-feature-title">Popular slots<\/h2><\/header>/);
+  assert.match(slotsHtml, /aria-label="Play Now: Andar Bahar">Play Now<\/button>/);
+  assert.doesNotMatch(slotsHtml, /nova-lounge-live/);
+
+  const empty = harness('src/components/casino/LoungeFeature.tsx', { kind: 'live' }, { api: { getCasinoGames: async () => ({ data: [] }) }, stubs });
+  empty.render();
+  empty.runEffects();
+  await flush();
+  assert.equal(empty.render(), '', 'no live tables, no band');
+  const failed = harness('src/components/casino/LoungeFeature.tsx', { kind: 'live' }, { api: { getCasinoGames: async () => { throw new Error('offline'); } }, stubs });
+  failed.render();
+  failed.runEffects();
+  await flush();
+  assert.equal(failed.render(), '', 'a failed read leaves the band out; the rows below report errors');
 });

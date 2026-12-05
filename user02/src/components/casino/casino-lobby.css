@@ -19,8 +19,8 @@
   grid-template-columns: minmax(0, 1fr);
   font-family: var(--font-inter);
 }
-.nova-lobby-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; container: lobby / inline-size; }
-.nova-lobby-rows { display: grid; gap: 16px; min-width: 0; }
+.nova-lobby-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; container: lobby / inline-size; }
+.nova-lobby-rows { display: grid; gap: 28px; min-width: 0; }
 .nova-lobby-sr-only {
   position: absolute;
   width: 1px;
@@ -412,6 +412,166 @@ html.dark .nova-lobby-chip { background: color-mix(in srgb, var(--mb-red) 22%, v
 .nova-lobby-panel.is-error strong { color: var(--mb-error); }
 .nova-lobby-section > .nova-lobby-panel { padding: 20px 16px 24px; border: 0; background: transparent; }
 
+/* ======================================================== Featured Lounge
+   Owner 2026-12-05, mockup C (https://claude.ai/artifact/1ZYz1CgRfKd7mxmQdQqMdg#artboard-DirC): a slim icon rail in the
+   shell's left column, large live tables up front, then rows whose card shape follows the category (lobbyModel.rowShape):
+   Indian card games as posters, crash/instant/jackpot rows as wide cards, the rest as the 3:2 tile. Provider art is
+   mostly 300×200, so no shape crops it; the extra frame is the art's own blurred copy (--lobby-art, --lounge-art). */
+
+/* ------------------------------------------------------------- the rail */
+/* It renders into the shell's column (MainLayout), outside .nova-lobby, so it reads the --mb-* tokens directly.
+   Phones keep the category strip instead. */
+.nova-lobby-rail { display: flex; flex-direction: column; gap: 4px; padding: 12px 8px 24px; }
+.nova-lobby-rail > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 66px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--mb-muted);
+  background: transparent;
+  font-family: var(--mb-font);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.nova-lobby-rail > button:hover:not(:disabled) { color: var(--mb-ink); background: var(--mb-hover); }
+.nova-lobby-rail > button.active { color: var(--mb-ink); background: var(--mb-desk-select); }
+.nova-lobby-rail > button.active::before { content: ''; position: absolute; top: 12px; bottom: 12px; left: -8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--mb-red); }
+.nova-lobby-rail > button:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: -2px; }
+.nova-lobby-rail > button:disabled { color: var(--mb-faint); cursor: default; }
+.nova-lobby-rail-icon { display: grid; place-items: center; width: 26px; height: 26px; }
+.nova-lobby-rail-icon svg { width: 22px; height: 22px; stroke-width: 1.8; }
+.nova-lobby-rail > button.active .nova-lobby-rail-icon svg { color: var(--mb-red); }
+.nova-lobby-rail-icon img { width: 22px; height: 22px; object-fit: contain; opacity: .85; }
+html.dark .nova-lobby-rail-icon img { filter: brightness(0) invert(.85); }
+.nova-lobby-rail > button.active .nova-lobby-rail-icon img { opacity: 1; }
+.nova-lobby-rail-name { display: -webkit-box; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.nova-lobby-rail > .nova-lobby-rail-providers { margin-top: 8px; }
+.nova-lobby-rail > .nova-lobby-rail-providers::after { content: ''; position: absolute; top: -6px; right: 10px; left: 10px; height: 1px; background: var(--mb-line); }
+.nova-lobby-rail > .nova-lobby-rail-providers[aria-expanded='true'] { color: var(--mb-ink); background: var(--mb-desk-select); }
+.nova-lobby-rail-providers b { position: absolute; top: 6px; right: 12px; min-width: 18px; padding: 0 5px; border-radius: 999px; --ui-radius: 999px; color: var(--mb-on-red); background: var(--mb-red); font-family: var(--mb-font-mono); font-size: 10px; line-height: 16px; }
+.nova-lobby-rail-skeleton { height: 66px; border-radius: 6px; background: var(--mb-soft); }
+@media (min-width: 801px) {
+  /* The rail carries the categories on desktop; the strip is the phone's. */
+  .nova-lobby .nova-lobby-tabs { display: none; }
+}
+@media (max-width: 800px) {
+  /* The page has no side padding on phones, and the rows are no longer boxed: the lobby keeps its own gutter (the
+     rows' sideways tracks still run to the screen edge). */
+  .nova-ex-grid.nova-lobby { padding-inline: 12px; }
+}
+
+/* ---------------------------------------------------------- the top band */
+.nova-lounge-feature { display: grid; gap: 12px; min-width: 0; }
+.nova-lounge-feature-head { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.nova-lounge-feature-head h2 { margin: 0; color: var(--mb-ink); font-family: var(--mb-font); font-size: 22px; font-weight: 700; line-height: 1.2; }
+.nova-lounge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  --ui-radius: 999px;
+  color: var(--mb-on-live);
+  background: var(--mb-live);
+  font-family: var(--mb-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.nova-lounge-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; --ui-radius: 50%; background: currentColor; }
+.nova-lounge-feature-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.nova-lounge-feature-track > :nth-child(n+4) { display: none; }
+.nova-lounge-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-areas: "art art" "copy cta" "error error";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--mb-line);
+  border-radius: 8px;
+  background: var(--mb-panel);
+}
+.nova-lounge-card-art { grid-area: art; position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; background: var(--mb-panel-2); }
+.nova-lounge-card-art::before { content: ''; position: absolute; inset: -32px; background: var(--lounge-art, none) center / cover no-repeat; filter: blur(26px) saturate(1.35); opacity: .75; }
+.nova-lounge-card-art img { position: relative; width: auto; height: 80%; max-width: 88%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; box-shadow: 0 12px 30px rgb(0 0 0 / 35%); }
+.nova-lounge-card-art .nova-lounge-live { position: absolute; top: 12px; left: 12px; }
+.nova-lounge-card-copy { grid-area: copy; display: grid; gap: 2px; min-width: 0; padding: 14px 0 14px 16px; }
+.nova-lounge-card-copy strong { overflow: hidden; color: var(--mb-ink); font-family: var(--mb-font); font-size: 17px; font-weight: 700; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.nova-lounge-card-copy span { overflow: hidden; color: var(--mb-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.nova-lounge-card-cta { grid-area: cta; margin-right: 16px; }
+/* The button's hit area covers the card, so the art opens the game too; only the button takes focus. */
+.nova-lounge-card-cta::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.nova-lounge-card:hover .nova-lounge-card-art img { box-shadow: 0 14px 34px rgb(0 0 0 / 45%); }
+.nova-lounge-card-error { grid-area: error; margin: -6px 16px 12px; color: var(--mb-error); font-size: 12px; }
+.nova-lounge-card.is-skeleton { display: block; aspect-ratio: 16 / 12.2; border: 0; background: var(--mb-soft); }
+
+/* ---------------------------------------------------------- row headings */
+/* Rows sit on the page under a plain heading (mockup C), not in a boxed panel; trader.css sets the type. */
+
+/* ---------------------------------------------------- poster and wide cards */
+/* Both frame the tile in its own art, blurred, on the panel colour. */
+:is(.nova-lobby-track, .nova-lobby-grid):is(.is-poster, .is-wide) > .nova-lobby-tile {
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--mb-line);
+  border-radius: 8px;
+  background: var(--mb-panel);
+}
+:is(.nova-lobby-track, .nova-lobby-grid):is(.is-poster, .is-wide) > .nova-lobby-tile::before {
+  content: '';
+  position: absolute;
+  inset: -28px;
+  z-index: -1;
+  background: var(--lobby-art, none) center / cover no-repeat;
+  filter: blur(24px) saturate(1.3);
+  opacity: .55;
+}
+html:not(.dark) :is(.nova-lobby-track, .nova-lobby-grid):is(.is-poster, .is-wide) > .nova-lobby-tile::before { opacity: .35; }
+.nova-lobby :is(.is-poster, .is-wide) .nova-game-art img { outline: 0; box-shadow: 0 8px 22px rgb(0 0 0 / 30%); }
+
+/* Poster: the art in a square well at the top (contained, so its blurred copy shows above and below), then the name
+   on two lines and the provider. */
+.nova-lobby-track.is-poster { gap: 14px; }
+.nova-lobby-track.is-poster > .nova-lobby-tile { flex: 0 0 calc((100% - 5 * 14px) / 6); padding: 8px; }
+.nova-lobby-grid.is-poster { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 14px; }
+.nova-lobby-grid.is-poster > .nova-lobby-tile { padding: 8px; }
+.nova-lobby .is-poster .nova-game-art img,
+.nova-lobby .is-poster .nova-game-placeholder,
+.nova-lobby .is-poster .nova-game-loading,
+.nova-lobby .is-poster .nova-game-art::before { aspect-ratio: 1; }
+.nova-lobby .is-poster .nova-game-art img { object-fit: contain; box-shadow: none; filter: drop-shadow(0 8px 16px rgb(0 0 0 / 35%)); }
+.nova-lobby .is-poster .nova-game-placeholder { background: transparent; }
+.nova-lobby .is-poster .nova-game-art::after { top: calc(100cqi / 2); }
+.nova-lobby .is-poster .nova-game-copy { padding-top: calc(100% + 8px); }
+.nova-lobby .is-poster .nova-game-name { display: -webkit-box; min-height: 2.5em; font-size: 15px; font-weight: 700; line-height: 1.25; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* Wide: the art on the left half, the name and provider beside it, and the Play label always showing at the corner. */
+.nova-lobby-track.is-wide { gap: 14px; }
+.nova-lobby-track.is-wide > .nova-lobby-tile { flex: 0 0 calc((100% - 2 * 14px) / 3); padding: 10px; }
+.nova-lobby-grid.is-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; }
+.nova-lobby-grid.is-wide > .nova-lobby-tile { padding: 10px; }
+.nova-lobby .is-wide .nova-game-art img,
+.nova-lobby .is-wide .nova-game-placeholder,
+.nova-lobby .is-wide .nova-game-loading,
+.nova-lobby .is-wide .nova-game-art::before { right: auto; width: 48%; }
+.nova-lobby .is-wide .nova-game-copy { display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; aspect-ratio: 1 / .32; padding: 4px 34px 34px calc(48% + 14px); }
+.nova-lobby .is-wide .nova-game-name { display: -webkit-box; font-size: 16px; font-weight: 700; line-height: 1.25; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.nova-lobby .is-wide .nova-game-art::after { top: auto; right: 0; bottom: 0; left: auto; padding: 0 12px; font-size: 12px; line-height: 28px; opacity: 1; transform: none; }
+
 /* ----------------------------------------------------------------- narrow */
 @container lobby (max-width: 899px) {
   .nova-lobby-track { gap: 12px; }
@@ -442,6 +602,30 @@ html.dark .nova-lobby-chip { background: color-mix(in srgb, var(--mb-red) 22%, v
   .nova-lobby .nova-game-copy { padding-top: calc(66.667% + 6px); }
   .nova-lobby .nova-game-name { font-size: 13px; }
   .nova-lobby .nova-game-art::after { padding: 0 12px; font-size: 12px; line-height: 30px; }
+}
+
+@container lobby (max-width: 899px) {
+  .nova-lounge-feature-track { display: flex; overflow-x: auto; gap: 12px; margin-right: -12px; padding-right: 12px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .nova-lounge-feature-track::-webkit-scrollbar { display: none; }
+  .nova-lounge-feature-track > * { flex: 0 0 min(80%, 340px); scroll-snap-align: start; }
+  .nova-lounge-feature-track > :nth-child(n+4) { display: grid; }
+  .nova-lounge-feature-track > .nova-lounge-card.is-skeleton { display: block; }
+  .nova-lobby-track.is-poster > .nova-lobby-tile { flex-basis: calc((100% - 3 * 12px) / 3.4); }
+  .nova-lobby-track.is-wide > .nova-lobby-tile { flex-basis: calc((100% - 12px) / 1.6); }
+  .nova-lobby-track:is(.is-poster, .is-wide) { gap: 12px; }
+  .nova-lobby-grid.is-poster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nova-lobby-grid.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container lobby (max-width: 639px) {
+  .nova-lounge-feature-head h2 { font-size: 18px; }
+  .nova-lounge-card-copy strong { font-size: 15px; }
+  .nova-lobby-track.is-poster > .nova-lobby-tile { flex-basis: calc((100% - 2 * 10px) / 2.6); padding: 6px; }
+  .nova-lobby-track.is-wide > .nova-lobby-tile { flex-basis: calc((100% - 10px) / 1.12); }
+  .nova-lobby-track:is(.is-poster, .is-wide) { gap: 10px; }
+  .nova-lobby-grid.is-poster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nova-lobby-grid.is-wide { grid-template-columns: minmax(0, 1fr); }
+  .nova-lobby .is-poster .nova-game-name { font-size: 13px; }
+  .nova-lobby .is-wide .nova-game-name { font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
