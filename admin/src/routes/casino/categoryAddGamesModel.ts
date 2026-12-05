@@ -170,9 +170,11 @@ export function shouldLoadNextPage({
   return intersecting && !loading && networkStatus !== 2 && networkStatus !== 3 && !clientFilterActive && loaded < total
 }
 
+/** An enum as the page shows it, in sentence case ("Live casino"); what the server sends stays as it is. */
 export function categoryLabel(value: string) {
   if (value === 'LOUNGE') return 'Casino lounge'
-  return value.replaceAll('_', ' ')
+  const words = value.replaceAll('_', ' ').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function hasActiveFilters(

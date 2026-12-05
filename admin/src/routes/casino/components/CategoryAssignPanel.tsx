@@ -13,14 +13,11 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDeviceGamepad2,
-  IconLayoutGrid,
-  IconList,
   IconPhoto,
   IconSearch,
   IconX,
 } from '@tabler/icons-react'
 import { CASINO_GAMES, CASINO_VENDORS, GAMES_BY_IDS } from '@/lib/graphql/casino'
-import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { compressImageToDataUrl } from '@/shared/utils/imageCompression'
 import { Button } from '@/ui/components/Button'
@@ -38,6 +35,7 @@ import { SearchField } from '@/ui/components/SearchField'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Select } from '@/ui/components/Select'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { StoredImage } from '@/ui/components/StoredImage'
@@ -115,7 +113,6 @@ export function CategoryAssignPanel({
   onRetryImages,
   saveDisabled = false,
 }: CategoryAssignPanelProps) {
-  const pageEyebrow = usePageEyebrow()
   const roles = useAuthStore((state) => state.roles)
   const isWhitelabelAdmin = roles.some((role) => {
     const normalized = role.toLocaleLowerCase()
@@ -371,7 +368,6 @@ export function CategoryAssignPanel({
         <EmptyState
           inset="none"
           title="No games selected"
-          description="Select games from the catalog to add them to this category."
           icon={<IconDeviceGamepad2 size={18} stroke={strokeFor(18)} />}
         />
       ) : filteredSelectedIds.length === 0 ? (
@@ -424,9 +420,8 @@ export function CategoryAssignPanel({
   return (
     <Page maxWidth="wide" className={styles.page}>
       <PageHeader
-        eyebrow={pageEyebrow}
         title={categoryName}
-        sub={categorySubtitle || 'Select and assign games from the catalog below'}
+        sub={[categoryLabel(mainCategory), categoryType ? categoryLabel(categoryType) : null].filter(Boolean).join(' · ')}
         actions={(
           <div className={styles.headerActions}>
             <Button size="sm" icon={<IconArrowLeft size={15} stroke={strokeFor(15)} />} onClick={onBack}>
@@ -453,11 +448,8 @@ export function CategoryAssignPanel({
         )}
       />
 
-      <div className={styles.metaRow} aria-label="Category details">
-        <Badge label={categoryLabel(mainCategory)} />
-        <Badge label={categoryLabel(categoryType)} />
-        <span>Add Games</span>
-      </div>
+      {/* The main category and type are the toolbar's second line; the subtitle is the category's own copy. */}
+      {categorySubtitle ? <p className={styles.subtitle}>{categorySubtitle}</p> : null}
 
       {saveError ? (
         <Notice tone="error" title="Changes were not saved" live="assertive">{saveError}</Notice>
@@ -468,100 +460,83 @@ export function CategoryAssignPanel({
       </Notice> : null}
       {isLounge ? <p className={styles.loungeImageHint}>Select a game, then upload its Lounge image in Selected Games. Save Changes applies your images to the home page.</p> : null}
 
-      <section className={styles.stats} aria-label="Game catalog statistics">
+      <StatStrip label="Game catalog statistics">
+        <Stat variant="bare" label="Total available" value={displayTotal.toLocaleString()} />
+        <Stat variant="bare" label="Loaded" value={allItems.length.toLocaleString()} />
         <Stat
-          label="Total available"
-          value={displayTotal.toLocaleString()}
-          note="For the current catalog filters"
-          icon={<IconDeviceGamepad2 size={18} stroke={strokeFor(18)} />}
-          hue="blu"
-        />
-        <Stat
-          label="Loaded"
-          value={allItems.length.toLocaleString()}
-          note={allItems.length < actualTotal ? 'More load as you scroll' : 'Catalog page is current'}
-          icon={<IconLayoutGrid size={18} stroke={strokeFor(18)} />}
-          hue="vio"
-        />
-        <Stat
+          variant="bare"
           label="Selected"
           value={selectedIds.size.toLocaleString()}
           note={`${selectedInView.toLocaleString()} in the current view`}
-          icon={<IconCheck size={18} stroke={strokeFor(18)} />}
-          hue="grn"
         />
-      </section>
-
-      <FilterBar
-        label="Game filters"
-        activeCount={activeFilterCount}
-        onClearAll={resetFilters}
-        search={(
-          <SearchField
-            label="Search games"
-            value={query}
-            onChange={setQuery}
-            onSubmit={setDebouncedQuery}
-            placeholder="Search games..."
-            size="sm"
-          />
-        )}
-        summary={<><b>{visibleItems.length.toLocaleString()}</b> games in the current view</>}
-      >
-        <Select
-          label="Vendor"
-          hideLabel
-          size="sm"
-          value={selectedVendor}
-          onChange={setSelectedVendor}
-          options={[{ value: '', label: 'All vendors' }, ...vendorOptions]}
-        />
-        <Select
-          label="Category status"
-          hideLabel
-          size="sm"
-          value={categoryFilter}
-          onChange={(value) => setCategoryFilter(value as CategoryFilter)}
-          options={CATEGORY_FILTER_OPTIONS}
-        />
-        <Select
-          label="Sort games"
-          hideLabel
-          size="sm"
-          value={sortBy}
-          onChange={(value) => setSortBy(value as GameSort)}
-          options={SORT_OPTIONS}
-        />
-        <SegmentedControl<QuickFilter>
-          label="Quick game filter"
-          value={quickFilter}
-          options={QUICK_FILTER_OPTIONS}
-          onChange={setQuickFilter}
-          size="sm"
-          stretch="phone"
-        />
-      </FilterBar>
+      </StatStrip>
 
       <Card
         title="Available Games"
-        sub={`${visibleItems.length.toLocaleString()} showing · ${allItems.length.toLocaleString()} loaded`}
         body="flush"
         tools={(
           <SegmentedControl<ViewMode>
             label="Game view"
             value={viewMode}
-            options={VIEW_OPTIONS.map((option) => ({
-              ...option,
-              icon: option.value === 'grid'
-                ? <IconLayoutGrid size={14} stroke={strokeFor(14)} />
-                : <IconList size={14} stroke={strokeFor(14)} />,
-            }))}
+            options={VIEW_OPTIONS}
             onChange={setViewMode}
             size="sm"
           />
         )}
         className={styles.catalogCard}
       >
+        <div className={styles.cardHead}>
+          <FilterBar
+            label="Game filters"
+            className={styles.filters}
+            activeCount={activeFilterCount}
+            onClearAll={resetFilters}
+            search={(
+              <SearchField
+                label="Search games"
+                value={query}
+                onChange={setQuery}
+                onSubmit={setDebouncedQuery}
+                placeholder="Search games"
+                size="sm"
+              />
+            )}
+            summary={<><b>{visibleItems.length.toLocaleString()}</b> {visibleItems.length === 1 ? 'game' : 'games'} in the current view</>}
+          >
+            <Select
+              label="Vendor"
+              hideLabel
+              size="sm"
+              value={selectedVendor}
+              onChange={setSelectedVendor}
+              options={[{ value: '', label: 'All vendors' }, ...vendorOptions]}
+            />
+            <Select
+              label="Category status"
+              hideLabel
+              size="sm"
+              value={categoryFilter}
+              onChange={(value) => setCategoryFilter(value as CategoryFilter)}
+              options={CATEGORY_FILTER_OPTIONS}
+            />
+            <Select
+              label="Sort games"
+              hideLabel
+              size="sm"
+              value={sortBy}
+              onChange={(value) => setSortBy(value as GameSort)}
+              options={SORT_OPTIONS}
+            />
+            <SegmentedControl<QuickFilter>
+              label="Quick game filter"
+              value={quickFilter}
+              options={QUICK_FILTER_OPTIONS}
+              onChange={setQuickFilter}
+              size="sm"
+              stretch="phone"
+            />
+          </FilterBar>
+        </div>
         <div className={styles.catalogActions}>
           <div>
             <strong>{selectedInView.toLocaleString()}</strong> selected in this view
@@ -645,29 +620,16 @@ export function CategoryAssignPanel({
                   onClick={() => setSelectedPanelCollapsed(true)}
                 />
               </div>
+              {/* Save is the toolbar's one ink button; the rail's copy of it is gone. */}
               {selectedGames}
-              <div className={styles.selectedFooter}>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  block
-                  loading={saving}
-                  disabled={cannotSave}
-                  onClick={() => void save()}
-                >
-                  Save Changes
-                </Button>
-              </div>
             </aside>
           )}
         </div>
 
-        <div className={styles.catalogFooter}>
-          <span>Total {displayTotal.toLocaleString()}</span>
-          <span>Loaded {allItems.length.toLocaleString()}</span>
-          <span>Visible {visibleItems.length.toLocaleString()}</span>
-          {allItems.length < actualTotal && !loading ? <span>Scroll to load more automatically</span> : null}
-        </div>
+        {/* The totals the footer repeated are the strip's and the filter bar's. */}
+        {allItems.length < actualTotal && !loading ? (
+          <div className={styles.catalogFooter}><span>Scroll to load more automatically</span></div>
+        ) : null}
       </Card>
 
       <Drawer

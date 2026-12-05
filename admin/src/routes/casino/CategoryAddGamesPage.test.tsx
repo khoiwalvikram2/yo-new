@@ -5,6 +5,7 @@ import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import CategoryAddGamesPage from './CategoryAddGamesPage'
@@ -172,8 +173,12 @@ function operationCalls(name: string) {
   return calls.filter((call) => call.operationName === name)
 }
 
-function renderPage() {
-  return render(
+/** What the page last handed the shell's toolbar (title, second line, actions). */
+let toolbar: PageHeaderSlotValue | null
+const slot = { set: (value: PageHeaderSlotValue | null) => { if (value) toolbar = value } }
+
+function renderPage({ withToolbar = false } = {}) {
+  const page = (
     <MockedProvider link={serverLink()} cache={undefined}>
       <MemoryRouter initialEntries={['/casino/categories/c1/add-games']}>
         <PageEyebrowProvider value="Trading">
@@ -183,8 +188,9 @@ function renderPage() {
           </Routes>
         </PageEyebrowProvider>
       </MemoryRouter>
-    </MockedProvider>,
+    </MockedProvider>
   )
+  return render(withToolbar ? <PageHeaderSlotContext.Provider value={slot}>{page}</PageHeaderSlotContext.Provider> : page)
 }
 
 /* The image buttons appear only after the category, its games and their Lounge images have all been read. Under
@@ -205,6 +211,7 @@ async function customImagePreview() {
 
 beforeEach(() => {
   calls = []
+  toolbar = null
   assigned = ['g1']
   categoryType = 'FEATURED'
   categoryMissing = false
@@ -231,10 +238,27 @@ describe('/casino/categories/:categoryId/add-games', () => {
   test('uses the exact RBAC contract and renders category, statistics and games', async () => {
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'VIP Live' })).toBeTruthy()
-    expect(screen.getByText('LIVE CASINO')).toBeTruthy()
+    // The main category and type are the toolbar's second line now, in sentence case; the subtitle stays.
+    expect(screen.queryByText('LIVE CASINO')).toBeNull()
+    expect(screen.getByText('Premium tables')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove Roulette Gold' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Select Blackjack VIP' })).toBeTruthy()
     expect(guard.calls[0]).toEqual([{ domain: 'casino.categories', actions: ['view', 'update'] }])
+  })
+
+  test('the toolbar names the category\'s kind; one strip of figures; one Save button on the screen', async () => {
+    renderPage({ withToolbar: true })
+    await screen.findByRole('button', { name: 'Select Blackjack VIP' })
+    await waitFor(() => expect(toolbar?.sub).toBe('Live casino · Featured'))
+    expect(toolbar?.title).toBe('VIP Live')
+    const stats = screen.getByRole('group', { name: 'Game catalog statistics' })
+    expect(stats.querySelectorAll('svg').length).toBe(0)
+    expect(screen.getByText('Total available')).toBeTruthy()
+    // The rail's own Save repeated the toolbar's; the toolbar keeps the one.
+    expect(screen.queryAllByRole('button', { name: 'Save Changes' }).length).toBe(0)
+    // No filler: no "..." placeholder, no footer repeating the figures.
+    expect(screen.getByPlaceholderText('Search games')).toBeTruthy()
+    expect(screen.queryByText(/^Visible /)).toBeNull()
   })
 
   test('a category the whitelabel cannot read says so and leads back, instead of loading for ever', async () => {

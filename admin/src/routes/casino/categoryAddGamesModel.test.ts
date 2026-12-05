@@ -139,7 +139,8 @@ describe('category add-games model', () => {
   })
 
   test('formats category enum labels', () => {
-    expect(categoryLabel('LIVE_CASINO')).toBe('LIVE CASINO')
+    expect(categoryLabel('LIVE_CASINO')).toBe('Live casino')
+    expect(categoryLabel('FEATURED')).toBe('Featured')
     expect(categoryLabel('LOUNGE')).toBe('Casino lounge')
   })
 
