@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDashboardReportKPIs, type DashboardReportDeps } from '../dashboardService.js';
+import { PLATFORM_TENANT } from '../dashboardCoreTotals.js';
 
 const range = { dateFrom: '2026-10-01', dateTo: '2026-10-23' };
 function recording() {
@@ -9,7 +10,10 @@ function recording() {
     players: async (tenant, from, to) => { calls.push({ source: 'players', tenant, from, to }); return { activePlayers: 2, newPlayers: 1, totalPlayers: 7 }; },
     ledger: async args => { calls.push({ source: 'ledger', tenant: args.tenant, from: args.dateFrom, to: args.dateTo }); return { depositVolume: 100, withdrawalVolume: 40, depositCount: 3, withdrawalCount: 1 }; },
     manual: async args => { calls.push({ source: 'manual', tenant: args.tenant, from: args.dateFrom, to: args.dateTo }); return { manualDepositVolume: 30, manualWithdrawalVolume: 5, manualDepositCount: 1, manualWithdrawalCount: 1 }; },
-    tenants: async () => { calls.push({ source: 'tenants' }); return ['a', 'b']; },
+    whitelabels: async () => { calls.push({ source: 'tenants' }); return [{ id: 'a', name: 'Alpha Club' }, { id: 'b', name: 'Bravo Bet' }]; },
+    // The platform and both brands count in rupees unless a test says otherwise.
+    currency: async tenant => ({ [PLATFORM_TENANT]: 'INR' } as Record<string, string>)[tenant] ?? 'INR',
+    rate: async code => ({ INR: 80, USD: 1 } as Record<string, number>)[code],
   };
   return { deps, calls };
 }
@@ -42,11 +46,29 @@ describe('Dashboard report-only reads', () => {
     assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['activePlayers', 'totalDeposits']), deps), { activePlayers: 4, totalDeposits: 260 });
     for (const brand of ['a', 'b']) for (const source of ['players', 'ledger', 'manual']) assert.equal(calls.filter(c => c.tenant === brand && c.source === source).length, 1);
   });
-  it('keeps core per-reader fallbacks and propagates a whitelabel read failure as the complete service does', async () => {
+  it('in core mode leaves out and names a brand whose read fails, as the complete service does; one whitelabel still fails', async () => {
     const { deps } = recording();
-    deps.players = async () => { throw new Error('Unavailable'); };
-    assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['activePlayers', 'totalDeposits']), deps), { activePlayers: 0, totalDeposits: 260 });
-    await assert.rejects(getDashboardReportKPIs('brand', 'brand', range, new Set(['activePlayers']), deps), /Unavailable/);
+    const players = deps.players;
+    deps.players = async (tenant, from, to) => (tenant === 'b' ? Promise.reject(new Error('Unavailable')) : players(tenant, from, to));
+    assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['activePlayers', 'totalDeposits', 'leftOut']), deps),
+      { activePlayers: 2, totalDeposits: 130, leftOut: ['Bravo Bet'] });
+    await assert.rejects(getDashboardReportKPIs('b', 'b', range, new Set(['activePlayers']), deps), /Unavailable/);
+  });
+  it('in core mode converts a brand\'s money into the platform\'s currency; player counts are not converted', async () => {
+    const { deps } = recording();
+    deps.currency = async tenant => (tenant === 'b' ? 'USD' : 'INR');
+    // a: 130 rupees of deposits; b: 130 dollars, 10,400 rupees.
+    assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['activePlayers', 'totalDeposits', 'netDeposits', 'leftOut']), deps),
+      { activePlayers: 4, totalDeposits: 130 + 130 * 80, netDeposits: 85 + 85 * 80, leftOut: [] });
+  });
+  it('in core mode leaves out and names a brand whose currency has no rate', async () => {
+    const { deps } = recording();
+    deps.currency = async tenant => (tenant === 'b' ? 'XYZ' : 'INR');
+    assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['totalDeposits', 'leftOut']), deps), { totalDeposits: 130, leftOut: ['Bravo Bet'] });
+  });
+  it('answers leftOut as empty for one whitelabel', async () => {
+    const { deps } = recording();
+    assert.deepEqual(await getDashboardReportKPIs('brand', 'brand', range, new Set(['totalDeposits', 'leftOut']), deps), { totalDeposits: 130, leftOut: [] });
   });
   it('a later refresh reads current values and an empty platform returns zero counts', async () => {
     const { deps } = recording(); let active = 2;
@@ -54,7 +76,7 @@ describe('Dashboard report-only reads', () => {
     assert.deepEqual(await getDashboardReportKPIs('brand', 'brand', range, new Set(['activePlayers']), deps), { activePlayers: 2 });
     active = 5;
     assert.deepEqual(await getDashboardReportKPIs('brand', 'brand', range, new Set(['activePlayers']), deps), { activePlayers: 5 });
-    deps.tenants = async () => [];
+    deps.whitelabels = async () => [];
     assert.deepEqual(await getDashboardReportKPIs(undefined, undefined, range, new Set(['activePlayers', 'totalDeposits']), deps), { activePlayers: 0, totalDeposits: 0 });
   });
 });

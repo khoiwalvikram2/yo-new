@@ -99,6 +99,13 @@ type OverviewKPIs {
   totalSessions: Int!
   avgSessionsPerUser: Float!
   bounceRate: Float!
+  """
+  "All whitelabels" (director core mode): the names of the whitelabels these figures leave out, because their
+  figures could not be read or their currency has no usable exchange rate. Empty when nothing is left out, and
+  always empty for one whitelabel. In core mode money is in the platform's base currency (the 'default' app
+  config, else INR), each whitelabel's converted at the Currency Management rates before adding.
+  """
+  leftOut: [String!]!
 }
 
 type DashboardTrendPoint {
@@ -112,8 +119,20 @@ type DashboardTrendPoint {
   sportsGGR: Float!
   casinoGGR: Float!
   matkaGGR: Float!
+  """Players with wallet activity that day; staff accounts (any role in their tenant) are not players."""
   activePlayers: Int!
   betCount: Int!
+}
+
+"""
+The dashboard's daily figures (the same days as dashboardTrends) with the whitelabels they leave out. In
+"All whitelabels" mode each whitelabel's money is taken into the platform's base currency before the days are
+added; leftOut names the whitelabels that could not be read or converted (empty when nothing is left out, and
+always empty for one whitelabel).
+"""
+type DashboardTrendSeries {
+  days: [DashboardTrendPoint!]!
+  leftOut: [String!]!
 }
 
 """
@@ -423,6 +442,12 @@ type DashboardOperations {
   """Open matka bets whose draw day is before today (IST), now."""
   overdueMatkaBets: Int!
   overdueMatkaMarkets: Int!
+  """
+  "All whitelabels" (director core mode): the whitelabels left out of the direct and manual deposits and
+  withdrawals, which are added in the platform's base currency, because they could not be read or their currency
+  has no usable exchange rate. Empty otherwise.
+  """
+  leftOut: [String!]!
 }
 
 """One event (sports) or draw (matka) of the open book; exposure is raw, in the whitelabel's currency."""

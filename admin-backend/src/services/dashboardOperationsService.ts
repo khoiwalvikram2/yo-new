@@ -14,7 +14,9 @@
  * Period figures follow the dashboard's date range; the pending counts, the online count, balances, the
  * credit pool and the head counts are what is true now. Money is raw, in the whitelabel's own currency, as
  * every other dashboard figure; the client converts and formats it. A tenant of `undefined` is director core
- * mode: every figure is platform-wide (one aggregate, or the per-whitelabel helpers summed).
+ * mode: every figure is platform-wide (one aggregate, or the per-whitelabel helpers summed). There the money
+ * split (direct and manual deposits and withdrawals) is added in the platform's currency and names the
+ * whitelabels it leaves out (dashboardCoreTotals); the other money figures are still one raw aggregate.
  *
  * Player counts leave out admin users the way getPlayerStatistics does: a user holding any role whose name
  * contains "admin" is not a player.
@@ -29,6 +31,8 @@ import { db } from '@/db/client.js'
 import { getLedgerAggregatesByWalletDb, getManualDepositWithdrawalStatsTenantDb } from '@/repos/players/walletsRepo.js'
 import { OPEN_SPORTS_STATUSES, OPEN_CASINO_STATUSES, OPEN_MATKA_STATUSES } from '@/services/realtimeSnapshotService.js'
 import { sumRefPnl, topCreditAgents, whitelabelCreditPlayers } from '@/services/dashboardChipFigures.js'
+import { coreDeps } from '@/services/dashboardService.js'
+import { readEveryWhitelabel, type CoreDeps } from '@/services/dashboardCoreTotals.js'
 
 /** "Online now": a sign-in or a bet in this many trailing minutes. */
 export const ONLINE_WINDOW_MINS = 10
@@ -106,6 +110,8 @@ export interface DashboardOperations {
   casinoStuckMinutes: number
   overdueMatkaBets: number
   overdueMatkaMarkets: number
+  /** Core mode: the whitelabels the money split leaves out (not readable, or no usable rate). Empty otherwise. */
+  leftOut: string[]
 }
 
 const CREDIT_TYPES = sql`('WHITELABEL_CREDIT', 'AGENT_CREDIT')`
@@ -337,27 +343,45 @@ function awaitingAggregate(scope: DashboardOperationsScope, now: Date): SQL {
         AND m.status::text IN (${OPEN.matka}) AND ${overdue}) AS matka_markets`
 }
 
-/** Direct (request-table) and manual (admin ledger) money in the period, per whitelabel, summed in core mode. */
-async function moneySplit(scope: DashboardOperationsScope, from: Date, to: Date) {
-  let tenants: string[]
-  if (scope.tenant !== undefined) tenants = [scope.tenant]
-  else {
-    const { listWhitelabelsDb } = await import('@/repos/common/whitelabelRepo.js')
-    tenants = (await listWhitelabelsDb()).map((row) => row.id)
-  }
-  const parts = await Promise.all(tenants.map(async (tenant) => {
+/** The reads behind the money split; the unit tests stand in for them. */
+export interface MoneySplitDeps extends CoreDeps {
+  direct: typeof getLedgerAggregatesByWalletDb
+  manual: typeof getManualDepositWithdrawalStatsTenantDb
+}
+const moneySplitDeps: MoneySplitDeps = { ...coreDeps, direct: getLedgerAggregatesByWalletDb, manual: getManualDepositWithdrawalStatsTenantDb }
+
+const SPLIT = ['directDeposits', 'manualDeposits', 'directWithdrawals', 'manualWithdrawals'] as const
+type MoneySplit = Record<(typeof SPLIT)[number], number>
+
+/**
+ * Direct (request-table) and manual (admin ledger) money in the period. For one whitelabel, its own amounts. In core
+ * mode every whitelabel's, each taken into the platform's currency before adding; a whitelabel that cannot be read
+ * or converted is left out and named in leftOut.
+ */
+export async function moneySplit(
+  scope: DashboardOperationsScope,
+  from: Date,
+  to: Date,
+  deps: MoneySplitDeps = moneySplitDeps,
+): Promise<MoneySplit & { leftOut: string[] }> {
+  const readOne = async (tenant: string): Promise<MoneySplit> => {
     const [direct, manual] = await Promise.all([
-      getLedgerAggregatesByWalletDb({ tenant, dateFrom: from, dateTo: to }),
-      getManualDepositWithdrawalStatsTenantDb({ tenant, dateFrom: from, dateTo: to }),
+      deps.direct({ tenant, dateFrom: from, dateTo: to }),
+      deps.manual({ tenant, dateFrom: from, dateTo: to }),
     ])
-    return { direct, manual }
-  }))
-  return parts.reduce((sum, { direct, manual }) => ({
-    directDeposits: sum.directDeposits + num(direct.depositVolume),
-    manualDeposits: sum.manualDeposits + num(manual.manualDepositVolume),
-    directWithdrawals: sum.directWithdrawals + num(direct.withdrawalVolume),
-    manualWithdrawals: sum.manualWithdrawals + num(manual.manualWithdrawalVolume),
-  }), { directDeposits: 0, manualDeposits: 0, directWithdrawals: 0, manualWithdrawals: 0 })
+    return {
+      directDeposits: num(direct.depositVolume),
+      manualDeposits: num(manual.manualDepositVolume),
+      directWithdrawals: num(direct.withdrawalVolume),
+      manualWithdrawals: num(manual.manualWithdrawalVolume),
+    }
+  }
+  const read = scope.tenant !== undefined
+    ? { parts: [{ value: await readOne(scope.tenant), factor: 1 }], leftOut: [] }
+    : await readEveryWhitelabel(deps, readOne)
+  const total: MoneySplit = { directDeposits: 0, manualDeposits: 0, directWithdrawals: 0, manualWithdrawals: 0 }
+  for (const { value, factor } of read.parts) for (const key of SPLIT) total[key] += value[key] * factor
+  return { ...total, leftOut: read.leftOut }
 }
 
 export async function getDashboardOperations(

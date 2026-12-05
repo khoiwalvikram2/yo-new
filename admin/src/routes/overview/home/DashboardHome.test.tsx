@@ -47,6 +47,8 @@ const OPERATIONS = {
 }
 const todayKey = () => dayjs().tz('Asia/Kolkata').format('YYYY-MM-DD')
 const TREND = (date: string) => ({ __typename: 'DashboardTrend', date, ngr: 5000, activePlayers: 900, deposits: 120000, withdrawals: 80000 })
+/** The daily answer: its days, and the whitelabels "All whitelabels" mode left out of them. */
+const SERIES = (days: object[], leftOut: string[] = []) => ({ __typename: 'DashboardTrendSeries', days, leftOut })
 
 type Reply = { data: object } | 'fail' | 'never'
 interface Replies { kpis?: object[] | 'never'; kpiErrors?: boolean; ops?: Reply; trends?: Reply }
@@ -66,7 +68,7 @@ function mount(ui = <DashboardHome />, replies: Replies = {}) {
           ...(replies.kpiErrors && name === 'DashboardKPIs' ? { errors: [{ message: 'Casino figures unavailable' }] } : {}),
         })
       : name === 'DashboardOperations' ? replies.ops ?? { data: { dashboardOperations: OPERATIONS } }
-      : replies.trends ?? { data: { dashboardTrends: [TREND(todayKey())] } }
+      : replies.trends ?? { data: { dashboardTrendSeries: SERIES([TREND(todayKey())]) } }
     if (reply === 'never') return () => {}
     const timer = setTimeout(() => {
       if (reply === 'fail') observer.error(new Error('Forbidden'))
@@ -140,7 +142,7 @@ describe('DashboardHome', () => {
 
   test('with all whitelabels an empty daily answer is a line in each chart\'s place, not flat zeros', async () => {
     useDashboardStore.getState().setDateRangePreset('today')
-    mount(<DashboardHome platformWide />, { trends: { data: { dashboardTrends: [] } } })
+    mount(<DashboardHome platformWide />, { trends: { data: { dashboardTrendSeries: SERIES([]) } } })
     for (const name of ['Net revenue', 'Players online', 'Deposits and withdrawals']) {
       assert.ok(await within(card(name)).findByText('No daily figures for these days in any whitelabel.'), name)
     }
@@ -149,8 +151,39 @@ describe('DashboardHome', () => {
 
   test('a whitelabel with no daily figures says so too', async () => {
     useDashboardStore.getState().setDateRangePreset('today')
-    mount(<DashboardHome />, { trends: { data: { dashboardTrends: [] } } })
+    mount(<DashboardHome />, { trends: { data: { dashboardTrendSeries: SERIES([]) } } })
     assert.equal((await screen.findAllByText('No daily figures for these days.')).length, 3)
+  })
+
+  test('with all whitelabels, the whitelabels the figures leave out are named once, in one line before the cards', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    const kpis = { ...KPIS(486000, 300), leftOut: ['Demo Club'] }
+    mount(<DashboardHome platformWide />, {
+      kpis: [kpis, kpis],
+      trends: { data: { dashboardTrendSeries: SERIES([TREND(todayKey())], ['Demo Club', 'Royal Bet']) } },
+    })
+    const line = await screen.findByText('Figures leave out Demo Club and Royal Bet: their data could not be read or converted.')
+    assert.equal(screen.getAllByText(/^Figures leave out/).length, 1)
+    assert.ok(line.compareDocumentPosition(card('Net revenue')) & Node.DOCUMENT_POSITION_FOLLOWING, 'the line comes before the cards')
+    // The figures that were read still show.
+    await within(card('Payout queue')).findByText('12')
+  })
+
+  test('a whitelabel the paid-out split leaves out is named too', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome platformWide />, { ops: { data: { dashboardOperations: { ...OPERATIONS, leftOut: ['Demo Club'] } } } })
+    assert.ok(await screen.findByText('Figures leave out Demo Club: its data could not be read or converted.'))
+  })
+
+  test('nothing is said when no whitelabel is left out', async () => {
+    useDashboardStore.getState().setDateRangePreset('today')
+    mount(<DashboardHome platformWide />, {
+      kpis: [{ ...KPIS(486000, 300), leftOut: [] }, { ...KPIS(432000, 275), leftOut: [] }],
+      ops: { data: { dashboardOperations: { ...OPERATIONS, leftOut: [] } } },
+    })
+    await within(card('Payout queue')).findByText('12')
+    await screen.findByRole('group', { name: /Deposits and withdrawals by day/ })
+    assert.equal(screen.queryByText(/leave out/) === null, true)
   })
 
   test('player counts stay counts in another display currency; money is converted', async () => {
@@ -181,7 +214,7 @@ describe('DashboardHome', () => {
     assert.ok(await within(card('Net revenue')).findByText(range))
     assert.ok(within(card('Net revenue')).getByText(/12\.5%/))
     assert.match(within(card('Paid out by method')).getByText(/^Last month · /).textContent ?? '', /^Last month · ₹1L$/)
-    const trends = asks.find((a) => a.name === 'DashboardTrends')
+    const trends = asks.find((a) => a.name === 'DashboardTrendSeries')
     const end = dayjs(String((trends?.variables.dateRange as { dateTo: string }).dateTo)).tz('Asia/Kolkata')
     assert.equal(end.format('YYYY-MM-DD'), dayjs().tz('Asia/Kolkata').subtract(1, 'month').endOf('month').format('YYYY-MM-DD'))
   })
@@ -192,7 +225,7 @@ describe('DashboardHome', () => {
     useDashboardStore.getState().setDateRange({ preset: 'custom', dateFrom: '2026-11-30T18:30:00.000Z', dateTo: '2026-12-12T18:29:59.999Z' })
     mount()
     const lastDay = () => {
-      const ask = asks.filter((a) => a.name === 'DashboardTrends').at(-1)
+      const ask = asks.filter((a) => a.name === 'DashboardTrendSeries').at(-1)
       return dayjs(String((ask?.variables.dateRange as { dateTo: string }).dateTo)).tz('Asia/Kolkata').format('YYYY-MM-DD')
     }
     await waitFor(() => assert.equal(lastDay(), '2026-12-05'))

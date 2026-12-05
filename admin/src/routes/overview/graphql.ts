@@ -64,16 +64,20 @@ export const DASHBOARD_KPIS_QUERY = gql`
     totalSessions
     avgSessionsPerUser
     bounceRate
+    # "All whitelabels": the whitelabels these figures leave out (empty otherwise)
+    leftOut
     }
   }
 `;
 
-/** The earlier window's two figures the dashboard compares with (its change pills); nothing else of the KPIs. */
+/** The earlier window's two figures the dashboard compares with (its change pills), and the whitelabels they leave
+ *  out in "All whitelabels" mode; nothing else of the KPIs. */
 export const DASHBOARD_PREVIOUS_KPIS_QUERY = gql`
   query DashboardPreviousKPIs($dateRange: DashboardDateRange) {
     overviewKPIs(dateRange: $dateRange) {
       ngr
       netDeposits
+      leftOut
     }
   }
 `;
@@ -93,6 +97,23 @@ export const DASHBOARD_TRENDS_QUERY = gql`
       matkaGGR
       activePlayers
       betCount
+    }
+  }
+`;
+
+/** The dashboard home's daily charts: dashboardTrends' days, with the whitelabels "All whitelabels" mode leaves out
+ *  of them (each whitelabel's money is in the platform's currency there). */
+export const DASHBOARD_TREND_SERIES_QUERY = gql`
+  query DashboardTrendSeries($dateRange: DashboardDateRange) {
+    dashboardTrendSeries(dateRange: $dateRange) {
+      leftOut
+      days {
+        date
+        ngr
+        deposits
+        withdrawals
+        activePlayers
+      }
     }
   }
 `;
@@ -182,6 +203,7 @@ export const DASHBOARD_OPERATIONS_QUERY = gql`
       casinoStuckMinutes
       overdueMatkaBets
       overdueMatkaMarkets
+      leftOut
     }
   }
 `;

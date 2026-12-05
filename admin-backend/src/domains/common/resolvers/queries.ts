@@ -1,5 +1,5 @@
 import { getCurrentWhitelabel, listWhitelabels } from '@/stores/whitelabelStore.js'
-import { getDashboardKPIs, getDashboardTrends, getDashboardReportKPIs } from '@/services/dashboardService.js'
+import { getDashboardKPIs, getDashboardTrends, getDashboardTrendSeries, getDashboardReportKPIs } from '@/services/dashboardService.js'
 import { selectedDashboardFields } from '@/services/dashboardSelection.js'
 import type { GraphQLResolveInfo } from 'graphql'
 import { getPaymentAnalytics } from '@/services/paymentAnalyticsService.js'
@@ -35,6 +35,11 @@ function dashboardInsightScope(ctx: any): { tenant?: string } {
   const directorTenant = getEffectiveTenantForDirector(ctx)
   const skipFiltering = shouldSkipTenantFiltering(ctx)
   return { tenant: skipFiltering ? undefined : (directorTenant ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default') }
+}
+
+/** OverviewKPIs.leftOut is never null: only "All whitelabels" mode can leave a whitelabel out. */
+function withLeftOut<T extends object>(kpis: T): T & { leftOut: string[] } {
+  return { ...kpis, leftOut: (kpis as { leftOut?: string[] }).leftOut ?? [] }
 }
 
 /** The dashboard's DashboardDateRange argument as ISO strings. */
@@ -1004,15 +1009,15 @@ export const commonQueryResolvers = {
         if (!agentId) throw new Error('Forbidden: agent session has no agent id')
         const agentTenant = tenant ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
         const { getAgentDashboardKPIs } = await import('@/services/agentDashboardKPIs.js')
-        return await getAgentDashboardKPIs({ tenant: agentTenant, whitelabelId: whitelabelId ?? agentTenant, agentId }, dateRange)
+        return withLeftOut(await getAgentDashboardKPIs({ tenant: agentTenant, whitelabelId: whitelabelId ?? agentTenant, agentId }, dateRange))
       }
 
       const report = await getDashboardReportKPIs(tenant, whitelabelId, dateRange, selectedDashboardFields(info))
-      if (report !== null) return report
+      if (report !== null) return withLeftOut(report)
 
       const result = await getDashboardKPIs(tenant, whitelabelId, dateRange)
 
-      return result
+      return withLeftOut(result)
     } catch (error: any) {
       throw error;
     }
@@ -1055,6 +1060,18 @@ export const commonQueryResolvers = {
     } catch (error: any) {
       throw error;
     }
+  },
+  // dashboardTrends' days with the whitelabels "All whitelabels" mode leaves out: the same gate and tenant resolution.
+  dashboardTrendSeries: async (_: any, args: any, ctx: any) => {
+    if (!hasPermission(ctx?.permissions ?? [], 'overview.dashboard', 'view')) {
+      throw new Error('Forbidden: insufficient permissions to view dashboard')
+    }
+    refuseAgentCaller(ctx)
+    const directorTenant = getEffectiveTenantForDirector(ctx)
+    const skipFiltering = shouldSkipTenantFiltering(ctx)
+    const tenant = skipFiltering ? undefined : (directorTenant ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default')
+    const whitelabelId = skipFiltering ? undefined : (directorTenant ?? ctx?.whitelabel?.id)
+    return getDashboardTrendSeries(tenant, whitelabelId, dashboardRangeArg(args))
   },
   // The Overview's operations sections (the owner's list, 2026-10-29). Admins only: an agent has its own
   // home, and these figures are the whitelabel's, so an agent is refused rather than shown them.
