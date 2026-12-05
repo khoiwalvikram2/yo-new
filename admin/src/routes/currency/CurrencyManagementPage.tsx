@@ -17,6 +17,7 @@ import { StatsCards } from './components/StatsCards'
 import { FiltersBar } from './components/FiltersBar'
 import type { Currency, CreateCurrencyInput, UpdateCurrencyInput } from '@/shared/types/currency'
 import { notify } from '@/shared/services/notification'
+import { useTableExport } from '@/shared/hooks/useTableExport'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
@@ -24,6 +25,7 @@ import { Card } from '@/ui/components/Card'
 import { Dialog } from '@/ui/components/Dialog'
 import { strokeFor } from '@/ui/components/icons'
 import { Grid } from '@/ui/components/LayoutPrimitives'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
@@ -33,6 +35,7 @@ import { Stat } from '@/ui/components/Stat'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import {
+  CURRENCY_EXPORT_COLUMNS,
   CURRENCY_VIEWS,
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
@@ -42,6 +45,7 @@ import {
   currencyStatusTabs,
   defaultCurrencyOptions,
   defaultCurrencySymbol,
+  exportTitle,
   filterCurrencies,
   inactiveCurrenciesOf,
   pageSlice,
@@ -188,6 +192,16 @@ function CurrencyManagementPageContent() {
   // Pagination (a page left past the end by a filter shows the last page)
   const shownPage = clampPage(currentPage, filteredCurrencies.length, pageSize)
   const paginatedCurrencies = pageSlice(filteredCurrencies, shownPage, pageSize)
+
+  // Export Excel exports the rows on the page, as before. It sits in the toolbar menu, so Add Currency stays
+  // the one ink button.
+  const { exporting, handleExport } = useTableExport({
+    data: paginatedCurrencies,
+    columns: CURRENCY_EXPORT_COLUMNS,
+    filename: 'Currencies',
+    sheetName: 'Currencies',
+    title: exportTitle(paginatedCurrencies.length),
+  })
 
   // The server's answer, success or refusal, is toasted once by the Apollo notification link; the page
   // toasting it again showed every result twice. Only a request that fails outright is reported here.
@@ -384,6 +398,14 @@ function CurrencyManagementPageContent() {
       <PageHeader
         title={PAGE_TITLE}
         sub={currencyLine(pageEyebrow, listed ? currencies.length : undefined)}
+        menu={(
+          <MenuItem
+            disabled={!paginatedCurrencies.length || loading || exporting}
+            onSelect={() => void handleExport()}
+          >
+            Export Excel
+          </MenuItem>
+        )}
         // "Bulk Actions" stood here with no action behind it; it is gone until there are bulk actions.
         actions={canCreate ? (
           <Button
