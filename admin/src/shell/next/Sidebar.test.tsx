@@ -68,6 +68,21 @@ describe('Sidebar whitelabel row', () => {
     }
   })
 
+  test("for a director in core mode it shows the director's own whitelabel, whose figures the pages get", () => {
+    state.roles = roles(['Director Admin'])
+    useAuthStore.setState({ roles: ['Director Admin'] } as never)
+    useUIStore.setState({ directorMode: 'core' })
+    try {
+      state.whitelabel = { id: 'demo-club', name: 'Demo Club', logoUrl: 'https://cdn.example/demo.png' }
+      const { container } = renderSidebar()
+      assert.ok(screen.getByRole('button', { name: 'Demo Club. Wallet and settings' }))
+      assert.equal(container.querySelector('img')?.getAttribute('src'), 'https://cdn.example/demo.png')
+    } finally {
+      useAuthStore.setState({ roles: [] } as never)
+      useUIStore.setState({ directorMode: 'whitelabel' })
+    }
+  })
+
   test("shows the whitelabel's own logo when it has one", () => {
     state.whitelabel = { id: 'wl-1', name: 'rosebet.club', logoUrl: 'https://cdn.example/logo.png' }
     const { container } = renderSidebar()

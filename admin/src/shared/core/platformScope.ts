@@ -6,18 +6,14 @@ const isSuperAdminRole = (r: string) => {
   return r === 'Super Admin' || role === 'super_admin' || (role.includes('super') && role.includes('admin'))
 }
 
-const isDirectorRole = (r: string) => {
-  const role = r?.toLowerCase() || ''
-  return r === 'Director Admin' || r === 'Director' || role === 'director_admin' || role === 'director admin' || role.includes('director')
-}
-
-/** A super admin or director: the roles that can switch between one whitelabel and all of them. */
+/** A super admin: the one role that can switch between one whitelabel and all of them. The server reads all
+ *  whitelabels for a super admin in core mode only (`shouldSkipTenantFiltering`); every other role, a director
+ *  included, gets its own whitelabel's figures whatever mode the store holds. */
 export function canSeeAllWhitelabels(roles: readonly string[] | null | undefined): boolean {
-  const list = roles ?? []
-  return list.some(isSuperAdminRole) || list.some(isDirectorRole)
+  return (roles ?? []).some(isSuperAdminRole)
 }
 
-/** A super admin or director in core mode looks at all whitelabels at once ("All whitelabels"). */
+/** A super admin in core mode looks at all whitelabels at once ("All whitelabels"). */
 export function isPlatformWide(roles: readonly string[] | null | undefined, directorMode: 'core' | 'whitelabel'): boolean {
   return directorMode === 'core' && canSeeAllWhitelabels(roles)
 }
