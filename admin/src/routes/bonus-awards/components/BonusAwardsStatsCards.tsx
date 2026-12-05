@@ -1,67 +1,24 @@
 import { useId, useMemo, type ReactNode } from 'react'
 import { useQuery } from '@apollo/client'
-import {
-  IconAlertCircle,
-  IconArrowsExchange,
-  IconBan,
-  IconBolt,
-  IconCash,
-  IconChartBar,
-  IconChartLine,
-  IconChartPie,
-  IconCircleCheck,
-  IconCircleX,
-  IconClock,
-  IconFlag,
-  IconGift,
-  IconHourglass,
-  IconInfoCircle,
-  IconTrendingUp,
-  IconTrophy,
-  IconUser,
-  IconWallet,
-} from '@tabler/icons-react'
+import { IconAlertCircle, IconInfoCircle } from '@tabler/icons-react'
 import {
   BONUS_AWARDS_PAGE_STATS_QUERY,
   BONUS_KPIS_QUERY,
   type BonusAwardsPageFiltersInput,
 } from '@/lib/graphql/bonusAwardsPage'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { Disclosure } from '@/ui/components/Disclosure'
 import { strokeFor } from '@/ui/components/icons'
 import { Notice } from '@/ui/components/Notice'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { buildCardStats, buildLedgerStats, type BonusStatDef } from '../bonusAwardsModel'
+import { splitCardStats } from '../bonusAwardsLabels'
 import styles from '../BonusAwardsListPage.module.css'
 
-const TILE = 18
 const NOTICE = 16
 
-/* The legacy Ant icons, each replaced by the Tabler glyph of the same meaning. Decorative. */
-const STAT_ICONS: Record<string, ReactNode> = {
-  bonusRevenue: <IconChartLine size={TILE} stroke={strokeFor(TILE)} />,
-  bonusWagering: <IconChartBar size={TILE} stroke={strokeFor(TILE)} />,
-  totalIssued: <IconGift size={TILE} stroke={strokeFor(TILE)} />,
-  totalRedeemedLedger: <IconCircleCheck size={TILE} stroke={strokeFor(TILE)} />,
-  outstandingLiability: <IconAlertCircle size={TILE} stroke={strokeFor(TILE)} />,
-  bonusRoi: <IconTrophy size={TILE} stroke={strokeFor(TILE)} />,
-  totalExpired: <IconHourglass size={TILE} stroke={strokeFor(TILE)} />,
-  totalCancelledLedger: <IconCircleX size={TILE} stroke={strokeFor(TILE)} />,
-  awardRedemptionCounts: <IconChartPie size={TILE} stroke={strokeFor(TILE)} />,
-  ledgerPlayerCount: <IconUser size={TILE} stroke={strokeFor(TILE)} />,
-  totalBonusPaid: <IconCash size={TILE} stroke={strokeFor(TILE)} />,
-  bonusWallet: <IconWallet size={TILE} stroke={strokeFor(TILE)} />,
-  wageringRemaining: <IconFlag size={TILE} stroke={strokeFor(TILE)} />,
-  bonusToCash: <IconArrowsExchange size={TILE} stroke={strokeFor(TILE)} />,
-  bonusUses: <IconTrendingUp size={TILE} stroke={strokeFor(TILE)} />,
-  total: <IconGift size={TILE} stroke={strokeFor(TILE)} />,
-  pending: <IconClock size={TILE} stroke={strokeFor(TILE)} />,
-  active: <IconBolt size={TILE} stroke={strokeFor(TILE)} />,
-  completed: <IconCircleCheck size={TILE} stroke={strokeFor(TILE)} />,
-  expired: <IconHourglass size={TILE} stroke={strokeFor(TILE)} />,
-  cancelled: <IconBan size={TILE} stroke={strokeFor(TILE)} />,
-}
-
-/** One legacy stat group: its caption is the group's h2. */
+/** One legacy stat group inside Insights: its caption is the group's h2. */
 function StatSection({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId()
   return (
@@ -74,17 +31,17 @@ function StatSection({ title, children }: { title: string; children: ReactNode }
   )
 }
 
-function StatTiles({ stats, loading = false }: { stats: readonly BonusStatDef[]; loading?: boolean }) {
+function StatFigures({ stats, loading = false }: { stats: readonly BonusStatDef[]; loading?: boolean }) {
   return (
-    <div className={styles.statGrid} aria-busy={loading || undefined}>
+    <div className={styles.statGrid}>
       {stats.map((stat) => (
         <Stat
           key={stat.key}
+          variant="bare"
+          size="compact"
           label={stat.label}
           value={stat.value}
           note={stat.note}
-          hue={stat.hue}
-          icon={STAT_ICONS[stat.key]}
           loading={loading}
         />
       ))}
@@ -99,6 +56,7 @@ export type BonusAwardsStatsCardsProps = {
   isAgent?: boolean
 }
 
+/** Four card figures in one strip; the ledger KPIs and every other card figure in a closed Insights disclosure. */
 export function BonusAwardsStatsCards({ filters, isAgent = false }: BonusAwardsStatsCardsProps) {
   const { formatAmount, getWhitelabelBaseCurrencyCode } = useCurrency()
   const displayCurrency = getWhitelabelBaseCurrencyCode()
@@ -131,42 +89,59 @@ export function BonusAwardsStatsCards({ filters, isAgent = false }: BonusAwardsS
   const s = data?.bonusAwardsPageStats
   const k = kpiData?.bonusKPIs
 
-  // The tiles are static metadata, so both groups keep their full height with placeholders until they answer.
+  // The figures are static metadata, so every slot keeps its place with a placeholder until the query answers.
   const cardsPending = loading && !data
   const ledgerPending = kpiLoading && !kpiData
 
   const ledgerStats = buildLedgerStats(k, formatAmount, displayCurrency)
-  const cardStats = buildCardStats(s, formatAmount, displayCurrency)
+  const { strip, insights } = splitCardStats(buildCardStats(s, formatAmount, displayCurrency))
 
   return (
     <div className={styles.stats}>
-      <StatSection title="Period metrics (whitelabel-wide, awarded in range)">
-        {isAgent ? (
-          <Notice
-            tone="info"
-            icon={<IconInfoCircle size={NOTICE} stroke={strokeFor(NOTICE)} />}
-            title="Whitelabel ledger KPIs are hidden for agent login"
-          >
-            These metrics aggregate all bonus awards for the whole whitelabel. The section below reflects your
-            downline bonus cards only.
-          </Notice>
-        ) : kpiError ? (
-          <Notice
-            tone="error"
-            live="polite"
-            icon={<IconAlertCircle size={NOTICE} stroke={strokeFor(NOTICE)} />}
-            title="Could not load ledger KPIs"
-          >
-            {kpiError.message}
-          </Notice>
-        ) : (
-          <StatTiles stats={ledgerStats} loading={ledgerPending} />
-        )}
-      </StatSection>
+      <StatStrip label="Bonus card summary">
+        {strip.map((stat) => (
+          <Stat
+            key={stat.key}
+            variant="bare"
+            label={stat.label}
+            value={stat.value}
+            note={stat.note}
+            loading={cardsPending}
+          />
+        ))}
+      </StatStrip>
 
-      <StatSection title="Bonus cards (filtered list scope)">
-        <StatTiles stats={cardStats} loading={cardsPending} />
-      </StatSection>
+      <Disclosure title="Insights" summary="Period metrics and card counts">
+        <div className={styles.insights}>
+          <StatSection title="Period metrics (whitelabel-wide, awarded in range)">
+            {isAgent ? (
+              <Notice
+                tone="info"
+                icon={<IconInfoCircle size={NOTICE} stroke={strokeFor(NOTICE)} />}
+                title="Whitelabel ledger KPIs are hidden for agent login"
+              >
+                These metrics aggregate all bonus awards for the whole whitelabel. The section below reflects your
+                downline bonus cards only.
+              </Notice>
+            ) : kpiError ? (
+              <Notice
+                tone="error"
+                live="polite"
+                icon={<IconAlertCircle size={NOTICE} stroke={strokeFor(NOTICE)} />}
+                title="Could not load ledger KPIs"
+              >
+                {kpiError.message}
+              </Notice>
+            ) : (
+              <StatFigures stats={ledgerStats} loading={ledgerPending} />
+            )}
+          </StatSection>
+
+          <StatSection title="Bonus cards (filtered list scope)">
+            <StatFigures stats={insights} loading={cardsPending} />
+          </StatSection>
+        </div>
+      </Disclosure>
     </div>
   )
 }

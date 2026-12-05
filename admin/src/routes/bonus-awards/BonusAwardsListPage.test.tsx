@@ -15,6 +15,7 @@ import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError, parse } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import {
   ACTIVATE_BONUS_AWARD_ADMIN_MUTATION,
   BONUS_AWARDS_PAGE_QUERY,
@@ -294,31 +295,51 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname}</output>
 }
 
-function renderPage() {
+type Slot = { set: (value: PageHeaderSlotValue | null) => void }
+
+function renderPage(slot: Slot | null = null) {
   return render(
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/bonus-awards']}>
         <PageEyebrowProvider value="Trading">
-          <Routes>
-            <Route path="/bonus-awards" element={<BonusAwardsListPage />} />
-            <Route path="*" element={<LocationProbe />} />
-          </Routes>
+          <PageHeaderSlotContext.Provider value={slot}>
+            <Routes>
+              <Route path="/bonus-awards" element={<BonusAwardsListPage />} />
+              <Route path="*" element={<LocationProbe />} />
+            </Routes>
+          </PageHeaderSlotContext.Provider>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
   )
 }
 
-async function renderLoaded() {
-  const view = renderPage()
+function busyFigures(): number {
+  return screen.getByRole('group', { name: 'Bonus card summary' }).querySelectorAll('[aria-busy="true"]').length
+}
+
+async function renderLoaded(slot: Slot | null = null) {
+  const view = renderPage(slot)
   await screen.findByRole('table', { name: 'Bonus cards' })
   await waitFor(() => assert.ok(screen.queryByText('Loading Bonus cards') === null, 'the table loaded'))
-  await screen.findByText('Total bonus paid')
-  const cardFigures = screen.getByRole('region', { name: 'Bonus cards (filtered list scope)' })
-  await waitFor(() => assert.equal(cardFigures.querySelector('[aria-busy="true"]'), null, 'the card figures loaded'))
-  const ledgerFigures = screen.getByRole('region', { name: 'Period metrics (whitelabel-wide, awarded in range)' })
-  await waitFor(() => assert.equal(ledgerFigures.querySelector('[aria-busy="true"]'), null, 'the ledger figures loaded'))
+  await waitFor(() => assert.equal(busyFigures(), 0, 'the strip loaded'))
   return view
+}
+
+/** Opens the closed Insights disclosure and waits for its figures. */
+async function openInsights() {
+  const button = screen.getByRole('button', { name: /^Insights/ })
+  assert.equal(button.getAttribute('aria-expanded'), 'false', 'Insights starts closed')
+  fireEvent.click(button)
+  const ledger = await screen.findByRole('region', { name: 'Period metrics (whitelabel-wide, awarded in range)' })
+  const cards = screen.getByRole('region', { name: 'Bonus cards (filtered list scope)' })
+  await waitFor(() => assert.equal(ledger.querySelectorAll('[aria-busy="true"]').length, 0, 'the ledger figures loaded'))
+  return { ledger, cards }
+}
+
+async function openRowMenu(id: string) {
+  fireEvent.click(screen.getByRole('button', { name: `More actions for ${id}` }))
+  return screen.findByRole('menu')
 }
 
 function rowOf(text: string): HTMLElement {
@@ -375,24 +396,31 @@ describe('BonusAwardsListPage queries, guard and table', () => {
     assert.deepStrictEqual(server.kpiCalls[0], { filter: { dateFrom: today, dateTo: today, currency: 'INR' } })
     assert.equal(server.campaignCalls, 1)
 
-    const ledger = screen.getByRole('region', { name: 'Period metrics (whitelabel-wide, awarded in range)' })
+    // four card figures in one strip, without icons
+    const strip = screen.getByRole('group', { name: 'Bonus card summary' })
+    for (const text of ['Total cards', '1,240', 'Total bonus paid', 'INR 120000.00', 'Bonus dues', 'Wagering left to complete']) {
+      assert.ok(within(strip).getByText(text), text)
+    }
+    assert.equal(strip.querySelectorAll('svg').length, 0, 'no icons in the strip')
+
+    // every other figure waits in the closed Insights disclosure
+    const { ledger, cards } = await openInsights()
     for (const text of ['Bonus revenue (GGR)', 'INR 1500.00', 'Bonus ROI', '16.67%', 'Award / redemption events', '1,200 / 300']) {
       assert.ok(within(ledger).getByText(text), text)
     }
-    const cards = screen.getByRole('region', { name: 'Bonus cards (filtered list scope)' })
-    for (const text of ['Total bonus paid', 'INR 120000.00', 'Bonus dues', 'Total cards', '1,240', 'Bonus uses', '1,100']) {
+    for (const text of ['Bonus uses', '1,100', 'Pending', 'Bonus → cash transferred']) {
       assert.ok(within(cards).getByText(text), text)
     }
+    assert.ok(within(cards).queryByText('Total bonus paid') === null, 'a strip figure is not repeated')
 
-    const tableCard = screen.getByRole('region', { name: 'Bonus cards' })
-    assert.ok(within(tableCard).getByRole('heading', { level: 2, name: 'Bonus cards' }))
-    assert.ok(within(tableCard).getByText('3 bonus cards'))
+    // the page's one table card does not repeat the toolbar title
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Bonus cards' }) === null)
     const table = screen.getByRole('table', { name: 'Bonus cards' })
     assert.deepStrictEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
       [
-        'ID', 'Campaign', 'Player', 'Domain', 'Type', 'Amount', 'Wagering', 'Wagering progress', 'Status',
-        'Changed by', 'Actor phone', 'Remark', 'Status at', 'Awarded', 'Expires', 'Details', 'Actions',
+        'ID', 'Campaign', 'Player', 'Domain', 'Type', 'Amount', 'Wagering', 'Status',
+        'Changed by', 'Remark', 'Status at', 'Awarded', 'Expires', 'Details', 'Actions',
       ],
     )
 
@@ -401,7 +429,8 @@ describe('BonusAwardsListPage queries, guard and table', () => {
     assert.ok(within(pending).getByText('#12'))
     assert.equal(within(pending).getByRole('link', { name: 'User 4410' }).getAttribute('href'), '/players/profile/4410')
     assert.ok(within(pending).getByText('ID 4410'))
-    assert.ok(within(pending).getByText('sports'))
+    assert.ok(within(pending).getByText('Sports'))
+    assert.ok(within(pending).getByText('Deposit'))
     assert.ok(within(pending).getByText('INR 500.00'))
     assert.ok(within(pending).getByText('1,250.00 / 5,000.00'))
     assert.ok(within(pending).getByText('25%'))
@@ -409,12 +438,16 @@ describe('BonusAwardsListPage queries, guard and table', () => {
     assert.ok(within(pending).getByText('06 Oct 26'))
     assert.equal(within(pending).getAllByText('15:30:00').length, 2, 'awarded and expiry times')
     assert.ok(within(pending).getByText('13 Oct 26'))
-    assert.ok(within(pending).getByText('Distribution:'))
-    assert.ok(within(pending).getByText('instant'))
-    assert.ok(within(pending).getByText('INR 1000.00'))
+    assert.ok(within(pending).getByText('Instant distribution · Trigger INR 1000.00'))
     assert.ok(within(pending).getByText('First deposit (locked)'))
-    assert.ok(within(pending).getByRole('button', { name: 'Activate bonus card 91' }))
-    assert.ok(within(pending).getByRole('button', { name: 'Set status for bonus card 91' }))
+    const activate = within(pending).getByRole('button', { name: 'Activate bonus card 91' })
+    assert.ok(!activate.className.includes('primary'), 'Activate is not an ink button')
+    let menu = await openRowMenu('91')
+    assert.deepStrictEqual(
+      within(menu).getAllByRole('menuitem').map((item) => item.textContent),
+      ['Cancel (revoke)', 'Mark expired'],
+    )
+    fireEvent.keyDown(menu, { key: 'Escape' })
 
     const active = rowOf('Weekend Boost')
     assert.ok(within(active).getByRole('link', { name: 'rk_sharma' }))
@@ -423,17 +456,35 @@ describe('BonusAwardsListPage queries, guard and table', () => {
     assert.ok(within(active).getByText('9000000001'))
     assert.ok(within(active).getByText('Manual activation after KYC'))
     assert.ok(within(active).getByText('17:30:00'))
-    assert.ok(within(active).getByRole('button', { name: 'Forfeit bonus card 92' }))
+    assert.ok(within(active).getByText('Cashback'))
     assert.ok(within(active).getAllByText('—').length >= 2, 'no requirement and no expiry read as a dash')
+    menu = await openRowMenu('92')
+    assert.deepStrictEqual(within(menu).getAllByRole('menuitem').map((item) => item.textContent), ['Forfeit'])
+    fireEvent.keyDown(menu, { key: 'Escape' })
 
     const completed = rowOf('Loyalty Card')
     assert.ok(within(completed).getByText('100%'))
     assert.ok(within(completed).getByText('Completed'))
-    assert.ok(within(completed).getByText('First deposit (unlocked)'))
-    assert.ok(within(completed).getByText('Done 05 Oct 26'))
+    assert.ok(within(completed).getByText('First deposit (unlocked) · Done 05 Oct 26'))
     assert.ok(within(completed).queryByRole('button') === null, 'a completed card has no action')
 
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1–3 of 3 cards/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /1–3 of 3/)
+  })
+
+  test('the toolbar carries the group, the count and the time zone; Refresh waits in its menu', async () => {
+    const heads: Array<PageHeaderSlotValue | null> = []
+    await renderLoaded({ set: (value) => heads.push(value) })
+    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Trading · 3 bonus cards · Times in IST'))
+    assert.ok(heads.at(-1)?.menu, 'Refresh goes to the toolbar menu')
+    assert.ok(heads.at(-1)?.actions == null, 'no toolbar button')
+  })
+
+  test('the filters sit in the table card head', async () => {
+    await renderLoaded()
+    const table = screen.getByRole('table', { name: 'Bonus cards' })
+    const card = table.closest('section') as HTMLElement
+    assert.ok(within(card).getByRole('combobox', { name: 'Domain' }), 'the filter bar is in the card')
+    assert.ok(within(card).getByRole('combobox', { name: 'Player' }), 'one search, the player lookup')
   })
 
   test('starts no query when the guard denies access', async () => {
@@ -451,7 +502,7 @@ describe('BonusAwardsListPage queries, guard and table', () => {
     auth.permissions = [{ domain: 'bonuses.list', actions: ['view'] }]
     await renderLoaded()
     const table = screen.getByRole('table', { name: 'Bonus cards' })
-    assert.equal(within(table).getAllByRole('columnheader').length, 16)
+    assert.equal(within(table).getAllByRole('columnheader').length, 14)
     assert.ok(screen.queryByRole('button', { name: /Activate bonus card/ }) === null, 'no Activate')
     assert.ok(screen.queryByRole('button', { name: /Forfeit bonus card/ }) === null, 'no Forfeit')
   })
@@ -468,6 +519,7 @@ describe('BonusAwardsListPage queries, guard and table', () => {
     await renderLoaded()
     assert.equal(server.campaignCalls, 0)
     assert.equal(server.kpiCalls.length, 0)
+    fireEvent.click(screen.getByRole('button', { name: /^Insights/ }))
     assert.ok(screen.getByText('Whitelabel ledger KPIs are hidden for agent login'))
     assert.ok(
       screen.getByText(
@@ -485,12 +537,12 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
   test('loading, then the empty state with a zero count', async () => {
     server.rows = []
     server.total = 0
-    renderPage()
-    const cardFigures = screen.getByRole('region', { name: 'Bonus cards (filtered list scope)' })
-    assert.ok(cardFigures.querySelector('[aria-busy="true"]'), 'the card tiles hold their place while the stats load')
+    const heads: Array<PageHeaderSlotValue | null> = []
+    renderPage({ set: (value) => heads.push(value) })
+    assert.ok(busyFigures() > 0, 'the strip holds its place while the stats load')
     assert.ok(await screen.findByText('No bonus cards for these filters'))
-    assert.ok(screen.getByText('0 bonus cards'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 0 of 0 cards/)
+    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Trading · 0 bonus cards · Times in IST'))
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /0 of 0/)
   })
 
   test('a failed list query raises the legacy toast and offers Retry in the table', async () => {
@@ -525,7 +577,7 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
       [0, 50],
       'no snap back to the first page',
     )
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 51–100 of 120 cards/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /51–100 of 120/)
 
     fireEvent.change(screen.getByLabelText('Rows per page:'), { target: { value: '20' } })
     await waitFor(() => assert.deepStrictEqual(server.pageCalls.at(-1), {
@@ -537,8 +589,8 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
 
   test('the pager and the count stay mounted, keeping focus, while another page or page size loads', async () => {
     server.total = 120
-    await renderLoaded()
-    const tableCard = screen.getByRole('region', { name: 'Bonus cards' })
+    const heads: Array<PageHeaderSlotValue | null> = []
+    await renderLoaded({ set: (value) => heads.push(value) })
     const next = screen.getByRole('button', { name: 'Next page' })
     next.focus()
     fireEvent.click(next)
@@ -546,8 +598,8 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
     assert.ok(screen.queryByText('Page Two Card') === null, 'the second page has not resolved yet')
     assert.ok(next.isConnected, 'Next page was not unmounted')
     assert.ok(document.activeElement === next, 'focus stays on Next page while it loads')
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /of 120 cards/)
-    assert.ok(within(tableCard).getByText('120 bonus cards'), 'the count keeps the last total')
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /of 120/)
+    assert.equal(heads.at(-1)?.sub, 'Trading · 120 bonus cards · Times in IST', 'the count keeps the last total')
 
     await screen.findByText('Page Two Card')
     assert.ok(next.isConnected, 'the same pager after the load')
@@ -607,14 +659,14 @@ describe('BonusAwardsListPage states, paging, filters and refresh', () => {
   test('Refresh refetches the list, the stats, the KPIs and the campaigns', async () => {
     await renderLoaded()
     const before = [server.pageCalls.length, server.statsCalls.length, server.kpiCalls.length, server.campaignCalls]
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => {
       assert.ok(server.pageCalls.length > before[0], 'list')
       assert.ok(server.statsCalls.length > before[1], 'stats')
       assert.ok(server.kpiCalls.length > before[2], 'kpis')
       assert.ok(server.campaignCalls > before[3], 'campaigns')
     })
-    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-busy'), null))
   })
 })
 
@@ -691,7 +743,7 @@ describe('BonusAwardsListPage remark dialog', () => {
   test('Set status → Cancel (revoke): a refusal raises the legacy error and keeps the dialog open', async () => {
     server.replies.setStatus = [{ success: false, message: 'Card already used' }]
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Set status for bonus card 91' }))
+    await openRowMenu('91')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Cancel (revoke)' }))
     const dialog = await screen.findByRole('alertdialog')
 
@@ -716,7 +768,7 @@ describe('BonusAwardsListPage remark dialog', () => {
   test('Set status → Mark expired: a thrown error is reported and Back closes without sending', async () => {
     server.replies.setStatus = [new Error('Network down')]
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Set status for bonus card 91' }))
+    await openRowMenu('91')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Mark expired' }))
     const dialog = await screen.findByRole('alertdialog')
     assert.ok(within(dialog).getByRole('heading', { name: 'Mark this bonus expired?' }))
@@ -750,9 +802,9 @@ describe('BonusAwardsListPage remark dialog', () => {
     assert.ok(document.activeElement === remark, 'focus is inside the dialog')
   }
 
-  test('a dialog opened from the Set status menu returns focus to that menu button when closed', async () => {
+  test('a dialog opened from the row menu returns focus to that menu button when closed', async () => {
     await renderLoaded()
-    const trigger = screen.getByRole('button', { name: 'Set status for bonus card 91' })
+    const trigger = screen.getByRole('button', { name: 'More actions for 91' })
 
     trigger.focus()
     fireEvent.click(trigger)
@@ -764,7 +816,7 @@ describe('BonusAwardsListPage remark dialog', () => {
     await focusRemarkIn(dialog)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back' }))
     await waitFor(() => assert.ok(screen.queryByRole('alertdialog') === null, 'the dialog closed'))
-    await waitFor(() => assert.ok(document.activeElement === trigger, 'Back returns focus to Set status'))
+    await waitFor(() => assert.ok(document.activeElement === trigger, 'Back returns focus to the row menu'))
 
     fireEvent.click(trigger)
     item = await screen.findByRole('menuitem', { name: 'Mark expired' })
@@ -774,14 +826,16 @@ describe('BonusAwardsListPage remark dialog', () => {
     await focusRemarkIn(dialog)
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await waitFor(() => assert.ok(screen.queryByRole('alertdialog') === null, 'Escape closed the dialog'))
-    await waitFor(() => assert.ok(document.activeElement === trigger, 'Escape returns focus to Set status'))
+    await waitFor(() => assert.ok(document.activeElement === trigger, 'Escape returns focus to the row menu'))
     assert.equal(server.mutations.length, 0, 'closing sends nothing')
   })
 
   test('Forfeit sends the forfeit mutation; a reopened dialog starts with an empty remark', async () => {
     server.replies.forfeit = [{ success: false, message: 'Wallet locked' }, { success: true, message: null }]
     await renderLoaded()
-    let dialog = await openDialogFrom('Forfeit bonus card 92')
+    await openRowMenu('92')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Forfeit' }))
+    let dialog = await screen.findByRole('alertdialog')
     assert.ok(within(dialog).getByRole('heading', { name: 'Forfeit this active bonus?' }))
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Remark (required)' }), { target: { value: 'Abuse' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Forfeit bonus' }))
@@ -793,11 +847,13 @@ describe('BonusAwardsListPage remark dialog', () => {
     await waitFor(() => assert.ok(screen.queryByRole('alertdialog') === null, 'the dialog closed'))
     await waitFor(() =>
       assert.ok(
-        document.activeElement === screen.getByRole('button', { name: 'Forfeit bonus card 92' }),
-        'Back returns focus to Forfeit',
+        document.activeElement === screen.getByRole('button', { name: 'More actions for 92' }),
+        'Back returns focus to the row menu',
       ),
     )
-    dialog = await openDialogFrom('Forfeit bonus card 92')
+    await openRowMenu('92')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Forfeit' }))
+    dialog = await screen.findByRole('alertdialog')
     const remark = within(dialog).getByRole('textbox', { name: 'Remark (required)' }) as HTMLTextAreaElement
     assert.equal(remark.value, '')
     fireEvent.change(remark, { target: { value: 'Abuse confirmed' } })

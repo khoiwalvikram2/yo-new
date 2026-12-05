@@ -1,8 +1,6 @@
-import { useState, useMemo, useEffect, useCallback, useId, useRef, type MouseEvent } from 'react'
+import { useState, useMemo, useEffect, useCallback, useId, useRef } from 'react'
 import { useQuery, useMutation, gql, useApolloClient } from '@apollo/client'
-import { Link } from 'react-router-dom'
-import clsx from 'clsx'
-import { IconAlertTriangle, IconChevronDown, IconInbox, IconRefresh } from '@tabler/icons-react'
+import { IconAlertTriangle, IconInbox } from '@tabler/icons-react'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { deriveAgentPermissionsFromDomains } from '@/shared/core/agentDerivedPermissions'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
@@ -13,16 +11,14 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
-import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { DataTable } from '@/ui/components/DataTable'
 import { Dialog } from '@/ui/components/Dialog'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { Menu, MenuItem } from '@/ui/components/Menu'
-import { Meter } from '@/ui/components/Meter'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
-import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
@@ -36,6 +32,8 @@ import {
 } from '@/lib/graphql/bonusAwardsPage'
 import { BonusAwardsFiltersBar } from './components/BonusAwardsFiltersBar'
 import { BonusAwardsStatsCards } from './components/BonusAwardsStatsCards'
+import { bonusAwardColumns, bonusAwardRowActions } from './components/bonusAwardColumns'
+import { bonusCardsLine } from './bonusAwardsLabels'
 import {
   REMARK_LABEL,
   REMARK_MAX_LENGTH,
@@ -43,19 +41,13 @@ import {
   REMARK_REQUIRED_MESSAGE,
   REMARK_REQUIRED_TITLE,
   SWITCH_BONUS_WARNING,
-  bonusAwardPlayerContact,
-  bonusAwardPlayerName,
-  bonusAwardRowActionKind,
-  bonusAwardStatusLabel,
   bonusRemarkModalMeta,
   buildBonusAwardsFiltersPayload,
   clampBonusAwardsOffset,
-  formatWageringPair,
   initialBonusAwardsFilters,
   requestErrorMessage,
   resolveBonusRemarkOutcome,
   toCampaignOptions,
-  wageringProgressPercent,
   type BonusAwardMutationPayload,
   type BonusAwardRow,
   type BonusAwardsListFiltersState,
@@ -75,25 +67,8 @@ const BONUS_CAMPAIGNS_MINIMAL_QUERY = gql`
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 /* antd's notification stayed 4.5 seconds; the kit toast keeps that timing, as Create Bonus does. */
 const NOTIFICATION_DURATION_MS = 4500
-const ROW_ICON = 13
 
-/** A date over its time, the legacy `dd MMM yy` / `HH:mm:ss` pair. */
-function DateTimeCell({
-  value,
-  formatDate,
-  formatTime,
-}: {
-  value: string
-  formatDate: (date: string | Date, formatStr?: string) => string
-  formatTime: (date: string | Date, formatStr?: string) => string
-}) {
-  return (
-    <time dateTime={value} className={styles.stack}>
-      <span>{formatDate(value, 'dd MMM yy')}</span>
-      <span className={styles.secondary}>{formatTime(value, 'HH:mm:ss')}</span>
-    </time>
-  )
-}
+const rangeSummary = ({ range, total }: { range: string; total: number }) => `${range} of ${total.toLocaleString()}`
 
 export default function BonusAwardsListPage() {
   return (
@@ -136,11 +111,11 @@ function BonusAwardsListContent() {
   const [remarkSubmitLoading, setRemarkSubmitLoading] = useState(false)
   const remarkFieldRef = useRef<HTMLElement | null>(null)
   const remarkReasonId = useId()
-  /* The row control that opened the remark dialog gets focus back when it closes. The Set status menu item
-     that opens it is unmounted with the menu in the same commit, so the dialog cannot fall back on it. */
+  /* The row control that opened the remark dialog gets focus back when it closes. A row menu item that opens
+     it is unmounted with the menu in the same commit, so the dialog returns focus to the row's menu button. */
   const actionTriggerRef = useRef<HTMLElement | null>(null)
-  const rememberActionTrigger = useCallback((event: MouseEvent<HTMLElement>) => {
-    actionTriggerRef.current = event.currentTarget
+  const rememberActionTrigger = useCallback((trigger: HTMLElement | null) => {
+    actionTriggerRef.current = trigger
   }, [])
 
   const [listFilters, setListFilters] = useState<BonusAwardsListFiltersState>(() => initialBonusAwardsFilters())
@@ -337,207 +312,17 @@ function BonusAwardsListContent() {
 
   const campaignOptions = useMemo(() => toCampaignOptions(campaignsData?.bonusCampaigns), [campaignsData])
 
-  const columns = useMemo<DataTableColumn<BonusAwardRow>[]>(
-    () => [
-      { key: 'id', header: 'ID', cell: (row) => row.id, emphasis: 'id' },
-      {
-        key: 'campaign',
-        header: 'Campaign',
-        cell: (row) => (
-          <div className={clsx(styles.stack, styles.campaign)}>
-            {isAgent ? (
-              <span className={clsx(styles.campaignName, styles.clamp)}>{row.campaignName}</span>
-            ) : (
-              <Link to={`/bonuses/${row.campaignId}`} className={clsx(styles.link, styles.clamp)}>
-                {row.campaignName}
-              </Link>
-            )}
-            <span className={styles.secondary}>#{row.campaignId}</span>
-          </div>
-        ),
-      },
-      {
-        key: 'player',
-        header: 'Player',
-        cell: (row) => (
-          <div className={styles.stack}>
-            <Link to={`/players/profile/${row.userId}`} className={clsx(styles.link, styles.playerLink)}>
-              {bonusAwardPlayerName(row)}
-            </Link>
-            <span className={styles.secondary}>{bonusAwardPlayerContact(row)}</span>
-          </div>
-        ),
-      },
-      { key: 'domain', header: 'Domain', cell: (row) => <span className={styles.capitalize}>{row.domain}</span> },
-      { key: 'type', header: 'Type', cell: (row) => row.type },
-      {
-        key: 'amount',
-        header: 'Amount',
-        align: 'right',
-        emphasis: 'key',
-        cell: (row) => formatAmount(Number(row.amount), row.currency),
-      },
-      {
-        key: 'wagering',
-        header: 'Wagering',
-        align: 'right',
-        cell: (row) => (
-          <span className={styles.small}>{formatWageringPair(row.currentWagering, row.wageringReq)}</span>
-        ),
-      },
-      {
-        key: 'progress',
-        header: 'Wagering progress',
-        cell: (row) => {
-          const wageringPct = wageringProgressPercent(row.currentWagering, row.wageringReq)
-          if (wageringPct == null) return <span className={styles.dim}>—</span>
-          return (
-            <div className={styles.progress}>
-              <Meter value={wageringPct} className={styles.meter} />
-              <span className={styles.percent}>{`${wageringPct}%`}</span>
-            </div>
-          )
-        },
-      },
-      {
-        key: 'status',
-        header: 'Status',
-        cell: (row) => <StatusPill status={row.status}>{bonusAwardStatusLabel(row.status)}</StatusPill>,
-      },
-      {
-        key: 'changedBy',
-        header: 'Changed by',
-        cell: (row) => <span className={clsx(styles.actor, styles.clamp)}>{row.statusUpdatedByName || '—'}</span>,
-      },
-      {
-        key: 'actorPhone',
-        header: 'Actor phone',
-        emphasis: 'dim',
-        cell: (row) => row.statusUpdatedByPhone || '—',
-      },
-      {
-        key: 'remark',
-        header: 'Remark',
-        cell: (row) => (
-          <span className={clsx(styles.remark, styles.clamp)}>{row.statusUpdatedByRemark || '—'}</span>
-        ),
-      },
-      {
-        key: 'statusAt',
-        header: 'Status at',
-        cell: (row) =>
-          row.statusUpdatedAt ? (
-            <DateTimeCell value={row.statusUpdatedAt} formatDate={formatDate} formatTime={formatTime} />
-          ) : (
-            '—'
-          ),
-      },
-      {
-        key: 'awarded',
-        header: 'Awarded',
-        cell: (row) => <DateTimeCell value={row.awardedAt} formatDate={formatDate} formatTime={formatTime} />,
-      },
-      {
-        key: 'expires',
-        header: 'Expires',
-        cell: (row) =>
-          row.expiresAt ? (
-            <DateTimeCell value={row.expiresAt} formatDate={formatDate} formatTime={formatTime} />
-          ) : (
-            <span className={styles.dim}>—</span>
-          ),
-      },
-      {
-        key: 'details',
-        header: 'Details',
-        cell: (row) => (
-          <div className={styles.details}>
-            {row.distributionType && (
-              <span>
-                <span className={styles.detailTerm}>Distribution:</span> {row.distributionType}
-              </span>
-            )}
-            {row.triggerAmount != null && (
-              <span>
-                <span className={styles.detailTerm}>Trigger:</span>{' '}
-                {formatAmount(Number(row.triggerAmount), row.currency)}
-              </span>
-            )}
-            {row.firstDepositRequired === true && (
-              <span className={styles.firstDeposit}>
-                First deposit
-                {row.firstDepositUnlocked ? ' (unlocked)' : ' (locked)'}
-              </span>
-            )}
-            {row.completedAt && (
-              <span className={styles.dim}>Done {formatDate(row.completedAt, 'dd MMM yy')}</span>
-            )}
-          </div>
-        ),
-      },
-    ],
+  const columns = useMemo(
+    () => bonusAwardColumns({ formatAmount, formatDate, formatTime, isAgent }),
     [formatAmount, formatDate, formatTime, isAgent],
   )
 
-  /* Pending cards offer Activate and the Set status menu, active cards Forfeit; any other status has no
-     action. Each control names its card, since every row repeats the same words. */
-  const renderRowActions = (row: BonusAwardRow) => {
-    const kind = bonusAwardRowActionKind(row.status)
-    if (kind === 'pending') {
-      return (
-        <span className={styles.rowActions}>
-          <Button
-            variant="primary"
-            size="xs"
-            disabled={remarkSubmitLoading}
-            aria-label={`Activate bonus card ${row.id}`}
-            onClick={(event) => {
-              rememberActionTrigger(event)
-              openActivateWithRemark(row)
-            }}
-          >
-            Activate
-          </Button>
-          <Menu
-            trigger={(
-              <Button
-                size="xs"
-                disabled={remarkSubmitLoading}
-                aria-label={`Set status for bonus card ${row.id}`}
-                onClick={rememberActionTrigger}
-              >
-                <span className={styles.menuLabel}>
-                  Set status
-                  <IconChevronDown size={ROW_ICON} stroke={strokeFor(ROW_ICON)} aria-hidden="true" />
-                </span>
-              </Button>
-            )}
-          >
-            <MenuItem tone="danger" onSelect={() => openSetStatusWithRemark(String(row.id), 'cancelled')}>
-              Cancel (revoke)
-            </MenuItem>
-            <MenuItem onSelect={() => openSetStatusWithRemark(String(row.id), 'expired')}>Mark expired</MenuItem>
-          </Menu>
-        </span>
-      )
-    }
-    if (kind === 'active') {
-      return (
-        <Button
-          variant="dangerSolid"
-          size="xs"
-          disabled={remarkSubmitLoading}
-          aria-label={`Forfeit bonus card ${row.id}`}
-          onClick={(event) => {
-            rememberActionTrigger(event)
-            openForfeitWithRemark(row)
-          }}
-        >
-          Forfeit
-        </Button>
-      )
-    }
-    return <span className={styles.dim}>—</span>
+  const rowHandlers = {
+    busy: remarkSubmitLoading,
+    rememberTrigger: rememberActionTrigger,
+    onActivate: openActivateWithRemark,
+    onSetStatus: openSetStatusWithRemark,
+    onForfeit: openForfeitWithRemark,
   }
 
   // A failed list query (no errorPolicy, so no rows) shows its message with Retry instead of "no cards".
@@ -547,37 +332,25 @@ function BonusAwardsListContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Bonus cards"
-        sub="Player bonus awards — filter by date, status, domain, campaign, agent, or player. Times in IST."
-        actions={(
-          <Button
-            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            loading={loading}
-            onClick={() => void handleRefresh()}
-          >
-            Refresh
-          </Button>
-        )}
+        sub={bonusCardsLine(pageEyebrow, shownPage ? shownTotal : undefined)}
+        menu={<MenuItem onSelect={() => void handleRefresh()}>Refresh</MenuItem>}
       />
 
       <div className={styles.content}>
         <BonusAwardsStatsCards filters={filtersPayload} isAgent={isAgent} />
 
-        <BonusAwardsFiltersBar
-          filters={listFilters}
-          onFiltersChange={setListFilters}
-          onClear={handleClearListFilters}
-          isAgent={isAgent}
-          campaignOptions={campaignOptions}
-          campaignsLoading={campaignsLoading}
-        />
-
-        <Card
-          title="Bonus cards"
-          sub={shownPage ? `${shownTotal.toLocaleString()} bonus card${shownTotal === 1 ? '' : 's'}` : undefined}
-          body="table"
-        >
+        <Card body="table">
+          <div className={styles.cardHead}>
+            <BonusAwardsFiltersBar
+              filters={listFilters}
+              onFiltersChange={setListFilters}
+              onClear={handleClearListFilters}
+              isAgent={isAgent}
+              campaignOptions={campaignOptions}
+              campaignsLoading={campaignsLoading}
+            />
+          </div>
           <DataTable
             columns={columns}
             rows={items}
@@ -595,7 +368,7 @@ function BonusAwardsListContent() {
                 icon={<IconInbox size={20} stroke={strokeFor(20)} />}
               />
             )}
-            rowActions={canChangePendingBonusStatus ? (row) => ({ primary: renderRowActions(row) }) : undefined}
+            rowActions={canChangePendingBonusStatus ? (row) => bonusAwardRowActions(row, rowHandlers) : undefined}
           />
           {shownPage ? (
             <Pagination loading={loading}
@@ -608,6 +381,7 @@ function BonusAwardsListContent() {
                 setOffset(0)
               }}
               itemName="cards"
+              formatSummary={rangeSummary}
               pageSizeOptions={PAGE_SIZE_OPTIONS}
               variant="embedded"
             />

@@ -192,9 +192,10 @@ describe('BonusAwardsFiltersBar controls', () => {
     renderBar()
     fireEvent.click(field('Status'), { detail: 1 })
     await screen.findByRole('listbox')
-    assert.deepStrictEqual(optionLabels(), ['pending', 'active', 'completed', 'expired', 'cancelled'])
-    fireEvent.click(screen.getByRole('option', { name: 'pending' }))
-    fireEvent.click(screen.getByRole('option', { name: 'active' }))
+    // sentence-case words on screen; the filter still sends the server's own values
+    assert.deepStrictEqual(optionLabels(), ['Pending', 'Active', 'Completed', 'Expired', 'Cancelled'])
+    fireEvent.click(screen.getByRole('option', { name: 'Pending' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Active' }))
     await waitFor(() => assert.deepStrictEqual(latest.status, ['pending', 'active']))
     assert.ok(screen.getByText('2 filters applied'))
     fireEvent.click(screen.getByRole('button', { name: 'Clear Status' }))
