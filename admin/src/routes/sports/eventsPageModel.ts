@@ -2,6 +2,7 @@
    EventCards.tsx and EventsFilters.tsx so it can be tested without React. Every rule below is the legacy
    page's rule unless its comment says otherwise. The page's only GraphQL document stays in
    lib/graphql/sports.ts and its hook stays in EventsPage.tsx. */
+import { sentenceCase } from './pageText'
 import { TZDate } from '@date-fns/tz'
 import { ADMIN_TZ, isDateTimeString, istDateTimeToIso } from '@/ui/components/istDate'
 
@@ -47,9 +48,9 @@ export const HIGH_LIQUIDITY_ABOVE = 100_000
 
 export const QUICK_FILTERS: readonly { value: QuickFilter; label: string }[] = [
   { value: 'live', label: 'Live' },
-  { value: 'high-liquidity', label: 'High Liquidity' },
+  { value: 'high-liquidity', label: 'High liquidity' },
   { value: 'favorite', label: 'Favorite' },
-  { value: 'starting-soon', label: 'Starting Soon' },
+  { value: 'starting-soon', label: 'Starting soon' },
 ]
 
 export function isQuickFilter(value: unknown): value is QuickFilter {
@@ -223,10 +224,10 @@ export function formatCountdown(diff: number): string {
   return `${minutes}m`
 }
 
-/** The table's start line: Finished, LIVE NOW, Started, or the countdown. */
+/** The table's start line: Finished, Live now, Started, or the countdown. */
 export function eventTimeUntil(event: SportsEvent, now: number): string {
   if (event.status === 'finished') return 'Finished'
-  if (event.inPlay) return 'LIVE NOW'
+  if (event.inPlay) return 'Live now'
   const diff = new Date(event.startTime).getTime() - now
   if (diff < 0) return 'Started'
   return formatCountdown(diff)
@@ -237,25 +238,25 @@ export type EventStartTagKind = 'finished' | 'live' | 'soon' | 'plain'
 /** The tag under the table's start time; "soon" is a countdown under an hour (the legacy orange tag). */
 export function eventStartTag(event: SportsEvent, now: number): { label: string; kind: EventStartTagKind } {
   if (event.status === 'finished') return { label: 'Finished', kind: 'finished' }
-  if (event.inPlay) return { label: 'LIVE NOW', kind: 'live' }
+  if (event.inPlay) return { label: 'Live now', kind: 'live' }
   const label = eventTimeUntil(event, now)
   const start = new Date(event.startTime).getTime()
   const soon = label !== 'Started' && start - now < HOUR_MS && start > now
   return { label, kind: soon ? 'soon' : 'plain' }
 }
 
-/** The card's countdown: it has no Finished or LIVE NOW wording of its own. */
+/** The card's countdown: it has no Finished or Live now wording of its own. */
 export function cardTimeUntil(startTime: string, now: number): string {
   const diff = new Date(startTime).getTime() - now
   if (diff < 0) return 'Started'
   return formatCountdown(diff)
 }
 
-/** The card's tag: IN PLAY, or its countdown, flagged under an hour. */
+/** The card's tag: In play, or its countdown, flagged under an hour. */
 export function cardStartTag(event: SportsEvent, now: number): { label: string; soon: boolean } {
   const timeUntil = cardTimeUntil(event.startTime, now)
   const soon = !event.inPlay && timeUntil !== 'Started' && new Date(event.startTime).getTime() - now < HOUR_MS
-  return { label: event.inPlay ? 'IN PLAY' : timeUntil, soon }
+  return { label: event.inPlay ? 'In play' : timeUntil, soon }
 }
 
 /* ---------- cells ---------- */
@@ -285,10 +286,10 @@ export function eventStatusBadge(event: SportsEvent): { label: string; tone: Eve
   return { label: 'Upcoming', tone: 'info' }
 }
 
-/** The card's status pill: the raw status upper-cased, green when active, yellow when suspended. */
+/** The card's status pill: the raw status in sentence case, green when active, yellow when suspended. */
 export function cardStatusPill(status: string): { label: string; tone: EventPillTone } {
   const tone: EventPillTone = status === 'active' ? 'ok' : status === 'suspended' ? 'warn' : 'neutral'
-  return { label: status.toUpperCase(), tone }
+  return { label: sentenceCase(status), tone }
 }
 
 /** The card's liquidity bar: the matched share of the liability, in four steps. */
@@ -408,9 +409,9 @@ export function filtersFromStaged(staged: StagedEventFilters): EventsFiltersValu
 export type EventFilterPreset = 'live-now' | 'next-24h' | 'cricket-only'
 
 export const EVENT_FILTER_PRESETS: readonly { value: EventFilterPreset; label: string }[] = [
-  { value: 'live-now', label: 'Live Now' },
+  { value: 'live-now', label: 'Live now' },
   { value: 'next-24h', label: 'Next 24h' },
-  { value: 'cricket-only', label: 'Cricket Only' },
+  { value: 'cricket-only', label: 'Cricket only' },
 ]
 
 /**
