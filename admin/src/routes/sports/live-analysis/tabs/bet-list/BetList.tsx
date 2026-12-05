@@ -12,6 +12,7 @@ import { useQuery } from "@apollo/client";
 import { gql } from "@apollo/client";
 import { useCurrency } from "@/shared/core/CurrencyContext";
 import { useFormatDate } from "@/shared/core/useFormatDate";
+import { sentenceCase } from '../../../pageText';
 
 const SPORTS_BETS_QUERY = gql`
   query SportsBets($query: SportsBetsQuery) {
@@ -82,11 +83,11 @@ export const BetList: React.FC = () => {
 
   const tableColumns: DataTableColumn<SportsAggregateBet>[] = [
     { key: 'userId', header: 'User ID', width: 100, cell: row => row.userId },
-    { key: 'side', header: 'Side', width: 80, cell: row => <StatusPill tone={row.side === 'back' ? 'info' : 'neg'}>{row.side?.toUpperCase()}</StatusPill> },
+    { key: 'side', header: 'Side', width: 80, cell: row => <StatusPill tone={row.side === 'back' ? 'info' : 'neg'}>{sentenceCase(row.side)}</StatusPill> },
     { key: 'price', header: 'Price', width: 100, cell: row => row.price?.toFixed(2) },
     { key: 'stake', header: 'Stake', width: 120, cell: row => formatAmount(convertFromWhitelabelCurrency(row.stake || 0)) },
     { key: 'liability', header: 'Liability', width: 120, cell: row => formatAmount(convertFromWhitelabelCurrency(row.liability || 0)) },
-    { key: 'status', header: 'Status', width: 100, cell: row => <StatusPill tone={row.status === 'matched' ? 'ok' : row.status === 'unmatched' ? 'warn' : 'neutral'}>{row.status?.toUpperCase()}</StatusPill> },
+    { key: 'status', header: 'Status', width: 100, cell: row => <StatusPill tone={row.status === 'matched' ? 'ok' : row.status === 'unmatched' ? 'warn' : 'neutral'}>{sentenceCase(row.status)}</StatusPill> },
     { key: 'createdAt', header: 'Time', width: 150, cell: row => row.createdAt ? formatDateTime(row.createdAt) : '-' },
   ];
   const table = useLiveTable(filteredBets, tableColumns, 20);

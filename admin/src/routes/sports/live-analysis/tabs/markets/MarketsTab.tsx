@@ -1,6 +1,7 @@
 import type { SportsLiveDashboard, SportsAggregateBet, SportsMarketSummary } from '../../sportsLiveModel';
 import { Card } from '@/ui/components/Card';
 import { Stat } from '@/ui/components/Stat';
+import { StatStrip } from '@/ui/components/StatStrip';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { useLiveTable } from '../../sportsLiveModel';
@@ -140,11 +141,11 @@ export const MarketsTab: React.FC<MarketsTabProps> = ({
   const topTable = useLiveTable(topMarkets, tableColumns, 20);
   const allTable = useLiveTable(marketStats, tableColumns, 20);
   return <div className={styles.stack}>
-    <div className={styles.metrics}>
-      <Stat label="Active Markets" value={totalMarkets} hue="grn" />
-      <Stat label="Total Market Stake" value={formatAmount(convertFromWhitelabelCurrency(totalMarketStake))} hue="blu" />
-      <Stat label="Total Market Liability" value={formatAmount(convertFromWhitelabelCurrency(totalMarketLiability))} hue="red" />
-    </div>
+    <StatStrip label="Market figures">
+      <Stat variant="bare" label="Active markets" value={totalMarkets} />
+      <Stat variant="bare" label="Total market stake" value={formatAmount(convertFromWhitelabelCurrency(totalMarketStake))} />
+      <Stat variant="bare" label="Total market liability" value={formatAmount(convertFromWhitelabelCurrency(totalMarketLiability))} />
+    </StatStrip>
     <Card title="Top Markets by Stake" body="table"><DataTable columns={tableColumns} {...topTable} rowKey={(row) => String(row.marketId)} label="Top Markets by Stake" state={loading ? 'loading' : 'ready'} /></Card>
     <Card title="All Running Markets" sub="Calculated from up to 10,000 loaded bets. Only matched and unmatched bets are included." body="table"><DataTable columns={tableColumns} {...allTable} rowKey={(row) => String(row.marketId)} label="All Running Markets" state={loading ? 'loading' : 'ready'} /></Card>
   </div>;

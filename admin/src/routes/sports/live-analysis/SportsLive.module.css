@@ -17,8 +17,16 @@
 .mono { font-family: ui-monospace, monospace; font-size: var(--t-cap); line-height: var(--l-cap); overflow-wrap: anywhere; }
 .event { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .eventText { display: grid; gap: 5px; min-width: 0; }
-.eventLink { color: var(--acc-ink); font-weight: 500; text-align: left; border: 0; background: transparent; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
-.eventLink:hover { text-decoration: underline; }
+.eventLink { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.eventLink:hover { text-decoration-color: currentColor; }
+.primary { color: var(--ink); font-weight: 500; }
+.startTag { justify-self: start; }
+/* A table card's head (the running events): the one search and the sport filter, then Refresh. */
+.head { display: flex; align-items: center; gap: 12px; padding: 20px 22px 12px; min-width: 0; }
+.filterBar { flex: 1 1 auto; min-width: 0; padding: 0; }
+.filterBar > :first-child { flex-grow: 1; max-width: none; }
+.filterBar > :first-child > * { width: 100%; }
+.filterBar > div:not(:first-child) { flex: 0 1 auto; }
 .eventLink:focus-visible, .signalButton:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: var(--ui-radius); }
 .sportIcon { width: 30px; height: 30px; object-fit: contain; flex: none; }
 .chart { --series-color: var(--s1); min-width: 0; overflow: hidden; color: var(--ink-2); }

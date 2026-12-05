@@ -12,6 +12,7 @@ import { useCurrency } from "@/shared/core/CurrencyContext";
 import { TimeSeriesChart } from "../../components/charts/TimeSeriesChart";
 import { DistributionChart } from "../../components/charts/DistributionChart";
 import { BarChartComponent } from "../../components/charts/BarChartComponent";
+import { sentenceCase } from '../../../pageText';
 
 interface AnalyticsTabProps {
   dashboard: SportsLiveDashboard | null;
@@ -48,7 +49,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
   const betSideChartData = useMemo(() => {
     return (dashboard?.breakdown?.byBetSide || []).map((side) => ({
-      name: side.side?.toUpperCase() || "UNKNOWN",
+      name: sentenceCase(side.side) || "Unknown",
       value: side.totalStake || 0,
       bets: side.bets || 0,
     }));
@@ -56,7 +57,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
   const marketTypeChartData = useMemo(() => {
     return (dashboard?.breakdown?.byMarketType || []).map((mt) => ({
-      name: mt.marketType?.toUpperCase() || "UNKNOWN",
+      name: sentenceCase(mt.marketType) || "Unknown",
       value: mt.totalStake || 0,
       exposure: mt.netExposure || 0,
     }));
@@ -83,7 +84,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
   ];
   const sportTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'sportName', header: 'Sport', cell: row => row.sportName || 'Unknown' }, ...financialColumns];
   const leagueTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'leagueName', header: 'League', cell: row => row.leagueName || 'Unknown' }, ...financialColumns.filter(column => column.key !== 'totalLiability')];
-  const marketTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <Badge label={row.marketType?.toUpperCase() || 'UNKNOWN'} /> }, ...financialColumns];
+  const marketTableColumns: DataTableColumn<SportsBreakdownRow>[] = [{ key: 'marketType', header: 'Market Type', cell: row => <Badge label={sentenceCase(row.marketType) || 'Unknown'} /> }, ...financialColumns];
   const sportTable = useLiveTable(dashboard?.breakdown?.bySport || [], sportTableColumns, 10);
   const leagueTable = useLiveTable(dashboard?.breakdown?.byLeague || [], leagueTableColumns, 10);
   const marketTable = useLiveTable(dashboard?.breakdown?.byMarketType || [], marketTableColumns, 10);
@@ -95,7 +96,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
     <Card title="Market Type Analytics" tools={toggle}>{viewMode === 'chart' && marketTypeChartData.length > 0 ? <BarChartComponent data={marketTypeChartData} dataKeys={[{ key: 'value', name: 'Total Stake', color: 'var(--blu-ink)' }]} xAxisKey="name" height={300} formatValue={money} /> : <DataTable columns={marketTableColumns} {...marketTable} rowKey={(row) => String(row.marketType)} label="Market Type Analytics" />}</Card>
     <div className={styles.split}>
       <Card title="Top Events by Stake"><div className={styles.list}>{dashboard?.breakdown?.byEvent?.slice(0, 10).map((event) => <div key={event.eventId} className={styles.item}><span>{event.eventName || 'Unknown'}</span><strong>{money(event.totalStake || 0)}</strong></div>)}</div></Card>
-      <Card title="Bet Side Distribution" tools={toggle}>{viewMode === 'chart' && betSideChartData.length > 0 ? <DistributionChart data={betSideChartData} height={280} type="donut" formatValue={money} colors={['var(--blu-ink)', 'var(--red-ink)']} /> : <div className={styles.list}>{dashboard?.breakdown?.byBetSide?.map((side) => <div key={side.side} className={styles.item}><StatusPill tone={side.side === 'back' ? 'info' : 'neg'}>{side.side?.toUpperCase()}</StatusPill><span>{side.bets || 0} bets</span><strong>{money(side.totalStake || 0)}</strong></div>)}</div>}</Card>
+      <Card title="Bet Side Distribution" tools={toggle}>{viewMode === 'chart' && betSideChartData.length > 0 ? <DistributionChart data={betSideChartData} height={280} type="donut" formatValue={money} colors={['var(--blu-ink)', 'var(--red-ink)']} /> : <div className={styles.list}>{dashboard?.breakdown?.byBetSide?.map((side) => <div key={side.side} className={styles.item}><StatusPill tone={side.side === 'back' ? 'info' : 'neg'}>{sentenceCase(side.side)}</StatusPill><span>{side.bets || 0} bets</span><strong>{money(side.totalStake || 0)}</strong></div>)}</div>}</Card>
     </div>
   </div>;
 };

@@ -45,6 +45,9 @@ function liveTabPrefix(feature: LiveFeature) {
   return `${feature}-live`
 }
 
+/** The views as words in the kit's segmented strip (the glyphs stay with each view's own heading). */
+const words = (tabs: readonly TabItem<string>[]) => tabs.map(({ value, label }) => ({ value, label }))
+
 export function LiveWorkspaceNavigation({
   feature, activeTab, setActiveTab, hasDashData, isUpdating, showTesting = true,
 }: LiveNavigationProps & { feature: LiveFeature }) {
@@ -52,7 +55,7 @@ export function LiveWorkspaceNavigation({
   return (
     <nav className={styles.navigation} aria-label={`${feature} analysis navigation`}>
       <div className={styles.navigationScroll}>
-        <Tabs value={activeTab} onChange={setActiveTab} items={tabs} size="sm"
+        <Tabs value={activeTab} onChange={setActiveTab} items={words(tabs)} size="sm" variant="segmented"
           label={`${feature} analysis views`} idPrefix={liveTabPrefix(feature)} />
       </div>
       <span className={styles.connectionState}>

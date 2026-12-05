@@ -8,9 +8,10 @@ import { LiveWorkspaceNavigation } from './LiveWorkspaceNavigation'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-function Workspace({ feature = 'casino', requestFullscreen }: {
+function Workspace({ feature = 'casino', requestFullscreen, actionsInMenu }: {
   feature?: LiveFeature
   requestFullscreen?: () => Promise<void>
+  actionsInMenu?: boolean
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [autoRefresh, setAutoRefresh] = useState(true)
@@ -28,7 +29,7 @@ function Workspace({ feature = 'casino', requestFullscreen }: {
           autoRefresh={autoRefresh} setAutoRefresh={setAutoRefresh}
           handleRefresh={() => setRefreshCount((value) => value + 1)}
           compactMode={compactMode} setCompactMode={setCompactMode}
-          windowMins={windowMins} setWindowMins={setWindowMins} />
+          windowMins={windowMins} setWindowMins={setWindowMins} actionsInMenu={actionsInMenu} />
         <LiveWorkspaceNavigation feature={feature} activeTab={activeTab} setActiveTab={setActiveTab}
           hasDashData={false} isUpdating={false} cubeRotation={0} />
         <output aria-label="Refresh count">{refreshCount}</output>
@@ -108,5 +109,27 @@ describe('live workspace controls', () => {
     await waitFor(() => assert.ok(screen.getByText('Fullscreen was refused')))
     assert.ok(screen.getByRole('button', { name: 'Enter fullscreen' }))
     assert.equal(screen.queryByRole('button', { name: 'Exit fullscreen' }), null)
+  })
+
+  test('with its actions in the menu the head keeps only the live status: Refresh, Auto-refresh and Fullscreen sit in "…"', async () => {
+    const enter = vi.fn().mockResolvedValue(undefined)
+    render(<Workspace feature="sports" actionsInMenu requestFullscreen={enter} />)
+    assert.equal(screen.queryByRole('switch', { name: 'Auto-refresh' }) === null, true)
+    assert.equal(screen.queryByRole('button', { name: 'Refresh now' }) === null, true)
+    assert.equal(screen.queryByRole('button', { name: 'Enter fullscreen' }) === null, true)
+    const menuItem = async (name: string, role: 'menuitem' | 'menuitemcheckbox' = 'menuitem') => {
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      return screen.findByRole(role, { name })
+    }
+    fireEvent.click(await menuItem('Refresh now'))
+    assert.equal(screen.getByLabelText('Refresh count').textContent, '1')
+    const auto = await menuItem('Auto-refresh', 'menuitemcheckbox')
+    assert.equal(auto.getAttribute('aria-checked'), 'true')
+    fireEvent.click(auto)
+    assert.equal((await menuItem('Auto-refresh', 'menuitemcheckbox')).getAttribute('aria-checked'), 'false')
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    fireEvent.click(await menuItem('Enter fullscreen'))
+    await waitFor(() => assert.equal(enter.mock.calls.length, 1))
+    assert.ok(await menuItem('Exit fullscreen'))
   })
 })
