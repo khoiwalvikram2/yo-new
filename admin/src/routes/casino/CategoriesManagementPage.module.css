@@ -4,32 +4,17 @@
   min-width: 0;
 }
 
-/* The container sits on the wrapper: an element cannot answer its own @container query. */
-.statsWrap {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.statsGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-@container (min-width: 560px) {
-  .statsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1120px) {
-  .statsGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 .listCard {
   min-width: 0;
+}
+
+/* The card head: the main category and type switches (card padding 20px 22px). */
+.cardHead {
+  padding: 20px var(--card-pad) 12px;
+}
+
+.cardHead .filters {
+  padding: 0;
 }
 
 .dragCell {
@@ -104,14 +89,15 @@
   color: var(--ink);
   font: inherit;
   font-size: var(--t-sec);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--l-sec);
   text-align: left;
   cursor: pointer;
 }
 
-.categoryToggle:hover {
-  color: var(--acc-ink);
+.categoryToggle:hover span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .categoryToggle:focus-visible {
@@ -127,33 +113,57 @@
 }
 
 .slug {
-  display: inline-flex;
-  max-width: 240px;
-  margin-top: 5px;
+  display: block;
+  max-width: 260px;
+  margin-top: 2px;
   margin-left: 21px;
-  padding: 2px 7px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--surf-3);
-  color: var(--ink-2);
-  font-family: var(--font-ui);
+  color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.statusControl,
-.actions {
+/* The status word beside its switch. */
+.statusWord {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+/* The games count opens the game assignment: a plain link, ink at 500 (a table's links are not indigo). */
+.gamesLink {
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gamesLink:hover,
+.gamesLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gamesLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.statusControl {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: max-content;
-}
-
-.actions {
-  justify-content: flex-end;
 }
 
 .expandedCell {
@@ -168,23 +178,12 @@
 }
 
 .gamesHeading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   padding: 10px var(--card-pad);
   border-bottom: 1px solid var(--hair);
-  color: var(--acc-ink);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-}
-
-.gamesHeading strong {
   color: var(--ink-2);
-  font-weight: 600;
-}
-
-.gamesHeading span {
-  color: var(--ink-3);
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
 }
 
 .drawerForm {

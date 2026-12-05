@@ -20,12 +20,12 @@ import { toast } from '@/ui/components/toast'
 import { CategoriesDashboard } from './components/CategoriesDashboard'
 import CategoryFormDrawer from './components/CategoryFormDrawer'
 import { CategoryStatsCards } from './components/CategoryStatsCards'
+import { countLine } from './casinoFormat'
 import {
   CREATE_CATEGORY_LABEL,
   DEFAULT_MAIN_CATEGORY,
   DEFAULT_TYPE_FILTER,
   MAIN_CATEGORY_OPTIONS,
-  PAGE_SUB,
   PAGE_TITLE,
   TYPE_FILTER_OPTIONS,
   categoryUpdatePatch,
@@ -38,6 +38,22 @@ import {
   type TypeFilter,
 } from './categoriesManagementModel'
 import styles from './CategoriesManagementPage.module.css'
+
+/* The main category switches which list the page shows (a view switch), so it stays in sight when the bar's
+   other control folds into "Filters" on a narrow screen. */
+function MainCategorySwitch({ value, onChange }: { value: MainCategory; onChange: (value: MainCategory) => void }) {
+  return (
+    <SegmentedControl
+      label="Main category"
+      value={value}
+      options={MAIN_CATEGORY_OPTIONS}
+      onChange={onChange}
+      size="sm"
+      stretch="phone"
+    />
+  )
+}
+MainCategorySwitch.filterBarPinned = true
 
 export default function CategoriesManagementPage() {
   return (
@@ -56,6 +72,7 @@ function CategoriesManagementPageContent() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [drawerMode, setDrawerMode] = useState<DrawerMode>('create')
   const [editing, setEditing] = useState<CasinoCategory | null>(null)
+  const [listedCount, setListedCount] = useState<number>()
 
   const [createCategory] = useMutation(CREATE_CASINO_CATEGORY, {
     context: { skipNotification: true },
@@ -121,9 +138,8 @@ function CategoriesManagementPageContent() {
   return (
     <Page maxWidth="wide" className={styles.page}>
       <PageHeader
-        eyebrow={pageEyebrow}
         title={PAGE_TITLE}
-        sub={PAGE_SUB}
+        sub={countLine(pageEyebrow, listedCount, 'category', 'categories')}
         actions={
           <Button
             variant="primary"
@@ -137,30 +153,30 @@ function CategoriesManagementPageContent() {
 
       <CategoryStatsCards mainCategory={mainCategory} typeFilter={typeFilter} />
 
-      <FilterBar label="Category filters" activeCount={activeFilterCount} onClearAll={clearFilters}>
-        <SegmentedControl
-          label="Main category"
-          value={mainCategory}
-          options={MAIN_CATEGORY_OPTIONS}
-          onChange={setMainCategory}
-          size="sm"
-          stretch="phone"
-        />
-        <SegmentedControl
-          label="Category type"
-          value={typeFilter}
-          options={TYPE_FILTER_OPTIONS}
-          onChange={setTypeFilter}
-          size="sm"
-          stretch="phone"
-        />
-      </FilterBar>
-
       <CategoriesDashboard
         mainCategory={mainCategory}
         typeFilter={typeFilter}
         onEdit={openEditDrawer}
         onAddGames={openGames}
+        onCountChange={setListedCount}
+        head={(
+          <FilterBar
+            label="Category filters"
+            activeCount={activeFilterCount}
+            onClearAll={clearFilters}
+            className={styles.filters}
+          >
+            <MainCategorySwitch value={mainCategory} onChange={setMainCategory} />
+            <SegmentedControl
+              label="Category type"
+              value={typeFilter}
+              options={TYPE_FILTER_OPTIONS}
+              onChange={setTypeFilter}
+              size="sm"
+              stretch="phone"
+            />
+          </FilterBar>
+        )}
       />
 
       <CategoryFormDrawer

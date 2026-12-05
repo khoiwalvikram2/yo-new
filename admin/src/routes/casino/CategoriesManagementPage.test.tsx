@@ -6,6 +6,7 @@ import { ApolloLink, Observable, type FetchResult, type Operation } from '@apoll
 import { MockedProvider } from '@apollo/client/testing'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import CategoriesManagementPage from './CategoriesManagementPage'
 
 interface ServerCall {
@@ -172,8 +173,8 @@ function calls(operationName: string) {
   return server.calls.filter((call) => call.operationName === operationName)
 }
 
-function renderPage() {
-  return render(
+function pageTree() {
+  return (
     <MockedProvider link={serverLink()} cache={undefined}>
       <MemoryRouter initialEntries={['/casino/categories']}>
         <PageEyebrowProvider value="Casino">
@@ -183,8 +184,22 @@ function renderPage() {
           </Routes>
         </PageEyebrowProvider>
       </MemoryRouter>
-    </MockedProvider>,
+    </MockedProvider>
   )
+}
+
+function renderPage() {
+  return render(pageTree())
+}
+
+/** What the page last handed the shell's toolbar (title, second line, actions). */
+let toolbar: PageHeaderSlotValue | null
+const slot = { set: (value: PageHeaderSlotValue | null) => { if (value) toolbar = value } }
+
+/** A row's "…" menu item: the row's actions sit in one menu. */
+async function rowMenuItem(rowName: string, item: string): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: `Actions for ${rowName}` }))
+  return screen.findByRole('menuitem', { name: item })
 }
 
 beforeEach(() => {
@@ -211,6 +226,7 @@ beforeEach(() => {
   }
   guard.allowed = true
   guard.calls = []
+  toolbar = null
   feedback.toast.mockReset()
   confirmation.calls = []
 })
@@ -221,13 +237,37 @@ describe('/casino/categories', () => {
     assert.ok(await screen.findByRole('heading', { name: 'Casino Categories', level: 1 }))
     assert.ok(screen.getAllByText('Casino').length >= 1)
     assert.deepEqual(guard.calls[0], [{ domain: 'casino.categories', actions: ['view'] }])
-    assert.ok(screen.getByText('2 categories · Click a category to see its games'))
+    // The table card repeats no title and carries no instruction line; the count is the toolbar's.
+    assert.ok(!screen.queryByText('Categories List'))
+    assert.ok(!screen.queryByText(/Click a category to see its games/))
     assert.ok(screen.getByText('Classic Tables'))
     assert.ok(screen.getByText('VIP Live'))
-    assert.ok(screen.getByText('50%'))
+    // One strip of four segments, no icon tiles.
+    const stats = screen.getByRole('group', { name: 'Category statistics' })
+    for (const text of ['Total categories', 'Total games', 'Featured', 'Active rate', '50%', '1 of 2']) {
+      assert.ok(within(stats).getByText(text), text)
+    }
+    assert.equal(stats.querySelectorAll('svg').length, 0)
     const listCalls = calls('CasinoCustomCategories')
     assert.ok(listCalls.length >= 1)
     assert.ok(listCalls.every((call) => call.variables.mainCategory === 'LIVE_CASINO'))
+  })
+
+  test('the toolbar carries the section and the count; a row holds a name, its slug and one actions menu', async () => {
+    render(<PageHeaderSlotContext.Provider value={slot}>{pageTree()}</PageHeaderSlotContext.Provider>)
+    await screen.findByText('VIP Live')
+    await waitFor(() => assert.equal(toolbar?.sub, 'Casino · 2 categories'))
+    assert.equal(toolbar?.title, 'Casino Categories')
+
+    const row = screen.getByRole('button', { name: 'VIP Live' }).closest('tr') as HTMLElement
+    // The name over its slug; the subtitle is the edit drawer's.
+    assert.ok(within(row).getByText('vip-live'))
+    assert.ok(!within(row).queryByText('Premium tables'))
+    // The status word beside the switch, not a second pill.
+    assert.ok(within(row).getByText('Active'))
+    // One visible row icon besides the reorder grip: the "…" menu.
+    assert.ok(!within(row).queryByRole('button', { name: 'Edit VIP Live' }))
+    assert.ok(within(row).getByRole('button', { name: 'Actions for VIP Live' }))
   })
 
   test('denies the page before any category query', () => {
@@ -271,9 +311,9 @@ describe('/casino/categories', () => {
     const filters = screen.getByRole('search', { name: 'Category filters' })
     fireEvent.click(within(filters).getByRole('button', { name: 'Casino' }))
     fireEvent.click(within(filters).getByRole('button', { name: 'Casino lounge' }))
-    assert.ok(await screen.findByRole('button', { name: 'Add games to Casino lounge' }))
+    assert.ok(await screen.findByRole('button', { name: 'Actions for Casino lounge' }))
     assert.equal(screen.queryByText('VIP Live'), null)
-    fireEvent.click(screen.getByRole('button', { name: 'Add games to Casino lounge' }))
+    fireEvent.click(await rowMenuItem('Casino lounge', 'Add games'))
     assert.ok(await screen.findByText('Assign games route'))
   })
 
@@ -294,7 +334,7 @@ describe('/casino/categories', () => {
   test('navigates to the category game assignment route', async () => {
     renderPage()
     await screen.findByText('VIP Live')
-    fireEvent.click(screen.getByRole('button', { name: 'Add games to VIP Live' }))
+    fireEvent.click(await rowMenuItem('VIP Live', 'Add games'))
     assert.ok(await screen.findByText('Assign games route'))
   })
 
@@ -311,7 +351,7 @@ describe('/casino/categories', () => {
   test('confirms and deletes with the exact destructive copy', async () => {
     renderPage()
     await screen.findByText('VIP Live')
-    fireEvent.click(screen.getByRole('button', { name: 'Delete VIP Live' }))
+    fireEvent.click(await rowMenuItem('VIP Live', 'Delete'))
     await waitFor(() => assert.equal(calls('DeleteCasinoCategory').length, 1))
     assert.equal(confirmation.calls[0]?.title, 'Delete category?')
     assert.equal(confirmation.calls[0]?.confirmLabel, 'Delete')
@@ -347,7 +387,7 @@ describe('/casino/categories', () => {
   test('edits a category and sends the exact update patch', async () => {
     renderPage()
     await screen.findByText('VIP Live')
-    fireEvent.click(screen.getByRole('button', { name: 'Edit VIP Live' }))
+    fireEvent.click(await rowMenuItem('VIP Live', 'Edit category'))
     assert.ok(await screen.findByRole('heading', { name: 'Edit Category - VIP Live' }))
     fireEvent.change(screen.getByPlaceholderText('Category name'), { target: { value: 'VIP Elite' } })
     fireEvent.change(screen.getByPlaceholderText('unique-slug'), { target: { value: 'vip-elite' } })
@@ -374,7 +414,7 @@ describe('/casino/categories', () => {
     // The emptied field used to be left out of the patch: "Category Updated", and the old subtitle stayed.
     renderPage()
     await screen.findByText('VIP Live')
-    fireEvent.click(screen.getByRole('button', { name: 'Edit VIP Live' }))
+    fireEvent.click(await rowMenuItem('VIP Live', 'Edit category'))
     assert.ok(await screen.findByRole('heading', { name: 'Edit Category - VIP Live' }))
     fireEvent.change(screen.getByPlaceholderText('Optional subtitle (max 200 chars)'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
@@ -391,6 +431,7 @@ describe('/casino/categories', () => {
     server.categories = []
     renderPage()
     assert.ok(await screen.findByText('No categories found'))
-    assert.ok(screen.getByText('Create your first category to get started.'))
+    // One line: no description under it.
+    assert.ok(!screen.queryByText('Create your first category to get started.'))
   })
 })

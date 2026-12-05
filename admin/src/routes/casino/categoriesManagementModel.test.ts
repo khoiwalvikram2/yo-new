@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import {
   autoSlugEnabled,
-  categoryCountLabel,
   categoryFormInitialValues,
   categoryFormSchema,
   categoryOrderAfterMove,
@@ -91,8 +90,7 @@ describe('casino categories model', () => {
     assert.equal(gameStatusLabel(undefined), 'Enabled')
     assert.equal(gameStatusLabel(false), 'Disabled')
     assert.equal(gamesCountLabel(undefined), '0 games')
-    assert.equal(categoryCountLabel(1), '1 category · Click a category to see its games')
-    assert.equal(categoryCountLabel(2), '2 categories · Click a category to see its games')
+    assert.equal(gamesCountLabel(1), '1 game')
   })
 
   test('filters by type and sorts a missing order as 999 without mutating input', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useLazyQuery, useMutation, useQuery } from '@apollo/client'
 import {
   DndContext,
@@ -21,6 +21,7 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconDeviceGamepad2,
+  IconDots,
   IconEdit,
   IconFolder,
   IconGripVertical,
@@ -35,22 +36,20 @@ import {
   REORDER_CATEGORY_GAMES,
   UPDATE_CASINO_CATEGORY,
 } from '@/lib/graphql/casino'
-import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { LoadingState } from '@/ui/components/LoadingState'
+import { Menu, MenuItem } from '@/ui/components/Menu'
 import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { StoredImage } from '@/ui/components/StoredImage'
 import { Switch } from '@/ui/components/Switch'
 import { Table, TBody, TD, TH, THead, TR } from '@/ui/components/Table'
-import { Tooltip } from '@/ui/components/Tooltip'
 import { confirm } from '@/ui/components/confirm'
 import { strokeFor } from '@/ui/components/icons'
 import {
   DELETE_CONFIRM,
-  categoryCountLabel,
   categoryOrderAfterMove,
   categoryReorderInputs,
   categoryStatusLabel,
@@ -76,6 +75,10 @@ export interface CategoriesDashboardProps {
   typeFilter?: TypeFilter
   onEdit: (category: CasinoCategory) => void
   onAddGames: (category: CasinoCategory) => void
+  /** The card head: the main category and type switches. */
+  head?: ReactNode
+  /** The listed categories' count once known, for the toolbar's second line. */
+  onCountChange?: (count: number | undefined) => void
 }
 
 interface CategoryGamesPanelProps {
@@ -196,7 +199,6 @@ function CategoryGamesPanel({ category }: CategoryGamesPanelProps) {
           <EmptyState
             inset="none"
             title="No games in this category"
-            description="Use Add Games to assign games to this category."
             icon={<IconDeviceGamepad2 size={20} stroke={strokeFor(20)} />}
           />
         </TD>
@@ -208,11 +210,7 @@ function CategoryGamesPanel({ category }: CategoryGamesPanelProps) {
     <TR>
       <TD colSpan={8} className={styles.expandedCell}>
         <section className={styles.gamesPanel} aria-label={`Games in ${category.name}`}>
-          <div className={styles.gamesHeading}>
-            <IconDeviceGamepad2 size={17} stroke={strokeFor(17)} aria-hidden="true" />
-            <strong>Games ({sortedGames.length})</strong>
-            <span>Drag to reorder</span>
-          </div>
+          <div className={styles.gamesHeading}>{gamesCountLabel(sortedGames.length)}</div>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -322,15 +320,15 @@ function SortableCategoryRow({
             )}
             <span>{row.name}</span>
           </button>
-          {row.subtitle ? <span className={styles.secondaryText}>{row.subtitle}</span> : null}
+          {/* The name over its slug; the subtitle is the edit drawer's. */}
           <span className={styles.slug}>{row.slug}</span>
         </TD>
         <TD><Badge label={typeLabel(row.type)} /></TD>
-        <TD>{row.order ?? '—'}</TD>
-        <TD>
-          <Button size="xs" variant="link" onClick={() => onAddGames(row)}>
+        <TD align="right">{row.order ?? '—'}</TD>
+        <TD align="right">
+          <button type="button" className={styles.gamesLink} onClick={() => onAddGames(row)}>
             {gamesCountLabel(row.gameCount)}
-          </Button>
+          </button>
         </TD>
         <TD>
           <div className={styles.statusControl}>
@@ -341,38 +339,30 @@ function SortableCategoryRow({
               hideLabel
               size="sm"
             />
-            <StatusPill status={categoryStatusLabel(row.isActive)}>
-              {categoryStatusLabel(row.isActive)}
-            </StatusPill>
+            <span className={styles.statusWord}>{categoryStatusLabel(row.isActive)}</span>
           </div>
         </TD>
         <TD align="right" sticky="end">
-          <div className={styles.actions}>
-            <Tooltip content="Add Games">
+          {/* The row's three actions in one "…" menu, the destructive one last. */}
+          <Menu
+            trigger={(
               <IconButton
-                label={`Add games to ${row.name}`}
-                icon={<IconDeviceGamepad2 size={16} stroke={strokeFor(16)} />}
-                variant="bordered"
-                onClick={() => onAddGames(row)}
+                size="sm"
+                label={`Actions for ${row.name}`}
+                icon={<IconDots size={16} stroke={strokeFor(16)} />}
               />
-            </Tooltip>
-            <Tooltip content="Edit Category">
-              <IconButton
-                label={`Edit ${row.name}`}
-                icon={<IconEdit size={16} stroke={strokeFor(16)} />}
-                variant="bordered"
-                onClick={() => onEdit(row)}
-              />
-            </Tooltip>
-            <Tooltip content="Delete">
-              <IconButton
-                label={`Delete ${row.name}`}
-                icon={<IconTrash size={16} stroke={strokeFor(16)} />}
-                variant="bordered"
-                onClick={() => onDelete(row)}
-              />
-            </Tooltip>
-          </div>
+            )}
+          >
+            <MenuItem icon={<IconDeviceGamepad2 size={15} stroke={strokeFor(15)} />} onSelect={() => onAddGames(row)}>
+              Add games
+            </MenuItem>
+            <MenuItem icon={<IconEdit size={15} stroke={strokeFor(15)} />} onSelect={() => onEdit(row)}>
+              Edit category
+            </MenuItem>
+            <MenuItem icon={<IconTrash size={15} stroke={strokeFor(15)} />} tone="danger" onSelect={() => onDelete(row)}>
+              Delete
+            </MenuItem>
+          </Menu>
         </TD>
       </TR>
       {expanded ? <CategoryGamesPanel category={row} /> : null}
@@ -385,6 +375,8 @@ export function CategoriesDashboard({
   typeFilter = 'ALL',
   onEdit,
   onAddGames,
+  head,
+  onCountChange,
 }: CategoriesDashboardProps) {
   const { data, loading, refetch } = useQuery<CasinoCustomCategoriesData>(CASINO_CUSTOM_CATEGORIES, {
     variables: { mainCategory },
@@ -459,20 +451,20 @@ export function CategoriesDashboard({
   }
 
   const sortedRows = rowsInOrder(sortedIds, rows)
+  const listedCount = loading && !data ? undefined : rows.length
+
+  useEffect(() => {
+    onCountChange?.(listedCount)
+  }, [listedCount, onCountChange])
 
   return (
-    <Card
-      title="Categories List"
-      sub={categoryCountLabel(sortedRows.length)}
-      body="table"
-      className={styles.listCard}
-    >
+    <Card body="table" className={styles.listCard}>
+      {head ? <div className={styles.cardHead}>{head}</div> : null}
       {loading && !data ? (
         <LoadingState label="Loading categories" />
       ) : sortedRows.length === 0 ? (
         <EmptyState
           title="No categories found"
-          description="Create your first category to get started."
           icon={<IconFolder size={22} stroke={strokeFor(22)} />}
         />
       ) : (
@@ -490,8 +482,8 @@ export function CategoriesDashboard({
                   <TH>Icon</TH>
                   <TH>Category</TH>
                   <TH>Type</TH>
-                  <TH>Order</TH>
-                  <TH>Games</TH>
+                  <TH align="right">Order</TH>
+                  <TH align="right">Games</TH>
                   <TH>Status</TH>
                   <TH align="right" sticky="end">Actions</TH>
                 </TR>
