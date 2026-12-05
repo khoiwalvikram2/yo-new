@@ -1,14 +1,13 @@
 import { useQuery, gql } from '@apollo/client'
-import { IconUsers, IconWallet, IconActivity, IconAlertCircle, IconCoins, IconScale, IconTarget } from '@tabler/icons-react'
+import type { ReactNode } from 'react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
-import { chipTone, refPnlNote, signedChips } from '@/modules/chips'
-import type { StatProps } from '@/ui/components/Stat'
-import { AccountListMetric } from '@/modules/account-lists/AccountList'
-import { strokeFor } from '@/ui/components/icons'
-import styles from '@/modules/account-lists/AccountList.module.css'
-import listStyles from '../PlayersSearch.module.css'
+import { refPnlNote } from '@/modules/chips'
+import { Money } from '@/ui/components/Money'
+import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
+import { MASK, signed } from './playerCells'
 const PLAYER_LIST_STATS_QUERY = gql`
   query PlayerListStats($parentType: String) {
     playersListStats(parentType: $parentType) {
@@ -24,14 +23,17 @@ const PLAYER_LIST_STATS_QUERY = gql`
   }
 `;
 
+const COUNT_LABEL: Record<string, string> = { ALL: 'Total players', DIRECT: 'Direct players', SUB_AGENTS: 'Sub-agent players', CREDIT: 'Credit players', COMMISSION: 'Commission players', SHARING: 'Sharing players' }
 
+interface Figure { label: string; value: ReactNode; note?: ReactNode }
+
+/** The list's four figures for the view in one strip (spec 5.8): each a label, its value and one line with a number. */
 export function StatsCards({ parentType = 'ALL', defer = false }: { parentType?: string; defer?: boolean }) {
-  const { getCurrencySymbol } = useCurrency();
+  const { getCurrencySymbol, selectedCurrency } = useCurrency();
   const permissions = useAuthStore(s => s.permissions);
   const agent = useAuthStore(s => s.agent);
   const canViewWallet = !!agent || hasPermissionWithNested(permissions, 'players.wallet', 'view');
   const canViewCredit = !!agent || hasPermissionWithNested(permissions, 'players.credit', 'view');
-  const mask = '••••';
   const { data, loading } = useQuery(PLAYER_LIST_STATS_QUERY, {
     variables: {
       parentType: parentType === 'ALL' ? undefined : parentType,
@@ -56,21 +58,22 @@ export function StatsCards({ parentType = 'ALL', defer = false }: { parentType?:
   const totalRefPnl = totalBalance - totalCreditReference;
   const activeRate = totalPlayers > 0 ? Math.round((activePlayers / totalPlayers) * 100) : 0;
 
-
-  // Until the first answer the cards hold their own height with placeholders, so the page does not jump.
+  // Until the first answer the strip holds its height with placeholders, so the page does not jump.
   const pending = (defer || loading) && !data
-  const money = (v: number) => getCurrencySymbol() + v.toLocaleString()
-  const count: StatProps = { label: parentType === 'ALL' ? 'Total Players' : parentType === 'DIRECT' ? 'Direct Players' : parentType === 'SUB_AGENTS' ? 'Sub-Agent Players' : parentType === 'CREDIT' ? 'Credit Players' : parentType === 'COMMISSION' ? 'Commission Players' : 'Sharing Players', value: totalPlayers, note: parentType === 'ALL' || parentType === 'SHARING' ? `${activePlayers} active, ${suspendedPlayers + inactivePlayers} issues` : `${activePlayers} active, ${suspendedPlayers} suspended`, icon: <IconUsers size={18} stroke={strokeFor(18)} />, hue: 'blu' }
-  const balance: StatProps = { label: parentType === 'ALL' ? 'Total Balance' : 'Balance', value: canViewWallet ? money(totalBalance) : mask, note: canViewWallet ? 'Bonus: ' + money(totalBonus) : undefined, icon: <IconWallet size={18} stroke={strokeFor(18)} />, hue: 'vio' }
-  const rate: StatProps = { label: 'Active Rate', value: activeRate + '%', note: `${activePlayers} of ${totalPlayers}`, icon: <IconActivity size={18} stroke={strokeFor(18)} />, hue: 'grn' }
-  const exposure: StatProps = { label: 'Exposure', value: canViewWallet ? money(totalExposure) : mask, note: suspendedPlayers + ' at risk', icon: <IconAlertCircle size={18} stroke={strokeFor(18)} />, hue: 'red' }
-  const attention: StatProps = { label: 'Attention', value: suspendedPlayers + inactivePlayers, note: `${suspendedPlayers} suspended, ${inactivePlayers} inactive`, icon: <IconAlertCircle size={18} stroke={strokeFor(18)} />, hue: 'red' }
-  const refTone = chipTone(totalRefPnl)
-  const credit: StatProps[] = [count,
-    { label: 'Balance', value: canViewCredit ? money(totalBalance) : mask, note: canViewCredit ? 'Exposure: ' + money(totalExposure) : 'Chips in players\' wallets', icon: <IconCoins size={18} stroke={strokeFor(18)} />, hue: 'ind' },
-    { label: 'Credit Ref', value: canViewCredit ? money(totalCreditReference) : mask, note: 'Reference only', icon: <IconTarget size={18} stroke={strokeFor(18)} />, hue: 'blu' },
-    { label: 'Ref P/L', value: canViewCredit ? <span className={refTone === 'gain' ? listStyles.positive : refTone === 'loss' ? listStyles.negative : undefined}>{signedChips(totalRefPnl, money)}</span> : mask, note: canViewCredit ? refPnlNote(totalRefPnl) : 'Balance − credit ref', icon: <IconScale size={18} stroke={strokeFor(18)} />, hue: 'vio' }]
-  const cards = parentType === 'CREDIT' ? credit : [count, balance, rate, parentType === 'SHARING' || parentType === 'COMMISSION' ? attention : exposure]
+  // The figures as the server sends them, in the shown currency's sign, shortened (the full value is the title).
+  const money = (v: number) => <Money value={v} symbol={getCurrencySymbol()} units={(selectedCurrency ?? 'INR') === 'INR' ? 'indian' : 'western'} short />
+  const count: Figure = { label: COUNT_LABEL[parentType] ?? 'Sharing players', value: totalPlayers.toLocaleString(), note: parentType === 'ALL' || parentType === 'SHARING' ? `${activePlayers} active, ${suspendedPlayers + inactivePlayers} issues` : `${activePlayers} active, ${suspendedPlayers} suspended` }
+  const balance: Figure = { label: parentType === 'ALL' ? 'Total balance' : 'Balance', value: canViewWallet ? money(totalBalance) : MASK, note: canViewWallet ? <>Bonus {money(totalBonus)}</> : undefined }
+  const rate: Figure = { label: 'Active rate', value: activeRate + '%', note: `${activePlayers} of ${totalPlayers}` }
+  const exposure: Figure = { label: 'Exposure', value: canViewWallet ? money(totalExposure) : MASK, note: suspendedPlayers + ' at risk' }
+  const attention: Figure = { label: 'Attention', value: suspendedPlayers + inactivePlayers, note: `${suspendedPlayers} suspended, ${inactivePlayers} inactive` }
+  const credit: Figure[] = [count,
+    { label: 'Balance', value: canViewCredit ? money(totalBalance) : MASK, note: canViewCredit ? <>Exposure {money(totalExposure)}</> : undefined },
+    { label: 'Credit ref', value: canViewCredit ? money(totalCreditReference) : MASK },
+    { label: 'Ref P/L', value: canViewCredit ? signed(totalRefPnl, money(totalRefPnl)) : MASK, note: canViewCredit ? refPnlNote(totalRefPnl) : undefined }]
+  const figures = parentType === 'CREDIT' ? credit : [count, balance, rate, parentType === 'SHARING' || parentType === 'COMMISSION' ? attention : exposure]
   if (!['ALL', 'DIRECT', 'CREDIT', 'SHARING', 'COMMISSION', 'SUB_AGENTS'].includes(parentType)) return null
-  return <div className={styles.metrics} aria-busy={pending || undefined}>{cards.map(card => <AccountListMetric key={String(card.label)} {...card} loading={pending} />)}</div>
+  return <StatStrip label="Players summary">
+    {figures.map(figure => <Stat key={figure.label} variant="bare" label={figure.label} value={figure.value} note={figure.note} loading={pending} />)}
+  </StatStrip>
 }

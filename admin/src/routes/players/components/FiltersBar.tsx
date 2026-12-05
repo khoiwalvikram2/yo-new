@@ -36,6 +36,7 @@ type FiltersBarProps = {
   showPlayerTypeFilter?: boolean
   playerTypeFilter?: '' | 'REGULAR' | 'WHITELABEL_CREDIT'
   onChangePlayerTypeFilter?: (v: '' | 'REGULAR' | 'WHITELABEL_CREDIT') => void
+  className?: string
 }
 
 /* The registration filter's periods. The page keeps 'all time' as an empty string; the period field knows it
@@ -53,7 +54,7 @@ export function FiltersBar({
   query, status, balanceRange, registered, registeredRange, onChangeQuery, onChangeStatus,
   onChangeBalanceRange, onChangeRegistered, onChangeRegisteredRange, onClearAll, parentType,
   agentId, onChangeAgentId, agentsForSelector = [], showAgentFilter = false,
-  showPlayerTypeFilter = false, playerTypeFilter = '', onChangePlayerTypeFilter,
+  showPlayerTypeFilter = false, playerTypeFilter = '', onChangePlayerTypeFilter, className,
 }: FiltersBarProps) {
   const { formatAmount } = useCurrency()
   /* The page holds the range as instants; the field deals in IST days. */
@@ -68,16 +69,19 @@ export function FiltersBar({
     onChangeRegistered('custom')
     onChangeRegisteredRange?.({ from: istDayStart(payload.from), to: istDayEnd(payload.to) })
   }
-  return <FilterBar label="Player filters" activeCount={count} onClearAll={onClearAll}
-    search={<SearchField label="Search players" value={query} placeholder="Search name, email, phone or ID…" onChange={onChangeQuery} />}>
-    <Select hideLabel label="Status" value={status} onChange={onChangeStatus} options={[{ value: '', label: 'All Status' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }, { value: 'suspended', label: 'Suspended' }]} />
+  /* The one search, the registration period beside it (the owner wants the period in sight on every page,
+     2026-11-18: the field pins itself), and the rest behind Filters once the bar is narrow, as it is in the
+     table card's head. */
+  return <FilterBar label="Player filters" className={className} activeCount={count} onClearAll={onClearAll}
+    search={<SearchField label="Search players" value={query} placeholder="Name, phone, email or ID" onChange={onChangeQuery} />}>
+    <Select hideLabel label="Status" value={status} onChange={onChangeStatus} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }, { value: 'suspended', label: 'Suspended' }]} />
     <Select hideLabel label="Balance" value={balanceRange} onChange={onChangeBalanceRange} options={[
-      { value: '', label: 'All Ranges' }, ...['0-100', '100-1000', '1000-10000'].map(value => ({ value, label: value.split('-').map(n => formatAmount(Number(n))).join(' - ') })),
+      { value: '', label: 'All balances' }, ...['0-100', '100-1000', '1000-10000'].map(value => ({ value, label: value.split('-').map(n => formatAmount(Number(n))).join(' - ') })),
       { value: '10000+', label: formatAmount(10000) + '+' },
     ]} />
     <DateRangeField label="Registration" size="md" presets={REGISTRATION_PRESETS} appliedPreset={registered || 'all'} appliedFrom={from} appliedTo={to}
       onApply={applyRegistered} onReset={clearRegistered} />
     {showAgentFilter && parentType !== 'DIRECT' && <Combobox hideLabel label="Filter by agent" value={agentId || ''} onChange={value => onChangeAgentId?.(value || undefined)} options={agentsForSelector.map(agent => ({ label: agent.username || agent.id, value: agent.id, description: agent.description }))} clearable placeholder="Filter by agent" />}
-    {showPlayerTypeFilter && <Select hideLabel label="Player type" value={playerTypeFilter} onChange={value => onChangePlayerTypeFilter?.(value === 'REGULAR' || value === 'WHITELABEL_CREDIT' ? value : '')} options={[{ value: '', label: 'All player types' }, { value: 'REGULAR', label: 'Regular players' }, { value: 'WHITELABEL_CREDIT', label: 'Whitelabel credit players' }]} />}
+    {showPlayerTypeFilter && <Select hideLabel label="Player type" value={playerTypeFilter} onChange={value => onChangePlayerTypeFilter?.(value === 'REGULAR' || value === 'WHITELABEL_CREDIT' ? value : '')} options={[{ value: '', label: 'All player types' }, { value: 'REGULAR', label: 'Regular' }, { value: 'WHITELABEL_CREDIT', label: 'Whitelabel credit' }]} />}
   </FilterBar>
 }
