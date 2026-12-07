@@ -2,7 +2,7 @@ import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { and, eq as eqOp, like } from 'drizzle-orm'
-import { isolateDatabase, rollback, routeDbToTransaction, t, eq } from '../../../../tmp/domain-visibility-integration-fixtures.js'
+import { fixture, isolateDatabase, rollback, routeDbToTransaction, t, eq } from '../../../../tmp/domain-visibility-integration-fixtures.js'
 const guard = isolateDatabase()
 const { db, pool } = await import('../../db/client.js')
 const repo = await import('./casinoRepo.js')
@@ -115,5 +115,71 @@ test('Generate categories: PGA off places none of its games; PGA on adds the agg
     assert.deepEqual(on.get(ids.ezugi_Baccarat), ['live_casino:live-baccarat'])
     assert.deepEqual(on.get(ids.jili_MegaJackpot), ['slots:jackpot-slots'])
     assert.deepEqual(on.get(ids.jili_Keno), ['casino:lottery'])
+  })
+})
+
+test('delete-missing: an unlisted game no bet points at is removed with its rows; one with a bet stays, switched off; listed games and other providers are untouched', async () => {
+  await rollback(db, async (tx) => {
+    routeDbToTransaction(mock, db, tx)
+    const f = await fixture(tx)
+    const staging = mapped(pgaRow('jili_Keep', 'Keep Me', 'slots'), pgaRow('jili_OldPlain', 'Old Plain', 'slots'), pgaRow('jili_OldPlayed', 'Old Played', 'slots'))
+    const first = await syncPgaCatalogue(tx, staging)
+    const keep = await gameByExt(tx, first.providerId, 'pga_jili_Keep')
+    const plain = await gameByExt(tx, first.providerId, 'pga_jili_OldPlain')
+    const played = await gameByExt(tx, first.providerId, 'pga_jili_OldPlayed')
+
+    // Everything that can point at a game: the per-whitelabel row the sync made, a super admin override, a category link, a bet.
+    const settingsFor = async (gameId: number) => (await tx.select().from(t.whitelabelCasinoGameSettings).where(eqOp(t.whitelabelCasinoGameSettings.gameId, gameId))).length
+    assert.ok(await settingsFor(plain.id) >= 1, 'the sync gave the game a per-whitelabel row')
+    await tx.insert(t.whitelabelCasinoGameSuperAdminOverride).values({ tenantId: f.tenant, gameId: plain.id })
+    const [category] = await tx.insert(t.casinoCategories).values({ tenantId: f.tenant, mainCategory: 'slots', name: 'Delete QA', slug: 'delete-qa-' + uid() }).returning()
+    await tx.insert(t.casinoCategoryGames).values([{ categoryId: category.id, gameId: plain.id }, { categoryId: category.id, gameId: keep.id }])
+    const player = await f.player()
+    await tx.insert(t.casinoBets).values({
+      tenant: f.tenant, whitelabelId: f.tenant, userId: player.id, gameId: played.id, providerId: first.providerId,
+      vendorId: played.vendorId, vendorName: 'JILI', stake: '10', payout: '0', winAmount: '0', status: 'lost',
+    })
+    // Another provider's game that PGA of course does not list.
+    const [other] = await tx.insert(t.casinoApiProviders).values({ key: 'qa-other-' + uid(), name: 'Other QA' }).returning()
+    const [foreign] = await tx.insert(t.casinoGames).values({ apiProviderId: other.id, vendorId: keep.vendorId, mainCategory: 'slots', externalId: 'jili_OldPlain', name: 'Foreign', slug: 'foreign-' + uid() }).returning()
+
+    const production = mapped(pgaRow('jili_Keep', 'Keep Me', 'slots'), pgaRow('jili_New', 'Brand New', 'slots'))
+    const r = await syncPgaCatalogue(tx, production, { deleteMissing: true })
+
+    assert.equal(await gameByExt(tx, first.providerId, 'pga_jili_OldPlain'), undefined, 'the unplayed staging game is gone')
+    assert.equal(await settingsFor(plain.id), 0, 'with its per-whitelabel rows')
+    assert.equal((await tx.select().from(t.whitelabelCasinoGameSuperAdminOverride).where(eqOp(t.whitelabelCasinoGameSuperAdminOverride.gameId, plain.id))).length, 0)
+    const links = (await tx.select({ gameId: t.casinoCategoryGames.gameId }).from(t.casinoCategoryGames).where(eqOp(t.casinoCategoryGames.categoryId, category.id))).map((row: any) => row.gameId)
+    assert.deepEqual(links, [keep.id], 'its category link went with it; the listed game keeps its place')
+
+    const playedNow = await gameByExt(tx, first.providerId, 'pga_jili_OldPlayed')
+    assert.equal(playedNow.id, played.id, 'a game with a bet is never removed')
+    assert.equal(playedNow.isActive, false, 'it is switched off instead')
+    assert.equal((await tx.select().from(t.casinoBets).where(eqOp(t.casinoBets.gameId, played.id))).length, 1, 'and its bet is still there')
+
+    const keepNow = await gameByExt(tx, first.providerId, 'pga_jili_Keep')
+    assert.equal(keepNow.id, keep.id); assert.equal(keepNow.isActive, true)
+    assert.ok((await gameByExt(tx, first.providerId, 'pga_jili_New')).isActive, 'the production-only game was added')
+    assert.equal((await tx.select().from(t.casinoGames).where(eqOp(t.casinoGames.id, foreign.id))).length, 1, 'another provider is not touched')
+
+    assert.ok(r.deleted >= 1 && r.deactivated >= 1)
+    assert.equal(r.inserted, 1); assert.equal(r.updated, 1)
+    assert.equal(r.after.games, r.before.games - r.deleted + r.inserted, 'the counts add up')
+
+    // A second run has nothing left to remove, and does not bring the played game back.
+    const again = await syncPgaCatalogue(tx, production, { deleteMissing: true })
+    assert.equal(again.deleted, 0); assert.equal(again.deactivated, 0)
+    assert.equal((await gameByExt(tx, first.providerId, 'pga_jili_OldPlayed')).isActive, false)
+  })
+})
+
+test('deactivate-missing alone removes nothing: an unlisted game is only switched off', async () => {
+  await rollback(db, async (tx) => {
+    routeDbToTransaction(mock, db, tx)
+    const first = await syncPgaCatalogue(tx, mapped(pgaRow('jili_SoftKeep', 'Soft Keep', 'slots'), pgaRow('jili_SoftOld', 'Soft Old', 'slots')))
+    const r = await syncPgaCatalogue(tx, mapped(pgaRow('jili_SoftKeep', 'Soft Keep', 'slots')), { deactivateMissing: true })
+    assert.equal(r.deleted, 0)
+    const old = await gameByExt(tx, first.providerId, 'pga_jili_SoftOld')
+    assert.ok(old, 'the row stays'); assert.equal(old.isActive, false)
   })
 })

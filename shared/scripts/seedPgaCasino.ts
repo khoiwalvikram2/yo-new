@@ -7,6 +7,10 @@
  *   npm run seed:pga-casino -- --limit 50                      only the first 50 games
  *   npm run seed:pga-casino -- --file pga.json --dry-run       read a saved catalogue instead of calling PGA
  *   npm run seed:pga-casino -- --deactivate-missing            also switch off PGA games PGA no longer lists
+ *   npm run seed:pga-casino -- --delete-missing                also REMOVE PGA games PGA no longer lists (a move
+ *                                                              from the staging catalogue to production): a game
+ *                                                              no bet points at is deleted with its settings and
+ *                                                              category links; a game with bets is switched off
  *   npm run seed:pga-casino -- --save pga.json                 keep the fetched catalogue as a file
  *
  * Env: PGA_API_BASE_URL, PGA_SITE_ID, PGA_API_KEY, PGA_API_SECRET (not needed with --file); optional
@@ -21,7 +25,7 @@
  * What a real run writes (src/casino/pgaCatalogueSync.ts), all idempotent: the provider row, PGA
  * switched OFF for every whitelabel without a setting (before any game exists), vendors `pga-<id>`,
  * games upserted on (api_provider_id, external_id) without touching is_active, optional soft
- * deactivation, and per-whitelabel game rows for missing pairs.
+ * deactivation or removal of unlisted games, and per-whitelabel game rows for missing pairs.
  *
  * PGA allow-lists the caller's IP: run it from a server PGA has on its list.
  */
@@ -48,6 +52,7 @@ function argValue(name: string): string | undefined {
 
 const DRY_RUN = hasFlag('dry-run')
 const DEACTIVATE_MISSING = hasFlag('deactivate-missing')
+const DELETE_MISSING = hasFlag('delete-missing')
 const FULL_FILE = hasFlag('full-file')
 const FROM_FILE = argValue('file')
 const SAVE_TO = argValue('save')
@@ -60,10 +65,12 @@ function assertArgsAreSafe(): void {
   if (LIMIT_RAW !== undefined && (!Number.isInteger(LIMIT) || LIMIT <= 0)) {
     throw new Error(`--limit must be a positive whole number (got "${LIMIT_RAW}")`)
   }
-  if (!DEACTIVATE_MISSING) return
-  if (LIMIT) throw new Error('--deactivate-missing cannot be combined with --limit: the truncated list would switch off the rest of the catalogue.')
+  if (!DEACTIVATE_MISSING && !DELETE_MISSING) return
+  const flag = DELETE_MISSING ? '--delete-missing' : '--deactivate-missing'
+  const effect = DELETE_MISSING ? 'remove or switch off' : 'switch off'
+  if (LIMIT) throw new Error(`${flag} cannot be combined with --limit: the truncated list would ${effect} the rest of the catalogue.`)
   if (FROM_FILE && !FULL_FILE) {
-    throw new Error('--deactivate-missing with --file switches off every game the file does not list. Add --full-file to confirm the file holds the complete PGA catalogue.')
+    throw new Error(`${flag} with --file would ${effect} every game the file does not list. Add --full-file to confirm the file holds the complete PGA catalogue.`)
   }
 }
 
@@ -103,7 +110,7 @@ async function main() {
   console.log('PGA casino catalogue sync')
   console.log(
     `Mode: ${DRY_RUN ? 'DRY RUN (no writes)' : 'LIVE'}${FROM_FILE ? `  source: ${FROM_FILE}` : '  source: PGA API'}` +
-      `${LIMIT ? `  limit: ${LIMIT}` : ''}${DEACTIVATE_MISSING ? '  +deactivate-missing' : ''}  currency ${CURRENCY}, country ${COUNTRY}\n`,
+      `${LIMIT ? `  limit: ${LIMIT}` : ''}${DELETE_MISSING ? '  +delete-missing' : DEACTIVATE_MISSING ? '  +deactivate-missing' : ''}  currency ${CURRENCY}, country ${COUNTRY}\n`,
   )
 
   console.log('1) Reading the catalogue...')
@@ -167,10 +174,15 @@ async function main() {
   console.log('\n3) Writing provider, default-off settings, vendors and games...')
   const { db, pool } = await import('../src/db/client.js')
   try {
-    const r = await syncPgaCatalogue(db, mapped, { deactivateMissing: DEACTIVATE_MISSING, log: (line) => console.log(`   ${line}`) })
+    const r = await syncPgaCatalogue(db, mapped, {
+      deactivateMissing: DEACTIVATE_MISSING,
+      deleteMissing: DELETE_MISSING,
+      log: (line) => console.log(`   ${line}`),
+    })
     console.log(`   inserted ${r.inserted}, updated ${r.updated}, skipped ${r.skipped.length}`)
     if (r.skipped.length) console.log(`   Skipped (first 5): ${r.skipped.slice(0, 5).join('; ')}`)
-    if (DEACTIVATE_MISSING) console.log(`   ${r.deactivated} game(s) PGA no longer lists set inactive.`)
+    if (DELETE_MISSING) console.log(`   ${r.deleted} game(s) PGA no longer lists REMOVED (none had a bet); ${r.deactivated} with bets kept and set inactive.`)
+    else if (DEACTIVATE_MISSING) console.log(`   ${r.deactivated} game(s) PGA no longer lists set inactive.`)
     console.log(`   ${r.tenantGameRowsAdded} new per-whitelabel game row(s); existing rows unchanged`)
     if (r.switchedOff.length) console.log(`   PGA switched OFF for: ${r.switchedOff.join(', ')}`)
     console.log('\nDone.')

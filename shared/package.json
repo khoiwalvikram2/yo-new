@@ -29,6 +29,7 @@
     "seed:pga-casino": "tsx scripts/seedPgaCasino.ts",
     "pga:reconcile": "tsx scripts/reconcilePga.ts",
     "pga:player": "tsx scripts/pgaPlayer.ts",
+    "pga:env-check": "tsx scripts/pgaEnvCheck.ts",
     "seed:all": "tsx scripts/seedAll.ts",
     "reset:db": "tsx scripts/resetDb.ts",
     "migrate:0075-bonus-award-snapshot": "tsx scripts/runDrizzleSqlFile.ts drizzle/0075_bonus_awards_distribution_snapshot.sql",

@@ -1,6 +1,13 @@
 import { and, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
-import { casinoApiProviders, casinoGames, casinoVendors } from '../db/schema/casino.js'
+import {
+  casinoApiProviders,
+  casinoGames,
+  casinoVendors,
+  whitelabelCasinoGameSettings,
+  whitelabelCasinoGameSuperAdminOverride,
+} from '../db/schema/casino.js'
+import { casinoBets } from '../db/schema/casinoBets.js'
 import { switchOffProviderForTenantsWithoutSetting } from './defaultOffProviders.js'
 import { PGA_PROVIDER_KEY, PGA_PROVIDER_NAME, type PgaGameRow } from './pgaCatalogue.js'
 
@@ -10,7 +17,7 @@ import { PGA_PROVIDER_KEY, PGA_PROVIDER_NAME, type PgaGameRow } from './pgaCatal
  * (api_provider_id, external_id), whitelabel_* (tenant, subject)), so a re-run refreshes in place.
  */
 
-type Database = Pick<NodePgDatabase<any>, 'select' | 'insert' | 'update' | 'execute'>
+type Database = Pick<NodePgDatabase<any>, 'select' | 'insert' | 'update' | 'delete' | 'execute'>
 
 const BATCH_SIZE = 500
 
@@ -21,6 +28,8 @@ export type PgaSyncResult = {
   inserted: number
   updated: number
   skipped: string[]
+  /** Games PGA no longer lists that were removed from the database (deleteMissing; none of them had a bet). */
+  deleted: number
   deactivated: number
   tenantGameRowsAdded: number
   before: { games: number; active: number }
@@ -49,10 +58,41 @@ async function counts(database: Database, providerId: number) {
   return { games: Number(row?.games ?? 0), active: Number(row?.active ?? 0) }
 }
 
+/**
+ * Remove the PGA games that are not in `listed` and that no bet points at (a move from the staging
+ * catalogue to the production one leaves hundreds of them). A game with a bet is never removed here:
+ * `casino_bets.game_id` keeps the history readable, so the caller switches that one off instead.
+ *
+ * The two per-whitelabel tables have no ON DELETE rule, so their rows go first; category links, VIP
+ * tier rows and bet settings cascade. Likes / recents hold the external id as text and are read
+ * through a join, so a leftover row simply matches nothing. Returns the number of games removed.
+ */
+async function deleteMissingUnplayedGames(database: Database, providerId: number, listed: string[]): Promise<number> {
+  const gone = await database
+    .select({ id: casinoGames.id })
+    .from(casinoGames)
+    .where(and(
+      eq(casinoGames.apiProviderId, providerId),
+      notInArray(casinoGames.externalId, listed),
+      sql`NOT EXISTS (SELECT 1 FROM ${casinoBets} WHERE ${casinoBets.gameId} = ${casinoGames.id})`,
+    ))
+  const ids = gone.map((row) => row.id)
+  let deleted = 0
+  for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+    const batch = ids.slice(i, i + BATCH_SIZE)
+    await database.delete(whitelabelCasinoGameSettings).where(inArray(whitelabelCasinoGameSettings.gameId, batch))
+    await database.delete(whitelabelCasinoGameSuperAdminOverride).where(inArray(whitelabelCasinoGameSuperAdminOverride.gameId, batch))
+    // A bet placed since the select makes this fail on the foreign key: the right outcome, nothing is lost.
+    const rows = await database.delete(casinoGames).where(inArray(casinoGames.id, batch)).returning({ id: casinoGames.id })
+    deleted += rows.length
+  }
+  return deleted
+}
+
 export async function syncPgaCatalogue(
   database: Database,
   games: PgaGameRow[],
-  options: { deactivateMissing?: boolean; log?: (line: string) => void } = {},
+  options: { deactivateMissing?: boolean; deleteMissing?: boolean; log?: (line: string) => void } = {},
 ): Promise<PgaSyncResult> {
   const log = options.log ?? (() => {})
 
@@ -128,9 +168,16 @@ export async function syncPgaCatalogue(
     log(`${Math.min(i + BATCH_SIZE, games.length)}/${games.length} games`)
   }
 
-  // 5. Soft: casino_bets, settings and category links all reference casino_games.id.
+  // 5. Games PGA no longer lists. deleteMissing removes the ones no bet points at; whatever is left
+  //    (a game with bets) is switched off, as deactivateMissing alone does for all of them.
+  //    Soft by default: casino_bets, settings and category links all reference casino_games.id.
+  let deleted = 0
   let deactivated = 0
-  if (options.deactivateMissing && games.length > 0) {
+  if (options.deleteMissing && games.length > 0) {
+    deleted = await deleteMissingUnplayedGames(database, providerId, games.map((g) => g.externalId))
+    log(`${deleted} unlisted game(s) with no bets removed`)
+  }
+  if ((options.deactivateMissing || options.deleteMissing) && games.length > 0) {
     const off = await database
       .update(casinoGames)
       .set({ isActive: false, updatedAt: sql`now()` })
@@ -167,6 +214,7 @@ export async function syncPgaCatalogue(
     inserted,
     updated,
     skipped,
+    deleted,
     deactivated,
     tenantGameRowsAdded,
     before,
