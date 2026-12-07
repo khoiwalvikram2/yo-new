@@ -78,6 +78,66 @@ test('pgaPost signs the exact bytes it sends, adds siteId, and reads the busines
   assert.equal(seen!.headers['X-Agg-Signature'], pgaSign(SECRET, seen!.headers['X-Agg-Timestamp'], seen!.body))
 })
 
+test('pgaPost with trace prints the request and the answer under one id, and never the secret or a whole signature', async (t) => {
+  const lines: string[] = []
+  t.mock.method(console, 'log', (...args: unknown[]) => { lines.push(args.map(String).join(' ')) })
+  const gameUrl = 'https://games.example/play?token=' + 'z'.repeat(40) + '&lang=en'
+  const fetchImpl = (async () => new Response(JSON.stringify({ code: 'OK', launchType: 'url', gameUrl, sessionId: 'sess-1', traceId: 'tr-9' }), { status: 200 })) as typeof fetch
+  const traced = { baseUrl: 'https://operator.example/v1', keyId: KEY, secret: SECRET, siteId: 'site-1', trace: true }
+  const result = await pgaPost(traced, 'launch', { playerId: '7', gameCode: 'bt_5PK' }, { fetchImpl })
+  assert.equal(result.kind, 'answer')
+  assert.equal(lines.length, 2)
+  assert.match(lines[0]!, /^\[PGA OUT\] request \{/)
+  assert.match(lines[1]!, /^\[PGA OUT\] response \{/)
+  const request = JSON.parse(lines[0]!.replace('[PGA OUT] request ', ''))
+  const response = JSON.parse(lines[1]!.replace('[PGA OUT] response ', ''))
+  assert.equal(request.id, response.id, 'the two lines pair up')
+  assert.equal(request.method, 'POST')
+  assert.equal(request.url, 'https://operator.example/v1/launch')
+  assert.deepEqual(request.body, { siteId: 'site-1', playerId: '7', gameCode: 'bt_5PK' })
+  assert.match(request.headers['x-agg-signature'], /^[0-9a-f]{4}\*\*\*\(64\)$/)
+  assert.match(request.headers['x-agg-timestamp'], /^\d{13}$/)
+  assert.equal(response.status, 200)
+  assert.equal(typeof response.ms, 'number')
+  assert.equal(response.body.code, 'OK')
+  assert.equal(response.body.sessionId, 'sess-1')
+  assert.equal(response.body.gameUrl, 'https://games.example/play?token=zzzz***(40)&lang=en', 'the session token is not printed')
+  const all = lines.join('\n')
+  assert.equal(all.includes(SECRET), false, 'the secret is never printed')
+  assert.equal(all.includes(KEY), false, 'the key id is shortened')
+  assert.equal(/[0-9a-f]{64}/.test(all), false, 'no whole signature')
+})
+
+test('pgaPost trace also prints a failure (HTTP error text, timeout); without trace it prints nothing', async (t) => {
+  const lines: string[] = []
+  t.mock.method(console, 'log', (...args: unknown[]) => { lines.push(args.map(String).join(' ')) })
+  const base = { baseUrl: 'https://operator.example/v1', keyId: KEY, secret: SECRET, siteId: 'site-1' }
+  const bad = (async () => new Response('<html>bad gateway</html>', { status: 502 })) as typeof fetch
+  assert.equal((await pgaPost({ ...base, trace: true }, 'launch', {}, { fetchImpl: bad })).kind, 'failure')
+  assert.match(lines[1]!, /^\[PGA OUT\] response \{.*"status":502.*"body":"<html>bad gateway<\/html>"/)
+  const down = (async () => { throw new Error('connect ECONNREFUSED') }) as typeof fetch
+  await pgaPost({ ...base, trace: true }, 'launch', {}, { fetchImpl: down })
+  assert.match(lines[3]!, /^\[PGA OUT\] response \{.*"error":"connect ECONNREFUSED"/)
+  assert.equal(lines.length, 4)
+
+  // Unset trace follows PGA_LOG, off without it (the scripts' --json output must stay clean).
+  const saved = process.env.PGA_LOG
+  try {
+    delete process.env.PGA_LOG
+    await pgaPost(base, 'launch', {}, { fetchImpl: bad })
+    await pgaPost({ ...base, trace: false }, 'launch', {}, { fetchImpl: bad })
+    assert.equal(lines.length, 4)
+    process.env.PGA_LOG = '1'
+    await pgaPost(base, 'launch', {}, { fetchImpl: bad })
+    assert.equal(lines.length, 6)
+    await pgaPost({ ...base, trace: false }, 'launch', {}, { fetchImpl: bad })
+    assert.equal(lines.length, 6, 'an explicit false wins over PGA_LOG')
+  } finally {
+    if (saved === undefined) delete process.env.PGA_LOG
+    else process.env.PGA_LOG = saved
+  }
+})
+
 test('pgaPost: a non-200, an unreadable body or a network failure is a failure (outcome unknown)', async () => {
   const answer = (status: number, text: string) => (async () => new Response(text, { status })) as unknown as typeof fetch
   assert.equal((await pgaPost(config, 'launch', {}, { fetchImpl: answer(502, 'bad gateway') })).kind, 'failure')

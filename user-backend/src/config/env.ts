@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { z, type ZodIssue } from 'zod'
 import { otpEnvSchema } from '@shared/validation/env.js'
 import { isCryptoAllowedForUser } from '@shared/utils/cryptoDeposit.js'
+import { pgaTraceFromEnv } from '@shared/casino/pgaLog.js'
 
 const emptyAsUnset = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
 
@@ -69,6 +70,11 @@ const userBackendEnvSchema = otpEnvSchema.extend({
   PGA_LOBBY_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
   /** PGA: "true" marks every player as a test player on their first launch (staging only; fixed per player for life). */
   PGA_TEST_PLAYERS: z.preprocess(emptyAsUnset, z.string().optional()),
+  /**
+   * PGA: print every request and response (our calls to PGA, and its wallet callbacks) to the terminal.
+   * On unless set to 0 / off / false / no. The key secret is never printed (shared pgaLog.ts).
+   */
+  PGA_LOG: z.preprocess(emptyAsUnset, z.string().optional()),
   /** Live TV URL (only served for grandwinn-com tenant). */
   LIVE_TV_URL: z.string().url().optional(),
   /** Score Card URL (only served for grandwinn-com tenant). */
@@ -164,6 +170,14 @@ export interface PgaCasinoEnv {
   PGA_LANGUAGE: string
   PGA_LOBBY_URL: string | null
   PGA_TEST_PLAYERS: boolean
+  /** Trace requests and responses in the terminal (PGA_LOG; on by default). */
+  PGA_LOG: boolean
+}
+
+/** Whether PGA traffic is traced in the terminal. Works before PGA is configured too (a callback can still arrive). */
+export function isPgaLogEnabled(): boolean {
+  // Read straight from the environment: this runs on every wallet callback, and getEnv() validates the whole schema.
+  return pgaTraceFromEnv(process.env.PGA_LOG, true)
 }
 
 /** PGA settings, or null until the four required values are all set. */
@@ -179,6 +193,7 @@ export function getPgaCasinoEnv(): PgaCasinoEnv | null {
       PGA_LANGUAGE: (env.PGA_LANGUAGE ?? 'en').trim().toLowerCase(),
       PGA_LOBBY_URL: env.PGA_LOBBY_URL ?? null,
       PGA_TEST_PLAYERS: (env.PGA_TEST_PLAYERS ?? '').trim().toLowerCase() === 'true',
+      PGA_LOG: pgaTraceFromEnv(env.PGA_LOG, true),
     }
   }
   return null

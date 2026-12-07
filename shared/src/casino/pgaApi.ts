@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { pgaLogBody, pgaLogHeaders, pgaTrace, pgaTraceFromEnv, pgaTraceId } from './pgaLog.js'
 
 /**
  * PGA (Power Game Aggregator) Operator API v1, seamless wallet: the parts both sides of GW need.
@@ -122,6 +123,12 @@ export interface PgaApiConfig {
   keyId: string
   secret: string
   siteId: string
+  /**
+   * Print every request and its answer to the terminal (pgaLog.ts; the secret is never printed).
+   * user-backend sets it from PGA_LOG (on unless switched off). Left unset, as the scripts do, it
+   * follows PGA_LOG and stays off without it.
+   */
+  trace?: boolean
 }
 
 export type PgaCallResult =
@@ -144,6 +151,13 @@ export async function pgaPost(
   const ts = String(Date.now())
   const url = `${config.baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
   const fetchImpl = options.fetchImpl ?? fetch
+  const signature = pgaSign(config.secret, ts, raw)
+  const trace = config.trace ?? pgaTraceFromEnv(process.env.PGA_LOG, false)
+  const traceId = trace ? pgaTraceId() : ''
+  const started = Date.now()
+  if (trace) {
+    pgaTrace('OUT', 'request', { id: traceId, method: 'POST', url, headers: pgaLogHeaders({ key: config.keyId, timestamp: ts, signature }), body: pgaLogBody(raw) })
+  }
   let response: Response
   try {
     response = await fetchImpl(url, {
@@ -153,16 +167,19 @@ export async function pgaPost(
         accept: 'application/json',
         'X-Agg-Key': config.keyId,
         'X-Agg-Timestamp': ts,
-        'X-Agg-Signature': pgaSign(config.secret, ts, raw),
+        'X-Agg-Signature': signature,
       },
       body: raw,
       signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
     })
   } catch (err) {
     const name = err instanceof Error ? err.name : ''
-    return { kind: 'failure', status: null, error: name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : err instanceof Error ? err.message : String(err) }
+    const error = name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : err instanceof Error ? err.message : String(err)
+    if (trace) pgaTrace('OUT', 'response', { id: traceId, url, ms: Date.now() - started, error })
+    return { kind: 'failure', status: null, error }
   }
   const text = await response.text().catch(() => '')
+  if (trace) pgaTrace('OUT', 'response', { id: traceId, url, status: response.status, ms: Date.now() - started, body: pgaLogBody(text) })
   if (response.status !== 200) {
     return { kind: 'failure', status: response.status, error: `HTTP ${response.status}: ${text.slice(0, 200)}` }
   }

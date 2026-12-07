@@ -24,7 +24,7 @@ const BLOCK_THROTTLE_MS = 60_000
 const MAX_TRACKED_PLAYERS = 10_000
 
 export function pgaApiConfig(env: PgaCasinoEnv): PgaApiConfig {
-  return { baseUrl: env.PGA_API_BASE_URL, keyId: env.PGA_API_KEY, secret: env.PGA_API_SECRET, siteId: env.PGA_SITE_ID }
+  return { baseUrl: env.PGA_API_BASE_URL, keyId: env.PGA_API_KEY, secret: env.PGA_API_SECRET, siteId: env.PGA_SITE_ID, trace: env.PGA_LOG }
 }
 
 /** When each player was last reported BLOCKED (ms), in this process. */

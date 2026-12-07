@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { ZodType } from 'zod'
 import { checkPgaSignature } from '@shared/casino/pgaApi.js'
-import { getPgaCasinoEnv } from '../../config/env.js'
+import { PGA_LOG_MAX_UNSIGNED_LINE, pgaLogBody, pgaLogHeaders, pgaTrace, pgaTraceId } from '@shared/casino/pgaLog.js'
+import { getPgaCasinoEnv, isPgaLogEnabled } from '../../config/env.js'
 import { recordCasinoCallbackRejection } from '../../repos/casinoCallbackRejectionRepo.js'
 import { pgaBalanceSchema, pgaRollbackSchema, pgaTransactionSchema } from './pgaCallbackSchemas.js'
 import {
@@ -25,6 +26,10 @@ import {
  * Guide §1.3: every business answer is HTTP 200 with a `code`; a non-200 means "outcome unknown"
  * to PGA. So every path here, errors included, answers 200 with one of the §8 wallet codes. The
  * /primeclub/ prefix is exempt from the public rate limit (index.ts).
+ *
+ * Trace (PGA_LOG, on by default): every callback prints "[PGA IN] request" as it arrives and
+ * "[PGA IN] response" with what we answered, under one id (shared pgaLog.ts). A request whose
+ * signature was refused may be anybody's, so its line is kept short.
  */
 
 const LOG_PREFIX = '[PgaCallback]'
@@ -122,13 +127,33 @@ function route<T>(endpoint: Endpoint, schema: ZodType<T>, handle: (body: T) => P
   return async (request: FastifyRequest, reply: FastifyReply) => {
     const started = Date.now()
     const admitted = admit(request, schema)
+    const trace = isPgaLogEnabled()
+    const traceId = trace ? pgaTraceId() : ''
+    if (trace) {
+      const signed = admitted.ok || admitted.signed
+      pgaTrace('IN', 'request', {
+        id: traceId,
+        endpoint,
+        method: request.method,
+        url: request.url.split('?')[0],
+        ip: request.ip,
+        // Not named "signature": the trace shortens any field with a credential-like name.
+        auth: signed ? 'signed' : 'refused',
+        headers: pgaLogHeaders({ key: header(request, 'x-agg-key'), timestamp: header(request, 'x-agg-timestamp'), signature: header(request, 'x-agg-signature') }),
+        body: pgaLogBody(Buffer.isBuffer(request.body) ? request.body : null),
+      }, signed ? undefined : PGA_LOG_MAX_UNSIGNED_LINE)
+    }
+    const send = (out: PgaWalletResponse): FastifyReply => {
+      if (trace) pgaTrace('IN', 'response', { id: traceId, endpoint, status: 200, ms: Date.now() - started, body: out })
+      return answer(reply, out)
+    }
     let result: PgaWalletResponse
     let body: Record<string, unknown> | null
     if (!admitted.ok) {
       result = admitted.result
       body = admitted.raw
       if (admitted.signed) recordIfRefused(endpoint, result, body)
-      return answer(reply, result)
+      return send(result)
     }
     body = admitted.raw
     try {
@@ -141,7 +166,7 @@ function route<T>(endpoint: Endpoint, schema: ZodType<T>, handle: (body: T) => P
     const ms = Date.now() - started
     if (ms > 2000) console.warn(`${LOG_PREFIX} ${endpoint} slow`, { ms, txId: body.txId, playerId: body.playerId })
     recordIfRefused(endpoint, result, body)
-    return answer(reply, result)
+    return send(result)
   }
 }
 
@@ -157,6 +182,8 @@ export async function registerPgaCallbackRoutes(app: FastifyInstance) {
       const status = Number(error?.statusCode ?? 500)
       const result = status >= 400 && status < 500 ? fail('VALIDATION_ERROR', 'Invalid request') : fail('RETRYABLE_ERROR', 'Temporary wallet error')
       if (status >= 500) console.error(`${LOG_PREFIX} request error`, { url: request.url.split('?')[0], message: error?.message })
+      // Refused before any route ran (an oversized or aborted body): there is no request line, so this one says why.
+      if (isPgaLogEnabled()) pgaTrace('IN', 'response', { url: request.url.split('?')[0], ip: request.ip, status: 200, refusedBy: `HTTP ${status}: ${String(error?.message ?? '').slice(0, 200)}`, body: result }, PGA_LOG_MAX_UNSIGNED_LINE)
       void answer(reply, result)
     })
 

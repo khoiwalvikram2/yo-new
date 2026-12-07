@@ -135,3 +135,56 @@ test('the PGA raw-body parser stays inside its plugin: root routes still get par
   const response = await app.inject({ method: 'POST', url: '/probe-root-json', headers: { 'content-type': 'application/json' }, payload: '{"a":1}' })
   assert.deepEqual(response.json(), { bodyType: 'object', rawBodyType: 'string' })
 })
+
+test('trace (PGA_LOG): a callback prints its request and our answer under one id; never the secret or a whole signature', async () => {
+  await rollback(db, async (tx) => {
+    const f = await setup(tx)
+    const lines: string[] = []
+    mock.method(console, 'log', (...args: unknown[]) => {
+      const line = args.map(String).join(' ')
+      if (line.startsWith('[PGA ')) lines.push(line)
+    })
+    const fields = (line: string) => JSON.parse(line.slice(line.indexOf('{')))
+    const saved = process.env.PGA_LOG
+    try {
+      delete process.env.PGA_LOG
+      const raw = `{"traceId":"t-log","attempt":1,"siteId":"${SITE}","currency":"INR","playerId":"${f.playerId}","sessionId":"${f.sessionId}","gameCode":"${f.code}"}`
+      assert.equal(body(await post('balance', raw)).code, 'OK')
+      assert.equal(lines.length, 2, 'on by default: one request line, one response line')
+      assert.match(lines[0]!, /^\[PGA IN\] request \{/)
+      assert.match(lines[1]!, /^\[PGA IN\] response \{/)
+      const request = fields(lines[0]!), response = fields(lines[1]!)
+      assert.equal(request.id, response.id)
+      assert.equal(request.endpoint, 'balance')
+      assert.equal(request.url, '/primeclub/balance')
+      assert.equal(request.auth, 'signed')
+      assert.equal(request.body.playerId, f.playerId)
+      assert.equal(request.body.traceId, 't-log')
+      assert.match(request.headers['x-agg-signature'], /^[0-9a-f]{4}\*\*\*\(64\)$/)
+      assert.match(request.headers['x-agg-timestamp'], /^\d{13}$/)
+      assert.equal(response.status, 200)
+      assert.deepEqual(response.body, { code: 'OK', balance: '10000.00', currency: 'INR' })
+
+      // Signed with another secret, and padded: anybody can send this, so the line stays short.
+      const junk = `{"playerId":"${f.playerId}","pad":"${'x'.repeat(5000)}"}`
+      assert.equal(body(await post('balance', junk, { secret: 'not-the-secret' })).code, 'INVALID_SIGNATURE')
+      assert.equal(lines.length, 4)
+      assert.match(lines[2]!, /"auth":"refused"/)
+      assert.ok(lines[2]!.length < 900, `an unsigned request line is capped (${lines[2]!.length})`)
+      assert.equal(fields(lines[3]!).body.code, 'INVALID_SIGNATURE')
+
+      const all = lines.join('\n')
+      assert.equal(all.includes(SECRET), false, 'the secret is never printed')
+      assert.equal(all.includes(KEY), false, 'the key id is shortened')
+      assert.equal(/[0-9a-f]{64}/.test(all), false, 'no whole signature')
+
+      process.env.PGA_LOG = '0'
+      assert.equal(body(await post('balance', raw)).code, 'OK')
+      assert.equal(lines.length, 4, 'PGA_LOG=0 prints nothing')
+    } finally {
+      if (saved === undefined) delete process.env.PGA_LOG
+      else process.env.PGA_LOG = saved
+    }
+    await restoreAfterRecorder()
+  })
+})
