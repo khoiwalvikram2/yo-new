@@ -1,5 +1,6 @@
 import { getPlayerTransactionsPage } from '@src/repos/players/playerTransactionsPageRepo.js'
 import { getBetPageKeys } from '@src/repos/bets/betsPageRepo.js'
+import { getProviderKeysByIdsDb } from '@src/repos/casino/casinoRepo.js'
 import { isRequestedField } from '@src/domains/common/requestedFields.js'
 import { parseDateFrom as _parseDateFrom, parseDateTo as _parseDateTo } from '@src/shared/dateUtils.js'
 import { getWhitelabelTimezone as _getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
@@ -157,7 +158,7 @@ function buildSportsBetRow(
   }
 }
 
-function buildCasinoBetRow(bet: any, isSettled: (s: string) => boolean, campaignMap: Map<number, any>): any {
+function buildCasinoBetRow(bet: any, isSettled: (s: string) => boolean, campaignMap: Map<number, any>, providerKeys: Map<number, string>): any {
   const stakeVal = Number(bet.stake || 0)
   const winVal = Number(bet.winAmount || bet.payout || 0)
   const netVal = isSettled(bet.status) ? Number(bet.netAmount || (winVal - stakeVal)) : 0
@@ -182,6 +183,8 @@ function buildCasinoBetRow(bet: any, isSettled: (s: string) => boolean, campaign
     gameName: bet.gameName || null,
     providerId: bet.providerId ? String(bet.providerId) : null,
     providerName: bet.vendorName || null,
+    // casino_api_providers.key: the admin offers QTech Detail on 'qtechcasino' bets.
+    providerKey: bet.providerId != null ? (providerKeys.get(bet.providerId) ?? null) : null,
     vendorName: bet.vendorName || null,
     tableId: bet.tableId || null,
     winAmount: isSettled(bet.status) ? Number(bet.winAmount || 0) : null,
@@ -892,9 +895,10 @@ export const playersQueryResolvers = {
       casinoIds.length ? getCasinoBets({ ...casinoFilter!, betIds: casinoIds, limit }) : [],
       matkaIds.length ? getMatkaBets({ ...matkaFilter!, betIds: matkaIds, limit }) : [],
     ])
-    const [eventResults, campaignMap] = await Promise.all([
+    const [eventResults, campaignMap, providerKeys] = await Promise.all([
       getEventResultsByMarketIds([...new Set(sportsRows.map(row => row.marketId))]),
       getCampaignDetailsByBonusAwardIds([...new Set(casinoRows.map(row => row.bonusAwardId).filter((id): id is number => id != null))]),
+      getProviderKeysByIdsDb([...new Set(casinoRows.map(row => row.providerId).filter((id): id is number => id != null))]),
     ])
     const isSettled = (value: string) => ['settled','won','lost'].includes(value)
     const matkaNames = Object.fromEntries(matkaRows.map(row => [row.matkaId, row.matkaName || row.marketName]))
@@ -903,7 +907,7 @@ export const playersQueryResolvers = {
         const stake = Number(bet.stake || 0), win = isSettled(bet.status) ? Number(bet.result || 0) : 0
         return buildSportsBetRow(bet, stake, bet.status === 'won' ? win : bet.status === 'lost' ? 0 : null, bet.status === 'won' ? win - stake : bet.status === 'lost' ? -stake : 0, eventResults)
       }),
-      ...casinoRows.map(bet => buildCasinoBetRow(bet, isSettled, campaignMap)),
+      ...casinoRows.map(bet => buildCasinoBetRow(bet, isSettled, campaignMap, providerKeys)),
       ...matkaRows.map(bet => buildMatkaBetRow(bet, isSettled, matkaNames)),
     ]
     const byKey = new Map(rows.map(row => [`${row.product.toUpperCase()}:${row.id}`, row]))

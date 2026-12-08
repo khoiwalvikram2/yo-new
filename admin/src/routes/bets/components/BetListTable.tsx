@@ -13,6 +13,7 @@ import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { GMAG_ROUND_DETAIL } from '@/lib/graphql/casino'
+import { QtechDetailLink, QtechRoundHost } from '@/modules/qtech/QtechRoundLink'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
@@ -246,6 +247,8 @@ function CasinoDetailsCell({ row, roundDetail }: { row: CasinoBetItem; roundDeta
           </Button>
         </Tooltip>
       ) : null}
+      {/* QT's own record of the round; the link draws itself only on a QTech bet the caller may read. */}
+      <QtechDetailLink playerId={row.userId} bet={row} />
     </span>
   )
 }
@@ -679,7 +682,16 @@ type BetListTableProps = {
   footer?: ReactNode
 }
 
-export function BetListTable({
+/** The Bet List card, inside the host of its one QTech round drawer (a row's "QTech Detail" opens it). */
+export function BetListTable(props: BetListTableProps) {
+  return (
+    <QtechRoundHost>
+      <BetListTableCard {...props} />
+    </QtechRoundHost>
+  )
+}
+
+function BetListTableCard({
   items,
   total,
   loading,

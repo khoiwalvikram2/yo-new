@@ -83,6 +83,8 @@ export interface CasinoBetItem extends BetBase {
   transactionId?: string | null
   settledAt?: string | null
   providerCode?: string | null
+  /** casino_api_providers.key of the bet's provider; 'qtechcasino' rows offer QTech Detail. */
+  providerKey?: string | null
 }
 
 export interface MatkaBetItem extends BetBase {

@@ -14,6 +14,7 @@ import { LoadingState } from '@/ui/components/LoadingState'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { useChipAccount } from '@/modules/chips'
+import { useCanViewQtech } from '@/modules/qtech/qtechRoundContext'
 import { SELECT_WHITELABEL_TITLE, useNeedsWhitelabelSelection } from '@/modules/matka/whitelabelScope'
 import { isCreditPlayerType, showChipsTab, type PlayerProfile, type ProfileOverview } from './profileModel'
 import styles from './PlayerProfile.module.css'
@@ -32,6 +33,7 @@ import { SecurityAuditTab } from "./components/SecurityAuditTab";
 import { ReferralBonusTab } from "./components/ReferralBonusTab";
 import { PayoutAccountTab } from "./components/PayoutAccountTab";
 import { ChipsTab } from "./components/ChipsTab";
+import { QTechTab } from "./components/QTechTab";
 
 
 export const PLAYER_PROFILE_QUERY = gql`
@@ -227,6 +229,8 @@ function PlayerProfileContent() {
   // D / W / CR actions and the Chips tab. Both credit types; admins need players.credit:view to see them.
   const canSeeChips = showChipsTab({ playerType: profileData?.playerProfile?.playerType, isAgent: !!agent, permissions })
   const chips = useChipAccount('PLAYER', playerId, { skip: !canSeeChips })
+  // QT's own record of the player's casino play (spec 2026-12-08): for whoever may view casino bets.
+  const canSeeQtech = useCanViewQtech()
   const back = <Button onClick={() => navigate('/players/search')}>Back to Players</Button>
   if (!playerId) return <Page><Notice title="Invalid Player" tone="error" action={back}>No player ID provided</Notice></Page>
   const profile = profileData?.playerProfile
@@ -236,6 +240,7 @@ function PlayerProfileContent() {
   // In the order of the 2026-10-28 redesign: play and money, then bonus, VIP and chips, then the account's safety and records.
   const items: TabItem<string>[] = [
     { value: 'overview', label: 'Overview' }, { value: 'bets', label: 'Bets History' }, { value: 'transactions', label: 'Transactions' }, { value: 'ledger', label: 'Ledger' },
+    ...(canSeeQtech ? [{ value: 'qtech', label: 'QTech' }] : []),
     { value: 'bonuses', label: 'Bonuses' }, { value: 'referral-bonus', label: 'Referral Bonus' }, { value: 'vip', label: 'VIP Status' },
     ...(canSeeChips ? [{ value: 'chips', label: 'Chips' }] : []),
     { value: 'activity-log', label: 'Activity Log' }, { value: 'devices-sessions', label: 'Devices & Sessions' }, { value: 'responsible-gaming', label: 'Responsible Gaming' },
@@ -259,11 +264,12 @@ function PlayerProfileContent() {
         <div className={styles.tabScroll}><Tabs label="Player profile tabs" idPrefix="player-profile" items={tabItems} value={value} onChange={changeTab} variant="line" /></div>
         <section role="tabpanel" id={tabPanelId('player-profile', value)} aria-labelledby={tabId('player-profile', value)} tabIndex={0} className={styles.panel}>
           {value === 'overview' && <OverviewTab playerId={playerId} profile={profile} overview={overview} loading={overviewLoading} error={overviewError} onRetry={() => void refetchOverview()} onTabChange={changeTab} />}
-          {/* Bets and Transactions read the same period as the Overview. */}
-          {(value === 'bets' || value === 'transactions') && <div className={styles.periodBar}><ProfilePeriod playerId={playerId} /></div>}
+          {/* Bets, Transactions and QTech read the same period as the Overview. */}
+          {(value === 'bets' || value === 'transactions' || value === 'qtech') && <div className={styles.periodBar}><ProfilePeriod playerId={playerId} /></div>}
           {value === 'bets' && <BetsTab playerId={playerId} dateRange={dateRange} dateFrom={dateFrom} dateTo={dateTo} />}
           {value === 'transactions' && <TransactionsTab playerId={playerId} dateRange={dateRange} dateFrom={dateFrom} dateTo={dateTo} />}
           {value === 'ledger' && <LedgerTab playerId={playerId} />}
+          {value === 'qtech' && canSeeQtech && <QTechTab playerId={playerId} dateRange={dateRange} dateFrom={dateFrom} dateTo={dateTo} />}
           {value === 'bonuses' && <BonusesTab playerId={playerId} currency={profile.wallet?.currency} />}
           {value === 'referral-bonus' && <ReferralBonusTab playerId={playerId} />}
           {value === 'vip' && <VipTab playerId={playerId} />}

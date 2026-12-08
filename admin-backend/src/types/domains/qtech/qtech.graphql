@@ -1,0 +1,130 @@
+# QTech (QT Platform) reports: QT's own record of a player's play, read live from QT's reporting API.
+# Amounts are in the round's currency. Dates are ISO instants.
+
+type QtechRound {
+  roundId: String!
+  status: String
+  gameId: String
+  # The game's name in GW's catalogue; null when the catalogue does not hold the game.
+  gameName: String
+  gameProvider: String
+  gameProviderRoundId: String
+  gameCategory: String
+  gameClientType: String
+  device: String
+  bonusType: String
+  currency: String
+  totalBet: Float!
+  totalPayout: Float!
+  # The player's result for the round: payout less bet.
+  net: Float!
+  totalBonusBet: Float!
+  totalJpContribution: Float!
+  totalJpPayout: Float!
+  initiated: String
+  completed: String
+}
+
+type QtechRoundsPage {
+  items: [QtechRound!]!
+  totalCount: Int!
+  # QT pages by cursor: pass it back to read the next page. Null on the last page.
+  nextCursor: String
+}
+
+type QtechRoundTransaction {
+  id: String!
+  type: String
+  amount: Float!
+  betId: String
+  status: String
+  created: String
+  jpContribution: Float!
+  jpPayout: Float!
+}
+
+type QtechRoundDetail {
+  roundId: String!
+  status: String
+  playerId: String
+  operatorId: String
+  gameId: String
+  gameName: String
+  gameProvider: String
+  gameProviderRoundId: String
+  gameCategory: String
+  gameClientType: String
+  gameClientRoundId: String
+  tableId: String
+  device: String
+  bonusType: String
+  currency: String
+  totalBet: Float!
+  totalPayout: Float!
+  net: Float!
+  totalBonusBet: Float!
+  totalJpContribution: Float!
+  totalJpPayout: Float!
+  initiated: String
+  completed: String
+  # The result page as the game client shows it, and the same result as JSON.
+  gameResultUrl: String
+  gameResultJsonUrl: String
+  transactions: [QtechRoundTransaction!]!
+}
+
+type QtechTransaction {
+  id: String!
+  type: String
+  amount: Float!
+  # The player's balance after the transaction, as QT recorded it.
+  balance: Float
+  currency: String
+  created: String
+  roundId: String
+  gameId: String
+  gameName: String
+  gameProvider: String
+  gameCategory: String
+  gameClientType: String
+  device: String
+  betId: String
+  tableId: String
+  jpContribution: Float!
+  jpPayout: Float!
+}
+
+type QtechTransactionsPage {
+  items: [QtechTransaction!]!
+  totalCount: Int!
+  nextCursor: String
+}
+
+type QtechPlayerNgr {
+  playerId: String!
+  # False when QT holds no play for the player in the window; the figures are then zero.
+  hasActivity: Boolean!
+  totalGames: Int!
+  totalRounds: Int!
+  totalBet: Float!
+  totalPayout: Float!
+  totalNgr: Float!
+  currency: String
+  from: String!
+  to: String!
+}
+
+type QtechServiceUrl {
+  url: String!
+}
+
+# Each field needs casino.bets:view, and the player must be the caller's to see: of its own
+# whitelabel, and for an agent of its own downline. dateFrom / dateTo are days (YYYY-MM-DD) in the
+# whitelabel's time zone; without them the last 30 days are read.
+extend type Query {
+  qtechGameRounds(playerId: ID!, dateFrom: String, dateTo: String, pageSize: Int, cursor: String): QtechRoundsPage!
+  qtechRoundDetail(playerId: ID!, roundId: String!): QtechRoundDetail
+  qtechGameTransactions(playerId: ID!, dateFrom: String, dateTo: String, pageSize: Int, cursor: String): QtechTransactionsPage!
+  qtechPlayerNgr(playerId: ID!, dateFrom: String, dateTo: String): QtechPlayerNgr!
+  qtechPlayerServiceUrl(playerId: ID!): QtechServiceUrl!
+}

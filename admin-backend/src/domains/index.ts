@@ -22,6 +22,7 @@ import { betsResolvers } from '@src/domains/bets/resolvers/index.js'
 import { searchResolvers } from '@src/domains/search/resolvers/index.js'
 import { aiAssistantResolvers } from '@src/domains/aiAssistant/resolvers/index.js'
 import { crmResolvers } from '@src/domains/crm/resolvers/index.js'
+import { qtechResolvers } from '@src/domains/qtech/resolvers/index.js'
 import { guardAdminSurface } from '@src/domains/crmSurfaceGuard.js'
 import { guardSubscriptions } from '@src/domains/common/guardSubscriptions.js'
 
@@ -52,6 +53,7 @@ const rawResolvers = {
     ...searchResolvers.Query,
     ...aiAssistantResolvers.Query,
     ...crmResolvers.Query,
+    ...qtechResolvers.Query,
   },
   Mutation: {
     ...aiAssistantResolvers.Mutation,

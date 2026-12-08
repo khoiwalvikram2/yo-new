@@ -19,6 +19,7 @@ import { TextField } from '@/ui/components/TextField'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { QtechDetailLink, QtechRoundHost } from '@/modules/qtech/QtechRoundLink'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, playerBetTotals, playerBetsCsv, resolveDateRange, type BetCampaign, type BetRow, type ProductTab } from './playerBetsModel'
 import styles from './PlayerBets.module.css'
 interface BetsTabProps { playerId: string; dateRange: string; dateFrom: string | null; dateTo: string | null }
@@ -63,6 +64,7 @@ const PLAYER_BETS_QUERY = gql`
         gameName
         providerId
         providerName
+        providerKey
         vendorName
         tableId
         winAmount
@@ -392,7 +394,8 @@ const getCasinoCols = (formatDate: (d: string, f?: string) => string, formatTime
     header: 'Details',
     minW: '60px',
     align: 'center',
-    render: (row) => <CasinoDetailsPopover row={row} />,
+    // Beside the bet's own identifiers, QT's record of the round: the link draws itself only on a QTech bet.
+    render: (row) => <span className={styles.detailsCell}><CasinoDetailsPopover row={row} /><QtechDetailLink playerId={row.userId} bet={row} /></span>,
   },
 ]
 
@@ -680,7 +683,11 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
     render: (row) => <StatusBadge status={row.status} />,
   },
 ]
-export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps) {
+/** The Bets tab, inside the host of its one QTech round drawer (a casino row's "QTech Detail" opens it). */
+export function BetsTab(props: BetsTabProps) {
+  return <QtechRoundHost><BetsTabContent {...props} /></QtechRoundHost>
+}
+function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps) {
   const { formatAmount } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
   const [statusFilter, setStatusFilter] = useState<string>('')

@@ -11,6 +11,7 @@ import { useUIStore } from '@/shared/core/uiStore'
 import { usePlayerProfileStore } from '@/state/playerProfileStore'
 import { chipAccountFixture, chipPoolFixture, chipRowFixture } from '@/modules/chips/chipTestKit'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
+import { qtechRoundData } from '@/modules/qtech/qtechTestData'
 import PlayerProfilePage from './index'
 import { playerProfileResponse, type PlayerFixtureState } from '../../../../../test/playerProfilePreviewData'
 const callbacks = vi.hoisted(() => ({ close: vi.fn(), success: vi.fn() }))
@@ -28,6 +29,11 @@ function walletAnswer(name: string, variables: Record<string, unknown>) {
   if (name === 'PlayerBetCounts') return { data: { sports: { __typename: 'PlayerBetsPage', total: 2 }, casino: { __typename: 'PlayerBetsPage', total: 1 }, matka: { __typename: 'PlayerBetsPage', total: 1 } } }
   if (name !== 'AdjustWallet') return null
   return { data: { adjustWallet: { __typename: 'Wallet', userId: String(variables.userId), balance: 12345.67 + Number(variables.amount), bonus: 2500, currency: 'INR', exposure: 850, updatedAt: '2026-10-09T10:30:00.000Z' } } }
+}
+// The QTech tab's first read (QT's game rounds), answered here: the profile fixture knows nothing of QTech.
+function qtechAnswer(name: string) {
+  if (name !== 'QtechGameRounds') return null
+  return { data: { qtechGameRounds: { __typename: 'QtechRoundsPage', items: [qtechRoundData(1)], totalCount: 1, nextCursor: null } } }
 }
 let refused: boolean
 let calls: Record<string, unknown>[]
@@ -68,7 +74,7 @@ function workspace(state: PlayerFixtureState & { holdOverview?: boolean; failOve
     const send = () => {
       try {
         if (state.failOverview && operation.operationName === 'PlayerOverview') throw new Error('Overview temporarily unavailable')
-        observer.next(chipsAnswer(operation.operationName, operation.variables, state) ?? walletAnswer(operation.operationName, operation.variables) ?? playerProfileResponse(operation, state)); observer.complete()
+        observer.next(chipsAnswer(operation.operationName, operation.variables, state) ?? walletAnswer(operation.operationName, operation.variables) ?? qtechAnswer(operation.operationName) ?? playerProfileResponse(operation, state)); observer.complete()
       } catch (error) { observer.error(error) }
     }
     queueMicrotask(() => {
@@ -186,6 +192,20 @@ describe('Player Profile workspace', () => {
     for (const name of ['Product', 'Stake', 'Player P/L']) assert.ok(table.getByRole('columnheader', { name }), name)
     assert.ok(table.getByText('10 bets')); assert.ok(table.getByText('16 bets'))
   }))
+  test('the QTech tab needs casino.bets:view, keeps the period control and reads QT for this player', async () => {
+    const without = workspace(); await screen.findByRole('heading', { name: 'Performance by product' })
+    assert.equal(screen.queryByRole('tab', { name: 'QTech' }), null, 'hidden without casino.bets:view')
+    without.unmount()
+    useAuthStore.setState({ permissions: [...useAuthStore.getState().permissions, { domain: 'casino.bets', actions: ['view'] }] })
+    workspace(); fireEvent.click(await screen.findByRole('tab', { name: 'QTech' }))
+    await screen.findByRole('heading', { name: 'QTech records' })
+    assert.ok(screen.getByRole('button', { name: /^Date range:/ }), 'QTech reads the period Bets and Transactions read')
+    const table = await screen.findByRole('table', { name: 'QTech game rounds' })
+    await within(table).findByText('qt-round-1')
+    const asked = calls.find((call) => call.name === 'QtechGameRounds')?.variables as Record<string, unknown>
+    assert.equal(asked.playerId, 'p1'); assert.equal(asked.pageSize, 20); assert.equal(asked.cursor, null)
+    assert.equal(calls.some((call) => call.name === 'QtechRoundDetail' || call.name === 'QtechPlayerServiceUrl'), false, 'nothing else is asked of QT unasked')
+  })
   test('a persisted unavailable tab renders the advertised Overview fallback', async () => {
     workspace(); await screen.findByRole('region', { name: 'Player summary' })
     await act(async () => { usePlayerProfileStore.getState().setActiveTab('p1', 'credit-management') })

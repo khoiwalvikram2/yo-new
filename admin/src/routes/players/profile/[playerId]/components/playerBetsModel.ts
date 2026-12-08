@@ -53,6 +53,7 @@ export type BetRow = {
   gameName?: string | null
   providerId?: string | null
   providerName?: string | null
+  providerKey?: string | null
   vendorName?: string | null
   tableId?: string | null
   winAmount?: number | null

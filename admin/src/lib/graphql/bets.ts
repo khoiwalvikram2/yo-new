@@ -69,6 +69,7 @@ export const BETS_PAGE_QUERY = gql`
           transactionId
           settledAt
           providerCode
+          providerKey
           campaign {
             id
             name

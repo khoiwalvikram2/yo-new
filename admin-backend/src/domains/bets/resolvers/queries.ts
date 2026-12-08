@@ -434,7 +434,7 @@ async function getCampaignDetailsByBonusAwardIds(awardIds: number[]): Promise<Ma
   return map
 }
 
-function toCasinoBetItem(row: any, userName?: string | null, campaign?: BetCampaignDetailMap | null, userPhone?: string | null, fallbackCurrency?: string, providerCode?: string | null): any {
+function toCasinoBetItem(row: any, userName?: string | null, campaign?: BetCampaignDetailMap | null, userPhone?: string | null, fallbackCurrency?: string, providerCode?: string | null, providerKey?: string | null): any {
   return {
     __typename: 'CasinoBet',
     id: row.id,
@@ -465,6 +465,8 @@ function toCasinoBetItem(row: any, userName?: string | null, campaign?: BetCampa
     walletType: row.walletType ?? 'cash',
     campaign: campaign ?? null,
     providerCode: providerCode ?? null,
+    // Which provider the bet came from (casino_api_providers.key): the admin offers QTech Detail on 'qtechcasino' bets.
+    providerKey: providerKey ?? null,
   }
 }
 
@@ -582,7 +584,7 @@ export const betsQueryResolvers = {
         const userInfo = userMap.get(Number(r.userId))
         const providerKey = r.providerId != null ? providerKeyMap.get(r.providerId) : undefined
         const providerCode = casinoRoundDetailProviderCode(providerKey, vendorSlugMap.get(r.vendorId), r.vendorName)
-        return toCasinoBetItem(r, userInfo?.name ?? null, r.bonusAwardId ? campaignMap.get(r.bonusAwardId) ?? null : null, userInfo?.phone ?? null, fallbackCurrency, providerCode)
+        return toCasinoBetItem(r, userInfo?.name ?? null, r.bonusAwardId ? campaignMap.get(r.bonusAwardId) ?? null : null, userInfo?.phone ?? null, fallbackCurrency, providerCode, providerKey)
       })
       return { items: list, total }
     }
@@ -659,7 +661,7 @@ export const betsQueryResolvers = {
       ...withTs(casinoRows as any[], 'CasinoBet', (r, info) => {
         const providerKey = r.providerId != null ? providerKeyMap.get(r.providerId) : undefined
         const providerCode = casinoRoundDetailProviderCode(providerKey, vendorSlugMap.get(r.vendorId), r.vendorName)
-        return toCasinoBetItem(r, info?.name ?? null, r.bonusAwardId ? allCampaignMap.get(r.bonusAwardId) ?? null : null, info?.phone ?? null, fallbackCurrency, providerCode)
+        return toCasinoBetItem(r, info?.name ?? null, r.bonusAwardId ? allCampaignMap.get(r.bonusAwardId) ?? null : null, info?.phone ?? null, fallbackCurrency, providerCode, providerKey)
       }),
       ...withTs(matkaRows as any[], 'MatkaBet', (r, info) => toMatkaBetItem(r, info?.name ?? null, info?.phone ?? null, fallbackCurrency)),
     ]

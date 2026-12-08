@@ -400,6 +400,8 @@ type CasinoBet {
   gameName: String
   providerId: ID
   providerCode: String
+  # casino_api_providers.key of the bet's provider, e.g. qtechcasino. providerCode is GMAG's vendor code.
+  providerKey: String
   sessionId: String
   vendorId: ID!
   vendorName: String!

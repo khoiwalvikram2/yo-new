@@ -604,6 +604,7 @@ export const casinoQueryResolvers = {
       gameName: bet.gameName || null,
       providerId: bet.providerId ? String(bet.providerId) : null,
       providerCode: bet.providerId ? (providerKeyMap.get(bet.providerId) ?? null) : null,
+      providerKey: bet.providerId ? (providerKeyMap.get(bet.providerId) ?? null) : null,
       sessionId: bet.sessionId || null,
       vendorId: String(bet.vendorId),
       vendorName: bet.vendorName,

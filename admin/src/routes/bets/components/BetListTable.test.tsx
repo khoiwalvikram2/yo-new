@@ -12,6 +12,9 @@ import { MockedProvider, MockLink, type MockedResponse } from '@apollo/client/te
 import { ApolloLink, Observable } from '@apollo/client'
 import type { ComponentProps } from 'react'
 import { GMAG_ROUND_DETAIL } from '@/lib/graphql/casino'
+import { QTECH_ROUND_DETAIL } from '@/lib/graphql/qtech'
+import { qtechRoundDetailData } from '@/modules/qtech/qtechTestData'
+import { useAuthStore } from '@/shared/core/authStore'
 import type { CasinoBetItem, MatkaBetItem, SportsBetItem } from '../betListModel'
 import { BetListTable } from './BetListTable'
 
@@ -175,6 +178,7 @@ function roundMock(id: string, result: MockedResponse['result'] | undefined, ext
 
 beforeEach(() => {
   feedback.toast.mockReset()
+  useAuthStore.setState({ permissions: [], agent: undefined })
 })
 
 afterEach(() => {
@@ -365,5 +369,51 @@ describe('BetListTable', () => {
     assert.ok(within(table).getByText('Bets service unavailable'))
     fireEvent.click(within(table).getByRole('button', { name: 'Retry' }))
     assert.equal(onRetry.mock.calls.length, 1)
+  })
+
+  describe('QTech Detail', () => {
+    const qtBet = (id: string, overrides: Partial<CasinoBetItem> = {}) =>
+      casino(id, { userId: 'u7', userName: 'qt_player', providerKey: 'qtechcasino', providerCode: null, ...overrides })
+
+    test('a QTech bet offers it beside View and opens the round drawer for that player; other providers do not', async () => {
+      useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
+      renderTable(
+        { items: [qtBet('q1'), casino('g1', { userId: 'u8', providerKey: 'gmag' })], total: 2 },
+        [{
+          request: { query: QTECH_ROUND_DETAIL, variables: { playerId: 'u7', roundId: 'R-q1' } },
+          result: { data: { qtechRoundDetail: qtechRoundDetailData({ roundId: 'R-q1' }) } },
+        }],
+      )
+
+      const cell = within(rowCells(0)[15])
+      assert.ok(cell.getByRole('button', { name: 'View' }))
+      assert.equal(cell.queryByRole('button', { name: 'Round Detail' }), null, 'GM-Ag Round Detail needs its own provider code')
+      assert.equal(within(rowCells(1)[15]).queryByRole('button', { name: 'QTech Detail' }), null)
+      assert.ok(within(rowCells(1)[15]).getByRole('button', { name: 'Round Detail' }), 'the GM-Ag link is unchanged')
+
+      fireEvent.click(cell.getByRole('button', { name: 'QTech Detail' }))
+      const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+      await within(drawer).findByText('Book of Riches')
+      assert.ok(within(drawer).getByText('+INR 50.00'))
+    })
+
+    test('it also shows in the mixed list', () => {
+      useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }], agent: undefined })
+      renderTable({ items: [sports('1'), qtBet('q1')], total: 2 })
+      const table = screen.getByRole('table', { name: 'Bets' })
+      assert.equal(within(table).getAllByRole('button', { name: 'QTech Detail' }).length, 1)
+    })
+
+    test('a QTech bet without a round id or without a player gets no link', () => {
+      useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
+      renderTable({ items: [qtBet('q1', { gameRoundId: null }), qtBet('q2', { userId: null })], total: 2 })
+      assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+    })
+
+    test('a caller without casino.bets:view gets no link', () => {
+      useAuthStore.setState({ permissions: [{ domain: 'sports.bets', actions: ['view'] }], agent: undefined })
+      renderTable({ items: [qtBet('q1')], total: 1 })
+      assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+    })
   })
 })

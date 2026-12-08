@@ -1,0 +1,188 @@
+/* QTech reports: the round drawer, the "QTech Detail" link and the profile tab. Tokens only; figures are
+   coloured as text (won green, lost rose), never as tinted boxes. */
+
+.drawerBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+
+.drawerBody > * {
+  min-width: 0;
+}
+
+/* The sections sit in a grid with its own gap, so the list's own "section + section" margin would double it. */
+.drawerBody > section + section {
+  margin-block-start: 0;
+}
+
+.id {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.figure {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.pos {
+  color: var(--pos-ink);
+}
+
+.neg {
+  color: var(--neg-ink);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.link {
+  border-radius: var(--ui-radius);
+  color: var(--link, var(--acc-ink));
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The round's transactions in the drawer: a list of three-line entries (see QtechRoundDrawer). */
+.txns {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.txn {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.txn:first-child {
+  padding-block-start: 4px;
+}
+
+.txn:last-child {
+  border-bottom: 0;
+}
+
+.txnLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.txnType {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.txnFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.txnFact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The profile tab. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.pagerButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.twoLine {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sub {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.truncate {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

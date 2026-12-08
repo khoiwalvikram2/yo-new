@@ -160,6 +160,8 @@ type PlayerBet {
   gameName: String
   providerId: String
   providerName: String
+  # casino_api_providers.key of the bet's provider, e.g. qtechcasino.
+  providerKey: String
   vendorName: String
   tableId: String
   winAmount: Float

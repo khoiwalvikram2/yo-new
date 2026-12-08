@@ -22,6 +22,7 @@ import { betsTypes } from '@src/types/domains/bets/index.js'
 import { searchTypes } from '@src/types/domains/search/index.js'
 import { aiAssistantTypes } from '@src/types/domains/aiAssistant/index.js'
 import { crmTypes } from '@src/types/domains/crm/index.js'
+import { qtechTypes } from '@src/types/domains/qtech/index.js'
 import { queryTypes, mutationTypes, subscriptionTypes } from '@src/types/operations/index.js'
 
 export const typeDefs = /* GraphQL */ `
@@ -56,4 +57,5 @@ export const typeDefs = /* GraphQL */ `
   ${queryTypes}
   ${mutationTypes}
   ${subscriptionTypes}
+  ${qtechTypes}
 `

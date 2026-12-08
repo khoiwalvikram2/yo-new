@@ -10,4 +10,5 @@
 .pos { color: var(--pos-ink); }
 .neg { color: var(--neg-ink); }
 .details { display: grid; gap: 12px; max-width: 300px; overflow-wrap: anywhere; }
+.detailsCell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .truncate { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
