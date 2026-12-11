@@ -5,6 +5,8 @@ import { IconChartBar, IconCoins, IconReceipt, IconTrendingUp } from '@tabler/ic
 import { DASHBOARD_KPIS_QUERY, DASHBOARD_TRENDS_QUERY } from '../graphql'
 import { useDashboardStore, type DateRangePreset } from '@/state/dashboardStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useModuleOn, useProductsOn } from '@/shared/core/moduleAccessStore'
+import type { ProductModule } from '@/shared/core/adminModules'
 import { nowIST } from '@/shared/utils/date'
 import { Stat, type StatHue } from '@/ui/components/Stat'
 import type { Accent } from '@/ui/components/accent'
@@ -24,6 +26,13 @@ const COMPARISON: Record<DateRangePreset, string> = {
   thisMonth: 'vs previous period',
   lastMonth: 'vs previous period',
   custom: 'vs previous period',
+}
+
+/** A product's tooltip line: its label and the KPI fields that hold its GGR and turnover. */
+const PRODUCT_LINES: Record<ProductModule, { label: string; ggr: 'sportsGGR' | 'casinoGGR' | 'matkaGGR'; turnover: 'sportsTurnover' | 'casinoTurnover' | 'matkaTurnover' }> = {
+  sports: { label: 'Sports', ggr: 'sportsGGR', turnover: 'sportsTurnover' },
+  casino: { label: 'Casino', ggr: 'casinoGGR', turnover: 'casinoTurnover' },
+  matka: { label: 'Matka', ggr: 'matkaGGR', turnover: 'matkaTurnover' },
 }
 
 /** The sparklines' window: the kit draws the last 14 days, whatever period the cards show. */
@@ -182,6 +191,11 @@ export function KPICards() {
   const dateRange = getDateRangeForQuery()
   const preset: DateRangePreset = filters?.dateRange?.preset ?? 'custom'
   const comparison = COMPARISON[preset] ?? COMPARISON.custom
+  /* A whitelabel's switched-off modules (owner 2026-12-10): the figures stay as the server sends them, but an
+     off product has no tooltip line, and with agents or bonuses off their lines and the commission split go. */
+  const products = useProductsOn()
+  const agentsOn = useModuleOn('agents')
+  const bonusesOn = useModuleOn('bonuses')
 
   const { data, loading, error } = useQuery(DASHBOARD_KPIS_QUERY, {
     variables: { dateRange },
@@ -260,19 +274,16 @@ export function KPICards() {
   const grossRevenue = ggr + agentCommission
   const prevGrossRevenue = prev ? Number(prev.ggr ?? 0) + Number(prev.agentCommission ?? 0) : undefined
 
-  const sportsGGR = kpis?.sportsGGR ?? 0
-  const casinoGGR = kpis?.casinoGGR ?? 0
-  const matkaGGR = kpis?.matkaGGR ?? 0
-  const sportsTurnover = kpis?.sportsTurnover ?? 0
-  const casinoTurnover = kpis?.casinoTurnover ?? 0
-  const matkaTurnover = kpis?.matkaTurnover ?? 0
+  const productRows = (field: 'ggr' | 'turnover'): TooltipBreakdownRow[] =>
+    products.map((product) => ({ label: PRODUCT_LINES[product].label, value: fmt(Number(kpis?.[PRODUCT_LINES[product][field]] ?? 0)) }))
+  const deductions = [agentsOn ? 'commission' : null, bonusesOn ? 'bonus' : null].filter(Boolean).join(' and ')
 
   const grossTooltip = (
     <TooltipBreakdown
       title="Gross revenue"
       rows={[
         { label: 'GGR', value: fmt(ggr) },
-        { label: '+ Agent commission', value: fmt(agentCommission) },
+        ...(agentsOn ? [{ label: '+ Agent commission', value: fmt(agentCommission) }] : []),
         { label: 'Gross revenue', value: fmt(grossRevenue), isTotal: true },
       ]}
     />
@@ -281,9 +292,7 @@ export function KPICards() {
     <TooltipBreakdown
       title="GGR by product"
       rows={[
-        { label: 'Sports', value: fmt(sportsGGR) },
-        { label: 'Casino', value: fmt(casinoGGR) },
-        { label: 'Matka', value: fmt(matkaGGR) },
+        ...productRows('ggr'),
         { label: 'GGR', value: fmt(ggr), isTotal: true },
       ]}
     />
@@ -293,8 +302,8 @@ export function KPICards() {
       title="Net GGR"
       rows={[
         { label: 'GGR', value: fmt(ggr) },
-        { label: '− Agent commission', value: fmt(agentCommission) },
-        { label: '− Bonus payouts', value: fmt(bonusPayouts) },
+        ...(agentsOn ? [{ label: '− Agent commission', value: fmt(agentCommission) }] : []),
+        ...(bonusesOn ? [{ label: '− Bonus payouts', value: fmt(bonusPayouts) }] : []),
         { label: 'Net GGR', value: fmt(ngr), isTotal: true },
       ]}
     />
@@ -303,9 +312,7 @@ export function KPICards() {
     <TooltipBreakdown
       title="Turnover by product"
       rows={[
-        { label: 'Sports', value: fmt(sportsTurnover) },
-        { label: 'Casino', value: fmt(casinoTurnover) },
-        { label: 'Matka', value: fmt(matkaTurnover) },
+        ...productRows('turnover'),
         { label: 'Total turnover', value: fmt(turnover), isTotal: true },
       ]}
     />
@@ -324,10 +331,12 @@ export function KPICards() {
           hue={1}
           trend={trend(grossRevenue, prevGrossRevenue)}
           trendNote={comparison}
-          note="GGR plus agent commission"
+          note={agentsOn ? 'GGR plus agent commission' : 'Stakes minus winnings'}
           tooltip={grossTooltip}
           loading={pending}
-          footer={<RevenueSplit format={fmt} parts={[{ label: 'GGR', amount: ggr, accent: 'green' }, { label: 'Commission', amount: agentCommission, accent: 'violet' }]} />}
+          /* With agents off there is no commission to split it by: the foot draws GGR's line, which it then follows. */
+          footer={agentsOn ? <RevenueSplit format={fmt} parts={[{ label: 'GGR', amount: ggr, accent: 'green' }, { label: 'Commission', amount: agentCommission, accent: 'violet' }]} /> : undefined}
+          spark={agentsOn ? undefined : series((point) => point.ggr)}
         />
         <KpiCard
           label="GGR"
@@ -349,7 +358,7 @@ export function KPICards() {
           icon={IconTrendingUp}
           hue={3}
           trend={trend(ngr, prev?.ngr)}
-          trendNote="after commission and bonus"
+          trendNote={deductions ? `after ${deductions}` : 'after costs'}
           tooltip={ngrTooltip}
           loading={pending}
           spark={series((point) => point.ngr)}

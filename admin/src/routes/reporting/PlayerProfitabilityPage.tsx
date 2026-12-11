@@ -15,6 +15,9 @@ import {
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
+import { useModulesOff } from '@/shared/core/moduleAccessStore';
+import { productsOn } from '@/shared/core/adminModules';
+import { NoProductReport } from './components/NoProductReport';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter';
 import { ReportingPeriodFilter } from '@/modules/reporting/ui/ReportingPeriodFilter';
@@ -49,6 +52,7 @@ import {
   profitabilityPlayers,
   profitabilityTotals,
   sortProfitabilityPage,
+  profitabilitySkips,
   visibleProfitabilityDomains,
   winRateLabel,
   winRateTone,
@@ -76,9 +80,11 @@ const DOMAIN_ICONS: Record<ProfitabilityDomain, ReactNode> = {
 };
 
 export default function PlayerProfitabilityPage() {
+  // With every product off for the whitelabel there is no breakdown to show (owner 2026-12-10).
+  const noProduct = productsOn(useModulesOff()).length === 0;
   return (
     <RBACGuard required={[{ domain: 'reporting.players-profitability', actions: ['view'] }]} bypassForAgents>
-      <PlayerProfitabilityPageContent />
+      {noProduct ? <NoProductReport title="Player Profitability Report" /> : <PlayerProfitabilityPageContent />}
     </RBACGuard>
   );
 }
@@ -104,10 +110,10 @@ function PlayerProfitabilityPageContent() {
 
   const filter = useMemo(() => ({ dateFrom, dateTo }), [dateFrom, dateTo]);
 
-  // Agent login: only request domains the agent has access to (allowedDomains)
-  const skipSports = activeTab === 'casino' || activeTab === 'matka' || (isAgent && activeTab === 'all' && !allowedDomains.includes('sports'));
-  const skipCasino = activeTab === 'sports' || activeTab === 'matka' || (isAgent && activeTab === 'all' && !allowedDomains.includes('casino'));
-  const skipMatka = activeTab === 'sports' || activeTab === 'casino' || (isAgent && activeTab === 'all' && !allowedDomains.includes('matka'));
+  // Agent login: only request domains the agent has access to (allowedDomains); never a product switched off
+  // for the whitelabel (owner 2026-12-10).
+  const modulesOff = useModulesOff();
+  const { skipSports, skipCasino, skipMatka } = profitabilitySkips(activeTab, isAgent, allowedDomains, modulesOff);
 
   const { data: sportsData, loading: sportsLoading, error: sportsError, refetch: refetchSports } = useQuery(
     SPORTS_PLAYER_BREAKDOWN_QUERY,
@@ -256,12 +262,12 @@ function PlayerProfitabilityPageContent() {
 
   // Filter domain tabs based on agent's allowedDomains
   const tabItems = useMemo<TabItem<ProfitabilityDomain>[]>(
-    () => visibleProfitabilityDomains(isAgent, allowedDomains).map((domain) => ({
+    () => visibleProfitabilityDomains(isAgent, allowedDomains, modulesOff).map((domain) => ({
       value: domain,
       label: PROFITABILITY_DOMAIN_LABELS[domain],
       icon: DOMAIN_ICONS[domain],
     })),
-    [isAgent, allowedDomains],
+    [isAgent, allowedDomains, modulesOff],
   );
 
   const handleClearFilters = () => {

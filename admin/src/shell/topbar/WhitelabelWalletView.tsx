@@ -17,7 +17,8 @@ export interface WhitelabelWalletViewProps {
   state: WhitelabelCreditState
   compact: boolean
   formatAmount: FormatAmount
-  onViewDetails: () => void
+  /** Opens the admin Chips page; absent while the whitelabel has agents switched off (no Chips page then). */
+  onViewDetails?: () => void
 }
 
 const WHITELABEL_TABS: readonly WalletTab[] = ['credit', 'sharing']
@@ -45,7 +46,7 @@ export function WhitelabelWalletView({ state, compact, formatAmount, onViewDetai
 
   const handleViewDetails = () => {
     setOpen(false)
-    onViewDetails()
+    onViewDetails?.()
   }
 
   return (
@@ -73,7 +74,7 @@ export function WhitelabelWalletView({ state, compact, formatAmount, onViewDetai
         tabPanelId={`${idPrefix}-panel`}
         tabLabelledBy={`${idPrefix}-tab-${tab}`}
         // The pool feeds the root accounts' chips; its details are on the admin Chips page (/credit).
-        footer={isCreditTab ? { label: 'Open Chips', onClick: handleViewDetails } : null}
+        footer={isCreditTab && onViewDetails ? { label: 'Open Chips', onClick: handleViewDetails } : null}
       >
         {isCreditTab ? (
           <CreditBody credit={credit} formatAmount={formatAmount} />

@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { gql, useQuery } from '@apollo/client'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { allowedDomainsOn } from '@/shared/core/adminModules'
 import { useCurrentWhitelabel } from '@/shared/core/useWhitelabels'
 // The chips reads and words only, not the module's barrel: the form needs no chips component.
 import { useChipAccount, useChipPool } from '@/modules/chips/chipHooks'
@@ -91,8 +93,14 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
   const agent = useAuthStore((state) => state.agent)
   const roles = useAuthStore((state) => state.roles)
   const { whitelabel } = useCurrentWhitelabel()
-  const { schemeType, allowedDomains, parentAgentId, tallyEnabled } = form.values
+  const { schemeType, parentAgentId, tallyEnabled } = form.values
   const { setValue, getValue } = form
+  // A product switched off for the whitelabel has no rate card and no tally choice; the agent keeps its rate and its
+  // tally domain unseen, unchanged (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const allDomains = form.values.allowedDomains
+  const allowedDomains = useMemo(() => allowedDomainsOn(allDomains, modulesOff), [allDomains, modulesOff])
+  const hiddenTally = form.values.tallyDomains.filter((domain) => !allowedDomainsOn([domain], modulesOff).length)
   const isAgent = Boolean(agent && ['SHARING', 'CREDIT', 'COMMISSION'].includes(agent.schemeType))
   // A root SHARING/CREDIT agent's share is capped by the whitelabel's, for whoever creates it (the server applies
   // it to every admin): it used to be read for a role named "whitelabel" only. Where the brand has no sharing for a
@@ -189,7 +197,7 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
     return cap != null && capWords && !caps.missingWhitelabelDomains.includes(domain) ? `Up to ${cap.toFixed(2)}%: ${capWords}.` : 'From 0 to 100%.'
   }
   return <Card title="Scheme Configuration"><div className={styles.stack}>
-    {!allowedDomains.length && (isEdit ? <Notice tone="info" title="All products disabled">Sports, Casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="info" title="Select Allowed Domains">Tick at least one Allowed Domain above: its rate is set here.</Notice>)}
+    {!allowedDomains.length && (isEdit ? !allDomains.length && <Notice tone="info" title="All products disabled">Sports, Casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="info" title="Select Allowed Domains">Tick at least one Allowed Domain above: its rate is set here.</Notice>)}
     {parentAgentError && <Notice tone="error" title="Parent rate configuration unavailable">{parentAgentError.message}</Notice>}
     {whitelabelError && !parentForRates && schemeType !== 'COMMISSION' && <Notice tone="error" title="Whitelabel sharing rates unavailable">{whitelabelError.message}. Rates cannot be checked against the whitelabel's sharing, so they cannot be saved yet.</Notice>}
     {ratesWait && !parentAgentError && <Notice tone="warn">Please wait while we fetch the parent agent's rates to determine your maximum allowed rates.</Notice>}
@@ -220,15 +228,16 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
       </div>
     </Card>}
     {schemeType === 'COMMISSION' && tallyReadOnly && <Card title="Cross-Domain Tally" headingLevel={3} sub="Combine commissions across selected domains">
-      <p className={styles.secondary}>{tallyIsOn(tallyEnabled, form.values.tallyDomains) ? `On: ${form.values.tallyDomains.join(', ')}` : 'Off'}. Only an administrator can change the tally.</p>
+      <p className={styles.secondary}>{tallyIsOn(tallyEnabled, form.values.tallyDomains) ? `On: ${allowedDomainsOn(form.values.tallyDomains, modulesOff).join(', ')}` : 'Off'}. Only an administrator can change the tally.</p>
     </Card>}
     {schemeType === 'COMMISSION' && !tallyReadOnly && <Card title="Cross-Domain Tally" headingLevel={3} sub="Combine commissions across selected domains">
       <div className={styles.stack}>
         <Switch label="Cross-Domain Tally" checked={tallyEnabled} onChange={(value) => setValue('tallyEnabled', value)} />
         {tallyEnabled && <>
-          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains])}>Select All</Button>
-            <Button size="sm" aria-disabled={!form.values.tallyDomains.length} onClick={() => setValue('tallyDomains', [])}>Clear All</Button></div>
-          <CheckboxGroup label="Select Domains for Tally" {...form.field('tallyDomains')} options={allowedDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} orientation="horizontal" />
+          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length - hiddenTally.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains, ...hiddenTally])}>Select All</Button>
+            <Button size="sm" aria-disabled={form.values.tallyDomains.length === hiddenTally.length} onClick={() => setValue('tallyDomains', hiddenTally)}>Clear All</Button></div>
+          <CheckboxGroup label="Select Domains for Tally" {...form.field('tallyDomains')} value={allowedDomainsOn(form.values.tallyDomains, modulesOff)}
+            onChange={(next) => setValue('tallyDomains', [...next, ...hiddenTally])} options={allowedDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} orientation="horizontal" />
         </>}
       </div>
     </Card>}

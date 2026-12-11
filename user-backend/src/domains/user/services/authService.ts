@@ -16,6 +16,7 @@ import { normalizePlayerUsername, playerUsernameProblem } from '@shared/validati
 import { recordAudit } from '@shared/audit/recordAudit.js'
 import { db } from '../../../db/client.js'
 import { isIdentifierExcluded } from '@shared/services/exclusionRegister.js'
+import { readPlayerModuleSwitches, signupReferralUnderSwitches } from '../../userApp/playerModuleGate.js'
 
 const config = getAppConfig()
 const OTP_PURPOSE_LOGIN: 'login' = 'login'
@@ -111,7 +112,9 @@ export async function registerUser(input: RegisterInput, tenant = 'default') {
   // Resolve the referral code before anything else is sent or created. A link to an agent
   // whose branch is not ACTIVE refuses the signup here (owner decision 1), before an OTP
   // is billed, instead of silently creating a REGULAR player. Re-resolved on the OTP step.
-  const referral = await resolveSignupReferral(input.affiliateCode, tenant)
+  // While the whitelabel has agents or referrals switched off, a link of that kind signs up a plain player.
+  const moduleSwitches = await readPlayerModuleSwitches(tenant)
+  const referral = signupReferralUnderSwitches(await resolveSignupReferral(input.affiliateCode, tenant), moduleSwitches)
 
   // If OTP not provided, just send OTP for registration
   // Phone and username checks are already done above
@@ -151,6 +154,8 @@ export async function registerUser(input: RegisterInput, tenant = 'default') {
 
   // Process signup bonus (non-blocking, async) — after agentId is set so exclusion-by-agent works
   setImmediate(async () => {
+    // No signup bonus while the whitelabel has bonuses switched off.
+    if (!moduleSwitches.bonuses) return
     try {
       const { findEligibleCampaigns, awardBonus } = await import('@shared/services/bonusService.js')
       const campaigns = await findEligibleCampaigns(tenant, 'signup')

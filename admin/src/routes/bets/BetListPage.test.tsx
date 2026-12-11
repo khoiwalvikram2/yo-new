@@ -16,6 +16,7 @@ import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { todayISTString } from '@/shared/utils/date'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import BetListPage from './BetListPage'
 import { getBetRangeForPreset } from './betListModel'
 
@@ -359,6 +360,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  useModuleAccessStore.getState().setModulesOff([])
 })
 
 describe('BetListPage', () => {
@@ -845,5 +847,31 @@ describe('BetListPage', () => {
     fireEvent.click(within(table).getByRole('button', { name: 'Retry' }))
     await waitFor(() => assert.ok(calls('BetsPage').length > before))
     await waitFor(() => assert.equal(bodyRows().length, 3))
+  })
+
+  test('modules switched off: no card, option, column or filter of theirs (owner 2026-12-10)', async () => {
+    useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses', 'referrals', 'agents'])
+    server.items = [sportsBet('1'), matkaBet('3')]
+    server.total = 2
+    await renderLoaded()
+
+    const stats = screen.getByRole('group', { name: 'Bet statistics' })
+    assert.equal(within(stats).queryByText('Casino') === null, true, 'no Casino card')
+    assert.ok(within(stats).getByText('Sports'))
+    assert.ok(within(stats).getByText('Matka'))
+    assert.equal(headers().includes('Wallet'), false)
+    assert.equal(headers().includes('Campaign'), false)
+    assert.equal(screen.queryByRole('combobox', { name: 'Agent' }) === null, true, 'no agent filter')
+    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }) === null, true, 'no wallet filter')
+
+    const domain = screen.getByRole('combobox', { name: 'Domain' }) as HTMLSelectElement
+    assert.deepEqual(Array.from(domain.options).map((option) => option.textContent), ['All', 'Sports', 'Matka'])
+  })
+
+  test('with every product off the page says so and asks for nothing', async () => {
+    useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])
+    renderPage()
+    assert.ok(await screen.findByText('No betting product is on'))
+    assert.equal(calls('BetsPage').length + calls('BetsPageTotals').length, 0)
   })
 })

@@ -3,6 +3,9 @@ import { differenceInCalendarDays, format } from 'date-fns'
 import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import type { TableExportColumn } from '@/shared/utils/tableExport'
 import { ADMIN_TZ, isDayString } from '@/ui/components/istDate'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { reportProducts } from './reportProducts'
 
 /* The logic of /reporting/pnl without React (page migration C, W3 Task 122). Every rule here is the
    legacy PNLPage.tsx rule moved as it was; the dayjs calls it made are ported to date-fns with the
@@ -66,7 +69,6 @@ export const PNL_DOMAIN_LABELS: Record<PnlDomain, string> = {
   matka: 'Matka',
 }
 
-const DEFAULT_ALLOWED_DOMAINS = ['sports', 'casino', 'matka'] as const
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
 
 const COMMISSION_COPY: PnlCopy = {
@@ -144,13 +146,10 @@ export function pnlCopy(commissionAgent: boolean): PnlCopy {
 export function visiblePnlDomains(
   isAgent: boolean,
   allowedDomains?: readonly string[] | null,
+  off: readonly AdminModule[] = modulesOffNow(),
 ): PnlDomain[] {
-  const allowed = allowedDomains || DEFAULT_ALLOWED_DOMAINS
-  const domains: PnlDomain[] = ['all']
-  if (!isAgent || allowed.includes('sports')) domains.push('sports')
-  if (!isAgent || allowed.includes('casino')) domains.push('casino')
-  if (!isAgent || allowed.includes('matka')) domains.push('matka')
-  return domains
+  // A product switched off for the whitelabel has no tab (owner 2026-12-10).
+  return ['all', ...reportProducts(isAgent, allowedDomains, off)]
 }
 
 /**
@@ -163,9 +162,11 @@ export function pnlKpiSkips(
   commissionAgent: boolean,
   isAgent: boolean,
   allowedDomains?: readonly string[] | null,
+  off: readonly AdminModule[] = modulesOffNow(),
 ): Readonly<Record<PnlKpiDomain, boolean>> {
-  const allowed = allowedDomains || DEFAULT_ALLOWED_DOMAINS
-  const skip = (domain: PnlKpiDomain) => commissionAgent || (isAgent && !allowed.includes(domain))
+  // Nor is a product switched off for the whitelabel asked for (owner 2026-12-10).
+  const shown = reportProducts(isAgent, allowedDomains, off)
+  const skip = (domain: PnlKpiDomain) => commissionAgent || !shown.includes(domain)
   return { sports: skip('sports'), casino: skip('casino'), matka: skip('matka') }
 }
 

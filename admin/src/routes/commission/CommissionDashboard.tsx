@@ -20,6 +20,7 @@ import { useQuery } from '@apollo/client'
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
+import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import { COMMISSION_SUMMARY_QUERY, DIRECT_PLAYER_COMMISSION_SUMMARIES_QUERY } from '@/lib/graphql/agents'
 import {
   SUB_AGENT_COMMISSION_SUMMARIES_QUERY,
@@ -336,7 +337,9 @@ export default function CommissionDashboard() {
     (topStatsPeriod === 'allTime' && allTimeSubAgentLoading && !allTimeSubAgentData) ||
     (topStatsPeriod === 'custom' && customSubAgentLoading && !customSubAgentData)
 
-  const domains = ['sports', 'casino', 'matka'] as const
+  // A product switched off for the whitelabel has no column, figure or total here (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const domains = filterProductsOn(['sports', 'casino', 'matka'] as const, modulesOff)
   const cycleItems = [
     { value: 'lastWeek' as const, label: `Last Week${lastWeekFrom && lastWeekDisplayEnd ? ` (${dayjs(lastWeekFrom).format('DD MMM')} - ${lastWeekDisplayEnd.format('DD MMM')})` : ''}` },
     { value: 'currentWeek' as const, label: `Current Week${currentCycleFrom && currentWeekDisplayEnd ? ` (${dayjs(currentCycleFrom).format('DD MMM')} - ${currentWeekDisplayEnd.format('DD MMM')})` : ''}` },

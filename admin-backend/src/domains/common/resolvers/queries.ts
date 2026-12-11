@@ -9,6 +9,7 @@ import { getTimeAnalysis } from '@/services/timeAnalyticsService.js'
 import { getFinancialForecast } from '@/services/forecastingService.js'
 import { getEffectiveTenantForDirector, shouldSkipTenantFiltering } from '@/domains/common/directorModeUtils.js'
 import { hasPermission } from '@/domains/common/auth.js'
+import { assertModuleOn } from '@/domains/common/moduleAccess.js'
 
 
 /**
@@ -889,6 +890,7 @@ export const commonQueryResolvers = {
       throw new Error('Forbidden: insufficient permissions to view dashboard')
     }
     refuseAgentCaller(ctx)
+    assertModuleOn(ctx, 'agents')
     try {
       const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
       const dateRange: { dateFrom?: string; dateTo?: string } = {}
@@ -1100,6 +1102,7 @@ export const commonQueryResolvers = {
   },
   dashboardAgentsTab: async (_: any, args: any, ctx: any) => {
     const scope = dashboardInsightScope(ctx)
+    assertModuleOn(ctx, 'agents')
     const { getAgentsTab } = await import('@/services/dashboardTabsService.js')
     return getAgentsTab(scope, dashboardRangeArg(args))
   },
@@ -1113,7 +1116,8 @@ export const commonQueryResolvers = {
     const scope = dashboardInsightScope(ctx)
     const { getDashboardDrilldown } = await import('@/services/dashboardDrilldownService.js')
     const range = dashboardRangeArg(args)
-    return getDashboardDrilldown(scope, {
+    // The whitelabel's switched-off modules: their kinds are refused and their bets left out (owner, 2026-12-10).
+    return getDashboardDrilldown({ ...scope, modulesOff: ctx?.modulesOff ?? [] }, {
       kind: String(args?.kind ?? ''),
       arg: typeof args?.arg === 'string' ? args.arg : null,
       dateFrom: range.dateFrom,

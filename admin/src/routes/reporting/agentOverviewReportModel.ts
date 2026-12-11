@@ -1,6 +1,9 @@
 import { TZDate } from '@date-fns/tz'
 import { format, startOfMonth, subDays } from 'date-fns'
 import { ADMIN_TZ, istDayEnd, istDayOf, istDayStart, istToday, isDayString } from '@/ui/components/istDate'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { reportProducts } from './reportProducts'
 
 /* The React-free logic of /reporting/agent-overview: the period presets, the query filter, the export
  * range, the domain list an agent may pick from, and the small cell formatters. Data hooks stay in the
@@ -49,9 +52,6 @@ export const AGENT_OVERVIEW_DOMAIN_LABELS: Record<AgentOverviewDomain, string> =
   casino: 'Casino',
   matka: 'Matka',
 }
-
-/** The legacy fallback when an agent record carries no allowedDomains. */
-const DEFAULT_ALLOWED_DOMAINS = ['sports', 'casino', 'matka'] as const
 
 /** antd's own page-size choices, which the legacy tables showed. */
 export const AGENT_OVERVIEW_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
@@ -250,13 +250,10 @@ export function agentOverviewExportRange(
 export function visibleAgentOverviewDomains(
   isAgent: boolean,
   allowedDomains?: readonly string[] | null,
+  off: readonly AdminModule[] = modulesOffNow(),
 ): AgentOverviewDomain[] {
-  const allowed = allowedDomains || DEFAULT_ALLOWED_DOMAINS
-  const domains: AgentOverviewDomain[] = ['all']
-  if (!isAgent || allowed.includes('sports')) domains.push('sports')
-  if (!isAgent || allowed.includes('casino')) domains.push('casino')
-  if (!isAgent || allowed.includes('matka')) domains.push('matka')
-  return domains
+  // A product switched off for the whitelabel is not offered (owner 2026-12-10).
+  return ['all', ...reportProducts(isAgent, allowedDomains, off)]
 }
 
 export interface AgentOverviewErrors {

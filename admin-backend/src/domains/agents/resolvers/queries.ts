@@ -6,6 +6,7 @@ import { HierarchyService } from '../services/HierarchyService';
 import { validateAgentUsername, validateNewAgentUsername } from '../agentUsernameValidation.js';
 import { CommissionPayoutsRepo } from '../../../repos/settlements/CommissionPayoutsRepo';
 import { settlementDateExpr } from '@src/shared/reportingSql.js';
+import { allowedDomainsOn } from '@shared/access/adminModules.js';
 
 export function buildAgentsQueryResolvers() {
 	const agentsRepo = new AgentsRepo();
@@ -213,7 +214,14 @@ export function buildAgentsQueryResolvers() {
 				return null;
 			}
 			const agentId = ctx.user.agentId;
-			return agentsRepo.findById(agentId);
+			const me = await agentsRepo.findById(agentId);
+			// The agent's own products, less any its whitelabel has switched off (owner, 2026-12-10); they are kept on the
+			// row and come back when the module is switched on again.
+			const modulesOff = Array.isArray(ctx?.modulesOff) ? ctx.modulesOff : [];
+			if (me && modulesOff.length > 0 && Array.isArray((me as any).allowedDomains)) {
+				return { ...me, allowedDomains: allowedDomainsOn((me as any).allowedDomains as string[], modulesOff) };
+			}
+			return me;
 		},
 		agentProfile: async (_: any, { id }: { id: string }, ctx: any) => {
 			// If agent is logged in, ensure they can only access their own profile or their sub-agents

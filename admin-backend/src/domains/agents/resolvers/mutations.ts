@@ -43,6 +43,8 @@ import { ensureAgentMayChangeStatus } from '../services/agentStatusGuard';
 import { buildChipMutationResolvers } from './chipResolvers.js';
 import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, openingChipsOf } from '../services/openingChips.js';
 import { CREDIT_MOVES_AS_CHIPS } from '@src/domains/settlements/schemeIsolation.js';
+import { getModulesOff, moduleOffMessage, addedOffProducts, keepHeldOffProducts } from '@src/domains/common/moduleAccess.js';
+import { allowedDomainsOn } from '@shared/access/adminModules.js';
 
 /**
  * The CREDIT scheme moved from credit limits to Deposit/Withdraw chips (spec
@@ -220,6 +222,12 @@ export function buildAgentsMutationResolvers() {
 			// Validate password is provided
 			if (!input.password || typeof input.password !== 'string' || input.password.trim() === '') {
 				throw new Error('Password is required and cannot be empty');
+			}
+
+			// A product the whitelabel has switched off is not given to a new agent (owner, 2026-12-10).
+			const offProductsAdded = addedOffProducts(input.allowedDomains, [], ctx?.modulesOff ?? []);
+			if (offProductsAdded.length > 0) {
+				throw new Error(moduleOffMessage(offProductsAdded[0]));
 			}
 
 			// Validate levelIndex if provided (must be >= 1; max 4 for SHARING/CREDIT, unlimited for COMMISSION)
@@ -494,6 +502,17 @@ export function buildAgentsMutationResolvers() {
 				assertLevelAllowed(agent.schemeType, childLevel);
 			}
 
+			// Products the whitelabel has switched off (owner, 2026-12-10): none may be added, and the ones the agent
+			// already holds stay (the panel hides them), so switching the module on again gives them back.
+			if (Array.isArray(input.allowedDomains)) {
+				const modulesOff = ctx?.modulesOff ?? [];
+				const offProductsAdded = addedOffProducts(input.allowedDomains, agent.allowedDomains as string[], modulesOff);
+				if (offProductsAdded.length > 0) {
+					throw new Error(moduleOffMessage(offProductsAdded[0]));
+				}
+				input.allowedDomains = keepHeldOffProducts(input.allowedDomains, agent.allowedDomains as string[], modulesOff);
+			}
+
 			// Domains stay within the parent's. (Re-parenting is refused by the repo,
 			// so the parent is always the current one.)
 			if (input.allowedDomains !== undefined && input.allowedDomains !== null && agent.parentAgentId) {
@@ -707,6 +726,10 @@ export function buildAgentsMutationResolvers() {
 			if (!agent.allowedDomains?.includes(input.domain)) {
 				throw new Error(`Domain '${input.domain}' is not in agent's allowed domains`);
 			}
+			// No rate for a product the whitelabel has switched off (owner, 2026-12-10).
+			if ((ctx?.modulesOff ?? []).includes(input.domain)) {
+				throw new Error(moduleOffMessage(input.domain));
+			}
 
 			// Child <= parent over the window the row governs, parent >= every direct
 			// child, and the first row back-dated to the creation cycle. See resolveRateRow.
@@ -770,6 +793,10 @@ export function buildAgentsMutationResolvers() {
 			// Verify domain is in agent's allowed domains
 			if (!agent.allowedDomains?.includes(input.domain)) {
 				throw new Error(`Domain '${input.domain}' is not in agent's allowed domains`);
+			}
+			// No rate for a product the whitelabel has switched off (owner, 2026-12-10).
+			if ((ctx?.modulesOff ?? []).includes(input.domain)) {
+				throw new Error(moduleOffMessage(input.domain));
 			}
 
 			// The parent's rate caps the child (the whitelabel's where the parent has
@@ -977,6 +1004,22 @@ export function buildAgentsMutationResolvers() {
 					throw new Error('Agent account is suspended because a parent agent is suspended');
 				}
 
+				// The whitelabel has switched agents off (owner, 2026-12-10): no agent signs in, and buildGraphqlContext
+				// ends any session still open. Checked after the password, so it tells nothing to a stranger.
+				const modulesOff = await getModulesOff(tenant)
+				if (modulesOff.includes('agents')) {
+					await recordAuditDb({
+						tenant,
+						actorId: String(agentWithCreds.id),
+						domain: 'agents',
+						action: 'login_failed',
+						resourceType: 'agent',
+						resourceId: String(agentWithCreds.id),
+						after: { success: false, reason: 'agents_switched_off', ipAddress: auditIp, userAgent: auditUserAgent },
+					}).catch(() => {});
+					throw new Error(moduleOffMessage('agents'));
+				}
+
 				clearLoginAttempts(ip, trimmedUsername || 'unknown')
 				const isReadOnly = access.isReadOnly;
 
@@ -999,7 +1042,8 @@ export function buildAgentsMutationResolvers() {
 				const allowedDomains = Array.isArray(agentWithCreds.allowedDomains)
 					? agentWithCreds.allowedDomains
 					: []
-				const permissions = deriveAgentPermissions(allowedDomains as any[], agentWithCreds.schemeType);
+				// Products the whitelabel has switched off are not the agent's while they are off.
+				const permissions = deriveAgentPermissions(allowedDomainsOn(allowedDomains as string[], modulesOff) as any[], agentWithCreds.schemeType);
 
 				// Audit: successful agent login
 				await recordAuditDb({

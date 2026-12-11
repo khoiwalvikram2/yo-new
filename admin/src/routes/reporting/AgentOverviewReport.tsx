@@ -18,6 +18,7 @@ import { useAgentKPIs, useAgentTrends, useAgentPerformance, useAgentPlayerBreakd
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -112,6 +113,7 @@ function AgentOverviewReportContent() {
 
   const agent = useAuthStore((s) => s.agent)
   const isAgent = useAuthStore((s) => s.isAgent())
+  const modulesOff = useModulesOff()
 
   const [activeTab, setActiveTab] = useState<AgentOverviewTab>('ggr')
   const [selectedDomain, setSelectedDomain] = useState<AgentOverviewDomain>('all')
@@ -157,7 +159,7 @@ function AgentOverviewReportContent() {
 
   // Filter domain options based on agent's allowedDomains (presentation only; the server scopes data)
   const domainOptions = useMemo<RadioOption<AgentOverviewDomain>[]>(
-    () => visibleAgentOverviewDomains(isAgent, agent?.allowedDomains).map((domain) => ({
+    () => visibleAgentOverviewDomains(isAgent, agent?.allowedDomains, modulesOff).map((domain) => ({
       value: domain,
       label: (
         <span className={styles.optionLabel}>
@@ -166,7 +168,7 @@ function AgentOverviewReportContent() {
         </span>
       ),
     })),
-    [agent?.allowedDomains, isAgent],
+    [agent?.allowedDomains, isAgent, modulesOff],
   )
 
   const performanceColumns = useMemo<DataTableColumn<AgentPerformanceRow>[]>(() => [

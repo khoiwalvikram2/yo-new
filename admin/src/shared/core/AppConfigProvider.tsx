@@ -4,6 +4,8 @@ import { useQuery } from '@apollo/client'
 import { APP_DISPLAY_CONFIG } from '@/lib/graphql/appConfig'
 import { useUIStore } from './uiStore'
 import { useAuthStore } from './authStore'
+import { modulesOffFrom, type ModuleFeatureFlags } from './adminModules'
+import { useModuleAccessStore } from './moduleAccessStore'
 
 export interface AppConfigContextValue {
   baseCurrency: string
@@ -18,6 +20,14 @@ const AppConfigContext = createContext<AppConfigContextValue | undefined>(undefi
 const DEFAULT_BASE_CURRENCY = 'INR'
 const DEFAULT_TIMEZONE = 'Asia/Kolkata'
 const DEFAULT_LOCALE = 'en_US'
+/** How often the switches are read again, so a module turned off reaches open panels without a reload. */
+const FEATURES_POLL_MS = 60_000
+
+/** The same role-name test the server uses (admin-backend roleNames.ts). A Super Admin is never limited. */
+function isSuperAdminRoleName(roleName: string): boolean {
+  const lower = (roleName || '').toLowerCase()
+  return roleName === 'Super Admin' || lower === 'super_admin' || (lower.includes('super') && lower.includes('admin'))
+}
 
 interface AppConfigProviderProps {
   children: ReactNode
@@ -26,12 +36,27 @@ interface AppConfigProviderProps {
 export const AppConfigProvider: React.FC<AppConfigProviderProps> = ({ children }) => {
   const tenant = useUIStore(s => s.tenant)
   const token = useAuthStore(s => s.token)
+  const roles = useAuthStore(s => s.roles)
   const isAuthenticated = !!token
   const { data, loading, refetch } = useQuery(APP_DISPLAY_CONFIG, {
     skip: !isAuthenticated,
     errorPolicy: 'all',
     fetchPolicy: 'cache-and-network',
+    pollInterval: FEATURES_POLL_MS,
   })
+  const setModulesOff = useModuleAccessStore(s => s.setModulesOff)
+  const superAdmin = (roles ?? []).some(r => isSuperAdminRoleName(String(r)))
+  const features = (data?.appDisplayConfig?.features ?? null) as ModuleFeatureFlags | null
+
+  useEffect(() => {
+    // Signed out or a Super Admin: nothing is limited. An answer without the switches (an older server) keeps
+    // what is known rather than showing every module again.
+    if (!isAuthenticated || superAdmin) {
+      setModulesOff([])
+      return
+    }
+    if (features) setModulesOff(modulesOffFrom(features))
+  }, [isAuthenticated, superAdmin, features, setModulesOff])
   const previousTenantRef = useRef<string | null>(null)
 
   useEffect(() => {

@@ -706,3 +706,85 @@ describe('re-saving the rate in force adds no row (AGE-18)', () => {
     assert.equal(captured.length, 0)
   })
 })
+
+describe('agents and products a whitelabel has switched off (owner, 2026-12-10)', () => {
+  // buildGraphqlContext puts the whitelabel's switched-off modules on the context of its own staff.
+  const adminWithOff = (off: string[]) => ({ ...asAdmin(), modulesOff: off })
+
+  it('updateAgent refuses adding a switched-off product', async () => {
+    await assert.rejects(
+      m.updateAgent(null, { input: { id: C, allowedDomains: ['sports', 'casino'] } }, adminWithOff(['casino'])),
+      { message: 'Casino is switched off for this site.' }
+    )
+  })
+
+  it('updateAgent keeps a switched-off product the agent holds when the panel leaves it out, and narrows nothing', async () => {
+    const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
+    let given: any = null
+    let narrowed = false
+    stub(AgentsRepo.prototype, 'updateAgent', async (input: any) => {
+      given = input
+      return { ...agents[P], ...input }
+    })
+    stub(AgentsRepo.prototype, 'narrowSubtreeDomains', async () => {
+      narrowed = true
+    })
+    await m.updateAgent(null, { input: { id: P, allowedDomains: ['sports'] } }, adminWithOff(['casino']))
+    assert.deepEqual(given?.allowedDomains, ['sports', 'casino'])
+    assert.equal(narrowed, false)
+    stub(AgentsRepo.prototype, 'updateAgent', async () => {
+      throw new Error('SENTINEL_UPDATE')
+    })
+  })
+
+  it('createAgent refuses a switched-off product', async () => {
+    await assert.rejects(
+      m.createAgent(null, { input: { username: 'newagent7', password: 'pw-12345', schemeType: 'SHARING', allowedDomains: ['sports', 'matka'] } }, adminWithOff(['matka'])),
+      { message: 'Matka is switched off for this site.' }
+    )
+  })
+
+  it('setSharingConfig refuses a rate for a switched-off product', async () => {
+    await assert.rejects(
+      m.setSharingConfig(null, { input: { agentId: P, domain: 'casino', shareRate: 0.1 } }, adminWithOff(['casino'])),
+      { message: 'Casino is switched off for this site.' }
+    )
+  })
+
+  it('agentLogin refuses every agent while agents are off, after the password', async () => {
+    const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
+    const { hashPassword } = await import('@src/domains/common/auth.js')
+    const { setModulesOffLoaderForTests, invalidateModulesOff } = await import('@src/domains/common/moduleAccess.js')
+    const passwordHash = await hashPassword('right-password-1')
+    stub(AgentsRepo.prototype, 'findByUsernameWithCredentials', async () => ({ ...agents[P], passwordHash }))
+    stub(AgentsRepo.prototype, 'updateLastLogin', async () => undefined)
+    setModulesOffLoaderForTests(async () => ({ agentsEnabled: false }))
+    try {
+      const login = (password: string) => m.agentLogin(null, { input: { username: 'agent_01', password } }, { tenant: T, whitelabel: { id: T }, request: { headers: {} } })
+      await assert.rejects(login('wrong-password-1'), { message: 'Invalid credentials' })
+      await assert.rejects(login('right-password-1'), { message: 'Agents are switched off for this site.' })
+      setModulesOffLoaderForTests(async () => ({ casinoEnabled: false }))
+      const out = await login('right-password-1')
+      assert.ok(out.token)
+      assert.equal(
+        out.permissions.some((p: any) => p.domain.startsWith('casino')),
+        false,
+        'a switched-off product is not among the permissions the panel is given'
+      )
+    } finally {
+      setModulesOffLoaderForTests(null)
+      invalidateModulesOff()
+    }
+  })
+})
+
+describe('agentMe while a product is switched off (owner, 2026-12-10)', () => {
+  it("leaves the switched-off product out of the agent's own products", async () => {
+    const { buildAgentsQueryResolvers } = await import('@src/domains/agents/resolvers/queries.js')
+    const q = buildAgentsQueryResolvers() as any
+    const me = await q.agentMe(null, {}, { ...asAgent(P), modulesOff: ['casino'] })
+    assert.deepEqual(me.allowedDomains, ['sports'])
+    const unchanged = await q.agentMe(null, {}, asAgent(P))
+    assert.deepEqual(unchanged.allowedDomains, ['sports', 'casino'])
+  })
+})

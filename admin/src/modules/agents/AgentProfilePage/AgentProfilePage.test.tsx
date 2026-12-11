@@ -5,6 +5,7 @@ import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable, ty
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { chipAccountFixture, chipRowFixture, chipTotalsFixture } from '@/modules/chips/chipTestKit'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import AgentProfilePage from './index'
@@ -80,7 +81,7 @@ beforeEach(() => {
   feedback.toast.mockClear(); feedback.success.mockClear(); feedback.error.mockClear()
   useAuthStore.setState({ agent: undefined, user: undefined, roles: [], permissions: [{ domain: 'players.wallet', actions: ['view'] }, { domain: 'players.credit', actions: ['view'] }] })
 })
-afterEach(cleanup)
+afterEach(() => { cleanup(); useModuleAccessStore.getState().setModulesOff([]) })
 // A tab with a count is named "Players, 17".
 const tabName = (name: string) => new RegExp(`^${name}(, [0-9,]+)?$`)
 async function openTab(name: string) { fireEvent.click(await screen.findByRole('tab', { name: tabName(name) })) }
@@ -512,4 +513,32 @@ test('the Review adjustments link lands on the Commission tab and its Adjustment
   await within(section).findByText('No adjustments')
   assert.deepEqual(calls.find(call => call.name === 'CommissionAdjustmentsPage')?.variables, { agentId: 'root1', limit: 20, offset: 0 })
   assert.equal(within(section).queryByRole('button', { name: 'New adjustment' }), null)
+})
+
+// A whitelabel's switched-off modules (owner 2026-12-10): no row, pill, rate, wallet, tab or fact of them is left.
+test('with casino, bonuses and referrals off the profile shows no casino row or rate, no bonus or referral wallet, no Referral Link tab', async () => {
+  useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses', 'referrals'])
+  state = { scheme: 'COMMISSION' }; mount()
+  const products = within(await screen.findByRole('table', { name: 'Performance by product' }))
+  assert.ok(products.getByText('Sports')); assert.ok(products.getByText('Matka'))
+  assert.ok(products.queryByText('Casino') === null, 'no casino product row')
+  assert.ok(screen.queryByRole('group', { name: 'Wallet type' }) === null, 'no wallet switch when only cash is left')
+  const details = within(screen.getByRole('complementary', { name: 'Agent details' }))
+  assert.ok(details.queryByText('Casino') === null, 'no casino domain pill or rate')
+  assert.ok(screen.queryByRole('tab', { name: tabName('Referral Link') }) === null, 'no Referral Link tab')
+  await openTab('Commission')
+  const domains = within(await screen.findByRole('table', { name: 'Commission by domain' }))
+  assert.ok(domains.getByRole('row', { name: /^Sports/ }))
+  assert.ok(domains.queryByRole('row', { name: /^Casino/ }) === null, 'no casino commission row')
+  await openTab('Players')
+  await screen.findAllByRole('link', { name: /./ })
+  assert.ok(screen.queryByText(/^Referred by:/) === null, 'no Referred by with referrals off')
+})
+
+test('with bonuses off and referrals on the wallet switch keeps Cash and Referral Bonus only', async () => {
+  useModuleAccessStore.getState().setModulesOff(['bonuses'])
+  mount()
+  const wallet = within(await screen.findByRole('group', { name: 'Wallet type' }))
+  assert.ok(wallet.getByRole('button', { name: 'Cash' })); assert.ok(wallet.getByRole('button', { name: 'Referral Bonus' }))
+  assert.ok(wallet.queryByRole('button', { name: 'Bonus' }) === null, 'no Bonus wallet')
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { playerQueryScope, playerTabOptions, getAllHeaders, shouldShowColumnForParentType, shouldShowColumnForPlayer } from './playersSearchModel'
+import { playerQueryScope, playerTabOptions, getAllHeaders, shouldShowColumnForParentType, shouldShowColumnForPlayer, playerParentTypeFor, shouldShowColumnForModules, playerListModuleView, playerExportKeyOn } from './playersSearchModel'
 test('agent/admin query ownership and tabs retain the original scope contract', () => {
   assert.deepEqual(playerQueryScope('ALL', false), { parentType: undefined, onlyDirect: undefined })
   assert.deepEqual(playerQueryScope('CREDIT', false), { parentType: 'CREDIT', onlyDirect: undefined })
@@ -24,4 +24,26 @@ test('scheme column priority, mixed admin rows and per-player cells preserve eve
   assert.equal(shouldShowColumnForPlayer('Performance', 'COMMISSION_AGENT_PLAYER'), true)
   assert.equal(shouldShowColumnForPlayer('Commission', 'SHARING_AGENT_PLAYER'), false)
   assert.equal(shouldShowColumnForPlayer('Turnover', 'COMMISSION_AGENT_PLAYER'), true)
+})
+test('modules off (owner 2026-12-10): agent tabs, columns and row details go with their module', () => {
+  assert.deepEqual(playerTabOptions(undefined, ['agents']).map((o) => o.value), ['ALL', 'DIRECT'])
+  assert.equal(playerTabOptions(undefined, ['casino']).length, 5)
+  assert.equal(playerParentTypeFor('SHARING', ['agents']), 'ALL')
+  assert.equal(playerParentTypeFor('COMMISSION', ['agents']), 'ALL')
+  assert.equal(playerParentTypeFor('DIRECT', ['agents']), 'DIRECT')
+  assert.equal(playerParentTypeFor('SHARING', []), 'SHARING')
+  assert.equal(shouldShowColumnForModules('Commission', ['agents']), false)
+  assert.equal(shouldShowColumnForModules('Turnover', ['agents']), false)
+  assert.equal(shouldShowColumnForModules('Exposure', ['sports']), true)
+  assert.equal(shouldShowColumnForModules('Exposure', ['sports', 'matka']), false)
+  assert.equal(shouldShowColumnForModules('Balance', ['sports', 'matka', 'agents', 'bonuses']), true)
+  assert.deepEqual(playerListModuleView([]), { agentInfo: true, referredBy: true, bonus: true, exposure: true })
+  assert.deepEqual(playerListModuleView(['agents', 'referrals', 'bonuses', 'sports', 'matka']), {
+    agentInfo: false, referredBy: false, bonus: false, exposure: false,
+  })
+  const off = ['agents', 'bonuses', 'sports', 'matka'] as const
+  assert.deepEqual(['agent', 'bonus', 'exposure', 'turnover', 'commission', 'balance'].map((key) => playerExportKeyOn(key, off)), [
+    false, false, false, false, false, true,
+  ])
+  assert.equal(playerExportKeyOn('agent', []), true)
 })

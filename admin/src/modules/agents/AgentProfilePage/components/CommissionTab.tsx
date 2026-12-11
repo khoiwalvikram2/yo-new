@@ -8,6 +8,7 @@ import { CommissionViewBetsModal, type CommissionViewBetsParams } from '@/routes
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
+import { useProductsOn } from '@/shared/core/moduleAccessStore'
 import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import dayjs from 'dayjs'
 import { nowIST, startOfWeek, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
@@ -253,15 +254,19 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
 
   // On a phone the domain table keeps the three commission columns; GGR and the rate go under the domain.
   const { isMobile } = useBreakpoint()
+  // A whitelabel's switched-off product has no row, column or line here (owner 2026-12-10); totals stay the server's.
+  const productsOn = useProductsOn()
   const [subPage, setSubPage] = useState(1), [subPageSize, setSubPageSize] = useState(10)
   const [playerPage, setPlayerPage] = useState(1), [playerPageSize, setPlayerPageSize] = useState(10)
   if (!agent || !agentId) return <Notice>Agent data not available</Notice>
   const fmt = (amount: number) => formatAmount(convertFromWhitelabelCurrency(Number(amount || 0)))
-  const domainConfigs = [
+  const allDomainConfigs = [
     { key: 'sports', label: 'Sports', ggr: 'sportsGGR', commission: 'sportsCommission', rate: 'sportsCommissionRate', net: 'netSportsCommission' },
     { key: 'casino', label: 'Casino', ggr: 'casinoGGR', commission: 'casinoCommission', rate: 'casinoCommissionRate', net: 'netCasinoCommission' },
     { key: 'matka', label: 'Matka', ggr: 'matkaGGR', commission: 'matkaCommission', rate: 'matkaCommissionRate', net: 'netMatkaCommission' },
   ] as const
+  const domainConfigs = allDomainConfigs.filter(domain => productsOn.includes(domain.key))
+  const domainOn = (domain: string) => (productsOn as readonly string[]).includes(String(domain).toLowerCase())
   // Receivable = the backend GROSS after tally, cycle by cycle (not GGR x one rate); Payable = the direct
   // sub-agents' effective* over the same period (each child's gross, what it is paid); My Share = the backend net.
   const segments = commissionSegments(commission, summarySubAgents)
@@ -284,7 +289,7 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
   }
   const subColumns: DataTableColumn<SubAgentSummary>[] = [
     { key: 'agent', header: 'Sub-Agent', cell: row => row.username || '—' },
-    { key: 'tally', header: 'Tally', cell: row => <StatusPill tone={row.tallyEnabled && row.tallyDomains?.length ? 'info' : 'muted'}>{row.tallyEnabled && row.tallyDomains?.length ? `Tally ON: ${row.tallyDomains.map(domain => domain[0].toUpperCase() + domain.slice(1)).join(', ')}` : 'Tally OFF'}</StatusPill> },
+    { key: 'tally', header: 'Tally', cell: row => { const tally = (row.tallyDomains ?? []).filter(domainOn); return <StatusPill tone={row.tallyEnabled && tally.length ? 'info' : 'muted'}>{row.tallyEnabled && tally.length ? `Tally ON: ${tally.map(domain => domain[0].toUpperCase() + domain.slice(1)).join(', ')}` : 'Tally OFF'}</StatusPill> } },
     { key: 'pending', header: 'Total Pending', align: 'right', cell: row => fmt(Number(row.pendingCommission || 0)) },
     ...domainConfigs.map(domain => ({ key: domain.key, header: domain.label, align: 'right' as const, cell: (row: SubAgentSummary) => domainCell(row, domain) })),
     { key: 'paid', header: 'Total Paid', align: 'right', cell: row => fmt(Number(row.totalPaid || 0)) },
@@ -296,7 +301,7 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
     { key: 'subAgent', header: 'Sub-Agent', cell: row => {
       if (!row.subAgentUsername) return '—'
       const rate = (value: number) => (value * 100) % 1 === 0 ? `${value * 100}` : (value * 100).toFixed(1)
-      return <div className={styles.rowDetails}><span>{row.subAgentUsername}</span><span className={styles.muted}>{[['S', row.subAgentSportsRate], ['C', row.subAgentCasinoRate], ['M', row.subAgentMatkaRate]].filter(([, value]) => value != null).map(([label, value]) => `${label}: ${rate(Number(value))}%`).join(' · ')}</span></div>
+      return <div className={styles.rowDetails}><span>{row.subAgentUsername}</span><span className={styles.muted}>{[['S', row.subAgentSportsRate, 'sports'], ['C', row.subAgentCasinoRate, 'casino'], ['M', row.subAgentMatkaRate, 'matka']].filter(([, value, domain]) => value != null && domainOn(String(domain))).map(([label, value]) => `${label}: ${rate(Number(value))}%`).join(' · ')}</span></div>
     } },
     ...domainConfigs.map(domain => ({ key: domain.key, header: domain.label, align: 'right' as const, cell: (row: PlayerCommissionSummary) => domainCell(row, domain) })),
     { key: 'total', header: 'Total Commission', align: 'right', cell: row => { const value = Number(row.totalCommission ?? 0); return <strong className={value > 0 ? styles.positive : value < 0 ? styles.negative : styles.muted}>{value > 0 ? '+' : ''}{fmt(value)}</strong> } },
@@ -339,10 +344,10 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
     ggr: Number(commission?.[domain.ggr] ?? 0), rate: !agent.allowedDomains || agent.allowedDomains.includes(domain.key) ? rateText(commission?.[domain.rate]) : '—',
     receivable: gross[index], myShare: net[index], payable: payable[index],
   }))
-  const totalGgr = domainRows.reduce((sum, row) => sum + row.ggr, 0)
+  const totalGgr = allDomainConfigs.reduce((sum, domain) => sum + Number(commission?.[domain.ggr] ?? 0), 0)
   const summaryFailed = Boolean(commissionError) && !commissionPending
   const hasSummary = Boolean(commission) || commissionPending
-  const cycleTotals = (totals: { sports: number; casino: number; matka: number }) => `This cycle: Sports ${fmt(totals.sports)} · Casino ${fmt(totals.casino)} · Matka ${fmt(totals.matka)}`
+  const cycleTotals = (totals: { sports: number; casino: number; matka: number }) => `This cycle: ${domainConfigs.map(domain => `${domain.label} ${fmt(totals[domain.key])}`).join(' · ')}`
 
   return <div className={clsx(styles.stack, styles.tabPanel)}>
     <Card title="Commission Summary" sub={`${rangeText} · ${commission?.currency || 'INR'}`} aria-busy={commissionPending || undefined} tools={<Button loading={isCommissionRefetching} onClick={() => { void refetchCommission(); void refetchPayouts() }}>Refresh</Button>}>

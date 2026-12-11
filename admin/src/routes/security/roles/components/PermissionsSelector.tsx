@@ -51,8 +51,10 @@ import {
   filterCategoryKeys,
   filterResources,
   grantAll,
+  hiddenGrants,
   isFull,
   matchedLabel,
+  offeredPermissions,
   progressPercent,
   resolveActiveCategory,
   resourceDescription,
@@ -66,6 +68,7 @@ import {
   type ResourceItem,
   type SelectionStats,
 } from './permissionsSelectorModel'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import styles from './PermissionsSelector.module.css'
 
 interface PermissionsSelectorProps {
@@ -239,7 +242,10 @@ export function PermissionsSelector({
   const [chosenCategory, setChosenCategory] = useState<string | null>(null)
   const [searchText, setSearchText] = useState('')
 
-  const categories = useMemo(() => buildCategories(permissionsByDomain), [permissionsByDomain])
+  // Nothing of a module the whitelabel switched off is offered (owner 2026-12-10); empty for a Super Admin.
+  const modulesOff = useModulesOff()
+  const offered = useMemo(() => offeredPermissions(permissionsByDomain, modulesOff), [permissionsByDomain, modulesOff])
+  const categories = useMemo(() => buildCategories(offered), [offered])
   const { categoryMap, orderedKeys } = categories
   const filteredKeys = useMemo(() => filterCategoryKeys(searchText, categories), [searchText, categories])
   const activeCategory = resolveActiveCategory(chosenCategory, orderedKeys, filteredKeys)
@@ -355,10 +361,10 @@ export function PermissionsSelector({
         </div>
 
         <div className={styles.bulk}>
-          <Button size="sm" icon={<IconChecks size={14} stroke={strokeFor(14)} />} onClick={() => emit(grantAll(permissionsByDomain))}>
+          <Button size="sm" icon={<IconChecks size={14} stroke={strokeFor(14)} />} onClick={() => emit([...grantAll(offered), ...hiddenGrants(value, modulesOff)])}>
             Grant All
           </Button>
-          <Button size="sm" variant="danger" icon={<IconEraser size={14} stroke={strokeFor(14)} />} onClick={() => emit(revokeAll())}>
+          <Button size="sm" variant="danger" icon={<IconEraser size={14} stroke={strokeFor(14)} />} onClick={() => emit([...revokeAll(), ...hiddenGrants(value, modulesOff)])}>
             Revoke All
           </Button>
         </div>

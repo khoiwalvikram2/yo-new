@@ -4,6 +4,7 @@ import type { DocumentNode } from 'graphql'
 import { DIAL_CODES } from '@/shared/config/phoneCodes'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { Card } from '@/ui/components/Card'
 import { TextField } from '@/ui/components/TextField'
 import { PasswordField } from '@/ui/components/PasswordField'
@@ -17,7 +18,7 @@ import type { FormApi } from '@/ui/form/useForm'
 import { useChipAccount, useChipPool } from '@/modules/chips/chipHooks'
 import { useUsernameBox } from '@/shared/hooks/useUsernameBox'
 import { USERNAME_HELP } from '@/shared/utils/usernameRules'
-import { PLAYER_TYPES, givesOpeningChips, isAgentPlayer, isCreditPlayer, needsPhone, phoneAvailabilityValue, type PlayerCreateValues } from '../playerCreateModel'
+import { playerTypeOptions, givesOpeningChips, isAgentPlayer, isCreditPlayer, needsPhone, phoneAvailabilityValue, type PlayerCreateValues } from '../playerCreateModel'
 import styles from '../PlayerCreateForm.module.css'
 
 const CREDIT_AGENTS_QUERY = gql`
@@ -129,6 +130,8 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
   form: FormApi<PlayerCreateValues>; agentMode?: boolean; phoneQuery?: DocumentNode
 }) {
   const { playerType, phone, dialCode } = form.values
+  // Agents switched off for the whitelabel: no agent player types (owner 2026-12-10).
+  const typeOptions = playerTypeOptions(useModulesOff())
   const { setValue, getValue } = form
   const previousType = useRef(playerType)
   useEffect(() => {
@@ -207,7 +210,7 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
   }, [creditPlayer, getValue, setValue])
 
   return <Card title="Player Details"><div className={styles.stack}>
-    {!agentMode && <Select label="Player Type" {...form.field('playerType')} options={PLAYER_TYPES} layout="stacked" required />}
+    {!agentMode && <Select label="Player Type" {...form.field('playerType')} options={typeOptions} layout="stacked" required />}
     {!agentMode && isAgentPlayer(playerType) && <Combobox label={playerType === 'AGENT_CREDIT' ? 'Credit Agent' : playerType === 'SHARING_AGENT_PLAYER' ? 'Sharing Agent' : 'Commission Agent'}
       {...form.field('agentId')} value={form.values.agentId || null} onChange={(value) => setValue('agentId', value || '')} required loading={selected.loading}
       options={agents.map((agent) => ({ value: agent.id, label: agent.username || agent.id, description: agentDescription(agent) }))}

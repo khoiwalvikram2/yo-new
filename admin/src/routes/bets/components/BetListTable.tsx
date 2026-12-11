@@ -11,6 +11,7 @@ import {
 } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { GMAG_ROUND_DETAIL } from '@/lib/graphql/casino'
 import { QtechDetailLink, QtechRoundHost } from '@/modules/qtech/QtechRoundLink'
@@ -28,6 +29,7 @@ import {
   betCountLabel,
   betDomainLabel,
   betLiability,
+  betModuleColumns,
   betOutcome,
   betPL,
   betRowKey,
@@ -738,15 +740,17 @@ function BetListTableCard({
   )
 
   const columnSet = betColumnSet(items)
-  const columns = useMemo(
-    () => betColumns(columnSet, {
+  // The wallet and campaign columns go with the bonus and referral modules (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const columns = useMemo(() => {
+    const shown = betModuleColumns(modulesOff)
+    return betColumns(columnSet, {
       formatAmount,
       formatDate,
       formatTime,
       roundDetail: { onRoundDetail: handleRoundDetail, loadingRoundId },
-    }),
-    [columnSet, formatAmount, formatDate, formatTime, handleRoundDetail, loadingRoundId],
-  )
+    }).filter((column) => (column.key === 'wallet' ? shown.wallet : column.key === 'campaign' ? shown.campaign : true))
+  }, [columnSet, formatAmount, formatDate, formatTime, handleRoundDetail, loadingRoundId, modulesOff])
 
   return (
     <Card

@@ -33,7 +33,9 @@ export interface NavItem {
   badgeColor?: string
   badgeKey?: string // For dynamic badges (e.g., 'deposits', 'withdrawals')
   children?: NavChild[]
-  permissions?: PermissionRequirement
+  /** One requirement, or a list of which any one is enough (a group shared by the three products, so one of them
+   *  switched off does not take the group with it). */
+  permissions?: PermissionRequirement | readonly PermissionRequirement[]
   keywords?: string[] // For search
   description?: string // For tooltips
   hideForRoles?: string[] // Hide this item for specific roles
@@ -174,7 +176,13 @@ export const navigationData: Record<string, NavigationSection> = {
         to: "/bets",
         icon: "fa-solid fa-list-check",
         label: "Bet List",
-        permissions: { domain: "sports.bets", actions: ["view"] },
+        // Any product's bets, as the page itself admits (BetListPage requireAny): sports switched off for a
+        // whitelabel must not take the casino and matka bets with it.
+        permissions: [
+          { domain: "sports.bets", actions: ["view"] },
+          { domain: "casino.bets", actions: ["view"] },
+          { domain: "matka.bets", actions: ["view"] },
+        ],
         keywords: ["bets", "bet list", "sports", "casino", "matka", "matched", "won", "lost", "void"],
         description: "View all bets across sports, casino, and matka",
         showInCoreMode: false,
@@ -392,11 +400,17 @@ export const navigationData: Record<string, NavigationSection> = {
       },
       {
         key: "domain-reports",
-        to: "/reporting/domain",
+        // The first report (where /reporting/domain redirects); a product switched off moves it to the next one.
+        to: "/reporting/sports",
         icon: "fa-solid fa-chart-pie",
         label: "Domain Reports",
         subtitle: "Sports, Casino, Matka",
-        permissions: { domain: "reporting.sports", actions: ["view"] },
+        // Any of the three reports; each child keeps its own.
+        permissions: [
+          { domain: "reporting.sports", actions: ["view"] },
+          { domain: "reporting.casino", actions: ["view"] },
+          { domain: "reporting.matka", actions: ["view"] },
+        ],
         keywords: ["domain", "sports", "casino", "matka", "breakdown"],
         description: "View performance by domain",
         showInCoreMode: false,

@@ -10,13 +10,14 @@ import { db } from '@/db/client.js'
 import { updateUserDomainBetsDb, setUserBonusAllowedDb, setUserVipTierDb, setUserStatusDb, setRequirePasswordResetDb, setWithdrawalLockDb, setPlayerRemarkDb, incrementTokenVersionDb, upsertPlayerLimitsDb, createPlayerDb, getUserDb } from '@/repos/users/usersRepo.js'
 import { hashPassword } from '@/domains/common/auth.js'
 import { requirePermission } from '@src/domains/common/auth.js'
+import { assertModuleOn, getModulesOff } from '@src/domains/common/moduleAccess.js'
 import { ensureActorMayGrantPermissions, ensureMayUseRoleName } from '@/domains/rbac/services/rbacService.js'
 import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
 import { resolveOwningAgentForCreate, refuseAgentCallerForAdminCreate } from '@src/domains/users/resolvers/createPlayerRules.js'
 import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf, openingChipsRestrictedUplineRefusal } from '@src/domains/agents/services/openingChips.js'
 import { ChipRepo } from '@src/repos/agents/ChipRepo.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
-import { bettingFlagsFromAgentDomains, bettingFlagsFromWhitelabelGames, newPlayerDomainFlags, playerCreatedMessage, type DomainFlags } from '@src/domains/players/resolvers/agentPlayerCreation.js'
+import { bettingFlagsFromAgentDomains, bettingFlagsFromWhitelabelGames, newPlayerDomainFlags, playerCreatedMessage, withinWhitelabelGames, type DomainFlags } from '@src/domains/players/resolvers/agentPlayerCreation.js'
 import { generatePlayerUsername, normalizePlayerUsername, playerUsernameProblem } from '@src/domains/users/playerUsername.js'
 import { playerNeedsPhone, playerPhoneOf } from '@src/domains/users/playerPhone.js'
 import { loadPlayerDomains, PLAYER_DOMAINS } from '@shared/access/playerDomains.js'
@@ -371,6 +372,8 @@ export const usersMutationResolvers = {
   },
   setUserBonusAllowed: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'players.profile', 'update')
+    // Gated on the profile permission, not a bonuses one, so the whitelabel's switch is checked here (owner, 2026-12-10).
+    assertModuleOn(ctx, 'bonuses')
     ensureAgentCanMutate(ctx)
     const p = z.object({ id: z.string().min(1), allow: z.boolean() }).safeParse(args)
     if (!p.success) throw new Error('Invalid input')
@@ -937,6 +940,9 @@ export const usersMutationResolvers = {
     // Extract player type (REGULAR, AGENT_CREDIT, WHITELABEL_CREDIT, SHARING_AGENT_PLAYER, COMMISSION_AGENT_PLAYER)
     // Note: This may be overridden by referral code processing below
     const playerType: 'REGULAR' | 'AGENT_CREDIT' | 'WHITELABEL_CREDIT' | 'SHARING_AGENT_PLAYER' | 'COMMISSION_AGENT_PLAYER' = input.playerType || 'REGULAR'
+    // An agent's player or a credit player (agents, credit and chips are the agents module) is refused while the
+    // whitelabel has agents switched off (owner, 2026-12-10).
+    if (playerType !== 'REGULAR') assertModuleOn(ctx, 'agents')
     // These flags are based on input playerType, but will be recalculated after referral processing
     const isCreditPlayer = playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT'
     const isAgentPlayer = playerType === 'AGENT_CREDIT' || playerType === 'SHARING_AGENT_PLAYER' || playerType === 'COMMISSION_AGENT_PLAYER'
@@ -1068,6 +1074,10 @@ export const usersMutationResolvers = {
     const refCode = (input as any).refCode
     let agentIdFromReferral: string | null = null
     let playerTypeFromReferral: 'SHARING_AGENT_PLAYER' | 'COMMISSION_AGENT_PLAYER' | null = null
+    // The whitelabel's switches decide what a code does (owner, 2026-12-10), as on the player site: an agent's link
+    // is ignored while agents are off, a player's referral code while referrals are off.
+    const switchedOff = refCode ? await getModulesOff(tenant) : []
+    let agentLinkIgnored = false
 
     // Validation: Prevent referral code from overriding explicit credit player types
     if (refCode && (playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT')) {
@@ -1083,6 +1093,8 @@ export const usersMutationResolvers = {
           // Handle case where agent was deleted (agentId would be NULL due to ON DELETE SET NULL)
           if (!referralLink.agentId && !referralLink.userId) {
             // Don't throw - allow player creation to proceed without referral
+          } else if (referralLink.agentId && switchedOff.includes('agents')) {
+            agentLinkIgnored = true
           } else if (referralLink.agentId) {
             // Validate agent exists and is active
             const { AgentsRepo } = await import('@/repos/agents/AgentsRepo.js')
@@ -1156,7 +1168,8 @@ export const usersMutationResolvers = {
       const owningAgent = await owningAgentsRepo.findByIdScoped(String(finalAgentId), tenant)
       if (!owningAgent) throw new Error('Agent not found')
       if (owningAgent.status !== 'ACTIVE') throw new Error(`Agent is not active. Status: ${owningAgent.status}`)
-      uplineFlags = bettingFlagsFromAgentDomains(owningAgent.allowedDomains)
+      // The agent's games, less any the whitelabel has switched off (owner, 2026-12-10).
+      uplineFlags = withinWhitelabelGames(bettingFlagsFromAgentDomains(owningAgent.allowedDomains), appConfig)
       owningAgentName = owningAgent.username || owningAgent.id
     }
     const domainFlags = newPlayerDomainFlags(input, uplineFlags)
@@ -1292,7 +1305,7 @@ export const usersMutationResolvers = {
 
     // Handle referral signup (async, non-blocking)
     // Only process if it's NOT an agent referral (agent referrals are already handled above)
-    if (refCode && !agentIdFromReferral) {
+    if (refCode && !agentIdFromReferral && !agentLinkIgnored && !switchedOff.includes('referrals')) {
       const { referralIntegrationService } = await import('@src/services/referrals/referralIntegrationService.js')
       referralIntegrationService.handleSignup(tenant, Number(created.id), refCode, (currency || 'INR') as any)
         .catch(() => {})

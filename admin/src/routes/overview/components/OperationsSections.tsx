@@ -12,6 +12,8 @@ import {
 } from '@tabler/icons-react'
 import { DASHBOARD_OPERATIONS_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import type { AdminModule } from '@/shared/core/adminModules'
 import type { Accent } from '@/ui/components/accent'
 import { Notice } from '@/ui/components/Notice'
 import { FigureSection as Section, type Figure } from './FigureSection'
@@ -55,6 +57,12 @@ export function OperationsSections({ kpis }: { kpis?: OverviewTotals }) {
   const dateRange = getDateRangeForQuery()
   const period = periodLabel(filters?.dateRange?.preset)
 
+  /* A whitelabel's switched-off modules leave nothing here for its staff (owner 2026-12-10): no off product's
+     settlement line, no chip or agent figures with agents off, no bonus figure with bonuses off. */
+  const modulesOff = useModulesOff()
+  const on = (module: AdminModule) => !modulesOff.includes(module)
+  const agentsOn = on('agents')
+
   const { data, loading, error } = useQuery(DASHBOARD_OPERATIONS_QUERY, {
     variables: { dateRange },
     pollInterval: 60000,
@@ -73,7 +81,8 @@ export function OperationsSections({ kpis }: { kpis?: OverviewTotals }) {
 
   // While loading, the B2C layout holds the space; a credit-only whitelabel swaps it once its figures land.
   const showB2C = pending ? true : Boolean(ops.showB2C)
-  const showCredit = pending ? false : Boolean(ops.showCredit)
+  // Chips are the credit scheme's agents' business: with agents off a credit whitelabel shows no chip section.
+  const showCredit = pending ? false : Boolean(ops.showCredit) && agentsOn
 
   const depositsTotal = Number(kpis?.totalDeposits ?? n('directDeposits') + n('manualDeposits'))
   const withdrawalsTotal = Number(kpis?.totalWithdrawals ?? n('directWithdrawals') + n('manualWithdrawals'))
@@ -93,6 +102,20 @@ export function OperationsSections({ kpis }: { kpis?: OverviewTotals }) {
     { label: 'Total Registered', value: count(Number(kpis?.totalPlayers ?? 0)), note: 'All time' , drill: { kind: 'players' } },
     { label: 'Inactive Players', value: count(n('inactivePlayers')) , drill: { kind: 'players', arg: 'status:inactive' } },
     { label: 'Suspended Players', value: count(n('suspendedPlayers')) , drill: { kind: 'players', arg: 'status:suspended' } },
+  ]
+
+  const settlement: Figure[] = [
+    ...(on('sports') ? [{ label: `Sports Bets Open > ${n('staleSportsHours') || 24}h`, value: count(n('staleSportsBets')), note: plural(n('staleSportsEvents'), 'event'), accent: waiting(n('staleSportsBets')) , drill: { kind: 'bets', arg: 'stale' } }] : []),
+    ...(on('casino') ? [{ label: 'Stuck Casino Rounds', value: count(n('stuckCasinoRounds')), note: `Open > ${n('casinoStuckMinutes') || 30} min`, accent: waiting(n('stuckCasinoRounds')) , drill: { kind: 'bets', arg: 'stuck' } }] : []),
+    ...(on('matka') ? [{ label: 'Overdue Matka Bets', value: count(n('overdueMatkaBets')), note: `${plural(n('overdueMatkaMarkets'), 'market')} past their draw`, accent: waiting(n('overdueMatkaBets')) , drill: { kind: 'bets', arg: 'overdue' } }] : []),
+  ]
+  const balances: Figure[] = [
+    { label: 'Players Wallet Balance', value: money(n('walletBalance')), accent: 'blue' , drill: { kind: 'wallet_balances' } },
+    ...(on('bonuses') ? [{ label: 'Bonus Given', value: money(n('bonusGiven')), note: period , drill: { kind: 'bonus_awards' } }] : []),
+    ...(agentsOn ? [
+      { label: 'Sharing Agents', value: count(n('sharingAgentsActive')), note: 'Active' , drill: { kind: 'agents', arg: 'SHARING' } },
+      { label: 'Commission Agents', value: count(n('commissionAgentsActive')), note: 'Active' , drill: { kind: 'agents', arg: 'COMMISSION' } },
+    ] : []),
   ]
 
   return (
@@ -136,20 +159,13 @@ export function OperationsSections({ kpis }: { kpis?: OverviewTotals }) {
           ]} />
         </>
       ) : null}
-      <Section title="Awaiting Settlement" sub="Live · should have settled by now" icon={IconHourglassOff} accent="amber" pending={pending} figures={[
-        { label: `Sports Bets Open > ${n('staleSportsHours') || 24}h`, value: count(n('staleSportsBets')), note: plural(n('staleSportsEvents'), 'event'), accent: waiting(n('staleSportsBets')) , drill: { kind: 'bets', arg: 'stale' } },
-        { label: 'Stuck Casino Rounds', value: count(n('stuckCasinoRounds')), note: `Open > ${n('casinoStuckMinutes') || 30} min`, accent: waiting(n('stuckCasinoRounds')) , drill: { kind: 'bets', arg: 'stuck' } },
-        { label: 'Overdue Matka Bets', value: count(n('overdueMatkaBets')), note: `${plural(n('overdueMatkaMarkets'), 'market')} past their draw`, accent: waiting(n('overdueMatkaBets')) , drill: { kind: 'bets', arg: 'overdue' } },
-      ]} />
+      {settlement.length > 0 ? (
+        <Section title="Awaiting Settlement" sub="Live · should have settled by now" icon={IconHourglassOff} accent="amber" pending={pending} figures={settlement} />
+      ) : null}
       <Section title="Player Activity" sub={`${period} · online and open bets are live`} icon={IconActivity} accent="violet" pending={pending} figures={playerActivity} />
       <Section title="Registrations & Status" sub="Now" icon={IconUserPlus} accent="blue" pending={pending} figures={registrations} />
       {showB2C ? (
-        <Section title="Balances & Agents" sub="Now; bonus in the period" icon={IconWallet} accent="cyan" pending={pending} figures={[
-          { label: 'Players Wallet Balance', value: money(n('walletBalance')), accent: 'blue' , drill: { kind: 'wallet_balances' } },
-          { label: 'Bonus Given', value: money(n('bonusGiven')), note: period , drill: { kind: 'bonus_awards' } },
-          { label: 'Sharing Agents', value: count(n('sharingAgentsActive')), note: 'Active' , drill: { kind: 'agents', arg: 'SHARING' } },
-          { label: 'Commission Agents', value: count(n('commissionAgentsActive')), note: 'Active' , drill: { kind: 'agents', arg: 'COMMISSION' } },
-        ]} />
+        <Section title={agentsOn ? 'Balances & Agents' : 'Balances'} sub={on('bonuses') ? 'Now; bonus in the period' : 'Now'} icon={IconWallet} accent="cyan" pending={pending} figures={balances} />
       ) : null}
       {showCredit ? (
         <Section title="Players & Agents" sub="Now" icon={IconUsersGroup} accent="violet" pending={pending} figures={[

@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { IconClock, IconKeyboard } from '@tabler/icons-react'
 import { Button } from '@/ui/components/Button'
 import { Dialog } from '@/ui/components/Dialog'
-import { useGlobalSearch, type SearchResult } from '@/hooks/useGlobalSearch'
+import { searchCategoryOn, useGlobalSearch, type SearchResult } from '@/hooks/useGlobalSearch'
 import { SearchInput } from './SearchInput'
 import { SearchResults, seeAllPath } from './SearchResults'
 import { SearchResultIcon } from './SearchResultItem'
 import { usePageMatcher } from '@/shell/usePageMatcher'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import styles from './GlobalSearch.module.css'
 
 interface GlobalSearchProps {
@@ -23,7 +24,8 @@ const IP_REGEX = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/
 // returns false for a domain it has never heard of, so a typo does not raise —
 // it quietly removes the category for everyone except an all:* holder.
 // crmSearchCategories.test.ts asserts every one of these resolves.
-const ALL_SEARCH_CATEGORIES = [
+// orDomains: other permissions that open the same category (the Bet List admits any product's bets).
+const ALL_SEARCH_CATEGORIES: Array<{ key: string; icon: string; label: string; hint: string; domain: string; action: string; orDomains?: string[] }> = [
   { key: 'players', icon: 'fa-user', label: 'Players', hint: 'name, email, phone', domain: 'players.list', action: 'view' },
   { key: 'agents', icon: 'fa-user-tie', label: 'Agents', hint: 'username, phone', domain: 'agents', action: 'view' },
   { key: 'whitelabels', icon: 'fa-globe', label: 'Whitelabels', hint: 'name, domain', domain: 'config.whitelabels', action: 'view' },
@@ -32,7 +34,7 @@ const ALL_SEARCH_CATEGORIES = [
   { key: 'vipMembers', icon: 'fa-gem', label: 'VIP', hint: 'tier members', domain: 'vip', action: 'view' },
   { key: 'matkas', icon: 'fa-dice-five', label: 'Matka', hint: 'name, code', domain: 'matka.management', action: 'view' },
   { key: 'referralCodes', icon: 'fa-share-nodes', label: 'Referrals', hint: 'referral codes', domain: 'referrals.overview', action: 'view' },
-  { key: 'bets', icon: 'fa-receipt', label: 'Bets', hint: 'bet ID, open list', domain: 'sports.bets', action: 'view' },
+  { key: 'bets', icon: 'fa-receipt', label: 'Bets', hint: 'bet ID, open list', domain: 'sports.bets', action: 'view', orDomains: ['casino.bets', 'matka.bets'] },
   { key: 'bonuses', icon: 'fa-gift', label: 'Bonuses', hint: 'campaign name', domain: 'bonuses.list', action: 'view' },
 ]
 
@@ -46,15 +48,18 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
   const isMac = typeof navigator !== 'undefined' && navigator.platform?.toUpperCase().includes('MAC')
   const adminPermissions = useAuthStore((s) => s.permissions)
   const isAgent = useAuthStore((s) => s.isAgent())
+  // Owner 2026-12-10: no category of a module the whitelabel switched off, for agents and for every admin.
+  const modulesOff = useModulesOff()
   const searchCategories = useMemo(() => {
+    const on = ALL_SEARCH_CATEGORIES.filter((cat) => searchCategoryOn(cat.key, modulesOff))
     if (isAgent) {
-      return ALL_SEARCH_CATEGORIES.filter((cat) => AGENT_ALLOWED_CATEGORIES.includes(cat.key))
+      return on.filter((cat) => AGENT_ALLOWED_CATEGORIES.includes(cat.key))
     }
-    if (!adminPermissions?.length) return ALL_SEARCH_CATEGORIES
-    return ALL_SEARCH_CATEGORIES.filter((cat) =>
-      hasPermissionWithNested(adminPermissions, cat.domain, cat.action)
+    if (!adminPermissions?.length) return on
+    return on.filter((cat) =>
+      [cat.domain, ...(cat.orDomains ?? [])].some((domain) => hasPermissionWithNested(adminPermissions, domain, cat.action))
     )
-  }, [adminPermissions, isAgent])
+  }, [adminPermissions, isAgent, modulesOff])
   const matchPageResults = usePageMatcher()
   const {
     query, setQuery, results, allResults, loading, error,

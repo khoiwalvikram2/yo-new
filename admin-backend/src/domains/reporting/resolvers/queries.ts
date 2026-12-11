@@ -25,6 +25,7 @@ import { requireReadPermission, hasPermission } from '@src/domains/common/auth.j
 import { resolveAgentPerformanceParent } from './agentReportScope.js'
 import { inAgentPlayers } from '@/repos/reporting/agentPlayerScope.js'
 import { countAgentExportRowsForCaller } from '@src/domains/reporting/services/agentExportScope.js'
+import { assertModuleOn } from '@src/domains/common/moduleAccess.js'
 
 /**
  * Helper to get agentId from context and apply to filter
@@ -554,6 +555,7 @@ export const reportingQueryResolvers = {
   // whose estimates keep their own queries.
   agentExportRowCount: async (_: any, args: any, context: any) => {
     requireReadPermission(context, 'reporting.exports', 'view')
+    assertModuleOn(context, 'agents')
     return countAgentExportRowsForCaller(context, args?.reportType, args?.filtersJson)
   },
 
@@ -616,6 +618,8 @@ export const reportingQueryResolvers = {
   sportsAgentBreakdown: async (_: any, args: any, ctx: any) => {
     requireReadPermission(ctx, 'reporting.sports', 'view')
     requireAgentDomain(ctx, 'sports')
+    // A per-agent report: refused while the whitelabel has agents switched off (owner, 2026-12-10).
+    assertModuleOn(ctx, 'agents')
     const filter = applyAgentFilter(args.filter || {}, ctx);
     return sportsReportingRepo.getSportsAgentBreakdown({
       tenant: filter.tenant || ctx?.tenant || 'default',
@@ -698,6 +702,8 @@ export const reportingQueryResolvers = {
   casinoAgentBreakdown: async (_: any, args: any, ctx: any) => {
     requireReadPermission(ctx, 'reporting.casino', 'view')
     requireAgentDomain(ctx, 'casino')
+    // A per-agent report: refused while the whitelabel has agents switched off (owner, 2026-12-10).
+    assertModuleOn(ctx, 'agents')
     const filter = applyAgentFilter(args.filter || {}, ctx);
     return await casinoReportingRepo.getCasinoAgentBreakdown({
       tenant: filter.tenant || ctx?.tenant || 'default',
@@ -779,6 +785,8 @@ export const reportingQueryResolvers = {
   matkaAgentBreakdown: async (_: any, args: any, ctx: any) => {
     requireReadPermission(ctx, 'reporting.matka', 'view')
     requireAgentDomain(ctx, 'matka')
+    // A per-agent report: refused while the whitelabel has agents switched off (owner, 2026-12-10).
+    assertModuleOn(ctx, 'agents')
     const filter = applyAgentFilter(args.filter || {}, ctx);
     return await matkaReportingRepo.getMatkaAgentBreakdown({
       tenant: filter.tenant || ctx?.tenant || 'default',

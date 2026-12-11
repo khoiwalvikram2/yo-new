@@ -76,6 +76,7 @@ export function ensureAgentCanMutate(ctx: any): void {
 import { getUserPermissions, aggregatePermissionPairs } from '@/repos/rbac/rbacRepo.js'
 import { getClientIp, getClientUserAgent } from '@src/utils/getClientIp.js'
 import { getFlatPermissionsThatGrantNested } from '@/config/nestedPermissions.js'
+import { MODULES_OFF_DOMAIN, isBlockedByModulesOff } from '@shared/access/adminModules.js'
 import { checkIpAllowed, listIpAllowlist } from '@/repos/adminSecurityRepo.js'
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js'
 import { deriveAgentPermissions, isAgentActive, canAgentLogin, agentAccessVerdict } from '@/domains/agents/services/AgentPermissionsService.js'
@@ -460,6 +461,10 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
  */
 export function hasPermission(perms: { domain: string; actions: string[] }[] | undefined, domain: string, action: string): boolean {
   if (!perms) return false
+  // 0. A module the caller's whitelabel has switched off (owner, 2026-12-10): refused whatever grants it. The marker
+  // is added by buildGraphqlContext (domains/common/moduleAccess.ts) and never to a Super Admin's list. The marker
+  // itself grants nothing.
+  if (domain === MODULES_OFF_DOMAIN || isBlockedByModulesOff(perms, domain)) return false
   // 1. Super Admin: all.* grants everything
   const all = perms.find(p => p.domain === 'all')
   if (all && (all.actions.includes('*') || all.actions.includes(action))) return true
@@ -540,6 +545,7 @@ export function requirePermission(ctx: any, domain: string, action: string): voi
 
 export function hasAgentPermission(perms: { domain: string; actions: string[] }[] | undefined, domain: string, action: string): boolean {
   if (!perms) return false
+  if (domain === MODULES_OFF_DOMAIN || isBlockedByModulesOff(perms, domain)) return false
   const p = perms.find(p => p.domain === domain)
   return !!p && (p.actions.includes(action) || p.actions.includes('*'))
 }

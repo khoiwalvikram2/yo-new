@@ -9,6 +9,8 @@ import {
 } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { NoProductReport } from './components/NoProductReport'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
@@ -99,9 +101,12 @@ function domainTone(dimension: string): StatusPillTone {
 }
 
 export default function ExposurePage() {
+  // Exposure is sports and matka; with both off for the whitelabel there is nothing to show (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const noProduct = modulesOff.includes('sports') && modulesOff.includes('matka')
   return (
     <RBACGuard required={[{ domain: 'reporting.exposure', actions: ['view'] }]} bypassForAgents>
-      <ExposurePageContent />
+      {noProduct ? <NoProductReport title="Exposure Report" /> : <ExposurePageContent />}
     </RBACGuard>
   )
 }
@@ -143,7 +148,8 @@ function ExposurePageContent() {
   })
 
   // An agent asks only for the totals of its allowed domains: the API refuses the others (SCO-07).
-  const { sportsSkipped, matkaSkipped } = exposureKpiSkips(selectedDomain, isAgent, agent?.allowedDomains)
+  const modulesOff = useModulesOff()
+  const { sportsSkipped, matkaSkipped } = exposureKpiSkips(selectedDomain, isAgent, agent?.allowedDomains, modulesOff)
   const {
     data: sportsKPIs,
     loading: sportsLoading,
@@ -235,8 +241,9 @@ function ExposurePageContent() {
     () => visibleExposureDomains(
       isAgent,
       agent?.allowedDomains ?? ['sports', 'casino', 'matka'],
+      modulesOff,
     ),
-    [agent?.allowedDomains, isAgent],
+    [agent?.allowedDomains, isAgent, modulesOff],
   )
   const domainOptions = useMemo<SegmentedOption<ExposureDomain>[]>(
     () => availableDomains.map((domain) => ({ value: domain, label: DOMAIN_LABELS[domain] })),

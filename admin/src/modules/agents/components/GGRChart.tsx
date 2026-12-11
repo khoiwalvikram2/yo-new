@@ -2,7 +2,9 @@ import { Card } from '@/ui/components/Card'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { Notice } from '@/ui/components/Notice'
-import type { GgrResult } from '../agentHomeModel'
+import { GGR_PRODUCT_SERIES, ggrChartRows, type GgrResult } from '../agentHomeModel'
+import { useProductsOn } from '@/shared/core/moduleAccessStore'
+import type { ProductModule } from '@/shared/core/adminModules'
 import styles from '../AgentHome.module.css'
 import {
   LineChart,
@@ -40,9 +42,17 @@ interface GGRChartProps {
   height?: number
 }
 
+/* Each product's line keeps its own colour slot whichever products are on. */
+const PRODUCT_LINE: Record<ProductModule, { className: string; stroke: string }> = {
+  sports: { className: styles.series0, stroke: 'var(--h-blu)' },
+  casino: { className: styles.series1, stroke: 'var(--h-red)' },
+  matka: { className: styles.series2, stroke: 'var(--h-grn)' },
+}
+
 export default function GGRChart({ agentId, periodFrom, periodTo, height = 300 }: GGRChartProps) {
   const { formatAmount, convertFromWhitelabelCurrency, getCurrencySymbol } = useCurrency()
   const { formatDate } = useFormatDate()
+  const products = useProductsOn()
   const { data, loading, error } = useQuery<GgrResult>(GGR_TRENDS_QUERY, {
     variables: { agentId, periodFrom, periodTo },
     skip: !agentId,
@@ -54,13 +64,7 @@ export default function GGRChart({ agentId, periodFrom, periodTo, height = 300 }
 
   const trends = data.reporting.ggrTrends
 
-  const chartData = trends.map((t: { date?: string; sportsGGR?: number; casinoGGR?: number; matkaGGR?: number; totalGGR?: number }) => ({
-    date: formatDate(t.date ?? '', 'MMM d'),
-    'Sports GGR': t.sportsGGR ?? 0,
-    'Casino GGR': t.casinoGGR ?? 0,
-    'Matka GGR': t.matkaGGR ?? 0,
-    'Total GGR': t.totalGGR ?? 0,
-  }))
+  const chartData = ggrChartRows(trends, products, (date) => formatDate(date, 'MMM d'))
 
   return (
     <Card title="GGR Trends Over Time">
@@ -73,9 +77,9 @@ export default function GGRChart({ agentId, periodFrom, periodTo, height = 300 }
             formatter={(value) => formatAmount(convertFromWhitelabelCurrency(toChartNumber(value)))}
           />
           <Legend />
-          <Line type="monotone" dataKey="Sports GGR" className={styles.series0} stroke="var(--h-blu)" fill="none" strokeWidth={2} />
-          <Line type="monotone" dataKey="Casino GGR" className={styles.series1} stroke="var(--h-red)" fill="none" strokeWidth={2} />
-          <Line type="monotone" dataKey="Matka GGR" className={styles.series2} stroke="var(--h-grn)" fill="none" strokeWidth={2} />
+          {products.map((product) => (
+            <Line key={product} type="monotone" dataKey={GGR_PRODUCT_SERIES[product].name} className={PRODUCT_LINE[product].className} stroke={PRODUCT_LINE[product].stroke} fill="none" strokeWidth={2} />
+          ))}
           <Line type="monotone" dataKey="Total GGR" className={styles.series3} stroke="var(--h-vio)" fill="none" strokeWidth={3} />
         </LineChart>
       </ResponsiveContainer></div>

@@ -2,6 +2,8 @@
  * options and counts, and every rule a table cell or export uses to turn a bet into text. Each function
  * keeps the legacy page's behaviour (BetListPage / BetListFiltersBar / BetListTable before Task 140). */
 import type { BetDomain, BetsPageFilters as BetsPageQueryFilters } from '@/lib/graphql/bets'
+import { productsOn, type AdminModule, type ProductModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 import type { ListboxOption } from '@/ui/components/Combobox'
 import { istDayOf } from '@/ui/components/istDate'
 import type { SelectOption } from '@/ui/components/Select'
@@ -225,6 +227,33 @@ export function isBetDomain(value: string): value is BetDomain {
   return BET_DOMAIN_OPTIONS.some((option) => option.value === value)
 }
 
+/* Owner 2026-12-10: a product switched off for the whitelabel is not offered, counted or named on the page. */
+
+/** The domain choices: All, then each product that is on. */
+export function betDomainOptions(off: readonly AdminModule[] = modulesOffNow()): (SelectOption & { value: BetDomain })[] {
+  return BET_DOMAIN_OPTIONS.filter((option) => option.value === 'ALL' || !off.includes(option.value.toLowerCase() as AdminModule))
+}
+
+/** The products whose count card shows, in their usual order. */
+export function betProductStats(off: readonly AdminModule[] = modulesOffNow()): ProductModule[] {
+  return productsOn(off)
+}
+
+const PRODUCT_LABELS: Record<ProductModule, string> = { sports: 'Sports', casino: 'Casino', matka: 'Matka' }
+
+/** The page's subtitle, naming only the products that are on. */
+export function betListSubtitle(off: readonly AdminModule[] = modulesOffNow()): string {
+  return `View and filter all bets across ${productsOn(off).map((p) => PRODUCT_LABELS[p]).join(', ')}`
+}
+
+/** The wallet and campaign columns follow the bonus and referral modules: both wallets off leaves only cash. */
+export function betModuleColumns(off: readonly AdminModule[] = modulesOffNow()): { wallet: boolean; campaign: boolean } {
+  return {
+    wallet: !(off.includes('bonuses') && off.includes('referrals')),
+    campaign: !off.includes('bonuses'),
+  }
+}
+
 // `matched` is the Open choice everywhere: the server reads it as pending+active for casino and matka, so an
 // open (or stuck) casino round can be listed, which the casino and matka lists could not offer.
 const STATUS_OPTIONS_ALL = ['matched', 'won', 'lost', 'void', 'cancelled', 'settled']
@@ -266,9 +295,14 @@ export interface BetListInitialState {
  * or carries a search: an open bet, or the one bet looked for, can be of any date, so those open with no date
  * bound.
  */
-export function betListStateFromSearch(params: URLSearchParams, today: string): BetListInitialState {
+export function betListStateFromSearch(
+  params: URLSearchParams,
+  today: string,
+  off: readonly AdminModule[] = modulesOffNow(),
+): BetListInitialState {
   const rawDomain = (params.get('domain') ?? '').toUpperCase()
-  const domain: BetDomain = isBetDomain(rawDomain) ? rawDomain : 'ALL'
+  // A link to a product that is off opens the whole list.
+  const domain: BetDomain = betDomainOptions(off).some((option) => option.value === rawDomain) ? (rawDomain as BetDomain) : 'ALL'
   const offered = new Set(betStatusOptions(domain).map((option) => option.value))
   const requested = params.getAll('status').flatMap((value) => value.split(',')).map((value) => value.trim().toLowerCase()).filter(Boolean)
   const status = [...new Set(requested.map((value) => (OPEN_STATUS_ALIASES.has(value) ? 'matched' : value)))].filter((value) => offered.has(value))
@@ -291,9 +325,17 @@ export const BET_WALLET_OPTIONS: readonly ListboxOption[] = [
   { value: 'referralBonus', label: 'Referral Bonus' },
 ]
 
-/** The wallet filter exists only where a wallet other than cash can place the bet. */
-export function showsBetWalletFilter(domain: BetDomain): boolean {
-  return domain === 'ALL' || domain === 'CASINO'
+/** The wallets on offer: cash, then the bonus and referral bonus wallets while their modules are on. */
+export function betWalletOptions(off: readonly AdminModule[] = modulesOffNow()): ListboxOption[] {
+  return BET_WALLET_OPTIONS.filter((option) =>
+    option.value === 'bonus' ? !off.includes('bonuses')
+    : option.value === 'referralBonus' ? !off.includes('referrals')
+    : true)
+}
+
+/** The wallet filter exists only where a wallet other than cash can place the bet, and one is on. */
+export function showsBetWalletFilter(domain: BetDomain, off: readonly AdminModule[] = modulesOffNow()): boolean {
+  return (domain === 'ALL' || domain === 'CASINO') && betWalletOptions(off).length > 1
 }
 
 /**
@@ -318,7 +360,13 @@ export function countActiveBetFilters(filters: BetsPageFilters, datePreset: BetD
  */
 export type BetAgentFilterMode = 'subAgents' | 'search' | 'none'
 
-export function betAgentFilterMode(isAgent: boolean, agentId: string | undefined): BetAgentFilterMode {
+export function betAgentFilterMode(
+  isAgent: boolean,
+  agentId: string | undefined,
+  off: readonly AdminModule[] = modulesOffNow(),
+): BetAgentFilterMode {
+  // Agents switched off: no agent filter at all.
+  if (off.includes('agents')) return 'none'
   if (isAgent && agentId) return 'subAgents'
   if (!isAgent) return 'search'
   return 'none'

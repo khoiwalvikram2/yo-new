@@ -7,6 +7,7 @@
 import { useMemo } from 'react'
 import { navigationData } from '@/components/sidebar/navigationData'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { getAgentNavigation, getNavigationForUser, type AgentAccount } from '@/shared/core/navigationUtils'
 import { useUIStore } from '@/shared/core/uiStore'
 import { toShellSections } from './panelRows'
@@ -19,6 +20,9 @@ export function useShellNavigation(): readonly ShellSection[] {
   const permissions = useAuthStore((s) => s.permissions)
   const roles = useAuthStore((s) => s.roles)
   const directorMode = useUIStore((s) => s.directorMode)
+  // The whitelabel's switched-off modules (owner 2026-12-10): a switch turned off or on again reaches the open
+  // menu without a reload. Empty for a Super Admin.
+  const modulesOff = useModulesOff()
 
   return useMemo(() => {
     // getNavigationForUser reads directorMode itself through useUIStore.getState() (navigationUtils.ts:516).
@@ -28,8 +32,8 @@ export function useShellNavigation(): readonly ShellSection[] {
     // Super Admin toggles core/whitelabel mode. Covered by the "recomputes when directorMode changes" test.
     void directorMode
     if (isAgent && agent) {
-      return toShellSections(getAgentNavigation(agent as AgentAccount, agent.allowedDomains))
+      return toShellSections(getAgentNavigation(agent as AgentAccount, agent.allowedDomains, modulesOff))
     }
-    return toShellSections(getNavigationForUser(navigationData, permissions, roles))
-  }, [isAgent, agent, permissions, roles, directorMode])
+    return toShellSections(getNavigationForUser(navigationData, permissions, roles, modulesOff))
+  }, [isAgent, agent, permissions, roles, directorMode, modulesOff])
 }

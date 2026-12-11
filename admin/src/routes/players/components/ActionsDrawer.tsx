@@ -24,6 +24,9 @@ import { chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } fr
 import { usePlayersUiStore } from '@/state/playersUiStore'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { playerListModuleView } from '../playersSearchModel'
+import { productsOn } from '@/shared/core/adminModules'
 
 // Helper function to check if player is a credit player
 const isCreditPlayer = (playerType: string | undefined | null): boolean => {
@@ -64,6 +67,11 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
   const canViewCredit = !!agent || hasPermissionWithNested(permissions, 'players.credit', 'view')
   const mask = '••••'
   const isSharingAgent = agent?.schemeType === 'SHARING'
+  // A module switched off for the whitelabel takes its figures and sections with it (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const modules = playerListModuleView(modulesOff)
+  const anyProductOn = productsOn(modulesOff).length > 0
+  const agentsOn = !modulesOff.includes('agents')
 
   // UI-only scaffold state
   const [dailyStakeLimit, setDailyStakeLimit] = useState<number | null>(null)
@@ -272,7 +280,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
     <Drawer title="Player Actions" open={open && !moveOpen} onOpenChange={next => { if (!next) close() }} size="lg" footer={<div className={styles.row}><p className={styles.secondary}>Manage player account settings, limits, and wallet controls</p><Button size="sm" onClick={close}>Close</Button></div>}>
       {drawerLoading && !effectiveUser ? <LoadingState label="Loading player data" /> : effectiveUser ? <div className={styles.stack}>
         <div className={styles.row}><div className={styles.person}><Avatar name={effectiveUser.name} hue="auto" /><div><div className={styles.name}>{effectiveUser.name || effectiveUser.username || 'Player'}</div><p className={styles.secondary}>{effectiveUser.email || effectiveUser.phone || (effectiveUser.username ? '@' + effectiveUser.username : 'No contact info')}</p></div></div><StatusPill tone={effectiveUser.status === 'ACTIVE' ? 'ok' : effectiveUser.status === 'SUSPENDED' ? 'neg' : 'neutral'}>{effectiveUser.status === 'ACTIVE' ? 'Active' : effectiveUser.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill></div>
-        {!isSharingAgent && <div><h3 className={styles.name}>{isCreditPlayer(effectiveUser.playerType) ? 'Chips' : 'Wallet Balance'}</h3><DescriptionList items={isCreditPlayer(effectiveUser.playerType) ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }]} /></div>}
+        {!isSharingAgent && <div><h3 className={styles.name}>{isCreditPlayer(effectiveUser.playerType) ? 'Chips' : 'Wallet Balance'}</h3><DescriptionList items={isCreditPlayer(effectiveUser.playerType) ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, ...(modules.exposure ? [{ term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }] : []), ...(modules.bonus ? [{ term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }] : [])]} /></div>}
         {drawerLoading && <Notice tone="info">Refreshing player data…</Notice>}
           {/* Content Area */}
           <div className={styles.stack}>
@@ -316,8 +324,8 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
               </div>
             )}
 
-            {/* Betting Controls */}
-            <div className={styles.stack}>
+            {/* Betting Controls: none while every product is off for the whitelabel */}
+            {anyProductOn && <div className={styles.stack}>
               <Section
                 id="betting-controls"
                 title="Betting Controls"
@@ -332,7 +340,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
                   setSavingFlag={setSavingFlag}
                 />
               </Section>
-            </div>
+            </div>}
 
             {/* Limits */}
             <div className={styles.stack}>
@@ -371,8 +379,8 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
               <div className={styles.stack}>
                 <Section
                   id="wallet"
-                  title="Wallet & Bonus"
-                  subtitle="Financial controls and bonus management"
+                  title={modules.bonus ? 'Wallet & Bonus' : 'Wallet'}
+                  subtitle={modules.bonus ? 'Financial controls and bonus management' : 'Financial controls'}
                   icon={<IconWallet className={styles.stack} />}
                   openSection={drawerUi.openSection}
                   setOpenSection={setOpenSection}
@@ -392,7 +400,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
             )}
 
             {/* Commission Info - Only for commission agent players */}
-            {isCommissionPlayer(effectiveUser?.playerType) && (
+            {agentsOn && isCommissionPlayer(effectiveUser?.playerType) && (
               <div className={styles.stack}>
                 <Section
                   id="commission"
@@ -408,7 +416,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
             )}
 
             {/* Sharing Info - Only for sharing agent players, hidden when sharing agent is logged in */}
-            {!isSharingAgent && isSharingAgentPlayer(effectiveUser?.playerType) && (
+            {agentsOn && !isSharingAgent && isSharingAgentPlayer(effectiveUser?.playerType) && (
               <div className={styles.stack}>
                 <Section
                   id="sharing"

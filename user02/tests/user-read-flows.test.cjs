@@ -55,6 +55,23 @@ test('open-event bets ignore late event and account responses, retain current re
   assert.equal(view.container.textContent, ''); assert.equal(calls.length, 4);
 });
 
+test('open bets hand back the same empty list on every render while there is nothing to show', () => {
+  // The event page copies this list into state in an effect keyed on it. A fresh [] on each render re-ran that
+  // effect forever ("Maximum update depth exceeded"), and the endless updates kept React Router's navigation from
+  // committing: clicking another link changed the URL but the event page stayed until a reload.
+  const signedOut = { user: null, isAuthenticated: false, isHydrating: false };
+  const load = loader({ '@/lib/auth': { useAuth: () => signedOut }, '@/lib/api/user': { getUserBets: () => new Promise(() => {}) } }, baseGlobals);
+  const { useOpenBets } = load('src/hooks/useOpenBets.ts');
+  const seen = [];
+  function Probe({ tick }) { seen.push(useOpenBets({ eventId: 'event' }).data); return React.createElement('div', null, String(tick)); }
+  const view = render(React.createElement(Probe, { tick: 1 }));
+  view.rerender(React.createElement(Probe, { tick: 2 }));
+  view.rerender(React.createElement(Probe, { tick: 3 }));
+  assert.ok(seen.length >= 3, 'the probe rendered three times');
+  assert.ok(seen.every(list => list === seen[0]), 'every render got the very same array');
+  assert.equal(seen[0].length, 0);
+});
+
 test('My Bets reloads for a different authenticated owner and retries failed reads without reloading the page', async () => {
   const owner = auth(), pending = [], calls = [];
   const MyBets = loader({ ...common, '@/lib/auth': { useAuth: () => owner }, '@/lib/api/user': { getUserBets: input => {

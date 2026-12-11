@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { ApolloLink, InMemoryCache, Observable, type FetchResult, type Operation } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { AGENT_PARENT, agentResponse, type AgentFixtureOptions } from '../../../test/agentPreviewData'
 import CreatePage from './CreatePage'
 import EditPage from './EditPage'
@@ -50,6 +51,7 @@ function page(edit = false) {
 }
 beforeEach(() => { calls = []; options = {}; override = undefined; held = new Map(); holding = new Set(); poolAvailable = 5000; state.allowed = true; state.agent = undefined; state.roles = []; state.guards = []; vi.clearAllMocks() })
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(new RegExp(`^${label}\\s*\\*?$`)), { target: { value } }) }
+afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 const username = () => screen.getByLabelText('Username', { exact: false }) as HTMLInputElement
 const create = () => fireEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
 const update = () => fireEvent.click(screen.getByRole('button', { name: 'Update Agent' }))
@@ -295,6 +297,19 @@ describe('Agent Create/Edit, one page', () => {
     // The rate is unchanged (10%), so it is not sent again (AGE-18): each re-send added an identical rate row.
     assert.equal(calls.some((call) => call.name === 'SetCommissionConfig'), false)
     assert.equal(calls.some((call) => call.name === 'CheckAgentUsernameAvailable'), false, 'a name that cannot change is not looked up')
+  })
+  test('a product switched off for the whitelabel is hidden on edit and saved back unchanged (owner 2026-12-10)', async () => {
+    useModuleAccessStore.getState().setModulesOff(['matka'])
+    override = (operation) => operation.operationName === 'AgentProfile'
+      ? { data: { agents: { __typename: 'AgentsQuery', agentProfile: { __typename: 'AgentAccount', id: 'edit-1', username: 'existing_agent', phone: null, schemeType: 'COMMISSION', allowedDomains: ['sports', 'matka'], status: 'ACTIVE', parentAgentId: null, levelIndex: 1, tallyEnabled: false, tallyDomains: [], commissionRates: [{ __typename: 'AgentDomainRate', domain: 'sports', rate: 10 }], sharingRates: [] } } } }
+      : undefined
+    page(true); await screen.findByLabelText('Username', { exact: false })
+    assert.equal(screen.queryByRole('checkbox', { name: 'Matka' }) === null, true, 'no Matka choice')
+    assert.equal(screen.queryByLabelText('Matka commission rate', { exact: false }) === null, true, 'no Matka rate')
+    assert.equal((screen.getByRole('checkbox', { name: 'Sports' }) as HTMLInputElement).checked, true)
+    update(); await screen.findByText('Agent list')
+    assert.deepEqual((inputOf('UpdateAgent') as { allowedDomains: string[] }).allowedDomains, ['sports', 'matka'])
+    assert.equal(calls.some((call) => call.name === 'SetCommissionConfig'), false)
   })
   test('edit changes the account status', async () => {
     page(true); await screen.findByLabelText('Username', { exact: false })

@@ -1,5 +1,8 @@
 import { format } from 'date-fns'
 import { isDayString, istDayEnd, istDayOf, istDayStart } from '@/ui/components/istDate'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { withoutOffModuleOptions } from './reportProducts'
 
 /* /reporting/exports — the Export Center's logic without React (page migration C, W3 Task 128).
  *
@@ -606,6 +609,26 @@ export interface ExportTypeAccess {
   search: string
   /** The admin's permission check (hasPermissionWithNested over its permissions); absent, no type is held back. */
   can?: (domain: string, action: string) => boolean
+  /** The modules switched off for the whitelabel (default: the signed-in user's). */
+  off?: readonly AdminModule[]
+}
+
+/**
+ * The module each module-owned export type belongs to. Owner 2026-12-10: a type of a module switched off for
+ * the whitelabel is not offered, whatever the caller holds.
+ */
+export const EXPORT_TYPE_MODULES: Readonly<Record<string, AdminModule>> = {
+  'sports-bets': 'sports',
+  'sports-kpis': 'sports',
+  'casino-bets': 'casino',
+  'casino-kpis': 'casino',
+  'matka-bets': 'matka',
+  'matka-kpis': 'matka',
+  agents: 'agents',
+  subagents: 'agents',
+  commission: 'agents',
+  settlement: 'agents',
+  'bonus-campaigns': 'bonuses',
 }
 
 /**
@@ -632,11 +655,16 @@ export function availableExportTypes({
   category,
   search,
   can,
+  off = modulesOffNow(),
 }: ExportTypeAccess): ExportType[] {
   const scheme = agentSchemeType?.toLowerCase() as ExportAgentScheme | undefined
   let filtered = EXPORT_TYPES.filter((type) => {
     // Only show types supported by backend (avoid "Unsupported report type" failed jobs)
     if (!BACKEND_SUPPORTED_EXPORT_TYPE_IDS.has(type.id)) return false
+
+    // Nor a type of a module switched off for the whitelabel.
+    const owner = EXPORT_TYPE_MODULES[type.id]
+    if (owner && off.includes(owner)) return false
 
     if (isAgent) {
       // The agent allow-list: the type must name the agent's scheme...
@@ -672,7 +700,16 @@ export function availableExportTypes({
     )
   }
 
-  return filtered
+  // A filter offers no option named after a module that is off (a domain filter's Sports, Casino, Agents).
+  if (off.length === 0) return filtered
+  return filtered.map((type) => (type.filters
+    ? {
+        ...type,
+        filters: type.filters.map((filter) => (filter.options
+          ? { ...filter, options: [...withoutOffModuleOptions(filter.options, off)] }
+          : filter)),
+      }
+    : type))
 }
 
 export interface ExportTypeGroup {

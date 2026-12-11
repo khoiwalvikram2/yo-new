@@ -41,6 +41,7 @@ import {
   CREDIT_PLAYER_REFERRAL_MESSAGE,
   isCreditPlayerUser,
 } from '../services/playerCreditState.js'
+import { playerModuleOff } from '../playerModuleGate.js'
 
 function metaOk(message = 'ok') {
   return { code: 200, message }
@@ -318,6 +319,8 @@ export const userAppMutationResolvers = {
   },
   activateBonus: async (_: unknown, args: { bonusId: string }, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
+    const bonusesOff = await playerModuleOff(ctx.auth.tenant, 'bonuses')
+    if (bonusesOff) return { meta: bonusesOff, data: [] }
     const bonusId = Number(args.bonusId)
     if (isNaN(bonusId)) return { meta: { code: 400, message: 'Invalid bonus ID' }, data: [] }
     const data = await activateBonusAward(bonusId, ctx.auth.userId, ctx.auth.tenant)
@@ -330,11 +333,15 @@ export const userAppMutationResolvers = {
   },
   claimBonus: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
+    const bonusesOff = await playerModuleOff(ctx.auth.tenant, 'bonuses')
+    if (bonusesOff) return { meta: bonusesOff, data: [] }
     const data = await claimBonusAward(ctx.auth.userId, ctx.auth.tenant)
     return { meta: metaOk('Bonus claimed'), data }
   },
   redeemBonusCode: async (_: unknown, args: { code: string }, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
+    const bonusesOff = await playerModuleOff(ctx.auth.tenant, 'bonuses')
+    if (bonusesOff) return { meta: bonusesOff, data: [] }
     try {
       const data = await redeemBonusCode(args.code, ctx.auth.userId, ctx.auth.tenant)
       return { meta: metaOk('Bonus code redeemed successfully'), data }
@@ -344,6 +351,8 @@ export const userAppMutationResolvers = {
   },
   claimBonusCampaign: async (_: unknown, args: { campaignId: string }, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
+    const bonusesOff = await playerModuleOff(ctx.auth.tenant, 'bonuses')
+    if (bonusesOff) return { meta: bonusesOff, data: [] }
     const campaignId = Number(args.campaignId)
     if (isNaN(campaignId)) return { meta: { code: 400, message: 'Invalid campaign ID' }, data: [] }
     try {
@@ -355,6 +364,8 @@ export const userAppMutationResolvers = {
   },
   switchBonus: async (_: unknown, args: { newBonusId: string }, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
+    const bonusesOff = await playerModuleOff(ctx.auth.tenant, 'bonuses')
+    if (bonusesOff) return { meta: bonusesOff, data: [] }
     const newBonusId = Number(args.newBonusId)
     if (isNaN(newBonusId)) return { meta: { code: 400, message: 'Invalid bonus ID' }, data: [] }
     try {
@@ -438,6 +449,8 @@ export const userAppMutationResolvers = {
   },
   claimReferralBonus: async (_: unknown, _args: { amount: number }, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: null }
+    const referralsOff = await playerModuleOff(ctx.auth.tenant, 'referrals')
+    if (referralsOff) return { meta: referralsOff, data: null }
     try {
       // Credit players cannot take cash out, so a referral payout would be money that can never leave.
       if (await isCreditPlayerUser(ctx.auth.userId, ctx.auth.tenant)) {
@@ -465,6 +478,8 @@ export const userAppMutationResolvers = {
     if (!code) {
       return { code: 400, message: 'Referral code is required' }
     }
+    const referralsOff = await playerModuleOff(ctx.auth?.requestTenant ?? 'default', 'referrals')
+    if (referralsOff) return referralsOff
     const request = (ctx as { request?: { headers?: Record<string, string>; ip?: string } }).request
     const headers = request?.headers ?? {}
     const ip = (request?.ip ?? headers['x-forwarded-for'] ?? headers['x-real-ip'] ?? '').toString().trim().split(',')[0]

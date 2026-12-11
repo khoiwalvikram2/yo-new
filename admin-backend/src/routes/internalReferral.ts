@@ -3,6 +3,14 @@ import { referralIntegrationService } from '@src/services/referrals/referralInte
 import { getEnv } from '@src/config/env.js'
 import { getWhitelabelCurrency } from '@src/shared/whitelabelConfig.js'
 import type { CurrencyCode } from '@src/types/currency.js'
+import { getModulesOff } from '@src/domains/common/moduleAccess.js'
+
+/**
+ * The answer while the whitelabel has referrals switched off (owner, 2026-12-10): no new earnings, and a 200 so the
+ * player site does not retry. A reversal is not skipped: earnings paid before the switch must still be taken back.
+ */
+const REFERRALS_OFF = { success: true, skipped: 'referrals off' } as const
+const referralsOff = async (tenant: string) => (await getModulesOff(tenant)).includes('referrals')
 
 export async function registerInternalReferralRoutes(app: FastifyInstance) {
   const env = getEnv() as { INTERNAL_API_KEY?: string }
@@ -19,6 +27,7 @@ export async function registerInternalReferralRoutes(app: FastifyInstance) {
     if (!tenant || typeof refereeId !== 'number') {
       return reply.status(400).send({ success: false, message: 'tenant and refereeId required' })
     }
+    if (await referralsOff(tenant)) return REFERRALS_OFF
     try {
       const currency = await getWhitelabelCurrency(tenant)
       await referralIntegrationService.processSignupForReferee(tenant, refereeId, (currency ?? 'INR') as CurrencyCode)
@@ -47,6 +56,7 @@ export async function registerInternalReferralRoutes(app: FastifyInstance) {
     if (!['sports', 'casino', 'matka'].includes(domain)) {
       return reply.status(400).send({ success: false, message: 'domain must be sports, casino, or matka' })
     }
+    if (await referralsOff(tenant)) return REFERRALS_OFF
     try {
       await referralIntegrationService.handleBetSettlement(
         tenant,

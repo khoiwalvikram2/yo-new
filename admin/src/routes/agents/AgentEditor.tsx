@@ -9,6 +9,7 @@ import { useForm } from '@/ui/form/useForm'
 import type { Path } from '@/ui/form/paths'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { agentEditorSchema, agentEditorValues, type AgentRecord, type AgentEditorValues } from './agentEditorModel'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import BasicInfo from './components/BasicInfo'
 import SchemeConfig from './components/SchemeConfig'
 import styles from './AgentEditor.module.css'
@@ -26,7 +27,9 @@ export function AgentEditor({ record, onSave }: { record?: AgentRecord; onSave: 
   const navigate = useNavigate()
   const eyebrow = usePageEyebrow()
   const isEdit = Boolean(record)
-  const schema = useMemo(() => agentEditorSchema(isEdit), [isEdit])
+  // The rate checks skip a product switched off for the whitelabel: its field is not on screen (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const schema = useMemo(() => agentEditorSchema(isEdit, modulesOff), [isEdit, modulesOff])
   const form = useForm({ schema, initialValues: agentEditorValues(record), onSubmit: onSave })
   const formRef = useRef(form)
   formRef.current = form

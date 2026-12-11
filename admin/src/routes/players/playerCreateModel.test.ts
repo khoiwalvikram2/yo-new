@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { USERNAME_MAX, adminPlayerInput, agentPlayerInput, cleanUsername, givesOpeningChips, needsPhone, playerCreateSchema, playerCreateValues, phoneAvailabilityValue, usernameProblem } from './playerCreateModel'
+import { PLAYER_TYPES, playerTypeOptions, USERNAME_MAX, adminPlayerInput, agentPlayerInput, cleanUsername, givesOpeningChips, needsPhone, playerCreateSchema, playerCreateValues, phoneAvailabilityValue, usernameProblem } from './playerCreateModel'
 const filled = { name: 'Alice', username: 'alice99', phone: '9876543210', password: 'fake-pass-1' }
 describe('player create contracts', () => {
   test('the username box keeps small letters and digits only: capitals become small, a space or anything else is dropped', () => {
@@ -141,4 +141,9 @@ describe('player create contracts', () => {
     assert.equal(message(false, 'seven77'), 'Password must be at least 8 characters'); assert.equal(message(true, '123456'), 'Password must be at least 8 characters')
     assert.equal(message(false, 'fake-pass-1'), undefined); assert.equal(message(true, 'fake-pass-1'), undefined)
   })
+})
+
+test('agents switched off for the whitelabel (owner 2026-12-10): no agent player type to pick', () => {
+  assert.deepEqual(playerTypeOptions([]).map((t) => t.value), PLAYER_TYPES.map((t) => t.value))
+  assert.deepEqual(playerTypeOptions(['agents']).map((t) => t.value), ['REGULAR', 'WHITELABEL_CREDIT'])
 })

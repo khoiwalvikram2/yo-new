@@ -1,4 +1,4 @@
-import { describe, test, vi } from 'vitest'
+import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IconPoint } from '@tabler/icons-react'
@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import type { ShellRow, ShellRowEntry, ShellSection } from './shellTypes'
 import { AppShell } from './AppShell'
 import { usePageEyebrow } from './PageEyebrowContext'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 
 function row(sectionKey: string, sectionTitle: string, to: string, label: string): ShellRow {
   return {
@@ -221,5 +222,24 @@ describe('AppShell page eyebrow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Go to bets' }))
     await expectEyebrow('Trading')
+  })
+})
+
+/* Owner 2026-12-10: the shell is where a switched-off module's address is stopped, for every route group at once. */
+describe('AppShell and the whitelabel module switches', () => {
+  afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
+
+  test("a switched-off module's page does not mount; the shell around it stays", async () => {
+    useModuleAccessStore.getState().setModulesOff(['casino'])
+    renderShell('/casino/management')
+    await screen.findByText('Casino is switched off for this site')
+    assert.equal(screen.queryByTestId('page-eyebrow') === null, true, 'the page mounted')
+    assert.equal(screen.queryByRole('navigation', { name: 'Section rail' }) !== null, true, 'the shell went')
+  })
+
+  test('the same address opens with the module on', async () => {
+    renderShell('/casino/management')
+    await screen.findByTestId('page-eyebrow')
+    assert.equal(screen.queryByText('Casino is switched off for this site') === null, true)
   })
 })

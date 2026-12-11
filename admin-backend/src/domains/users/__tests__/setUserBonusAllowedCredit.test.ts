@@ -102,3 +102,20 @@ describe('setUserBonusAllowed: no bonuses for credit players', () => {
 		await assert.rejects(() => call(999, true, adminCtx()), reachedWrite)
 	})
 })
+
+describe('the whitelabel has switched a module off (owner, 2026-12-10)', () => {
+	it('setUserBonusAllowed refuses while bonuses are off, before anything is read or written', async () => {
+		await assert.rejects(() => call(203, true, { ...adminCtx(), modulesOff: ['bonuses'] }), { message: 'Bonuses are switched off for this site.' })
+		assert.deepEqual(reads, [])
+		assert.equal(dbTouches, 0)
+	})
+
+	it("createPlayer refuses an agent's player or a credit player while agents are off, before anything is written", async () => {
+		const create = (playerType: string) =>
+			(usersMutationResolvers as any).createPlayer(null, { input: { playerType, username: 'offagentplayer1', name: 'x', phone: '9000000001', password: 'pw-123456', agentId: CREDIT_AGENT } }, { ...adminCtx(), modulesOff: ['agents'] })
+		for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT', 'SHARING_AGENT_PLAYER', 'COMMISSION_AGENT_PLAYER']) {
+			await assert.rejects(() => create(type), { message: 'Agents are switched off for this site.' }, type)
+		}
+		assert.equal(dbTouches, 0)
+	})
+})

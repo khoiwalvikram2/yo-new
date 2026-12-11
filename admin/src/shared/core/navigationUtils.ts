@@ -1,6 +1,8 @@
 import type { NavigationSection, NavItem, NavChild, PermissionRequirement } from '../../components/sidebar/navigationData'
 import { useUIStore } from './uiStore'
 import { hasPermissionWithNested } from './nestedPermissionMapping'
+import { allowedDomainsOn, isDomainInModules, moduleOfPath, productsOn, type AdminModule } from './adminModules'
+import { modulesOffNow } from './moduleAccessStore'
 
 export interface AgentAccount {
 	id: string
@@ -19,17 +21,21 @@ export type UserRole = 'super_admin' | 'admin' | 'manager' | 'operator' | 'viewe
 /**
  * Filters navigation data for agents based on their allowedDomains and scheme type
  * Different navigation for Commission vs Sharing agents
+ * `modulesOff`: the whitelabel's switched-off modules (owner 2026-12-10); a product off leaves the agent's allowed
+ * domains, and referrals off takes the Referrals item. Defaults to the store's current value.
  */
 export function getAgentNavigation(
 	agent: AgentAccount,
-	allowedDomains: string[]
+	allowedDomains: string[],
+	modulesOff: readonly AdminModule[] = modulesOffNow()
 ): Record<string, NavigationSection> {
 	const filtered: Record<string, NavigationSection> = {}
-	
+
 	// Safety check: ensure allowedDomains is an array
 	if (!Array.isArray(allowedDomains)) {
 		allowedDomains = []
 	}
+	allowedDomains = allowedDomainsOn(allowedDomains, modulesOff)
 
 	const isCommissionAgent = agent.schemeType === 'COMMISSION'
 	const isSharingAgent = agent.schemeType === 'SHARING' || agent.schemeType === 'CREDIT'
@@ -86,14 +92,16 @@ export function getAgentNavigation(
 		})
 	}
 
-	// Bet List - show for all agents (data is scoped to their players by backend)
-	tradingItems.push({
-		key: 'bets',
-		to: '/bets',
-		icon: 'fa-solid fa-list-check',
-		label: 'Bet List',
-		subtitle: 'My players\' bets',
-	})
+	// Bet List - show for all agents (data is scoped to their players by backend), while any product is on
+	if (productsOn(modulesOff).length > 0) {
+		tradingItems.push({
+			key: 'bets',
+			to: '/bets',
+			icon: 'fa-solid fa-list-check',
+			label: 'Bet List',
+			subtitle: 'My players\' bets',
+		})
+	}
 
 	if (tradingItems.length > 0) {
 		filtered.trading = {
@@ -157,7 +165,7 @@ export function getAgentNavigation(
 
 	// 4. Marketing & Engagement - Referrals + Bonuses (Bonus reports under Bonus section)
 	const marketingItems: NavItem[] = []
-	if (agent.schemeType === 'SHARING' || agent.schemeType === 'COMMISSION') {
+	if ((agent.schemeType === 'SHARING' || agent.schemeType === 'COMMISSION') && !modulesOff.includes('referrals')) {
 		marketingItems.push({
 			key: 'referrals',
 			to: '/agent/referral',
@@ -309,18 +317,77 @@ export function getAgentNavigation(
 		items: reportingItems,
 	}
 
-	return filtered
+	return withoutModulesOff(filtered, modulesOff)
+}
+
+function pathOf(to: string): string {
+	return to.split(/[?#]/)[0]
+}
+
+function requirementList(requirement: NavItem['permissions']): readonly PermissionRequirement[] {
+	if (!requirement) return []
+	return Array.isArray(requirement) ? (requirement as readonly PermissionRequirement[]) : [requirement as PermissionRequirement]
+}
+
+/**
+ * The navigation without what the whitelabel's switched-off modules own (owner 2026-12-10): every row whose page
+ * belongs to an off module (MODULE_ROUTE_PREFIXES) or whose permission does, whatever showed it (a role rule such as
+ * the Chips link, a forced Settlements or Security entry). A group keeps the rows left and opens on the first of them
+ * when the module filter took its own page; a group or section left empty goes. A Super Admin's list is empty.
+ */
+export function withoutModulesOff(
+	navigation: Record<string, NavigationSection>,
+	modulesOff: readonly AdminModule[]
+): Record<string, NavigationSection> {
+	if (modulesOff.length === 0) return navigation
+	const pathOff = (to: string) => {
+		const module = moduleOfPath(pathOf(to))
+		return module !== null && modulesOff.includes(module)
+	}
+	const domainOff = (domain: string) => isDomainInModules(domain, modulesOff)
+	const childOff = (child: NavChild) => pathOff(child.to) || (child.permissions !== undefined && domainOff(child.permissions.domain))
+	const itemOff = (item: NavItem) => {
+		const required = requirementList(item.permissions)
+		return required.length > 0 && required.every((r) => domainOff(r.domain))
+	}
+
+	const result: Record<string, NavigationSection> = {}
+	for (const [key, section] of Object.entries(navigation)) {
+		if (!('items' in section)) {
+			if (!pathOff(section.to)) result[key] = section
+			continue
+		}
+		const items = section.items
+			.map((item): NavItem | null => {
+				if (itemOff(item)) return null
+				if (!item.children) return pathOff(item.to) ? null : item
+				const children = item.children.filter((child) => !childOff(child))
+				if (children.length === 0) return null
+				if (children.length === item.children.length && !pathOff(item.to)) return item
+				const to = children.some((child) => child.to === item.to) ? item.to : children[0].to
+				return { ...item, to, children }
+			})
+			.filter((item): item is NavItem => item !== null)
+		if (items.length > 0) result[key] = { ...section, items }
+	}
+	return result
 }
 
 /**
  * Check if user has required permissions.
  * Uses nested RBAC: supports exact (nested or flat) match and flat→nested backward compat.
+ * A list of requirements is met by any one of them.
  */
 export function hasRequiredPermissions(
-	requirement: PermissionRequirement | undefined,
+	requirementOrList: PermissionRequirement | readonly PermissionRequirement[] | undefined,
 	userPermissions: UserPermission[]
 ): boolean {
-	if (!requirement) return true
+	if (!requirementOrList) return true
+	if (Array.isArray(requirementOrList)) {
+		const list = requirementOrList as readonly PermissionRequirement[]
+		return list.length === 0 || list.some(one => hasRequiredPermissions(one, userPermissions))
+	}
+	const requirement = requirementOrList as PermissionRequirement
 
 	const mode = requirement.mode || 'OR'
 	if (mode === 'AND') {
@@ -515,11 +582,14 @@ export function getPrimaryRole(roles: string[]): UserRole {
  * Combines permission filtering and role-based sorting
  * CRITICAL: Only applies Super Admin mode filtering for Super Admin role
  * Whitelabel Admin and Agents use existing navigation logic (UNCHANGED)
+ * Last, everything the whitelabel's switched-off modules own goes (withoutModulesOff); `modulesOff` defaults to the
+ * store's current value, which is empty for a Super Admin.
  */
 export function getNavigationForUser(
 	navigation: Record<string, NavigationSection>,
 	userPermissions: UserPermission[],
-	userRoles: string[]
+	userRoles: string[],
+	modulesOff: readonly AdminModule[] = modulesOffNow()
 ): Record<string, NavigationSection> {
 	// CRITICAL: Check if user is Super Admin
 	const isSuperAdmin = userRoles.some(role =>
@@ -837,6 +907,9 @@ export function getNavigationForUser(
 			}
 		}
 	}
+
+	// Nothing a switched-off module owns, including the entries forced in above (Settlements, the Chips role rule)
+	filtered = withoutModulesOff(filtered, modulesOff)
 
 	// Then sort by role priority
 	const primaryRole = getPrimaryRole(userRoles)

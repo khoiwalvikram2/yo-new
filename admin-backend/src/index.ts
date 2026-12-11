@@ -8,6 +8,8 @@ import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
 import { getCurrentWhitelabel } from '@src/stores/whitelabelStore.js'
 import { buildAuthContext } from '@src/domains/common/auth.js'
+import { getModulesOff, isExemptFromModuleSwitches, applyModuleSwitches } from '@src/domains/common/moduleAccess.js'
+import type { AdminModule } from '@shared/access/adminModules.js'
 import { connectionInitHeaders } from '@src/domains/common/guardSubscriptions.js'
 import { buildCrmAuthContext } from '@src/domains/crm/services/CrmAuthService.js'
 import { getAppConfig } from '@src/config/app.js'
@@ -231,7 +233,7 @@ async function buildGraphqlContext(request: any, reply?: any) {
     const crmAuth = await buildCrmAuthContext(request, tenant)
 
     const loaders = createLoaders(tenant)
-    return {
+    const ctx = {
       request,
       reply,
       ...auth,
@@ -243,6 +245,11 @@ async function buildGraphqlContext(request: any, reply?: any) {
       tenant,
       loaders,
     }
+    // The whitelabel's module switches bind its own staff and agents (owner, 2026-12-10): an off module's
+    // permission domains are refused, an agent loses its off products, and agents' sessions end while agents
+    // are off. A Super Admin, a CRM user and an anonymous caller are left alone (domains/common/moduleAccess.ts).
+    const modulesOff = isExemptFromModuleSwitches(ctx as any) ? [] : await getModulesOff(tenant)
+    return applyModuleSwitches(ctx as any, modulesOff) as typeof ctx & { modulesOff: AdminModule[] }
 }
 
 await registerHealthRoutes(app)

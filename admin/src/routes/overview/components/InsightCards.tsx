@@ -6,6 +6,7 @@ import { DASHBOARD_INSIGHTS_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
 import { ROUTES } from '@/shared/core/constants'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { filterProductsOn, useModuleOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import type { Accent } from '@/ui/components/accent'
 import { Card } from '@/ui/components/Card'
 import { Skeleton } from '@/ui/components/Skeleton'
@@ -72,6 +73,13 @@ const PRODUCT: Record<Product, { label: string; accent: Accent; icon: ReactNode 
 
 const OUTCOME: Record<string, string> = { open: 'Open', won: 'Won', lost: 'Lost', settled: 'Settled', void: 'Void' }
 
+/** The rows of products still on: a whitelabel's switched-off product leaves no row here (owner 2026-12-10). */
+function useOnProducts<T extends { product: string }>(rows: readonly T[]): T[] {
+  const off = useModulesOff()
+  const on = new Set(filterProductsOn(rows.map((row) => row.product), off))
+  return rows.filter((row) => on.has(row.product))
+}
+
 function useInsights() {
   const { getDateRangeForQuery, filters } = useDashboardStore()
   const { data, loading, error } = useQuery(DASHBOARD_INSIGHTS_QUERY, {
@@ -106,7 +114,7 @@ function Empty({ children }: { children: ReactNode }) {
 export function TopRiskEventsCard() {
   const { insights, pending, error } = useInsights()
   const money = useWholeMoney()
-  const events = insights?.riskEvents ?? []
+  const events = useOnProducts(insights?.riskEvents ?? [])
   const total = insights?.openExposure ?? 0
   return (
     <Card
@@ -156,8 +164,10 @@ export function BigBetsCard() {
   const { insights, pending, error, period } = useInsights()
   const money = useWholeMoney()
   const { formatDateTime } = useFormatDate()
-  const bets = insights?.bigBets ?? []
+  const bets = useOnProducts(insights?.bigBets ?? [])
   const winners = insights?.topWinners ?? []
+  // With agents off, no player is named with an agent.
+  const agentsOn = useModuleOn('agents')
   return (
     <Card title="Big Bets & Winners" sub={`${period} · every product`} body="flush">
       {error ? <Empty>Big bets could not be loaded: {error.message}</Empty> : (
@@ -175,7 +185,7 @@ export function BigBetsCard() {
                       <span className={styles.body}>
                         <span className={styles.name}>
                           <DashboardPlayerName userId={bet.userId} username={bet.username} linkClassName={styles.player} />
-                          {bet.agent ? <span className={styles.agent}> · {bet.agent}</span> : null}
+                          {agentsOn && bet.agent ? <span className={styles.agent}> · {bet.agent}</span> : null}
                         </span>
                         <span className={styles.sub} title={bet.label ?? undefined}>
                           {[bet.label ?? product.label, formatDateTime(bet.placedAt)].join(' · ')}
@@ -201,7 +211,7 @@ export function BigBetsCard() {
                     <span className={styles.body}>
                       <span className={styles.name}>
                         <DashboardPlayerName userId={winner.userId} username={winner.username} linkClassName={styles.player} />
-                        {winner.agent ? <span className={styles.agent}> · {winner.agent}</span> : null}
+                        {agentsOn && winner.agent ? <span className={styles.agent}> · {winner.agent}</span> : null}
                       </span>
                       <span className={styles.sub}>{`${plural(winner.bets, 'bet')} · ${money(winner.staked)} staked`}</span>
                     </span>

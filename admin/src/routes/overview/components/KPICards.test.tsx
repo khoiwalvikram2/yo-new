@@ -7,6 +7,7 @@ import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { DrilldownContext, type DrillRequest } from './drilldownContext'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { KPICards } from './KPICards'
 
 const mocks = vi.hoisted(() => ({ useQuery: vi.fn() }))
@@ -30,7 +31,10 @@ vi.mock('@/shared/core/CurrencyContext', () => ({
   }),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  useModuleAccessStore.getState().setModulesOff([])
+})
 
 /* Gross Revenue 5,000 (GGR 2,000 + commission 3,000); Net GGR -1,500 (2,000 - 3,000 - bonus 500). */
 const KPIS = {
@@ -56,5 +60,27 @@ describe('KPI cards', () => {
       { kind: 'net_ggr', title: 'Net GGR' },
       { kind: 'turnover_players', title: 'Turnover by player' },
     ])
+  })
+
+  test('with agents, bonuses and casino off: no commission split, no commission, bonus or casino tooltip lines (owner 2026-12-10)', () => {
+    useModuleAccessStore.getState().setModulesOff(['casino', 'agents', 'bonuses'])
+    mocks.useQuery.mockReturnValue({ data: { overviewKPIs: { ...KPIS, casinoGGR: 400, casinoTurnover: 1000 }, dashboardTrends: [] }, loading: false })
+    render(
+      <DrilldownContext.Provider value={() => {}}>
+        <KPICards />
+      </DrilldownContext.Provider>,
+    )
+    // The figures stay as the server sends them.
+    assert.ok(screen.getByRole('button', { name: 'INR 5000' }))
+    assert.ok(screen.queryByText(/^Commission \d+%$/) === null, 'absent: commission split')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 5000' }))
+    assert.ok(screen.queryByText('+ Agent commission') === null, 'absent: + Agent commission')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 2000' }))
+    assert.ok(screen.getAllByText('Sports').length > 0, 'the GGR tooltip opened')
+    assert.ok(screen.queryByText('Casino') === null, 'absent: Casino')
+    fireEvent.focus(screen.getByRole('button', { name: '-INR 1500' }))
+    assert.ok(screen.getAllByText('Net GGR').length > 1, 'the Net GGR tooltip opened')
+    assert.ok(screen.queryByText('− Agent commission') === null, 'absent: − Agent commission')
+    assert.ok(screen.queryByText('− Bonus payouts') === null, 'absent: − Bonus payouts')
   })
 })

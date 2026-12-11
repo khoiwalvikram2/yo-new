@@ -7,19 +7,20 @@ import { FilterBar } from '@/ui/components/FilterBar'
 import { MultiSelect } from '@/ui/components/MultiSelect'
 import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import {
   ANY_DATE_LABEL,
   BET_DATE_PRESETS,
-  BET_DOMAIN_OPTIONS,
-  BET_WALLET_OPTIONS,
   betAgentEmptyText,
   betAgentFilterMode,
   betAgentOptions,
+  betDomainOptions,
   betPlayerEmptyText,
   betSearchKeyAction,
   betPlayerOptions,
   betPlayerTextAfterPick,
   betStatusOptions,
+  betWalletOptions,
   countActiveBetFilters,
   getBetRangeForPreset,
   isBetDatePreset,
@@ -122,7 +123,11 @@ export function BetListFiltersBar({
   // Shown for every scheme. COMMISSION agents have sub-agents too (createAgent
   // permits COMMISSION parents and children), and gating on SHARING/CREDIT left
   // commission parents with no way to filter their sub-agents' bets.
-  const agentMode = betAgentFilterMode(isAgent, agentId)
+  // Modules switched off for the whitelabel take their domain, wallet and agent choices with them.
+  const modulesOff = useModulesOff()
+  const domainOptions = useMemo(() => betDomainOptions(modulesOff), [modulesOff])
+  const walletOptions = useMemo(() => betWalletOptions(modulesOff), [modulesOff])
+  const agentMode = betAgentFilterMode(isAgent, agentId, modulesOff)
   const showAgentFilterAsSubAgents = agentMode === 'subAgents'
   const showAgentFilterAsSearch = agentMode === 'search'
 
@@ -189,7 +194,7 @@ export function BetListFiltersBar({
     return betPlayerOptions(players)
   }, [playersData])
 
-  const showWalletFilter = showsBetWalletFilter(domain)
+  const showWalletFilter = showsBetWalletFilter(domain, modulesOff)
   const activeFiltersCount = countActiveBetFilters(filters, datePreset)
 
   // Typing searches players and, as before (antd onSearch), the typed text is itself the playerSearch
@@ -271,7 +276,7 @@ export function BetListFiltersBar({
         size="sm"
         className={styles.domainField}
         value={domain}
-        options={BET_DOMAIN_OPTIONS}
+        options={domainOptions}
         onChange={(value) => {
           if (isBetDomain(value)) onDomainChange(value)
         }}
@@ -297,7 +302,7 @@ export function BetListFiltersBar({
           placeholder="Wallet"
           searchable={false}
           clearable
-          options={BET_WALLET_OPTIONS}
+          options={walletOptions}
           value={filters.walletType ?? null}
           onChange={(value) => onFiltersChange({ ...filters, walletType: value ?? undefined })}
         />

@@ -13,6 +13,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@apollo/client';
 import dayjs from 'dayjs';
 import { useCurrency } from '@/shared/core/CurrencyContext';
+import { useProductsOn } from '@/shared/core/moduleAccessStore';
 import { COMMISSION_CYCLES_FOR_AGENT_QUERY } from '@/lib/graphql/settlements';
 import { COMMISSION_HISTORY_QUERY } from '@/lib/graphql/agents';
 
@@ -167,9 +168,11 @@ export function CommissionViewBetsModal({ open, onClose, params }: CommissionVie
       ),
     [viewBetsPlayerGroups],
   );
-  const showSportsInfo = viewBetsDomainFilter == null || viewBetsDomainFilter === 'sports';
-  const showCasinoInfo = viewBetsDomainFilter == null || viewBetsDomainFilter === 'casino';
-  const showMatkaInfo = viewBetsDomainFilter == null || viewBetsDomainFilter === 'matka';
+  // A product switched off for the whitelabel is neither a choice nor a figure here (owner 2026-12-10).
+  const productsOn = useProductsOn();
+  const showSportsInfo = productsOn.includes('sports') && (viewBetsDomainFilter == null || viewBetsDomainFilter === 'sports');
+  const showCasinoInfo = productsOn.includes('casino') && (viewBetsDomainFilter == null || viewBetsDomainFilter === 'casino');
+  const showMatkaInfo = productsOn.includes('matka') && (viewBetsDomainFilter == null || viewBetsDomainFilter === 'matka');
 
 
   useEffect(() => {
@@ -264,7 +267,7 @@ export function CommissionViewBetsModal({ open, onClose, params }: CommissionVie
         <div className={styles.controls}>
           <SegmentedControl label="Bet domain" value={viewBetsDomainFilter || 'all'} size="sm" options={[
             { value: 'all', label: 'All' }, { value: 'sports', label: 'Sports' }, { value: 'casino', label: 'Casino' }, { value: 'matka', label: 'Matka' },
-          ]} onChange={(value) => { setViewBetsDomainFilter(value === 'all' ? null : value as 'sports' | 'casino' | 'matka'); setViewBetsFullDetailPage(1) }} />
+          ].filter((option) => option.value === 'all' || productsOn.includes(option.value as 'sports' | 'casino' | 'matka'))} onChange={(value) => { setViewBetsDomainFilter(value === 'all' ? null : value as 'sports' | 'casino' | 'matka'); setViewBetsFullDetailPage(1) }} />
           <span className={styles.secondary}>Total: {viewBetsTotal} bets · This page: {viewBetsTopSummary.players} players</span>
         </div>
         {viewBetsLoading ? <LoadingState label="Loading commission bets" /> : !viewBetsEntries.length ? <EmptyState title={viewBetsFullDetail ? 'No bet details found for selected cycle' : 'No bets found for selected cycle'} /> :

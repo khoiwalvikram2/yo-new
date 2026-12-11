@@ -3,12 +3,13 @@
  * model, each action checkbox, a resource's Grant All / Revoke, the category's tri-state select-all, Grant
  * All / Revoke All, the search, and that every emitted list is built exactly as the legacy handlers built it.
  */
-import { beforeEach, describe, test } from 'vitest'
+import { afterEach, beforeEach, describe, test } from 'vitest'
 import assert from 'node:assert/strict'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import type { Permission } from '@/state/rbacStore'
 import { PermissionsSelector } from './PermissionsSelector'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 
 const BY_DOMAIN: Record<string, string[]> = {
   'overview.dashboard': ['view'],
@@ -244,3 +245,35 @@ describe('PermissionsSelector', () => {
   })
 })
 
+
+/* Owner 2026-12-10: the role editor offers nothing of a module the whitelabel switched off (a Super Admin's store is
+   empty, so one sees everything). The grants the role already holds there are left as they are. */
+describe('PermissionsSelector and the whitelabel module switches', () => {
+  const WITH_MODULES: Record<string, string[]> = {
+    ...BY_DOMAIN,
+    'sports.events': ['view'],
+    'casino.management': ['view'],
+    'agents.list': ['view'],
+    'bonuses.list': ['view'],
+  }
+  afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
+
+  test('the categories of off modules are not offered; on again, they are back', () => {
+    useModuleAccessStore.getState().setModulesOff(['sports', 'agents'])
+    render(<Harness byDomain={WITH_MODULES} />)
+    const names = tabNames().map((name) => name.split(',')[0])
+    assert.deepEqual(names, ['Overview', 'Casino', 'Players', 'Bonuses', 'Security'])
+    act(() => useModuleAccessStore.getState().setModulesOff([]))
+    assert.deepEqual(tabNames().map((name) => name.split(',')[0]), ['Overview', 'Sports', 'Casino', 'Players', 'Agents', 'Bonuses', 'Security'])
+  })
+
+  test('Grant All and Revoke All leave the hidden grants of the role alone', () => {
+    useModuleAccessStore.getState().setModulesOff(['sports'])
+    render(<Harness byDomain={WITH_MODULES} initial={[{ domain: 'sports.events', actions: ['view'] }]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke All' }))
+    assert.deepEqual(lastEmitted(), [{ domain: 'sports.events', actions: ['view'] }])
+    fireEvent.click(screen.getByRole('button', { name: 'Grant All' }))
+    assert.equal(lastEmitted().some((p) => p.domain === 'sports.events'), true, 'the hidden grant was dropped')
+    assert.equal(lastEmitted().filter((p) => p.domain.startsWith('sports.')).length, 1, 'a hidden permission was granted')
+  })
+})

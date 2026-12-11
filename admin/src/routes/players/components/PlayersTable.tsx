@@ -8,6 +8,7 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { notify } from '@/shared/services/notification'
 import { AccountListPanel } from '@/modules/account-lists/AccountList'
 import { ChipActions, chipTone, isDirectParent, refPnlNote, signedChips, useChipActor, useChipFormat, type ChipAccount } from '@/modules/chips'
@@ -20,7 +21,7 @@ import { StatusPill } from '@/ui/components/StatusPill'
 import { Avatar } from '@/ui/components/Avatar'
 import { Notice } from '@/ui/components/Notice'
 import { exportPlayerListToExcel } from '../utils/exportPlayerList'
-import { getAllHeaders, shouldShowColumnForParentType, shouldShowColumnForPlayer, isCreditPlayer, type SearchPlayer } from '../playersSearchModel'
+import { getAllHeaders, shouldShowColumnForParentType, shouldShowColumnForPlayer, shouldShowColumnForModules, playerListModuleView, isCreditPlayer, type SearchPlayer } from '../playersSearchModel'
 import styles from '../PlayersSearch.module.css'
 dayjs.extend(relativeTime)
 type PlayersTableProps = {
@@ -86,7 +87,10 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
   const isAgentLoggedIn = !!agent
   const canViewWallet = isAgentLoggedIn || hasPermissionWithNested(permissions, 'players.wallet', 'view')
   const canViewCredit = isAgentLoggedIn || hasPermissionWithNested(permissions, 'players.credit', 'view')
-  const canGrantSpecialBonus = isAgentLoggedIn || hasPermissionWithNested(permissions, 'players.specialBonus', 'create')
+  // A module switched off for the whitelabel takes its columns, row details and actions with it (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const modules = playerListModuleView(modulesOff)
+  const canGrantSpecialBonus = modules.bonus && (isAgentLoggedIn || hasPermissionWithNested(permissions, 'players.specialBonus', 'create'))
   const mask = MASK
   // Only a credit player's direct parent moves its chips (spec 2026-11-02 decision 3): its own agent, or an admin
   // (as the whitelabel) for a whitelabel credit player. The chip actions check it; anyone else sees why not.
@@ -128,12 +132,12 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
     switch (header) {
       case 'Player': return <div className={styles.cell}><div className={styles.person}><Avatar name={u.name || u.username} hue="auto" /><div><button type="button" className={styles.link} onClick={() => view(u)}>{u.name || u.username || '—'}</button><div className={styles.username}><span>{u.username ? '@' + u.username : 'ID ' + u.id}</span><IconButton label={(u.username ? 'Copy username ' : 'Copy player ID ') + u.id} size="sm" icon={<IconCopy size={12} />} onClick={() => copy(u.username || u.id, u.username ? 'Username' : 'Player ID')} /></div></div>{u.vipTierName && !['null','undefined'].includes(u.vipTierName) && <StatusPill tone="info">{u.vipTierName}</StatusPill>}</div>
         {[{ label: 'Phone', value: u.phone }].map(row => <div key={row.label} className={styles.row}><span className={styles.secondary}>{row.label}: {row.value || '—'}</span>{row.value && <IconButton label={'Copy ' + row.label.toLowerCase() + ' ' + u.id} size="sm" icon={<IconCopy size={12} />} onClick={() => copy(row.value!, row.label)} />}</div>)}
-        {u.parentAgent?.id && !(agent && agent.id === u.agentId) && <p className={styles.secondary}>Agent: {u.parentAgent.username || u.parentAgent.id.substring(0, 8) || 'Agent'}{!agent && ' [' + (u.parentAgent.schemeType || 'SHARING') + ']'}</p>}
-        {u.referredBy?.id && <p className={styles.secondary}>Referred by: {u.referredBy.name || u.referredBy.username || u.referredBy.id}{u.referredBy.phone && ' (' + u.referredBy.phone + ')'}</p>}
+        {modules.agentInfo && u.parentAgent?.id && !(agent && agent.id === u.agentId) && <p className={styles.secondary}>Agent: {u.parentAgent.username || u.parentAgent.id.substring(0, 8) || 'Agent'}{!agent && ' [' + (u.parentAgent.schemeType || 'SHARING') + ']'}</p>}
+        {modules.referredBy && u.referredBy?.id && <p className={styles.secondary}>Referred by: {u.referredBy.name || u.referredBy.username || u.referredBy.id}{u.referredBy.phone && ' (' + u.referredBy.phone + ')'}</p>}
         {u.remark?.trim() && <p className={styles.secondary}>Remark: {u.remark}</p>}
       </div>
       case 'Status': return <StatusPill tone={u.status === 'ACTIVE' ? 'ok' : u.status === 'SUSPENDED' ? 'neg' : 'neutral'}>{u.status === 'ACTIVE' ? 'Active' : u.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill>
-      case 'Balance': return isCreditPlayer(type) ? <ChipBalanceCell chips={u.chips} visible={canViewCredit} /> : <div className={styles.cell}><span>Main: {canViewWallet ? u.wallet ? money(u.wallet.balance) : '—' : mask}</span><span className={styles.secondary}>Bonus: {canViewWallet ? u.wallet ? money(u.wallet.bonus) : '—' : mask}</span></div>
+      case 'Balance': return isCreditPlayer(type) ? <ChipBalanceCell chips={u.chips} visible={canViewCredit} /> : <div className={styles.cell}><span>Main: {canViewWallet ? u.wallet ? money(u.wallet.balance) : '—' : mask}</span>{modules.bonus && <span className={styles.secondary}>Bonus: {canViewWallet ? u.wallet ? money(u.wallet.bonus) : '—' : mask}</span>}</div>
       case 'Credit Ref': return <CreditRefCell chips={u.chips} visible={canViewCredit} />
       case 'Ref P/L': return <RefPnlCell chips={u.chips} visible={canViewCredit} />
       case 'Deposits/Withdrawals': return <div className={styles.cell}><span>Deposits: {canViewWallet ? money(stats.totalDeposits) : mask}</span><span className={styles.secondary}>D: {stats.depositCount ?? 0} | M: {stats.manualDepositCount ?? 0}</span><span>Withdrawals: {canViewWallet ? money(stats.totalWithdrawals) : mask}</span><span className={styles.secondary}>D: {stats.withdrawalCount ?? 0} | M: {stats.manualWithdrawalCount ?? 0}</span></div>
@@ -159,7 +163,7 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
       default: return null
     }
   }
-  const columns: DataTableColumn<SearchPlayer>[] = getAllHeaders().filter(header => shouldShowColumnForParentType(header, parentType, loggedInAgentSchemeType)).map(header => ({ key: header, header, cell: u => cell(u, header), sticky: header === 'Actions' ? 'end' : undefined, minWidth: header === 'Player' ? 250 : header === 'Actions' ? 220 : 135 }))
+  const columns: DataTableColumn<SearchPlayer>[] = getAllHeaders().filter(header => shouldShowColumnForParentType(header, parentType, loggedInAgentSchemeType) && shouldShowColumnForModules(header, modulesOff)).map(header => ({ key: header, header, cell: u => cell(u, header), sticky: header === 'Actions' ? 'end' : undefined, minWidth: header === 'Player' ? 250 : header === 'Actions' ? 220 : 135 }))
   return <><AccountListPanel title="Players" sub={(total ?? players.length).toLocaleString() + ((total ?? players.length) === 1 ? ' player' : ' players')} body="table" tools={<Button size="sm" icon={<IconDownload size={16} />} loading={exporting} disabled={!players.length || fetching} onClick={() => void handleExport()}>Export Excel</Button>}>
     <DataTable label="Players" columns={columns} rows={players} rowKey={u => u.id} state={fetching ? 'loading' : 'ready'} empty="No players found" pagination={false} />
     {footer && <div className={styles.footer}>{footer}</div>}

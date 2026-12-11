@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 4 140 48" role="img" aria-labelledby="title desc">
+  <title id="title">AsiaSport247</title>
+  <desc id="desc">Bold two-line AsiaSport247 wordmark with mint and lime accents</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#f3c33c"/><stop offset="1" stop-color="#bd8500"/>
+    </linearGradient>
+  </defs>
+  <text x="4" y="24" fill="#f4f6f4" font-family="Arial,sans-serif" font-size="24" font-weight="900" letter-spacing="-1.15">ASIA</text>
+  <path d="m70 15 4 4 8-9" fill="none" stroke="url(#gold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="4" y="47" fill="#f4f4f4" font-family="Arial,sans-serif" font-size="23" font-weight="900" letter-spacing="-1.15">SPORT<tspan fill="url(#gold)" font-size="21" font-style="italic" letter-spacing="-1.3">247</tspan></text>
+  <path d="M4 53h44" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

@@ -15,6 +15,7 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter'
 import { Button } from '@/ui/components/Button'
@@ -130,6 +131,7 @@ function ExportsPageContent() {
   const isAgent = !!agent
   const userRoles = useAuthStore((s) => s.roles) || NO_ROLES
   const userPermissions = useAuthStore((s) => s.permissions)
+  const modulesOff = useModulesOff()
   const agentSchemeType = agent?.schemeType?.toLowerCase()
   const allowedDomains = agent?.allowedDomains || DEFAULT_AGENT_DOMAINS
   const client = useApolloClient()
@@ -161,8 +163,9 @@ function ExportsPageContent() {
       category: selectedCategory,
       search: searchQuery,
       can: (domain, action) => hasPermissionWithNested(userPermissions ?? undefined, domain, action),
+      off: modulesOff,
     }),
-    [userRoles, userPermissions, searchQuery, selectedCategory, isAgent, agentSchemeType, allowedDomains],
+    [userRoles, userPermissions, searchQuery, selectedCategory, isAgent, agentSchemeType, allowedDomains, modulesOff],
   )
 
   // Group exports by category

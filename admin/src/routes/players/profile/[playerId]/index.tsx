@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, gql } from '@apollo/client'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { usePlayerProfileStore, defaultProfileFilters } from '@/state/playerProfileStore'
 import { usePlayersUiStore } from '@/state/playersUiStore'
 import { Page } from '@/ui/components/Page'
@@ -227,10 +228,16 @@ function PlayerProfileContent() {
   const needsWhitelabel = useNeedsWhitelabelSelection()
   // A credit player is on chips (spec 2026-11-02 §2): one read of its chips account feeds the head's strip, the
   // D / W / CR actions and the Chips tab. Both credit types; admins need players.credit:view to see them.
-  const canSeeChips = showChipsTab({ playerType: profileData?.playerProfile?.playerType, isAgent: !!agent, permissions })
+  /* A whitelabel's switched-off modules (owner 2026-12-10): no Bonuses tab with bonuses off, no Referral Bonus tab
+     with referrals off, no Chips tab with agents off (chips are the credit scheme's), no QTech tab with casino off. */
+  const agentsOn = useModuleOn('agents')
+  const bonusesOn = useModuleOn('bonuses')
+  const referralsOn = useModuleOn('referrals')
+  const casinoOn = useModuleOn('casino')
+  const canSeeChips = agentsOn && showChipsTab({ playerType: profileData?.playerProfile?.playerType, isAgent: !!agent, permissions })
   const chips = useChipAccount('PLAYER', playerId, { skip: !canSeeChips })
   // QT's own record of the player's casino play (spec 2026-12-08): for whoever may view casino bets.
-  const canSeeQtech = useCanViewQtech()
+  const canSeeQtech = useCanViewQtech() && casinoOn
   const back = <Button onClick={() => navigate('/players/search')}>Back to Players</Button>
   if (!playerId) return <Page><Notice title="Invalid Player" tone="error" action={back}>No player ID provided</Notice></Page>
   const profile = profileData?.playerProfile
@@ -241,14 +248,18 @@ function PlayerProfileContent() {
   const items: TabItem<string>[] = [
     { value: 'overview', label: 'Overview' }, { value: 'bets', label: 'Bets History' }, { value: 'transactions', label: 'Transactions' }, { value: 'ledger', label: 'Ledger' },
     ...(canSeeQtech ? [{ value: 'qtech', label: 'QTech' }] : []),
-    { value: 'bonuses', label: 'Bonuses' }, { value: 'referral-bonus', label: 'Referral Bonus' }, { value: 'vip', label: 'VIP Status' },
+    ...(bonusesOn ? [{ value: 'bonuses', label: 'Bonuses' }] : []),
+    ...(referralsOn ? [{ value: 'referral-bonus', label: 'Referral Bonus' }] : []),
+    { value: 'vip', label: 'VIP Status' },
     ...(canSeeChips ? [{ value: 'chips', label: 'Chips' }] : []),
     { value: 'activity-log', label: 'Activity Log' }, { value: 'devices-sessions', label: 'Devices & Sessions' }, { value: 'responsible-gaming', label: 'Responsible Gaming' },
     { value: 'notes-comms', label: 'Notes & Comms' },
     ...(isWhitelabelAdmin ? [{ value: 'payout-account', label: 'Payout Account' }] : []),
   ]
   // Hairlines between the mockup's groups: play and money, bonus/VIP/credit, safety, then notes and payout.
-  const tabItems = items.map((item) => ['bets', 'bonuses', 'activity-log', 'notes-comms'].includes(item.value) ? { ...item, divider: true } : item)
+  // The bonus group opens on its first tab still shown.
+  const bonusGroup = items.find((item) => ['bonuses', 'referral-bonus', 'vip'].includes(item.value))?.value
+  const tabItems = items.map((item) => ['bets', bonusGroup, 'activity-log', 'notes-comms'].includes(item.value) ? { ...item, divider: true } : item)
   const value = items.some((item) => item.value === activeTab) ? activeTab : 'overview'
   const changeTab = (next: string) => { setActiveTab(playerId, next); setProfileTabGlobal(playerId, next) }
   // After a change made from the head (Adjust Balance, status, ...) or a chip move: the Overview's money flow is
@@ -270,8 +281,8 @@ function PlayerProfileContent() {
           {value === 'transactions' && <TransactionsTab playerId={playerId} dateRange={dateRange} dateFrom={dateFrom} dateTo={dateTo} />}
           {value === 'ledger' && <LedgerTab playerId={playerId} />}
           {value === 'qtech' && canSeeQtech && <QTechTab playerId={playerId} dateRange={dateRange} dateFrom={dateFrom} dateTo={dateTo} />}
-          {value === 'bonuses' && <BonusesTab playerId={playerId} currency={profile.wallet?.currency} />}
-          {value === 'referral-bonus' && <ReferralBonusTab playerId={playerId} />}
+          {value === 'bonuses' && bonusesOn && <BonusesTab playerId={playerId} currency={profile.wallet?.currency} />}
+          {value === 'referral-bonus' && referralsOn && <ReferralBonusTab playerId={playerId} />}
           {value === 'vip' && <VipTab playerId={playerId} />}
           {value === 'chips' && canSeeChips && <ChipsTab playerId={playerId} account={chipAccount} loading={chips.loading} error={chips.error} onRetry={() => void chips.refetch()} onChanged={refetchProfileAndOverview} />}
           {value === 'payout-account' && isWhitelabelAdmin && <PayoutAccountTab playerId={playerId} />}

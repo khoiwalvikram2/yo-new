@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { TopPlayersTable } from './TopPlayersTable';
 import avatarStyles from '@/ui/components/Avatar.module.css';
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore';
 
 const mocks = vi.hoisted(() => ({
   useQuery: vi.fn(),
@@ -113,9 +114,25 @@ beforeEach(() => {
   mocks.useQuery.mockReturnValue({ data: DATA, loading: false, error: undefined });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useModuleAccessStore.getState().setModulesOff([]);
+});
 
 describe('TopPlayersTable', () => {
+  test('with bonuses and referrals off, neither wallet has a column or an export column (owner 2026-12-10)', () => {
+    useModuleAccessStore.getState().setModulesOff(['bonuses', 'referrals']);
+    renderTable();
+    const headers = within(screen.getByRole('table', { name: 'Top players by balance' }))
+      .getAllByRole('columnheader')
+      .map((th) => th.textContent ?? '');
+    assert.ok(headers.includes('Balance'), headers.join(','));
+    assert.ok(!headers.includes('Bonus'), headers.join(','));
+    assert.ok(!headers.includes('Referral Bonus'), headers.join(','));
+    const exported = (mocks.exportConfig?.columns as Array<{ header: string }>).map((column) => column.header);
+    assert.ok(!exported.includes('Bonus') && !exported.includes('Referral Bonus'), exported.join(','));
+  });
+
   test('keeps the Users document options, conversions, fallbacks, statuses and export contract', () => {
     renderTable();
 

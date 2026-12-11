@@ -8,6 +8,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { CurrencyProvider } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { usePlayerProfileStore } from '@/state/playerProfileStore'
 import { chipAccountFixture, chipPoolFixture, chipRowFixture } from '@/modules/chips/chipTestKit'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
@@ -99,7 +100,7 @@ async function tab(label: string, heading: string) {
 // the store until Apply. Its "today" is the IST day: 2026-10-06T18:30Z is midnight starting Wed 7 Oct 2026 there.
 const IST_7_OCT = '2026-10-06T18:30:00.000Z'
 function at(instant: string) { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(instant)) }
-afterEach(() => { vi.useRealTimers() })
+afterEach(() => { vi.useRealTimers(); useModuleAccessStore.getState().setModulesOff([]) })
 async function openPeriod() {
   fireEvent.click(screen.getByRole('button', { name: /^Date range:/ }))
   return screen.findByRole('dialog', { name: 'Date range' })
@@ -368,5 +369,48 @@ describe('Player Profile workspace', () => {
     await waitFor(() => assert.equal(Boolean(screen.queryByText('Failed to load stats.')), false))
     assert.equal(calls.filter(call => call.name === 'PlayerOverview').length, 2)
     await screen.findByRole('heading', { name: 'Performance by product' })
+  })
+})
+// A whitelabel's switched-off modules (owner 2026-12-10): its staff see no tab, wallet, fact, row or pill of them.
+describe('Player Profile with modules switched off', () => {
+  test('casino, bonuses, referrals and agents off: no QTech, Bonuses, Referral Bonus or Chips tab, no bonus or referral wallet, no agent facts', async () => {
+    useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses', 'referrals', 'agents'])
+    useAuthStore.setState({ permissions: [...useAuthStore.getState().permissions, { domain: 'casino.bets', actions: ['view'] }] })
+    workspace({ type: 'COMMISSION_AGENT_PLAYER' })
+    const head = within(await screen.findByRole('region', { name: 'Player summary' }))
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent ?? '')
+    for (const name of ['QTech', 'Bonuses', 'Referral Bonus', 'Chips']) assert.ok(!tabs.includes(name), `no ${name} tab: ${tabs.join(',')}`)
+    const wallets = within(head.getByRole('group', { name: 'Wallets' }))
+    assert.ok(wallets.getByText('Balance')); assert.ok(wallets.getByText('Exposure'))
+    for (const label of ['Bonus Wallet', 'Referral Bonus']) assert.ok(wallets.queryByText(label) === null, `no ${label}`)
+    for (const label of ['Referred by', 'Agent']) assert.ok(head.queryByText(label) === null, `no ${label} fact`)
+    assert.ok(head.queryByText('Commission agent player') === null, 'no agent player type')
+
+    await screen.findByRole('heading', { name: 'Performance by product' })
+    const products = within(screen.getByRole('table', { name: 'Performance by product' }))
+    assert.ok(products.getByRole('row', { name: /^Sports/ }))
+    assert.ok(products.queryByRole('row', { name: /^Casino/ }) === null, 'no casino product row')
+    assert.ok(screen.queryByRole('region', { name: 'Bonus & referral' }) === null, 'no bonus and referral card')
+    assert.ok(screen.queryByRole('group', { name: 'Wallet type' }) === null, 'no wallet switch with only cash left')
+    const details = within(screen.getByRole('complementary', { name: 'Player details' }))
+    assert.ok(details.queryByText('Casino') === null, 'no casino access pill')
+    assert.ok(details.queryByText(/^Casino /) === null, 'no casino max bet')
+    assert.ok(details.queryByText('Bonus') === null, 'no bonus eligibility pill')
+    assert.ok(details.queryByText('Player type') === null, 'no player type with agents off')
+  })
+
+  test('bonuses off, referrals on: the Overview keeps the referral half and the head the referral wallet', async () => {
+    useModuleAccessStore.getState().setModulesOff(['bonuses'])
+    workspace()
+    const head = within(await screen.findByRole('region', { name: 'Player summary' }))
+    const wallets = within(head.getByRole('group', { name: 'Wallets' }))
+    assert.ok(wallets.getByText('Referral Bonus'))
+    assert.ok(wallets.queryByText('Bonus Wallet') === null, 'no bonus wallet')
+    await screen.findByRole('heading', { name: 'Performance by product' })
+    const card = within(screen.getByRole('region', { name: 'Referral' }))
+    assert.ok(card.queryByText('Wagering') === null, 'no bonus half')
+    const switcher = within(screen.getByRole('group', { name: 'Wallet type' }))
+    assert.ok(switcher.queryByRole('button', { name: 'Bonus' }) === null, 'no Bonus wallet tab')
+    assert.ok(switcher.getByRole('button', { name: 'Referral Bonus' }))
   })
 })

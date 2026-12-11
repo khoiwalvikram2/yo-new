@@ -3,6 +3,8 @@ import { gql, useMutation } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { bonusTypeOptionsOn, productOptionsOn } from '../marketingModules'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -136,6 +138,9 @@ export default function BonusCreatePageWrapper() {
 
 function BonusCreatePageContent() {
   const navigate = useNavigate()
+  // A module switched off for the whitelabel takes its choices: an off product is no domain, Signup needs
+  // registration (owner 2026-12-10).
+  const modulesOff = useModulesOff()
   const pageEyebrow = usePageEyebrow()
   const { currencies, getWhitelabelBaseCurrencyCode } = useCurrency()
   const defaultCurrency = getWhitelabelBaseCurrencyCode()
@@ -291,7 +296,7 @@ function BonusCreatePageContent() {
               label="Bonus Type"
               layout="stacked"
               placeholder="Select bonus type"
-              options={BONUS_TYPE_OPTIONS}
+              options={bonusTypeOptionsOn(BONUS_TYPE_OPTIONS, modulesOff, bonusType.value)}
               value={bonusType.value}
               onChange={(value) => {
                 setValues(bonusTypeChangePatch({ releaseType: getValue('releaseType') }, value as BonusType))
@@ -308,7 +313,7 @@ function BonusCreatePageContent() {
                 label="Domain"
                 layout="stacked"
                 placeholder="Select domain (All / Sports / Casino / Matka)"
-                options={DOMAIN_OPTIONS}
+                options={productOptionsOn(DOMAIN_OPTIONS, modulesOff, domain.value)}
                 value={domain.value}
                 onChange={(value) => domain.onChange(value as BonusDomain)}
                 onBlur={domain.onBlur}

@@ -18,6 +18,7 @@ import {
   roleEditPath,
   roleExportColumns,
   roleStats,
+  withoutOffModuleGrants,
   uniqueDomains,
   visibleDomains,
   visiblePermissions,
@@ -138,5 +139,20 @@ describe('rolesManagementModel', () => {
       lead: 'Are you sure you want to delete the role',
       note: 'This action cannot be undone. Users with this role will lose their assigned permissions.',
     })
+  })
+})
+
+/* Owner 2026-12-10: the roles list and its view show nothing of a module the whitelabel switched off. */
+describe('withoutOffModuleGrants', () => {
+  const role = (id: string, domains: string[]) => ({ id, name: id, permissions: domains.map((domain) => ({ domain, actions: ['view'] })) }) as unknown as GraphQLRole
+
+  test('every module on (a Super Admin): the same list, untouched', () => {
+    const roles = [role('r1', ['sports.events', 'players.list'])]
+    assert.equal(withoutOffModuleGrants(roles, []), roles)
+  })
+
+  test("the grants of off modules are left out of each role's list", () => {
+    const shown = withoutOffModuleGrants([role('r1', ['sports.events', 'players.list', 'settlements.center']), role('r2', ['bonuses.list'])], ['sports', 'agents', 'bonuses'])
+    assert.deepEqual(shown.map((r) => [r.id, r.permissions.map((p) => p.domain)]), [['r1', ['players.list']], ['r2', []]])
   })
 })

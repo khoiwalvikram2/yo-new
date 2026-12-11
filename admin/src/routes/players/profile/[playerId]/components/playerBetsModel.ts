@@ -1,3 +1,4 @@
+import { gql, type DocumentNode } from '@apollo/client'
 import { startOfDay, endOfDay, addDays, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
 
 export type BetCampaign = {
@@ -119,4 +120,23 @@ export function playerBetsCsv(rows: BetRow[]) {
   const header = ['Bet ID', 'Product', 'Status', 'Wallet', 'Campaign', 'Stake', 'Return', 'Net', 'Currency', 'Created']
   const values = rows.map(row => [row.id, row.product, row.status, String(row.walletType || 'cash'), row.campaign?.name || '', row.stake || 0, row.return ?? '', row.netAmount ?? '', row.currency, row.createdAt])
   return [header, ...values].map(row => row.map(quote).join(',')).join('\n')
+}
+
+const betCountQueries = new Map<string, DocumentNode>()
+/**
+ * Every product's bet total under the page's filters, in one request (one row per product), for the products still
+ * on: a whitelabel's switched-off product (owner 2026-12-10) is not asked for. One document per set of products.
+ */
+export function playerBetCountsQuery(products: readonly ProductTab[]): DocumentNode {
+  // With nothing to ask the caller skips the query, but the document must still parse: every product's, then.
+  if (products.length === 0) return playerBetCountsQuery(['sports', 'casino', 'matka'])
+  const key = products.join(',')
+  let query = betCountQueries.get(key)
+  if (!query) {
+    const variables = products.map((product) => `, $${product}: PlayerBetsFilter`).join('')
+    const fields = products.map((product) => `    ${product}: playerBets(playerId: $playerId, filter: $${product}) { total }`).join('\n')
+    query = gql(`query PlayerBetCounts($playerId: ID!${variables}) {\n${fields}\n  }`)
+    betCountQueries.set(key, query)
+  }
+  return query
 }

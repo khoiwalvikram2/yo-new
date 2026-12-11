@@ -8,6 +8,7 @@ import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { notify } from '@/shared/services/notification'
 import { ChipActions, chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
 import { BalanceAdjustmentModal } from '@/routes/players/components/BalanceAdjustmentModal'
@@ -81,7 +82,12 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
   const [actionError, setActionError] = useState<string | null>(null)
   const statusInFlight = useRef(false)
   useEffect(() => { setStatus(profile.status || 'ACTIVE') }, [profile.status])
-  const { data: agentData } = useQuery<{ agents: { agentProfile?: { id: string; username?: string; phone?: string } } }>(AGENT_PROFILE_QUERY, { variables: { id: profile.agentId }, skip: !profile.agentId, errorPolicy: 'all' })
+  /* A whitelabel's switched-off modules (owner 2026-12-10): with agents off no agent, player type or chips strip
+     (the agent is not even asked for); with bonuses or referrals off no wallet or fact of theirs. */
+  const agentsOn = useModuleOn('agents')
+  const bonusesOn = useModuleOn('bonuses')
+  const referralsOn = useModuleOn('referrals')
+  const { data: agentData } = useQuery<{ agents: { agentProfile?: { id: string; username?: string; phone?: string } } }>(AGENT_PROFILE_QUERY, { variables: { id: profile.agentId }, skip: !profile.agentId || !agentsOn, errorPolicy: 'all' })
   const parentAgent = agentData?.agents?.agentProfile
   const permissions = useAuthStore((state) => state.permissions)
   const agent = useAuthStore((state) => state.agent)
@@ -93,7 +99,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
   // player's chips move only through its direct parent's Deposit / Withdraw (the chip actions below).
   const canAdjustBalance = !agent
   const isCredit = profile.playerType === 'AGENT_CREDIT' || profile.playerType === 'WHITELABEL_CREDIT'
-  const showParent = (isCredit || profile.playerType === 'SHARING_AGENT_PLAYER' || profile.playerType === 'COMMISSION_AGENT_PLAYER') && profile.agentId
+  const showParent = agentsOn && (isCredit || profile.playerType === 'SHARING_AGENT_PLAYER' || profile.playerType === 'COMMISSION_AGENT_PLAYER') && profile.agentId
   const player = profileForModal(profile)
   const mask = '••••'
   const money = (value: number | undefined, allowed: boolean) => allowed ? formatAmount(Number(value || 0)) : mask
@@ -118,7 +124,9 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
   // A credit player's chips, in the whitelabel's currency as the server keeps them; masked like any credit
   // figure without players.credit:view.
   const chip = (value: number | undefined) => !canViewCredit ? mask : chipAccount ? formatChips(Number(value ?? 0)) : chipLoading ? '…' : '—'
-  const wallets: Array<{ label: string; value: string; tone?: 'gain' | 'loss'; note?: string }> = isCredit
+  // A credit player's strip is its chips; with agents off, its plain wallet.
+  const chipStrip = isCredit && agentsOn
+  const wallets: Array<{ label: string; value: string; tone?: 'gain' | 'loss'; note?: string }> = chipStrip
     ? [
         { label: 'Balance', value: chip(chipAccount?.balance) },
         { label: 'Exposure', value: chip(chipAccount?.exposure) },
@@ -131,7 +139,12 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
           note: !canViewCredit ? undefined : chipAccount ? refPnlNote(chipAccount.refPnl) : ' ',
         },
       ]
-    : [{ label: 'Balance', value: money(profile.wallet?.balance, canViewWallet) }, { label: 'Exposure', value: money(profile.wallet?.exposure, canViewWallet) }, { label: 'Bonus Wallet', value: money(profile.wallet?.bonus, canViewBonuses) }, { label: 'Referral Bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }]
+    : [
+        { label: 'Balance', value: money(profile.wallet?.balance, canViewWallet) },
+        { label: 'Exposure', value: money(profile.wallet?.exposure, canViewWallet) },
+        ...(bonusesOn ? [{ label: 'Bonus Wallet', value: money(profile.wallet?.bonus, canViewBonuses) }] : []),
+        ...(referralsOn ? [{ label: 'Referral Bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }] : []),
+      ]
   // The actions sit on the page title's row (its right side was empty); the card below is the player itself.
   // Deposit / Withdraw chips and the credit reference render for the player's direct parent only (its agent,
   // or an admin for a whitelabel credit player), behind the permission the chip moves demand.
@@ -143,7 +156,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
         {canChangePassword ? <MenuItem onSelect={() => setPasswordOpen(true)}>Change Password</MenuItem> : null}
         <MenuItem onSelect={() => void resetPassword()}>Reset Password on Next Login</MenuItem>
         <MenuItem onSelect={() => onTabChange?.('activity-log')}>View Activity Logs</MenuItem>
-        {profile.playerType === 'COMMISSION_AGENT_PLAYER' && !agent && hasPermissionWithNested(permissions, 'players.move-agent', 'execute') ? <MenuItem onSelect={() => setMoveOpen(true)}>Move to Another Agent</MenuItem> : null}
+        {agentsOn && profile.playerType === 'COMMISSION_AGENT_PLAYER' && !agent && hasPermissionWithNested(permissions, 'players.move-agent', 'execute') ? <MenuItem onSelect={() => setMoveOpen(true)}>Move to Another Agent</MenuItem> : null}
       </Menu>
       {!isCredit && canAdjustBalance ? <Button variant="primary" icon={<IconWallet size={16} stroke={strokeFor(16)} />} onClick={() => setBalanceOpen(true)}>Adjust Balance</Button> : null}
   </RBACGuard>
@@ -160,7 +173,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
             <h2 className={styles.playerName}>{profile.name}</h2>
             {profile.username ? <span className={styles.subtle}>@{profile.username}</span> : null}
             <StatusPill status={profile.status}>{profile.status === 'ACTIVE' ? 'Active' : profile.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill>
-            {profile.playerType ? <StatusPill>{profilePlayerType(profile.playerType)}</StatusPill> : null}
+            {agentsOn && profile.playerType ? <StatusPill>{profilePlayerType(profile.playerType)}</StatusPill> : null}
             {profile.vipTierName ? <StatusPill tone="warn" icon={<IconStarFilled size={12} aria-hidden />}>{profile.vipTierName}</StatusPill> : null}
             {profile.kycStatus?.toLowerCase() === 'verified' ? <StatusPill tone="ok">KYC verified</StatusPill> : null}
           </div>
@@ -169,7 +182,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
             {profile.phone ? meta('Phone', <span className={styles.metaValue}>{profile.phone}<CopyButton value={profile.phone} label="Copy Phone" copiedLabel="Phone copied" size="sm" /></span>) : null}
             {profile.email ? meta('Email', <span className={styles.metaValue}>{profile.email}<CopyButton value={profile.email} label="Copy Email" copiedLabel="Email copied" size="sm" /></span>) : null}
             {showParent && parentAgent ? meta('Agent', <Link className={styles.link} to={`/agents/${parentAgent.id}`}>{parentAgent.username || parentAgent.phone || parentAgent.id.slice(0, 8)}</Link>) : null}
-            {profile.referredBy?.id ? meta('Referred by', <span>{profile.referredBy.name || profile.referredBy.username}{profile.referredBy.phone ? ` (${profile.referredBy.phone})` : ''}</span>) : null}
+            {referralsOn && profile.referredBy?.id ? meta('Referred by', <span>{profile.referredBy.name || profile.referredBy.username}{profile.referredBy.phone ? ` (${profile.referredBy.phone})` : ''}</span>) : null}
             {profile.createdAt ? meta('Joined', <Tooltip content={`Registered: ${formatDate(profile.createdAt, 'MMMM d, yyyy')}`}><span tabIndex={0}>{formatDate(profile.createdAt, 'MMM d, yyyy')}</span></Tooltip>) : null}
             {meta('Last seen', <Tooltip content={profile.lastLogin ? `Last login: ${formatDateTime(profile.lastLogin, 'MMM d, yyyy h:mm a')}` : 'Never logged in'}><span tabIndex={0}>{relativeProfileTime(profile.lastLogin)}</span></Tooltip>)}
           </div>
@@ -177,14 +190,14 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
       </div>
     </div>
     {actionError ? <div className={styles.summaryNotice}><Notice tone="error" title="Action not completed" live="assertive">{actionError}</Notice></div> : null}
-    <div role="group" aria-label={isCredit ? 'Chips' : 'Wallets'} aria-busy={(isCredit && chipLoading && !chipAccount) || undefined}>
+    <div role="group" aria-label={chipStrip ? 'Chips' : 'Wallets'} aria-busy={(chipStrip && chipLoading && !chipAccount) || undefined}>
       <dl className={styles.walletStrip}>
         {wallets.map((item) => <div key={item.label} className={styles.walletCell}><dt className={styles.walletLabel}>{item.label}</dt><dd className={clsx(styles.walletValue, styles.moneyValue, item.tone && styles[item.tone])}>{item.value}</dd>{item.note ? <dd className={styles.walletNote}>{item.note}</dd> : null}</div>)}
       </dl>
     </div>
     {!isCredit ? <BalanceAdjustmentModal open={balanceOpen} player={player} onClose={() => setBalanceOpen(false)} onSuccess={() => { setBalanceOpen(false); onRefetch?.() }} /> : null}
     <ChangePlayerPasswordModal open={passwordOpen} playerId={profile.id} playerName={profile.name || profile.username || 'Player'} onClose={() => setPasswordOpen(false)} onSuccess={onRefetch} />
-    <MovePlayerToAgentModal open={moveOpen} playerId={profile.id} currentAgentId={profile.agentId} playerType={profile.playerType} onClose={() => setMoveOpen(false)} onSuccess={() => { setMoveOpen(false); onRefetch?.() }} />
+    {agentsOn ? <MovePlayerToAgentModal open={moveOpen} playerId={profile.id} currentAgentId={profile.agentId} playerType={profile.playerType} onClose={() => setMoveOpen(false)} onSuccess={() => { setMoveOpen(false); onRefetch?.() }} /> : null}
   </section>
   </>
 }

@@ -8,6 +8,7 @@ import { useCurrentWhitelabel } from '@/shared/core/useWhitelabels'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
 import { badgeService } from '@/shared/services/badgeService'
 import { ContextPanel } from './ContextPanel'
+import { ModuleOffGuard } from './ModuleOffGuard'
 import { NavDrawer } from './NavDrawer'
 import { PageEyebrowProvider } from './PageEyebrowContext'
 import { Rail } from './Rail'
@@ -125,7 +126,8 @@ export function AppShell({ banner, overlay, children }: AppShellProps) {
             data-ui-radius="square"
           >
             {banner}
-            {children}
+            {/* A switched-off module's address shows that it is off instead of its page (owner 2026-12-10). */}
+            <ModuleOffGuard>{children}</ModuleOffGuard>
           </main>
           {toolRailShown && <ToolRail sections={sections} activeTo={activeTo} />}
         </div>

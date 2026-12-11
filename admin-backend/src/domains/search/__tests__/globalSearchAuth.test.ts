@@ -112,6 +112,27 @@ describe('globalSearch referral codes, bets and bonuses', () => {
   })
 })
 
+describe('globalSearch with modules switched off (owner, 2026-12-10)', () => {
+  it('searches no category of a module the whitelabel has switched off', async () => {
+    // Every grant the categories ask for, and the marker buildGraphqlContext adds for a whitelabel's staff.
+    const ctx = {
+      user: { id: 'search-modules-off', type: 'admin', roles: ['Whitelabel Admin'] },
+      tenant: 'grandwinn-com',
+      permissions: [
+        { domain: 'casino', actions: ['*'] },
+        { domain: 'sports', actions: ['*'] },
+        { domain: 'matka', actions: ['*'] },
+        { domain: 'agents', actions: ['*'] },
+        { domain: 'referrals', actions: ['*'] },
+        { domain: 'bonuses', actions: ['*'] },
+        { domain: '__modules_off', actions: ['sports', 'casino', 'matka', 'agents', 'referrals', 'bonuses'] },
+      ],
+    }
+    const res = await call(ctx, { query: 'WEDNESDAY', categories: ['casinoGames', 'sports', 'matkas', 'agents', 'referralCodes', 'bonuses', 'bets'] })
+    for (const key of ALL_CATEGORIES) assert.deepEqual(res[key], [], `${key} is empty while its module is off`)
+  })
+})
+
 describe('globalSearch parent chains', () => {
   // root -> parent -> self -> child: the chain of an entity under `child`, as getParentChainsBatch builds it.
   const item = (id: string) => ({ id, username: id, levelIndex: null, route: `/agents/${id}` })

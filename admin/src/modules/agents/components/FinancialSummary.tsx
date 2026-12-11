@@ -4,6 +4,7 @@ import { COMMISSION_SUMMARY_QUERY, SETTLEMENT_SUMMARY_QUERY } from '@/lib/graphq
 import { CURRENT_COMMISSION_CYCLE_QUERY } from '@/lib/graphql/settlements'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { useProductsOn } from '@/shared/core/moduleAccessStore'
 import { IconCoin, IconCalendar, IconPercentage } from '@tabler/icons-react'
 import { Stat } from '@/ui/components/Stat'
 import { Card } from '@/ui/components/Card'
@@ -27,6 +28,8 @@ function localCalendarDay(value: string | Date): string {
 export default function FinancialSummary({ agentId, periodFrom, periodTo, schemeType }: FinancialSummaryProps) {
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency()
   const { formatDate } = useFormatDate()
+  // A whitelabel's switched-off product has no commission line (owner 2026-12-10); the totals stay the server's.
+  const productsOn = useProductsOn()
   const allTimeTo = localCalendarDay(new Date())
   const { data: allTimeCommissionData } = useQuery(COMMISSION_SUMMARY_QUERY, {
     variables: { agentId, periodFrom: '2000-01-01', periodTo: allTimeTo },
@@ -69,10 +72,9 @@ export default function FinancialSummary({ agentId, periodFrom, periodTo, scheme
     })
     const allTimeEffective = getEffective(commission)
     const currentWeekEffective = getEffective(currentWeekSummary)
-    const breakdown = (values: ReturnType<typeof getEffective>) => <div className={styles.split}>
-      <div className={styles.row}><span className={styles.muted}>Sports</span><span>{fmt(values.sports)}</span></div>
-      <div className={styles.row}><span className={styles.muted}>Casino</span><span>{fmt(values.casino)}</span></div>
-      <div className={styles.row}><span className={styles.muted}>Matka</span><span>{fmt(values.matka)}</span></div>
+    const PRODUCT_LABEL = { sports: 'Sports', casino: 'Casino', matka: 'Matka' } as const
+    const breakdown = (values: ReturnType<typeof getEffective>) => productsOn.length === 0 ? null : <div className={styles.split}>
+      {productsOn.map(product => <div key={product} className={styles.row}><span className={styles.muted}>{PRODUCT_LABEL[product]}</span><span>{fmt(values[product])}</span></div>)}
     </div>
     return <div className={styles.three}>
       <Card><div className={styles.stack}><Stat variant="bare" label="Total Earned" value={fmt(allTimeEffective.total)} note="All commissions" icon={<IconCoin size={20} />} hue="grn" />{breakdown(allTimeEffective)}</div></Card>

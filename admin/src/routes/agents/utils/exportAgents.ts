@@ -2,6 +2,7 @@ import type ExcelJS from 'exceljs'
 import type { ApolloClient } from '@apollo/client'
 import { loadExcelWriter } from '@/shared/utils/lazyExcel'
 import { formatInTimeZone, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
+import { filterProductsOn } from '@/shared/core/moduleAccessStore'
 import { AGENTS_PAGE_QUERY, AGENTS_STATS_QUERY } from '@/lib/graphql/agents'
 import { AGENTS_CHIPS_QUERY, chipsById, type AgentsChipsData } from '../components/agentChips'
 import type { AgentListRow, AgentsPageData } from '../components/agentsSearchModel'
@@ -90,9 +91,11 @@ function statusLabel(status: string | undefined): string {
   return status.charAt(0) + status.slice(1).toLowerCase()
 }
 
+// A product switched off for the whitelabel is left out of the domains and rates (owner 2026-12-10).
 function getRates(rates: Array<{ domain: string; rate: number }> | null | undefined): string {
-  if (!rates || rates.length === 0) return ''
-  return rates.map((r) => `${r.domain}: ${(r.rate * 100).toFixed(1)}%`).join(', ')
+  const shown = (rates ?? []).filter((r) => filterProductsOn([r.domain]).length > 0)
+  if (shown.length === 0) return ''
+  return shown.map((r) => `${r.domain}: ${(r.rate * 100).toFixed(1)}%`).join(', ')
 }
 
 function applyBorder(cell: ExcelJS.Cell) {
@@ -200,7 +203,7 @@ export async function exportAgentsToExcel(agents: AgentItem[], totalCount: numbe
       agent.levelIndex != null ? (levelNames[agent.levelIndex] || `Level ${agent.levelIndex}`) : '',
       agent.parentAgent?.username || '',
       statusLabel(agent.status),
-      Array.isArray(agent.allowedDomains) ? agent.allowedDomains.join(', ') : '',
+      Array.isArray(agent.allowedDomains) ? filterProductsOn(agent.allowedDomains).join(', ') : '',
       getRates(agent.commissionRates),
       getRates(agent.sharingRates),
       chipFigure(chips?.creditReference),

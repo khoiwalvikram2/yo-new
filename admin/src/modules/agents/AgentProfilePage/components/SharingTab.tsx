@@ -5,6 +5,7 @@ import { IconCalendarEvent, IconChartLine, IconPercentage, IconScale } from '@ta
 import { SETTLEMENT_SUMMARY_QUERY, AGENT_LEDGERS_QUERY, AGENT_SETTLEMENTS_QUERY } from '@/lib/graphql/agents'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
+import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import { useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
@@ -34,6 +35,8 @@ export function SharingTab({ agentId, agent }: SharingTabProps) {
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency()
   // On a phone the tables keep their key columns only.
   const { isMobile } = useBreakpoint()
+  // A whitelabel's switched-off product has no ledger line here (owner 2026-12-10); its rates come off in the page.
+  const modulesOff = useModulesOff()
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs]>([
     dayjs().subtract(30, 'days'),
     dayjs(),
@@ -79,7 +82,9 @@ export function SharingTab({ agentId, agent }: SharingTabProps) {
   const dueDirection = settlementDirectionOf(settlement?.settlementDirection, settlementDue)
   const hasDue = hasPendingAmount(settlementDue)
   const dueLabel = !hasDue ? 'Settled' : loggedInAgent && loggedInAgent.id === agentId ? agentDirectionLabel(dueDirection) : settlerDirectionLabel(dueDirection)
-  const ledgerEntries = ledgerData?.agents?.agentLedgers || []
+  const allLedgerEntries = ledgerData?.agents?.agentLedgers || []
+  const ledgerDomainsOn = new Set(filterProductsOn(allLedgerEntries.map((row: { domain?: string }) => row.domain ?? ''), modulesOff))
+  const ledgerEntries = allLedgerEntries.filter((row: { domain?: string }) => !row.domain || ledgerDomainsOn.has(row.domain))
   const settlements = settlementsData?.agents?.agentSettlements || []
 
   // Refetch queries when date range changes

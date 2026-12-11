@@ -169,6 +169,14 @@ describe('WhitelabelWalletView', () => {
     assert.ok((reopened.textContent ?? '').includes('No sharing data available'))
   })
 
+  /* Owner 2026-12-10: with agents switched off for the whitelabel the Chips page is gone, and so is its link. */
+  test('without a Chips page to open (agents off) the Credit tab has no Open Chips', async () => {
+    render(<WhitelabelWalletView state={makeState()} compact={false} formatAmount={formatAmount} />)
+    await openWallet()
+    assert.equal(screen.queryByRole('button', { name: 'Open Chips' }) === null, true, 'Open Chips shown')
+    assert.equal(screen.queryByRole('dialog', { name: 'Whitelabel Wallet' }) !== null, true)
+  })
+
   test('Open Chips closes the popover and calls onViewDetails once', async () => {
     const onViewDetails = vi.fn()
     render(

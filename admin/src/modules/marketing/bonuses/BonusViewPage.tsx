@@ -5,6 +5,8 @@ import { IconEdit } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { casinoBundlesOn } from '../marketingModules'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Card } from '@/ui/components/Card'
@@ -85,13 +87,15 @@ function BonusViewPageContent() {
   const domain = (campaign?.domain as string) || 'global'
 
   // All hooks MUST be called before any conditional returns (React rules of hooks)
+  // A product switched off for the whitelabel has no games tab, and bundles need casino (owner 2026-12-10).
+  const modulesOff = useModulesOff()
   const tabOptions = useMemo(() => [
     { label: 'Campaign Details', value: 'details' },
-    ...(['casino', 'global'].includes(domain) ? [{ label: 'Casino Games', value: 'casino' }] : []),
-    ...(['matka', 'global'].includes(domain) ? [{ label: 'Matka Games', value: 'matka' }] : []),
-    ...(['casino', 'matka', 'global'].includes(domain) ? [{ label: 'Bundles', value: 'bundles' }] : []),
+    ...(['casino', 'global'].includes(domain) && !modulesOff.includes('casino') ? [{ label: 'Casino Games', value: 'casino' }] : []),
+    ...(['matka', 'global'].includes(domain) && !modulesOff.includes('matka') ? [{ label: 'Matka Games', value: 'matka' }] : []),
+    ...(['casino', 'matka', 'global'].includes(domain) && casinoBundlesOn(modulesOff) ? [{ label: 'Bundles', value: 'bundles' }] : []),
     { label: 'Exclusion List', value: 'exclusions' },
-  ], [domain])
+  ], [domain, modulesOff])
 
   const validTabValues = useMemo(() => tabOptions.map((o) => o.value), [tabOptions])
   const effectiveActiveTab = validTabValues.includes(activeTab) ? activeTab : 'details'

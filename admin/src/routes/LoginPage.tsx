@@ -50,6 +50,29 @@ function rememberTenant(raw: unknown) {
   }
 }
 
+type MessageCarrier = { message?: unknown } | null | undefined
+
+function firstMessage(errors: unknown): string | undefined {
+  if (!Array.isArray(errors)) return undefined
+  const found = (errors as MessageCarrier[]).find((e) => typeof e?.message === 'string' && e.message !== '')
+  return found ? String(found.message) : undefined
+}
+
+/** The server's own words for a refused sign-in: its GraphQL error, also when that came with an HTTP error status
+ *  (the transport's "Response not successful: …" tells the user nothing), as "Agents are switched off for this site."
+ *  does for a whitelabel that switched agents off (owner 2026-12-10). */
+function refusalMessage(err: unknown): string {
+  const e = err as { graphQLErrors?: unknown; networkError?: { result?: unknown } | null; message?: unknown } | null | undefined
+  const fromGraphQL = firstMessage(e?.graphQLErrors)
+  if (fromGraphQL) return fromGraphQL
+  const result = e?.networkError?.result
+  for (const entry of Array.isArray(result) ? result : result ? [result] : []) {
+    const fromBody = firstMessage((entry as { errors?: unknown } | null)?.errors)
+    if (fromBody) return fromBody
+  }
+  return typeof e?.message === 'string' && e.message !== '' ? e.message : 'Login failed'
+}
+
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -110,7 +133,7 @@ export default function LoginPage() {
       navigate(target, { replace: true })
     },
     onError: (err) => {
-      setError(err.message || 'Login failed')
+      setError(refusalMessage(err))
     },
   })
 
@@ -181,12 +204,14 @@ export default function LoginPage() {
       }, 100)
     },
     onError: (err) => {
-      const msg = err.message || 'Login failed'
+      const msg = refusalMessage(err)
       setError(msg)
       const isSuspended = msg.toLowerCase().includes('suspend')
       const isBlocked = msg.toLowerCase().includes('block') || msg.toLowerCase().includes('inactive')
+      // The whitelabel switched agents off: no agent of it signs in (owner 2026-12-10).
+      const agentsOff = /agents are switched off/i.test(msg)
       toast({
-        title: isSuspended ? 'Account Suspended' : isBlocked ? 'Account Blocked' : 'Login Failed',
+        title: agentsOff ? 'Agents switched off' : isSuspended ? 'Account Suspended' : isBlocked ? 'Account Blocked' : 'Login Failed',
         message: msg,
         tone: 'error',
         duration: 5000,
@@ -229,7 +254,7 @@ export default function LoginPage() {
         await agentLoginMutation({ variables: { input: { username: trimmedIdentifier, password: trimmedPassword } } })
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      setError(refusalMessage(err))
     }
   }
 

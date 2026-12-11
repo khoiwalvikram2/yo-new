@@ -1,5 +1,7 @@
 import type { Player, PlayerListStats } from '@/shared/types/player'
 import type { ChipAccount } from '@/lib/graphql/chips'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 export interface SearchPlayerStats extends PlayerListStats { manualDepositCount?: number | null; manualWithdrawalCount?: number | null }
 /** A list row; a credit player also carries its chips account (spec 2026-11-02 §7: Player.chips, batch-resolved). */
 export interface SearchPlayer extends Omit<Player, 'stats'> { stats?: SearchPlayerStats; chips?: ChipAccount | null }
@@ -9,10 +11,57 @@ export function playerQueryScope(parentType: string, isAgent: boolean) {
   return { parentType: isAgent || parentType === 'ALL' ? undefined : parentType, onlyDirect: isAgent ? parentType === 'DIRECT' ? true : parentType === 'SUB_AGENTS' ? false : undefined : undefined }
 }
 export const isCreditPlayer = (type?: string | null) => type?.toUpperCase().trim() === 'AGENT_CREDIT' || type?.toUpperCase().trim() === 'WHITELABEL_CREDIT'
-export function playerTabOptions(scheme?: string) {
+export function playerTabOptions(scheme?: string, off: readonly AdminModule[] = modulesOffNow()) {
+  // Agents switched off for the whitelabel (owner 2026-12-10): no agent-parent groups.
+  if (off.includes('agents')) return scheme ? [] : [{ label: 'All Players', value: 'ALL' }, { label: 'Direct Players', value: 'DIRECT' }]
   return scheme === 'COMMISSION' ? [] : scheme ? [{ label: 'All Players', value: 'ALL' }, { label: 'Direct Players', value: 'DIRECT' }, { label: 'Sub-Agent Players', value: 'SUB_AGENTS' }] : [
     { label: 'All Players', value: 'ALL' }, { label: 'Direct Players', value: 'DIRECT' }, { label: 'Sharing Agent Players', value: 'SHARING' }, { label: 'Credit Agent Players', value: 'CREDIT' }, { label: 'Commission Agent Players', value: 'COMMISSION' },
   ]
+}
+
+const AGENT_PARENT_TYPES = ['SHARING', 'CREDIT', 'COMMISSION', 'SUB_AGENTS']
+
+/** The group a link asks for, unless it is an agent-parent group while agents are switched off (then All). */
+export function playerParentTypeFor(requested: string, off: readonly AdminModule[] = modulesOffNow()): string {
+  return off.includes('agents') && AGENT_PARENT_TYPES.includes(requested) ? 'ALL' : requested
+}
+
+/** Whether a list column survives the modules switched off: Exposure needs sports or matka, Commission and Turnover agents. */
+export function shouldShowColumnForModules(column: string, off: readonly AdminModule[] = modulesOffNow()): boolean {
+  if (column === 'Exposure') return !(off.includes('sports') && off.includes('matka'))
+  if (column === 'Commission' || column === 'Turnover') return !off.includes('agents')
+  return true
+}
+
+export interface PlayerListModuleView {
+  /** "Agent: X [SCHEME]" under a player, and the agent filter. */
+  agentInfo: boolean
+  /** "Referred by" under a player. */
+  referredBy: boolean
+  /** The bonus wallet figure (row and card) and the Special Bonus action. */
+  bonus: boolean
+  /** The exposure figure (card): sports and matka carry exposure. */
+  exposure: boolean
+}
+
+/** What of the list's module-owned detail shows for the modules switched off. */
+export function playerListModuleView(off: readonly AdminModule[] = modulesOffNow()): PlayerListModuleView {
+  return {
+    agentInfo: !off.includes('agents'),
+    referredBy: !off.includes('referrals'),
+    bonus: !off.includes('bonuses'),
+    exposure: shouldShowColumnForModules('Exposure', off),
+  }
+}
+
+/** Whether an Excel export column (by key) survives the modules switched off. */
+export function playerExportKeyOn(key: string, off: readonly AdminModule[] = modulesOffNow()): boolean {
+  const view = playerListModuleView(off)
+  if (key === 'agent') return view.agentInfo
+  if (key === 'bonus') return view.bonus
+  if (key === 'exposure') return view.exposure
+  if (key === 'turnover' || key === 'commission') return !off.includes('agents')
+  return true
 }
   // Get all possible column headers. A credit player is on chips (spec 2026-11-02 §2): its Balance is its chips,
   // with its Credit Ref and Ref P/L beside it (the old Credit limit/used and Settlement columns are gone).

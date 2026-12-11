@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom'
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { casinoBundlesOn } from '../marketingModules'
+import { BundlesOffNotice } from './BundlesOffNotice'
 import { GAMES_BY_IDS } from '@/lib/graphql/casino'
 import { MATKAS_BY_IDS } from '@/lib/graphql/matka'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
@@ -193,7 +196,9 @@ export function BundleGamesList({ gameIds, domain, isExpanded = true, bundleId, 
 }
 
 export default function CasinoGameBundlesPageWrapper() {
-  return <RBACGuard required={[{ domain: 'bonuses.bundles', actions: ['view'] }]}><CasinoGameBundlesPageContent /></RBACGuard>
+  // Bundles are casino's: with casino (or bonuses) off for the whitelabel there are none to show (owner 2026-12-10).
+  const on = casinoBundlesOn(useModulesOff())
+  return <RBACGuard required={[{ domain: 'bonuses.bundles', actions: ['view'] }]}>{on ? <CasinoGameBundlesPageContent /> : <BundlesOffNotice />}</RBACGuard>
 }
 function CasinoGameBundlesPageContent() {
   const eyebrow = usePageEyebrow()

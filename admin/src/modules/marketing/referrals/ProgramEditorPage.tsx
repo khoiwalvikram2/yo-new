@@ -3,6 +3,8 @@ import { useQuery, useMutation, gql } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { IconAlertTriangle, IconDeviceFloppy, IconInfoCircle, IconX } from '@tabler/icons-react'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { signupOptionsOn } from '../marketingModules'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -211,6 +213,7 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
   const maxDepth = form.field('maxDepth')
   const minimum = form.field('minReferralBalanceForCashTransfer')
   const modes = form.field('enabledModes')
+  const modulesOff = useModulesOff()
 
   return (
     <Card body="flush" className={styles.card}>
@@ -269,7 +272,8 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
             name={modes.name}
             label="Reward types"
             hideLabel
-            options={VISIBLE_REWARD_TYPES}
+            // Signup CPA needs registration (owner 2026-12-10); a program that already has it still shows it.
+            options={signupOptionsOn(VISIBLE_REWARD_TYPES, modulesOff, program?.enabledModes ?? [])}
             value={modes.value}
             onChange={(checked) => {
               setValue('enabledModes', nextEnabledModes(getValue('enabledModes'), checked))

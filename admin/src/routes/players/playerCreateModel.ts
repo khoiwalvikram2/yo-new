@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { getDefaultDialCodeForWhitelabel } from '@/shared/config/phoneCodes'
 import { usernameProblem } from '@/shared/utils/usernameRules'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 // A player's username follows the rules every new account's does (shared/utils/usernameRules.ts; owner,
 // 2026-11-18): small letters and digits only, no spaces, 3 to 50 characters, unique in the whitelabel.
 export { USERNAME_MAX, USERNAME_MIN, cleanUsername, usernameProblem } from '@/shared/utils/usernameRules'
@@ -9,6 +11,10 @@ export const PLAYER_TYPES = [
   { value: 'WHITELABEL_CREDIT', label: 'Whitelabel Credit Player' }, { value: 'SHARING_AGENT_PLAYER', label: 'Sharing Agent Player' },
   { value: 'COMMISSION_AGENT_PLAYER', label: 'Commission Agent Player' },
 ]
+/** The player types an admin may pick: no agent player type while agents are switched off (owner 2026-12-10). */
+export function playerTypeOptions(off: readonly AdminModule[] = modulesOffNow()) {
+  return off.includes('agents') ? PLAYER_TYPES.filter((type) => !isAgentPlayer(type.value)) : PLAYER_TYPES
+}
 /**
  * Every player needs a phone except a CREDIT agent's (AGENT_CREDIT; owner, 2026-11-18): that player is given a
  * username and a password and signs in to the player site with the username, so its form asks for no phone. The

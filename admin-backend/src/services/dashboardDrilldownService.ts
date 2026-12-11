@@ -20,6 +20,8 @@
  */
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client.js'
+import type { AdminModule } from '@shared/access/adminModules.js'
+import { drilldownRefusal } from '@/services/drilldownModules.js'
 import { sportsPlayerProfitSql } from '@/shared/reportingSql.js'
 import {
   CASINO_STUCK_MINUTES,
@@ -62,6 +64,8 @@ export interface Drilldown {
 
 export interface DrillScope {
   tenant?: string
+  /** The whitelabel's modules switched off for the caller (owner, 2026-12-10); a Super Admin's is empty. */
+  modulesOff?: readonly AdminModule[]
 }
 
 interface DrillContext {
@@ -193,7 +197,8 @@ interface BetFilter {
  * to the figure it opened from.)
  */
 function labelledBets(c: DrillContext, f: BetFilter): SQL {
-  const has = (p: 'sports' | 'casino' | 'matka') => !f.products || f.products.includes(p)
+  // A product the whitelabel has switched off is left out, its old bets included (owner, 2026-12-10).
+  const has = (p: 'sports' | 'casino' | 'matka') => (!f.products || f.products.includes(p)) && !(c.scope.modulesOff ?? []).includes(p)
   const when = (alias: string) => sql.join([
     f.from ? sql`${sql.raw(alias)}.created_at >= ${f.from}` : sql`TRUE`,
     f.to ? sql`${sql.raw(alias)}.created_at <= ${f.to}` : sql`TRUE`,
@@ -906,6 +911,8 @@ export async function getDashboardDrilldown(
   if (!spec) throw new Error(`dashboardDrilldown: unknown kind "${input.kind}"`)
   const arg = (input.arg ?? '').trim()
   if (input.kind === 'agent_players' && !/^[0-9a-f-]{36}$/i.test(arg)) throw new Error('dashboardDrilldown: agent_players needs an agent id')
+  const refusal = drilldownRefusal(input.kind, arg, scope.modulesOff)
+  if (refusal) throw new Error(refusal)
 
   // The window: the dashboard's period, unless the arg names one ("mins:60", "today").
   let from = input.dateFrom && !isNaN(Date.parse(input.dateFrom)) ? new Date(input.dateFrom) : istMidnight(now)

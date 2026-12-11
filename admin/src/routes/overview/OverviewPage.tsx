@@ -74,6 +74,7 @@ import { useAuthStore } from '@/shared/core/authStore';
 import { useWhitelabels } from '@/shared/core/useWhitelabels';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
+import { useModuleOn, useModulesOff } from '@/shared/core/moduleAccessStore';
 
 /** Tab keys for dashboard segments */
 const TAB_KEYS = ['overview', 'players', 'financial', 'agents', 'time'] as const;
@@ -88,7 +89,8 @@ const panelId = (tab: TabKey) => tabPanelId(TABS_ID_PREFIX, tab);
 /** Returns true if user can see the given dashboard tab (RBAC masking). */
 function canViewDashboardTab(
   permissions: { domain: string; actions: string[] }[],
-  tab: TabKey
+  tab: TabKey,
+  modulesOff: readonly string[]
 ): boolean {
   if (tab === 'overview') return true; // Page guard already ensured overview.dashboard:view
   if (tab === 'players')
@@ -103,9 +105,10 @@ function canViewDashboardTab(
     );
   if (tab === 'agents')
     return (
-      hasPermissionWithNested(permissions, 'agents.list', 'view') ||
+      !modulesOff.includes('agents') &&
+      (hasPermissionWithNested(permissions, 'agents.list', 'view') ||
       hasPermissionWithNested(permissions, 'agents', 'view') ||
-      hasPermissionWithNested(permissions, 'agents', 'read')
+      hasPermissionWithNested(permissions, 'agents', 'read'))
     );
   if (tab === 'time')
     return (
@@ -205,9 +208,18 @@ function OverviewPageContent() {
   const canOpenExportCenter =
     exportCenterInContext && hasPermissionWithNested(permissions, 'reporting.exports', 'view');
 
+  /* A whitelabel's switched-off modules (owner 2026-12-10): with agents off there is no Agents tab; an off
+     product or bonuses leave no card of their own. Listed as a dependency so a change re-renders the page. */
+  const modulesOff = useModulesOff();
+  const sportsOn = useModuleOn('sports');
+  const matkaOn = useModuleOn('matka');
+  const casinoOn = useModuleOn('casino');
+  const bonusesOn = useModuleOn('bonuses');
+  // The open book is sports and matka only (casino records no payout), so with both off there is nothing to split.
+  const showExposureCards = canViewExposure && (sportsOn || matkaOn);
   const visibleTabs = useMemo(
-    () => TAB_KEYS.filter(tab => canViewDashboardTab(permissions, tab)),
-    [permissions]
+    () => TAB_KEYS.filter(tab => canViewDashboardTab(permissions, tab, modulesOff)),
+    [permissions, modulesOff]
   );
   const visibleTabOptions = useMemo(
     () => TAB_OPTIONS_BASE.filter(opt => visibleTabs.includes(opt.value)).map(opt => ({ ...opt })),
@@ -323,9 +335,9 @@ function OverviewPageContent() {
             <div className={dash.gcol}>
               {/* Beside the Revenue panel, as the kit pairs them (2026-10-29). Its own query and poll; hidden,
                   not replaced by a placeholder, for a user who cannot open the Exposure Report. */}
-              {canViewExposure ? <ExposureByMarketCard /> : null}
+              {showExposureCards ? <ExposureByMarketCard /> : null}
               {/* The same open book by event and draw, largest first; the same permission. */}
-              {canViewExposure ? <TopRiskEventsCard /> : null}
+              {showExposureCards ? <TopRiskEventsCard /> : null}
               {/* Then the live snapshot (M:1810). It runs its own query and poll. */}
               <RealtimeSnapshotCard />
               <Card title="Risk & Liquidity" body="flush">
@@ -346,14 +358,17 @@ function OverviewPageContent() {
                     sub="Total risk"
                     value={<DrillButton drill={{ kind: 'bets', arg: 'exposure', title: 'Open bets (exposure)' }}>{formatAmount(convertFromWhitelabelCurrency(Number(kpis.exposure ?? 0)))}</DrillButton>}
                   />
-                  <ListRow
-                    variant="stat"
-                    accent="rose"
-                    icon={<IconAlertTriangle size={16} stroke={1.75} />}
-                    label="Unmatched"
-                    sub="Orders"
-                    value={<DrillButton drill={{ kind: 'bets', arg: 'unmatched', title: 'Unmatched bets' }}>{(kpis.unmatchedOrders ?? 0).toLocaleString()}</DrillButton>}
-                  />
+                  {/* Unmatched orders are sports exchange orders. */}
+                  {sportsOn ? (
+                    <ListRow
+                      variant="stat"
+                      accent="rose"
+                      icon={<IconAlertTriangle size={16} stroke={1.75} />}
+                      label="Unmatched"
+                      sub="Orders"
+                      value={<DrillButton drill={{ kind: 'bets', arg: 'unmatched', title: 'Unmatched bets' }}>{(kpis.unmatchedOrders ?? 0).toLocaleString()}</DrillButton>}
+                    />
+                  ) : null}
                   <ListRow
                     variant="stat"
                     accent="violet"
@@ -435,8 +450,8 @@ function OverviewPageContent() {
         </Suspense>
       </Card>
       {/* Casino P&L per provider, and the bonus spend against GGR (from the period's KPIs). */}
-      <CasinoProvidersCard />
-      <BonusAnalysisSection ggr={kpis?.ggr} />
+      {casinoOn ? <CasinoProvidersCard /> : null}
+      {bonusesOn ? <BonusAnalysisSection ggr={kpis?.ggr} /> : null}
     </div>
   );
 

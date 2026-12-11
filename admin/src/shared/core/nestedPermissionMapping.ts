@@ -4,6 +4,9 @@
  * when user has flat perms (e.g. sports.read grants sports.events.view).
  */
 
+import { isDomainInModules } from './adminModules'
+import { modulesOffNow } from './moduleAccessStore'
+
 export type FlatGrant = { domain: string; action: string }
 
 /** Flat permissions that grant a nested (domain, action). Keep in sync with admin-backend nestedPermissions.ts */
@@ -22,6 +25,8 @@ export function hasPermissionWithNested(
   action: string
 ): boolean {
   if (!userPerms?.length) return false
+  // A module the whitelabel switched off is refused whatever grants it (empty for a Super Admin).
+  if (isDomainInModules(domain, modulesOffNow())) return false
   const all = userPerms.find(p => p.domain === 'all')
   if (all && (all.actions.includes('*') || all.actions.includes(action))) return true
   const p = userPerms.find(p => p.domain === domain)

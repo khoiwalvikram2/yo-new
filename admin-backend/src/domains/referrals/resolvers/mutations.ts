@@ -16,6 +16,7 @@ import { settlementService } from '@src/services/referrals/settlementService.js'
 import { z } from 'zod'
 import { currencyService } from '@src/services/currencyService.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
+import { assertModuleOn } from '@src/domains/common/moduleAccess.js'
 
 export const referralsMutationResolvers = {
   upsertReferralProgram: async (_: unknown, args: unknown, ctx: any) => {
@@ -174,6 +175,8 @@ export const referralsMutationResolvers = {
   },
 
   generateReferralLink: async (_: unknown, args: unknown, ctx: any) => {
+    // An agent reaches this without a referrals permission (the map's exemption), so the switch is checked here.
+    assertModuleOn(ctx, 'referrals')
     try {
       const { userId, agentId, code, utmParams } = z.object({
         userId: z.string().optional(),

@@ -4,6 +4,7 @@ import { useQuery, useApolloClient, gql } from '@apollo/client'
 import { Link } from 'react-router-dom'
 import { IconChevronDown, IconChevronRight, IconHierarchy2, IconScale, IconUserCheck, IconUserOff } from '@tabler/icons-react'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import { chipTone, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
 import dayjs from 'dayjs'
@@ -12,7 +13,7 @@ import { Button } from '@/ui/components/Button'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
-import { profileSchemeLabels } from './agentProfileModel'
+import { agentWithModulesOn, profileSchemeLabels } from './agentProfileModel'
 import { tallyIsOn } from '@/routes/agents/agentEditorModel'
 import styles from './AgentProfileComponents.module.css'
 
@@ -101,6 +102,8 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
   const client = useApolloClient()
   // On a phone the table keeps the sub-agent and its status; the setup goes under the name.
   const { isMobile } = useBreakpoint()
+  // Each sub-agent is shown without a switched-off product's domains, tally domains and rates (owner 2026-12-10).
+  const modulesOff = useModulesOff()
 
   const { data: rootData, loading: rootLoading, error: rootError, refetch: refetchRoot } = useQuery(AGENT_TREE_QUERY, {
     variables: { rootId: agentId },
@@ -147,7 +150,7 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
 
   const buildTreeData = (agents: SubAgent[], depth: number = 0): (SubAgent & { _depth?: number })[] => {
     return agents.flatMap(agent => {
-      const enriched = { ...agent, _depth: depth } as SubAgent & { _depth: number }
+      const enriched = { ...agentWithModulesOn(agent, modulesOff), _depth: depth } as SubAgent & { _depth: number }
       const rows: (SubAgent & { _depth?: number })[] = [enriched]
       if (expandedIds.has(agent.id)) {
         const children = childrenMap.get(agent.id) ?? []
@@ -164,7 +167,7 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
   // The figures count the direct sub-agents (the first level of the tree).
   const pending = rootLoading && !rootData
   const activeCount = directChildren.filter(child => child.status?.toUpperCase() === 'ACTIVE').length
-  const tallyCount = directChildren.filter(child => tallyIsOn(child.tallyEnabled, child.tallyDomains)).length
+  const tallyCount = directChildren.map(child => agentWithModulesOn(child, modulesOff)).filter(child => tallyIsOn(child.tallyEnabled, child.tallyDomains)).length
   const share = (count: number) => directChildren.length > 0 ? `${((count / directChildren.length) * 100).toFixed(0)}% of them` : 'None yet'
   // The tally is a COMMISSION setting: a SHARING tree has no Tally On figure and no tally line.
   const commissionTree = schemeType === 'COMMISSION'

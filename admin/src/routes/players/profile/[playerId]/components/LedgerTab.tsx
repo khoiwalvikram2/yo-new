@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import type { AdminModule } from '@/shared/core/adminModules'
 import { Link } from 'react-router-dom'
 import { useQuery, gql } from '@apollo/client'
 import { IconTrophy, IconWallet, IconBuildingBank, IconGift, IconBolt, IconArrowBackUp, IconArrowsExchange, IconUsers, IconDownload, IconLink, IconInfoCircle } from '@tabler/icons-react'
@@ -76,18 +78,20 @@ const CATEGORY_FILTER_MAP: Record<string, CategoryFilterOverride> = {
   manual_withdrawal: { category: 'admin_adjustment', direction: 'debit' },
 }
 
-const MAIN_TAB_OPTIONS = [
+/** Each wallet, and the module it belongs to (cash belongs to none). */
+const MAIN_TAB_OPTIONS: ReadonlyArray<{ label: string; value: string; module?: AdminModule }> = [
   { label: 'Cash', value: 'cash' },
-  { label: 'Bonus', value: 'bonus' },
-  { label: 'Referral', value: 'referral' },
-] as const
+  { label: 'Bonus', value: 'bonus', module: 'bonuses' },
+  { label: 'Referral', value: 'referral', module: 'referrals' },
+]
 
 const REFERRAL_SUB_OPTIONS = [
   { label: 'Referral Balance', value: 'referralBalance' },
   { label: 'Referral Bonus', value: 'referralBonus' },
 ] as const
 
-const CATEGORY_SELECT_OPTIONS = [
+/** The category filter's groups; a group or option that names a module goes while that module is off. */
+const CATEGORY_SELECT_OPTIONS: ReadonlyArray<{ label: string; module?: AdminModule; options: ReadonlyArray<{ label: string; value: string; module?: AdminModule }> }> = [
   {
     label: 'Groups',
     options: [
@@ -101,7 +105,7 @@ const CATEGORY_SELECT_OPTIONS = [
       { label: 'Deposit', value: 'deposit' },
       { label: 'Deposit Pending', value: 'deposit_pending' },
       { label: 'Manual Deposit', value: 'manual_deposit' },
-      { label: 'Crypto Deposit Bonus', value: 'crypto_deposit_bonus' },
+      { label: 'Crypto Deposit Bonus', value: 'crypto_deposit_bonus', module: 'bonuses' },
     ],
   },
   {
@@ -116,6 +120,7 @@ const CATEGORY_SELECT_OPTIONS = [
   },
   {
     label: 'Casino',
+    module: 'casino',
     options: [
       { label: 'Casino Bet', value: 'casino_bet' },
       { label: 'Casino Win', value: 'casino_win' },
@@ -124,6 +129,7 @@ const CATEGORY_SELECT_OPTIONS = [
   },
   {
     label: 'Sports',
+    module: 'sports',
     options: [
       { label: 'Sports Bet', value: 'sports_bet' },
       { label: 'Sports Settle', value: 'sports_settle' },
@@ -133,6 +139,7 @@ const CATEGORY_SELECT_OPTIONS = [
   },
   {
     label: 'Bonus',
+    module: 'bonuses',
     options: [
       { label: 'Bonus Activation', value: 'bonus_activation' },
       { label: 'Bonus Transfer', value: 'bonus_transfer' },
@@ -142,6 +149,7 @@ const CATEGORY_SELECT_OPTIONS = [
   },
   {
     label: 'Referral',
+    module: 'referrals',
     options: [
       { label: 'Referral Earning', value: 'referral_earning' },
       { label: 'Referral Transfer', value: 'referral_transfer' },
@@ -314,7 +322,14 @@ export function LedgerTab({ playerId }: LedgerTabProps) {
 function LedgerTabContent({ playerId }: LedgerTabProps) {
   const { formatAmount } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
-  const [mainTab, setMainTab] = useState<string>('cash')
+  const [chosenTab, setMainTab] = useState<string>('cash')
+  /* A whitelabel's switched-off modules (owner 2026-12-10): no wallet or filter category of them. The entries
+     themselves stay, so each balance still follows from the one before it. */
+  const modulesOff = useModulesOff()
+  const on = (module?: AdminModule) => !module || !modulesOff.includes(module)
+  const walletOptions = MAIN_TAB_OPTIONS.filter((option) => on(option.module))
+  const mainTab = walletOptions.some((option) => option.value === chosenTab) ? chosenTab : 'cash'
+  const categoryOptions = CATEGORY_SELECT_OPTIONS.filter((group) => on(group.module)).flatMap((group) => group.options.filter((option) => on(option.module)))
   const [referralSubTab, setReferralSubTab] = useState<string>('referralBalance')
   const [category, setCategory] = useState<string | undefined>(undefined)
   // The applied date range (yyyy-MM-dd days, both ends), or null for every date.
@@ -404,11 +419,11 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
   ]
   const walletLabel = mainTab === 'referral' ? referralSubTab === 'referralBalance' ? 'Referral Balance' : 'Referral Bonus' : mainTab.charAt(0).toUpperCase() + mainTab.slice(1)
   return <div className={styles.stack}>
-    <div className={styles.row}><SegmentedControl label="Ledger wallet" value={mainTab} options={MAIN_TAB_OPTIONS} onChange={(next) => { setMainTab(next); setPage(1) }} />
+    <div className={styles.row}>{walletOptions.length > 1 ? <SegmentedControl label="Ledger wallet" value={mainTab} options={walletOptions} onChange={(next) => { setMainTab(next); setPage(1) }} /> : null}
       {mainTab === 'referral' ? <SegmentedControl label="Referral wallet" value={referralSubTab} options={REFERRAL_SUB_OPTIONS} size="sm" onChange={(next) => { setReferralSubTab(next); setPage(1) }} /> : null}
     </div>
     <FilterBar label="Ledger filters" activeCount={activeFiltersCount} onClearAll={handleClearFilters}>
-      <Select label="Category" value={category || ''} options={[{ label: 'All categories', value: '' }, ...CATEGORY_SELECT_OPTIONS.flatMap((group) => group.options)]} onChange={(next) => { setCategory(next || undefined); setPage(1) }} />
+      <Select label="Category" value={category || ''} options={[{ label: 'All categories', value: '' }, ...categoryOptions]} onChange={(next) => { setCategory(next || undefined); setPage(1) }} />
       <DateRangeField label="Date range" size="md" presets={LEDGER_DATE_PRESETS} appliedPreset={dateRange ? 'custom' : 'all'} appliedFrom={dateRange?.from} appliedTo={dateRange?.to}
         onApply={(next) => { setDateRange(next.kind === 'custom' ? { from: next.from, to: next.to } : null); setPage(1) }}
         onReset={() => { setDateRange(null); setPage(1) }} />

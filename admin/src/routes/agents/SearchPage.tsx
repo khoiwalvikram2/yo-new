@@ -12,6 +12,7 @@ import { hasPendingAmount, settlementDirectionOf, settlerDirectionLabel, sharing
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useAuthStore } from '@/shared/core/authStore'
+import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import { useSearch } from '@/shared/hooks/useSearch'
 import { useSearchParamUpdates } from '@/shared/hooks/useSearchParamUpdates'
 import dayjs from 'dayjs'
@@ -69,6 +70,9 @@ function AgentsSearchContent() {
   // Auth state for role-based behavior
   const agent = useAuthStore((s) => s.agent);
   const roles = useAuthStore((s) => s.roles) ?? [];
+  // A product switched off for the whitelabel shows no rate or exposure figure (owner 2026-12-10).
+  const modulesOff = useModulesOff();
+  const exposureOn = !(modulesOff.includes('sports') && modulesOff.includes('matka'));
   const isAgentLoggedIn = !!agent;
   const isWhitelabelAdmin = roles.some(
     (r: string) =>
@@ -449,8 +453,9 @@ function AgentsSearchContent() {
   const rates = (items: Array<{ domain: string; value: string }>) => <div className={styles.rates}>
     {items.map(item => <span key={item.domain}><span className={styles.rateDomain}>{domainName(item.domain)}</span> <strong>{item.value}</strong></span>)}
   </div>
-  const sharing = (row: AgentListRow) => row.sharingRates?.length
-    ? rates(row.sharingRates.map(rate => ({ domain: rate.domain, value: typeof rate.rate === 'number' ? `${rate.rate.toFixed(2)}%` : '—' })))
+  const sharingRatesOn = (row: AgentListRow) => (row.sharingRates ?? []).filter(rate => filterProductsOn([rate.domain], modulesOff).length > 0)
+  const sharing = (row: AgentListRow) => sharingRatesOn(row).length
+    ? rates(sharingRatesOn(row).map(rate => ({ domain: rate.domain, value: typeof rate.rate === 'number' ? `${rate.rate.toFixed(2)}%` : '—' })))
     : <span className={styles.subStrong}>No rates set</span>
   const flows = (row: AgentListRow) => <div className={styles.stack}>
     <span className={styles.figureLine}><span className={styles.label}>Deposits</span> <strong>{formatCurrency(row.stats?.totalDeposits)}</strong></span>
@@ -486,7 +491,7 @@ function AgentsSearchContent() {
     if (!pl && !stats.ggr && !stats.totalExposure && !stats.betCount) return <span className={styles.subStrong}>No bets yet</span>
     return <div className={styles.stack}>
       <span className={styles.figureLine}><span className={styles.label}>P/L</span> <strong className={pl == null || pl === 0 ? undefined : pl > 0 ? styles.positive : styles.negative}>{formatCurrency(pl)}</strong>{trend(stats.plTrend, pl)}</span>
-      <span className={styles.sub}><span>GGR <span>{formatCurrency(stats.ggr)}</span></span><span>Exposure <span>{formatCurrency(stats.totalExposure)}</span></span></span>
+      <span className={styles.sub}><span>GGR <span>{formatCurrency(stats.ggr)}</span></span>{exposureOn && <span>Exposure <span>{formatCurrency(stats.totalExposure)}</span></span>}</span>
       {stats.betCount != null && <span className={styles.sub}>{stats.betCount} open bet{stats.betCount === 1 ? '' : 's'}</span>}
     </div>
   }
@@ -514,8 +519,8 @@ function AgentsSearchContent() {
     </div>
   }
   const commission = (row: AgentListRow) => <div className={styles.stack}>
-    {(row.allowedDomains || []).length
-      ? rates((row.allowedDomains || []).map(domain => { const rate = row.commissionRates?.find(item => item.domain === domain); return { domain, value: rate ? `${rate.rate.toFixed(1)}%` : '—' } }))
+    {filterProductsOn(row.allowedDomains || [], modulesOff).length
+      ? rates(filterProductsOn(row.allowedDomains || [], modulesOff).map(domain => { const rate = row.commissionRates?.find(item => item.domain === domain); return { domain, value: rate ? `${rate.rate.toFixed(1)}%` : '—' } }))
       : <span className={styles.subStrong}>No domains</span>}
     <span className={styles.figureLine}><span className={styles.label}>Earned</span> <strong>{formatCurrency(row.stats?.commissionEarned)}</strong>{trend(row.stats?.commissionTrend, row.stats?.commissionEarned)}</span>
   </div>

@@ -1,6 +1,9 @@
 import { TZDate } from '@date-fns/tz'
 import { differenceInCalendarDays } from 'date-fns'
 import { ADMIN_TZ, isDayString } from '@/ui/components/istDate'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { reportProducts } from './reportProducts'
 import type { StatusPillTone } from '@/ui/components/StatusPill'
 import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 
@@ -146,27 +149,23 @@ export function playerActivitySkips(
   activeTab: PlayerActivityDomain,
   isAgent: boolean,
   allowedDomains: readonly string[],
+  off: readonly AdminModule[] = modulesOffNow(),
 ): PlayerActivitySkips {
-  return {
-    skipSports: activeTab === 'casino' || activeTab === 'matka'
-      || (isAgent && activeTab === 'all' && !allowedDomains.includes('sports')),
-    skipCasino: activeTab === 'sports' || activeTab === 'matka'
-      || (isAgent && activeTab === 'all' && !allowedDomains.includes('casino')),
-    skipMatka: activeTab === 'sports' || activeTab === 'casino'
-      || (isAgent && activeTab === 'all' && !allowedDomains.includes('matka')),
-  }
+  // A product switched off for the whitelabel is never asked for (owner 2026-12-10).
+  const shown = reportProducts(isAgent, allowedDomains, off)
+  // On a domain tab the agent's list is not consulted (the tab only shows when allowed); a module that is off always is.
+  const skip = (domain: 'sports' | 'casino' | 'matka') =>
+    activeTab === 'all' ? !shown.includes(domain) : activeTab !== domain || off.includes(domain)
+  return { skipSports: skip('sports'), skipCasino: skip('casino'), skipMatka: skip('matka') }
 }
 
 /** The domain tabs: All Domains always, each domain for an admin or an agent allowed it. */
 export function visiblePlayerActivityDomains(
   isAgent: boolean,
   allowedDomains: readonly string[],
+  off: readonly AdminModule[] = modulesOffNow(),
 ): PlayerActivityDomain[] {
-  const domains: PlayerActivityDomain[] = ['all']
-  if (!isAgent || allowedDomains.includes('sports')) domains.push('sports')
-  if (!isAgent || allowedDomains.includes('casino')) domains.push('casino')
-  if (!isAgent || allowedDomains.includes('matka')) domains.push('matka')
-  return domains
+  return ['all', ...reportProducts(isAgent, allowedDomains, off)]
 }
 
 /** The distinct numeric player ids of the three breakdowns, in order of first appearance. */

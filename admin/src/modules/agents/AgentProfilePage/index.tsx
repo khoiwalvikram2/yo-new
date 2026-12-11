@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, gql } from '@apollo/client'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModuleOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import { useChipAccount } from '@/modules/chips'
 import { Page } from '@/ui/components/Page'
 import { Button } from '@/ui/components/Button'
@@ -20,7 +21,7 @@ import { PlayersTab } from './components/PlayersTab'
 import { SubAgentsTab } from './components/SubAgentsTab'
 import { AgentSecurityAuditTab } from './components/AgentSecurityAuditTab'
 import { ReferralLinkTab } from './components/ReferralLinkTab'
-import { profileStatsRange, type AgentRestriction, type ProfileAgent, type ProfileStats } from './components/agentProfileModel'
+import { agentWithModulesOn, profileStatsRange, type AgentRestriction, type ProfileAgent, type ProfileStats } from './components/agentProfileModel'
 import styles from './AgentProfilePage.module.css'
 
 const SUB_AGENTS_COUNT_QUERY = gql`
@@ -136,6 +137,10 @@ function AgentProfileContent() {
   // ?tab= opens a tab directly (the Pay dialog's "Review adjustments" link sends ?tab=commission); a tab the
   // agent does not have falls back to Overview through selectedTab below.
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'overview')
+  /* A whitelabel's switched-off modules (owner 2026-12-10): the agent is shown without the off products' domains,
+     tally domains and rates (agentWithModulesOn), and with referrals off there is no Referral Link tab. */
+  const modulesOff = useModulesOff()
+  const referralsOn = useModuleOn('referrals')
 
   // The Overview's stats period. It lives here, not in the Overview, so it survives a trip to another tab.
   const [statsPeriod, setStatsPeriod] = useState<ProfileStatsPeriod>(() => ({ preset: 'today', ...profileStatsRange('today') }))
@@ -191,7 +196,7 @@ function AgentProfileContent() {
     setStatsPeriod(from && to ? { preset: 'custom', from, to } : { preset: 'all_time', from: null, to: null })
   }
 
-  const agentWithStats = agent ? { ...agent, stats: agentStats } : null
+  const agentWithStats = agent ? { ...agentWithModulesOn(agent, modulesOff), stats: agentStats } : null
 
   const reload = () => { void refetchProfile(); void refetchStats(); void refetchRestriction() }
   const back = <Button onClick={() => navigate('/agents')}>Back to Agents</Button>
@@ -210,7 +215,7 @@ function AgentProfileContent() {
     ...(scheme === 'CREDIT' ? [{ value: 'chips', label: 'Chips' }] : scheme === 'SHARING' ? [{ value: 'sharing', label: 'Sharing' }] : []),
     { value: 'players', label: 'Players', count: typeof agentStats?.totalPlayers === 'number' ? agentStats.totalPlayers : undefined },
     ...(listsSubAgents(scheme) && subAgentsCount > 0 ? [{ value: 'sub-agents', label: 'Sub-Agents', count: subAgentsCount }] : []),
-    ...(scheme === 'COMMISSION' ? [{ value: 'referral-link', label: 'Referral Link' }] : []),
+    ...(scheme === 'COMMISSION' && referralsOn ? [{ value: 'referral-link', label: 'Referral Link' }] : []),
     { value: 'activity-log', label: 'Activity Log' },
   ]
   // Hairlines between the mockup's groups: the overview, the money and network tabs, then the records.

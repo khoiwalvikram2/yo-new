@@ -405,3 +405,11 @@ describe('the UpsertReferralRule input', () => {
     assert.equal(input.payoutType, 'SPLIT')
   })
 })
+
+describe('registration switched off for the whitelabel (owner 2026-12-10)', () => {
+  test('a new rule cannot be Signup CPA; a rule that is one still shows it', () => {
+    assert.equal(ruleTypeOptions([], false, '', ['registration']).some((option) => option.value === 'SIGNUP_CPA'), false)
+    assert.equal(ruleTypeOptions([], true, 'SIGNUP_CPA', ['registration']).some((option) => option.value === 'SIGNUP_CPA'), true)
+    assert.equal(ruleTypeOptions([], false, '', []).some((option) => option.value === 'SIGNUP_CPA'), true)
+  })
+})

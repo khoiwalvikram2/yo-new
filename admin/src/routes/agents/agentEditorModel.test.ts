@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { agentEditorValues, agentEditorSchema, agentRateInputs, createAgentInput, eligibleParentAgents, givesOpeningChips, tallyIsOn, updateAgentInput, type AgentEditorValues } from './agentEditorModel'
+import { agentDomainChoices, keepHiddenDomains, agentEditorValues, agentEditorSchema, agentRateInputs, createAgentInput, eligibleParentAgents, givesOpeningChips, tallyIsOn, updateAgentInput, type AgentEditorValues } from './agentEditorModel'
 describe('agent editor contracts', () => {
   const valid = (): AgentEditorValues => ({ ...agentEditorValues(), username: 'agentone', password: 'fake-pass-1', allowedDomains: ['sports'], commissionRates: { sports: 10 } })
   test('every existing agent scheme may disable all domains; creation still requires a domain', () => {
@@ -179,5 +179,26 @@ describe('agent editor contracts', () => {
     ]
     assert.deepEqual(eligibleParentAgents(options, 'SHARING').map((option) => option.id), ['l1'])
     assert.deepEqual(eligibleParentAgents(options, 'COMMISSION').map((option) => option.id), ['com'])
+  })
+})
+describe('modules switched off for the whitelabel (owner 2026-12-10)', () => {
+  const editing = (): AgentEditorValues => ({
+    ...agentEditorValues({ id: 'a1', username: 'agentone', levelIndex: 1, schemeType: 'COMMISSION', status: 'ACTIVE', allowedDomains: ['sports', 'matka'],
+      commissionRates: [{ domain: 'sports', rate: 5 }, { domain: 'matka', rate: 3 }] }),
+  })
+  test('the domain choices leave the off products out; a pick keeps the hidden ones the agent already has', () => {
+    assert.deepEqual(agentDomainChoices(['sports', 'casino', 'matka'], ['matka']), ['sports', 'casino'])
+    assert.deepEqual(keepHiddenDomains(['casino'], ['sports', 'matka'], ['matka']), ['casino', 'matka'])
+    assert.deepEqual(keepHiddenDomains([], ['matka'], ['matka']), ['matka'])
+    assert.deepEqual(keepHiddenDomains(['sports'], ['sports', 'matka'], []), ['sports'])
+  })
+  test('a hidden product with no rate does not block the save, and its rate is never sent', () => {
+    const values = { ...editing(), commissionRates: { sports: 5 } }
+    assert.equal(agentEditorSchema(true, ['matka']).safeParse(values).success, true)
+    assert.equal(agentEditorSchema(true, []).safeParse(values).success, false)
+    const changed = { ...editing(), commissionRates: { sports: 6, matka: 9 } }
+    assert.deepEqual(agentRateInputs('a1', changed, '2026-12-10', undefined, ['matka']).map((row) => row.domain), ['sports'])
+    // The update still sends the hidden product back as the agent has it.
+    assert.deepEqual(updateAgentInput('a1', editing()).allowedDomains, ['sports', 'matka'])
   })
 })

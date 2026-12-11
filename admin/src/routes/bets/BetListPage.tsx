@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { useQuery, useApolloClient } from '@apollo/client'
 import { IconRefresh } from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { todayISTString } from '@/shared/utils/date'
 import { BETS_PAGE_QUERY } from '@/lib/graphql/bets'
@@ -10,6 +11,7 @@ import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { usePaymentWhitelabelScope } from '@/routes/payments/usePaymentWhitelabelScope'
 import { SELECT_WHITELABEL_TITLE } from '@/routes/payments/paymentWhitelabelScope'
 import { Button } from '@/ui/components/Button'
+import { EmptyState } from '@/ui/components/EmptyState'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
@@ -25,6 +27,8 @@ import {
   BET_PAGE_SIZE_OPTIONS,
   betExportCompleteMessage,
   betListStateFromSearch,
+  betListSubtitle,
+  betProductStats,
   betsPageNumber,
   buildBetsFiltersPayload,
   clampBetsOffset,
@@ -57,9 +61,13 @@ export default function BetListPage() {
   // Bets belong to one whitelabel; a Super Admin with none selected read the platform's own tenant, which
   // holds no bets, and saw every count at 0 as if the platform had none. No list query starts then.
   const { selectionRequired } = usePaymentWhitelabelScope()
+  // Owner 2026-12-10: with every betting product off for the whitelabel there are no bets to list.
+  const noProduct = betProductStats(useModulesOff()).length === 0
   return (
     <RBACGuard required={BET_LIST_ACCESS} requireAny bypassForAgents>
-      {selectionRequired ? <SelectWhitelabelNotice /> : <BetListContent key={search} search={search} />}
+      {noProduct ? <NoProductNotice />
+        : selectionRequired ? <SelectWhitelabelNotice />
+        : <BetListContent key={search} search={search} />}
     </RBACGuard>
   )
 }
@@ -68,8 +76,18 @@ function SelectWhitelabelNotice() {
   const pageEyebrow = usePageEyebrow()
   return (
     <Page maxWidth="wide">
-      <PageHeader eyebrow={pageEyebrow} title="Bet List" sub="View and filter all bets across Sports, Casino, Matka" />
+      <PageHeader eyebrow={pageEyebrow} title="Bet List" sub={betListSubtitle(useModulesOff())} />
       <Notice tone="info" title={SELECT_WHITELABEL_TITLE}>{SELECT_WHITELABEL_FOR_BETS}</Notice>
+    </Page>
+  )
+}
+
+function NoProductNotice() {
+  const pageEyebrow = usePageEyebrow()
+  return (
+    <Page maxWidth="wide">
+      <PageHeader eyebrow={pageEyebrow} title="Bet List" />
+      <EmptyState title="No betting product is on" description="Sports, Casino and Matka are all switched off for this site." />
     </Page>
   )
 }
@@ -77,6 +95,7 @@ function SelectWhitelabelNotice() {
 function BetListContent({ search }: { search: string }) {
   const agent = useAuthStore((s) => s.agent)
   const pageEyebrow = usePageEyebrow()
+  const modulesOff = useModulesOff()
   // The URL sets the opening filters; a plain /bets opens on Today across every domain, as before.
   const [initial] = useState(() => betListStateFromSearch(new URLSearchParams(search), todayISTString()))
   const [domain, setDomain] = useState<BetDomain>(initial.domain)
@@ -206,7 +225,7 @@ function BetListContent({ search }: { search: string }) {
       <PageHeader
         eyebrow={pageEyebrow}
         title="Bet List"
-        sub="View and filter all bets across Sports, Casino, Matka"
+        sub={betListSubtitle(modulesOff)}
         actions={(
           <Button
             icon={<IconRefresh size={16} stroke={strokeFor(16)} />}

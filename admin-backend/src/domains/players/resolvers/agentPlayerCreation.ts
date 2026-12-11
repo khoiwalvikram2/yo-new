@@ -85,6 +85,25 @@ export function bettingFlagsFromWhitelabelGames(
 }
 
 /**
+ * An agent's domain flags with every game its whitelabel has switched off taken away (owner, 2026-12-10): a player
+ * created under an agent never gets a game the whitelabel does not offer, as a player with no agent never did.
+ */
+export function withinWhitelabelGames(
+  flags: DomainFlags,
+  config: { sportsEnabled?: boolean | null; casinoEnabled?: boolean | null; matkaEnabled?: boolean | null } | null | undefined,
+): DomainFlags {
+  const games = bettingFlagsFromWhitelabelGames(config)
+  return {
+    sportsVisible: flags.sportsVisible && games.sportsVisible,
+    sportsBetAllowed: flags.sportsBetAllowed && games.sportsBetAllowed,
+    casinoVisible: flags.casinoVisible && games.casinoVisible,
+    casinoBetAllowed: flags.casinoBetAllowed && games.casinoBetAllowed,
+    matkaVisible: flags.matkaVisible && games.matkaVisible,
+    matkaBetAllowed: flags.matkaBetAllowed && games.matkaBetAllowed,
+  }
+}
+
+/**
  * The domain flags of a new player: its upline's, unless the caller asked for less. A flag the input leaves out
  * (or sends as null) takes the upline's value; one sent as false stays off; one sent as true cannot exceed the
  * upline. The create forms send none of them, so a player starts with exactly its upline's controls.

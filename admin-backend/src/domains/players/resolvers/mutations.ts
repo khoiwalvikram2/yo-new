@@ -12,7 +12,7 @@ import {
 } from '@/repos/marketing/bonusesRepo.js'
 import { isActiveEntityStatus } from '../statusNormalization.js'
 import { PlayerAuthService } from '../services/PlayerAuthService.js'
-import { playerTypeForAgentScheme, bettingFlagsFromAgentDomains } from './agentPlayerCreation.js'
+import { playerTypeForAgentScheme, bettingFlagsFromAgentDomains, withinWhitelabelGames } from './agentPlayerCreation.js'
 import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf } from '@src/domains/agents/services/openingChips.js'
 import { resolveBonusAwardStatusActorDisplay } from '../services/bonusAwardStatusActorDisplay.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
@@ -1258,8 +1258,9 @@ export const playersMutationResolvers = {
     const normalizedPhone = playerPhone ? normalizePhoneForStorage(playerPhone) || null : null
 
     // The new player's domain flags come from the owning agent's allowedDomains
-    // (owner decision 4), not from a hard-coded sports+casino on / matka off.
-    const domainFlags = bettingFlagsFromAgentDomains(owningAgent.allowedDomains)
+    // (owner decision 4), not from a hard-coded sports+casino on / matka off, less any game the whitelabel has
+    // switched off (owner, 2026-12-10).
+    const domainFlags = withinWhitelabelGames(bettingFlagsFromAgentDomains(owningAgent.allowedDomains), appConfig)
 
     // Create user with proper player type and agent linkage.
     // Note: createPlayerDb already creates the wallet, so we don't need to create it separately.

@@ -1,6 +1,7 @@
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
+import { useProductsOn } from '@/shared/core/moduleAccessStore'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable } from '@/ui/components/DataTable'
@@ -31,8 +32,7 @@ interface OverviewTabProps {
   chipLoading?: boolean
 }
 
-const PRODUCTS = ['sports', 'casino', 'matka'] as const
-type Product = typeof PRODUCTS[number]
+type Product = 'sports' | 'casino' | 'matka'
 interface ProductRow { product: Product; label: string; allowed: boolean; ggr: number; pl: number; rate: number | null }
 const domainName = (domain: string) => domain.charAt(0).toUpperCase() + domain.slice(1)
 // Placeholders hold each card's height until the stats answer, so the page does not jump.
@@ -50,6 +50,9 @@ export function OverviewTab({ agent, stats, statsLoading, statsFailed, period, o
   const pending = statsLoading && !stats
   // On a phone the products table keeps the two money columns; the rates have their own card.
   const { isMobile } = useBreakpoint()
+  /* A whitelabel's switched-off product has no row (owner 2026-12-10); the page passes the agent without its
+     domains and rates. The totals stay every product's, as the server sent them. */
+  const productsOn = useProductsOn()
   const safe = (n: number) => (Number.isFinite(n) ? n : 0)
   const money = (value: number | undefined) => safe(convertFromWhitelabelCurrency(Number(value ?? 0)))
   const count = (value: number | undefined) => Number(value ?? 0).toLocaleString('en-IN')
@@ -64,19 +67,21 @@ export function OverviewTab({ agent, stats, statsLoading, statsFailed, period, o
   const rateOf = (domain: string) => { const rate = rates?.find(item => item.domain === domain)?.rate; return typeof rate === 'number' ? rate : null }
   const showRates = domains.length > 0 && Boolean(rates?.length)
 
-  const rows: ProductRow[] = PRODUCTS.map(product => ({
+  const rowOf = (product: Product): ProductRow => ({
     product, label: domainName(product), allowed: domains.includes(product),
     ggr: money(stats?.[`${product}Ggr`]), pl: money(stats?.[`${product}Pl`]), rate: rateOf(product),
-  }))
-  const totalGgr = rows.reduce((sum, row) => sum + row.ggr, 0)
-  const totalPl = rows.reduce((sum, row) => sum + row.pl, 0)
+  })
+  const allRows = (['sports', 'casino', 'matka'] as const).map(rowOf)
+  const rows = allRows.filter(row => productsOn.includes(row.product))
+  const totalGgr = allRows.reduce((sum, row) => sum + row.ggr, 0)
+  const totalPl = allRows.reduce((sum, row) => sum + row.pl, 0)
 
   const head = !stats && !statsLoading
     ? statsFailed ? null : <EmptyState title="No stats available" description="Check the date range or try again." action={<Button size="sm" onClick={onRetryStats}>Retry stats</Button>} />
     : <AgentKpiGrid stats={stats} loading={pending} period={period} onPresetChange={onPresetChange} onCustomRange={onCustomRange} />
 
   const products = <Card title="Performance by product" sub="GGR and players' P/L in the period" body="table">
-    {pending ? <LoadingState height={CARD_HEIGHT} label="Loading product figures" /> : <DataTable<ProductRow> label="Performance by product" rows={rows} rowKey={row => row.product} pagination={false} density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined} columns={[
+    {pending ? <LoadingState height={CARD_HEIGHT} label="Loading product figures" /> : rows.length === 0 ? <EmptyState title="No products are on" description="Sports, casino and matka are switched off for this site." /> : <DataTable<ProductRow> label="Performance by product" rows={rows} rowKey={row => row.product} pagination={false} density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined} columns={[
       { key: 'product', header: 'Product', cell: row => <span className={styles.inlineValue}><strong>{row.label}</strong>{row.allowed ? null : <StatusPill tone="muted">Off</StatusPill>}</span>, footer: <strong>Total</strong> },
       { key: 'ggr', header: 'GGR', align: 'right', cell: row => signed(row.ggr), footer: signed(totalGgr) },
       { key: 'pl', header: "Players' P/L", align: 'right', cell: row => <span className={tone(row.pl)}>{signed(row.pl)}</span>, footer: <span className={tone(totalPl)}>{signed(totalPl)}</span> },

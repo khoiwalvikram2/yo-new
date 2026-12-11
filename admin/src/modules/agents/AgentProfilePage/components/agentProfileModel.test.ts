@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { agentRestrictionNotice } from './agentProfileModel'
+import { agentRestrictionNotice, agentWithModulesOn } from './agentProfileModel'
 
 test('an ancestor that blocks the agent is named as its parent or as its upline (AGE-16)', () => {
   // The finding: a child of a suspended agent read ACTIVE on its profile, with no hint, while its sign-in was refused.
@@ -19,4 +19,12 @@ test('an INACTIVE ancestor makes the agent read-only, as a warning', () => {
   assert.equal(notice.tone, 'warn')
   assert.equal(notice.title, 'Read-only through its parent')
   assert.ok(notice.text.includes('this agent can only view and its players cannot place new bets'))
+})
+
+test('with a product off an agent shows no domain, tally domain or rate of it; a missing list stays missing (owner 2026-12-10)', () => {
+  const agent = { id: 'a1', allowedDomains: ['sports', 'casino'], tallyDomains: ['casino'], commissionRates: [{ domain: 'sports', rate: 2 }, { domain: 'casino', rate: 3 }], sharingRates: null }
+  assert.deepEqual(agentWithModulesOn(agent, ['casino', 'bonuses']), { id: 'a1', allowedDomains: ['sports'], tallyDomains: [], commissionRates: [{ domain: 'sports', rate: 2 }], sharingRates: null })
+  assert.equal(agentWithModulesOn(agent, []), agent)
+  const bare: { id: string; allowedDomains?: string[] } = { id: 'a2' }
+  assert.deepEqual(agentWithModulesOn(bare, ['casino']), { id: 'a2' })
 })

@@ -17,6 +17,9 @@ import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useFormatDate } from '@/shared/core/useFormatDate';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
+import { useModulesOff } from '@/shared/core/moduleAccessStore';
+import { productsOn } from '@/shared/core/adminModules';
+import { NoProductReport } from './components/NoProductReport';
 import { useTableExport } from '@/shared/hooks/useTableExport';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { Button } from '@/ui/components/Button';
@@ -75,9 +78,11 @@ interface PnlTableRow extends PnlDataPoint {
 }
 
 export default function PNLPage() {
+  // With every product off for the whitelabel there is no P&L to show (owner 2026-12-10).
+  const noProduct = productsOn(useModulesOff()).length === 0;
   return (
     <RBACGuard required={[{ domain: 'reporting.pnl', actions: ['view'] }]} bypassForAgents>
-      <PNLPageContent />
+      {noProduct ? <NoProductReport title="Profit & Loss Report" /> : <PNLPageContent />}
     </RBACGuard>
   );
 }
@@ -92,7 +97,8 @@ function PNLPageContent() {
   const commissionAgent = isCommissionAgent(isAgent, agent?.schemeType);
   const copy = pnlCopy(commissionAgent);
   // The domain totals: none for a COMMISSION agent, only its allowed domains for any other agent (SCO-07).
-  const kpiSkips = pnlKpiSkips(commissionAgent, isAgent, agent?.allowedDomains);
+  const modulesOff = useModulesOff();
+  const kpiSkips = pnlKpiSkips(commissionAgent, isAgent, agent?.allowedDomains, modulesOff);
 
   const { dateFrom, dateTo, preset: datePreset, handleChange: handleDateChange, reset: resetDate } =
     useReportingDateFilter('allTime');
@@ -300,11 +306,11 @@ function PNLPageContent() {
 
   // Domain tabs: All, then each domain an admin sees or the agent's allowedDomains lists.
   const domainOptions = useMemo<SegmentedOption<PnlDomain>[]>(
-    () => visiblePnlDomains(isAgent, agent?.allowedDomains).map((domain) => ({
+    () => visiblePnlDomains(isAgent, agent?.allowedDomains, modulesOff).map((domain) => ({
       value: domain,
       label: PNL_DOMAIN_LABELS[domain],
     })),
-    [agent?.allowedDomains, isAgent],
+    [agent?.allowedDomains, isAgent, modulesOff],
   );
 
   const handleClearFilters = () => {

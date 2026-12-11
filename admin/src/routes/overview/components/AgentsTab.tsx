@@ -3,6 +3,7 @@ import { useQuery } from '@apollo/client'
 import { IconHierarchy2, IconReceipt2 } from '@tabler/icons-react'
 import { DASHBOARD_AGENTS_TAB_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
+import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import { CHIP_DOWNLINE_QUERY, CHIP_READ_OPTIONS, refPnlNote, signedChips, type ChipDownlineData, type ChipDownlineVariables } from '@/modules/chips'
 import { Card } from '@/ui/components/Card'
 import { LoadingState } from '@/ui/components/LoadingState'
@@ -128,6 +129,8 @@ export function AgentsTab() {
   const { getDateRangeForQuery, filters } = useDashboardStore()
   const period = periodLabel(filters?.dateRange?.preset)
   const money = useWholeMoney()
+  // A switched-off product has no part in the commission line (owner 2026-12-10); the total stays the server's.
+  const modulesOff = useModulesOff()
   const { data, loading, error } = useQuery(DASHBOARD_AGENTS_TAB_QUERY, {
     variables: { dateRange: getDateRangeForQuery() },
     pollInterval: 120000,
@@ -138,7 +141,8 @@ export function AgentsTab() {
   const pending = loading && !data
   if (!d) return <LoadingState height={520} label="Loading agent analytics" />
   const n = d.network
-  const domains = d.commissionByDomain.map((row) => `${DOMAIN[row.domain] ?? row.domain} ${money(row.amount)}`).join(' · ')
+  const domainsOn = new Set(filterProductsOn(d.commissionByDomain.map((row) => row.domain), modulesOff))
+  const domains = d.commissionByDomain.filter((row) => domainsOn.has(row.domain)).map((row) => `${DOMAIN[row.domain] ?? row.domain} ${money(row.amount)}`).join(' · ')
 
   return (
     <div className={styles.tab}>

@@ -15,6 +15,7 @@ import HierarchyTree from '@/modules/agents/components/HierarchyTree'
 import { ChipActions, chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useProductsOn } from '@/shared/core/moduleAccessStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { nowIST, todayISTString } from '@/shared/utils/date'
@@ -187,6 +188,8 @@ export function HierarchyPageContent() {
   const hierarchyAgents = treeData?.agents?.agentTree ?? []
   const selectedAgent = detailsData?.agents?.agentProfile
   const selectedAgentKPIs = detailsData?.agents?.agentKPIs
+  // A product switched off for the whitelabel has no GGR figure of its own; the total stays (owner 2026-12-10).
+  const productsOn = useProductsOn()
   const selectedChips = selectedAgent?.schemeType === 'CREDIT' ? selectedAgent.chips ?? null : null
   const selectedRefTone = selectedChips ? chipTone(selectedChips.refPnl) : undefined
   const chipFormat = useChipFormat(selectedChips?.currency)
@@ -397,9 +400,9 @@ export function HierarchyPageContent() {
               <Card title="Performance · last 30 days" headingLevel={3} className={styles.drawerCard}>
                 <div className={styles.kpiGrid}>
                   <span><small>Total GGR</small><strong>{amount(selectedAgentKPIs.totalGGR)}</strong></span>
-                  <span><small>Sports GGR</small><strong>{amount(selectedAgentKPIs.sportsGGR)}</strong></span>
-                  <span><small>Casino GGR</small><strong>{amount(selectedAgentKPIs.casinoGGR)}</strong></span>
-                  <span><small>Matka GGR</small><strong>{amount(selectedAgentKPIs.matkaGGR)}</strong></span>
+                  {productsOn.includes('sports') && <span><small>Sports GGR</small><strong>{amount(selectedAgentKPIs.sportsGGR)}</strong></span>}
+                  {productsOn.includes('casino') && <span><small>Casino GGR</small><strong>{amount(selectedAgentKPIs.casinoGGR)}</strong></span>}
+                  {productsOn.includes('matka') && <span><small>Matka GGR</small><strong>{amount(selectedAgentKPIs.matkaGGR)}</strong></span>}
                 </div>
               </Card>
             ) : null}

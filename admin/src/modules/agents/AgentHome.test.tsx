@@ -5,6 +5,7 @@ import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } f
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { format } from 'date-fns'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { useReportingStore } from '@/state/reportingStore'
 import { getDateRangeISOForAgentDashboardPreset } from '@/shared/utils/agentDashboardDateRange'
 import { istDayOf, istToday } from '@/ui/components/istDate'
@@ -44,7 +45,7 @@ function mount(scheme: AgentScheme = 'CREDIT', authenticated = true) {
   return render(<ApolloProvider client={client}><MemoryRouter initialEntries={['/agent']}><AgentHome /><Destination /></MemoryRouter></ApolloProvider>)
 }
 beforeEach(() => { state = {}; calls = []; myChips = MY_CHIPS; useAuthStore.setState({ agent: undefined, user: undefined, roles: [], permissions: [], agentPermissions: [] }); useReportingStore.setState({ filters: { agentId: 'preview-agent', whitelabelId: 'preview-tenant' } }) })
-afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop()) })
+afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop()); useModuleAccessStore.getState().setModulesOff([]) })
 test('two actual tabs, all overview metrics and exact agent/report query scopes remain unchanged', async () => {
   mount(); await screen.findByText('INR 77500')
   const chips = screen.getByRole('group', { name: 'My chip figures' }); await within(chips).findByText('INR 100000')
@@ -172,4 +173,19 @@ test('unauthenticated page is denied and an actual stats failure is not reported
   const first = mount('CREDIT', false); assert.ok(screen.getByText('Not Authenticated')); assert.equal(calls.some(call => call.name === 'AgentDashboardStats'), false)
   first.unmount(); state.fail = 'AgentDashboardStats'; mount()
   await screen.findByText('Error Loading Data'); assert.ok(screen.getByText('Preview data unavailable'))
+})
+test('with casino off the domain breakdown and the commission split leave casino out; the totals stay (owner 2026-12-10)', async () => {
+  useModuleAccessStore.getState().setModulesOff(['casino'])
+  mount('COMMISSION'); await screen.findByRole('heading', { name: 'GGR Trends Over Time' })
+  fireEvent.click(screen.getByRole('tab', { name: 'Domain Breakdown' })); await screen.findByRole('heading', { name: 'GGR by Domain' })
+  const slices = screen.getByRole('list', { name: 'Pie slice values' })
+  assert.ok(within(slices).queryByText(/^Casino/) === null, 'no casino slice')
+  assert.ok(within(slices).getByText(/^Sports: /))
+  assert.ok(screen.queryByText('INR -600') === null, 'no casino figure')
+  // Total GGR is every product's, as the server sent it.
+  assert.ok(screen.getByText('₹1,000.00'))
+  fireEvent.click(screen.getByRole('tab', { name: 'Financial' }))
+  await screen.findByText('INR 14000')
+  assert.ok(screen.getAllByText('Sports').length > 0)
+  assert.ok(screen.queryByText('Casino') === null, 'no casino commission line')
 })

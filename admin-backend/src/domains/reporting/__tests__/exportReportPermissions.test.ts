@@ -185,3 +185,32 @@ describe('export report permissions for agent callers', () => {
     )
   })
 })
+
+describe('exports of a module the whitelabel has switched off (owner, 2026-12-10)', () => {
+  const staff = (pairs: Array<[string, string]>, off: string[]) => ({
+    user: { sub: '9', type: 'admin', roles: ['Whitelabel Admin'] },
+    permissions: [...ctx(pairs).permissions, { domain: '__modules_off', actions: off }],
+  })
+
+  it('refuses the off module\'s report types to staff and keeps the rest', () => {
+    const grants: Array<[string, string]> = [
+      ['reporting.casino', 'export'], ['reporting.sports', 'export'], ['agents.list', 'export'],
+      ['reporting.agents-commission', 'export'], ['settlements.center', 'view'], ['reporting.bonus-overview', 'export'],
+    ]
+    const c = staff(grants, ['casino', 'agents', 'bonuses'])
+    for (const type of ['CASINO_BETS', 'AGENTS', 'SUBAGENTS', 'COMMISSION', 'SETTLEMENTS', 'BONUS_CAMPAIGNS']) {
+      assert.throws(() => requireExportReportPermission(c, type), /Forbidden/, type)
+    }
+    assert.doesNotThrow(() => requireExportReportPermission(c, 'SPORTS_BETS'))
+  })
+
+  it('refuses an agent the export of a product taken out of its allowed domains', () => {
+    // buildGraphqlContext drops the off products from ctx.user.agentAllowedDomains.
+    const agent = (domains: string[]) => ({
+      user: { type: 'agent', agentId: 'a1', agentSchemeType: 'COMMISSION', agentAllowedDomains: domains },
+      permissions: deriveAgentPermissions(domains as any, 'COMMISSION'),
+    })
+    assert.doesNotThrow(() => requireExportReportPermission(agent(['sports', 'casino']), 'CASINO_BETS'))
+    assert.throws(() => requireExportReportPermission(agent(['sports']), 'CASINO_BETS'), /Forbidden/)
+  })
+})

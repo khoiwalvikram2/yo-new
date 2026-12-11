@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within, cleanup } from '@testing-library/react'
 import { ApolloLink, InMemoryCache, Observable, type FetchResult } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { usePlayersUiStore } from '@/state/playersUiStore'
 import { chipAccountFixture, chipPoolFixture } from '@/modules/chips/chipTestKit'
 import { playersSearchResponse, type SearchFixtureOptions } from '../../../test/playersSearchPreviewData'
@@ -73,6 +74,7 @@ beforeEach(() => {
   usePlayersUiStore.setState({ drawer: { open: false, activeUserId: null, openSection: 'account' }, selectedUser: null, profileFilters: {} })
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(() => Promise.resolve()) } })
 })
+afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 test('denied admin makes no queries; agents bypass the list guard', async () => {
   useAuthStore.setState({ permissions: [] }); const view = page(); screen.getByText('Access denied'); assert.equal(calls.length, 0); view.unmount()
   useAuthStore.setState({ agent: { id: 'agent-1', username: 'Partner', tenantId: 'preview', phone: null, parentAgentId: null, levelIndex: 1, schemeType: 'COMMISSION', status: 'ACTIVE', allowedDomains: [], tallyEnabled: false, tallyDomains: [], createdAt: '' } })
@@ -308,4 +310,17 @@ test('an agent filters by any of its sub-agents (every level), not only itself',
   fireEvent.change(filter, { target: { value: 'Grand' } }); fireEvent.keyDown(filter, { key: 'ArrowDown' })
   fireEvent.click(await screen.findByRole('option', { name: /Grand one/ }))
   await waitFor(() => assert.equal(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables.agentId, 'grand-1'))
+})
+test('modules switched off: no agent groups, agent or referral details, bonus or exposure figures (owner 2026-12-10)', async () => {
+  useModuleAccessStore.getState().setModulesOff(['agents', 'bonuses', 'referrals', 'sports', 'matka'])
+  page('/players/search?playerType=SHARING'); const table = await list()
+  // An agent group asked for by a link opens All Players.
+  await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'UsersPage')?.variables, { offset: 0, limit: 10 }))
+  const groups = screen.getByRole('group', { name: 'Player group' })
+  assert.deepEqual(within(groups).getAllByRole('radio').map(r => (r as HTMLInputElement).value), ['ALL', 'DIRECT'])
+  const headers = within(table).getAllByRole('columnheader').map(h => h.textContent)
+  for (const gone of ['Commission', 'Turnover', 'Exposure']) assert.equal(headers.includes(gone), false, gone + ' column hidden')
+  assert.equal(within(table).queryAllByText(/^Agent: /).length, 0, 'no Agent: line')
+  assert.equal(within(table).queryAllByText(/^Bonus: /).length, 0, 'no Bonus: line')
+  assert.equal(screen.queryAllByRole('button', { name: /^Special Bonus / }).length, 0, 'no Special Bonus action')
 })

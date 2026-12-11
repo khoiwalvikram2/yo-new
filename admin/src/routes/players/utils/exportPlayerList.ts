@@ -3,6 +3,7 @@ import { loadExcelWriter } from '@/shared/utils/lazyExcel'
 import { formatInTimeZone, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
 import type { Player } from '@/shared/types/player'
 import type { ChipAccount } from '@/lib/graphql/chips'
+import { playerExportKeyOn } from '../playersSearchModel'
 
 /** A list row; a credit player carries its chips account (spec 2026-11-02 §7). */
 type PlayerWithStats = Player & { stats?: any; chips?: ChipAccount | null }
@@ -69,7 +70,7 @@ interface ColDef {
   getter: (p: PlayerWithStats) => string | number | null
 }
 
-const COLUMNS: ColDef[] = [
+const ALL_COLUMNS: ColDef[] = [
   { header: 'Name', key: 'name', width: 20, getter: (p) => p.name || '' },
   { header: 'Username', key: 'username', width: 16, getter: (p) => p.username || '' },
   { header: 'Email', key: 'email', width: 26, getter: (p) => p.email || '' },
@@ -102,6 +103,8 @@ const AMOUNT_COL_KEYS = new Set([
 ])
 
 export async function exportPlayerListToExcel(players: PlayerWithStats[], totalCount: number) {
+  // A module switched off for the whitelabel takes its columns with it (owner 2026-12-10).
+  const COLUMNS = ALL_COLUMNS.filter((col) => playerExportKeyOn(col.key))
   if (!players || players.length === 0) return
 
   const { Workbook, saveAs } = await loadExcelWriter()

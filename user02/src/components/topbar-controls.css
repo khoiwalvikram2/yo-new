@@ -69,8 +69,8 @@ html .nova-shell-matchbook .nova-header-right .nova-profile-chevron { color: var
   html .nova-shell-matchbook > .nova-topbar { height: var(--header-height); }
   html .nova-shell-matchbook .nova-topbar-row { height: 64px; padding-inline: 0 20px; background: var(--mb-chrome); }
   html .nova-shell-matchbook .nova-header-left { padding-left: 20px; }
-  html .nova-shell-matchbook .nova-header-logo { flex: 0 0 150px; width: 150px; max-width: 150px; max-height: 40px; }
-  html .nova-shell-matchbook .nova-header-logo .nova-logo-image { max-width: 150px; max-height: 40px; }
+  html .nova-shell-matchbook .nova-header-logo { flex: 0 0 112px; width: 112px; max-width: 112px; max-height: 40px; }
+  html .nova-shell-matchbook .nova-header-logo .nova-logo-image { max-width: 112px; max-height: 40px; }
   html .nova-shell-matchbook .nova-header-right { --hc-h: 40px; gap: 10px; }
   /* The search field: right after the logo, up to 420px; its auto right margin keeps the account controls right. */
   html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search {

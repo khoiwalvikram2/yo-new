@@ -5,6 +5,7 @@ import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModuleOn, useProductsOn } from '@/shared/core/moduleAccessStore'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable } from '@/ui/components/DataTable'
@@ -16,7 +17,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Spinner } from '@/ui/components/Spinner'
 import { StatusPill, type StatusPillTone } from '@/ui/components/StatusPill'
 import { profilePlayerType, type PlayerProfile, type ProfileOverview } from '../profileModel'
-import { PROFILE_PRODUCTS, PROFILE_PRODUCT_LABELS, profileActivityEntries, profileProductRows, type ProfileActivityEntry, type ProfileProductRow } from '../overviewModel'
+import { PROFILE_PRODUCT_LABELS, profileActivityEntries, profileProductRows, type ProfileActivityEntry, type ProfileProductRow } from '../overviewModel'
 import { KpiGrid } from './KpiGrid'
 import styles from '../PlayerProfile.module.css'
 
@@ -81,11 +82,20 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
   const count = (value: number | null | undefined) => Number(value || 0).toLocaleString('en-IN')
   const when = (value?: string) => value ? formatDateTime(value, 'MMM d, h:mm a') : '—'
   const link = (label: string, tab: string) => <Button variant="link" size="sm" onClick={() => onTabChange(tab)}>{label}</Button>
+  /* A whitelabel's switched-off modules (owner 2026-12-10): an off product has no row, recent bet, access pill or
+     max bet; bonuses and referrals off take their halves of the bonus card; agents off take the player type and
+     the transfer history. The totals stay every product's, as the server sent them. */
+  const productsOn = useProductsOn()
+  const agentsOn = useModuleOn('agents')
+  const bonusesOn = useModuleOn('bonuses')
+  const referralsOn = useModuleOn('referrals')
+  const productOn = (product?: string) => !product || !['sports', 'casino', 'matka'].includes(product.toLowerCase()) || (productsOn as readonly string[]).includes(product.toLowerCase())
 
-  const rows = profileProductRows(kpis, overview?.topProducts, overview?.exposureByProduct)
-  const total = rows.reduce((sum, row) => ({ bets: sum.bets + (row.bets ?? 0), stake: sum.stake + row.stake, open: sum.open + row.openStake, ggr: sum.ggr + row.ggr, pl: sum.pl + row.pl }), { bets: 0, stake: 0, open: 0, ggr: 0, pl: 0 })
+  const allRows = profileProductRows(kpis, overview?.topProducts, overview?.exposureByProduct)
+  const rows = allRows.filter((row) => productOn(row.product))
+  const total = allRows.reduce((sum, row) => ({ bets: sum.bets + (row.bets ?? 0), stake: sum.stake + row.stake, open: sum.open + row.openStake, ggr: sum.ggr + row.ggr, pl: sum.pl + row.pl }), { bets: 0, stake: 0, open: 0, ggr: 0, pl: 0 })
   const activity = profileActivityEntries(overview?.recentActivity)
-  const bets = activity.filter((entry) => entry.kind === 'bet').slice(0, RECENT_ROWS)
+  const bets = activity.filter((entry) => entry.kind === 'bet' && productOn(entry.product)).slice(0, RECENT_ROWS)
   const transactions = activity.filter((entry) => entry.kind === 'deposit' || entry.kind === 'withdrawal').slice(0, RECENT_ROWS)
 
   const head = error && !overview
@@ -96,7 +106,7 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
   const figures = pending || !!kpis
 
   const products = <Card title="Performance by product" sub="Bets placed in the period" body="table">
-    {pending ? <LoadingState height={CARD_HEIGHT} label="Loading product figures" /> : <DataTable<ProfileProductRow> label="Performance by product" rows={rows} rowKey={(row) => row.product} pagination={false} density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined} columns={[
+    {pending ? <LoadingState height={CARD_HEIGHT} label="Loading product figures" /> : rows.length === 0 ? <EmptyState title="No products are on" description="Sports, casino and matka are switched off for this site." /> : <DataTable<ProfileProductRow> label="Performance by product" rows={rows} rowKey={(row) => row.product} pagination={false} density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined} columns={[
       { key: 'product', header: 'Product', cell: (row) => isMobile ? <span className={styles.cellStack}><strong>{row.label}</strong><span className={styles.subtle}>{row.bets == null ? 'No count' : `${count(row.bets)} bets`}</span></span> : <strong>{row.label}</strong>,
         footer: isMobile ? <span className={styles.cellStack}><strong>Total</strong><span className={styles.subtle}>{count(total.bets)} bets</span></span> : <strong>Total</strong> },
       { key: 'bets', header: 'Bets', align: 'right', hidden: isMobile, cell: (row) => row.bets == null ? '—' : count(row.bets), footer: count(total.bets) },
@@ -128,9 +138,10 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
   const wagering = kpis?.wageringCompletionPercent != null ? Math.max(0, Math.min(100, Number(kpis.wageringCompletionPercent))) : null
   const plBonus = Number(kpis?.plByWalletType?.bonus || 0)
   const plReferral = Number(kpis?.plByWalletType?.referralBonus || 0)
-  const bonusReferral = <Card title="Bonus & referral" tools={link('Bonuses', 'bonuses')}>
+  const bonusTitle = bonusesOn && referralsOn ? 'Bonus & referral' : bonusesOn ? 'Bonus' : 'Referral'
+  const bonusReferral = !bonusesOn && !referralsOn ? null : <Card title={bonusTitle} tools={bonusesOn ? link('Bonuses', 'bonuses') : link('Referral bonus', 'referral-bonus')}>
     {pending ? <LoadingState height={CARD_HEIGHT} label="Loading bonus figures" /> : <div className={styles.cardSections}>
-      <DescriptionListSection title="Bonus">
+      {bonusesOn ? <DescriptionListSection title="Bonus">
         <DescriptionList items={[
           { term: 'Wallet', value: money(profile.wallet?.bonus, canViewBonuses) },
           { term: 'Wagering', value: wagering == null ? 'No wagering due' : <span className={styles.share}><Meter value={wagering} className={styles.shareMeter} /><span>{wagering}%</span></span> },
@@ -139,15 +150,15 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
           { term: 'Moved to cash', value: money(kpis?.bonusToCashTransfer, canViewBonuses) },
           { term: 'Bets', value: count(kpis?.settledBetCountByWalletType?.bonus) },
         ]} />
-      </DescriptionListSection>
-      <DescriptionListSection title="Referral">
+      </DescriptionListSection> : null}
+      {referralsOn ? <DescriptionListSection title="Referral">
         <DescriptionList items={[
           { term: 'Wallet', value: money(profile.wallet?.referralBonusBalance) },
           { term: 'P/L', value: <span className={tone(plReferral)}>{signed(plReferral)}</span> },
           { term: 'Moved to cash', value: money(kpis?.referralToCashTransfer) },
           { term: 'Bets', value: count(kpis?.settledBetCountByWalletType?.referralBonus) },
         ]} />
-      </DescriptionListSection>
+      </DescriptionListSection> : null}
     </div>}
   </Card>
 
@@ -171,7 +182,7 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
   const kyc = [profile.kycStatus ? titleCase(profile.kycStatus) : null, profile.kycLevel != null && profile.kycLevel !== '' ? `level ${profile.kycLevel}` : null].filter(Boolean).join(' · ')
   const account = <Card title="Account">
     <DescriptionList items={[
-      { term: 'Player type', value: profilePlayerType(profile.playerType) },
+      ...(agentsOn ? [{ term: 'Player type', value: profilePlayerType(profile.playerType) }] : []),
       { term: 'VIP tier', value: <span className={styles.inlineValue}>{profile.vipTierName ? <StatusPill tone="warn" icon={<IconStarFilled size={12} aria-hidden />}>{profile.vipTierName}</StatusPill> : 'No tier'}{link('VIP status', 'vip')}</span> },
       { term: 'KYC', value: kyc || '—' },
       { term: 'Risk', value: profile.riskType ? titleCase(profile.riskType) : '—' },
@@ -186,17 +197,17 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
   const access = profile.access
   const limits = profile.limits
   const limit = (value: number | null | undefined) => value == null ? 'No limit' : formatAmount(Number(value))
-  const maxBets: Array<[string, number | null | undefined]> = [['Sports', limits?.maxBetSports], ['Casino', limits?.maxBetCasino], ['Matka', limits?.maxBetMatka]]
+  const maxBets: Array<[string, number | null | undefined]> = ([['Sports', limits?.maxBetSports], ['Casino', limits?.maxBetCasino], ['Matka', limits?.maxBetMatka]] as Array<[string, number | null | undefined]>).filter(([label]) => productOn(label))
   const allowed = (label: string, value: boolean | undefined) => <StatusPill key={label} tone={value === false ? 'neg' : value ? 'ok' : 'muted'}>{value === false ? `${label} off` : label}</StatusPill>
   const limitsCard = <Card title="Limits & access" tools={link('Responsible gaming', 'responsible-gaming')}>
     <DescriptionList items={[
-      { term: 'Betting', value: <span className={styles.pills}>{PROFILE_PRODUCTS.map((product) => {
+      ...(productsOn.length === 0 ? [] : [{ term: 'Betting', value: <span className={styles.pills}>{productsOn.map((product) => {
         const domain = access?.[product]
         const label = PROFILE_PRODUCT_LABELS[product]
         return <StatusPill key={product} tone={domain?.canBet ? 'ok' : domain?.visible ? 'warn' : 'muted'}>{domain?.canBet ? label : domain?.visible ? `${label} view only` : `${label} hidden`}</StatusPill>
-      })}</span> },
-      { term: 'Account', value: <span className={styles.pills}>{[allowed('Login', access?.canLogin), allowed('Deposit', access?.canDeposit), allowed('Withdraw', access?.canWithdraw), allowed('Bonus', access?.bonusEligible)]}</span> },
-      { term: 'Max bet', value: maxBets.every(([, value]) => value == null) ? 'No limit' : <span className={styles.lines}>{maxBets.map(([label, value]) => <span key={label}>{label} {limit(value)}</span>)}</span> },
+      })}</span> }]),
+      { term: 'Account', value: <span className={styles.pills}>{[allowed('Login', access?.canLogin), allowed('Deposit', access?.canDeposit), allowed('Withdraw', access?.canWithdraw), ...(bonusesOn ? [allowed('Bonus', access?.bonusEligible)] : [])]}</span> },
+      ...(maxBets.length === 0 ? [] : [{ term: 'Max bet', value: maxBets.every(([, value]) => value == null) ? 'No limit' : <span className={styles.lines}>{maxBets.map(([label, value]) => <span key={label}>{label} {limit(value)}</span>)}</span> }]),
       { term: 'Stake limits', value: limits?.dailyStakeLimit == null && limits?.weeklyStakeLimit == null ? 'No limit' : <span className={styles.lines}><span>{limits?.dailyStakeLimit == null ? 'No daily limit' : `${limit(limits.dailyStakeLimit)} a day`}</span><span>{limits?.weeklyStakeLimit == null ? 'No weekly limit' : `${limit(limits.weeklyStakeLimit)} a week`}</span></span> },
       { term: 'Exposure cap', value: limit(limits?.exposureCapOverride) },
       { term: 'Bet cooldown', value: limits?.cooldownSeconds ? `${limits.cooldownSeconds}s` : 'None' },
@@ -211,7 +222,7 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
         {moneyFlow}
         <div className={styles.tablePair}>{recentBets}{recentTransactions}</div>
       </> : null}
-      {!pending && profile.playerType === 'COMMISSION_AGENT_PLAYER' ? <AgentTransferHistory playerId={profile.id} /> : null}
+      {!pending && agentsOn && profile.playerType === 'COMMISSION_AGENT_PLAYER' ? <AgentTransferHistory playerId={profile.id} /> : null}
     </div>
     <aside className={styles.overviewSide} aria-label="Player details">
       {account}

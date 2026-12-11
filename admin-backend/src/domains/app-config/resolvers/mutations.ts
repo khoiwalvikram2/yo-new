@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { getAppConfigDb, upsertAppConfigDb } from '@src/repos/app-config/appConfigRepo.js'
 import { invalidateWhitelabelConfigCache } from '@src/shared/whitelabelConfig.js'
+import { invalidateModulesOff } from '@src/domains/common/moduleAccess.js'
 import { deleteCmsPageDb, publishCmsPageDb, upsertCmsPageDb } from '@src/repos/app-config/cmsRepo.js'
 import { createAdvertisementDb, updateAdvertisementDb, deleteAdvertisementDb, reorderAdvertisementsDb } from '@src/repos/app-config/advertisementsRepo.js'
 import { parsePlayerThemeInput } from '@src/domains/app-config/playerThemeInput.js'
@@ -355,6 +356,8 @@ export const appConfigMutationResolvers = {
     })
 
     invalidateWhitelabelConfigCache(tenant)
+    // The module switches bind the whitelabel's staff from their next request (domains/common/moduleAccess.ts).
+    invalidateModulesOff(tenant)
 
     await recordAuditDb({
       tenant,

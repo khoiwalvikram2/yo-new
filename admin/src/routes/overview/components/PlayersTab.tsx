@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import { IconArrowsDiff, IconCards, IconChartDots, IconDice5, IconTrophy } from '@tabler/icons-react'
 import { DASHBOARD_PLAYERS_TAB_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
+import { filterProductsOn, useModuleOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import type { Accent } from '@/ui/components/accent'
 import { Card } from '@/ui/components/Card'
 import { LoadingState } from '@/ui/components/LoadingState'
@@ -77,6 +78,10 @@ export function PlayersTab() {
   const { getDateRangeForQuery, filters } = useDashboardStore()
   const period = periodLabel(filters?.dateRange?.preset)
   const money = useWholeMoney()
+  /* A whitelabel's switched-off modules (owner 2026-12-10): an off product has no row in Where Players Play,
+     and with agents off there is no mix by agent scheme and no player is named with an agent. */
+  const modulesOff = useModulesOff()
+  const agentsOn = useModuleOn('agents')
   const { data, loading, error } = useQuery(DASHBOARD_PLAYERS_TAB_QUERY, {
     variables: { dateRange: getDateRangeForQuery() },
     pollInterval: 120000,
@@ -91,6 +96,8 @@ export function PlayersTab() {
   const totalFirst = d.daily.reduce((sum, day) => sum + day.firstDeposits, 0)
   const totalFirstAmount = d.daily.reduce((sum, day) => sum + day.firstDepositAmount, 0)
   const staked = d.products.reduce((sum, row) => sum + row.stake, 0)
+  const productsOn = new Set(filterProductsOn(d.products.map((row) => row.product), modulesOff))
+  const products = d.products.filter((row) => productsOn.has(row.product))
 
   return (
     <div className={styles.tab}>
@@ -112,10 +119,12 @@ export function PlayersTab() {
               label: STATUS[row.key]?.label ?? row.key, value: row.players, accent: STATUS[row.key]?.accent ?? 'cyan',
               drill: { kind: 'players', arg: `status:${row.key}` },
             }))} />
-            <SplitBar title="By type" format={count} segments={d.byType.map((row) => ({
-              label: TYPE[row.key]?.label ?? row.key, value: row.players, accent: TYPE[row.key]?.accent ?? 'cyan',
-              drill: { kind: 'players', arg: `type:${row.key}` },
-            }))} />
+            {agentsOn ? (
+              <SplitBar title="By type" format={count} segments={d.byType.map((row) => ({
+                label: TYPE[row.key]?.label ?? row.key, value: row.players, accent: TYPE[row.key]?.accent ?? 'cyan',
+                drill: { kind: 'players', arg: `type:${row.key}` },
+              }))} />
+            ) : null}
           </div>
         </Card>
       </div>
@@ -146,16 +155,17 @@ export function PlayersTab() {
       <RetentionSections />
 
       <div className={styles.pair}>
+        {products.length > 0 ? (
         <Card title="Where Players Play" sub={`${period} · staked includes open bets`} body="flush">
           <div className={styles.list}>
             <div className={styles.padded}>
-              <SplitBar title="Staked by product" format={money} segments={d.products.map((row) => ({
+              <SplitBar title="Staked by product" format={money} segments={products.map((row) => ({
                 label: PRODUCT[row.product]?.label ?? row.product, value: row.stake, accent: PRODUCT[row.product]?.accent ?? 'cyan',
               }))} />
             </div>
           </div>
           <ul className={styles.list}>
-            {d.products.map((row) => {
+            {products.map((row) => {
               const product = PRODUCT[row.product]
               return (
                 <li key={row.product} className={styles.row}>
@@ -173,6 +183,7 @@ export function PlayersTab() {
             })}
           </ul>
         </Card>
+        ) : null}
         <FigureSection title="How Players Bet & Deposit" sub={period} icon={IconChartDots} accent="cyan" pending={pending} figures={[
           { label: 'Bets per Active Player', value: per(c.bets, c.bettors).toFixed(1), note: `${plural(c.bets, 'bet')} by ${plural(c.bettors, 'player')}` },
           { label: 'Average Stake', value: money(per(c.turnover, c.bets)), note: 'Per bet placed' },
@@ -191,7 +202,7 @@ export function PlayersTab() {
                   <li key={row.userId} className={styles.row}>
                     <span className={styles.rank} aria-hidden="true">{index + 1}</span>
                     <span className={styles.body}>
-                      <span className={styles.name}><DashboardPlayerName userId={row.userId} username={row.username} linkClassName={styles.link} />{row.agent ? <span className={styles.sub}>{` · ${row.agent}`}</span> : null}</span>
+                      <span className={styles.name}><DashboardPlayerName userId={row.userId} username={row.username} linkClassName={styles.link} />{agentsOn && row.agent ? <span className={styles.sub}>{` · ${row.agent}`}</span> : null}</span>
                       <span className={styles.sub}>{plural(row.bets, 'bet')}</span>
                     </span>
                     <span className={styles.end}>
@@ -211,7 +222,7 @@ export function PlayersTab() {
                   <li key={row.userId} className={styles.row}>
                     <span className={styles.rank} aria-hidden="true">{index + 1}</span>
                     <span className={styles.body}>
-                      <span className={styles.name}><DashboardPlayerName userId={row.userId} username={row.username} linkClassName={styles.link} />{row.agent ? <span className={styles.sub}>{` · ${row.agent}`}</span> : null}</span>
+                      <span className={styles.name}><DashboardPlayerName userId={row.userId} username={row.username} linkClassName={styles.link} />{agentsOn && row.agent ? <span className={styles.sub}>{` · ${row.agent}`}</span> : null}</span>
                       <span className={styles.sub}>{plural(row.deposits, 'deposit')}</span>
                     </span>
                     <span className={styles.end}>

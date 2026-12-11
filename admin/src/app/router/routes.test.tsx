@@ -13,7 +13,7 @@
  */
 import assert from 'node:assert/strict'
 import type { ReactNode } from 'react'
-import { beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 
@@ -39,8 +39,11 @@ vi.mock('@/routes/matka/live-analysis/LiveAnalysisPage', () => page('Matka live 
 vi.mock('@/routes/notifications/NotificationsPage', () => page('Notifications inbox'))
 vi.mock('@/routes/notifications/NotificationDetailPage', () => page('Notification detail'))
 vi.mock('@/routes/notifications/TaskDetailPage', () => page('Task detail'))
+vi.mock('@/routes/reporting/SportsOverviewReport', () => page('Sports report page'))
+vi.mock('@/routes/reporting/CasinoOverviewReport', () => page('Casino report page'))
 
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { routes } from './index'
 
 function open(path: string) {
@@ -164,5 +167,25 @@ describe('the notification inbox opens for agents as well as admins (MAR-16)', (
     const router = open('/notifications')
     await screen.findByText('Sign-in page')
     assert.equal(router.state.location.pathname, '/login')
+  })
+})
+
+/* Owner 2026-12-10: the old Domain Reports address opens on the first product the whitelabel still has on. */
+describe('/reporting/domain follows the products switched on', () => {
+  afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
+
+  test('with sports on it opens the sports report', async () => {
+    asAdmin('Whitelabel Admin')
+    const router = open('/reporting/domain')
+    await screen.findByText('Sports report page')
+    assert.equal(router.state.location.pathname, '/reporting/sports')
+  })
+
+  test('with sports off it opens the casino report', async () => {
+    asAdmin('Whitelabel Admin')
+    useModuleAccessStore.getState().setModulesOff(['sports'])
+    const router = open('/reporting/domain')
+    await screen.findByText('Casino report page')
+    assert.equal(router.state.location.pathname, '/reporting/casino')
   })
 })

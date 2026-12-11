@@ -5,6 +5,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { bonusTypeOptionsOn, productOptionsOn } from '../marketingModules'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -206,6 +208,8 @@ interface BonusEditFormProps {
 
 function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormProps) {
   const navigate = useNavigate()
+  // A module switched off for the whitelabel takes its choices; the campaign's own type and domain still show.
+  const modulesOff = useModulesOff()
   const { currencies } = useCurrency()
   // The loaded values, read once: they seed the form and tell the update what the admin changed.
   const [baseline] = useState<BonusEditBaseline>(() => createBonusEditBaseline(id, record))
@@ -270,9 +274,9 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
     [currencies],
   )
   const currencyOptions = editChoices(activeCurrencies, form.values.currency)
-  const bonusTypeOptions = editChoices(EDIT_BONUS_TYPE_OPTIONS, form.values.bonusType)
+  const bonusTypeOptions = editChoices(bonusTypeOptionsOn(EDIT_BONUS_TYPE_OPTIONS, modulesOff, record.type), form.values.bonusType)
   const statusOptions = editChoices(EDIT_STATUS_OPTIONS, form.values.status)
-  const domainOptions = editChoices(EDIT_DOMAIN_OPTIONS, form.values.domain)
+  const domainOptions = editChoices(productOptionsOn(EDIT_DOMAIN_OPTIONS, modulesOff, record.domain), form.values.domain)
   const conditionOptions = editChoices(EDIT_DEPOSIT_CONDITION_OPTIONS, form.values.depositConditionType)
   const releaseOptions = editChoices(EDIT_RELEASE_TYPE_OPTIONS, form.values.releaseType)
   /* Losing Bonus shows a disabled Roll Over, the value the update always sends for it. Named change:

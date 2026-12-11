@@ -4,6 +4,7 @@ import {
   recordReferralClickDb,
 } from '@src/repos/referrals/referralsRepo.js'
 import { getCurrentWhitelabel } from '@src/stores/whitelabelStore.js'
+import { getModulesOff, referralLinkSwitchedOff } from '@src/domains/common/moduleAccess.js'
 
 export async function registerReferralRedirectRoutes(app: FastifyInstance) {
   app.get('/r', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -23,7 +24,9 @@ export async function registerReferralRedirectRoutes(app: FastifyInstance) {
 
       // Find referral link (normalize to uppercase for consistent lookup)
       const link = await getReferralLinkByCodeDb(refCode.toUpperCase().trim())
-      if (!link || link.tenant !== tenant || !link.isActive) {
+      // A code the whitelabel's switches make inert (owner, 2026-12-10: a player's code while referrals are off, an
+      // agent's link while agents are off) is treated as no code: no click, no cookie, as the signup ignores it.
+      if (!link || link.tenant !== tenant || !link.isActive || referralLinkSwitchedOff(link, await getModulesOff(tenant))) {
         // Invalid code, redirect to signup without tracking
         const signupUrl = process.env.SIGNUP_URL || '/signup'
         return reply.redirect(signupUrl as string)

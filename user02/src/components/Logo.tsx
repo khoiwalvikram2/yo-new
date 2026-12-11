@@ -13,7 +13,10 @@ export default function Logo({
   showText = true, 
   size = 'md' 
 }: LogoProps) {
-  const { logoSrc, siteTitle } = useLogo()
+  const { siteTitle } = useLogo()
+  // Use the checked-in AsiaSport247 wordmark so the header always displays the
+  // tightly-cropped two-line brand artwork instead of an older padded upload.
+  const logoSrc = '/nova/asia-sport247-logo.svg'
   const [imageError, setImageError] = useState(false)
   
   

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconUsers, IconCurrencyRupee, IconTrendingUp, IconArrowsExchange, IconClockHour4, IconBolt, IconGift } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import type { StatHue } from '@/ui/components/Stat'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
@@ -55,7 +56,17 @@ interface KpiItem { title: string; value: string; note?: string; icon: ReactNode
 
 /** The Overview's head: which wallet and period, then four headline figures for that wallet. */
 export function AgentKpiGrid({ stats, loading = false, ...period }: AgentKpiGridProps) {
-  const [walletTab, setWalletTab] = useState<WalletTab>('cash')
+  const [chosenWallet, setWalletTab] = useState<WalletTab>('cash')
+  /* A whitelabel's switched-off bonuses or referrals leave no wallet behind (owner 2026-12-10); with only cash
+     left there is nothing to switch between, so the control goes. */
+  const bonusesOn = useModuleOn('bonuses')
+  const referralsOn = useModuleOn('referrals')
+  const wallets = [
+    { value: 'cash' as const, label: 'Cash' },
+    ...(bonusesOn ? [{ value: 'bonus' as const, label: 'Bonus', icon: <IconGift size={16} /> }] : []),
+    ...(referralsOn ? [{ value: 'referralBonus' as const, label: 'Referral Bonus', icon: <IconUsers size={16} /> }] : []),
+  ]
+  const walletTab: WalletTab = wallets.some(wallet => wallet.value === chosenWallet) ? chosenWallet : 'cash'
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency()
   const safe = (n: number) => (Number.isFinite(n) ? n : 0)
   const money = (value: number | undefined) => safe(convertFromWhitelabelCurrency(Number(value ?? 0)))
@@ -100,11 +111,7 @@ export function AgentKpiGrid({ stats, loading = false, ...period }: AgentKpiGrid
   const hues: StatHue[] = ['ind', 'blu', 'vio', 'grn']
   return <div className={styles.stack}>
     <div className={styles.controls}>
-      <SegmentedControl label="Wallet type" value={walletTab} onChange={(next) => setWalletTab(next as WalletTab)} options={[
-        { value: 'cash', label: 'Cash' },
-        { value: 'bonus', label: 'Bonus', icon: <IconGift size={16} /> },
-        { value: 'referralBonus', label: 'Referral Bonus', icon: <IconUsers size={16} /> },
-      ]} />
+      {wallets.length > 1 ? <SegmentedControl label="Wallet type" value={walletTab} onChange={(next) => setWalletTab(next as WalletTab)} options={wallets} /> : null}
       <AgentStatsPeriod {...period} />
     </div>
     {/* The same stats cards as every list page (AccountListMetric), four across. */}

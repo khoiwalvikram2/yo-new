@@ -13,6 +13,7 @@ import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -145,6 +146,7 @@ export default function RulesManagementPage() {
 
 function RulesManagementPageContent() {
   const pageEyebrow = usePageEyebrow()
+  const modulesOff = useModulesOff()
   const { formatAmount, getCurrencySymbol } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
   const [drawerVisible, setDrawerVisible] = useState(false)
@@ -474,7 +476,7 @@ function RulesManagementPageContent() {
               label="Rule Type"
               layout="stacked"
               placeholder="Select rule type"
-              options={ruleTypeOptions(rulesDisplay, editing, values.ruleType)}
+              options={ruleTypeOptions(rulesDisplay, editing, values.ruleType, modulesOff)}
               value={values.ruleType}
               // Rule-specific fields restart from their initial values, as the legacy onChange reset them.
               onChange={(ruleType) => form.setValues(ruleTypeChangePatch(ruleType, tiers))}

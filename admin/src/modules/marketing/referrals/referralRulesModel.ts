@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import { withRetainedOption, type ChoiceOption } from '../bonuses/bonusCreateModel'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { signupOptionsOn } from '../marketingModules'
 
 /* The pure model behind /referrals/rules (W6 Task 177). The legacy antd page (pre-image in
  * .backups/page-migration-2026-09-22/task-177) is the contract: the rule types and their colours, the
@@ -229,8 +232,10 @@ export function ruleTypeOptions(
   rules: readonly Pick<ReferralRule, 'ruleType'>[],
   editing: boolean,
   value: string,
+  off: readonly AdminModule[] = modulesOffNow(),
 ): readonly ChoiceOption[] {
-  const options = VISIBLE_RULE_TYPES.map((type) => {
+  // Signup CPA needs registration (owner 2026-12-10); the rule's own type is kept below (withRetainedOption).
+  const options = signupOptionsOn(VISIBLE_RULE_TYPES, off).map((type) => {
     const configured = !editing && rules.some((rule) => rule.ruleType === type.value)
     return {
       value: type.value,

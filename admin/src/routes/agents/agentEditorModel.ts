@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { usernameProblem } from '@/shared/utils/usernameRules'
+import { allowedDomainsOn, type AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 
 export interface AgentRate { domain: string; rate: number }
 export interface AgentParentOption {
@@ -9,6 +11,22 @@ export interface AgentParentOption {
 }
 export interface AgentRecord extends AgentParentOption {
   phone?: string | null; status: string; parentAgentId?: string | null; tallyEnabled?: boolean; tallyDomains?: string[] | null
+}
+/**
+ * The domains the editor offers out of those available (the parent's, the agent's own, or all three): never a product
+ * switched off for the whitelabel (owner 2026-12-10).
+ */
+export function agentDomainChoices(available: readonly string[], off: readonly AdminModule[] = modulesOffNow()): string[] {
+  return allowedDomainsOn(available, off)
+}
+/**
+ * A domain list as picked on screen, with the off products the agent already has added back: a product switched off
+ * is hidden, not taken away, so turning it on again restores it (owner 2026-12-10).
+ */
+export function keepHiddenDomains(picked: readonly string[], current: readonly string[], off: readonly AdminModule[] = modulesOffNow()): string[] {
+  const shown = allowedDomainsOn(picked, off)
+  const hidden = current.filter((domain) => off.includes(domain.toLowerCase() as AdminModule) && !shown.includes(domain))
+  return [...shown, ...hidden]
 }
 /** SHARING and CREDIT hierarchies stop at level 4; COMMISSION has no depth cap. */
 export const MAX_AGENT_LEVEL = 4
@@ -55,11 +73,11 @@ const base = z.object({
   _usernameError: z.string(), _parentLevel: z.number(), _caps: capsSchema,
 })
 export type AgentEditorValues = z.infer<typeof base>
-export function agentEditorSchema(isEdit: boolean) {
+export function agentEditorSchema(isEdit: boolean, off: readonly AdminModule[] = modulesOffNow()) {
   return base.superRefine((value, context) => {
     const issue = (path: (string | number)[], message: string) => context.addIssue({ code: 'custom', path, message })
     if (!isEdit) {
-      if (!value.allowedDomains.length) issue(['allowedDomains'], 'Select at least one domain')
+      if (!allowedDomainsOn(value.allowedDomains, off).length) issue(['allowedDomains'], 'Select at least one domain')
       // A new agent's username follows the rules every new account's does (shared/utils/usernameRules.ts): small
       // letters and digits only, no underscore. A name the server already holds is refused here as well.
       const username = usernameProblem(value.username)
@@ -80,7 +98,8 @@ export function agentEditorSchema(isEdit: boolean) {
       issue(['openingChips'], `Not enough chips: ${Math.max(0, value._chipsFree).toFixed(2)} free`)
     }
     const key = value.schemeType === 'COMMISSION' ? 'commissionRates' : 'sharingRates'
-    for (const domain of value.allowedDomains) {
+    // A product switched off for the whitelabel has no rate field on screen: its rate is not checked (nor sent).
+    for (const domain of allowedDomainsOn(value.allowedDomains, off)) {
       const rate = value[key][domain]
       const cap = value._caps.limits[domain] ?? 100
       if (rate == null) issue([key, domain], `Please enter ${domain} ${value.schemeType === 'COMMISSION' ? 'commission' : 'sharing'} rate`)
@@ -149,13 +168,13 @@ export interface AgentRateInput { agentId: string; domain: string; effectiveFrom
  * Given the record being edited, only the rates that differ from its current ones (both in percent, to 2 decimals):
  * re-sending an unchanged rate added one more identical open row to the agent's rate history on every save.
  */
-export function agentRateInputs(agentId: string, values: AgentEditorValues, effectiveFrom: string, current?: AgentRecord): AgentRateInput[] {
+export function agentRateInputs(agentId: string, values: AgentEditorValues, effectiveFrom: string, current?: AgentRecord, off: readonly AdminModule[] = modulesOffNow()): AgentRateInput[] {
   const commission = values.schemeType === 'COMMISSION'
   const currentRates = current ? (commission ? current.commissionRates : current.sharingRates) ?? [] : []
   const percent = (rate: number) => Number(Number(rate).toFixed(2))
   const unchanged = (domain: string, rate: number) => currentRates.some((row) => row.domain === domain && percent(row.rate) === percent(rate))
   return Object.entries(commission ? values.commissionRates : values.sharingRates)
-    .filter(([domain, rate]) => values.allowedDomains.includes(domain) && rate != null && Number.isFinite(Number(rate)) && Number(rate) >= 0)
+    .filter(([domain, rate]) => allowedDomainsOn(values.allowedDomains, off).includes(domain) && rate != null && Number.isFinite(Number(rate)) && Number(rate) >= 0)
     .filter(([domain, rate]) => !unchanged(domain, Number(rate)))
     .map(([domain, rate]) => commission ? { agentId, domain, commissionRate: Number(rate) / 100, effectiveFrom } : { agentId, domain, shareRate: Number(rate) / 100, effectiveFrom })
 }

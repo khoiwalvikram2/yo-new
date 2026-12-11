@@ -10,6 +10,9 @@ import {
 } from '@tabler/icons-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { casinoBundlesOn } from '../marketingModules'
+import { BundlesOffNotice } from './BundlesOffNotice'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -139,9 +142,11 @@ const DOMAIN_OPTIONS: readonly SegmentedOption<BundleDomain>[] = [
 ]
 
 export default function BundleCreateEditPage() {
+  // Bundles are casino's: with casino (or bonuses) off for the whitelabel there are none to edit (owner 2026-12-10).
+  const on = casinoBundlesOn(useModulesOff())
   return (
     <RBACGuard required={ACCESS_REQUIREMENT}>
-      <BundleCreateEditPageContent />
+      {on ? <BundleCreateEditPageContent /> : <BundlesOffNotice />}
     </RBACGuard>
   )
 }

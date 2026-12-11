@@ -7,6 +7,7 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
 import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import { chipTone, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
@@ -125,6 +126,8 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | undefined>(undefined)
   // On a phone the table keeps the player and the balance; the status, type and sub-agent go with the name.
   const { isMobile } = useBreakpoint()
+  // With referrals off no player is shown as referred by anyone (owner 2026-12-10).
+  const referralsOn = useModuleOn('referrals')
 
   const { data, loading, error, refetch } = useQuery(AGENT_PLAYERS_QUERY, {
     variables: {
@@ -187,7 +190,7 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
         <span className={styles.inlineValue}><Link className={styles.link} to={`/players/profile/${player.id}`}><strong>{player.name || player.username || `Player ${player.id}`}</strong></Link>{isMobile && <StatusPill status={player.status || ''}>{player.status?.toUpperCase() || '—'}</StatusPill>}</span>
         {secondary && <span className={styles.muted}>{secondary}</span>}
         {isMobile && <span className={styles.muted}>{[getPlayerTypeLabel(player.playerType), subAgentOf(row)].filter(Boolean).join(' · ')}</span>}
-        {player.referredBy?.id && <span className={styles.positive}>Referred by: {player.referredBy.name || player.referredBy.username || player.referredBy.id}{player.referredBy.phone ? ` (${player.referredBy.phone})` : ''}</span>}
+        {referralsOn && player.referredBy?.id && <span className={styles.positive}>Referred by: {player.referredBy.name || player.referredBy.username || player.referredBy.id}{player.referredBy.phone ? ` (${player.referredBy.phone})` : ''}</span>}
       </div>
     } },
     { key: 'subAgent', header: 'Sub-Agent', hidden: isMobile, cell: row => { const name = subAgentOf(row); return name === 'Direct' ? <span className={styles.muted}>Direct</span> : name || '—' } },

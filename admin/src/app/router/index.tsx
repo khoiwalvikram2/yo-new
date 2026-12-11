@@ -16,6 +16,7 @@ import { Layout } from '../../components/Layout'
 import { ROUTES } from '../../shared/core/constants'
 import { lazyWithRetry } from '../../shared/utils/lazyWithRetry'
 import { useAuthStore } from '../../shared/core/authStore'
+import { useProductsOn } from '../../shared/core/moduleAccessStore'
 import { LightRegion } from '../../shell/LightRegion'
 import { PublicRegion } from '../../shell/PublicRegion'
 
@@ -189,6 +190,13 @@ function SuperAdminOnly({ children }: { children: React.ReactNode }) {
   )
   if (!isSuperAdmin) return <Navigate to="/overview" replace />
   return <>{children}</>
+}
+
+/** The old Domain Reports address: the report of the first product the whitelabel still has on (owner 2026-12-10).
+    With every product off it still names sports, whose page then says the module is switched off. */
+function DomainReportsRedirect() {
+  const [first] = useProductsOn()
+  return <Navigate to={`/reporting/${first ?? 'sports'}`} replace />
 }
 
 /** Wraps a component with AdminOnly guard + Suspense */
@@ -541,7 +549,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: '/reporting/domain',
-        element: <Navigate to="/reporting/sports" replace />,
+        element: <DomainReportsRedirect />,
       },
       {
         path: '/reporting/sports',

@@ -1,4 +1,7 @@
 import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { reportProducts } from './reportProducts'
 
 /* Player Profitability (/reporting/players/profitability): the page's logic without React (page
    migration C, W3 Task 124). Every rule here moved from the legacy PlayerProfitabilityPage.tsx, with its
@@ -83,12 +86,34 @@ const DOMAIN_ORDER = ['sports', 'casino', 'matka'] as const
 export function visibleProfitabilityDomains(
   isAgent: boolean,
   allowedDomains: readonly string[],
+  off: readonly AdminModule[] = modulesOffNow(),
 ): ProfitabilityDomain[] {
-  const domains: ProfitabilityDomain[] = ['all']
-  for (const domain of DOMAIN_ORDER) {
-    if (!isAgent || allowedDomains.includes(domain)) domains.push(domain)
-  }
-  return domains
+  // A product switched off for the whitelabel has no tab (owner 2026-12-10).
+  const shown = reportProducts(isAgent, allowedDomains, off)
+  return ['all', ...DOMAIN_ORDER.filter((domain) => shown.includes(domain))]
+}
+
+export interface ProfitabilitySkips {
+  skipSports: boolean
+  skipCasino: boolean
+  skipMatka: boolean
+}
+
+/**
+ * Which breakdown documents the page skips: a domain tab runs its own only; All runs each product the
+ * caller sees (an agent's allowed domains, and never a product switched off for the whitelabel).
+ */
+export function profitabilitySkips(
+  activeTab: ProfitabilityDomain,
+  isAgent: boolean,
+  allowedDomains: readonly string[],
+  off: readonly AdminModule[] = modulesOffNow(),
+): ProfitabilitySkips {
+  const shown = reportProducts(isAgent, allowedDomains, off)
+  // On a domain tab the agent's list is not consulted (the tab only shows when allowed); a module that is off always is.
+  const skip = (domain: 'sports' | 'casino' | 'matka') =>
+    activeTab === 'all' ? !shown.includes(domain) : activeTab !== domain || off.includes(domain)
+  return { skipSports: skip('sports'), skipCasino: skip('casino'), skipMatka: skip('matka') }
 }
 
 /** One breakdown row as the table shows it when a single domain is selected. */

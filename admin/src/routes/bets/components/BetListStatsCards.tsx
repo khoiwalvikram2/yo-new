@@ -2,10 +2,11 @@ import { useMemo } from 'react'
 import { useQuery, gql } from '@apollo/client'
 import { IconChartLine, IconCoins, IconLayoutGrid, IconList, IconTrophy } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import type { BetDomain, BetsPageFilters } from '@/lib/graphql/bets'
 import { strokeFor } from '@/ui/components/icons'
 import { Stat } from '@/ui/components/Stat'
-import { betHeadline, betHeadlineLabels, type BetsPageTotals } from '../betListModel'
+import { betHeadline, betHeadlineLabels, betProductStats, type BetsPageTotals } from '../betListModel'
 import styles from '../BetListPage.module.css'
 
 const BETS_PAGE_TOTALS_QUERY = gql`
@@ -38,6 +39,8 @@ export function BetListStatsCards({ filters, domain }: BetListStatsCardsProps) {
     fetchPolicy: 'cache-and-network',
   })
 
+  // A product switched off for the whitelabel has no count card (owner 2026-12-10).
+  const products = betProductStats(useModulesOff())
   const totalsData: BetsPageTotals | undefined = data?.betsPageTotals
   const headline = betHeadline(totalsData, domain)
   const labels = betHeadlineLabels(domain)
@@ -54,27 +57,33 @@ export function BetListStatsCards({ filters, domain }: BetListStatsCardsProps) {
           hue="blu"
           loading={pending}
         />
-        <Stat
-          label="Sports"
-          value={(totalsData?.totalSports ?? 0).toLocaleString()}
-          icon={<IconTrophy size={18} stroke={strokeFor(18)} />}
-          hue="grn"
-          loading={pending}
-        />
-        <Stat
-          label="Casino"
-          value={(totalsData?.totalCasino ?? 0).toLocaleString()}
-          icon={<IconLayoutGrid size={18} stroke={strokeFor(18)} />}
-          hue="red"
-          loading={pending}
-        />
-        <Stat
-          label="Matka"
-          value={(totalsData?.totalMatka ?? 0).toLocaleString()}
-          icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-          hue="ind"
-          loading={pending}
-        />
+        {products.includes('sports') ? (
+          <Stat
+            label="Sports"
+            value={(totalsData?.totalSports ?? 0).toLocaleString()}
+            icon={<IconTrophy size={18} stroke={strokeFor(18)} />}
+            hue="grn"
+            loading={pending}
+          />
+        ) : null}
+        {products.includes('casino') ? (
+          <Stat
+            label="Casino"
+            value={(totalsData?.totalCasino ?? 0).toLocaleString()}
+            icon={<IconLayoutGrid size={18} stroke={strokeFor(18)} />}
+            hue="red"
+            loading={pending}
+          />
+        ) : null}
+        {products.includes('matka') ? (
+          <Stat
+            label="Matka"
+            value={(totalsData?.totalMatka ?? 0).toLocaleString()}
+            icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
+            hue="ind"
+            loading={pending}
+          />
+        ) : null}
         <Stat
           className={styles.stakeStat}
           label={labels.stake}
