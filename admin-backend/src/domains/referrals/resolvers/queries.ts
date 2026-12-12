@@ -22,7 +22,7 @@ import { z } from 'zod'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
 import { hasPermission } from '@src/domains/common/auth.js'
 import { requireReadPermission } from '@src/domains/common/auth.js'
-import { assertModuleOn } from '@src/domains/common/moduleAccess.js'
+import { assertModuleOn, referralLinkSwitchedOff } from '@src/domains/common/moduleAccess.js'
 
 /**
  * Whether an agent may see a referral link: a link of one of its own players (the closure subtree plus the
@@ -122,9 +122,11 @@ export const referralsQueryResolvers = {
     // agentReferralLink), so it asks for a session and then either an admin holding referrals.overview:view or an
     // agent reading a link of its own subtree. Another agent's or player's link reads as no link at all.
     if (!ctx?.user) throw new Error('Unauthorized: authentication required')
-    // The agent path below decides by identity, so the switch is checked here (the admin path's permission is refused anyway).
-    assertModuleOn(ctx, 'referrals')
     const callerAgentId = ctx.user.type === 'agent' && ctx.user.agentId ? String(ctx.user.agentId) : null
+    // The admin path is the referral program's (its permission is refused anyway while referrals are off). The agent
+    // path decides by identity, so its switch is checked on the link found below: an agent's link follows the agents
+    // switch, as signup through it does, and a player's the referrals switch (owner, 2026-12-12).
+    if (!callerAgentId) assertModuleOn(ctx, 'referrals')
     if (!callerAgentId && !hasPermission(ctx?.permissions ?? [], 'referrals.overview', 'view')) {
       throw new Error('Forbidden: insufficient permissions to view referral links')
     }
@@ -149,6 +151,7 @@ export const referralsQueryResolvers = {
       link = await getReferralLinkByAgentDb(agentId, tenant)
     }
     if (!link) return null
+    if (callerAgentId && referralLinkSwitchedOff(link, ctx.modulesOff ?? [])) return null
     if (callerAgentId && !(await agentMayReadReferralLink(callerAgentId, link, tenant))) return null
 
     return {
@@ -163,8 +166,10 @@ export const referralsQueryResolvers = {
   },
 
   agentReferralLink: async (_: unknown, args: unknown, ctx: any) => {
-    // Decided by identity and role name below, not by a referrals permission: the whitelabel's switch is checked here.
-    assertModuleOn(ctx, 'referrals')
+    // Decided by identity and role name below, not by a permission: the whitelabel's switch is checked here. An
+    // agent's link belongs to the agents module, as signup through it does (owner, 2026-12-12): referrals off leaves
+    // it, agents off refuses it.
+    assertModuleOn(ctx, 'agents')
     try {
       // CRITICAL: For Director Admin, use effective tenant based on mode
       const directorTenant = getEffectiveTenantForDirector(ctx)

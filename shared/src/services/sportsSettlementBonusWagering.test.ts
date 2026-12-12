@@ -1,7 +1,8 @@
 /**
  * Sports stakes count toward a main-wallet bonus card (Wagering Wallet 'main', owner 2026-12-12) at settlement, so
  * the settlement step tells the wagering hook when the bet was placed (a card counts only bets placed after it was
- * activated) and queues no wagering for a void bet (a void, cancelled or refunded stake never counts).
+ * activated) and queues no wagering for a void bet (a void, cancelled or refunded stake never counts). The stake carries
+ * its bet ref 'sports:<bet id>' (bonus_wagering_contributions, 0027), so a re-declared result never counts it twice.
  *
  * No database: a drizzle pg-proxy answers the wallet, player and bonus reads.
  */
@@ -51,7 +52,7 @@ describe('the wagering a settled sports bet queues', () => {
   for (const outcome of ['won', 'lost'] as const) {
     test(`a ${outcome} bet queues its stake with the time it was placed`, async () => {
       const res = await settle(outcome)
-      assert.deepEqual(res.postBonus, { userId: 77, tenant: 'wl', betAmount: 100, placedAt: PLACED })
+      assert.deepEqual(res.postBonus, { userId: 77, tenant: 'wl', betAmount: 100, placedAt: PLACED, betRef: `sports:${bet().id}` })
     })
   }
 
@@ -62,6 +63,6 @@ describe('the wagering a settled sports bet queues', () => {
 
   test('a bet row without its placement time still queues its stake', async () => {
     const res = await settle('lost', bet({ createdAt: undefined }))
-    assert.deepEqual(res.postBonus, { userId: 77, tenant: 'wl', betAmount: 100 })
+    assert.deepEqual(res.postBonus, { userId: 77, tenant: 'wl', betAmount: 100, betRef: `sports:${bet().id}` })
   })
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test, vi } from 'vitest'
-import { playerBetModuleColumns, playerBetSearch, playerBetTotals, playerBetsCsv, resolveDateRange, type BetRow } from './playerBetsModel'
+import { playerBetModuleColumns, playerBetSearch, playerBetTotals, playerBetWalletOn, playerBetsCsv, resolveDateRange, type BetRow } from './playerBetsModel'
 afterEach(() => vi.useRealTimers())
 function row(overrides: Partial<BetRow> = {}): BetRow { return { id: 'bet-1', product: 'sports', userId: 'player-1', status: 'won', stake: 100, liability: 200, return: 130, netAmount: 30, currency: 'INR', createdAt: '2026-10-09T10:00:00Z', settledAt: null, ...overrides } }
 test('date range preserves explicit pairs and the original inclusive IST calendar windows', () => {
@@ -37,4 +37,11 @@ test('the module columns: Campaign needs bonuses, Wallet bonuses or referrals, a
   const bet = row({ walletType: 'bonus', campaign: { id: 'campaign', name: 'Welcome' } })
   assert.equal(playerBetsCsv([bet], { wallet: true, campaign: false }), 'Bet ID,Product,Status,Wallet,Stake,Return,Net,Currency,Created\nbet-1,sports,won,bonus,100,130,30,INR,2026-10-09T10:00:00Z')
   assert.equal(playerBetsCsv([bet], { wallet: false, campaign: false }), 'Bet ID,Product,Status,Stake,Return,Net,Currency,Created\nbet-1,sports,won,100,130,30,INR,2026-10-09T10:00:00Z')
+})
+test('a wallet filter whose module is off reads All Wallet; cash and wallets still on stay', () => {
+  assert.equal(playerBetWalletOn('bonus', ['bonuses']), '')
+  assert.equal(playerBetWalletOn('referralBonus', ['referrals']), '')
+  assert.equal(playerBetWalletOn('bonus', ['referrals']), 'bonus')
+  assert.equal(playerBetWalletOn('cash', ['bonuses', 'referrals']), 'cash')
+  assert.equal(playerBetWalletOn('', ['bonuses']), '')
 })

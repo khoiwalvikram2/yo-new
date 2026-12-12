@@ -149,7 +149,9 @@ test('agent display formatting config exposes only currency, time zone and local
   const { appConfigQueryResolvers } = await import('../../../domains/app-config/resolvers/queries.js')
   const ctx = { tenant: f.tenant, whitelabel: { id: f.tenant }, user: { sub: f.owner.id, type: 'agent', agentId: f.owner.id }, permissions: [] }
   const display = await appConfigQueryResolvers.appDisplayConfig(null, null, ctx)
-  assert.deepEqual(Object.keys(display).sort(), ['baseCurrency', 'defaultLocale', 'timeZone'])
+  // features (module on/off switches, added by the module-switch work in 90d7049) lets the panel hide what is off.
+  assert.deepEqual(Object.keys(display).sort(), ['baseCurrency', 'defaultLocale', 'features', 'timeZone'])
+  assert.deepEqual(Object.keys(display.features).sort(), ['agentsEnabled', 'bonusesEnabled', 'casinoEnabled', 'matkaEnabled', 'referralsEnabled', 'registerEnabled', 'sportsEnabled'])
   assert.equal(display.baseCurrency, 'INR')
   await assert.rejects(() => appConfigQueryResolvers.appConfig(null, null, ctx), /permission/i)
   await assert.rejects(() => appConfigQueryResolvers.appDisplayConfig(null, null, {}), /authentication/i)

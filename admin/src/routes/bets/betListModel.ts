@@ -339,6 +339,18 @@ export function showsBetWalletFilter(domain: BetDomain, off: readonly AdminModul
 }
 
 /**
+ * The filters with a wallet the switches no longer offer put back to All (owner 2026-12-12): a wallet whose module
+ * was switched off while it was chosen, or any wallet once only cash is left and the filter is gone. The list would
+ * otherwise stay narrowed to a wallet nobody can see or pick, and show nothing. The same object when nothing changes.
+ */
+export function betFiltersOn(filters: BetsPageFilters, off: readonly AdminModule[] = modulesOffNow()): BetsPageFilters {
+  if (!filters.walletType) return filters
+  const offered = betWalletOptions(off)
+  const held = offered.length > 1 && offered.some((option) => option.value === filters.walletType)
+  return held ? filters : { ...filters, walletType: undefined }
+}
+
+/**
  * Each chosen status counts, and so does every other set filter; the date counts only when its preset is
  * not the default Today (a custom range of today still counts, as before). The Player field is one filter,
  * whether it holds typed text or a picked player.

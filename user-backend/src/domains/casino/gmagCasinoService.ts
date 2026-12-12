@@ -31,12 +31,14 @@ import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js
 import {
   debitWalletForCasino,
   creditWalletForCasino,
+  creditCasinoPayout,
   creditReferralBalanceForCasino,
 } from '../../repos/casinoWalletRepo.js'
 import type { CasinoWalletType } from '../../repos/casinoWalletRepo.js'
 import { getCasinoGameByExternalIdAndProviderKey, getCasinoBetSettings } from '../../repos/casinoGameRepo.js'
 import { getActiveCasinoBonusAwardId, getPlayerLimitsForUser } from '../../repos/userAppRepo.js'
 import { updateBonusWagering } from '@shared/services/bonusService.js'
+import { casinoBetRef, roundPlacedAt } from '@shared/services/bonusWageringContributions.js'
 import { getWhitelabelCurrency, getWhitelabelTimezone } from '../../shared/whitelabelConfig.js'
 import { getStartOfDay, getStartOfWeek } from '../../shared/dateUtils.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
@@ -817,14 +819,21 @@ async function processOneTrans(
           }
         } else {
           if (creditAmount > 0) {
-            await creditWalletForCasino(txAny, userId, tenant, creditAmount, walletType, { type: 'casino_win', transactionId: item.transId, roundId: item.roundId })
+            // A bonus-wallet win whose card expired or was forfeited goes to no wallet, with a ledger note (bonusLateWin.ts).
+            await creditCasinoPayout(txAny, userId, tenant, creditAmount, walletType, { type: 'casino_win', transactionId: item.transId, roundId: item.roundId }, {
+              betRef: casinoBetRef('gmag', targetBet.id), bonusAwardId: targetBet.bonusAwardId, placedAt: targetBet.createdAt, kind: 'win', provider: GMAG_PROVIDER_KEY,
+            })
           }
         }
 
-        // Credit players get no bonuses (nothing to wager) and pay no referral loss-share.
+        // Credit players get no bonuses (nothing to wager) and pay no referral loss-share. The bet counts once and only
+        // toward cards activated before it was staked.
         if (!isReferralBonus && !isInstantOtpBonus && !isCreditPlayer) {
           const gameIdForWagering = targetBet.gameId ? String(targetBet.gameId) : undefined
-          await updateBonusWagering(userId, tenant, totalStake, 'casino', gameIdForWagering, walletType, txAny)
+          await updateBonusWagering(userId, tenant, totalStake, 'casino', gameIdForWagering, walletType, txAny, {
+            placedAt: targetBet.createdAt,
+            betRef: casinoBetRef('gmag', targetBet.id),
+          })
         }
 
         if (pl < 0 && !isCreditPlayer) {
@@ -1061,18 +1070,23 @@ async function processOneTrans(
       }
     } else {
       if (creditAmount > 0) {
-        await creditWalletForCasino(txAny, userId, tenant, creditAmount, walletType, {
+        // A bonus-wallet win whose card expired or was forfeited goes to no wallet, with a ledger note (bonusLateWin.ts).
+        await creditCasinoPayout(txAny, userId, tenant, creditAmount, walletType, {
           type: 'casino_win',
           transactionId: item.transId,
           roundId: item.roundId,
-        })
+        }, { betRef: casinoBetRef('gmag', bets[0].id), bonusAwardId: bets[0].bonusAwardId, placedAt: roundPlacedAt(bets), kind: 'win', provider: GMAG_PROVIDER_KEY })
       }
     }
 
-    // Credit players get no bonuses (nothing to wager) and pay no referral loss-share.
+    // Credit players get no bonuses (nothing to wager) and pay no referral loss-share. The round counts once (bet ref of
+    // its first bet row) and only toward cards activated before it was staked.
     if (!isReferralBonus && !isInstantOtpBonus && !isCreditPlayer) {
       const gameIdForWagering = bets[0]?.gameId ? String(bets[0].gameId) : undefined
-      await updateBonusWagering(userId, tenant, totalStake, 'casino', gameIdForWagering, walletType, txAny)
+      await updateBonusWagering(userId, tenant, totalStake, 'casino', gameIdForWagering, walletType, txAny, {
+        placedAt: roundPlacedAt(bets),
+        betRef: casinoBetRef('gmag', bets[0].id),
+      })
     }
 
     const netAmountSnapshot = netPerBet
@@ -1259,7 +1273,8 @@ async function processOneTrans(
 
     // The stake goes back to the wallet it came from (cash for a credit player's chips).
     if (anyRollbackTransitioned && !isInstantOtpRollback) {
-      await creditWalletForCasino(txAny, userId, tenant, rollbackAmount, wType, {
+      // A bonus stake whose card expired or was forfeited goes back into no wallet, with a ledger note (bonusLateWin.ts).
+      await creditCasinoPayout(txAny, userId, tenant, rollbackAmount, wType, {
         type: 'casino_rollback',
         // Must be the id the ORIGINAL debit ledger row was written under (item.transId at
         // placement, i.e. the D-prefixed value now on the bet row) — not the bare
@@ -1268,7 +1283,7 @@ async function processOneTrans(
         // makes that cleanup silently delete nothing.
         transactionId: bets[0].transactionId ?? referenceId,
         roundId: item.roundId,
-      })
+      }, { betRef: casinoBetRef('gmag', bets[0].id), bonusAwardId: bets[0].bonusAwardId, placedAt: roundPlacedAt(bets), kind: 'refund', provider: GMAG_PROVIDER_KEY })
     }
 
     const walletAfter = await ensureWalletWithExecutor(txAny, userId, tenant, currency)

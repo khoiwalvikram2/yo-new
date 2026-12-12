@@ -34,6 +34,7 @@ import { listAuditDb } from '@/repos/audit/auditRepo.js'
 import { getFirstLedgerEntryByTypeDb, listLedgerEntriesByWalletDb } from '@/repos/players/walletsRepo.js'
 import { listWalletLedgerEntriesDb } from '@/repos/players/walletLedgerRepo.js'
 import { listBonusAwardsByUserId } from '@/repos/marketing/bonusesRepo.js'
+import { playerBonusGraphql } from '../services/playerBonusGraphql.js'
 import { isActiveEntityStatus } from '../statusNormalization.js'
 import { playerAccess } from '../services/playerAccess.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
@@ -44,7 +45,7 @@ import { bonusAwards, bonusCampaigns, sportsResultsTable, sportsRunnersTable } f
 import { eq, inArray, desc, isNull, and } from 'drizzle-orm'
 import { requireReadPermission } from '@src/domains/common/auth.js'
 import { maySeePlayer } from '@src/domains/players/services/playerVisibility.js'
-import { isModuleOff } from '@src/domains/common/moduleAccess.js'
+import { isModuleOff, walletFilterOn } from '@src/domains/common/moduleAccess.js'
 import type { AdminModule } from '@shared/access/adminModules.js'
 
 const playerAuthService = new PlayerAuthService()
@@ -871,7 +872,8 @@ export const playersQueryResolvers = {
     }
     const product = String(filter.product || 'all').toLowerCase()
     if (!['all','sports','casino','matka'].includes(product)) throw new Error('Invalid bet product')
-    const wallet = String(filter.walletType || '').toLowerCase().replace(/_/g, '')
+    // A wallet of a module switched off for the caller is not filtered by: the list covers every wallet (owner, 2026-12-12).
+    const wallet = String(walletFilterOn(filter.walletType, ctx) || '').toLowerCase().replace(/_/g, '')
     const cash = !wallet || wallet === 'cash'
     const status = String(filter.status || '').toLowerCase()
     const statuses = (domain: string): string[] | undefined | null => {
@@ -934,7 +936,9 @@ export const playersQueryResolvers = {
       }
     }
     
-    return getPlayerTransactionsPage(tenant, userId, args.filter || {}, hasPermission(ctx.permissions, 'players.credit', 'view'))
+    // Chip moves belong to the agents module: left out while it is off for the caller (owner, 2026-12-10). The Bonus Win
+    // Forfeited notes belong to the bonuses module, the same way.
+    return getPlayerTransactionsPage(tenant, userId, args.filter || {}, hasPermission(ctx.permissions, 'players.credit', 'view'), !isModuleOff(ctx, 'agents'), !isModuleOff(ctx, 'bonuses'))
   },
 
   playerWalletLedger: async (_: any, args: any, ctx: any) => {
@@ -1024,27 +1028,8 @@ export const playersQueryResolvers = {
     }
 
     const rows = await listBonusAwardsByUserId(userId, tenant)
-    return rows.map((r) => ({
-      id: String(r.id),
-      campaignId: r.campaignId,
-      type: r.type,
-      name: r.name,
-      domain: r.domain,
-      amount: Number(r.amount),
-      currency: r.currency,
-      status: r.status,
-      distributionType: r.distributionType,
-      grantedAt: r.grantedAt?.toISOString?.() ?? new Date().toISOString(),
-      completedAt: r.completedAt?.toISOString?.() ?? null,
-      expiresAt: r.expiresAt,
-      triggerAmount: r.triggerAmount,
-      wageringRequirement: r.wageringRequirement,
-      wageringCompleted: r.wageringCompleted,
-      wageringRemaining: r.wageringRemaining,
-      firstDepositRequired: r.firstDepositRequired,
-      firstDepositUnlocked: r.firstDepositUnlocked,
-      contributionRules: r.contributionRules,
-    }))
+    // One mapping for this list and the grant/revoke payloads (playerBonusGraphql.ts).
+    return rows.map(playerBonusGraphql)
   },
 
   playerVip: async (_: any, args: any, ctx: any) => {

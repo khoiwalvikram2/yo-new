@@ -108,13 +108,16 @@ const CARD = 71
 function claimWorld(opts: { card: 'main' | 'bonus' | null; active?: Record<string, unknown>[] }) {
   const fake = sqlFake([
     { match: has('from "users"'), rows: [{ player_type: 'REGULAR', bonus_allowed: true }] },
+    // The player's wallet row, locked first by every claim (bonusOneActiveCard.test.ts).
+    { match: has('from "wallets"', 'for update'), rows: [{ id: 900, cash: '1000', bonus: '75', exposure: '0' }] },
     { match: has('from "bonus_awards"', 'for update'), rows: [{ id: CARD, status: 'pending', deposit_ref: 'dr:5' }] },
     {
       match: has('from "bonus_awards"', 'inner join "bonus_campaigns"'),
       rows: [{
         id: CARD, status: 'pending', campaign_id: 61, amount: '50', currency: 'INR', awarded_at: null,
         first_deposit_required: false, first_deposit_unlocked: false, distribution_type: 'roll_over',
-        expiry_bonus_days: null, wagering_wallet: opts.card,
+        // Wagering to do: a card with none completes on activation (bonusZeroWagering.test.ts).
+        expiry_bonus_days: null, wagering_wallet: opts.card, wagering_req: '2500',
       }],
     },
     { match: (s) => has('from "bonus_awards"')(s) && s.params.includes('active'), rows: opts.active ?? [] },
@@ -224,14 +227,34 @@ function wageringWorld(cards: Record<string, unknown>[], opts: { claim?: boolean
       }],
     },
     { match: has('from "wallets"', 'for update'), rows: [{ id: 900, cash: '1000', bonus: '40', exposure: '100' }] },
+    // The card locked as still active (updateBonusWagering locks it after the wallet, before writing).
+    {
+      match: (s) => s.flat.startsWith('select') && s.flat.includes('from "bonus_awards"') && s.flat.includes('for update'),
+      rows: (s) => cards.filter((c) => s.params.includes(c.id)).map((c) => ({ id: c.id })),
+    },
     {
       match: (s) => s.flat.startsWith('update "bonus_awards"') && s.flat.includes('"completed_at" is null'),
       rows: (s) => (opts.claim === false ? [] : [{ id: s.params.find((p) => p === 81) ?? 81 }]),
+    },
+    // The atomic increment: the database adds the stake and completes the card in the same statement.
+    {
+      match: (s) => s.flat.startsWith('update "bonus_awards"') && s.flat.includes('"current_wagering" = coalesce('),
+      rows: (s) => {
+        const c = cards.find((x) => s.params.includes(x.id))!
+        const next = Number(c.current_wagering) + Number(incrementOf(s))
+        const req = Number(c.wagering_req)
+        return [{ id: c.id, current_wagering: String(next), wagering_req: c.wagering_req, status: req > 0 && next >= req ? 'completed' : 'active' }]
+      },
     },
     { match: has('update "bonus_awards"', 'returning'), rows: (s) => [{ id: s.params.find((p) => p === 81 || p === 82) }] },
   ])
 }
 const wageringWrites = (st: Statement[]) => awardUpdates(st).filter((s) => !s.flat.includes('"completed_at" is null'))
+/** The amount an atomic wagering write adds (current_wagering = coalesce(current_wagering, 0) + $n). */
+function incrementOf(s: Statement): unknown {
+  const m = /"current_wagering" = coalesce\("bonus_awards"\."current_wagering", 0\) \+ \$(\d+)/.exec(s.flat)
+  return m ? s.params[Number(m[1]) - 1] : undefined
+}
 
 describe('3. which stakes count', () => {
   test('a main (cash) wallet stake counts toward an active main card', async () => {
@@ -239,7 +262,7 @@ describe('3. which stakes count', () => {
     await updateBonusWagering(USER, TENANT, 200, 'casino', 'g1', 'cash', db)
     const [write] = wageringWrites(statements)
     assert.ok(write, 'the card\'s wagering is written')
-    assert.equal(Number(setValue(write, 'current_wagering')), 300)
+    assert.equal(Number(incrementOf(write)), 200, 'the stake is added in SQL (100 already there + 200)')
     const read = statements.find((s) => s.flat.startsWith('select') && s.flat.includes('"rules_json"'))!
     assert.match(read.flat, /"wagering_wallet" = \$/, 'the read asks for main cards only')
     assert.ok(read.params.includes('main'))
@@ -284,7 +307,7 @@ describe('3. which stakes count', () => {
     assert.equal(wageringWrites(other.statements).length, 0, 'a game outside the campaign does not count')
     const weighted = wageringWorld([mainCard({ rules_json: { casinoGameWeights: { g1: 0.5 } } })])
     await updateBonusWagering(USER, TENANT, 200, 'casino', 'g1', 'cash', weighted.db)
-    assert.equal(Number(setValue(wageringWrites(weighted.statements)[0], 'current_wagering')), 200)
+    assert.equal(Number(incrementOf(wageringWrites(weighted.statements)[0])), 100, '200 x weight 0.5')
   })
 })
 

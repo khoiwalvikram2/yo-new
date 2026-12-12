@@ -164,8 +164,9 @@ export function getAgentNavigation(
 	}
 
 	// 4. Marketing & Engagement - Referrals + Bonuses (Bonus reports under Bonus section)
+	// The agent's own link follows the agents switch, as signup through it does (owner 2026-12-12), not referrals.
 	const marketingItems: NavItem[] = []
-	if ((agent.schemeType === 'SHARING' || agent.schemeType === 'COMMISSION') && !modulesOff.includes('referrals')) {
+	if ((agent.schemeType === 'SHARING' || agent.schemeType === 'COMMISSION') && !modulesOff.includes('agents')) {
 		marketingItems.push({
 			key: 'referrals',
 			to: '/agent/referral',

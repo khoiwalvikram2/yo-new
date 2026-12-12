@@ -516,7 +516,7 @@ test('the Review adjustments link lands on the Commission tab and its Adjustment
 })
 
 // A whitelabel's switched-off modules (owner 2026-12-10): no row, pill, rate, wallet, tab or fact of them is left.
-test('with casino, bonuses and referrals off the profile shows no casino row or rate, no bonus or referral wallet, no Referral Link tab', async () => {
+test('with casino, bonuses and referrals off the profile shows no casino row or rate, no bonus or referral wallet, and keeps the Referral Link tab', async () => {
   useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses', 'referrals'])
   state = { scheme: 'COMMISSION' }; mount()
   const products = within(await screen.findByRole('table', { name: 'Performance by product' }))
@@ -525,7 +525,8 @@ test('with casino, bonuses and referrals off the profile shows no casino row or 
   assert.ok(screen.queryByRole('group', { name: 'Wallet type' }) === null, 'no wallet switch when only cash is left')
   const details = within(screen.getByRole('complementary', { name: 'Agent details' }))
   assert.ok(details.queryByText('Casino') === null, 'no casino domain pill or rate')
-  assert.ok(screen.queryByRole('tab', { name: tabName('Referral Link') }) === null, 'no Referral Link tab')
+  // An agent's link follows the agents switch, as signup through it does (owner 2026-12-12): referrals off keeps it.
+  assert.ok(screen.queryByRole('tab', { name: tabName('Referral Link') }) !== null, 'the Referral Link tab stays with referrals off')
   await openTab('Commission')
   const domains = within(await screen.findByRole('table', { name: 'Commission by domain' }))
   assert.ok(domains.getByRole('row', { name: /^Sports/ }))

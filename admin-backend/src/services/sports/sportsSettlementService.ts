@@ -4,6 +4,7 @@ import { wallets, ledgerEntries, users } from '@src/db/schema.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
 import { applySportsSingleBetSettlement, type SportsPostBonus } from '@shared/services/sportsSingleBetSettlementApply.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
+import { reverseBonusWagering, sportsBetRef } from '@shared/services/bonusWageringContributions.js'
 import {
   sportsBets,
   sportsMarketsTable,
@@ -672,11 +673,12 @@ export async function settleSportsBetsForResult(
         } else {
           await db.transaction(async (tx) => { await run(tx) })
           settlementResult.settledBetCreatedTimestamps = [...settledBetTimestamps]
-          for (const { userId, tenant: t, betAmount, placedAt } of postBonus) {
+          for (const { userId, tenant: t, betAmount, placedAt, betRef } of postBonus) {
             try {
               const { updateBonusWagering } = await import('@shared/services/bonusService.js')
-              // Main (cash) wallet stakes count toward a main-wallet bonus card placed after its activation only.
-              await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash', undefined, { placedAt })
+              // Main (cash) wallet stakes count toward a main-wallet bonus card placed after its activation only. The
+              // bet ref makes a re-declared result count the stake once (bonus_wagering_contributions).
+              await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash', undefined, { placedAt, betRef })
             } catch (e: any) {
               // Best-effort by design: settlement has already committed, so this
               // must not throw. Report it — otherwise the player's wagering
@@ -888,6 +890,11 @@ async function reverseSportsBetSettlementsForWhitelabel(
           await tx.insert(ledgerEntries).values({ tenant, walletId: wallet.id, type: 'void', amount: '0', meta: { type: 'sports_bet_settlement_reversal', betId: bet.id, originalOutcome: 'void', stake, liability, marketType, originalCurrency: currency, baseCurrency: currencyService.getBaseCurrency(), resultId, marketId, eventId, note: 'No cash reversal needed' } as any })
           out.voids++
         }
+
+        // The stake this bet counted toward a bonus card comes back off it while the card is still active, so the
+        // re-declared result counts it once again; a card that already completed keeps it (its payment stays) and this
+        // never blocks the rollback (bonus_wagering_contributions, 0027).
+        await reverseBonusWagering(tx, { userId: bet.userId, tenant, betRef: sportsBetRef(bet.id) })
 
         const originalOpenStatus = bet.matchedAt ? 'matched' : 'unmatched'
         await tx.update(sportsBets).set({ status: originalOpenStatus as any, settledAt: null, result: null, pl: null, updatedAt: new Date() }).where(eq(sportsBets.id, bet.id))

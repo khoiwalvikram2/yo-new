@@ -43,6 +43,7 @@ const PLAYER_BONUSES_QUERY = gql`
       firstDepositRequired
       firstDepositUnlocked
       contributionRules
+      wageringWallet
       campaign {
         id
         name
@@ -90,7 +91,7 @@ const GRANT_PLAYER_BONUS = gql`
 `
 
 interface Campaign { id: string; name: string; domain: string; type: string; status: string; currency: string; budgetNumeric?: number; codeMode?: string; amount?: number; percentage?: number; wagering?: number; distributionType?: string; depositConditionAmount?: number; usagePerPlayer?: number; numberOfPlayers?: number; expiryBonusDays?: number; validFrom?: string; validTo?: string; startDate?: string; endDate?: string; distributedAt?: string; depositRequired?: boolean; releaseType?: string; wageringWallet?: string | null; directSubType?: string; createdAt: string; updatedAt: string; limitsJson?: Record<string, unknown>; rulesJson?: Record<string, unknown> }
-interface PlayerBonus { id: string; campaignId: string; name: string; type: string; domain: string; amount: number; currency: string; status: string; distributionType?: string | null; wageringCompleted?: number; wageringRequirement?: number; triggerAmount?: number; firstDepositRequired?: boolean; firstDepositUnlocked?: boolean; grantedAt: string; completedAt?: string; expiresAt?: string; campaign?: Campaign }
+interface PlayerBonus { id: string; campaignId: string; name: string; type: string; domain: string; amount: number; currency: string; status: string; distributionType?: string | null; wageringCompleted?: number; wageringRequirement?: number; triggerAmount?: number; firstDepositRequired?: boolean; firstDepositUnlocked?: boolean; grantedAt: string; completedAt?: string; expiresAt?: string; wageringWallet?: string | null; campaign?: Campaign }
 const grantSchema = z.object({ bonusType: z.string().min(1, 'Select type'), amount: z.number().min(0.01, 'Must be positive').nullable().refine((value) => value != null, 'Enter amount'), currency: z.string(), reason: z.string() })
 // This existing workflow is intentionally unavailable in the production navigation.
 const GRANT_BONUS_ENABLED = false
@@ -146,7 +147,7 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
 
 
   const date = (value?: string, missing = '—') => value ? <span>{formatDate(value, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(value, 'HH:mm')}</span></span> : missing
-  const campaignDetails = (campaign: Campaign) => {
+  const campaignDetails = (campaign: Campaign, card: PlayerBonus) => {
     const items: DescriptionListItem[] = [
       { term: 'Name', value: campaign.name }, { term: 'ID', value: `#${campaign.id}` }, { term: 'Domain', value: campaign.domain }, { term: 'Type', value: getTypeLabel(campaign.type) },
       { term: 'Status', value: <StatusPill status={campaign.status}>{campaign.status}</StatusPill> }, { term: 'Currency', value: campaign.currency },
@@ -156,9 +157,12 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
     if (campaign.percentage != null) items.push({ term: 'Percentage', value: `${campaign.percentage}%` })
     if (campaign.wagering != null) items.push({ term: 'Wagering', value: `${campaign.wagering}x` })
     if (campaign.distributionType) items.push({ term: 'Distribution', value: getDistributionLabel(campaign.distributionType) })
-    // A roll-over is wagered from the bonus or the main wallet; a campaign saved before the choice existed is the bonus wallet.
-    const mainWallet = campaign.distributionType === 'roll_over' && campaign.wageringWallet === 'main'
-    if (campaign.distributionType === 'roll_over') items.push({ term: 'Wagering wallet', value: wageringWalletLabel(campaign.wageringWallet) })
+    // A roll-over is wagered from the bonus or the main wallet. The card keeps the wallet it was made with (the campaign
+    // can change later), so its own value wins; the campaign's is the fallback, and neither set is the bonus wallet.
+    const wageringWallet = card.wageringWallet ?? campaign.wageringWallet
+    const rollOver = (card.distributionType ?? campaign.distributionType) === 'roll_over'
+    const mainWallet = rollOver && wageringWallet === 'main'
+    if (rollOver) items.push({ term: 'Wagering wallet', value: wageringWalletLabel(wageringWallet) })
     if (campaign.depositConditionAmount != null) items.push({ term: 'Min deposit', value: formatAmount(campaign.depositConditionAmount, campaign.currency) })
     if (campaign.usagePerPlayer != null) items.push({ term: 'Usage per player', value: campaign.usagePerPlayer })
     if (campaign.numberOfPlayers != null) items.push({ term: 'Max players', value: campaign.numberOfPlayers })
@@ -201,7 +205,7 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
       {/* Grant Bonus remains intentionally hidden, as in the original production UI. */}
       {GRANT_BONUS_ENABLED && <RBACGuard required={[{ domain: 'players.bonuses', actions: ['create'] }]}><Button variant="primary" onClick={() => setGrantModalOpen(true)}>Grant Bonus</Button></RBACGuard>}
     </>}>
-      <DataTable columns={columns} rows={error || networkErrorSkip ? [] : bonuses} rowKey={(row) => row.id} label="Player bonuses" width="wide" state={loading ? 'loading' : error || networkErrorSkip ? 'error' : 'ready'} error="Error loading bonuses" onRetry={retry} expandable={{ expanded: new Set(expandedBonusId ? [expandedBonusId] : []), onToggle: (id) => setExpandedBonusId(expandedBonusId === id ? null : id), render: (row) => row.campaign ? campaignDetails(row.campaign) : 'No campaign details available' }} />
+      <DataTable columns={columns} rows={error || networkErrorSkip ? [] : bonuses} rowKey={(row) => row.id} label="Player bonuses" width="wide" state={loading ? 'loading' : error || networkErrorSkip ? 'error' : 'ready'} error="Error loading bonuses" onRetry={retry} expandable={{ expanded: new Set(expandedBonusId ? [expandedBonusId] : []), onToggle: (id) => setExpandedBonusId(expandedBonusId === id ? null : id), render: (row) => row.campaign ? campaignDetails(row.campaign, row) : 'No campaign details available' }} />
     </Card>
     <Dialog title="Grant Bonus" open={grantModalOpen} onOpenChange={(next) => { if (!next && !busy) closeGrant() }} size="sm" dismissible={!busy}>
       <Form onSubmit={form.handleSubmit} errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision} className={styles.stack}>

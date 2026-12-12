@@ -50,7 +50,8 @@ async function card(tx: any, tenant: string, userId: number, o: CardOpts) {
   }).returning()
   const [award] = await tx.insert(t.bonusAwards).values({
     userId, campaignId: campaign.id, domain: 'casino', type: 'deposit', status: o.status ?? 'pending', amount: o.amount ?? '100',
-    wageringReq: o.wageringReq ?? '0', currentWagering: o.currentWagering ?? '0', distributionType: 'roll_over',
+    // Wagering to do by default: a Roll Over card with none completes on activation (bonusActivationHygiene test).
+    wageringReq: o.wageringReq ?? '500', currentWagering: o.currentWagering ?? '0', distributionType: 'roll_over',
     triggerAmount: '1000', awardedAt: daysAgo(o.awardedDaysAgo),
   }).returning()
   return award
@@ -118,7 +119,7 @@ test('bonusData expires the player\'s overdue cards first: pending ones with no 
   })
 })
 
-test('the scheduled run covers every player; an active card with no wagering left is not expired; a second run changes nothing', async () => {
+test('the scheduled run covers every player; an active card with no wagering left is released, not expired; a second run changes nothing', async () => {
   await rollback(db, async (tx) => {
     const f = await fixture(tx)
     const one = await f.player('REGULAR')
@@ -126,18 +127,22 @@ test('the scheduled run covers every player; an active card with no wagering lef
     const p1 = await card(tx, f.tenant, one.id, { awardedDaysAgo: 4 })
     const a2 = await card(tx, f.tenant, two.id, { status: 'active', awardedDaysAgo: 4, wageringReq: '500', currentWagering: '10' })
     const three = await f.player('REGULAR')
-    const noWagering = await card(tx, f.tenant, three.id, { status: 'active', awardedDaysAgo: 4, wageringReq: '0' })
+    const noWagering = await card(tx, f.tenant, three.id, { status: 'active', awardedDaysAgo: 4, wageringReq: '0', amount: '40' })
     await setBonus(tx, two.id, '80')
     await setBonus(tx, three.id, '40')
+    const threeCash = Number((await wallet(tx, three.id)).cash)
 
     const first = await expireOverdueBonusAwards({ tenant: f.tenant, tx })
     assert.deepEqual(first.pendingExpired.map((r) => r.id), [p1.id])
     assert.deepEqual(first.activeExpired.map((r) => [r.awardId, r.bonusRemoved]), [[a2.id, 80]])
-    assert.deepEqual(await statuses(tx, [p1.id, a2.id, noWagering.id]), ['expired', 'expired', 'active'])
-    assert.equal(Number((await wallet(tx, three.id)).bonus), 40, 'wagering_req 0 is not wagering left: that card and its money stay')
+    // wagering_req 0 is no wagering left: the card is not expired; it is completed and released (owner 2026-12-12).
+    assert.deepEqual(first.zeroWageringReleased.map((r) => r.awardId), [noWagering.id])
+    assert.deepEqual(await statuses(tx, [p1.id, a2.id, noWagering.id]), ['expired', 'expired', 'completed'])
+    assert.equal(Number((await wallet(tx, three.id)).bonus), 0)
+    assert.equal(Number((await wallet(tx, three.id)).cash), threeCash + 40, 'its money is released to cash, not lost')
 
     const second = await expireOverdueBonusAwards({ tenant: f.tenant, tx })
-    assert.deepEqual([second.pendingExpired.length, second.activeExpired.length, second.failed], [0, 0, 0])
+    assert.deepEqual([second.pendingExpired.length, second.activeExpired.length, second.zeroWageringReleased.length, second.failed], [0, 0, 0, 0])
     assert.equal((await expiryLedger(tx, (await wallet(tx, two.id)).id)).length, 1, 'the money is removed once')
   })
 })

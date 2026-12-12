@@ -233,6 +233,8 @@ type PlayerBonus {
   firstDepositRequired: Boolean!
   firstDepositUnlocked: Boolean!
   contributionRules: String
+  "The card's own Wagering Wallet (Roll Over): main or bonus; bonus for a card made before the setting existed."
+  wageringWallet: WageringWallet!
   campaign: BonusCampaign
 }
 

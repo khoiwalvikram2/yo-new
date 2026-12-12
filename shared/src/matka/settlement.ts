@@ -1,11 +1,13 @@
 import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { DateTime } from 'luxon'
-import { matkaActivityLogs, matkaBets, matkaResults, matkas, matkaWorliInstances, users } from '../db/schema.js'
+import { matkaActivityLogs, matkaBets, matkaResults, matkas, matkaWorliInstances, users, walletLedger } from '../db/schema.js'
 import type { SharedDb } from '../db/registry.js'
 import { evaluateMatkaSelection, matkaKind, moneyDecimal, moneyMinor, payoutMinor, validateMatkaResult, type MatkaSession } from './rules.js'
 import { changeMatkaWallet, matkaFundingWallet } from './wallet.js'
 import { playersWithActiveMainWalletCard, updateMatkaBonusWagering } from './bonus.js'
 import { updateBonusWagering } from '../services/bonusService.js'
+import { lockPlayerWallet, matkaBetRef, reverseBonusWagering } from '../services/bonusWageringContributions.js'
+import { bonusCardOfBet, cardHasEnded, forfeitBonusMoneyIfCardClosed, recordForfeitedBonusMoney } from '../services/bonusLateWin.js'
 
 export type MatkaImpact = { betsSettled: number; winners: number; totalPayout: number }
 const emptyImpact = (): MatkaImpact => ({ betsSettled: 0, winners: 0, totalPayout: 0 })
@@ -37,6 +39,17 @@ function strictDate(date: string) {
 }
 function impactOf(bets: Array<typeof matkaBets.$inferSelect>): MatkaImpact {
   return { betsSettled: bets.length, winners: bets.filter(b => b.status === 'won').length, totalPayout: Number(moneyDecimal(bets.reduce((sum, bet) => sum + moneyMinor(bet.actualWin || '0'), 0n))) }
+}
+/** The bonus-wallet win money this bet was paid by earlier settlements and still holds: wins credited minus what result
+ *  rollbacks took back. More than 0 only after a rollback that took nothing back because the card had ended. */
+async function bonusWinHeldByBet(tx: SharedDb, tenant: string, userId: number, betId: string): Promise<bigint> {
+  const [row]: { held: string | null }[] = await tx
+    .select({ held: sql<string>`coalesce(sum(case when ${walletLedger.category} = 'matka_win' then ${walletLedger.amount} else -${walletLedger.amount} end), 0)::numeric(18,2)::text` })
+    .from(walletLedger)
+    .where(and(eq(walletLedger.tenant, tenant), eq(walletLedger.userId, userId), eq(walletLedger.walletType, 'bonus'), eq(walletLedger.referenceType, 'matka_bet'),
+      eq(walletLedger.referenceId, betId), inArray(walletLedger.category, ['matka_win', 'matka_result_reversal'])))
+  const held = moneyMinor(String(row?.held ?? '0'))
+  return held > 0n ? held : 0n
 }
 
 export async function declareAndSettleMatka(db: SharedDb, input: { matkaId: string; date: string; type: MatkaSession; result: string; idempotencyKey?: string }, operator: MatkaOperator) {
@@ -70,21 +83,39 @@ export async function declareAndSettleMatka(db: SharedDb, input: { matkaId: stri
       await tx.select({ id: users.id }).from(users).where(and(eq(users.id, bet.userId), eq(users.tenant, operator.tenant))).for('update')
       const stake = moneyMinor(bet.betAmount), payout = won ? payoutMinor(stake, bet.payoutMultiplier) : 0n
       const movement = { tenant: operator.tenant, userId: bet.userId, referenceId: bet.id, category: 'matka_win', description: `Matka ${market.name}: ${won ? 'win' : 'loss'}` }
+      const fundingWallet = matkaFundingWallet(bet.walletType)
+      let paid = payout
+      if (fundingWallet === 'bonus' && payout > 0n) {
+        const forfeit = { userId: bet.userId, tenant: operator.tenant, bonusAwardId: bet.bonusAwardId, betRef: matkaBetRef(bet.id), domain: 'matka' as const, kind: 'win' as const,
+          meta: { betId: bet.id, matkaId: market.id, resultId: result.id } }
+        // Never pay twice: a re-declared result of a bet whose earlier win a rollback did not take back (its card had
+        // ended, completed included) pays only what the bet does not already hold; a ledger note records the rest.
+        const held = await bonusWinHeldByBet(tx, operator.tenant, bet.userId, bet.id)
+        const alreadyPaid = held < payout ? held : payout
+        if (alreadyPaid > 0n) await recordForfeitedBonusMoney(tx, { ...forfeit, amount: moneyDecimal(alreadyPaid), awardId: bet.bonusAwardId ?? null, reason: 'already_paid' })
+        paid = payout - alreadyPaid
+        // A bonus-wallet win whose card (the bet's bonusAwardId) expired or was forfeited goes to no wallet: a ledger
+        // note records it and the bet keeps actualWin 0, the amount it paid (bonusLateWin.ts). A completed card, or a
+        // bet with no identifiable card, is paid as before.
+        if (paid > 0n && await forfeitBonusMoneyIfCardClosed(tx, { ...forfeit, amount: moneyDecimal(paid) })) paid = 0n
+      }
       // Every player, credit players included, settles on the wallet it staked from; a win pays the
       // gross return there. Nothing moves on the agent's or the whitelabel's balances.
-      await changeMatkaWallet(tx, { ...movement, walletType: matkaFundingWallet(bet.walletType), delta: payout })
-      const [updated] = await tx.update(matkaBets).set({ status: won ? 'won' : 'lost', actualWin: moneyDecimal(payout), result: value, settledAt: now, settlementResultId: result.id, updatedAt: now }).where(and(eq(matkaBets.id, bet.id), eq(matkaBets.tenant, operator.tenant))).returning()
+      if (paid > 0n || payout === 0n) await changeMatkaWallet(tx, { ...movement, walletType: fundingWallet, delta: paid })
+      const [updated] = await tx.update(matkaBets).set({ status: won ? 'won' : 'lost', actualWin: moneyDecimal(paid), result: value, settledAt: now, settlementResultId: result.id, updatedAt: now }).where(and(eq(matkaBets.id, bet.id), eq(matkaBets.tenant, operator.tenant))).returning()
       settled.push(updated); impact.betsSettled++; if (won) impact.winners++
     }
     // Update wagering only after every payout is posted, so a rollover release
     // cannot strand later winnings from the same settlement in the bonus wallet.
-    for (const bet of settled) if (bet.walletType === 'bonus' && bet.bonusAwardId) await updateMatkaBonusWagering(tx, { tenant: operator.tenant, userId: bet.userId, awardId: bet.bonusAwardId, stake: moneyMinor(bet.betAmount) })
+    // Each bet counts once per card (bet_ref 'matka:<bet id>'): a re-declared result after a rollback counts it again
+    // only because the rollback marked it reversed.
+    for (const bet of settled) if (bet.walletType === 'bonus' && bet.bonusAwardId) await updateMatkaBonusWagering(tx, { tenant: operator.tenant, userId: bet.userId, awardId: bet.bonusAwardId, stake: moneyMinor(bet.betAmount), betRef: matkaBetRef(bet.id) })
     // Main (cash) wallet stakes count toward the player's active main-wallet bonus card (Wagering Wallet 'main'), only
     // for bets placed after the card's activation; only players holding such a card are looked up. A void or refunded
     // bet never reaches here (settled holds won / lost bets only).
     const cashSettled = settled.filter(bet => matkaFundingWallet(bet.walletType) === 'cash')
     const mainCardHolders = await playersWithActiveMainWalletCard(tx, operator.tenant, cashSettled.map(bet => bet.userId))
-    for (const bet of cashSettled) if (mainCardHolders.has(bet.userId)) await updateBonusWagering(bet.userId, operator.tenant, Number(moneyDecimal(moneyMinor(bet.betAmount))), 'matka', bet.matkaId, 'cash', tx, { placedAt: bet.createdAt })
+    for (const bet of cashSettled) if (mainCardHolders.has(bet.userId)) await updateBonusWagering(bet.userId, operator.tenant, Number(moneyDecimal(moneyMinor(bet.betAmount))), 'matka', bet.matkaId, 'cash', tx, { placedAt: bet.createdAt, betRef: matkaBetRef(bet.id) })
     impact.totalPayout = impactOf(settled).totalPayout
     await tx.update(matkaWorliInstances).set({ status: 'SETTLED', resultValue: value, resultPublishedAtUtc: now, resultActorId: operator.actorId, updatedAt: now }).where(and(eq(matkaWorliInstances.marketId, market.id), eq(matkaWorliInstances.runDate, input.date), eq(matkaWorliInstances.side, input.type === 'open' ? 'OPEN' : 'CLOSE')))
     await refreshMatkaCounters(tx, market.id, input.date)
@@ -111,9 +142,20 @@ export async function reverseMatkaResult(db: SharedDb, input: { id: string; reas
     const impact = impactOf(bets)
     for (const bet of bets) {
       await tx.select({ id: users.id }).from(users).where(and(eq(users.id, bet.userId), eq(users.tenant, operator.tenant))).for('update')
-      if (bet.walletType === 'bonus' && bet.bonusAwardId) await updateMatkaBonusWagering(tx, { tenant: operator.tenant, userId: bet.userId, awardId: bet.bonusAwardId, stake: moneyMinor(bet.betAmount), reverse: true })
-      const stake = moneyMinor(bet.betAmount), payout = moneyMinor(bet.actualWin || '0'), movement = { tenant: operator.tenant, userId: bet.userId, referenceId: bet.id, category: 'matka_result_reversal', description: `Matka ${market.name}: result rollback` }
-      await changeMatkaWallet(tx, { ...movement, walletType: matkaFundingWallet(bet.walletType), delta: -payout })
+      const payout = moneyMinor(bet.actualWin || '0'), movement = { tenant: operator.tenant, userId: bet.userId, referenceId: bet.id, category: 'matka_result_reversal', description: `Matka ${market.name}: result rollback` }
+      const fundingWallet = matkaFundingWallet(bet.walletType), betRef = matkaBetRef(bet.id)
+      // Wallet row first, then the card (the order of every bet path and of the expiry job).
+      await lockPlayerWallet(tx, bet.userId, operator.tenant)
+      // A bonus bet whose card has ended: its money went with the card (released into cash when it completed, or
+      // emptied when it expired / was forfeited). Nothing is clawed back, its wagering stays, and the correction goes
+      // through (owner 2026-12-12: a paid bonus stays paid; a result correction is never blocked). A bet with no
+      // identifiable card is taken back from the bonus wallet as before.
+      const cardEnded = fundingWallet === 'bonus' && cardHasEnded(await bonusCardOfBet(tx, { userId: bet.userId, tenant: operator.tenant, bonusAwardId: bet.bonusAwardId }))
+      if (!cardEnded) await changeMatkaWallet(tx, { ...movement, walletType: fundingWallet, delta: -payout })
+      // The stake comes back off a card that is still active (and is marked reversed, so the re-declared result counts
+      // it once again); a closed card keeps it.
+      if (bet.walletType === 'bonus' && bet.bonusAwardId) await updateMatkaBonusWagering(tx, { tenant: operator.tenant, userId: bet.userId, awardId: bet.bonusAwardId, stake: moneyMinor(bet.betAmount), betRef, reverse: true })
+      else await reverseBonusWagering(tx, { userId: bet.userId, tenant: operator.tenant, betRef })
       await tx.update(matkaBets).set({ status: 'active', actualWin: null, result: null, settledAt: null, settlementResultId: null, updatedAt: now }).where(and(eq(matkaBets.id, bet.id), eq(matkaBets.tenant, operator.tenant)))
     }
     const [updated] = await tx.update(matkaResults).set({ rolledBackAt: now, rolledBackBy: operator.actorId, rollbackReason: input.reason, rollbackTag: input.tag || null }).where(eq(matkaResults.id, result.id)).returning()
@@ -135,8 +177,15 @@ export async function voidAndRefundMatkaBet(db: SharedDb, id: string, reason: st
     if (!['pending', 'active'].includes(bet.status)) throw new Error('Rollback the settled result before voiding this bet')
     await tx.select({ id: users.id }).from(users).where(and(eq(users.id, bet.userId), eq(users.tenant, operator.tenant))).for('update')
     const stake = moneyMinor(bet.betAmount), movement = { tenant: operator.tenant, userId: bet.userId, referenceId: bet.id, category: 'matka_refund', description: `Matka ${market.name}: void refund` }
-    await changeMatkaWallet(tx, { ...movement, walletType: matkaFundingWallet(bet.walletType), delta: stake })
-    const [updated] = await tx.update(matkaBets).set({ status: 'void', actualWin: moneyDecimal(stake), result: 'VOID', settledAt: new Date(), updatedAt: new Date() }).where(eq(matkaBets.id, bet.id)).returning()
+    const fundingWallet = matkaFundingWallet(bet.walletType)
+    // A bonus-wallet stake whose card expired or was forfeited goes back into no wallet: a ledger note records it and
+    // the bet keeps actualWin 0, the amount it refunded (bonusLateWin.ts).
+    const forfeited = fundingWallet === 'bonus' && await forfeitBonusMoneyIfCardClosed(tx, {
+      userId: bet.userId, tenant: operator.tenant, bonusAwardId: bet.bonusAwardId, amount: moneyDecimal(stake),
+      betRef: matkaBetRef(bet.id), domain: 'matka', kind: 'refund', meta: { betId: bet.id, matkaId: market.id },
+    })
+    if (!forfeited) await changeMatkaWallet(tx, { ...movement, walletType: fundingWallet, delta: stake })
+    const [updated] = await tx.update(matkaBets).set({ status: 'void', actualWin: moneyDecimal(forfeited ? 0n : stake), result: 'VOID', settledAt: new Date(), updatedAt: new Date() }).where(eq(matkaBets.id, bet.id)).returning()
     if (bet.instanceId) await tx.insert(matkaActivityLogs).values({ instanceId: bet.instanceId, actorId: operator.actorId, action: 'VOID_BET', reason, metaJson: JSON.stringify({ betId: id }) })
     if (bet.runDate) await refreshMatkaCounters(tx, market.id, bet.runDate)
     return updated

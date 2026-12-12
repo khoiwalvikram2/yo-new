@@ -6,12 +6,15 @@ import { pgaExternalId } from '@shared/casino/pgaCatalogue.js'
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
 import { updateBonusWagering } from '@shared/services/bonusService.js'
+import { casinoBetRef, lockPlayerWallet, reverseBonusWagering } from '@shared/services/bonusWageringContributions.js'
+import { bonusCardOfBet, cardForfeitsBonusMoney, cardHasEnded, recordForfeitedBonusMoney, type BonusCardOfBet } from '@shared/services/bonusLateWin.js'
 import { db } from '../../db/client.js'
 import { createCasinoBet, type CasinoBetRow } from '../../repos/casinoBetsRepo.js'
 import { getCasinoBetSettings, getCasinoGameByExternalIdAndProviderKey, getCasinoGameById, type CasinoGameRow } from '../../repos/casinoGameRepo.js'
 import {
   creditReferralBalanceForCasino,
   creditWalletForCasino,
+  creditCasinoPayout,
   debitWalletForCasino,
   type CasinoWalletType,
 } from '../../repos/casinoWalletRepo.js'
@@ -313,6 +316,17 @@ function roundBook(bet: CasinoBetRow): RoundBook {
   }
 }
 
+/**
+ * The bonus-wallet win money a round paid and has not taken back (metadata pgaBonusHeldCents). It runs ahead of the
+ * round's credits only after a rollback that did not claw a paid win back because the card had ended; a later credit
+ * then pays only the difference (never pay twice, owner 2026-12-12). A round booked before the key: its credits, all
+ * of them paid.
+ */
+function bonusHeldCents(bet: CasinoBetRow): number {
+  const m = roundMeta(bet)
+  return m.pgaBonusHeldCents == null ? roundTotals(bet).creditCents : metaInt(m, 'pgaBonusHeldCents')
+}
+
 async function roundFunding(tx: Tx, tenant: string, creditPlayer: boolean, round: CasinoBetRow): Promise<RoundFunding> {
   const walletType = casinoWalletTypeFor(creditPlayer, round.walletType)
   const otp = walletType === 'bonus' ? await instantOtpCampaign(tx, tenant, round.bonusAwardId) : null
@@ -468,12 +482,25 @@ async function updateRound(
     }
   }
 
-  if (settled && !creditPlayer && args.funding.walletType !== 'referralBonus' && !args.funding.otp) {
-    const delta = totals.validBetCents - book.wageredCents
-    if (delta > 0) {
-      await updateBonusWagering(userId, tenant, delta / 100, 'casino', String(round.gameId), args.funding.walletType, tx)
-      book.wageredCents = totals.validBetCents
+  if (!creditPlayer && args.funding.walletType !== 'referralBonus' && !args.funding.otp) {
+    // What the round counts toward bonus wagering now: its valid stake once settled, nothing once a rollback voided it,
+    // unchanged while it is open. Each growth counts once under its own bet ref ('casino:pga:<round id>:<txId>'), only
+    // toward cards activated before the round was staked. A drop (a stake rolled back after settlement, a voided
+    // round) takes every growth back off a card that is still active and counts the new figure once; a round counted
+    // before 0027 has no rows, so nothing is taken back and nothing recounted (as before).
+    const target = settled ? totals.validBetCents : to === 'void' ? 0 : book.wageredCents
+    const count = (cents: number, part: string) =>
+      updateBonusWagering(userId, tenant, cents / 100, 'casino', String(round.gameId), args.funding.walletType, tx, {
+        placedAt: round.createdAt,
+        betRef: casinoBetRef('pga', round.id, part),
+      })
+    if (target > book.wageredCents) {
+      await count(target - book.wageredCents, args.txId)
+    } else if (target < book.wageredCents) {
+      const found = await reverseBonusWagering(tx, { userId, tenant, betRefPrefix: casinoBetRef('pga', round.id) + ':' })
+      if (found > 0 && target > 0) await count(target, args.rollbackTxId ?? args.txId)
     }
+    book.wageredCents = target
   }
 
   if (!creditPlayer) {
@@ -758,11 +785,37 @@ export async function handlePgaTransaction(body: PgaTransactionBody): Promise<Pg
 
     // 3. Credit: a payout. Never refused (§4.2 rule 5). A profit-only round's profit is passed
     //    through by the round update below, from the round's totals.
+    let bonusHeldMeta: Record<string, unknown> | undefined
     if (creditCents != null && creditCents > 0) {
       if (round && funding) {
         if (!funding.profitOnly) {
-          await creditWalletForCasino(tx, userId, tenant, creditCents / 100, funding.walletType, { type: 'casino_win', transactionId: body.txId, roundId: roundId ?? '', provider: PGA_PROVIDER_KEY })
-          moves.push({ wallet: funding.walletType, cents: creditCents })
+          let payCents = creditCents
+          const bonusRound = funding.walletType === 'bonus'
+          let heldCents = bonusRound ? bonusHeldCents(round) : 0
+          if (bonusRound) {
+            // Never pay twice: after a rollback that did not claw a paid win back (its card had ended, completed
+            // included), the round's credits pay only what the player does not already hold; a note records the rest.
+            payCents = Math.min(creditCents, Math.max(roundTotals(round).creditCents + creditCents - heldCents, 0))
+            if (creditCents > payCents) {
+              await recordForfeitedBonusMoney(tx, {
+                userId, tenant, bonusAwardId: round.bonusAwardId, amount: (creditCents - payCents) / 100, betRef: casinoBetRef('pga', round.id, body.txId),
+                domain: 'casino', kind: 'win', reason: 'already_paid', awardId: round.bonusAwardId ?? null,
+                meta: { transactionId: body.txId, roundId: roundId ?? '', provider: PGA_PROVIDER_KEY },
+              })
+            }
+          }
+          if (payCents > 0) {
+            // A bonus-wallet win whose card expired or was forfeited goes to no wallet, with a ledger note
+            // (bonusLateWin.ts); it moved nothing, so it records no move and a rollback has nothing to take back.
+            const { credited } = await creditCasinoPayout(tx, userId, tenant, payCents / 100, funding.walletType, { type: 'casino_win', transactionId: body.txId, roundId: roundId ?? '', provider: PGA_PROVIDER_KEY }, {
+              betRef: casinoBetRef('pga', round.id, body.txId), bonusAwardId: round.bonusAwardId, placedAt: round.createdAt, kind: 'win', provider: PGA_PROVIDER_KEY,
+            })
+            if (credited) {
+              moves.push({ wallet: funding.walletType, cents: payCents })
+              heldCents += payCents
+            }
+          }
+          if (bonusRound) bonusHeldMeta = { pgaBonusHeldCents: heldCents }
         }
       } else {
         // Non-settlement money (campaign payout, adjustment, a round we cannot attribute): cash, in full.
@@ -794,7 +847,7 @@ export async function handlePgaTransaction(body: PgaTransactionBody): Promise<Pg
           txId: body.txId,
           closing: body.roundClosed,
           settledAt: settledAtOf(body.transactionTime),
-          extraMeta: body.replayUrl ? { pgaReplayUrl: body.replayUrl } : undefined,
+          extraMeta: body.replayUrl || bonusHeldMeta ? { ...(body.replayUrl ? { pgaReplayUrl: body.replayUrl } : {}), ...bonusHeldMeta } : undefined,
           player,
           funding,
           afterCommit,
@@ -904,7 +957,21 @@ export async function handlePgaRollback(body: PgaRollbackBody): Promise<PgaWalle
     // A profit-only round's profit is not reversed move by move: it is re-trued below.
     const reversed: PgaMove[] = []
     let stakeKeptCents = 0
-    for (const move of parseMoves(original.moves).reverse()) {
+    const originalMoves = parseMoves(original.moves).reverse()
+    // Bonus-wallet money of the card that funded the round (owner 2026-12-12): a stake coming back goes into no wallet
+    // when that card expired or was forfeited (a ledger note records it, and the stake stays in the round as an
+    // instant-OTP one does); a win it paid is not clawed back once the card has ended, completed included (the money
+    // went with the card). A round with no identifiable card is reversed as before. The wallet row is locked before
+    // the card is read.
+    const bonusMoves = !funding?.otp && originalMoves.some((move) => move.wallet === 'bonus' && !move.profit)
+    let bonusCard: BonusCardOfBet | null = null
+    if (bonusMoves) {
+      await lockPlayerWallet(tx, userId, tenant)
+      bonusCard = await bonusCardOfBet(tx, { userId, tenant, bonusAwardId: round?.bonusAwardId ?? null, placedAt: round?.createdAt ?? null })
+    }
+    // What the round's bonus wins still hold after this rollback: a win clawed back leaves it, one kept stays in it.
+    let heldCents = round && funding?.walletType === 'bonus' && !funding.profitOnly ? bonusHeldCents(round) : null
+    for (const move of originalMoves) {
       if (move.profit && round) continue
       if (move.cents < 0 && move.wallet === 'bonus' && funding?.otp) {
         // GW's rule on GMAG and QTech: an instant-OTP bonus stake is not returned to the bonus wallet.
@@ -912,11 +979,27 @@ export async function handlePgaRollback(body: PgaRollbackBody): Promise<PgaWalle
         console.warn(`${LOG_PREFIX} rollback: instant-OTP bonus stake not returned (GW rule)`, { userId, txId: body.txId, refTxId: body.refTxId, cents: move.cents })
         continue
       }
+      if (move.wallet === 'bonus' && move.cents < 0 && cardForfeitsBonusMoney(bonusCard)) {
+        stakeKeptCents += -move.cents
+        await recordForfeitedBonusMoney(tx, {
+          userId, tenant, bonusAwardId: round?.bonusAwardId ?? null, amount: -move.cents / 100,
+          betRef: round ? casinoBetRef('pga', round.id, original.txId) : `casino:pga:${original.txId}`, domain: 'casino', kind: 'refund',
+          meta: { transactionId: original.txId, rollbackTransactionId: body.txId, roundId: original.roundId ?? '', provider: PGA_PROVIDER_KEY },
+          awardId: bonusCard!.awardId,
+        })
+        console.warn(`${LOG_PREFIX} rollback: bonus card ${bonusCard!.status}, stake not returned`, { userId, txId: body.txId, refTxId: body.refTxId, cents: move.cents })
+        continue
+      }
+      if (move.wallet === 'bonus' && move.cents > 0 && cardHasEnded(bonusCard)) {
+        console.warn(`${LOG_PREFIX} rollback: bonus card ${bonusCard!.status}, paid win not clawed back`, { userId, txId: body.txId, refTxId: body.refTxId, cents: move.cents })
+        continue
+      }
       await reversePgaWalletMove(tx, {
         userId, tenant, currency, wallet: move.wallet, cents: -move.cents,
         meta: { transactionId: original.txId, rollbackTransactionId: body.txId, roundId: original.roundId ?? '', provider: PGA_PROVIDER_KEY, reason: body.reason },
       })
       reversed.push({ wallet: move.wallet, cents: -move.cents })
+      if (heldCents != null && move.wallet === 'bonus' && move.cents > 0) heldCents = Math.max(heldCents - move.cents, 0)
     }
 
     // The round's funds and turnover are reversed together (§4.3); a stake that stays taken stays
@@ -934,6 +1017,7 @@ export async function handlePgaRollback(body: PgaRollbackBody): Promise<PgaWalle
         closing: false,
         rollbackTxId: body.txId,
         settledAt: settledAtOf(body.transactionTime),
+        extraMeta: heldCents != null ? { pgaBonusHeldCents: heldCents } : undefined,
         player: { userId, tenant, currency, creditPlayer },
         funding,
         afterCommit,

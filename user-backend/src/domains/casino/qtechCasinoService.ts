@@ -4,6 +4,7 @@ import { bonusAwards, bonusCampaigns, casinoBets, sportsBets, users } from '@sha
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
 import { updateBonusWagering } from '@shared/services/bonusService.js'
+import { casinoBetRef, reverseBonusWagering, roundPlacedAt } from '@shared/services/bonusWageringContributions.js'
 import { db } from '../../db/client.js'
 import { createCasinoBet, findBetsByTransactionIdAnyStatus, updateBetResult } from '../../repos/casinoBetsRepo.js'
 import type { CasinoBetRow } from '../../repos/casinoBetsRepo.js'
@@ -11,6 +12,7 @@ import { getCasinoBetSettings, getCasinoGameByExternalIdAndProviderKey } from '.
 import {
   creditReferralBalanceForCasino,
   creditWalletForCasino,
+  creditCasinoPayout,
   debitWalletForCasino,
   type CasinoWalletType,
 } from '../../repos/casinoWalletRepo.js'
@@ -360,6 +362,8 @@ async function payQtechWin(
     txnId: string
     roundId: string
     betId: string
+    /** When the round was placed (its first stake), for the late-bonus-money rule. */
+    placedAt: Date | string | null
   }
 ): Promise<{ instantOtp: boolean }> {
   const { userId, tenant, walletType, amount, profit, txnId, roundId } = args
@@ -399,7 +403,10 @@ async function payQtechWin(
       await deductWhitelabelCredit(tx, tenant, profit, currency, `Instant OTP bonus profit to cash - userId=${userId} betId=${args.betId}`, { userId })
     }
   } else if (amount > 0) {
-    await creditWalletForCasino(tx, userId, tenant, amount, walletType, { type: 'casino_win', transactionId: txnId, roundId })
+    // A bonus-wallet win whose card expired or was forfeited goes to no wallet, with a ledger note (bonusLateWin.ts).
+    await creditCasinoPayout(tx, userId, tenant, amount, walletType, { type: 'casino_win', transactionId: txnId, roundId }, {
+      betRef: casinoBetRef('qtech', args.betId), bonusAwardId: args.bonusAwardId, placedAt: args.placedAt, kind: 'win', provider: 'qtechcasino',
+    })
   }
   return { instantOtp: !!otp }
 }
@@ -583,7 +590,10 @@ export async function handleQtechDebit(body: QtechTransactionBody, walletSession
       }, tx)
       if (amount > 0 && !creditPlayer) {
         if (walletType !== 'referralBonus' && !otp) {
-          await updateBonusWagering(userId, tenant, amount, 'casino', String(game.id), walletType, tx)
+          await updateBonusWagering(userId, tenant, amount, 'casino', String(game.id), walletType, tx, {
+            placedAt: bet.createdAt,
+            betRef: casinoBetRef('qtech', bet.id),
+          })
         }
         queueReferralSettlement(afterCommit, { tenant, userId, currency, items: [{ betId: bet.id, netRevenue: -amount }] })
       }
@@ -660,7 +670,7 @@ export async function handleQtechCredit(body: QtechTransactionBody, walletSessio
       if (amount > 0) {
         await payQtechWin(tx, {
           userId, tenant, walletType, amount, profit: amount, bonusAwardId: refBet.bonusAwardId,
-          txnId: body.txnId, roundId: body.roundId, betId: refBet.id,
+          txnId: body.txnId, roundId: body.roundId, betId: refBet.id, placedAt: roundPlacedAt(roundBets),
         })
         console.warn(`${LOG_PREFIX} deposit on a settled round paid as an additional win`, { userId, txnId: body.txnId, roundId: body.roundId, amount })
       }
@@ -706,13 +716,18 @@ export async function handleQtechCredit(body: QtechTransactionBody, walletSessio
     const bonusAwardId = active[0].bonusAwardId
     const { instantOtp } = await payQtechWin(tx, {
       userId, tenant, walletType, amount, profit, bonusAwardId, txnId: body.txnId, roundId: body.roundId, betId: refBet.id,
+      placedAt: roundPlacedAt(active),
     })
 
     if (isRoundComplete && !creditPlayer) {
-      // Wagering counts the round's stake once, when it settles.
+      // Wagering counts the round's stake once, when it settles (bet ref of its first open bet row), and only toward
+      // cards activated before it was staked.
       if (walletType !== 'referralBonus' && !instantOtp) {
         const gameId = active[0].gameId ? String(active[0].gameId) : undefined
-        await updateBonusWagering(userId, tenant, totalStake, 'casino', gameId, walletType, tx)
+        await updateBonusWagering(userId, tenant, totalStake, 'casino', gameId, walletType, tx, {
+          placedAt: roundPlacedAt(active),
+          betRef: casinoBetRef('qtech', active[0].id),
+        })
       }
       if (roundPayout - totalStake < 0) {
         queueReferralSettlement(afterCommit, {
@@ -784,14 +799,18 @@ export async function handleQtechRollback(body: QtechRollbackBody, walletSession
       const otp = walletType === 'bonus' ? await instantOtpCampaign(tx, tenant, bet.bonusAwardId) : null
       if (stake > 0 && !otp) {
         await ensureWalletWithExecutor(tx, userId, tenant, currency)
-        await creditWalletForCasino(tx, userId, tenant, stake, walletType, {
+        // A bonus stake whose card expired or was forfeited goes back into no wallet, with a ledger note (bonusLateWin.ts).
+        await creditCasinoPayout(tx, userId, tenant, stake, walletType, {
           type: 'casino_rollback',
           // The ORIGINAL bet's id, the one its debit ledger rows carry, so GW's cleanup tools can
           // correlate the refund with the placement.
           transactionId: bet.transactionId ?? body.betId,
           roundId: bet.gameRoundId ?? body.roundId,
-        })
+        }, { betRef: casinoBetRef('qtech', bet.id), bonusAwardId: bet.bonusAwardId, placedAt: bet.createdAt, kind: 'refund', provider: 'qtechcasino' })
       }
+      // A withdrawal that settled itself (completed="true") counted its stake then: it comes back off a card that is
+      // still active. An open bet never counted, so there is nothing to reverse (no row).
+      if (settledByOwnDebit && !creditPlayer) await reverseBonusWagering(tx, { userId, tenant, betRef: casinoBetRef('qtech', bet.id) })
       if (!creditPlayer) queueReferralReversal(afterCommit, { tenant, userId, betId: bet.id })
       console.log(`${LOG_PREFIX} rollback ok`, { userId, betId: body.betId, txnId: body.txnId, stake, walletType })
     }

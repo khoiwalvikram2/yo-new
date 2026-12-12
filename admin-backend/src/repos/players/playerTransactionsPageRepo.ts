@@ -3,7 +3,7 @@ import { db } from '@src/db/client.js'
 import { getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
 import { parseDateFrom, parseDateTo } from '@src/shared/dateUtils.js'
 
-export async function getPlayerTransactionsPage(tenant: string, userId: number, filter: any, includeCredit: boolean) {
+export async function getPlayerTransactionsPage(tenant: string, userId: number, filter: any, includeCredit: boolean, includeChips = true, includeBonusNotes = true) {
   const limit = Math.min(500, Math.max(1, filter.limit || 50)), offset = Math.max(0, filter.offset || 0)
   const tz = await getWhitelabelTimezone(tenant)
   const from = filter.dateFrom ? parseDateFrom(filter.dateFrom, tz).toISOString() : null
@@ -15,11 +15,18 @@ export async function getPlayerTransactionsPage(tenant: string, userId: number, 
   // A credit player's money moves only as chips (spec 2026-11-02, CREDIT on Deposit/Withdraw chips): its upline's
   // Deposit / Withdraw chips writes a CHIP_DEPOSIT / CHIP_WITHDRAW ledger row on its cash wallet, listed here as
   // chip_deposit / chip_withdrawal ("Chip deposit" / "Chip withdrawal"), with the remark (or who moved the chips) as
-  // the reference. They are the wallet's own rows, like deposits, so includeCredit does not gate them.
+  // the reference. They are the wallet's own rows, like deposits, so includeCredit does not gate them. Chips belong to
+  // the agents module, though: while agents are off (includeChips false) they are left out, old rows included (owner,
+  // 2026-12-10: old data of an off module is hidden).
+  // A bonus-wallet win or refund that went to no wallet (owner 2026-12-12, shared services/bonusLateWin.ts) leaves a
+  // note: a ledger_entries row, type 'void', amount 0, meta.type 'bonus_win_forfeited'. It is listed as
+  // bonus_win_forfeited ("Bonus Win Forfeited") with the forfeited amount, the domain as the method and the bet as the
+  // reference; a note of the bonuses module, so left out while it is off (includeBonusNotes false).
   const result = await db.execute<{ total: number; items: any[] }>(sql`
     WITH ledger_base AS (
       SELECT l.*, w.currency,
         CASE WHEN l.type='CHIP_DEPOSIT' THEN 'chip_deposit' WHEN l.type='CHIP_WITHDRAW' THEN 'chip_withdrawal'
+          WHEN l.meta->>'type'='bonus_win_forfeited' THEN 'bonus_win_forfeited'
           WHEN l.type='withdrawal_pending' OR l.meta->>'type'='withdrawal' THEN 'withdrawal'
           WHEN l.meta->>'type'='admin_adjustment' THEN CASE WHEN l.type='credit' THEN 'manual_deposit' ELSE 'manual_withdrawal' END
           WHEN l.meta->>'type'='deposit' THEN 'deposit' ELSE 'transfer' END AS display_type
@@ -27,16 +34,20 @@ export async function getPlayerTransactionsPage(tenant: string, userId: number, 
       WHERE l.tenant=${tenant} AND w.user_id=${userId}
         AND ((l.type='credit' AND l.meta->>'type' IN ('deposit','bonus_release','bonus_main_wallet_release','bonus_instant_cash','bonus_instant_cash_transfer','bonus_to_cash','referral_balance_to_cash'))
           OR (l.type='debit' AND l.meta->>'type'='withdrawal') OR l.type='withdrawal_pending'
-          OR l.meta->>'type'='admin_adjustment' OR l.type IN ('CHIP_DEPOSIT','CHIP_WITHDRAW'))
+          OR l.meta->>'type'='admin_adjustment' OR (${includeChips}::boolean AND l.type IN ('CHIP_DEPOSIT','CHIP_WITHDRAW'))
+          OR (${includeBonusNotes}::boolean AND l.meta->>'type'='bonus_win_forfeited'))
     ), sources AS (
       SELECT 'ledger_'||l.id AS id, l.display_type AS type,
         coalesce(l.meta->>'method',CASE WHEN l.meta->>'type'='admin_adjustment' THEN 'Admin Adjustment'
-          WHEN l.type='CHIP_DEPOSIT' THEN 'Chip deposit' WHEN l.type='CHIP_WITHDRAW' THEN 'Chip withdrawal' END) AS method,
-        abs(coalesce(CASE WHEN l.meta->>'originalAmount' ~ '^-?[0-9]+([.][0-9]+)?$' THEN (l.meta->>'originalAmount')::numeric END,l.amount)) AS amount,
+          WHEN l.type='CHIP_DEPOSIT' THEN 'Chip deposit' WHEN l.type='CHIP_WITHDRAW' THEN 'Chip withdrawal'
+          WHEN l.meta->>'type'='bonus_win_forfeited' THEN initcap(l.meta->>'domain') END) AS method,
+        abs(coalesce(CASE WHEN l.meta->>'originalAmount' ~ '^-?[0-9]+([.][0-9]+)?$' THEN (l.meta->>'originalAmount')::numeric END,
+          CASE WHEN l.meta->>'type'='bonus_win_forfeited' AND l.meta->>'forfeitedAmount' ~ '^-?[0-9]+([.][0-9]+)?$' THEN (l.meta->>'forfeitedAmount')::numeric END,l.amount)) AS amount,
         coalesce(CASE WHEN l.meta->>'fees' ~ '^-?[0-9]+([.][0-9]+)?$' THEN (l.meta->>'fees')::numeric END,0) AS fees,
         coalesce(d.status::text,w.status::text,l.meta->>'status',CASE WHEN l.type='withdrawal_pending' THEN 'pending' ELSE 'completed' END) AS raw_status,
         coalesce(l.meta->>'reference',d.utr,d.reference_id,CASE WHEN l.meta->>'type'='admin_adjustment' THEN l.meta->>'reason'
-          WHEN l.type IN ('CHIP_DEPOSIT','CHIP_WITHDRAW') THEN coalesce(nullif(l.meta->>'remark',''),l.meta->>'description') END) AS reference,
+          WHEN l.type IN ('CHIP_DEPOSIT','CHIP_WITHDRAW') THEN coalesce(nullif(l.meta->>'remark',''),l.meta->>'description')
+          WHEN l.meta->>'type'='bonus_win_forfeited' THEN l.meta->>'betRef' END) AS reference,
         l.meta->>'provider' AS provider,coalesce(l.meta->>'originalCurrency',l.currency) AS currency,
         l.created_at,l.meta,l.balance_before,l.balance_after
       FROM ledger_base l

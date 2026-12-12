@@ -27,6 +27,7 @@ import {
   BET_PAGE_SIZE_OPTIONS,
   betDomainOptions,
   betExportCompleteMessage,
+  betFiltersOn,
   betListStateFromSearch,
   betListSubtitle,
   betProductStats,
@@ -103,7 +104,10 @@ function BetListContent({ search }: { search: string }) {
   // A domain switched off while the page is open (the switches are polled) falls back to All, so the list, the
   // totals and the export never ask for a product the API now refuses (owner 2026-12-10).
   const domain: BetDomain = betDomainOptions(modulesOff).some((option) => option.value === pickedDomain) ? pickedDomain : 'ALL'
-  const [filters, setFilters] = useState<BetsPageFilters>(initial.filters)
+  const [pickedFilters, setFilters] = useState<BetsPageFilters>(initial.filters)
+  // Likewise a wallet whose module is switched off while it is chosen falls back to All (owner 2026-12-12), so the
+  // list is not left narrowed to a wallet nobody can pick and showing nothing.
+  const filters = useMemo(() => betFiltersOn(pickedFilters, modulesOff), [pickedFilters, modulesOff])
   const [offset, setOffset] = useState(0)
   const [limit, setLimit] = useState(50)
   const [exportLoading, setExportLoading] = useState(false)

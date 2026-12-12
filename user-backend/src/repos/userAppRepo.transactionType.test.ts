@@ -30,6 +30,11 @@ test('a chip row without meta.type is named from its ledger row type', () => {
   assert.equal(getTransactionTypeFromMeta('', 'CHIP_WITHDRAW', -200), 'Chip Withdrawal')
 })
 
+test('a late bonus win or refund that went to no wallet is named Bonus Win Forfeited, not the 0-amount Deposit fallback', () => {
+  // bonusLateWin.ts: ledger_entries type 'void', amount 0, meta.type bonus_win_forfeited (statementPageRepo labels it the same).
+  assert.equal(getTransactionTypeFromMeta('bonus_win_forfeited', 'void', 0), 'Bonus Win Forfeited')
+})
+
 test('other wallet rows keep their labels', () => {
   assert.equal(getTransactionTypeFromMeta('admin_adjustment', 'credit', 100), 'Manual Deposit')
   assert.equal(getTransactionTypeFromMeta('admin_adjustment', 'debit', -100), 'Manual Withdrawal')

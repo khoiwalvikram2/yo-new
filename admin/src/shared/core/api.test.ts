@@ -125,6 +125,8 @@ describe('a failing operation is sent once and its error reaches the caller', ()
     // An admin's password change signs the panel out at once; a poll already in flight then comes back refused.
     const realLogout = useAuthStore.getState().logout
     realLogout()
+    // The sign-out empties the Apollo cache and ends what was in flight then (clearStore); this reply comes after.
+    await new Promise((resolve) => setTimeout(resolve, 0))
     // The force-logout branch signs out, toasts and reloads /login together; a spy shows whether it ran.
     const forcedLogout = vi.fn()
     useAuthStore.setState({ logout: forcedLogout })
@@ -303,5 +305,33 @@ describe('an operation may name the whitelabel it is about', () => {
     await read({ targetWhitelabelId: 'grandwinn-com' })
     assert.equal(sent[0].headers['x-whitelabel-id'], 'kondareddi-com')
     assert.equal(sent[0].headers['x-admin-mode'], undefined)
+  })
+})
+
+/* Sign-out must not hand the next user of the browser the last one's data: the Apollo cache held every answer
+   (players, balances, and the whitelabel's module switches in appDisplayConfig), and the sign-in page is reached
+   without a reload, so the next session started from it. */
+describe('signing out empties the Apollo cache', () => {
+  const cached = () => apolloClient.readQuery({ query: READ })
+  const remember = (id: string) => apolloClient.writeQuery({ query: READ, data: { readThing: { __typename: 'Thing', id } } })
+
+  test('a sign-out clears what the last user read', async () => {
+    remember('last-user')
+    assert.ok(cached() !== null, 'the answer was not cached to begin with')
+    useAuthStore.getState().logout()
+    await vi.waitFor(() => assert.ok(cached() === null, "the last user's answer is still in the cache"))
+  })
+
+  test('another account signing in over a live session clears it too', async () => {
+    remember('first-account')
+    useAuthStore.setState({ token: `${liveToken()}.other`, user: { id: '3', name: 'Other' } as never })
+    await vi.waitFor(() => assert.ok(cached() === null, "the first account's answer is still in the cache"))
+  })
+
+  test('a session that carries on keeps its cache', async () => {
+    remember('same-user')
+    useAuthStore.setState({ permissions: [{ domain: 'players', actions: ['view'] }] })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    assert.ok(cached() !== null, 'the cache was emptied while the same session carried on')
   })
 })

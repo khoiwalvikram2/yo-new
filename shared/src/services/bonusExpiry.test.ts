@@ -79,6 +79,8 @@ function world(opts: {
     { match: (s) => s.flat.startsWith('update "bonus_awards"') && s.params.includes('pending'), rows: opts.pendingExpired ?? [] },
     { match: has('from "wallets"', 'for update'), rows: opts.wallet ?? [{ id: 900, bonus: '250' }] },
     { match: has('from "bonus_awards"', 'for update'), rows: opts.locked ?? [overdueActive()] },
+    // The Roll Over cards stuck at Wagering 0 the run releases (bonusZeroWagering.test.ts): none here.
+    { match: (s) => s.flat.startsWith('select') && s.flat.includes('"wagering_req", 0) <= 0'), rows: [] },
     // The active cards past expiry with wagering left (read before any lock).
     { match: (s) => s.flat.startsWith('select') && s.flat.includes('from "bonus_awards"'), rows: opts.candidates ?? [] },
   ])

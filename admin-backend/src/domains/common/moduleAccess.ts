@@ -173,6 +173,27 @@ export function rowsOfProductsOn<T extends { domain?: string | null }>(
   return rows.filter((r) => !off.includes(String(r.domain ?? '').toLowerCase() as AdminModule))
 }
 
+/** The module a wallet belongs to: the bonus wallet to bonuses, the referral wallets to referrals, cash to none. */
+export function moduleOfWallet(walletType: string | null | undefined): AdminModule | null {
+  const wallet = String(walletType ?? '').toLowerCase().replace(/_/g, '')
+  if (wallet === 'bonus') return 'bonuses'
+  if (wallet === 'referralbonus' || wallet === 'referralbalance' || wallet === 'referral') return 'referrals'
+  return null
+}
+
+/**
+ * A list's wallet filter, or nothing when it names the wallet of a module switched off for the caller (owner,
+ * 2026-12-12): the list then covers every wallet, as the panel's filter falls back to All, instead of being
+ * narrowed to nothing by a wallet the panel no longer offers.
+ */
+export function walletFilterOn<T extends string | null | undefined>(
+  walletType: T,
+  ctx: { modulesOff?: readonly AdminModule[] } | null | undefined
+): T | undefined {
+  const module = moduleOfWallet(walletType)
+  return module && isModuleOff(ctx, module) ? undefined : walletType
+}
+
 /**
  * The permission list as it reads for the whitelabel's own money with the platform: its chip pool, its platform
  * sharing terms and its platform settlement balance. Those are gated on agents-module domains (credit.management,

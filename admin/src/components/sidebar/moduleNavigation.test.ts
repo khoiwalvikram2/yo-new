@@ -154,9 +154,14 @@ describe('the agent menu without the modules a whitelabel switched off', () => {
     assert.ok(all.includes('/reporting/matka'))
   })
 
-  test('referrals off: no Referrals item', () => {
+  // An agent's link follows the agents switch, as signup through it does (owner 2026-12-12).
+  test('referrals off: the agent keeps its Referrals item (My Referral Link)', () => {
     off('referrals')
-    assert.equal(agentDestinations(agent('COMMISSION')).includes('/agent/referral'), false)
+    assert.equal(agentDestinations(agent('COMMISSION')).includes('/agent/referral'), true)
+  })
+
+  test('agents off: no Referrals item', () => {
+    assert.equal(agentDestinations(agent('COMMISSION'), ['agents']).includes('/agent/referral'), false)
   })
 
   test('every product off: no Bet List and no Domain Reports', () => {

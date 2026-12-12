@@ -880,6 +880,25 @@ describe('BetListPage', () => {
     assert.deepEqual(Array.from(domain.options).map((option) => option.textContent), ['All', 'Sports', 'Matka'])
   })
 
+  test('a wallet picked before its module was switched off falls back to All, so the list is not narrowed to nothing', async () => {
+    await renderLoaded()
+    const wallet = screen.getByRole('combobox', { name: 'Wallet' })
+    fireEvent.keyDown(wallet, { key: 'ArrowDown' })
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Wallet' })).getByRole('option', { name: 'Bonus' }))
+    await waitFor(() => assert.equal((lastSent('BetsPage').filters as { walletType?: string }).walletType, 'bonus'))
+    assert.equal(screen.getByText(/filters? applied/).textContent, '1 filter applied')
+
+    act(() => useModuleAccessStore.getState().setModulesOff(['bonuses']))
+    await waitFor(() => assert.equal((lastSent('BetsPage').filters as { walletType?: string }).walletType, undefined, 'the list still asked for the bonus wallet'))
+    await waitFor(() => assert.equal((lastSent('BetsPageTotals').filters as { walletType?: string }).walletType, undefined, 'the totals still asked for the bonus wallet'))
+    assert.equal(screen.getByText(/filters? applied/).textContent, '0 filters applied')
+    const options = () => {
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Wallet' }), { key: 'ArrowDown' })
+      return within(screen.getByRole('listbox', { name: 'Wallet' })).getAllByRole('option').map((option) => ({ name: option.textContent, selected: option.getAttribute('aria-selected') }))
+    }
+    assert.ok(options().every((option) => option.selected !== 'true'), 'a wallet option still reads as chosen')
+  })
+
   test('with every product off the page says so and asks for nothing', async () => {
     useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])
     renderPage()

@@ -4,7 +4,8 @@
  * still pending (bonus_awards.deposit_ref). A card no deposit created (deposit_ref null) has no siblings.
  *
  * Two claims of cards of one deposit at once must not give the player both: the claim locks the deposit's cards
- * (in id order) as the transaction's first statement and checks its card is still pending under that lock, so the
+ * (in id order) before anything changes (right after the player's wallet row, bonusOneActiveCard.test.ts) and checks
+ * its card is still pending under that lock, so the
  * second claim finds its card cancelled by the first and is refused with nothing credited. A deposit one of whose
  * cards was taken before this change (a legacy group from migration 0024) gives no second card.
  *
@@ -30,16 +31,19 @@ const card = (id: number, status: string, ref: string | null): Lockable => ({ id
 function world(opts: { lock: Lockable[]; distribution?: string; active?: Record<string, unknown>[] }) {
   const fake = sqlFake([
     { match: has('from "users"'), rows: [{ player_type: 'REGULAR', bonus_allowed: true }] },
+    // The player's wallet row, locked first by every claim (one claim per player at a time).
+    { match: has('from "wallets"', 'for update'), rows: [{ id: 900, cash: '1000', bonus: '200', exposure: '0' }] },
     { match: has('from "bonus_awards"', 'for update'), rows: opts.lock },
     {
       match: has('from "bonus_awards"', 'inner join "bonus_campaigns"'),
       rows: [{
         id: CARD, status: 'pending', campaign_id: 3, amount: '100', currency: 'INR', awarded_at: null,
         first_deposit_required: false, first_deposit_unlocked: false,
-        distribution_type: opts.distribution ?? 'roll_over', expiry_bonus_days: null,
+        // Wagering to do: a Roll Over card with none is released on activation (bonusZeroWagering.test.ts).
+        distribution_type: opts.distribution ?? 'roll_over', expiry_bonus_days: null, wagering_req: '500',
       }],
     },
-    // The player's active card, if any (read before the transaction).
+    // The player's active card, if any (read before the transaction, and again under the wallet lock).
     { match: (s) => has('from "bonus_awards"')(s) && s.params.includes('active'), rows: opts.active ?? [] },
   ])
   const deps = {
@@ -67,10 +71,16 @@ const movesMoney = (s: Statement) => s.flat.startsWith('update "wallets"') || s.
 const cardSetTo = (status: string, id: number) => (s: Statement) =>
   s.flat.startsWith('update "bonus_awards"') && s.params.includes(status) && s.params.includes(id) && !s.params.includes(SIBLING_REMARK)
 
+const isWalletLock = (s: Statement) => s.flat.startsWith('select') && s.flat.includes('from "wallets"') && s.flat.includes('for update')
+const changes = (s: Statement) => s.flat.startsWith('update ') || s.flat.startsWith('insert ')
+
 function assertLockedFirst(tx: Statement[]) {
-  assert.ok(tx.length > 0 && isLock(tx[0]), `the transaction must start by locking the deposit's cards; it started with: ${tx[0]?.flat}`)
-  assert.match(tx[0].flat, /order by "bonus_awards"."id"/, 'cards are locked in id order, so two claims cannot deadlock')
-  assert.ok(tx[0].params.includes(CARD) && tx[0].params.includes(USER))
+  assert.ok(tx.length > 0 && isWalletLock(tx[0]), `the transaction must start by locking the player's wallet row; it started with: ${tx[0]?.flat}`)
+  const lock = tx.findIndex(isLock)
+  const firstChange = tx.findIndex(changes)
+  assert.ok(lock > 0 && (firstChange === -1 || lock < firstChange), 'the deposit\'s cards are locked before anything changes')
+  assert.match(tx[lock].flat, /order by "bonus_awards"."id"/, 'cards are locked in id order, so two claims cannot deadlock')
+  assert.ok(tx[lock].params.includes(CARD) && tx[lock].params.includes(USER))
 }
 
 function assertSiblingsCancelled(tx: Statement[], ref: string) {

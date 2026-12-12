@@ -8,6 +8,7 @@ import {
   activateBonusAward,
   claimBonusAward,
   forfeitBonusAward,
+  BonusForfeitRefusal,
   redeemBonusCode,
   claimBonusCampaign,
   switchBonusAward,
@@ -31,6 +32,7 @@ import {
   getUserDetail,
 } from '../../../repos/userAppRepo.js'
 import { depositProofFields } from '../services/depositProof.js'
+import { bonusClaimErrorMessage } from '../services/bonusClaimErrors.js'
 import { displayableAsset } from '@shared/utils/dataUri.js'
 import { createWelivepayDeposit as createWelivepayDepositService } from '../../../services/welivepayDepositService.js'
 import { ensureWallet } from '../../../repos/userRepo.js'
@@ -328,8 +330,14 @@ export const userAppMutationResolvers = {
   },
   forfeitBonus: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
-    const data = await forfeitBonusAward(ctx.auth.userId, ctx.auth.tenant)
-    return { meta: metaOk('Bonus forfeited'), data }
+    try {
+      const data = await forfeitBonusAward(ctx.auth.userId, ctx.auth.tenant)
+      return { meta: metaOk('Bonus forfeited'), data }
+    } catch (error: unknown) {
+      // No active card, or the card finished meanwhile: told in plain words; anything else is a real error.
+      if (error instanceof BonusForfeitRefusal) return { meta: { code: 400, message: error.message }, data: [] }
+      throw error
+    }
   },
   claimBonus: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
@@ -345,8 +353,9 @@ export const userAppMutationResolvers = {
     try {
       const data = await redeemBonusCode(args.code, ctx.auth.userId, ctx.auth.tenant)
       return { meta: metaOk('Bonus code redeemed successfully'), data }
-    } catch (error: any) {
-      return { meta: { code: 400, message: error?.message || 'Failed to redeem bonus code' }, data: [] }
+    } catch (error: unknown) {
+      // A known refusal as it is; anything else generic, the real error logged (bonusClaimErrors.ts).
+      return { meta: { code: 400, message: bonusClaimErrorMessage(error, 'redeemBonusCode') }, data: [] }
     }
   },
   claimBonusCampaign: async (_: unknown, args: { campaignId: string }, ctx: ResolverContext) => {
@@ -358,8 +367,9 @@ export const userAppMutationResolvers = {
     try {
       const data = await claimBonusCampaign(campaignId, ctx.auth.userId, ctx.auth.tenant)
       return { meta: metaOk('Bonus campaign claimed successfully'), data }
-    } catch (error: any) {
-      return { meta: { code: 400, message: error?.message || 'Failed to claim bonus campaign' }, data: [] }
+    } catch (error: unknown) {
+      // A known refusal as it is; anything else generic, the real error logged (bonusClaimErrors.ts).
+      return { meta: { code: 400, message: bonusClaimErrorMessage(error, 'claimBonusCampaign') }, data: [] }
     }
   },
   switchBonus: async (_: unknown, args: { newBonusId: string }, ctx: ResolverContext) => {

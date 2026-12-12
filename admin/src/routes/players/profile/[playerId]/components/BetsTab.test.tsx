@@ -144,6 +144,14 @@ test('with casino and bonuses off: no Casino tab, card or count, no Bonus wallet
   assert.equal(csv.split('\n')[0], 'Bet ID,Product,Status,Wallet,Stake,Return,Net,Currency,Created')
   assert.ok(!csv.includes('Welcome, VIP'), 'no campaign name in the rows')
 })
+test('a wallet picked before its module was switched off falls back to All Wallet and is not sent', async () => {
+  page(); await screen.findByRole('table', { name: 'Sports player bets' })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Wallet' }), { target: { value: 'bonus' } })
+  await waitFor(() => assert.equal(calls.at(-1)?.filter.walletType, 'bonus'))
+  act(() => { useModuleAccessStore.getState().setModulesOff(['bonuses']) })
+  await waitFor(() => assert.equal(calls.at(-1)?.filter.walletType, null, 'the list still asked for the bonus wallet'))
+  assert.equal((screen.getByRole('combobox', { name: 'Wallet' }) as HTMLSelectElement).value, '')
+})
 test('with every product off the tab says so, with no product strip and no bet reads', async () => {
   useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])
   page(); await screen.findByText('No products are on')

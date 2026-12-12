@@ -342,7 +342,10 @@ test('an AGENT_CREDIT player wins, loses and voids on its own chips; its agent a
   })
 })
 
-test('a released bonus blocks rollback without partially reversing result, wallet or wagering', async t => {
+// Owner 2026-12-12: a completed (released) card's payment stays and the result correction is not blocked. The rollback
+// goes through, takes nothing back from the bonus wallet (the bet's money went with its card) and leaves the card's
+// wagering as it is.
+test('a released bonus no longer blocks rollback: nothing is clawed back and the card keeps its wagering', async t => {
   freeze(t)
   await rollback(async tx => {
     const f = await seed(tx)
@@ -352,9 +355,11 @@ test('a released bonus blocks rollback without partially reversing result, walle
     const result = await declareAndSettleMatka(tx, { matkaId: f.market.id, date: '2026-10-25', type: 'open', result: '267' }, f.operator)
     await tx.update(tables.bonusAwards).set({ status: 'completed', completedAt: new Date() }).where(eq(tables.bonusAwards.id, award.id))
     const before = await f.balance('bonus')
-    await assert.rejects(reverseMatkaResult(tx, { id: result.id, reason: 'QA' }, f.operator), /Bonus funds were released/)
+    const wagering = Number((await tx.select().from(tables.bonusAwards).where(eq(tables.bonusAwards.id, award.id)))[0].currentWagering)
+    await reverseMatkaResult(tx, { id: result.id, reason: 'QA' }, f.operator)
     assert.equal(await f.balance('bonus'), before)
-    assert.equal((await tx.select().from(tables.matkaResults).where(eq(tables.matkaResults.id, result.id)))[0].rolledBackAt, null)
+    assert.ok((await tx.select().from(tables.matkaResults).where(eq(tables.matkaResults.id, result.id)))[0].rolledBackAt)
+    assert.equal(Number((await tx.select().from(tables.bonusAwards).where(eq(tables.bonusAwards.id, award.id)))[0].currentWagering), wagering)
   })
 })
 

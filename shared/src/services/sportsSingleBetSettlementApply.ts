@@ -17,6 +17,7 @@ import {
   bonusCampaigns,
 } from '../db/schema.js'
 import { isCreditPlayer as isCreditPlayerType } from './credit/isCreditPlayer.js'
+import { sportsBetRef } from './bonusWageringContributions.js'
 
 export type SportsResultMarketType = 'exchange' | 'bookmaker' | 'fancy'
 
@@ -34,8 +35,11 @@ export type SportsSingleBetSettlementRow = {
   createdAt?: Date | string | null
 }
 
-/** A settled stake for the bonus wagering hook (updateBonusWagering with walletType 'cash', after settlement). */
-export type SportsPostBonus = { userId: number; tenant: string; betAmount: number; placedAt?: Date | string }
+/**
+ * A settled stake for the bonus wagering hook (updateBonusWagering with walletType 'cash', after settlement). betRef
+ * ('sports:<sports_bets.id>') keys the stake in bonus_wagering_contributions, so a re-declared result counts it once.
+ */
+export type SportsPostBonus = { userId: number; tenant: string; betAmount: number; placedAt?: Date | string; betRef: string }
 
 export function calculateSportsSettlementWinAmount(
   bet: SportsSingleBetSettlementRow,
@@ -397,7 +401,13 @@ export async function applySportsSingleBetSettlement(
   const postBonus: SportsPostBonus | undefined =
     isCreditPlayer || outcome === 'void'
       ? undefined
-      : { userId: bet.userId, tenant, betAmount: betAmountBonus, ...(bet.createdAt != null ? { placedAt: bet.createdAt } : {}) }
+      : {
+          userId: bet.userId,
+          tenant,
+          betAmount: betAmountBonus,
+          ...(bet.createdAt != null ? { placedAt: bet.createdAt } : {}),
+          betRef: sportsBetRef(bet.id),
+        }
 
   return {
     ok: true,

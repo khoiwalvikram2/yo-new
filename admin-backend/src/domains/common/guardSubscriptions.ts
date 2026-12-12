@@ -1,5 +1,6 @@
 import { hasPermission } from '@src/domains/common/auth.js'
-import { ignoringAgentsSwitch } from '@src/domains/common/moduleAccess.js'
+import { getModulesOff, ignoringAgentsSwitch, isExemptFromModuleSwitches } from '@src/domains/common/moduleAccess.js'
+import { withModulesOff } from '@shared/access/adminModules.js'
 
 /**
  * Gates the GraphQL Subscription map, which nothing did.
@@ -112,6 +113,86 @@ type SubscribeFn = (
   info: unknown
 ) => unknown
 
+/** What the switches say about one more event: deliver it, drop it, or end the stream. */
+export type SwitchVerdict = 'deliver' | 'drop' | 'end'
+
+/**
+ * Whether the next event of `name` may still reach this caller, by the whitelabel's module switches as they stand
+ * now (the same cached loader the HTTP context reads). Mercurius builds a socket's context once, in onConnect, so
+ * the switches on `ctx` are those of the moment it connected; an open stream must not outlive a module switched off
+ * since (owner, 2026-12-12). An event of a module now off is dropped, and the stream stays, so switching the module
+ * on again resumes it; an agent's stream ends while agents are off, as its session does (applyModuleSwitches).
+ * A Super Admin and a CRM user are never limited.
+ */
+export async function switchVerdict(
+  name: string,
+  required: readonly (readonly [string, string])[] | null,
+  ctx: any
+): Promise<SwitchVerdict> {
+  if (isExemptFromModuleSwitches(ctx)) return 'deliver'
+  const off = await getModulesOff(ctx?.tenant)
+  if (ctx?.user?.type === 'agent' && off.includes('agents')) return 'end'
+  if (!required) return 'deliver'
+  const current = withModulesOff(ctx?.permissions ?? [], off)
+  // The brand's own pool and platform terms stay watchable while agents are off, as at subscribe time.
+  const perms = NOT_FOR_AGENTS.has(name) ? ignoringAgentsSwitch(current) : current
+  return required.some(([domain, action]) => hasPermission(perms, domain, action)) ? 'deliver' : 'drop'
+}
+
+function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
+  return value != null && typeof (value as any)[Symbol.asyncIterator] === 'function'
+}
+
+/**
+ * The source stream with every event first put to `verdict`: delivered, skipped, or the stream ended (the source
+ * is closed too, which unsubscribes it from the pubsub). An unsubscribe from the client closes the source as before.
+ */
+export function eventsWhileSwitchesAllow<T>(
+  source: AsyncIterable<T>,
+  verdict: () => Promise<SwitchVerdict>
+): AsyncIterableIterator<T> {
+  const inner = source[Symbol.asyncIterator]()
+  let ended = false
+  const close = async (value?: unknown): Promise<IteratorResult<T>> => {
+    ended = true
+    if (typeof inner.return === 'function') await inner.return(value as any)
+    return { done: true, value: undefined }
+  }
+  return {
+    async next(): Promise<IteratorResult<T>> {
+      while (!ended) {
+        const event = await inner.next()
+        if (event.done) {
+          ended = true
+          return event
+        }
+        const decision = await verdict()
+        if (decision === 'deliver') return event
+        if (decision === 'end') return close()
+      }
+      return { done: true, value: undefined }
+    },
+    return(value?: unknown) {
+      return close(value)
+    },
+    throw(error?: unknown) {
+      ended = true
+      return typeof inner.throw === 'function' ? inner.throw(error) : Promise.reject(error)
+    },
+    [Symbol.asyncIterator]() {
+      return this
+    },
+  }
+}
+
+/** A subscribe result (a stream, or a promise of one) whose events follow the switches; anything else as it was. */
+function followSwitches(result: unknown, verdict: () => Promise<SwitchVerdict>): unknown {
+  if (result != null && typeof (result as any).then === 'function') {
+    return (result as Promise<unknown>).then((stream) => (isAsyncIterable(stream) ? eventsWhileSwitchesAllow(stream, verdict) : stream))
+  }
+  return isAsyncIterable(result) ? eventsWhileSwitchesAllow(result, verdict) : result
+}
+
 export function guardSubscriptions<T extends Record<string, unknown>>(map: T): T {
   const out: Record<string, unknown> = {}
 
@@ -139,7 +220,9 @@ export function guardSubscriptions<T extends Record<string, unknown>>(map: T): T
       if (ctx.user.type === 'agent' && NOT_FOR_AGENTS.has(name)) {
         throw new Error(`Forbidden: ${name} is not available to agents`)
       }
-      if (isOpen) return (subscribe as SubscribeFn).call(this, parent, args, ctx, info)
+      if (isOpen) {
+        return followSwitches((subscribe as SubscribeFn).call(this, parent, args, ctx, info), () => switchVerdict(name, null, ctx))
+      }
       if (!required) {
         throw new Error(
           `Forbidden: ${name} declares no permission. Add it to SUBSCRIPTION_PERMISSIONS.`
@@ -151,7 +234,8 @@ export function guardSubscriptions<T extends Record<string, unknown>>(map: T): T
         const names = required.map(([d, a]) => `${d}:${a}`).join(' or ')
         throw new Error(`Forbidden: insufficient permissions for ${names}`)
       }
-      return (subscribe as SubscribeFn).call(this, parent, args, ctx, info)
+      // Checked again for every event, by the switches as they stand then (switchVerdict).
+      return followSwitches((subscribe as SubscribeFn).call(this, parent, args, ctx, info), () => switchVerdict(name, required, ctx))
     }
 
     out[name] =

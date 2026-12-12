@@ -641,7 +641,7 @@ export const sportsMutationResolvers = {
     }
 
     try {
-      let postBonus: { userId: number; tenant: string; betAmount: number; placedAt?: Date | string }[] = []
+      let postBonus: { userId: number; tenant: string; betAmount: number; placedAt?: Date | string; betRef?: string }[] = []
       let postReferral: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }[] = []
       let settledBetTimestamps: string[] = []
 
@@ -696,11 +696,12 @@ export const sportsMutationResolvers = {
         } catch {}
       })
 
-      for (const { userId, tenant: t, betAmount, placedAt } of postBonus) {
+      for (const { userId, tenant: t, betAmount, placedAt, betRef } of postBonus) {
         try {
           const { updateBonusWagering } = await import('@shared/services/bonusService.js')
-          // Main (cash) wallet stakes count toward a main-wallet bonus card placed after its activation only.
-          await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash', undefined, { placedAt })
+          // Main (cash) wallet stakes count toward a main-wallet bonus card placed after its activation only. The
+          // bet ref makes a re-declared result count the stake once (bonus_wagering_contributions).
+          await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash', undefined, { placedAt, betRef })
         } catch (e: any) {
           // Best-effort by design: a settled bet must not be rolled back because
           // its wagering progress failed. But a silent failure leaves the player's

@@ -15,6 +15,7 @@ import { PlayerAuthService } from '../services/PlayerAuthService.js'
 import { playerTypeForAgentScheme, bettingFlagsFromAgentDomains, withinWhitelabelGames } from './agentPlayerCreation.js'
 import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf } from '@src/domains/agents/services/openingChips.js'
 import { resolveBonusAwardStatusActorDisplay } from '../services/bonusAwardStatusActorDisplay.js'
+import { storedPlayerBonus } from '../services/playerBonusGraphql.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
 import { ensureAgentCanMutate, hashPassword, verifyPassword, hasPermission, requirePermission } from '@/domains/common/auth.js'
 import { db } from '@/db/client.js'
@@ -24,6 +25,7 @@ import {
 } from '@shared/services/bonusAwardActivation.js'
 import { switchBonusAwardCore } from '@shared/services/bonusAwardSwitch.js'
 import { BONUS_CARD_NOT_PENDING_MESSAGE, BONUS_DEPOSIT_ALREADY_TAKEN_MESSAGE } from '@shared/services/bonusDepositCards.js'
+import { BONUS_EXPIRED_MESSAGE, expireOverdueBonusAwards } from '@shared/services/bonusExpiry.js'
 import { getWhitelabelCurrency } from '@src/shared/whitelabelConfig.js'
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { playerLimitFields, limitInputError } from '../playerLimitsInput.js'
@@ -65,6 +67,20 @@ function assertPlayerMayReceiveBonus(player: { playerType?: string | null; bonus
   if (player.bonusAllowed === false) {
     throw new Error("This player's bonus eligibility is off")
   }
+}
+
+/**
+ * Admin activate / switch respect expiry (owner, 2026-12-12): runs the per-player expiry (shared bonusExpiry.ts) the
+ * player app runs before its own activate / switch, then reads the card again. The expiry failing is logged and the
+ * action carries on: the shared cores still refuse a card past its expiry.
+ */
+async function expireOverdueBonusesThenRead(userId: number, tenant: string, awardId: number) {
+  try {
+    await expireOverdueBonusAwards({ userId, tenant, tx: db })
+  } catch (err) {
+    console.error(`[bonusExpiry] admin lazy expiry failed for user ${userId}:`, err instanceof Error ? err.message : String(err))
+  }
+  return getBonusAwardById(awardId)
 }
 
 function normalizeBonusAdminRemark(remark: unknown): string | null {
@@ -288,22 +304,8 @@ export const playersMutationResolvers = {
     return {
       success: true,
       message: 'Bonus granted successfully',
-      bonus: {
-        id: String(award?.id ?? ''),
-        type: args.input.bonusType,
-        name: args.input.bonusType,
-        amount,
-        currency,
-        status: 'active',
-        grantedAt: new Date().toISOString(),
-        expiresAt: args.input.expiresInDays
-          ? new Date(Date.now() + args.input.expiresInDays * 24 * 60 * 60 * 1000).toISOString()
-          : null,
-        wageringRequirement: args.input.wageringRequirement || 0,
-        wageringCompleted: 0,
-        wageringRemaining: args.input.wageringRequirement || 0,
-        contributionRules: null,
-      },
+      // The stored card, every non-null PlayerBonus field included (playerBonusGraphql.ts).
+      bonus: await storedPlayerBonus(userId, award.id, tenant),
     }
   },
 
@@ -345,32 +347,11 @@ export const playersMutationResolvers = {
       after: { campaignId, amount, bonusAwardId: award.id },
     })
 
-    const wageringReq = Number(award.wageringReq ?? 0)
     return {
       success: true,
       message: 'Special bonus created; player can activate it in the app.',
-      bonus: {
-        id: String(award.id),
-        campaignId: award.campaignId,
-        type: 'special',
-        name: 'Special Bonus',
-        domain: award.domain ?? 'global',
-        amount: Number(award.amount),
-        currency: award.currency ?? 'INR',
-        status: award.status ?? 'pending',
-        distributionType: null,
-        grantedAt: (award.awardedAt && (award.awardedAt instanceof Date ? award.awardedAt.toISOString() : String(award.awardedAt))) ?? new Date().toISOString(),
-        completedAt: null,
-        expiresAt: null,
-        triggerAmount: award.triggerAmount ? Number(award.triggerAmount) : null,
-        wageringRequirement: wageringReq,
-        wageringCompleted: 0,
-        wageringRemaining: wageringReq,
-        firstDepositRequired: award.firstDepositRequired ?? false,
-        firstDepositUnlocked: award.firstDepositUnlocked ?? false,
-        contributionRules: null,
-        campaign: null,
-      },
+      // The stored card, every non-null PlayerBonus field included (playerBonusGraphql.ts).
+      bonus: await storedPlayerBonus(userId, award.id, tenant),
     }
   },
 
@@ -390,8 +371,17 @@ export const playersMutationResolvers = {
       await playerAuthService.validateAgentPlayerAccess(ctx, award.userId, 'revoke bonus for')
     }
 
+    // Never overwrite a finished card (owner, 2026-12-12): only a pending or active card is revoked. The cancel is
+    // guarded on the status read here, so a card that completed or expired meanwhile is left as it is.
+    if (award.status !== 'pending' && award.status !== 'active') {
+      throw new Error(`Only pending or active bonus cards can be revoked (this card is ${award.status})`)
+    }
     const wasActive = award.status === 'active'
-    await updateBonusAwardStatus(awardId, 'cancelled')
+    const revoked = await updateBonusAwardStatus(awardId, 'cancelled', null, null, { fromStatuses: [award.status] })
+    if (!revoked) {
+      const now = await getBonusAwardById(awardId)
+      throw new Error(`Only pending or active bonus cards can be revoked (this card is ${now?.status ?? 'gone'})`)
+    }
 
     // A main-wallet card (wagering_wallet 'main') never put money in the bonus wallet: revoking it only cancels it.
     if (wasActive && award.wageringWallet !== 'main') {
@@ -417,20 +407,8 @@ export const playersMutationResolvers = {
     return {
       success: true,
       message: 'Bonus revoked successfully',
-      bonus: {
-        id: String(award.id),
-        type: 'direct_amount',
-        name: 'Revoked',
-        amount: Number(award.amount),
-        currency: award.currency,
-        status: 'cancelled',
-        grantedAt: award.awardedAt?.toISOString?.() ?? new Date().toISOString(),
-        expiresAt: null,
-        wageringRequirement: 0,
-        wageringCompleted: 0,
-        wageringRemaining: 0,
-        contributionRules: null,
-      },
+      // The cancelled card as stored, every non-null PlayerBonus field included (playerBonusGraphql.ts).
+      bonus: await storedPlayerBonus(award.userId, awardId, tenant),
     }
   },
 
@@ -477,9 +455,11 @@ export const playersMutationResolvers = {
 
     const actionRemark = requireBonusAdminRemark(args.remark)
     const statusActor = await resolveBonusAwardStatusActorDisplay(ctx)
-    const ok = await updateBonusAwardStatus(awardId, next as 'cancelled' | 'expired', statusActor, actionRemark)
+    // Guarded on 'pending' in the statement itself: a card activated, completed or expired meanwhile is left as it is.
+    const ok = await updateBonusAwardStatus(awardId, next as 'cancelled' | 'expired', statusActor, actionRemark, { fromStatuses: ['pending'] })
     if (!ok) {
-      throw new Error('Failed to update bonus award')
+      const now = await getBonusAwardById(awardId)
+      throw new Error(`Only pending bonus cards can be updated here (current status: ${now?.status ?? 'gone'})`)
     }
 
     await recordAuditDb({
@@ -527,10 +507,6 @@ export const playersMutationResolvers = {
       throw new Error('Unauthorized: bonus belongs to another tenant')
     }
 
-    if (award.status !== 'pending') {
-      throw new Error(`Only pending bonus cards can be activated (current status: ${award.status})`)
-    }
-
     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
       const { AgentsRepo } = await import('@/repos/agents/AgentsRepo.js')
       const agentsRepo = new AgentsRepo()
@@ -539,6 +515,15 @@ export const playersMutationResolvers = {
         throw new Error('Sharing agents cannot activate player bonuses')
       }
       await playerAuthService.validateAgentPlayerAccess(ctx, award.userId, 'activate bonus for')
+    }
+
+    // The player's overdue cards expire first, as the player app does; an expired card is refused in its words.
+    const current = await expireOverdueBonusesThenRead(award.userId, tenant, awardId)
+    if (current?.status === 'expired') {
+      return { success: false, message: BONUS_EXPIRED_MESSAGE, code: 'EXPIRED' }
+    }
+    if (current?.status !== 'pending') {
+      throw new Error(`Only pending bonus cards can be activated (current status: ${current?.status ?? award.status})`)
     }
 
     // The card's player must be in this tenant and may receive bonuses. A card issued before grantSpecialBonus
@@ -640,10 +625,6 @@ export const playersMutationResolvers = {
       throw new Error('Unauthorized: bonus belongs to another tenant')
     }
 
-    if (award.status !== 'pending') {
-      throw new Error(`Only pending bonus cards can be switched to (current status: ${award.status})`)
-    }
-
     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
       const { AgentsRepo } = await import('@/repos/agents/AgentsRepo.js')
       const agentsRepo = new AgentsRepo()
@@ -652,6 +633,16 @@ export const playersMutationResolvers = {
         throw new Error('Sharing agents cannot switch player bonuses')
       }
       await playerAuthService.validateAgentPlayerAccess(ctx, award.userId, 'switch bonus for')
+    }
+
+    // An overdue active card leaves as an expiry, not as a switch forfeit, and an expired target is refused in the
+    // player's words: the player's overdue cards expire first, as the player app does.
+    const current = await expireOverdueBonusesThenRead(award.userId, tenant, awardId)
+    if (current?.status === 'expired') {
+      return { success: false, message: BONUS_EXPIRED_MESSAGE, code: 'EXPIRED' }
+    }
+    if (current?.status !== 'pending') {
+      throw new Error(`Only pending bonus cards can be switched to (current status: ${current?.status ?? award.status})`)
     }
 
     // Switching activates this card: the same player checks as activateBonusAwardAdmin.

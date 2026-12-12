@@ -38,8 +38,17 @@ function wrapReferralsMutations(mutations: Record<string, (...args: any[]) => an
     // An agent generating its own referral link is entitled to that without
     // holding referral-management permission. This is the exemption the old
     // wrapper expressed inline as `isAgentGeneratingOwnLink`.
-    exempt: (key, _parent, _args, ctx) =>
-      key === 'generateReferralLink' && ctx?.user?.type === 'agent' && !!ctx?.user?.agentId,
+    //
+    // An agent's link belongs to the agents module, as signup through it does
+    // (owner, 2026-12-12), so an admin generating one from the agent's profile
+    // needs that page's permission, not a referral one: referrals off must not
+    // refuse it. The resolver still asks for an admin role and the agents switch.
+    exempt: (key, _parent, args, ctx) =>
+      key === 'generateReferralLink' &&
+      ((ctx?.user?.type === 'agent' && !!ctx?.user?.agentId) ||
+        (ctx?.user?.type !== 'agent' &&
+          !!(args as { agentId?: unknown } | null)?.agentId &&
+          hasPermission(ctx?.permissions ?? [], 'agents.profile', 'view'))),
   })
 }
 

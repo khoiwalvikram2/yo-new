@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, gql } from '@apollo/client'
 import { RBACGuard } from '@/shared/core/RBACGuard'
-import { useModuleOn, useModulesOff } from '@/shared/core/moduleAccessStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { useChipAccount } from '@/modules/chips'
 import { Page } from '@/ui/components/Page'
 import { Button } from '@/ui/components/Button'
@@ -138,9 +138,9 @@ function AgentProfileContent() {
   // agent does not have falls back to Overview through selectedTab below.
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'overview')
   /* A whitelabel's switched-off modules (owner 2026-12-10): the agent is shown without the off products' domains,
-     tally domains and rates (agentWithModulesOn), and with referrals off there is no Referral Link tab. */
+     tally domains and rates (agentWithModulesOn). The Referral Link tab stays with referrals off: an agent's link
+     follows the agents switch, as signup through it does (owner 2026-12-12), and this page is the agents module's. */
   const modulesOff = useModulesOff()
-  const referralsOn = useModuleOn('referrals')
 
   // The Overview's stats period. It lives here, not in the Overview, so it survives a trip to another tab.
   const [statsPeriod, setStatsPeriod] = useState<ProfileStatsPeriod>(() => ({ preset: 'today', ...profileStatsRange('today') }))
@@ -215,7 +215,7 @@ function AgentProfileContent() {
     ...(scheme === 'CREDIT' ? [{ value: 'chips', label: 'Chips' }] : scheme === 'SHARING' ? [{ value: 'sharing', label: 'Sharing' }] : []),
     { value: 'players', label: 'Players', count: typeof agentStats?.totalPlayers === 'number' ? agentStats.totalPlayers : undefined },
     ...(listsSubAgents(scheme) && subAgentsCount > 0 ? [{ value: 'sub-agents', label: 'Sub-Agents', count: subAgentsCount }] : []),
-    ...(scheme === 'COMMISSION' && referralsOn ? [{ value: 'referral-link', label: 'Referral Link' }] : []),
+    ...(scheme === 'COMMISSION' ? [{ value: 'referral-link', label: 'Referral Link' }] : []),
     { value: 'activity-log', label: 'Activity Log' },
   ]
   // Hairlines between the mockup's groups: the overview, the money and network tabs, then the records.

@@ -65,6 +65,27 @@ export function sqlFake(routes: Route[]) {
     return { rows }
   }) as any
   const mark = (flat: string) => statements.push({ flat, params: [] })
+  // The handle a transaction callback gets (and `tx`): the proxy, except that its own .transaction() runs the
+  // callback as a savepoint (recorded as savepoint / release savepoint / rollback to savepoint), as a real
+  // transaction's does. The bare pg-proxy throws on .transaction().
+  const savepoint = async <T>(fn: (tx: any) => Promise<T>): Promise<T> => {
+    mark('savepoint')
+    try {
+      const out = await fn(tx)
+      mark('release savepoint')
+      return out
+    } catch (error) {
+      mark('rollback to savepoint')
+      throw error
+    }
+  }
+  const tx: any = new Proxy(proxy, {
+    get(target, key) {
+      if (key === 'transaction') return savepoint
+      const value = Reflect.get(target, key, target)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
   const db = {
     select: proxy.select.bind(proxy),
     insert: proxy.insert.bind(proxy),
@@ -74,7 +95,7 @@ export function sqlFake(routes: Route[]) {
     transaction: async <T>(fn: (tx: any) => Promise<T>): Promise<T> => {
       mark('begin')
       try {
-        const out = await fn(proxy)
+        const out = await fn(tx)
         mark('commit')
         return out
       } catch (error) {
@@ -83,5 +104,5 @@ export function sqlFake(routes: Route[]) {
       }
     },
   }
-  return { db, tx: proxy, statements }
+  return { db, tx, statements }
 }

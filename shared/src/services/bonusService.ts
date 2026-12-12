@@ -11,6 +11,13 @@ import {
   mainWageringWalletAllowed,
   type WageringWallet,
 } from './bonusWageringWallet.js'
+import {
+  addCardWagering,
+  claimWageringContribution,
+  lockActiveCard,
+  lockPlayerWallet,
+  wageringDecimal,
+} from './bonusWageringContributions.js'
 
 type BonusCampaign = InferSelectModel<typeof bonusCampaigns>
 type BonusAward = InferSelectModel<typeof bonusAwards>
@@ -989,13 +996,21 @@ async function releaseMainWalletBonus(
   })
 }
 
-/** Optional facts about the stake that updateBonusWagering checks for a main-wallet card. */
+/** Optional facts about the stake that updateBonusWagering checks. */
 export interface BonusWageringOptions {
   /**
-   * When the bet was placed. Sports and Matka count at settlement, so they pass it: a main-wallet card counts only
-   * bets placed at or after its activated_at. Casino counts at bet time and leaves it out.
+   * When the bet was placed (a casino round: its first stake). A card counts only bets placed at or after its
+   * activated_at, main and bonus cards alike: a bet staked before the card existed is not its bet. Every path that
+   * counts at settlement passes it (sports, Matka, casino results).
    */
   placedAt?: Date | string | null
+  /**
+   * The bet this stake belongs to (formats in bonusWageringContributions.ts). The stake is recorded once per card and
+   * bet: a re-settled result or a repeated provider callback with the same betRef counts nothing more, and a rollback
+   * can take exactly that amount back (reverseBonusWagering). Every settlement path passes it; a call without one
+   * counts unconditionally, as before 0027.
+   */
+  betRef?: string | null
 }
 
 function placedBeforeActivation(placedAt: Date | string | null | undefined, activatedAt: Date | string | null | undefined): boolean {
@@ -1016,8 +1031,14 @@ function placedBeforeActivation(placedAt: Date | string | null | undefined, acti
  *   `cash` counts toward main-wallet cards only (Wagering Wallet 'main', bonusWageringWallet.ts); `referralBonus`
  *   counts toward nothing. Callers pass no void, cancelled or refunded stake.
  * @param tx - Optional transaction instance
- * @param opts - placedAt: when the bet was placed (sports / Matka); a main-wallet card ignores bets placed before
- *   its activated_at
+ * @param opts - placedAt: when the bet was placed; a card ignores bets placed before its activated_at. betRef: the
+ *   bet, so it counts once per card (bonusWageringContributions.ts).
+ *
+ * The cards are read first, without a lock; when the stake counts toward any, one transaction (a savepoint inside the
+ * caller's) locks the player's wallet row, then each card, records the bet's contribution (a bet already counted for
+ * the card stops there), and adds the stake with an atomic SQL increment that also completes the card. Only the call
+ * whose increment returned the card as completed releases a roll_over bonus, in its own savepoint: a failed release
+ * leaves the card completed (claimable) and the wagering counted, as before. Never throws.
  */
 export async function updateBonusWagering(
   userId: number,
@@ -1081,10 +1102,12 @@ export async function updateBonusWagering(
         )
       )
 
+    const counted: { bonus: (typeof activeBonuses)[number]; amount: string }[] = []
     for (const bonus of activeBonuses) {
       if (cardWageringWallet(bonus.wageringWallet) !== stakeWallet) continue
-      // A main-wallet card counts only bets placed after it was activated (sports / Matka count at settlement).
-      if (stakeWallet === 'main' && placedBeforeActivation(opts.placedAt, bonus.activatedAt)) continue
+      // A card counts only bets placed after it was activated (they count at settlement): a bet staked before the card
+      // existed is not that card's bet, main or bonus.
+      if (placedBeforeActivation(opts.placedAt, bonus.activatedAt)) continue
 
       const rulesJson = (bonus.rulesJson as Record<string, unknown>) || {}
       
@@ -1115,42 +1138,38 @@ export async function updateBonusWagering(
       }
       
       // Skip if effective amount is 0 (weight = 0)
-      if (effectiveBetAmount <= 0) {
+      const amount = wageringDecimal(effectiveBetAmount)
+      if (!(Number(amount) > 0)) {
         continue
       }
-      
-      const currentWagering = Number(bonus.currentWagering || 0)
-      const newWagering = currentWagering + effectiveBetAmount
-      const wageringReq = Number(bonus.wageringReq || 0)
+      counted.push({ bonus, amount })
+    }
+    if (counted.length === 0) return
 
-      const wageringJustComplete = newWagering >= wageringReq && wageringReq > 0
-      const newStatus = wageringJustComplete ? 'completed' : bonus.status
-
-      // Update current wagering, only while the card is still active: the expiry job, a forfeit or a switch may have
-      // ended it since it was read, and writing the status read earlier would bring an expired or cancelled card back.
-      const written = await dbInstance
-        .update(bonusAwards)
-        .set({
-          currentWagering: String(newWagering),
-          status: newStatus,
-        })
-        .where(and(eq(bonusAwards.id, bonus.id), eq(bonusAwards.status, 'active')))
-        .returning({ id: bonusAwards.id })
-      if (!Array.isArray(written) || written.length === 0) continue
-
-      const distributionType =
-        bonus.distributionTypeAward ?? bonus.distributionTypeCampaign
-
-      // Auto-release roll_over bonus to cash when wagering completes
-      if (wageringJustComplete && distributionType === 'roll_over') {
+    await dbInstance.transaction(async (t: any) => {
+      // Wallet row, then card row: the order every bet path and the expiry job take, so concurrent bets of one player
+      // queue here instead of losing an update.
+      await lockPlayerWallet(t, userId, tenant)
+      for (const { bonus, amount } of counted) {
+        // The expiry job, a forfeit or a switch may have ended the card since it was read: it earns nothing more.
+        if (!(await lockActiveCard(t, bonus.id))) continue
+        // A bet already counted toward this card (a re-settled result, a repeated callback) counts nothing more.
+        if (opts.betRef && !(await claimWageringContribution(t, bonus.id, opts.betRef, amount))) continue
+        const written = await addCardWagering(t, bonus.id, amount)
+        // Only the statement that moved the card from active to completed releases it, so a bonus is released once.
+        if (written?.status !== 'completed') continue
+        const distributionType = bonus.distributionTypeAward ?? bonus.distributionTypeCampaign
+        if (distributionType !== 'roll_over') continue
         try {
-          await releaseRollOverBonusToCash(userId, tenant, bonus.id, dbInstance)
+          await t.transaction((sp: any) => releaseRollOverBonusToCash(userId, tenant, bonus.id, sp))
         } catch (err: any) {
-          // Don't throw - wagering update already succeeded
+          // The card stays completed and claimable; the wagering this bet added stays counted.
+          console.error(`[bonusWagering] release of completed card ${bonus.id} (user ${userId}, ${tenant}) failed:`, err?.message ?? err)
         }
       }
-    }
+    })
   } catch (error: any) {
     // Don't throw - wagering update should not block bet settlement
+    console.error(`[bonusWagering] failed to count ${betAmount} (${opts.betRef ?? 'no bet ref'}) for user ${userId} (${tenant}):`, error?.message ?? error)
   }
 }

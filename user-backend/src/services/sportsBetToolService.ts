@@ -575,8 +575,11 @@ export async function toolSettleSportsBet(input: {
     if (step.postBonus) {
       const { updateBonusWagering } = await import('@shared/services/bonusService.js')
       try {
-        await updateBonusWagering(step.postBonus.userId, step.postBonus.tenant, step.postBonus.betAmount, 'sports', undefined, 'cash', undefined, {
+        // Inside this transaction (tx): the wagering write locks the player's wallet row, which the settlement above
+        // already holds, so a separate connection would wait on it forever.
+        await updateBonusWagering(step.postBonus.userId, step.postBonus.tenant, step.postBonus.betAmount, 'sports', undefined, 'cash', tx, {
           placedAt: step.postBonus.placedAt,
+          betRef: step.postBonus.betRef,
         })
       } catch {
         /* non-fatal */

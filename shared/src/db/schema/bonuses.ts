@@ -149,6 +149,23 @@ export const bonusAwards = pgTable('bonus_awards', {
   index('bonus_awards_user_deposit_ref_idx').on(table.userId, table.depositRef),
 ])
 
+/**
+ * The stake one bet counted toward one card's wagering (migration 0027, owner 2026-12-12): one row per
+ * (award_id, bet_ref), so a re-settled result or a repeated provider callback never counts a bet twice. A rollback,
+ * re-declare or refund takes `amount` back while the card is still active and sets reversed_at; a later settlement
+ * of the same bet counts it again (clears reversed_at). bet_ref formats are in bonusWageringContributions.ts.
+ */
+export const bonusWageringContributions = pgTable('bonus_wagering_contributions', {
+  id: serial('id').primaryKey(),
+  awardId: integer('award_id').notNull().references(() => bonusAwards.id, { onDelete: 'cascade' }),
+  betRef: text('bet_ref').notNull(),
+  amount: numeric('amount', { precision: 18, scale: 2 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  reversedAt: timestamp('reversed_at', { withTimezone: true }),
+}, (table) => [
+  uniqueIndex('bonus_wagering_contributions_award_bet_ref_unique').on(table.awardId, table.betRef),
+])
+
 export const bonusCredits = pgTable('bonus_credits', {
   id: serial('id').primaryKey(),
   campaignId: integer('campaign_id').notNull(),

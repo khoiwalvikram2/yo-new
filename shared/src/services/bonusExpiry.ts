@@ -4,6 +4,7 @@ import { bonusAwards, bonusCampaigns, ledgerEntries, wallets } from '../db/schem
 import { requireDb, type SharedDb } from '../db/registry.js'
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { cardWageringWallet } from './bonusWageringWallet.js'
+import { completesOnActivation, releaseZeroWageringCard } from './bonusZeroWagering.js'
 
 /**
  * Bonus cards expire (client spec, owner approved 2026-12-12).
@@ -29,7 +30,13 @@ import { cardWageringWallet } from './bonusWageringWallet.js'
  * left alone.
  *
  * Run every 15 minutes across all tenants (admin-backend bonusExpiryScheduler.ts) and lazily for one player at the
- * start of the player's bonusData query and activate / switch mutations (user-backend).
+ * start of the player's bonusData query and activate / switch mutations (user-backend) and of the admin activate /
+ * switch mutations.
+ *
+ * The same run releases the Roll Over cards stuck at Wagering 0 (bonusZeroWagering.ts, owner 2026-12-12): an active
+ * Roll Over card with wagering_req 0 is completed and released per its release type (a 'main' card pays its amount
+ * into the main wallet), whatever its expiry. Each in its own transaction that locks the wallet row, then the card
+ * row, and re-checks the card under the lock, so a second or concurrent run finds it completed and releases nothing.
  */
 
 export const BONUS_EXPIRED_BEFORE_ACTIVATION_REMARK = 'Expired before activation'
@@ -80,6 +87,8 @@ export type ExpireOverdueBonusAwardsOptions = {
 export type ExpireOverdueBonusAwardsResult = {
   pendingExpired: { id: number; userId: number }[]
   activeExpired: { awardId: number; userId: number; tenant: string; bonusRemoved: number }[]
+  /** Active Roll Over cards with Wagering 0 that this run completed and released (bonusZeroWagering.ts). */
+  zeroWageringReleased: { awardId: number; userId: number; tenant: string }[]
   /** Active cards whose transaction failed; they are retried by the next run. */
   failed: number
 }
@@ -121,6 +130,7 @@ export async function expireOverdueBonusAwards(opts: ExpireOverdueBonusAwardsOpt
   const result: ExpireOverdueBonusAwardsResult = {
     pendingExpired: pending.map((r) => ({ id: r.id, userId: r.userId })),
     activeExpired: [],
+    zeroWageringReleased: [],
     failed: 0,
   }
   for (const candidate of candidates) {
@@ -135,7 +145,79 @@ export async function expireOverdueBonusAwards(opts: ExpireOverdueBonusAwardsOpt
       )
     }
   }
+
+  // Roll Over cards stuck at Wagering 0: active, nothing to wager, never completed. Released whatever their expiry.
+  const stuck: { id: number; userId: number; tenant: string }[] = await db
+    .select({ id: bonusAwards.id, userId: bonusAwards.userId, tenant: bonusCampaigns.tenant })
+    .from(bonusAwards)
+    .innerJoin(bonusCampaigns, eq(bonusCampaigns.id, bonusAwards.campaignId))
+    .where(
+      and(
+        eq(bonusAwards.status, 'active'),
+        sql`coalesce(${bonusAwards.distributionType}, ${bonusCampaigns.distributionType}) = ${'roll_over'}`,
+        sql`coalesce(${bonusAwards.wageringReq}, 0) <= 0`,
+        ...scope(),
+      ),
+    )
+    .orderBy(asc(bonusAwards.id))
+  for (const card of stuck) {
+    try {
+      const released = await releaseStuckZeroWageringCard(db, card)
+      if (released) result.zeroWageringReleased.push(released)
+    } catch (err) {
+      result.failed++
+      console.error(
+        `[bonusExpiry] could not release wagering-0 bonus award ${card.id} (user ${card.userId}):`,
+        err instanceof Error ? err.message : String(err),
+      )
+    }
+  }
   return result
+}
+
+async function releaseStuckZeroWageringCard(
+  db: SharedDb,
+  card: { id: number; userId: number; tenant: string },
+): Promise<ExpireOverdueBonusAwardsResult['zeroWageringReleased'][number] | null> {
+  return db.transaction(async (tx: any) => {
+    // Wallet first, then the card: the order the bet paths and the activation take.
+    const [wallet]: { id: number }[] = await tx
+      .select({ id: wallets.id })
+      .from(wallets)
+      .where(and(eq(wallets.userId, card.userId), eq(wallets.tenant, card.tenant)))
+      .orderBy(asc(wallets.id))
+      .limit(1)
+      .for('update')
+    // No wallet to pay into: the release would pay nothing; the next run tries again.
+    if (!wallet) return null
+
+    const [award]: {
+      id: number
+      status: string
+      wageringReq: string | null
+      distributionTypeAward: string | null
+      distributionTypeCampaign: string | null
+    }[] = await tx
+      .select({
+        id: bonusAwards.id,
+        status: bonusAwards.status,
+        wageringReq: bonusAwards.wageringReq,
+        distributionTypeAward: bonusAwards.distributionType,
+        distributionTypeCampaign: bonusCampaigns.distributionType,
+      })
+      .from(bonusAwards)
+      .innerJoin(bonusCampaigns, eq(bonusCampaigns.id, bonusAwards.campaignId))
+      .where(and(eq(bonusAwards.id, card.id), eq(bonusAwards.userId, card.userId)))
+      .limit(1)
+      .for('update', { of: bonusAwards })
+
+    // Re-checked under the lock: another run may have released it, or a forfeit / switch / revoke ended it, meanwhile.
+    if (!award || award.status !== 'active') return null
+    if (!completesOnActivation(award.distributionTypeAward ?? award.distributionTypeCampaign, award.wageringReq)) return null
+
+    await releaseZeroWageringCard(tx, { userId: card.userId, tenant: card.tenant, awardId: card.id })
+    return { awardId: card.id, userId: card.userId, tenant: card.tenant }
+  })
 }
 
 async function expireActiveAward(

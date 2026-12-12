@@ -18,6 +18,7 @@ import { getWalletByUserIdWithExecutor, ensureWalletWithExecutor } from '../../r
 import {
   debitWalletForCasino,
   creditWalletForCasino,
+  creditCasinoPayout,
   creditReferralBalanceForCasino,
   getCasinoSpendableCashBalance,
 } from '../../repos/casinoWalletRepo.js'
@@ -25,6 +26,7 @@ import type { CasinoWalletType } from '../../repos/casinoWalletRepo.js'
 import { getCasinoGameByExternalId, getCasinoBetSettings } from '../../repos/casinoGameRepo.js'
 import { getActiveCasinoBonusAwardId, getPlayerLimitsForUser } from '../../repos/userAppRepo.js'
 import { updateBonusWagering } from '@shared/services/bonusService.js'
+import { casinoBetRef, roundPlacedAt } from '@shared/services/bonusWageringContributions.js'
 import { getWhitelabelCurrency, getWhitelabelTimezone } from '../../shared/whitelabelConfig.js'
 import { getStartOfDay, getStartOfWeek } from '../../shared/dateUtils.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
@@ -696,21 +698,27 @@ export async function handleCredit(body: CreditBody): Promise<CallbackResult> {
         })
       }
     } else {
-      await creditWalletForCasino(
+      // A bonus-wallet win whose card expired or was forfeited goes to no wallet, with a ledger note (bonusLateWin.ts).
+      await creditCasinoPayout(
         txAny,
         body.userId,
         session.tenant,
         creditAmount,
         walletType,
-        { type: 'casino_win', transactionId: body.transactionId, roundId: body.roundId }
+        { type: 'casino_win', transactionId: body.transactionId, roundId: body.roundId },
+        { betRef: casinoBetRef('gap', bets[0].id), bonusAwardId: bets[0].bonusAwardId, placedAt: roundPlacedAt(bets), kind: 'win', provider: 'gapcasino' }
       )
     }
     
     // Update bonus wagering (skip for referral bonus — no award; skip for instant OTP bonus — stake consumed, no rollover;
-    // skip for credit players — they get no bonuses, so there is nothing to wager)
+    // skip for credit players — they get no bonuses, so there is nothing to wager). The round counts once (bet ref of
+    // its first bet row) and only toward cards activated before it was staked.
     if (!isReferralBonusWallet && !isInstantOtpBonus && !isCreditPlayer) {
       const gameIdForWagering = bets[0]?.gameId ? String(bets[0].gameId) : undefined
-      await updateBonusWagering(body.userId, session.tenant, totalStake, 'casino', gameIdForWagering, walletType, txAny)
+      await updateBonusWagering(body.userId, session.tenant, totalStake, 'casino', gameIdForWagering, walletType, txAny, {
+        placedAt: roundPlacedAt(bets),
+        betRef: casinoBetRef('gap', bets[0].id),
+      })
     } else {
     }
 
@@ -890,13 +898,15 @@ export async function handleRollback(body: RollbackBody): Promise<CallbackResult
     // Instant OTP bonus: no credit — nothing related to instant OTP on rollback
     if (anyRollbackTransitioned && !isInstantOtpRollback) {
       gdbg('Rollback:Crediting', { rollbackAmount, walletType })
-      await creditWalletForCasino(
+      // A bonus stake whose card expired or was forfeited goes back into no wallet, with a ledger note (bonusLateWin.ts).
+      await creditCasinoPayout(
         txAny,
         body.userId,
         session.tenant,
         rollbackAmount,
         walletType,
-        { type: 'casino_rollback', transactionId: body.transactionId, roundId: body.roundId }
+        { type: 'casino_rollback', transactionId: body.transactionId, roundId: body.roundId },
+        { betRef: casinoBetRef('gap', bets[0].id), bonusAwardId: bets[0].bonusAwardId, placedAt: roundPlacedAt(bets), kind: 'refund', provider: 'gapcasino' }
       )
     } else {
       gdbg('Rollback:SkipCredit', { anyRollbackTransitioned, isInstantOtpRollback })

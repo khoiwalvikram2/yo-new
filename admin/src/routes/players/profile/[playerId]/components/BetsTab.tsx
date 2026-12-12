@@ -21,7 +21,7 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useModuleOn, useModulesOff, useProductsOn } from '@/shared/core/moduleAccessStore'
 import { QtechDetailLink, QtechRoundHost } from '@/modules/qtech/QtechRoundLink'
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PLAYER_BET_COUNTS_QUERY, playerBetCountsVariables, playerBetModuleColumns, playerBetTotals, playerBetsCsv, resolveDateRange, type BetCampaign, type BetRow, type ProductTab } from './playerBetsModel'
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PLAYER_BET_COUNTS_QUERY, playerBetCountsVariables, playerBetModuleColumns, playerBetTotals, playerBetWalletOn, playerBetsCsv, resolveDateRange, type BetCampaign, type BetRow, type ProductTab } from './playerBetsModel'
 import styles from './PlayerBets.module.css'
 interface BetsTabProps { playerId: string; dateRange: string; dateFrom: string | null; dateTo: string | null }
 const PLAYER_BETS_QUERY = gql`
@@ -688,7 +688,7 @@ function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
   const { formatAmount } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
   const [statusFilter, setStatusFilter] = useState<string>('')
-  const [walletTypeFilter, setWalletTypeFilter] = useState<string>('')
+  const [chosenWallet, setWalletTypeFilter] = useState<string>('')
   const [searchText, setSearchText] = useState<string>('')
   const [networkErrorSkip, setNetworkErrorSkip] = useState(false)
   const [lastNetworkError, setLastNetworkError] = useState<string | null>(null)
@@ -701,7 +701,10 @@ function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
   const bonusesOn = useModuleOn('bonuses')
   const referralsOn = useModuleOn('referrals')
   // The Wallet and Campaign columns the table shows; the CSV export carries the same.
-  const moduleColumns = playerBetModuleColumns(useModulesOff())
+  const modulesOff = useModulesOff()
+  const moduleColumns = playerBetModuleColumns(modulesOff)
+  // A wallet chosen before its module was switched off reads All Wallet (owner 2026-12-12), not an empty list.
+  const walletTypeFilter = playerBetWalletOn(chosenWallet, modulesOff)
   const noProducts = productsOn.length === 0
   const activeProductTab: ProductTab = productsOn.includes(chosenProductTab) ? chosenProductTab : (productsOn[0] ?? 'sports')
   // Per-tab pagination state: { sports: [page, pageSize], casino: [...], matka: [...] }

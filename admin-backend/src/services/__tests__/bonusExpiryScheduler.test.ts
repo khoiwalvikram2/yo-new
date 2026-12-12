@@ -38,7 +38,7 @@ function fakeBoss() {
   return { boss, calls, run: () => handler!({ id: 'job-1', name: BONUS_EXPIRY_JOB, data: {} }) }
 }
 
-const empty = { pendingExpired: [], activeExpired: [], failed: 0 }
+const empty = { pendingExpired: [], activeExpired: [], zeroWageringReleased: [], failed: 0 }
 
 describe('bonus expiry scheduling', () => {
   it('registers an every-15-minutes cron in Asia/Kolkata and a worker for the same job', async () => {

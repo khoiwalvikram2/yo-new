@@ -1,7 +1,8 @@
 /**
  * Expires bonus cards that reached their expiry, every 15 minutes, across all tenants
  * (shared/src/services/bonusExpiry.ts): a pending card past its expiry becomes 'expired'; an active card whose
- * wagering was not done by its expiry becomes 'expired' and the bonus money left in the bonus wallet is removed.
+ * wagering was not done by its expiry becomes 'expired' and the bonus money left in the bonus wallet is removed; an
+ * active Roll Over card stuck at Wagering 0 is completed and released (bonusZeroWagering.ts).
  * The player's bonusData query and activate / switch mutations (user-backend) run the same expiry lazily for the
  * one player, so this run only has to catch the players who are not looking.
  *
@@ -42,11 +43,12 @@ export async function registerBonusExpiryJob(
   await target.work(BONUS_EXPIRY_JOB, async () => {
     try {
       const result = await run()
-      if (result.pendingExpired.length > 0 || result.activeExpired.length > 0 || result.failed > 0) {
+      const released = result.zeroWageringReleased?.length ?? 0
+      if (result.pendingExpired.length > 0 || result.activeExpired.length > 0 || released > 0 || result.failed > 0) {
         const removed = result.activeExpired.reduce((s, r) => s + r.bonusRemoved, 0)
         console.log(
           `[bonus-expiry] expired ${result.pendingExpired.length} pending and ${result.activeExpired.length} active ` +
-            `card(s), bonus removed ${removed.toFixed(2)}, failed ${result.failed}`,
+            `card(s), bonus removed ${removed.toFixed(2)}, released ${released} wagering-0 card(s), failed ${result.failed}`,
         )
       }
     } catch (err) {

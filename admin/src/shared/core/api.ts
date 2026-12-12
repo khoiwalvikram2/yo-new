@@ -459,6 +459,20 @@ export const apolloClient = new ApolloClient({
   },
 })
 
+/**
+ * Sign-out empties the Apollo cache (owner 2026-12-12). The sign-in page is reached without a reload (the profile
+ * menu's Sign out navigates there), so whoever signed in next started from the last user's answers: players,
+ * balances, and the whitelabel's module switches (appDisplayConfig), which the panel then followed until its poll
+ * came back. clearStore rather than resetStore: nothing is fetched again for a session that has ended. A new token
+ * over a live one (another account signing in) clears it as well; a session carrying on keeps its cache.
+ */
+export function clearCacheOnSignOut(client: Pick<ApolloClient<unknown>, 'clearStore'>): () => void {
+  return useAuthStore.subscribe((state, previous) => {
+    if (previous.token && previous.token !== state.token) void client.clearStore().catch(() => {})
+  })
+}
+clearCacheOnSignOut(apolloClient)
+
 // API Response Types
 export interface ApiResponse<T = any> {
   data: T

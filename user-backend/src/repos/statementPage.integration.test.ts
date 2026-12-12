@@ -29,6 +29,13 @@ test('wallet shows a credit player\'s Deposit/Withdraw chips from the upline as 
   assert.deepEqual(chips,[['Chip Deposit',500],['Chip Withdrawal',-200]])
   assert.equal((await read('WALLET',{type:'Chip Withdrawal'})).meta.total,1)
 }))
+test('wallet names a forfeited late bonus win Bonus Win Forfeited (amount 0), in the SQL filter and the row mapper alike',async()=>scenario(async(f,read,tx)=>{
+  // Written the way bonusLateWin.ts records it: nothing moved, the forfeited amount is in meta.
+  await tx.insert(t.ledgerEntries).values({tenant:f.tenant,walletId:f.wallet.id,type:'void',amount:'0',balanceBefore:'0',balanceAfter:'0',meta:{type:'bonus_win_forfeited',kind:'win',betRef:'matka:qa',bonusAwardId:null,forfeitedAmount:'90.00',walletType:'bonus',domain:'matka'},createdAt:f.now})
+  const page=await read('WALLET');assert.ok(page.walletTypes.includes('Bonus Win Forfeited'),JSON.stringify(page.walletTypes))
+  const row=page.data.find((r:any)=>r.transactionType==='Bonus Win Forfeited');assert.ok(row,'the mapper does not name the note');assert.equal(row.amount,0)
+  assert.equal((await read('WALLET',{type:'Bonus Win Forfeited'})).meta.total,1)
+}))
 test('Matka statements expose market, selection, session, multiplier and separate gross payout from net P/L',async()=>scenario(async(f,read)=>{
   const page=await read('MATKA');assert.equal(page.meta.total,4)
   const won=page.data.find((row:any)=>row.status==='won'),lost=page.data.find((row:any)=>row.status==='lost'),active=page.data.find((row:any)=>row.status==='active'),voided=page.data.find((row:any)=>row.status==='void')

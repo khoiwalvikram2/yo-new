@@ -136,8 +136,10 @@ export const MODULE_ROUTE_PREFIXES: Record<AdminModule, readonly string[]> = {
     '/reporting/agent-overview',
     '/agent/credit',
     '/agent/commission',
+    // An agent's own link: signup through it follows the agents switch, so the page does too (owner 2026-12-12).
+    '/agent/referral',
   ],
-  referrals: ['/referrals', '/agent/referral'],
+  referrals: ['/referrals'],
   bonuses: ['/bonuses', '/bonus-awards'],
   registration: [],
 }

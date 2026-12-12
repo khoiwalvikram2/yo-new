@@ -44,6 +44,9 @@ const PLAYER_TRANSACTIONS_QUERY = gql`
   }
 `
 
+/** A credit player's chip moves (D/W by the upline): rows of the agents module, which owns the chips. */
+const CHIP_TYPES: ReadonlySet<string> = new Set(['chip_deposit', 'chip_withdrawal'])
+
 interface TransactionsTabProps {
   playerId: string
   dateRange: string
@@ -80,15 +83,22 @@ export function TransactionsTab({
 }: TransactionsTabProps) {
   const { formatAmount } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
-  const [typeFilter, setTypeFilter] = useState<string>('')
+  const [chosenType, setTypeFilter] = useState<string>('')
   const [statusFilter, setStatusFilter] = useState<string>('')
   const [query, setQuery] = useState<string>('')
   const [page, setPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(50)
   const [exporting, setExporting] = useState(false)
   const client = useApolloClient()
-  // Chips belong to agents: with agents switched off for the whitelabel (owner 2026-12-10) no chip type to filter by.
+  // Chips belong to agents: with agents switched off for the whitelabel (owner 2026-12-10) no chip type to filter by,
+  // and no chip row, old ones included (an off module's old data is hidden). A chip type picked before the switch
+  // reads All Types.
   const agentsOn = useModuleOn('agents')
+  // A forfeited bonus win (bonus_win_forfeited, owner 2026-12-12) is a note of the bonuses module: no filter for it
+  // while bonuses are off (the server leaves the rows out).
+  const bonusesOn = useModuleOn('bonuses')
+  const typeFilter = (!agentsOn && CHIP_TYPES.has(chosenType)) || (!bonusesOn && chosenType === 'bonus_win_forfeited') ? '' : chosenType
+  const rowsOn = (rows: ProfileTransaction[]) => (agentsOn ? rows : rows.filter(row => !CHIP_TYPES.has(row.type)))
 
   const resolvedDates = useMemo(() => resolveDateRange(dateRange, dateFrom, dateTo), [dateRange, dateFrom, dateTo])
 
@@ -108,7 +118,7 @@ export function TransactionsTab({
     errorPolicy: 'all',
   })
 
-  const transactions = data?.playerTransactions?.items ?? []
+  const transactions = rowsOn(data?.playerTransactions?.items ?? [])
   const displayTotal = data?.playerTransactions?.total ?? 0
   useEffect(() => { setPage(1) }, [playerId, resolvedDates.from, resolvedDates.to, query, typeFilter, statusFilter])
   useEffect(() => {
@@ -122,8 +132,8 @@ export function TransactionsTab({
       const result = await client.query({ query: PLAYER_TRANSACTIONS_QUERY, variables: { playerId, filter: { type: typeFilter || undefined, status: statusFilter || undefined,
         search: query.trim() || undefined, dateFrom: resolvedDates.from || undefined, dateTo: resolvedDates.to || undefined, limit: 500, offset } }, fetchPolicy: 'network-only' })
       const batch = result.data?.playerTransactions?.items ?? []
-      all.push(...batch)
-      if (!batch.length || all.length >= (result.data?.playerTransactions?.total ?? 0)) break
+      all.push(...rowsOn(batch))
+      if (!batch.length || offset + batch.length >= (result.data?.playerTransactions?.total ?? 0)) break
     }
     const cell = (value: unknown) => `"${String(value ?? '').replaceAll('"','""')}"`
     const header = ['Type','Method','Amount','Fees','Net Amount','Status','Reference','Currency','Created']
@@ -167,7 +177,8 @@ export function TransactionsTab({
     }
     // A credit player's chips moved by the upline (D/W) are rows of their own on this statement.
     return display === 'manual_deposit' ? 'Manual Deposit' : display === 'manual_withdrawal' ? 'Manual Withdrawal'
-      : display === 'chip_deposit' ? 'Chip Deposit' : display === 'chip_withdrawal' ? 'Chip Withdrawal' : display
+      : display === 'chip_deposit' ? 'Chip Deposit' : display === 'chip_withdrawal' ? 'Chip Withdrawal'
+      : display === 'bonus_win_forfeited' ? 'Bonus Win Forfeited' : display
   }
   const columns: DataTableColumn<ProfileTransaction>[] = [
     { key: 'type', header: 'Type', minWidth: 170, cell: (row) => <StatusPill tone="neutral">{typeLabel(row)}</StatusPill> },
@@ -186,6 +197,7 @@ export function TransactionsTab({
         { value: 'manual_withdrawal', label: 'Manual Withdrawal' },
         ...(agentsOn ? [{ value: 'chip_deposit', label: 'Chip Deposit' }, { value: 'chip_withdrawal', label: 'Chip Withdrawal' }] : []),
         { value: 'transfer', label: 'Transfer' }, { value: 'adjustment', label: 'Adjustment' },
+        ...(bonusesOn ? [{ value: 'bonus_win_forfeited', label: 'Bonus Win Forfeited' }] : []),
       ]} />
       <Select label="Status" value={statusFilter} onChange={(next) => { setStatusFilter(next); setPage(1) }} options={[{ value: '', label: 'All Status' }, { value: 'completed', label: 'Completed' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }]} />
     </FilterBar>

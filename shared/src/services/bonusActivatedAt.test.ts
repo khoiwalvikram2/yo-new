@@ -18,13 +18,15 @@ const CARD = 41
 function world(opts: { distribution?: string; active?: Record<string, unknown>[] } = {}) {
   const fake = sqlFake([
     { match: has('from "users"'), rows: [{ player_type: 'REGULAR', bonus_allowed: true }] },
+    { match: has('from "wallets"', 'for update'), rows: [{ id: 900, cash: '1000', bonus: '0', exposure: '0' }] },
     { match: has('from "bonus_awards"', 'for update'), rows: [{ id: CARD, status: 'pending', deposit_ref: null }] },
     {
       match: has('from "bonus_awards"', 'inner join "bonus_campaigns"'),
       rows: [{
         id: CARD, status: 'pending', campaign_id: 3, amount: '100', currency: 'INR', awarded_at: null,
         first_deposit_required: false, first_deposit_unlocked: false,
-        distribution_type: opts.distribution ?? 'roll_over', expiry_bonus_days: null,
+        // Wagering to do: a Roll Over card with none completes on activation (bonusZeroWagering.test.ts).
+        distribution_type: opts.distribution ?? 'roll_over', expiry_bonus_days: null, wagering_req: '500',
       }],
     },
     { match: (s) => has('from "bonus_awards"')(s) && s.params.includes('active'), rows: opts.active ?? [] },

@@ -128,6 +128,16 @@ export function playerBetModuleColumns(off: readonly AdminModule[] = modulesOffN
   return { wallet: bonuses || !off.includes('referrals'), campaign: bonuses }
 }
 
+/**
+ * The Wallet filter with a wallet whose module is off put back to All Wallet ('') (owner 2026-12-12): chosen before
+ * the switch, it would narrow the list to a wallet no longer offered, and show nothing.
+ */
+export function playerBetWalletOn(walletType: string, off: readonly AdminModule[] = modulesOffNow()): string {
+  if (walletType === 'bonus' && off.includes('bonuses')) return ''
+  if (walletType === 'referralBonus' && off.includes('referrals')) return ''
+  return walletType
+}
+
 /** The bets as CSV, with the module columns the table shows. */
 export function playerBetsCsv(rows: BetRow[], columns: PlayerBetModuleColumns = playerBetModuleColumns()) {
   const quote = (value: unknown) => {

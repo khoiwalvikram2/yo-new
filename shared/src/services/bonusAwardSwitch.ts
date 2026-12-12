@@ -5,6 +5,8 @@ import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { assertPlayerMayReceiveBonus, type BonusActivationWalletRow } from './bonusAwardActivation.js'
 import { cancelDepositSiblingCards, lockDepositCardForClaim } from './bonusDepositCards.js'
 import { cardWageringWallet } from './bonusWageringWallet.js'
+import { findActiveBonusAward, lockPlayerWalletForBonusClaim } from './bonusActivationLock.js'
+import { completesOnActivation, releaseZeroWageringCard } from './bonusZeroWagering.js'
 
 export type SwitchBonusAwardCoreDeps = {
   newBonusId: number
@@ -24,6 +26,11 @@ export type SwitchBonusAwardCoreDeps = {
  * Matches user-backend `switchBonusAward`. One card per deposit (bonusDepositCards.ts): the same transaction cancels
  * the other pending cards of the new card's deposit, and refuses a card that is no longer pending once its deposit's
  * cards are locked, leaving the active card as it was.
+ *
+ * One active card at a time, race-safe (bonusActivationLock.ts): the transaction first locks the player's wallet row,
+ * and the card it cancels is the one active under that lock, so two switches (or a switch and an activation) at once
+ * leave one active card; the balances it writes from are the locked row's. A Roll Over card with Wagering 0
+ * (bonusZeroWagering.ts) is completed and released in the same transaction.
  */
 export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Promise<void> {
   const { newBonusId, userId, tenant, db, ensureWallet, getWhitelabelCurrency } = deps
@@ -32,24 +39,6 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
   if ((await assertPlayerMayReceiveBonus(db, userId, tenant)) === 'not_found') {
     throw new Error('Bonus not found or not in pending status')
   }
-
-  const currentActiveBonus = await (db as any)
-    .select({
-      id: bonusAwards.id,
-      amount: bonusAwards.amount,
-      currency: bonusAwards.currency,
-      campaignId: bonusAwards.campaignId,
-      wageringWallet: bonusAwards.wageringWallet,
-    })
-    .from(bonusAwards)
-    .where(and(eq(bonusAwards.userId, userId), eq(bonusAwards.status, 'active')))
-    .limit(1)
-    .then(
-      (rows: { id: number; amount: string | null; currency: string | null; campaignId: number; wageringWallet: string | null }[]) =>
-        rows[0],
-    )
-  // Only a bonus-wallet card has money in the bonus wallet to forfeit; a main-wallet card's money was never there.
-  const currentHoldsBonusWallet = currentActiveBonus != null && cardWageringWallet(currentActiveBonus.wageringWallet) === 'bonus'
 
   const newBonusWithCampaign = await (db as any)
     .select({
@@ -65,6 +54,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
       expiryBonusDays: bonusCampaigns.expiryBonusDays,
       awardedAt: bonusAwards.awardedAt,
       wageringWallet: bonusAwards.wageringWallet,
+      wageringReq: bonusAwards.wageringReq,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, and(eq(bonusCampaigns.id, bonusAwards.campaignId), eq(bonusCampaigns.tenant, tenant)))
@@ -85,6 +75,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
           expiryBonusDays: unknown
           awardedAt: Date | null
           wageringWallet: string | null
+          wageringReq: string | null
         }[],
       ) => rows[0],
     )
@@ -143,10 +134,17 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
     }
   }
 
-  const wallet = await ensureWallet(userId, tenant)
-  const currentBonusBalance = Number(wallet.bonus || 0)
+  // The wallet row the transaction locks first (bonusActivationLock.ts) must exist.
+  await ensureWallet(userId, tenant)
 
   await (db as any).transaction(async (tx: any) => {
+    // One switch or activation per player at a time: lock the player's wallet row, then read the card active now.
+    const wallet = await lockPlayerWalletForBonusClaim(tx, { userId, tenant })
+    const currentBonusBalance = Number(wallet.bonus || 0)
+    const currentActiveBonus = await findActiveBonusAward(tx, userId)
+    // Only a bonus-wallet card has money in the bonus wallet to forfeit; a main-wallet card's money was never there.
+    const currentHoldsBonusWallet = currentActiveBonus != null && cardWageringWallet(currentActiveBonus.wageringWallet) === 'bonus'
+
     // One card per deposit: lock the new card's deposit cards and confirm it is still pending before the old card is
     // cancelled or anything moves. The old card does not count as taken when it is of the same deposit.
     const { depositRef } = await lockDepositCardForClaim(tx, {
@@ -321,6 +319,11 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
           ...(newBonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
         })
         .where(eq(bonusAwards.id, newBonusId))
+    }
+
+    // Wagering 0 (bonusZeroWagering.ts): the new Roll Over card is completed and released now, in this transaction.
+    if (!isInstantCash && completesOnActivation(switchDistributionType, newBonusWithCampaign.wageringReq)) {
+      await releaseZeroWageringCard(tx, { userId, tenant, awardId: newBonusId })
     }
 
     await cancelDepositSiblingCards(tx, { awardId: newBonusId, userId, depositRef })

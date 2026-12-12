@@ -33,7 +33,8 @@ describe('module access', () => {
     expect(moduleOfPath('/reporting/agents/performance')).toBe('agents')
     expect(moduleOfPath('/agents/')).toBe('agents')
     expect(moduleOfPath('/bonus-awards')).toBe('bonuses')
-    expect(moduleOfPath('/agent/referral')).toBe('referrals')
+    // An agent's link follows the agents switch, as signup through it does (owner 2026-12-12).
+    expect(moduleOfPath('/agent/referral')).toBe('agents')
     expect(moduleOfPath('/agent')).toBe(null)
     expect(moduleOfPath('/bets')).toBe(null)
     expect(moduleOfPath('/reporting/pnl')).toBe(null)

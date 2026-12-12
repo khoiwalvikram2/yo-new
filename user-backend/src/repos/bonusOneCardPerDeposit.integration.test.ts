@@ -42,7 +42,8 @@ async function card(tx: any, tenant: string, userId: number, o: CardOpts) {
   const campaignId = o.campaignId ?? (await campaign(tx, tenant, { distributionType: o.distributionType ?? 'roll_over' })).id
   const [award] = await tx.insert(t.bonusAwards).values({
     userId, campaignId, domain: 'casino', type: 'deposit', status: o.status ?? 'pending', amount: o.amount ?? '100',
-    wageringReq: '0', currentWagering: '0', distributionType: o.distributionType ?? 'roll_over', triggerAmount: '1000', depositRef: o.ref,
+    // Wagering to do: a Roll Over card with none completes on activation (bonusActivationHygiene test).
+    wageringReq: '500', currentWagering: '0', distributionType: o.distributionType ?? 'roll_over', triggerAmount: '1000', depositRef: o.ref,
   }).returning()
   return award
 }

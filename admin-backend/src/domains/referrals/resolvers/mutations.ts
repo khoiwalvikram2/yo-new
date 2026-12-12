@@ -175,8 +175,10 @@ export const referralsMutationResolvers = {
   },
 
   generateReferralLink: async (_: unknown, args: unknown, ctx: any) => {
-    // An agent reaches this without a referrals permission (the map's exemption), so the switch is checked here.
-    assertModuleOn(ctx, 'referrals')
+    // An agent, and an admin on an agent's profile, reach this without a referrals permission (the map's exemption),
+    // so the switch is checked here. An agent's link belongs to the agents module, as signup through it does (owner,
+    // 2026-12-12); any other link is the referral program's.
+    assertModuleOn(ctx, (args as { agentId?: unknown } | null)?.agentId ? 'agents' : 'referrals')
     try {
       const { userId, agentId, code, utmParams } = z.object({
         userId: z.string().optional(),
