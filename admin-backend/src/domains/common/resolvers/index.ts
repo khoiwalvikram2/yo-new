@@ -740,6 +740,7 @@ export const commonResolvers = {
         startDate: c.startDate ? (c.startDate instanceof Date ? c.startDate.toISOString() : c.startDate) : null,
         endDate: c.endDate ? (c.endDate instanceof Date ? c.endDate.toISOString() : c.endDate) : null,
         expiryBonusDays: c.expiryBonusDays ?? null,
+        wageringWallet: c.wageringWallet === 'main' ? 'main' : 'bonus',
         directSubType: c.directSubType ? String(c.directSubType) : null,
         createdAt: (campaign.createdAt as Date).toISOString(),
         updatedAt: (campaign.updatedAt as Date).toISOString(),

@@ -74,6 +74,7 @@ import { ensureWallet, findUserById } from './userRepo.js'
 import { activateBonusAwardCore } from '@shared/services/bonusAwardActivation.js'
 import { switchBonusAwardCore } from '@shared/services/bonusAwardSwitch.js'
 import { BONUS_EXPIRED_MESSAGE, bonusAwardExpiresAt, expireOverdueBonusAwards } from '@shared/services/bonusExpiry.js'
+import { cardWageringWallet } from '@shared/services/bonusWageringWallet.js'
 import { USAGE_LIMIT_IGNORED_STATUSES } from '@shared/services/bonusService.js'
 import { nanoid } from 'nanoid'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
@@ -135,6 +136,8 @@ export function getTransactionTypeFromMeta(metaType: string | undefined, ledgerT
     withdrawal_refund: 'Withdrawal Refund',
     bonus: 'Bonus Credit',
     bonus_release: 'Bonus Release to Cash',
+    // A main-wallet Roll Over card's bonus amount paid into the main wallet when its wagering completed (bonusService.ts).
+    bonus_main_wallet_release: 'Bonus Release to Cash',
     bonus_instant_cash: 'Instant Cash',
     bonus_instant_cash_transfer: 'Bonus to Cash Transfer',
     bonus_to_cash: 'Bonus to Cash',
@@ -2298,6 +2301,7 @@ export async function getBonusAwards(userId: number, tenant: string) {
       activatedAt: bonusAwards.activatedAt,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
+      awardWageringWallet: bonusAwards.wageringWallet,
       // Campaign details
       campaignName: bonusCampaigns.name,
       campaignType: bonusCampaigns.type,
@@ -2376,6 +2380,9 @@ export async function getBonusAwards(userId: number, tenant: string) {
 
     const depositAmount =
       row.triggerAmount != null ? Number(row.triggerAmount) : null
+    // The card's own snapshot (migration 0026): null = 'bonus'. A main card's wageringAmount is its wagering_req
+    // (deposit x wagering), read as stored like every card's.
+    const wageringWallet = cardWageringWallet(row.awardWageringWallet)
 
     return {
       id: String(row.id),
@@ -2407,6 +2414,7 @@ export async function getBonusAwards(userId: number, tenant: string) {
         depositConditionAmount: row.campaignDepositConditionAmount != null ? Number(row.campaignDepositConditionAmount) : undefined,
         releaseType: (row.awardReleaseType ?? row.campaignReleaseType) ?? undefined,
         expiryBonusDays: row.campaignExpiryBonusDays ?? undefined,
+        wageringWallet,
       } : null,
       distributionType: (row.awardDistributionType ?? row.campaignDistributionType) ?? undefined,
       domain: row.domain,
@@ -2415,6 +2423,8 @@ export async function getBonusAwards(userId: number, tenant: string) {
       depositRef: row.depositRef ?? null,
       // When the card was activated (the player site shows which card of a deposit was taken); null if never.
       activatedAt: row.activatedAt?.toISOString?.() ?? null,
+      // Which wallet's stakes count toward the card: 'main' or 'bonus' (Wagering Wallet, bonusWageringWallet.ts).
+      wageringWallet,
     }
   })
 }
@@ -2433,7 +2443,9 @@ export async function getActiveCasinoBonusAwardId(
         eq(bonusAwards.userId, userId),
         eq(bonusCampaigns.tenant, tenant),
         eq(bonusAwards.status, 'active'),
-        or(eq(bonusAwards.domain, 'casino'), eq(bonusAwards.domain, 'global'))
+        or(eq(bonusAwards.domain, 'casino'), eq(bonusAwards.domain, 'global')),
+        // A main-wallet card has no money in the bonus wallet: a bonus-wallet game session never belongs to it.
+        or(isNull(bonusAwards.wageringWallet), eq(bonusAwards.wageringWallet, 'bonus'))
       )
     )
     .limit(1)
@@ -2481,6 +2493,7 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       activatedAt: bonusAwards.activatedAt,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
+      awardWageringWallet: bonusAwards.wageringWallet,
       campaignName: bonusCampaigns.name,
       campaignDistributionType: bonusCampaigns.distributionType,
       campaignAmountType: bonusCampaigns.amountType,
@@ -2525,6 +2538,7 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       expiryBonusDays: row.campaignExpiryBonusDays ?? undefined,
       depositRef: row.depositRef ?? null,
       activatedAt: row.activatedAt?.toISOString?.() ?? null,
+      wageringWallet: cardWageringWallet(row.awardWageringWallet),
     }
   })
 }
@@ -3340,13 +3354,14 @@ export async function claimBonusAward(userId: number, tenant: string) {
 }
 
 export async function forfeitBonusAward(userId: number, tenant: string) {
-  // Forfeit only the active bonus and set bonus wallet to 0
+  // Forfeit only the active bonus and set bonus wallet to 0 (a main-wallet card: status only, see below)
   const activeAward = await db
     .select({
       id: bonusAwards.id,
       amount: bonusAwards.amount,
       currency: bonusAwards.currency,
       campaignId: bonusAwards.campaignId,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .where(
@@ -3362,8 +3377,10 @@ export async function forfeitBonusAward(userId: number, tenant: string) {
     return getBonusAwards(userId, tenant)
   }
 
+  // A main-wallet card's money was never in the bonus wallet (Wagering Wallet 'main'): forfeiting it moves nothing.
+  const holdsBonusWallet = cardWageringWallet(activeAward.wageringWallet) === 'bonus'
   const wallet = await ensureWallet(userId, tenant)
-  const currentBonusBalance = Number(wallet.bonus || 0)
+  const currentBonusBalance = holdsBonusWallet ? Number(wallet.bonus || 0) : 0
 
   await db.transaction(async (tx) => {
     if (currentBonusBalance > 0) {

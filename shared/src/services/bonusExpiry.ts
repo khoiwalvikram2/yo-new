@@ -3,6 +3,7 @@ import { and, asc, eq, gte, sql, type SQL } from 'drizzle-orm'
 import { bonusAwards, bonusCampaigns, ledgerEntries, wallets } from '../db/schema.js'
 import { requireDb, type SharedDb } from '../db/registry.js'
 import { createWalletLedgerEntry } from './walletLedgerService.js'
+import { cardWageringWallet } from './bonusWageringWallet.js'
 
 /**
  * Bonus cards expire (client spec, owner approved 2026-12-12).
@@ -17,7 +18,8 @@ import { createWalletLedgerEntry } from './walletLedgerService.js'
  *    (remark BONUS_EXPIRED_BEFORE_WAGERING_REMARK) and the player loses the bonus money still left: wallets.bonus is
  *    set to 0, as forfeitBonusAward does (a player has one active card at a time, so the bonus wallet is this card's),
  *    with a ledger_entries debit (meta.type bonus_expired) and a wallet_ledger row (category bonus_expired). Cash is
- *    never touched. An active card with wagering_req 0 has no wagering left and is not expired.
+ *    never touched. An active card with wagering_req 0 has no wagering left and is not expired. A main-wallet card
+ *    (Wagering Wallet 'main', bonusWageringWallet.ts) only becomes expired: its money was never in the bonus wallet.
  *
  * Safe to run twice and concurrently. The pending cards are expired by one UPDATE whose WHERE re-checks the status
  * (Postgres re-evaluates it on a row a concurrent claim changed). Each active card is expired in its own transaction
@@ -160,6 +162,7 @@ async function expireActiveAward(
       wageringReq: string | null
       awardedAt: Date | null
       expiryBonusDays: number | null
+      wageringWallet: string | null
     }[] = await tx
       .select({
         id: bonusAwards.id,
@@ -170,6 +173,7 @@ async function expireActiveAward(
         wageringReq: bonusAwards.wageringReq,
         awardedAt: bonusAwards.awardedAt,
         expiryBonusDays: bonusCampaigns.expiryBonusDays,
+        wageringWallet: bonusAwards.wageringWallet,
       })
       .from(bonusAwards)
       .innerJoin(bonusCampaigns, eq(bonusCampaigns.id, bonusAwards.campaignId))
@@ -182,7 +186,9 @@ async function expireActiveAward(
     if (!(Number(award.currentWagering ?? 0) < Number(award.wageringReq ?? 0))) return null
     if (!isBonusAwardPastExpiry(award.awardedAt, award.expiryBonusDays, now)) return null
 
-    const bonusLeft = wallet ? Math.max(0, Number(wallet.bonus ?? 0)) : 0
+    // A main-wallet card's money was never in the bonus wallet (bonusWageringWallet.ts): it only becomes expired.
+    const holdsBonusWallet = cardWageringWallet(award.wageringWallet) === 'bonus'
+    const bonusLeft = wallet && holdsBonusWallet ? Math.max(0, Number(wallet.bonus ?? 0)) : 0
     if (wallet && bonusLeft > 0) {
       await tx.update(wallets).set({ bonus: '0' }).where(eq(wallets.id, wallet.id))
       await tx.insert(ledgerEntries).values({

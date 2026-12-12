@@ -90,6 +90,17 @@ enum ReleaseType {
   total_bonus_wallet
 }
 
+"""
+Which wallet's stakes count toward a Roll Over bonus card. bonus: bonus-wallet stakes, as before (every campaign and
+card made before the setting). main: main (cash) wallet stakes placed after the card is activated; the card credits
+nothing on activation and pays only its bonus amount into the main wallet when wagering completes. main is allowed only
+for Roll Over Deposit and Daily First Deposit campaigns.
+"""
+enum WageringWallet {
+  bonus
+  main
+}
+
 type BonusCampaign {
   id: ID!
   tenant: String
@@ -119,6 +130,8 @@ type BonusCampaign {
   expiryBonusDays: Int
   depositRequired: Boolean
   releaseType: ReleaseType
+  """bonus or main (Roll Over Deposit / Daily First Deposit only); bonus for a campaign saved before the setting."""
+  wageringWallet: WageringWallet
   casinoGameIds: [ID!]
   matkaGameIds: [ID!]
   casinoGameWeights: JSON
@@ -190,6 +203,8 @@ type BonusAwardAdminRow {
   firstDepositRequired: Boolean
   firstDepositUnlocked: Boolean
   distributionType: DistributionType
+  """bonus or main; bonus for a card made before the setting."""
+  wageringWallet: WageringWallet
   """When an admin/agent last changed this card’s status (set status / activate / switch)."""
   statusUpdatedAt: String
   statusUpdatedByName: String
@@ -274,6 +289,8 @@ input BonusCampaignCreateInput {
   expiryBonusDays: Int
   depositRequired: Boolean
   releaseType: ReleaseType
+  """main is refused unless the campaign is a Roll Over Deposit or Daily First Deposit. Omitted: bonus on create; on update the stored value, or bonus when the edited campaign can no longer have main."""
+  wageringWallet: WageringWallet
 }
 
 input BonusCampaignUpdateInput {
@@ -304,6 +321,8 @@ input BonusCampaignUpdateInput {
   expiryBonusDays: Int
   depositRequired: Boolean
   releaseType: ReleaseType
+  """main is refused unless the campaign is a Roll Over Deposit or Daily First Deposit. Omitted: bonus on create; on update the stored value, or bonus when the edited campaign can no longer have main."""
+  wageringWallet: WageringWallet
 }
 
 input CasinoGameBundleInput {

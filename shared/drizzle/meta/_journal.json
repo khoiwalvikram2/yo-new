@@ -183,6 +183,13 @@
       "when": 1793404800009,
       "tag": "0025_bonus_awards_activated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793404800010,
+      "tag": "0026_bonus_wagering_wallet",
+      "breakpoints": true
     }
   ]
 }

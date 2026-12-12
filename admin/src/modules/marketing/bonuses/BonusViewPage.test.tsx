@@ -60,6 +60,22 @@ test('campaign details retain date, distribution, amount and tenant currency sem
   assert.deepEqual(calls[0], { name: 'GetBonusCampaign', variables: { id: '42' } })
   fireEvent.click(screen.getByRole('button', { name: 'Edit' })); assert.ok(screen.getByText('Edit campaign'))
 })
+test('roll-over campaigns show their wagering wallet; Main Wallet has no release type', async () => {
+  // A campaign saved before the wallet existed reads as Bonus Wallet and keeps its release type.
+  mount(); await screen.findByRole('heading', { name: 'Weekend reload rewards', level: 1 })
+  assert.ok(screen.getByText('Wagering Wallet')); assert.ok(screen.getByText('Bonus Wallet'))
+  assert.ok(screen.getByText('Release Type')); assert.ok(screen.getByText('Total Amount in Bonus Wallet'))
+
+  cleanup(); state = { campaign: { ...cloneCampaign(), wageringWallet: 'main' } }; mount()
+  await screen.findByRole('heading', { name: 'Weekend reload rewards', level: 1 })
+  assert.ok(screen.getByText('Main Wallet'))
+  assert.equal(screen.queryByText('Release Type'), null); assert.equal(screen.queryByText('Total Amount in Bonus Wallet'), null)
+  assert.ok(screen.getByText('3.00x'), 'the wagering multiplier stays')
+
+  cleanup(); state = { campaign: { ...cloneCampaign(), distributionType: 'instant_otp', wageringWallet: 'main' } }; mount()
+  await screen.findByRole('heading', { name: 'Weekend reload rewards', level: 1 })
+  assert.equal(screen.queryByText('Wagering Wallet'), null); assert.equal(screen.queryByText('Main Wallet'), null)
+})
 test('not-found and load error states stay actionable; sports campaigns omit unsupported game tabs', async () => {
   state.campaign = null; mount(); await screen.findByText('Campaign not found')
   fireEvent.click(screen.getByRole('link', { name: 'Back to List' })); assert.ok(screen.getByText('Bonus list'))

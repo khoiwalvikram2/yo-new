@@ -18,6 +18,7 @@ import { NumberField } from '@/ui/components/NumberField'
 import { Textarea } from '@/ui/components/Textarea'
 import { Notice } from '@/ui/components/Notice'
 import { useForm } from '@/ui/form/useForm'
+import { wageringWalletLabel } from '@/modules/marketing/bonuses/bonusCreateModel'
 import styles from '../PlayerProfile.module.css'
 
 const PLAYER_BONUSES_QUERY = gql`
@@ -69,6 +70,7 @@ const PLAYER_BONUSES_QUERY = gql`
         expiryBonusDays
         depositRequired
         releaseType
+        wageringWallet
         distributedAt
         createdAt
         updatedAt
@@ -87,7 +89,7 @@ const GRANT_PLAYER_BONUS = gql`
   }
 `
 
-interface Campaign { id: string; name: string; domain: string; type: string; status: string; currency: string; budgetNumeric?: number; codeMode?: string; amount?: number; percentage?: number; wagering?: number; distributionType?: string; depositConditionAmount?: number; usagePerPlayer?: number; numberOfPlayers?: number; expiryBonusDays?: number; validFrom?: string; validTo?: string; startDate?: string; endDate?: string; distributedAt?: string; depositRequired?: boolean; releaseType?: string; directSubType?: string; createdAt: string; updatedAt: string; limitsJson?: Record<string, unknown>; rulesJson?: Record<string, unknown> }
+interface Campaign { id: string; name: string; domain: string; type: string; status: string; currency: string; budgetNumeric?: number; codeMode?: string; amount?: number; percentage?: number; wagering?: number; distributionType?: string; depositConditionAmount?: number; usagePerPlayer?: number; numberOfPlayers?: number; expiryBonusDays?: number; validFrom?: string; validTo?: string; startDate?: string; endDate?: string; distributedAt?: string; depositRequired?: boolean; releaseType?: string; wageringWallet?: string | null; directSubType?: string; createdAt: string; updatedAt: string; limitsJson?: Record<string, unknown>; rulesJson?: Record<string, unknown> }
 interface PlayerBonus { id: string; campaignId: string; name: string; type: string; domain: string; amount: number; currency: string; status: string; distributionType?: string | null; wageringCompleted?: number; wageringRequirement?: number; triggerAmount?: number; firstDepositRequired?: boolean; firstDepositUnlocked?: boolean; grantedAt: string; completedAt?: string; expiresAt?: string; campaign?: Campaign }
 const grantSchema = z.object({ bonusType: z.string().min(1, 'Select type'), amount: z.number().min(0.01, 'Must be positive').nullable().refine((value) => value != null, 'Enter amount'), currency: z.string(), reason: z.string() })
 // This existing workflow is intentionally unavailable in the production navigation.
@@ -154,6 +156,9 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
     if (campaign.percentage != null) items.push({ term: 'Percentage', value: `${campaign.percentage}%` })
     if (campaign.wagering != null) items.push({ term: 'Wagering', value: `${campaign.wagering}x` })
     if (campaign.distributionType) items.push({ term: 'Distribution', value: getDistributionLabel(campaign.distributionType) })
+    // A roll-over is wagered from the bonus or the main wallet; a campaign saved before the choice existed is the bonus wallet.
+    const mainWallet = campaign.distributionType === 'roll_over' && campaign.wageringWallet === 'main'
+    if (campaign.distributionType === 'roll_over') items.push({ term: 'Wagering wallet', value: wageringWalletLabel(campaign.wageringWallet) })
     if (campaign.depositConditionAmount != null) items.push({ term: 'Min deposit', value: formatAmount(campaign.depositConditionAmount, campaign.currency) })
     if (campaign.usagePerPlayer != null) items.push({ term: 'Usage per player', value: campaign.usagePerPlayer })
     if (campaign.numberOfPlayers != null) items.push({ term: 'Max players', value: campaign.numberOfPlayers })
@@ -164,7 +169,8 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
     if (campaign.endDate) items.push({ term: 'End date', value: formatDate(campaign.endDate, 'dd MMM yyyy') })
     if (campaign.distributedAt) items.push({ term: 'Distributed at', value: formatDateTime(campaign.distributedAt, 'dd MMM yyyy HH:mm') })
     items.push({ term: 'Deposit required', value: campaign.depositRequired ? 'Yes' : 'No' })
-    if (campaign.releaseType) items.push({ term: 'Release type', value: String(campaign.releaseType).replace(/_/g, ' ') })
+    // The main wallet pays the bonus there when wagering is done, so it has no release type.
+    if (campaign.releaseType && !mainWallet) items.push({ term: 'Release type', value: String(campaign.releaseType).replace(/_/g, ' ') })
     if (campaign.directSubType) items.push({ term: 'Direct sub-type', value: campaign.directSubType })
     items.push({ term: 'Created', value: formatDateTime(campaign.createdAt, 'dd MMM yyyy HH:mm') }, { term: 'Updated', value: formatDateTime(campaign.updatedAt, 'dd MMM yyyy HH:mm') })
     return <div className={styles.detail}><DescriptionList.Section title="Campaign details"><DescriptionList items={items} /></DescriptionList.Section>

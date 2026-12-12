@@ -4,6 +4,7 @@ import { bonusAwards, bonusCampaigns, depositRequests, ledgerEntries, wallets } 
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { assertPlayerMayReceiveBonus, type BonusActivationWalletRow } from './bonusAwardActivation.js'
 import { cancelDepositSiblingCards, lockDepositCardForClaim } from './bonusDepositCards.js'
+import { cardWageringWallet } from './bonusWageringWallet.js'
 
 export type SwitchBonusAwardCoreDeps = {
   newBonusId: number
@@ -18,7 +19,8 @@ export type SwitchBonusAwardCoreDeps = {
 }
 
 /**
- * Cancels current active bonus (zeros bonus wallet) and activates the pending card.
+ * Cancels current active bonus (zeros bonus wallet, unless it is a main-wallet card, whose money was never there) and
+ * activates the pending card (a main-wallet card credits nothing on activation, bonusWageringWallet.ts).
  * Matches user-backend `switchBonusAward`. One card per deposit (bonusDepositCards.ts): the same transaction cancels
  * the other pending cards of the new card's deposit, and refuses a card that is no longer pending once its deposit's
  * cards are locked, leaving the active card as it was.
@@ -37,11 +39,17 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
       amount: bonusAwards.amount,
       currency: bonusAwards.currency,
       campaignId: bonusAwards.campaignId,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .where(and(eq(bonusAwards.userId, userId), eq(bonusAwards.status, 'active')))
     .limit(1)
-    .then((rows: { id: number; amount: string | null; currency: string | null; campaignId: number }[]) => rows[0])
+    .then(
+      (rows: { id: number; amount: string | null; currency: string | null; campaignId: number; wageringWallet: string | null }[]) =>
+        rows[0],
+    )
+  // Only a bonus-wallet card has money in the bonus wallet to forfeit; a main-wallet card's money was never there.
+  const currentHoldsBonusWallet = currentActiveBonus != null && cardWageringWallet(currentActiveBonus.wageringWallet) === 'bonus'
 
   const newBonusWithCampaign = await (db as any)
     .select({
@@ -56,6 +64,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
       distributionTypeCampaign: bonusCampaigns.distributionType,
       expiryBonusDays: bonusCampaigns.expiryBonusDays,
       awardedAt: bonusAwards.awardedAt,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, and(eq(bonusCampaigns.id, bonusAwards.campaignId), eq(bonusCampaigns.tenant, tenant)))
@@ -75,6 +84,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
           distributionTypeCampaign: string | null
           expiryBonusDays: unknown
           awardedAt: Date | null
+          wageringWallet: string | null
         }[],
       ) => rows[0],
     )
@@ -151,7 +161,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
         .set({ status: 'cancelled', completedAt: new Date() })
         .where(eq(bonusAwards.id, currentActiveBonus.id))
 
-      if (currentBonusBalance > 0) {
+      if (currentHoldsBonusWallet && currentBonusBalance > 0) {
         await tx
           .update(wallets)
           .set({ bonus: '0' })
@@ -194,8 +204,19 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
     const switchDistributionType =
       newBonusWithCampaign.distributionTypeAward ?? newBonusWithCampaign.distributionTypeCampaign
     const isInstantCash = switchDistributionType === 'instant_cash'
+    const isMainWalletCard = !isInstantCash && cardWageringWallet(newBonusWithCampaign.wageringWallet) === 'main'
 
-    if (isInstantCash) {
+    if (isMainWalletCard) {
+      // A main-wallet card credits nothing on activation (bonusWageringWallet.ts): active and stamped only.
+      await tx
+        .update(bonusAwards)
+        .set({
+          status: 'active',
+          activatedAt: new Date(),
+          ...(newBonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
+        })
+        .where(eq(bonusAwards.id, newBonusId))
+    } else if (isInstantCash) {
       const currentCash = Number(wallet.cash || 0)
       const newCash = currentCash + newBonusAmount
       const exposure = Number(wallet.exposure ?? 0)
@@ -254,7 +275,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
         })
         .where(eq(bonusAwards.id, newBonusId))
     } else {
-      const bonusBalanceAfterForfeit = currentActiveBonus && currentBonusBalance > 0 ? 0 : currentBonusBalance
+      const bonusBalanceAfterForfeit = currentHoldsBonusWallet && currentBonusBalance > 0 ? 0 : currentBonusBalance
       const newBonusBalance = bonusBalanceAfterForfeit + newBonusAmount
 
       await tx

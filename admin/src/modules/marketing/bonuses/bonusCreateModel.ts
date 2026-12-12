@@ -29,6 +29,7 @@ const DISTRIBUTION_TYPES = ['instant_otp', 'instant_cash', 'roll_over'] as const
 const AMOUNT_TYPES = ['fixed', 'percentage'] as const
 const DEPOSIT_CONDITION_TYPES = ['greater_than', 'equal_to'] as const
 const RELEASE_TYPES = ['bonus_amount_only', 'total_bonus_wallet'] as const
+export const WAGERING_WALLETS = ['bonus', 'main'] as const
 
 export type BonusType = (typeof ALL_BONUS_TYPES)[number]
 export type OfferedBonusType = (typeof OFFERED_BONUS_TYPES)[number]
@@ -37,6 +38,36 @@ export type DistributionType = (typeof DISTRIBUTION_TYPES)[number]
 export type AmountType = (typeof AMOUNT_TYPES)[number]
 export type DepositConditionType = (typeof DEPOSIT_CONDITION_TYPES)[number]
 export type ReleaseType = (typeof RELEASE_TYPES)[number]
+export type WageringWallet = (typeof WAGERING_WALLETS)[number]
+
+/* Select Wagering Wallet (owner 2026-12-12). A Roll Over bonus is wagered either from the bonus wallet
+ * (as every roll-over always was) or from the main wallet: the player wagers deposit amount × wagering
+ * there and the bonus is paid to the main wallet when that is done, so no release type applies. Only
+ * the deposit families can choose; every other type that rolls over is held on the bonus wallet. */
+export const WAGERING_WALLET_OPTIONS: ReadonlyArray<{ value: WageringWallet; label: string }> = [
+  { label: 'Main Wallet', value: 'main' },
+  { label: 'Bonus Wallet', value: 'bonus' },
+]
+
+/** Main Wallet or Bonus Wallet; anything else (an older campaign's null) reads as the bonus wallet. */
+export function wageringWalletLabel(wallet: string | null | undefined): string {
+  return wallet === 'main' ? 'Main Wallet' : 'Bonus Wallet'
+}
+
+/** Whether a bonus type may choose its wagering wallet (Deposit and First Day First Time Deposit only). */
+export function canChooseWageringWallet(bonusType: string): boolean {
+  return bonusType === 'deposit' || bonusType === 'daily_first_deposit'
+}
+
+/** The wallet a campaign really uses: the held choice for a deposit family, the bonus wallet otherwise. */
+export function effectiveWageringWallet(bonusType: string, wallet: string | undefined): WageringWallet {
+  return canChooseWageringWallet(bonusType) && wallet === 'main' ? 'main' : 'bonus'
+}
+
+export const BONUS_WALLET_WAGERING_HELP = 'Multiplier for bonus amount. wagering_required = bonus_amount × wagering'
+export const MAIN_WALLET_WAGERING_HELP =
+  'Player wagers deposit amount × this from the main wallet; the bonus is paid to the main wallet when done.'
+export const LOCKED_WAGERING_WALLET_HELP = 'Main Wallet is only for Deposit and First Day First Time Deposit bonuses.'
 
 /* The legacy form seeded `status: 'draft'` but rendered no status or budget control, so its
  * serializer's `values.status || 'draft'` and `values.budgetNumeric || 0` always produced these.
@@ -64,6 +95,7 @@ const bonusCreateBaseSchema = z.object({
   expiryBonusDays: z.number().nullable(),
   depositRequired: z.boolean(),
   releaseType: z.enum(['', ...RELEASE_TYPES]),
+  wageringWallet: z.enum(WAGERING_WALLETS),
 })
 
 export type BonusCreateValues = z.infer<typeof bonusCreateBaseSchema>
@@ -130,19 +162,28 @@ export interface BonusCreateVisibility {
   showDepositRequired: boolean
   showDepositConditions: boolean
   showWagering: boolean
+  /** Select Wagering Wallet: shown under Roll Over. */
+  showWageringWallet: boolean
+  /** The wallet shows Bonus Wallet, disabled: the type cannot choose (canChooseWageringWallet). */
+  wageringWalletLocked: boolean
   showReleaseType: boolean
   showAmountType: boolean
   showAmount: boolean
   showPercentage: boolean
 }
 
-/** Which controls the legacy page mounted for these values (its JSX conditions, verbatim). */
+/**
+ * Which controls the legacy page mounted for these values (its JSX conditions, verbatim), plus the
+ * wagering wallet. A caller that passes no wallet reads as the bonus wallet.
+ */
 export function getBonusCreateVisibility(values: Pick<
   BonusCreateValues,
   'amountType' | 'bonusType' | 'distributionType'
->): BonusCreateVisibility {
+> & Partial<Pick<BonusCreateValues, 'wageringWallet'>>): BonusCreateVisibility {
   const { bonusType, distributionType } = values
   const isLosingBonus = bonusType === 'losing_bonus'
+  const isRollOver = distributionType === 'roll_over'
+  const mainWallet = effectiveWageringWallet(bonusType, values.wageringWallet) === 'main'
   const hideUsagePerPlayer = bonusType === 'signup' || bonusType === 'direct_amount'
   const showAmountType = bonusType !== 'signup'
     && bonusType !== 'direct_amount'
@@ -159,11 +200,14 @@ export function getBonusCreateVisibility(values: Pick<
     showDepositConditions: bonusType === 'deposit'
       || bonusType === 'referral_deposit'
       || bonusType === 'daily_first_deposit',
-    showWagering: distributionType === 'roll_over'
+    showWagering: isRollOver
       || isLosingBonus
       || bonusType === 'special',
-    // Losing Bonus always reaches this through its forced Roll Over (bonusTypeChangePatch).
-    showReleaseType: distributionType === 'roll_over',
+    // Losing Bonus always reaches these through its forced Roll Over (bonusTypeChangePatch).
+    showWageringWallet: isRollOver,
+    wageringWalletLocked: !canChooseWageringWallet(bonusType),
+    // The main wallet pays the bonus there when wagering is done, so it has no release type.
+    showReleaseType: isRollOver && !mainWallet,
     showAmountType,
     showAmount: watchedAmountType === 'fixed'
       || bonusType === 'signup'
@@ -320,20 +364,23 @@ export function createBonusInitialValues(currency = ''): BonusCreateValues {
     expiryBonusDays: null,
     depositRequired: false,
     releaseType: '',
+    wageringWallet: 'bonus',
   }
 }
 
 /**
  * The legacy bonus-type effect, applied in the same update as the type itself: Signup and Direct
  * force a fixed amount; Losing Bonus forces Roll Over, a percentage and, unless one is already held,
- * the Bonus Amount Only release. No other value is touched or cleared.
+ * the Bonus Amount Only release. A type that cannot choose its wagering wallet is put back on the
+ * bonus wallet. No other value is touched or cleared.
  */
 export function bonusTypeChangePatch(
   values: Pick<BonusCreateValues, 'releaseType'>,
   bonusType: BonusType,
 ): Partial<BonusCreateValues> {
+  const wallet: Partial<BonusCreateValues> = canChooseWageringWallet(bonusType) ? {} : { wageringWallet: 'bonus' }
   if (bonusType === 'signup' || bonusType === 'direct_amount') {
-    return { bonusType, amountType: 'fixed' }
+    return { bonusType, amountType: 'fixed', ...wallet }
   }
   if (bonusType === 'losing_bonus') {
     return {
@@ -341,9 +388,10 @@ export function bonusTypeChangePatch(
       distributionType: 'roll_over',
       amountType: 'percentage',
       releaseType: values.releaseType || 'bonus_amount_only',
+      ...wallet,
     }
   }
-  return { bonusType }
+  return { bonusType, ...wallet }
 }
 
 export interface BonusCampaignCreateInput {
@@ -367,6 +415,7 @@ export interface BonusCampaignCreateInput {
   expiryBonusDays?: number
   depositRequired?: boolean
   releaseType?: ReleaseType
+  wageringWallet?: WageringWallet
 }
 
 /** A hidden control contributes nothing, exactly as an unmounted antd field was absent from onFinish. */
@@ -391,6 +440,8 @@ export function serializeBonusCreate(values: BonusCreateValues): BonusCampaignCr
   const bonusType = values.bonusType as BonusType
   const distributionType = optionalChoice(values.distributionType)
   const amount = optionalNumber(mounted(visibility.showAmount, values.amount))
+  const rollsOver = distributionType === 'roll_over' || isLosingBonus
+  const wageringWallet = effectiveWageringWallet(bonusType, values.wageringWallet)
 
   return {
     name: values.campaignName,
@@ -422,11 +473,14 @@ export function serializeBonusCreate(values: BonusCreateValues): BonusCampaignCr
       ? { expiryBonusDays: Math.floor(values.expiryBonusDays) }
       : {}),
     ...(bonusType === 'signup' ? { depositRequired: values.depositRequired } : {}),
-    ...(distributionType === 'roll_over' || isLosingBonus
+    // The main wallet has no release type; the bonus wallet keeps the legacy default.
+    ...(rollsOver && wageringWallet === 'bonus'
       ? {
           releaseType: optionalChoice(mounted(visibility.showReleaseType, values.releaseType))
             || 'bonus_amount_only',
         }
       : {}),
+    // Only a roll-over has a wagering wallet; otherwise it is hidden and, like every hidden control, left out.
+    ...(rollsOver ? { wageringWallet } : {}),
   }
 }

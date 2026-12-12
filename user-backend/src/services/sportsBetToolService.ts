@@ -575,7 +575,9 @@ export async function toolSettleSportsBet(input: {
     if (step.postBonus) {
       const { updateBonusWagering } = await import('@shared/services/bonusService.js')
       try {
-        await updateBonusWagering(step.postBonus.userId, step.postBonus.tenant, step.postBonus.betAmount, 'sports', undefined, 'cash')
+        await updateBonusWagering(step.postBonus.userId, step.postBonus.tenant, step.postBonus.betAmount, 'sports', undefined, 'cash', undefined, {
+          placedAt: step.postBonus.placedAt,
+        })
       } catch {
         /* non-fatal */
       }

@@ -349,6 +349,8 @@ type BonusCampaignDetails {
   depositConditionAmount: Float
   releaseType: String
   expiryBonusDays: Int
+  "Roll Over wagering wallet of the card: 'main' (main-wallet stakes count, bonus paid to the main wallet on completion) or 'bonus'."
+  wageringWallet: String
 }
 
 type BonusItem {
@@ -382,6 +384,13 @@ type BonusItem {
   expiresAt, or an active card whose wagering was not complete by expiresAt (its bonus money left was removed).
   """
   activatedAt: String
+  """
+  Which wallet's stakes count toward the card's wagering: 'bonus' (credited to the bonus wallet on activation) or
+  'main' (nothing credited on activation; main-wallet stakes placed after activation count; wageringAmount is deposit
+  x wagering; on completion the bonus amount is paid into the main wallet). Never null: cards before 2026-12-12 are
+  'bonus'.
+  """
+  wageringWallet: String
 }
 
 type BonusResponse {
@@ -414,6 +423,8 @@ type BonusHistoryItem {
   depositRef: String
   "When the card was activated (see BonusItem.activatedAt); null for a card never activated."
   activatedAt: String
+  "'main' or 'bonus' (see BonusItem.wageringWallet)."
+  wageringWallet: String
 }
 
 type BonusHistoryResponse {

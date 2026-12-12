@@ -21,10 +21,15 @@ import { TextField } from '@/ui/components/TextField'
 import { toast } from '@/ui/components/toast'
 import { useForm } from '@/ui/form/useForm'
 import {
+  BONUS_WALLET_WAGERING_HELP,
+  LOCKED_WAGERING_WALLET_HELP,
+  MAIN_WALLET_WAGERING_HELP,
   OFFERED_BONUS_TYPES,
+  WAGERING_WALLET_OPTIONS,
   bonusCreateSchema,
   bonusTypeChangePatch,
   createBonusInitialValues,
+  effectiveWageringWallet,
   getBonusCreateVisibility,
   serializeBonusCreate,
   withRetainedOption,
@@ -35,6 +40,7 @@ import {
   type DepositConditionType,
   type DistributionType,
   type ReleaseType,
+  type WageringWallet,
 } from './bonusCreateModel'
 import styles from './BonusCreatePage.module.css'
 
@@ -222,6 +228,8 @@ function BonusCreatePageContent() {
   const distributionChoices = visibility.isLosingBonus
     ? LOSING_DISTRIBUTION_OPTIONS
     : withRetainedOption(distributionOptions(form.values.bonusType), form.values.distributionType)
+  // A type that cannot choose reads a disabled Bonus Wallet, the wallet its input always sends.
+  const walletInUse = effectiveWageringWallet(form.values.bonusType, form.values.wageringWallet)
   // Each legacy antd Row began a new line; the first visible control of the amount row does here.
   const amountStartsRow = !visibility.showAmountType && visibility.showAmount
   const percentageStartsRow = !visibility.showAmountType && !visibility.showAmount
@@ -235,6 +243,7 @@ function BonusCreatePageContent() {
   const depositConditionAmount = form.field('depositConditionAmount')
   const distributionType = form.field('distributionType')
   const wagering = form.field('wagering')
+  const wageringWallet = form.field('wageringWallet')
   const releaseType = form.field('releaseType')
   const amountType = form.field('amountType')
   const amount = form.field('amount')
@@ -380,12 +389,30 @@ function BonusCreatePageContent() {
               disabled={visibility.isLosingBonus}
               required={form.values.bonusType === 'special'}
             />
+            {visibility.showWageringWallet ? (
+              <Select
+                id={wageringWallet.id}
+                name={wageringWallet.name}
+                label="Select Wagering Wallet"
+                layout="stacked"
+                options={WAGERING_WALLET_OPTIONS}
+                value={walletInUse}
+                onChange={(value) => wageringWallet.onChange(value as WageringWallet)}
+                onBlur={wageringWallet.onBlur}
+                error={wageringWallet.error}
+                help={visibility.wageringWalletLocked ? LOCKED_WAGERING_WALLET_HELP : undefined}
+                disabled={visibility.wageringWalletLocked}
+                required={!visibility.wageringWalletLocked}
+              />
+            ) : null}
             {visibility.showWagering ? (
               <NumberField
                 {...wagering}
                 label="Wagering Requirement"
                 placeholder="e.g., 1.0, 2.0, 5.0"
-                help="Multiplier for bonus amount. wagering_required = bonus_amount × wagering"
+                help={visibility.showWageringWallet && walletInUse === 'main'
+                  ? MAIN_WALLET_WAGERING_HELP
+                  : BONUS_WALLET_WAGERING_HELP}
                 min={0}
                 step={0.1}
                 required

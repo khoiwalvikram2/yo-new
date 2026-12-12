@@ -1,5 +1,6 @@
 import { formatAmount, getDefaultLocale } from '@/lib/currency'
 import type { CurrencyCode } from '@/types'
+import type { WageringWallet } from './bonusHistoryRows'
 
 /** How the Bonus History page and its confirmations write a bonus's terms (client spec, owner 2026-12-12). */
 
@@ -10,6 +11,13 @@ const releaseTypeLabels: Record<string, string> = {
 
 export function releaseTypeLabel(type?: string | null): string {
   return type ? releaseTypeLabels[type] || type : '-'
+}
+
+/** A main-wallet card's release: only the bonus amount, straight into the main wallet (owner 2026-12-12). */
+export const MAIN_WALLET_RELEASE_LABEL = 'Paid to Main Wallet'
+
+export function wageringWalletLabel(wallet: WageringWallet): string {
+  return wallet === 'main' ? 'Main Wallet' : 'Bonus Wallet'
 }
 
 const positive = (value?: number | null) => typeof value === 'number' && Number.isFinite(value) && value > 0

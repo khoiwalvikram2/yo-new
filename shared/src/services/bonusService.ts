@@ -1,9 +1,16 @@
-import { and, eq, gte, lte, isNull, notInArray, or, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, lte, isNull, notInArray, or, sql } from 'drizzle-orm'
 import { bonusCampaigns, bonusAwards, wallets, ledgerEntries, users } from '../db/schema.js'
 import { appConfigs } from '../db/schema/appConfig.js'
 import type { InferSelectModel } from 'drizzle-orm'
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { resolveDb } from '../db/registry.js'
+import {
+  BONUS_MAIN_WALLET_RELEASE_META_TYPE,
+  MAIN_WAGERING_WALLET_NEEDS_DEPOSIT_MESSAGE,
+  cardWageringWallet,
+  mainWageringWalletAllowed,
+  type WageringWallet,
+} from './bonusWageringWallet.js'
 
 type BonusCampaign = InferSelectModel<typeof bonusCampaigns>
 type BonusAward = InferSelectModel<typeof bonusAwards>
@@ -305,8 +312,18 @@ export async function awardBonus(
       return { success: false, message: 'Invalid bonus amount' }
     }
 
+    // Wagering Wallet (migration 0026): a 'main' card needs deposit x wagering of main-wallet stakes; every other card
+    // (and a campaign stored 'main' whose type or distribution cannot have it) is a bonus-wallet card, bonus x wagering.
+    const wageringWallet: WageringWallet =
+      mainWageringWalletAllowed(campaign.type, campaign.distributionType) && cardWageringWallet(campaign.wageringWallet) === 'main'
+        ? 'main'
+        : 'bonus'
+    if (wageringWallet === 'main' && !(depositAmount != null && depositAmount > 0)) {
+      return { success: false, message: MAIN_WAGERING_WALLET_NEEDS_DEPOSIT_MESSAGE }
+    }
+
     // Calculate wagering requirement
-    const wageringReq = calculateWageringRequirement(campaign, bonusAmount)
+    const wageringReq = calculateWageringRequirement(campaign, wageringWallet === 'main' ? depositAmount! : bonusAmount)
 
     // Signup with deposit required: create pending award, do NOT credit - will unlock on first deposit
     const isSignupDepositRequired = campaign.type === 'signup' && campaign.depositRequired === true
@@ -339,6 +356,7 @@ export async function awardBonus(
       firstDepositRequired: firstDepositRequired || false,
       distributionType: campaign.distributionType ?? null,
       releaseType: campaign.releaseType ?? null,
+      wageringWallet,
     }
     if (depositAmount != null) {
       insertValues.triggerAmount = String(depositAmount)
@@ -706,6 +724,7 @@ export async function releaseRollOverBonusToCash(
       releaseTypeAward: bonusAwards.releaseType,
       releaseTypeCampaign: bonusCampaigns.releaseType,
       currency: bonusAwards.currency,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, eq(bonusCampaigns.id, bonusAwards.campaignId))
@@ -727,6 +746,18 @@ export async function releaseRollOverBonusToCash(
   const wageringReq = Number(row.wageringReq ?? 0)
   const currentWagering = Number(row.currentWagering ?? 0)
   if (wageringReq > 0 && currentWagering < wageringReq) return
+
+  // A main-wallet card never had money in the bonus wallet: pay its bonus amount into the main wallet, nothing else.
+  if (cardWageringWallet(row.wageringWallet) === 'main') {
+    await releaseMainWalletBonus(dbInstance, {
+      userId,
+      tenant,
+      awardId,
+      amount: Math.max(0, Number(row.amount ?? 0)),
+      currency: row.currency || 'INR',
+    })
+    return
+  }
 
   const wallet = await dbInstance
     .select()
@@ -873,14 +904,120 @@ export async function releaseRollOverBonusToCash(
 }
 
 /**
+ * Pays a completed main-wallet card's bonus amount into the player's main (cash) wallet (Wagering Wallet 'main',
+ * bonusWageringWallet.ts). One transaction (a savepoint when the caller is already in one): the wallet row is locked
+ * first (the order the bet paths and the expiry job take), then the card is claimed by an UPDATE that only matches
+ * while completed_at is null, the status is active or completed and the wagering is done, so a second release (the
+ * player's claim racing the automatic one, or a retried settlement) finds nothing to claim and pays nothing. The
+ * bonus wallet is never touched and the release type is ignored. Writes a ledger_entries credit of meta.type
+ * bonus_main_wallet_release and a cash wallet_ledger credit of category bonus_transfer (the bonus-to-cash category),
+ * and deducts the whitelabel credit as every bonus-to-cash release does.
+ */
+async function releaseMainWalletBonus(
+  dbInstance: any,
+  p: { userId: number; tenant: string; awardId: number; amount: number; currency: string },
+): Promise<void> {
+  await dbInstance.transaction(async (tx: any) => {
+    const [wallet]: { id: number; cash: string | null; exposure: string | null }[] = await tx
+      .select({ id: wallets.id, cash: wallets.cash, exposure: wallets.exposure })
+      .from(wallets)
+      .where(and(eq(wallets.userId, p.userId), eq(wallets.tenant, p.tenant)))
+      .limit(1)
+      .for('update')
+    if (!wallet) return
+
+    const claimed = await tx
+      .update(bonusAwards)
+      .set({ status: 'completed', completedAt: new Date() })
+      .where(
+        and(
+          eq(bonusAwards.id, p.awardId),
+          eq(bonusAwards.userId, p.userId),
+          isNull(bonusAwards.completedAt),
+          inArray(bonusAwards.status, ['active', 'completed']),
+          sql`coalesce(${bonusAwards.currentWagering}, 0) >= coalesce(${bonusAwards.wageringReq}, 0)`,
+        ),
+      )
+      .returning({ id: bonusAwards.id })
+    if (!Array.isArray(claimed) || claimed.length === 0) return
+
+    const amount = Math.max(0, p.amount)
+    if (amount <= 0) return
+    const cashBefore = Number(wallet.cash ?? 0)
+    const cashAfter = cashBefore + amount
+    const exposure = Number(wallet.exposure ?? 0)
+
+    await tx
+      .update(wallets)
+      .set({ cash: cashAfter.toFixed(2), updatedAt: new Date() })
+      .where(eq(wallets.id, wallet.id))
+    await tx.insert(ledgerEntries).values({
+      tenant: p.tenant,
+      walletId: wallet.id,
+      type: 'credit',
+      amount: amount.toFixed(2),
+      currency: p.currency,
+      balanceBefore: cashBefore.toFixed(2),
+      balanceAfter: cashAfter.toFixed(2),
+      meta: {
+        type: BONUS_MAIN_WALLET_RELEASE_META_TYPE,
+        remark: 'BONUS TO MAIN WALLET',
+        bonusAwardId: p.awardId,
+        currency: p.currency,
+        wageringWallet: 'main',
+      } as Record<string, unknown>,
+    })
+    await createWalletLedgerEntry(tx, {
+      tenant: p.tenant,
+      walletId: wallet.id,
+      userId: p.userId,
+      walletType: 'cash',
+      category: 'bonus_transfer',
+      direction: 'credit',
+      amount,
+      balanceBefore: Math.max(0, cashBefore - exposure),
+      balanceAfter: Math.max(0, cashAfter - exposure),
+      description: 'BONUS RELEASE (main wallet wagering complete)',
+      referenceType: 'bonus_award',
+      referenceId: String(p.awardId),
+      meta: { awardId: p.awardId, wageringWallet: 'main' },
+    })
+    const { deductWhitelabelCredit } = await import('./whitelabelCreditDeduct.js')
+    await deductWhitelabelCredit(tx, p.tenant, amount, p.currency, `Main wallet bonus release - awardId=${p.awardId} userId=${p.userId}`, {
+      userId: p.userId,
+    })
+  })
+}
+
+/** Optional facts about the stake that updateBonusWagering checks for a main-wallet card. */
+export interface BonusWageringOptions {
+  /**
+   * When the bet was placed. Sports and Matka count at settlement, so they pass it: a main-wallet card counts only
+   * bets placed at or after its activated_at. Casino counts at bet time and leaves it out.
+   */
+  placedAt?: Date | string | null
+}
+
+function placedBeforeActivation(placedAt: Date | string | null | undefined, activatedAt: Date | string | null | undefined): boolean {
+  if (placedAt == null || activatedAt == null) return false
+  const placed = new Date(placedAt).getTime()
+  const activated = new Date(activatedAt).getTime()
+  return Number.isFinite(placed) && Number.isFinite(activated) && placed < activated
+}
+
+/**
  * Update bonus wagering when a bet is settled
  * @param userId - User ID
  * @param tenant - Tenant identifier
  * @param betAmount - Bet stake amount
  * @param domain - Domain of the bet (sports, casino, matka)
  * @param gameId - Optional game identifier for casino/matka (used for weight calculation and game restriction)
- * @param walletType - Only `bonus` wallet stakes count toward rollover wagering; cash/referral skips update
+ * @param walletType - The wallet the stake came from. `bonus` (and undefined) counts toward bonus-wallet cards only;
+ *   `cash` counts toward main-wallet cards only (Wagering Wallet 'main', bonusWageringWallet.ts); `referralBonus`
+ *   counts toward nothing. Callers pass no void, cancelled or refunded stake.
  * @param tx - Optional transaction instance
+ * @param opts - placedAt: when the bet was placed (sports / Matka); a main-wallet card ignores bets placed before
+ *   its activated_at
  */
 export async function updateBonusWagering(
   userId: number,
@@ -889,11 +1026,15 @@ export async function updateBonusWagering(
   domain: 'sports' | 'casino' | 'matka',
   gameId?: string,
   walletType?: 'cash' | 'bonus' | 'referralBonus',
-  tx?: any
+  tx?: any,
+  opts: BonusWageringOptions = {}
 ): Promise<void> {
-  if (walletType !== undefined && walletType !== 'bonus') {
+  if (walletType !== undefined && walletType !== 'bonus' && walletType !== 'cash') {
     return
   }
+  // The kind of card this stake can count toward: main-wallet stakes only toward 'main' cards, bonus-wallet stakes
+  // only toward 'bonus' cards (wagering_wallet null or 'bonus').
+  const stakeWallet: WageringWallet = walletType === 'cash' ? 'main' : 'bonus'
 
   const dbInstance = resolveDb(tx)
   if (!dbInstance) {
@@ -918,6 +1059,8 @@ export async function updateBonusWagering(
         rulesJson: bonusCampaigns.rulesJson,
         distributionTypeAward: bonusAwards.distributionType,
         distributionTypeCampaign: bonusCampaigns.distributionType,
+        wageringWallet: bonusAwards.wageringWallet,
+        activatedAt: bonusAwards.activatedAt,
       })
       .from(bonusAwards)
       .innerJoin(bonusCampaigns, and(
@@ -931,11 +1074,18 @@ export async function updateBonusWagering(
           or(
             eq(bonusAwards.domain, domain),
             eq(bonusAwards.domain, 'global')
-          )
+          ),
+          stakeWallet === 'main'
+            ? eq(bonusAwards.wageringWallet, 'main')
+            : or(isNull(bonusAwards.wageringWallet), eq(bonusAwards.wageringWallet, 'bonus'))
         )
       )
 
     for (const bonus of activeBonuses) {
+      if (cardWageringWallet(bonus.wageringWallet) !== stakeWallet) continue
+      // A main-wallet card counts only bets placed after it was activated (sports / Matka count at settlement).
+      if (stakeWallet === 'main' && placedBeforeActivation(opts.placedAt, bonus.activatedAt)) continue
+
       const rulesJson = (bonus.rulesJson as Record<string, unknown>) || {}
       
       // Get game restrictions and weights based on domain

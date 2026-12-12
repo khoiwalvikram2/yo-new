@@ -17,7 +17,7 @@ const { MemoryRouter } = require('react-router-dom');
 const { cleanup, fireEvent, render, waitFor, within } = require('@testing-library/react');
 const { loader } = require('./load-source.cjs');
 
-const OPTIONAL_FIELDS = ['depositRef', 'activatedAt'];
+const OPTIONAL_FIELDS = ['depositRef', 'activatedAt', 'wageringWallet'];
 const unknownField = field => `Cannot query field "${field}" on type "UserBonus".`;
 const PAST = '2026-01-01T00:00:00.000Z';
 const FUTURE = '2099-01-01T00:00:00.000Z';
@@ -25,7 +25,7 @@ const ACTIVATED = '2026-12-02T10:00:00.000Z';
 const raw = (id, extra = {}) => ({
   id, bonusAmount: 100, createdAt: '2026-12-01T10:00:00.000Z', awardedAt: '2026-12-01T10:00:00.000Z', completedAt: null, claimedAt: null,
   depositAmount: null, expiresAt: FUTURE, wageringAmount: 1000, fulfilledAmount: 0, status: 'pending', firstDepositRequired: false, firstDepositMade: true,
-  currency: 'INR', distributionType: 'roll_over', domain: 'casino', type: 'deposit', activatedAt: null,
+  currency: 'INR', distributionType: 'roll_over', domain: 'casino', type: 'deposit', activatedAt: null, wageringWallet: 'bonus',
   campaignDetails: { id: `campaign-${id}`, name: `Bonus ${id}`, type: 'deposit', domain: 'casino', status: 'active', currency: 'INR', wagering: 10, releaseType: 'bonus_amount_only' },
   depositRef: null, ...extra,
 });
@@ -118,13 +118,13 @@ const cardRows = dialog => [...within(dialog).getByRole('table', { name: 'Bonuse
 const cardRow = (dialog, name) => cardRows(dialog).find(row => row.querySelector('td').textContent === name);
 test.afterEach(() => { cleanup(); document.body.innerHTML = ''; document.body.style.overflow = ''; localStorage.clear(); });
 
-test('no Active or Available tabs: one row per deposit and per other card, newest first, asking for depositRef and activatedAt', async () => {
+test('no Active or Available tabs: one row per deposit and per other card, newest first, asking for depositRef, activatedAt and wageringWallet', async () => {
   const view = harness();
   await loaded(view, 3);
   assert.equal(view.queryByRole('button', { name: 'Active Bonus' }), null);
   assert.equal(view.queryByRole('button', { name: 'Available', exact: true }), null);
   assert.deepEqual([...table(view).querySelectorAll('thead th')].map(th => th.textContent), ['Date', 'Bonus Type', 'Deposit Amount', 'Bonus Amount', 'Status', 'ID', 'Action']);
-  assert.match(view.calls.queries[0], /\bdepositRef\b/); assert.match(view.calls.queries[0], /\bactivatedAt\b/);
+  for (const field of OPTIONAL_FIELDS) assert.match(view.calls.queries[0], new RegExp(`\\b${field}\\b`), field);
   assert.deepEqual(tableCells(view), [
     ['Deposit', 'INR 500.00', '', 'Available', '2'],
     ['Sign Up', '', 'INR 150.00', 'Available', 'signup'],
@@ -255,6 +255,7 @@ test('First Deposit Required still comes first; an instant cash card is claimed'
   fireEvent.click(within(dialog).getByRole('button', { name: /^Claim/ }));
   const confirm = view.getByRole('dialog', { name: 'Claim Bonus?' });
   assert.ok(confirm.textContent.includes('None'), 'no wagering');
+  assert.doesNotMatch(confirm.textContent, /Wagering Wallet/, 'only a Roll Over card names a wagering wallet');
   fireEvent.click(within(confirm).getByRole('button', { name: 'Claim' }));
   await waitFor(() => assert.equal(view.calls.activations.length, 1));
   assert.deepEqual({ ...view.calls.activations[0] }, { bonusId: 'cash' });
@@ -289,17 +290,17 @@ test('the server\'s refusals reach the player as an error notice and the list is
   }
 });
 
-test('a user-backend without depositRef and activatedAt: asked again without them, remembered for the visit', async () => {
-  const view = harness({ unknownFields: ['depositRef', 'activatedAt'] });
+test('a user-backend without depositRef, activatedAt and wageringWallet: asked again without them, remembered for the visit', async () => {
+  const view = harness({ unknownFields: OPTIONAL_FIELDS });
   await loaded(view, 5);
-  assert.equal(view.calls.queries.length, 3, 'one retry per field the server named');
-  for (const field of OPTIONAL_FIELDS) assert.doesNotMatch(view.calls.queries[2], new RegExp(`\\b${field}\\b`));
+  assert.equal(view.calls.queries.length, 4, 'one retry per field the server named');
+  for (const field of OPTIONAL_FIELDS) assert.doesNotMatch(view.calls.queries[3], new RegExp(`\\b${field}\\b`));
   assert.deepEqual(view.calls.errors, [], 'the missing fields are not shown as errors');
   assert.deepEqual(tableCells(view).map(cells => cells[0]), ['Deposit', 'Sign Up', 'Deposit', 'Deposit', 'Deposit'], 'every card is its own row');
   fireEvent.click(within(openView(view, 'b1')).getByRole('button', { name: /^Activate/ }));
   fireEvent.click(within(view.getByRole('dialog', { name: 'Activate Bonus?' })).getByRole('button', { name: 'Activate' }));
-  await waitFor(() => assert.equal(view.calls.queries.length, 4));
-  for (const field of OPTIONAL_FIELDS) assert.doesNotMatch(view.calls.queries[3], new RegExp(`\\b${field}\\b`), 'the reload does not ask again');
+  await waitFor(() => assert.equal(view.calls.queries.length, 5));
+  for (const field of OPTIONAL_FIELDS) assert.doesNotMatch(view.calls.queries[4], new RegExp(`\\b${field}\\b`), 'the reload does not ask again');
   assert.deepEqual(rowCells(rowById(view, 'b1')).slice(2, 4), ['INR 50.00', 'Active'], 'an active card counts as activated without activatedAt');
 });
 
@@ -310,8 +311,84 @@ test('a user-backend that knows depositRef but not activatedAt (HTTP 400): only 
   await loaded(view, 2);
   assert.equal(view.calls.queries.length, 2);
   assert.match(view.calls.queries[1], /\bdepositRef\b/); assert.doesNotMatch(view.calls.queries[1], /\bactivatedAt\b/);
+  assert.match(view.calls.queries[1], /\bwageringWallet\b/, 'a field the server knows is still asked for');
   assert.deepEqual(tableCells(view), [['Deposit', 'INR 500.00', '', 'Available', '2'], ['Deposit', 'INR 1000.00', 'INR 120.00', 'Active', '1']]);
   assert.deepEqual(view.calls.errors, []);
+});
+
+// Owner 2026-12-12: a Roll Over card's wagering wallet is 'bonus' (as before) or 'main': nothing goes to the bonus
+// wallet, the player wagers from the main wallet (the server's wageringAmount, deposit x wagering), and the bonus is
+// then paid into the main wallet. The View modal marks a main-wallet card under its wagering; a bonus-wallet card's
+// cell stays as it was.
+const termRows = dialog => [...dialog.querySelectorAll('.bon-terms-row')].map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent]);
+const termValue = (dialog, label) => termRows(dialog).find(([name]) => name === label)?.[1];
+const wagerCell = (dialog, name) => cardRow(dialog, name).querySelectorAll('td')[3];
+const mainCard = (id, extra = {}) => raw(id, depositA({ wageringWallet: 'main', wageringAmount: 7000, campaignDetails: { name: `Bonus ${id}`, type: 'deposit', wagering: 5, releaseType: 'bonus_amount_only' }, ...extra }));
+
+test('a main-wallet card shows a Main Wallet line under its wagering and its terms say the bonus is paid to the main wallet', async () => {
+  const view = harness({ bonuses: [mainCard('m1', { bonusAmount: 100 }), raw('m2', depositA({ bonusAmount: 200 })), raw('m3', depositA({ bonusAmount: 300, wageringWallet: null }))] });
+  await loaded(view, 1);
+  const dialog = openView(view, '1');
+  const main = wagerCell(dialog, 'Bonus m1');
+  assert.equal(main.querySelector('.bon-wager-wallet')?.textContent, 'Main Wallet');
+  assert.equal(main.textContent, '5x · INR 7000.00Main Wallet', 'the server\'s wagering amount as it is, the wallet under it');
+  for (const name of ['Bonus m2', 'Bonus m3']) {
+    assert.equal(wagerCell(dialog, name).querySelector('.bon-wager-wallet'), null, name);
+    assert.equal(wagerCell(dialog, name).textContent, '10x · INR 1000.00', `${name}: a bonus-wallet card is unchanged`);
+  }
+  fireEvent.click(within(cardRow(dialog, 'Bonus m1')).getByRole('button', { name: /^Activate/ }));
+  let confirm = view.getByRole('dialog', { name: 'Activate Bonus?' });
+  assert.deepEqual(termRows(confirm).map(([label]) => label), ['Bonus Name', 'Bonus Amount', 'Wagering', 'Wagering Wallet', 'Release Type', 'Expiry']);
+  assert.equal(termValue(confirm, 'Wagering'), '5x · INR 7000.00');
+  assert.equal(termValue(confirm, 'Wagering Wallet'), 'Main Wallet');
+  assert.equal(termValue(confirm, 'Release Type'), 'Paid to Main Wallet');
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+  for (const name of ['Bonus m2', 'Bonus m3']) {
+    fireEvent.click(within(cardRow(view.getByRole('dialog', { name: 'Bonus Details' }), name)).getByRole('button', { name: /^Activate/ }));
+    confirm = view.getByRole('dialog', { name: 'Activate Bonus?' });
+    assert.equal(termValue(confirm, 'Wagering Wallet'), 'Bonus Wallet', name);
+    assert.equal(termValue(confirm, 'Release Type'), 'Bonus Amount Only', name);
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+  }
+});
+
+test('an active main-wallet card keeps its wagering progress under the Main Wallet line; switching to one names the wallet', async () => {
+  const view = harness({ bonuses: [
+    mainCard('x1', { depositRef: 'dr:10', status: 'active', activatedAt: ACTIVATED, fulfilledAmount: 3500, awardedAt: '2026-12-10T00:00:00.000Z' }),
+    mainCard('n1', { depositRef: 'dr:11', awardedAt: '2026-12-11T00:00:00.000Z' }),
+  ] });
+  await loaded(view, 2);
+  let dialog = openView(view, '10');
+  const active = wagerCell(dialog, 'Bonus x1');
+  assert.match(active.textContent, /^5x · INR 7000\.00Main Wallet.*INR 3500\.00 \/ INR 7000\.00$/);
+  assert.ok(active.querySelector('.bon-progress'), 'the progress bar');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+  dialog = openView(view, '11');
+  fireEvent.click(within(cardRow(dialog, 'Bonus n1')).getByRole('button', { name: /^Activate/ }));
+  const forfeit = view.getByRole('dialog', { name: 'Forfeit Active Bonus?' });
+  assert.equal(termValue(forfeit, 'Wagering Wallet'), 'Main Wallet');
+  assert.equal(termValue(forfeit, 'Release Type'), 'Paid to Main Wallet');
+  // The active card being forfeited is a main-wallet card too: nothing is taken from a wallet.
+  assert.ok(forfeit.textContent.includes('Nothing is taken from your wallets'), 'forfeiting a main-wallet card takes nothing');
+  assert.equal(forfeit.textContent.includes('removed from your bonus wallet'), false, 'no bonus wallet wording for a main-wallet card');
+});
+
+test('a user-backend without wageringWallet: asked again without it, every card is a bonus-wallet card', async () => {
+  for (const http400 of [false, true]) {
+    const view = harness({ unknownFields: ['wageringWallet'], http400, bonuses: [mainCard('m1')] });
+    await loaded(view, 1);
+    assert.equal(view.calls.queries.length, 2, 'one retry');
+    assert.match(view.calls.queries[1], /\bdepositRef\b/); assert.match(view.calls.queries[1], /\bactivatedAt\b/);
+    assert.doesNotMatch(view.calls.queries[1], /\bwageringWallet\b/);
+    assert.deepEqual(view.calls.errors, [], 'the missing field is not shown as an error');
+    const dialog = openView(view, '1');
+    assert.equal(wagerCell(dialog, 'Bonus m1').querySelector('.bon-wager-wallet'), null);
+    fireEvent.click(within(cardRow(dialog, 'Bonus m1')).getByRole('button', { name: /^Activate/ }));
+    const confirm = view.getByRole('dialog', { name: 'Activate Bonus?' });
+    assert.equal(termValue(confirm, 'Wagering Wallet'), 'Bonus Wallet');
+    assert.equal(termValue(confirm, 'Release Type'), 'Bonus Amount Only');
+    cleanup();
+  }
 });
 
 test('any other failure to read the list is shown', async () => {

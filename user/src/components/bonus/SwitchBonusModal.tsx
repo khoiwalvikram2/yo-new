@@ -14,6 +14,8 @@ type BonusInfo = {
   currency?: string
   wagered?: number
   rollingX?: number
+  /** A Roll Over card wagered from the main wallet: its money was never in the bonus wallet, so forfeiting it takes nothing. */
+  mainWallet?: boolean
 }
 
 type SwitchBonusModalProps = {
@@ -42,6 +44,7 @@ export function SwitchBonusModal({
   otherBonusCount = 0,
 }: SwitchBonusModalProps) {
   if (!isOpen) return null
+  const mainWallet = currentBonus?.mainWallet === true
 
   return (
     <ModalSurface open={isOpen} onClose={onClose} title="Forfeit Active Bonus?" size="md" dismissible={!isLoading} className="nova-switch-bonus-modal bon-modal">
@@ -54,7 +57,9 @@ export function SwitchBonusModal({
             <div>
               <p className="bon-switch-warn-title">You already have an active bonus</p>
               <p>
-                To activate a new bonus, you must first forfeit your current active bonus. Its balance will be removed from your bonus wallet and its wagering progress will be lost.
+                {mainWallet
+                  ? 'To activate a new bonus, you must first forfeit your current active bonus. Its wagering progress will be lost and its bonus will not be paid. Nothing is taken from your wallets.'
+                  : 'To activate a new bonus, you must first forfeit your current active bonus. Its balance will be removed from your bonus wallet and its wagering progress will be lost.'}
               </p>
               {otherBonusCount > 0 && (
                 <p className="bon-switch-warn-extra">
@@ -74,7 +79,7 @@ export function SwitchBonusModal({
               <p className="bon-switch-name">{currentBonus.name}</p>
               <p className="bon-switch-amount">
                 {formatAmount(currentBonus.amount, currentBonus.currency as CurrencyCode)}
-                <span>will be removed</span>
+                <span>{mainWallet ? 'will not be paid' : 'will be removed'}</span>
               </p>
               {currentBonus.rollingX != null && currentBonus.rollingX > 0 && (
                 <div className="bon-switch-meta">

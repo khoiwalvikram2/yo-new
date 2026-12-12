@@ -25,7 +25,7 @@ export async function getPlayerTransactionsPage(tenant: string, userId: number, 
           WHEN l.meta->>'type'='deposit' THEN 'deposit' ELSE 'transfer' END AS display_type
       FROM ledger_entries l JOIN wallets w ON w.id=l.wallet_id AND w.tenant=l.tenant
       WHERE l.tenant=${tenant} AND w.user_id=${userId}
-        AND ((l.type='credit' AND l.meta->>'type' IN ('deposit','bonus_release','bonus_instant_cash','bonus_instant_cash_transfer','bonus_to_cash','referral_balance_to_cash'))
+        AND ((l.type='credit' AND l.meta->>'type' IN ('deposit','bonus_release','bonus_main_wallet_release','bonus_instant_cash','bonus_instant_cash_transfer','bonus_to_cash','referral_balance_to_cash'))
           OR (l.type='debit' AND l.meta->>'type'='withdrawal') OR l.type='withdrawal_pending'
           OR l.meta->>'type'='admin_adjustment' OR l.type IN ('CHIP_DEPOSIT','CHIP_WITHDRAW'))
     ), sources AS (

@@ -2,7 +2,7 @@ import { db } from '@src/db/client.js'
 import { eq, and, sql, inArray, gte, or } from 'drizzle-orm'
 import { wallets, ledgerEntries, users } from '@src/db/schema.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
-import { applySportsSingleBetSettlement } from '@shared/services/sportsSingleBetSettlementApply.js'
+import { applySportsSingleBetSettlement, type SportsPostBonus } from '@shared/services/sportsSingleBetSettlementApply.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
 import {
   sportsBets,
@@ -299,7 +299,7 @@ export interface SettlementResult {
   voids: number
   totalPayout: number
   errors: string[]
-  postBonus?: { userId: number; tenant: string; betAmount: number }[]
+  postBonus?: SportsPostBonus[]
   postReferral?: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }[]
   /** Full ISO timestamps of createdAt for each settled bet — resolver converts to TZ-aware dates for snapshot regeneration. */
   settledBetCreatedTimestamps?: string[]
@@ -479,7 +479,7 @@ export async function settleSportsBetsForResult(
     }
 
     const lockKey = settlementLockKey(tenant, whitelabelId, marketId, eventId)
-    const postBonus: { userId: number; tenant: string; betAmount: number }[] = []
+    const postBonus: SportsPostBonus[] = []
     const postReferral: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }[] = []
     const affectedUserIds = new Set<number>() // Track users that need exposure recalculation
     const settledBetTimestamps = new Set<string>()
@@ -672,10 +672,11 @@ export async function settleSportsBetsForResult(
         } else {
           await db.transaction(async (tx) => { await run(tx) })
           settlementResult.settledBetCreatedTimestamps = [...settledBetTimestamps]
-          for (const { userId, tenant: t, betAmount } of postBonus) {
+          for (const { userId, tenant: t, betAmount, placedAt } of postBonus) {
             try {
               const { updateBonusWagering } = await import('@shared/services/bonusService.js')
-              await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash')
+              // Main (cash) wallet stakes count toward a main-wallet bonus card placed after its activation only.
+              await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash', undefined, { placedAt })
             } catch (e: any) {
               // Best-effort by design: settlement has already committed, so this
               // must not throw. Report it — otherwise the player's wagering

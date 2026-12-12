@@ -161,6 +161,21 @@ test('bonus switch asks to forfeit the active bonus first, keeps both bonus valu
   assert.equal(view.getByRole('button', { name: 'Cancel' }).disabled, true); assert.equal(view.getByRole('button', { name: /Forfeiting/ }).disabled, true);
   fireEvent(view.getByRole('dialog'), new Event('cancel', { cancelable: true })); fireEvent.mouseDown(view.getByRole('dialog')); assert.equal(view.calls.close.calls.length, 0);
 });
+// Roll Over from the main wallet (owner 2026-12-12): such a card's money was never in the bonus wallet, so forfeiting
+// it takes nothing from any wallet; the modal must not say a balance will be removed.
+test('bonus switch away from a main-wallet card says nothing is taken from a wallet', () => {
+  const props = { isOpen: true, onClose() {}, onConfirm() {}, currentBonus: { id: 'old-bonus', name: 'Main fixture', amount: 500, wagered: 25, rollingX: 1000, mainWallet: true }, newBonus: { id: 'new-bonus', name: 'Next fixture', amount: 750 } };
+  const view = renderModal('src/components/bonus/SwitchBonusModal.tsx', props, { exportName: 'SwitchBonusModal' });
+  const text = view.getByRole('dialog').textContent;
+  assert.equal(text.includes('removed from your bonus wallet'), false, 'a main-wallet card has no bonus wallet balance to remove');
+  assert.equal(text.includes('will be removed'), false, 'nothing is removed for a main-wallet card');
+  assert.ok(text.includes('will not be paid'), 'the forfeited main-wallet bonus is not paid');
+  assert.ok(text.includes('Nothing is taken from your wallets'), 'the player is told no wallet changes');
+  view.rerenderModal({ ...props, currentBonus: { ...props.currentBonus, mainWallet: false } });
+  const bonusText = view.getByRole('dialog').textContent;
+  assert.ok(bonusText.includes('removed from your bonus wallet'), 'a bonus-wallet card keeps its wording');
+  assert.ok(bonusText.includes('will be removed'), 'a bonus-wallet card keeps its amount line');
+});
 test('bonus switch also names the chosen deposit\'s other bonuses, which are forfeited too', () => {
   const props = { isOpen: true, onClose() {}, onConfirm() {}, currentBonus: { id: 'old-bonus', name: 'Current fixture', amount: 500 }, newBonus: { id: 'new-bonus', name: 'Next fixture', amount: 750 }, otherBonusCount: 2 };
   const view = renderModal('src/components/bonus/SwitchBonusModal.tsx', props, { exportName: 'SwitchBonusModal' });
@@ -196,6 +211,47 @@ test('bonus activation confirms the bonus\'s terms, names the deposit\'s other b
   for (const value of ['Cash fixture', '90.00', 'None', 'No expiry']) assert.ok(dialog.textContent.includes(value), value);
   assert.ok(view.getByRole('button', { name: 'Claim' }));
   view.rerenderModal({ ...props, isOpen: false }); assert.equal(view.queryByRole('dialog'), null);
+});
+// Owner 2026-12-12: a Roll Over card names its wagering wallet. A main-wallet card puts nothing in the bonus wallet, is
+// wagered from the main wallet (the server's wagering amount, shown as it is), then pays the bonus to the main wallet.
+const termRows = dialog => [...dialog.querySelectorAll('.bon-terms-row')].map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent]);
+const termValue = (dialog, label) => termRows(dialog).find(([name]) => name === label)?.[1];
+const WALLET_LABELS = ['Bonus Name', 'Bonus Amount', 'Wagering', 'Wagering Wallet', 'Release Type', 'Expiry'];
+test('bonus activation names a Roll Over card\'s wagering wallet; a main-wallet card is paid to the main wallet', () => {
+  const bonus = { name: 'Main fixture', amount: 250, ...TERMS, distributionType: 'roll_over', wageringWallet: 'main' };
+  const props = { isOpen: true, onClose() {}, onConfirm() {}, bonus, otherBonusCount: 0 };
+  const view = renderModal('src/components/bonus/ActivateDepositBonusModal.tsx', props, { exportName: 'ActivateDepositBonusModal' });
+  let dialog = view.getByRole('dialog', { name: 'Activate Bonus?' });
+  assert.deepEqual(termRows(dialog).map(([label]) => label), WALLET_LABELS);
+  assert.equal(termValue(dialog, 'Wagering Wallet'), 'Main Wallet');
+  assert.equal(termValue(dialog, 'Release Type'), 'Paid to Main Wallet');
+  assert.match(termValue(dialog, 'Wagering'), /^10x · .*7,500\.00$/, 'the server\'s wagering amount as it is');
+  for (const [name, wallet] of [['bonus', { wageringWallet: 'bonus' }], ['null', { wageringWallet: null }], ['missing', {}]]) {
+    const { wageringWallet: _drop, ...rest } = bonus;
+    view.rerenderModal({ ...props, bonus: { ...rest, ...wallet } });
+    dialog = view.getByRole('dialog', { name: 'Activate Bonus?' });
+    assert.deepEqual(termRows(dialog).map(([label]) => label), WALLET_LABELS, name);
+    assert.equal(termValue(dialog, 'Wagering Wallet'), 'Bonus Wallet', name);
+    assert.equal(termValue(dialog, 'Release Type'), 'Total Bonus Wallet', name);
+  }
+  // Not a Roll Over card: no wallet row, the release type as before.
+  view.rerenderModal({ ...props, bonus: { ...bonus, distributionType: 'instant_otp' } });
+  dialog = view.getByRole('dialog', { name: 'Activate Bonus?' });
+  assert.deepEqual(termRows(dialog).map(([label]) => label), ['Bonus Name', 'Bonus Amount', 'Wagering', 'Release Type', 'Expiry']);
+  assert.equal(termValue(dialog, 'Release Type'), 'Total Bonus Wallet');
+});
+test('bonus switch names the new Roll Over card\'s wagering wallet', () => {
+  const newBonus = { id: 'new-bonus', name: 'Next fixture', amount: 750, ...TERMS, distributionType: 'roll_over', wageringWallet: 'main' };
+  const props = { isOpen: true, onClose() {}, onConfirm() {}, currentBonus: { id: 'old-bonus', name: 'Current fixture', amount: 500 }, newBonus };
+  const view = renderModal('src/components/bonus/SwitchBonusModal.tsx', props, { exportName: 'SwitchBonusModal' });
+  let dialog = view.getByRole('dialog', { name: 'Forfeit Active Bonus?' });
+  assert.deepEqual(termRows(dialog).map(([label]) => label), WALLET_LABELS);
+  assert.equal(termValue(dialog, 'Wagering Wallet'), 'Main Wallet');
+  assert.equal(termValue(dialog, 'Release Type'), 'Paid to Main Wallet');
+  view.rerenderModal({ ...props, newBonus: { ...newBonus, wageringWallet: 'bonus' } });
+  dialog = view.getByRole('dialog', { name: 'Forfeit Active Bonus?' });
+  assert.equal(termValue(dialog, 'Wagering Wallet'), 'Bonus Wallet');
+  assert.equal(termValue(dialog, 'Release Type'), 'Total Bonus Wallet');
 });
 
 test('change-password form blocks invalid values and keeps exact trimmed adapter arguments and error state', async () => {

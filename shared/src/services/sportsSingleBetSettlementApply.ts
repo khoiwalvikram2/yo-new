@@ -30,7 +30,12 @@ export type SportsSingleBetSettlementRow = {
   side: 'back' | 'lay'
   currency: string | null
   status: string
+  /** When the bet was placed: a main-wallet bonus card counts only bets placed after its activation. */
+  createdAt?: Date | string | null
 }
+
+/** A settled stake for the bonus wagering hook (updateBonusWagering with walletType 'cash', after settlement). */
+export type SportsPostBonus = { userId: number; tenant: string; betAmount: number; placedAt?: Date | string }
 
 export function calculateSportsSettlementWinAmount(
   bet: SportsSingleBetSettlementRow,
@@ -134,8 +139,8 @@ export type ApplySportsSingleBetSettlementResult =
       lossAmount?: number
       /** Never set for a credit player: credit players get no referral settlement or loss-share. */
       postReferral?: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }
-      /** Never set for a credit player: credit players get no bonus wagering. */
-      postBonus?: { userId: number; tenant: string; betAmount: number }
+      /** Never set for a credit player (credit players get no bonus wagering) nor for a void bet (a void stake never counts). */
+      postBonus?: SportsPostBonus
       settlementCounts: { winners: number; losers: number; voids: number; totalPayout: number }
     }
 
@@ -385,9 +390,14 @@ export async function applySportsSingleBetSettlement(
     settlementCounts = { winners: 0, losers: 0, voids: 1, totalPayout: 0 }
   }
 
-  // Credit players get no bonus wagering (and, above, no referral hooks).
+  // Credit players get no bonus wagering (and, above, no referral hooks). A void bet's stake never counts toward a
+  // bonus card (the stake goes back). The placement time lets a main-wallet card ignore bets placed before it was
+  // activated (bonusWageringWallet.ts).
   const betAmountBonus = bet.side === 'back' ? Number(bet.stake || 0) : Number(bet.liability || 0)
-  const postBonus = isCreditPlayer ? undefined : { userId: bet.userId, tenant, betAmount: betAmountBonus }
+  const postBonus: SportsPostBonus | undefined =
+    isCreditPlayer || outcome === 'void'
+      ? undefined
+      : { userId: bet.userId, tenant, betAmount: betAmountBonus, ...(bet.createdAt != null ? { placedAt: bet.createdAt } : {}) }
 
   return {
     ok: true,

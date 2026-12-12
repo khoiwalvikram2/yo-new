@@ -43,6 +43,7 @@ const QUERY_DOCUMENT = parse(`
       endDate
       wagering
       expiryBonusDays
+      wageringWallet
     }
   }
 `)
@@ -114,6 +115,7 @@ const DEPOSIT: BonusCampaignRecord = {
   endDate: '2026-10-22T18:29:59.000Z',
   wagering: 3,
   expiryBonusDays: 7,
+  wageringWallet: 'bonus',
 }
 
 interface Server {
@@ -283,6 +285,9 @@ describe('BonusEditPage', () => {
     await waitFor(() => assert.equal(textbox(/^Deposit Condition Amount/).value, '1,000'))
     assert.equal(combobox(/^Distribution Type/).value, 'roll_over')
     assert.equal(textbox(/^Wagering Requirement/).value, '3')
+    const wallet = combobox(/^Select Wagering Wallet/)
+    assert.equal(wallet.value, 'bonus')
+    assert.equal(wallet.disabled, false)
     assert.equal(combobox(/^Bonus Amount Release Type/).value, 'total_bonus_wallet')
     assert.equal((screen.getByRole('radio', { name: 'Percentage' }) as HTMLInputElement).checked, true)
     assert.equal(textbox(/^Percentage/).value, '25')
@@ -320,6 +325,7 @@ describe('BonusEditPage', () => {
         wagering: 3,
         expiryBonusDays: 7,
         releaseType: 'total_bonus_wallet',
+        wageringWallet: 'bonus',
       },
     })
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[0][0], {
@@ -344,6 +350,9 @@ describe('BonusEditPage', () => {
     assert.equal(distribution.value, 'roll_over')
     assert.ok(screen.queryByRole('group', { name: /^Amount Type/ }) === null, 'Amount Type hidden')
     assert.equal(textbox(/^Percentage/).value, '25')
+    const wallet = combobox(/^Select Wagering Wallet/)
+    assert.equal(wallet.value, 'bonus')
+    assert.equal(wallet.disabled, true)
     submit()
 
     await waitFor(() => assert.equal(server.updates.length, 1))
@@ -354,10 +363,46 @@ describe('BonusEditPage', () => {
     assert.equal(input.distributionType, 'roll_over')
     assert.equal(input.amountType, 'percentage')
     assert.equal(input.releaseType, 'total_bonus_wallet')
+    assert.equal(input.wageringWallet, 'bonus')
     assert.equal(input.startDate, '2026-09-23T04:30:00.000Z')
     assert.equal(input.endDate, '2026-10-22T18:29:59.000Z')
     assert.equal(input.usagePerPlayer, null)
     assert.equal('depositConditionType' in input, false)
+  })
+
+  test('loads a Main Wallet campaign without its release type, saves it, and locks it again for other types', async () => {
+    server.campaign = { ...DEPOSIT, wageringWallet: 'main' }
+    // The save is refused so the form stays for the type change below.
+    server.replies = [{ success: false, message: 'Not saved' }]
+    await renderLoaded()
+    const wallet = combobox(/^Select Wagering Wallet/)
+    assert.equal(wallet.value, 'main')
+    assert.equal(wallet.disabled, false)
+    assert.ok(screen.queryByRole('combobox', { name: /^Bonus Amount Release Type/ }) === null, 'no release type')
+    assert.equal(textbox(/^Wagering Requirement/).value, '3')
+    assert.equal(textbox(/^Wagering Requirement/).required, true)
+    assert.ok(screen.getByText(
+      /^Player wagers deposit amount × this from the main wallet; the bonus is paid to the main wallet when done\./,
+    ))
+    submit()
+    await waitFor(() => assert.equal(server.updates.length, 1))
+    const input = server.updates[0].input as Record<string, unknown>
+    assert.equal(input.wageringWallet, 'main')
+    assert.equal(input.wagering, 3)
+    assert.equal('releaseType' in input, false)
+
+    // Special cannot choose: Bonus Wallet, disabled, and the release type is back.
+    choose(/^Bonus Type/, 'special')
+    assert.equal(combobox(/^Select Wagering Wallet/).value, 'bonus')
+    assert.equal(combobox(/^Select Wagering Wallet/).disabled, true)
+    assert.equal(combobox(/^Bonus Amount Release Type/).value, 'total_bonus_wallet')
+  })
+
+  test('loads a campaign saved before the wallet existed on Bonus Wallet', async () => {
+    server.campaign = { ...DEPOSIT, wageringWallet: null }
+    await renderLoaded()
+    assert.equal(combobox(/^Select Wagering Wallet/).value, 'bonus')
+    assert.equal(combobox(/^Bonus Amount Release Type/).value, 'total_bonus_wallet')
   })
 
   test('switches to Signup with its forced Fixed amount and Deposit Required', async () => {

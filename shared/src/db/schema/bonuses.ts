@@ -21,6 +21,14 @@ export const releaseTypeEnum = pgEnum('release_type', ['bonus_amount_only', 'tot
 export const distributionTypeEnum = pgEnum('distribution_type', ['instant_otp', 'instant_cash', 'roll_over'])
 export const amountTypeEnum = pgEnum('amount_type', ['fixed', 'percentage'])
 export const depositConditionTypeEnum = pgEnum('deposit_condition_type', ['greater_than', 'equal_to', 'less_than', 'greater_equal', 'less_equal'])
+/**
+ * Which wallet's stakes count toward a Roll Over card's wagering (migration 0026, owner 2026-12-12). 'bonus': the card
+ * is credited to the bonus wallet on activation and bonus-wallet stakes count (the behaviour before the column).
+ * 'main': nothing is credited on activation, wagering is deposit x campaign.wagering, only main (cash) wallet stakes
+ * placed after activation count, and on completion the card's bonus amount is credited to the main wallet. 'main' is
+ * allowed only for roll_over campaigns of type deposit / daily_first_deposit (bonusWageringWallet.ts).
+ */
+export const wageringWalletEnum = pgEnum('wagering_wallet', ['bonus', 'main'])
 
 export const bonusCampaigns = pgTable('bonus_campaigns', {
   id: serial('id').primaryKey(),
@@ -51,6 +59,8 @@ export const bonusCampaigns = pgTable('bonus_campaigns', {
   expiryBonusDays: integer('expiry_bonus_days'),
   depositRequired: boolean('deposit_required').default(false),
   releaseType: releaseTypeEnum('release_type'),
+  /** Roll Over wagering wallet (migration 0026): 'bonus' (default, every campaign before the column) or 'main'. */
+  wageringWallet: wageringWalletEnum('wagering_wallet').notNull().default('bonus'),
   activatedAt: timestamp('activated_at', { withTimezone: true }),
   distributedAt: timestamp('distributed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -124,6 +134,11 @@ export const bonusAwards = pgTable('bonus_awards', {
   /** Snapshot at grant time so campaign edits don't affect in-flight awards. */
   distributionType: distributionTypeEnum('distribution_type'),
   releaseType: releaseTypeEnum('release_type'),
+  /**
+   * Snapshot of the campaign's wagering wallet at award time (migration 0026). Null or 'bonus': a bonus-wallet card.
+   * 'main': a main-wallet Roll Over card (see wageringWalletEnum).
+   */
+  wageringWallet: wageringWalletEnum('wagering_wallet'),
 }, (table) => [
   index('bonus_awards_campaign_idx').on(table.campaignId),
   // bonus_awards has no tenant column, so every tenant-scoped read arrives through the

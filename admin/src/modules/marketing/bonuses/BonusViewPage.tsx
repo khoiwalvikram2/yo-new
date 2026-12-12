@@ -21,6 +21,7 @@ import { CasinoGamesTab } from './components/CasinoGamesTab'
 import { MatkaGamesTab } from './components/MatkaGamesTab'
 import { BundleSelector } from './components/BundleSelector'
 import { ExclusionListTab } from './components/ExclusionListTab'
+import { wageringWalletLabel } from './bonusCreateModel'
 import styles from './BonusViewPage.module.css'
 
 const GET_BONUS_CAMPAIGN_QUERY = gql`
@@ -50,6 +51,7 @@ const GET_BONUS_CAMPAIGN_QUERY = gql`
       expiryBonusDays
       depositRequired
       releaseType
+      wageringWallet
       casinoGameIds
       matkaGameIds
       casinoGameWeights
@@ -173,12 +175,17 @@ function BonusViewPageContent() {
               ? campaign.distributionType.replace('_', ' ').toUpperCase()
               : '—'}
           </Detail>
+          {/* A campaign saved before the wallet existed has none and reads as the bonus wallet. */}
+          {campaign.distributionType === 'roll_over' && (
+            <Detail label="Wagering Wallet">{wageringWalletLabel(campaign.wageringWallet)}</Detail>
+          )}
           {campaign.type === 'signup' && campaign.depositRequired != null && (
             <Detail label="Deposit Required">
               {campaign.depositRequired ? 'Yes' : 'No'}
             </Detail>
           )}
-          {campaign.distributionType === 'roll_over' && campaign.releaseType && (
+          {/* The main wallet pays the bonus there when wagering is done: it has no release type. */}
+          {campaign.distributionType === 'roll_over' && campaign.wageringWallet !== 'main' && campaign.releaseType && (
             <Detail label="Release Type">
               {campaign.releaseType === 'bonus_amount_only'
                 ? 'Bonus Amount Only'

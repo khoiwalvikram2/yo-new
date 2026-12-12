@@ -4,7 +4,8 @@ import { matkaActivityLogs, matkaBets, matkaResults, matkas, matkaWorliInstances
 import type { SharedDb } from '../db/registry.js'
 import { evaluateMatkaSelection, matkaKind, moneyDecimal, moneyMinor, payoutMinor, validateMatkaResult, type MatkaSession } from './rules.js'
 import { changeMatkaWallet, matkaFundingWallet } from './wallet.js'
-import { updateMatkaBonusWagering } from './bonus.js'
+import { playersWithActiveMainWalletCard, updateMatkaBonusWagering } from './bonus.js'
+import { updateBonusWagering } from '../services/bonusService.js'
 
 export type MatkaImpact = { betsSettled: number; winners: number; totalPayout: number }
 const emptyImpact = (): MatkaImpact => ({ betsSettled: 0, winners: 0, totalPayout: 0 })
@@ -78,6 +79,12 @@ export async function declareAndSettleMatka(db: SharedDb, input: { matkaId: stri
     // Update wagering only after every payout is posted, so a rollover release
     // cannot strand later winnings from the same settlement in the bonus wallet.
     for (const bet of settled) if (bet.walletType === 'bonus' && bet.bonusAwardId) await updateMatkaBonusWagering(tx, { tenant: operator.tenant, userId: bet.userId, awardId: bet.bonusAwardId, stake: moneyMinor(bet.betAmount) })
+    // Main (cash) wallet stakes count toward the player's active main-wallet bonus card (Wagering Wallet 'main'), only
+    // for bets placed after the card's activation; only players holding such a card are looked up. A void or refunded
+    // bet never reaches here (settled holds won / lost bets only).
+    const cashSettled = settled.filter(bet => matkaFundingWallet(bet.walletType) === 'cash')
+    const mainCardHolders = await playersWithActiveMainWalletCard(tx, operator.tenant, cashSettled.map(bet => bet.userId))
+    for (const bet of cashSettled) if (mainCardHolders.has(bet.userId)) await updateBonusWagering(bet.userId, operator.tenant, Number(moneyDecimal(moneyMinor(bet.betAmount))), 'matka', bet.matkaId, 'cash', tx, { placedAt: bet.createdAt })
     impact.totalPayout = impactOf(settled).totalPayout
     await tx.update(matkaWorliInstances).set({ status: 'SETTLED', resultValue: value, resultPublishedAtUtc: now, resultActorId: operator.actorId, updatedAt: now }).where(and(eq(matkaWorliInstances.marketId, market.id), eq(matkaWorliInstances.runDate, input.date), eq(matkaWorliInstances.side, input.type === 'open' ? 'OPEN' : 'CLOSE')))
     await refreshMatkaCounters(tx, market.id, input.date)

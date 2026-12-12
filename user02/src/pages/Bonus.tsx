@@ -12,16 +12,19 @@ import StakePageHeader from '@/components/StakePageHeader'
 import { SwitchBonusModal } from '@/components/bonus/SwitchBonusModal'
 import { ActivateDepositBonusModal } from '@/components/bonus/ActivateDepositBonusModal'
 import type { BonusTermsInfo } from '@/components/bonus/BonusTerms'
-import { formatBonusDate, formatWageringRequirement } from '@/components/bonus/bonusFormat'
+import { formatBonusDate, formatWageringRequirement, wageringWalletLabel } from '@/components/bonus/bonusFormat'
 import { depositChoiceNote, missingQueryFields } from '@/components/bonus/depositGroups'
 import {
   bonusStatusLabels,
   buildBonusHistoryRows,
   canActivateCard,
   cardStatus,
+  isMainWalletCard,
   openSiblingCount,
+  wageringWalletOf,
   type BonusHistoryRow,
   type BonusStatus,
+  type WageringWallet,
 } from '@/components/bonus/bonusHistoryRows'
 import { usePageSEO } from '@/hooks/usePageSEO'
 import { switchBonus } from '@/lib/api/user'
@@ -59,6 +62,8 @@ type BonusItem = {
   /** The campaign's wagering multiple. */
   wagering: number | null
   releaseType: string | null
+  /** A Roll Over card's wagering wallet; 'bonus' when the server sends null or does not know the field yet. */
+  wageringWallet: WageringWallet
 }
 
 type HistoryRow = BonusHistoryRow<BonusItem>
@@ -68,7 +73,7 @@ type StatusFilter = 'all' | BonusStatus
  * Fields a user-backend from before them rejects (the whole query fails): the page asks for them until the server
  * names one as unknown, then asks without it for the rest of the visit (loadBonuses).
  */
-const OPTIONAL_FIELDS = ['depositRef', 'activatedAt'] as const
+const OPTIONAL_FIELDS = ['depositRef', 'activatedAt', 'wageringWallet'] as const
 type OptionalField = (typeof OPTIONAL_FIELDS)[number]
 
 const bonusDataQuery = (fields: ReadonlySet<OptionalField>) => `
@@ -85,6 +90,7 @@ const bonusDataQuery = (fields: ReadonlySet<OptionalField>) => `
               ${fields.has('depositRef') ? 'depositRef' : ''}
               expiresAt
               wageringAmount
+              ${fields.has('wageringWallet') ? 'wageringWallet' : ''}
               fulfilledAmount
               status
               firstDepositRequired
@@ -140,6 +146,7 @@ function toBonusItem(b: any): BonusItem {
     type: text(b.type) ?? text(cd?.type) ?? undefined,
     wagering: typeof cd?.wagering === 'number' ? cd.wagering : null,
     releaseType: text(cd?.releaseType),
+    wageringWallet: wageringWalletOf(b.wageringWallet),
   }
 }
 
@@ -153,6 +160,7 @@ const termsOf = (bonus: BonusItem): BonusTermsInfo & { id: string; distributionT
   releaseType: bonus.releaseType,
   expiresAt: bonus.expiresAt,
   distributionType: bonus.distributionType,
+  wageringWallet: bonus.wageringWallet,
 })
 
 const money = (value: number, currency?: string) => formatAmount(value, currency as CurrencyCode)
@@ -611,6 +619,8 @@ export default function BonusPage() {
                         <td data-label="Wagering">
                           <span className="bon-wager-cell">
                             <span>{formatWageringRequirement(card.wagering, card.wageringAmount, card.currency)}</span>
+                            {/* Only a main-wallet card is marked: a bonus-wallet card (the usual one) stays as it was */}
+                            {isMainWalletCard(card) && <span className="bon-wager-wallet">{wageringWalletLabel('main')}</span>}
                             {progress != null && (
                               <span className="bon-progress">
                                 {/* eslint-disable-next-line no-restricted-syntax -- the wagering progress is a dynamic width */}
@@ -663,6 +673,7 @@ export default function BonusPage() {
           currency: activeBonus.currency,
           wagered: activeBonus.fulfilledAmount,
           rollingX: activeBonus.wageringAmount,
+          mainWallet: isMainWalletCard(activeBonus),
         } : null}
         newBonus={switchToBonus ? termsOf(switchToBonus) : null}
         isLoading={busy}

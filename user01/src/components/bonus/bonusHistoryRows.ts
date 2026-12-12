@@ -16,6 +16,27 @@ export type BonusCardInput = DepositGroupInput & {
   type?: string | null
 }
 
+/**
+ * Where a Roll Over card is wagered (owner 2026-12-12). 'bonus': the bonus wallet, as before. 'main': nothing goes to
+ * the bonus wallet; the player wagers the card's wageringAmount (deposit x wagering, worked out by the server) from the
+ * main wallet, then only the bonus amount is paid into the main wallet. Null, or a user-backend without the field,
+ * means 'bonus'.
+ */
+export type WageringWallet = 'bonus' | 'main'
+
+export function wageringWalletOf(value: unknown): WageringWallet {
+  return typeof value === 'string' && value.trim().toLowerCase() === 'main' ? 'main' : 'bonus'
+}
+
+export function isRollOver(distributionType?: string | null): boolean {
+  return distributionType === 'roll_over'
+}
+
+/** A Roll Over card wagered from the main wallet; the wallet means nothing for any other card. */
+export function isMainWalletCard(card: { distributionType?: string | null; wageringWallet?: string | null }): boolean {
+  return isRollOver(card.distributionType) && wageringWalletOf(card.wageringWallet) === 'main'
+}
+
 export type BonusStatus = 'available' | 'active' | 'awarded' | 'expired' | 'forfeited'
 
 export const bonusStatusLabels: Record<BonusStatus, string> = {

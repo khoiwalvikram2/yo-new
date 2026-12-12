@@ -740,7 +740,7 @@ export const playersQueryResolvers = {
     recentActivity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
     const recentActivityTrimmed = recentActivity.slice(0, 20)
 
-    // Bonus-to-cash transfer sum (ledger credits: bonus_release, bonus_instant_cash_transfer, bonus_instant_cash)
+    // Bonus-to-cash transfer sum (ledger credits: bonus_release, bonus_main_wallet_release, bonus_instant_cash_transfer, bonus_instant_cash)
     let bonusToCashTransfer = 0
     let referralToCashTransfer = 0
     if (wallet?.id) {

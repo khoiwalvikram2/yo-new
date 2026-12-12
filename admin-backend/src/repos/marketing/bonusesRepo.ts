@@ -5,6 +5,7 @@ import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js
 import { ensurePlayerWalletDb } from '@/repos/players/walletsRepo.js'
 import { DateTime } from 'luxon'
 import { parseDateFrom, parseDateTo } from '@src/shared/dateUtils.js'
+import { cardWageringWallet, resolveCampaignWageringWallet, type WageringWallet } from '@shared/services/bonusWageringWallet.js'
 
 /** Bonus cards admin list/stats: date filters and expiry math use IST (matches admin UI presets). */
 const BONUS_AWARDS_ADMIN_TZ = 'Asia/Kolkata'
@@ -43,6 +44,8 @@ export type BonusCampaignCreateInput = {
   expiryBonusDays?: number | null
   depositRequired?: boolean
   releaseType?: 'bonus_amount_only' | 'total_bonus_wallet'
+  /** Roll Over Deposit / Daily First Deposit only (migration 0026); null or absent = not sent. */
+  wageringWallet?: WageringWallet | null
 }
 
 export type BonusCampaignUpdateInput = Partial<BonusCampaignCreateInput> & {
@@ -137,6 +140,8 @@ export async function createBonusCampaignDb(input: BonusCampaignCreateInput & { 
   const validReleaseType = input.releaseType === 'bonus_amount_only' || input.releaseType === 'total_bonus_wallet' ? input.releaseType : undefined
   const validDistributionType = (input.distributionType === 'instant_otp' || input.distributionType === 'instant_cash' || input.distributionType === 'roll_over') ? input.distributionType : undefined
   const validAmountType = (input.amountType === 'fixed' || input.amountType === 'percentage') ? input.amountType : undefined
+  // Wagering Wallet (0026): 'main' only for a Roll Over Deposit / Daily First Deposit, refused elsewhere; absent = 'bonus'.
+  const wageringWallet = resolveCampaignWageringWallet({ requested: input.wageringWallet, type: input.type, distributionType: validDistributionType })
   const startDate = input.startDate ? campaignBound(input.startDate, 'start', 'Start date') : null
   const endDate = input.endDate ? campaignBound(input.endDate, 'end', 'End date') : null
   assertCampaignWindow(startDate, endDate)
@@ -167,6 +172,7 @@ export async function createBonusCampaignDb(input: BonusCampaignCreateInput & { 
     expiryBonusDays: input.expiryBonusDays ?? null,
     depositRequired: input.depositRequired ?? false,
     activatedAt: (input.status || 'draft') === 'active' ? new Date() : null,
+    wageringWallet,
   }
   if (validDistributionType) row.distributionType = validDistributionType
   if (validAmountType) row.amountType = validAmountType
@@ -209,6 +215,18 @@ export async function updateBonusCampaignDb(id: number, tenant: string, input: B
   if (input.expiryBonusDays !== undefined) updateData.expiryBonusDays = input.expiryBonusDays
   if (input.depositRequired !== undefined) updateData.depositRequired = input.depositRequired
   if (input.releaseType !== undefined) updateData.releaseType = input.releaseType as any
+
+  // Wagering Wallet (0026), decided on the campaign as it will be after this edit, on every update: an omitted value
+  // keeps the stored one only while the campaign may still have it, so an edit away from Roll Over (the admin form
+  // then omits the field) or to another type stores 'bonus'. An explicit 'main' it may not have throws its message.
+  const beforeEdit = await getBonusCampaignDb(id, tenant)
+  if (!beforeEdit) return null
+  updateData.wageringWallet = resolveCampaignWageringWallet({
+    requested: input.wageringWallet,
+    type: input.type !== undefined ? input.type : beforeEdit.type,
+    distributionType: input.distributionType !== undefined ? input.distributionType : beforeEdit.distributionType,
+    stored: beforeEdit.wageringWallet,
+  })
 
   // A window moved at one end is checked against the other end as stored.
   if (updateData.startDate !== undefined || updateData.endDate !== undefined) {
@@ -678,6 +696,8 @@ export async function getBonusAwardById(awardId: number): Promise<{
   status: string
   awardedAt: Date
   campaignTenant: string
+  /** 'main' for a main-wallet Roll Over card (its money was never in the bonus wallet); 'bonus' otherwise. */
+  wageringWallet: WageringWallet
 } | null> {
   const rows = await db
     .select({
@@ -688,6 +708,7 @@ export async function getBonusAwardById(awardId: number): Promise<{
       status: bonusAwards.status,
       awardedAt: bonusAwards.awardedAt,
       campaignTenant: bonusCampaigns.tenant,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, eq(bonusAwards.campaignId, bonusCampaigns.id))
@@ -703,11 +724,13 @@ export async function getBonusAwardById(awardId: number): Promise<{
     status: r.status,
     awardedAt: r.awardedAt,
     campaignTenant: r.campaignTenant,
+    wageringWallet: cardWageringWallet(r.wageringWallet),
   }
 }
 
 /**
  * Forfeit a single active bonus award: zero bonus wallet (with ledger lines) and mark award cancelled.
+ * A main-wallet card (wagering_wallet 'main') is only cancelled: its money was never in the bonus wallet.
  * Mirrors user-backend `forfeitBonusAward` but targets a specific award id (must be active).
  */
 export async function forfeitBonusAwardByIdAdmin(params: {
@@ -722,6 +745,7 @@ export async function forfeitBonusAwardByIdAdmin(params: {
       campaignId: bonusAwards.campaignId,
       currency: bonusAwards.currency,
       campaignTenant: bonusCampaigns.tenant,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, eq(bonusAwards.campaignId, bonusCampaigns.id))
@@ -738,7 +762,8 @@ export async function forfeitBonusAwardByIdAdmin(params: {
   }
 
   const wallet = await ensurePlayerWalletDb(award.userId, params.tenant, award.currency || undefined)
-  const currentBonusBalance = Number(wallet.bonus || 0)
+  const holdsBonusWallet = cardWageringWallet(award.wageringWallet) === 'bonus'
+  const currentBonusBalance = holdsBonusWallet ? Number(wallet.bonus || 0) : 0
 
   await db.transaction(async (tx) => {
     if (currentBonusBalance > 0) {
@@ -918,6 +943,8 @@ export type BonusAwardAdminRow = {
   firstDepositRequired: boolean | null
   firstDepositUnlocked: boolean | null
   distributionType: string | null
+  /** 'main' for a main-wallet Roll Over card; 'bonus' otherwise (null on cards made before 0026). */
+  wageringWallet: WageringWallet
   statusUpdatedAt: Date | null
   statusUpdatedByName: string | null
   statusUpdatedByPhone: string | null
@@ -1008,6 +1035,7 @@ export async function listBonusAwardsAdminPage(
       firstDepositUnlocked: bonusAwards.firstDepositUnlocked,
       awardDistributionType: bonusAwards.distributionType,
       distributionTypeCampaign: bonusCampaigns.distributionType,
+      wageringWallet: bonusAwards.wageringWallet,
       statusUpdatedAt: bonusAwards.adminStatusUpdatedAt,
       statusUpdatedByName: bonusAwards.adminStatusUpdatedByName,
       statusUpdatedByPhone: bonusAwards.adminStatusUpdatedByPhone,
@@ -1052,6 +1080,7 @@ export async function listBonusAwardsAdminPage(
       firstDepositRequired: r.firstDepositRequired ?? null,
       firstDepositUnlocked: r.firstDepositUnlocked ?? null,
       distributionType: (r.awardDistributionType ?? r.distributionTypeCampaign) ?? null,
+      wageringWallet: cardWageringWallet(r.wageringWallet),
       statusUpdatedAt: r.statusUpdatedAt
         ? r.statusUpdatedAt instanceof Date
           ? r.statusUpdatedAt

@@ -118,6 +118,24 @@ test('a deposit\'s ID is the number in its depositRef; a legacy group shows a ca
   assert.equal(odd.id, '5', 'a ref with no number shows the card id');
 });
 
+// Owner 2026-12-12: a Roll Over card is wagered in the bonus wallet (as before) or in the main wallet. A user-backend
+// without wageringWallet, or a null one, means the bonus wallet.
+test('a card\'s wagering wallet is main only when the server says so; only a Roll Over card is wagered from it', () => {
+  assert.equal(rows.wageringWalletOf('main'), 'main');
+  assert.equal(rows.wageringWalletOf(' MAIN '), 'main');
+  for (const value of ['bonus', null, undefined, '', 'other', 1]) assert.equal(rows.wageringWalletOf(value), 'bonus', String(value));
+  assert.equal(rows.isRollOver('roll_over'), true);
+  for (const value of ['instant_cash', 'instant_otp', null, undefined]) assert.equal(rows.isRollOver(value), false, String(value));
+  assert.equal(rows.isMainWalletCard({ distributionType: 'roll_over', wageringWallet: 'main' }), true);
+  for (const [name, item] of [
+    ['bonus wallet', { distributionType: 'roll_over', wageringWallet: 'bonus' }],
+    ['null wallet', { distributionType: 'roll_over', wageringWallet: null }],
+    ['no wallet field', { distributionType: 'roll_over' }],
+    ['instant cash', { distributionType: 'instant_cash', wageringWallet: 'main' }],
+    ['no distribution type', { wageringWallet: 'main' }],
+  ]) assert.equal(rows.isMainWalletCard(item), false, name);
+});
+
 test('type labels name the known bonus types', () => {
   assert.equal(rows.bonusTypeLabel('signup'), 'Sign Up');
   assert.equal(rows.bonusTypeLabel('referral_deposit'), 'Referral');

@@ -285,6 +285,8 @@
 }
 .nova-modal-surface.bon-modal .bon-cards .bon-cell-name { color: var(--mb-ink); font-weight: 700; overflow-wrap: anywhere; }
 .nova-modal-surface.bon-modal .bon-wager-cell { display: grid; gap: 5px; font-variant-numeric: tabular-nums; }
+/* A main-wallet card (owner 2026-12-12): a small muted line under its wagering. */
+.nova-modal-surface.bon-modal .bon-wager-wallet { color: var(--mb-muted); font-size: 12px; white-space: nowrap; }
 .nova-modal-surface.bon-modal .bon-progress { display: grid; gap: 4px; min-width: 120px; }
 .nova-modal-surface.bon-modal .bon-bar { display: block; height: 6px; overflow: hidden; border-radius: var(--ui-radius); background: var(--mb-disabled-bg); }
 .nova-modal-surface.bon-modal .bon-bar > span { display: block; height: 100%; background: var(--mb-red); }

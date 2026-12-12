@@ -313,6 +313,22 @@ describe('Player Profile workspace', () => {
     await tab('VIP Status', 'Current VIP Tier'); assert.ok((screen.getByRole('button', { name: 'Adjust Tier' }) as HTMLButtonElement).disabled)
     await tab('Bonuses', 'Bonuses'); assert.equal(screen.queryByRole('button', { name: 'Grant Bonus' }), null)
   })
+  test("a roll-over bonus card's campaign details name its wagering wallet; Main Wallet has no release type", async () => {
+    const details = async () => {
+      await screen.findByRole('region', { name: 'Player summary' }); await tab('Bonuses', 'Bonuses')
+      fireEvent.click(await screen.findByRole('button', { name: 'Details' }))
+      return screen.findByText('Wagering wallet')
+    }
+    // A campaign saved before the wallet existed reads as Bonus Wallet and keeps its release type.
+    const view = workspace()
+    assert.equal((await details()).nextElementSibling?.textContent, 'Bonus Wallet')
+    assert.ok(screen.getByText('Release type'))
+    view.unmount()
+
+    workspace({ wageringWallet: 'main' })
+    assert.equal((await details()).nextElementSibling?.textContent, 'Main Wallet')
+    assert.ok(screen.queryByText('Release type') === null, 'no release type for the main wallet')
+  })
   test('profile failure and denied access show the original recovery navigation', async () => {
     workspace({ missing: true }); await screen.findByText('Player not found'); assert.ok(screen.getByRole('button', { name: 'Retry' }))
   })

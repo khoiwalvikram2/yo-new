@@ -248,6 +248,7 @@ describe('BonusCreatePage', () => {
       conditionType: () => screen.queryByRole('combobox', { name: /^Deposit Condition Type/ }),
       conditionAmount: () => screen.queryByRole('textbox', { name: /^Deposit Condition Amount/ }),
       wagering: () => screen.queryByRole('textbox', { name: /^Wagering Requirement/ }),
+      wageringWallet: () => screen.queryByRole('combobox', { name: /^Select Wagering Wallet/ }),
       releaseType: () => screen.queryByRole('combobox', { name: /^Bonus Amount Release Type/ }),
       amountType: () => screen.queryByRole('group', { name: /^Amount Type/ }),
       amount: () => screen.queryByRole('textbox', { name: /^Amount/ }),
@@ -261,7 +262,7 @@ describe('BonusCreatePage', () => {
       ['daily_first_deposit', depositFamily],
       ['signup', ['depositRequired', 'amount']],
       ['direct_amount', ['amount']],
-      ['losing_bonus', ['domain', 'wagering', 'releaseType', 'percentage', 'usagePerPlayer']],
+      ['losing_bonus', ['domain', 'wagering', 'wageringWallet', 'releaseType', 'percentage', 'usagePerPlayer']],
       ['special', ['wagering', 'amount', 'usagePerPlayer']],
     ]
 
@@ -281,6 +282,10 @@ describe('BonusCreatePage', () => {
         assert.equal(distribution.value, 'roll_over')
         assert.equal(distribution.disabled, true)
         assert.equal(combobox(/^Bonus Amount Release Type/).value, 'bonus_amount_only')
+        // Losing Bonus cannot choose: its wallet reads a disabled Bonus Wallet, as its distribution does.
+        const wallet = combobox(/^Select Wagering Wallet/)
+        assert.equal(wallet.value, 'bonus')
+        assert.equal(wallet.disabled, true)
       } else {
         assert.equal(distribution.disabled, false)
       }
@@ -453,6 +458,10 @@ describe('BonusCreatePage', () => {
     fireEvent.blur(conditionAmount)
     assert.equal(conditionAmount.value, '10,00,000')
     choose(/^Distribution Type/, 'roll_over')
+    // Roll Over asks for the wagering wallet; a deposit bonus starts on, and here keeps, the bonus wallet.
+    const wallet = combobox(/^Select Wagering Wallet/)
+    assert.equal(wallet.value, 'bonus')
+    assert.equal(wallet.disabled, false)
     type(/^Wagering Requirement/, '2.5')
     choose(/^Bonus Amount Release Type/, 'total_bonus_wallet')
     type(/^Amount/, '2500')
@@ -482,7 +491,91 @@ describe('BonusCreatePage', () => {
       wagering: 2.5,
       expiryBonusDays: 7,
       releaseType: 'total_bonus_wallet',
+      wageringWallet: 'bonus',
     })
+  })
+
+  test('offers Select Wagering Wallet under Roll Over; Main Wallet drops the release type and keeps wagering', async () => {
+    renderPage()
+    type(/^Campaign Name/, 'Main wallet reload')
+    choose(/^Bonus Type/, 'deposit')
+    choose(/^Deposit Condition Type/, 'greater_than')
+    type(/^Deposit Condition Amount/, '500')
+    choose(/^Distribution Type/, 'instant_otp')
+    assert.ok(screen.queryByRole('combobox', { name: /^Select Wagering Wallet/ }) === null, 'no wallet without Roll Over')
+    choose(/^Distribution Type/, 'roll_over')
+
+    const wallet = combobox(/^Select Wagering Wallet/)
+    assert.deepEqual(
+      within(wallet).getAllByRole('option').map((option) => [(option as HTMLOptionElement).value, option.textContent]),
+      [['main', 'Main Wallet'], ['bonus', 'Bonus Wallet']],
+    )
+    assert.ok(combobox(/^Bonus Amount Release Type/))
+    // NumberField follows the help with its range hint, so the help is matched from its start.
+    const bonusHelp = /^Multiplier for bonus amount\. wagering_required = bonus_amount × wagering/
+    const mainHelp = /^Player wagers deposit amount × this from the main wallet; the bonus is paid to the main wallet when done\./
+    assert.ok(screen.getByText(bonusHelp))
+    assert.ok(screen.queryByText(mainHelp) === null)
+
+    choose(/^Select Wagering Wallet/, 'main')
+    assert.equal(combobox(/^Select Wagering Wallet/).value, 'main')
+    assert.ok(screen.queryByRole('combobox', { name: /^Bonus Amount Release Type/ }) === null, 'release type hidden')
+    // Wagering stays, required: it is the multiplier for deposit amount × wagering.
+    assert.equal(textbox(/^Wagering Requirement/).required, true)
+    assert.ok(screen.getByText(mainHelp))
+    assert.ok(screen.queryByText(bonusHelp) === null)
+
+    type(/^Amount/, '250')
+    submit()
+    await waitFor(() => assert.ok(screen.getByText('Wagering requirement is required')))
+    assert.equal(apollo.mutate.mock.calls.length, 0)
+
+    type(/^Wagering Requirement/, '3')
+    submit()
+    await waitFor(() => assert.equal(apollo.mutate.mock.calls.length, 1))
+    assert.deepEqual(apollo.mutate.mock.calls[0][0].variables.input, {
+      name: 'Main wallet reload',
+      domain: 'global',
+      type: 'deposit',
+      status: 'draft',
+      currency: 'AED',
+      budgetNumeric: 0,
+      depositConditionType: 'greater_than',
+      depositConditionAmount: 500,
+      distributionType: 'roll_over',
+      amountType: 'fixed',
+      amount: 250,
+      percentage: undefined,
+      numberOfPlayers: undefined,
+      usagePerPlayer: 1,
+      startDate: undefined,
+      endDate: undefined,
+      wagering: 3,
+      wageringWallet: 'main',
+    })
+  })
+
+  test('holds every other roll-over type on a disabled Bonus Wallet and puts a Main Wallet choice back', () => {
+    renderPage()
+    choose(/^Bonus Type/, 'daily_first_deposit')
+    choose(/^Distribution Type/, 'roll_over')
+    choose(/^Select Wagering Wallet/, 'main')
+
+    for (const bonusType of ['direct_amount', 'special', 'losing_bonus']) {
+      choose(/^Bonus Type/, bonusType)
+      const wallet = combobox(/^Select Wagering Wallet/)
+      assert.equal(wallet.value, 'bonus', `${bonusType}: Bonus Wallet`)
+      assert.equal(wallet.disabled, true, `${bonusType}: disabled`)
+      assert.ok(combobox(/^Bonus Amount Release Type/), `${bonusType}: the release type is back`)
+      assert.ok(screen.getByText('Main Wallet is only for Deposit and First Day First Time Deposit bonuses.'))
+    }
+
+    // The type change put the choice back on the bonus wallet; a deposit family may choose again.
+    choose(/^Bonus Type/, 'deposit')
+    const wallet = combobox(/^Select Wagering Wallet/)
+    assert.equal(wallet.value, 'bonus')
+    assert.equal(wallet.disabled, false)
+    assert.ok(screen.queryByText('Main Wallet is only for Deposit and First Day First Time Deposit bonuses.') === null)
   })
 
   test('converts scheduled IST values in the page mutation input', async () => {

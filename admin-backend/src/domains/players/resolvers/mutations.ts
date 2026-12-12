@@ -393,7 +393,8 @@ export const playersMutationResolvers = {
     const wasActive = award.status === 'active'
     await updateBonusAwardStatus(awardId, 'cancelled')
 
-    if (wasActive) {
+    // A main-wallet card (wagering_wallet 'main') never put money in the bonus wallet: revoking it only cancels it.
+    if (wasActive && award.wageringWallet !== 'main') {
       const amount = Number(award.amount) || 0
       if (amount > 0) {
         await adjustWalletBonusDb(award.userId, -amount, {
@@ -774,7 +775,9 @@ export const playersMutationResolvers = {
 
     return {
       success: true,
-      message: 'Bonus forfeited — bonus wallet cleared and card cancelled',
+      message: award.wageringWallet === 'main'
+        ? 'Bonus forfeited — card cancelled (main wallet wagering: no wallet change)'
+        : 'Bonus forfeited — bonus wallet cleared and card cancelled',
       code: null,
     }
   },

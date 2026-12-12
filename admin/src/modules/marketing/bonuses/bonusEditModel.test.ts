@@ -43,6 +43,7 @@ function record(overrides: Partial<BonusCampaignRecord> = {}): BonusCampaignReco
     endDate: '2026-10-22T18:29:59.000Z',
     wagering: 3,
     expiryBonusDays: 7,
+    wageringWallet: 'bonus',
     ...overrides,
   }
 }
@@ -104,6 +105,9 @@ describe('bonusEditModel', () => {
     assert.equal(losing.showPercentage, true)
     assert.equal(losing.showAmount, false)
     assert.equal(losing.showAmountType, false)
+    // Its disabled Roll Over brings the wagering wallet too, held on the bonus wallet.
+    assert.equal(losing.showWageringWallet, true)
+    assert.equal(losing.wageringWalletLocked, true)
 
     const deposit = getBonusEditVisibility({ bonusType: 'deposit', distributionType: 'instant_otp', amountType: 'fixed' })
     assert.deepEqual(
@@ -118,12 +122,15 @@ describe('bonusEditModel', () => {
     )
   })
 
-  test('forces Fixed for Signup and Direct and nothing for Losing Bonus, as the legacy effect ran', () => {
-    assert.deepEqual(bonusEditTypeChangePatch('signup'), { bonusType: 'signup', amountType: 'fixed' })
-    assert.deepEqual(bonusEditTypeChangePatch('direct_amount'), { bonusType: 'direct_amount', amountType: 'fixed' })
-    assert.deepEqual(bonusEditTypeChangePatch('losing_bonus'), { bonusType: 'losing_bonus' })
-    assert.deepEqual(bonusEditTypeChangePatch('special'), { bonusType: 'special' })
+  test('forces Fixed for Signup and Direct and nothing else for Losing Bonus, as the legacy effect ran', () => {
+    // Every type but the deposit families goes back to the bonus wallet (owner 2026-12-12).
+    assert.deepEqual(bonusEditTypeChangePatch('signup'), { bonusType: 'signup', amountType: 'fixed', wageringWallet: 'bonus' })
+    assert.deepEqual(bonusEditTypeChangePatch('direct_amount'), { bonusType: 'direct_amount', amountType: 'fixed', wageringWallet: 'bonus' })
+    assert.deepEqual(bonusEditTypeChangePatch('losing_bonus'), { bonusType: 'losing_bonus', wageringWallet: 'bonus' })
+    assert.deepEqual(bonusEditTypeChangePatch('special'), { bonusType: 'special', wageringWallet: 'bonus' })
+    assert.deepEqual(bonusEditTypeChangePatch('deposit_match'), { bonusType: 'deposit_match', wageringWallet: 'bonus' })
     assert.deepEqual(bonusEditTypeChangePatch('deposit'), { bonusType: 'deposit' })
+    assert.deepEqual(bonusEditTypeChangePatch('daily_first_deposit'), { bonusType: 'daily_first_deposit' })
   })
 
   test('reads stored instants as IST calendar minutes', () => {
@@ -158,7 +165,11 @@ describe('bonusEditModel', () => {
       startDate: '2026-09-22T14:30',
       endDate: '2026-10-22T23:59',
       budgetNumeric: 250000,
+      wageringWallet: 'bonus',
     })
+    assert.equal(bonusEditInitialValues(record({ wageringWallet: 'main' })).wageringWallet, 'main')
+    // A campaign saved before the wallet existed comes back on the bonus wallet.
+    assert.equal(bonusEditInitialValues(record({ wageringWallet: null })).wageringWallet, 'bonus')
     const sparse = bonusEditInitialValues(record({
       domain: null,
       currency: null,
@@ -223,7 +234,7 @@ describe('bonusEditModel', () => {
     assert.deepEqual(Object.keys(input), [
       'id', 'name', 'domain', 'type', 'status', 'currency', 'budgetNumeric', 'depositConditionType',
       'depositConditionAmount', 'distributionType', 'amountType', 'amount', 'percentage', 'numberOfPlayers',
-      'usagePerPlayer', 'startDate', 'endDate', 'wagering', 'expiryBonusDays', 'releaseType',
+      'usagePerPlayer', 'startDate', 'endDate', 'wagering', 'expiryBonusDays', 'releaseType', 'wageringWallet',
     ])
     assert.deepEqual(input, {
       id: '42',
@@ -246,7 +257,38 @@ describe('bonusEditModel', () => {
       wagering: 3,
       expiryBonusDays: 7,
       releaseType: 'total_bonus_wallet',
+      wageringWallet: 'bonus',
     })
+  })
+
+  test('a Main Wallet roll-over loads, validates and saves without a release type', async () => {
+    const baseline = createBonusEditBaseline('42', record({ wageringWallet: 'main' }))
+    const visibility = getBonusEditVisibility(baseline.values)
+    assert.equal(visibility.showWageringWallet, true)
+    assert.equal(visibility.wageringWalletLocked, false)
+    assert.equal(visibility.showWagering, true, 'wagering stays: deposit amount × wagering')
+    assert.equal(visibility.showReleaseType, false)
+    assert.deepEqual(await issues({ ...baseline.values, releaseType: '' }), {}, 'no release type is asked for')
+    assert.equal((await issues({ ...baseline.values, wagering: null })).wagering, 'Wagering requirement is required')
+
+    const input = serializeBonusEdit(baseline.values, baseline)
+    assert.equal(input.wageringWallet, 'main')
+    assert.equal(input.wagering, 3)
+    assert.equal('releaseType' in input, false, 'the stored release type is not sent')
+
+    // Back to Bonus Wallet: the release type returns and is sent again.
+    const back = serializeBonusEdit({ ...baseline.values, wageringWallet: 'bonus' }, baseline)
+    assert.deepEqual([back.wageringWallet, back.releaseType], ['bonus', 'total_bonus_wallet'])
+
+    // A type that cannot choose is saved on the bonus wallet, whatever the form still holds.
+    const special = serializeBonusEdit({ ...baseline.values, bonusType: 'special', amount: 10 }, baseline)
+    assert.deepEqual([special.wageringWallet, special.releaseType], ['bonus', 'total_bonus_wallet'])
+    const losing = serializeBonusEdit({ ...baseline.values, bonusType: 'losing_bonus', distributionType: 'instant_otp' }, baseline)
+    assert.equal(losing.wageringWallet, 'bonus')
+
+    // Not Roll Over: the wallet is hidden and left out of the update.
+    const instant = serializeBonusEdit({ ...baseline.values, distributionType: 'instant_otp' }, baseline)
+    assert.equal('wageringWallet' in instant, false)
   })
 
   test('sends changed dates as IST minutes, cleared numbers as null and never-filled ones not at all', () => {

@@ -4,6 +4,7 @@ import { bonusAwards, bonusCampaigns, depositRequests, ledgerEntries, users, wal
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { isCreditPlayer } from './credit/isCreditPlayer.js'
 import { cancelDepositSiblingCards, lockDepositCardForClaim } from './bonusDepositCards.js'
+import { cardWageringWallet } from './bonusWageringWallet.js'
 
 /** Same copy as user app when another bonus is already active (switch flow). */
 export const BONUS_ACTIVATION_ALREADY_ACTIVE_MESSAGE =
@@ -59,7 +60,8 @@ export type ActivateBonusAwardCoreDeps = {
 export type ActivateBonusAwardCoreResult = { kind: 'success' } | { kind: 'not_found' }
 
 /**
- * Activates a pending bonus award (instant_cash → completed + cash credit; otherwise → active + bonus wallet).
+ * Activates a pending bonus award (instant_cash → completed + cash credit; a main-wallet card → active, no credit;
+ * otherwise → active + bonus wallet).
  * Matches user-backend `activateBonusAward` behaviour. One card per deposit (bonusDepositCards.ts): the same
  * transaction cancels the other pending cards of the card's deposit, and refuses a card that is no longer pending
  * once its deposit's cards are locked (BONUS_CARD_NOT_PENDING_MESSAGE) or whose deposit already gave a card.
@@ -94,6 +96,7 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
       distributionTypeAward: bonusAwards.distributionType,
       distributionTypeCampaign: bonusCampaigns.distributionType,
       expiryBonusDays: bonusCampaigns.expiryBonusDays,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, and(eq(bonusCampaigns.id, bonusAwards.campaignId), eq(bonusCampaigns.tenant, tenant)))
@@ -114,6 +117,7 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
           distributionTypeAward: string | null
           distributionTypeCampaign: string | null
           expiryBonusDays: unknown
+          wageringWallet: string | null
         }[],
       ) => rows[0],
     )
@@ -174,6 +178,24 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
 
   const distributionType =
     bonusWithCampaign.distributionTypeAward ?? bonusWithCampaign.distributionTypeCampaign
+
+  // A main-wallet card (Wagering Wallet 'main', bonusWageringWallet.ts) credits nothing on activation: it becomes
+  // active, stamped, and pays its bonus amount into the main wallet only once its wagering is complete.
+  if (distributionType !== 'instant_cash' && cardWageringWallet(bonusWithCampaign.wageringWallet) === 'main') {
+    await (db as any).transaction(async (tx: any) => {
+      const { depositRef } = await lockDepositCardForClaim(tx, { awardId: bonusId, userId })
+      await tx
+        .update(bonusAwards)
+        .set({
+          status: 'active',
+          activatedAt: new Date(),
+          ...(bonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
+        })
+        .where(and(eq(bonusAwards.id, bonusId), eq(bonusAwards.userId, userId), eq(bonusAwards.status, 'pending')))
+      await cancelDepositSiblingCards(tx, { awardId: bonusId, userId, depositRef })
+    })
+    return { kind: 'success' }
+  }
 
   if (distributionType === 'instant_cash') {
     const bonusAmount = Number(bonusWithCampaign.amount || 0)
