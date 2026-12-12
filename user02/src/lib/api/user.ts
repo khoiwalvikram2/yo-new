@@ -801,49 +801,6 @@ export async function getBonusData() {
   )
 }
 
-export async function getBonusHistory(filters?: { status?: string; fromDate?: string; toDate?: string }) {
-  const filterVars: any = {}
-  if (filters?.status) filterVars.status = filters.status
-  if (filters?.fromDate) filterVars.fromDate = filters.fromDate
-  if (filters?.toDate) filterVars.toDate = filters.toDate
-
-  return mapResponse<any[]>(
-    graphqlRequest(
-      `
-        query BonusHistory($status: String, $fromDate: String, $toDate: String) {
-          bonusHistory(status: $status, fromDate: $fromDate, toDate: $toDate) { 
-            meta { code message } 
-            data { 
-              id 
-              name 
-              amount 
-              status 
-              currency 
-              awardedAt 
-              completedAt 
-              claimedAt
-              domain
-              type
-              distributionType
-              depositAmount
-              wageringAmount
-              fulfilledAmount
-              expiresAt
-              amountType
-              percentage
-              wagering
-              releaseType
-              expiryBonusDays
-            } 
-          }
-        }
-      `,
-      filterVars
-    ),
-    'bonusHistory'
-  )
-}
-
 export async function getAvailableBonusCampaigns() {
   return mapResponse<any[]>(
     graphqlRequest(

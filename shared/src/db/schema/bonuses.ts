@@ -109,6 +109,13 @@ export const bonusAwards = pgTable('bonus_awards', {
    * deposit created (signup, code, referral …). The player keeps one card per deposit: claiming one cancels the rest.
    */
   depositRef: varchar('deposit_ref', { length: 64 }),
+  /**
+   * When the card was activated (migration 0025): stamped by activateBonusAwardCore (instant cash included), by
+   * switchBonusAwardCore on the new card and by the admin manual grant. Null for a card never activated. Cards
+   * activated before the column got their awarded_at (an approximation). The player site shows which card of a
+   * deposit was activated.
+   */
+  activatedAt: timestamp('activated_at', { withTimezone: true }),
   /** Last admin/agent who changed status from admin panel (set status / activate / switch). */
   adminStatusUpdatedAt: timestamp('admin_status_updated_at', { withTimezone: true }),
   adminStatusUpdatedByName: varchar('admin_status_updated_by_name', { length: 256 }),

@@ -37,6 +37,7 @@ import { startSnapshotScheduler } from '@src/services/snapshotScheduler.js'
 import { startCommissionScheduler } from '@src/services/commissionScheduler.js'
 import { startLosingBonusScheduler } from '@src/services/losingBonusScheduler.js'
 import { startCasinoStuckRoundScheduler } from '@src/services/casinoStuckRoundScheduler.js'
+import { startBonusExpiryScheduler } from '@src/services/bonusExpiryScheduler.js'
 import { startCrmSlaScheduler } from '@src/services/crmSlaScheduler.js'
 import { startVipTierRefreshScheduler } from '@src/services/vipTierRefreshScheduler.js'
 import { registerAdminSupportChat } from '@src/routes/supportChat.js'
@@ -343,6 +344,12 @@ const start = async () => {
   } catch (err) {
     app.log.error({ err }, 'Failed to start casino stuck-round detector')
   }
+  try {
+    await startBonusExpiryScheduler()
+    app.log.info('Bonus expiry scheduler started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start bonus expiry scheduler')
+  }
   // start demo sports aggregator publishing to Redis topics
   if (String(process.env.SPORTS_AGGREGATOR_DEMO || 'false') === 'true') {
     try { 
@@ -376,6 +383,8 @@ process.on('SIGINT', async () => {
     stopLosingBonusScheduler();
     const { stopCasinoStuckRoundScheduler } = await import('@src/services/casinoStuckRoundScheduler.js');
     stopCasinoStuckRoundScheduler();
+    const { stopBonusExpiryScheduler } = await import('@src/services/bonusExpiryScheduler.js');
+    stopBonusExpiryScheduler();
     const { stopCrmSlaScheduler } = await import('@src/services/crmSlaScheduler.js');
     await stopCrmSlaScheduler();
     const { stopVipTierRefreshScheduler } = await import('@src/services/vipTierRefreshScheduler.js');
@@ -400,6 +409,8 @@ process.on('SIGTERM', async () => {
     stopLosingBonusScheduler();
     const { stopCasinoStuckRoundScheduler } = await import('@src/services/casinoStuckRoundScheduler.js');
     stopCasinoStuckRoundScheduler();
+    const { stopBonusExpiryScheduler } = await import('@src/services/bonusExpiryScheduler.js');
+    stopBonusExpiryScheduler();
     const { stopCrmSlaScheduler } = await import('@src/services/crmSlaScheduler.js');
     await stopCrmSlaScheduler();
     const { stopVipTierRefreshScheduler } = await import('@src/services/vipTierRefreshScheduler.js');

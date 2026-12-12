@@ -29,6 +29,8 @@ export async function updateMatkaBonusWagering(tx: SharedDb, args: { tenant: str
   if (!row) throw new Error('The bonus award for this bet no longer exists')
   const { award, campaign } = row
   if (args.reverse && (award.completedAt || award.status === 'completed')) throw new Error('Bonus funds were released after this result. Reverse the bonus release before rolling back this result.')
+  // An expired, cancelled or completed card earns no more wagering: counting it could complete an expired card and release it to cash.
+  if (!args.reverse && award.status !== 'active') return
   const before = moneyMinor(award.currentWagering || '0'), after = before + (args.reverse ? -args.stake : args.stake)
   if (after < 0n) throw new Error('Bonus wagering does not reconcile with this bet')
   const requirement = moneyMinor(award.wageringReq || '0'), completed = !args.reverse && requirement > 0n && after >= requirement

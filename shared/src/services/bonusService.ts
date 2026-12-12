@@ -976,14 +976,17 @@ export async function updateBonusWagering(
       const wageringJustComplete = newWagering >= wageringReq && wageringReq > 0
       const newStatus = wageringJustComplete ? 'completed' : bonus.status
 
-      // Update current wagering
-      await dbInstance
+      // Update current wagering, only while the card is still active: the expiry job, a forfeit or a switch may have
+      // ended it since it was read, and writing the status read earlier would bring an expired or cancelled card back.
+      const written = await dbInstance
         .update(bonusAwards)
         .set({
           currentWagering: String(newWagering),
           status: newStatus,
         })
-        .where(eq(bonusAwards.id, bonus.id))
+        .where(and(eq(bonusAwards.id, bonus.id), eq(bonusAwards.status, 'active')))
+        .returning({ id: bonusAwards.id })
+      if (!Array.isArray(written) || written.length === 0) continue
 
       const distributionType =
         bonus.distributionTypeAward ?? bonus.distributionTypeCampaign

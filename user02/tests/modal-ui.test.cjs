@@ -169,6 +169,35 @@ test('bonus switch also names the chosen deposit\'s other bonuses, which are for
   assert.ok(view.getByRole('dialog').textContent.includes('The other bonus from this deposit will also be forfeited.'));
 });
 
+// Client spec (owner 2026-12-12): both confirmations show the chosen bonus's terms before anything is activated.
+const TERMS = { wagering: 10, wageringAmount: 7500, releaseType: 'total_bonus_wallet', expiresAt: '2099-01-02T00:00:00.000Z' };
+test('bonus switch shows the new bonus\'s terms: wagering, release type and expiry', () => {
+  const props = { isOpen: true, onClose() {}, onConfirm() {}, currentBonus: { id: 'old-bonus', name: 'Current fixture', amount: 500 }, newBonus: { id: 'new-bonus', name: 'Next fixture', amount: 750, ...TERMS } };
+  const view = renderModal('src/components/bonus/SwitchBonusModal.tsx', props, { exportName: 'SwitchBonusModal' });
+  const dialog = view.getByRole('dialog', { name: 'Forfeit Active Bonus?' });
+  for (const value of ['Bonus Name', 'Next fixture', 'Bonus Amount', '750.00', 'Wagering', '10x · ', '7,500.00', 'Release Type', 'Total Bonus Wallet', 'Expiry', '2099']) assert.ok(dialog.textContent.includes(value), value);
+});
+test('bonus activation confirms the bonus\'s terms, names the deposit\'s other bonuses, and blocks dismissal while busy', () => {
+  const bonus = { name: 'Chosen fixture', amount: 250, ...TERMS };
+  const props = { isOpen: true, onClose() {}, onConfirm() {}, bonus, otherBonusCount: 0 };
+  const view = renderModal('src/components/bonus/ActivateDepositBonusModal.tsx', props, { exportName: 'ActivateDepositBonusModal' });
+  view.rerenderModal({ ...props, onClose: view.calls.close, onConfirm: view.calls.submit });
+  let dialog = view.getByRole('dialog', { name: 'Activate Bonus?' });
+  for (const value of ['Bonus Name', 'Chosen fixture', 'Bonus Amount', '250.00', 'Wagering', '10x · ', '7,500.00', 'Release Type', 'Total Bonus Wallet', 'Expiry', '2099']) assert.ok(dialog.textContent.includes(value), value);
+  assert.equal(dialog.textContent.includes('forfeited'), false, 'no forfeit line without other bonuses');
+  fireEvent.click(view.getByRole('button', { name: 'Activate' })); assert.equal(view.calls.submit.calls.length, 1);
+  view.rerenderModal({ ...props, onClose: view.calls.close, onConfirm: view.calls.submit, otherBonusCount: 2 });
+  assert.ok(view.getByRole('dialog').textContent.includes('The other 2 bonuses from this deposit will be forfeited.'));
+  view.rerenderModal({ ...props, onClose: view.calls.close, onConfirm: view.calls.submit, isLoading: true });
+  assert.equal(view.getByRole('button', { name: 'Cancel' }).disabled, true); assert.equal(view.getByRole('button', { name: /Activating/ }).disabled, true);
+  fireEvent(view.getByRole('dialog'), new Event('cancel', { cancelable: true })); fireEvent.mouseDown(view.getByRole('dialog')); assert.equal(view.calls.close.calls.length, 0);
+  view.rerenderModal({ ...props, bonus: { name: 'Cash fixture', amount: 90, distributionType: 'instant_cash', wagering: 0, wageringAmount: 0, expiresAt: null } });
+  dialog = view.getByRole('dialog', { name: 'Claim Bonus?' });
+  for (const value of ['Cash fixture', '90.00', 'None', 'No expiry']) assert.ok(dialog.textContent.includes(value), value);
+  assert.ok(view.getByRole('button', { name: 'Claim' }));
+  view.rerenderModal({ ...props, isOpen: false }); assert.equal(view.queryByRole('dialog'), null);
+});
+
 test('change-password form blocks invalid values and keeps exact trimmed adapter arguments and error state', async () => {
   const changePassword = spy(async () => { throw new Error('Fixture password rejection'); });
   const view = renderModal('src/components/modals/ChangePasswordModal.tsx', { isOpen: true, onClose() {} }, { calls: { changePassword } });

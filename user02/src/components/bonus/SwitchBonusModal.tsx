@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRightLeft, Gift, RefreshCw } from 'lucide-react'
 import ModalSurface from '../modals/ModalSurface'
 import { formatAmount } from '@/lib/currency'
 import type { CurrencyCode } from '@/types'
+import { BonusTerms, type BonusTermsInfo } from './BonusTerms'
 import { siblingsForfeitSentence } from './depositGroups'
 // Matchbook modal styles (.bon-modal); the modal renders in a portal, outside the page's .nova-acct scope.
 import '@/styles/account/bonus.css'
@@ -20,7 +21,8 @@ type SwitchBonusModalProps = {
   onClose: () => void
   onConfirm: () => void
   currentBonus: BonusInfo | null
-  newBonus: BonusInfo | null
+  /** The bonus to activate, with the terms the player confirms (client spec, owner 2026-12-12). */
+  newBonus: (BonusInfo & BonusTermsInfo) | null
   isLoading?: boolean
   /** The other cards from the new bonus's deposit; the backend forfeits them too (one bonus per deposit). */
   otherBonusCount?: number
@@ -97,11 +99,7 @@ export function SwitchBonusModal({
                 <Gift aria-hidden="true" />
                 <span>New Bonus (will be activated)</span>
               </div>
-              <p className="bon-switch-name">{newBonus.name}</p>
-              <p className="bon-switch-amount">
-                {formatAmount(newBonus.amount, newBonus.currency as CurrencyCode)}
-                <span>will be available</span>
-              </p>
+              <BonusTerms bonus={newBonus} />
             </div>
           )}
         </div>

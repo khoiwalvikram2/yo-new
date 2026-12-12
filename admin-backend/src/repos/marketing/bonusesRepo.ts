@@ -502,6 +502,8 @@ export async function createManualBonusAward(
       wageringReq: String(wageringReq),
       currentWagering: '0',
       status: 'active',
+      // Inserted active (grantBonus credits the bonus wallet at once), so it is activated when it is made (migration 0025).
+      activatedAt: new Date(),
       firstDepositRequired: false,
       distributionType: campaign.distributionType ?? null,
       releaseType: campaign.releaseType ?? null,

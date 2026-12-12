@@ -1,5 +1,5 @@
-// One bonus card per deposit (owner 2026-12-12): the Available tab lists the deposits that gave bonus cards, and the
-// player takes one card per deposit. src/components/bonus/depositGroups.ts is the pure grouping behind that list.
+// One bonus card per deposit (owner 2026-12-12): the Bonus History table has one row per deposit that gave bonus cards,
+// and the player takes one card per deposit. src/components/bonus/depositGroups.ts is the pure grouping behind it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./load-source.cjs');
@@ -54,29 +54,7 @@ test('a blank depositRef is no deposit; nothing at all gives no groups', () => {
   assert.deepEqual(plain(others.map(bonus => bonus.id)), ['blank', 'empty']);
 });
 
-test('siblings are the other cards of the same deposit; a card with no deposit has none', () => {
-  const bonuses = [card('a1', { depositRef: 'dr:1' }), card('a2', { depositRef: 'dr:1' }), card('a3', { depositRef: 'dr:1' }), card('b1', { depositRef: 'dr:2' }), card('x', {}), card('y', {})];
-  assert.deepEqual(plain(groups.depositSiblings(bonuses, bonuses[1]).map(bonus => bonus.id)), ['a1', 'a3']);
-  assert.deepEqual(plain(groups.depositSiblings(bonuses, bonuses[3])), []);
-  assert.deepEqual(plain(groups.depositSiblings(bonuses, bonuses[4])), [], 'two cards without a deposit are not siblings');
-});
-
-// A group the migration made ('legacy:...') can hold a card already taken (active or completed) next to pending
-// ones; the server refuses those pending cards, so the page shows them disabled (shared/src/services/bonusDepositCards.ts).
-test('a deposit is taken when one of its cards is active or completed; other statuses and cards without a deposit are not', () => {
-  const taken = groups.takenDepositRefs([
-    card('done', { depositRef: 'legacy:678', status: 'completed' }), card('left', { depositRef: 'legacy:678', status: 'available' }),
-    card('running', { depositRef: 'legacy:9', status: 'active' }),
-    card('claimed', { depositRef: 'dr:5', status: 'claimed' }), card('gone', { depositRef: 'dr:6', status: 'forfeited' }),
-    card('old', { depositRef: 'dr:7', status: 'expired' }), card('open', { depositRef: 'dr:8', status: 'available' }),
-    card('signup', { depositRef: null, status: 'active' }),
-  ]);
-  assert.deepEqual([...taken].sort(), ['legacy:678', 'legacy:9']);
-});
-
 test('the wording counts bonuses in plain English', () => {
-  assert.equal(groups.bonusOptionsLabel(1), '1 bonus option');
-  assert.equal(groups.bonusOptionsLabel(3), '3 bonus options');
   assert.equal(groups.otherBonusesPhrase(1), 'the other bonus');
   assert.equal(groups.otherBonusesPhrase(2), 'the other 2 bonuses');
   assert.equal(groups.depositChoiceNote(1), 'Choose one bonus for this deposit.');
@@ -86,10 +64,18 @@ test('the wording counts bonuses in plain English', () => {
   assert.equal(groups.siblingsForfeitSentence(1, true), 'The other bonus from this deposit will also be forfeited.');
 });
 
-test('a GraphQL error about the missing depositRef field is recognised, from a thrown Error or an HTTP 400 body', () => {
-  const message = 'Cannot query field "depositRef" on type "BonusAward".';
-  assert.equal(groups.isMissingDepositRefField(new Error(message)), true);
-  assert.equal(groups.isMissingDepositRefField({ isAxiosError: true, message: 'Request failed with status code 400', response: { status: 400, data: { data: null, errors: [{ message }] } } }), true);
-  for (const other of [new Error('Unauthorized'), new Error('Request failed with status code 500'), { response: { data: { errors: [{ message: 'Cannot query field "foo" on type "BonusAward".' }] } } }, null, undefined, 'depositRef'])
-    assert.equal(groups.isMissingDepositRefField(other), false, String(other?.message ?? other));
+// Until the user-backend knows depositRef and activatedAt it rejects a query that names them; the page asks again
+// without the fields the server named. graphqlRequest throws the first GraphQL message on HTTP 200; a validation
+// failure comes back as HTTP 400, which axios throws with every GraphQL error in the response body.
+test('the fields a GraphQL error says are unknown are found, from a thrown Error or an HTTP 400 body', () => {
+  const unknown = field => `Cannot query field "${field}" on type "BonusAward".`;
+  const fields = ['depositRef', 'activatedAt'];
+  assert.deepEqual(plain(groups.missingQueryFields(new Error(unknown('depositRef')), fields)), ['depositRef']);
+  assert.deepEqual(plain(groups.missingQueryFields(new Error(unknown('activatedAt')), fields)), ['activatedAt']);
+  const http400 = messages => ({ isAxiosError: true, message: 'Request failed with status code 400', response: { status: 400, data: { data: null, errors: messages.map(message => ({ message })) } } });
+  assert.deepEqual(plain(groups.missingQueryFields(http400([unknown('depositRef'), unknown('activatedAt')]), fields)), ['depositRef', 'activatedAt']);
+  assert.deepEqual(plain(groups.missingQueryFields(http400([unknown('activatedAt')]), fields)), ['activatedAt']);
+  assert.deepEqual(plain(groups.missingQueryFields(new Error(unknown('activatedAt')), ['depositRef'])), [], 'only the fields asked about');
+  for (const other of [new Error('Unauthorized'), new Error('Request failed with status code 500'), http400([unknown('foo')]), new Error(unknown('activatedAtX')), null, undefined, 'depositRef'])
+    assert.deepEqual(plain(groups.missingQueryFields(other, fields)), [], String(other?.message ?? other));
 });

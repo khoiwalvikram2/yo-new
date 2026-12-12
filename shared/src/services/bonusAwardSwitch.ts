@@ -243,11 +243,13 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
         userId,
       })
 
+      const activatedAt = new Date()
       await tx
         .update(bonusAwards)
         .set({
           status: 'completed',
-          completedAt: new Date(),
+          completedAt: activatedAt,
+          activatedAt,
           ...(newBonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
         })
         .where(eq(bonusAwards.id, newBonusId))
@@ -294,6 +296,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
         .update(bonusAwards)
         .set({
           status: 'active',
+          activatedAt: new Date(),
           ...(newBonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
         })
         .where(eq(bonusAwards.id, newBonusId))

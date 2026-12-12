@@ -73,6 +73,7 @@ import type { InferModel } from 'drizzle-orm'
 import { ensureWallet, findUserById } from './userRepo.js'
 import { activateBonusAwardCore } from '@shared/services/bonusAwardActivation.js'
 import { switchBonusAwardCore } from '@shared/services/bonusAwardSwitch.js'
+import { BONUS_EXPIRED_MESSAGE, bonusAwardExpiresAt, expireOverdueBonusAwards } from '@shared/services/bonusExpiry.js'
 import { USAGE_LIMIT_IGNORED_STATUSES } from '@shared/services/bonusService.js'
 import { nanoid } from 'nanoid'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
@@ -139,6 +140,8 @@ export function getTransactionTypeFromMeta(metaType: string | undefined, ledgerT
     bonus_to_cash: 'Bonus to Cash',
     bonus_forfeit: 'Bonus Forfeit',
     bonus_switch_debit: 'Bonus Switch',
+    // An active card that expired before its wagering was done loses the bonus money left (bonusExpiry.ts).
+    bonus_expired: 'Bonus Expired',
     crypto_deposit_bonus: 'Crypto Deposit Bonus',
     referral_earning: 'Referral Earning',
     referral_balance_to_cash: 'Referral to Cash',
@@ -2292,6 +2295,7 @@ export async function getBonusAwards(userId: number, tenant: string) {
       completedAt: bonusAwards.completedAt,
       triggerAmount: bonusAwards.triggerAmount,
       depositRef: bonusAwards.depositRef,
+      activatedAt: bonusAwards.activatedAt,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
       // Campaign details
@@ -2354,20 +2358,10 @@ export async function getBonusAwards(userId: number, tenant: string) {
   }
 
   return rows.map((row) => {
-    // Bonus expiry = awardedAt + expiryBonusDays (or rulesJson.expiryDays). Campaign validTo/endDate do NOT affect awarded bonus expiry.
-    let expiresAt: string | null = null
-    const raw = row.campaignExpiryBonusDays ?? (row.campaignRulesJson && typeof row.campaignRulesJson === 'object' ? (row.campaignRulesJson as any).expiryDays : null)
-    const expiryDays = typeof raw === 'number' ? raw : Number(raw)
-    if (Number.isFinite(expiryDays) && expiryDays >= 1 && row.awardedAt) {
-      try {
-        const awarded = DateTime.fromJSDate(new Date(row.awardedAt), { zone: 'Asia/Kolkata' })
-        if (awarded.isValid) {
-          expiresAt = awarded.plus({ days: Math.floor(expiryDays) }).toJSDate().toISOString()
-        }
-      } catch {
-        // invalid awardedAt or date math; leave expiresAt null
-      }
-    }
+    // The date the card really expires on (bonusExpiry.ts): awardedAt + campaign.expiryBonusDays in IST days; null for
+    // a campaign without expiry days, which never expires. Campaign validTo/endDate do NOT affect awarded bonus expiry.
+    // rulesJson.expiryDays no longer counts: nothing writes it, and neither activation nor the expiry run reads it.
+    const expiresAt = bonusAwardExpiresAt(row.awardedAt, row.campaignExpiryBonusDays)?.toISOString() ?? null
 
     // firstDepositMade: true if already unlocked (activated) OR user has a deposit (approved request or admin manual)
     const firstDepositMade =
@@ -2419,6 +2413,8 @@ export async function getBonusAwards(userId: number, tenant: string) {
       type: row.type,
       // The deposit that created the card (one card per deposit: the player site groups cards by it); null if none.
       depositRef: row.depositRef ?? null,
+      // When the card was activated (the player site shows which card of a deposit was taken); null if never.
+      activatedAt: row.activatedAt?.toISOString?.() ?? null,
     }
   })
 }
@@ -2482,6 +2478,7 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       currentWagering: bonusAwards.currentWagering,
       triggerAmount: bonusAwards.triggerAmount,
       depositRef: bonusAwards.depositRef,
+      activatedAt: bonusAwards.activatedAt,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
       campaignName: bonusCampaigns.name,
@@ -2502,20 +2499,8 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
     .orderBy(desc(bonusAwards.awardedAt))
 
   return rows.map((row) => {
-    // Compute expiry date
-    let expiresAt: string | undefined
-    const rawExpiry = row.campaignExpiryBonusDays ?? (row.campaignRulesJson && typeof row.campaignRulesJson === 'object' ? (row.campaignRulesJson as any).expiryDays : null)
-    const expiryDays = typeof rawExpiry === 'number' ? rawExpiry : Number(rawExpiry)
-    if (Number.isFinite(expiryDays) && expiryDays >= 1 && row.awardedAt) {
-      try {
-        const awarded = DateTime.fromJSDate(new Date(row.awardedAt), { zone: 'Asia/Kolkata' })
-        if (awarded.isValid) {
-          expiresAt = awarded.plus({ days: Math.floor(expiryDays) }).toJSDate().toISOString()
-        }
-      } catch {
-        // leave expiresAt undefined
-      }
-    }
+    // The date the card really expires on (bonusExpiry.ts, same rule as bonusData); undefined when it never expires.
+    const expiresAt = bonusAwardExpiresAt(row.awardedAt, row.campaignExpiryBonusDays)?.toISOString() ?? undefined
 
     return {
       id: String(row.id),
@@ -2539,6 +2524,7 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       releaseType: (row.awardReleaseType ?? row.campaignReleaseType) ?? undefined,
       expiryBonusDays: row.campaignExpiryBonusDays ?? undefined,
       depositRef: row.depositRef ?? null,
+      activatedAt: row.activatedAt?.toISOString?.() ?? null,
     }
   })
 }
@@ -3240,7 +3226,34 @@ async function stampBonusAwardPlayerStatusMetaDb(awardId: number, userId: number
     .where(and(eq(bonusAwards.id, awardId), eq(bonusAwards.userId, userId)))
 }
 
+/**
+ * Lazily expires the player's overdue bonus cards (bonusExpiry.ts) so the bonus page and the activate / switch
+ * mutations never act on a stale card; the 15-minute run in admin-backend does the same for every player. Never
+ * throws: a failure is logged and the caller carries on (the cores still refuse a card past its expiry).
+ */
+export async function expireOverdueBonusesForPlayer(userId: number, tenant: string): Promise<void> {
+  try {
+    await expireOverdueBonusAwards({ userId, tenant, tx: db })
+  } catch (err) {
+    console.error(`[bonusExpiry] lazy expiry failed for user ${userId}:`, err instanceof Error ? err.message : String(err))
+  }
+}
+
+/** A card the expiry has expired is refused with the cores' own 'Bonus has expired', not as a card not found. */
+async function refuseExpiredBonusAward(awardId: number, userId: number): Promise<void> {
+  const [row] = await db
+    .select({ status: bonusAwards.status })
+    .from(bonusAwards)
+    .where(and(eq(bonusAwards.id, awardId), eq(bonusAwards.userId, userId)))
+    .limit(1)
+  if (row?.status === 'expired') throw new Error(BONUS_EXPIRED_MESSAGE)
+}
+
 export async function activateBonusAward(bonusId: number, userId: number, tenant: string) {
+  // An overdue active card would otherwise block this activation ("already active"), and an overdue pending one
+  // would be activated by nobody: expire them first.
+  await expireOverdueBonusesForPlayer(userId, tenant)
+  await refuseExpiredBonusAward(bonusId, userId)
   const r = await activateBonusAwardCore({
     bonusId,
     userId,
@@ -3400,6 +3413,9 @@ export async function forfeitBonusAward(userId: number, tenant: string) {
 }
 
 export async function switchBonusAward(newBonusId: number, userId: number, tenant: string) {
+  // An overdue active card loses its bonus money as an expiry, not as a switch forfeit: expire overdue cards first.
+  await expireOverdueBonusesForPlayer(userId, tenant)
+  await refuseExpiredBonusAward(newBonusId, userId)
   await switchBonusAwardCore({
     newBonusId,
     userId,

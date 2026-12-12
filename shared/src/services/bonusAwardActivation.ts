@@ -309,11 +309,13 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
         await deductWhitelabelCredit(tx, tenant, bonusAmount, currency, `Instant cash bonus - awardId=${bonusId} campaignId=${bonusWithCampaign.campaignId}`, { userId })
       }
 
+      const activatedAt = new Date()
       await tx
         .update(bonusAwards)
         .set({
           status: 'completed',
-          completedAt: new Date(),
+          completedAt: activatedAt,
+          activatedAt,
           ...(bonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
         })
         .where(eq(bonusAwards.id, bonusId))
@@ -369,6 +371,7 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
       .update(bonusAwards)
       .set({
         status: 'active',
+        activatedAt: new Date(),
         ...(bonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
       })
       .where(

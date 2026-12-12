@@ -16,6 +16,7 @@ import {
   getCasinoCategoriesList,
   getCasinoProvidersList,
   getBonusAwards,
+  expireOverdueBonusesForPlayer,
   getBonusHistory,
   getAvailableBonusCampaigns,
   getReferralProgramForUser,
@@ -567,6 +568,8 @@ export const userAppQueryResolvers = {
   },
   bonusData: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
+    // Expire the player's overdue cards first so the page never lists a stale card. Never throws (logs and continues).
+    await expireOverdueBonusesForPlayer(ctx.auth.userId, ctx.auth.tenant)
     const data = await getBonusAwards(ctx.auth.userId, ctx.auth.tenant)
     return { meta: metaOk(), data }
   },

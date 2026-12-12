@@ -1,8 +1,9 @@
 /**
  * One bonus card per deposit (owner 2026-12-12). A deposit can award several bonus cards; the player takes one and
  * the backend forfeits the rest. bonusData marks each card with the deposit that created it (`depositRef`, such as
- * 'dr:123' or 'wlp:45'); a card with no depositRef (signup, code, referral ...) belongs to no deposit. The Available
- * tab lists the deposit groups, newest first, and keeps the other cards as plain cards. Pure: tests/bonus-deposit-groups.
+ * 'dr:123' or 'wlp:45'); a card with no depositRef (signup, code, referral ...) belongs to no deposit. The Bonus
+ * History table (bonusHistoryRows.ts) has a row per deposit group, newest first, and a row per other card.
+ * Pure: tests/bonus-deposit-groups.
  */
 
 export type DepositGroupInput = {
@@ -29,7 +30,8 @@ function refOf(bonus: DepositGroupInput): string | null {
   return ref || null
 }
 
-function timeOf(bonus: DepositGroupInput): number | null {
+/** A card's awarded (else created) time in ms; null when it has no usable date. */
+export function timeOf(bonus: DepositGroupInput): number | null {
   for (const value of [bonus.awardedAt, bonus.createdAt]) {
     if (!value) continue
     const time = Date.parse(value)
@@ -74,32 +76,6 @@ export function groupBonusesByDeposit<T extends DepositGroupInput>(bonuses: read
   return { deposits, others }
 }
 
-/**
- * Deposits that already gave the player a bonus: one of their cards is active or completed. The server refuses the
- * rest of such a deposit's cards ('A bonus of this deposit was already taken'); in practice these are groups the
- * migration made ('legacy:...'), since a new claim cancels the siblings at once. Same rule as
- * shared/src/services/bonusDepositCards.ts, on the page's mapped statuses.
- */
-export function takenDepositRefs(bonuses: readonly (DepositGroupInput & { status?: string | null })[]): Set<string> {
-  const refs = new Set<string>()
-  for (const bonus of bonuses) {
-    const ref = refOf(bonus)
-    if (ref && (bonus.status === 'active' || bonus.status === 'completed')) refs.add(ref)
-  }
-  return refs
-}
-
-/** The other cards from the same deposit as `bonus` (none when it came from no deposit). */
-export function depositSiblings<T extends DepositGroupInput>(bonuses: readonly T[], bonus: T): T[] {
-  const ref = refOf(bonus)
-  if (!ref) return []
-  return bonuses.filter(other => other.id !== bonus.id && refOf(other) === ref)
-}
-
-export function bonusOptionsLabel(count: number): string {
-  return `${count} bonus ${count === 1 ? 'option' : 'options'}`
-}
-
 /** 'the other bonus' / 'the other 2 bonuses' (lower case; capitalise at a sentence start). */
 export function otherBonusesPhrase(count: number): string {
   return count === 1 ? 'the other bonus' : `the other ${count} bonuses`
@@ -107,7 +83,7 @@ export function otherBonusesPhrase(count: number): string {
 
 const sentenceStart = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 
-/** The note above a deposit's cards; `count` is the number of cards in the group. */
+/** The note above a deposit's cards in the View modal; `count` is the number of cards the player can still choose. */
 export function depositChoiceNote(count: number): string {
   const others = count - 1
   if (others < 1) return 'Choose one bonus for this deposit.'
@@ -120,14 +96,17 @@ export function siblingsForfeitSentence(count: number, also = false): string {
 }
 
 /**
- * True when the server rejected the query because it does not know `depositRef` yet (a user-backend from before
- * the field). graphqlRequest throws the first GraphQL message as an Error on HTTP 200; a validation failure comes
- * back as HTTP 400, which axios throws with the GraphQL errors in the response body.
+ * The fields of `fields` that the server said it does not know, from a rejected query (a user-backend from before
+ * depositRef or activatedAt). graphqlRequest throws the first GraphQL message as an Error on HTTP 200; a validation
+ * failure comes back as HTTP 400, which axios throws with every GraphQL error in the response body.
  */
-export function isMissingDepositRefField(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
+export function missingQueryFields(error: unknown, fields: readonly string[]): string[] {
+  if (!error || typeof error !== 'object') return []
   const messages: unknown[] = [(error as { message?: unknown }).message]
   const body = (error as { response?: { data?: { errors?: unknown } } }).response?.data
   if (Array.isArray(body?.errors)) for (const item of body.errors) messages.push((item as { message?: unknown })?.message)
-  return messages.some(message => typeof message === 'string' && /cannot query field\W+depositRef\b/i.test(message))
+  return fields.filter(field => {
+    const unknownField = new RegExp(`cannot query field\\W+${field}\\b`, 'i')
+    return messages.some(message => typeof message === 'string' && unknownField.test(message))
+  })
 }

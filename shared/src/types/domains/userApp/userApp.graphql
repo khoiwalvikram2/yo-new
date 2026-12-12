@@ -376,6 +376,12 @@ type BonusItem {
   give several cards; the player keeps one: claiming one cancels the deposit's other pending cards.
   """
   depositRef: String
+  """
+  When the card was activated (ISO), null for a card never activated: the card of a deposit the player took. Cards
+  activated before 2026-12-12 carry their award time (an approximation). status 'expired': a pending card past
+  expiresAt, or an active card whose wagering was not complete by expiresAt (its bonus money left was removed).
+  """
+  activatedAt: String
 }
 
 type BonusResponse {
@@ -406,6 +412,8 @@ type BonusHistoryItem {
   expiryBonusDays: Int
   "The deposit that created this card (see BonusItem.depositRef); null for a card no deposit created."
   depositRef: String
+  "When the card was activated (see BonusItem.activatedAt); null for a card never activated."
+  activatedAt: String
 }
 
 type BonusHistoryResponse {

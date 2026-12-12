@@ -176,6 +176,13 @@
       "when": 1793404800008,
       "tag": "0024_bonus_awards_deposit_ref",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793404800009,
+      "tag": "0025_bonus_awards_activated_at",
+      "breakpoints": true
     }
   ]
 }
