@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test, vi } from 'vitest'
-import { playerBetSearch, playerBetTotals, playerBetsCsv, resolveDateRange, type BetRow } from './playerBetsModel'
+import { playerBetModuleColumns, playerBetSearch, playerBetTotals, playerBetsCsv, resolveDateRange, type BetRow } from './playerBetsModel'
 afterEach(() => vi.useRealTimers())
 function row(overrides: Partial<BetRow> = {}): BetRow { return { id: 'bet-1', product: 'sports', userId: 'player-1', status: 'won', stake: 100, liability: 200, return: 130, netAmount: 30, currency: 'INR', createdAt: '2026-10-09T10:00:00Z', settledAt: null, ...overrides } }
 test('date range preserves explicit pairs and the original inclusive IST calendar windows', () => {
@@ -27,4 +27,14 @@ test('CSV keeps original raw money/currency fields while safely quoting commas/q
   assert.ok(text.startsWith('Bet ID,Product,Status,Wallet,Campaign,Stake,Return,Net,Currency,Created\n'))
   assert.ok(text.includes('"Welcome, ""VIP""\nBonus"'))
   assert.ok(text.includes(',100,0,0,INR,'))
+})
+// A whitelabel's switched-off modules (owner 2026-12-10): the CSV carries the module columns the table shows, no more.
+test('the module columns: Campaign needs bonuses, Wallet bonuses or referrals, and the CSV follows them', () => {
+  assert.deepEqual(playerBetModuleColumns([]), { wallet: true, campaign: true })
+  assert.deepEqual(playerBetModuleColumns(['bonuses']), { wallet: true, campaign: false })
+  assert.deepEqual(playerBetModuleColumns(['referrals']), { wallet: true, campaign: true })
+  assert.deepEqual(playerBetModuleColumns(['bonuses', 'referrals', 'casino']), { wallet: false, campaign: false })
+  const bet = row({ walletType: 'bonus', campaign: { id: 'campaign', name: 'Welcome' } })
+  assert.equal(playerBetsCsv([bet], { wallet: true, campaign: false }), 'Bet ID,Product,Status,Wallet,Stake,Return,Net,Currency,Created\nbet-1,sports,won,bonus,100,130,30,INR,2026-10-09T10:00:00Z')
+  assert.equal(playerBetsCsv([bet], { wallet: false, campaign: false }), 'Bet ID,Product,Status,Stake,Return,Net,Currency,Created\nbet-1,sports,won,100,130,30,INR,2026-10-09T10:00:00Z')
 })

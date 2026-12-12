@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } from '@apollo/client'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import AgentAlerts from './AgentAlerts'
 import PlayerQuickView from './PlayerQuickView'
 import SubAgentPerformance from './SubAgentPerformance'
@@ -25,7 +26,7 @@ function mount(content: ReactNode) {
   return render(<ApolloProvider client={client}><MemoryRouter>{content}<Destination /></MemoryRouter></ApolloProvider>)
 }
 beforeEach(() => { state = {}; calls = []; useAuthStore.setState({ agent: agentHomeAccount(), user: undefined, roles: [], permissions: [] }) })
-afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop()) })
+afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop()); useModuleAccessStore.getState().setModulesOff([]) })
 // Chips have no limit to run out of (spec 2026-11-02): the alerts are activity only, with no credit-limit read.
 test('alerts carry activity only: no credit-limit alert or query, and dismissals stay local and preserve scopes', async () => {
   // The fixture answers no credit-limit read any more: one would fail the test, not just show up in calls.
@@ -54,6 +55,14 @@ test('sub-agents keep depth-one query, single pagination pass, honest placeholde
   assert.ok(screen.getByText('Placeholder only · INR · No sub-agent GGR source is connected here.'))
   fireEvent.click(screen.getByRole('button', { name: 'Next page' })); assert.equal(within(table).getAllByRole('row').length, 5)
   fireEvent.click(within(within(table).getAllByRole('row')[1]).getByRole('button', { name: 'Manage' })); assert.equal(screen.getByLabelText('Destination').textContent, '/agents/hierarchy?subAgentId=sub-agent-10')
+})
+// Owner 2026-12-10: a product switched off for the whitelabel is not named, even in a sub-agent's stored allowed domains.
+test('the Domains column leaves out a product that is off', async () => {
+  useModuleAccessStore.getState().setModulesOff(['casino'])
+  mount(<SubAgentPerformance agentId="preview-agent" periodFrom="2000-01-01" periodTo="2026-09-27" />)
+  await screen.findByText('Partner 1')
+  const [, first] = within(screen.getByRole('table', { name: 'Sub-agents' })).getAllByRole('row')
+  assert.equal(within(first).getAllByRole('cell')[3].textContent, 'sports')
 })
 test('empty level-four sub-agent widget cannot expose creation and reporting links do not pretend to download', async () => {
   state.empty = true; useAuthStore.setState({ agent: agentHomeAccount('CREDIT', 4) })

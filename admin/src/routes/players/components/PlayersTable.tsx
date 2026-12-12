@@ -137,7 +137,7 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
         {u.remark?.trim() && <p className={styles.secondary}>Remark: {u.remark}</p>}
       </div>
       case 'Status': return <StatusPill tone={u.status === 'ACTIVE' ? 'ok' : u.status === 'SUSPENDED' ? 'neg' : 'neutral'}>{u.status === 'ACTIVE' ? 'Active' : u.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill>
-      case 'Balance': return isCreditPlayer(type) ? <ChipBalanceCell chips={u.chips} visible={canViewCredit} /> : <div className={styles.cell}><span>Main: {canViewWallet ? u.wallet ? money(u.wallet.balance) : '—' : mask}</span>{modules.bonus && <span className={styles.secondary}>Bonus: {canViewWallet ? u.wallet ? money(u.wallet.bonus) : '—' : mask}</span>}</div>
+      case 'Balance': return isCreditPlayer(type) && modules.chips ? <ChipBalanceCell chips={u.chips} visible={canViewCredit} /> : <div className={styles.cell}><span>Main: {canViewWallet ? u.wallet ? money(u.wallet.balance) : '—' : mask}</span>{modules.bonus && <span className={styles.secondary}>Bonus: {canViewWallet ? u.wallet ? money(u.wallet.bonus) : '—' : mask}</span>}</div>
       case 'Credit Ref': return <CreditRefCell chips={u.chips} visible={canViewCredit} />
       case 'Ref P/L': return <RefPnlCell chips={u.chips} visible={canViewCredit} />
       case 'Deposits/Withdrawals': return <div className={styles.cell}><span>Deposits: {canViewWallet ? money(stats.totalDeposits) : mask}</span><span className={styles.secondary}>D: {stats.depositCount ?? 0} | M: {stats.manualDepositCount ?? 0}</span><span>Withdrawals: {canViewWallet ? money(stats.totalWithdrawals) : mask}</span><span className={styles.secondary}>D: {stats.withdrawalCount ?? 0} | M: {stats.manualWithdrawalCount ?? 0}</span></div>
@@ -147,8 +147,9 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
       case 'Exposure': return canViewWallet ? u.wallet ? money(u.wallet.exposure) : '—' : mask
       case 'Last Activity': { const last = stats.lastActivityAt ?? stats.lastLogin; return <div className={styles.cell}><span>{last ? dayjs(last).fromNow() : 'Never'}</span>{last && <span className={styles.secondary}>{formatDateTime(last, 'dd MMM yyyy, hh:mm a')}</span>}{stats.lastBetAt && <span className={styles.secondary}>Last bet: {formatDateTime(stats.lastBetAt, 'dd MMM yyyy, hh:mm a')}</span>}{stats.daysSinceLastBet != null && <span className={styles.secondary}>{stats.daysSinceLastBet === 0 ? 'Today' : stats.daysSinceLastBet + 'd since last bet'}</span>}</div> }
       case 'Actions': {
-        // A credit player's chips move by D / W (and its credit reference by CR) from its direct parent only.
-        const chipsAction = isCreditPlayer(type)
+        // A credit player's chips move by D / W (and its credit reference by CR) from its direct parent only. With
+        // agents off there are no chips to move: no action and no locked chips button.
+        const chipsAction = isCreditPlayer(type) && modules.chips
           ? u.chips && canMoveChips(u) ? <ChipActions account={u.chips} onDone={onRefetch} /> : <IconButton disabled label={chipsLockedLabel(u)} icon={<IconCoins size={16} />} />
           : null
         return <div className={styles.actions}>

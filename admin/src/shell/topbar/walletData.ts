@@ -1,3 +1,6 @@
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+
 export type DomainKey = 'sports' | 'casino' | 'matka'
 
 export const DOMAIN_KEYS: readonly DomainKey[] = ['sports', 'casino', 'matka']
@@ -24,9 +27,11 @@ export interface RatesPayload {
  * entry with zero totals still renders a blank row today. Do not "fix" this to match the old
  * entry-existence check — R2 §4 explicitly wants an explicit-zero-rate domain hidden too.
  */
-export function toDomainRows(payload: RatesPayload): DomainRow[] {
+export function toDomainRows(payload: RatesPayload, off: readonly AdminModule[] = modulesOffNow()): DomainRow[] {
   const rows: DomainRow[] = []
   for (const domain of DOMAIN_KEYS) {
+    // A product the whitelabel switched off is not shown (owner 2026-12-10), whatever its rate or totals.
+    if (off.includes(domain)) continue
     const rateEntry = payload.rates?.find((r) => r?.domain === domain)
     const allTimeEntry = payload.allTimeTotals?.find((t) => t?.domain === domain)
     const currentPeriodEntry = payload.currentPeriodTotals?.find((t) => t?.domain === domain)
@@ -50,11 +55,11 @@ export interface SharingSummary {
   rows: DomainRow[]
 }
 
-export function toSharingSummary(payload: RatesPayload): SharingSummary {
+export function toSharingSummary(payload: RatesPayload, off: readonly AdminModule[] = modulesOffNow()): SharingSummary {
   return {
     currency: payload.currency || 'INR',
     currentPeriodTotal: sumCurrentPeriod(payload.currentPeriodTotals),
-    rows: toDomainRows(payload),
+    rows: toDomainRows(payload, off),
   }
 }
 

@@ -12,6 +12,7 @@ import { useMutation, gql } from '@apollo/client'
 import type { Player } from '@/shared/types/player'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 
 const AdjustWallet = gql`
@@ -48,6 +49,8 @@ export function BalanceAdjustmentModal({ open, player, onClose, onSuccess }: Bal
   const canViewWallet = !!agent || hasPermissionWithNested(permissions, 'players.wallet', 'view')
   const mask = '••••'
   const isCommissionAgent = agent?.schemeType === 'COMMISSION'
+  // Bonuses switched off for the whitelabel (owner 2026-12-10): no bonus option, and a deposit asks for none.
+  const bonusesOn = useModuleOn('bonuses')
 
   const [adjustWallet] = useMutation(AdjustWallet)
 
@@ -93,7 +96,7 @@ export function BalanceAdjustmentModal({ open, player, onClose, onSuccess }: Bal
         variables: {
           userId: player.id,
           amount: adjustmentAmount,
-          applyBonus: activeTab === 'deposit' ? applyBonus : undefined,
+          applyBonus: activeTab === 'deposit' ? bonusesOn && applyBonus : undefined,
           reason: reason.trim()
         },
         context: {
@@ -144,7 +147,7 @@ export function BalanceAdjustmentModal({ open, player, onClose, onSuccess }: Bal
           <NumberField label={activeTab === 'deposit' ? 'Deposit Amount' : 'Withdrawal Amount'} min={0} step={0.01} grouping="en-US" prefix={currencySymbol} value={amount} onChange={setAmount} placeholder="0.00" />
           {activeTab === 'withdrawal' && <p className={styles.secondary}>Available balance: {canViewWallet ? formatAmount(availableBalance) : mask}</p>}
           <Textarea label="Reason" required value={reason} onChange={setReason} maxLength={500} showCount rows={3} placeholder={activeTab === 'deposit' ? 'Provide a reason for this deposit (e.g., Manual adjustment, Refund, Bonus credit)' : 'Provide a reason for this withdrawal (e.g., Manual adjustment, Refund, Chargeback)'} />
-          {activeTab === 'deposit' && <><Checkbox label="Apply bonus if eligible campaign is active" checked={applyBonus} onChange={setApplyBonus} /><p className={styles.secondary}>If checked, eligible deposit bonus campaigns will be applied to this deposit</p></>}
+          {activeTab === 'deposit' && bonusesOn && <><Checkbox label="Apply bonus if eligible campaign is active" checked={applyBonus} onChange={setApplyBonus} /><p className={styles.secondary}>If checked, eligible deposit bonus campaigns will be applied to this deposit</p></>}
           {amount != null && amount > 0 && !exceedsAvailable && <Notice tone="info">New balance will be: {canViewWallet ? formatAmount(activeTab === 'deposit' ? currentBalance + amount : Math.max(0, currentBalance - amount)) : mask}</Notice>}
           {exceedsAvailable && <Notice tone="warn">Withdrawal amount exceeds available balance</Notice>}
         </div>

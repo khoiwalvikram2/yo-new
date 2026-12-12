@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import type { ChipAccount } from '@/lib/graphql/chips'
 import { ChipActions } from './ChipActions'
 import { agentSession, chipAccountFixture, chipPoolFixture, chipServer, renderWithChips, type ChipServer } from './chipTestKit'
@@ -39,6 +40,7 @@ const actionNames = () => screen.queryAllByRole('button').map((button) => button
 beforeEach(() => signInAgent())
 afterEach(() => {
   servers.splice(0).forEach((server) => server.client.stop())
+  useModuleAccessStore.getState().setModulesOff([])
 })
 
 describe('ChipActions: only the direct parent moves chips', () => {
@@ -82,6 +84,22 @@ describe('ChipActions: only the direct parent moves chips', () => {
     signInAdmin([{ domain: 'agents.list', actions: ['view'] }])
     mount(ROOT)
     assert.deepEqual(actionNames(), [])
+  })
+
+  // Agents switched off for the whitelabel (owner 2026-12-10) take the chips with them, the moment the switch flips.
+  test('nothing for an agent or an admin while agents are switched off, and the buttons go live with the switch', () => {
+    mount(CHILD)
+    assert.equal(actionNames().length, 3, 'the CREDIT agent moves chips with agents on')
+    act(() => useModuleAccessStore.getState().setModulesOff(['agents']))
+    assert.deepEqual(actionNames(), [], 'the agent has no chip action with agents off')
+    cleanup()
+
+    act(() => useModuleAccessStore.getState().setModulesOff([]))
+    signInAdmin([{ domain: 'agents.credit', actions: ['update'] }])
+    mount(ROOT)
+    assert.equal(actionNames().length, 3, 'the admin moves root chips with agents on')
+    act(() => useModuleAccessStore.getState().setModulesOff(['agents']))
+    assert.deepEqual(actionNames(), [], 'the admin has no chip action with agents off')
   })
 })
 

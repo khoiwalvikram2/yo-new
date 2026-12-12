@@ -7,7 +7,7 @@ import { FilterBar } from '@/ui/components/FilterBar'
 import { MultiSelect } from '@/ui/components/MultiSelect'
 import { Select } from '@/ui/components/Select'
 import {
-  BONUS_AWARD_DOMAIN_OPTIONS,
+  bonusAwardDomainOptions,
   BONUS_AWARD_STATUS_OPTIONS,
   BONUS_AWARDS_DATE_PRESETS,
   bonusAwardsToday,
@@ -22,6 +22,7 @@ import {
   type LookupOption,
 } from '../bonusAwardsModel'
 import styles from '../BonusAwardsListPage.module.css'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 
 const AGENTS_FOR_BONUS_FILTER_QUERY = gql`
   query AgentsForBonusAwardsFilter($query: String, $limit: Int) {
@@ -55,7 +56,7 @@ const PLAYERS_FOR_BONUS_FILTER_QUERY = gql`
 const STATUS_OPTIONS = BONUS_AWARD_STATUS_OPTIONS.map((s) => ({ value: s, label: s }))
 
 // A native select cannot be cleared, so "no domain" is the first option (antd: placeholder + allowClear).
-const DOMAIN_OPTIONS = [{ value: '', label: 'All domains' }, ...BONUS_AWARD_DOMAIN_OPTIONS]
+const ALL_DOMAINS_OPTION = { value: '', label: 'All domains' }
 
 // The legacy bar was titled "Filters"; the name also labels the compact trigger below 1024px.
 const FILTERS_LABEL = 'Filters'
@@ -133,6 +134,9 @@ export function BonusAwardsFiltersBar({
   const agentOptions = useMemo(() => toAgentOptions(agentsData?.agents?.agentsPage?.items), [agentsData])
 
   const playerOptions = useMemo(() => toPlayerOptions(playersData?.usersPage?.items), [playersData])
+  // Products the whitelabel switched off are not offered (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const domainOptions = useMemo(() => [ALL_DOMAINS_OPTION, ...bonusAwardDomainOptions(modulesOff)], [modulesOff])
 
   const todayStr = bonusAwardsToday()
   const activeFiltersCount = countActiveBonusAwardFilters(filters, isAgent, todayStr)
@@ -193,7 +197,7 @@ export function BonusAwardsFiltersBar({
         label="Domain"
         hideLabel
         size="sm"
-        options={DOMAIN_OPTIONS}
+        options={domainOptions}
         value={filters.domain}
         onChange={(v) => onFiltersChange((prev) => ({ ...prev, domain: v }))}
         className={styles.domainField}

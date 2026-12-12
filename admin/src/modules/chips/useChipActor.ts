@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { isActiveStatus, statusWord } from './chipModel'
 
@@ -21,8 +22,12 @@ export function useChipActor(): ChipActor {
   const agent = useAuthStore((state) => state.agent)
   const readOnly = useAuthStore((state) => state.isReadOnly)
   const permissions = useAuthStore((state) => state.permissions)
+  // Chips belong to agents: with agents switched off for the whitelabel (owner 2026-12-10) nobody moves them. A
+  // dependency of the memo, so the actions go the moment the switch flips.
+  const agentsOn = useModuleOn('agents')
 
   return useMemo<ChipActor>(() => {
+    if (!agentsOn) return { agentId: agent?.id ?? null, canManage: false, depositBlockedReason: null }
     if (agent) {
       const canManage = agent.schemeType === 'CREDIT' && !readOnly
       return {
@@ -34,5 +39,5 @@ export function useChipActor(): ChipActor {
       }
     }
     return { agentId: null, canManage: hasPermissionWithNested(permissions, 'agents.credit', 'update'), depositBlockedReason: null }
-  }, [agent, readOnly, permissions])
+  }, [agentsOn, agent, readOnly, permissions])
 }

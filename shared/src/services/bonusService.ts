@@ -540,6 +540,14 @@ export async function findEligibleCampaigns(
   if (!dbInstance) {
     return []
   }
+  // A whitelabel with bonuses switched off awards nothing new from any trigger (owner, 2026-12-10). A missing
+  // config row counts as on, as the switch's database default.
+  const [config] = await dbInstance
+    .select({ bonusesEnabled: appConfigs.bonusesEnabled })
+    .from(appConfigs)
+    .where(eq(appConfigs.whitelabelId, tenant))
+    .limit(1)
+  if (config?.bonusesEnabled === false) return []
   const now = new Date()
 
   const campaigns = await dbInstance

@@ -331,7 +331,9 @@ export function KPICards() {
           hue={1}
           trend={trend(grossRevenue, prevGrossRevenue)}
           trendNote={comparison}
-          note={agentsOn ? 'GGR plus agent commission' : 'Stakes minus winnings'}
+          /* With agents off the figure is still GGR plus any commission the server counts, so the note names
+             neither: "Stakes minus winnings" is GGR alone and read wrong whenever commission is not zero. */
+          note={agentsOn ? 'GGR plus agent commission' : 'Revenue for the period'}
           tooltip={grossTooltip}
           loading={pending}
           /* With agents off there is no commission to split it by: the foot draws GGR's line, which it then follows. */

@@ -11,7 +11,7 @@ import {
 import { useNavigate, useParams } from 'react-router-dom'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
-import { casinoBundlesOn } from '../marketingModules'
+import { bundleDomainOn, bundlesOn, productOptionsOn } from '../marketingModules'
 import { BundlesOffNotice } from './BundlesOffNotice'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
@@ -142,8 +142,8 @@ const DOMAIN_OPTIONS: readonly SegmentedOption<BundleDomain>[] = [
 ]
 
 export default function BundleCreateEditPage() {
-  // Bundles are casino's: with casino (or bonuses) off for the whitelabel there are none to edit (owner 2026-12-10).
-  const on = casinoBundlesOn(useModulesOff())
+  // Bundles hold any product's games: the editor stays while bonuses and one product are on (owner 2026-12-10).
+  const on = bundlesOn(useModulesOff())
   return (
     <RBACGuard required={ACCESS_REQUIREMENT}>
       {on ? <BundleCreateEditPageContent /> : <BundlesOffNotice />}
@@ -156,6 +156,7 @@ function BundleCreateEditPageContent() {
   const pageEyebrow = usePageEyebrow()
   const { id } = useParams<{ id: string }>()
   const isEditMode = Boolean(id)
+  const modulesOff = useModulesOff()
 
   const { data, loading: queryLoading, error: queryError, refetch } = useQuery<BundleQueryData>(GET_BUNDLE_QUERY, {
     variables: { id },
@@ -192,6 +193,18 @@ function BundleCreateEditPageContent() {
           ) : (
             <Button onClick={() => navigate('/bonuses/bundles')}>Back to Bundles</Button>
           )}
+        />
+      </Card>
+    )
+  } else if (isEditMode && data?.casinoGameBundle && !bundleDomainOn(data.casinoGameBundle.domain, modulesOff)) {
+    // A stored bundle of a product switched off is not shown, as the list does not list it (owner 2026-12-10).
+    body = (
+      <Card body="flush">
+        <EmptyState
+          title="This bundle is not available"
+          description="Its product is switched off for this site."
+          icon={<IconAlertCircle size={20} stroke={strokeFor(20)} />}
+          action={<Button onClick={() => navigate('/bonuses/bundles')}>Back to Bundles</Button>}
         />
       </Card>
     )
@@ -238,6 +251,9 @@ function BundleEditorForm({
 }: BundleEditorFormProps) {
   const navigate = useNavigate()
   const isEditMode = Boolean(id)
+  // Only the products still on are domain choices (owner 2026-12-10); a new bundle starts on the first of them.
+  const domainOptions = productOptionsOn(DOMAIN_OPTIONS, useModulesOff())
+  const firstDomain = domainOptions[0]?.value ?? 'casino'
   const [selectedGameIds, setSelectedGameIds] = useState(() => selectedBundleGameIds(record))
   const [selectionError, setSelectionError] = useState<string | undefined>()
   const descriptionTouched = useRef(false)
@@ -271,9 +287,10 @@ function BundleEditorForm({
 
   const form = useForm({
     schema: bundleSchema,
-    initialValues: bundleFormValues(record),
+    initialValues: record ? bundleFormValues(record) : { ...bundleFormValues(null), domain: firstDomain },
     onSubmit: save,
   })
+  const { setValue } = form
 
   useEffect(() => {
     if (form.errorAnnouncementRevision === 0) return
@@ -286,6 +303,16 @@ function BundleEditorForm({
   const name = form.field('name')
   const description = form.field('description')
   const domain = form.field('domain')
+  // The chosen product switched off while the page is open: the first one still on takes its place at once, and its
+  // games go with it, so neither the picker nor a save ever carries the product that is off.
+  const domainOn = domainOptions.some((option) => option.value === domain.value)
+  const shownDomain = domainOn ? domain.value : firstDomain
+  useEffect(() => {
+    if (domainOn) return
+    setValue('domain', firstDomain)
+    setSelectedGameIds([])
+    setSelectionError(undefined)
+  }, [domainOn, firstDomain, setValue])
 
   return (
     <Card body="flush" className={styles.card}>
@@ -333,10 +360,10 @@ function BundleEditorForm({
         >
           <FormField label="Domain" required>
             <SegmentedControl
-              value={domain.value}
-              options={DOMAIN_OPTIONS}
+              value={shownDomain}
+              options={domainOptions}
               onChange={(value) => {
-                form.setValue('domain', value)
+                setValue('domain', value)
                 setSelectedGameIds([])
                 setSelectionError(undefined)
               }}
@@ -351,7 +378,7 @@ function BundleEditorForm({
             error={selectionError}
           >
             <BundleGamesSelector
-              domain={domain.value}
+              domain={shownDomain}
               selectedGameIds={selectedGameIds}
               onSelectionChange={(gameIds) => {
                 setSelectedGameIds(gameIds)

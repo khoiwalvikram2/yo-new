@@ -332,8 +332,9 @@ function requirementList(requirement: NavItem['permissions']): readonly Permissi
 /**
  * The navigation without what the whitelabel's switched-off modules own (owner 2026-12-10): every row whose page
  * belongs to an off module (MODULE_ROUTE_PREFIXES) or whose permission does, whatever showed it (a role rule such as
- * the Chips link, a forced Settlements or Security entry). A group keeps the rows left and opens on the first of them
- * when the module filter took its own page; a group or section left empty goes. A Super Admin's list is empty.
+ * the Chips link, a forced Settlements or Security entry), and a needsProduct row (Bundles) once every product is off.
+ * A group keeps the rows left and opens on the first of them when the module filter took its own page; a group or
+ * section left empty goes. A Super Admin's list is empty.
  */
 export function withoutModulesOff(
 	navigation: Record<string, NavigationSection>,
@@ -345,7 +346,10 @@ export function withoutModulesOff(
 		return module !== null && modulesOff.includes(module)
 	}
 	const domainOff = (domain: string) => isDomainInModules(domain, modulesOff)
-	const childOff = (child: NavChild) => pathOff(child.to) || (child.permissions !== undefined && domainOff(child.permissions.domain))
+	const noProduct = productsOn(modulesOff).length === 0
+	const childOff = (child: NavChild) => pathOff(child.to)
+		|| (child.permissions !== undefined && domainOff(child.permissions.domain))
+		|| (child.needsProduct === true && noProduct)
 	const itemOff = (item: NavItem) => {
 		const required = requirementList(item.permissions)
 		return required.length > 0 && required.every((r) => domainOff(r.domain))

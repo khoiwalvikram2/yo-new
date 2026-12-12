@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery, gql } from '@apollo/client'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 import { Card } from '@/ui/components/Card'
 import { Stat } from '@/ui/components/Stat'
 import { Button } from '@/ui/components/Button'
@@ -37,11 +38,13 @@ export default function SubAgentPerformance({ agentId }: SubAgentPerformanceProp
   const { data, loading, error } = useQuery<{ agents?: { agentTree?: SubAgentRow[] } }>(SUB_AGENTS_QUERY, { variables: { parentAgentId: agentId }, skip: !agentId })
   const subAgents = data?.agents?.agentTree || []
   const activeSubAgents = subAgents.filter(a => a.status === 'ACTIVE').length
+  // A product switched off for the whitelabel is not named, even in stored allowed domains (owner 2026-12-10).
+  const modulesOff = useModulesOff()
   const columns: DataTableColumn<SubAgentRow>[] = [
     { key: 'agent', header: 'Sub-Agent', cell: a => a.username || `Agent ${a.id.slice(0, 8)}` },
     { key: 'status', header: 'Status', cell: a => <StatusPill tone={a.status === 'ACTIVE' ? 'ok' : a.status === 'SUSPENDED' ? 'warn' : 'neg'}>{a.status ?? 'Unknown'}</StatusPill> },
     { key: 'scheme', header: 'Scheme', cell: a => a.schemeType },
-    { key: 'domains', header: 'Domains', cell: a => (a.allowedDomains ?? []).join(', ') },
+    { key: 'domains', header: 'Domains', cell: a => filterProductsOn(a.allowedDomains ?? [], modulesOff).join(', ') },
     { key: 'actions', header: 'Actions', cell: a => <div className={styles.actions}><Button size="xs" variant="link" onClick={() => navigate(`/agents/${a.id}`)}>View</Button><Button size="xs" variant="link" onClick={() => navigate(`/agents/hierarchy?subAgentId=${a.id}`)}>Manage</Button></div> },
   ]
   const empty = <EmptyState title="No sub-agents found" description="Create sub-agents to manage your hierarchy." action={(agent?.schemeType === 'SHARING' || agent?.schemeType === 'CREDIT') && canCreateSubAgent && <Button variant="primary" onClick={() => navigate(agent ? '/agent/create' : '/agents/create')}>Create Sub-Agent</Button>} />

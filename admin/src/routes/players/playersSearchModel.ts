@@ -26,10 +26,13 @@ export function playerParentTypeFor(requested: string, off: readonly AdminModule
   return off.includes('agents') && AGENT_PARENT_TYPES.includes(requested) ? 'ALL' : requested
 }
 
-/** Whether a list column survives the modules switched off: Exposure needs sports or matka, Commission and Turnover agents. */
+/** The list columns agents own: a commission player's Commission and Turnover, a credit player's chips Credit Ref and Ref P/L. */
+const AGENT_COLUMNS = ['Commission', 'Turnover', 'Credit Ref', 'Ref P/L']
+
+/** Whether a list column survives the modules switched off: Exposure needs sports or matka, the agent columns agents. */
 export function shouldShowColumnForModules(column: string, off: readonly AdminModule[] = modulesOffNow()): boolean {
   if (column === 'Exposure') return !(off.includes('sports') && off.includes('matka'))
-  if (column === 'Commission' || column === 'Turnover') return !off.includes('agents')
+  if (AGENT_COLUMNS.includes(column)) return !off.includes('agents')
   return true
 }
 
@@ -42,6 +45,9 @@ export interface PlayerListModuleView {
   bonus: boolean
   /** The exposure figure (card): sports and matka carry exposure. */
   exposure: boolean
+  /** A credit player's chips (agents own them): its Balance as chips and its D / W / CR actions. Off, its plain wallet
+      shows and no chip action, as on its profile head. */
+  chips: boolean
 }
 
 /** What of the list's module-owned detail shows for the modules switched off. */
@@ -51,8 +57,12 @@ export function playerListModuleView(off: readonly AdminModule[] = modulesOffNow
     referredBy: !off.includes('referrals'),
     bonus: !off.includes('bonuses'),
     exposure: shouldShowColumnForModules('Exposure', off),
+    chips: !off.includes('agents'),
   }
 }
+
+/** The Excel export columns agents own (the player type names agent schemes and credit). */
+const AGENT_EXPORT_KEYS = ['turnover', 'commission', 'creditReference', 'refPnl', 'playerType']
 
 /** Whether an Excel export column (by key) survives the modules switched off. */
 export function playerExportKeyOn(key: string, off: readonly AdminModule[] = modulesOffNow()): boolean {
@@ -60,7 +70,7 @@ export function playerExportKeyOn(key: string, off: readonly AdminModule[] = mod
   if (key === 'agent') return view.agentInfo
   if (key === 'bonus') return view.bonus
   if (key === 'exposure') return view.exposure
-  if (key === 'turnover' || key === 'commission') return !off.includes('agents')
+  if (AGENT_EXPORT_KEYS.includes(key)) return !off.includes('agents')
   return true
 }
   // Get all possible column headers. A credit player is on chips (spec 2026-11-02 §2): its Balance is its chips,

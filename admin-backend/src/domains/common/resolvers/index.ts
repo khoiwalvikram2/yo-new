@@ -6,6 +6,7 @@ import { requirePermission } from '@src/domains/common/auth.js'
 import { requireReadPermission } from '@src/domains/common/auth.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
 import { hasPermission } from '@src/domains/common/auth.js'
+import { ignoringAgentsSwitch } from '@src/domains/common/moduleAccess.js'
 import { userChips } from '@src/domains/agents/resolvers/chipResolvers.js'
 import { userAccessField } from '@src/domains/players/services/userAccessField.js'
 import { displayableAsset } from '@shared/utils/dataUri.js'
@@ -51,7 +52,8 @@ function mayReadWhitelabelMoney(root: any, ctx: any): boolean {
   // brand's pool through whitelabelCurrent { creditLimit creditUsed creditAvailable }. The pool is not an agent's
   // to see: myWhitelabelCredit refuses agents by principal (FIN-01), and so does this.
   if (ctx.user.type === 'agent') return false
-  const perms = ctx?.permissions ?? []
+  // The brand's own money with the platform stays readable while agents are off (ignoringAgentsSwitch).
+  const perms = ignoringAgentsSwitch(ctx?.permissions)
   if (hasPermission(perms, 'all', '*')) return true
   const callerTenant =
     getEffectiveTenantForDirector(ctx) ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? null
@@ -88,7 +90,8 @@ function mayReadWhitelabelSharing(root: any, ctx: any): boolean {
   if (!ctx?.user) return false
   // As above: `agents:view` grants `agents.sharing:view`, and myWhitelabelSharing refuses agents (FIN-01).
   if (ctx.user.type === 'agent') return false
-  const perms = ctx?.permissions ?? []
+  // The brand's own money with the platform stays readable while agents are off (ignoringAgentsSwitch).
+  const perms = ignoringAgentsSwitch(ctx?.permissions)
   if (hasPermission(perms, 'all', '*')) return true
   const callerTenant =
     getEffectiveTenantForDirector(ctx) ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? null

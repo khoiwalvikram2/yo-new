@@ -327,7 +327,8 @@ function PlayersListPageContent() {
 
   // Agents use the backend's existing onlyDirect scope; admin uses parentType.
   // Only pass playerType filter when tab is ALL or DIRECT (where both types appear)
-  const effectivePlayerTypeFilter = (parentType === 'ALL' || parentType === 'DIRECT') && playerTypeFilter
+  // The player type names credit players, which go with agents: no type filter while agents are off.
+  const effectivePlayerTypeFilter = (parentType === 'ALL' || parentType === 'DIRECT') && !agentsOff && playerTypeFilter
     ? playerTypeFilter
     : undefined;
 
@@ -592,7 +593,7 @@ function PlayersListPageContent() {
         onChangeAgentId={setAgentId}
         agentsForSelector={agentsForSelector}
         showAgentFilter={!agentsOff && parentType !== 'DIRECT' && parentType !== 'ALL'}
-        showPlayerTypeFilter={parentType === 'ALL' || parentType === 'DIRECT'}
+        showPlayerTypeFilter={(parentType === 'ALL' || parentType === 'DIRECT') && !agentsOff}
         playerTypeFilter={playerTypeFilter}
         onChangePlayerTypeFilter={setPlayerTypeFilter}
       />

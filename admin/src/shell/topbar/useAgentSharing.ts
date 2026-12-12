@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useQuery, useSubscription } from '@apollo/client'
 import { MY_AGENT_SHARING_QUERY, AGENT_SHARING_UPDATED_SUBSCRIPTION } from '@/lib/graphql/agentSharing'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { toSharingSummary } from './walletData'
 import type { SharingSummary } from './walletData'
 
@@ -38,6 +39,8 @@ export function useAgentSharing(): AgentSharingState {
   })
 
   const sharing = data?.myAgentSharing
+  // The switches can change while the panel is open (AppConfigProvider's 60 s poll): the rows follow them at once.
+  const modulesOff = useModulesOff()
 
   return useMemo(() => {
     if (!isSharingOrCreditAgent || !agentId || error) {
@@ -58,7 +61,7 @@ export function useAgentSharing(): AgentSharingState {
       allTimeTotals: sharing.allTimeTotals,
       currentPeriodTotals: sharing.currentPeriodTotals,
       currency: sharing.currency,
-    })
+    }, modulesOff)
     return { visible: true, loading: false, sharing: summary, subtitle }
-  }, [isSharingOrCreditAgent, agentId, error, loading, sharing, subtitle])
+  }, [isSharingOrCreditAgent, agentId, error, loading, sharing, subtitle, modulesOff])
 }

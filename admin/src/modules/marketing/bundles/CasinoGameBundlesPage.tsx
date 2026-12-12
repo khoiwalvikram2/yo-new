@@ -5,7 +5,7 @@ import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
-import { casinoBundlesOn } from '../marketingModules'
+import { bundlesOfProductsOn, bundlesOn, productOptionsOn } from '../marketingModules'
 import { BundlesOffNotice } from './BundlesOffNotice'
 import { GAMES_BY_IDS } from '@/lib/graphql/casino'
 import { MATKAS_BY_IDS } from '@/lib/graphql/matka'
@@ -94,6 +94,7 @@ interface BundleItem {
 }
 interface MutationResult { success: boolean; message?: string }
 const EMPTY_ITEMS: BundleItem[] = []
+const BUNDLE_DOMAIN_TABS = [{ value: 'casino', label: 'Casino' }, { value: 'sports', label: 'Sports' }, { value: 'matka', label: 'Matka' }]
 
 function BundleThumbnail({ item }: { item: BundleItem }) {
   const [failed, setFailed] = useState(false)
@@ -196,15 +197,20 @@ export function BundleGamesList({ gameIds, domain, isExpanded = true, bundleId, 
 }
 
 export default function CasinoGameBundlesPageWrapper() {
-  // Bundles are casino's: with casino (or bonuses) off for the whitelabel there are none to show (owner 2026-12-10).
-  const on = casinoBundlesOn(useModulesOff())
+  // Bundles hold any product's games: the page stays while bonuses and one product are on (owner 2026-12-10).
+  const on = bundlesOn(useModulesOff())
   return <RBACGuard required={[{ domain: 'bonuses.bundles', actions: ['view'] }]}>{on ? <CasinoGameBundlesPageContent /> : <BundlesOffNotice />}</RBACGuard>
 }
 function CasinoGameBundlesPageContent() {
   const eyebrow = usePageEyebrow()
   const { formatDate } = useFormatDate()
   const [search, setSearch] = useState('')
-  const [domain, setDomain] = useState('casino')
+  // Only the products still on are tabs; a tab switched off while the page is open falls back to the first one on.
+  const modulesOff = useModulesOff()
+  const tabs = productOptionsOn(BUNDLE_DOMAIN_TABS, modulesOff)
+  const firstDomain = tabs[0]?.value ?? 'casino'
+  const [pickedDomain, setDomain] = useState(firstDomain)
+  const domain = tabs.some((tab) => tab.value === pickedDomain) ? pickedDomain : firstDomain
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const { data, loading, error, refetch } = useQuery<{ casinoGameBundles: Bundle[] }>(CASINO_GAME_BUNDLES_QUERY, {
     variables: { search: search.trim().length > 0 ? search.trim() : undefined, domain },
@@ -220,7 +226,7 @@ function CasinoGameBundlesPageContent() {
     },
     onError: (error) => toast({ title: 'Error', tone: 'error', message: error.message }),
   })
-  const bundles = data?.casinoGameBundles || []
+  const bundles = bundlesOfProductsOn(data?.casinoGameBundles || [], modulesOff)
   function remove(id: string) {
     void confirm({ title: 'Delete bundle?', description: 'This action cannot be undone.', confirmLabel: 'Yes', cancelLabel: 'No', tone: 'danger',
       onConfirm: async () => {
@@ -232,11 +238,10 @@ function CasinoGameBundlesPageContent() {
     <PageHeader title="Bundles" eyebrow={eyebrow} sub="Create and manage reusable bundles of games"
       actions={<Link to="/bonuses/bundles/new" className={buttonClassName({ variant: 'primary' })}>Create Bundle</Link>} />
     <div className={styles.workspace}>
-      <FilterBar label="Bundle filters" activeCount={(search ? 1 : 0) + (domain !== 'casino' ? 1 : 0)}
-        onClearAll={() => { setSearch(''); setDomain('casino') }}
+      <FilterBar label="Bundle filters" activeCount={(search ? 1 : 0) + (domain !== firstDomain ? 1 : 0)}
+        onClearAll={() => { setSearch(''); setDomain(firstDomain) }}
         search={<SearchField label="Search bundles" placeholder="Search bundles..." size="sm" value={search} onChange={setSearch} />}>
-        <SegmentedControl label="Bundle domain" size="sm" value={domain} onChange={setDomain} stretch="phone"
-          options={[{ value: 'casino', label: 'Casino' }, { value: 'sports', label: 'Sports' }, { value: 'matka', label: 'Matka' }]} />
+        <SegmentedControl label="Bundle domain" size="sm" value={domain} onChange={setDomain} stretch="phone" options={tabs} />
       </FilterBar>
       {error ? <Notice tone="error">{error.message}</Notice> : null}
       {domain === 'sports' ? <EmptyState title="Sports bundles are not available on this page" /> :

@@ -19,9 +19,9 @@ import { TextField } from '@/ui/components/TextField'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
-import { useModuleOn, useProductsOn } from '@/shared/core/moduleAccessStore'
+import { useModuleOn, useModulesOff, useProductsOn } from '@/shared/core/moduleAccessStore'
 import { QtechDetailLink, QtechRoundHost } from '@/modules/qtech/QtechRoundLink'
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, playerBetCountsQuery, playerBetTotals, playerBetsCsv, resolveDateRange, type BetCampaign, type BetRow, type ProductTab } from './playerBetsModel'
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PLAYER_BET_COUNTS_QUERY, playerBetCountsVariables, playerBetModuleColumns, playerBetTotals, playerBetsCsv, resolveDateRange, type BetCampaign, type BetRow, type ProductTab } from './playerBetsModel'
 import styles from './PlayerBets.module.css'
 interface BetsTabProps { playerId: string; dateRange: string; dateFrom: string | null; dateTo: string | null }
 const PLAYER_BETS_QUERY = gql`
@@ -107,7 +107,7 @@ const PLAYER_BETS_QUERY = gql`
     }
   }
 `
-/* Every product's total under the current filters comes in one request (playerBetCountsQuery, one row per product
+/* Every product's total under the current filters comes in one request (PLAYER_BET_COUNTS_QUERY, one row per product
    still on), so the headline and the product tabs count every product up front. They used to fill in only as each
    tab was opened: a casino-only player showed "Total Bets 0" and "Casino (0)" on the Sports tab the page opens on. */
 
@@ -700,6 +700,8 @@ function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
   const productsOn = useProductsOn()
   const bonusesOn = useModuleOn('bonuses')
   const referralsOn = useModuleOn('referrals')
+  // The Wallet and Campaign columns the table shows; the CSV export carries the same.
+  const moduleColumns = playerBetModuleColumns(useModulesOff())
   const noProducts = productsOn.length === 0
   const activeProductTab: ProductTab = productsOn.includes(chosenProductTab) ? chosenProductTab : (productsOn[0] ?? 'sports')
   // Per-tab pagination state: { sports: [page, pageSize], casino: [...], matka: [...] }
@@ -763,8 +765,8 @@ function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
     product, status: statusFilter || null, walletType: walletTypeFilter || null, search: searchText.trim() || null,
     dateFrom: resolvedDates.from || null, dateTo: resolvedDates.to || null, limit: 1, offset: 0,
   })
-  const counts = useQuery<Partial<Record<ProductTab, { total: number } | null>>>(playerBetCountsQuery(productsOn), {
-    variables: { playerId, ...Object.fromEntries(productsOn.map((product) => [product, countFilter(product)])) },
+  const counts = useQuery<Partial<Record<ProductTab, { total: number } | null>>>(PLAYER_BET_COUNTS_QUERY, {
+    variables: playerBetCountsVariables(playerId, productsOn, countFilter),
     skip: networkErrorSkip || noProducts,
     errorPolicy: 'all',
     fetchPolicy: 'cache-and-network',
@@ -850,7 +852,7 @@ function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
       all.push(...batch)
       if (!batch.length || all.length >= (result.data?.playerBets?.total ?? 0)) break
     }
-    const csv = playerBetsCsv(all)
+    const csv = playerBetsCsv(all, moduleColumns)
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -866,7 +868,7 @@ function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
 
   const handleRetry = () => { setLastNetworkError(null); if (networkErrorSkip) setNetworkErrorSkip(false); else { void refetch().catch(() => undefined); void refetchCounts().catch(() => undefined) } }
   const columns = (activeProductTab === 'sports' ? getSportsCols(formatDate, formatTime) : activeProductTab === 'casino' ? getCasinoCols(formatDate, formatTime) : getMatkaCols(formatDate, formatTime))
-    .filter((column) => (column.key !== 'campaign' || bonusesOn) && (column.key !== 'wallet' || bonusesOn || referralsOn))
+    .filter((column) => (column.key !== 'campaign' || moduleColumns.campaign) && (column.key !== 'wallet' || moduleColumns.wallet))
   const tableColumns: DataTableColumn<BetRow>[] = columns.map(column => ({ key: column.key, header: column.header, align: column.align, minWidth: Number.parseInt(column.minW ?? '') || undefined, cell: row => column.render(row, formatBetAmount) }))
   const errorState = Boolean(error || networkErrorSkip)
   if (noProducts) return <EmptyState title="No products are on" description="Sports, casino and matka are switched off for this site." />

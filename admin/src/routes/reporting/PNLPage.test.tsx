@@ -6,13 +6,14 @@
  */
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError } from 'graphql'
 import { computeReportingDateRange, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import PNLPage from './PNLPage'
 import { pnlRangeDays, type PnlDataPoint } from './pnlPageModel'
 import {
@@ -296,6 +297,7 @@ async function loaded(text = '+₹200.00') {
 
 afterEach(() => {
   cleanup()
+  useModuleAccessStore.getState().setModulesOff([])
 })
 
 beforeEach(() => {
@@ -509,6 +511,26 @@ describe('PNLPage filters', () => {
     within(stats).getByText('7 days')
     assert.equal(within(stats).getByText('Win Rate').parentElement?.textContent, 'Win Rate100.0%7 profitable, 0 loss')
     screen.getByText('1 filter applied')
+  })
+
+  test('the open domain tab switched off while the page is open falls back to All, so the next ask is not refused (owner 2026-12-10)', async () => {
+    auth.isAgent = true
+    auth.agent = { schemeType: 'COMMISSION', allowedDomains: ['sports', 'casino', 'matka'] }
+    renderPage([
+      ...mocksFor(),
+      commissionDaysMock({ ...ALL_TIME }, [{ date: '2026-01-04', commission: 100 }]),
+      commissionDaysMock({ ...ALL_TIME, domain: 'casino' }, [{ date: '2026-01-04', commission: 75 }]),
+    ])
+    await screen.findByText('+₹200.00')
+    fireEvent.click(within(screen.getByRole('group', { name: 'Domain filter' })).getByRole('button', { name: 'Casino' }))
+    await screen.findByText('+₹150.00')
+
+    act(() => useModuleAccessStore.getState().setModulesOff(['casino']))
+    const domains = screen.getByRole('group', { name: 'Domain filter' })
+    assert.equal(within(domains).queryByRole('button', { name: 'Casino' }), null)
+    assert.equal(within(domains).getByRole('button', { name: 'All Domains' }).getAttribute('aria-pressed'), 'true')
+    assert.deepStrictEqual(latest('AgentCommissionDays').options.variables, { filter: { ...ALL_TIME } })
+    await screen.findByText('+₹200.00')
   })
 
   test('search narrows the rows on the converted amount and returns to page 1', async () => {

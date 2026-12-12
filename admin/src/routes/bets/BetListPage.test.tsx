@@ -868,6 +868,18 @@ describe('BetListPage', () => {
     assert.deepEqual(Array.from(domain.options).map((option) => option.textContent), ['All', 'Sports', 'Matka'])
   })
 
+  test('the chosen domain switched off while the page is open falls back to All, so the next ask is not refused', async () => {
+    await renderLoaded()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Domain' }), { target: { value: 'CASINO' } })
+    await waitFor(() => assert.equal(lastSent('BetsPage').domain, 'CASINO'))
+
+    act(() => useModuleAccessStore.getState().setModulesOff(['casino']))
+    await waitFor(() => assert.equal(lastSent('BetsPage').domain, 'ALL', 'the list still asked for casino bets'))
+    const domain = screen.getByRole('combobox', { name: 'Domain' }) as HTMLSelectElement
+    assert.equal(domain.value, 'ALL')
+    assert.deepEqual(Array.from(domain.options).map((option) => option.textContent), ['All', 'Sports', 'Matka'])
+  })
+
   test('with every product off the page says so and asks for nothing', async () => {
     useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])
     renderPage()

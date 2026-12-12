@@ -6,6 +6,7 @@ import { useDashboardStore } from '@/state/dashboardStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { ROUTES } from '@/shared/core/constants'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { useNeedsWhitelabelSelection } from '@/modules/matka/whitelabelScope'
 import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
@@ -97,6 +98,12 @@ function DrilldownDialog({ request, onClose }: { request: DrillRequest; onClose:
   // A Super Admin in core mode drills into every whitelabel's players, whose profiles core mode cannot open
   // ("Player not found", PLA-05): the name is plain text there, as on the dashboard's cards (DashboardPlayerName).
   const crossSite = useNeedsWhitelabelSelection()
+  // Agents switched off for the whitelabel (owner 2026-12-10): the server still sends its agent column, so it is
+  // dropped here. Each column keeps its index, as a row's cells are by the server's column order.
+  const agentsOn = useModuleOn('agents')
+  const columns = (d?.columns ?? [])
+    .map((column, index) => ({ column, index }))
+    .filter(({ column }) => agentsOn || column.kind !== 'agent')
 
   const money = (value: string) => {
     const n = Number(value)
@@ -153,12 +160,12 @@ function DrilldownDialog({ request, onClose }: { request: DrillRequest; onClose:
     >
       <div className={styles.body}>
         <SearchField
-          label="Search by player, name, phone or agent"
+          label={agentsOn ? 'Search by player, name, phone or agent' : 'Search by player, name or phone'}
           size="sm"
           value={typed}
           onChange={setTyped}
           onSubmit={(value) => { setSearch(value.trim()); setOffset(0) }}
-          placeholder="Search name, phone or agent"
+          placeholder={agentsOn ? 'Search name, phone or agent' : 'Search name or phone'}
         />
         {error && !data ? (
           <Notice tone="error" title="Details unavailable">{error.message}</Notice>
@@ -171,7 +178,7 @@ function DrilldownDialog({ request, onClose }: { request: DrillRequest; onClose:
             <Table caption={title} width="fill" inset>
               <THead>
                 <TR>
-                  {d.columns.map((column) => (
+                  {columns.map(({ column }) => (
                     <TH key={column.key} align={RIGHT.has(column.kind) ? 'right' : 'left'}>{column.label}</TH>
                   ))}
                 </TR>
@@ -179,7 +186,7 @@ function DrilldownDialog({ request, onClose }: { request: DrillRequest; onClose:
               <TBody>
                 {d.rows.map((row) => (
                   <TR key={row.id}>
-                    {d.columns.map((column, index) => (
+                    {columns.map(({ column, index }) => (
                       <TD key={column.key} align={RIGHT.has(column.kind) ? 'right' : 'left'} emphasis={column.kind === 'player' ? 'key' : undefined}>
                         {render(column, row.cells[index], row)}
                       </TD>

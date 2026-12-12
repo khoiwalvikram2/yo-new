@@ -99,7 +99,7 @@ test('every product total shows up front, and the tab opens on the first product
   assert.equal(within(casino).getAllByRole('row').length, 8, 'the header and the 7 casino bets')
   // One request counts all three products under the page's own filters, one row each.
   const filter = { status: null, walletType: null, search: null, dateFrom: null, dateTo: null, limit: 1, offset: 0 }
-  assert.deepEqual(countCalls[0], { playerId: 'player-1', sports: { product: 'sports', ...filter }, casino: { product: 'casino', ...filter }, matka: { product: 'matka', ...filter } })
+  assert.deepEqual(countCalls[0], { playerId: 'player-1', withSports: true, withCasino: true, withMatka: true, sports: { product: 'sports', ...filter }, casino: { product: 'casino', ...filter }, matka: { product: 'matka', ...filter } })
   // A product the admin picks stays open, bets or not.
   fireEvent.click(screen.getByRole('tab', { name: 'Matka (0)' })); await screen.findByRole('table', { name: 'Matka player bets' })
   await screen.findByText('No bets found')
@@ -130,11 +130,19 @@ test('with casino and bonuses off: no Casino tab, card or count, no Bonus wallet
   assert.deepEqual(tabs.map(tab => tab.replace(/ \(.*$/, '')), ['Sports', 'Matka'])
   assert.ok(screen.queryByText('Live & Slots') === null, 'no Casino card')
   await waitFor(() => assert.ok(countCalls.length > 0))
-  assert.ok(!('casino' in countCalls[0]), `no casino count asked: ${Object.keys(countCalls[0]).join(',')}`)
+  // One static document; the off product's row is left out with @include(if: false), and no filter is sent for it.
+  assert.equal(countCalls[0].withCasino, false, 'no casino count asked')
+  assert.equal(countCalls[0].casino ?? null, null)
+  assert.equal(countCalls[0].withSports, true)
   const wallet = screen.getByRole('combobox', { name: 'Wallet' }) as HTMLSelectElement
   assert.deepEqual([...wallet.options].map(option => option.text), ['All Wallet', 'Cash', 'Referral Bonus'])
   const headers = within(sports).getAllByRole('columnheader').map(th => th.textContent ?? '')
   assert.ok(!headers.includes('Campaign'), headers.join(','))
+  // The export carries the table's columns: Wallet (referrals are still on), no Campaign.
+  fireEvent.click(screen.getByRole('button', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob !== undefined, 'the export was made'))
+  const csv = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsText(exportBlob!) })
+  assert.equal(csv.split('\n')[0], 'Bet ID,Product,Status,Wallet,Stake,Return,Net,Currency,Created')
+  assert.ok(!csv.includes('Welcome, VIP'), 'no campaign name in the rows')
 })
 test('with every product off the tab says so, with no product strip and no bet reads', async () => {
   useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])

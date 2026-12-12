@@ -323,4 +323,20 @@ test('modules switched off: no agent groups, agent or referral details, bonus or
   assert.equal(within(table).queryAllByText(/^Agent: /).length, 0, 'no Agent: line')
   assert.equal(within(table).queryAllByText(/^Bonus: /).length, 0, 'no Bonus: line')
   assert.equal(screen.queryAllByRole('button', { name: /^Special Bonus / }).length, 0, 'no Special Bonus action')
+  // A credit player's chips go with agents: no Credit Ref or Ref P/L column, its plain wallet as Balance (as on its
+  // profile head), and no chip action or locked chips button.
+  for (const gone of ['Credit Ref', 'Ref P/L']) assert.equal(headers.includes(gone), false, gone + ' column hidden')
+  assert.equal(within(table).queryAllByText(/^Chips: /).length, 0, 'no Chips: balance')
+  const wl = within(within(table).getByText('Preview whitelabel credit').closest('tr') as HTMLElement)
+  assert.ok(wl.queryAllByText(/^Main: /).length === 1, 'the credit row shows its plain wallet')
+  assert.equal(within(table).queryAllByRole('button', { name: /chips|credit reference/i }).length, 0, 'no chip action or locked chips button')
+  // The player type filter names credit players, which go with agents.
+  assert.equal(screen.queryAllByRole('combobox', { name: 'Player type' }).length + screen.queryAllByLabelText('Player type').length, 0, 'no Player type filter')
+})
+test('agents switched off: a credit player\'s actions drawer shows its plain wallet, not chips (owner 2026-12-10)', async () => {
+  useModuleAccessStore.getState().setModulesOff(['agents'])
+  page(); await list(); const d = await drawer('wl-credit-1')
+  assert.equal(within(d).queryAllByRole('heading', { name: 'Chips' }).length, 0, 'no Chips section')
+  assert.equal(within(d).queryAllByText('Credit Reference').length, 0, 'no Credit Reference figure')
+  assert.equal(within(d).queryAllByRole('heading', { name: 'Wallet Balance' }).length, 1, 'the plain wallet shows')
 })

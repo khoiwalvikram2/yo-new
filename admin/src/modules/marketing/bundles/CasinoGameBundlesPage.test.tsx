@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict'
 import type { ReactNode } from 'react'
 import type { DocumentNode } from 'graphql'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { GAMES_BY_IDS } from '@/lib/graphql/casino'
 import { MATKAS_BY_IDS } from '@/lib/graphql/matka'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
+import type { AdminModule } from '@/shared/core/adminModules'
 import type { ConfirmOptions } from '@/ui/components/confirm'
 import CasinoGameBundlesPage, { BundleGamesList } from './CasinoGameBundlesPage'
 
 const mocks = vi.hoisted(() => ({
   allowed: true, query: vi.fn(), mutation: vi.fn(), hook: vi.fn(), refetch: vi.fn(), confirm: vi.fn(), toast: vi.fn(), failure: false,
+  /** A server that answers a bundle of this domain whatever it is asked (an old record of a product now off). */
+  bundleDomain: null as string | null,
   games: Array.from({ length: 12 }, (_, index) => ({ id: String(index + 1), name: `Game ${index + 1}`, slug: `game-${index + 1}`, isActive: true, tenantEnabled: true, vendorName: 'Provider' })),
   markets: [{ id: 'market-1', name: 'Morning Market', code: 'MORNING', status: 'ACTIVE' }],
 }))
@@ -20,7 +24,7 @@ vi.mock('@apollo/client', async (importOriginal) => ({
   useQuery: (document: DocumentNode, options: { variables?: { domain?: string }; skip?: boolean }) => {
     mocks.query(document, options)
     return { data: options.skip ? undefined : document === GAMES_BY_IDS ? { gamesByIds: mocks.games } : document === MATKAS_BY_IDS ? { matkasByIds: mocks.markets } :
-      { casinoGameBundles: [{ id: 'bundle-1', name: 'Starter bundle', domain: options.variables?.domain || 'casino', gameIds: options.variables?.domain === 'matka' ? ['market-1'] : ['1', '2'], gameCount: 2, gameWeights: { '1': 0 } }] }, loading: false, refetch: mocks.refetch }
+      { casinoGameBundles: [{ id: 'bundle-1', name: 'Starter bundle', domain: mocks.bundleDomain ?? (options.variables?.domain || 'casino'), gameIds: options.variables?.domain === 'matka' ? ['market-1'] : ['1', '2'], gameCount: 2, gameWeights: { '1': 0 } }] }, loading: false, refetch: mocks.refetch }
   },
   useMutation: (document: DocumentNode, callbacks: { onCompleted: (data: unknown) => void }) => (mocks.hook(document, callbacks), [async (options: unknown) => {
     mocks.mutation(document, options)
@@ -34,8 +38,9 @@ vi.mock('@/shared/core/RBACGuard', () => ({ RBACGuard: ({ children }: { children
 vi.mock('@/shared/core/useFormatDate', () => ({ useFormatDate: () => ({ formatDate: (value: string) => value }) }))
 vi.mock('@/ui/components/confirm', () => ({ confirm: mocks.confirm }))
 vi.mock('@/ui/components/toast', () => ({ toast: mocks.toast }))
-beforeEach(() => { vi.clearAllMocks(); mocks.allowed = true; mocks.failure = false })
-afterEach(cleanup)
+beforeEach(() => { vi.clearAllMocks(); mocks.allowed = true; mocks.failure = false; mocks.bundleDomain = null })
+afterEach(() => { cleanup(); useModuleAccessStore.getState().setModulesOff([]) })
+const off = (...modules: AdminModule[]) => useModuleAccessStore.getState().setModulesOff(modules)
 function page() { return render(<MemoryRouter><PageEyebrowProvider value="Bonuses"><CasinoGameBundlesPage /></PageEyebrowProvider></MemoryRouter>) }
 describe('bundle list and saved weights', () => {
   test('retains domain/search policies, create/edit links, lazy expansion and casino vendor bypass', () => {
@@ -93,5 +98,43 @@ describe('bundle list and saved weights', () => {
   })
   test('denied callers perform no bundle or child queries', () => {
     mocks.allowed = false; page(); assert.ok(screen.getByText('Access denied')); assert.equal(mocks.query.mock.calls.length, 0)
+  })
+})
+
+/* Owner 2026-12-10: a product switched off is no tab and its bundles are not listed; the page stays while bonuses and any product are on. */
+describe('bundles follow the modules switched off', () => {
+  const tabs = () => within(screen.getByRole('group', { name: 'Bundle domain' })).getAllByRole('button')
+  const pressed = () => tabs().find((tab) => tab.getAttribute('aria-pressed') === 'true')?.textContent
+  const bundleQueries = () => mocks.query.mock.calls.filter(([, options]) => options.variables && 'domain' in options.variables)
+
+  test('casino off: the page stays for sports and matka, opens on the first of them and asks for no casino bundle', () => {
+    off('casino'); page()
+    assert.deepEqual(tabs().map((tab) => tab.textContent), ['Sports', 'Matka'])
+    assert.equal(pressed(), 'Sports')
+    assert.ok(bundleQueries().length > 0, 'the bundles were asked for')
+    assert.ok(bundleQueries().every(([, options]) => options.variables.domain !== 'casino'), 'no casino bundles asked for')
+  })
+
+  test('a bundle of a product that is off is not listed, whatever the server answers', () => {
+    off('casino'); mocks.bundleDomain = 'casino'; page()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Bundle domain' })).getByRole('button', { name: 'Matka' }))
+    assert.equal(screen.queryByRole('button', { name: 'Starter bundle' }) === null, true, 'the casino bundle is listed')
+    assert.ok(screen.getByText('No matka bundles found'))
+  })
+
+  test('the open product switched off while the page is open falls back to one still on', () => {
+    page()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Bundle domain' })).getByRole('button', { name: 'Matka' }))
+    assert.equal(bundleQueries().at(-1)?.[1].variables.domain, 'matka')
+    act(() => off('matka'))
+    assert.deepEqual(tabs().map((tab) => tab.textContent), ['Casino', 'Sports'])
+    assert.equal(pressed(), 'Casino')
+    assert.equal(bundleQueries().at(-1)?.[1].variables.domain, 'casino')
+  })
+
+  test('every product off: the page says so and asks for nothing', () => {
+    off('sports', 'casino', 'matka'); page()
+    assert.ok(screen.getByText('No betting product is on'))
+    assert.equal(mocks.query.mock.calls.length, 0)
   })
 })

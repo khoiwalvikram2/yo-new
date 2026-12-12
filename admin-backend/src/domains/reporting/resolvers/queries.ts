@@ -17,7 +17,7 @@ import {
   reportingDailySnapshots,
   users,
 } from '@shared/db/schema.js';
-import { eq, and, desc, gte, lte, sql, isNotNull, isNull, inArray } from 'drizzle-orm';
+import { eq, and, desc, gte, lte, sql, isNotNull, isNull, inArray, notInArray } from 'drizzle-orm';
 import { sportsEventsTable, sportsLeaguesTable, sportsTable } from '@shared/db/schema.js';
 import { normalizeCreatedByForReporting } from './reportingResolverUtils.js';
 import { exportFileDownload } from '@/services/storage/exportFile.js';
@@ -25,7 +25,8 @@ import { requireReadPermission, hasPermission } from '@src/domains/common/auth.j
 import { resolveAgentPerformanceParent } from './agentReportScope.js'
 import { inAgentPlayers } from '@/repos/reporting/agentPlayerScope.js'
 import { countAgentExportRowsForCaller } from '@src/domains/reporting/services/agentExportScope.js'
-import { assertModuleOn } from '@src/domains/common/moduleAccess.js'
+import { assertModuleOn, isModuleOff, rowsOfProductsOn } from '@src/domains/common/moduleAccess.js'
+import { PRODUCT_MODULES, type AdminModule } from '@shared/access/adminModules.js'
 
 /**
  * Helper to get agentId from context and apply to filter
@@ -972,7 +973,8 @@ export const reportingQueryGroupResolvers = {
 
       const totalGGR = results.reduce((sum, r) => sum + Number(r.ggr || 0), 0);
 
-      return results.map((r) => ({
+      // An off product's row is not shown; the percentages stay shares of the whole (overall totals stay).
+      return rowsOfProductsOn(results, ctx).map((r) => ({
         domain: r.domain,
         ggr: Number(r.ggr) || 0,
         percentage: totalGGR > 0 ? (Number(r.ggr) || 0) / totalGGR : 0,
@@ -1167,6 +1169,8 @@ export const reportingQueryGroupResolvers = {
           throw new Error('Unauthorized: You can only access your own top events');
         }
       }
+      // A product switched off for the caller is not reported.
+      if (domain && isModuleOff(ctx, String(domain).toLowerCase() as AdminModule)) return [];
 
     const tenant = ctx?.tenant || 'default';
     const teTz = await getWhitelabelTimezone(tenant);
@@ -1183,6 +1187,11 @@ export const reportingQueryGroupResolvers = {
 
     if (domain) {
       conditions.push(eq(reportingDailySnapshots.domain, domain as any));
+    }
+    // Rows of a product switched off for the caller are left out in the query, so the limit is not spent on them.
+    const offProducts = PRODUCT_MODULES.filter((p) => isModuleOff(ctx, p));
+    if (offProducts.length > 0) {
+      conditions.push(notInArray(reportingDailySnapshots.domain, offProducts as any));
     }
 
     const results = await db

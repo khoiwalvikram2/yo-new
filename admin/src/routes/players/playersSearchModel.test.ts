@@ -37,13 +37,27 @@ test('modules off (owner 2026-12-10): agent tabs, columns and row details go wit
   assert.equal(shouldShowColumnForModules('Exposure', ['sports']), true)
   assert.equal(shouldShowColumnForModules('Exposure', ['sports', 'matka']), false)
   assert.equal(shouldShowColumnForModules('Balance', ['sports', 'matka', 'agents', 'bonuses']), true)
-  assert.deepEqual(playerListModuleView([]), { agentInfo: true, referredBy: true, bonus: true, exposure: true })
+  assert.deepEqual(playerListModuleView([]), { agentInfo: true, referredBy: true, bonus: true, exposure: true, chips: true })
   assert.deepEqual(playerListModuleView(['agents', 'referrals', 'bonuses', 'sports', 'matka']), {
-    agentInfo: false, referredBy: false, bonus: false, exposure: false,
+    agentInfo: false, referredBy: false, bonus: false, exposure: false, chips: false,
   })
   const off = ['agents', 'bonuses', 'sports', 'matka'] as const
   assert.deepEqual(['agent', 'bonus', 'exposure', 'turnover', 'commission', 'balance'].map((key) => playerExportKeyOn(key, off)), [
     false, false, false, false, false, true,
   ])
   assert.equal(playerExportKeyOn('agent', []), true)
+})
+test('agents off: a credit player\'s chips columns and the player type go too, on the tabs that still show them', () => {
+  // All Players and Direct Players (the two tabs left with agents off) list Credit Ref and Ref P/L by parent type.
+  for (const tab of ['ALL', 'DIRECT']) for (const column of ['Credit Ref', 'Ref P/L']) {
+    assert.equal(shouldShowColumnForParentType(column, tab), true, `${tab} ${column} by parent type`)
+    assert.equal(shouldShowColumnForModules(column, ['agents']), false, `${column} hidden with agents off`)
+    assert.equal(shouldShowColumnForModules(column, ['bonuses', 'referrals', 'sports', 'casino', 'matka']), true, `${column} kept with agents on`)
+  }
+  assert.equal(playerListModuleView(['agents']).chips, false)
+  assert.equal(playerListModuleView(['bonuses']).chips, true)
+  for (const key of ['creditReference', 'refPnl', 'playerType']) {
+    assert.equal(playerExportKeyOn(key, ['agents']), false, `${key} not exported with agents off`)
+    assert.equal(playerExportKeyOn(key, []), true, `${key} exported with agents on`)
+  }
 })

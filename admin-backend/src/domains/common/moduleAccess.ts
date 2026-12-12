@@ -12,6 +12,7 @@
 import {
   modulesOffFrom,
   withModulesOff,
+  modulesOffIn,
   allowedDomainsOn,
   PRODUCT_MODULES,
   type AdminModule,
@@ -157,6 +158,31 @@ export function guardModuleMap<T extends Record<string, unknown>>(map: T, module
     }
   }
   return out as T
+}
+
+/**
+ * A report's per-product rows without the products switched off for the caller (owner, 2026-12-10: an off product
+ * is not reported, old data included). Totals the caller computed beforehand are left as they are.
+ */
+export function rowsOfProductsOn<T extends { domain?: string | null }>(
+  rows: readonly T[],
+  ctx: { modulesOff?: readonly AdminModule[] } | null | undefined
+): T[] {
+  const off = ctx?.modulesOff ?? []
+  if (off.length === 0) return [...rows]
+  return rows.filter((r) => !off.includes(String(r.domain ?? '').toLowerCase() as AdminModule))
+}
+
+/**
+ * The permission list as it reads for the whitelabel's own money with the platform: its chip pool, its platform
+ * sharing terms and its platform settlement balance. Those are gated on agents-module domains (credit.management,
+ * agents.credit, agents.sharing), but they are the whitelabel's own, not its agents', and overall money stays when
+ * agents are off (owner, 2026-12-10); the topbar wallet reads them for every Whitelabel Admin. Only the agents
+ * switch is lifted: every other off module stays refused, and nothing is granted that was not held.
+ */
+export function ignoringAgentsSwitch(perms: readonly PermissionEntry[] | null | undefined): PermissionEntry[] {
+  const list = perms ?? []
+  return withModulesOff(list, modulesOffIn(list).filter((m) => m !== 'agents'))
 }
 
 /**

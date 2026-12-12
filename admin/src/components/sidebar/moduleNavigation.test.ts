@@ -10,6 +10,7 @@ import { navigationData } from './navigationData'
 import { getAgentNavigation, getNavigationForUser, type AgentAccount } from '@/shared/core/navigationUtils'
 import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import type { AdminModule } from '@/shared/core/adminModules'
+import { bundlesOn } from '@/modules/marketing/marketingModules'
 import { toShellSections } from '@/shell/panelRows'
 import type { NavigationSection } from './navigationData'
 
@@ -106,6 +107,14 @@ describe('the admin menu without the modules a whitelabel switched off', () => {
   test('referrals off: no Referrals', () => {
     off('referrals')
     assert.deepEqual(startsWithAny(wlAdmin(), ['/referrals']), [])
+  })
+
+  test('the Bundles row follows its pages: bonuses and any product on, not casino alone', () => {
+    const cases: AdminModule[][] = [[], ['casino'], ['casino', 'matka'], ['sports', 'casino', 'matka'], ['bonuses']]
+    for (const modules of cases) {
+      off(...modules)
+      assert.equal(wlAdmin().includes('/bonuses/bundles'), bundlesOn(modules), `off: ${modules.join(',') || 'none'}`)
+    }
   })
 
   test('a module passed in explicitly is honoured the same way', () => {

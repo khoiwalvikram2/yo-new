@@ -1,6 +1,7 @@
 import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import {
+  bonusAwardDomainOptions,
   BONUS_AWARD_COLUMNS,
   BONUS_AWARDS_DATE_PRESETS,
   bonusAwardPlayerContact,
@@ -380,5 +381,19 @@ describe('bonusAwardsModel stats', () => {
       buildCardStats(null, fmt, 'INR').map((stat) => stat.value),
       ['INR 0.00', 'INR 0.00', 'INR 0.00', 'INR 0.00', '0', '0', '0', '0', '0', '0', '0'],
     )
+  })
+})
+
+describe('bonusAwardsModel domain options', () => {
+  test('leaves out the products the whitelabel switched off and keeps Global', () => {
+    assert.deepEqual(
+      bonusAwardDomainOptions(['casino']).map((o) => o.value),
+      ['global', 'sports', 'matka'],
+    )
+    assert.deepEqual(
+      bonusAwardDomainOptions(['sports', 'casino', 'matka', 'bonuses']).map((o) => o.value),
+      ['global'],
+    )
+    assert.deepEqual(bonusAwardDomainOptions([]).map((o) => o.value), ['global', 'sports', 'casino', 'matka'])
   })
 })

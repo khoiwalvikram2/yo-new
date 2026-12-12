@@ -91,6 +91,28 @@ describe('toDomainRows', () => {
   })
 })
 
+describe('toDomainRows with switched-off products', () => {
+  test('leaves out a product the whitelabel switched off, even with a rate and totals', () => {
+    const payload = {
+      rates: [
+        { domain: 'sports', rate: 2 },
+        { domain: 'casino', rate: 3 },
+        { domain: 'matka', rate: 4 },
+      ],
+      allTimeTotals: [{ domain: 'casino', totalAmount: 50 }],
+    }
+    assert.deepEqual(
+      toDomainRows(payload, ['casino']).map((r) => r.domain),
+      ['sports', 'matka'],
+    )
+    assert.deepEqual(
+      toSharingSummary(payload, ['matka', 'sports']).rows.map((r) => r.domain),
+      ['casino'],
+    )
+    assert.deepEqual(toDomainRows(payload, []).map((r) => r.domain), ['sports', 'casino', 'matka'])
+  })
+})
+
 describe('sumCurrentPeriod', () => {
   test('sums totalAmount across entries', () => {
     assert.equal(

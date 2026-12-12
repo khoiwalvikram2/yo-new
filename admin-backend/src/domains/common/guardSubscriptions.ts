@@ -1,4 +1,5 @@
 import { hasPermission } from '@src/domains/common/auth.js'
+import { ignoringAgentsSwitch } from '@src/domains/common/moduleAccess.js'
 
 /**
  * Gates the GraphQL Subscription map, which nothing did.
@@ -144,7 +145,8 @@ export function guardSubscriptions<T extends Record<string, unknown>>(map: T): T
           `Forbidden: ${name} declares no permission. Add it to SUBSCRIPTION_PERMISSIONS.`
         )
       }
-      const perms = ctx?.permissions ?? []
+      // The brand's own pool and platform terms stay watchable while agents are off, as their queries do.
+      const perms = NOT_FOR_AGENTS.has(name) ? ignoringAgentsSwitch(ctx?.permissions) : ctx?.permissions ?? []
       if (!required.some(([domain, action]) => hasPermission(perms, domain, action))) {
         const names = required.map(([d, a]) => `${d}:${a}`).join(' or ')
         throw new Error(`Forbidden: insufficient permissions for ${names}`)

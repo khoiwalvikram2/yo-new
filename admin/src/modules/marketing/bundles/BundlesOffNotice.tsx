@@ -5,15 +5,18 @@ import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { strokeFor } from '@/ui/components/icons'
 
-/** Casino game bundles while casino is switched off for the whitelabel (owner 2026-12-10). */
+/**
+ * Game bundles while every betting product is switched off for the whitelabel (owner 2026-12-10). Bonuses off is the
+ * shell's ModuleOffGuard: /bonuses belongs to that module.
+ */
 export function BundlesOffNotice() {
   const eyebrow = usePageEyebrow()
   return (
     <Page>
       <PageHeader title="Bundles" eyebrow={eyebrow} />
       <EmptyState
-        title="Casino is switched off"
-        description="Game bundles are part of Casino, which is switched off for this site."
+        title="No betting product is on"
+        description="Bundles hold the games of Sports, Casino or Matka, and all three are switched off for this site."
         icon={<IconBan size={20} stroke={strokeFor(20)} />}
       />
     </Page>

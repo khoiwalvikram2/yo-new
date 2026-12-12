@@ -1,10 +1,10 @@
 /**
  * Marketing's choices under the modules switched off for the whitelabel (owner 2026-12-10): a product that is off is
  * no domain choice, Signup bonuses and the Signup CPA referral rule need registration, Referral Deposit bonuses need
- * referrals, and casino game bundles need casino (and bonuses). A value a record already holds stays offered, so an
- * existing campaign or rule still shows what it is.
+ * referrals, a bonus's casino game bundles need casino (and bonuses), and the Bundles pages need bonuses and any
+ * product. A value a record already holds stays offered, so an existing campaign or rule still shows what it is.
  */
-import { PRODUCT_MODULES, type AdminModule } from '@/shared/core/adminModules'
+import { PRODUCT_MODULES, productsOn, type AdminModule } from '@/shared/core/adminModules'
 import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 
 const isOffProduct = (value: string, off: readonly AdminModule[]) =>
@@ -41,4 +41,22 @@ export function signupOptionsOn<T extends { value: string }>(
 /** Casino game bundles (a bonus's games) exist only while casino and bonuses are both on. */
 export function casinoBundlesOn(off: readonly AdminModule[] = modulesOffNow()): boolean {
   return !off.includes('casino') && !off.includes('bonuses')
+}
+
+/**
+ * The Bundles pages (/bonuses/bundles and its editor) and their menu row: bundles hold the games of any product, so
+ * they stay while bonuses and at least one product are on. Each page offers only the products still on.
+ */
+export function bundlesOn(off: readonly AdminModule[] = modulesOffNow()): boolean {
+  return !off.includes('bonuses') && productsOn(off).length > 0
+}
+
+/** Whether a bundle of this domain may show: not one of a product that is off. */
+export function bundleDomainOn(domain: string, off: readonly AdminModule[] = modulesOffNow()): boolean {
+  return !isOffProduct(domain, off)
+}
+
+/** The bundles without those of a product that is off, whatever the server answered. */
+export function bundlesOfProductsOn<T extends { domain: string }>(bundles: readonly T[], off: readonly AdminModule[] = modulesOffNow()): T[] {
+  return bundles.filter((bundle) => bundleDomainOn(bundle.domain, off))
 }

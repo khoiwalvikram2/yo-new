@@ -5,7 +5,7 @@
  */
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { MODULES_OFF_DOMAIN } from '@shared/access/adminModules.js'
+import { MODULES_OFF_DOMAIN, withModulesOff } from '@shared/access/adminModules.js'
 import { hasPermission, requirePermission, requireReadPermission, hasAgentPermission, SESSION_ENDED_MESSAGE } from './auth.js'
 import {
   getModulesOff,
@@ -19,6 +19,8 @@ import {
   keepHeldOffProducts,
   guardModuleMap,
   referralLinkSwitchedOff,
+  ignoringAgentsSwitch,
+  rowsOfProductsOn,
 } from './moduleAccess.js'
 
 describe('getModulesOff', () => {
@@ -240,6 +242,49 @@ describe('keepHeldOffProducts (agent allowed domains)', () => {
 
   it('still lets an on product be removed', () => {
     assert.deepEqual(keepHeldOffProducts([], ['sports', 'casino'], ['casino']), ['casino'])
+  })
+})
+
+describe('ignoringAgentsSwitch (the whitelabel\'s own money with the platform)', () => {
+  const perms = [{ domain: 'credit.management', actions: ['view'] }, { domain: 'sports', actions: ['view'] }]
+
+  it('reads an agents-module standing as if agents were on', () => {
+    const marked = withModulesOff(perms, ['agents'])
+    assert.equal(hasPermission(marked, 'credit.management', 'view'), false)
+    assert.equal(hasPermission(ignoringAgentsSwitch(marked), 'credit.management', 'view'), true)
+  })
+
+  it('keeps every other off module refused', () => {
+    const marked = withModulesOff(perms, ['agents', 'sports'])
+    const read = ignoringAgentsSwitch(marked)
+    assert.equal(hasPermission(read, 'credit.management', 'view'), true)
+    assert.equal(hasPermission(read, 'sports', 'view'), false)
+  })
+
+  it('grants nothing that was not held', () => {
+    const read = ignoringAgentsSwitch(withModulesOff([{ domain: 'players', actions: ['view'] }], ['agents']))
+    assert.equal(hasPermission(read, 'credit.management', 'view'), false)
+  })
+
+  it('tolerates a missing list', () => {
+    assert.deepEqual(ignoringAgentsSwitch(undefined), [])
+  })
+})
+
+describe('rowsOfProductsOn (per-product rows of a report)', () => {
+  const rows = [{ domain: 'sports', ggr: 1 }, { domain: 'casino', ggr: 2 }, { domain: 'matka', ggr: 3 }]
+
+  it('drops the rows of an off product', () => {
+    assert.deepEqual(rowsOfProductsOn(rows, { modulesOff: ['sports', 'agents'] }).map((r) => r.domain), ['casino', 'matka'])
+  })
+
+  it('keeps every row for a caller with nothing off (a Super Admin)', () => {
+    assert.equal(rowsOfProductsOn(rows, { modulesOff: [] }).length, 3)
+    assert.equal(rowsOfProductsOn(rows, undefined).length, 3)
+  })
+
+  it('reads the product name in any case', () => {
+    assert.deepEqual(rowsOfProductsOn([{ domain: 'CASINO' }], { modulesOff: ['casino'] }), [])
   })
 })
 

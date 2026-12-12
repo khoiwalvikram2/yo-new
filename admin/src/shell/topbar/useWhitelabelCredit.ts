@@ -7,6 +7,7 @@ import {
   WHITELABEL_CREDIT_UPDATED_SUBSCRIPTION,
 } from '@/lib/graphql/whitelabel'
 import { useUIStore } from '@/shared/core/uiStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { toCreditFigures, toSharingSummary, isNoisyDisconnectError, type CreditFigures, type SharingSummary } from './walletData'
 
 const SUBSCRIPTION_REFETCH_COALESCE_MS = 200
@@ -125,6 +126,8 @@ export function useWhitelabelCredit(): WhitelabelCreditState {
 
   const credit = useMemo(() => (creditPayload ? toCreditFigures(creditPayload) : null), [creditPayload])
 
+  // The switches can change while the panel is open (AppConfigProvider's 60 s poll): the rows follow them at once.
+  const modulesOff = useModulesOff()
   const sharing = useMemo(
     () =>
       sharingPayload
@@ -133,9 +136,9 @@ export function useWhitelabelCredit(): WhitelabelCreditState {
             allTimeTotals: sharingPayload.allTimeTotals,
             currentPeriodTotals: sharingPayload.currentPeriodTotals,
             currency: sharingPayload.currency,
-          })
+          }, modulesOff)
         : null,
-    [sharingPayload],
+    [sharingPayload, modulesOff],
   )
 
   return {

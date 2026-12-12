@@ -19,6 +19,9 @@ export interface NavChild {
   /** Shown when the linked page's own role-or-permission rule admits the user. It also shows the child's group to
    *  a user the group's own permission leaves out, with only the children such a rule admits. */
   access?: NavAccessRule
+  /** Shown only while at least one betting product is on for the whitelabel (owner 2026-12-10), as its page is:
+   *  the Bundles row, whose pages hold any product's games (marketingModules.bundlesOn). */
+  needsProduct?: boolean
   showInCoreMode?: boolean // Show in Director Admin Core Data Management mode
   showInWhitelabelMode?: boolean // Show in Director Admin Whitelabel View mode
 }
@@ -282,7 +285,7 @@ export const navigationData: Record<string, NavigationSection> = {
         children: [
           { to: "/bonuses", icon: "fa-solid fa-list", label: "All Bonuses", permissions: { domain: "bonuses.list", actions: ["view"] }, keywords: ["list", "active"] },
           { to: "/bonuses/new", icon: "fa-solid fa-plus", label: "Create Bonus", permissions: { domain: "bonuses.create", actions: ["view", "create"] }, keywords: ["create", "new"] },
-          { to: "/bonuses/bundles", icon: "fa-solid fa-box", label: "Bundles", permissions: { domain: "bonuses.bundles", actions: ["view"] }, keywords: ["bundles", "games"] },
+          { to: "/bonuses/bundles", icon: "fa-solid fa-box", label: "Bundles", permissions: { domain: "bonuses.bundles", actions: ["view"] }, keywords: ["bundles", "games"], needsProduct: true },
         ]
       },
       {

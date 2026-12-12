@@ -83,4 +83,23 @@ describe('KPI cards', () => {
     assert.ok(screen.queryByText('− Agent commission') === null, 'absent: − Agent commission')
     assert.ok(screen.queryByText('− Bonus payouts') === null, 'absent: − Bonus payouts')
   })
+
+  test('with agents off the Gross Revenue note does not claim the figure is stakes minus winnings', () => {
+    useModuleAccessStore.getState().setModulesOff(['agents'])
+    // No previous period, so no card has a trend and each shows its note in the delta's place.
+    const previousPeriod = (options?: { variables?: { dateRange?: { dateTo?: string } } }) =>
+      options?.variables?.dateRange?.dateTo === '2026-01-01T00:00:00.000Z'
+    mocks.useQuery.mockImplementation((_document: unknown, options?: { variables?: { dateRange?: { dateTo?: string } } }) =>
+      previousPeriod(options) ? { data: undefined, loading: false } : { data: { overviewKPIs: KPIS, dashboardTrends: [] }, loading: false })
+    render(
+      <DrilldownContext.Provider value={() => {}}>
+        <KPICards />
+      </DrilldownContext.Provider>,
+    )
+    // The figure stays GGR plus commission (5,000), which is not stakes minus winnings (2,000): only the GGR card says that.
+    assert.ok(screen.getByRole('button', { name: 'INR 5000' }))
+    assert.equal(screen.getAllByText('Stakes minus winnings').length, 1, 'the Gross Revenue card says Stakes minus winnings')
+    assert.ok(screen.getByText('Revenue for the period'))
+    assert.ok(screen.queryByText(/commission/i) === null, 'absent: any mention of commission')
+  })
 })

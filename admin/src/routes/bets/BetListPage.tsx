@@ -25,6 +25,7 @@ import { exportBetListToExcel } from './utils/exportBetList'
 import {
   BETS_EXPORT_BATCH,
   BET_PAGE_SIZE_OPTIONS,
+  betDomainOptions,
   betExportCompleteMessage,
   betListStateFromSearch,
   betListSubtitle,
@@ -98,7 +99,10 @@ function BetListContent({ search }: { search: string }) {
   const modulesOff = useModulesOff()
   // The URL sets the opening filters; a plain /bets opens on Today across every domain, as before.
   const [initial] = useState(() => betListStateFromSearch(new URLSearchParams(search), todayISTString()))
-  const [domain, setDomain] = useState<BetDomain>(initial.domain)
+  const [pickedDomain, setDomain] = useState<BetDomain>(initial.domain)
+  // A domain switched off while the page is open (the switches are polled) falls back to All, so the list, the
+  // totals and the export never ask for a product the API now refuses (owner 2026-12-10).
+  const domain: BetDomain = betDomainOptions(modulesOff).some((option) => option.value === pickedDomain) ? pickedDomain : 'ALL'
   const [filters, setFilters] = useState<BetsPageFilters>(initial.filters)
   const [offset, setOffset] = useState(0)
   const [limit, setLimit] = useState(50)

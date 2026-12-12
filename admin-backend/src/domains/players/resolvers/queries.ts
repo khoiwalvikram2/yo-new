@@ -44,6 +44,8 @@ import { bonusAwards, bonusCampaigns, sportsResultsTable, sportsRunnersTable } f
 import { eq, inArray, desc, isNull, and } from 'drizzle-orm'
 import { requireReadPermission } from '@src/domains/common/auth.js'
 import { maySeePlayer } from '@src/domains/players/services/playerVisibility.js'
+import { isModuleOff } from '@src/domains/common/moduleAccess.js'
+import type { AdminModule } from '@shared/access/adminModules.js'
 
 const playerAuthService = new PlayerAuthService()
 
@@ -878,7 +880,9 @@ export const playersQueryResolvers = {
       const valid = domain === 'sports' ? ['matched','unmatched','cancelled','settled','won','lost','void'] : ['pending','active','won','lost','cancelled','void']
       return valid.includes(status) ? [status] : null
     }
-    const include = (domain: string) => (product === 'all' || product === domain) && statuses(domain) !== null
+    // A product switched off for the caller is not shown, old bets included (owner, 2026-12-10).
+    const include = (domain: string) =>
+      (product === 'all' || product === domain) && statuses(domain) !== null && !isModuleOff(ctx, domain as AdminModule)
     const sportsFilter = cash && include('sports') ? { ...base, statuses: statuses('sports')!, sportId: filter.sportId, leagueId: filter.leagueId, omitOpenAdminToolBets: true } : undefined
     const casinoFilter = include('casino') ? { ...base, statuses: statuses('casino')!, gameId: filter.gameId ? Number(filter.gameId) : undefined, walletType: wallet === 'referralbonus' ? 'referralBonus' : wallet || undefined, omitOpenAdminToolBets: true } : undefined
     const matkaFilter = cash && include('matka') ? { ...base, statuses: statuses('matka')!, matkaId: filter.matkaId } : undefined

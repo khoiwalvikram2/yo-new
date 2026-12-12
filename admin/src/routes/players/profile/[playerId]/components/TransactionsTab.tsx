@@ -3,6 +3,7 @@ import { useQuery, useApolloClient, gql } from '@apollo/client'
 import { IconDownload, IconSearch } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { startOfDay, endOfDay, addDays, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -86,6 +87,8 @@ export function TransactionsTab({
   const [pageSize, setPageSize] = useState<number>(50)
   const [exporting, setExporting] = useState(false)
   const client = useApolloClient()
+  // Chips belong to agents: with agents switched off for the whitelabel (owner 2026-12-10) no chip type to filter by.
+  const agentsOn = useModuleOn('agents')
 
   const resolvedDates = useMemo(() => resolveDateRange(dateRange, dateFrom, dateTo), [dateRange, dateFrom, dateTo])
 
@@ -180,7 +183,8 @@ export function TransactionsTab({
       <Select label="Type" value={typeFilter} onChange={(next) => { setTypeFilter(next); setPage(1) }} options={[
         { value: '', label: 'All Types' }, { value: 'all_deposit', label: 'All Deposits' }, { value: 'all_withdrawal', label: 'All Withdrawals' },
         { value: 'deposit', label: 'Deposit' }, { value: 'manual_deposit', label: 'Manual Deposit' }, { value: 'withdrawal', label: 'Withdrawal' },
-        { value: 'manual_withdrawal', label: 'Manual Withdrawal' }, { value: 'chip_deposit', label: 'Chip Deposit' }, { value: 'chip_withdrawal', label: 'Chip Withdrawal' },
+        { value: 'manual_withdrawal', label: 'Manual Withdrawal' },
+        ...(agentsOn ? [{ value: 'chip_deposit', label: 'Chip Deposit' }, { value: 'chip_withdrawal', label: 'Chip Withdrawal' }] : []),
         { value: 'transfer', label: 'Transfer' }, { value: 'adjustment', label: 'Adjustment' },
       ]} />
       <Select label="Status" value={statusFilter} onChange={(next) => { setStatusFilter(next); setPage(1) }} options={[{ value: '', label: 'All Status' }, { value: 'completed', label: 'Completed' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }]} />

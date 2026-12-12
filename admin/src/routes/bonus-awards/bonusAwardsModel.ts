@@ -3,6 +3,7 @@
  * two components (pre-images in .backups/page-migration-2026-09-22/task-141). */
 import type { BonusAwardsPageFiltersInput } from '@/lib/graphql/bonusAwardsPage'
 import { istDayOf } from '@/ui/components/istDate'
+import type { AdminModule } from '@/shared/core/adminModules'
 
 /* ---------- rows ---------- */
 
@@ -119,6 +120,11 @@ export const BONUS_AWARD_DOMAIN_OPTIONS: ReadonlyArray<{ value: string; label: s
   { value: 'casino', label: 'Casino' },
   { value: 'matka', label: 'Matka' },
 ]
+
+/** The domain options without the products the whitelabel switched off (owner 2026-12-10); Global stays. */
+export function bonusAwardDomainOptions(off: readonly AdminModule[]): Array<{ value: string; label: string }> {
+  return BONUS_AWARD_DOMAIN_OPTIONS.filter((o) => !off.includes(o.value as AdminModule))
+}
 
 export type BonusAwardsDatePreset = 'today' | 'yesterday' | 'last7days' | 'last30days' | 'custom'
 

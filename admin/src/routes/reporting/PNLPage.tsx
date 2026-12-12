@@ -102,7 +102,18 @@ function PNLPageContent() {
 
   const { dateFrom, dateTo, preset: datePreset, handleChange: handleDateChange, reset: resetDate } =
     useReportingDateFilter('allTime');
-  const [selectedDomain, setSelectedDomain] = useState<PnlDomain>('all');
+  // Domain tabs: All, then each domain an admin sees or the agent's allowedDomains lists.
+  const domainOptions = useMemo<SegmentedOption<PnlDomain>[]>(
+    () => visiblePnlDomains(isAgent, agent?.allowedDomains, modulesOff).map((domain) => ({
+      value: domain,
+      label: PNL_DOMAIN_LABELS[domain],
+    })),
+    [agent?.allowedDomains, isAgent, modulesOff],
+  );
+  const [pickedDomain, setSelectedDomain] = useState<PnlDomain>('all');
+  // A tab switched off while the page is open (the switches are polled) falls back to All, so no query or filter
+  // keeps asking for a product the API now refuses (owner 2026-12-10).
+  const selectedDomain: PnlDomain = domainOptions.some((option) => option.value === pickedDomain) ? pickedDomain : 'all';
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(PNL_DEFAULT_PAGE_SIZE);
@@ -303,15 +314,6 @@ function PNLPageContent() {
   });
 
   const activeFiltersCount = pnlActiveFilterCount(searchQuery, selectedDomain, datePreset);
-
-  // Domain tabs: All, then each domain an admin sees or the agent's allowedDomains lists.
-  const domainOptions = useMemo<SegmentedOption<PnlDomain>[]>(
-    () => visiblePnlDomains(isAgent, agent?.allowedDomains, modulesOff).map((domain) => ({
-      value: domain,
-      label: PNL_DOMAIN_LABELS[domain],
-    })),
-    [agent?.allowedDomains, isAgent, modulesOff],
-  );
 
   const handleClearFilters = () => {
     setSearchQuery('');

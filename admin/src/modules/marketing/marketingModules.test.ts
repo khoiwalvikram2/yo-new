@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { bonusTypeOptionsOn, casinoBundlesOn, productOptionsOn, signupOptionsOn } from './marketingModules'
+import { bonusTypeOptionsOn, bundlesOfProductsOn, bundlesOn, casinoBundlesOn, productOptionsOn, signupOptionsOn } from './marketingModules'
 
 describe('marketing options follow the modules switched off (owner 2026-12-10)', () => {
   const domains = [{ value: '' }, { value: 'global' }, { value: 'sports' }, { value: 'casino' }, { value: 'matka' }]
@@ -28,5 +28,17 @@ describe('marketing options follow the modules switched off (owner 2026-12-10)',
     assert.equal(casinoBundlesOn(['casino']), false)
     assert.equal(casinoBundlesOn(['bonuses']), false)
     assert.equal(casinoBundlesOn(['matka']), true)
+  })
+  test('the Bundles pages need bonuses and any product, not casino alone', () => {
+    assert.equal(bundlesOn([]), true)
+    assert.equal(bundlesOn(['casino']), true, 'casino off leaves the sports and matka bundles')
+    assert.equal(bundlesOn(['casino', 'matka']), true)
+    assert.equal(bundlesOn(['sports', 'casino', 'matka']), false)
+    assert.equal(bundlesOn(['bonuses']), false)
+  })
+  test('a bundle of a product that is off is not listed', () => {
+    const bundles = [{ id: '1', domain: 'casino' }, { id: '2', domain: 'MATKA' }, { id: '3', domain: 'sports' }]
+    assert.deepEqual(bundlesOfProductsOn(bundles, ['casino', 'matka']).map((b) => b.id), ['3'])
+    assert.deepEqual(bundlesOfProductsOn(bundles, []).map((b) => b.id), ['1', '2', '3'])
   })
 })

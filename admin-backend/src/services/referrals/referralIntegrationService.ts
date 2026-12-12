@@ -13,6 +13,16 @@ import {
 import { getReferralEarningsByRefereeDb } from '@src/repos/referrals/referralEarningsRepo.js'
 import { CurrencyCode } from '@src/types/currency.js'
 import { isCreditBeneficiary } from './creditBeneficiaries.js'
+import { getModulesOff } from '@src/domains/common/moduleAccess.js'
+
+/**
+ * Whether the whitelabel has referrals switched off (owner, 2026-12-10): no new referral earnings then, from any
+ * path. The admin's own paths (deposit approval, bet settlement) call this service directly, so the check lives
+ * here, not only in the internal HTTP routes. A reversal is not checked: earlier earnings must still be taken back.
+ */
+async function referralsSwitchedOff(tenant: string): Promise<boolean> {
+  return (await getModulesOff(tenant)).includes('referrals')
+}
 
 /**
  * Referral Integration Service - Hooks into user events to trigger referral rewards
@@ -183,6 +193,7 @@ export class ReferralIntegrationService {
     currency: CurrencyCode = 'INR'
   ): Promise<void> {
     try {
+      if (await referralsSwitchedOff(tenant)) return
       const attr = await getReferralAttributionByRefereeDb(refereeId, tenant)
       if (!attr || attr.status !== 'confirmed') {
         return
@@ -224,6 +235,7 @@ export class ReferralIntegrationService {
     isFirstDeposit: boolean = false
   ): Promise<void> {
     try {
+      if (await referralsSwitchedOff(tenant)) return
       // Check if user has referral attribution
       const attribution = await getReferralAttributionByRefereeDb(userId, tenant)
       if (!attribution || attribution.status !== 'confirmed') {
@@ -297,6 +309,7 @@ export class ReferralIntegrationService {
     betId?: string
   ): Promise<void> {
     try {
+      if (await referralsSwitchedOff(tenant)) return
       // Check if user has referral attribution
       const attribution = await getReferralAttributionByRefereeDb(userId, tenant)
       if (!attribution || attribution.status !== 'confirmed') {
@@ -437,6 +450,7 @@ export class ReferralIntegrationService {
     currency: CurrencyCode = 'INR'
   ): Promise<void> {
     try {
+      if (await referralsSwitchedOff(tenant)) return
       // Check if user has referral attribution
       const attribution = await getReferralAttributionByRefereeDb(userId, tenant)
       if (!attribution || attribution.status !== 'confirmed') {

@@ -114,7 +114,10 @@ export async function registerUser(input: RegisterInput, tenant = 'default') {
   // is billed, instead of silently creating a REGULAR player. Re-resolved on the OTP step.
   // While the whitelabel has agents or referrals switched off, a link of that kind signs up a plain player.
   const moduleSwitches = await readPlayerModuleSwitches(tenant)
-  const referral = signupReferralUnderSwitches(await resolveSignupReferral(input.affiliateCode, tenant), moduleSwitches)
+  const referral = signupReferralUnderSwitches(
+    await resolveSignupReferral(input.affiliateCode, tenant, { agentsOn: moduleSwitches.agents }),
+    moduleSwitches
+  )
 
   // If OTP not provided, just send OTP for registration
   // Phone and username checks are already done above
@@ -227,7 +230,8 @@ type SignupReferral =
  */
 export async function resolveSignupReferral(
   affiliateCode: string | null | undefined,
-  tenant: string
+  tenant: string,
+  switches: { agentsOn?: boolean } = {}
 ): Promise<SignupReferral> {
   const code = typeof affiliateCode === 'string' ? affiliateCode.trim() : ''
   if (!code) return { kind: 'none' }
@@ -250,6 +254,8 @@ export async function resolveSignupReferral(
   if (!link || link.tenant !== tenant || !link.isActive) return { kind: 'none' }
 
   if (link.agentId) {
+    // While the whitelabel has agents switched off an agent's link is a plain signup, whatever its branch.
+    if (switches.agentsOn === false) return { kind: 'none' }
     const agentId = String(link.agentId)
     const own = chain.find((r) => r.agent_id === agentId)
     if (!own || own.tenant_id !== tenant || !isAgentBranchActive(chain, agentId)) {
