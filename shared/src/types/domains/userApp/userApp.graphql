@@ -370,6 +370,12 @@ type BonusItem {
   distributionType: String
   domain: String
   type: String
+  """
+  The deposit that created this card: 'dr:<deposit request id>', 'wlp:<gateway order id>', 'adj:<id>' (admin manual
+  deposit) or 'legacy:<award id>' (cards made before 2026-12-12). Null for a card no deposit created. One deposit can
+  give several cards; the player keeps one: claiming one cancels the deposit's other pending cards.
+  """
+  depositRef: String
 }
 
 type BonusResponse {
@@ -398,6 +404,8 @@ type BonusHistoryItem {
   wagering: Float
   releaseType: String
   expiryBonusDays: Int
+  "The deposit that created this card (see BonusItem.depositRef); null for a card no deposit created."
+  depositRef: String
 }
 
 type BonusHistoryResponse {

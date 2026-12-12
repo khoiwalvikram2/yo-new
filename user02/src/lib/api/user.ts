@@ -718,6 +718,8 @@ export type BonusApiItem = {
   completedAt?: string
   claimedAt?: string
   depositAmount?: number
+  /** The deposit that created the card ('dr:123', 'wlp:45' ...); null for a card no deposit created. */
+  depositRef?: string | null
   expiresAt?: string
   wageringAmount: number
   fulfilledAmount?: number
@@ -746,6 +748,8 @@ export type BonusApiItem = {
   } | null
 }
 
+// Not used by pages/Bonus.tsx, which sends its own bonusData query and drops depositRef when a user-backend from
+// before 2026-12-12 rejects it. This one asks for depositRef unconditionally.
 export async function getBonusData() {
   return mapResponse<BonusApiItem[]>(
     graphqlRequest(
@@ -761,8 +765,9 @@ export async function getBonusData() {
               completedAt
               claimedAt
               depositAmount
-              expiresAt 
-              wageringAmount 
+              depositRef
+              expiresAt
+              wageringAmount
               fulfilledAmount 
               status 
               firstDepositRequired

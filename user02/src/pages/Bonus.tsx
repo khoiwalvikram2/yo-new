@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Gift, RefreshCw, Clock, CheckCircle, XCircle, AlertCircle, Calendar, Search, X, Lock } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { Gift, RefreshCw, Clock, CheckCircle, XCircle, AlertCircle, Calendar, Search, X, Lock, ArrowLeft, ChevronRight, Wallet } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import ModalSurface from '@/components/modals/ModalSurface'
 import { formatAmount, getDefaultLocale } from '@/lib/currency'
@@ -12,6 +12,8 @@ import { useNavigate } from 'react-router-dom'
 import StakePageHeader from '@/components/StakePageHeader'
 import { SegmentedTabs } from '@/components/bonus/SegmentedTabs'
 import { SwitchBonusModal } from '@/components/bonus/SwitchBonusModal'
+import { ActivateDepositBonusModal } from '@/components/bonus/ActivateDepositBonusModal'
+import { bonusOptionsLabel, depositChoiceNote, depositSiblings, groupBonusesByDeposit, isMissingDepositRefField, takenDepositRefs } from '@/components/bonus/depositGroups'
 import { usePageSEO } from '@/hooks/usePageSEO'
 import { getBonusHistory, switchBonus } from '@/lib/api/user'
 import CustomDatePicker from '@/components/statements/CustomDatePicker'
@@ -35,6 +37,8 @@ type BonusItem = {
   completedAt?: string | null
   claimedAt?: string | null
   depositAmount?: number | null
+  /** The deposit that created this card ('dr:123', 'wlp:45' ...); cards with one ref are one deposit's choices. */
+  depositRef?: string | null
   expiry: string | null
   rollingX: number
   wagered: number
@@ -141,6 +145,61 @@ const releaseTypeLabels: Record<string, string> = {
   total_bonus_wallet: 'Total Bonus Wallet',
 }
 
+/**
+ * The player's bonus cards. `depositRef` groups the cards one deposit gave (one bonus per deposit, owner 2026-12-12);
+ * a user-backend from before that field rejects the whole query, so the page then asks without it (loadBonuses).
+ */
+const bonusDataQuery = (withDepositRef: boolean) => `
+        query {
+          bonusData {
+            meta { code message }
+            data {
+              id
+              bonusAmount
+              createdAt
+              awardedAt
+              completedAt
+              claimedAt
+              depositAmount
+              ${withDepositRef ? 'depositRef' : ''}
+              expiresAt
+              wageringAmount
+              fulfilledAmount
+              status
+              firstDepositRequired
+              firstDepositMade
+              currency
+              distributionType
+              domain
+              type
+              campaignDetails {
+                id
+                name
+                type
+                domain
+                status
+                currency
+                distributionType
+                amountType
+                percentage
+                wagering
+                depositConditionType
+                depositConditionAmount
+                releaseType
+                expiryBonusDays
+              }
+            }
+          }
+        }
+      `
+
+/** A deposit one of whose cards the player already took (takenDepositRefs): its other cards cannot be taken. */
+const TAKEN_DEPOSIT_NOTE = 'You already took a bonus from this deposit'
+
+/** A deposit's date in the deposit list, as the cards show "Awarded". */
+const formatDepositDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(getDefaultLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
 /** History status as a matchbook chip (nova-account.css); unknown statuses render nothing, as before. */
 function HistoryStatusChip({ status }: { status: string }) {
   if (status === 'claimed') return <span className="nova-acct-chip is-success"><CheckCircle aria-hidden="true" />Claimed</span>
@@ -187,10 +246,45 @@ export default function BonusPage() {
   const [showFirstDepositModal, setShowFirstDepositModal] = useState(false)
   const [claimingBonus, setClaimingBonus] = useState(false)
 
+  // One bonus per deposit (owner 2026-12-12): the Available tab lists deposits; one opens to its own cards.
+  const [selectedDepositRef, setSelectedDepositRef] = useState<string | null>(null)
+  // A card with siblings and no active bonus: the player confirms that the siblings will be forfeited.
+  const [confirmBonus, setConfirmBonus] = useState<BonusItem | null>(null)
+  const depositRefSupported = useRef(true)
+  const backToDepositsRef = useRef<HTMLButtonElement>(null)
+  const depositRowRefs = useRef(new Map<string, HTMLButtonElement>())
+  const returnFocusToDeposit = useRef<string | null>(null)
+
   // Get current active bonus
   const currentActiveBonus = useMemo(() => {
     return myBonuses.find((bonus) => bonus.status === 'active') || null
   }, [myBonuses])
+
+  const availableBonuses = useMemo(() => myBonuses.filter((bonus) => bonus.status === 'available'), [myBonuses])
+  // Deposits one of whose cards is active or completed: their other cards are shown, but cannot be taken.
+  const takenRefs = useMemo(() => takenDepositRefs(myBonuses), [myBonuses])
+  const { deposits: availableDeposits, others: otherAvailableBonuses } = useMemo(() => groupBonusesByDeposit(availableBonuses), [availableBonuses])
+  const openDeposit = selectedDepositRef ? availableDeposits.find((group) => group.ref === selectedDepositRef) ?? null : null
+
+  // A deposit with no cards left (one was taken, the rest forfeited) closes back to the list.
+  useEffect(() => {
+    if (selectedDepositRef && !openDeposit) setSelectedDepositRef(null)
+  }, [selectedDepositRef, openDeposit])
+
+  // Opening a deposit replaces the row that was clicked, so focus moves to Back; Back returns it to that row.
+  useEffect(() => {
+    if (openDeposit) {
+      backToDepositsRef.current?.focus()
+    } else if (returnFocusToDeposit.current) {
+      depositRowRefs.current.get(returnFocusToDeposit.current)?.focus()
+      returnFocusToDeposit.current = null
+    }
+  }, [openDeposit?.ref])
+
+  const closeDeposit = () => {
+    returnFocusToDeposit.current = selectedDepositRef
+    setSelectedDepositRef(null)
+  }
 
   // Bonus History filters (same pattern as Account Statement)
   const [historyDateFilter, setHistoryDateFilter] = useState<string>('month')
@@ -239,53 +333,23 @@ export default function BonusPage() {
     return { start: startDate.toISOString(), end: endDate.toISOString() }
   }
 
-  // Load bonuses function - can be called to refresh data
-  const loadBonuses = async (showLoadingState = true) => {
+  // Load bonuses function - can be called to refresh data (quietly: no error notice of its own)
+  const loadBonuses = async (showLoadingState = true, quiet = false) => {
     if (showLoadingState) setLoading(true)
     try {
-      // Load my bonuses
-      const bonusData = await graphqlRequest<{ bonusData: { meta: any; data: any[] } }>(`
-        query {
-          bonusData {
-            meta { code message }
-            data {
-              id
-              bonusAmount
-              createdAt
-              awardedAt
-              completedAt
-              claimedAt
-              depositAmount
-              expiresAt
-              wageringAmount
-              fulfilledAmount
-              status
-              firstDepositRequired
-              firstDepositMade
-              currency
-              distributionType
-              domain
-              type
-              campaignDetails {
-                id
-                name
-                type
-                domain
-                status
-                currency
-                distributionType
-                amountType
-                percentage
-                wagering
-                depositConditionType
-                depositConditionAmount
-                releaseType
-                expiryBonusDays
-              }
-            }
-          }
+      // Load my bonuses. Until the user-backend knows depositRef, ask without it (once found missing, for the rest
+      // of this page's life): every card then shows as a plain card.
+      type BonusDataResponse = { bonusData: { meta: any; data: any[] } }
+      let bonusData: BonusDataResponse | null = null
+      if (depositRefSupported.current) {
+        try {
+          bonusData = await graphqlRequest<BonusDataResponse>(bonusDataQuery(true))
+        } catch (error) {
+          if (!isMissingDepositRefField(error)) throw error
+          depositRefSupported.current = false
         }
-      `)
+      }
+      if (!bonusData) bonusData = await graphqlRequest<BonusDataResponse>(bonusDataQuery(false))
 
       if (bonusData.bonusData?.data) {
         const bonuses = bonusData.bonusData.data.map((b: any) => ({
@@ -297,6 +361,7 @@ export default function BonusPage() {
           completedAt: b.completedAt ?? null,
           claimedAt: b.claimedAt ?? null,
           depositAmount: b.depositAmount ?? null,
+          depositRef: typeof b.depositRef === 'string' && b.depositRef ? b.depositRef : null,
           expiry: b.expiresAt,
           rollingX: b.wageringAmount || 0,
           wagered: b.fulfilledAmount || 0,
@@ -314,7 +379,7 @@ export default function BonusPage() {
 
     } catch (error: any) {
       console.error('Failed to load bonuses:', error)
-      notify.error(extractApiMessage(error))
+      if (!quiet) notify.error(extractApiMessage(error))
     } finally {
       if (showLoadingState) setLoading(false)
     }
@@ -369,6 +434,12 @@ export default function BonusPage() {
       return
     }
 
+    // Its deposit already gave a bonus: the server refuses this card (the page offers no button for it)
+    if (bonusToActivate.depositRef && takenRefs.has(bonusToActivate.depositRef)) {
+      notify.error(TAKEN_DEPOSIT_NOTE)
+      return
+    }
+
     // Check if first deposit is required but not made yet - show modal
     if (bonusToActivate.firstDepositRequired && !bonusToActivate.firstDepositMade) {
       setShowFirstDepositModal(true)
@@ -377,13 +448,29 @@ export default function BonusPage() {
 
     // Check if user already has an active bonus
     if (currentActiveBonus) {
-      // Show switch modal instead of directly activating
+      // The player is first asked to forfeit the active bonus (switchBonus forfeits it, then activates this one)
       setPendingBonusToActivate(bonusToActivate)
       setShowSwitchModal(true)
       return
     }
 
-    // No active bonus, proceed with normal activation
+    // Taking this card forfeits the other cards from its deposit, so the player confirms that first
+    if (depositSiblings(availableBonuses, bonusToActivate).length > 0) {
+      setConfirmBonus(bonusToActivate)
+      return
+    }
+
+    await activateBonusNow(bonusId)
+  }
+
+  const handleConfirmActivation = async () => {
+    if (!confirmBonus) return
+    await activateBonusNow(confirmBonus.id)
+    setConfirmBonus(null)
+  }
+
+  // No active bonus: activate (or, for instant cash, claim) the card
+  const activateBonusNow = async (bonusId: string) => {
     setClaimingBonus(true)
     try {
       // `bonusId` goes in as a variable, not spliced into the document text.
@@ -407,14 +494,18 @@ export default function BonusPage() {
       
       if (result.activateBonus?.meta?.code !== 200) {
         notify.error(result.activateBonus?.meta?.message || 'Failed to activate bonus')
+        await loadBonuses(false, true)
         return
       }
-      
+
       notify.success('Bonus activated successfully! Check "Active Bonus" tab.')
       await syncWallet?.()
       await loadBonuses(false)
     } catch (error: any) {
+      // A refusal ('A bonus of this deposit was already taken', 'This bonus is no longer available') means the list
+      // is out of date: show the server's message and read the list again.
       notify.error(extractApiMessage(error))
+      await loadBonuses(false, true)
     } finally {
       setClaimingBonus(false)
     }
@@ -433,7 +524,11 @@ export default function BonusPage() {
         await syncWallet?.()
         await loadBonuses(false)
       } else {
+        // Refused (the card or its deposit was taken meanwhile): show why, close, and read the list again
         notify.error(result.meta?.message || 'Failed to switch bonus')
+        setShowSwitchModal(false)
+        setPendingBonusToActivate(null)
+        await loadBonuses(false, true)
       }
     } catch (error: any) {
       notify.error(extractApiMessage(error))
@@ -489,6 +584,149 @@ export default function BonusPage() {
         (item.distributionType && (distributionTypeLabels[item.distributionType] || item.distributionType).toLowerCase().includes(q))
     )
   }, [bonusHistory, historySearchQuery])
+
+  // An available card with its Activate/Claim button: an open deposit's cards and the other bonuses both use it.
+  // A card of a taken deposit (`taken`) is shown disabled, with no button.
+  const renderAvailableCard = (bonus: BonusItem, taken = false) => {
+    const cd = bonus.campaignDetails
+    return (
+      <article key={bonus.id} className={`bon-card is-available${taken ? ' is-taken' : ''}`}>
+        {/* Header: Name, Amount, Status */}
+        <header className="bon-card-head">
+          <div className="bon-card-title">
+            <h3 className="bon-card-name">
+              {bonus.name}
+            </h3>
+            <p className="bon-card-amount">
+              {formatAmount(bonus.amount, bonus.currency as CurrencyCode)}
+              {cd?.amountType === 'percentage' && cd.percentage ? (
+                <span className="bon-card-pct">({cd.percentage}%)</span>
+              ) : null}
+            </p>
+          </div>
+          {taken ? (
+            <span className="nova-acct-chip is-neutral">
+              Unavailable
+            </span>
+          ) : (
+            <span className="nova-acct-chip is-ready">
+              Ready
+            </span>
+          )}
+        </header>
+
+        {/* Tags: Type, Domain, Distribution */}
+        {(bonus.type || bonus.domain || bonus.distributionType) && (
+          <div className="bon-tags">
+            {bonus.type && (
+              <span className="bon-tag">
+                {bonusTypeLabels[bonus.type] || bonus.type}
+              </span>
+            )}
+            {bonus.domain && (
+              <span className={`bon-tag is-domain ${domainColors[bonus.domain] || ''}`}>
+                {domainLabels[bonus.domain] || bonus.domain}
+              </span>
+            )}
+            {bonus.distributionType && (
+              <span className="bon-tag is-outline">
+                {distributionTypeLabels[bonus.distributionType] || bonus.distributionType}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Details */}
+        <div className="bon-card-body">
+          <dl className="bon-rows">
+            {bonus.depositAmount != null && bonus.depositAmount > 0 && (
+              <div className="bon-row">
+                <dt>Deposit:</dt>
+                <dd>
+                  {formatAmount(bonus.depositAmount, bonus.currency as CurrencyCode)}
+                </dd>
+              </div>
+            )}
+            {cd?.depositConditionType && cd.depositConditionAmount != null && (
+              <div className="bon-row">
+                <dt>Deposit Condition:</dt>
+                <dd>
+                  {depositConditionLabels[cd.depositConditionType] || cd.depositConditionType} {formatAmount(cd.depositConditionAmount, bonus.currency as CurrencyCode)}
+                </dd>
+              </div>
+            )}
+            {cd?.wagering != null && cd.wagering > 0 && (
+              <div className="bon-row">
+                <dt>Wagering:</dt>
+                <dd>{cd.wagering}x</dd>
+              </div>
+            )}
+            {bonus.awardedAt && (
+              <div className="bon-row">
+                <dt>Awarded:</dt>
+                <dd>
+                  {new Date(bonus.awardedAt).toLocaleDateString(getDefaultLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </dd>
+              </div>
+            )}
+            {bonus.expiry && (
+              <div className="bon-row">
+                <dt>Expires on:</dt>
+                <dd>
+                  {new Date(bonus.expiry).toLocaleDateString(getDefaultLocale(), { day: '2-digit', month: 'short', year: 'numeric' })}
+                  {cd?.expiryBonusDays ? <span className="bon-row-note">({cd.expiryBonusDays}d)</span> : null}
+                </dd>
+              </div>
+            )}
+            {cd?.releaseType && (
+              <div className="bon-row">
+                <dt>Release:</dt>
+                <dd>
+                  {releaseTypeLabels[cd.releaseType] || cd.releaseType}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        {taken ? (
+          <div className="bon-card-foot">
+            <div className="bon-lock is-taken">
+              <Lock aria-hidden="true" />
+              {TAKEN_DEPOSIT_NOTE}
+            </div>
+          </div>
+        ) : (
+        <div className="bon-card-foot">
+          {/* First Deposit Required */}
+          {bonus.firstDepositRequired && !bonus.firstDepositMade && (
+            <div className="bon-lock">
+              <Lock aria-hidden="true" />
+              First deposit required to unlock
+            </div>
+          )}
+
+          <button
+            onClick={() => handleActivateBonus(bonus.id)}
+            disabled={claimingBonus}
+            className={`bon-btn ${bonus.distributionType === 'instant_cash' ? 'bon-btn-claim' : 'bon-btn-primary'}`}
+          >
+            {claimingBonus ? (
+              <span className="bon-btn-busy">
+                <RefreshCw className="animate-spin" aria-hidden="true" />
+                {bonus.distributionType === 'instant_cash' ? 'Claiming...' : 'Activating...'}
+              </span>
+            ) : bonus.distributionType === 'instant_cash' ? (
+              'Claim'
+            ) : (
+              'Activate Bonus'
+            )}
+          </button>
+        </div>
+        )}
+      </article>
+    )
+  }
 
   if (!isAuthenticated) {
     // Runs after every hook: an early return above the hooks would change hook
@@ -719,162 +957,105 @@ export default function BonusPage() {
         </div>
       )}
 
-      {/* Available Tab - Shows user's available bonuses + campaigns to claim */}
+      {/* Available Tab - one bonus per deposit: the deposits that gave bonus cards, then the cards from no deposit */}
       {activeTab === 'available' && (
         <div className="bon-section">
           {loading ? (
             <div className="nova-acct-panel bon-loading">
               <RefreshCw className="bon-loading-icon animate-spin" aria-hidden="true" />
             </div>
+          ) : availableBonuses.length === 0 ? (
+            <div className="nova-acct-panel bon-empty">
+              <div className="bon-empty-icon is-gift">
+                <Gift aria-hidden="true" />
+              </div>
+              <p className="bon-empty-title">No available bonuses</p>
+              <p className="bon-empty-text">Check back later for new bonus offers</p>
+            </div>
+          ) : openDeposit ? (
+            /* One deposit's cards: the player activates one, the backend forfeits the rest */
+            <section className="nova-acct-panel bon-panel bon-deposit-detail" aria-labelledby="bon-deposit-title">
+              <div className="nova-acct-panel-head">
+                <button ref={backToDepositsRef} type="button" onClick={closeDeposit} className="bon-back">
+                  <ArrowLeft aria-hidden="true" />
+                  Back to deposits
+                </button>
+                <span className="bon-head-count">{openDeposit.bonuses.length}</span>
+              </div>
+              <div className="bon-deposit-summary">
+                <h3 id="bon-deposit-title" className="bon-deposit-title">
+                  Deposit{openDeposit.depositAmount != null ? ' ' + formatAmount(openDeposit.depositAmount, openDeposit.currency as CurrencyCode) : ''}
+                </h3>
+                {openDeposit.date && <p className="bon-deposit-when">{formatDepositDate(openDeposit.date)}</p>}
+                {takenRefs.has(openDeposit.ref) ? (
+                  <p className="bon-deposit-note is-taken">{TAKEN_DEPOSIT_NOTE}.</p>
+                ) : (
+                  <p className="bon-deposit-note">{depositChoiceNote(openDeposit.bonuses.length)}</p>
+                )}
+              </div>
+              <div className="bon-grid is-available">
+                {openDeposit.bonuses.map((bonus) => renderAvailableCard(bonus, takenRefs.has(openDeposit.ref)))}
+              </div>
+            </section>
           ) : (
             <>
-              {/* User's bonuses that can be activated */}
-              {myBonuses.filter((b) => b.status === 'available').length > 0 && (
-                <section className="nova-acct-panel bon-panel">
+              {/* Deposits that gave bonus cards, newest first */}
+              {availableDeposits.length > 0 && (
+                <section className="nova-acct-panel bon-panel" aria-labelledby="bon-deposits-title">
                   <div className="nova-acct-panel-head">
-                    <Gift className="bon-head-icon" aria-hidden="true" />
-                    <h3>Your Bonuses - Ready to Activate</h3>
-                    <span className="bon-head-count">{myBonuses.filter((b) => b.status === 'available').length}</span>
+                    <Wallet className="bon-head-icon" aria-hidden="true" />
+                    <h3 id="bon-deposits-title">Deposit Bonuses</h3>
+                    <span className="bon-head-count">{availableDeposits.length}</span>
                   </div>
-                  <div className="bon-grid is-available">
-                    {myBonuses.filter((b) => b.status === 'available').map((bonus) => {
-                      const cd = bonus.campaignDetails
+                  <p className="bon-deposits-hint">Open a deposit to see its bonuses. You can activate one bonus per deposit.</p>
+                  <ul className="bon-deposits">
+                    {availableDeposits.map((group) => {
+                      const amount = group.depositAmount != null ? formatAmount(group.depositAmount, group.currency as CurrencyCode) : null
+                      const when = group.date ? formatDepositDate(group.date) : null
+                      const taken = takenRefs.has(group.ref)
+                      const options = taken ? 'Bonus already taken' : bonusOptionsLabel(group.bonuses.length)
                       return (
-                      <article key={bonus.id} className="bon-card is-available">
-                        {/* Header: Name, Amount, Status */}
-                        <header className="bon-card-head">
-                          <div className="bon-card-title">
-                            <h3 className="bon-card-name">
-                              {bonus.name}
-                            </h3>
-                            <p className="bon-card-amount">
-                              {formatAmount(bonus.amount, bonus.currency as CurrencyCode)}
-                              {cd?.amountType === 'percentage' && cd.percentage ? (
-                                <span className="bon-card-pct">({cd.percentage}%)</span>
-                              ) : null}
-                            </p>
-                          </div>
-                          <span className="nova-acct-chip is-ready">
-                            Ready
-                          </span>
-                        </header>
-
-                        {/* Tags: Type, Domain, Distribution */}
-                        {(bonus.type || bonus.domain || bonus.distributionType) && (
-                          <div className="bon-tags">
-                            {bonus.type && (
-                              <span className="bon-tag">
-                                {bonusTypeLabels[bonus.type] || bonus.type}
-                              </span>
-                            )}
-                            {bonus.domain && (
-                              <span className={`bon-tag is-domain ${domainColors[bonus.domain] || ''}`}>
-                                {domainLabels[bonus.domain] || bonus.domain}
-                              </span>
-                            )}
-                            {bonus.distributionType && (
-                              <span className="bon-tag is-outline">
-                                {distributionTypeLabels[bonus.distributionType] || bonus.distributionType}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Details */}
-                        <div className="bon-card-body">
-                          <dl className="bon-rows">
-                            {bonus.depositAmount != null && bonus.depositAmount > 0 && (
-                              <div className="bon-row">
-                                <dt>Deposit:</dt>
-                                <dd>
-                                  {formatAmount(bonus.depositAmount, bonus.currency as CurrencyCode)}
-                                </dd>
-                              </div>
-                            )}
-                            {cd?.depositConditionType && cd.depositConditionAmount != null && (
-                              <div className="bon-row">
-                                <dt>Deposit Condition:</dt>
-                                <dd>
-                                  {depositConditionLabels[cd.depositConditionType] || cd.depositConditionType} {formatAmount(cd.depositConditionAmount, bonus.currency as CurrencyCode)}
-                                </dd>
-                              </div>
-                            )}
-                            {cd?.wagering != null && cd.wagering > 0 && (
-                              <div className="bon-row">
-                                <dt>Wagering:</dt>
-                                <dd>{cd.wagering}x</dd>
-                              </div>
-                            )}
-                            {bonus.awardedAt && (
-                              <div className="bon-row">
-                                <dt>Awarded:</dt>
-                                <dd>
-                                  {new Date(bonus.awardedAt).toLocaleDateString(getDefaultLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                </dd>
-                              </div>
-                            )}
-                            {bonus.expiry && (
-                              <div className="bon-row">
-                                <dt>Expires on:</dt>
-                                <dd>
-                                  {new Date(bonus.expiry).toLocaleDateString(getDefaultLocale(), { day: '2-digit', month: 'short', year: 'numeric' })}
-                                  {cd?.expiryBonusDays ? <span className="bon-row-note">({cd.expiryBonusDays}d)</span> : null}
-                                </dd>
-                              </div>
-                            )}
-                            {cd?.releaseType && (
-                              <div className="bon-row">
-                                <dt>Release:</dt>
-                                <dd>
-                                  {releaseTypeLabels[cd.releaseType] || cd.releaseType}
-                                </dd>
-                              </div>
-                            )}
-                          </dl>
-                        </div>
-
-                        <div className="bon-card-foot">
-                          {/* First Deposit Required */}
-                          {bonus.firstDepositRequired && !bonus.firstDepositMade && (
-                            <div className="bon-lock">
-                              <Lock aria-hidden="true" />
-                              First deposit required to unlock
-                            </div>
-                          )}
-
+                        <li key={group.ref}>
                           <button
-                            onClick={() => handleActivateBonus(bonus.id)}
-                            disabled={claimingBonus}
-                            className={`bon-btn ${bonus.distributionType === 'instant_cash' ? 'bon-btn-claim' : 'bon-btn-primary'}`}
+                            ref={(element) => {
+                              if (element) depositRowRefs.current.set(group.ref, element)
+                              else depositRowRefs.current.delete(group.ref)
+                            }}
+                            type="button"
+                            onClick={() => setSelectedDepositRef(group.ref)}
+                            aria-label={[amount ? 'Deposit ' + amount : 'Deposit', when, taken ? 'bonus already taken' : options].filter(Boolean).join(', ')}
+                            className="bon-deposit"
                           >
-                            {claimingBonus ? (
-                              <span className="bon-btn-busy">
-                                <RefreshCw className="animate-spin" aria-hidden="true" />
-                                {bonus.distributionType === 'instant_cash' ? 'Claiming...' : 'Activating...'}
-                              </span>
-                            ) : bonus.distributionType === 'instant_cash' ? (
-                              'Claim'
-                            ) : (
-                              'Activate Bonus'
-                            )}
+                            <span className="bon-deposit-icon" aria-hidden="true">
+                              <Wallet />
+                            </span>
+                            <span className="bon-deposit-main">
+                              <span className="bon-deposit-label">Deposit</span>
+                              {amount && <span className="bon-deposit-amount">{amount}</span>}
+                              {when && <span className="bon-deposit-when">{when}</span>}
+                            </span>
+                            <span className={`bon-deposit-count${taken ? ' is-taken' : ''}`}>{options}</span>
+                            <ChevronRight className="bon-deposit-chevron" aria-hidden="true" />
                           </button>
-                        </div>
-                      </article>
+                        </li>
                       )
                     })}
-                  </div>
+                  </ul>
                 </section>
               )}
 
-              {/* Empty state when no bonuses available */}
-              {myBonuses.filter((b) => b.status === 'available').length === 0 && (
-                <div className="nova-acct-panel bon-empty">
-                  <div className="bon-empty-icon is-gift">
-                    <Gift aria-hidden="true" />
+              {/* Cards from no deposit (signup, code, referral ...); every card while the backend sends no depositRef */}
+              {otherAvailableBonuses.length > 0 && (
+                <section className="nova-acct-panel bon-panel">
+                  <div className="nova-acct-panel-head">
+                    <Gift className="bon-head-icon" aria-hidden="true" />
+                    <h3>{availableDeposits.length > 0 ? 'Other Bonuses' : 'Your Bonuses - Ready to Activate'}</h3>
+                    <span className="bon-head-count">{otherAvailableBonuses.length}</span>
                   </div>
-                  <p className="bon-empty-title">No available bonuses</p>
-                  <p className="bon-empty-text">Check back later for new bonus offers</p>
-                </div>
+                  <div className="bon-grid is-available">
+                    {otherAvailableBonuses.map((bonus) => renderAvailableCard(bonus))}
+                  </div>
+                </section>
               )}
             </>
           )}
@@ -1293,6 +1474,17 @@ export default function BonusPage() {
           currency: pendingBonusToActivate.currency,
         } : null}
         isLoading={isSwitching}
+        otherBonusCount={pendingBonusToActivate ? depositSiblings(availableBonuses, pendingBonusToActivate).length : 0}
+      />
+
+      {/* Activate one of a deposit's cards: the deposit's other cards will be forfeited */}
+      <ActivateDepositBonusModal
+        isOpen={confirmBonus != null}
+        onClose={() => setConfirmBonus(null)}
+        onConfirm={handleConfirmActivation}
+        bonus={confirmBonus}
+        otherBonusCount={confirmBonus ? depositSiblings(availableBonuses, confirmBonus).length : 0}
+        isLoading={claimingBonus}
       />
 
       {/* First Deposit Required Modal */}

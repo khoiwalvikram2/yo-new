@@ -169,6 +169,70 @@
 .nova-acct .bon-lock { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--mb-amber-line); border-radius: var(--ui-radius); color: var(--mb-amber-ink); background: var(--mb-amber-bg); font-size: 13px; font-weight: 500; }
 .nova-acct .bon-lock svg { flex: none; width: 15px; height: 15px; }
 
+/* ------------------------------------------------------- deposit bonuses */
+/* One bonus per deposit: the Available tab lists the deposits that gave cards (hairline rows, newest first); a row
+   opens that deposit's cards under a Back link. Rows are one button each, so the whole row is the target. */
+.nova-acct .bon-deposits-hint { padding: 10px 16px 0; color: var(--acct-muted, var(--mb-muted)); font-size: 13px; line-height: 1.45; }
+/* The site forces every corner to --ui-radius: the rows keep the tenant's radius, the dividers (on the li) stay straight. */
+.nova-acct .bon-deposits { --bon-row-radius: var(--ui-radius); display: grid; margin: 0; padding: 6px 6px 8px; list-style: none; }
+.nova-acct .bon-deposits > li { --ui-radius: 0; min-width: 0; margin: 0; border-radius: var(--ui-radius); }
+.nova-acct .bon-deposits > li + li { border-top: 1px solid var(--acct-line, var(--mb-line)); }
+.nova-acct .bon-deposit {
+  --ui-radius: var(--bon-row-radius);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 10px 10px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  color: var(--acct-ink, var(--mb-ink));
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+.nova-acct .bon-deposit:hover { background: var(--mb-hover); }
+.nova-acct .bon-deposit-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: var(--ui-radius); color: var(--mb-muted); background: var(--mb-soft); }
+.nova-acct .bon-deposit-icon svg { width: 18px; height: 18px; }
+.nova-acct .bon-deposit-main { display: grid; gap: 2px; min-width: 0; }
+.nova-acct .bon-deposit-label { color: var(--acct-muted, var(--mb-muted)); font-size: 12px; font-weight: 500; }
+.nova-acct .bon-deposit-amount { color: var(--acct-ink, var(--mb-ink)); font-family: var(--mb-font-mono); font-size: 17px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nova-acct .bon-deposit-when { color: var(--acct-muted, var(--mb-muted)); font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nova-acct .bon-deposit-count { padding: 3px 8px; border-radius: var(--ui-radius); color: var(--mb-red-ink); background: var(--mb-red-bg); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.nova-acct .bon-deposit-chevron { width: 16px; height: 16px; color: var(--mb-faint); }
+/* A deposit that already gave a bonus (a legacy group): its pending cards are shown greyed, without a button. */
+.nova-acct .bon-deposit-count.is-taken { color: var(--mb-muted); background: var(--mb-soft); }
+.nova-acct .bon-card.is-taken { --bon-stripe: var(--mb-line-2); background: var(--mb-panel-2); }
+.nova-acct .bon-card.is-taken :is(.bon-card-name, .bon-card-amount) { color: var(--acct-muted, var(--mb-muted)); }
+.nova-acct .bon-lock.is-taken { border-color: var(--mb-line-2); color: var(--mb-muted); background: var(--mb-soft); }
+
+.nova-acct .bon-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--acct-link, var(--mb-link));
+  background: transparent;
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nova-acct .bon-back:hover { color: var(--mb-link-hover); text-decoration: underline; }
+.nova-acct .nova-acct-panel-head .bon-back svg { width: 15px; height: 15px; color: currentColor; }
+.nova-acct .bon-deposit-summary { display: grid; gap: 4px; padding: 14px 16px 0; }
+.nova-acct .bon-deposit-title { color: var(--acct-ink, var(--mb-ink)); font-family: var(--mb-font-mono); font-size: 18px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nova-acct .bon-deposit-summary .bon-deposit-note { margin-top: 6px; padding: 9px 12px; border: 1px solid var(--mb-amber-line); border-radius: var(--ui-radius); color: var(--mb-amber-ink); background: var(--mb-amber-bg); font-size: 13px; font-weight: 500; line-height: 1.45; }
+.nova-acct .bon-deposit-summary .bon-deposit-note.is-taken { border-color: var(--mb-line-2); color: var(--mb-muted); background: var(--mb-soft); }
+
 /* A card wide enough (one active bonus on desktop) puts details and wagering side by side. */
 @container (min-width: 640px) {
   .nova-acct .bon-card-body:has(> .bon-wager) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
@@ -293,6 +357,13 @@
 }
 @media (max-width: 639.98px) {
   .nova-acct .bon-grid.is-available { padding: 10px; }
+  /* Phones (360-390px): no icon, so the amount, date and the options pill share the row without scrolling. */
+  .nova-acct .bon-deposits-hint { padding: 10px 12px 0; }
+  .nova-acct .bon-deposits { padding: 4px 4px 6px; }
+  .nova-acct .bon-deposit { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 10px 8px; }
+  .nova-acct .bon-deposit-icon { display: none; }
+  .nova-acct .bon-deposit-amount { font-size: 16px; }
+  .nova-acct .bon-deposit-summary { padding: 12px 12px 0; }
   .nova-acct .bon-card { padding: 14px; }
   .nova-acct .bon-card-amount { font-size: 20px; }
   .nova-acct .bon-empty { padding: 32px 16px; }
@@ -357,6 +428,9 @@
 .nova-modal-surface.bon-modal .bon-switch-warn { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--mb-red-line); border-radius: var(--ui-radius); color: var(--mb-red-ink); background: var(--mb-red-bg); font-size: 14px; line-height: 1.45; }
 .nova-modal-surface.bon-modal .bon-switch-warn svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
 .nova-modal-surface.bon-modal .bon-switch-warn-title { margin-bottom: 2px; font-weight: 600; }
+/* One bonus per deposit: the deposit's other cards are forfeited too (switch), or the confirm names the chosen card. */
+.nova-modal-surface.bon-modal .bon-switch-warn-extra { margin-top: 6px; font-weight: 600; }
+.nova-modal-surface.bon-modal .bon-switch-warn strong { font-weight: 600; overflow-wrap: anywhere; }
 .nova-modal-surface.bon-modal .bon-switch-card { margin: 0; padding: 12px 16px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-text); background: var(--mb-panel-2); }
 .nova-modal-surface.bon-modal .bon-switch-kicker { display: flex; align-items: center; gap: 7px; color: var(--mb-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .nova-modal-surface.bon-modal .bon-switch-kicker svg { flex: none; width: 15px; height: 15px; }

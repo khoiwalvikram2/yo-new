@@ -23,6 +23,7 @@ import {
   BONUS_ACTIVATION_ALREADY_ACTIVE_MESSAGE,
 } from '@shared/services/bonusAwardActivation.js'
 import { switchBonusAwardCore } from '@shared/services/bonusAwardSwitch.js'
+import { BONUS_CARD_NOT_PENDING_MESSAGE, BONUS_DEPOSIT_ALREADY_TAKEN_MESSAGE } from '@shared/services/bonusDepositCards.js'
 import { getWhitelabelCurrency } from '@src/shared/whitelabelConfig.js'
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { playerLimitFields, limitInputError } from '../playerLimitsInput.js'
@@ -599,6 +600,13 @@ export const playersMutationResolvers = {
       if (msg === 'Bonus has expired') {
         return { success: false, message: msg, code: 'EXPIRED' }
       }
+      // One card per deposit: another card of the same deposit was claimed first, or was taken before.
+      if (msg === BONUS_CARD_NOT_PENDING_MESSAGE) {
+        return { success: false, message: msg, code: 'NOT_FOUND' }
+      }
+      if (msg === BONUS_DEPOSIT_ALREADY_TAKEN_MESSAGE) {
+        return { success: false, message: msg, code: 'DEPOSIT_BONUS_TAKEN' }
+      }
       throw e
     }
   },
@@ -698,6 +706,9 @@ export const playersMutationResolvers = {
       }
       if (msg.includes('not found') || msg.includes('not in pending')) {
         return { success: false, message: msg, code: 'NOT_FOUND' }
+      }
+      if (msg === BONUS_DEPOSIT_ALREADY_TAKEN_MESSAGE) {
+        return { success: false, message: msg, code: 'DEPOSIT_BONUS_TAKEN' }
       }
       throw e
     }

@@ -103,6 +103,12 @@ export const bonusAwards = pgTable('bonus_awards', {
   awardedAt: timestamp('awarded_at', { withTimezone: true }).defaultNow().notNull(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
   triggerAmount: numeric('trigger_amount', { precision: 18, scale: 2 }),
+  /**
+   * The deposit that created this card (migration 0024): 'dr:<deposit_requests.id>', 'wlp:<welivepay_orders.id>',
+   * 'adj:<id>' for an admin manual deposit, 'legacy:<award id>' for cards made before the column. Null for a card no
+   * deposit created (signup, code, referral …). The player keeps one card per deposit: claiming one cancels the rest.
+   */
+  depositRef: varchar('deposit_ref', { length: 64 }),
   /** Last admin/agent who changed status from admin panel (set status / activate / switch). */
   adminStatusUpdatedAt: timestamp('admin_status_updated_at', { withTimezone: true }),
   adminStatusUpdatedByName: varchar('admin_status_updated_by_name', { length: 256 }),
@@ -118,6 +124,7 @@ export const bonusAwards = pgTable('bonus_awards', {
   // means re-reading every award a campaign ever made.
   index('bonus_awards_campaign_awarded_idx').on(table.campaignId, table.awardedAt),
   index('bonus_awards_user_idx').on(table.userId),
+  index('bonus_awards_user_deposit_ref_idx').on(table.userId, table.depositRef),
 ])
 
 export const bonusCredits = pgTable('bonus_credits', {

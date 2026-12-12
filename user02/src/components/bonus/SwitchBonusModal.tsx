@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRightLeft, Gift, RefreshCw } from 'lucide-react'
 import ModalSurface from '../modals/ModalSurface'
 import { formatAmount } from '@/lib/currency'
 import type { CurrencyCode } from '@/types'
+import { siblingsForfeitSentence } from './depositGroups'
 // Matchbook modal styles (.bon-modal); the modal renders in a portal, outside the page's .nova-acct scope.
 import '@/styles/account/bonus.css'
 
@@ -21,8 +22,14 @@ type SwitchBonusModalProps = {
   currentBonus: BonusInfo | null
   newBonus: BonusInfo | null
   isLoading?: boolean
+  /** The other cards from the new bonus's deposit; the backend forfeits them too (one bonus per deposit). */
+  otherBonusCount?: number
 }
 
+/**
+ * A player with an active bonus must first forfeit it before another is activated (owner 2026-12-12); confirming
+ * runs switchBonus, which forfeits the active bonus and then activates the new one.
+ */
 export function SwitchBonusModal({
   isOpen,
   onClose,
@@ -30,11 +37,12 @@ export function SwitchBonusModal({
   currentBonus,
   newBonus,
   isLoading = false,
+  otherBonusCount = 0,
 }: SwitchBonusModalProps) {
   if (!isOpen) return null
 
   return (
-    <ModalSurface open={isOpen} onClose={onClose} title="Switch Bonus" size="md" dismissible={!isLoading} className="nova-switch-bonus-modal bon-modal">
+    <ModalSurface open={isOpen} onClose={onClose} title="Forfeit Active Bonus?" size="md" dismissible={!isLoading} className="nova-switch-bonus-modal bon-modal">
 
         {/* Content */}
         <div className="nova-modal-body bon-switch">
@@ -42,10 +50,15 @@ export function SwitchBonusModal({
           <div className="nova-modal-notice bon-switch-warn">
             <AlertTriangle aria-hidden="true" />
             <div>
-              <p className="bon-switch-warn-title">Warning</p>
+              <p className="bon-switch-warn-title">You already have an active bonus</p>
               <p>
-                Switching bonuses will cancel your current active bonus and remove its balance from your bonus wallet.
+                To activate a new bonus, you must first forfeit your current active bonus. Its balance will be removed from your bonus wallet and its wagering progress will be lost.
               </p>
+              {otherBonusCount > 0 && (
+                <p className="bon-switch-warn-extra">
+                  {siblingsForfeitSentence(otherBonusCount, true)}
+                </p>
+              )}
             </div>
           </div>
 
@@ -54,7 +67,7 @@ export function SwitchBonusModal({
             <div className="nova-modal-summary bon-switch-card is-current">
               <div className="bon-switch-kicker">
                 <Gift aria-hidden="true" />
-                <span>Current Active Bonus (will be cancelled)</span>
+                <span>Current Active Bonus (will be forfeited)</span>
               </div>
               <p className="bon-switch-name">{currentBonus.name}</p>
               <p className="bon-switch-amount">
@@ -111,11 +124,11 @@ export function SwitchBonusModal({
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
-                <RefreshCw className="h-4 w-4 animate-spin" />
-                Switching...
+                <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Forfeiting...
               </span>
             ) : (
-              'Switch Bonus'
+              'Forfeit and Activate'
             )}
           </button>
         </div>

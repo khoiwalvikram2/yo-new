@@ -3,6 +3,7 @@ import { and, eq, or, sql } from 'drizzle-orm'
 import { bonusAwards, bonusCampaigns, depositRequests, ledgerEntries, wallets } from '../db/schema.js'
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { assertPlayerMayReceiveBonus, type BonusActivationWalletRow } from './bonusAwardActivation.js'
+import { cancelDepositSiblingCards, lockDepositCardForClaim } from './bonusDepositCards.js'
 
 export type SwitchBonusAwardCoreDeps = {
   newBonusId: number
@@ -18,7 +19,9 @@ export type SwitchBonusAwardCoreDeps = {
 
 /**
  * Cancels current active bonus (zeros bonus wallet) and activates the pending card.
- * Matches user-backend `switchBonusAward`.
+ * Matches user-backend `switchBonusAward`. One card per deposit (bonusDepositCards.ts): the same transaction cancels
+ * the other pending cards of the new card's deposit, and refuses a card that is no longer pending once its deposit's
+ * cards are locked, leaving the active card as it was.
  */
 export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Promise<void> {
   const { newBonusId, userId, tenant, db, ensureWallet, getWhitelabelCurrency } = deps
@@ -134,6 +137,14 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
   const currentBonusBalance = Number(wallet.bonus || 0)
 
   await (db as any).transaction(async (tx: any) => {
+    // One card per deposit: lock the new card's deposit cards and confirm it is still pending before the old card is
+    // cancelled or anything moves. The old card does not count as taken when it is of the same deposit.
+    const { depositRef } = await lockDepositCardForClaim(tx, {
+      awardId: newBonusId,
+      userId,
+      replacingAwardId: currentActiveBonus?.id ?? null,
+    })
+
     if (currentActiveBonus) {
       await tx
         .update(bonusAwards)
@@ -287,5 +298,7 @@ export async function switchBonusAwardCore(deps: SwitchBonusAwardCoreDeps): Prom
         })
         .where(eq(bonusAwards.id, newBonusId))
     }
+
+    await cancelDepositSiblingCards(tx, { awardId: newBonusId, userId, depositRef })
   })
 }

@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, isNull, or, sql } from 'drizzle-orm'
+import { and, eq, gte, lte, isNull, notInArray, or, sql } from 'drizzle-orm'
 import { bonusCampaigns, bonusAwards, wallets, ledgerEntries, users } from '../db/schema.js'
 import { appConfigs } from '../db/schema/appConfig.js'
 import type { InferSelectModel } from 'drizzle-orm'
@@ -13,6 +13,8 @@ export interface AwardBonusParams {
   tenant: string
   campaignId: number
   depositAmount?: number // For deposit bonuses, the deposit amount
+  /** The deposit that triggers this card (depositRefFor); omitted for a card no deposit created. */
+  depositRef?: string | null
   tx?: any // Transaction object for atomicity
 }
 
@@ -103,6 +105,9 @@ async function getTenantTimeZoneForBonus(dbInstance: any, tenant: string): Promi
 /** Bonus types that run on the same deposit-approval / manual-deposit hooks as `deposit`. */
 export const DEPOSIT_TRIGGER_BONUS_TYPES = ['deposit', 'daily_first_deposit'] as const
 
+/** Card statuses a campaign's usagePerPlayer limit does not count (owner, 2026-12-12). */
+export const USAGE_LIMIT_IGNORED_STATUSES = ['cancelled', 'expired'] as const
+
 /**
  * Check if user is eligible for campaign
  */
@@ -144,7 +149,9 @@ export async function checkUserEligibility(
     }
   }
 
-  // Check usage per player limit (lifetime max per user for this campaign; daily_first_deposit also enforces at most once per local day below)
+  // Check usage per player limit (lifetime max per user for this campaign; daily_first_deposit also enforces at most once per local day below).
+  // Only cards still in play count (owner, 2026-12-12): a cancelled card (switched away, forfeited, or cancelled
+  // because another card of the same deposit was chosen) or an expired one no longer uses the campaign up.
   if (campaign.usagePerPlayer) {
     const userAwards = await dbInstance
       .select()
@@ -152,7 +159,8 @@ export async function checkUserEligibility(
       .where(
         and(
           eq(bonusAwards.campaignId, campaign.id),
-          eq(bonusAwards.userId, userId)
+          eq(bonusAwards.userId, userId),
+          notInArray(bonusAwards.status, [...USAGE_LIMIT_IGNORED_STATUSES])
         )
       )
 
@@ -245,8 +253,8 @@ export function isCampaignActive(campaign: BonusCampaign): boolean {
 export async function awardBonus(
   params: AwardBonusParams
 ): Promise<ProcessBonusResult> {
-  const { userId, tenant, campaignId, depositAmount, tx } = params
-  
+  const { userId, tenant, campaignId, depositAmount, depositRef, tx } = params
+
   
   const dbInstance = resolveDb(tx)
   if (!dbInstance) {
@@ -334,6 +342,9 @@ export async function awardBonus(
     }
     if (depositAmount != null) {
       insertValues.triggerAmount = String(depositAmount)
+    }
+    if (depositRef) {
+      insertValues.depositRef = depositRef
     }
     const [award] = await dbInstance
       .insert(bonusAwards)
@@ -527,6 +538,16 @@ export async function unlockSignupBonusOnFirstDeposit(
   }
 }
 
+/** The whitelabel's bonuses switch (app_configs.bonuses_enabled). A missing config row counts as on, as the switch's database default. */
+async function bonusesEnabledFor(dbInstance: any, tenant: string): Promise<boolean> {
+  const [config] = await dbInstance
+    .select({ bonusesEnabled: appConfigs.bonusesEnabled })
+    .from(appConfigs)
+    .where(eq(appConfigs.whitelabelId, tenant))
+    .limit(1)
+  return config?.bonusesEnabled !== false
+}
+
 /**
  * Find eligible campaigns for a bonus type
  */
@@ -540,14 +561,8 @@ export async function findEligibleCampaigns(
   if (!dbInstance) {
     return []
   }
-  // A whitelabel with bonuses switched off awards nothing new from any trigger (owner, 2026-12-10). A missing
-  // config row counts as on, as the switch's database default.
-  const [config] = await dbInstance
-    .select({ bonusesEnabled: appConfigs.bonusesEnabled })
-    .from(appConfigs)
-    .where(eq(appConfigs.whitelabelId, tenant))
-    .limit(1)
-  if (config?.bonusesEnabled === false) return []
+  // A whitelabel with bonuses switched off awards nothing new from any trigger (owner, 2026-12-10).
+  if (!(await bonusesEnabledFor(dbInstance, tenant))) return []
   const now = new Date()
 
   const campaigns = await dbInstance
@@ -590,6 +605,78 @@ export async function findEligibleCampaignsForDepositTriggers(
     merged.push(...list)
   }
   return merged
+}
+
+/**
+ * bonus_awards.deposit_ref of the cards one deposit creates (migration 0024). A deposit that has a deposit_requests
+ * row (an approved request, or a gateway order once credited) is named by it; a gateway order without one by the
+ * order; an admin manual deposit by the ledger entry it wrote (or a random id when that is unknown).
+ */
+export const depositRefFor = {
+  depositRequest: (depositRequestId: number | string) => `dr:${depositRequestId}`,
+  welivepayOrder: (welivepayOrderId: number | string) => `wlp:${welivepayOrderId}`,
+  manualDeposit: (id: number | string) => `adj:${id}`,
+}
+
+export interface AwardDepositBonusesParams {
+  tenant: string
+  userId: number
+  depositAmount: number
+  /** The deposit the cards belong to (depositRefFor). Required: a deposit card without it cannot be grouped. */
+  depositRef: string
+  tx?: any
+}
+
+export interface AwardDepositBonusesResult {
+  /** bonus_awards ids created for this deposit. */
+  awarded: number[]
+  /** Active deposit campaigns that gave this deposit no card, with awardBonus's reason. */
+  refused: { campaignId: number; reason: string }[]
+}
+
+/**
+ * The deposit-bonus step of every deposit hook (deposit approval, a manual deposit with "apply bonus", a WeLivePay
+ * order): one pending card per active deposit campaign that accepts the deposit, each carrying the deposit's ref,
+ * so the player keeps one of them (claiming one cancels the rest, bonusDepositCards.ts).
+ *
+ * A deposit that gives no card leaves a log line saying why, so a "deposited but got no bonus" complaint can be
+ * answered from the server log: `[bonus] no active deposit campaign` when no campaign was found (with the
+ * whitelabel's bonuses switch), `[bonus] deposit bonus not awarded` per campaign that refused, with the reason.
+ * The lines carry ids and amounts only, never the player's name or phone.
+ *
+ * Never throws: it runs after the deposit has been credited, which a bonus failure must not undo; a failure is
+ * logged as `[bonus] deposit bonuses failed`.
+ */
+export async function awardDepositBonuses(params: AwardDepositBonusesParams): Promise<AwardDepositBonusesResult> {
+  const { tenant, userId, depositAmount, depositRef, tx } = params
+  const result: AwardDepositBonusesResult = { awarded: [], refused: [] }
+  const where = { tenant, userId, depositRef, depositAmount }
+  try {
+    const campaigns = await findEligibleCampaignsForDepositTriggers(tenant, tx)
+    if (campaigns.length === 0) {
+      const dbInstance = resolveDb(tx)
+      const bonusesEnabled = dbInstance ? await bonusesEnabledFor(dbInstance, tenant) : null
+      console.info('[bonus] no active deposit campaign', { ...where, bonusesEnabled })
+      return result
+    }
+    for (const campaign of campaigns) {
+      const award = await awardBonus({ userId, tenant, campaignId: campaign.id, depositAmount, depositRef, tx })
+      if (award.success && award.awardId != null) {
+        result.awarded.push(award.awardId)
+        continue
+      }
+      const reason = award.message || 'Not awarded'
+      result.refused.push({ campaignId: campaign.id, reason })
+      console.warn('[bonus] deposit bonus not awarded', { ...where, campaignId: campaign.id, campaignType: campaign.type, reason })
+    }
+  } catch (error: unknown) {
+    // Drizzle wraps a driver error in "Failed query: <sql> params: <values>": log the driver's own message, not the
+    // statement and its parameters.
+    const cause = (error as { cause?: unknown })?.cause
+    const message = cause instanceof Error ? cause.message : error instanceof Error ? error.message : String(error)
+    console.error('[bonus] deposit bonuses failed', { ...where, error: message })
+  }
+  return result
 }
 
 /**

@@ -7,6 +7,9 @@ import { currencyService } from '@src/services/currencyService.js'
 import { z } from 'zod'
 import { adjustWalletDb } from '@/repos/players/walletsRepo.js'
 import { db } from '@/db/client.js'
+import { randomUUID } from 'node:crypto'
+import { and, desc, eq, sql } from 'drizzle-orm'
+import { ledgerEntries } from '@/db/schema.js'
 import { updateUserDomainBetsDb, setUserBonusAllowedDb, setUserVipTierDb, setUserStatusDb, setRequirePasswordResetDb, setWithdrawalLockDb, setPlayerRemarkDb, incrementTokenVersionDb, upsertPlayerLimitsDb, createPlayerDb, getUserDb } from '@/repos/users/usersRepo.js'
 import { hashPassword } from '@/domains/common/auth.js'
 import { requirePermission } from '@src/domains/common/auth.js'
@@ -59,6 +62,22 @@ async function moveWalletCashWithPoolInTx(tx: any, tenant: string, playerId: num
   const wallet = await adjustWalletDb(playerId, amount, meta, tenant, tx)
   if (!wallet) throw new Error('Wallet not found')
   return wallet
+}
+
+/** The newest admin_adjustment credit in ledger_entries on this wallet, on the caller's transaction; null if none. */
+async function latestAdjustmentCreditId(tx: any, tenant: string, walletId: number): Promise<number | null> {
+  const [row] = await tx
+    .select({ id: ledgerEntries.id })
+    .from(ledgerEntries)
+    .where(and(
+      eq(ledgerEntries.tenant, tenant),
+      eq(ledgerEntries.walletId, walletId),
+      eq(ledgerEntries.type, 'credit'),
+      sql`${ledgerEntries.meta}->>'type' = 'admin_adjustment'`,
+    ))
+    .orderBy(desc(ledgerEntries.id))
+    .limit(1)
+  return row?.id ?? null
 }
 
 /**
@@ -770,7 +789,14 @@ export const usersMutationResolvers = {
     const meta = { type: 'admin_adjustment', reason }
 
     // ENFORCE WHITELABEL CREDIT: Adjust whitelabel credit inside transaction for atomicity
-    const updated = await db.transaction((tx) => moveWalletCashWithPoolInTx(tx, tenant, idNum, p.data.amount, meta))
+    const wantsDepositBonus = isDeposit && p.data.applyBonus === true
+    const { updated, ledgerEntryId } = await db.transaction(async (tx) => {
+      const wallet = await moveWalletCashWithPoolInTx(tx, tenant, idNum, p.data.amount, meta)
+      // The deposit's bonus cards are named after the ledger entry it wrote (adj:<id>). The wallet row stays locked
+      // until the commit, so the newest admin_adjustment credit on it is this one.
+      const ledgerEntryId = wantsDepositBonus ? await latestAdjustmentCreditId(tx, tenant, wallet.id) : null
+      return { updated: wallet, ledgerEntryId }
+    })
 
     const balanceAfter = Number(updated.cash as any) || 0
     const { recordAuditDb } = await import('@/repos/audit/auditRepo.js')
@@ -785,25 +811,21 @@ export const usersMutationResolvers = {
       after: { amount: p.data.amount, reason, balance: balanceAfter, currency: updated.currency },
     }).catch(() => {})
 
-    // Process deposit bonus if admin opted in via applyBonus checkbox
-    if (isDeposit && p.data.applyBonus === true) {
+    // Process deposit bonus if admin opted in via applyBonus checkbox: one pending card per eligible deposit
+    // campaign, all named after this deposit (the player keeps one of them). awardDepositBonuses logs a deposit
+    // that gives no card, and why.
+    if (wantsDepositBonus) {
       setImmediate(async () => {
         try {
-          const { findEligibleCampaignsForDepositTriggers, awardBonus } = await import('@shared/services/bonusService.js')
-          const campaigns = await findEligibleCampaignsForDepositTriggers(tenant)
-          
-          for (const campaign of campaigns) {
-            const result = await awardBonus({
-              userId: idNum,
-              tenant,
-              campaignId: campaign.id,
-              depositAmount: p.data.amount,
-            })
-            
-            if (result.success) {
-            }
-          }
-        } catch (error: any) {
+          const { awardDepositBonuses, depositRefFor } = await import('@shared/services/bonusService.js')
+          await awardDepositBonuses({
+            tenant,
+            userId: idNum,
+            depositAmount: p.data.amount,
+            depositRef: depositRefFor.manualDeposit(ledgerEntryId ?? randomUUID()),
+          })
+        } catch (error: unknown) {
+          console.error('[bonus] deposit bonuses failed', { tenant, userId: idNum, error: error instanceof Error ? error.message : String(error) })
         }
       })
     }

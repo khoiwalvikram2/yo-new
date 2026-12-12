@@ -73,6 +73,7 @@ import type { InferModel } from 'drizzle-orm'
 import { ensureWallet, findUserById } from './userRepo.js'
 import { activateBonusAwardCore } from '@shared/services/bonusAwardActivation.js'
 import { switchBonusAwardCore } from '@shared/services/bonusAwardSwitch.js'
+import { USAGE_LIMIT_IGNORED_STATUSES } from '@shared/services/bonusService.js'
 import { nanoid } from 'nanoid'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
 import { getWhitelabelCurrency, getCurrencySymbol, getWhitelabelTimezone } from '../shared/whitelabelConfig.js'
@@ -2290,6 +2291,7 @@ export async function getBonusAwards(userId: number, tenant: string) {
       awardedAt: bonusAwards.awardedAt,
       completedAt: bonusAwards.completedAt,
       triggerAmount: bonusAwards.triggerAmount,
+      depositRef: bonusAwards.depositRef,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
       // Campaign details
@@ -2415,6 +2417,8 @@ export async function getBonusAwards(userId: number, tenant: string) {
       distributionType: (row.awardDistributionType ?? row.campaignDistributionType) ?? undefined,
       domain: row.domain,
       type: row.type,
+      // The deposit that created the card (one card per deposit: the player site groups cards by it); null if none.
+      depositRef: row.depositRef ?? null,
     }
   })
 }
@@ -2477,6 +2481,7 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       wageringReq: bonusAwards.wageringReq,
       currentWagering: bonusAwards.currentWagering,
       triggerAmount: bonusAwards.triggerAmount,
+      depositRef: bonusAwards.depositRef,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
       campaignName: bonusCampaigns.name,
@@ -2533,6 +2538,7 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       wagering: row.campaignWagering != null ? Number(row.campaignWagering) : undefined,
       releaseType: (row.awardReleaseType ?? row.campaignReleaseType) ?? undefined,
       expiryBonusDays: row.campaignExpiryBonusDays ?? undefined,
+      depositRef: row.depositRef ?? null,
     }
   })
 }
@@ -2607,7 +2613,8 @@ export async function getAvailableBonusCampaigns(userId: number, tenant: string)
       }
     }
 
-    // Check usage per player limit
+    // Check usage per player limit: only cards still in play count (cancelled / expired do not), as in the award
+    // path (checkUserEligibility), so the list shows what a deposit or a claim would still give.
     const usagePerPlayer = row.usagePerPlayer
     if (usagePerPlayer) {
       const userAwards = await db
@@ -2616,7 +2623,8 @@ export async function getAvailableBonusCampaigns(userId: number, tenant: string)
         .where(
           and(
             eq(bonusAwards.campaignId, row.id),
-            eq(bonusAwards.userId, userId)
+            eq(bonusAwards.userId, userId),
+            notInArray(bonusAwards.status, [...USAGE_LIMIT_IGNORED_STATUSES])
           )
         )
       if (userAwards.length >= usagePerPlayer) {
@@ -3962,7 +3970,7 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
     throw new Error('Campaign has expired')
   }
 
-  // Check usage per player limit
+  // Check usage per player limit: only cards still in play count (cancelled / expired do not), as in the award path
   if (campaign.usagePerPlayer) {
     const userAwards = await db
       .select()
@@ -3970,7 +3978,8 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
       .where(
         and(
           eq(bonusAwards.campaignId, campaignId),
-          eq(bonusAwards.userId, userId)
+          eq(bonusAwards.userId, userId),
+          notInArray(bonusAwards.status, [...USAGE_LIMIT_IGNORED_STATUSES])
         )
       )
     if (userAwards.length >= campaign.usagePerPlayer) {

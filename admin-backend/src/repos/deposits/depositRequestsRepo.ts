@@ -476,24 +476,19 @@ export async function approveDepositRequest(
 
     // Process post-approval bonus logic (non-blocking, async after transaction)
     // Bonus wallet credit only when user manually activates the bonus card (not on deposit approval).
+    // One pending card per eligible deposit campaign, all named after this deposit request: the player keeps one
+    // of them (claiming one cancels the rest). awardDepositBonuses logs a deposit that gives no card, and why.
     setImmediate(async () => {
       try {
-        // Create deposit bonus awards only; user must activate on bonus page to get credit
-        const { findEligibleCampaignsForDepositTriggers, awardBonus } = await import('@shared/services/bonusService.js')
-        const campaigns = await findEligibleCampaignsForDepositTriggers(tenant)
-        
-        for (const campaign of campaigns) {
-          const result = await awardBonus({
-            userId: request.userId,
-            tenant,
-            campaignId: campaign.id,
-            depositAmount: amount,
-          })
-          
-          if (result.success) {
-          }
-        }
-      } catch (error: any) {
+        const { awardDepositBonuses, depositRefFor } = await import('@shared/services/bonusService.js')
+        await awardDepositBonuses({
+          tenant,
+          userId: request.userId,
+          depositAmount: amount,
+          depositRef: depositRefFor.depositRequest(id),
+        })
+      } catch (error: unknown) {
+        console.error('[bonus] deposit bonuses failed', { tenant, userId: request.userId, depositRequestId: id, error: error instanceof Error ? error.message : String(error) })
       }
     })
     

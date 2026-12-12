@@ -3,6 +3,7 @@ import { and, eq, or, sql } from 'drizzle-orm'
 import { bonusAwards, bonusCampaigns, depositRequests, ledgerEntries, users, wallets } from '../db/schema.js'
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { isCreditPlayer } from './credit/isCreditPlayer.js'
+import { cancelDepositSiblingCards, lockDepositCardForClaim } from './bonusDepositCards.js'
 
 /** Same copy as user app when another bonus is already active (switch flow). */
 export const BONUS_ACTIVATION_ALREADY_ACTIVE_MESSAGE =
@@ -59,7 +60,9 @@ export type ActivateBonusAwardCoreResult = { kind: 'success' } | { kind: 'not_fo
 
 /**
  * Activates a pending bonus award (instant_cash → completed + cash credit; otherwise → active + bonus wallet).
- * Matches user-backend `activateBonusAward` behaviour.
+ * Matches user-backend `activateBonusAward` behaviour. One card per deposit (bonusDepositCards.ts): the same
+ * transaction cancels the other pending cards of the card's deposit, and refuses a card that is no longer pending
+ * once its deposit's cards are locked (BONUS_CARD_NOT_PENDING_MESSAGE) or whose deposit already gave a card.
  */
 export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): Promise<ActivateBonusAwardCoreResult> {
   const { bonusId, userId, tenant, db, ensureWallet, getWhitelabelCurrency } = deps
@@ -180,6 +183,8 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
     const exposure = Number(wallet.exposure ?? 0)
 
     await (db as any).transaction(async (tx: any) => {
+      // One card per deposit: lock the deposit's cards and confirm this one is still pending before anything moves.
+      const { depositRef } = await lockDepositCardForClaim(tx, { awardId: bonusId, userId })
       if (bonusWithCampaign.firstDepositUnlocked) {
         const newBonus = Math.max(0, currentBonus - bonusAmount)
         const newCash = currentCash + Math.min(bonusAmount, currentBonus)
@@ -312,6 +317,7 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
           ...(bonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
         })
         .where(eq(bonusAwards.id, bonusId))
+      await cancelDepositSiblingCards(tx, { awardId: bonusId, userId, depositRef })
     })
     return { kind: 'success' }
   }
@@ -322,6 +328,8 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
   const newBonus = currentBonus + bonusAmount
 
   await (db as any).transaction(async (tx: any) => {
+    // One card per deposit: lock the deposit's cards and confirm this one is still pending before anything moves.
+    const { depositRef } = await lockDepositCardForClaim(tx, { awardId: bonusId, userId })
     await tx
       .update(wallets)
       .set({ bonus: String(newBonus) })
@@ -366,6 +374,7 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
       .where(
         and(eq(bonusAwards.id, bonusId), eq(bonusAwards.userId, userId), eq(bonusAwards.status, 'pending')),
       )
+    await cancelDepositSiblingCards(tx, { awardId: bonusId, userId, depositRef })
   })
 
   return { kind: 'success' }
