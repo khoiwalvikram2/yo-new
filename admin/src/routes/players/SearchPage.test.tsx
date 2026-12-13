@@ -13,8 +13,8 @@ import PlayersSearchPage from './SearchPage'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
 // The credit players' chips (spec 2026-11-02 §7: Player.chips), added to the fixture's rows here.
 const CREDIT_CHIPS: Record<string, ReturnType<typeof chipAccountFixture>> = {
-  'wl-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'wl-credit-1', username: 'wlcredit', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', creditReference: 1000, balance: 1200, exposure: 10, available: 1190, refPnl: 200 }),
-  'agent-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'agent-credit-1', username: 'agentcredit', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', creditReference: 1000, balance: 700, exposure: 10, available: 690, refPnl: -300 }),
+  'wl-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'wl-credit-1', username: 'wlcredit', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', balance: 1200, exposure: 10, available: 1190 }),
+  'agent-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'agent-credit-1', username: 'agentcredit', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', balance: 700, exposure: 10, available: 690 }),
 }
 // The two reads that carry Player.chips: the list's rows and the drawer's user.
 interface ChipsCarrier { id: string | number; chips?: ReturnType<typeof chipAccountFixture> | null }
@@ -100,9 +100,10 @@ test('sharing and credit agents map Direct/Sub-Agent views to onlyDirect; their 
     fireEvent.click(screen.getByRole('radio', { name: 'Sub-Agent Players' }))
     await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables, { onlyDirect: false, offset: 0, limit: 10 }))
     const table = screen.getByRole('table', { name: 'Players' })
-    // A CREDIT agent's players are on chips: Credit Ref and Ref P/L beside the Balance, no cash Deposits/Withdrawals.
-    assert.equal(!!within(table).queryByRole('columnheader', { name: 'Credit Ref' }), schemeType === 'CREDIT')
-    assert.equal(!!within(table).queryByRole('columnheader', { name: 'Ref P/L' }), schemeType === 'CREDIT')
+    // A CREDIT agent's players are on chips: their Balance, no cash Deposits/Withdrawals, and (owner 2026-12-13) no
+    // Credit Ref or Ref P/L column.
+    assert.equal(within(table).queryByRole('columnheader', { name: 'Credit Ref' }), null)
+    assert.equal(within(table).queryByRole('columnheader', { name: 'Ref P/L' }), null)
     assert.equal(!!within(table).queryByRole('columnheader', { name: 'Deposits/Withdrawals' }), schemeType === 'SHARING')
     assert.ok(within(table).getByRole('columnheader', { name: 'Balance' }))
     assert.equal(within(table).queryByRole('columnheader', { name: 'Settlement' }), null)
@@ -220,18 +221,19 @@ test('a withdrawal above the balance keeps the typed amount, warns and is not se
   assert.equal(calls.some(c => c.name === 'AdjustWallet'), false, 'nothing is sent')
   assert.ok(Boolean(screen.queryByRole('dialog', { name: 'Adjust Balance' })), 'the dialog stays open')
 })
-test('credit rows show their chips, credit reference and Ref P/L; the admin moves chips for whitelabel credit players only', async () => {
+test('credit rows show their chips (no credit reference or Ref P/L); the admin moves chips for whitelabel credit players only', async () => {
   useAuthStore.setState({ permissions: [...adminPermissions, { domain: 'agents.credit', actions: ['update'] }] })
   page(); await list()
   const table = screen.getByRole('table', { name: 'Players' })
   const wl = within(within(table).getByText('Preview whitelabel credit').closest('tr') as HTMLElement)
   // Chips are shown in the whitelabel's currency, unconverted, as the server keeps them.
-  for (const text of ['Chips: ₹1200.00', 'Available: ₹1190.00', '₹1000.00', '+₹200.00', 'Upline owes']) assert.ok(wl.getByText(text), text)
-  for (const text of [/Limit:/, /Used:/, /Pending:/]) assert.equal(wl.queryByText(text), null, String(text))
+  for (const text of ['Chips: ₹1200.00', 'Available: ₹1190.00']) assert.ok(wl.getByText(text), text)
+  for (const text of [/Limit:/, /Used:/, /Pending:/, /Reference only/, /Upline owes|Owes upline/]) assert.equal(wl.queryByText(text), null, String(text))
   const own = within(within(table).getByText('Preview agent credit').closest('tr') as HTMLElement)
-  assert.ok(own.getByText('−₹300.00')); assert.ok(own.getByText('Owes upline'))
-  // A whitelabel credit player's direct parent is the admin: D / W / CR. An agent credit player's is its agent.
-  for (const name of ['Deposit chips to wlcredit', 'Withdraw chips from wlcredit', 'Set credit reference for wlcredit']) assert.ok(wl.getByRole('button', { name }), name)
+  assert.ok(own.getByText('Chips: ₹700.00'))
+  // A whitelabel credit player's direct parent is the admin: D / W. An agent credit player's is its agent.
+  for (const name of ['Deposit chips to wlcredit', 'Withdraw chips from wlcredit']) assert.ok(wl.getByRole('button', { name }), name)
+  assert.equal(wl.queryByRole('button', { name: 'Set credit reference for wlcredit' }), null)
   assert.equal(own.queryByRole('button', { name: 'Deposit chips to agentcredit' }), null)
   assert.equal((own.getByRole('button', { name: "Chips managed by the player's agent" }) as HTMLButtonElement).disabled, true)
   fireEvent.click(wl.getByRole('button', { name: 'Deposit chips to wlcredit' }))
@@ -279,7 +281,7 @@ test('a CREDIT agent moves chips for its own players only; chip figures are mask
   const view = page(); await list()
   const table = screen.getByRole('table', { name: 'Players' })
   const own = within(within(table).getByText('Preview agent credit').closest('tr') as HTMLElement)
-  for (const name of ['Deposit chips to agentcredit', 'Withdraw chips from agentcredit', 'Set credit reference for agentcredit']) assert.ok(own.getByRole('button', { name }), name)
+  for (const name of ['Deposit chips to agentcredit', 'Withdraw chips from agentcredit']) assert.ok(own.getByRole('button', { name }), name)
   const wl = within(within(table).getByText('Preview whitelabel credit').closest('tr') as HTMLElement)
   assert.equal((wl.getByRole('button', { name: 'Chips managed by the whitelabel' }) as HTMLButtonElement).disabled, true)
   view.unmount(); cleanup(); calls = []

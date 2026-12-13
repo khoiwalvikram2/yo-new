@@ -13,7 +13,7 @@ import {
 import { isActiveEntityStatus } from '../statusNormalization.js'
 import { PlayerAuthService } from '../services/PlayerAuthService.js'
 import { playerTypeForAgentScheme, bettingFlagsFromAgentDomains, withinWhitelabelGames } from './agentPlayerCreation.js'
-import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf } from '@src/domains/agents/services/openingChips.js'
+import { creatorActorOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf } from '@src/domains/agents/services/openingChips.js'
 import { resolveBonusAwardStatusActorDisplay } from '../services/bonusAwardStatusActorDisplay.js'
 import { storedPlayerBonus } from '../services/playerBonusGraphql.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
@@ -1150,19 +1150,12 @@ export const playersMutationResolvers = {
     // Always validate for credit agents (isCreditAgent is determined from logged-in agent's scheme type)
     if (isCreditAgent) {
 
-      // 1. The credit reference (creditLimit) and the opening chips. Only a player's direct parent sets its credit
-      // reference or moves its chips (spec 2026-11-02 decision 3), so a player created for a sub-agent starts at 0
-      // for both and that sub-agent funds it. Missing means 0.
-      const creditReference = creditReferenceOf(args.input.creditLimit);
-      if (isCreatingForSubAgent) {
-        if (creditReference > 0) {
-          throw new Error('Credit reference must be 0 when creating a player for a sub-agent. The sub-agent sets it.');
-        }
-        if (openingChips > 0) {
-          throw new Error('Opening chips must be 0 when creating a player for a sub-agent. The sub-agent deposits them.');
-        }
+      // 1. The opening chips. Only a player's direct parent moves its chips (spec 2026-11-02 decision 3), so a
+      // player created for a sub-agent starts at 0 and that sub-agent funds it. Missing means 0. There is no credit
+      // reference (owner 2026-12-13, migration 0028).
+      if (isCreatingForSubAgent && openingChips > 0) {
+        throw new Error('Opening chips must be 0 when creating a player for a sub-agent. The sub-agent deposits them.');
       }
-      args.input.creditLimit = creditReference;
 
       // 2. Initial balance must be 0 for credit players: their chips arrive as a deposit (openingChips)
       if (args.input.initialBalance && args.input.initialBalance > 0) {
@@ -1296,9 +1289,7 @@ export const playersMutationResolvers = {
         // New fields for agent-created players
         playerType: effectivePlayerType,
         agentId: targetAgentId,
-        // credit_limit is the credit reference (0 for a sub-agent's player); credit_used and credit_available
-        // are retired with the credit-limit model, as migration 0019 left them.
-        creditLimit: isCreditAgent ? (args.input.creditLimit || 0) : null,
+        // credit_used and credit_available are retired with the credit-limit model, as migration 0019 left them.
         creditUsed: isCreditAgent ? 0 : null,
         creditAvailable: isCreditAgent ? 0 : null,
         // The wallet starts at 0 (createPlayerDb takes no initial balance; non-zero is refused above).
@@ -1320,8 +1311,7 @@ export const playersMutationResolvers = {
       // The owning agent is targetAgentId (same agentId passed to createPlayerDb above).
       if (effectivePlayerType === 'AGENT_CREDIT' && targetAgentId) {
         const { agentPlayerCredits } = await import('@shared/db/schema.js')
-        // The agent's per-player mirror has no figures on chips: the reference is kept, the rest is 0, as
-        // migration 0019 left every existing row.
+        // The agent's per-player mirror (the retired credit-limit model) has no figures on chips: every figure is 0.
         // Cast to any: drizzle cross-package table typing produces a spurious
         // PgTable<TableConfig> mismatch here (same as the vip_members inserts in this
         // file). Runtime behavior is unaffected.
@@ -1330,7 +1320,7 @@ export const playersMutationResolvers = {
           .values({
             agentId: targetAgentId,
             playerId: row.id,
-            creditLimit: String(args.input.creditLimit || 0),
+            creditLimit: '0',
             currentBalance: '0',
             openExposure: '0',
             creditUsed: '0',
@@ -1383,7 +1373,6 @@ export const playersMutationResolvers = {
         username: playerUsername, 
         agentId: targetAgentId,
         playerType: effectivePlayerType,
-        creditLimit: isCreditAgent ? args.input.creditLimit : null,
         openingChips: opensWithChips ? openingChips : null,
         createdBy: loggedInAgentId,
       },

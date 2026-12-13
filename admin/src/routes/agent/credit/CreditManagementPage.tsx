@@ -28,8 +28,8 @@ const TAB_ITEMS: readonly TabItem<AgentChipsTab>[] = AGENT_CHIPS_TABS.map((tab) 
 }))
 
 /**
- * /agent/credit: a CREDIT agent's Chips page (spec 2026-11-02 §8). Its five figures from myChipAccount, its
- * direct downline (sub-agents and its own players) with D / W / CR, and its chip statement. A move made
+ * /agent/credit: a CREDIT agent's Chips page (spec 2026-11-02 §8). Its four figures from myChipAccount, its
+ * direct downline (sub-agents and its own players) with D / W, and its chip statement. A move made
  * here refetches the figures on screen, the topbar wallet included.
  */
 export default function AgentCreditManagementPage() {
@@ -121,11 +121,11 @@ export default function AgentCreditManagementPage() {
           aria-labelledby={tabId(TAB_ID_PREFIX, activeTab)}
         >
           {activeTab === 'downline' ? (
-            <Card title="My downline" sub="Your sub-agents and players. Deposit, withdraw or set a credit reference; an agent opens its own downline.">
+            <Card title="My downline" sub="Your sub-agents and players. Deposit or withdraw chips; an agent opens its own downline.">
               <ChipDownlineTable label="My downline" />
             </Card>
           ) : (
-            <Card title="Chip statement" sub="Every deposit, withdrawal and credit reference change on your account" body="table">
+            <Card title="Chip statement" sub="Every deposit and withdrawal on your account" body="table">
               <ChipStatementTable accountType="AGENT" accountId={agent.id} currency={account?.currency} label="My chip statement" />
             </Card>
           )}

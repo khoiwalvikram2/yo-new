@@ -98,7 +98,7 @@ export function SettlementTab({ agentId, agent }: SettlementTabProps) {
 
   // Get pending amount from pending settlements query: signed (positive = TO_AGENT, the agent is paid;
   // negative = FROM_AGENT). Only a SHARING agent has this tab: a CREDIT agent settles by moving chips
-  // (Deposit / Withdraw of its Ref P/L, spec 2026-11-02 decision 8), on its Chips tab.
+  // (Deposit / Withdraw on its Chips tab; its unsettled P/L is settled in the Settlement Center).
   const pendingAmount = Number(pendingSettlement?.pendingAmount) || 0;
   const pendingDirection = settlementDirectionOf(pendingSettlement?.settlementDirection, pendingAmount);
   // The agent looking at its own profile sees its side ("You receive" / "You pay"); admins and the parent see the settler's.

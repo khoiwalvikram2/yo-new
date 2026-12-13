@@ -23,9 +23,8 @@ export function agentsSearchRow(scheme: string, id = 'root1'): AgentListRow {
     parentAgentId: id === 'root1' ? null : 'root1', parentAgent: id === 'root1' ? null : { id: 'root1', username: 'Root Partner' }, levelIndex: id === 'root1' ? 1 : 2,
     tallyEnabled: true, tallyDomains: ['sports'], allowedDomains: ['sports', 'casino', 'matka'], createdAt: '2026-09-22',
     commissionRates: [{ domain: 'sports', rate: 2 }, { domain: 'casino', rate: 3 }, { domain: 'matka', rate: 1.5 }],
-    sharingRates: [{ domain: 'sports', rate: 40 }, { domain: 'casino', rate: 30 }, { domain: 'matka', rate: 20 }],
-    // The credit reference; a CREDIT agent's chips are answered by the tests (AgentsChips, AgentChipTotals).
-    creditLimit: 10000 }
+    // A CREDIT agent's chips are answered by the tests (AgentsChips, AgentChipTotals); it has no credit reference.
+    sharingRates: [{ domain: 'sports', rate: 40 }, { domain: 'casino', rate: 30 }, { domain: 'matka', rate: 20 }] }
 }
 export function agentsSearchResponse(operation: Operation, state: AgentsSearchFixtureState = {}): FetchResult {
   let result: Record<string, unknown>

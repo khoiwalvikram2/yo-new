@@ -6,9 +6,9 @@
  *   Players - the player base as a funnel, how it splits by status and type, daily sign-ups and first
  *             deposits, where players play, how they bet and deposit, the biggest stakers and depositors,
  *             and the period against the one before it.
- *   Agents  - the network (schemes, levels, players under agents), commission and settlement, an agent
- *             leaderboard on each agent's own players, and the credit agents' chips (CREDIT on Deposit/
- *             Withdraw chips since 2026-11-02; figures from dashboardChipFigures).
+ *   Agents  - the network (schemes, levels, players under agents), commission and settlement, and an agent
+ *             leaderboard on each agent's own players. The credit agents' credit-reference card went with the
+ *             credit reference (migration 0028).
  *   Time    - bets by IST weekday and hour (a heatmap), the hourly and weekday profiles, and this month's
  *             run rate against last month.
  *
@@ -26,14 +26,6 @@ import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client.js'
 import { sportsPlayerProfitSql } from '@/shared/reportingSql.js'
 import { inTenant, isPlayer, istMidnight } from '@/services/dashboardOperationsService.js'
-import { chipCents } from '@/domains/agents/services/ChipService.js'
-import {
-  creditAgentsByChipUse,
-  creditShapeOf,
-  splitRefPnl,
-  topCreditAgents,
-  type CreditShape,
-} from '@/services/dashboardChipFigures.js'
 
 export interface DashboardTabsScope {
   /** undefined: director core mode, every whitelabel. */
@@ -265,11 +257,15 @@ export interface AgentsTab {
   }
   commissionTotal: number
   commissionByDomain: Array<{ domain: string; amount: number }>
-  /** Σ positive Ref P/L of the top CREDIT agents: what the whitelabel owes them. */
+  /**
+   * The unsettled CREDIT P/L of the agents the caller settles in the Settlement Center (owner 2026-12-13): the root
+   * CREDIT agents for the admin (the tab is admin-only). settlementOwed = what they owe the admin (players lost) as a
+   * positive sum, settlementOwing = what the admin owes them (players won), agentsWithBalance = those with
+   * |pending| ≥ 0.01. Not period-bound: each agent's open window. (They used to be the Ref P/L against the credit
+   * reference migration 0028 dropped.)
+   */
   settlementOwed: number
-  /** Σ negative Ref P/L of the top CREDIT agents, kept negative: what they owe the whitelabel. */
   settlementOwing: number
-  /** Top CREDIT agents whose Ref P/L is not 0. */
   agentsWithBalance: number
   settlementsPosted: number
   settlementsAmount: number
@@ -285,11 +281,31 @@ export interface AgentsTab {
     ggr: number
     commission: number
   }>
-  /** CREDIT agents (any level) whose chips sit furthest below their credit reference, in the credit shape. */
-  creditAgents: CreditShape[]
-  /** Over the top CREDIT agents: Σ credit reference, and Σ how far their chips sit below it. */
-  creditLimit: number
-  creditUsed: number
+}
+
+/**
+ * The tab's owed / owing / agents with a balance: the CREDIT pending of the root CREDIT agents in scope (the ones the
+ * admin settles), through the Settlement Center's engine. A failed read leaves the three at 0 rather than the tab.
+ */
+async function rootCreditBalance(agentsIn: SQL): Promise<{ owed: number; owing: number; withBalance: number }> {
+  try {
+    const roots = await rows(sql`
+      SELECT a.id::text AS id, a.tenant_id, a.created_at FROM agents a
+      WHERE ${agentsIn} AND a.scheme_type::text = 'CREDIT' AND a.parent_agent_id IS NULL`)
+    if (roots.length === 0) return { owed: 0, owing: 0, withBalance: 0 }
+    const { creditPendingByAgent, creditBalanceTotals } = await import('@/domains/settlements/services/creditSettlement.js')
+    const pending = await creditPendingByAgent(roots.map((r) => ({
+      id: String(r.id),
+      tenantId: String(r.tenant_id),
+      createdAt: r.created_at as Date | string,
+      parentAgentId: null,
+      schemeType: 'CREDIT',
+    })))
+    return creditBalanceTotals(pending.values())
+  } catch (err) {
+    console.error('[dashboardAgentsTab] CREDIT balance failed:', err instanceof Error ? err.message : err)
+    return { owed: 0, owing: 0, withBalance: 0 }
+  }
 }
 
 export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now: Date = new Date()): Promise<AgentsTab> {
@@ -298,7 +314,7 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
   const agentsIn = inTenant(sql`a.tenant_id`, scope.tenant)
   const usersIn = inTenant(sql`u.tenant`, scope.tenant)
 
-  const [network, commission, settlement, leaderboard, creditList, creditTops] = await Promise.all([
+  const [network, commission, settlement, leaderboard, creditBalance] = await Promise.all([
     one(sql`
       SELECT
         COUNT(*)::int AS total,
@@ -319,7 +335,7 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
       FROM agent_ledger l JOIN agents a ON a.id = l.agent_id
       WHERE ${agentsIn} AND l.line_type::text = 'COMMISSION' AND l.created_at >= ${from} AND l.created_at <= ${to}
       GROUP BY 1 ORDER BY 2 DESC`),
-    // What is owed either way is the top CREDIT agents' Ref P/L (creditTops below); the retired
+    // Settlements posted in the period. Owed / owing come from rootCreditBalance; the retired
     // agents.settlement_balance is not read.
     one(sql`
       SELECT
@@ -355,15 +371,10 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
       WHERE ${agentsIn}
       ORDER BY turnover DESC, players DESC, ac.username ASC
       LIMIT 10`),
-    creditAgentsByChipUse(scope, { limit: 8 }),
-    topCreditAgents(scope),
+    rootCreditBalance(agentsIn),
   ])
 
   const commissionByDomain = commission.map((r) => ({ domain: String(r.domain), amount: num(r.amount) }))
-  const creditAgents = creditList.map(creditShapeOf)
-  const position = splitRefPnl(creditTops)
-  const topShapes = creditTops.map(creditShapeOf)
-  const sumOf = (pick: (shape: CreditShape) => number) => topShapes.reduce((cents, shape) => cents + chipCents(pick(shape)), 0) / 100
 
   return {
     network: {
@@ -381,9 +392,9 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
     },
     commissionTotal: commissionByDomain.reduce((sum, row) => sum + row.amount, 0),
     commissionByDomain,
-    settlementOwed: position.owed,
-    settlementOwing: position.owing,
-    agentsWithBalance: position.withBalance,
+    settlementOwed: creditBalance.owed,
+    settlementOwing: creditBalance.owing,
+    agentsWithBalance: creditBalance.withBalance,
     settlementsPosted: num(settlement.posted),
     settlementsAmount: num(settlement.posted_amount),
     leaderboard: leaderboard.map((r) => ({
@@ -398,9 +409,6 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
       ggr: num(r.ggr),
       commission: num(r.commission),
     })),
-    creditAgents,
-    creditLimit: sumOf((shape) => shape.creditLimit),
-    creditUsed: sumOf((shape) => shape.creditUsed),
   }
 }
 

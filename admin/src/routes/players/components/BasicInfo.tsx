@@ -122,7 +122,7 @@ interface AgentsData { agents: { agentsPage: { items: AgentOption[] } } }
 const agentDescription = (agent: AgentOption) => [`L${agent.levelIndex ?? 1}`, agent.schemeType ? agent.schemeType[0] + agent.schemeType.slice(1).toLowerCase() : null].filter(Boolean).join(' · ')
 /**
  * Every field the create form asks for, in one card (owner, 2026-11-18): the player type and what that type needs
- * (its agent; a credit player's credit reference and opening chips), full name, username, phone, password and, for
+ * (its agent; a credit player's opening chips), full name, username, phone, password and, for
  * an admin, the VIP tier. An agent's form has no type or agent to pick: both follow the agent. A CREDIT agent's
  * player is asked for no phone (needsPhone): it signs in to the player site with its username.
  */
@@ -148,7 +148,7 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
   // A credit player's opening chips come from its direct parent only (spec 2026-11-02 §4.4, decision 3): the
   // whitelabel pool for a whitelabel credit player; for an agent credit player, its chosen CREDIT agent's own free
   // chips, the admin acting for that agent (owner decision 2026-11-04); a CREDIT agent's own chips for its own
-  // player. The Credit Reference and Opening Chips show once that parent is known (givesOpeningChips).
+  // player. Opening Chips show once that parent is known (givesOpeningChips).
   const agentId = form.values.agentId
   const opensWithChips = givesOpeningChips({ playerType, targetAgentId: form.values.targetAgentId, agentId }, agentMode)
   const fromAgent = !agentMode && opensWithChips && playerType === 'AGENT_CREDIT'
@@ -217,8 +217,6 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
       help={playerType === 'AGENT_CREDIT' ? "Active agents at every level of the hierarchy. The player's opening chips come from this agent's chips." : 'Active agents at every level of the hierarchy.'} />}
     {!agentMode && isAgentPlayer(playerType) && selected.error && <Notice tone="error" title="Unable to load agents" action={<Button size="sm" onClick={() => void selected.refetch()}>Retry</Button>}>{selected.error.message}</Notice>}
     {opensWithChips && <div className={styles.fields}>
-      <NumberField label="Credit Reference" {...form.field('creditLimit')} value={form.values.creditLimit ?? null} min={0} precision={2}
-        help="Optional. A reference only: it moves no chips. The player's Ref P/L is its chips less this. Leave blank for 0." />
       <NumberField label="Opening Chips" {...form.field('openingChips')} value={form.values.openingChips ?? null} min={0} precision={2}
         help={`Optional. Deposited from ${chipsSource}${free}.`} />
     </div>}

@@ -20,7 +20,7 @@ import { WalletBonusSection } from './actionsDrawer/WalletBonusSection'
 import { CommissionInfoSection } from './actionsDrawer/CommissionInfoSection'
 import { SharingInfoSection } from './actionsDrawer/SharingInfoSection'
 import { useCurrency } from '@/shared/core/CurrencyContext'
-import { chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { useChipFormat, type ChipAccount } from '@/modules/chips'
 import { usePlayersUiStore } from '@/state/playersUiStore'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
@@ -131,7 +131,6 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
         bonusAllowed
         withdrawalLock
         playerType
-        creditLimit
         agentId
         chips {
           accountType
@@ -142,12 +141,11 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         parentAgent {
@@ -217,7 +215,6 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
         ...drawerUserData.user, 
         wallet: drawerUserData.wallet,
         // Ensure ALL fields are from query
-        creditLimit: drawerUserData.user.creditLimit,
         playerType: drawerUserData.user.playerType,
         vipTierId: drawerUserData.user.vipDepositAccess?.tierId ?? drawerUserData.user.vipTierId,
         vipTierName: drawerUserData.user.vipDepositAccess?.tierName ?? drawerUserData.user.vipTierName,
@@ -267,14 +264,13 @@ export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerP
   }, [limitsData, user?.id])
 
   function close() { closeDrawer(); onClose(); setSelectedUser(null) }
-  // A credit player's chips (spec 2026-11-02 §2): balance, exposure, credit reference and Ref P/L, masked like
-  // every credit figure without players.credit:view.
+  // A credit player's chips (spec 2026-11-02 §2): balance, exposure and available (owner 2026-12-13: no credit
+  // reference), masked like every credit figure without players.credit:view.
   const chipFigure = (value: number | undefined) => !canViewCredit ? mask : chips && value != null ? formatChips(value) : '—'
   const chipItems = [
     { term: 'Balance', value: chipFigure(chips?.balance) },
     { term: 'Exposure', value: chipFigure(chips?.exposure) },
-    { term: 'Credit Reference', value: chipFigure(chips?.creditReference) },
-    { term: 'Ref P/L', value: !canViewCredit || !chips ? chipFigure(undefined) : <span className={chipTone(chips.refPnl) === 'gain' ? styles.positive : chipTone(chips.refPnl) === 'loss' ? styles.negative : undefined}>{`${signedChips(chips.refPnl, formatChips)} · ${refPnlNote(chips.refPnl)}`}</span> },
+    { term: 'Available', value: chipFigure(chips?.available) },
   ]
   // Chips go with agents: while agents are off a credit player's drawer shows its plain wallet, as its profile head does.
   const showChips = !!effectiveUser && isCreditPlayer(effectiveUser.playerType) && modules.chips

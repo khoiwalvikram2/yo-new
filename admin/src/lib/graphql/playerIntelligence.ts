@@ -89,7 +89,6 @@ export const GET_PLAYER_PROFILE_QUERY = gql`
         agentId
         agentName
         commissionRate
-        creditLimit
       }
       recentBets {
         id

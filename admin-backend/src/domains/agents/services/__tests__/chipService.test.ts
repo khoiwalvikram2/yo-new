@@ -22,7 +22,6 @@ import {
   roundChips,
   sumChipTotals,
   toChipAmount,
-  toCreditReference,
   type LockedChipChild,
   type LockedChipParent,
 } from '../ChipService.js'
@@ -46,7 +45,6 @@ const agentParent = (over: Partial<Extract<LockedChipParent, { kind: 'agent' }>>
   status: 'ACTIVE',
   schemeType: 'CREDIT',
   chipBalance: 1000,
-  creditReference: 5000,
   ...over,
 })
 
@@ -60,7 +58,6 @@ const agentChild = (over: Partial<Extract<LockedChipChild, { accountType: 'AGENT
   schemeType: 'CREDIT',
   parentAgentId: A,
   chipBalance: 200,
-  creditReference: 1000,
   ...over,
 })
 
@@ -71,7 +68,6 @@ const playerChild = (over: Partial<Extract<LockedChipChild, { accountType: 'PLAY
   status: 'active',
   playerType: 'AGENT_CREDIT',
   agentId: A,
-  creditReference: 500,
   cash: 500,
   exposure: 0,
   ...over,
@@ -99,11 +95,11 @@ describe('amounts', () => {
     assert.equal(roundChips(0.1 + 0.2), 0.3)
   })
 
-  it('a credit reference may be zero but not negative', () => {
-    assert.equal(toCreditReference(0), 0)
-    assert.equal(toCreditReference('1500.555'), 1500.56)
-    assert.throws(() => toCreditReference(-0.01), isChipError('INVALID_INPUT', 'Credit reference cannot be negative'))
-    assert.throws(() => toCreditReference(Number.NaN), isChipError('INVALID_INPUT'))
+  it('there is no credit reference any more (migration 0028): no parser, no setter, no messages', async () => {
+    const mod = await import('../ChipService.js')
+    assert.equal('toCreditReference' in mod, false)
+    assert.equal(typeof (mod.ChipService.prototype as any).setCreditReference, 'undefined')
+    assert.equal(Object.keys(mod.CHIP_MESSAGES).some((k) => /creditReference/i.test(k)), false)
   })
 
   it('trims remarks and caps their length', () => {
@@ -120,25 +116,24 @@ describe('amounts', () => {
 })
 
 describe('figures (spec §2)', () => {
-  it('agent: available = balance; Ref P/L = balance + downline balance - credit reference', () => {
-    const f = agentChipFigures({ creditReference: 10000, balance: 6000, downlineBalance: 4000, exposure: 200 })
-    assert.deepEqual(f, { creditReference: 10000, balance: 6000, exposure: 200, available: 6000, downlineBalance: 4000, refPnl: 0 })
-    assert.equal(agentChipFigures({ creditReference: 10000, balance: 1000, downlineBalance: 2500.5, exposure: 0 }).refPnl, -6499.5)
+  it('agent: available = balance; no credit reference or Ref P/L', () => {
+    const f = agentChipFigures({ balance: 6000, downlineBalance: 4000, exposure: 200 })
+    assert.deepEqual(f, { balance: 6000, exposure: 200, available: 6000, downlineBalance: 4000 })
+    assert.deepEqual(agentChipFigures({ balance: 1000.005, downlineBalance: 2500.5, exposure: 0 }), { balance: 1000.01, exposure: 0, available: 1000.01, downlineBalance: 2500.5 })
   })
 
-  it('player: available = balance - exposure; Ref P/L = balance - credit reference; no downline', () => {
-    const f = playerChipFigures({ creditReference: 1000, cash: 1250.5, exposure: 300 })
-    assert.deepEqual(f, { creditReference: 1000, balance: 1250.5, exposure: 300, available: 950.5, downlineBalance: 0, refPnl: 250.5 })
-    assert.equal(playerChipFigures({ creditReference: 1000, cash: 400, exposure: 0 }).refPnl, -600)
+  it('player: available = balance - exposure; no downline, no credit reference or Ref P/L', () => {
+    const f = playerChipFigures({ cash: 1250.5, exposure: 300 })
+    assert.deepEqual(f, { balance: 1250.5, exposure: 300, available: 950.5, downlineBalance: 0 })
   })
 
   it('totals add in cents', () => {
     const t = sumChipTotals([
-      playerChipFigures({ creditReference: 0.1, cash: 0.1, exposure: 0 }),
-      playerChipFigures({ creditReference: 0.2, cash: 0.2, exposure: 0.1 }),
+      playerChipFigures({ cash: 0.1, exposure: 0 }),
+      playerChipFigures({ cash: 0.2, exposure: 0.1 }),
     ])
-    assert.deepEqual(t, { creditReference: 0.3, balance: 0.3, exposure: 0.1, available: 0.2, downlineBalance: 0, refPnl: 0 })
-    assert.deepEqual(sumChipTotals([]), { creditReference: 0, balance: 0, exposure: 0, available: 0, downlineBalance: 0, refPnl: 0 })
+    assert.deepEqual(t, { balance: 0.3, exposure: 0.1, available: 0.2, downlineBalance: 0 })
+    assert.deepEqual(sumChipTotals([]), { balance: 0, exposure: 0, available: 0, downlineBalance: 0 })
   })
 })
 
@@ -274,15 +269,15 @@ describe('the ledger rows of one transfer', () => {
       [parent.accountType, parent.accountId, parent.counterpartyType, parent.counterpartyId, parent.amount, parent.balanceBefore, parent.balanceAfter],
       ['agent', A, 'agent', B, -400, 1000, 600]
     )
-    assert.deepEqual([parent.creditReferenceBefore, parent.creditReferenceAfter], [5000, 5000])
+    assert.equal('creditReferenceBefore' in parent || 'creditReferenceAfter' in parent, false, 'no CR columns any more')
     assert.deepEqual(
       [child.accountType, child.accountId, child.counterpartyType, child.counterpartyId, child.amount, child.balanceBefore, child.balanceAfter],
       ['agent', B, 'agent', A, 400, 200, 600]
     )
-    assert.deepEqual([child.creditReferenceBefore, child.creditReferenceAfter], [1000, 1000])
+    assert.equal('creditReferenceBefore' in child || 'creditReferenceAfter' in child, false, 'no CR columns any more')
   })
 
-  it('withdrawal to the whitelabel pool: the pool row is the tenant, with no credit reference', () => {
+  it('withdrawal to the whitelabel pool: the pool row is the tenant', () => {
     const [parent, child] = buildChipTransferLedger({
       tenant: 'wl-1',
       transferId: 'tx-2',
@@ -298,8 +293,8 @@ describe('the ledger rows of one transfer', () => {
       actor: { createdBy: '7', createdByType: 'admin' },
     })
     assert.deepEqual(
-      [parent.accountType, parent.accountId, parent.amount, parent.balanceBefore, parent.balanceAfter, parent.creditReferenceBefore],
-      ['whitelabel', 'wl-1', 300, 1000, 1300, null]
+      [parent.accountType, parent.accountId, parent.amount, parent.balanceBefore, parent.balanceAfter],
+      ['whitelabel', 'wl-1', 300, 1000, 1300]
     )
     assert.deepEqual(
       [child.accountType, child.accountId, child.counterpartyType, child.counterpartyId, child.amount, child.kind],

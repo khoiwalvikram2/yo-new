@@ -79,7 +79,6 @@ export interface PlayerAgentChain {
   agentId: string
   agentName: string
   commissionRate: number | null
-  creditLimit: number | null
   creditUsed: number | null
 }
 
@@ -682,7 +681,6 @@ export async function getPlayerAgentChain(
         agentId: String(user.id),
         agentName: user.name || user.username || `User ${user.id}`,
         commissionRate: null, // Would need to fetch from agent settings
-        creditLimit: null, // Would need to fetch from agent settings
         creditUsed: null, // Would need to fetch from agent settings
       });
       

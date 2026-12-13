@@ -39,7 +39,7 @@ export interface SettlementHistoryRow {
 export interface SettlementDetails extends SettlementHistoryRow, SettlementSummary {
   domainBreakdown?: SettlementDomain[]; playerContributions?: PlayerContribution[]; subAgentContributions?: AgentContribution[];
 }
-/** The admin settlement dashboard. CREDIT is not in it since 2026-11-02 (its chips move by Deposit / Withdraw). */
+/** The admin settlement dashboard. Its figures are SHARING and COMMISSION; CREDIT's pending is on the Pending tab's Credit list. */
 export interface SettlementDashboard {
   /** NET (to pay − to collect); can be negative. */
   pendingSharingSettlements?: number; pendingSharingToAgents?: number | null; pendingSharingFromAgents?: number | null;
@@ -80,11 +80,35 @@ export function agentDirectionLabel(direction: SettlementDirection): string {
 /**
  * The window part of a settleAgent input. SHARING sends the pending row's periodTo, so the posted amount is
  * exactly the amount shown (the backend clamps it to now; without it the window ends when the settle runs).
- * CREDIT has no window.
+ * SHARING only: a CREDIT row's input, its periodTo included, is creditSettleInput.
  */
 export function sharingSettlePeriod(row: { schemeType?: string | null; agent?: { schemeType?: string | null } | null; periodTo?: string | null } | null | undefined): { periodTo?: string } {
   const scheme = row?.schemeType || row?.agent?.schemeType;
   return scheme === 'SHARING' && row?.periodTo ? { periodTo: row.periodTo } : {};
+}
+/** A pending row's scheme, upper-cased: the row's own, else its agent's ('' when neither says). */
+export function pendingSchemeOf(row: { schemeType?: string | null; agent?: { schemeType?: string | null } | null } | null | undefined): string {
+  return (row?.schemeType || row?.agent?.schemeType || '').toUpperCase();
+}
+/**
+ * CREDIT is back in the settlement centre (owner, 2026-12-13). Its pending is the players' whole P/L since the
+ * last settlement (shareRate 100): positive = TO_AGENT (players won, you pay the agent), negative = FROM_AGENT
+ * (players lost, the agent pays you). The settler's view, in plain words.
+ */
+export function creditDirectionLabel(direction: SettlementDirection): string {
+  return direction === 'TO_AGENT' ? 'You pay agent' : direction === 'FROM_AGENT' ? 'Agent pays you' : 'Settled';
+}
+/**
+ * The settleAgent input of a CREDIT row: always the full amount of the shown window (no partial amount), its
+ * direction derived like SHARING's, and the row's periodTo so exactly that window is settled. Settling records it;
+ * the money changes hands outside the system and no chips move (Deposit / Withdraw stays separate).
+ */
+export function creditSettleInput(row: Pick<PendingSettlement, 'agentId' | 'settlementType' | 'pendingAmount' | 'settlementDirection' | 'periodTo'>, notes: string) {
+  return {
+    agentId: row.agentId, settlementType: row.settlementType, amount: Math.abs(Number(row.pendingAmount) || 0),
+    direction: settlementDirectionOf(row.settlementDirection, row.pendingAmount), notes: notes.trim(),
+    ...(row.periodTo ? { periodTo: row.periodTo } : {}),
+  };
 }
 /** Something is left to settle: |amount| of at least one cent, whichever way it goes. */
 export function hasPendingAmount(amount: number | null | undefined): boolean {

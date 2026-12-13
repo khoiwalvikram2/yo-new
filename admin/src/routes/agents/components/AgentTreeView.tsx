@@ -153,12 +153,12 @@ export function AgentTreeView({ roots, schemeType, status, formatAmount, pending
     { key: 'earned', header: 'Earned', cell: row => formatAmount(row.stats?.commissionEarned) },
     login,
   ] : schemeType === 'CREDIT' ? [
-    // Chips (spec 2026-11-02 §2): the agent's own balance, and its Ref P/L in colour (green: the upline owes it).
+    // Chips (spec 2026-11-02 §2): the agent's own balance, and its unsettled P/L in colour (green: the upline owes it).
     players,
     { key: 'balance', header: 'Balance', cell: row => row.chips ? formatAmount(roundChips(row.chips.balance)) : '—' },
-    { key: 'refPnl', header: 'Ref P/L', cell: row => { if (!row.chips) return '—'
-      const tone = chipTone(row.chips.refPnl)
-      return <span className={tone === 'gain' ? styles.gain : tone === 'loss' ? styles.loss : undefined}>{signedChips(row.chips.refPnl, value => formatAmount(value))}</span> } },
+    { key: 'unsettledPnl', header: 'Unsettled P/L', cell: row => { const pnl = row.chips?.unsettledPnl; if (pnl == null) return '—'
+      const tone = chipTone(pnl)
+      return <span className={tone === 'gain' ? styles.gain : tone === 'loss' ? styles.loss : undefined}>{signedChips(pnl, value => formatAmount(value))}</span> } },
     login,
   ] : [
     players,
@@ -197,7 +197,7 @@ export function AgentTreeView({ roots, schemeType, status, formatAmount, pending
         {columns.map(column => <div key={column.key} className={styles.cell} data-col={column.key}><span className={styles.cellLabel}>{column.header}</span><span className={styles.value}>{column.cell(row)}</span></div>)}
         <div className={styles.statusCell}><StatusPill status={row.status}>{row.status === 'ACTIVE' ? 'Active' : row.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill></div>
         <div className={styles.actions}>
-          {/* D / W / CR render for the direct parent only (ChipActions checks); everyone else sees View alone. */}
+          {/* D / W render for the direct parent only (ChipActions checks); everyone else sees View alone. */}
           {row.chips ? <ChipActions account={row.chips} onDone={() => chipsChanged(branchParent)} /> : null}
           <Link to={`/agents/${row.id}`} className={buttonClassName({ size: 'sm' })} aria-label={`View profile ${name}`}>View</Link>
         </div>

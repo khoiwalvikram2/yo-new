@@ -18,11 +18,13 @@ vi.mock('./components/SettlementDashboardTab', () => ({ SettlementDashboardTab: 
 vi.mock('./components/LastSettlementCard', () => ({ LastSettlementCard: () => <h2>Last settlement content</h2> }));
 vi.mock('./components/PendingSettlementsSection', () => ({ PendingSettlementsSection: ({ pendingSettlements, isAgent }: { pendingSettlements: PendingSettlement[]; isAgent: boolean }) => <h2>{isAgent ? 'Sub-agent pending content' : pendingSettlements.map(row => row.agentId).join(',')}</h2> }));
 vi.mock('./components/PendingCommissionSection', () => ({ PendingCommissionSection: () => <h2>Commission pending content</h2> }));
+const credit = vi.hoisted(() => ({ onSettled: undefined as undefined | (() => unknown) }));
+vi.mock('./components/PendingCreditSection', () => ({ PendingCreditSection: ({ rows, isAgent, onSettled }: { rows: PendingSettlement[]; isAgent: boolean; onSettled?: () => unknown }) => { credit.onSettled = onSettled; return <h2>{(isAgent ? 'Credit sub-agents: ' : 'Credit pending: ') + rows.map(row => row.agentId).join(',')}</h2>; } }));
 vi.mock('./components/SettlementHistorySection', () => ({ SettlementHistorySection: () => <h2>History content</h2> }));
 vi.mock('./components/DomainBreakdownSection', () => ({ DomainBreakdownSection: () => <h2>Breakdown content</h2> }));
 vi.mock('./components/PlayerContributionsSection', () => ({ PlayerContributionsSection: ({ settlement }: { settlement?: PendingSettlement }) => <h2>{settlement?.agentId || 'No selected contributions'}</h2> }));
 vi.mock('./components/SubAgentContributionsSection', () => ({ SubAgentContributionsSection: () => <h2>Agent contribution content</h2> }));
-beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-10T08:00:00Z')); mock.calls = []; mock.pendingLoading = false; mock.pendingCold = false; mock.pendingError = undefined; mock.refresh.mockClear(); useAuthStore.setState({ user: { id: 'admin1', name: 'Admin' }, agent: undefined, roles: [], permissions: [{ domain: 'settlements.center', actions: ['view'] }] }); });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-10T08:00:00Z')); mock.calls = []; mock.pendingLoading = false; mock.pendingCold = false; mock.pendingError = undefined; mock.refresh.mockClear(); credit.onSettled = undefined; useAuthStore.setState({ user: { id: 'admin1', name: 'Admin' }, agent: undefined, roles: [], permissions: [{ domain: 'settlements.center', actions: ['view'] }] }); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 function PathProbe() { return <span>{useLocation().pathname + useLocation().search}</span>; }
 function mount(tab = 'dashboard') { return render(<MemoryRouter initialEntries={[`/settlement?tab=${tab}`]}><Routes><Route path="/settlement" element={<><UnifiedSettlementPage /><PathProbe /></>} /><Route path="/commission/overview" element={<h1>Commission destination</h1>} /><Route path="/agent/credit" element={<h1>Chips destination</h1>} /></Routes></MemoryRouter>); }
@@ -31,11 +33,19 @@ test('admin gets all five labelled tabs and only dashboard query enabled on init
   mount('invalid'); assert.ok(await screen.findByText('Admin dashboard content')); assert.equal(screen.getAllByRole('tab').length, 5); assert.ok(screen.getByRole('tabpanel', { name: 'Dashboard' }));
   assert.equal(mock.calls.find(call => call.name === 'SettlementDashboard')?.options.skip, false); assert.equal(mock.calls.find(call => call.name === 'EnhancedPendingSettlements')?.options.skip, true);
 });
-test('sharing/commission pending schemes keep exact client filter and deferred pending query; CREDIT has no sub-tab and no row', async () => {
-  // CREDIT left the settlement centre (spec 2026-11-02 §6): even a server that still sends a CREDIT row does not get it listed.
-  mount('pending'); assert.ok(await screen.findByText('sharing1')); assert.equal(screen.queryByRole('button', { name: 'Credit' }), null); assert.equal(screen.queryByText(/credit1/), null);
+test('sharing/commission pending schemes keep exact client filter and deferred pending query; CREDIT rows are only on the Credit sub-tab', async () => {
+  // CREDIT is back (owner 2026-12-13) as its own sub-tab: the Sharing list still never shows a CREDIT row.
+  mount('pending'); assert.ok(await screen.findByText('sharing1')); assert.equal(screen.queryByText(/credit1/), null);
   fireEvent.click(screen.getByRole('button', { name: 'Commission' })); assert.ok(await screen.findByText('Commission pending content'));
   assert.equal(mock.calls.find(call => call.name === 'EnhancedPendingSettlements')?.options.skip, false); assert.equal(mock.calls.find(call => call.name === 'SettlementDashboard')?.options.skip, true);
+});
+test('admin Credit sub-tab reads CREDIT pending rows and lists only them, and a settle refreshes that list', async () => {
+  mount('pending'); await screen.findByText('sharing1');
+  fireEvent.click(screen.getByRole('button', { name: 'Credit' }));
+  assert.ok(await screen.findByText('Credit pending: credit1'));
+  const last = mock.calls.filter(call => call.name === 'EnhancedPendingSettlements').at(-1)?.options;
+  assert.deepEqual(last?.variables, { schemeType: 'CREDIT' }); assert.equal(last?.skip, false);
+  assert.equal(typeof credit.onSettled, 'function'); await credit.onSettled?.();
 });
 test('whitelabel admins keep restricted tab set and hidden-tab URL redirect', async () => {
   useAuthStore.setState({ roles: ['Whitelabel Admin'] }); mount('breakdown'); assert.ok(await screen.findByText('Admin dashboard content')); assert.equal(screen.getAllByRole('tab').length, 3); assert.ok(screen.getByText('/settlement?tab=dashboard')); assert.equal(screen.queryByRole('tab', { name: 'Breakdown' }), null);
@@ -49,13 +59,26 @@ test('agent summary and upline/downline history retain original periods, IDs and
 test('sharing agent Request Settlement updates canonical URL and enables only the existing pending query', async () => {
   setAgent('SHARING'); mount(); assert.ok(await screen.findByText('Agent dashboard content')); fireEvent.click(screen.getByRole('button', { name: 'Request Settlement' })); assert.ok(await screen.findByText('Sub-agent pending content')); assert.ok(screen.getByText('/settlement?tab=pending')); assert.equal(mock.calls.filter(call => call.name === 'SubAgentsPendingSettlements').at(-1)?.options.skip, false);
 });
-test('a CREDIT agent is sent to its Chips page and reads no settlement data', async () => {
-  // A CREDIT agent settles nothing here since 2026-11-02: its chips, downline and Ref P/L are on its Chips page.
-  setAgent('CREDIT'); mount('pending'); assert.ok(await screen.findByRole('heading', { name: 'Chips destination' }));
-  for (const name of ['SettlementSummary', 'SubAgentsPendingSettlements', 'AgentSettlements', 'DownlineSettlementHistory', 'EnhancedPendingSettlements', 'SettlementDashboard', 'AllSettlementHistory']) {
+test('a CREDIT agent opens the Settlement Center and sees only its direct CREDIT sub-agents', async () => {
+  // Owner 2026-12-13: CREDIT is back. No redirect to the Chips page; Pending and History only, Pending first.
+  setAgent('CREDIT'); mount(); assert.ok(await screen.findByText('Credit sub-agents: credit1'));
+  assert.equal(screen.queryByRole('heading', { name: 'Chips destination' }) === null, true, 'no redirect to the Chips page');
+  assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['Pending', 'History']);
+  const sub = mock.calls.filter(call => call.name === 'SubAgentsPendingSettlements').at(-1)?.options;
+  assert.equal(sub?.skip, false); assert.deepEqual(sub?.variables, { schemeType: 'CREDIT' });
+  // Its own SHARING-style summary, the admin lists and the admin dashboard are not read.
+  for (const name of ['SettlementSummary', 'EnhancedPendingSettlements', 'SettlementDashboard', 'AllSettlementHistory']) {
     assert.ok(mock.calls.filter(call => call.name === name).every(call => call.options.skip === true), `${name} stays skipped`);
   }
-  assert.equal(screen.queryByRole('button', { name: 'Request Settlement' }), null);
+  assert.equal(screen.queryByRole('button', { name: 'Request Settlement' }) === null, true, 'no Request Settlement for a CREDIT agent');
+  assert.equal(typeof credit.onSettled, 'function');
+  fireEvent.click(screen.getByRole('tab', { name: 'History' })); assert.ok(await screen.findByText('History content'));
+  assert.equal(mock.calls.filter(call => call.name === 'AgentSettlements').at(-1)?.options.skip, false);
+  assert.equal(mock.calls.filter(call => call.name === 'DownlineSettlementHistory').at(-1)?.options.skip, false);
+});
+test('a CREDIT agent sent to a tab it has not (dashboard, breakdown) lands on Pending', async () => {
+  setAgent('CREDIT'); mount('breakdown'); assert.ok(await screen.findByText('Credit sub-agents: credit1'));
+  assert.equal(screen.queryByText('Breakdown content') === null, true, 'no Breakdown tab'); assert.equal(screen.getByRole('tab', { name: 'Pending' }).getAttribute('aria-selected'), 'true');
 });
 test('commission agents retain their original redirect without rendering settlement actions', async () => {
   setAgent('COMMISSION'); mount('pending'); assert.ok(await screen.findByRole('heading', { name: 'Commission destination' })); assert.equal(screen.queryByRole('button', { name: 'Request Settlement' }), null);
@@ -76,7 +99,7 @@ test('Pending opens its controls immediately while the selected scheme is still 
   assert.ok(screen.getByRole('button', { name: 'Sharing' }));
   assert.ok(screen.getByRole('button', { name: 'Commission' }));
   assert.deepEqual(mock.calls.filter(call => call.name === 'EnhancedPendingSettlements').at(-1)?.options.variables, { schemeType: 'SHARING' });
-  assert.equal(screen.queryByRole('button', { name: 'Credit' }), null);
+  assert.ok(screen.getByRole('button', { name: 'Credit' }));
   fireEvent.click(screen.getByRole('button', { name: 'Commission' }));
   assert.equal(mock.calls.filter(call => call.name === 'EnhancedPendingSettlements').at(-1)?.options.skip, true);
   assert.ok(await screen.findByText('Commission pending content'));

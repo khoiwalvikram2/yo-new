@@ -129,8 +129,8 @@ after(() => {
 })
 
 describe('the credit-limit money mutations are gone (spec 2026-11-02 §6, stage C)', () => {
-  // They refused with "Credit now moves as chips" while the UIs moved to depositChips / withdrawChips /
-  // setCreditReference; now neither the schema, the resolver map nor the permission map has them.
+  // They refused with "Credit now moves as chips" while the UIs moved to depositChips / withdrawChips; now neither
+  // the schema, the resolver map nor the permission map has them. setCreditReference followed in migration 0028.
   const REMOVED = [
     'adjustSubAgentCredit',
     'adjustAgentCredit',
@@ -145,6 +145,7 @@ describe('the credit-limit money mutations are gone (spec 2026-11-02 §6, stage 
     'adjustWhitelabelPlayerCredit',
     'depositCreditToWhitelabelPlayer',
     'withdrawCreditFromWhitelabelPlayer',
+    'setCreditReference',
   ]
   it('the resolver map and AGENT_MUTATION_PERMISSIONS have none of them', async () => {
     const { AGENT_MUTATION_PERMISSIONS } = await import('@src/domains/agents/resolvers/guardAgentMutations.js')
@@ -154,7 +155,7 @@ describe('the credit-limit money mutations are gone (spec 2026-11-02 §6, stage 
     }
   })
   it('the chip moves that replace them are there', () => {
-    for (const name of ['depositChips', 'withdrawChips', 'setCreditReference']) assert.equal(typeof m[name], 'function', name)
+    for (const name of ['depositChips', 'withdrawChips']) assert.equal(typeof m[name], 'function', name)
   })
 })
 
@@ -248,10 +249,6 @@ describe('createAgent depth re-check', () => {
     const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'subagentfive', password: 'secret123', currency: 'INR' }
     await assert.rejects(m.createAgent(null, { input }, asAgent(L4)), /Maximum hierarchy depth/)
   })
-  it('refuses a credit limit on a non-CREDIT agent', async () => {
-    const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'subagentsix', password: 'secret123', currency: 'INR', creditLimit: 100 }
-    await assert.rejects(m.createAgent(null, { input }, asAdmin()), /only be set for CREDIT agents/)
-  })
   it('looks the parent up in the caller tenant', async () => {
     const input = { schemeType: 'SHARING', allowedDomains: ['sports'], username: 'subagentseven', password: 'secret123', currency: 'INR', parentAgentId: P }
     await assert.rejects(m.createAgent(null, { input }, { ...asAdmin(), tenant: 'other', whitelabel: { id: 'other' } }), /Parent agent not found/)
@@ -265,17 +262,33 @@ describe('legacy settlement mutations: direct children only, never self', () => 
     await assert.rejects(m.settleAgent(null, { input: { agentId: G, ...period } }, asAgent(P)), /direct sub-agents/)
     await assert.rejects(m.settleAgent(null, { input: { agentId: G, ...period } }, { ...asAdmin(), tenant: 'other', whitelabel: { id: 'other' } }), /Agent not found/)
   })
-  it('a CREDIT agent settles by Deposit / Withdraw now: settleAgent refuses its direct parent and the admin', async () => {
-    const chips = /^Error: Credit now moves as chips: use Deposit \/ Withdraw$/
-    await assert.rejects(m.settleAgent(null, { input: { agentId: CRC, ...period } }, asAgent(CR)), chips)
-    await assert.rejects(m.settleAgent(null, { input: { agentId: CR, ...period } }, asAdmin()), chips)
+  it('a CREDIT agent is settled by its direct parent (the admin for a root): legacy settleAgent routes to the CREDIT settlement', async () => {
+    const credit = await import('@src/domains/settlements/services/creditSettlement.js')
+    const original = credit.creditSettlementDeps.settle
+    const calls: any[] = []
+    credit.creditSettlementDeps.settle = async (params: any) => {
+      calls.push(params)
+      return { ok: false, message: credit.CREDIT_NOTHING_TO_SETTLE }
+    }
+    try {
+      const nothing = new RegExp(credit.CREDIT_NOTHING_TO_SETTLE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      await assert.rejects(m.settleAgent(null, { input: { agentId: CRC, ...period } }, asAgent(CR)), nothing)
+      await assert.rejects(m.settleAgent(null, { input: { agentId: CR, ...period } }, asAdmin()), nothing)
+      assert.deepEqual(calls.map((c) => [c.agent.id, c.settledByAgentId]), [[CRC, CR], [CR, null]])
+      // The admin does not settle a sub-agent (its parent does); a grandparent is refused before any settlement.
+      await assert.rejects(m.settleAgent(null, { input: { agentId: CRC, ...period } }, asAdmin()), /Only the direct parent settles a CREDIT agent/)
+      await assert.rejects(m.settleAgent(null, { input: { agentId: CRG, ...period } }, asAgent(CR)), /direct sub-agents/)
+      assert.equal(calls.length, 2)
+    } finally {
+      credit.creditSettlementDeps.settle = original
+    }
   })
   it('postSettlement refuses the agent posting its own settlement', async () => {
     await assert.rejects(m.postSettlement(null, { settlementId: 's1' }, asAgent(CR)), /cannot post a settlement for itself/)
   })
 })
 
-describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4)', () => {
+describe('createAgent: opening chips only, no credit reference (spec 2026-11-02 §4.4, migration 0028)', () => {
   const credit = (over: Record<string, unknown> = {}) => ({ schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'creditsubnew', password: 'secret123', currency: 'INR', ...over })
 
   it('refuses opening chips on a non-CREDIT agent, and negative or non-numeric figures', async () => {
@@ -283,10 +296,9 @@ describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4
     await assert.rejects(m.createAgent(null, { input: { ...sharing, openingChips: 10 } }, asAdmin()), /Opening chips can only be given to CREDIT agents/)
     await assert.rejects(m.createAgent(null, { input: credit({ openingChips: -1 }) }, asAgent(CR)), /Opening chips cannot be negative/)
     await assert.rejects(m.createAgent(null, { input: credit({ openingChips: 'lots' }) }, asAgent(CR)), /Opening chips must be a number/)
-    await assert.rejects(m.createAgent(null, { input: credit({ creditLimit: -5 }) }, asAgent(CR)), /Credit reference cannot be negative/)
   })
 
-  it('sets the credit reference on the insert and deposits the opening chips from the parent on the creation transaction', async () => {
+  it('writes no credit reference and deposits the opening chips from the parent on the creation transaction', async () => {
     const { AgentsRepo } = await import('@src/repos/agents/AgentsRepo.js')
     const { ChipService } = await import('@src/domains/agents/services/ChipService.js')
     const { db } = await import('@src/db/client.js')
@@ -306,11 +318,12 @@ describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4
     const placeReads: unknown[] = []
     stub(ChipRepo.prototype, 'readAgent', async (tx: unknown, agentId: string) => {
       placeReads.push(tx)
-      return { id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, creditLimit: 0, username: 'creditsubnew' }
+      return { id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, username: 'creditsubnew' }
     })
 
+    // A stray creditLimit (the GraphQL input no longer has the field) never reaches the insert.
     await m.createAgent(null, { input: credit({ creditLimit: 5000, openingChips: 1000.005 }) }, asAgent(CR))
-    assert.equal(created.creditLimit, 5000)
+    assert.equal('creditLimit' in created, false, 'no credit reference on the insert')
     assert.equal(created.parentAgentId, CR)
     assert.equal(typeof created.afterInsert, 'function', 'the opening deposit runs inside the creation transaction')
 
@@ -328,9 +341,9 @@ describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4
       remark: 'Opening chips',
     })
 
-    await m.createAgent(null, { input: credit({ username: 'creditsubzero', creditLimit: 0 }) }, asAgent(CR))
+    await m.createAgent(null, { input: credit({ username: 'creditsubzero' }) }, asAgent(CR))
     assert.equal(created.afterInsert, undefined, 'no opening chips, no deposit')
-    assert.equal(created.creditLimit, 0)
+    assert.equal('creditLimit' in created, false)
   })
 
   it("names the opening chips in a refusal from the parent's side", async () => {
@@ -348,7 +361,7 @@ describe('createAgent: credit reference and opening chips (spec 2026-11-02 §4.4
     })
     const { ChipRepo } = await import('@src/repos/agents/ChipRepo.js')
     stub(ChipRepo.prototype, 'readAgent', async (_tx: unknown, agentId: string) =>
-      ({ id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, creditLimit: 0, username: 'creditsubpoor' }))
+      ({ id: agentId, tenantId: T, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: CR, chipBalance: 0, username: 'creditsubpoor' }))
     await m.createAgent(null, { input: credit({ username: 'creditsubpoor', openingChips: 50 }) }, asAgent(CR))
     await assert.rejects(created.afterInsert({ rollback() {} }, { id: '00000000-0000-4000-8000-000000000778' }), (err: any) => {
       assert.ok(err instanceof ChipError)

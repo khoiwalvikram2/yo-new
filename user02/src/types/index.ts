@@ -14,8 +14,6 @@ export interface User {
   referralBalance?: number;
   referralBonusBalance?: number;
   playerType?: string; // For credit player detection (AGENT_CREDIT, WHITELABEL_CREDIT, etc.)
-  /** A credit player's credit reference (users.credit_limit): set by the upline, gates nothing. Ref P/L = balance - this. */
-  creditLimit?: number;
   requirePasswordReset?: boolean;
 }
 

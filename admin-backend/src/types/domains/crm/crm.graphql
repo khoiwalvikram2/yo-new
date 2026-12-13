@@ -358,7 +358,6 @@ type CrmPlayerProfile {
   sportsBetAllowed: Boolean!
   casinoBetAllowed: Boolean!
   matkaBetAllowed: Boolean!
-  creditLimit: String!
   creditUsed: String!
   totalDeposits: String!
   depositCount: Int!

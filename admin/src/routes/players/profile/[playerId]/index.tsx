@@ -59,7 +59,6 @@ export const PLAYER_PROFILE_QUERY = gql`
       vipTierName
       playerType
       agentId
-      creditLimit
       referredBy {
         id
         username
@@ -227,7 +226,7 @@ function PlayerProfileContent() {
   // the platform-wide dashboard, or a search) is "not found" there: the error says how to open it instead.
   const needsWhitelabel = useNeedsWhitelabelSelection()
   // A credit player is on chips (spec 2026-11-02 §2): one read of its chips account feeds the head's strip, the
-  // D / W / CR actions and the Chips tab. Both credit types; admins need players.credit:view to see them.
+  // D / W actions and the Chips tab. Both credit types; admins need players.credit:view to see them.
   /* A whitelabel's switched-off modules (owner 2026-12-10): no Bonuses tab with bonuses off, no Referral Bonus tab
      with referrals off, no Chips tab with agents off (chips are the credit scheme's), no QTech tab with casino off. */
   const agentsOn = useModuleOn('agents')

@@ -4,9 +4,8 @@
  *
  *   Overview   - Top risk events: the open book by event (sports) and by draw (matka), largest first.
  *              - Big bets: the largest single bets placed in the period, and the players who won most.
- *              - Agents low on chips (credit whitelabels): ACTIVE CREDIT agents whose own chips sit at least
- *                NEAR_LIMIT_SHARE of their credit reference below it, so they need chips from their upline.
- *                It replaced "near their credit limit" when CREDIT moved to Deposit/Withdraw chips (2026-11-02).
+ *              - The count of ACTIVE CREDIT agents. The "agents low on chips" card measured chips against the
+ *                credit reference, which went in migration 0028 (owner 2026-12-13), so it is gone.
  *   Players    - Retention & conversion: daily / weekly / monthly bettors, first-deposit conversion,
  *                returning and repeat players, and players drifting away.
  *   Financial  - Casino providers: turnover, payouts and GGR per vendor.
@@ -29,7 +28,6 @@ import { db } from '@/db/client.js'
 import { sportsPlayerProfitSql } from '@/shared/reportingSql.js'
 import { OPEN_SPORTS_STATUSES, OPEN_MATKA_STATUSES } from '@/services/exposureByMarketService.js'
 import { inTenant, isPlayer, istMidnight } from '@/services/dashboardOperationsService.js'
-import { creditAgentsByChipUse, creditShapeOf, type CreditShape } from '@/services/dashboardChipFigures.js'
 
 export interface DashboardInsightsScope {
   /** undefined: director core mode, every whitelabel. */
@@ -78,24 +76,14 @@ export interface TopWinner {
   bets: number
 }
 
-/**
- * An agent low on chips, in the credit shape the GraphQL type DashboardAgentNearLimit still carries:
- * creditLimit = credit reference, creditAvailable = its chips, creditUsed = how far they sit below the
- * reference, usedShare = creditUsed / reference, settlementBalance = Ref P/L (see dashboardChipFigures).
- */
-export type AgentNearLimit = CreditShape
-
 export interface DashboardInsights {
   riskEvents: RiskEvent[]
   /** Every open event and draw together, so a row can show its share. */
   openExposure: number
   bigBets: BigBet[]
   topWinners: TopWinner[]
-  /** Active credit agents, so the client can leave the low-on-chips card out where there are none. */
+  /** Active credit agents. */
   creditAgents: number
-  /** Agents low on chips (the field keeps its old name for the GraphQL type). */
-  agentsNearLimit: AgentNearLimit[]
-  nearLimitShare: number
 }
 
 export interface PlayerRetention {
@@ -148,9 +136,6 @@ export interface FinancialInsights {
   /** Stakes placed with bonus money in the period (casino and matka record the award). */
   bonusStakes: number
 }
-
-/** A credit agent whose chips sit this share of its credit reference below it (or more) is low on chips. */
-export const NEAR_LIMIT_SHARE = 0.8
 
 const num = (value: unknown) => Number(value ?? 0) || 0
 const text = (value: unknown) => (value === null || value === undefined ? null : String(value))
@@ -312,14 +297,11 @@ async function topWinners(scope: DashboardInsightsScope, from: Date, to: Date, l
   }))
 }
 
-/** ACTIVE CREDIT agents low on chips, the lowest first (chips from ChipService; see dashboardChipFigures). */
-async function agentsLowOnChips(scope: DashboardInsightsScope, limit: number) {
-  const [count, low] = await Promise.all([
-    one(sql`SELECT COUNT(*)::int AS n FROM agents a
-      WHERE ${inTenant(sql`a.tenant_id`, scope.tenant)} AND a.scheme_type::text = 'CREDIT' AND a.status = 'ACTIVE'`),
-    creditAgentsByChipUse(scope, { limit, lowShare: NEAR_LIMIT_SHARE }),
-  ])
-  return { creditAgents: num(count.n), agents: low.map(creditShapeOf) }
+/** The ACTIVE CREDIT agents of the scope. */
+async function activeCreditAgents(scope: DashboardInsightsScope): Promise<number> {
+  const count = await one(sql`SELECT COUNT(*)::int AS n FROM agents a
+    WHERE ${inTenant(sql`a.tenant_id`, scope.tenant)} AND a.scheme_type::text = 'CREDIT' AND a.status = 'ACTIVE'`)
+  return num(count.n)
 }
 
 export async function getDashboardInsights(
@@ -330,20 +312,18 @@ export async function getDashboardInsights(
 ): Promise<DashboardInsights> {
   if (scope.tenant === '') throw new Error('dashboardInsights: an empty tenant is not a valid scope')
   const { from, to } = period(range, now)
-  const [risk, bets, winners, agents] = await Promise.all([
+  const [risk, bets, winners, creditAgents] = await Promise.all([
     options.includeRisk ? riskEvents(scope, 5) : Promise.resolve({ events: [], total: 0 }),
     bigBets(scope, from, to, 5),
     topWinners(scope, from, to, 5),
-    agentsLowOnChips(scope, 6),
+    activeCreditAgents(scope),
   ])
   return {
     riskEvents: risk.events,
     openExposure: risk.total,
     bigBets: bets,
     topWinners: winners,
-    creditAgents: agents.creditAgents,
-    agentsNearLimit: agents.agents,
-    nearLimitShare: NEAR_LIMIT_SHARE,
+    creditAgents,
   }
 }
 

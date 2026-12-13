@@ -26,8 +26,8 @@ import { ChipRepo } from '@/repos/agents/ChipRepo.js'
 import { deriveAgentPermissions } from '@src/domains/agents/services/AgentPermissionsService.js'
 import { usersMutationResolvers } from '../resolvers/mutations.js'
 import { usersQueryResolvers } from '../resolvers/queries.js'
+import * as createPlayerRules from '../resolvers/createPlayerRules.js'
 import {
-  normalizeCreditLimit,
   resolveOwningAgentForCreate,
   type OwningAgentRow,
 } from '../resolvers/createPlayerRules.js'
@@ -161,16 +161,8 @@ describe('users-domain player mutations, agent callers', () => {
 })
 
 describe('createPlayer rules (admin path)', () => {
-  it('accepts a credit limit of 0, and treats a missing one as 0', () => {
-    assert.equal(normalizeCreditLimit(0), 0)
-    assert.equal(normalizeCreditLimit(undefined), 0)
-    assert.equal(normalizeCreditLimit(null), 0)
-    assert.equal(normalizeCreditLimit(250), 250)
-  })
-
-  it('still refuses a negative or non-numeric limit', () => {
-    assert.throws(() => normalizeCreditLimit(-1), /cannot be negative/)
-    assert.throws(() => normalizeCreditLimit('abc'), /must be a number/)
+  it('has no credit-limit rule any more: a credit player has no credit reference (migration 0028)', () => {
+    assert.equal('normalizeCreditLimit' in createPlayerRules, false)
   })
 
   const repoWith = (rows: OwningAgentRow[]) => ({
@@ -223,7 +215,7 @@ describe('createPlayer resolver (admin path)', () => {
   beforeEach(() => {
     mock.method((db as any).query.appConfigs, 'findFirst', async () => null)
     mock.method(AgentsRepo.prototype, 'getCreditFields', async () => ({
-      creditLimit: 1000, creditUsed: 0, creditAvailable: 1000, creditAlertThreshold: 80,
+      creditUsed: 0, creditAvailable: 1000, creditAlertThreshold: 80,
       settlementBalance: 0, settlementBalanceSports: 0, settlementBalanceCasino: 0, settlementBalanceMatka: 0,
     }))
   })
@@ -238,13 +230,13 @@ describe('createPlayer resolver (admin path)', () => {
       ({ id, tenantId: 'another-whitelabel', schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: ['sports'] }) as any,
     )
     await assert.rejects(
-      () => call('createPlayer', { input: { ...baseInput, creditLimit: 0, agentId: OTHER_AGENT_ID } }, adminCtx()),
+      () => call('createPlayer', { input: { ...baseInput, agentId: OTHER_AGENT_ID } }, adminCtx()),
       /Agent not found/,
     )
     assert.equal(dbTouches, 0)
   })
 
-  it('accepts creditLimit 0 for AGENT_CREDIT and allocates nothing from the agent', async () => {
+  it('creates an AGENT_CREDIT player with no credit reference and allocates nothing from the agent', async () => {
     mock.method(AgentsRepo.prototype, 'findById', async (id: string) =>
       ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: ['sports', 'casino'] }) as any,
     )
@@ -254,22 +246,23 @@ describe('createPlayer resolver (admin path)', () => {
     mock.method(db as any, 'transaction', async (cb: (tx: any) => Promise<unknown>) => cb(fakeTx(inserts)))
 
     await assert.rejects(
-      () => call('createPlayer', { input: { ...baseInput, creditLimit: 0, matkaBetAllowed: true, matkaVisible: true } }, adminCtx()),
+      // A stray creditLimit (the GraphQL input no longer has the field) never reaches the insert.
+      () => call('createPlayer', { input: { ...baseInput, creditLimit: 500, matkaBetAllowed: true, matkaVisible: true } }, adminCtx()),
       /CAPTURED_INSERT/,
     )
     assert.equal(inserts.length, 1)
     const row = inserts[0].values
     assert.equal(row.playerType, 'AGENT_CREDIT')
     assert.equal(row.agentId, AGENT_ID)
-    assert.equal(row.creditLimit, '0')
+    assert.equal('creditLimit' in row, false, 'users.credit_limit is gone (migration 0028)')
     // The agent has no matka, so the admin's matka toggles are capped off.
     assert.equal(row.matkaBetAllowed, false)
     assert.equal(row.matkaVisible, false)
     assert.equal(row.sportsBetAllowed, true)
   })
 
-  it("opening chips lock the player's agent first, on the creation transaction; the credit reference draws nothing", async () => {
-    // Spec 2026-11-02 §4.4: creditLimit is the credit reference and openingChips a deposit from the agent.
+  it("opening chips lock the player's agent first, on the creation transaction", async () => {
+    // Spec 2026-11-02 §4.4: openingChips is a deposit from the agent. There is no credit reference (migration 0028).
     mock.method(AgentsRepo.prototype, 'findById', async (id: string) =>
       ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: ['sports'] }) as any,
     )
@@ -281,7 +274,7 @@ describe('createPlayer resolver (admin path)', () => {
     const lock = mock.method(ChipRepo.prototype, 'lockAgent', async (tx: unknown, agentId: string) => {
       order.push('lock')
       assert.equal(tx, txSeen, 'the parent lock must run on the creation transaction')
-      return { id: agentId, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: null, chipBalance: 1000, creditLimit: 0, username: 'agent' } as any
+      return { id: agentId, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: null, chipBalance: 1000, username: 'agent' } as any
     })
     mock.method(db as any, 'transaction', async (cb: (tx: any) => Promise<unknown>) => {
       const tx = fakeTx(inserts)
@@ -294,11 +287,11 @@ describe('createPlayer resolver (admin path)', () => {
       return cb(tx)
     })
 
-    await assert.rejects(() => call('createPlayer', { input: { ...baseInput, creditLimit: 250, openingChips: 100 } }, adminCtx()), /CAPTURED_INSERT/)
+    await assert.rejects(() => call('createPlayer', { input: { ...baseInput, openingChips: 100 } }, adminCtx()), /CAPTURED_INSERT/)
     assert.equal(lock.mock.callCount(), 1)
     assert.equal(lock.mock.calls[0].arguments[1], AGENT_ID)
     assert.deepEqual(order, ['lock', 'insert'])
-    assert.equal(inserts[0].values.creditLimit, '250', 'credit_limit holds the credit reference')
+    assert.equal('creditLimit' in inserts[0].values, false, 'no credit reference on the insert')
     assert.equal(inserts[0].values.creditAvailable, '0', 'credit_available is retired with the credit-limit model')
     assert.deepEqual(uplineRead.mock.calls.map((c) => c.arguments[0]), [AGENT_ID], "the agent's upline is read once")
   })
@@ -313,7 +306,7 @@ describe('createPlayer resolver (admin path)', () => {
       throw new Error('the creation transaction must not start')
     })
     await assert.rejects(
-      () => call('createPlayer', { input: { ...baseInput, creditLimit: 250, openingChips: 100 } }, adminCtx()),
+      () => call('createPlayer', { input: { ...baseInput, openingChips: 100 } }, adminCtx()),
       (err: any) => {
         assert.equal(err?.code, 'NOT_ACTIVE')
         assert.equal(err?.message, "Opening chips: Chips cannot be deposited while agent subagent's upline rootagent is suspended")
@@ -365,7 +358,7 @@ describe('createPlayer resolver (admin path)', () => {
     mock.method(AgentsRepo.prototype, 'findById', async (id: string) =>
       ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', allowedDomains: ['matka'] }) as any,
     )
-    assert.deepEqual(flagsOf(await captureCreate({ ...baseInput, username: 'agentplayer1', creditLimit: 0 })), {
+    assert.deepEqual(flagsOf(await captureCreate({ ...baseInput, username: 'agentplayer1' })), {
       sportsVisible: false, sportsBetAllowed: false, casinoVisible: false, casinoBetAllowed: false, matkaVisible: true, matkaBetAllowed: true,
     })
   })
@@ -399,12 +392,12 @@ describe('createPlayer resolver (admin path)', () => {
     )
     const { phone: _phone, ...noPhone } = baseInput
     for (const phone of [undefined, null, '', '   ']) {
-      const row = await captureCreate({ ...noPhone, username: 'creditplayer1', creditLimit: 0, ...(phone === undefined ? {} : { phone }) })
+      const row = await captureCreate({ ...noPhone, username: 'creditplayer1', ...(phone === undefined ? {} : { phone }) })
       assert.equal(row.playerType, 'AGENT_CREDIT')
       assert.ok(row.phone === null, `phone ${JSON.stringify(phone)} is stored as NULL, got ${JSON.stringify(row.phone)}`)
     }
     // One that is given is still kept.
-    const withPhone = await captureCreate({ ...baseInput, username: 'creditplayer2', creditLimit: 0 })
+    const withPhone = await captureCreate({ ...baseInput, username: 'creditplayer2' })
     assert.equal(withPhone.phone, '9000000001')
   })
 
@@ -417,7 +410,7 @@ describe('createPlayer resolver (admin path)', () => {
     })
     const { phone: _phone, ...noPhone } = baseInput
     await assert.rejects(
-      () => call('createPlayer', { input: { ...noPhone, creditLimit: 0 } }, adminCtx()),
+      () => call('createPlayer', { input: { ...noPhone } }, adminCtx()),
       /Username is required for a player without a phone number/,
     )
     assert.equal(transaction.mock.callCount(), 0)

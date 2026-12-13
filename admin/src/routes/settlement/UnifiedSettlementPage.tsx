@@ -14,7 +14,7 @@ import { Select } from '@/ui/components/Select';
 import { Tabs, type TabItem } from '@/ui/components/Tabs';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
 import { tabId, tabPanelId } from '@/ui/components/tabIds';
-import type { SettlementSummary, PendingSettlement, SettlementDashboard, SettlementHistoryRow } from './settlementModel';
+import { pendingSchemeOf, type SettlementSummary, type PendingSettlement, type SettlementDashboard, type SettlementHistoryRow } from './settlementModel';
 import styles from './SettlementCenter.module.css';
 import { useAuthStore } from '@/shared/core/authStore';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -32,8 +32,10 @@ import { RBACGuard } from '@/shared/core/RBACGuard';
 // Lazy-load heavy tab components so initial bundle is smaller and page becomes interactive sooner
 const loadPendingSettlements = () => import('./components/PendingSettlementsSection').then(m => ({ default: m.PendingSettlementsSection }));
 const loadPendingCommission = () => import('./components/PendingCommissionSection').then(m => ({ default: m.PendingCommissionSection }));
+const loadPendingCredit = () => import('./components/PendingCreditSection').then(m => ({ default: m.PendingCreditSection }));
 const PendingSettlementsSection = lazy(loadPendingSettlements);
 const PendingCommissionSection = lazy(loadPendingCommission);
+const PendingCreditSection = lazy(loadPendingCredit);
 const SettlementHistorySection = lazy(() => import('./components/SettlementHistorySection').then(m => ({ default: m.SettlementHistorySection })));
 const SettlementDashboardTab = lazy(() => import('./components/SettlementDashboardTab').then(m => ({ default: m.SettlementDashboardTab })));
 const DomainBreakdownSection = lazy(() => import('./components/DomainBreakdownSection').then(m => ({ default: m.DomainBreakdownSection })));
@@ -42,16 +44,18 @@ const SubAgentContributionsSection = lazy(() => import('./components/SubAgentCon
 
 const VALID_TABS = ['dashboard', 'pending', 'history', 'breakdown', 'contributions'] as const;
 type TabKey = (typeof VALID_TABS)[number];
+/** A CREDIT agent's tabs: its direct CREDIT sub-agents to settle, and its history. Pending comes first. */
+const CREDIT_AGENT_TABS: readonly TabKey[] = ['pending', 'history'];
 
 function SettlementTabSkeleton() { return <LoadingState label="Loading settlement data..." />; }
 
 function isValidTab(tab: string | null): tab is TabKey {
   return tab !== null && (VALID_TABS as readonly string[]).includes(tab);
 }
-
-/** A pending row's scheme, upper-cased: the row's own, else its agent's. */
-function pendingScheme(row: PendingSettlement): string {
-  return (row.schemeType || row.agent?.schemeType || '').toUpperCase();
+/** The tab a URL asks for, among the viewer's tabs; else the viewer's first. */
+function tabFor(tab: string | null, creditAgent: boolean): TabKey {
+  if (creditAgent) return tab !== null && (CREDIT_AGENT_TABS as readonly string[]).includes(tab) ? tab as TabKey : 'pending';
+  return isValidTab(tab) ? tab : 'dashboard';
 }
 
 export default function UnifiedSettlementPage() {
@@ -74,11 +78,13 @@ function UnifiedSettlementPageContent() {
   const roles = useAuthStore(s => s.roles) ?? [];
   const isAgent = !!agent;
   const isCommissionAgent = agent?.schemeType === 'COMMISSION';
-  // CREDIT left the settlement centre on 2026-11-02 (spec §6): a CREDIT account's chips move only by Deposit /
-  // Withdraw from its direct parent, and what it owes or is owed is its Ref P/L, on its Chips page. Only a
-  // SHARING agent has P/L settlements with its upline and its sub-agents.
-  const isCreditAgent = agent?.schemeType === 'CREDIT';
+  // CREDIT is back in the settlement centre (owner 2026-12-13): a CREDIT agent settles the players' whole P/L with
+  // its direct CREDIT sub-agents here (Pending + History). Settling records it; chips still move only by Deposit /
+  // Withdraw. A SHARING agent keeps its own summary, dashboard, breakdown and contributions.
+  const isCreditAgent = isAgent && agent?.schemeType === 'CREDIT';
   const isSharingAgent = agent?.schemeType === 'SHARING';
+  /** An agent with P/L settlements with its upline and its sub-agents (SHARING, CREDIT). */
+  const hasAgentSettlements = isSharingAgent || isCreditAgent;
   const agentSchemeType = agent?.schemeType as 'SHARING' | 'CREDIT' | 'COMMISSION' | undefined;
   const isWhitelabelAdmin = !isAgent && roles.some((r: string) =>
     r === 'Whitelabel Admin' || r.toLowerCase() === 'whitelabel_admin' || r.toLowerCase().includes('whitelabel')
@@ -86,12 +92,12 @@ function UnifiedSettlementPageContent() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const tabFromUrl = searchParams.get('tab');
-  const resolvedTab = isValidTab(tabFromUrl) ? tabFromUrl : 'dashboard';
+  const resolvedTab = tabFor(tabFromUrl, isCreditAgent);
   const [activeTab, setActiveTab] = useState(resolvedTab);
   // Admin: which agent's contributions to show on Contributions tab (agentId from pending list)
   const [selectedAgentIdForContributions, setSelectedAgentIdForContributions] = useState<string | null>(null);
-  // Admin: Pending Settlements sub-tab (Sharing | Commission); CREDIT has no settlements any more.
-  const [pendingSubTab, setPendingSubTab] = useState<'sharing' | 'commission'>('sharing');
+  // Admin: Pending Settlements sub-tab (Sharing | Credit | Commission).
+  const [pendingSubTab, setPendingSubTab] = useState<'sharing' | 'credit' | 'commission'>('sharing');
 
   // Redirect COMMISSION agents to Commission section — they manage earnings there, not P&L settlements
   useEffect(() => {
@@ -100,25 +106,18 @@ function UnifiedSettlementPageContent() {
     }
   }, [isAgent, isCommissionAgent, navigate]);
 
-  // Redirect CREDIT agents to their Chips page: their D / W, downline and Ref P/L live there, not here.
   useEffect(() => {
-    if (isAgent && isCreditAgent) {
-      navigate('/agent/credit', { replace: true });
-    }
-  }, [isAgent, isCreditAgent, navigate]);
+    setActiveTab(tabFor(searchParams.get('tab'), isCreditAgent));
+  }, [searchParams, isCreditAgent]);
 
-  useEffect(() => {
-    const tab = searchParams.get('tab');
-    setActiveTab(isValidTab(tab) ? tab : 'dashboard');
-  }, [searchParams]);
-
-  // Warm the two Pending chunks while the dashboard is visible; this makes no data request.
+  // Warm the Pending chunks while the dashboard is visible; this makes no data request.
   useEffect(() => {
     if (activeTab === 'dashboard' && !isCommissionAgent && !isCreditAgent) {
       void loadPendingSettlements().catch(() => undefined);
       void loadPendingCommission().catch(() => undefined);
+      if (!isAgent) void loadPendingCredit().catch(() => undefined);
     }
-  }, [activeTab, isCommissionAgent, isCreditAgent]);
+  }, [activeTab, isAgent, isCommissionAgent, isCreditAgent]);
 
   // Whitelabel admins: redirect away from Domain Breakdown and Contributions (tabs are hidden)
   useEffect(() => {
@@ -152,13 +151,16 @@ function UnifiedSettlementPageContent() {
     fetchPolicy: 'cache-and-network',
   });
 
-  // For parent agents: get sub-agents' pending settlements (needed only for pending tab)
-  const needSubAgentsPending = isAgent && isSharingAgent && activeTab === 'pending';
-  const { data: subAgentsPendingData, loading: subAgentsPendingLoading, error: subAgentsPendingError } = useQuery<{ subAgentsPendingSettlements: PendingSettlement[] }>(SUB_AGENTS_PENDING_SETTLEMENTS_QUERY, {
+  // For parent agents: get sub-agents' pending settlements (needed only for pending tab). A CREDIT agent asks for
+  // its direct CREDIT sub-agents.
+  const needSubAgentsPending = isAgent && hasAgentSettlements && activeTab === 'pending';
+  const { data: subAgentsPendingData, loading: subAgentsPendingLoading, error: subAgentsPendingError, refetch: refetchSubAgentsPending } = useQuery<{ subAgentsPendingSettlements: PendingSettlement[] }>(SUB_AGENTS_PENDING_SETTLEMENTS_QUERY, {
+    ...(isCreditAgent ? { variables: { schemeType: 'CREDIT' } } : {}),
     skip: !needSubAgentsPending,
     fetchPolicy: 'cache-and-network',
   });
   const subAgentsPending = subAgentsPendingData?.subAgentsPendingSettlements ?? [];
+  const creditSubAgentsPending = useMemo(() => (subAgentsPendingData?.subAgentsPendingSettlements ?? []).filter(row => pendingSchemeOf(row) === 'CREDIT'), [subAgentsPendingData]);
 
   // For admins: get settlement dashboard (needed only for dashboard tab)
   const needDashboard = !isAgent && activeTab === 'dashboard';
@@ -174,7 +176,7 @@ function UnifiedSettlementPageContent() {
   });
 
   // Get settlement history for agents (their own settlements - upline); needed only for history tab
-  const needAgentHistory = isAgent && agent?.id && isSharingAgent && activeTab === 'history';
+  const needAgentHistory = isAgent && agent?.id && hasAgentSettlements && activeTab === 'history';
   const { data: historyData, loading: historyLoading } = useQuery<{ agents: { agentSettlements: SettlementHistoryRow[] } }>(AGENT_SETTLEMENTS_QUERY, {
     variables: {
       agentId: agent?.id || '',
@@ -190,7 +192,7 @@ function UnifiedSettlementPageContent() {
   const periodTo365 = dayjs().format('YYYY-MM-DD');
   const { data: downlineHistoryData, loading: downlineHistoryLoading } = useQuery<{ agents: { downlineSettlementHistory: SettlementHistoryRow[] } }>(DOWNLINE_SETTLEMENT_HISTORY_QUERY, {
     variables: { periodFrom: periodFrom365, periodTo: periodTo365 },
-    skip: !isAgent || !agent?.id || !isSharingAgent || activeTab !== 'history',
+    skip: !isAgent || !agent?.id || !hasAgentSettlements || activeTab !== 'history',
     fetchPolicy: 'cache-and-network',
   });
 
@@ -207,20 +209,19 @@ function UnifiedSettlementPageContent() {
     fetchPolicy: 'cache-and-network',
   });
 
-  const settlement = summaryData?.agents?.settlementSummary;
-  // A CREDIT row is never listed (pending, breakdown or contributions), even from a server that still sends one:
-  // a CREDIT agent is not settled by settleAgent any more, it moves chips.
-  const allPendingSettlements = useMemo(() => (pendingData?.enhancedPendingSettlements || []).filter(row => pendingScheme(row) !== 'CREDIT'), [pendingData]);
-  // Admin: filter by selected sub-tab (Sharing / Commission)
-  const pendingSettlements =
-    !isAgent && pendingSubTab
-      ? allPendingSettlements.filter(s => {
-          const scheme = pendingScheme(s);
-          if (pendingSubTab === 'sharing') return scheme === 'SHARING';
-          if (pendingSubTab === 'commission') return scheme === 'COMMISSION';
-          return true;
-        })
-      : allPendingSettlements;
+  // Only a SHARING agent reads its own summary (pending with its upline, share, last settlement); it is skipped for
+  // everyone else, and nothing a CREDIT agent sees is drawn from it.
+  const settlement = isSharingAgent ? summaryData?.agents?.settlementSummary : undefined;
+  const rawPendingSettlements = pendingData?.enhancedPendingSettlements;
+  // Breakdown and Contributions stay SHARING / COMMISSION: a CREDIT agent's P/L is all its own (share 100%, no
+  // platform cut), so it has nothing to split there. CREDIT rows are listed on the Pending tab's Credit sub-tab.
+  const allPendingSettlements = useMemo(() => (rawPendingSettlements || []).filter(row => pendingSchemeOf(row) !== 'CREDIT'), [rawPendingSettlements]);
+  // Admin: filter by selected sub-tab (Sharing / Credit / Commission)
+  const pendingSettlements = useMemo(() => {
+    if (isAgent) return allPendingSettlements;
+    const scheme = pendingSubTab.toUpperCase();
+    return (rawPendingSettlements || []).filter(row => pendingSchemeOf(row) === scheme);
+  }, [isAgent, allPendingSettlements, rawPendingSettlements, pendingSubTab]);
   const agentSettlements = historyData?.agents?.agentSettlements || [];
   const downlineSettlements = downlineHistoryData?.agents?.downlineSettlementHistory || [];
   const adminSettlements = adminHistoryData?.allSettlementHistory || [];
@@ -247,8 +248,10 @@ function UnifiedSettlementPageContent() {
   const pendingTabError = isAgent ? subAgentsPendingError : pendingError;
 
   if (isAgent && isCommissionAgent) return <Page maxWidth="wide" className={styles.page}><LoadingState label="Redirecting to Commission…" /></Page>;
-  if (isAgent && isCreditAgent) return <Page maxWidth="wide" className={styles.page}><LoadingState label="Redirecting to Chips…" /></Page>;
-  const tabOptions: TabItem<TabKey>[] = [
+  const tabOptions: TabItem<TabKey>[] = isCreditAgent ? [
+    { value: 'pending', label: 'Pending', icon: <IconClock size={16} /> },
+    { value: 'history', label: 'History', icon: <IconHistory size={16} /> },
+  ] : [
     { value: 'dashboard', label: 'Dashboard', icon: <IconChartPie size={16} /> },
     { value: 'pending', label: 'Pending', icon: <IconClock size={16} /> },
     { value: 'history', label: 'History', icon: <IconHistory size={16} /> },
@@ -257,6 +260,9 @@ function UnifiedSettlementPageContent() {
       { value: 'contributions' as const, label: 'Contributions', icon: <IconUsers size={16} /> },
     ]),
   ];
+  // The CREDIT list: the admin's Credit sub-tab, or a CREDIT agent's own sub-agents. A settle refreshes it.
+  const showCreditPending = isAgent ? isCreditAgent : pendingSubTab === 'credit';
+  const refreshCreditPending = async () => { await (isAgent ? refetchSubAgentsPending() : refetchPendingSettlements()); };
   const selectedContribution = isAgent ? settlement : selectedAgentIdForContributions ? allPendingSettlements.find(row => row.agentId === selectedAgentIdForContributions) : undefined;
   return <Page maxWidth="wide" className={styles.page}>
     <PageHeader title={isAgent ? 'Settlement Center' : 'Settlement Management'}
@@ -284,8 +290,8 @@ function UnifiedSettlementPageContent() {
       </div>}
       {/* the dashboard tab draws its own placeholder figures, so only the list tabs swap for the skeleton */}
       {activeTab === 'pending' ? <div className={styles.stack}>
-            {!isAgent && <SegmentedControl value={pendingSubTab} onChange={setPendingSubTab} label="Pending settlements sub-tabs" options={[{ value: 'sharing', label: 'Sharing' }, { value: 'commission', label: 'Commission' }]} />}
-            <Suspense fallback={<SettlementTabSkeleton />}>{pendingSubTab === 'commission' ? <PendingCommissionSection /> : pendingTabError ? <Notice tone="error" title="Failed to load pending settlements" action={<Button size="sm" onClick={() => { void handleRefresh().catch(() => undefined); }}>Retry</Button>}>{pendingTabError.message}</Notice> : ((!isAgent && pendingLoading && !pendingData) || (isAgent && subAgentsPendingLoading && !subAgentsPendingData)) ? <SettlementTabSkeleton /> : <PendingSettlementsSection isAgent={isAgent} agentSchemeType={agentSchemeType} settlement={settlement} pendingSettlements={pendingSettlements} refetchPendingSettlements={refetchPendingSettlements} subAgentsPending={subAgentsPending} subAgentsPendingLoading={subAgentsPendingLoading} />}</Suspense>
+            {!isAgent && <SegmentedControl value={pendingSubTab} onChange={setPendingSubTab} label="Pending settlements sub-tabs" options={[{ value: 'sharing', label: 'Sharing' }, { value: 'credit', label: 'Credit' }, { value: 'commission', label: 'Commission' }]} />}
+            <Suspense fallback={<SettlementTabSkeleton />}>{pendingSubTab === 'commission' ? <PendingCommissionSection /> : pendingTabError ? <Notice tone="error" title="Failed to load pending settlements" action={<Button size="sm" onClick={() => { void handleRefresh().catch(() => undefined); }}>Retry</Button>}>{pendingTabError.message}</Notice> : ((!isAgent && pendingLoading && !pendingData) || (isAgent && subAgentsPendingLoading && !subAgentsPendingData)) ? <SettlementTabSkeleton /> : showCreditPending ? <PendingCreditSection isAgent={isAgent} rows={isAgent ? creditSubAgentsPending : pendingSettlements} onSettled={refreshCreditPending} /> : <PendingSettlementsSection isAgent={isAgent} agentSchemeType={agentSchemeType} settlement={settlement} pendingSettlements={pendingSettlements} refetchPendingSettlements={refetchPendingSettlements} subAgentsPending={subAgentsPending} subAgentsPendingLoading={subAgentsPendingLoading} />}</Suspense>
           </div>
         : activeTabLoading && activeTab !== 'dashboard' ? <SettlementTabSkeleton /> : <Suspense fallback={<SettlementTabSkeleton />}>
         {activeTab === 'dashboard' ? <SettlementDashboardTab isAgent={isAgent} agentSchemeType={agentSchemeType} dashboard={dashboardData?.settlementDashboard ?? null} activityPeriodLabel={dashboardRangeLabel} settlement={settlement} loading={isAgent ? summaryLoading : dashboardLoading} error={dashboardError ?? undefined} />

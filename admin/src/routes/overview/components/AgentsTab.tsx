@@ -4,7 +4,7 @@ import { IconHierarchy2, IconReceipt2 } from '@tabler/icons-react'
 import { DASHBOARD_AGENTS_TAB_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
 import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore'
-import { CHIP_DOWNLINE_QUERY, CHIP_READ_OPTIONS, refPnlNote, signedChips, type ChipDownlineData, type ChipDownlineVariables } from '@/modules/chips'
+import { CHIP_DOWNLINE_QUERY, CHIP_READ_OPTIONS, signedChips, type ChipDownlineData, type ChipDownlineVariables } from '@/modules/chips'
 import { Card } from '@/ui/components/Card'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
@@ -25,9 +25,9 @@ import styles from './DashboardTabs.module.css'
 const CREDIT_AGENT_ROWS = 10
 
 /**
- * The root CREDIT agents on chips (spec 2026-11-02 §2): each one's own chips, its downline's, its credit
- * reference and its Ref P/L (green: the whitelabel owes it; rose: it owes the whitelabel). A root agent's Ref
- * P/L covers its whole downline, so these rows are the whitelabel's position against its credit network.
+ * The root CREDIT agents on chips (spec 2026-11-02 §2): each one's own chips, its downline's, and its unsettled
+ * P/L with the whitelabel (green: the whitelabel owes it; rose: it owes the whitelabel). There is no credit
+ * reference (owner 2026-12-13); the P/L is settled in the Settlement Center.
  */
 function CreditAgentsChipsCard() {
   const money = useWholeMoney()
@@ -38,9 +38,8 @@ function CreditAgentsChipsCard() {
   })
   const downline = data?.agents?.chipDownline ?? null
   const rows = downline?.items ?? []
-  const totalRefPnl = downline?.totals.refPnl ?? 0
   const sub = downline
-    ? `Now · ${plural(downline.total, 'root agent')} · Ref P/L ${signedChips(totalRefPnl, money)} (${refPnlNote(totalRefPnl).toLowerCase()})`
+    ? `Now · ${plural(downline.total, 'root agent')}`
     : 'Now · root agents and their downline'
   return (
     <Card title="Credit Agents" sub={sub} body="table">
@@ -54,8 +53,7 @@ function CreditAgentsChipsCard() {
               <TH align="right">Balance</TH>
               <TH align="right">Downline</TH>
               <TH align="right">Exposure</TH>
-              <TH align="right">Credit Ref</TH>
-              <TH align="right">Ref P/L</TH>
+              <TH align="right">Unsettled P/L</TH>
             </TR>
           </THead>
           <TBody>
@@ -68,8 +66,7 @@ function CreditAgentsChipsCard() {
                 <TD align="right">{money(row.balance)}</TD>
                 <TD align="right">{money(row.downlineBalance)}</TD>
                 <TD align="right">{money(row.exposure)}</TD>
-                <TD align="right">{money(row.creditReference)}</TD>
-                <TD align="right" tone={row.refPnl > 0 ? 'pos' : row.refPnl < 0 ? 'neg' : undefined}>{signedChips(row.refPnl, money)}</TD>
+                <TD align="right" tone={(row.unsettledPnl ?? 0) > 0 ? 'pos' : (row.unsettledPnl ?? 0) < 0 ? 'neg' : undefined}>{row.unsettledPnl == null ? '—' : signedChips(row.unsettledPnl, money)}</TD>
               </TR>
             ))}
           </TBody>

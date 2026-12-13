@@ -41,20 +41,17 @@ import {
 import { AgentRateHistoryRepo } from '../../../repos/agents/AgentRateHistoryRepo';
 import { ensureAgentMayChangeStatus } from '../services/agentStatusGuard';
 import { buildChipMutationResolvers } from './chipResolvers.js';
-import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, openingChipsOf } from '../services/openingChips.js';
-import { CREDIT_MOVES_AS_CHIPS } from '@src/domains/settlements/schemeIsolation.js';
+import { creatorActorOf, depositOpeningChipsInTx, openingChipsOf } from '../services/openingChips.js';
 import { getModulesOff, moduleOffMessage, addedOffProducts, keepHeldOffProducts } from '@src/domains/common/moduleAccess.js';
 import { allowedDomainsOn } from '@shared/access/adminModules.js';
 
 /**
  * The CREDIT scheme moved from credit limits to Deposit/Withdraw chips (spec
- * docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md §6): credit moves only through depositChips,
- * withdrawChips and setCreditReference, and the credit-limit model's money mutations are gone from this map.
- * What is left to refuse is settling a CREDIT agent through the legacy settleAgent below.
+ * docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md §6): credit moves only through depositChips and
+ * withdrawChips (the credit reference and setCreditReference went in migration 0028), and the credit-limit model's
+ * money mutations are gone from this map. A CREDIT agent's P/L is settled by its direct parent (settleAgent; owner
+ * 2026-12-13), never by a chip move.
  */
-function refuseCreditLimitModel(): never {
-	throw new Error(CREDIT_MOVES_AS_CHIPS);
-}
 
 /**
  * Who an agent audit row names as its actor: the agent for an agent caller, the admin's user id for an admin. An
@@ -240,14 +237,11 @@ export function buildAgentsMutationResolvers() {
 				}
 			}
 
-			// CREDIT agents only (spec 2026-11-02 §4.4): creditLimit is the credit reference, a figure the agent's
-			// Ref P/L is measured against that gates nothing, and openingChips is a deposit from the new agent's
-			// parent. Both are checked before anything is written.
-			const creditReference = creditReferenceOf(input.creditLimit);
+			// CREDIT agents only (spec 2026-11-02 §4.4): openingChips is a deposit from the new agent's parent, checked
+			// before anything is written. There is no credit reference (owner 2026-12-13, migration 0028).
 			const openingChips = openingChipsOf(input.openingChips);
-			if (input.schemeType !== 'CREDIT') {
-				if (creditReference > 0) throw new Error('A credit limit can only be set for CREDIT agents');
-				if (openingChips > 0) throw new Error('Opening chips can only be given to CREDIT agents');
+			if (input.schemeType !== 'CREDIT' && openingChips > 0) {
+				throw new Error('Opening chips can only be given to CREDIT agents');
 			}
 
 			// If parentAgentId is provided, validate hierarchy level and scheme type matching
@@ -333,7 +327,7 @@ export function buildAgentsMutationResolvers() {
 				const validation = await hierarchyService.validateSubAgentCreation(
 					parentAgentId,
 					{
-						// No creditLimit: it is a credit reference now and is not drawn from the parent.
+						// No credit limit: a CREDIT sub-agent draws only its opening chips from the parent.
 						allowedDomains: input.allowedDomains,
 						commissionRate: input.commissionRate,
 						shareRate: input.shareRate,
@@ -399,7 +393,6 @@ export function buildAgentsMutationResolvers() {
 				username: usernameValidation.normalized!,
 				passwordHash,
 				currency: input.currency || whitelabelBaseCurrency,
-				creditLimit: isCreditAgent ? creditReference : null,
 				// The new agent's closure rows hold a foreign-key share lock on every ancestor, and the deposit then
 				// locks the parent FOR UPDATE. Two sub-agents created under one parent at the very same moment can
 				// therefore make Postgres abort one of the two with a deadlock error: nothing of it is kept, and it
@@ -434,7 +427,7 @@ export function buildAgentsMutationResolvers() {
 					allowedDomains: row.allowedDomains,
 					tallyEnabled: row.tallyEnabled,
 					tallyDomains: row.tallyDomains,
-					...(isCreditAgent ? { creditReference, openingChips } : {}),
+					...(isCreditAgent ? { openingChips } : {}),
 				},
 			});
 
@@ -836,9 +829,13 @@ export function buildAgentsMutationResolvers() {
 				throw new Error('Agent not found');
 			}
 			ensureDirectChildForAgent(ctx, settleTarget, 'settle');
-			// A CREDIT agent settles by a Deposit or Withdraw of its Ref P/L now (spec 2026-11-02 §6); SHARING
-			// keeps this path.
-			if (settleTarget.schemeType === 'CREDIT') refuseCreditLimitModel();
+			// A CREDIT agent is settled by its direct parent (the admin for a root one): 100% of its subtree's P/L
+			// since its last settlement, the whole window, no chip or wallet move (owner 2026-12-13). Same engine
+			// as the top-level settleAgent (settlements/services/creditSettlement.ts).
+			if (settleTarget.schemeType === 'CREDIT') {
+				const { executeLegacyCreditSettle } = await import('@src/domains/settlements/services/creditSettlement.js');
+				return executeLegacyCreditSettle(input, ctx, settleTarget as any);
+			}
 			// Block commission agents from accessing settlement operations
 			// Settlements for commission agents should be handled via commission payouts
 			if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
@@ -1390,7 +1387,7 @@ export function buildAgentsMutationResolvers() {
 			return { success: true, message: 'Agent password reset successfully' };
 		},
 
-		// Chips (spec 2026-11-02 §7): depositChips, withdrawChips, setCreditReference.
+		// Chips (spec 2026-11-02 §7): depositChips, withdrawChips.
 		...buildChipMutationResolvers(),
 	};
 }

@@ -169,6 +169,8 @@ export const chipMovementKindEnum = pgEnum('chip_movement_kind', [
 	'OPENING',
 	'DEPOSIT',
 	'WITHDRAW',
+	// Retired with the credit reference (migration 0028). PostgreSQL cannot drop an enum value, so it stays in the
+	// type; nothing writes it any more and 0028 deleted its rows.
 	'CREDIT_REFERENCE',
 ]);
 
@@ -186,8 +188,6 @@ export const creditChipLedger = pgTable(
 		amount: numeric('amount', { precision: 18, scale: 2 }).notNull(),
 		balanceBefore: numeric('balance_before', { precision: 18, scale: 2 }).notNull(),
 		balanceAfter: numeric('balance_after', { precision: 18, scale: 2 }).notNull(),
-		creditReferenceBefore: numeric('credit_reference_before', { precision: 18, scale: 2 }),
-		creditReferenceAfter: numeric('credit_reference_after', { precision: 18, scale: 2 }),
 		remark: text('remark'),
 		createdBy: varchar('created_by', { length: 128 }),
 		createdByType: varchar('created_by_type', { length: 32 }),

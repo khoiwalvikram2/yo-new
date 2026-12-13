@@ -182,10 +182,10 @@ export const settlementsQueryResolvers = {
 
     const activity = await readSettlementDashboardActivity(tenant, loggedInAgentId, activityRange);
 
-    // CREDIT has left the settlement centre (spec §6, 2026-11-02): its chips move
-    // by Deposit / Withdraw, and what an account owes or is owed is its Ref P/L on
-    // the Chips pages. The dashboard's CREDIT fields (pending credit settlements,
-    // direct credit adjustments, the CREDIT domain breakdown) are gone from the schema.
+    // CREDIT settlements (owner 2026-12-13) count in the activity figures above: each
+    // one records an agent_settlement_transactions row, as SHARING does. The 0 opening
+    // rows of migration 0028 record none, so they never show. The dashboard has no
+    // CREDIT pending field; the Pending list's CREDIT rows carry it.
     return {
       pendingSharingSettlements,
       pendingSharingToAgents: sharingSummaryDashboard.toAgents,
@@ -840,8 +840,10 @@ export const settlementsQueryResolvers = {
       // so pending commission payouts are not hidden for nested agents.
       allAgents = allAgents.filter(a => a.parentAgentId == null || a.schemeType === 'COMMISSION');
     }
-    // CREDIT agents settle by moving chips (Deposit / Withdraw), never here.
-    allAgents = allAgents.filter(a => a.schemeType !== 'CREDIT');
+    // CREDIT agents are settled by their DIRECT parent only (owner 2026-12-13): an
+    // admin sees its ROOT CREDIT agents here; an agent never sees its own CREDIT
+    // row, its parent settles it (subAgentsPendingSettlements lists the children).
+    allAgents = allAgents.filter(a => a.schemeType !== 'CREDIT' || (!loggedInAgentId && a.parentAgentId == null));
 
     const filteredAgents = args.schemeType
       ? allAgents.filter(a => a.schemeType === args.schemeType)
@@ -927,7 +929,47 @@ export const settlementsQueryResolvers = {
       }
     }
 
+    // CREDIT (an admin's root CREDIT agents): 100% of the subtree's game P/L since the
+    // last settlement (services/creditSettlement.ts), signed like SHARING: positive =
+    // TO_AGENT (players won, you pay the agent), negative = FROM_AGENT.
+    const creditPendingMap = new Map<string, any>();
+    const creditAgentsPending = filteredAgents.filter(a => a.schemeType === 'CREDIT');
+    if (creditAgentsPending.length > 0) {
+      const { creditPendingFields, creditSettlementDeps } = await import('../services/creditSettlement.js');
+      const creditEngine = await creditSettlementDeps.engine();
+      for (const agent of creditAgentsPending) {
+        try {
+          creditPendingMap.set(agent.id, await creditPendingFields(creditEngine, agent as any));
+        } catch (err) {
+          console.error('[pendingSettlements] CREDIT pending failed for agent', agent.id, err instanceof Error ? err.message : err);
+        }
+      }
+    }
+
     for (const agent of filteredAgents) {
+      if (agent.schemeType === 'CREDIT') {
+        const credit = creditPendingMap.get(agent.id);
+        if (!credit || Math.abs(credit.pendingAmount) < 0.01) continue;
+        const lastCredit = lastSettlementMap.get(agent.id);
+        pending.push({
+          agentId: agent.id,
+          agent: {
+            id: agent.id,
+            username: credentialMap.get(agent.id) || null,
+            schemeType: agent.schemeType,
+            ratesByDomain: credit.settlementBreakdownByDomain.map((d: any) => ({ domain: d.domain, rate: 1 })),
+          },
+          schemeType: agent.schemeType,
+          pendingAmount: credit.pendingAmount,
+          settlementDirection: credit.settlementDirection,
+          periodFrom: credit.periodFrom,
+          periodTo: credit.periodTo,
+          settlementType: 'P_L',
+          lastSettlementDate: lastCredit && !Number.isNaN(lastCredit.getTime()) ? lastCredit.toISOString() : null,
+          settlementBreakdownByDomain: credit.settlementBreakdownByDomain,
+        });
+        continue;
+      }
       const stats = statsMap.get(agent.id);
       let pendingAmount = 0;
       let settlementType = '';
@@ -1051,8 +1093,10 @@ export const settlementsQueryResolvers = {
       // so pending commission payouts are not hidden for nested agents.
       allAgents = allAgents.filter(a => a.parentAgentId == null || a.schemeType === 'COMMISSION');
     }
-    // CREDIT agents settle by moving chips (Deposit / Withdraw), never here.
-    allAgents = allAgents.filter(a => a.schemeType !== 'CREDIT');
+    // CREDIT agents are settled by their DIRECT parent only (owner 2026-12-13): an
+    // admin sees its ROOT CREDIT agents here; an agent never sees its own CREDIT
+    // row, its parent settles it (subAgentsPendingSettlements lists the children).
+    allAgents = allAgents.filter(a => a.schemeType !== 'CREDIT' || (!loggedInAgentId && a.parentAgentId == null));
 
     const filteredAgents = args.schemeType
       ? allAgents.filter(a => a.schemeType === args.schemeType)
@@ -1074,13 +1118,20 @@ export const settlementsQueryResolvers = {
     const settlementsRepoForAgents = new AgentSettlementsRepoForAgents();
     
     // One overlapping-history read; preserve each agent's POSTED-first selection.
-    const lastSettlementMap = pendingLastSettlementDates(
-      await settlementsRepoForAgents.listBatch(agentIds, new Date(0), new Date()),
-    );
+    const lastSettlementRows = await settlementsRepoForAgents.listBatch(agentIds, new Date(0), new Date());
+    const lastSettlementMap = pendingLastSettlementDates(lastSettlementRows);
 
     // Total settled to each agent (all time) from agent_settlement_transactions
     const transactionsRepo = new AgentSettlementTransactionsRepo();
     const totalSettledMap = await transactionsRepo.getTotalSettledByAgentIds(tenant, agentIds);
+
+    // CREDIT (an admin's root CREDIT agents): 100% of the subtree's game P/L since the
+    // last settlement (services/creditSettlement.ts), signed like SHARING. Its last
+    // settlement date skips the 0 opening rows of migration 0028.
+    const creditAgentsEnhanced = filteredAgents.filter(a => a.schemeType === 'CREDIT');
+    const creditModule = creditAgentsEnhanced.length > 0 ? await import('../services/creditSettlement.js') : null;
+    const creditEngineEnhanced = creditModule ? await creditModule.creditSettlementDeps.engine() : null;
+    const creditLastSettlementMap = creditModule ? creditModule.creditLastSettlementDates(lastSettlementRows as any) : new Map<string, Date>();
 
     // COMMISSION: total paid per agent (pending = earned - paid) and last payout date for lastSettlementDate
     const commissionAgentIdsEnhanced = filteredAgents.filter((a) => a.schemeType === 'COMMISSION').map((a) => a.id);
@@ -1121,6 +1172,25 @@ export const settlementsQueryResolvers = {
     const enhanced: any[] = [];
 
     for (const agent of filteredAgents) {
+      if (agent.schemeType === 'CREDIT' && creditModule && creditEngineEnhanced) {
+        try {
+          const fields = await creditModule.creditPendingFields(creditEngineEnhanced, agent as any);
+          if (Math.abs(fields.pendingAmount) < 0.01) continue;
+          const lastCredit = creditLastSettlementMap.get(agent.id);
+          enhanced.push(await creditModule.creditEnhancedPendingRow({
+            agent: agent as any,
+            username: credentialMap.get(agent.id) || null,
+            fields,
+            tenant,
+            lastSettlementDate: lastCredit ? lastCredit.toISOString() : null,
+            totalSettledToAgent: totalSettledMap.get(agent.id) ?? 0,
+            withContributions: true,
+          }));
+        } catch (err) {
+          console.error('[enhancedPendingSettlements] CREDIT pending failed for agent', agent.id, err instanceof Error ? err.message : err);
+        }
+        continue;
+      }
       if (agent.schemeType === 'SHARING') {
         const sharingData = sharingStatsMap.get(agent.id);
         if (!sharingData) continue;
@@ -1325,9 +1395,9 @@ export const settlementsQueryResolvers = {
     }
     const agentsRepo = new AgentsRepo();
     const loggedInAgent = await agentsRepo.findById(ctx.user.agentId);
-    // COMMISSION pays its children by payCommission; CREDIT moves chips to and from
-    // them (Deposit / Withdraw). Neither has sub-agent settlements here.
-    if (!loggedInAgent || loggedInAgent.schemeType === 'COMMISSION' || loggedInAgent.schemeType === 'CREDIT') {
+    // COMMISSION pays its children by payCommission: no sub-agent settlements here.
+    // A CREDIT agent settles its direct CREDIT children here (owner 2026-12-13).
+    if (!loggedInAgent || loggedInAgent.schemeType === 'COMMISSION') {
       return [];
     }
     const directorTenant = getEffectiveTenantForDirector(ctx);
@@ -1337,7 +1407,7 @@ export const settlementsQueryResolvers = {
     let filteredAgents = schemeType
       ? children.filter((a: any) => a.schemeType === schemeType)
       : children;
-    filteredAgents = filteredAgents.filter((a: any) => a.tenantId === tenant && a.schemeType !== 'CREDIT');
+    filteredAgents = filteredAgents.filter((a: any) => a.tenantId === tenant);
     if (filteredAgents.length === 0) return [];
 
     const configsRepo = new AgentConfigsRepo();
@@ -1358,7 +1428,10 @@ export const settlementsQueryResolvers = {
     for (const agent of filteredAgents) {
       const recentSettlements = await settlementsRepoForAgents.list(agent.id, new Date(0), new Date());
       if (recentSettlements.length > 0) {
-        const lastPosted = recentSettlements.find((s: any) => s.status === 'POSTED') || recentSettlements[0];
+        // CREDIT: the newest real settlement; the 0 opening rows of migration 0028 do not count.
+        const lastPosted = agent.schemeType === 'CREDIT'
+          ? recentSettlements.find((s: any) => s.status === 'POSTED' && Math.abs(Number(s.totalAmount)) >= 0.005)
+          : recentSettlements.find((s: any) => s.status === 'POSTED') || recentSettlements[0];
         if (lastPosted?.createdAt) {
           const createdAt = lastPosted.createdAt instanceof Date ? lastPosted.createdAt : new Date(lastPosted.createdAt);
           if (!Number.isNaN(createdAt.getTime())) {
@@ -1415,7 +1488,31 @@ export const settlementsQueryResolvers = {
         subAgents: [] as any[],
       };
     };
+    // CREDIT children: 100% of each child's subtree P/L since its last settlement, signed
+    // like SHARING (services/creditSettlement.ts). Every direct CREDIT child is listed,
+    // with its contributions when something is unsettled.
+    const creditChildren = filteredAgents.filter((a: any) => a.schemeType === 'CREDIT');
+    const creditModuleSub = creditChildren.length > 0 ? await import('../services/creditSettlement.js') : null;
+    const creditEngineSub = creditModuleSub ? await creditModuleSub.creditSettlementDeps.engine() : null;
     for (const agent of filteredAgents) {
+      if (agent.schemeType === 'CREDIT' && creditModuleSub && creditEngineSub) {
+        try {
+          const fields = await creditModuleSub.creditPendingFields(creditEngineSub, agent as any);
+          const lastCredit = lastSettlementMap.get(agent.id);
+          enhanced.push(await creditModuleSub.creditEnhancedPendingRow({
+            agent: agent as any,
+            username: credentialMap.get(agent.id) || null,
+            fields,
+            tenant,
+            lastSettlementDate: lastCredit && !Number.isNaN(lastCredit.getTime()) ? lastCredit.toISOString() : null,
+            totalSettledToAgent: totalSettledMapSub.get(agent.id) ?? 0,
+            withContributions: Math.abs(fields.pendingAmount) >= 0.005,
+          }));
+        } catch (err) {
+          console.error('[subAgentsPendingSettlements] CREDIT pending failed for agent', agent.id, err instanceof Error ? err.message : err);
+        }
+        continue;
+      }
       if (agent.schemeType === 'SHARING') {
         const sharingData = sharingStatsMap.get(agent.id);
         if (!sharingData) {
@@ -1560,8 +1657,11 @@ export const settlementsQueryResolvers = {
     const periodFrom = settlement.periodFrom instanceof Date ? settlement.periodFrom : new Date(settlement.periodFrom);
     const periodTo = settlement.periodTo instanceof Date ? settlement.periodTo : new Date(settlement.periodTo);
     
-    // Get contributions for this settlement period
-    const contributions = await contributionService.getPlayerContributions(
+    // Get contributions for this settlement period (CREDIT: 100% of each player's P/L).
+    const creditDetails = agent.schemeType === 'CREDIT' ? await import('../services/creditSettlement.js') : null;
+    const contributions = creditDetails
+      ? await creditDetails.creditContributions(settlement.agentId, periodFrom, periodTo, tenant)
+      : await contributionService.getPlayerContributions(
       settlement.agentId,
       periodFrom,
       periodTo,
@@ -1679,7 +1779,17 @@ export const settlementsQueryResolvers = {
         console.error('[settlementDetails] SHARING breakdown failed', err instanceof Error ? err.message : err);
       }
     }
-    
+    if (creditDetails) {
+      // CREDIT: the window's subtree GGR per domain, at 100% (amount = agentShare = −GGR).
+      try {
+        const engineCredit = await creditDetails.creditSettlementDeps.engine();
+        const stateCredit = await engineCredit.windowState(agent as any, periodFrom, periodTo);
+        domainBreakdown.push(...creditDetails.creditBreakdownByDomain(stateCredit.ggrByDomain));
+      } catch (err) {
+        console.error('[settlementDetails] CREDIT breakdown failed', err instanceof Error ? err.message : err);
+      }
+    }
+
     return {
       id: settlement.id,
       agentId: settlement.agentId,
@@ -1716,19 +1826,25 @@ export const settlementsQueryResolvers = {
     const { SettlementContributionService } = await import('../services/SettlementContributionService');
     const contributionService = new SettlementContributionService();
     
-    // Check authorization
+    // Check authorization. A CREDIT agent's direct parent settles it, so it may also
+    // read the contributions of its direct CREDIT children (owner 2026-12-13).
     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
       if (agentId !== ctx.user.agentId) {
-        throw new Error('Unauthorized: You can only access your own settlement contributions');
+        const child = await agentsRepo.findById(agentId);
+        if (!child || child.schemeType !== 'CREDIT' || child.parentAgentId !== ctx.user.agentId) {
+          throw new Error('Unauthorized: You can only access your own settlement contributions');
+        }
       }
     }
-    
+
     const agent = await agentsRepo.findById(agentId);
     if (!agent || agent.tenantId !== tenant) {
       throw new Error('Agent not found or does not belong to this tenant');
     }
-    
-    const contributions = await contributionService.getPlayerContributions(
+
+    const contributions = agent.schemeType === 'CREDIT'
+      ? await (await import('../services/creditSettlement.js')).creditContributions(agentId, new Date(periodFrom), new Date(periodTo), tenant)
+      : await contributionService.getPlayerContributions(
       agentId,
       new Date(periodFrom),
       new Date(periodTo),
@@ -1939,9 +2055,11 @@ export const settlementsQueryResolvers = {
     const { AgentSettlementTransactionsRepo: TransactionsRepo } = await import('../../../repos/settlements/AgentSettlementTransactionsRepo');
     const transactionsRepo = new TransactionsRepo();
 
-    // Map P&L settlements to response format
+    // Map P&L settlements to response format. The 0 opening rows migration 0028 posted
+    // for CREDIT agents are not settlements anyone made: left out.
+    const { withoutCreditOpeningRows } = await import('../services/creditSettlement.js');
     const plResults = await Promise.all(
-      settlements.map(async (s) => {
+      withoutCreditOpeningRows(settlements, (id) => agentMap.get(id)?.schemeType).map(async (s) => {
         const agent = agentMap.get(s.agentId);
         const periodFromDate = s.periodFrom instanceof Date ? s.periodFrom : new Date(s.periodFrom);
         const periodToDate = s.periodTo instanceof Date ? s.periodTo : new Date(s.periodTo);

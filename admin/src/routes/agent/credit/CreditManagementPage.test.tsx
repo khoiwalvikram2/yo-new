@@ -27,9 +27,9 @@ vi.mock('@/shared/core/useFormatDate', () => ({
   useFormatDate: () => ({ formatDateTime: (value: string) => `shown:${value}` }),
 }))
 
-const ME = chipAccountFixture({ id: 'agent-1', username: 'agent1', creditReference: 100000, balance: 95000, available: 95000, downlineBalance: 9700, refPnl: 4700, downlineCount: 2 })
-const CHILD = chipAccountFixture({ id: 'agent-2', username: 'agent2', parentAgentId: 'agent-1', creditReference: 10000, balance: 9000, available: 9000, refPnl: -1000 })
-const PLAYER = chipAccountFixture({ accountType: 'PLAYER', id: 'player-1', username: 'player1', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', creditReference: 1000, balance: 700, exposure: 200, available: 500, refPnl: -300 })
+const ME = chipAccountFixture({ id: 'agent-1', username: 'agent1', balance: 95000, available: 95000, downlineBalance: 9700, unsettledPnl: 4700, downlineCount: 2 })
+const CHILD = chipAccountFixture({ id: 'agent-2', username: 'agent2', parentAgentId: 'agent-1', balance: 9000, available: 9000, unsettledPnl: -1000 })
+const PLAYER = chipAccountFixture({ accountType: 'PLAYER', id: 'player-1', username: 'player1', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', balance: 700, exposure: 200, available: 500 })
 
 const servers: ChipServer[] = []
 
@@ -43,7 +43,7 @@ function handlers(overrides: Record<string, ChipHandler> = {}): Record<string, C
         pool: null,
         items: [CHILD, PLAYER],
         total: 2,
-        totals: chipTotalsFixture({ creditReference: 11000, balance: 9700, exposure: 200, available: 9500, refPnl: -1300 }),
+        totals: chipTotalsFixture({ balance: 9700, exposure: 200, available: 9500 }),
       },
     }),
     ChipStatement: () => ({
@@ -101,15 +101,15 @@ describe('/agent/credit (the agent Chips page)', () => {
     assert.deepEqual(server.calls, [])
   })
 
-  test('my figures come from myChipAccount and my direct downline opens with D / W / CR', async () => {
+  test('my figures come from myChipAccount (no credit reference) and my direct downline opens with D / W', async () => {
     const server = renderPage()
     const figures = await screen.findByRole('group', { name: 'My chips' })
     // An agent's available is its balance, so the figure shows twice.
     assert.equal((await within(figures).findAllByText('INR 95000.00')).length, 2)
-    for (const text of ['Credit Reference', 'INR 100000.00', 'Balance', 'Downline holds INR 9700.00', 'Ref P/L', '+INR 4700.00', 'Upline owes you']) {
+    for (const text of ['Balance', 'Downline holds INR 9700.00', 'Unsettled P/L', '+INR 4700.00', 'Upline owes you']) {
       assert.ok(within(figures).getByText(text), text)
     }
-    for (const gone of ['Credit Limit', 'Credit Used', 'Usage Status', 'Credit Utilization']) assert.equal(screen.queryByText(gone), null, gone)
+    for (const gone of ['Credit Limit', 'Credit Used', 'Usage Status', 'Credit Utilization', 'Credit Reference', 'Ref P/L']) assert.equal(screen.queryByText(gone), null, gone)
 
     assert.equal(screen.getByRole('tab', { name: /Downline/ }).getAttribute('aria-selected'), 'true')
     const table = await screen.findByRole('table', { name: 'My downline' })

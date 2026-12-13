@@ -22,11 +22,9 @@ const PLAYER = chipAccountFixture({
   username: 'player1',
   parentAgentId: 'agent-1',
   playerType: 'AGENT_CREDIT',
-  creditReference: 1000,
   balance: 700,
   exposure: 200,
   available: 500,
-  refPnl: -300,
 })
 
 const servers: ChipServer[] = []
@@ -61,7 +59,6 @@ const side = (name: 'parent' | 'child') => {
 }
 const amountField = () => screen.getByRole('textbox', { name: 'Amount' })
 const submitButton = (name: string) => screen.getByRole('button', { name })
-const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed') === 'true'
 
 beforeEach(() => {
   toastSpy.mockReset()
@@ -112,7 +109,7 @@ describe('ChipTransferModal', () => {
 
   test('a root account’s other side is the whitelabel pool', async () => {
     useAuthStore.setState({ agent: undefined, user: { id: 'admin-1', name: 'Admin' }, permissions: [{ domain: 'all', actions: ['*'] }] })
-    const root = chipAccountFixture({ id: 'agent-7', username: 'root7', parentAgentId: null, balance: 0, available: 0, refPnl: -100000 })
+    const root = chipAccountFixture({ id: 'agent-7', username: 'root7', parentAgentId: null, balance: 0, available: 0 })
     const server = serve(root)
     open(root, server)
 
@@ -124,33 +121,12 @@ describe('ChipTransferModal', () => {
     assert.ok(screen.getByText('Not enough chips: Whitelabel pool has INR 900000.00 free'))
   })
 
-  test('"Settle to credit reference" deposits what a downline owes (Ref P/L < 0)', async () => {
-    open(PLAYER, serve(PLAYER), 'withdraw')
-    await screen.findByRole('dialog', { name: 'Withdraw chips' })
-    assert.ok(screen.getByText('Owes upline · settling deposits INR 300.00'))
-    fireEvent.click(screen.getByRole('button', { name: 'Settle to credit reference' }))
-    assert.ok(pressed('Deposit'), 'a negative Ref P/L is settled by a deposit')
-    assert.match((amountField() as HTMLInputElement).value, /^300(\.00)?$/)
-    assert.ok(screen.getByRole('dialog', { name: 'Deposit chips' }))
-  })
-
-  test('"Settle to credit reference" withdraws what a downline is owed (Ref P/L > 0)', async () => {
-    const owed = chipAccountFixture({ ...PLAYER, refPnl: 400 })
-    open(owed, serve(owed))
-    await screen.findByRole('dialog', { name: 'Deposit chips' })
-    assert.ok(screen.getByText('Upline owes · settling withdraws INR 400.00'))
-    fireEvent.click(screen.getByRole('button', { name: 'Settle to credit reference' }))
-    assert.ok(pressed('Withdraw'), 'a positive Ref P/L is settled by a withdrawal')
-    assert.match((amountField() as HTMLInputElement).value, /^400(\.00)?$/)
-    assert.ok(submitButton('Withdraw chips'))
-  })
-
-  test('nothing to settle when the balance meets the reference', async () => {
-    const level = chipAccountFixture({ ...PLAYER, refPnl: 0 })
-    open(level, serve(level))
-    await screen.findByRole('dialog', { name: 'Deposit chips' })
-    assert.ok(screen.getByText('The balance meets the credit reference'))
-    assert.equal(screen.getByRole('button', { name: 'Settle to credit reference' }).hasAttribute('disabled'), true)
+  // Owner 2026-12-13: no credit reference, so nothing to settle to; the P/L is settled in the Settlement Center.
+  test('no credit reference: no Ref P/L line and no "Settle to credit reference"', async () => {
+    open(PLAYER, serve(PLAYER))
+    const dialog = await screen.findByRole('dialog', { name: 'Deposit chips' })
+    assert.equal(screen.queryByRole('button', { name: /Settle/ }), null)
+    assert.equal(/credit reference|Ref P\/L/i.test(dialog.textContent ?? ''), false)
   })
 
   test('a withdrawal is capped by the account’s free chips, and the server’s refusal is shown as it words it', async () => {

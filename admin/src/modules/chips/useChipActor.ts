@@ -8,8 +8,8 @@ export interface ChipActor {
   /** The signed-in agent's id; null for an admin, who moves chips as the whitelabel. */
   agentId: string | null
   /**
-   * May move chips and set credit references at all. An admin needs agents.credit:update, the permission
-   * the three chip mutations demand (guardAgentMutations); an agent must be a CREDIT agent that is not
+   * May move chips at all. An admin needs agents.credit:update, the permission
+   * the chip mutations demand (guardAgentMutations); an agent must be a CREDIT agent that is not
    * read-only. Each account is still checked against the direct-parent rule, and the server has the last word.
    */
   canManage: boolean

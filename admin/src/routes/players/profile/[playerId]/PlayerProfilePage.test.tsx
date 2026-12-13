@@ -19,7 +19,7 @@ const callbacks = vi.hoisted(() => ({ close: vi.fn(), success: vi.fn() }))
 // A credit player's chips (spec 2026-11-02 §7), answered here: the profile fixture predates the chips API.
 function chipsAnswer(name: string, variables: Record<string, unknown>, state: PlayerFixtureState) {
   const agents = (payload: Record<string, unknown>) => ({ data: { agents: { __typename: 'AgentsQuery', ...payload } } })
-  if (name === 'ChipAccount') return agents({ chipAccount: chipAccountFixture({ accountType: 'PLAYER', id: String(variables.accountId), username: 'ananya-preview', parentAgentId: state.type === 'AGENT_CREDIT' ? 'a1' : null, playerType: state.type ?? null, creditReference: 100000, balance: 12345.67, exposure: 850, available: 11495.67, refPnl: -87654.33 }) })
+  if (name === 'ChipAccount') return agents({ chipAccount: chipAccountFixture({ accountType: 'PLAYER', id: String(variables.accountId), username: 'ananya-preview', parentAgentId: state.type === 'AGENT_CREDIT' ? 'a1' : null, playerType: state.type ?? null, balance: 12345.67, exposure: 850, available: 11495.67 }) })
   if (name === 'ChipStatement') return agents({ chipStatement: { __typename: 'ChipStatementPage', rows: [chipRowFixture({ id: 'chip1', amount: 5000, balanceBefore: 7345.67, balanceAfter: 12345.67, counterpartyType: 'whitelabel', counterpartyId: 'preview-tenant', counterpartyName: null, remark: 'Preview top-up' })], total: 1 } })
   if (name === 'ChipPool') return agents({ chipPool: chipPoolFixture() })
   return null
@@ -277,14 +277,14 @@ describe('Player Profile workspace', () => {
     const modal = within(screen.getByRole('dialog', { name: 'Add Note' })); fireEvent.change(modal.getByLabelText(/^Content/), { target: { value: 'keep draft' } }); fireEvent.click(modal.getByRole('button', { name: 'OK' })); await modal.findByText('Note refused')
     assert.equal((modal.getByLabelText(/^Content/) as HTMLTextAreaElement).value, 'keep draft')
   })
-  test('a whitelabel credit player shows its chips in the head, and its admin parent gets D / W / CR', async () => {
+  test('a whitelabel credit player shows its chips in the head (no credit reference), and its admin parent gets D / W', async () => {
     useAuthStore.setState({ permissions: [...useAuthStore.getState().permissions, { domain: 'agents.credit', actions: ['update'] }] })
     workspace({ type: 'WHITELABEL_CREDIT' })
     const head = within(await screen.findByRole('region', { name: 'Player summary' }))
     const chips = within(head.getByRole('group', { name: 'Chips' }))
-    for (const label of ['Balance', 'Exposure', 'Credit Reference', 'Ref P/L']) assert.ok(chips.getByText(label), label)
-    for (const text of [/12,345\.67/, /850\.00/, /1,00,000\.00|100,000\.00/, /87,654\.33/, 'Owes upline']) assert.ok(await chips.findByText(text), String(text))
-    for (const text of ['Credit Limit', 'Credit Used']) assert.equal(chips.queryByText(text), null, text)
+    for (const label of ['Balance', 'Exposure', 'Available']) assert.ok(chips.getByText(label), label)
+    for (const text of [/12,345\.67/, /850\.00/, /11,495\.67/]) assert.ok(await chips.findByText(text), String(text))
+    for (const text of ['Credit Limit', 'Credit Used', 'Credit Reference', 'Ref P/L']) assert.equal(chips.queryByText(text), null, text)
     assert.deepEqual(calls.find((call) => call.name === 'ChipAccount')?.variables, { accountType: 'PLAYER', accountId: 'p1' })
     // The old Adjust Credit is gone; the admin is a whitelabel credit player's direct parent.
     assert.equal(screen.queryByRole('button', { name: 'Adjust Credit' }), null)
@@ -297,7 +297,9 @@ describe('Player Profile workspace', () => {
     workspace({ type: 'WHITELABEL_CREDIT' }); await screen.findByRole('region', { name: 'Player summary' })
     await tab('Chips', 'Chip statement')
     const figures = within(await screen.findByRole('group', { name: 'Player chip figures' }))
-    for (const text of [/12,345\.67/, /11,495\.67/, /87,654\.33/]) assert.ok(await figures.findByText(text), String(text))
+    // A player's three figures: Balance, Exposure, Available (owner 2026-12-13: no credit reference or P/L figure).
+    for (const text of [/12,345\.67/, /850\.00/, /11,495\.67/]) assert.ok(await figures.findByText(text), String(text))
+    assert.equal(figures.queryByText(/Credit Reference|Ref P\/L|Unsettled P\/L/), null)
     const statement = await screen.findByRole('table', { name: 'Player chip statement' })
     await within(statement).findByText('Preview top-up')
     assert.deepEqual(calls.find((call) => call.name === 'ChipStatement')?.variables, { accountType: 'PLAYER', accountId: 'p1', from: null, to: null, offset: 0, limit: 20 })
@@ -360,14 +362,14 @@ describe('Player Profile workspace', () => {
     await screen.findByRole('region', { name: 'Player summary' })
     await tab('Chips', 'Chip statement')
     assert.ok(calls.some((call) => call.name === 'ChipStatement'))
-    // An agent credit player belongs to its agent: an admin gets no D / W / CR for it.
+    // An agent credit player belongs to its agent: an admin gets no D / W for it.
     assert.equal(screen.queryByRole('button', { name: 'Deposit chips to ananya-preview' }), null)
     first.unmount(); calls = []
     useAuthStore.setState({ permissions: [{ domain: 'players.profile', actions: ['view'] }] })
     workspace({ type: 'AGENT_CREDIT' })
     const head = within(await screen.findByRole('region', { name: 'Player summary' }))
     assert.equal(screen.queryByRole('tab', { name: 'Chips' }), null)
-    assert.equal(within(head.getByRole('group', { name: 'Chips' })).getAllByText('••••').length, 4)
+    assert.equal(within(head.getByRole('group', { name: 'Chips' })).getAllByText('••••').length, 3, 'Balance, Exposure and Available are masked')
     assert.equal(calls.some((call) => call.name === 'ChipAccount'), false)
   })
   test('main view guard remains required for an admin without profile:view', async () => {

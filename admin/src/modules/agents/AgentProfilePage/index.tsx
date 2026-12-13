@@ -205,7 +205,7 @@ function AgentProfileContent() {
   if (loading || (restrictionLoading && !restrictionData)) return (<Page><LoadingState label="Loading agent profile" /></Page>)
   if (error || !agentWithStats) return (<Page><Notice tone="error" title="Error loading agent profile" action={<div className={styles.actions}>{back}<Button onClick={reload}>Retry</Button></div>}>{error?.message || 'Agent not found'}</Notice></Page>)
   // In the order of the 2026-10-28 redesign: the money tabs of the agent's scheme, its network, then its records.
-  // A CREDIT agent settles by moving chips (D / W of its Ref P/L, spec 2026-11-02 decision 8), so it has no
+  // A CREDIT agent moves chips by D / W and its unsettled P/L is settled in the Settlement Center, so it has no
   // Settlement tab; its Chips tab carries the figures, the moves, its downline and its statement.
   const scheme = agentWithStats.schemeType
   const tabs: TabItem<string>[] = [

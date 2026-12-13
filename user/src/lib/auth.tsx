@@ -44,7 +44,6 @@ function normalizeUser(data?: Partial<User> | null): User | null {
     referralBalance: data.referralBalance != null ? Number(data.referralBalance) : undefined,
     referralBonusBalance: (data as any).referralBonusBalance != null ? Number((data as any).referralBonusBalance) : undefined,
     playerType: (data as any).playerType || 'REGULAR', // Preserve playerType for credit player detection
-    creditLimit: Number((data as any).creditLimit ?? 0), // a credit player's credit reference
     requirePasswordReset: !!(data as any).requirePasswordReset,
   }
 }
@@ -207,8 +206,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
           referralBonusBalance: (d as any).referralBonusBalance != null ? Number((d as any).referralBonusBalance) : prev.referralBonusBalance,
           // Preserve playerType - don't overwrite it
           playerType: prev.playerType || (d as any).playerType || 'REGULAR',
-          // Preserve the credit reference - it comes from UserProfile via getMe(), not userDetail
-          creditLimit: prev.creditLimit,
         }
         nextUser = next
         try { localStorage.setItem('stakex_user', JSON.stringify(next)) } catch (_) {}

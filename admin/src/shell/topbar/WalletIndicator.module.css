@@ -403,7 +403,7 @@
   overflow-wrap: anywhere;
 }
 
-/* chips (CREDIT agent): Ref P/L's words under its label; its direction is coloured text only (the owner's
+/* chips (CREDIT agent): Unsettled P/L's words under its label; its direction is coloured text only (the owner's
    colour pass: in green, out rose), never a tinted box */
 .statNote {
   display: block;

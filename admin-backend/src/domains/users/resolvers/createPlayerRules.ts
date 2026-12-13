@@ -19,22 +19,6 @@ export const SCHEME_FOR_AGENT_PLAYER_TYPE: Partial<Record<CreatePlayerType, 'CRE
   COMMISSION_AGENT_PLAYER: 'COMMISSION',
 }
 
-/**
- * A credit player's starting limit. Missing means 0, and 0 is valid for both
- * credit types: the line can be raised later through the credit tools.
- *
- * AGENT_CREDIT used to demand a limit above 0 on this path while the agent's
- * own path (createPlayerForAgent) accepted 0. The admin create form sends 0 by
- * default, so an admin could never create an AGENT_CREDIT player at all.
- */
-export function normalizeCreditLimit(raw: unknown): number {
-  if (raw === undefined || raw === null || raw === '') return 0
-  const n = typeof raw === 'number' ? raw : Number(raw)
-  if (!Number.isFinite(n)) throw new Error('Credit limit must be a number')
-  if (n < 0) throw new Error('Credit limit cannot be negative')
-  return n
-}
-
 export interface OwningAgentRow {
   id: string
   tenantId: string | null

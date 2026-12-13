@@ -654,15 +654,13 @@ const SPECS: Record<string, DrillSpec> = {
       { key: 'status', label: 'Status', kind: 'status' },
       { key: 'parent', label: 'Parent', kind: 'text' },
       { key: 'players', label: 'Own players', kind: 'count' },
-      // CREDIT agents only: the credit reference and the agent's own chips (empty for other schemes).
-      { key: 'credit_reference', label: 'Credit ref', kind: 'money' },
+      // CREDIT agents only: the agent's own chips (empty for other schemes).
       { key: 'chips', label: 'Chips', kind: 'money' },
       { key: 'created', label: 'Created', kind: 'datetime' },
     ],
     source: (c) => sql`
       SELECT a.id::text AS row_id, NULL::int AS player_id, a.id::text AS agent_id, ac.username AS agent, INITCAP(a.scheme_type::text) AS scheme,
         a.status, pc.username AS parent, (SELECT COUNT(*)::int FROM users u WHERE u.agent_id = a.id) AS players,
-        CASE WHEN a.scheme_type::text = 'CREDIT' THEN a.credit_limit END AS credit_reference,
         CASE WHEN a.scheme_type::text = 'CREDIT' THEN a.chip_balance END AS chips,
         a.created_at AS created, CONCAT_WS(' ', ac.username, a.phone) AS search_text
       FROM agents a
@@ -754,24 +752,21 @@ const SPECS: Record<string, DrillSpec> = {
     order: sql`q.at DESC`,
   },
   // The Chips with Players figure: Σ available over these rows equals it. Figures are ChipService's
-  // playerChipFigures (balance = the chip wallet's cash; available = balance - exposure; Ref P/L = balance -
-  // credit reference), in SQL so the list can page, search and sort.
+  // playerChipFigures (balance = the chip wallet's cash; available = balance - exposure), in SQL so the list can
+  // page, search and sort. There is no credit reference or Ref P/L (migration 0028).
   credit_players: {
     title: 'Credit players',
-    subtitle: () => 'Now · credit reference, chips, exposure and Ref P/L',
+    subtitle: () => 'Now · chips, exposure and available',
     columns: [
       ...PLAYER_COLUMNS,
-      { key: 'credit_reference', label: 'Credit ref', kind: 'money' },
       { key: 'balance', label: 'Balance', kind: 'money' },
       { key: 'exposure', label: 'Exposure', kind: 'money' },
       { key: 'available', label: 'Available', kind: 'money' },
-      { key: 'ref_pnl', label: 'Ref P/L', kind: 'money' },
     ],
     source: (c) => sql`
-      SELECT u.id::text AS row_id, ${PLAYER}, COALESCE(u.credit_limit, 0) AS credit_reference,
+      SELECT u.id::text AS row_id, ${PLAYER},
         COALESCE(w.cash, 0) AS balance, COALESCE(w.exposure, 0) AS exposure,
-        COALESCE(w.cash, 0) - COALESCE(w.exposure, 0) AS available,
-        COALESCE(w.cash, 0) - COALESCE(u.credit_limit, 0) AS ref_pnl
+        COALESCE(w.cash, 0) - COALESCE(w.exposure, 0) AS available
       FROM users u ${AGENT_OF} ${creditWalletOf(sql`u`, sql`w`)}
       WHERE ${inTenant(sql`u.tenant`, c.scope.tenant)} AND ${isPlayer(sql`u`)} AND u.player_type::text IN ${CREDIT_TYPES}`,
     order: sql`q.available DESC`,

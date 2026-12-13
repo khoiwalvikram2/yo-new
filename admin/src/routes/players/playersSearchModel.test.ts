@@ -9,18 +9,18 @@ test('agent/admin query ownership and tabs retain the original scope contract', 
   assert.equal(playerTabOptions('COMMISSION').length, 0); assert.equal(playerTabOptions('SHARING').length, 3); assert.equal(playerTabOptions().length, 5)
 })
 test('scheme column priority, mixed admin rows and per-player cells preserve every type', () => {
-  assert.equal(getAllHeaders().length, 12)
-  // Credit players are on chips: Credit Ref and Ref P/L replace the old Credit and Settlement columns.
-  assert.equal(getAllHeaders().includes('Credit'), false); assert.equal(getAllHeaders().includes('Settlement'), false)
+  assert.equal(getAllHeaders().length, 10)
+  // Credit players are on chips; owner 2026-12-13: no Credit Ref or Ref P/L column, and the old Credit and Settlement are gone.
+  for (const gone of ['Credit', 'Settlement', 'Credit Ref', 'Ref P/L']) assert.equal(getAllHeaders().includes(gone), false, gone)
   assert.equal(shouldShowColumnForParentType('Deposits/Withdrawals', 'ALL', 'CREDIT'), false)
-  for (const column of ['Balance', 'Credit Ref', 'Ref P/L', 'Exposure']) assert.equal(shouldShowColumnForParentType(column, 'ALL', 'CREDIT'), true, column)
-  assert.equal(shouldShowColumnForParentType('Credit Ref', 'ALL', 'SHARING'), false)
+  for (const column of ['Balance', 'Exposure']) assert.equal(shouldShowColumnForParentType(column, 'ALL', 'CREDIT'), true, column)
+  for (const column of ['Credit Ref', 'Ref P/L']) {
+    assert.equal(shouldShowColumnForParentType(column, 'ALL', 'CREDIT'), false, column)
+    assert.equal(shouldShowColumnForParentType(column, 'DIRECT'), false, column)
+    assert.equal(shouldShowColumnForParentType(column, 'CREDIT'), false, column)
+  }
   assert.equal(shouldShowColumnForParentType('Commission', 'DIRECT', 'COMMISSION'), true)
-  assert.equal(shouldShowColumnForParentType('Credit Ref', 'DIRECT'), true)
-  assert.equal(shouldShowColumnForParentType('Ref P/L', 'CREDIT'), true)
   assert.equal(shouldShowColumnForPlayer('Balance', 'WHITELABEL_CREDIT'), true)
-  assert.equal(shouldShowColumnForPlayer('Credit Ref', 'REGULAR'), false)
-  assert.equal(shouldShowColumnForPlayer('Ref P/L', 'AGENT_CREDIT'), true)
   assert.equal(shouldShowColumnForPlayer('Performance', 'COMMISSION_AGENT_PLAYER'), true)
   assert.equal(shouldShowColumnForPlayer('Commission', 'SHARING_AGENT_PLAYER'), false)
   assert.equal(shouldShowColumnForPlayer('Turnover', 'COMMISSION_AGENT_PLAYER'), true)
@@ -47,16 +47,10 @@ test('modules off (owner 2026-12-10): agent tabs, columns and row details go wit
   ])
   assert.equal(playerExportKeyOn('agent', []), true)
 })
-test('agents off: a credit player\'s chips columns and the player type go too, on the tabs that still show them', () => {
-  // All Players and Direct Players (the two tabs left with agents off) list Credit Ref and Ref P/L by parent type.
-  for (const tab of ['ALL', 'DIRECT']) for (const column of ['Credit Ref', 'Ref P/L']) {
-    assert.equal(shouldShowColumnForParentType(column, tab), true, `${tab} ${column} by parent type`)
-    assert.equal(shouldShowColumnForModules(column, ['agents']), false, `${column} hidden with agents off`)
-    assert.equal(shouldShowColumnForModules(column, ['bonuses', 'referrals', 'sports', 'casino', 'matka']), true, `${column} kept with agents on`)
-  }
+test('agents off: a credit player\'s chips and the player type go too, on the tabs that still show them', () => {
   assert.equal(playerListModuleView(['agents']).chips, false)
   assert.equal(playerListModuleView(['bonuses']).chips, true)
-  for (const key of ['creditReference', 'refPnl', 'playerType']) {
+  for (const key of ['playerType']) {
     assert.equal(playerExportKeyOn(key, ['agents']), false, `${key} not exported with agents off`)
     assert.equal(playerExportKeyOn(key, []), true, `${key} exported with agents on`)
   }

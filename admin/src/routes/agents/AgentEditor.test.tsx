@@ -86,7 +86,7 @@ describe('Agent Create/Edit, one page', () => {
     assert.ok(await screen.findByLabelText(/Sports commission rate/))
     assert.ok(screen.queryByLabelText(/Casino commission rate/) === null)
   })
-  test('the scheme decides what Scheme Configuration asks: hierarchy level, chips, tally', async () => {
+  test('the scheme decides what Scheme Configuration asks: hierarchy level, chips (no credit reference), tally', async () => {
     page(); fireEvent.click(screen.getByRole('checkbox', { name: 'Sports' }))
     // Commission: the cross-domain tally, no level (its hierarchy has no depth cap), no chips.
     assert.ok(screen.getByRole('switch', { name: 'Cross-Domain Tally' }))
@@ -97,7 +97,8 @@ describe('Agent Create/Edit, one page', () => {
     assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null); assert.ok(screen.queryByLabelText(/^Credit reference/) === null)
     // Credit: a level, share rates and the chips.
     fireEvent.click(screen.getByRole('radio', { name: 'Credit' }))
-    assert.ok(await screen.findByLabelText(/^Credit reference/)); assert.ok(screen.getByLabelText(/^Opening chips/)); assert.ok(screen.getByLabelText(/^Hierarchy Level/))
+    assert.ok(await screen.findByLabelText(/^Opening chips/)); assert.ok(screen.getByLabelText(/^Hierarchy Level/))
+    assert.ok(screen.queryByLabelText(/^Credit reference/) === null, 'owner 2026-12-13: no credit reference')
     assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null)
   })
   test('the username box takes small letters and digits only: a space or an underscore does nothing, capitals become small', () => {
@@ -377,16 +378,16 @@ describe('Agent Create/Edit, one page', () => {
     create(); await screen.findByText('Agent list')
     assert.equal(inputOf('CreateAgent').levelIndex, 2); assert.equal(inputOf('CreateAgent').parentAgentId, null)
   })
-  test('a CREDIT agent is created with a credit reference and opening chips from the pool', async () => {
+  test('a CREDIT agent is created with opening chips from the pool and no credit reference', async () => {
     page(); fillBasic('CREDIT')
     // A root agent an admin creates takes its opening chips from the whitelabel pool.
     await screen.findByText(/Deposited from the whitelabel pool \(5000\.00 free\)/)
-    change('Credit reference', '2500'); change('Opening chips', '6000'); change('Sports sharing rate', '5'); create()
+    change('Opening chips', '6000'); change('Sports sharing rate', '5'); create()
     await screen.findByText('Not enough chips: 5000.00 free')
     assert.equal(calls.some((call) => call.name === 'CreateAgent'), false)
     change('Opening chips', '1500'); create(); await screen.findByText('Agent list')
     const input = inputOf('CreateAgent')
-    assert.equal(input.creditLimit, 2500); assert.equal(input.openingChips, 1500)
+    assert.equal('creditLimit' in input, false); assert.equal('creditReference' in input, false); assert.equal(input.openingChips, 1500)
     assert.equal(calls.some((call) => call.name === 'ChipPool'), true)
   })
   test('an admin creating a CREDIT agent under a parent gives no opening chips: that parent deposits them', async () => {
@@ -399,9 +400,9 @@ describe('Agent Create/Edit, one page', () => {
     await screen.findByText('Only the selected parent\'s domains are available: sports')
     await screen.findByText('The upline agent deposits chips after the account is created.')
     assert.ok(screen.queryByLabelText(/^Opening chips/) === null)
-    change('Credit reference', '2500'); change('Sports sharing rate', '10'); create(); await screen.findByText('Agent list')
+    change('Sports sharing rate', '10'); create(); await screen.findByText('Agent list')
     const input = inputOf('CreateAgent')
-    assert.equal(input.parentAgentId, 'parent-1'); assert.equal(input.creditLimit, 2500); assert.equal('openingChips' in input, false)
+    assert.equal(input.parentAgentId, 'parent-1'); assert.equal('creditLimit' in input, false); assert.equal('openingChips' in input, false)
     // The parent's chips are not read for a deposit the admin cannot make.
     assert.equal(calls.some((call) => call.name === 'ChipAccount'), false)
   })

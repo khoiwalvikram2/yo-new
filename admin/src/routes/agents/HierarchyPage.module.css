@@ -93,8 +93,8 @@
   gap: 14px;
 }
 
-/* A CREDIT agent's chips in the drawer: Ref P/L as coloured text (in green, out rose) with its words. */
-.refPnl {
+/* A CREDIT agent's chips in the drawer: its unsettled P/L as coloured text (in green, out rose) with its words. */
+.unsettledPnl {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -102,7 +102,7 @@
   gap: 2px 8px;
 }
 
-.refPnl > span {
+.unsettledPnl > span {
   color: var(--ink-3);
   font-size: 12px;
 }

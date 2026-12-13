@@ -32,8 +32,8 @@ vi.mock('@/shared/utils/date', () => ({
 
 // The CREDIT sub-agent's chips (spec 2026-11-02 §7 AgentAccount.chips); its parent is the signed-in agent.
 const creditChips = chipAccountFixture({
-  id: 'sub-credit', username: 'Credit Partner', parentAgentId: 'root-agent', creditReference: 100000,
-  balance: 65000, exposure: 1500, available: 65000, downlineBalance: 12000, refPnl: -23000, downlineCount: 2,
+  id: 'sub-credit', username: 'Credit Partner', parentAgentId: 'root-agent',
+  balance: 65000, exposure: 1500, available: 65000, downlineBalance: 12000, unsettledPnl: -23000, downlineCount: 2,
 })
 
 const nodes = [
@@ -213,12 +213,15 @@ describe('/agents/hierarchy', () => {
     expect(screen.getByText('INR 12500.00')).toBeTruthy()
   })
 
-  test('a CREDIT row shows its chips with D / W / CR for its direct parent; there is no Adjust credit', async () => {
+  test('a CREDIT row shows its chips and unsettled P/L with D / W for its direct parent; there is no Adjust credit', async () => {
     renderPage()
     const row = (await screen.findByText('Credit Partner')).closest('li') as HTMLElement
     expect(within(row).getByText('INR 65000.00')).toBeTruthy()
-    const refPnl = within(row).getByText('−INR 23000.00')
-    expect(refPnl.className).toContain('loss')
+    const pnl = within(row).getByText('−INR 23000.00')
+    expect(pnl.className).toContain('loss')
+    expect(within(row).getByText('Unsettled P/L')).toBeTruthy()
+    expect(within(row).queryByText('Ref P/L')).toBeNull()
+    expect(within(row).queryByRole('button', { name: /credit reference/i })).toBeNull()
     expect(within(row).getByRole('button', { name: 'Deposit chips to Credit Partner' })).toBeTruthy()
     expect(within(row).getByRole('button', { name: 'Withdraw chips from Credit Partner' })).toBeTruthy()
     for (const gone of [/% used/, /available/]) expect(within(row).queryByText(gone)).toBeNull()
@@ -235,11 +238,11 @@ describe('/agents/hierarchy', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View Credit Partner details' }))
     const dialog = await screen.findByRole('dialog', { name: 'Credit Partner' })
     const chips = (await within(dialog).findByRole('heading', { name: 'Chips' })).closest('section') as HTMLElement
-    for (const text of ['INR 100000.00', 'Balance', 'INR 65000.00', 'Downline balance', 'Exposure', 'INR 1500.00', '−INR 23000.00', 'Owes upline']) {
+    for (const text of ['Balance', 'INR 65000.00', 'Downline balance', 'Exposure', 'INR 1500.00', 'Unsettled P/L', '−INR 23000.00', 'Owes upline']) {
       expect(within(chips).getByText(text)).toBeTruthy()
     }
-    // The term, and the worded Credit reference action beside Deposit and Withdraw.
-    expect(within(chips).getAllByText('Credit reference')).toHaveLength(2)
+    // Owner 2026-12-13: no credit reference, as a figure or an action.
+    expect(within(chips).queryByText(/credit reference/i)).toBeNull()
     for (const gone of ['Credit limit', 'Credit used', 'Adjust credit']) expect(within(dialog).queryByText(gone)).toBeNull()
     expect(within(chips).getByRole('button', { name: 'Deposit chips to Credit Partner' })).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Open full agent profile' }))

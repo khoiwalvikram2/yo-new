@@ -13,8 +13,6 @@ export interface AgentListRow {
   parentAgentId?: string | null; parentAgent?: { id: string; username?: string | null } | null; levelIndex?: number | null
   tallyEnabled?: boolean; tallyDomains?: string[]; allowedDomains?: string[]; createdAt?: string
   sharingRates?: Array<{ domain: string; rate: number }>; commissionRates?: Array<{ domain: string; rate: number }>
-  /** A CREDIT agent's credit reference (the input name is creditLimit); its credit used/available are retired. */
-  creditLimit?: number | null
   /** A CREDIT agent's chips (spec 2026-11-02 §7 AgentAccount.chips), read beside the list (agentChips.ts). */
   chips?: ChipAccount | null
   stats?: AgentListStats | null; children?: AgentListRow[]
@@ -39,7 +37,7 @@ export function agentTree(roots: AgentListRow[], children: Record<string, AgentL
  * grandchild). An admin settles any agent but pays commission only to a top-level commission agent: one under
  * a commission parent is paid by that parent (paying it from the admin side paid it twice). Whitelabel admins
  * do not pay commission from the list. Only SHARING settles: a CREDIT agent's chips move by Deposit /
- * Withdraw, and settling with it is a D/W of its Ref P/L (spec 2026-11-02 decision 8, §6).
+ * Withdraw, and its unsettled P/L is settled in the Settlement Center (owner 2026-12-13).
  */
 export function agentRowMoneyActions(row: Pick<AgentListRow, 'schemeType' | 'parentAgentId'>, caller: { agentId?: string | null; isWhitelabelAdmin?: boolean }) {
   const directChild = !!caller.agentId && row.parentAgentId === caller.agentId
@@ -51,7 +49,7 @@ export function agentRowMoneyActions(row: Pick<AgentListRow, 'schemeType' | 'par
 
 /**
  * The agents of one scheme whose parent is not in the same list. Their figures already hold their
- * sub-agents' (turnover, P/L and pending cover the whole downline; an agent's downline balance and Ref P/L
+ * sub-agents' (turnover, P/L and pending cover the whole downline; an agent's downline balance and unsettled P/L
  * cover every chip beneath it), so network totals add up these agents only.
  */
 export function topLevelAgents<T extends { id: string; parentAgentId?: string | null }>(rows: readonly T[]): T[] {
@@ -63,7 +61,7 @@ export type AgentRowAction = 'settle' | 'pay' | 'reactivate' | 'chips' | 'view'
 /**
  * The one action a row puts in front; the rest live in its menu. Money that is due comes first,
  * then bringing a suspended agent back, then the scheme's routine action: a CREDIT agent's chips
- * (D / W / CR, offered where the caller is its direct parent).
+ * (D / W, offered where the caller is its direct parent).
  */
 export function agentPrimaryAction(row: Pick<AgentListRow, 'schemeType' | 'status' | 'stats'>,
   allowed: { settle: boolean; pay: boolean; hasPending: boolean; chips?: boolean }): AgentRowAction {

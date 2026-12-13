@@ -138,7 +138,7 @@ describe('createPlayerForAgent', () => {
     )
     assert.equal(inserts.length, 1)
     assert.equal(inserts[0].playerType, 'SHARING_AGENT_PLAYER')
-    assert.equal(inserts[0].creditLimit, '0')
+    assert.equal('creditLimit' in inserts[0], false, 'users.credit_limit is gone (migration 0028)')
   })
 
   it('ignores input.playerType AGENT_CREDIT from a COMMISSION agent', async () => {
@@ -162,7 +162,7 @@ describe('createPlayerForAgent', () => {
     assert.equal(row.casinoBetAllowed, false)
   })
 
-  it("a credit agent's own new player: the credit reference is only a figure, and opening chips lock the agent first on the creation transaction", async () => {
+  it("a credit agent's own new player: no credit reference, and opening chips lock the agent first on the creation transaction", async () => {
     useAgent('CREDIT', ['sports'])
     // The credit-limit model is gone (spec 2026-11-02 §4.4): no limit is drawn from the agent's credit line, and
     // AgentsRepo no longer has the credit-line writer (lockAndUpdateCredit) that did it.
@@ -170,8 +170,9 @@ describe('createPlayerForAgent', () => {
     const lock = mock.method(ChipRepo.prototype, 'lockAgent', async (tx: unknown, agentId: string) => {
       order.push('lock')
       assert.equal(tx, txSeen, 'the parent lock must run on the creation transaction')
-      return { id: agentId, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: null, chipBalance: 1000, creditLimit: 0, username: 'agent' } as any
+      return { id: agentId, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId: null, chipBalance: 1000, username: 'agent' } as any
     })
+    // A stray creditLimit (the GraphQL input no longer has the field) is ignored: there is no column to write.
     await assert.rejects(
       () => create(input({ playerType: 'WHITELABEL_CREDIT', creditLimit: 300, openingChips: 200 }), agentCtx('CREDIT', ['sports'])),
       /CAPTURED_INSERT/,
@@ -180,30 +181,29 @@ describe('createPlayerForAgent', () => {
     assert.equal(lock.mock.calls[0].arguments[1], AGENT_ID)
     assert.deepEqual(order, ['lock', 'insert'], 'the parent is locked before the player row is written')
     assert.equal(inserts[0].playerType, 'AGENT_CREDIT')
-    assert.equal(inserts[0].creditLimit, '300', 'credit_limit holds the credit reference')
+    assert.equal('creditLimit' in inserts[0], false, 'no credit reference on the insert')
     assert.equal(inserts[0].creditAvailable, '0', 'credit_available is retired with the credit-limit model')
     assert.equal(inserts[0].sportsBetAllowed, true)
     assert.equal(inserts[0].casinoBetAllowed, false)
   })
 
-  it('no opening chips: nothing is locked, and the player starts with its credit reference only', async () => {
+  it('no opening chips: nothing is locked, and the player starts with nothing', async () => {
     useAgent('CREDIT', ['sports'])
     const lock = mock.method(ChipRepo.prototype, 'lockAgent', async () => {
       throw new Error('LOCKED')
     })
-    await assert.rejects(() => create(input({ creditLimit: 500 }), agentCtx('CREDIT', ['sports'])), /CAPTURED_INSERT/)
+    await assert.rejects(() => create(input(), agentCtx('CREDIT', ['sports'])), /CAPTURED_INSERT/)
     assert.equal(lock.mock.callCount(), 0)
     assert.deepEqual(order, ['insert'])
-    assert.equal(inserts[0].creditLimit, '500')
+    assert.equal('creditLimit' in inserts[0], false)
   })
 
-  it("a sub-agent's player starts at 0: only that sub-agent sets its reference and deposits its chips", async () => {
+  it("a sub-agent's player starts at 0: only that sub-agent deposits its chips", async () => {
     useAgent('CREDIT', ['sports'])
     const SUB = '44444444-4444-4444-8444-444444444444'
     mock.method(AgentsRepo.prototype, 'getDescendantIds', async () => [AGENT_ID, SUB])
     const ctx = agentCtx('CREDIT', ['sports'])
     await assert.rejects(() => create(input({ agentId: SUB, openingChips: 50 }), ctx), /Opening chips must be 0 when creating a player for a sub-agent/)
-    await assert.rejects(() => create(input({ agentId: SUB, creditLimit: 50 }), ctx), /Credit reference must be 0 when creating a player for a sub-agent/)
     assert.equal(inserts.length, 0)
   })
 

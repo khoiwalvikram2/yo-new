@@ -76,8 +76,6 @@ function player(over: Record<string, unknown> = {}) {
     sportsBetAllowed: true,
     casinoBetAllowed: true,
     matkaBetAllowed: true,
-    creditLimit: '0',
-    creditUsed: '0',
     totalDeposits: '5000',
     depositCount: 3,
     totalWithdrawals: '1000',
@@ -206,6 +204,14 @@ describe('a player you can reach', () => {
     mount(player({ email: null, lastLoginAt: null }))
     await waitFor(() => assert.ok(screen.getByText('Ravi Kumar')))
     assert.ok(screen.getAllByText('—').length > 0)
+  })
+
+  test('a credit player has no credit reference: none is asked for and no Credit row shows', async () => {
+    // Owner 2026-12-13: the CREDIT scheme lost its credit reference (users.credit_limit is dropped).
+    assert.doesNotMatch(PLAYER.loc?.source.body ?? '', /creditLimit|creditUsed/)
+    mount(player({ playerType: 'AGENT_CREDIT' }))
+    await waitFor(() => assert.ok(screen.getByText('Ravi Kumar')))
+    assert.equal(screen.queryByText('Credit'), null)
   })
 })
 

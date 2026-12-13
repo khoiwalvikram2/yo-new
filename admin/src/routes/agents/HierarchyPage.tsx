@@ -12,7 +12,7 @@ import {
 } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import HierarchyTree from '@/modules/agents/components/HierarchyTree'
-import { ChipActions, chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { ChipActions, chipTone, signedChips, unsettledPnlNote, useChipFormat, type ChipAccount } from '@/modules/chips'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useProductsOn } from '@/shared/core/moduleAccessStore'
@@ -61,12 +61,11 @@ export const AGENT_DETAILS_QUERY = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
       }
@@ -99,12 +98,11 @@ export const AGENT_TREE_QUERY = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
       }
@@ -191,9 +189,10 @@ export function HierarchyPageContent() {
   // A product switched off for the whitelabel has no GGR figure of its own; the total stays (owner 2026-12-10).
   const productsOn = useProductsOn()
   const selectedChips = selectedAgent?.schemeType === 'CREDIT' ? selectedAgent.chips ?? null : null
-  const selectedRefTone = selectedChips ? chipTone(selectedChips.refPnl) : undefined
+  const selectedPnl = selectedChips?.unsettledPnl ?? null
+  const selectedPnlTone = selectedPnl !== null ? chipTone(selectedPnl) : undefined
   const chipFormat = useChipFormat(selectedChips?.currency)
-  // After chips moved (D / W / CR on a row or in the drawer): read the tree and the open agent again.
+  // After chips moved (D / W on a row or in the drawer): read the tree and the open agent again.
   const chipsChanged = () => {
     void refetchTree().catch(() => { /* the tree shows its own failure */ })
     if (selectedAgentId) void refetchDetails().catch(() => { /* the drawer shows its own failure */ })
@@ -370,24 +369,23 @@ export function HierarchyPageContent() {
                   <>
                     <DescriptionList
                       items={[
-                        { term: 'Credit reference', value: chipFormat(selectedChips.creditReference) },
                         { term: 'Balance', value: chipFormat(selectedChips.balance) },
                         { term: 'Downline balance', value: chipFormat(selectedChips.downlineBalance) },
                         { term: 'Exposure', value: chipFormat(selectedChips.exposure) },
                         {
-                          term: 'Ref P/L',
-                          value: (
-                            <span className={styles.refPnl}>
-                              <strong className={selectedRefTone === 'gain' ? styles.gain : selectedRefTone === 'loss' ? styles.loss : undefined}>
-                                {signedChips(selectedChips.refPnl, chipFormat)}
+                          term: 'Unsettled P/L',
+                          value: selectedPnl === null ? '—' : (
+                            <span className={styles.unsettledPnl}>
+                              <strong className={selectedPnlTone === 'gain' ? styles.gain : selectedPnlTone === 'loss' ? styles.loss : undefined}>
+                                {signedChips(selectedPnl, chipFormat)}
                               </strong>
-                              <span>{refPnlNote(selectedChips.refPnl)}</span>
+                              <span>{unsettledPnlNote(selectedPnl)}</span>
                             </span>
                           ),
                         },
                       ]}
                     />
-                    {/* Deposit / Withdraw / Credit reference for its direct parent only (ChipActions checks it). */}
+                    {/* Deposit / Withdraw for its direct parent only (ChipActions checks it). */}
                     <ChipActions account={selectedChips} variant="full" onDone={chipsChanged} />
                   </>
                 ) : (

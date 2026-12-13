@@ -34,12 +34,10 @@ const account = (id: string): ChipAccount => ({
 	parentAgentId: null,
 	playerType: 'WHITELABEL_CREDIT',
 	currency: 'INR',
-	creditReference: 1000,
 	balance: 250,
 	exposure: 0,
 	available: 250,
 	downlineBalance: 0,
-	refPnl: -750,
 	downlineCount: 0,
 })
 const chipsOf = (user: Record<string, unknown>, ctx: unknown) => (commonResolvers.User as any).chips(user, {}, ctx)

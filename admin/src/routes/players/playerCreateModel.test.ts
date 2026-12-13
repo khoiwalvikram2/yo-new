@@ -58,43 +58,42 @@ describe('player create contracts', () => {
     assert.equal(phoneAvailabilityValue('9876543210', '91'), '+919876543210')
     assert.equal(phoneAvailabilityValue('919876543210', '91'), '919876543210')
   })
-  test('admin credit players carry their agent and credit reference, and never a VIP tier', () => {
+  // Owner 2026-12-13: no credit reference. A credit player's input carries none (no creditLimit / creditReference).
+  test('admin credit players carry their agent, no credit reference and never a VIP tier', () => {
     const value = { ...playerCreateValues(), ...filled, playerType: 'AGENT_CREDIT', agentId: 'credit-1', vipTier: 'silver' }
+    assert.equal('creditLimit' in value, false, 'the form holds no credit reference')
     const input = adminPlayerInput(value)
-    assert.equal(input.agentId, 'credit-1'); assert.equal(input.creditLimit, 0); assert.equal(input.vipTierId, undefined)
-    // A credit limit entered by the admin is sent; a regular player never carries one.
-    assert.equal(adminPlayerInput({ ...value, creditLimit: 750 }).creditLimit, 750)
-    assert.equal(adminPlayerInput({ ...value, playerType: 'WHITELABEL_CREDIT', agentId: '', creditLimit: 300 }).creditLimit, 300)
-    assert.equal(adminPlayerInput({ ...value, playerType: 'REGULAR', creditLimit: 750 }).creditLimit, undefined)
+    assert.equal(input.agentId, 'credit-1'); assert.equal(input.vipTierId, undefined)
+    assert.equal('creditLimit' in JSON.parse(JSON.stringify(input)), false); assert.equal('creditReference' in input, false)
+    assert.equal('creditLimit' in JSON.parse(JSON.stringify(adminPlayerInput({ ...value, playerType: 'WHITELABEL_CREDIT', agentId: '' }))), false)
     assert.equal(adminPlayerInput({ ...value, playerType: 'REGULAR' }).agentId, undefined)
-    assert.equal(playerCreateSchema(false).safeParse({ ...value, creditLimit: -5 }).success, false)
     // An agent's player needs its agent.
     assert.equal(playerCreateSchema(false).safeParse({ ...value, agentId: '' }).error?.issues.find((issue) => issue.path[0] === 'agentId')?.message, 'Please select an agent')
   })
   test('the agent input carries no type, currency, bonus or limit: the server derives them from the owning agent', () => {
     const value = { ...playerCreateValues(null, 'CREDIT'), ...filled }
     assert.equal(playerCreateSchema(true).safeParse(value).success, true)
-    assert.deepEqual(JSON.parse(JSON.stringify(agentPlayerInput(value, { id: 'a', schemeType: 'CREDIT' }))), { username: 'alice99', password: 'fake-pass-1', name: 'Alice', agentId: 'a', creditLimit: 0 })
+    assert.deepEqual(JSON.parse(JSON.stringify(agentPlayerInput(value, { id: 'a', schemeType: 'CREDIT' }))), { username: 'alice99', password: 'fake-pass-1', name: 'Alice', agentId: 'a' })
     assert.deepEqual(JSON.parse(JSON.stringify(agentPlayerInput(value, { id: 'a', schemeType: 'COMMISSION' }))), { username: 'alice99', password: 'fake-pass-1', name: 'Alice', phone: '9876543210', agentId: 'a' })
   })
-  test('credit players carry a credit reference and opening chips; opening chips are sent only above 0', () => {
-    const admin = { ...playerCreateValues(), ...filled, playerType: 'WHITELABEL_CREDIT', creditLimit: 1000, openingChips: 400 }
+  test('credit players carry opening chips (no credit reference); opening chips are sent only above 0', () => {
+    const admin = { ...playerCreateValues(), ...filled, playerType: 'WHITELABEL_CREDIT', openingChips: 400 }
     const input = adminPlayerInput(admin)
-    assert.equal(input.creditLimit, 1000); assert.equal(input.openingChips, 400)
+    assert.equal(input.openingChips, 400)
     assert.equal('openingChips' in adminPlayerInput({ ...admin, openingChips: 0 }), false)
     assert.equal('openingChips' in adminPlayerInput({ ...admin, playerType: 'REGULAR' }), false)
     // An agent credit player under its chosen CREDIT agent gets both, its chips from that agent (owner decision 2026-11-04).
     const agentCredit = adminPlayerInput({ ...admin, playerType: 'AGENT_CREDIT', agentId: 'credit-1' })
-    assert.equal(agentCredit.agentId, 'credit-1'); assert.equal(agentCredit.creditLimit, 1000); assert.equal(agentCredit.openingChips, 400)
+    assert.equal(agentCredit.agentId, 'credit-1'); assert.equal(agentCredit.openingChips, 400)
     // A sharing or commission agent's player is no credit player: neither is sent.
     const sharing = adminPlayerInput({ ...admin, playerType: 'SHARING_AGENT_PLAYER', agentId: 'sharing-1' })
-    assert.equal(sharing.creditLimit, undefined); assert.equal('openingChips' in sharing, false)
+    assert.equal('openingChips' in sharing, false)
     // A CREDIT agent gives them to its own player; a sub-agent's player starts at zero.
-    const agentValue = { ...playerCreateValues(null, 'CREDIT'), ...filled, creditLimit: 2000, openingChips: 500 }
+    const agentValue = { ...playerCreateValues(null, 'CREDIT'), ...filled, openingChips: 500 }
     const own = agentPlayerInput(agentValue, { id: 'a', schemeType: 'CREDIT' })
-    assert.equal(own.creditLimit, 2000); assert.equal(own.openingChips, 500)
+    assert.equal(own.openingChips, 500); assert.equal('creditLimit' in own, false)
     const forSub = agentPlayerInput({ ...agentValue, targetAgentId: 'sub-1' }, { id: 'a', schemeType: 'CREDIT' })
-    assert.equal(forSub.agentId, 'sub-1'); assert.equal(forSub.creditLimit, 0); assert.equal('openingChips' in forSub, false)
+    assert.equal(forSub.agentId, 'sub-1'); assert.equal('creditLimit' in forSub, false); assert.equal('openingChips' in forSub, false)
     assert.equal('openingChips' in agentPlayerInput(agentValue, { id: 'a', schemeType: 'SHARING' }), false)
   })
   test('opening chips cannot exceed the parent\'s free chips when they are known', () => {

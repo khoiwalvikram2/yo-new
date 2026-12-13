@@ -10,7 +10,7 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { notify } from '@/shared/services/notification'
-import { ChipActions, chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { ChipActions, useChipFormat, type ChipAccount } from '@/modules/chips'
 import { BalanceAdjustmentModal } from '@/routes/players/components/BalanceAdjustmentModal'
 import { MovePlayerToAgentModal } from '@/routes/players/components/MovePlayerToAgentModal'
 import { Avatar } from '@/ui/components/Avatar'
@@ -59,7 +59,8 @@ const AGENT_PROFILE_QUERY = gql`
 
 /**
  * The profile's head (2026-10-28 redesign): who the player is, what can be done to them, and their wallets. A
- * credit player's strip is its chips (spec 2026-11-02 §2): balance, exposure, credit reference and Ref P/L.
+ * credit player's strip is its chips (spec 2026-11-02 §2): balance, exposure and available (owner 2026-12-13: no
+ * credit reference).
  */
 export function SummaryHeader({ profile, chipAccount = null, chipLoading = false, onRefetch, onTabChange }: {
   profile: PlayerProfile
@@ -130,14 +131,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
     ? [
         { label: 'Balance', value: chip(chipAccount?.balance) },
         { label: 'Exposure', value: chip(chipAccount?.exposure) },
-        { label: 'Credit Reference', value: chip(chipAccount?.creditReference) },
-        {
-          label: 'Ref P/L',
-          value: canViewCredit && chipAccount ? signedChips(chipAccount.refPnl, formatChips) : chip(undefined),
-          tone: canViewCredit && chipAccount ? chipTone(chipAccount.refPnl) : undefined,
-          // The words line is kept while the figures load, so the strip does not grow when they land.
-          note: !canViewCredit ? undefined : chipAccount ? refPnlNote(chipAccount.refPnl) : ' ',
-        },
+        { label: 'Available', value: chip(chipAccount?.available) },
       ]
     : [
         { label: 'Balance', value: money(profile.wallet?.balance, canViewWallet) },
@@ -146,7 +140,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
         ...(referralsOn ? [{ label: 'Referral Bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }] : []),
       ]
   // The actions sit on the page title's row (its right side was empty); the card below is the player itself.
-  // Deposit / Withdraw chips and the credit reference render for the player's direct parent only (its agent,
+  // Deposit / Withdraw chips render for the player's direct parent only (its agent,
   // or an admin for a whitelabel credit player), behind the permission the chip moves demand.
   const actions = <><RBACGuard required={[{ domain: 'players.profile', actions: ['update'] }]}>
       <Menu trigger={<Button><span className={styles.menuLabel}>Player actions<IconChevronDown size={16} stroke={strokeFor(16)} aria-hidden /></span></Button>}>

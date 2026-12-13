@@ -17,7 +17,7 @@ import { assertModuleOn, getModulesOff } from '@src/domains/common/moduleAccess.
 import { ensureActorMayGrantPermissions, ensureMayUseRoleName } from '@/domains/rbac/services/rbacService.js'
 import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
 import { resolveOwningAgentForCreate, refuseAgentCallerForAdminCreate } from '@src/domains/users/resolvers/createPlayerRules.js'
-import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf, openingChipsRestrictedUplineRefusal } from '@src/domains/agents/services/openingChips.js'
+import { creatorActorOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf, openingChipsRestrictedUplineRefusal } from '@src/domains/agents/services/openingChips.js'
 import { ChipRepo } from '@src/repos/agents/ChipRepo.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
 import { bettingFlagsFromAgentDomains, bettingFlagsFromWhitelabelGames, newPlayerDomainFlags, playerCreatedMessage, withinWhitelabelGames, type DomainFlags } from '@src/domains/players/resolvers/agentPlayerCreation.js'
@@ -984,9 +984,7 @@ export const usersMutationResolvers = {
 
     // ========== CREDIT PLAYER RESTRICTIONS (Backend Enforcement) ==========
     if (isCreditPlayer) {
-      // 1. The credit reference: the figure the player's Ref P/L is measured against. It gates nothing and
-      // moves no chips, so 0 (the create form's default) is as valid as any other value.
-      input.creditLimit = creditReferenceOf(input.creditLimit)
+      // 1. There is no credit reference (owner 2026-12-13, migration 0028): a credit player gets opening chips only.
 
       // 2. Agent ID validation
       if (playerType === 'AGENT_CREDIT') {
@@ -1166,10 +1164,7 @@ export const usersMutationResolvers = {
     const finalAgentId = agentIdFromReferral || ((playerType === 'AGENT_CREDIT' || playerType === 'SHARING_AGENT_PLAYER' || playerType === 'COMMISSION_AGENT_PLAYER') ? input.agentId : (playerType === 'WHITELABEL_CREDIT' ? null : null))
     const finalIsCreditPlayer = finalPlayerType === 'AGENT_CREDIT' || finalPlayerType === 'WHITELABEL_CREDIT'
 
-    // The credit reference, after referral processing (a referral never makes a credit player, but the final
-    // type is the one that counts). 0 is valid for both credit types.
-    const creditLimitValue = finalIsCreditPlayer ? creditReferenceOf(input.creditLimit) : 0
-    if (finalIsCreditPlayer) input.creditLimit = creditLimitValue
+    // After referral processing: a referral never makes a credit player, but the final type is the one that counts.
     if (openingChips > 0 && !finalIsCreditPlayer) {
       throw new Error('Opening chips can only be given to credit players')
     }
@@ -1241,9 +1236,8 @@ export const usersMutationResolvers = {
         // Use referral-based playerType and agentId if available, otherwise use input values
         playerType: finalPlayerType,
         agentId: finalAgentId,
-        // credit_limit is the credit reference; credit_used and credit_available are retired with the
-        // credit-limit model (a credit player's chips are its wallet's cash), as migration 0019 left them.
-        creditLimit: finalIsCreditPlayer ? creditLimitValue : null,
+        // credit_used and credit_available are retired with the credit-limit model (a credit player's chips are its
+        // wallet's cash), as migration 0019 left them.
         creditUsed: finalIsCreditPlayer ? 0 : null,
         creditAvailable: finalIsCreditPlayer ? 0 : null,
         limits: {
@@ -1263,8 +1257,7 @@ export const usersMutationResolvers = {
       // The owning agent is finalAgentId (same agentId passed to createPlayerDb above).
       if (finalPlayerType === 'AGENT_CREDIT' && finalAgentId) {
         const { agentPlayerCredits } = await import('@shared/db/schema.js')
-        // The agent's per-player mirror has no figures on chips: the reference is kept, the rest is 0, as
-        // migration 0019 left every existing row.
+        // The agent's per-player mirror (the retired credit-limit model) has no figures on chips: every figure is 0.
         // Cast to any: drizzle cross-package table typing produces a spurious
         // PgTable<TableConfig> mismatch here (same as the vip_members inserts in this
         // file). Runtime behavior is unaffected.
@@ -1273,7 +1266,7 @@ export const usersMutationResolvers = {
           .values({
             agentId: finalAgentId,
             playerId: row.id,
-            creditLimit: String(creditLimitValue),
+            creditLimit: '0',
             currentBalance: '0',
             openExposure: '0',
             creditUsed: '0',
@@ -1318,9 +1311,9 @@ export const usersMutationResolvers = {
         agentId: finalAgentId ?? null,
         playerType: finalPlayerType,
         ...(!finalIsCreditPlayer && initialBalance > 0 ? { initialBalance } : {}),
-        // A credit player's credit reference and opening chips, as the agent path records them, with where the
-        // chips came from (its agent, or the whitelabel pool) and the credit_chip_ledger transfer that booked them.
-        ...(finalIsCreditPlayer ? { creditLimit: creditLimitValue, openingChips: opensWithChips ? openingChips : null } : {}),
+        // A credit player's opening chips, as the agent path records them, with where the chips came from (its
+        // agent, or the whitelabel pool) and the credit_chip_ledger transfer that booked them.
+        ...(finalIsCreditPlayer ? { openingChips: opensWithChips ? openingChips : null } : {}),
         ...(opensWithChips ? { openingChipsFrom: openingParentAgentId ?? 'whitelabel', openingChipsTransferId: openingTransferId } : {}),
       },
     }).catch(() => {})

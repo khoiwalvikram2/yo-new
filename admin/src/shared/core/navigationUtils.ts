@@ -208,17 +208,16 @@ export function getAgentNavigation(
 			label: 'Finance',
 			icon: 'fa-solid fa-landmark',
 			// A CREDIT agent's finance is its Chips page (/agent/credit): its balance, its downline with Deposit /
-			// Withdraw, and its chip statement (spec 2026-11-02 §8). It has no Settlement Center: CREDIT settles
-			// nothing since then, its Ref P/L is settled by a Deposit / Withdraw (spec §6).
-			items: agent.schemeType === 'CREDIT' ? [
-				{
+			// Withdraw, and its chip statement (spec 2026-11-02 §8); and, since 2026-12-13 (owner), the Settlement
+			// Center too, where it settles its direct CREDIT sub-agents' P/L (chips still move only by D / W).
+			items: [
+				...(agent.schemeType === 'CREDIT' ? [{
 					key: 'credit',
 					to: '/agent/credit',
 					icon: 'fa-solid fa-coins',
 					label: 'Chips',
 					subtitle: 'Deposit & Withdraw',
-				},
-			] : [
+				}] : []),
 				{
 					key: 'settlements',
 					to: '/settlement',

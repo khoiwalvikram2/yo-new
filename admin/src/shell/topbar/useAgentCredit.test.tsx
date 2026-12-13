@@ -13,7 +13,7 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { agentSession, chipAccountFixture, chipServer, type ChipHandler, type ChipServer } from '@/modules/chips/chipTestKit'
 import { useAgentCredit } from './useAgentCredit'
 
-const ME = chipAccountFixture({ id: 'agent-1', creditReference: 100000, balance: 95000, available: 95000, downlineBalance: 9700, refPnl: 4700 })
+const ME = chipAccountFixture({ id: 'agent-1', balance: 95000, available: 95000, downlineBalance: 9700, unsettledPnl: 4700 })
 const servers: ChipServer[] = []
 
 function mount(handlers: Record<string, ChipHandler>) {
@@ -38,7 +38,7 @@ describe('useAgentCredit', () => {
     assert.deepEqual(result.current, {
       visible: true,
       loading: false,
-      chips: { currency: 'INR', balance: 95000, downlineBalance: 9700, creditReference: 100000, refPnl: 4700 },
+      chips: { currency: 'INR', balance: 95000, downlineBalance: 9700, unsettledPnl: 4700 },
     })
     assert.equal(server.callsOf('MyChipAccount').length, 1)
     assert.ok(server.calls.every((call) => !/AgentCredit/.test(call.operationName)), 'no credit-limit read or subscription')

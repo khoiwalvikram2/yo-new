@@ -85,7 +85,7 @@ async function transferRows(transferId: string): Promise<any[]> {
   return q(db, sql`
     SELECT account_type::text AS account_type, account_id, counterparty_type::text AS counterparty_type, counterparty_id,
       kind::text AS kind, amount::float8 AS amount, balance_before::float8 AS before, balance_after::float8 AS after,
-      credit_reference_before::float8 AS cr_before, credit_reference_after::float8 AS cr_after, remark, created_by, created_by_type
+      remark, created_by, created_by_type
     FROM credit_chip_ledger WHERE transfer_id = ${transferId}::uuid AND tenant_id = ${T}
     ORDER BY account_type`)
 }
@@ -275,44 +275,34 @@ describe('ChipService against the database', { skip: !hasDb }, () => {
     assert.deepEqual([wl.direction, wl.category, wl.before, wl.after], ['debit', 'chip_withdraw', 300, 0])
   })
 
-  it('credit reference: set by the direct parent only, one CREDIT_REFERENCE row, no chips move', async () => {
-    const acc = await svc.setCreditReference(admin(), { accountType: 'AGENT', accountId: ag.A, creditReference: 10000, remark: 'line' })
-    assert.equal(acc.creditReference, 10000)
+  it('there is no credit reference (migration 0028): no setter, no CR columns, no CREDIT_REFERENCE rows', async () => {
+    assert.equal(typeof (svc as any).setCreditReference, 'undefined')
+    const columns = await q(db, sql`
+      SELECT table_name, column_name FROM information_schema.columns
+      WHERE table_schema = current_schema() AND ((table_name IN ('agents', 'users') AND column_name = 'credit_limit')
+        OR (table_name = 'credit_chip_ledger' AND column_name LIKE 'credit_reference%'))`)
+    assert.deepEqual(columns, [])
+    const [n] = await q(db, sql`SELECT COUNT(*)::int AS n FROM credit_chip_ledger WHERE tenant_id = ${T} AND kind = 'CREDIT_REFERENCE'`)
+    assert.equal(n.n, 0)
     assert.equal(await chips(ag.A), 6000)
-    const [row] = await q(db, sql`
-      SELECT kind::text AS kind, amount::float8 AS amount, balance_before::float8 AS before, balance_after::float8 AS after,
-        credit_reference_before::float8 AS cr_before, credit_reference_after::float8 AS cr_after, counterparty_type::text AS cp
-      FROM credit_chip_ledger WHERE tenant_id = ${T} AND account_id = ${ag.A} AND kind = 'CREDIT_REFERENCE'`)
-    assert.deepEqual([row.kind, row.amount, row.before, row.after, row.cr_before, row.cr_after, row.cp], ['CREDIT_REFERENCE', 0, 6000, 6000, 0, 10000, 'whitelabel'])
-
-    await svc.setCreditReference(agent(ag.B), { accountType: 'PLAYER', accountId: String(pl.pB), creditReference: 750 })
-    const [pb] = await q(db, sql`SELECT credit_limit::float8 AS cr FROM users WHERE id = ${pl.pB}`)
-    assert.equal(pb.cr, 750)
-    await assert.rejects(
-      svc.setCreditReference(agent(ag.A), { accountType: 'AGENT', accountId: ag.C, creditReference: 1 }),
-      code('NOT_DIRECT_PARENT')
-    )
-    await assert.rejects(
-      svc.setCreditReference(agent(ag.A), { accountType: 'AGENT', accountId: ag.B, creditReference: -1 }),
-      code('INVALID_INPUT', 'Credit reference cannot be negative')
-    )
   })
 
   it('figures sum the whole subtree through the closure table (3 levels)', async () => {
     const a = await svc.getAccount(admin(), 'AGENT', ag.A)
     // Downline of A: B 2500 + C 1300 + D 0 chips, plus pC 200 cash (pA, pB 0). Exposure: pC 200.
     assert.deepEqual(
-      a && [a.balance, a.downlineBalance, a.exposure, a.available, a.creditReference, a.refPnl, a.downlineCount],
-      [6000, 4000, 200, 6000, 10000, 0, 3]
+      a && [a.balance, a.downlineBalance, a.exposure, a.available, a.downlineCount],
+      [6000, 4000, 200, 6000, 3]
     )
+    assert.equal(a && ('creditReference' in a || 'refPnl' in a), false, 'no credit reference or Ref P/L on an account')
     const b = await svc.getAccount(agent(ag.A), 'AGENT', ag.B)
-    assert.deepEqual(b && [b.balance, b.downlineBalance, b.exposure, b.refPnl, b.downlineCount, b.parentAgentId], [2500, 1500, 200, 4000, 2, ag.A])
+    assert.deepEqual(b && [b.balance, b.downlineBalance, b.exposure, b.downlineCount, b.parentAgentId], [2500, 1500, 200, 2, ag.A])
     const c = await svc.getAccount(agent(ag.B), 'AGENT', ag.C)
     assert.deepEqual(c && [c.balance, c.downlineBalance, c.exposure, c.downlineCount], [1300, 200, 200, 1])
     const pc = await svc.getAccount(agent(ag.A), 'PLAYER', String(pl.pC))
     assert.deepEqual(
-      pc && [pc.balance, pc.exposure, pc.available, pc.downlineBalance, pc.refPnl, pc.playerType, pc.parentAgentId, pc.downlineCount],
-      [200, 200, 0, 0, 200, 'AGENT_CREDIT', ag.C, 0]
+      pc && [pc.balance, pc.exposure, pc.available, pc.downlineBalance, pc.playerType, pc.parentAgentId, pc.downlineCount],
+      [200, 200, 0, 0, 'AGENT_CREDIT', ag.C, 0]
     )
     // Every chip the pool gave is somewhere in A's tree.
     assert.equal((await poolAvailable()) + a!.balance + a!.downlineBalance, POOL)
@@ -560,10 +550,6 @@ describe('ChipService against the database', { skip: !hasDb }, () => {
         tags.push('write:new-wallet')
         return super.createPlayerWallet(tx, playerId, tenant, currency)
       }
-      async setAgentCreditReference(tx: any, agentId: string, value: number) {
-        tags.push(`write:credit-reference:${agentId}`)
-        return super.setAgentCreditReference(tx, agentId, value)
-      }
     }
     const pool = chipModule.whitelabelPoolPort
     const recordingPool = {
@@ -612,11 +598,6 @@ describe('ChipService against the database', { skip: !hasDb }, () => {
         ['lock:pool', `lock:users:${pW}`, `lock:wallet:${pW}`, 'write:pool', 'write:wallet']
       )
     }
-    await expectOrder(
-      'agent → sub-agent credit reference',
-      () => recorded.setCreditReference(agent(A), { accountType: 'AGENT', accountId: D, creditReference: 100 }),
-      [`lock:agent:${A}`, `lock:agent:${D}`, `write:credit-reference:${D}`]
-    )
 
     const end = [await chips(ag.A), await chips(ag.D), (await wallet(pl.pA))?.cash, (await wallet(pl.pW))?.cash, await poolAvailable()]
     assert.deepEqual(end, start, 'each deposit was undone by its withdrawal')

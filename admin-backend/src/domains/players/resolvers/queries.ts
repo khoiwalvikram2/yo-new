@@ -424,7 +424,6 @@ export const playersQueryResolvers = {
       access: playerAccess(user),
       playerType: user.playerType || null,
       agentId: user.agentId ? String(user.agentId) : null,
-      creditLimit: user.creditLimit ? Number(user.creditLimit) : null,
       creditUsed: user.creditUsed ? Number(user.creditUsed) : null,
       creditAvailable: user.creditAvailable ? Number(user.creditAvailable) : null,
       referredBy: await (async () => {

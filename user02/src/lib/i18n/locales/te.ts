@@ -292,8 +292,6 @@ export const te = {
       choose: "వాలెట్ ఎంచుకోండి",
       switchHint: "నిధులు ఎక్కడ ఉపయోగించాలో మార్చండి",
       exposure: "ఎక్స్పోజర్",
-      creditReference: "క్రెడిట్ రిఫరెన్స్",
-      refPnl: "రెఫ్ P/L",
       chipsManagedByAgent: "చిప్స్‌ను మీ ఏజెంట్ నిర్వహిస్తారు",
     },
     settings: {

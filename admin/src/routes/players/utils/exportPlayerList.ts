@@ -8,8 +8,6 @@ import { playerExportKeyOn } from '../playersSearchModel'
 /** A list row; a credit player carries its chips account (spec 2026-11-02 §7). */
 type PlayerWithStats = Player & { stats?: any; chips?: ChipAccount | null }
 
-const isCreditRow = (p: PlayerWithStats) => p.playerType === 'AGENT_CREDIT' || p.playerType === 'WHITELABEL_CREDIT'
-
 const COLORS = {
   titleBg: '4F46E5',
   titleFont: 'FFFFFF',
@@ -82,9 +80,6 @@ const ALL_COLUMNS: ColDef[] = [
   { header: 'Balance', key: 'balance', width: 14, getter: (p) => p.wallet?.balance != null ? Number(p.wallet.balance) : null },
   { header: 'Bonus', key: 'bonus', width: 14, getter: (p) => p.wallet?.bonus != null ? Number(p.wallet.bonus) : null },
   { header: 'Exposure', key: 'exposure', width: 14, getter: (p) => p.wallet?.exposure != null ? Number(p.wallet.exposure) : null },
-  // Credit players are on chips: their Balance and Exposure above are their chips; these two are theirs only.
-  { header: 'Credit Reference', key: 'creditReference', width: 16, getter: (p) => !isCreditRow(p) ? null : p.chips ? Number(p.chips.creditReference) : p.creditLimit != null ? Number(p.creditLimit) : null },
-  { header: 'Ref P/L', key: 'refPnl', width: 14, getter: (p) => isCreditRow(p) && p.chips ? Number(p.chips.refPnl) : null },
   { header: 'Total Deposits', key: 'deposits', width: 16, getter: (p) => p.stats?.totalDeposits != null ? Number(p.stats.totalDeposits) : null },
   { header: 'Total Withdrawals', key: 'withdrawals', width: 18, getter: (p) => p.stats?.totalWithdrawals != null ? Number(p.stats.totalWithdrawals) : null },
   { header: 'GGR', key: 'ggr', width: 14, getter: (p) => p.stats?.ggr != null ? Number(p.stats.ggr) : null },
@@ -98,7 +93,7 @@ const ALL_COLUMNS: ColDef[] = [
 
 // Columns that contain numeric amounts (for right-align)
 const AMOUNT_COL_KEYS = new Set([
-  'balance', 'bonus', 'exposure', 'creditReference', 'refPnl',
+  'balance', 'bonus', 'exposure',
   'deposits', 'withdrawals', 'ggr', 'pl', 'betCount', 'turnover', 'commission',
 ])
 
@@ -187,13 +182,6 @@ export async function exportPlayerListToExcel(players: PlayerWithStats[], totalC
 
       // GGR coloring
       if (key === 'ggr') {
-        const val = typeof cell.value === 'number' ? cell.value : null
-        if (val != null && val > 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.positiveFont } }
-        else if (val != null && val < 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.negativeFont } }
-      }
-
-      // Ref P/L — green when the upline owes the player, red when the player owes the upline
-      if (key === 'refPnl') {
         const val = typeof cell.value === 'number' ? cell.value : null
         if (val != null && val > 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.positiveFont } }
         else if (val != null && val < 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.negativeFont } }

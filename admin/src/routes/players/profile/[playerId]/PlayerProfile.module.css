@@ -82,8 +82,8 @@
 .walletLabel { color: var(--ink-3); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .walletValue { margin: 0; color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.2; }
 .walletNote { margin: 0; color: var(--ink-3); font-size: 12px; }
-/* A credit player's Ref P/L (spec 2026-11-02 §2): the upline owes it in green, it owes the upline in rose, as
-   the chips module colours them (the owner's colour pass: colour on text only). */
+/* A signed wallet figure: in green or rose, as the chips module colours them (the owner's colour pass: colour on
+   text only). */
 .walletValue.gain { color: var(--viz-green, var(--pos-ink)); }
 .walletValue.loss { color: var(--viz-rose, var(--neg-ink)); }
 

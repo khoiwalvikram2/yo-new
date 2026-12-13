@@ -210,16 +210,13 @@ html.dark .nova-shell-matchbook .nova-panel-links > [data-tone='cyan'] { --tone:
 html.dark .nova-shell-matchbook .nova-panel-links > [data-tone='amber'] { --tone: #FBBF24; }
 .nova-shell-matchbook .nova-panel-links > .nova-panel-group { margin: 6px 0 0; color: var(--mb-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .nova-shell-matchbook .nova-panel-links > .nova-panel-divider { margin: 4px 0; border: 0; border-top: 1px solid var(--mb-line); }
-/* A credit player's wallet group (D/W chips, AccountLinks): the credit reference and Ref P/L in one box shaped like the
-   rows, then the note that their agent manages their chips. Ref P/L colours its text only: green when the upline owes
-   the player, red when the player owes the upline. */
+/* A credit player's wallet group (D/W chips, AccountLinks): Balance, Exposure and Available in one box shaped like the
+   rows, then the note that their agent manages their chips. */
 .nova-shell-matchbook .nova-panel-links > .nova-panel-chips { display: grid; margin: 0; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-drawer-row); }
 .nova-shell-matchbook .nova-panel-chips > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 14px; }
 .nova-shell-matchbook .nova-panel-chips > div + div { border-top: 1px solid var(--mb-line); }
 .nova-shell-matchbook .nova-panel-chips dt { color: var(--mb-muted); font-size: 13px; font-weight: 500; }
 .nova-shell-matchbook .nova-panel-chips dd { margin: 0; color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.nova-shell-matchbook .nova-panel-chips dd.is-up { color: var(--mb-green); }
-.nova-shell-matchbook .nova-panel-chips dd.is-down { color: var(--mb-error); }
 .nova-shell-matchbook .nova-panel-links > .nova-panel-note { margin: 0; font-size: 13px; line-height: 1.5; }
 .nova-shell-matchbook .nova-panel .nova-button { border-radius: var(--ui-radius); }
 .nova-shell-matchbook .nova-panel :is(.nova-muted, p) { color: var(--mb-muted); }

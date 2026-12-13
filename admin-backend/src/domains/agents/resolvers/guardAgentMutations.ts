@@ -61,7 +61,6 @@ export const AGENT_MUTATION_PERMISSIONS: Record<string, [string, string][]> = {
   // and from this map.
   depositChips: [['agents.credit', 'update']],
   withdrawChips: [['agents.credit', 'update']],
-  setCreditReference: [['agents.credit', 'update']],
 
   // Either the finance route or the agent's own downline route.
   settleAgent: SETTLEMENT,

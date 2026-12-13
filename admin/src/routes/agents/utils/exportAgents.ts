@@ -119,10 +119,9 @@ const COLUMNS = [
   { header: 'Sharing Rates', key: 'sharingRates', width: 28 },
   // A CREDIT agent's chips (spec 2026-11-02 §2), from the list's chips read; empty for the other schemes. The
   // old Settlement column (the retired settlement balance) is gone: Pending Settlement below covers SHARING.
-  { header: 'Credit Reference', key: 'creditReference', width: 16 },
   { header: 'Chip Balance', key: 'chipBalance', width: 14 },
   { header: 'Downline Balance', key: 'downlineBalance', width: 16 },
-  { header: 'Ref P/L', key: 'refPnl', width: 14 },
+  { header: 'Unsettled P/L', key: 'unsettledPnl', width: 14 },
   { header: 'Active Players', key: 'activePlayers', width: 14 },
   { header: 'Total Deposits', key: 'deposits', width: 16 },
   { header: 'Total Withdrawals', key: 'withdrawals', width: 18 },
@@ -138,7 +137,7 @@ const COLUMNS = [
 ]
 
 const AMOUNT_COLS = new Set([
-  'creditReference', 'chipBalance', 'downlineBalance', 'refPnl',
+  'chipBalance', 'downlineBalance', 'unsettledPnl',
   'deposits', 'withdrawals', 'ggr', 'pl', 'turnover',
   'commissionEarned', 'pendingSettlement', 'totalSettled',
 ])
@@ -206,10 +205,9 @@ export async function exportAgentsToExcel(agents: AgentItem[], totalCount: numbe
       Array.isArray(agent.allowedDomains) ? filterProductsOn(agent.allowedDomains).join(', ') : '',
       getRates(agent.commissionRates),
       getRates(agent.sharingRates),
-      chipFigure(chips?.creditReference),
       chipFigure(chips?.balance),
       chipFigure(chips?.downlineBalance),
-      chipFigure(chips?.refPnl),
+      chipFigure(chips?.unsettledPnl),
       stats.activePlayers != null ? Number(stats.activePlayers) : null,
       stats.totalDeposits != null ? Number(stats.totalDeposits) : null,
       stats.totalWithdrawals != null ? Number(stats.totalWithdrawals) : null,
@@ -264,8 +262,8 @@ export async function exportAgentsToExcel(agents: AgentItem[], totalCount: numbe
         }
       }
 
-      // P/L and Ref P/L coloring (Ref P/L > 0: the upline owes the agent; < 0: the agent owes the upline)
-      if (key === 'pl' || key === 'ggr' || key === 'refPnl') {
+      // P/L and unsettled P/L coloring (unsettled P/L > 0: the upline owes the agent; < 0: the agent owes the upline)
+      if (key === 'pl' || key === 'ggr' || key === 'unsettledPnl') {
         const val = typeof cell.value === 'number' ? cell.value : null
         if (val != null && val > 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.positiveFont } }
         else if (val != null && val < 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.negativeFont } }

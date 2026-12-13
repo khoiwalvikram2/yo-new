@@ -19,16 +19,15 @@
  * Player counts leave out admin users the way getPlayerStatistics does: a user holding any role whose name
  * contains "admin" is not a player.
  *
- * Credit figures are chips (CREDIT on Deposit/Withdraw, 2026-11-02): chip movements read credit_chip_ledger,
- * a credit player's chips are its cash wallet, and the settlement figure is the Ref P/L of the whitelabel's
- * direct chip downline (dashboardChipFigures). The retired credit_used / credit_available / settlement_balance
+ * Credit figures are chips (CREDIT on Deposit/Withdraw, 2026-11-02): chip movements read credit_chip_ledger and
+ * a credit player's chips are its cash wallet. There is no credit reference or Ref P/L (migration 0028); CREDIT
+ * P/L is settled in the Settlement Center. The retired credit_used / credit_available / settlement_balance
  * columns of agents and players are not read.
  */
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client.js'
 import { getLedgerAggregatesByWalletDb, getManualDepositWithdrawalStatsTenantDb } from '@/repos/players/walletsRepo.js'
 import { OPEN_SPORTS_STATUSES, OPEN_CASINO_STATUSES, OPEN_MATKA_STATUSES } from '@/services/realtimeSnapshotService.js'
-import { sumRefPnl, topCreditAgents, whitelabelCreditPlayers } from '@/services/dashboardChipFigures.js'
 
 /** "Online now": a sign-in or a bet in this many trailing minutes. */
 export const ONLINE_WINDOW_MINS = 10
@@ -89,8 +88,7 @@ export interface DashboardOperations {
   creditLimit: number
   creditUsed: number
   creditAvailable: number
-  /** Σ Ref P/L of the root CREDIT agents and WHITELABEL_CREDIT players: positive, the whitelabel owes them. */
-  settlementDue: number
+  // settlementDue (Σ Ref P/L of the whitelabel's chip downline) went with the credit reference (migration 0028).
   settledAmount: number
   /** Credit players' available chips: Σ (cash - exposure) of their wallets. */
   chipsWithPlayers: number
@@ -305,15 +303,6 @@ function poolAggregate(scope: DashboardOperationsScope): SQL {
 }
 
 /**
- * What the whitelabel owes its direct chip downline, net, now: Σ Ref P/L of the top CREDIT agents and the
- * WHITELABEL_CREDIT players. Positive: the whitelabel owes them; negative: they owe the whitelabel.
- */
-async function whitelabelRefPnl(scope: DashboardOperationsScope): Promise<number> {
-  const [agentsAtTop, players] = await Promise.all([topCreditAgents(scope), whitelabelCreditPlayers(scope)])
-  return sumRefPnl([...agentsAtTop, ...players])
-}
-
-/**
  * What should have settled by now and has not: open sports bets older than STALE_SPORTS_HOURS (and their
  * events), casino rounds open longer than the stuck-round alert's age, and open matka bets whose draw day
  * (run_date, else the IST day they were placed) is before today in IST.
@@ -371,7 +360,7 @@ export async function getDashboardOperations(
   const to = range.dateTo && !isNaN(Date.parse(range.dateTo)) ? new Date(range.dateTo) : now
   const onlineSince = new Date(now.getTime() - ONLINE_WINDOW_MINS * 60_000)
 
-  const [people, act, agentsRow, pending, money, chips, pool, split, awaiting, settlementDue] = await Promise.all([
+  const [people, act, agentsRow, pending, money, chips, pool, split, awaiting] = await Promise.all([
     one(usersAggregate(scope, from, to, today)),
     activity(scope, from, to, onlineSince),
     one(agentsAggregate(scope)),
@@ -381,7 +370,6 @@ export async function getDashboardOperations(
     one(poolAggregate(scope)),
     moneySplit(scope, from, to),
     one(awaitingAggregate(scope, now)),
-    whitelabelRefPnl(scope),
   ])
 
   const showCredit = num(people.credit_players) > 0 || num(agentsRow.credit_any) > 0
@@ -417,7 +405,6 @@ export async function getDashboardOperations(
     creditLimit: num(pool.credit_limit),
     creditUsed: num(pool.credit_used),
     creditAvailable: num(pool.credit_available),
-    settlementDue,
     settledAmount: num(money.settled_amount),
     chipsWithPlayers: num(people.chips_with_players),
     directPlayers: num(people.direct_players),

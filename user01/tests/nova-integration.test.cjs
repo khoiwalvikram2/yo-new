@@ -2332,29 +2332,27 @@ test('sports-disabled wallet card shows credit players their chips and exposure,
   }
 });
 
-test('the account drawer shows a credit player the credit reference and a signed, coloured Ref P/L with the agent note', () => {
-  for (const [balance, creditLimit, expected, tone] of [
-    [12500.5, 10000, `+${inr(2500.5)}`, 'is-up'],
-    [7250, 10000, `−${inr(2750)}`, 'is-down'],
-    [10000, 10000, inr(0), null],
-    [0.3, 0.1 + 0.2, inr(0), null], // a float -0 must not print as "-₹0.00"
+test('the account drawer shows a credit player Balance, Exposure and Available with the agent note, and no credit reference or Ref P/L', () => {
+  for (const [balance, exposure, available] of [
+    [12500.5, 300, 12200.5],
+    [7250, -250, 7000], // exposure shows unsigned
+    [100, 150, 0], // available never goes below 0
   ]) {
-    const view = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'credit', playerType: 'WHITELABEL_CREDIT', balance, creditLimit, exposure: 300, creditAvailable: 99999 } } });
+    // A stale creditLimit / creditAvailable left on a cached profile must never show.
+    const view = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'credit', playerType: 'WHITELABEL_CREDIT', balance, exposure, creditLimit: 10000, creditAvailable: 99999 } } });
     try {
       const { window } = view.dom;
       view.act(() => { window.dispatchEvent(new window.CustomEvent('nova:toggle-panel', { detail: { panel: 'account' } })); });
       const dialog = window.document.querySelector('dialog.nova-rail-panel');
-      const rows = [...dialog.querySelectorAll('dl.nova-panel-chips > div')].map(row => [row.querySelector('dt').textContent, row.querySelector('dd')]);
-      assert.deepEqual(rows.map(([label]) => label), [translate('wallet.creditReference'), translate('wallet.refPnl')]);
-      assert.equal(rows[0][1].textContent, inr(creditLimit));
-      assert.equal(rows[1][1].textContent, expected, `Ref P/L = ${balance} - ${creditLimit}`);
-      assert.equal(rows[1][1].getAttribute('class'), tone, 'green when the upline owes the player, red when the player owes the upline');
+      const rows = [...dialog.querySelectorAll('dl.nova-panel-chips > div')].map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent]);
+      assert.deepEqual(rows, [[translate('financial.balance'), inr(balance)], [translate('wallet.exposure'), inr(Math.abs(exposure))], [translate('financial.available'), inr(available)]], `balance ${balance}, exposure ${exposure}`);
+      assert.equal(dialog.querySelector('dl.nova-panel-chips dd[class]'), null, 'plain figures: no signed or coloured P/L');
       assert.equal(dialog.querySelector('.nova-panel-note').textContent, translate('wallet.chipsManagedByAgent'));
       assert.deepEqual([...dialog.querySelectorAll('a')].map(link => link.getAttribute('href')), ['/my-bets', '/statements', '/settings'], 'still no funding, bonus or referral routes');
-      assert.doesNotMatch(dialog.textContent, /99,999|Available credit/);
+      assert.doesNotMatch(dialog.textContent, /Credit reference|Ref P\/L|Upline owes|Owes upline|10,000\.00|99,999|Available credit/);
     } finally { view.close(); }
   }
-  const cash = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'cash', balance: 500, creditLimit: 0 } } });
+  const cash = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'cash', balance: 500 } } });
   try {
     const { window } = cash.dom;
     cash.act(() => { window.dispatchEvent(new window.CustomEvent('nova:toggle-panel', { detail: { panel: 'account' } })); });
@@ -2362,14 +2360,14 @@ test('the account drawer shows a credit player the credit reference and a signed
   } finally { cash.close(); }
 });
 
-test('no player-panel source reads the retired credit-limit figures (credit players play on chips)', () => {
+test('no player-panel source reads the retired credit-limit figures or the credit reference (credit players play on chips)', () => {
   const hits = [];
   const walk = dir => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
       else if (/\.(tsx?|jsx?)$/.test(entry.name)) fs.readFileSync(full, 'utf8').split(/\r?\n/).forEach((line, index) => {
-        if (/creditAvailable|creditUsed|availableCredit/.test(line)) hits.push(`${path.relative(root, full)}:${index + 1}`);
+        if (/creditAvailable|creditUsed|availableCredit|creditLimit|creditReference|refPnl/.test(line)) hits.push(`${path.relative(root, full)}:${index + 1}`);
       });
     }
   };

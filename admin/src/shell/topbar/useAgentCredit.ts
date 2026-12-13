@@ -50,8 +50,7 @@ export function useAgentCredit(): AgentCreditState {
       currency: account.currency,
       balance: account.balance,
       downlineBalance: account.downlineBalance,
-      creditReference: account.creditReference,
-      refPnl: account.refPnl,
+      unsettledPnl: account.unsettledPnl ?? null,
     },
   }
 }

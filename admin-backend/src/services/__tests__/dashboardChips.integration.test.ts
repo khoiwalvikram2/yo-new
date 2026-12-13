@@ -1,19 +1,18 @@
 /**
  * The Executive Dashboard's credit figures on Deposit/Withdraw chips, against the real database (DATABASE_URL).
  * The file builds its own whitelabel tenant, moves chips through ChipService, then reads every repointed figure:
- * the Chip Movements section (credit_chip_ledger), Chips with Players, Settlement Due, the Agents tab's owed /
- * owing and credit agents, the low-on-chips insight, and their drill-downs. In after() it deletes every row of
- * that tenant and nothing else.
+ * the Chip Movements section (credit_chip_ledger), Chips with Players, the pool, and their drill-downs. There is
+ * no credit reference (migration 0028): Settlement Due, the Agents tab's credit-agents card and the low-on-chips
+ * insight measured chips against it and are gone; the Agents tab's owed / owing are the root CREDIT agents' unsettled
+ * game P/L (creditSettlement.integration.test.ts), 0 here because nobody bets. In after() it deletes every
+ * row of that tenant and nothing else.
  *
  * Tree (tenant T, pool 1,000,000):
- *   A (root CREDIT, reference 12,000) ── B (CREDIT, reference 20,000)
+ *   A (root CREDIT) ── B (CREDIT)
  *   S (root SHARING)
- *   players: pA (AGENT_CREDIT of A, reference 400), pB (AGENT_CREDIT of B, reference 1,000, exposure 50),
- *            pW (WHITELABEL_CREDIT, reference 500), pR (REGULAR)
+ *   players: pA (AGENT_CREDIT of A), pB (AGENT_CREDIT of B, exposure 50), pW (WHITELABEL_CREDIT), pR (REGULAR)
  * Moves: admin → A 10,000; A → B 4,000; B → pB 1,000; A → pA 500; admin → pW 300; B ← pB 200; admin ← A 1,000.
  * Chips after: A 4,500, B 3,200, pA 500, pB 800, pW 300.
- * Ref P/L: A = 4,500 + (3,200 + 500 + 800) - 12,000 = -3,000; B = 3,200 + 800 - 20,000 = -16,000;
- *          pW = 300 - 500 = -200.
  * The retired columns (agents.settlement_balance / credit_used / credit_available, users.credit_available,
  * whitelabels.settlement_balance) are then set to stale values the figures must ignore.
  *
@@ -114,11 +113,6 @@ describe('dashboard credit figures on chips', { skip: !hasDb }, () => {
     await chips.depositChips(admin, { accountType: 'PLAYER', accountId: String(pl.pW), amount: 300 })
     await chips.withdrawChips(agent(ag.B), { accountType: 'PLAYER', accountId: String(pl.pB), amount: 200, remark: 'back' })
     await chips.withdrawChips(admin, { accountType: 'AGENT', accountId: ag.A, amount: 1_000 })
-    await chips.setCreditReference(admin, { accountType: 'AGENT', accountId: ag.A, creditReference: 12_000 })
-    await chips.setCreditReference(agent(ag.A), { accountType: 'AGENT', accountId: ag.B, creditReference: 20_000 })
-    await chips.setCreditReference(agent(ag.A), { accountType: 'PLAYER', accountId: String(pl.pA), creditReference: 400 })
-    await chips.setCreditReference(agent(ag.B), { accountType: 'PLAYER', accountId: String(pl.pB), creditReference: 1_000 })
-    await chips.setCreditReference(admin, { accountType: 'PLAYER', accountId: String(pl.pW), creditReference: 500 })
 
     // An open sports liability on pB's chip wallet (its available chips are cash - exposure).
     await db.execute(sql`UPDATE wallets SET exposure = 50 WHERE user_id = ${pl.pB} AND tenant = ${T}`)
@@ -160,45 +154,31 @@ describe('dashboard credit figures on chips', { skip: !hasDb }, () => {
     assert.equal(o.creditAgentsActive, 2)
   })
 
-  it('operations: chips with players, settlement due and the pool ignore the retired columns', async () => {
+  it('operations: chips with players and the pool ignore the retired columns; settlement due is gone', async () => {
     const o = await ops.getDashboardOperations(scope(), range())
     assert.equal(o.chipsWithPlayers, 1_550, 'pA 500 + pB (800 - 50) + pW 300; not users.credit_available')
-    assert.equal(o.settlementDue, -3_200, 'Ref P/L of A (-3,000) and pW (-200); not whitelabels.settlement_balance')
-    assert.equal(o.creditLimit, POOL)
+    assert.equal('settlementDue' in o, false, 'Settlement Due was a Ref P/L sum; the credit reference is gone')
+    assert.equal(o.creditLimit, POOL, 'the whitelabel pool keeps its credit limit')
     assert.equal(o.creditAvailable, POOL - 9_300, 'the pool paid 10,300 out and took 1,000 back')
   })
 
-  it('agents tab: owed / owing is the top CREDIT agents’ Ref P/L; the list and totals are in chips', async () => {
+  it('agents tab: owed / owing are 0 without bets (chip moves are not P/L); the credit-agents card is gone', async () => {
     const t = await tabs.getAgentsTab(scope(), range())
     assert.equal(t.network.credit, 2)
-    assert.equal(t.settlementOwed, 0)
-    assert.equal(t.settlementOwing, -3_000, 'A only: B sits under A, and S is not CREDIT')
-    assert.equal(t.agentsWithBalance, 1)
-    assert.deepEqual(
-      t.creditAgents.map((a) => [a.agentId, a.creditLimit, a.creditUsed, a.creditAvailable, a.usedShare, a.refPnl]),
-      [
-        [ag.B, 20_000, 16_800, 3_200, 0.84, -16_000],
-        [ag.A, 12_000, 7_500, 4_500, 0.625, -3_000],
-      ]
-    )
-    assert.equal(t.creditLimit, 12_000, 'the top agent only')
-    assert.equal(t.creditUsed, 7_500)
+    assert.deepEqual([t.settlementOwed, t.settlementOwing, t.agentsWithBalance], [0, 0, 0])
+    for (const gone of ['creditAgents', 'creditLimit', 'creditUsed']) assert.equal(gone in t, false, gone)
   })
 
-  it('insights: agents low on chips replace agents near their credit limit', async () => {
+  it('insights: the active CREDIT agents are counted; the low-on-chips card is gone', async () => {
     const i = await insights.getDashboardInsights(scope(), range(), { includeRisk: false })
     assert.equal(i.creditAgents, 2)
-    assert.equal(i.nearLimitShare, insights.NEAR_LIMIT_SHARE)
-    assert.deepEqual(
-      i.agentsNearLimit.map((a) => [a.agentId, a.creditLimit, a.creditAvailable, a.usedShare, a.settlementBalance]),
-      [[ag.B, 20_000, 3_200, 0.84, -16_000]],
-      'B holds 16% of its reference; A still holds 37.5%'
-    )
+    for (const gone of ['agentsNearLimit', 'nearLimitShare']) assert.equal(gone in i, false, gone)
+    assert.equal('NEAR_LIMIT_SHARE' in insights, false)
   })
 
   it('drill-down chip_moves: one row per transfer, the same totals as the figures', async () => {
     const every = await drill.getDashboardDrilldown(scope(), { kind: 'chip_moves', ...range(), limit: 50 })
-    assert.equal(every.total, 7, '5 deposits and 2 withdrawals; reference changes move no chips')
+    assert.equal(every.total, 7, '5 deposits and 2 withdrawals')
 
     const wlIn = await drill.getDashboardDrilldown(scope(), { kind: 'chip_moves', arg: 'wl_in', ...range() })
     assert.equal(wlIn.total, 2)
@@ -229,21 +209,22 @@ describe('dashboard credit figures on chips', { skip: !hasDb }, () => {
     const pB = d.rows.find((row) => row.playerId === pl.pB)
     assert.ok(pB)
     assert.deepEqual(
-      ['credit_reference', 'balance', 'exposure', 'available', 'ref_pnl'].map((key) => Number(cellOf(d, pB, key))),
-      [1_000, 800, 50, 750, -200]
+      ['balance', 'exposure', 'available'].map((key) => Number(cellOf(d, pB, key))),
+      [800, 50, 750]
     )
+    assert.ok(!d.columns.some((c) => c.key === 'credit_reference' || c.key === 'ref_pnl'), 'no credit reference or Ref P/L column')
   })
 
-  it('drill-down agents: CREDIT agents show their reference and chips, not credit used', async () => {
+  it('drill-down agents: CREDIT agents show their chips, not credit used or a credit reference', async () => {
     const d = await drill.getDashboardDrilldown(scope(), { kind: 'agents', arg: 'CREDIT', ...range() })
     assert.equal(d.total, 2)
-    assert.ok(!d.columns.some((c) => c.key === 'credit_used'))
+    assert.ok(!d.columns.some((c) => c.key === 'credit_used' || c.key === 'credit_reference'))
     const a = d.rows.find((row) => row.agentId === ag.A)
     assert.ok(a)
-    assert.deepEqual([Number(cellOf(d, a, 'credit_reference')), Number(cellOf(d, a, 'chips'))], [12_000, 4_500])
+    assert.equal(Number(cellOf(d, a, 'chips')), 4_500)
     const sharing = await drill.getDashboardDrilldown(scope(), { kind: 'agents', ...range() })
     const s = sharing.rows.find((row) => row.agentId === ag.S)
     assert.ok(s)
-    assert.deepEqual([cellOf(sharing, s, 'credit_reference'), cellOf(sharing, s, 'chips')], [null, null])
+    assert.equal(cellOf(sharing, s, 'chips'), null)
   })
 })

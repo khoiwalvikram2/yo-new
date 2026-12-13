@@ -28,9 +28,9 @@ import {
   chipProfilePath,
   chipTone,
   isActiveStatus,
-  refPnlNote,
   signedChips,
   statusWord,
+  unsettledPnlNote,
   type ChipFormat,
 } from './chipModel'
 import { CHIP_READ_OPTIONS, useChipFormat } from './chipHooks'
@@ -52,7 +52,7 @@ export interface ChipDownlineTableProps {
   /** Opens on this agent's direct downline. Without it, on the caller's own: an agent's sub-agents and
    *  players, an admin's root CREDIT agents and WHITELABEL_CREDIT players. */
   parentAgentId?: string | null
-  /** After a deposit, withdrawal or credit reference change on a row (the chips reads refetch themselves). */
+  /** After a deposit or withdrawal on a row (the chips reads refetch themselves). */
   onChanged?: () => void
   /** Names the table. @default 'Chip downline' */
   label?: string
@@ -60,20 +60,23 @@ export interface ChipDownlineTableProps {
   pageSize?: number
 }
 
-function RefPnl({ value, format }: { value: number; format: ChipFormat }) {
+/** An agent's unsettled P/L (players have none): signed, in its colour, with its words. */
+function UnsettledPnl({ value, format }: { value: number | null | undefined; format: ChipFormat }) {
+  if (value == null) return <span className={styles.dim}>—</span>
   const tone = chipTone(value)
   return (
     <span className={styles.stack}>
       <span className={clsx(styles.num, tone && styles[tone])}>{signedChips(value, format)}</span>
-      {tone ? <span className={styles.sub}>{refPnlNote(value)}</span> : null}
+      {tone ? <span className={styles.sub}>{unsettledPnlNote(value)}</span> : null}
     </span>
   )
 }
 
 /**
- * A direct downline on chips (spec §8): Username, Type, Credit Ref, Balance, Exposure, Available and Ref P/L,
- * a totals row, and D / W / CR / View on each row. An agent's name opens that agent's own downline; the trail
- * above the table walks back up. D / W / CR show only where the caller is the direct parent.
+ * A direct downline on chips (spec §8; owner 2026-12-13: no credit reference): Username, Type, Balance,
+ * Exposure, Available and an agent's Unsettled P/L, a totals row, and D / W / View on each row. An agent's
+ * name opens that agent's own downline; the trail above the table walks back up. D / W show only where the
+ * caller is the direct parent.
  */
 export function ChipDownlineTable({ parentAgentId = null, onChanged, label = 'Chip downline', pageSize: initialPageSize = 20 }: ChipDownlineTableProps) {
   const { isMobile } = useBreakpoint()
@@ -160,21 +163,20 @@ export function ChipDownlineTable({ parentAgentId = null, onChanged, label = 'Ch
       ),
       footer: totals ? <span className={styles.dim}>{`${downline?.total ?? rows.length} accounts`}</span> : undefined,
     },
-    { key: 'creditReference', header: 'Credit Ref', align: 'right', hidden: isMobile, cell: (row) => money(row.creditReference), footer: totals ? money(totals.creditReference) : undefined },
     { key: 'balance', header: 'Balance', align: 'right', cell: (row) => money(row.balance), footer: totals ? money(totals.balance) : undefined },
     { key: 'exposure', header: 'Exposure', align: 'right', hidden: isMobile, cell: (row) => money(row.exposure), footer: totals ? money(totals.exposure) : undefined },
     { key: 'available', header: 'Available', align: 'right', hidden: isMobile, cell: (row) => money(row.available), footer: totals ? money(totals.available) : undefined },
     {
-      key: 'refPnl',
-      header: 'Ref P/L',
+      key: 'unsettledPnl',
+      header: 'Unsettled P/L',
       align: 'right',
-      cell: (row) => <RefPnl value={row.refPnl} format={format} />,
-      footer: totals ? <RefPnl value={totals.refPnl} format={format} /> : undefined,
+      cell: (row) => <UnsettledPnl value={row.accountType === 'AGENT' ? row.unsettledPnl : null} format={format} />,
     },
   ]
 
   const parent = downline?.parent ?? null
-  const parentTone = parent ? chipTone(parent.refPnl) : undefined
+  const parentPnl = parent?.unsettledPnl ?? null
+  const parentTone = parentPnl !== null ? chipTone(parentPnl) : undefined
   const pool = downline?.pool ?? null
 
   return (
@@ -205,8 +207,12 @@ export function ChipDownlineTable({ parentAgentId = null, onChanged, label = 'Ch
             <b>{format(parent.balance)}</b>
             {' · downline '}
             <b>{format(parent.downlineBalance)}</b>
-            {' · Ref P/L '}
-            <b className={clsx(parentTone && styles[parentTone])}>{signedChips(parent.refPnl, format)}</b>
+            {parentPnl !== null ? (
+              <>
+                {' · unsettled P/L '}
+                <b className={clsx(parentTone && styles[parentTone])}>{signedChips(parentPnl, format)}</b>
+              </>
+            ) : null}
           </p>
         ) : pool ? (
           <p className={styles.parentLine}>

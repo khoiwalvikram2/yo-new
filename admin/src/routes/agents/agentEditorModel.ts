@@ -62,10 +62,7 @@ const base = z.object({
   status: z.string().min(1, 'Please select account status'), parentAgentId: z.string().nullable(), levelIndex: z.number().nullable(),
   tallyEnabled: z.boolean(), tallyDomains: z.array(z.string()), currency: z.string().min(1, 'Currency is required'),
   commissionRates: z.record(z.string(), z.number().nullable()), sharingRates: z.record(z.string(), z.number().nullable()),
-  // CREDIT only, at creation (spec 2026-11-02 §4.4). creditLimit is the input's name for the credit reference: a
-  // reference the agent's Ref P/L is measured against, which moves no chips. Blank leaves it out of the input.
-  creditLimit: z.number().min(0, 'Credit reference cannot be negative').nullable(),
-  // Chips deposited to the new agent from its parent (the whitelabel pool for a root agent). Blank or 0: none.
+  // CREDIT only, at creation (spec 2026-11-02 §4.4; owner 2026-12-13: no credit reference). Chips deposited to the new agent from its parent (the whitelabel pool for a root agent). Blank or 0: none.
   // Offered only when the creator is that parent (givesOpeningChips).
   openingChips: z.number().min(0, 'Opening chips cannot be negative').nullable(),
   // The parent's free chips, read by the Scheme step; null while unknown (the server checks it then).
@@ -121,7 +118,7 @@ export function agentEditorValues(record?: AgentRecord): AgentEditorValues {
     // no domain, which tallied nothing. An edit shows the stored tally as it is paid (tallyIsOn).
     parentAgentId: record?.parentAgentId || null, levelIndex: record?.levelIndex ?? null, tallyEnabled: record ? tallyIsOn(record.tallyEnabled, record.tallyDomains) : false,
     tallyDomains: record?.tallyDomains || [], currency: 'INR', commissionRates: rates(record?.commissionRates), sharingRates: rates(record?.sharingRates),
-    creditLimit: null, openingChips: null, _chipsFree: null, _usernameError: '', _parentLevel: 0, _caps: { limits: {}, blocked: false, missingWhitelabelDomains: [], owner: null } }
+    openingChips: null, _chipsFree: null, _usernameError: '', _parentLevel: 0, _caps: { limits: {}, blocked: false, missingWhitelabelDomains: [], owner: null } }
 }
 /** A signed-in agent always creates under itself; anyone else (an admin) picks the parent, or none. */
 function isAgentCreator(creator?: { schemeType: string } | null): boolean {
@@ -147,7 +144,6 @@ export function createAgentInput(values: AgentEditorValues, creator?: { id: stri
     schemeType: values.schemeType, allowedDomains: values.allowedDomains, status: values.status.toUpperCase(), parentAgentId, levelIndex,
     // Tally is a COMMISSION setting; other schemes never send it on, and it is on only with a domain (tallyIsOn).
     tallyEnabled: commission && tallyIsOn(values.tallyEnabled, values.tallyDomains), tallyDomains: commission ? values.tallyDomains : [], currency: values.currency || 'INR',
-    ...(values.schemeType === 'CREDIT' && values.creditLimit != null && Number.isFinite(values.creditLimit) ? { creditLimit: values.creditLimit } : {}),
     // Left out (none) unless the creator is the new agent's direct parent, whatever the form still holds.
     ...(givesOpeningChips(values, creator) && values.openingChips != null && Number.isFinite(values.openingChips) && values.openingChips > 0 ? { openingChips: values.openingChips } : {}) }
 }

@@ -14,11 +14,11 @@ vi.mock('@/shared/core/CurrencyContext', () => ({
   }),
 }))
 
-const ME = chipAccountFixture({ id: 'agent-1', username: 'agent1', balance: 95000, available: 95000, downlineBalance: 9700, creditReference: 100000, refPnl: 4700, downlineCount: 2 })
-const AGENT_2 = chipAccountFixture({ id: 'agent-2', username: 'agent2', name: 'Second Agent', parentAgentId: 'agent-1', creditReference: 10000, balance: 9000, exposure: 100, available: 9000, downlineBalance: 2000, refPnl: 1000, downlineCount: 2 })
-const PLAYER_1 = chipAccountFixture({ accountType: 'PLAYER', id: 'player-1', username: 'player1', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', creditReference: 1000, balance: 700, exposure: 200, available: 500, refPnl: -300, status: 'SUSPENDED' })
-const AGENT_3 = chipAccountFixture({ id: 'agent-3', username: 'agent3', parentAgentId: 'agent-2', creditReference: 0, balance: 1500, available: 1500, refPnl: 1500, downlineCount: 0 })
-const PLAYER_5 = chipAccountFixture({ accountType: 'PLAYER', id: 'player-5', username: 'player5', parentAgentId: 'agent-2', creditReference: 500, balance: 500, available: 500, refPnl: 0 })
+const ME = chipAccountFixture({ id: 'agent-1', username: 'agent1', balance: 95000, available: 95000, downlineBalance: 9700, unsettledPnl: 4700, downlineCount: 2 })
+const AGENT_2 = chipAccountFixture({ id: 'agent-2', username: 'agent2', name: 'Second Agent', parentAgentId: 'agent-1', balance: 9000, exposure: 100, available: 9000, downlineBalance: 2000, unsettledPnl: -1000, downlineCount: 2 })
+const PLAYER_1 = chipAccountFixture({ accountType: 'PLAYER', id: 'player-1', username: 'player1', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', balance: 700, exposure: 200, available: 500, status: 'SUSPENDED' })
+const AGENT_3 = chipAccountFixture({ id: 'agent-3', username: 'agent3', parentAgentId: 'agent-2', balance: 1500, available: 1500, unsettledPnl: 1500, downlineCount: 0 })
+const PLAYER_5 = chipAccountFixture({ accountType: 'PLAYER', id: 'player-5', username: 'player5', parentAgentId: 'agent-2', balance: 500, available: 500 })
 
 const servers: ChipServer[] = []
 
@@ -35,8 +35,8 @@ function mount() {
           items,
           total: items.length,
           totals: second
-            ? chipTotalsFixture({ creditReference: 500, balance: 2000, available: 2000, refPnl: 1500 })
-            : chipTotalsFixture({ creditReference: 11000, balance: 9700, exposure: 300, available: 9500, downlineBalance: 2000, refPnl: 700 }),
+            ? chipTotalsFixture({ balance: 2000, available: 2000 })
+            : chipTotalsFixture({ balance: 9700, exposure: 300, available: 9500, downlineBalance: 2000 }),
         },
       }
     },
@@ -76,31 +76,30 @@ describe('ChipDownlineTable View action for admins', () => {
 })
 
 describe('ChipDownlineTable', () => {
-  test('the direct downline: figures per account, Ref P/L in its colour, a totals row and the parent line', async () => {
+  // Owner 2026-12-13: no Credit Ref or Ref P/L column; an agent row shows its unsettled P/L, a player row none.
+  test('the direct downline: figures per account, an agent\'s unsettled P/L in its colour, a totals row and the parent line', async () => {
     const server = mount()
     await screen.findByText('player1')
     assert.deepEqual(server.callsOf('ChipDownline').map((call) => call.variables), [
       { parentAgentId: null, query: null, accountType: null, offset: 0, limit: 20 },
     ])
     const table = screen.getByRole('table', { name: 'Chip downline' })
-    assert.deepEqual(within(table).getAllByRole('columnheader').map((cell) => cell.textContent), ['Username', 'Type', 'Credit Ref', 'Balance', 'Exposure', 'Available', 'Ref P/L', 'Actions'])
+    assert.deepEqual(within(table).getAllByRole('columnheader').map((cell) => cell.textContent), ['Username', 'Type', 'Balance', 'Exposure', 'Available', 'Unsettled P/L', 'Actions'])
 
     const agent = screen.getByRole('button', { name: "Open agent2's downline" }).closest('tr')
     assert.ok(agent)
     assert.ok(within(agent).getByText('Second Agent'))
     assert.ok(within(agent).getByText('2 in downline'))
-    assert.ok(within(agent).getByText('INR 10000.00'))
     assert.equal(within(agent).getAllByText('INR 9000.00').length, 2, 'balance and available')
-    assert.ok(within(agent).getByText('+INR 1000.00').classList.contains(styles.gain))
-    assert.ok(within(agent).getByText('Upline owes'))
+    assert.ok(within(agent).getByText('−INR 1000.00').classList.contains(styles.loss))
+    assert.ok(within(agent).getByText('Owes upline'))
     assert.ok(within(agent).getByRole('button', { name: 'Deposit chips to agent2' }))
     assert.equal(within(agent).getByRole('link', { name: 'View agent2' }).getAttribute('href'), '/agents/agent-2')
 
     const player = rowOf('player1')
     assert.ok(within(player).getByText('Player'))
     assert.ok(within(player).getByText('suspended'), 'a paused account says so')
-    assert.ok(within(player).getByText('−INR 300.00').classList.contains(styles.loss))
-    assert.ok(within(player).getByText('Owes upline'))
+    assert.equal(within(player).queryByText(/Owes upline|Upline owes/), null, 'a player has no P/L to settle')
     assert.equal(within(player).getByRole('button', { name: 'Deposit chips to player1' }).getAttribute('aria-disabled'), 'true')
     assert.equal(within(player).getByRole('link', { name: 'View player1' }).getAttribute('href'), '/players/profile/player-1')
 
@@ -108,9 +107,10 @@ describe('ChipDownlineTable', () => {
     assert.ok(totals)
     assert.deepEqual(
       within(totals).getAllByRole('cell').map((cell) => cell.textContent),
-      ['Total', '2 accounts', 'INR 11000.00', 'INR 9700.00', 'INR 300.00', 'INR 9500.00', '+INR 700.00Upline owes', ''],
+      ['Total', '2 accounts', 'INR 9700.00', 'INR 300.00', 'INR 9500.00', '', ''],
     )
-    assert.ok(screen.getByText(/agent1: balance/).textContent?.includes('agent1: balance INR 95000.00 · downline INR 9700.00 · Ref P/L +INR 4700.00'))
+    assert.ok(screen.getByText(/agent1: balance/).textContent?.includes('agent1: balance INR 95000.00 · downline INR 9700.00 · unsettled P/L +INR 4700.00'))
+    assert.equal(/Credit Ref|Ref P\/L/.test(document.body.textContent ?? ''), false)
   })
 
   test('an agent row opens that agent’s downline, where its own children are not ours to move; the trail walks back', async () => {
@@ -125,7 +125,7 @@ describe('ChipDownlineTable', () => {
     assert.ok(screen.getByText(/agent2: balance/))
 
     const grandchild = rowOf('agent3')
-    assert.ok(within(grandchild).queryByRole('button', { name: /Deposit chips/ }) === null, 'D / W / CR are the direct parent’s only')
+    assert.ok(within(grandchild).queryByRole('button', { name: /Deposit chips/ }) === null, 'D / W are the direct parent’s only')
     assert.ok(within(grandchild).getByRole('link', { name: 'View agent3' }))
     assert.ok(within(grandchild).queryByRole('button', { name: "Open agent3's downline" }) === null, 'an agent with no downline does not open')
 

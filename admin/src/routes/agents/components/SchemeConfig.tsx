@@ -218,10 +218,8 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
         </div>
       </Card>
     })}</div>}
-    {offersChips && <Card title="Chips" headingLevel={3} sub={opensWithChips ? "The agent's credit reference and the chips it starts with" : "The agent's credit reference"}>
+    {offersChips && <Card title="Chips" headingLevel={3} sub={opensWithChips ? 'The chips the agent starts with' : 'Opening chips come from the upline agent'}>
       <div className={styles.stack}>
-        <NumberField label="Credit reference" {...form.field('creditLimit')} value={form.values.creditLimit} min={0} precision={2}
-          help="Optional. A reference only: it moves no chips. The agent's Ref P/L is its chips and its downline's, less this." />
         {opensWithChips ? <NumberField label="Opening chips" {...form.field('openingChips')} value={form.values.openingChips} min={0} precision={2}
           help={`Optional. Deposited from ${chipsSource}${chipsFree != null ? ` (${Math.max(0, chipsFree).toFixed(2)} free)` : ''}. Leave blank to deposit later.`} />
           : <Notice tone="info">{OPENING_CHIPS_UPLINE_HINT}</Notice>}

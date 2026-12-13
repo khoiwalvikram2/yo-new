@@ -26,8 +26,8 @@ export function playerParentTypeFor(requested: string, off: readonly AdminModule
   return off.includes('agents') && AGENT_PARENT_TYPES.includes(requested) ? 'ALL' : requested
 }
 
-/** The list columns agents own: a commission player's Commission and Turnover, a credit player's chips Credit Ref and Ref P/L. */
-const AGENT_COLUMNS = ['Commission', 'Turnover', 'Credit Ref', 'Ref P/L']
+/** The list columns agents own: a commission player's Commission and Turnover. */
+const AGENT_COLUMNS = ['Commission', 'Turnover']
 
 /** Whether a list column survives the modules switched off: Exposure needs sports or matka, the agent columns agents. */
 export function shouldShowColumnForModules(column: string, off: readonly AdminModule[] = modulesOffNow()): boolean {
@@ -45,7 +45,7 @@ export interface PlayerListModuleView {
   bonus: boolean
   /** The exposure figure (card): sports and matka carry exposure. */
   exposure: boolean
-  /** A credit player's chips (agents own them): its Balance as chips and its D / W / CR actions. Off, its plain wallet
+  /** A credit player's chips (agents own them): its Balance as chips and its D / W actions. Off, its plain wallet
       shows and no chip action, as on its profile head. */
   chips: boolean
 }
@@ -62,7 +62,7 @@ export function playerListModuleView(off: readonly AdminModule[] = modulesOffNow
 }
 
 /** The Excel export columns agents own (the player type names agent schemes and credit). */
-const AGENT_EXPORT_KEYS = ['turnover', 'commission', 'creditReference', 'refPnl', 'playerType']
+const AGENT_EXPORT_KEYS = ['turnover', 'commission', 'playerType']
 
 /** Whether an Excel export column (by key) survives the modules switched off. */
 export function playerExportKeyOn(key: string, off: readonly AdminModule[] = modulesOffNow()): boolean {
@@ -73,15 +73,13 @@ export function playerExportKeyOn(key: string, off: readonly AdminModule[] = mod
   if (AGENT_EXPORT_KEYS.includes(key)) return !off.includes('agents')
   return true
 }
-  // Get all possible column headers. A credit player is on chips (spec 2026-11-02 §2): its Balance is its chips,
-  // with its Credit Ref and Ref P/L beside it (the old Credit limit/used and Settlement columns are gone).
+  // Get all possible column headers. A credit player is on chips (spec 2026-11-02 §2): its Balance is its chips
+  // (owner 2026-12-13: no Credit Ref or Ref P/L; the old Credit limit/used and Settlement columns are gone too).
   export const getAllHeaders = () => {
     return [
       'Player',
       'Status',
       'Balance',
-      'Credit Ref',
-      'Ref P/L',
       'Deposits/Withdrawals',
       'Performance',
       'Commission',
@@ -102,8 +100,8 @@ export function playerExportKeyOn(key: string, off: readonly AdminModule[] = mod
           return ['Player', 'Status', 'Balance', 'Deposits/Withdrawals', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
         
         case 'CREDIT':
-          // CREDIT Agent: its players' chips (Balance, Credit Ref, Ref P/L), Performance, Exposure
-          return ['Player', 'Status', 'Balance', 'Credit Ref', 'Ref P/L', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
+          // CREDIT Agent: its players' chips (Balance), Performance, Exposure
+          return ['Player', 'Status', 'Balance', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
         
         case 'COMMISSION':
           // COMMISSION Agent: Balance, Deposits/Withdrawals, Performance, Commission, Turnover, Exposure
@@ -124,16 +122,16 @@ export function playerExportKeyOn(key: string, off: readonly AdminModule[] = mod
     switch (parentType) {
       case 'DIRECT':
         // DIRECT players: REGULAR or WHITELABEL_CREDIT
-        // Balance for both (a whitelabel credit player's is its chips), Credit Ref and Ref P/L (WHITELABEL_CREDIT), Deposits/Withdrawals (REGULAR), Performance, Exposure, Last Activity
-        return ['Player', 'Status', 'Balance', 'Credit Ref', 'Ref P/L', 'Deposits/Withdrawals', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
+        // Balance for both (a whitelabel credit player's is its chips), Deposits/Withdrawals (REGULAR), Performance, Exposure, Last Activity
+        return ['Player', 'Status', 'Balance', 'Deposits/Withdrawals', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
       
       case 'SHARING':
         // SHARING_AGENT_PLAYER: Balance, Deposits/Withdrawals, Performance, Exposure, Last Activity
         return ['Player', 'Status', 'Balance', 'Deposits/Withdrawals', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
       
       case 'CREDIT':
-        // AGENT_CREDIT: chips (Balance, Credit Ref, Ref P/L), Performance, Exposure, Last Activity (NO Deposits/Withdrawals)
-        return ['Player', 'Status', 'Balance', 'Credit Ref', 'Ref P/L', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
+        // AGENT_CREDIT: chips (Balance), Performance, Exposure, Last Activity (NO Deposits/Withdrawals)
+        return ['Player', 'Status', 'Balance', 'Performance', 'Exposure', 'Last Activity', 'Actions'].includes(column)
       
       case 'COMMISSION':
         // COMMISSION_AGENT_PLAYER: Balance, Deposits/Withdrawals, Performance, Commission, Turnover, Last Activity
@@ -157,14 +155,6 @@ export function playerExportKeyOn(key: string, off: readonly AdminModule[] = mod
         // Every player: the cash wallet, or a credit player's chips
         return true
 
-      case 'Credit Ref':
-        // Show only for AGENT_CREDIT, WHITELABEL_CREDIT
-        return playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT'
-
-      case 'Ref P/L':
-        // Show only for AGENT_CREDIT, WHITELABEL_CREDIT
-        return playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT'
-      
       case 'Deposits/Withdrawals':
         // Show for REGULAR, SHARING_AGENT_PLAYER, COMMISSION_AGENT_PLAYER
         // Hide for AGENT_CREDIT, WHITELABEL_CREDIT

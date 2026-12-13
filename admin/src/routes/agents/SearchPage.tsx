@@ -25,12 +25,11 @@ import {
   CHIP_READ_OPTIONS,
   ChipActions,
   ChipTransferModal,
-  CreditReferenceModal,
   chipTone,
   isDirectParent,
-  refPnlNote,
   roundChips,
   signedChips,
+  unsettledPnlNote,
   useChipActor,
   type ChipAccount,
 } from '@/modules/chips'
@@ -57,7 +56,7 @@ import { agentLevelNames, agentPrimaryAction, agentRowMoneyActions, type AgentsP
 import styles from './SearchPage.module.css'
 
 const AGENT_STATUSES = ['ACTIVE', 'INACTIVE', 'SUSPENDED'] as const
-type ChipDialog = { kind: 'deposit' | 'withdraw' | 'creditReference'; account: ChipAccount }
+type ChipDialog = { kind: 'deposit' | 'withdraw'; account: ChipAccount }
 
 export default function AgentsSearchPage() {
   return <RBACGuard required={[{ domain: 'agents.list', actions: ['view'] }]} bypassForAgents><AgentsSearchContent /></RBACGuard>
@@ -168,8 +167,8 @@ function AgentsSearchContent() {
   const [breadcrumb, setBreadcrumb] = useState<Array<{ id: string; username: string; levelIndex: number | null }>>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  // A CREDIT agent's Deposit / Withdraw / Credit reference opened from its row menu (the row's D / W / CR
-  // buttons open their own dialogs). chipsVersion tells the stats cards that chips moved.
+  // A CREDIT agent's Deposit / Withdraw opened from its row menu (the row's D / W buttons open their own
+  // dialogs). chipsVersion tells the stats cards that chips moved.
   const [chipDialog, setChipDialog] = useState<ChipDialog | null>(null);
   const [chipsVersion, setChipsVersion] = useState(0);
   const chipActor = useChipActor();
@@ -292,12 +291,12 @@ function AgentsSearchContent() {
     [agentItems, statsMap, chipsMap]
   );
 
-  // After a deposit, withdrawal or credit reference change: this page's chips, and the stats cards' totals.
+  // After a deposit or withdrawal: this page's chips, and the stats cards' totals.
   const chipsChanged = () => {
     setChipsVersion(version => version + 1);
     void refetchChips().catch(() => { /* the chips cells show the read's own failure */ });
   };
-  // D / W / CR on a row belong to its direct parent only (spec decision 3): an agent's own sub-agents, an
+  // D / W on a row belong to its direct parent only (spec decision 3): an agent's own sub-agents, an
   // admin's root agents. The server checks it again.
   const chipsOwnedBy = (row: AgentListRow): ChipAccount | null =>
     row.chips && chipActor.canManage && isDirectParent(row.chips, chipActor.agentId) ? row.chips : null;
@@ -461,8 +460,8 @@ function AgentsSearchContent() {
     <span className={styles.figureLine}><span className={styles.label}>Deposits</span> <strong>{formatCurrency(row.stats?.totalDeposits)}</strong></span>
     <span className={styles.figureLine}><span className={styles.label}>Withdrawals</span> <strong>{formatCurrency(row.stats?.totalWithdrawals)}</strong></span>
   </div>
-  // A CREDIT agent's chips (spec 2026-11-02 §2): its own balance over what its downline holds, and its Ref P/L
-  // (balance + downline − credit reference) in colour: green when the upline owes it, rose when it owes.
+  // A CREDIT agent's chips (spec 2026-11-02 §2): its own balance over what its downline holds, and its unsettled
+  // P/L (owner 2026-12-13: no credit reference) in colour: green when the upline owes it, rose when it owes.
   const chipFormat = (currency?: string | null) => (value: number) => formatAmount(roundChips(value), currency || undefined)
   const chipsUnknown = <span className={styles.subStrong}>{chipsFailed ? 'Not available' : '—'}</span>
   const chipsCell = (row: AgentListRow) => {
@@ -474,14 +473,15 @@ function AgentsSearchContent() {
       <span className={styles.sub}><span>Downline <span>{fmt(chips.downlineBalance)}</span></span></span>
     </div>
   }
-  const refPnlCell = (row: AgentListRow) => {
+  const unsettledPnlCell = (row: AgentListRow) => {
     const chips = row.chips
     if (!chips) return chipsUnknown
-    const fmt = chipFormat(chips.currency)
-    const tone = chipTone(chips.refPnl)
+    const pnl = chips.unsettledPnl
+    if (pnl == null) return <span className={styles.subStrong}>—</span>
+    const tone = chipTone(pnl)
     return <div className={styles.stack}>
-      <strong className={tone === 'gain' ? styles.gain : tone === 'loss' ? styles.loss : styles.figure}>{signedChips(chips.refPnl, fmt)}</strong>
-      <span className={styles.sub}><span>{refPnlNote(chips.refPnl)}</span><span>Credit ref <span>{fmt(chips.creditReference)}</span></span></span>
+      <strong className={tone === 'gain' ? styles.gain : tone === 'loss' ? styles.loss : styles.figure}>{signedChips(pnl, chipFormat(chips.currency))}</strong>
+      <span className={styles.sub}><span>{unsettledPnlNote(pnl)}</span></span>
     </div>
   }
   const performance = (row: AgentListRow) => {
@@ -555,7 +555,6 @@ function AgentsSearchContent() {
         {chips && <>
           <MenuItem onSelect={() => setChipDialog({ kind: 'deposit', account: chips })}>Deposit chips</MenuItem>
           <MenuItem onSelect={() => setChipDialog({ kind: 'withdraw', account: chips })}>Withdraw chips</MenuItem>
-          <MenuItem onSelect={() => setChipDialog({ kind: 'creditReference', account: chips })}>Set credit reference</MenuItem>
         </>}
         {money.settle && <MenuItem disabled={!due} onSelect={() => void openSettlement(row)}>{due ? 'Settle Now' : 'Settle Now (nothing pending)'}</MenuItem>}
         {money.pay && <MenuItem disabled={!earned} onSelect={() => openCommission(row)}>{earned ? 'Pay Commission' : 'Pay Commission (nothing earned)'}</MenuItem>}
@@ -570,7 +569,7 @@ function AgentsSearchContent() {
     { key: 'details', header: 'Agent', cell: identity, minWidth: 240 },
     { key: 'players', header: 'Players', cell: playersCell, minWidth: 150 },
     ...(schemeType === 'SHARING' ? [{ key: 'sharing', header: 'Sharing', cell: sharing, minWidth: 130 }, { key: 'dw', header: 'Deposits / Withdrawals', cell: flows, minWidth: 180 }] : []),
-    ...(schemeType === 'CREDIT' ? [{ key: 'chips', header: 'Chips', cell: chipsCell, minWidth: 160 }, { key: 'refPnl', header: 'Ref P/L', cell: refPnlCell, minWidth: 170 }] : []),
+    ...(schemeType === 'CREDIT' ? [{ key: 'chips', header: 'Chips', cell: chipsCell, minWidth: 160 }, { key: 'unsettledPnl', header: 'Unsettled P/L', cell: unsettledPnlCell, minWidth: 150 }] : []),
     ...(['SHARING', 'CREDIT'].includes(schemeType) ? [{ key: 'performance', header: 'Performance', cell: performance, minWidth: 200 }] : []),
     ...(schemeType === 'SHARING' ? [{ key: 'settlement', header: 'Pending settlement', cell: pendingCell, minWidth: 170 }] : []),
     ...(schemeType === 'COMMISSION' ? [{ key: 'commission', header: 'Commission', cell: commission, minWidth: 220 }, { key: 'turnover', header: 'Turnover', cell: turnoverCell, minWidth: 140 }] : []),
@@ -600,8 +599,7 @@ function AgentsSearchContent() {
         <Pagination loading={fetching} current={currentPage} pageSize={pageSize} total={totalAgents} onChange={setCurrentPage} onPageSizeChange={size => { setPageSize(size); setCurrentPage(1) }} itemName="agents" pageSizeOptions={[10, 20, 50, 100]} />
       </>}</div>
     </AccountListPanel>
-    {chipDialog && <ChipTransferModal open={chipDialog.kind !== 'creditReference'} onOpenChange={open => { if (!open) setChipDialog(null) }} account={chipDialog.account} direction={chipDialog.kind === 'withdraw' ? 'withdraw' : 'deposit'} onDone={chipsChanged} />}
-    {chipDialog && <CreditReferenceModal open={chipDialog.kind === 'creditReference'} onOpenChange={open => { if (!open) setChipDialog(null) }} account={chipDialog.account} onDone={chipsChanged} />}
+    {chipDialog && <ChipTransferModal open onOpenChange={open => { if (!open) setChipDialog(null) }} account={chipDialog.account} direction={chipDialog.kind} onDone={chipsChanged} />}
     {selectedAgentForSettlement && <SettlementModal visible={settlementModalVisible} agent={selectedAgentForSettlement} onCancel={() => { setSettlementModalVisible(false); setSelectedAgentForSettlement(null) }} onSubmit={async (values: { amount?: number; direction?: string; notes?: string }) => {
       const notes = String(values.notes ?? '').trim()
       if (notes.length < 3) { notify.error('Notes must be at least 3 characters', 'Validation'); return }

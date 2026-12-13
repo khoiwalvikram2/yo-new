@@ -21,7 +21,7 @@
 .positive { color: var(--pos-ink); }
 .negative { color: var(--neg-ink); }
 .warning { color: var(--warn); }
-/* Chips (Ref P/L): the upline owes the account in green, the account owes the upline in rose, as the chips
+/* Chips (Unsettled P/L): the upline owes the account in green, the account owes the upline in rose, as the chips
    module colours them (the owner's colour pass: colour on text only). */
 .gain, .stripValue.gain { color: var(--viz-green, var(--pos-ink)); }
 .loss, .stripValue.loss { color: var(--viz-rose, var(--neg-ink)); }

@@ -25,7 +25,7 @@ describe('Player Profile retained contracts', () => {
   })
   test('shared finance modal receives unchanged local-currency amounts and explicit wallet metadata', () => {
     // The balance modal is for cash players; the retired credit-limit figures are not carried any more.
-    const profile: PlayerProfile = { id: 'p1', name: 'Preview player', phone: '9000000000', status: 'ACTIVE', bonusAllowed: false, playerType: 'REGULAR', creditLimit: 500, creditUsed: 25, creditAvailable: 475, wallet: { userId: 'p1', currency: 'INR', balance: 123.45, bonus: 5, exposure: 25, updatedAt: '2026-10-09T00:00:00Z' } }
+    const profile: PlayerProfile = { id: 'p1', name: 'Preview player', phone: '9000000000', status: 'ACTIVE', bonusAllowed: false, playerType: 'REGULAR', creditUsed: 25, creditAvailable: 475, wallet: { userId: 'p1', currency: 'INR', balance: 123.45, bonus: 5, exposure: 25, updatedAt: '2026-10-09T00:00:00Z' } }
     assert.deepEqual(profileForModal(profile), { id: 'p1', name: 'Preview player', email: undefined, phone: '9000000000', username: undefined, status: 'ACTIVE', bonusAllowed: false, playerType: 'REGULAR', wallet: profile.wallet })
   })
 })

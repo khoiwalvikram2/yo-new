@@ -16,10 +16,12 @@ import { DateRangeField } from '@/ui/components/DateRangeField';
 import { Select } from '@/ui/components/Select';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
-import { useSettlementTable, type SettlementScheme, type SettlementHistoryRow, type SettlementDetails } from '../settlementModel';
+import { creditDirectionLabel, useSettlementTable, type SettlementScheme, type SettlementHistoryRow, type SettlementDetails } from '../settlementModel';
 import styles from '../SettlementCenter.module.css';
 // The history has no named periods: no dates means every settlement, otherwise a range of days (dateRange holds both ends or neither).
 const HISTORY_DATE_PRESETS = [{ value: 'all', label: 'All dates' }, { value: 'custom', label: 'Custom range' }];
+/** A CREDIT agent's settlement (back on 2026-12-13): the players' whole P/L, settled in full. */
+const isCreditRow = (row: SettlementHistoryRow) => row.agent?.schemeType === 'CREDIT';
 interface SettlementHistorySectionProps { isAgent: boolean; agentSchemeType?: SettlementScheme; settlements?: SettlementHistoryRow[]; downlineSettlements?: SettlementHistoryRow[] }
 export function SettlementHistorySection({ isAgent, agentSchemeType, settlements = [], downlineSettlements }: SettlementHistorySectionProps) {
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency(); const { formatDate, formatDateTime } = useFormatDate(); const navigate = useNavigate(); const money = (value: number) => formatAmount(convertFromWhitelabelCurrency(value));
@@ -32,7 +34,7 @@ export function SettlementHistorySection({ isAgent, agentSchemeType, settlements
     let filtered = [...list];
     if (searchQuery) { const query = searchQuery.toLowerCase(); filtered = filtered.filter(row => row.agentId?.toLowerCase().includes(query) || row.id?.toLowerCase().includes(query) || row.agent?.username?.toLowerCase().includes(query)); }
     if (dateRange[0] && dateRange[1]) filtered = filtered.filter(row => { const date = dayjs(row.periodFrom); return date.isAfter(dayjs(dateRange[0]).subtract(1, 'day')) && date.isBefore(dayjs(dateRange[1]).add(1, 'day')); });
-    if (!isAgent && typeFilter) filtered = filtered.filter(row => typeFilter === 'COMMISSION' ? row.status === 'COMMISSION' : row.status !== 'COMMISSION');
+    if (!isAgent && typeFilter) filtered = filtered.filter(row => typeFilter === 'COMMISSION' ? row.status === 'COMMISSION' : typeFilter === 'CREDIT' ? isCreditRow(row) : row.status !== 'COMMISSION' && !isCreditRow(row));
     return filtered;
   }, [searchQuery, dateRange, typeFilter, isAgent]);
   const filteredSettlements = useMemo(() => filterList(settlements), [settlements, filterList]);
@@ -40,10 +42,10 @@ export function SettlementHistorySection({ isAgent, agentSchemeType, settlements
   const baseColumns: DataTableColumn<SettlementHistoryRow>[] = [
     ...(!isAgent ? [
       { key: 'agent', header: 'Agent', cell: (row: SettlementHistoryRow) => <div className={styles.stack}><strong>{row.agent?.username || 'N/A'}</strong><StatusPill tone={row.agent?.schemeType === 'SHARING' ? 'info' : row.agent?.schemeType === 'CREDIT' ? 'warn' : 'ok'}>{row.agent?.schemeType || 'N/A'}</StatusPill></div> },
-      { key: 'type', header: 'Type', width: 120, cell: (row: SettlementHistoryRow) => <StatusPill tone={row.status === 'COMMISSION' ? 'ok' : 'info'}>{row.status === 'COMMISSION' ? 'Commission' : 'P&L'}</StatusPill> },
+      { key: 'type', header: 'Type', width: 120, cell: (row: SettlementHistoryRow) => <StatusPill tone={row.status === 'COMMISSION' ? 'ok' : isCreditRow(row) ? 'warn' : 'info'}>{row.status === 'COMMISSION' ? 'Commission' : isCreditRow(row) ? 'Credit' : 'P&L'}</StatusPill> },
     ] : []),
     { key: 'period', header: 'Period', cell: row => { const from = formatDate(row.periodFrom, 'MMM d, yyyy'); const to = formatDate(row.periodTo, 'MMM d, yyyy'); return from === to ? from : `${from} - ${to}`; }, sort: (a, b) => dayjs(a.periodFrom).unix() - dayjs(b.periodFrom).unix() },
-    { key: 'totalAmount', header: 'Amount', cell: row => { const amount = convertFromWhitelabelCurrency(row.totalAmount ?? 0); const direction = row.direction || (amount >= 0 ? 'TO_AGENT' : 'FROM_AGENT'); return <div className={styles.stack}><strong className={amount >= 0 ? styles.positive : styles.negative}>{formatAmount(amount)}</strong><span className={styles.muted}>{row.status === 'COMMISSION' ? 'Commission Payout' : direction === 'FROM_AGENT' ? 'Collect FROM Agent' : 'Pay TO Agent'}</span></div>; }, sort: (a, b) => a.totalAmount - b.totalAmount },
+    { key: 'totalAmount', header: 'Amount', cell: row => { const amount = convertFromWhitelabelCurrency(row.totalAmount ?? 0); const direction = row.direction || (amount >= 0 ? 'TO_AGENT' : 'FROM_AGENT'); return <div className={styles.stack}><strong className={amount >= 0 ? styles.positive : styles.negative}>{formatAmount(amount)}</strong><span className={styles.muted}>{row.status === 'COMMISSION' ? 'Commission Payout' : isCreditRow(row) ? creditDirectionLabel(direction === 'FROM_AGENT' ? 'FROM_AGENT' : 'TO_AGENT') : direction === 'FROM_AGENT' ? 'Collect FROM Agent' : 'Pay TO Agent'}</span></div>; }, sort: (a, b) => a.totalAmount - b.totalAmount },
     { key: 'createdAt', header: 'Created At', cell: row => formatDateTime(row.createdAt, 'MMM d, yyyy HH:mm'), sort: (a, b) => dayjs(a.createdAt).unix() - dayjs(b.createdAt).unix() },
     { key: 'postedAt', header: 'Posted At', cell: row => row.postedAt ? formatDateTime(row.postedAt, 'MMM d, yyyy HH:mm') : '-' },
   ];
@@ -69,7 +71,7 @@ export function SettlementHistorySection({ isAgent, agentSchemeType, settlements
   if (isAgent && agentSchemeType === 'COMMISSION') return <Card title="Settlement History"><div className={styles.stack}><p className={styles.note}>Settlement history here is for P&L settlements. Commission history is in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/history')}>Go to Commission history</Button></div></Card>;
   return <div className={styles.stack}><FilterBar label="Settlement history filters" activeCount={activeFilters} onClearAll={() => { setSearchQuery(''); setDateRange(['', '']); setTypeFilter(''); }} search={<SearchField label={isAgent ? 'Search by settlement ID' : 'Search by agent or ID'} placeholder={isAgent ? 'Search by settlement ID...' : 'Search by agent or ID...'} value={searchQuery} onChange={setSearchQuery} size="sm" />}>
     <DateRangeField label="Date range" size="sm" presets={HISTORY_DATE_PRESETS} appliedPreset={dateRange[0] && dateRange[1] ? 'custom' : 'all'} appliedFrom={dateRange[0]} appliedTo={dateRange[1]} onApply={payload => setDateRange(payload.kind === 'custom' ? [payload.from, payload.to] : ['', ''])} onReset={() => setDateRange(['', ''])} />
-    {!isAgent && <Select label="Settlement Type" value={typeFilter} onChange={setTypeFilter} options={[{ value: '', label: 'All types' }, { value: 'P_L', label: 'P&L' }, { value: 'COMMISSION', label: 'Commission' }]} size="sm" />}
+    {!isAgent && <Select label="Settlement Type" value={typeFilter} onChange={setTypeFilter} options={[{ value: '', label: 'All types' }, { value: 'P_L', label: 'P&L' }, { value: 'CREDIT', label: 'Credit' }, { value: 'COMMISSION', label: 'Commission' }]} size="sm" />}
   </FilterBar><Card title={<span className={styles.inline}><IconHistory size={18} aria-hidden="true" />Settlement History</span>} body="table" tools={showUplineDownline && <SegmentedControl label="History segment" value={historySegment} onChange={setHistorySegment} options={[{ value: 'upline', label: 'Upline', icon: <IconArrowUp size={16} /> }, { value: 'downline', label: 'Downline', icon: <IconArrowDown size={16} /> }]} />}>
     {showUplineDownline && historySegment === 'downline' ? <DataTable label="Downline settlement history" columns={downlineColumns} {...downlineTable} rowKey={row => row.id} empty="No downline settlement history" expandable={{ expanded: expandedDownline, onToggle: key => toggleDetailed(key, expandedDownline, setExpandedDownline), render: fullDetails }} /> : <DataTable label={showUplineDownline ? 'Upline settlement history' : 'Settlement History'} columns={baseColumns} {...uplineTable} rowKey={row => row.id} empty={showUplineDownline ? 'No upline settlement history' : 'No settlement history'} expandable={{ expanded: showUplineDownline ? expandedUpline : expandedSingle, onToggle: key => { if (showUplineDownline) setExpandedUpline(previous => toggle(previous, key)); else if (isAgent) setExpandedSingle(previous => toggle(previous, key)); else toggleDetailed(key, expandedSingle, setExpandedSingle); }, render: showUplineDownline || isAgent ? notesOnly : fullDetails }} />}
   </Card></div>;

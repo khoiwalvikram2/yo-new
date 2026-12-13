@@ -469,7 +469,6 @@ export async function createPlayerDb(args: {
   // Credit player fields
   playerType?: 'REGULAR' | 'AGENT_CREDIT' | 'WHITELABEL_CREDIT' | 'SHARING_AGENT_PLAYER' | 'COMMISSION_AGENT_PLAYER'
   agentId?: string | null
-  creditLimit?: number | null
   creditUsed?: number | null
   creditAvailable?: number | null
   limits?: {
@@ -548,7 +547,6 @@ export async function createPlayerDb(args: {
         // Credit player fields
         playerType: (args.playerType || 'REGULAR') as any,
         agentId: args.agentId || null,
-        creditLimit: args.creditLimit != null ? String(args.creditLimit) : '0',
         creditUsed: args.creditUsed != null ? String(args.creditUsed) : '0',
         creditAvailable: args.creditAvailable != null ? String(args.creditAvailable) : '0',
       }).returning({ id: users.id })
@@ -649,7 +647,6 @@ const usersSelectFieldsBase = {
   createdAt: users.createdAt,
   agentId: users.agentId,
   playerType: users.playerType,
-  creditLimit: users.creditLimit,
   creditUsed: users.creditUsed,
   creditAvailable: users.creditAvailable,
   settlementBalance: users.settlementBalance,
@@ -663,7 +660,6 @@ function normalizeUserRow(r: any) {
     ...r,
     agentId: (r as any).agentId ?? null,
     playerType: (r as any).playerType ?? 'REGULAR',
-    creditLimit: Number((r as any).creditLimit ?? 0),
     creditUsed: Number((r as any).creditUsed ?? 0),
     creditAvailable: Number((r as any).creditAvailable ?? 0),
     settlementBalance: Number((r as any).settlementBalance ?? 0),
@@ -857,9 +853,7 @@ export type PlayersListStatsRow = {
   totalBalance: number
   totalBonus: number
   totalExposure: number
-  totalCreditLimit: number
   totalCreditUsed: number
-  highUtilizationCount: number
 }
 
 /** Lightweight aggregate stats for players list (same filters as listUsersDb, no user rows). */
@@ -896,9 +890,7 @@ export async function getPlayersListStatsDb(
     totalBalance: sql<number>`COALESCE(SUM(${w.cash}), 0)::float`.as('total_balance'),
     totalBonus: sql<number>`COALESCE(SUM(${w.bonus}), 0)::float`.as('total_bonus'),
     totalExposure: sql<number>`COALESCE(SUM(${w.exposure}), 0)::float`.as('total_exposure'),
-    totalCreditLimit: sql<number>`COALESCE(SUM(${users.creditLimit}), 0)::float`.as('total_credit_limit'),
     totalCreditUsed: sql<number>`COALESCE(SUM(${users.creditUsed}), 0)::float`.as('total_credit_used'),
-    highUtilizationCount: sql<number>`COUNT(*) FILTER (WHERE (${users.creditLimit}::float > 0) AND (${users.creditUsed}::float / NULLIF(${users.creditLimit}::float, 0) > 0.8))::int`.as('high_utilization_count'),
   }
 
   const schemeTypeVal = filter.parentType as 'COMMISSION' | 'SHARING' | 'CREDIT'
@@ -915,9 +907,7 @@ export async function getPlayersListStatsDb(
     totalBalance: Number(r?.totalBalance ?? r?.total_balance ?? 0),
     totalBonus: Number(r?.totalBonus ?? r?.total_bonus ?? 0),
     totalExposure: Number(r?.totalExposure ?? r?.total_exposure ?? 0),
-    totalCreditLimit: Number(r?.totalCreditLimit ?? r?.total_credit_limit ?? 0),
     totalCreditUsed: Number(r?.totalCreditUsed ?? r?.total_credit_used ?? 0),
-    highUtilizationCount: Number(r?.highUtilizationCount ?? r?.high_utilization_count ?? 0),
   }
 }
 
@@ -944,7 +934,6 @@ const getUserDbSelectFields = {
   createdAt: users.createdAt,
   playerType: users.playerType,
   agentId: users.agentId,
-  creditLimit: users.creditLimit,
   creditUsed: users.creditUsed,
   creditAvailable: users.creditAvailable,
   settlementBalance: users.settlementBalance,
@@ -981,7 +970,6 @@ export type GetUserDbResult = {
   createdAt: Date | null
   playerType: string | null
   agentId: string | null
-  creditLimit: string | null
   creditUsed: string | null
   creditAvailable: string | null
   settlementBalance: string | null
@@ -1112,7 +1100,6 @@ export async function createCreditPlayerDb(args: {
   username?: string | null
   playerType: 'AGENT_CREDIT' | 'WHITELABEL_CREDIT'
   agentId?: string | null  // Required for AGENT_CREDIT, null for WHITELABEL_CREDIT
-  creditLimit: number
   status?: 'active' | 'inactive' | 'suspended'
   currency?: string
   password?: string // Optional; if not provided a random password is generated (no hardcoded default)
@@ -1169,9 +1156,8 @@ export async function createCreditPlayerDb(args: {
         passwordHash,
         playerType: args.playerType as any,
         agentId: args.agentId || null,
-        creditLimit: args.creditLimit.toString(),
         creditUsed: '0',
-        creditAvailable: args.creditLimit.toString(),
+        creditAvailable: '0',
       }).returning({ id: users.id })
     } catch (error: any) {
       // Catch unique constraint violations and provide user-friendly error. A player without a phone can only clash
@@ -1237,7 +1223,6 @@ export async function updatePlayerTypeDb(
 
   // Reset credit fields if changing to REGULAR
   if (playerType === 'REGULAR') {
-    updates.creditLimit = '0'
     updates.creditUsed = '0'
     updates.creditAvailable = '0'
   }
@@ -1268,7 +1253,6 @@ export async function getPlayersByAgentDb(
   email: string | null
   phone: string | null
   playerType: string
-  creditLimit: number
   creditUsed: number
   creditAvailable: number
 }>> {
@@ -1279,7 +1263,6 @@ export async function getPlayersByAgentDb(
       email: users.email,
       phone: users.phone,
       playerType: users.playerType,
-      creditLimit: users.creditLimit,
       creditUsed: users.creditUsed,
       creditAvailable: users.creditAvailable,
     })
@@ -1297,53 +1280,9 @@ export async function getPlayersByAgentDb(
     email: r.email,
     phone: r.phone,
     playerType: r.playerType || 'REGULAR',
-    creditLimit: Number(r.creditLimit || 0),
     creditUsed: Number(r.creditUsed || 0),
     creditAvailable: Number(r.creditAvailable || 0),
   }))
-}
-
-export async function updatePlayerBalanceDb(
-  userId: number,
-  tenant: string,
-  balanceDelta: number,
-  exposureDelta: number
-): Promise<void> {
-  // Get current values
-  const [current] = await db
-    .select({
-      settlementBalance: users.settlementBalance,
-      creditLimit: users.creditLimit,
-      creditUsed: users.creditUsed,
-    })
-    .from(users)
-    .where(and(eq(users.id, userId), eq(users.tenant, tenant)))
-    .limit(1)
-
-  if (!current) {
-    throw new Error('Player not found')
-  }
-
-  // Update settlementBalance (not wallet balance for credit players)
-  const currentSettlementBalance = Number(current.settlementBalance || 0)
-  const newSettlementBalance = currentSettlementBalance + balanceDelta
-  
-  // Update exposure (creditUsed tracks exposure for credit players)
-  const currentCreditUsed = Number(current.creditUsed || 0)
-  const newCreditUsed = Math.max(0, currentCreditUsed + exposureDelta)
-  
-  // Calculate creditAvailable using new formula: creditLimit - creditUsed + settlementBalance
-  const creditLimit = Number(current.creditLimit || 0)
-  const newCreditAvailable = Math.max(0, creditLimit - newCreditUsed + newSettlementBalance)
-
-  await db
-    .update(users)
-    .set({
-      settlementBalance: newSettlementBalance.toString(),
-      creditUsed: newCreditUsed.toString(),
-      creditAvailable: newCreditAvailable.toString(),
-    })
-    .where(and(eq(users.id, userId), eq(users.tenant, tenant)))
 }
 
 /**
@@ -1354,7 +1293,6 @@ export async function getUserCreditFields(
   tenant: string,
   executor: any = db
 ): Promise<{
-  creditLimit: number;
   creditUsed: number;
   creditAvailable: number;
   agentId: string | null;
@@ -1362,7 +1300,6 @@ export async function getUserCreditFields(
 } | null> {
   const [row] = await executor
     .select({
-      creditLimit: users.creditLimit,
       creditUsed: users.creditUsed,
       creditAvailable: users.creditAvailable,
       agentId: users.agentId,
@@ -1377,7 +1314,6 @@ export async function getUserCreditFields(
   }
 
   return {
-    creditLimit: Number(row.creditLimit || 0),
     creditUsed: Number(row.creditUsed || 0),
     creditAvailable: Number(row.creditAvailable || 0),
     agentId: row.agentId || null,

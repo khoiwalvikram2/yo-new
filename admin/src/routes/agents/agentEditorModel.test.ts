@@ -128,13 +128,13 @@ describe('agent editor contracts', () => {
     const sharingValues = { ...agentEditorValues(sharing), allowedDomains: ['sports'] }
     assert.deepEqual(agentRateInputs('edit', sharingValues, 'now', sharing), [])
   })
-  test('the credit reference (creditLimit) at creation is sent for CREDIT only and only when set', () => {
-    const values = valid(); values.schemeType = 'CREDIT'; values.levelIndex = 1
-    assert.equal('creditLimit' in createAgentInput(values), false)
-    values.creditLimit = 0; assert.equal(createAgentInput(values).creditLimit, 0)
-    values.creditLimit = 2500; assert.equal(createAgentInput(values).creditLimit, 2500)
-    values.schemeType = 'SHARING'; assert.equal('creditLimit' in createAgentInput(values), false)
-    values.schemeType = 'CREDIT'; values.creditLimit = -1; assert.equal(agentEditorSchema(false).safeParse(values).success, false)
+  // Owner 2026-12-13: the CREDIT scheme has no credit reference, so the form holds none and the input sends none.
+  test('a CREDIT agent is created with no credit reference (no creditLimit / creditReference)', () => {
+    const values = valid(); values.schemeType = 'CREDIT'; values.levelIndex = 1; values.openingChips = 500
+    assert.equal('creditLimit' in values, false, 'the form holds no credit reference')
+    const input = createAgentInput(values)
+    assert.equal('creditLimit' in input, false); assert.equal('creditReference' in input, false)
+    assert.equal(input.openingChips, 500, 'opening chips stay')
   })
   test('opening chips are sent for CREDIT only when above 0, and cannot exceed the parent\'s free chips', () => {
     const values = valid(); values.schemeType = 'CREDIT'; values.levelIndex = 1; values.sharingRates = { sports: 5 }

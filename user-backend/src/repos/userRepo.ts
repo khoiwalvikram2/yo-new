@@ -225,10 +225,10 @@ export function mapUserProfile(row: UserRow, wallet: WalletRow | null, _legacyUn
   // Extract playerType from row (handle both direct property and nested access)
   const playerType = (row as any).playerType || (row as any)?.playerType || 'REGULAR'
   // Credit players (AGENT_CREDIT / WHITELABEL_CREDIT) hold their Deposit/Withdraw chips in
-  // wallets.cash, so their credit figures come from the wallet too: creditLimit is only the
-  // credit reference their upline set, creditAvailable is their free chips (cash - exposure)
-  // and creditUsed is the sports liability held as exposure. users.credit_used and
-  // credit_available are retired for them (left at 0) and are not read.
+  // wallets.cash, so their credit figures come from the wallet too: creditAvailable is their
+  // free chips (cash - exposure) and creditUsed is the sports liability held as exposure.
+  // users.credit_used and credit_available are retired for them (left at 0) and are not read.
+  // There is no credit reference (owner 2026-12-13): the profile has no creditLimit.
   const creditPlayer = isCreditPlayer(playerType)
   const walletCash = wallet ? Number(wallet.cash ?? 0) : 0
   const walletExposure = wallet ? Number(wallet.exposure ?? 0) : 0
@@ -250,7 +250,6 @@ export function mapUserProfile(row: UserRow, wallet: WalletRow | null, _legacyUn
     creditAvailable: creditPlayer
       ? Math.round(Math.max(0, walletCash - walletExposure) * 100) / 100
       : Number((row as any).creditAvailable ?? 0),
-    creditLimit: Number((row as any).creditLimit ?? 0),
     creditUsed: creditPlayer ? walletExposure : Number((row as any).creditUsed ?? 0),
     requirePasswordReset: !!(row as any).requirePasswordReset,
   }

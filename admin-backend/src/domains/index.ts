@@ -99,6 +99,7 @@ const rawResolvers = {
   AgentsQuery: agentsResolvers.AgentsQuery,
   AgentsMutation: agentsResolvers.AgentsMutation,
   AgentAccount: agentsResolvers.AgentAccount,
+  ChipAccount: settlementsResolvers.ChipAccount,
   ReportingQuery: reportingResolvers.ReportingQuery,
   AppConfig: appConfigResolvers.AppConfig,
   Advertisement: appConfigResolvers.Advertisement,

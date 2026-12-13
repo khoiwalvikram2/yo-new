@@ -9,7 +9,7 @@ import { formatAmount } from '../../lib/currency'
  * The signed-in "Your account" list, shared by the rail drawer (NovaWorkspace, 801px and up) and the header's
  * phone sheet (Topbar ProfileDrawer), so both show the same rows. Funding stays behind
  * !settings.hideDW && !isCreditPlayer; bonus and referral behind their flags and credit play. A credit player's
- * wallet group shows their credit reference and Ref P/L instead, with a note that their agent manages their chips.
+ * wallet group shows their chips (Balance, Exposure, Available) instead, with a note that their agent manages them.
  */
 export default function AccountLinks({ onClose, onChangePassword, onLogout }: { onClose: () => void; onChangePassword: () => void; onLogout: () => void }) {
   const { t } = useTranslation()
@@ -20,11 +20,11 @@ export default function AccountLinks({ onClose, onChangePassword, onLogout }: { 
   const funding = !settings.hideDW && !isCreditPlayer
   const bonuses = (features.bonusesEnabled ?? true) && !isCreditPlayer
   const referrals = features.referralsEnabled && !isCreditPlayer
-  // Credit players (D/W chips): the credit reference their upline set (creditLimit; a reference only, it gates
-  // nothing) and Ref P/L = balance - credit reference, above zero when the upline owes them, below zero when they
-  // owe it. Rounded to cents; `|| 0` stops a -0 from printing as "-₹0.00".
-  const creditReference = Number(user?.creditLimit) || 0
-  const refPnl = Math.round(((Number(user?.balance) || 0) - creditReference) * 100) / 100 || 0
+  // Credit players (D/W chips): their chips are the wallet cash, so they get the header wallet's figures (Topbar):
+  // Balance, Exposure and Available = balance - exposure, never below 0. There is no credit reference.
+  const balance = Number(user?.balance) || 0
+  const exposure = Math.abs(Number(user?.exposure) || 0)
+  const available = Math.max(0, balance - exposure)
 
   return <div className="nova-panel-links">
     <p>{t('nova.welcomeBack')} <strong>{user?.username}</strong>.</p>
@@ -32,8 +32,9 @@ export default function AccountLinks({ onClose, onChangePassword, onLogout }: { 
       <h3 className="nova-panel-group">{t('statements.tabs.wallet')}</h3>
       {isCreditPlayer && <>
         <dl className="nova-panel-chips">
-          <div><dt>{t('wallet.creditReference')}</dt><dd>{formatAmount(creditReference)}</dd></div>
-          <div><dt>{t('wallet.refPnl')}</dt><dd className={refPnl > 0 ? 'is-up' : refPnl < 0 ? 'is-down' : undefined}>{refPnl > 0 ? '+' : refPnl < 0 ? '−' : ''}{formatAmount(Math.abs(refPnl))}</dd></div>
+          <div><dt>{t('financial.balance')}</dt><dd>{formatAmount(balance)}</dd></div>
+          <div><dt>{t('wallet.exposure')}</dt><dd>{formatAmount(exposure)}</dd></div>
+          <div><dt>{t('financial.available')}</dt><dd>{formatAmount(available)}</dd></div>
         </dl>
         <p className="nova-panel-note">{t('wallet.chipsManagedByAgent')}</p>
       </>}

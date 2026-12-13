@@ -57,12 +57,12 @@ const AGENTS = {
 }
 
 /* The root credit agents on chips (spec 2026-11-02 §7: the admin's own chipDownline, agents only). */
-const CREDIT_AGENT = { __typename: 'ChipAccount', accountType: 'AGENT', id: 'agent-2', username: 'cagent', name: null, status: 'ACTIVE', parentAgentId: null, playerType: null, currency: 'INR', creditReference: 100000, balance: 95000, exposure: 200, available: 95000, downlineBalance: 3000, refPnl: -2000, downlineCount: 4 }
+const CREDIT_AGENT = { __typename: 'ChipAccount', accountType: 'AGENT', id: 'agent-2', username: 'cagent', name: null, status: 'ACTIVE', parentAgentId: null, playerType: null, currency: 'INR', balance: 95000, exposure: 200, available: 95000, downlineBalance: 3000, downlineCount: 4, unsettledPnl: -2000 }
 const CHIP_DOWNLINE = {
   __typename: 'AgentsQuery',
   chipDownline: {
     __typename: 'ChipDownline', parent: null, pool: null, items: [CREDIT_AGENT], total: 1,
-    totals: { __typename: 'ChipTotals', creditReference: 100000, balance: 95000, exposure: 200, available: 95000, downlineBalance: 3000, refPnl: -2000 },
+    totals: { __typename: 'ChipTotals', balance: 95000, exposure: 200, available: 95000, downlineBalance: 3000 },
   },
 }
 let chipDownlineAsks: Array<Record<string, unknown>> = []
@@ -175,12 +175,14 @@ describe('Dashboard tabs', () => {
     assert.ok(screen.getByText('Casino INR 4500 · agent ledgers'))
     const board = screen.getByRole('table', { name: "Agents by their players' stakes" })
     assert.equal(within(board).getByRole('link', { name: 'neha' }).getAttribute('href'), '/agents/agent-1')
-    // Credit agents are on chips: their own and their downline's chips, the reference and Ref P/L; no "% used".
+    // Credit agents are on chips: their own and their downline's chips and the unsettled P/L; no credit reference
+    // (owner 2026-12-13) and no "% used".
     const credit = await screen.findByRole('table', { name: 'Root credit agents on chips' })
     const row = within(within(credit).getByRole('link', { name: 'cagent' }).closest('tr') as HTMLElement)
     assert.equal(row.getByRole('link', { name: 'cagent' }).getAttribute('href'), '/agents/agent-2')
-    for (const text of ['INR 95000', 'INR 3000', 'INR 200', 'INR 100000', '−INR 2000']) assert.ok(row.getByText(text), text)
-    assert.ok(screen.getByText('Now · 1 root agent · Ref P/L −INR 2000 (owes upline)'))
+    for (const text of ['INR 95000', 'INR 3000', 'INR 200', '−INR 2000']) assert.ok(row.getByText(text), text)
+    assert.deepEqual(within(credit).getAllByRole('columnheader').map(h => h.textContent), ['Agent', 'Balance', 'Downline', 'Exposure', 'Unsettled P/L'])
+    assert.ok(screen.getByText('Now · 1 root agent'))
     assert.equal(screen.queryByText('5%'), null)
     assert.deepEqual(chipDownlineAsks, [{ parentAgentId: null, query: null, accountType: 'AGENT', offset: 0, limit: 10 }])
   })

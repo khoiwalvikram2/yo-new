@@ -12,14 +12,14 @@ import AgentProfilePage from './index'
 import { agentProfileResponse, type AgentProfileFixtureState } from '../../../../test/agentProfilePreviewData'
 
 // The CREDIT agent's chips (spec 2026-11-02 §7), answered here: the profile fixture predates the chips API.
-const ROOT_CHIPS = chipAccountFixture({ id: 'root1', username: 'Root Partner', parentAgentId: 'parent1', creditReference: 100000, balance: 95000, exposure: 1200, available: 95000, downlineBalance: 8000, refPnl: 3000, downlineCount: 2 })
-const PARENT_CHIPS = chipAccountFixture({ id: 'parent1', username: 'Parent Partner', parentAgentId: null, creditReference: 500000, balance: 300000, available: 300000, downlineBalance: 103000, refPnl: -97000, downlineCount: 1 })
-const CHILD_CHIPS = chipAccountFixture({ id: 'child1', username: 'Child Partner', parentAgentId: 'root1', creditReference: 5000, balance: 4000, available: 4000, refPnl: -1000 })
-const PLAYER_CHIPS = chipAccountFixture({ accountType: 'PLAYER', id: 'player2', username: 'credit_player', parentAgentId: 'root1', playerType: 'AGENT_CREDIT', creditReference: 4000, balance: 4500, exposure: 300, available: 4200, refPnl: 500 })
+const ROOT_CHIPS = chipAccountFixture({ id: 'root1', username: 'Root Partner', parentAgentId: 'parent1', balance: 95000, exposure: 1200, available: 95000, downlineBalance: 8000, unsettledPnl: 3000, downlineCount: 2 })
+const PARENT_CHIPS = chipAccountFixture({ id: 'parent1', username: 'Parent Partner', parentAgentId: null, balance: 300000, available: 300000, downlineBalance: 103000, unsettledPnl: -97000, downlineCount: 1 })
+const CHILD_CHIPS = chipAccountFixture({ id: 'child1', username: 'Child Partner', parentAgentId: 'root1', balance: 4000, available: 4000, unsettledPnl: -1000 })
+const PLAYER_CHIPS = chipAccountFixture({ accountType: 'PLAYER', id: 'player2', username: 'credit_player', parentAgentId: 'root1', playerType: 'AGENT_CREDIT', balance: 4500, exposure: 300, available: 4200 })
 function chipsResponse(name: string, variables: Record<string, unknown>): FetchResult | null {
   const agents = (payload: Record<string, unknown>) => ({ data: { agents: { __typename: 'AgentsQuery', ...payload } } })
   if (name === 'ChipAccount') return agents({ chipAccount: variables.accountId === 'root1' ? ROOT_CHIPS : variables.accountId === 'parent1' ? PARENT_CHIPS : { ...ROOT_CHIPS, id: String(variables.accountId), username: 'Child Profile' } })
-  if (name === 'ChipDownline') return agents({ chipDownline: { __typename: 'ChipDownline', parent: ROOT_CHIPS, pool: null, items: [CHILD_CHIPS, PLAYER_CHIPS], total: 2, totals: chipTotalsFixture({ creditReference: 9000, balance: 8500, exposure: 300, available: 8200, refPnl: -500 }) } })
+  if (name === 'ChipDownline') return agents({ chipDownline: { __typename: 'ChipDownline', parent: ROOT_CHIPS, pool: null, items: [CHILD_CHIPS, PLAYER_CHIPS], total: 2, totals: chipTotalsFixture({ balance: 8500, exposure: 300, available: 8200 }) } })
   if (name === 'ChipStatement') return agents({ chipStatement: { __typename: 'ChipStatementPage', rows: [chipRowFixture({ id: 'chip-row1', amount: 95000, balanceBefore: 0, balanceAfter: 95000, kind: 'OPENING', counterpartyType: null, counterpartyId: null, counterpartyName: null, remark: 'Opening chips' })], total: 1 } })
   return null
 }
@@ -168,7 +168,8 @@ test('wallet KPI arrays preserve conversion, counts and credit raw limits across
   fireEvent.click(wallet.getByRole('button', { name: 'Referral Bonus' })); assert.ok(kpis.getByText('+INR 80')); assert.ok(kpis.getByText('INR 160'))
   // A credit agent's chips are raw (unconverted) figures in the whitelabel currency, in the head's strip.
   const strip = within(screen.getByRole('group', { name: 'Chips and players' }))
-  for (const text of ['INR 95000', 'Downline holds INR 8000', 'INR 100000', 'Reference only', '+INR 3000', 'Upline owes', '10 direct · 7 under sub-agents']) assert.ok(await strip.findByText(text), text)
+  for (const text of ['INR 95000', 'Downline holds INR 8000', 'INR 1200', 'Unsettled P/L', '+INR 3000', 'Upline owes', '10 direct · 7 under sub-agents']) assert.ok(await strip.findByText(text), text)
+  for (const gone of ['Credit Reference', 'Reference only', 'Ref P/L']) assert.equal(strip.queryByText(gone), null, gone)
   // The old credit-limit words are gone from the head.
   for (const text of ['Credit Limit', 'Credit Used', '30% of the limit']) assert.equal(strip.queryByText(text), null, text)
   assert.deepEqual(calls.find(call => call.name === 'ChipAccount')?.variables, { accountType: 'AGENT', accountId: 'root1' })
@@ -216,9 +217,10 @@ test('the Overview groups the period by product and downline money, beside the a
   for (const text of ['INR 50000', 'INR 20000', 'INR 40000', 'INR 14000', 'INR 10000', 'INR 6000']) assert.ok(money.getAllByText(text).length, text)
   const side = within(screen.getByRole('complementary', { name: 'Agent details' }))
   for (const text of ['L1 · Super Master', 'Under a parent agent', 'On · Sports', 'Sharing rates', 'Chips', 'Network']) assert.ok(side.getAllByText(text).length, text)
-  // The Chips card: the agent's own balance, its downline's, the exposure, the reference and Ref P/L in words.
+  // The Chips card: the agent's own balance, its downline's, the exposure and its unsettled P/L in words (no credit reference).
   const chips = within(screen.getByRole('region', { name: 'Chips' }))
-  for (const text of ['INR 95000', 'INR 8000', 'INR 1200', 'INR 100000', '+INR 3000', 'Upline owes']) assert.ok(await chips.findByText(text), text)
+  for (const text of ['INR 95000', 'INR 8000', 'INR 1200', 'Unsettled P/L', '+INR 3000', 'Upline owes']) assert.ok(await chips.findByText(text), text)
+  for (const gone of ['Credit reference', 'Ref P/L']) assert.equal(chips.queryByText(gone), null, gone)
   assert.equal(side.queryByText('80% used'), null)
   // Nothing on the Overview reads another tab's data.
   assert.equal(calls.some(call => ['AgentPlayers', 'ChipDownline', 'ChipStatement', 'AgentSecurityAudit', 'CommissionSummary', 'CommissionCyclesForAgent'].includes(call.name)), false)
@@ -268,24 +270,26 @@ test('the Chips tab shows the figures, the downline and the statement, and reads
   mount(); await openTab('Chips')
   const figures = within(await screen.findByRole('group', { name: 'Agent chip figures' }))
   // An agent's available chips are its balance: both read INR 95000.
-  for (const text of ['INR 100000', 'INR 95000', 'INR 1200', '+INR 3000', 'Upline owes', 'Downline holds INR 8000']) assert.ok((await figures.findAllByText(text)).length, text)
+  for (const text of ['INR 95000', 'INR 1200', '+INR 3000', 'Upline owes', 'Downline holds INR 8000']) assert.ok((await figures.findAllByText(text)).length, text)
+  assert.equal(figures.queryByText('Credit Reference'), null)
   const downline = await screen.findByRole('table', { name: 'Agent chip downline' })
   await within(downline).findByText('Child Partner'); assert.ok(within(downline).getByText('credit_player'))
   assert.equal(calls.find(call => call.name === 'ChipDownline')?.variables.parentAgentId, 'root1')
   const statement = await screen.findByRole('table', { name: 'Agent chip statement' })
   await within(statement).findByText('Opening chips')
   assert.deepEqual(calls.find(call => call.name === 'ChipStatement')?.variables, { accountType: 'AGENT', accountId: 'root1', from: null, to: null, offset: 0, limit: 20 })
-  // root1 sits under parent1: an admin is not its direct parent, so no D / W / CR for it here.
+  // root1 sits under parent1: an admin is not its direct parent, so no D / W for it here.
   assert.equal(screen.queryByRole('button', { name: 'Deposit chips to Root Partner' }), null)
   assert.equal(calls.some(call => ['CreditAllocation', 'AgentCreditAlerts', 'AgentPlayerCredits', 'AgentCreditTransactions', 'AgentCreditUpdated'].includes(call.name)), false)
 })
-test('the direct parent agent gets Deposit / Withdraw chips and the credit reference on the head and the Chips tab', async () => {
+test('the direct parent agent gets Deposit / Withdraw chips (no credit reference) on the head and the Chips tab', async () => {
   useAuthStore.setState({ agent: agentLogin('parent1', 'CREDIT') }); mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
   const head = await screen.findByRole('group', { name: 'Chips for Root Partner' })
-  for (const name of ['Deposit chips to Root Partner', 'Withdraw chips from Root Partner', 'Set credit reference for Root Partner']) assert.ok(within(head).getByRole('button', { name }), name)
+  for (const name of ['Deposit chips to Root Partner', 'Withdraw chips from Root Partner']) assert.ok(within(head).getByRole('button', { name }), name)
+  assert.equal(within(head).queryByRole('button', { name: /credit reference/i }), null)
   fireEvent.click(within(head).getByRole('button', { name: 'Deposit chips to Root Partner' }))
   assert.ok(await screen.findByRole('dialog'))
-  // Settlement is a D / W of the Ref P/L for a CREDIT agent: the old Settle and Adjust Credit are gone.
+  // A CREDIT agent has no Settle or Adjust Credit here: its P/L is settled in the Settlement Center.
   assert.equal(screen.queryByRole('button', { name: 'Adjust Credit' }), null)
   assert.equal(screen.queryByRole('tab', { name: 'Settlement' }), null)
 })
@@ -299,7 +303,7 @@ test('a credit player on the Players tab shows its chips, masked without players
   mount(); await openTab('Players')
   const table = await screen.findByRole('table', { name: 'Agent downline players' })
   const row = within((await within(table).findByText('Credit Player')).closest('tr') as HTMLElement)
-  assert.ok(row.getByText('INR 4500')); assert.ok(row.getByText('+INR 500'))
+  assert.ok(row.getByText('INR 4500')); assert.ok(row.getByText('INR 4200')); assert.equal(row.queryByText(/Ref P\/L/), null)
   cleanup(); useAuthStore.setState({ permissions: [{ domain: 'players.wallet', actions: ['view'] }] }); mount(); await openTab('Players')
   const masked = within((await within(await screen.findByRole('table', { name: 'Agent downline players' })).findByText('Credit Player')).closest('tr') as HTMLElement)
   assert.equal(masked.queryByText('INR 4500'), null); assert.ok(masked.getAllByText('••••').length >= 2)
@@ -502,7 +506,7 @@ test('the tabs open with their figures: sub-agents, activity, settlement and chi
   // A CREDIT agent settles with chips: a Chips tab and no Settlement tab.
   cleanup(); state = { scheme: 'CREDIT' }; mount(); await openTab('Chips')
   const chips = within(await screen.findByRole('group', { name: 'Agent chip figures' }))
-  assert.ok(chips.getByText('Ref P/L')); assert.ok(await chips.findByText('+INR 3000'))
+  assert.ok(chips.getByText('Unsettled P/L')); assert.ok(await chips.findByText('+INR 3000'))
   assert.equal(screen.queryByRole('tab', { name: 'Settlement' }), null)
   assert.equal(screen.queryByRole('tab', { name: 'Credit' }), null)
 })

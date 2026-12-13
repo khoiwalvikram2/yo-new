@@ -305,7 +305,6 @@ export type CrmPlayerProfile = CrmPlayerListItem & {
   sportsBetAllowed: boolean
   casinoBetAllowed: boolean
   matkaBetAllowed: boolean
-  creditLimit: string
   creditUsed: string
   referralBalance: string
   totalDeposits: string
@@ -339,7 +338,6 @@ export async function getCrmPlayerProfile(
       users.risk_type::text AS risk_type, users.remark,
       users.withdrawal_lock, users.bonus_allowed,
       users.sports_bet_allowed, users.casino_bet_allowed, users.matka_bet_allowed,
-      COALESCE(users.credit_limit, '0') AS credit_limit,
       COALESCE(users.credit_used, '0') AS credit_used,
       COALESCE(w.cash, '0') AS cash,
       COALESCE(w.bonus, '0') AS bonus,
@@ -409,7 +407,6 @@ export async function getCrmPlayerProfile(
     sportsBetAllowed: r.sports_bet_allowed === true,
     casinoBetAllowed: r.casino_bet_allowed === true,
     matkaBetAllowed: r.matka_bet_allowed === true,
-    creditLimit: String(r.credit_limit ?? '0'),
     creditUsed: String(r.credit_used ?? '0'),
     referralBalance: String(r.referral_balance ?? '0'),
     totalDeposits: String(r.total_deposits ?? '0'),

@@ -62,7 +62,7 @@ async function declare(tx: any, tenant: string, ev: SportsEvent, mk: Market, run
 /** Every figure of the old credit model that a settled bet used to move. */
 async function creditModelSnapshot(tx: any, tenant: string, playerId: number, agentId?: string) {
   const [user] = await tx.select({
-    creditLimit: t.users.creditLimit, creditUsed: t.users.creditUsed, creditAvailable: t.users.creditAvailable,
+    creditUsed: t.users.creditUsed, creditAvailable: t.users.creditAvailable,
     settlement: t.users.settlementBalance, sports: t.users.settlementBalanceSports,
     casino: t.users.settlementBalanceCasino, matka: t.users.settlementBalanceMatka,
   }).from(t.users).where(eq(t.users.id, playerId))
@@ -90,7 +90,7 @@ for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT']) test(`${type}: sports 
     const agent = type === 'AGENT_CREDIT' ? await f.agent('CREDIT') : undefined
     const player = await f.player(type, agent)
     const cashPlayer = await f.player('REGULAR')
-    await tx.update(t.users).set({ creditLimit: '5000', creditUsed: '0', creditAvailable: '5000' }).where(eq(t.users.id, player.id))
+    await tx.update(t.users).set({ creditUsed: '0', creditAvailable: '5000' }).where(eq(t.users.id, player.id))
     const [playerWallet] = await tx.update(t.wallets).set({ cash: '1000', exposure: '0' }).where(eq(t.wallets.userId, player.id)).returning()
     if (agent) {
       await tx.insert(t.agentPlayerCredits).values({ agentId: agent.id, playerId: player.id, creditLimit: '5000', creditAvailable: '5000' })

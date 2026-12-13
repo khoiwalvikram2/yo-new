@@ -1,7 +1,7 @@
 /**
  * D/W chips, sports placement (spec §5): a credit player (AGENT_CREDIT / WHITELABEL_CREDIT)
  * holds its chips in wallets.cash and stakes against cash − exposure like a cash player.
- * Its credit limit is only a reference: a large one lets nothing through. Placing a bet
+ * There is no credit reference, and stale old-model figures let nothing through. Placing a bet
  * holds the liability in wallets.exposure, leaves cash alone, and moves nothing from the old
  * credit model (users.credit_used / credit_available / settlement_balance*, the agent, the
  * whitelabel, agent_player_credits, agent_credit_ledger).
@@ -64,7 +64,7 @@ function leg(m: Market, runner: any, side: 'back' | 'lay', odds: number, stake: 
 /** Every figure of the old credit model that a bet used to move. */
 async function creditModelSnapshot(tx: any, tenant: string, playerId: number, agentId?: string) {
   const [user] = await tx.select({
-    creditLimit: t.users.creditLimit, creditUsed: t.users.creditUsed, creditAvailable: t.users.creditAvailable,
+    creditUsed: t.users.creditUsed, creditAvailable: t.users.creditAvailable,
     settlement: t.users.settlementBalance, sports: t.users.settlementBalanceSports,
     casino: t.users.settlementBalanceCasino, matka: t.users.settlementBalanceMatka,
   }).from(t.users).where(eq(t.users.id, playerId))
@@ -86,14 +86,14 @@ async function creditModelSnapshot(tx: any, tenant: string, playerId: number, ag
   return { user, agent, whitelabel, apc, agentCreditLedgerRows }
 }
 
-for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT']) test(`${type}: sports bets stake against cash − exposure; the credit reference gates nothing`, async () => {
+for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT']) test(`${type}: sports bets stake against cash − exposure; stale credit figures gate nothing`, async () => {
   await rollback(db, async (tx) => {
     const f = await fixture(tx)
     const agent = type === 'AGENT_CREDIT' ? await f.agent('CREDIT') : undefined
     const player = await f.player(type, agent)
-    // 500 chips; a credit reference (and stale old-model figures) far above them.
+    // 500 chips; stale old-model figures far above them.
     await tx.update(t.users).set({
-      creditLimit: '100000', creditUsed: '0', creditAvailable: '100000', settlementBalance: '50000', settlementBalanceSports: '50000',
+      creditUsed: '0', creditAvailable: '100000', settlementBalance: '50000', settlementBalanceSports: '50000',
     }).where(eq(t.users.id, player.id))
     const [wallet] = await tx.update(t.wallets).set({ cash: '500', exposure: '0' }).where(eq(t.wallets.userId, player.id)).returning()
     if (agent) {
@@ -105,7 +105,7 @@ for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT']) test(`${type}: sports 
       assertCashWalletCoversProjectedBookExposureInTx(tx, { walletId: wallet.id, tenant: f.tenant, userId: player.id, validatedLegs: legs })
     const before = await creditModelSnapshot(tx, f.tenant, player.id, agent?.id)
 
-    // 600 on A at 2.0 needs 600: more than the 500 chips, whatever the credit reference says.
+    // 600 on A at 2.0 needs 600: more than the 500 chips, whatever the stale figures say.
     await assert.rejects(check([leg(m, m.a, 'back', 2, 600, f.tenant)]), /Insufficient available balance/)
 
     // 400 fits: the bet is matched, its liability is held in wallets.exposure, cash is untouched.
@@ -167,13 +167,13 @@ for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT']) test(`${type}: placeSp
       input: { legs: [{ eventId: m.event.id, marketId: m.market.id, marketCode: m.market.marketCode, selectionId: 'A', selection: 'Team A', selectionType: 'back', odds: 2, stake, marketType: 'exchange' }] },
     })
 
-    // A credit reference and settlement far above the chips do not let a 600 bet through on 500 chips.
-    await tx.update(t.users).set({ creditLimit: '100000', creditUsed: '0', creditAvailable: '100000', settlementBalance: '50000' }).where(eq(t.users.id, player.id))
+    // Stale credit and settlement figures far above the chips do not let a 600 bet through on 500 chips.
+    await tx.update(t.users).set({ creditUsed: '0', creditAvailable: '100000', settlementBalance: '50000' }).where(eq(t.users.id, player.id))
     await assert.rejects(place(600), /Insufficient available balance\. Available: \D*500\.00 \(Cash: \D*500\.00, Exposure: \D*0\.00\), Required \(book-based\): \D*600\.00/)
 
     // With no credit at all (the old code refused here: "Credit limit reached"), 400 of 500
     // chips passes the balance check and stops at the next one, the player's own stake limit.
-    await tx.update(t.users).set({ creditLimit: '0', creditUsed: '0', creditAvailable: '0', settlementBalance: '0' }).where(eq(t.users.id, player.id))
+    await tx.update(t.users).set({ creditUsed: '0', creditAvailable: '0', settlementBalance: '0' }).where(eq(t.users.id, player.id))
     await tx.insert(t.playerLimits).values({ tenant: f.tenant, userId: player.id, maxBetSports: '300' })
     await assert.rejects(place(400), /Single bet stake exceeds your configured limit of 300/)
 
@@ -188,7 +188,7 @@ for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT']) test(`${type}: open sp
     const agent = type === 'AGENT_CREDIT' ? await f.agent('CREDIT') : undefined
     const player = await f.player(type, agent)
     // 500 chips; stale old-model figures far above them must not let anything through.
-    await tx.update(t.users).set({ creditLimit: '100000', creditUsed: '0', creditAvailable: '100000', settlementBalance: '50000' }).where(eq(t.users.id, player.id))
+    await tx.update(t.users).set({ creditUsed: '0', creditAvailable: '100000', settlementBalance: '50000' }).where(eq(t.users.id, player.id))
     const [wallet] = await tx.update(t.wallets).set({ cash: '500', exposure: '0' }).where(eq(t.wallets.userId, player.id)).returning()
     const m = await sportsMarket(tx)
     routeDbToTransaction(mock, db, tx)

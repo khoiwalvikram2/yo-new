@@ -55,7 +55,6 @@ export const en = {
       date: 'Date',
       status: 'Status',
       total: 'Total',
-      creditReference: 'Credit Reference',
       exposure: 'Exposure',
       stake: 'Stake',
       payout: 'Payout',
@@ -104,11 +103,10 @@ export const en = {
       exposure: 'Exposure',
       subAgents: 'Sub-agents',
       hierarchy: 'Hierarchy',
-      // A CREDIT agent's chips (spec 2026-11-02 §2); the credit limit / used / available words are retired.
-      creditReference: 'Credit Reference',
+      // A CREDIT agent's chips (spec 2026-11-02 §2; owner 2026-12-13: no credit reference).
       chipBalance: 'Balance',
       downlineBalance: 'Downline Balance',
-      refPnl: 'Ref P/L',
+      unsettledPnl: 'Unsettled P/L',
       pendingSettlement: 'Pending Settlement',
       totalSettled: 'Total Settled',
       profitLoss: 'Profit / Loss',
@@ -122,8 +120,6 @@ export const en = {
       mainBalance: 'Main Balance',
       bonusBalance: 'Bonus Balance',
       exposure: 'Exposure',
-      creditReference: 'Credit Reference',
-      refPnl: 'Ref P/L',
     },
   },
 } as const

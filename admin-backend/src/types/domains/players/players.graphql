@@ -23,7 +23,6 @@ type PlayerProfile {
   access: PlayerAccess!
   playerType: PlayerType
   agentId: ID
-  creditLimit: Float
   creditUsed: Float
   creditAvailable: Float
   settlementBalance: Float
@@ -497,7 +496,6 @@ input CreatePlayerForAgentInput {
   # New fields for role-based player creation
   playerType: PlayerType
   agentId: ID # Target agent ID (self or sub-agent)
-  creditLimit: Float # Credit players: the credit reference (a reference figure; it gates nothing)
   openingChips: Float # Credit players created for yourself: chips deposited at creation from your own chips
   bonusAllowed: Boolean # Default false for credit players
   # Stake/limit fields (optional; applied on create via createPlayerDb limits)

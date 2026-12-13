@@ -51,25 +51,27 @@ describe('chips API: the schema is the spec §7 contract', () => {
 		)
 	})
 
-	it('AgentsMutation declares the three moves', () => {
+	it('AgentsMutation declares the two moves; setCreditReference is gone (migration 0028)', () => {
 		const fields = (schema.getType('AgentsMutation') as GraphQLObjectType).getFields()
 		assert.deepEqual(
-			['depositChips', 'withdrawChips', 'setCreditReference'].map((n) => signature(fields[n])),
+			['depositChips', 'withdrawChips'].map((n) => signature(fields[n])),
 			[
 				'depositChips(input: ChipTransferInput!): ChipTransferResult!',
 				'withdrawChips(input: ChipTransferInput!): ChipTransferResult!',
-				'setCreditReference(input: CreditReferenceInput!): ChipAccount!',
 			]
 		)
+		assert.equal(fields.setCreditReference, undefined)
+		assert.equal(schema.getType('CreditReferenceInput'), undefined)
 	})
 
 	it('the chip types, inputs and enums', () => {
 		assert.deepEqual((schema.getType('ChipAccountType') as GraphQLEnumType).getValues().map((v) => v.name), ['AGENT', 'PLAYER'])
 		assert.deepEqual(
 			(schema.getType('ChipMovementKind') as GraphQLEnumType).getValues().map((v) => v.name),
-			['OPENING', 'DEPOSIT', 'WITHDRAW', 'CREDIT_REFERENCE']
+			['OPENING', 'DEPOSIT', 'WITHDRAW']
 		)
-		assert.deepEqual(objectFields('ChipAccount'), [
+		// ChipAccount.unsettledPnl belongs to the Settlement Center (its own tests); it is left out here.
+		assert.deepEqual(objectFields('ChipAccount').filter((f) => !f.startsWith('unsettledPnl')), [
 			'accountType: ChipAccountType!',
 			'id: ID!',
 			'username: String!',
@@ -78,22 +80,18 @@ describe('chips API: the schema is the spec §7 contract', () => {
 			'parentAgentId: ID',
 			'playerType: String',
 			'currency: String!',
-			'creditReference: Float!',
 			'balance: Float!',
 			'exposure: Float!',
 			'available: Float!',
 			'downlineBalance: Float!',
-			'refPnl: Float!',
 			'downlineCount: Int!',
 		])
 		assert.deepEqual(objectFields('ChipPool'), ['currency: String!', 'creditLimit: Float!', 'used: Float!', 'available: Float!'])
 		assert.deepEqual(objectFields('ChipTotals'), [
-			'creditReference: Float!',
 			'balance: Float!',
 			'exposure: Float!',
 			'available: Float!',
 			'downlineBalance: Float!',
-			'refPnl: Float!',
 		])
 		assert.deepEqual(objectFields('ChipDownline'), [
 			'parent: ChipAccount',
@@ -109,8 +107,6 @@ describe('chips API: the schema is the spec §7 contract', () => {
 			'amount: Float!',
 			'balanceBefore: Float!',
 			'balanceAfter: Float!',
-			'creditReferenceBefore: Float',
-			'creditReferenceAfter: Float',
 			'counterpartyType: String',
 			'counterpartyId: ID',
 			'counterpartyName: String',
@@ -130,19 +126,39 @@ describe('chips API: the schema is the spec §7 contract', () => {
 			'amount: Float!',
 			'remark: String',
 		])
-		assert.deepEqual(inputFields('CreditReferenceInput'), [
-			'accountType: ChipAccountType!',
-			'accountId: ID!',
-			'creditReference: Float!',
-			'remark: String',
-		])
 	})
 
 	it('the list fields and the creation inputs', () => {
 		assert.equal(String((schema.getType('AgentAccount') as GraphQLObjectType).getFields().chips?.type), 'ChipAccount')
 		assert.equal(String((schema.getType('User') as GraphQLObjectType).getFields().chips?.type), 'ChipAccount')
 		for (const input of ['CreateAgentInput', 'CreatePlayerInput', 'CreatePlayerForAgentInput']) {
-			assert.equal(String((schema.getType(input) as GraphQLInputObjectType).getFields().openingChips?.type), 'Float', input)
+			const fields = (schema.getType(input) as GraphQLInputObjectType).getFields()
+			assert.equal(String(fields.openingChips?.type), 'Float', input)
+			// No credit reference (migration 0028): a CREDIT agent or credit player is created with opening chips only.
+			assert.equal(fields.creditLimit, undefined, `${input}.creditLimit`)
+			assert.equal(fields.creditReference, undefined, `${input}.creditReference`)
+		}
+	})
+
+	it('no credit reference is readable anywhere in the admin API (migration 0028)', () => {
+		const gone: Array<[string, string]> = [
+			['AgentAccount', 'creditLimit'],
+			['User', 'creditLimit'],
+			['ChipAccount', 'creditReference'],
+			['ChipAccount', 'refPnl'],
+			['ChipTotals', 'creditReference'],
+			['ChipTotals', 'refPnl'],
+			['ChipStatementRow', 'creditReferenceBefore'],
+			['ChipStatementRow', 'creditReferenceAfter'],
+			['PlayersListStats', 'totalCreditLimit'],
+			['PlayersListStats', 'highUtilizationCount'],
+			['PlayerAgentChain', 'creditLimit'],
+			['CrmPlayerProfile', 'creditLimit'],
+		]
+		for (const [type, field] of gone) {
+			const t = schema.getType(type) as GraphQLObjectType | undefined
+			assert.ok(t, `${type} exists`)
+			assert.equal(t.getFields()[field], undefined, `${type}.${field}`)
 		}
 	})
 })
@@ -154,16 +170,18 @@ describe('chips API: resolvers and permissions', () => {
 		for (const n of ['chipAccount', 'myChipAccount', 'chipDownline', 'chipStatement', 'chipPool']) {
 			assert.equal(typeof maps.AgentsQuery[n], 'function', `AgentsQuery.${n}`)
 		}
-		for (const n of ['depositChips', 'withdrawChips', 'setCreditReference']) {
+		for (const n of ['depositChips', 'withdrawChips']) {
 			assert.equal(typeof maps.AgentsMutation[n], 'function', `AgentsMutation.${n}`)
 		}
+		assert.equal(maps.AgentsMutation.setCreditReference, undefined, 'setCreditReference is gone')
 		assert.equal(typeof maps.AgentAccount.chips, 'function', 'AgentAccount.chips')
 	})
 
-	it('the three moves demand agents.credit:update', () => {
-		for (const n of ['depositChips', 'withdrawChips', 'setCreditReference']) {
+	it('the two moves demand agents.credit:update', () => {
+		for (const n of ['depositChips', 'withdrawChips']) {
 			assert.deepEqual(AGENT_MUTATION_PERMISSIONS[n], [['agents.credit', 'update']], n)
 		}
+		assert.equal(AGENT_MUTATION_PERMISSIONS.setCreditReference, undefined)
 	})
 
 	it('a move with no session is refused by the guard before its body runs', async () => {
@@ -174,7 +192,6 @@ describe('chips API: resolvers and permissions', () => {
 		await assert.rejects(async () => m.depositChips(null, { input: { accountType: 'AGENT', accountId: 'x', amount: 1 } }, { tenant: 't1' }, null), /Unauthorized: authentication required/)
 		const noPermission = { user: { sub: '1', type: 'admin', roles: [] }, tenant: 't1', permissions: [{ domain: 'dashboard', actions: ['read'] }] }
 		await assert.rejects(async () => m.withdrawChips(null, { input: {} }, noPermission, null), /Forbidden: insufficient permissions for agents\.credit:update/)
-		await assert.rejects(async () => m.setCreditReference(null, { input: {} }, noPermission, null), /Forbidden: insufficient permissions for agents\.credit:update/)
 	})
 
 	it('the chip reads sit behind Query.agents, which refuses a caller without agents.list:view', async () => {

@@ -6,10 +6,10 @@ import { Notice } from '@/ui/components/Notice'
 import styles from '../AgentHome.module.css'
 
 /**
- * A CREDIT agent's chips on its dashboard (spec 2026-11-02 §8): its five figures and the way to its Chips
+ * A CREDIT agent's chips on its dashboard (spec 2026-11-02 §8): its four figures and the way to its Chips
  * page. It replaces the credit-limit meter and its alerts; chips have no limit to run out of. On the Financial
  * tab it also stands in for the settlement summary: a CREDIT agent settles nothing, and what it is owed or owes
- * is its Ref P/L (green: the upline owes it; rose: it owes the upline).
+ * is its unsettled P/L (green: the upline owes it; rose: it owes the upline).
  */
 export default function ChipSummary() {
   const { account, loading, error } = useMyChipAccount()

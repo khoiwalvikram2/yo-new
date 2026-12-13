@@ -1,6 +1,7 @@
 /**
  * Owner decision 2026-11-04 (CREDIT D/W chips): an admin creating a credit player under a CREDIT agent sets its
- * credit reference and opening chips, as the agent can for its own player (createPlayerForAgent). Through the real
+ * opening chips, as the agent can for its own player (createPlayerForAgent). There is no credit reference any more
+ * (owner 2026-12-13, migration 0028). Through the real
  * admin createPlayer against the database (DATABASE_URL):
  *   - the opening chips come out of the player's direct parent agent's free chips (chips move only between a direct
  *     parent and its child: never from the pool, never from a higher agent), in one transaction, booked in
@@ -97,7 +98,7 @@ async function refused(key: string, agentId: string, over: Record<string, unknow
 	assert.equal(await chipRows(), rows, 'no chip ledger row')
 }
 
-describe("admin createPlayer: a credit player's credit reference and opening chips under a CREDIT agent", { skip: !hasDb }, () => {
+describe("admin createPlayer: a credit player's opening chips under a CREDIT agent", { skip: !hasDb }, () => {
 	let p1 = 0
 	let transferId = ''
 
@@ -153,25 +154,26 @@ describe("admin createPlayer: a credit player's credit reference and opening chi
 		await pgPool?.end().catch(() => {})
 	})
 
-	it("B's new player: credit reference 2,000 and opening chips 300, out of B's chips only", async () => {
-		const out = await usersMutations.createPlayer(null, { input: input('P1', ag.B, { creditLimit: 2000, openingChips: 300 }) }, adminCtx())
+	it("B's new player: opening chips 300, out of B's chips only, and no credit reference", async () => {
+		const out = await usersMutations.createPlayer(null, { input: input('P1', ag.B, { openingChips: 300 }) }, adminCtx())
 		p1 = Number(out.user.id)
 		assert.equal(out.success, true)
 		// One level: B to its player. A, C, D and the pool do not move.
 		assert.equal(await cash(p1), 300)
 		assert.deepEqual(await balances(), [8_500, 700, 300, 200, POOL - 10_000])
 
-		const [user] = await q(sql`SELECT player_type, agent_id::text AS agent_id, credit_limit FROM users WHERE id = ${p1}`)
-		assert.deepEqual([user.player_type, user.agent_id, Number(user.credit_limit)], ['AGENT_CREDIT', ag.B, 2000])
+		const [user] = await q(sql`SELECT player_type, agent_id::text AS agent_id FROM users WHERE id = ${p1}`)
+		assert.deepEqual([user.player_type, user.agent_id], ['AGENT_CREDIT', ag.B])
+		// The retired credit-limit model's per-player mirror still gets its row, with every figure 0.
 		const [apc] = await q(sql`SELECT credit_limit FROM agent_player_credits WHERE player_id = ${p1} AND agent_id = ${ag.B}::uuid`)
-		assert.equal(Number(apc.credit_limit), 2000)
+		assert.equal(Number(apc.credit_limit), 0)
 	})
 
 	it('the chips are booked as the parent-to-player DEPOSIT in credit_chip_ledger, the admin as the actor', async () => {
 		const rows = await q(sql`
 			SELECT transfer_id::text AS transfer_id, account_type::text AS account_type, account_id, counterparty_type::text AS counterparty_type,
 			       counterparty_id, kind::text AS kind, amount::float8 AS amount, balance_before::float8 AS before, balance_after::float8 AS after,
-			       credit_reference_after::float8 AS reference, remark, created_by, created_by_type
+			       remark, created_by, created_by_type
 			FROM credit_chip_ledger
 			WHERE tenant_id = ${T} AND transfer_id = (SELECT transfer_id FROM credit_chip_ledger WHERE tenant_id = ${T} AND account_type = 'player' AND account_id = ${String(p1)})
 			ORDER BY amount`)
@@ -179,15 +181,15 @@ describe("admin createPlayer: a credit player's credit reference and opening chi
 		transferId = rows[0].transfer_id
 		const strip = ({ transfer_id, ...rest }: any) => rest
 		assert.deepEqual(rows.map(strip), [
-			{ account_type: 'agent', account_id: ag.B, counterparty_type: 'player', counterparty_id: String(p1), kind: 'DEPOSIT', amount: -300, before: 1000, after: 700, reference: 0, remark: 'Opening chips', created_by: ADMIN_ID, created_by_type: 'admin' },
-			{ account_type: 'player', account_id: String(p1), counterparty_type: 'agent', counterparty_id: ag.B, kind: 'DEPOSIT', amount: 300, before: 0, after: 300, reference: 2000, remark: 'Opening chips', created_by: ADMIN_ID, created_by_type: 'admin' },
+			{ account_type: 'agent', account_id: ag.B, counterparty_type: 'player', counterparty_id: String(p1), kind: 'DEPOSIT', amount: -300, before: 1000, after: 700, remark: 'Opening chips', created_by: ADMIN_ID, created_by_type: 'admin' },
+			{ account_type: 'player', account_id: String(p1), counterparty_type: 'agent', counterparty_id: ag.B, kind: 'DEPOSIT', amount: 300, before: 0, after: 300, remark: 'Opening chips', created_by: ADMIN_ID, created_by_type: 'admin' },
 		])
 		// The player's own statement shows the chips arriving.
 		const statement = await q(sql`SELECT type FROM ledger_entries WHERE tenant = ${T} AND wallet_id = (SELECT id FROM wallets WHERE user_id = ${p1} ORDER BY id LIMIT 1)`)
 		assert.deepEqual(statement.map((r: any) => r.type), ['CHIP_DEPOSIT'])
 	})
 
-	it('the create_player audit row names the admin as the actor, with the credit reference, the chips and their transfer', async () => {
+	it('the create_player audit row names the admin as the actor, with the chips and their transfer', async () => {
 		let row: any = null
 		for (let i = 0; i < 30 && !row; i++) {
 			;[row] = await q(sql`SELECT actor_id, after FROM audit_logs WHERE tenant = ${T} AND action = 'create_player' AND resource_id = ${String(p1)}`)
@@ -198,21 +200,20 @@ describe("admin createPlayer: a credit player's credit reference and opening chi
 		const after = typeof row.after === 'string' ? JSON.parse(row.after) : row.after
 		assert.deepEqual(
 			{ agentId: after.agentId, playerType: after.playerType, creditLimit: after.creditLimit, openingChips: after.openingChips, from: after.openingChipsFrom, transfer: after.openingChipsTransferId },
-			{ agentId: ag.B, playerType: 'AGENT_CREDIT', creditLimit: 2000, openingChips: 300, from: ag.B, transfer: transferId }
+			{ agentId: ag.B, playerType: 'AGENT_CREDIT', creditLimit: undefined, openingChips: 300, from: ag.B, transfer: transferId }
 		)
 	})
 
-	it('a credit reference alone moves no chips', async () => {
-		const out = await usersMutations.createPlayer(null, { input: input('P2', ag.B, { creditLimit: 1500 }) }, adminCtx())
+	it('a credit player without opening chips moves no chips', async () => {
+		const out = await usersMutations.createPlayer(null, { input: input('P2', ag.B, {}) }, adminCtx())
 		const id = Number(out.user.id)
-		const [user] = await q(sql`SELECT credit_limit FROM users WHERE id = ${id}`)
-		assert.deepEqual([Number(user.credit_limit), await cash(id)], [1500, 0])
+		assert.equal(await cash(id), 0)
 		assert.deepEqual(await balances(), [8_500, 700, 300, 200, POOL - 10_000])
 		assert.equal(Number((await q(sql`SELECT count(*)::int AS n FROM credit_chip_ledger WHERE tenant_id = ${T} AND account_id = ${String(id)}`))[0].n), 0)
 	})
 
 	it("refused: more opening chips than the parent's free chips", async () => {
-		await refused('P3', ag.B, { creditLimit: 100, openingChips: 700.01 }, 'Opening chips: Not enough chips: available 700.00')
+		await refused('P3', ag.B, { openingChips: 700.01 }, 'Opening chips: Not enough chips: available 700.00')
 	})
 
 	it('refused: a suspended parent', async () => {

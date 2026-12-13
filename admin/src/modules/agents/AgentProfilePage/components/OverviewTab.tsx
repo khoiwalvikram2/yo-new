@@ -9,7 +9,7 @@ import { DescriptionList } from '@/ui/components/DescriptionList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { chipTone, signedChips, unsettledPnlNote, useChipFormat, type ChipAccount } from '@/modules/chips'
 import { AgentKpiGrid, type ProfileStatsPeriod } from './AgentKpiGrid'
 import { profileLevelNames, profileSchemeLabels, profileSchemeNotes, type ProfileAgent, type ProfileStats } from './agentProfileModel'
 import { tallyIsOn } from '@/routes/agents/agentEditorModel'
@@ -126,15 +126,15 @@ export function OverviewTab({ agent, stats, statsLoading, statsFailed, period, o
   </Card> : null
 
   // A CREDIT agent's chips (spec 2026-11-02 §2): its own balance, what its downline holds and has in open bets,
-  // its credit reference and the Ref P/L between them. Read now, not for the period.
-  const refTone = chipAccount ? chipTone(chipAccount.refPnl) : undefined
+  // and its unsettled P/L (owner 2026-12-13: no credit reference). Read now, not for the period.
+  const pnl = chipAccount?.unsettledPnl ?? null
+  const pnlTone = pnl !== null ? chipTone(pnl) : undefined
   const chipsCard = isCredit ? <Card title="Chips" sub="Now" tools={link('Chips', 'chips')}>
     {chipLoading && !chipAccount ? <LoadingState height={150} label="Loading chips" /> : chipAccount ? <DescriptionList items={[
       { term: 'Balance', value: formatChips(chipAccount.balance) },
       { term: 'Downline balance', value: formatChips(chipAccount.downlineBalance) },
       { term: 'Exposure', value: formatChips(chipAccount.exposure) },
-      { term: 'Credit reference', value: formatChips(chipAccount.creditReference) },
-      { term: 'Ref P/L', value: <span className={styles.rowDetails}><strong className={refTone ? styles[refTone] : undefined}>{signedChips(chipAccount.refPnl, formatChips)}</strong><span className={styles.muted}>{refPnlNote(chipAccount.refPnl)}</span></span> },
+      { term: 'Unsettled P/L', value: pnl === null ? '—' : <span className={styles.rowDetails}><strong className={pnlTone ? styles[pnlTone] : undefined}>{signedChips(pnl, formatChips)}</strong><span className={styles.muted}>{unsettledPnlNote(pnl)}</span></span> },
     ]} /> : <p className={styles.muted}>Chip figures are not available.</p>}
   </Card> : null
 

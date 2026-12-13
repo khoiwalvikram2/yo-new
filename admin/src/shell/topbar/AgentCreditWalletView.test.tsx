@@ -1,7 +1,7 @@
 /**
  * AgentCreditWalletView renders from state alone. A CREDIT agent's wallet is on Deposit/Withdraw chips
- * (spec 2026-11-02 §8): the trigger shows its balance, the panel its balance, downline balance, credit
- * reference and Ref P/L with the "Open Chips" footer. The credit-limit figures, the status pill, the
+ * (spec 2026-11-02 §8): the trigger shows its balance, the panel its balance, downline balance and
+ * unsettled P/L with the "Open Chips" footer. There is no credit reference (owner 2026-12-13). The credit-limit figures, the status pill, the
  * Settlement tab and the Sharing tab are gone (CREDIT has no partnership split).
  */
 import { describe, test, vi } from 'vitest'
@@ -15,7 +15,7 @@ const formatAmount = (n: number, c?: string) => `${c ?? 'X'}${n.toFixed(2)}`
 const readyState: AgentCreditState = {
   visible: true,
   loading: false,
-  chips: { currency: 'INR', balance: 95000, downlineBalance: 9700, creditReference: 100000, refPnl: 4700 },
+  chips: { currency: 'INR', balance: 95000, downlineBalance: 9700, unsettledPnl: 4700 },
 }
 
 async function openPopover(state: AgentCreditState = readyState, onViewDetails = () => {}) {
@@ -52,13 +52,13 @@ describe('AgentCreditWalletView', () => {
     assert.equal(trigger.querySelector('span[aria-hidden="true"]')?.children.length, 1, 'wallet icon only, no alert dot')
   })
 
-  test('balance, downline balance, credit reference and Ref P/L; no limit, used or usage', async () => {
+  test('balance, downline balance and unsettled P/L; no credit reference, limit, used or usage', async () => {
     const onViewDetails = vi.fn()
     await openPopover(readyState, onViewDetails)
-    for (const text of ['Balance', 'Downline balance', 'INR9700.00', 'Credit reference', 'INR100000.00', '+INR4700.00', 'Upline owes you']) {
+    for (const text of ['Balance', 'Downline balance', 'INR9700.00', 'Unsettled P/L', '+INR4700.00', 'Upline owes you']) {
       assert.ok(screen.getByText(text), text)
     }
-    for (const text of ['Limit', 'Used', 'Usage', 'Available Credit', 'Healthy', 'Settlement Balance']) {
+    for (const text of ['Limit', 'Used', 'Usage', 'Available Credit', 'Healthy', 'Settlement Balance', 'Credit reference', 'Ref P/L']) {
       assert.equal(screen.queryByText(text), null, text)
     }
     fireEvent.click(screen.getByRole('button', { name: 'Open Chips' }))

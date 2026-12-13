@@ -11,7 +11,7 @@ import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { notify } from '@/shared/services/notification'
 import { AccountListPanel } from '@/modules/account-lists/AccountList'
-import { ChipActions, chipTone, isDirectParent, refPnlNote, signedChips, useChipActor, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { ChipActions, isDirectParent, useChipActor, useChipFormat, type ChipAccount } from '@/modules/chips'
 import { Button } from '@/ui/components/Button'
 import { IconButton } from '@/ui/components/IconButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
@@ -52,20 +52,6 @@ function ChipBalanceCell({ chips, visible }: { chips?: ChipAccount | null; visib
   return <div className={styles.cell}><span>Chips: {visible ? format(chips.balance) : MASK}</span><span className={styles.secondary}>Available: {visible ? format(chips.available) : MASK}</span></div>
 }
 
-function CreditRefCell({ chips, visible }: { chips?: ChipAccount | null; visible: boolean }) {
-  const format = useChipFormat(chips?.currency)
-  if (!chips) return <>—</>
-  return <div className={styles.cell}><span>{visible ? format(chips.creditReference) : MASK}</span><span className={styles.secondary}>Reference only</span></div>
-}
-
-/** Ref P/L: green when the upline owes the player, rose when the player owes the upline, with the words under it. */
-function RefPnlCell({ chips, visible }: { chips?: ChipAccount | null; visible: boolean }) {
-  const format = useChipFormat(chips?.currency)
-  if (!chips) return <>—</>
-  if (!visible) return <>{MASK}</>
-  const tone = chipTone(chips.refPnl)
-  return <div className={styles.cell}><span className={tone === 'gain' ? styles.positive : tone === 'loss' ? styles.negative : undefined}>{signedChips(chips.refPnl, format)}</span><span className={styles.secondary}>{refPnlNote(chips.refPnl)}</span></div>
-}
 
 
 const UpdatePlayerRemarkMutation = gql`
@@ -138,8 +124,6 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
       </div>
       case 'Status': return <StatusPill tone={u.status === 'ACTIVE' ? 'ok' : u.status === 'SUSPENDED' ? 'neg' : 'neutral'}>{u.status === 'ACTIVE' ? 'Active' : u.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill>
       case 'Balance': return isCreditPlayer(type) && modules.chips ? <ChipBalanceCell chips={u.chips} visible={canViewCredit} /> : <div className={styles.cell}><span>Main: {canViewWallet ? u.wallet ? money(u.wallet.balance) : '—' : mask}</span>{modules.bonus && <span className={styles.secondary}>Bonus: {canViewWallet ? u.wallet ? money(u.wallet.bonus) : '—' : mask}</span>}</div>
-      case 'Credit Ref': return <CreditRefCell chips={u.chips} visible={canViewCredit} />
-      case 'Ref P/L': return <RefPnlCell chips={u.chips} visible={canViewCredit} />
       case 'Deposits/Withdrawals': return <div className={styles.cell}><span>Deposits: {canViewWallet ? money(stats.totalDeposits) : mask}</span><span className={styles.secondary}>D: {stats.depositCount ?? 0} | M: {stats.manualDepositCount ?? 0}</span><span>Withdrawals: {canViewWallet ? money(stats.totalWithdrawals) : mask}</span><span className={styles.secondary}>D: {stats.withdrawalCount ?? 0} | M: {stats.manualWithdrawalCount ?? 0}</span></div>
       case 'Performance': return <div className={styles.cell}><span>GGR: {canViewWallet ? money(stats.ggr) : mask}</span><div className={styles.actions}><span className={(stats.profitLoss ?? 0) >= 0 ? styles.positive : styles.negative}>P/L: {canViewWallet ? money(stats.profitLoss) : mask}</span>{canViewWallet && trend(stats.plTrend)}</div>{stats.betCount != null && <span className={styles.secondary}>{stats.betCount} bets</span>}</div>
       case 'Commission': return <div className={styles.cell}><span>Earned: {canViewWallet ? money(stats.commissionEarned) : mask}</span>{canViewWallet && trend(stats.commissionTrend)}</div>
@@ -147,7 +131,7 @@ export function PlayersTable({ players, fetching, total, parentType = 'ALL', log
       case 'Exposure': return canViewWallet ? u.wallet ? money(u.wallet.exposure) : '—' : mask
       case 'Last Activity': { const last = stats.lastActivityAt ?? stats.lastLogin; return <div className={styles.cell}><span>{last ? dayjs(last).fromNow() : 'Never'}</span>{last && <span className={styles.secondary}>{formatDateTime(last, 'dd MMM yyyy, hh:mm a')}</span>}{stats.lastBetAt && <span className={styles.secondary}>Last bet: {formatDateTime(stats.lastBetAt, 'dd MMM yyyy, hh:mm a')}</span>}{stats.daysSinceLastBet != null && <span className={styles.secondary}>{stats.daysSinceLastBet === 0 ? 'Today' : stats.daysSinceLastBet + 'd since last bet'}</span>}</div> }
       case 'Actions': {
-        // A credit player's chips move by D / W (and its credit reference by CR) from its direct parent only. With
+        // A credit player's chips move by D / W from its direct parent only. With
         // agents off there are no chips to move: no action and no locked chips button.
         const chipsAction = isCreditPlayer(type) && modules.chips
           ? u.chips && canMoveChips(u) ? <ChipActions account={u.chips} onDone={onRefetch} /> : <IconButton disabled label={chipsLockedLabel(u)} icon={<IconCoins size={16} />} />

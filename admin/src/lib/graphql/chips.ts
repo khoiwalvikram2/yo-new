@@ -6,9 +6,9 @@ import { gql } from '@apollo/client'
    as every other file here does, so a search for a field name finds every screen that reads it. */
 
 export type ChipAccountType = 'AGENT' | 'PLAYER'
-export type ChipMovementKind = 'OPENING' | 'DEPOSIT' | 'WITHDRAW' | 'CREDIT_REFERENCE'
+export type ChipMovementKind = 'OPENING' | 'DEPOSIT' | 'WITHDRAW'
 
-/** A CREDIT-scheme account on chips. Ref P/L > 0: the upline owes this account; < 0: it owes the upline. */
+/** A CREDIT-scheme account on chips (owner 2026-12-13: no credit reference; the P/L is settled in the Settlement Center). */
 export interface ChipAccount {
   accountType: ChipAccountType
   id: string
@@ -20,12 +20,15 @@ export interface ChipAccount {
   /** PLAYER only: AGENT_CREDIT or WHITELABEL_CREDIT. */
   playerType?: string | null
   currency: string
-  creditReference: number
   balance: number
   exposure: number
   available: number
   downlineBalance: number
-  refPnl: number
+  /**
+   * AGENT only (null for a player): the agent's game P/L since its last settlement. > 0: its parent owes it
+   * (the players won); < 0: it owes its parent (the players lost). Settled in the Settlement Center.
+   */
+  unsettledPnl?: number | null
   /** Direct downline accounts (agents + players); 0 for a player. */
   downlineCount: number
 }
@@ -39,12 +42,10 @@ export interface ChipPool {
 }
 
 export interface ChipTotals {
-  creditReference: number
   balance: number
   exposure: number
   available: number
   downlineBalance: number
-  refPnl: number
 }
 
 export interface ChipDownline {
@@ -65,8 +66,6 @@ export interface ChipStatementRow {
   amount: number
   balanceBefore: number
   balanceAfter: number
-  creditReferenceBefore?: number | null
-  creditReferenceAfter?: number | null
   counterpartyType?: string | null
   counterpartyId?: string | null
   counterpartyName?: string | null
@@ -83,13 +82,6 @@ export interface ChipTransferInput {
   accountType: ChipAccountType
   accountId: string
   amount: number
-  remark?: string | null
-}
-
-export interface CreditReferenceInput {
-  accountType: ChipAccountType
-  accountId: string
-  creditReference: number
   remark?: string | null
 }
 
@@ -126,8 +118,6 @@ export interface ChipPoolData { agents?: { chipPool?: ChipPool | null } | null }
 export interface DepositChipsData { agents?: { depositChips?: ChipTransferResult | null } | null }
 export interface WithdrawChipsData { agents?: { withdrawChips?: ChipTransferResult | null } | null }
 export interface ChipTransferVariables { input: ChipTransferInput }
-export interface SetCreditReferenceData { agents?: { setCreditReference?: ChipAccount | null } | null }
-export interface SetCreditReferenceVariables { input: CreditReferenceInput }
 
 /** The operation names of the chips reads, for refreshing whichever of them are on screen after a move. */
 export const CHIP_QUERY_NAMES = ['ChipAccount', 'MyChipAccount', 'ChipDownline', 'ChipStatement', 'ChipPool'] as const
@@ -144,12 +134,11 @@ export const CHIP_ACCOUNT_QUERY = gql`
         parentAgentId
         playerType
         currency
-        creditReference
         balance
         exposure
         available
         downlineBalance
-        refPnl
+        unsettledPnl
         downlineCount
       }
     }
@@ -169,12 +158,11 @@ export const MY_CHIP_ACCOUNT_QUERY = gql`
         parentAgentId
         playerType
         currency
-        creditReference
         balance
         exposure
         available
         downlineBalance
-        refPnl
+        unsettledPnl
         downlineCount
       }
     }
@@ -195,12 +183,11 @@ export const CHIP_DOWNLINE_QUERY = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         pool {
@@ -218,22 +205,19 @@ export const CHIP_DOWNLINE_QUERY = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         total
         totals {
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
         }
       }
     }
@@ -251,8 +235,6 @@ export const CHIP_STATEMENT_QUERY = gql`
           amount
           balanceBefore
           balanceAfter
-          creditReferenceBefore
-          creditReferenceAfter
           counterpartyType
           counterpartyId
           counterpartyName
@@ -292,12 +274,11 @@ export const DEPOSIT_CHIPS_MUTATION = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         parent {
@@ -309,12 +290,11 @@ export const DEPOSIT_CHIPS_MUTATION = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         pool {
@@ -342,12 +322,11 @@ export const WITHDRAW_CHIPS_MUTATION = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         parent {
@@ -359,12 +338,11 @@ export const WITHDRAW_CHIPS_MUTATION = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         pool {
@@ -374,31 +352,6 @@ export const WITHDRAW_CHIPS_MUTATION = gql`
           available
         }
         transferId
-      }
-    }
-  }
-`
-
-/** Sets the credit reference (a reference only: it moves no chips and gates nothing). */
-export const SET_CREDIT_REFERENCE_MUTATION = gql`
-  mutation SetCreditReference($input: CreditReferenceInput!) {
-    agents {
-      setCreditReference(input: $input) {
-        accountType
-        id
-        username
-        name
-        status
-        parentAgentId
-        playerType
-        currency
-        creditReference
-        balance
-        exposure
-        available
-        downlineBalance
-        refPnl
-        downlineCount
       }
     }
   }

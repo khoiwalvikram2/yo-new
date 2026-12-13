@@ -153,17 +153,18 @@ test('View opens the agent profile (there is no details drawer); status and figu
   assert.ok(screen.getByText('INR 450000'))
 })
 
-test('a CREDIT branch reads its chips beside its page, shows balance and Ref P/L, and a failed read can be retried', async () => {
+test('a CREDIT branch reads its chips beside its page, shows balance and unsettled P/L, and a failed read can be retried', async () => {
   pages.a = { rows: [{ ...row('a1', 'Alpha child', 'a'), schemeType: 'CREDIT' }] }
   let failChips = true
   server = async operation => {
     if (operation.operationName !== 'AgentsChips') return response(operation)
     if (failChips) throw new Error('Chips unavailable')
-    return { data: { agents: { agentsPage: { items: [{ id: 'a1', chips: chipAccountFixture({ id: 'a1', username: 'Alpha child', parentAgentId: 'a', balance: 3200, available: 3200, refPnl: -800 }) }] } } } }
+    return { data: { agents: { agentsPage: { items: [{ id: 'a1', chips: chipAccountFixture({ id: 'a1', username: 'Alpha child', parentAgentId: 'a', balance: 3200, available: 3200, unsettledPnl: -800 }) }] } } } }
   }
-  mount([{ ...row('a', 'Alpha'), schemeType: 'CREDIT', chips: chipAccountFixture({ id: 'a', username: 'Alpha', balance: 9100, refPnl: 600 }) }], 'CREDIT')
+  mount([{ ...row('a', 'Alpha'), schemeType: 'CREDIT', chips: chipAccountFixture({ id: 'a', username: 'Alpha', balance: 9100, unsettledPnl: 600 }) }], 'CREDIT')
   // The root's chips come with the page's own read.
   assert.ok(screen.getByText('INR 9100')); assert.ok(screen.getByText('+INR 600'))
+  assert.ok(screen.getAllByText('Unsettled P/L').length > 0); assert.equal(screen.queryByText('Ref P/L'), null)
   fireEvent.click(screen.getByRole('button', { name: 'Expand Alpha' }))
   await screen.findByText('Alpha child')
   await screen.findByText('Chip figures unavailable.')

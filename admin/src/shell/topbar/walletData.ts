@@ -108,15 +108,15 @@ export function toCreditFigures(payload: CreditPayload): CreditFigures {
 
 /**
  * A CREDIT agent's wallet on Deposit/Withdraw chips (spec 2026-11-02 §2): its own balance, what its
- * downline holds, its credit reference and Ref P/L (balance + downline − credit reference). The old
- * settlement balance is retired for the scheme, so the wallet no longer has a Settlement tab.
+ * downline holds and its unsettled P/L with its upline (settled in the Settlement Center; there is no credit
+ * reference, owner 2026-12-13). The wallet has no Settlement tab.
  */
 export interface ChipWalletFigures {
   currency: string
   balance: number
   downlineBalance: number
-  creditReference: number
-  refPnl: number
+  /** > 0 the upline owes the agent, < 0 the agent owes its upline; null until the server sends it. */
+  unsettledPnl: number | null
 }
 
 /** 'Credit limit nearly exhausted' when critical, a rounded percentage when only near the limit, else null. */

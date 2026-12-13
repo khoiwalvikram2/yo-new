@@ -62,7 +62,7 @@ beforeEach(() => {
 		reads.push([id, tenant])
 		const playerType = PLAYERS[id]
 		return playerType
-			? { id, tenant, username: `p${id}`, name: `p${id}`, email: null, status: 'active', playerType, agentId: null, creditLimit: 0 }
+			? { id, tenant, username: `p${id}`, name: `p${id}`, email: null, status: 'active', playerType, agentId: null }
 			: null
 	})
 	// The credit agent's scope holds every test player; the agent is a CREDIT agent, not a SHARING one.

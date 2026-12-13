@@ -44,7 +44,6 @@ type User {
   parentAgent: AgentBasic
   # User referral: who referred this player (set when registered via a user's referral link)
   referredBy: ReferrerUser
-  creditLimit: Float
   creditUsed: Float
   creditAvailable: Float
   settlementBalance: Float
@@ -158,9 +157,7 @@ type PlayersListStats {
   totalBalance: Float!
   totalBonus: Float!
   totalExposure: Float!
-  totalCreditLimit: Float!
   totalCreditUsed: Float!
-  highUtilizationCount: Int!
 }
 
 # Permission, PermissionInput, Role, and RoleInput types are now defined in rbac.graphql
@@ -225,7 +222,6 @@ input CreatePlayerInput {
   # Credit player fields
   playerType: PlayerType
   agentId: ID # Required for AGENT_CREDIT players
-  creditLimit: Float # Credit players: the credit reference (a reference figure; it gates nothing)
   openingChips: Float # Credit players: chips deposited at creation from the player's agent, or the whitelabel pool
 }
 

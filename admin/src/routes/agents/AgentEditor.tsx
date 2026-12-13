@@ -18,8 +18,7 @@ import styles from './AgentEditor.module.css'
  * Create Agent and Edit Agent: one page, one button (owner, 2026-11-18). No steps and no review.
  *
  * Creating asks for the username, the password, the scheme type, the parent agent, the hierarchy level, the
- * allowed domains and the scheme configuration: a rate per allowed domain, a CREDIT agent's credit reference and
- * opening chips, a COMMISSION agent's cross-domain tally. Nothing else: the agent is created ACTIVE in the
+ * allowed domains and the scheme configuration: a rate per allowed domain, a CREDIT agent's opening chips, a COMMISSION agent's cross-domain tally. Nothing else: the agent is created ACTIVE in the
  * whitelabel's base currency, with no phone. Editing shows the same page for what can still change (domains,
  * rates, tally) and is the one place this form sets the account status.
  */

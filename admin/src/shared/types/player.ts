@@ -38,7 +38,6 @@ export interface Player {
   lastLogin?: string;
   agentId?: string;
   playerType?: string;
-  creditLimit?: number;
   creditUsed?: number;
   creditAvailable?: number;
   settlementBalance?: number;

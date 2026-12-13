@@ -193,7 +193,7 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 			assert.equal(await read.chipAccount(null, { accountType, accountId }, ctx), null, `${accountType} ${accountId}`)
 		}
 		const me = await read.myChipAccount(null, {}, ctx)
-		assert.deepEqual([me.id, me.balance, me.downlineBalance, me.refPnl, me.downlineCount], [ag.A, 7700, 2300, 10000, 2])
+		assert.deepEqual([me.id, me.balance, me.downlineBalance, me.downlineCount], [ag.A, 7700, 2300, 2])
 		const downline = await read.chipDownline(null, {}, ctx)
 		assert.deepEqual(downline.items.map((a: any) => a.id).sort(), [ag.B, String(pl.pA)].sort())
 		assert.equal(downline.pool, null)
@@ -239,15 +239,13 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 		assert.deepEqual([await chips(ag.A), await chips(ag.B), await chips(ag.X), await poolAvailable(T2)], [7700, 1900, 1000, POOL], 'nothing moved')
 	})
 
-	it('moves: a withdrawal and a credit reference by the direct parent', async () => {
+	it('moves: a withdrawal by the direct parent; there is no credit reference to set (migration 0028)', async () => {
 		const back = await moves.withdrawChips(null, { input: { accountType: 'AGENT', accountId: ag.B, amount: 400 } }, agentCtx(ag.A))
 		assert.deepEqual([back.account.balance, back.parent.balance], [1500, 8100])
-		const ref = await moves.setCreditReference(null, { input: { accountType: 'AGENT', accountId: ag.B, creditReference: 3000 } }, agentCtx(ag.A))
-		assert.deepEqual([ref.creditReference, ref.balance, ref.downlineBalance, ref.refPnl], [3000, 1500, 100, -1400])
+		assert.equal((moves as any).setCreditReference, undefined)
 		await new Promise((resolve) => setImmediate(resolve))
-		assert.deepEqual(audits.slice(-2).map((a) => [a.action, a.actorId, a.resourceId]), [
+		assert.deepEqual(audits.slice(-1).map((a) => [a.action, a.actorId, a.resourceId]), [
 			['withdraw_chips', ag.A, ag.B],
-			['set_credit_reference', ag.A, ag.B],
 		])
 	})
 
@@ -314,20 +312,22 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 		for (const name of ['depositCredit', 'withdrawCredit', 'adjustSubAgentCredit', 'adjustAgentCredit', 'settleSharingAgent']) {
 			assert.equal(live[name], undefined, `${name} is still in the live map`)
 		}
-		const chipsOnly = refusal('Credit now moves as chips: use Deposit / Withdraw')
-		await assert.rejects(async () => live.settleAgent(null, { input: { agentId: ag.B, periodFrom: '2026-10-01', periodTo: '2026-10-08', currency: 'INR' } }, agentCtx(ag.A)), chipsOnly)
+		// Since 2026-12-13 the direct parent settles a CREDIT agent's P/L (settlements/services/creditSettlement.ts): a
+		// window ending before the agent existed has nothing to settle, and a settlement never moves chips.
+		const nothingToSettle = refusal('Nothing to settle: the unsettled P/L of this CREDIT agent is 0.')
+		await assert.rejects(async () => live.settleAgent(null, { input: { agentId: ag.B, periodFrom: '2026-10-01', periodTo: '2026-10-08', currency: 'INR' } }, agentCtx(ag.A)), nothingToSettle)
 		assert.deepEqual([await chips(ag.A), await chips(ag.B)], [8100, 1500], 'nothing moved')
 	})
 
-	it('createAgent: a root CREDIT agent gets its credit reference and its opening chips from the pool', async () => {
+	it('createAgent: a root CREDIT agent gets its opening chips from the pool, and no credit reference', async () => {
 		const poolBefore = await poolAvailable()
 		const row = await agentsResolvers.AgentsMutation.createAgent(
 			null,
-			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipresroot2', password: 'secret123', currency: 'INR', creditLimit: 50000, openingChips: 5000 } },
+			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipresroot2', password: 'secret123', currency: 'INR', openingChips: 5000 } },
 			adminCtx()
 		)
-		const [agent] = await q(sql`SELECT chip_balance, credit_limit, credit_used FROM agents WHERE id = ${row.id}::uuid`)
-		assert.deepEqual([Number(agent.chip_balance), Number(agent.credit_limit), Number(agent.credit_used)], [5000, 50000, 0])
+		const [agent] = await q(sql`SELECT chip_balance, credit_used FROM agents WHERE id = ${row.id}::uuid`)
+		assert.deepEqual([Number(agent.chip_balance), Number(agent.credit_used)], [5000, 0])
 		assert.equal(await poolAvailable(), poolBefore - 5000)
 		const ledger = await q(sql`
 			SELECT account_type::text AS account_type, amount::float8 AS amount, kind::text AS kind, remark, created_by_type
@@ -341,7 +341,7 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 	it("createAgent: a sub-agent's opening chips come from its parent; a refused deposit leaves no agent behind", async () => {
 		const row = await agentsResolvers.AgentsMutation.createAgent(
 			null,
-			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipressubok', password: 'secret123', currency: 'INR', creditLimit: 800, openingChips: 500 } },
+			{ input: { schemeType: 'CREDIT', allowedDomains: ['sports'], username: 'chipressubok', password: 'secret123', currency: 'INR', openingChips: 500 } },
 			agentCtx(ag.A)
 		)
 		assert.deepEqual([await chips(row.id), await chips(ag.A)], [500, 7600])
@@ -361,15 +361,15 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 		assert.equal(await chips(ag.A), 7600)
 	})
 
-	it("createPlayerForAgent: an agent's own credit player with its credit reference and opening chips", async () => {
+	it("createPlayerForAgent: an agent's own credit player with its opening chips", async () => {
 		const out = await playersMutations.createPlayerForAgent(
 			null,
-			{ input: { agentId: 'self', name: 'Chip Player', username: `chiprespn${RUN}`, phone: `91${Date.now().toString().slice(-8)}`, password: 'longenough1', creditLimit: 1000, openingChips: 250 } },
+			{ input: { agentId: 'self', name: 'Chip Player', username: `chiprespn${RUN}`, phone: `91${Date.now().toString().slice(-8)}`, password: 'longenough1', openingChips: 250 } },
 			agentCtx(ag.A)
 		)
 		const playerId = Number(out.playerId)
-		const [user] = await q(sql`SELECT player_type, agent_id::text AS agent_id, credit_limit, credit_available FROM users WHERE id = ${playerId}`)
-		assert.deepEqual([user.player_type, user.agent_id, Number(user.credit_limit), Number(user.credit_available)], ['AGENT_CREDIT', ag.A, 1000, 0])
+		const [user] = await q(sql`SELECT player_type, agent_id::text AS agent_id, credit_available FROM users WHERE id = ${playerId}`)
+		assert.deepEqual([user.player_type, user.agent_id, Number(user.credit_available)], ['AGENT_CREDIT', ag.A, 0])
 		assert.deepEqual([await cash(playerId), await chips(ag.A)], [250, 7350])
 		const statement = await q(sql`SELECT type FROM ledger_entries WHERE tenant = ${T} AND wallet_id = (SELECT id FROM wallets WHERE user_id = ${playerId} ORDER BY id LIMIT 1)`)
 		assert.deepEqual(statement.map((r: any) => r.type), ['CHIP_DEPOSIT'])
@@ -379,7 +379,7 @@ describe('chips API through its resolvers, against the database', { skip: !hasDb
 		const poolBefore = await poolAvailable()
 		const wl = await usersMutations.createPlayer(
 			null,
-			{ input: { name: 'WL Chip Player', phone: `92${Date.now().toString().slice(-8)}`, username: `chipreswl${RUN}`, password: 'longenough1', playerType: 'WHITELABEL_CREDIT', creditLimit: 2000, openingChips: 150 } },
+			{ input: { name: 'WL Chip Player', phone: `92${Date.now().toString().slice(-8)}`, username: `chipreswl${RUN}`, password: 'longenough1', playerType: 'WHITELABEL_CREDIT', openingChips: 150 } },
 			adminCtx()
 		)
 		// Chips move only between a direct parent and its child (decision 3). An admin creating an AGENT_CREDIT player

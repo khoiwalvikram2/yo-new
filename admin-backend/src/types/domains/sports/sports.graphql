@@ -1050,7 +1050,6 @@ type PlayerAgentChain {
   agentId: ID!
   agentName: String!
   commissionRate: Float
-  creditLimit: Float
   creditUsed: Float
 }
 

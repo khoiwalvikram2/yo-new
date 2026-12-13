@@ -34,8 +34,7 @@ const PAGE_SIZES = [20, 50, 100] as const
 
 /**
  * One account's chip movements, newest first (spec §7 chipStatement): the date, the kind, the signed amount
- * (chips in green, out rose), the running balance, the other side and the remark. A credit reference change
- * moves no chips, so it shows the reference before and after instead of an amount.
+ * (chips in green, out rose), the running balance, the other side and the remark.
  */
 export function ChipStatementTable({
   accountType,
@@ -74,24 +73,13 @@ export function ChipStatementTable({
     {
       key: 'kind',
       header: 'Kind',
-      cell: (row) => {
-        const before = row.creditReferenceBefore
-        const after = row.creditReferenceAfter
-        const referenceChange = row.kind === 'CREDIT_REFERENCE' && before != null && after != null
-        return (
-          <span className={styles.stack}>
-            <span>{chipKindLabel(row.kind)}</span>
-            {referenceChange ? <span className={clsx(styles.sub, styles.num)}>{`${format(before)} → ${format(after)}`}</span> : null}
-          </span>
-        )
-      },
+      cell: (row) => chipKindLabel(row.kind),
     },
     {
       key: 'amount',
       header: 'Amount',
       align: 'right',
       cell: (row) => {
-        if (row.kind === 'CREDIT_REFERENCE') return <span className={styles.dim}>—</span>
         const tone = chipTone(row.amount)
         return <span className={clsx(styles.num, tone && styles[tone])}>{signedChips(row.amount, format)}</span>
       },
@@ -134,7 +122,7 @@ export function ChipStatementTable({
       state={state}
       error={chipErrorMessage(error, 'The statement could not be loaded.')}
       onRetry={() => void refetch()}
-      empty={<EmptyState title="No chip movements yet" description="Deposits, withdrawals and credit reference changes appear here." />}
+      empty={<EmptyState title="No chip movements yet" description="Deposits and withdrawals appear here." />}
       pagination={{
         current: page,
         pageSize,

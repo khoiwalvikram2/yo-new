@@ -96,7 +96,6 @@ const UsersPageQuery = gql`
         requirePasswordReset
         agentId
         playerType
-        creditLimit
         parentAgent {
           id
           username
@@ -111,12 +110,11 @@ const UsersPageQuery = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         referredBy {

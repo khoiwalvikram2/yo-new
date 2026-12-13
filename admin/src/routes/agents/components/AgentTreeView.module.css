@@ -2,7 +2,7 @@
    the same columns on every level, children indented under a guide line. Columns after the agent
    have fixed widths, so nested rows (narrower by their indent) still line up with the header. */
 .treeView { --tree-cols: minmax(220px, 1fr) 76px 140px 130px 104px 104px 92px; min-width: 0; color: var(--ink); }
-/* A CREDIT row can carry D / W / CR before View, so its action column is wider. */
+/* A CREDIT row can carry D / W before View, so its action column is wider. */
 .treeView[data-scheme='CREDIT'] { --tree-cols: minmax(220px, 1fr) 76px 140px 130px 104px 104px 190px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 12px 18px; background: var(--panel-2, var(--surf-3)); border-bottom: 1px solid var(--line); }
 .hint { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; color: var(--ink-3); font-size: 12px; }
@@ -44,7 +44,7 @@
 .value { display: inline-flex; align-items: center; gap: 6px; }
 .positive { color: var(--pos-ink); }
 .negative { color: var(--neg-ink); }
-/* CREDIT Ref P/L: coloured text, in green and out rose, as on every chips screen (modules/chips). */
+/* CREDIT Unsettled P/L: coloured text, in green and out rose, as on every chips screen (modules/chips). */
 .gain { color: var(--viz-green, var(--pos-ink)); }
 .loss { color: var(--viz-rose, var(--neg-ink)); }
 .statusCell { min-width: 0; }

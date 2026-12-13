@@ -171,11 +171,6 @@ export function PlayerDetailPage() {
                   <Tag color={p.matkaBetAllowed ? 'green' : 'default'}>Matka</Tag>
                 </Space>
               </Descriptions.Item>
-              {Number(p.creditLimit) > 0 && (
-                <Descriptions.Item label="Credit">
-                  {money(p.creditUsed)} of {money(p.creditLimit)}
-                </Descriptions.Item>
-              )}
               {p.remark && <Descriptions.Item label="Remark">{p.remark}</Descriptions.Item>}
             </Descriptions>
             <Typography.Paragraph className="crm-muted" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>

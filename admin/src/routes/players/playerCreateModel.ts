@@ -24,7 +24,7 @@ export function needsPhone(playerType: string): boolean { return playerType !== 
 const amount = z.number().min(0, 'Must be zero or greater').nullable().optional()
 /**
  * What the create form asks for (owner, 2026-11-18): the player type and what that type needs (its agent; a credit
- * player's credit reference and opening chips), full name, username, phone (not for a CREDIT agent's player:
+ * player's opening chips; owner 2026-12-13: no credit reference), full name, username, phone (not for a CREDIT agent's player:
  * needsPhone), password and, for an admin, the VIP tier. Nothing else: the betting controls are the upline's, and the status, currency and bonus eligibility are the
  * server's defaults. All of them can be changed on the player afterwards.
  */
@@ -35,10 +35,7 @@ const base = z.object({
   vipTier: z.string(),
   // What the availability checks answered: the phone's as it is typed, the username's when its box is left.
   _phoneError: z.string(), _usernameError: z.string(),
-  // Credit players only (AGENT_CREDIT / WHITELABEL_CREDIT, spec 2026-11-02 §4.4). creditLimit is the input's name
-  // for the credit reference: a reference only, which moves no chips. Blank is sent as 0: it can be set later.
-  creditLimit: amount,
-  // Chips deposited to the new player from its parent. Blank or 0: none. Offered only when the creator may give them
+  // Credit players only (AGENT_CREDIT / WHITELABEL_CREDIT, spec 2026-11-02 §4.4). Chips deposited to the new player from its parent. Blank or 0: none. Offered only when the creator may give them
   // (givesOpeningChips).
   openingChips: amount,
   // The parent's free chips, read by the form; null while unknown (the server checks it then).
@@ -54,8 +51,8 @@ export function playerTypeForScheme(scheme: string) {
  * Whether the creator may give the new credit player opening chips. They come only from its direct parent (spec
  * 2026-11-02 decision 3), at creation too: a CREDIT agent gives them to its own AGENT_CREDIT player; an admin gives a
  * WHITELABEL_CREDIT player chips from the whitelabel pool and, once its CREDIT agent is chosen, an AGENT_CREDIT player
- * chips from that agent's own free chips (owner decision 2026-11-04). This also decides when the Credit Reference
- * and Opening Chips fields show. A player an agent creates for a sub-agent gets its chips from that sub-agent after
+ * chips from that agent's own free chips (owner decision 2026-11-04). This also decides when the Opening Chips
+ * field shows. A player an agent creates for a sub-agent gets its chips from that sub-agent after
  * the account exists; the server refuses them from anyone else.
  */
 export function givesOpeningChips(value: Pick<PlayerCreateValues, 'playerType' | 'targetAgentId' | 'agentId'>, agentMode: boolean): boolean {
@@ -100,7 +97,7 @@ export function playerCreateValues(tenant?: string | null, scheme?: string): Pla
   const agentMode = scheme !== undefined
   return { name: '', username: '', password: '', phone: '', dialCode: getDefaultDialCodeForWhitelabel(tenant),
     playerType: agentMode ? playerTypeForScheme(scheme) : 'REGULAR', agentId: '', targetAgentId: 'self', vipTier: '',
-    _phoneError: '', _usernameError: '', creditLimit: null, openingChips: null, _chipsFree: null }
+    _phoneError: '', _usernameError: '', openingChips: null, _chipsFree: null }
 }
 export function phoneAvailabilityValue(phone: string, dialCode?: string) {
   const digits = phone.replace(/\D/g, '')
@@ -120,7 +117,7 @@ export function adminPlayerInput(value: PlayerCreateValues) {
     // No phone for a CREDIT agent's player (needsPhone): it signs in with its username.
     phone: needsPhone(value.playerType) ? value.dialCode ? `+${value.dialCode}${digits}` : digits : undefined,
     password: value.password.trim(), playerType: value.playerType || 'REGULAR',
-    agentId: isAgentPlayer(value.playerType) ? value.agentId : undefined, creditLimit: credit ? value.creditLimit ?? 0 : undefined,
+    agentId: isAgentPlayer(value.playerType) ? value.agentId : undefined,
     vipTierId: credit ? undefined : value.vipTier || undefined,
     // From the whitelabel pool for a whitelabel credit player, from the chosen agent's chips for an agent credit player.
     ...(givesOpeningChips(value, false) ? openingChipsInput(value) : {}) }
@@ -128,7 +125,7 @@ export function adminPlayerInput(value: PlayerCreateValues) {
 /**
  * createPlayerForAgent input. No playerType: the API derives it (and the betting controls, currency and bonus
  * eligibility) from the owning agent, and ignores a type sent by an agent. The owner is the agent itself or one of
- * its ACTIVE sub-agents. A CREDIT agent's own player gets the credit reference and opening chips it was given; a
+ * its ACTIVE sub-agents. A CREDIT agent's own player gets the opening chips it was given; a
  * sub-agent's player starts at zero, because only its direct parent (the sub-agent) moves its chips (spec
  * 2026-11-02 decision 3, givesOpeningChips).
  */
@@ -139,6 +136,5 @@ export function agentPlayerInput(value: PlayerCreateValues, creator: { id: strin
     // No phone for a CREDIT agent's player (needsPhone): it signs in with its username.
     phone: needsPhone(playerTypeForScheme(creator.schemeType)) ? value.phone : undefined,
     agentId: own ? creator.id : value.targetAgentId,
-    creditLimit: credit ? own ? value.creditLimit ?? 0 : 0 : undefined,
     ...(credit && own ? openingChipsInput(value) : {}) }
 }

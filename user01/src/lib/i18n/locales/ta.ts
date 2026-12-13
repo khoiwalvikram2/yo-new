@@ -272,8 +272,6 @@ export const ta = {
       choose: "பணப்பையை தேர்வுசெய்",
       switchHint: "நிதி பயன்படுத்தப்படுமிடம் மாற்றவும்",
       exposure: "எக்ஸ்போஷர்",
-      creditReference: "கிரெடிட் ரெஃபரன்ஸ்",
-      refPnl: "ரெஃப் P/L",
       chipsManagedByAgent: "சிப்ஸ் உங்கள் ஏஜென்ட்டால் நிர்வகிக்கப்படுகின்றன",
     },
     settings: {

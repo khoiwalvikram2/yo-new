@@ -29,8 +29,6 @@ export interface CreateAgentInput {
 	passwordHash: string;
 	// Wallet
 	currency: string;
-	/** CREDIT agents: the credit reference (agents.credit_limit). A reference figure only; it gates nothing. */
-	creditLimit?: number | null;
 	/**
 	 * Runs on the creation transaction once the agent, its credentials and its closure rows exist (the opening
 	 * chips deposit). A throw rolls the whole creation back.
@@ -95,9 +93,6 @@ export class AgentsRepo {
 						input.schemeType === 'COMMISSION'
 							? (input.tallyDomains as unknown as string[]) ?? null
 							: null,
-					...(input.schemeType === 'CREDIT' && input.creditLimit != null
-						? { creditLimit: input.creditLimit.toFixed(2) }
-						: {}),
 				})
 				.returning();
 
@@ -276,7 +271,6 @@ export class AgentsRepo {
 				levelIndex: agents.levelIndex,
 				tallyEnabled: agents.tallyEnabled,
 				tallyDomains: agents.tallyDomains,
-				creditLimit: agents.creditLimit,
 				creditUsed: agents.creditUsed,
 				creditAvailable: agents.creditAvailable,
 				creditAlertThreshold: agents.creditAlertThreshold,
@@ -308,7 +302,6 @@ export class AgentsRepo {
 				levelIndex: result.levelIndex,
 				tallyEnabled: result.tallyEnabled,
 				tallyDomains: result.tallyDomains,
-				creditLimit: result.creditLimit,
 				creditUsed: result.creditUsed,
 				creditAvailable: result.creditAvailable,
 				creditAlertThreshold: result.creditAlertThreshold,
@@ -596,7 +589,6 @@ export class AgentsRepo {
 				tallyDomains: agents.tallyDomains,
 				createdAt: agents.createdAt,
 				username: agentCredentials.username,
-				creditLimit: agents.creditLimit,
 				creditUsed: agents.creditUsed,
 				creditAvailable: agents.creditAvailable,
 				creditAlertThreshold: agents.creditAlertThreshold,
@@ -609,7 +601,6 @@ export class AgentsRepo {
 			...r,
 			allowedDomains: r.allowedDomains as AgentDomain[],
 			tallyDomains: r.tallyDomains as AgentDomain[] | null,
-			creditLimit: Number(r.creditLimit || 0),
 			creditUsed: Number(r.creditUsed || 0),
 			creditAvailable: Number(r.creditAvailable || 0),
 			creditAlertThreshold: Number(r.creditAlertThreshold || 80),
@@ -681,7 +672,6 @@ export class AgentsRepo {
 					levelIndex: agents.levelIndex,
 					tallyEnabled: agents.tallyEnabled,
 					tallyDomains: agents.tallyDomains,
-					creditLimit: agents.creditLimit,
 					creditUsed: agents.creditUsed,
 					creditAvailable: agents.creditAvailable,
 					creditAlertThreshold: agents.creditAlertThreshold,
@@ -827,7 +817,6 @@ export class AgentsRepo {
 	 * Get credit fields for an agent
 	 */
 	async getCreditFields(agentId: string, executor: any = db): Promise<{
-		creditLimit: number;
 		creditUsed: number;
 		creditAvailable: number;
 		creditAlertThreshold: number;
@@ -838,7 +827,6 @@ export class AgentsRepo {
 	} | null> {
 		const [agent] = await executor
 			.select({
-				creditLimit: agents.creditLimit,
 				creditUsed: agents.creditUsed,
 				creditAvailable: agents.creditAvailable,
 				creditAlertThreshold: agents.creditAlertThreshold,
@@ -856,7 +844,6 @@ export class AgentsRepo {
 		}
 
 		return {
-			creditLimit: Number(agent.creditLimit || 0),
 			creditUsed: Number(agent.creditUsed || 0),
 			creditAvailable: Number(agent.creditAvailable || 0),
 			creditAlertThreshold: Number(agent.creditAlertThreshold || 80),

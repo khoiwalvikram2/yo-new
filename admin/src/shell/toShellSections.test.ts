@@ -227,8 +227,8 @@ describe('toShellSections — getAgentNavigation output', () => {
       sections.map((section) => section.key),
       ['trading', 'userManagement', 'finance', 'reporting'],
     )
-    // 20 rows: a CREDIT agent's finance is its Chips page alone (no Settlement Center since 2026-11-02).
-    assert.equal(rowCount(sections), 20)
+    // 21 rows: a CREDIT agent's finance is its Chips page and, since 2026-12-13 (owner), the Settlement Center.
+    assert.equal(rowCount(sections), 21)
     // Every agent scheme has the Export Center (owner decision 4, 2026-10-22), last under Reporting,
     // whatever its domains and level.
     for (const scheme of ['CREDIT', 'SHARING', 'COMMISSION'] as const) {
@@ -299,10 +299,10 @@ describe('toShellSections — getAgentNavigation output', () => {
     const trading = tos(sectionByKey(credit, 'trading'))
     assert.ok(trading.includes('/matka/live'))
     assert.equal(trading.includes('/matka/results'), false)
-    // CREDIT settles nothing since 2026-11-02 (spec §6): its finance is its Chips page, with no Settlement Center.
+    // CREDIT's finance: its Chips page, and since 2026-12-13 (owner) the Settlement Center for its CREDIT sub-agents.
     assert.deepEqual(
       sectionByKey(credit, 'finance').rows.map((row) => [row.label, row.to]),
-      [['Chips', '/agent/credit']],
+      [['Chips', '/agent/credit'], ['Settlement Center', '/settlement']],
     )
     const sharingFinance = tos(sectionByKey(agentSections('SHARING', ['matka'], 1), 'finance'))
     assert.deepEqual(sharingFinance, ['/settlement'])

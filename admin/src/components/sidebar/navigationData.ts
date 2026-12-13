@@ -252,7 +252,7 @@ export const navigationData: Record<string, NavigationSection> = {
           // page's own rule (T068): the whitelabel admin roles, and credit.management:view (Finance Manager, Reports
           // Viewer, Super Admin in whitelabel mode). A Finance Manager without agent access sees the group with
           // this row only.
-          { to: "/credit", icon: "fa-solid fa-coins", label: "Chips", access: canOpenChipsPage, keywords: ["chips", "credit", "pool", "deposit", "withdraw", "credit reference"], showInCoreMode: false, showInWhitelabelMode: true },
+          { to: "/credit", icon: "fa-solid fa-coins", label: "Chips", access: canOpenChipsPage, keywords: ["chips", "credit", "pool", "deposit", "withdraw"], showInCoreMode: false, showInWhitelabelMode: true },
         ]
       },
     ]
@@ -361,7 +361,7 @@ export const navigationData: Record<string, NavigationSection> = {
         label: "Settlements",
         subtitle: "Agent & Commission",
         permissions: { domain: "settlements.center", actions: ["view"] },
-        // CREDIT settles nothing here since 2026-11-02 (spec §6): its Ref P/L is settled by Deposit / Withdraw chips.
+        // Since 2026-12-13 (owner) a CREDIT agent's unsettled P/L is settled here too; chips still move only by Deposit / Withdraw.
         keywords: ["settlements", "agent", "commission", "payout"],
         description: "Manage agent settlements and commission payouts",
         children: [

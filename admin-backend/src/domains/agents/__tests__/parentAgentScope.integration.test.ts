@@ -4,7 +4,7 @@
  * An agent sees its own subtree, resolved through `agent_hierarchy_closure`. Its
  * upline is by definition outside that subtree — yet this field resolver took no
  * `ctx` at all (measured arity 1, so it could not have been authorising
- * anything) and returned the parent's whole row: creditLimit, creditUsed,
+ * anything) and returned the parent's whole row: its credit reference, creditUsed,
  * creditAvailable and every settlement balance. A sub-agent was reading its
  * master's total credit position. Because `parentAgent` returns an
  * `AgentAccount`, the query recursed up the chain until the depth limit of 6
@@ -20,7 +20,7 @@
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
-const MONEY = ['creditLimit', 'creditUsed', 'creditAvailable', 'settlementBalance']
+const MONEY = ['creditUsed', 'creditAvailable', 'settlementBalance']
 
 let AgentAccount: Record<string, any>
 let child = ''

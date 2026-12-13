@@ -33,7 +33,7 @@ test('the backend settlementDirection wins over the sign of the pending amount',
   await waitFor(() => assert.deepEqual(submit.mock.calls[0], [{ amount: 4000, direction: 'FROM_AGENT', notes: 'Collect share' }]))
 })
 test('the direction is never picked by hand and the amount stays editable: the fixed-amount CREDIT settle is gone', async () => {
-  // Since 2026-11-02 a CREDIT agent settles by moving chips (D / W of its Ref P/L); only SHARING settles here.
+  // A CREDIT agent's unsettled P/L is settled in the Settlement Center (owner 2026-12-13); only SHARING settles here.
   const submit = vi.fn(async () => undefined)
   render(<SettlementModal visible agent={{ pendingAmount: 4000, agent: { username: 'Partner' } }} onCancel={() => {}} onSubmit={submit} formatCurrency={formatCurrency} />)
   assert.equal(screen.queryByRole('radio'), null); assert.equal((screen.getByRole('textbox', { name: 'Settlement Amount' }) as HTMLInputElement).disabled, false)

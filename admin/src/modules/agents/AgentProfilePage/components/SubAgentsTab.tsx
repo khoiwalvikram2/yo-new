@@ -48,12 +48,11 @@ const AGENT_TREE_QUERY = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         createdAt
@@ -88,13 +87,14 @@ interface SubAgentsTabProps {
 
 const domainName = (domain: string) => domain ? domain[0].toUpperCase() + domain.slice(1) : domain
 
-/** A CREDIT sub-agent's chips: its balance, with its Ref P/L under it (green: the upline owes it; rose: it owes). */
+/** A CREDIT sub-agent's chips: its balance, with its unsettled P/L under it (green: the upline owes it; rose: it owes). */
 function ChipCell({ chips }: { chips: ChipAccount }) {
   const format = useChipFormat(chips.currency)
-  const tone = chipTone(chips.refPnl)
+  const pnl = chips.unsettledPnl ?? null
+  const tone = pnl !== null ? chipTone(pnl) : undefined
   return <div className={clsx(styles.rowDetails, styles.cellEnd)}>
     <span>{format(chips.balance)}</span>
-    <span className={styles.muted}>Ref P/L <span className={tone ? styles[tone] : undefined}>{signedChips(chips.refPnl, format)}</span></span>
+    <span className={styles.muted}>Unsettled P/L <span className={tone ? styles[tone] : undefined}>{pnl !== null ? signedChips(pnl, format) : '—'}</span></span>
   </div>
 }
 

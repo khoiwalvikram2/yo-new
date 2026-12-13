@@ -14,7 +14,7 @@ export interface AgentCreditWalletViewProps {
 
 /**
  * A CREDIT agent's topbar wallet on Deposit/Withdraw chips (spec 2026-11-02 §8): the trigger shows the
- * agent's balance, and the panel its balance, downline balance, credit reference and Ref P/L. The
+ * agent's balance, and the panel its balance, downline balance and unsettled P/L (no credit reference). The
  * credit-limit meter, its alert dot and the Settlement tab are gone with the credit-limit model, and so is
  * the Sharing tab: CREDIT has no partnership split (spec decision 2), so a CREDIT agent has no share to show.
  */

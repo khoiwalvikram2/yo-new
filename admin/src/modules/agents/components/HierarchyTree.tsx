@@ -48,7 +48,7 @@ export interface HierarchyTreeProps {
   onRefresh: () => void
   onSelectAgent?: (agentId: string) => void
   onAction?: (action: 'edit' | 'suspend' | 'activate', agentId: string) => void
-  /** After a deposit, withdrawal or credit reference change on a row's D / W / CR. */
+  /** After a deposit or withdrawal on a row's D / W. */
   onChipsChanged?: () => void
 }
 
@@ -135,7 +135,8 @@ export default function HierarchyTree({
             const isCredit = agent.schemeType === 'CREDIT'
             const chips = isCredit ? agent.chips ?? null : null
             const chipFormat = chips ? chipAmount(chips) : null
-            const refTone = chips ? chipTone(chips.refPnl) : undefined
+            const pnl = chips?.unsettledPnl ?? null
+            const pnlTone = pnl !== null ? chipTone(pnl) : undefined
             const level = Math.min(4, Math.max(1, Number(agent.levelIndex || 1)))
             const isSelected = selectedAgentId === agent.id
 
@@ -178,9 +179,9 @@ export default function HierarchyTree({
                           <strong>{chipFormat(chips.balance)}</strong>
                         </span>
                         <span className={styles.chipLine}>
-                          <span>Ref P/L</span>
-                          <strong className={refTone === 'gain' ? styles.gain : refTone === 'loss' ? styles.loss : undefined}>
-                            {signedChips(chips.refPnl, chipFormat)}
+                          <span>Unsettled P/L</span>
+                          <strong className={pnlTone === 'gain' ? styles.gain : pnlTone === 'loss' ? styles.loss : undefined}>
+                            {pnl !== null ? signedChips(pnl, chipFormat) : '—'}
                           </strong>
                         </span>
                       </span>
@@ -189,7 +190,7 @@ export default function HierarchyTree({
                     )}
                   </button>
 
-                  {/* D / W / CR render for the direct parent only (ChipActions checks it). */}
+                  {/* D / W render for the direct parent only (ChipActions checks it). */}
                   {chips ? <ChipActions account={chips} onDone={onChipsChanged} /> : null}
 
                   <Menu

@@ -1,6 +1,6 @@
 /**
  * /credit is the admin's Chips page (spec 2026-11-02 §8): the whitelabel pool's figures, the root accounts it
- * feeds (with D / W / CR for the admin) and the pool's own statement. This mounts the page against a mock
+ * feeds (with D / W for the admin) and the pool's own statement. This mounts the page against a mock
  * GraphQL server that answers by operation name and records every call, and reads what an admin sees.
  */
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
@@ -37,8 +37,8 @@ let calls: Array<{ name: string; variables: Record<string, unknown> }>
 let handlers: Record<string, Handler>
 const clients: ApolloClient<NormalizedCacheObject>[] = []
 
-const ROOT_AGENT = chipAccountFixture({ id: 'root-agent', username: 'root1', parentAgentId: null, creditReference: 100000, balance: 95000, available: 95000, refPnl: -5000, downlineCount: 3 })
-const WL_PLAYER = chipAccountFixture({ accountType: 'PLAYER', id: '41', username: 'wlplayer', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', creditReference: 2000, balance: 2500, exposure: 300, available: 2200, refPnl: 500 })
+const ROOT_AGENT = chipAccountFixture({ id: 'root-agent', username: 'root1', parentAgentId: null, balance: 95000, available: 95000, unsettledPnl: -5000, downlineCount: 3 })
+const WL_PLAYER = chipAccountFixture({ accountType: 'PLAYER', id: '41', username: 'wlplayer', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', balance: 2500, exposure: 300, available: 2200 })
 const POOL = chipPoolFixture({ creditLimit: 1000000, used: 97500, available: 902500 })
 
 function poolRow(id: string, transactionType: string, amount: number, balanceBefore: number, balanceAfter: number, extra: Record<string, unknown> = {}) {
@@ -57,7 +57,7 @@ function defaultHandlers(): Record<string, Handler> {
     ChipDownline: () => agents({
       chipDownline: {
         __typename: 'ChipDownline', parent: null, pool: POOL, items: [ROOT_AGENT, WL_PLAYER], total: 2,
-        totals: chipTotalsFixture({ creditReference: 102000, balance: 97500, exposure: 300, available: 97200, refPnl: -4500 }),
+        totals: chipTotalsFixture({ balance: 97500, exposure: 300, available: 97200 }),
       },
     }),
     MyWhitelabelCreditHistory: (variables) => {
@@ -103,7 +103,7 @@ afterEach(() => {
 })
 
 describe('the Chips page (/credit)', () => {
-  test('a whitelabel admin sees the pool and its root accounts with D / W / CR, past no guard', async () => {
+  test('a whitelabel admin sees the pool and its root accounts with D / W (no credit reference), past no guard', async () => {
     mount()
     assert.ok(screen.getByRole('heading', { name: 'Chips', level: 1 }))
     const pool = within(screen.getByRole('group', { name: 'Whitelabel pool' }))
@@ -120,19 +120,19 @@ describe('the Chips page (/credit)', () => {
     // Root accounts are the admin's to move chips for.
     assert.ok(screen.getByRole('button', { name: 'Deposit chips to root1' }))
     assert.ok(screen.getByRole('button', { name: 'Withdraw chips from wlplayer' }))
-    assert.ok(screen.getByRole('button', { name: 'Set credit reference for root1' }))
+    assert.equal(screen.queryByRole('button', { name: 'Set credit reference for root1' }), null)
     assert.equal(guard.calls.length, 0)
     // The statement is asked for only once its tab opens.
     assert.equal(callsOf('MyWhitelabelCreditHistory').length, 0)
   })
 
-  test('an admin without agents.credit:update reads the figures but gets no D / W / CR', async () => {
+  test('an admin without agents.credit:update reads the figures but gets no D / W', async () => {
     useAuthStore.setState({ permissions: [] })
     mount()
     const table = await screen.findByRole('table', { name: 'Root accounts' })
     await within(table).findByText('root1')
     assert.equal(screen.queryByRole('button', { name: 'Deposit chips to root1' }), null)
-    assert.equal(screen.queryByRole('button', { name: 'Set credit reference for wlplayer' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Withdraw chips from wlplayer' }), null)
   })
 
   test('without the whitelabel role the page asks for credit.management:view, and a refusal reads nothing', async () => {

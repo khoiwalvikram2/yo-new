@@ -126,10 +126,10 @@ function fakeRepo(rows: { agents?: Record<string, any>; players?: Record<number,
 	}
 }
 const agentRow = (id: string, parentAgentId: string | null, over: Record<string, unknown> = {}) => ({
-	id, tenantId: 't1', schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId, chipBalance: 0, creditLimit: 0, username: 'n', ...over,
+	id, tenantId: 't1', schemeType: 'CREDIT', status: 'ACTIVE', parentAgentId, chipBalance: 0, username: 'n', ...over,
 })
 const playerRow = (id: number, playerType: string, agentId: string | null, over: Record<string, unknown> = {}) => ({
-	id, tenant: 't1', username: 'p', name: 'p', email: null, status: 'active', playerType, agentId, creditLimit: 0, ...over,
+	id, tenant: 't1', username: 'p', name: 'p', email: null, status: 'active', playerType, agentId, ...over,
 })
 
 describe('readOpeningChipsPlace: the new account, read on the creation transaction', () => {
