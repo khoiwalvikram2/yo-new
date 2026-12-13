@@ -4,6 +4,17 @@ import { hasPrice } from '../nova/exchange-home/exchangeShared'
 import { useMemo, useCallback, useState, memo } from 'react'
 import FancyBookDisplay from './FancyBookDisplay'
 import { formatAmount } from '@/lib/currency'
+import { marketBookBets, runnerBook, runnerBookAfterSlip, slipOnMarket } from './runnerBook'
+
+/** One book amount: the figure as Match Odds shows it (no sign, green or red), its sign said in words. */
+function BookAmount({ pnl, strong }: { pnl: number; strong?: boolean }) {
+  return (
+    <span data-book-amount className={`text-[10px] sm:text-xs ${strong ? 'font-bold' : 'font-medium'} tabular-nums ${pnl >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+      {pnl !== 0 && <span className="sr-only">{pnl < 0 ? 'Loss ' : 'Profit '}</span>}
+      {formatAmount(Math.abs(pnl))}
+    </span>
+  )
+}
 
 interface StandardMarketLayoutProps {
   market: Market
@@ -13,8 +24,12 @@ interface StandardMarketLayoutProps {
   onOddsClick?: (team: string, odds: number, type: 'back' | 'lay', market: string, teamIndex: number, event: React.MouseEvent, extras?: { marketId?: string; marketType?: 'exchange' | 'bookmaker' | 'fancy'; marketCode?: string; selectionId?: string | number; backOdds?: number; layOdds?: number; oddsSize?: number }) => void
 }
 
-const StandardMarketLayout = memo(function StandardMarketLayout({ market, myBets = [], onOddsClick }: StandardMarketLayoutProps) {
+const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSlip = null, myBets = [], onOddsClick }: StandardMarketLayoutProps) {
   const isFancyMarket = market.type === 'fancy'
+  // A bookmaker runner shows the player's book, as Match Odds does: while there are open bets or a stake in the slip
+  const bookBets = useMemo(() => isFancyMarket ? [] : marketBookBets(myBets, market), [isFancyMarket, myBets, market])
+  const slipActive = !isFancyMarket && slipOnMarket(betSlip, market)
+  const showBook = !isFancyMarket && (bookBets.length > 0 || slipActive)
   const [bookModalOpen, setBookModalOpen] = useState(false)
   const [selectedFancyForBook, setSelectedFancyForBook] = useState<string | null>(null)
   
@@ -111,6 +126,18 @@ const StandardMarketLayout = memo(function StandardMarketLayout({ market, myBets
           <div key={index} className={`nova-ev-runner nova-ev-line${closed ? ' is-closed' : ''}`} data-market-row>
             <div className="nova-ev-line-info">
               <div className="nova-ev-runner-name">{odds.selection}</div>
+              {showBook && (() => {
+                const current = runnerBook(bookBets, odds)
+                return (
+                  <div className="flex items-center gap-1 mt-0.5" data-runner-book>
+                    <BookAmount pnl={current} />
+                    {slipActive && <>
+                      <span className="text-[9px] sm:text-[10px] text-[color:var(--subtle)]" aria-hidden="true">→</span>
+                      <BookAmount pnl={runnerBookAfterSlip(current, betSlip, market, odds)} strong />
+                    </>}
+                  </div>
+                )
+              })()}
               {isFancyMarket && hasExposure && (
                 <div className="nova-ev-line-book">
                   <span><Minus aria-hidden="true" />{formatAmount(exposure)}</span>
@@ -201,11 +228,19 @@ const StandardMarketLayout = memo(function StandardMarketLayout({ market, myBets
     const nextOdd = nextOdds[idx]
     return prevOdd.back !== nextOdd.back || prevOdd.lay !== nextOdd.lay
   })
-  
+
+  // A new stake or price in the slip for this market moves the bookmaker book's "after" figure
+  const slipFor = (props: StandardMarketLayoutProps) => slipOnMarket(props.betSlip, props.market) ? props.betSlip! : null
+  const prevSlip = slipFor(prevProps)
+  const nextSlip = slipFor(nextProps)
+  const slipStakeOddsEqual = (!prevSlip && !nextSlip) ||
+    (!!prevSlip && !!nextSlip && Number(prevSlip.stake) === Number(nextSlip.stake) && Number(prevSlip.odds) === Number(nextSlip.odds))
+
   return (
     !oddsChanged &&
     prevProps.market.status === nextProps.market.status &&
     prevProps.betSlip?.buttonId === nextProps.betSlip?.buttonId &&
+    slipStakeOddsEqual &&
     prevProps.myBets?.length === nextProps.myBets?.length
   )
 })

@@ -99,6 +99,67 @@ describe('fancy position strip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Full Range' }))
     assert.equal(strip().length, within(table).getAllByRole('row').length - 1)
   })
+  test('draws every bar on one scale from one zero line, the axis naming its top, zero and bottom (owner 2026-12-13)', () => {
+    const { container } = render(<FancyBookTable market={{ id: 'fancy-1' }} bets={bets} isExpanded onToggle={() => {}} selectionId="runs" />)
+    const table = screen.getByRole('table', { name: 'Fancy book player positions' })
+    const values = within(table).getAllByRole('row').slice(1).map(row => Number(row.querySelectorAll('td')[1].textContent!.replace('₹', '')))
+    const top = Math.max(0, ...values)
+    const bottom = Math.min(0, ...values)
+    const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+    const axis = container.querySelector(`.${styles.axis}`)!
+    assert.deepEqual([...axis.children].map(tick => tick.textContent), [compact.format(top), '0', compact.format(bottom)])
+    const items = strip()
+    const px = (element: Element | null) => Number.parseFloat((element as HTMLElement | null)?.style.height || '0')
+    const up = px(items[0].querySelector(`.${styles.above}`))
+    const down = px(items[0].querySelector(`.${styles.below}`))
+    assert.equal(up, Math.round((up + down) * top / (top - bottom)), 'the zero line splits the plot by the top and bottom values')
+    items.forEach((item, index) => {
+      assert.equal(px(item.querySelector(`.${styles.above}`)), up, 'every column shares the zero line')
+      const bar = px(item.querySelector(`.${styles.fill}`))
+      assert.equal(bar, values[index] === 0 ? 0 : Math.max(2, Math.round(Math.abs(values[index]) / (top - bottom) * (up + down))))
+      // no amount printed on every bar: a column shows only its score (and the break-even name); the axis, tooltip
+      // and table carry the amounts
+      const shown = [...item.children].filter(child => !child.classList.contains(styles.srOnly)).map(child => child.textContent).join('')
+      const position = within(table).getAllByRole('row')[index + 1].querySelector('td')!.textContent!.replace('Break Even', '')
+      assert.equal(shown, `${item.classList.contains(styles.breakEven) ? 'Break-even' : ''}${position}`)
+    })
+  })
+
+  test('drops an axis tick that would sit on the zero tick (a small loss under a big profit)', () => {
+    const lopsided = [
+      { id: 'l1', userId: 'rakesh', userName: 'rakesh', marketId: 'fancy-1', selectionId: 'runs', side: 'lay', price: 56, oddsSize: 100, stake: 1000, liability: 1000, status: 'matched' },
+      { id: 'l2', userId: 'amit', userName: 'amit', marketId: 'fancy-1', selectionId: 'runs', side: 'back', price: 54, oddsSize: 100, stake: 2500, liability: 2500, status: 'matched' },
+      { id: 'l3', userId: 'sunil', userName: 'sunil', marketId: 'fancy-1', selectionId: 'runs', side: 'lay', price: 58, oddsSize: 100, stake: 1500, liability: 1500, status: 'matched' },
+      { id: 'l4', userId: 'vivek', userName: 'vivek', marketId: 'fancy-1', selectionId: 'runs', side: 'back', price: 57, oddsSize: 100, stake: 600, liability: 600, status: 'matched' },
+    ]
+    const { container } = render(<FancyBookTable market={{ id: 'fancy-1' }} bets={lopsided} isExpanded onToggle={() => {}} selectionId="runs" />)
+    const ticks = [...container.querySelector(`.${styles.axis}`)!.children].map(tick => tick.textContent)
+    assert.deepEqual(ticks, ['+8.8K', '0'], 'the -1.2K tick (13px under zero) is left to the Worst pill and the table')
+  })
+
+  test('each position is focusable and its tooltip leads with the P/L, then the score and players', async () => {
+    render(<FancyBookTable market={{ id: 'fancy-1' }} bets={bets} isExpanded onToggle={() => {}} selectionId="runs" />)
+    const table = screen.getByRole('table', { name: 'Fancy book player positions' })
+    const first = within(table).getAllByRole('row')[1].querySelectorAll('td')
+    const item = strip()[0]
+    assert.equal(item.tabIndex, 0)
+    fireEvent.focus(item)
+    const tip = await screen.findByRole('tooltip')
+    const players = first[2].querySelectorAll(`.${styles.player}`).length
+    assert.equal(tip.querySelector('b')!.textContent, first[1].textContent)
+    assert.ok(tip.textContent!.includes(`Final score ${first[0].textContent!.replace('Break Even', '')} · ${players} ${players === 1 ? 'player' : 'players'}`))
+  })
+
+  test('marks the break-even with one labelled reference line, and a legend names both directions', () => {
+    render(<FancyBookTable market={{ id: 'fancy-1' }} bets={bets} isExpanded onToggle={() => {}} selectionId="runs" />)
+    const items = strip()
+    const labelled = items.filter(item => item.textContent!.includes('Break-even'))
+    assert.equal(labelled.length, 1)
+    assert.ok(labelled[0].classList.contains(styles.breakEven))
+    assert.ok(screen.getByText('Player wins'))
+    assert.ok(screen.getByText('Player loses'))
+  })
+
   test('keeps a long Full Range strip to 25 positions around the break-even', () => {
     // positions 5..75: the players lose below 40 and win from 40 on
     const wide = [

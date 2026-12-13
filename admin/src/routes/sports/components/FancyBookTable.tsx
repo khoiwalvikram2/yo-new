@@ -37,8 +37,27 @@ const normalizeFlags = (flags: unknown): string[] => {
 const RANGE_OPTIONS = [{ value: 'summary', label: 'Summary' }, { value: 'full', label: 'Full Range' }] as const;
 /** Full Range can run to 200 positions; the bar strip shows this many around the break-even. */
 const STRIP_LIMIT = 25;
-/** The bar strip's tallest bar, in px (the kit's 34px half-height). */
-const STRIP_BAR = 34;
+/** The plot's height in px, from its top value to its bottom value: profit and loss bars share this one scale. */
+const PLOT = 112;
+/** The row above the plot that names the break-even line, in px (the axis ticks are offset by it). */
+const FLAG = 18;
+/** Axis ticks closer than this to the zero tick, in px, would overlap it (11px labels). */
+const TICK_GAP = 16;
+/** A bar is width px wide, 4px round at its data end and square on the zero line. It is drawn in SVG because the shared
+ *  radius policy (ui-shared/styles/radius.css) rounds every HTML element 5px on all four corners, SVG excepted. */
+const BAR_WIDTH = 20;
+function BarMark({ height, up }: { height: number; up: boolean }) {
+  const w = BAR_WIDTH;
+  const r = Math.min(4, height, w / 2);
+  const d = up
+    ? `M0 ${height} V${r} A${r} ${r} 0 0 1 ${r} 0 H${w - r} A${r} ${r} 0 0 1 ${w} ${r} V${height} Z`
+    : `M0 0 H${w} V${height - r} A${r} ${r} 0 0 1 ${w - r} ${height} H${r} A${r} ${r} 0 0 1 0 ${height - r} Z`;
+  return <svg className={styles.fill} width={w} height={height} style={{ height }} viewBox={`0 0 ${w} ${height}`} data-ui-radius="square" aria-hidden="true" focusable="false"><path d={d} /></svg>;
+}
+/** The legend's key mirrors the mark: a small rounded rect. */
+function LegendKey({ className }: { className: string }) {
+  return <svg className={className} width="10" height="10" viewBox="0 0 10 10" data-ui-radius="square" aria-hidden="true" focusable="false"><rect width="10" height="10" rx="2" /></svg>;
+}
 const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 /** Where the book turns between two shown positions; the table tags the later one Break Even. */
 const turnsAt = (previous: FancyBookEntry | null | undefined, entry: FancyBookEntry) =>
@@ -241,7 +260,26 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   const bestPos = bookData.bestPosition;
   const worstPos = bookData.worstPosition;
   const breakEvens = new Set(filteredEntries.filter((entry, index) => turnsAt(filteredEntries[index - 1], entry)).map(entry => entry.position));
-  const stripLargest = Math.max(0, ...stripEntries.map(entry => Math.abs(entry.pnl)));
+  // One scale for the whole strip: the plot runs from its largest profit (top) to its largest loss (bottom), and the
+  // zero line sits where that split falls, so a loss bar and a profit bar of the same amount are the same height.
+  const scaleTop = Math.max(0, ...stripEntries.map(entry => entry.pnl));
+  const scaleBottom = Math.min(0, ...stripEntries.map(entry => entry.pnl));
+  const span = scaleTop - scaleBottom;
+  const upHeight = span ? Math.round((PLOT * scaleTop) / span) : PLOT / 2;
+  const downHeight = PLOT - upHeight;
+  const barHeight = (pnl: number) => (!span || pnl === 0 ? 0 : Math.max(2, Math.round((Math.abs(pnl) / span) * PLOT)));
+  // The top and bottom ticks are dropped when they would sit on the zero tick (a small loss under a big profit); the
+  // Best / Worst pills, the tooltips and the table still give those amounts.
+  const axisTicks = [
+    ...(scaleTop > 0 && upHeight >= TICK_GAP ? [{ key: 'top', at: FLAG, value: scaleTop }] : []),
+    { key: 'zero', at: FLAG + upHeight, value: 0 },
+    ...(scaleBottom < 0 && downHeight >= TICK_GAP ? [{ key: 'bottom', at: FLAG + PLOT + 1, value: scaleBottom }] : []),
+  ];
+  // Players with a stake in the outcome at each final score, for the bar's tooltip
+  const playersAt = new Map<number, number>();
+  playerBreakdown.forEach(player => player.entries.forEach(value => {
+    if (value.pnl !== 0) playersAt.set(value.position, (playersAt.get(value.position) ?? 0) + 1);
+  }));
   const toggleLabel = isExpanded ? 'Collapse Fancy Book' : 'Expand Fancy Book';
   const columns: DataTableColumn<FancyBookEntry>[] = [
     { key: 'position', header: 'Position', width: 100, cell: entry => <span className={styles.positionCell}>{entry.position}{breakEvens.has(entry.position) && <StatusPill tone="neutral">Break Even</StatusPill>}</span> },
@@ -267,24 +305,39 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
       </span>
     </div>
     {isExpanded && <>
-      {stripEntries.length > 0 && <ol ref={stripRef} className={styles.strip} aria-labelledby={titleId}>
-        {stripEntries.map(entry => {
-          const height = entry.pnl === 0 || !stripLargest ? 0 : Math.max(2, Math.round((Math.abs(entry.pnl) / stripLargest) * STRIP_BAR));
-          const fill = height > 0 && <span className={styles.fill} style={{ height }} />;
-          return <li key={entry.position} className={clsx(styles.position, entry.pnl > 0 && styles.profit, entry.pnl < 0 && styles.loss, breakEvens.has(entry.position) && styles.breakEven)}>
-            <span className={styles.above} aria-hidden="true">{entry.pnl > 0 && fill}</span>
-            <span className={styles.below} aria-hidden="true">{entry.pnl < 0 && fill}</span>
-            <b className={styles.compact} aria-hidden="true">{compactNumber.format(convertFromWhitelabelCurrency(entry.pnl))}</b>
-            <span className={styles.score} aria-hidden="true">{entry.position}</span>
-            <span className={styles.srOnly}>{`At ${entry.position}: ${formatPLString(entry.pnl)}`}</span>
-          </li>;
-        })}
-      </ol>}
-      {stripEntries.length < filteredEntries.length && <p className={styles.muted}>{`The bars show ${stripEntries.length} of ${filteredEntries.length} positions, around the break-even.`}</p>}
-      {((bestPos && bestPos.pnl > 0) || (worstPos && worstPos.pnl < 0)) && <div className={styles.row}>
-        {bestPos && bestPos.pnl > 0 && <StatusPill tone="ok">Best: {bestPos.position} → {formatPLString(bestPos.pnl)}</StatusPill>}
-        {worstPos && worstPos.pnl < 0 && <StatusPill tone="neg">Worst: {worstPos.position} → {formatPLString(worstPos.pnl)}</StatusPill>}
+      {stripEntries.length > 0 && <div className={styles.chart}>
+        <div className={styles.axis} style={{ height: FLAG + PLOT + 1 }} aria-hidden="true">
+          {axisTicks.map(tick => <span key={tick.key} style={{ top: tick.at }}>{compactNumber.format(convertFromWhitelabelCurrency(tick.value))}</span>)}
+        </div>
+        <ol ref={stripRef} className={styles.strip} aria-labelledby={titleId}>
+          {stripEntries.map(entry => {
+            const height = barHeight(entry.pnl);
+            const fill = height > 0 && <BarMark height={height} up={entry.pnl > 0} />;
+            const players = playersAt.get(entry.position) ?? 0;
+            const turn = breakEvens.has(entry.position);
+            return <Tooltip key={entry.position} content={<span className={styles.tip}><b>{formatPLString(entry.pnl)}</b><span>{`Final score ${entry.position} · ${players} ${players === 1 ? 'player' : 'players'}`}</span></span>}>
+              <li tabIndex={0} className={clsx(styles.position, entry.pnl > 0 && styles.profit, entry.pnl < 0 && styles.loss, turn && styles.breakEven)}>
+                <span className={styles.flag} style={{ height: FLAG }} aria-hidden="true">{turn && 'Break-even'}</span>
+                <span className={styles.above} style={{ height: upHeight }} data-ui-radius="square" aria-hidden="true">{entry.pnl > 0 && fill}</span>
+                <span className={styles.below} style={{ height: downHeight }} data-ui-radius="square" aria-hidden="true">{entry.pnl < 0 && fill}</span>
+                <span className={styles.score} aria-hidden="true">{entry.position}</span>
+                <span className={styles.srOnly}>{`At ${entry.position}: ${formatPLString(entry.pnl)}`}</span>
+              </li>
+            </Tooltip>;
+          })}
+        </ol>
       </div>}
+      {stripEntries.length < filteredEntries.length && <p className={styles.muted}>{`The bars show ${stripEntries.length} of ${filteredEntries.length} positions, around the break-even.`}</p>}
+      <div className={styles.chartFoot}>
+        <span className={styles.legend}>
+          <span className={styles.key}><LegendKey className={styles.keyWin} />Player wins</span>
+          <span className={styles.key}><LegendKey className={styles.keyLose} />Player loses</span>
+        </span>
+        {((bestPos && bestPos.pnl > 0) || (worstPos && worstPos.pnl < 0)) && <span className={styles.row}>
+          {bestPos && bestPos.pnl > 0 && <StatusPill tone="ok">Best: {bestPos.position} → {formatPLString(bestPos.pnl)}</StatusPill>}
+          {worstPos && worstPos.pnl < 0 && <StatusPill tone="neg">Worst: {worstPos.position} → {formatPLString(worstPos.pnl)}</StatusPill>}
+        </span>}
+      </div>
       <DescriptionList className={styles.stats} labelWidth={96} items={[{ term: 'Total Back', value: formatAmount(convertFromWhitelabelCurrency(stats.totalBackStake)) }, { term: 'Total Lay', value: formatAmount(convertFromWhitelabelCurrency(stats.totalLayStake)) }, { term: 'Back Bets', value: stats.backBets }, { term: 'Lay Bets', value: stats.layBets }]} />
       <div className={styles.tools}>
         <SearchField className={styles.find} label="Search position or player" placeholder="Position or player" value={searchText} onChange={setSearchText} />

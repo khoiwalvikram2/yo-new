@@ -16,7 +16,8 @@ export default function Logo({
   const { siteTitle } = useLogo()
   // Use the checked-in AsiaSport247 wordmark so the header always displays the
   // tightly-cropped two-line brand artwork instead of an older padded upload.
-  const logoSrc = '/nova/asia-sport247-logo.svg'
+  // Typed as string: as a literal, the checks below on upload values fail `tsc -b` (TS2367) and with it `npm run build`.
+  const logoSrc: string = '/nova/asia-sport247-logo.svg'
   const [imageError, setImageError] = useState(false)
   
   
