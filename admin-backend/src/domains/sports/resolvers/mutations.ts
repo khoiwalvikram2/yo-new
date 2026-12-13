@@ -609,10 +609,9 @@ export const sportsMutationResolvers = {
     if (ctx?.directorMode === 'whitelabel') {
       return { success: false, message: 'Sports result declare is not allowed in whitelabel mode.' }
     }
-    const { createSportsResult: createResult, buildSportsResultContext } = await import('@src/repos/sports/sportsResultsRepo.js')
+    const { buildSportsResultContext } = await import('@src/repos/sports/sportsResultsRepo.js')
     const { getSportById } = await import('@src/repos/sports/sportsRepo.js')
-    const { settleSportsBetsForResult, settleSportsBetsForResultAllWhitelabels } = await import('@src/services/sports/sportsSettlementService.js')
-    const { referralIntegrationService } = await import('@src/services/referrals/referralIntegrationService.js')
+    const { declareSportsResult } = await import('@src/services/sports/sportsResultDeclareService.js')
 
     const input = args.input
     const baseCtx = buildSportsResultContext(ctx)
@@ -640,135 +639,10 @@ export const sportsMutationResolvers = {
       }
     }
 
-    try {
-      let postBonus: { userId: number; tenant: string; betAmount: number; placedAt?: Date | string; betRef?: string }[] = []
-      let postReferral: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }[] = []
-      let settledBetTimestamps: string[] = []
-
-      await db.transaction(async (tx: any) => {
-        const result = await createResult(input, resultCtx, tx)
-        const resultData = {
-          runnerId: input.runnerId,
-          selectionName: input.selectionName,
-          result: input.result,
-        }
-        let settlementResult: { betsSettled: number; winners: number; losers: number; voids: number; totalPayout: number; errors: string[]; postBonus?: any[]; postReferral?: any[]; settledBetCreatedTimestamps?: string[] }
-        if (result.isGlobal) {
-          settlementResult = await settleSportsBetsForResultAllWhitelabels(
-            result.id,
-            input.marketId,
-            input.eventId,
-            input.marketType,
-            resultData,
-            tx
-          )
-        } else {
-          settlementResult = await settleSportsBetsForResult(
-            result.id,
-            input.marketId,
-            input.eventId,
-            input.marketType,
-            resultData,
-            resultCtx.tenant,
-            resultCtx.whitelabelId,
-            tx
-          )
-        }
-
-        if (settlementResult.errors.length > 0) {
-        }
-
-        if (settlementResult.postBonus?.length) postBonus = settlementResult.postBonus ?? []
-        if (settlementResult.postReferral?.length) postReferral = settlementResult.postReferral ?? []
-        if (settlementResult.settledBetCreatedTimestamps?.length) settledBetTimestamps = settlementResult.settledBetCreatedTimestamps
-
-        try {
-          await recordAuditDb({
-            tenant: resultCtx.whitelabelId as any,
-            actorId: resultCtx.actorId,
-            domain: 'sports',
-            action: 'createSportsResult',
-            resourceType: 'sports_result',
-            resourceId: result.id,
-            before: null,
-            after: { marketId: input.marketId, marketType: input.marketType, isGlobal: result.isGlobal }
-          })
-        } catch {}
-      })
-
-      for (const { userId, tenant: t, betAmount, placedAt, betRef } of postBonus) {
-        try {
-          const { updateBonusWagering } = await import('@shared/services/bonusService.js')
-          // Main (cash) wallet stakes count toward a main-wallet bonus card placed after its activation only. The
-          // bet ref makes a re-declared result count the stake once (bonus_wagering_contributions).
-          await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash', undefined, { placedAt, betRef })
-        } catch (e: any) {
-          // Best-effort by design: a settled bet must not be rolled back because
-          // its wagering progress failed. But a silent failure leaves the player's
-          // bonus stuck at its old progress with nothing anywhere recording why.
-          console.error(
-            `[bonusWagering] failed to record sports stake for user ${userId} (${t}), amount ${betAmount}:`,
-            e?.message ?? e
-          )
-        }
-      }
-      for (const { tenant: t, userId, netRevenue, currency, betId } of postReferral) {
-        try {
-          await referralIntegrationService.handleBetSettlement(t, userId, netRevenue, currency as any, 'sports', betId)
-        } catch (e: any) {
-        }
-      }
-
-      // Regenerate snapshots for past dates whose bets were just settled
-      // (today's data is always live — only past-day snapshots become stale)
-      try {
-        if (settledBetTimestamps.length > 0) {
-          const { DateTime } = await import('luxon')
-          const { getWhitelabelTimezone } = await import('@src/shared/whitelabelConfig.js')
-          const tz = await getWhitelabelTimezone(resultCtx.tenant).catch(() => 'Asia/Kolkata')
-          const todayStr = DateTime.now().setZone(tz).toFormat('yyyy-MM-dd')
-
-          const pastDateSet = new Set<string>()
-          for (const iso of settledBetTimestamps) {
-            const dateStr = DateTime.fromISO(iso).setZone(tz).toFormat('yyyy-MM-dd')
-            if (dateStr < todayStr) pastDateSet.add(dateStr)
-          }
-
-          if (pastDateSet.size > 0) {
-            const { regenerateSnapshotsForDateAfterRollback } = await import('@/services/reportingSnapshotService.js')
-
-            let whitelabels: { id: string }[] | undefined
-            if (isGlobalResult) {
-              const { listWhitelabelsDb } = await import('@src/repos/common/whitelabelRepo.js')
-              whitelabels = await listWhitelabelsDb()
-            }
-
-            for (const dateStr of pastDateSet) {
-              const affectedDate = new Date(dateStr + 'T00:00:00Z')
-              if (whitelabels) {
-                for (const wl of whitelabels) {
-                  await regenerateSnapshotsForDateAfterRollback(wl.id, wl.id, affectedDate, 'sports').catch(() => {})
-                }
-              } else {
-                await regenerateSnapshotsForDateAfterRollback(resultCtx.tenant, resultCtx.whitelabelId, affectedDate, 'sports').catch(() => {})
-              }
-            }
-          }
-        }
-      } catch (_snapshotErr) {
-        // Non-critical: result was declared successfully, snapshot regen is best-effort
-      }
-
-      return {
-        success: true,
-        message: 'Sports result created successfully'
-      }
-    } catch (error: any) {
-      return {
-        success: false,
-        message: error.message || 'Failed to create sports result'
-      }
-    }
+    // The transaction (result row, settlement, audit) and the post-commit work (bonus wagering, referral,
+    // past-day snapshots) live in the service, shared with the auto-result worker.
+    const outcome = await declareSportsResult(input, resultCtx)
+    return { success: outcome.success, message: outcome.message }
   },
   rollbackSportsResult: async (_: any, args: any, ctx: any) => {
     if (ctx?.directorMode === 'whitelabel') {

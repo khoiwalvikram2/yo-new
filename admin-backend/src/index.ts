@@ -38,6 +38,7 @@ import { startCommissionScheduler } from '@src/services/commissionScheduler.js'
 import { startLosingBonusScheduler } from '@src/services/losingBonusScheduler.js'
 import { startCasinoStuckRoundScheduler } from '@src/services/casinoStuckRoundScheduler.js'
 import { startBonusExpiryScheduler } from '@src/services/bonusExpiryScheduler.js'
+import { startSportsAutoResultsWorker } from '@src/services/sports/sportsAutoResultsWorker.js'
 import { startCrmSlaScheduler } from '@src/services/crmSlaScheduler.js'
 import { startVipTierRefreshScheduler } from '@src/services/vipTierRefreshScheduler.js'
 import { registerAdminSupportChat } from '@src/routes/supportChat.js'
@@ -349,6 +350,12 @@ const start = async () => {
   } catch (err) {
     app.log.error({ err }, 'Failed to start bonus expiry scheduler')
   }
+  try {
+    // Every 60 s, one process at a time (advisory lock); SPORTS_AUTO_RESULTS_WORKER=off keeps it from starting.
+    await startSportsAutoResultsWorker()
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start sports auto-result worker')
+  }
   // start demo sports aggregator publishing to Redis topics
   if (String(process.env.SPORTS_AGGREGATOR_DEMO || 'false') === 'true') {
     try { 
@@ -373,6 +380,8 @@ start().catch((err) => {
 
 process.on('SIGINT', async () => {
   try {
+    const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
+    stopSportsAutoResultsWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();
@@ -399,6 +408,8 @@ process.on('SIGINT', async () => {
 })
 process.on('SIGTERM', async () => {
   try {
+    const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
+    stopSportsAutoResultsWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();

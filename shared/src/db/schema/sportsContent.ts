@@ -40,6 +40,11 @@ export const sportsMarketsTable = pgTable('sports_markets', {
   // Global data - no tenant_id/whitelabel_id. All whitelabels see the same markets.
   eventId: uuid('event_id').notNull().references(() => sportsEventsTable.id),
   marketCode: varchar('market_code', { length: 64 }).notNull(),
+  // The feed gateway's own id for this market, when market_code is not it. Fancy markets are created at bet
+  // time with a made-up market_code (f-<event>-<line>); this holds the fancy line's catalogue marketId (the
+  // `id` of a /get-fancy-markets line), the key /get-market-results looks it up by. Set by user-backend only
+  // when the live line was matched by that id. Null: unknown (settle by hand). Migration 0029.
+  providerMarketCode: varchar('provider_market_code', { length: 64 }),
   name: varchar('name', { length: 200 }).notNull(),
   type: varchar('type', { length: 64 }).notNull().default('match_odds'),
   status: sportStatusEnum('status').notNull().default('active'),
@@ -49,6 +54,7 @@ export const sportsMarketsTable = pgTable('sports_markets', {
   index('sports_markets_event_idx').on(table.eventId),
   // Global unique index - no whitelabel_id prefix
   uniqueIndex('sports_markets_code_unique').on(table.marketCode),
+  index('sports_markets_provider_code_idx').on(table.providerMarketCode),
 ])
 
 export const sportsRunnersTable = pgTable('sports_runners', {
