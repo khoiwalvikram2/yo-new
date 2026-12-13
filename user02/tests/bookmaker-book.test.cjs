@@ -82,6 +82,23 @@ test('no book without bets or a slip on this market', () => {
   assert.equal(none.container.querySelectorAll('[data-runner-book]').length, 0);
 });
 
+// The live event page names a market by its provider code (user-backend sends marketId: marketCode), while the open
+// bets carry the market's DB id: the book must still find the market's bets (live 2026-12-13: no book showed).
+test('the book shows when the page names the market by its provider code and the bets by their DB id', () => {
+  const live = { ...market, id: '43922572', marketCode: '43922572' };
+  const { container } = render(h(StandardMarketLayout, { market: live, myBets: bets, betSlip: null, onOddsClick: () => {} }));
+  const [sa, ban] = rows(container);
+  assert.deepEqual(book(sa), [{ text: 'Profit ₹380.00', tone: 'profit' }]);
+  assert.deepEqual(book(ban), [{ text: 'Loss ₹1,050.00', tone: 'loss' }]);
+});
+
+test('a slip named by the provider code adds to the book of bets named by their DB id', () => {
+  const live = { ...market, id: '43922572', marketCode: '43922572' };
+  const { container } = render(h(StandardMarketLayout, { market: live, myBets: bets, betSlip: slip(500, { marketId: '43922572' }), onOddsClick: () => {} }));
+  const [sa] = rows(container);
+  assert.deepEqual(book(sa).map(amount => amount.text), ['Profit ₹380.00', 'Profit ₹480.00']);
+});
+
 test('a fancy line keeps its exposure and Book button, and no runner book', () => {
   const fancy = {
     id: 'uuid-f', name: 'Fancy', type: 'fancy', marketType: 'fancy', status: 'active',

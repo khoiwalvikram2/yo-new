@@ -24,14 +24,21 @@ export type BookSlip = {
   stake?: number | string | null
 }
 
-type BookMarket = { id?: string | null; name?: string | null }
+type BookMarket = { id?: string | null; name?: string | null; marketCode?: string | null }
 type BookRunner = { selection?: string | null; selectionId?: string | number | null }
 
 const isSet = (value: unknown) => value != null && String(value) !== ''
 
-/** The bet or slip belongs to this market: by market id when it has one, else by market name. */
+/**
+ * The bet or slip belongs to this market: by market id when it is the market's id or provider code, else by market
+ * name. The event page names a market by its provider code while an open bet carries the market's DB id, so the two
+ * ids never meet on a live page and the name decides (as MatchOddsLayout matches Match Odds).
+ */
 function onMarket(item: { marketId?: string | null; market?: string | null; marketName?: string | null }, market: BookMarket) {
-  if (isSet(item.marketId)) return String(item.marketId) === String(market.id)
+  if (isSet(item.marketId)) {
+    const id = String(item.marketId)
+    if (id === String(market.id) || (isSet(market.marketCode) && id === String(market.marketCode))) return true
+  }
   const name = item.market || item.marketName
   return !!name && name === market.name
 }
