@@ -5,7 +5,7 @@ import { sportsLeaguesTable, sportsEventsTable, sportsMarketsTable, sportsRunner
 import { sportsBets } from '@shared/db/schema.js'
 import { parseDateFrom, parseDateTo } from '@src/shared/dateUtils.js'
 import { getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
-import { isAllowedIngestMarket } from '@src/repos/sports/ingestMarketAllowlist.js'
+import { isAllowedIngestMarket, storedMarketName } from '@src/repos/sports/ingestMarketAllowlist.js'
 
 export type UpsertSportInput = {
   sportCode: string
@@ -152,6 +152,8 @@ export async function upsertMarket(input: UpsertMarketInput): Promise<string | n
   if (!isAllowedIngestMarket(input.name, type)) {
     return null
   }
+  // The provider's name is checked above; a bookmaker market is stored as "Bookmaker" (owner 2026-12-13).
+  const name = storedMarketName(input.name, type)
   // Global data - no tenant/whitelabel filtering
   const existing = await db.select({ id: sportsMarketsTable.id, type: sportsMarketsTable.type }).from(sportsMarketsTable)
     .where(eq(sportsMarketsTable.marketCode, input.marketCode))
@@ -160,14 +162,14 @@ export async function upsertMarket(input: UpsertMarketInput): Promise<string | n
     const isBookmaker = (value: string | null | undefined) => String(value ?? '').trim().toLowerCase() === 'bookmaker'
     if (isBookmaker(existing[0].type) !== isBookmaker(type)) return null
     await db.update(sportsMarketsTable)
-      .set({ name: input.name, type, eventId: input.eventId, ...statusOnUpdate(input.status), updatedAt: new Date() })
+      .set({ name, type, eventId: input.eventId, ...statusOnUpdate(input.status), updatedAt: new Date() })
       .where(eq(sportsMarketsTable.id, existing[0].id))
     return existing[0].id
   }
   const inserted = await db.insert(sportsMarketsTable).values({
     eventId: input.eventId,
     marketCode: input.marketCode,
-    name: input.name,
+    name,
     type,
     status: (input.status ?? 'active') as any,
   }).returning({ id: sportsMarketsTable.id })

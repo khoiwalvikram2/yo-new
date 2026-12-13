@@ -54,6 +54,18 @@ export function isAllowedIngestMarket(name: string, type?: string | null): boole
   return false
 }
 
+/** What every bookmaker market is called in admin and on the player sites (owner 2026-12-13). */
+export const BOOKMAKER_MARKET_NAME = 'Bookmaker'
+
+/**
+ * The name a market is stored under. The provider calls its bookmaker market e.g. "Bookmaker 0 Commission"; it is
+ * stored as "Bookmaker" (owner 2026-12-13: that name everywhere, admin and user). Other markets keep their name.
+ * Migration 0030 renamed the bookmaker rows stored before this.
+ */
+export function storedMarketName(name: string, type?: string | null): string {
+  return String(type ?? '').trim().toLowerCase() === 'bookmaker' ? BOOKMAKER_MARKET_NAME : name
+}
+
 /** True if provider returned at least one Match Odds market (normalized name matches allowlist). */
 export function eventHasAnyAllowedProviderMarket(markets: unknown[] | null | undefined): boolean {
   for (const m of markets || []) {

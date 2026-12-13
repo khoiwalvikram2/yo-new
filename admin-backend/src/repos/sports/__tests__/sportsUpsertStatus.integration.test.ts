@@ -116,6 +116,13 @@ describe('bookmaker markets (owner 2026-12-04: bookmaker must show)', () => {
     assert.equal(await repo.upsertMarket(market({ marketCode: BM, name: 'Bookmaker 0 Commission', type: 'bookmaker' })), id)
   })
 
+  it('a bookmaker market is stored as "Bookmaker", not the provider name (owner 2026-12-13)', async () => {
+    const nameOf = async (id: string) => String((await rows(sql`SELECT name FROM sports_markets WHERE id = ${id}`))[0]?.name)
+    const id = await repo.upsertMarket(market({ marketCode: BM, name: 'Bookmaker 0 Commission', type: 'bookmaker' }))
+    assert.ok(id)
+    assert.equal(await nameOf(id!), 'Bookmaker')
+  })
+
   it('a re-import never changes a market between bookmaker and another type', async () => {
     const [{ id }] = await rows(sql`SELECT id FROM sports_markets WHERE market_code = ${BM}`)
     assert.equal(await repo.upsertMarket(market({ marketCode: BM, name: 'Match Odds', type: 'match_odds' })), null)
