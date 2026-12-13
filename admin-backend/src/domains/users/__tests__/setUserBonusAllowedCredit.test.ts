@@ -15,6 +15,7 @@ import { pool } from '@src/db/client.js'
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js'
 import { ChipRepo } from '@/repos/agents/ChipRepo.js'
 import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
+import { UserTargetReader } from '@src/domains/common/userTarget.js'
 import { deriveAgentPermissions } from '@src/domains/agents/services/AgentPermissionsService.js'
 import { usersMutationResolvers } from '../resolvers/mutations.js'
 
@@ -68,6 +69,9 @@ beforeEach(() => {
 	// The credit agent's scope holds every test player; the agent is a CREDIT agent, not a SHARING one.
 	mock.method(PlayerAuthService.prototype, 'getAgentPlayerIds', async () => Object.keys(PLAYERS).map(Number))
 	mock.method(AgentsRepo.prototype, 'findById', async (id: string) => ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE' }) as any)
+	// The target check (common/userTarget.ts) reads the account after the agent's scope: each test player is a
+	// player of this tenant, holding no staff role.
+	mock.method(UserTargetReader.prototype, 'read', async (id: number) => (PLAYERS[id] ? { tenant: TENANT, roles: [], platformAccount: false } : null))
 })
 
 afterEach(() => {

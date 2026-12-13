@@ -12,6 +12,7 @@ import {
 } from '@/repos/marketing/bonusesRepo.js'
 import { isActiveEntityStatus } from '../statusNormalization.js'
 import { PlayerAuthService } from '../services/PlayerAuthService.js'
+import { assertCanActOnUser } from '@src/domains/common/userTarget.js'
 import { playerTypeForAgentScheme, bettingFlagsFromAgentDomains, withinWhitelabelGames } from './agentPlayerCreation.js'
 import { creatorActorOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf } from '@src/domains/agents/services/openingChips.js'
 import { resolveBonusAwardStatusActorDisplay } from '../services/bonusAwardStatusActorDisplay.js'
@@ -122,7 +123,7 @@ export const playersMutationResolvers = {
     if (!Number.isFinite(playerId)) throw new Error('Invalid player ID')
 
     // Agent authorization check
-    await playerAuthService.validateAgentPlayerAccess(ctx, playerId, 'change password for')
+    await assertCanActOnUser(ctx, playerId, 'change password for')
 
     // Verify the admin/agent password first
     const adminUserId = ctx?.user?.sub
@@ -217,7 +218,7 @@ export const playersMutationResolvers = {
     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
 
     // Agent authorization check
-    await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'modify limits for')
+    await assertCanActOnUser(ctx, userId, 'modify limits for')
 
     // upsertPlayerLimitsDb refuses an id that is not a player of this tenant ("Player not found").
     const limits = await upsertPlayerLimitsDb(tenant, userId, {
@@ -785,7 +786,7 @@ export const playersMutationResolvers = {
     // A tier decides a player's deposit methods and limits, so only whitelabel
     // staff set it. The player drawer has never offered it to agents either.
     if (ctx?.user?.type === 'agent') throw new Error('Agents cannot adjust player VIP tiers')
-    await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'adjust VIP tier for')
+    await assertCanActOnUser(ctx, userId, 'adjust VIP tier for')
     await requirePlayerInTenant(userId, tenant)
 
     const { getVipMemberByUserIdDb, getVipTierDb, listVipTransactionsDb, listVipHistoryDb } = await import('@/repos/vip/vipRepo.js')
@@ -945,7 +946,7 @@ export const playersMutationResolvers = {
     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
     
     // Agent authorization check
-    await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'terminate sessions for')
+    await assertCanActOnUser(ctx, userId, 'terminate sessions for')
     await requirePlayerInTenant(userId, tenant)
 
     // Sessions are not tracked: a player's login is a JWT and there is no session table (playerSessions and
@@ -965,7 +966,7 @@ export const playersMutationResolvers = {
     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
     
     // Agent authorization check
-    await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'lock account for')
+    await assertCanActOnUser(ctx, userId, 'lock account for')
 
     const { setUserStatusDb } = await import('@/repos/users/usersRepo.js')
     // Null when the id is not a player of this tenant: refused before the audit row, not after it.
@@ -1395,7 +1396,7 @@ export const playersMutationResolvers = {
     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
 
     // Agent authorization check
-    await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'suspend')
+    await assertCanActOnUser(ctx, userId, 'suspend')
 
     const { setUserStatusDb, getUserDb } = await import('@/repos/users/usersRepo.js')
     // Null when the id is not a player of this tenant: refused, with no audit row or success reply.
@@ -1460,7 +1461,7 @@ export const playersMutationResolvers = {
     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
 
     // Agent authorization check
-    await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'block')
+    await assertCanActOnUser(ctx, userId, 'block')
 
     const { setUserStatusDb } = await import('@/repos/users/usersRepo.js')
     if (!(await setUserStatusDb(userId, 'SUSPENDED', tenant))) throw new Error('Player not found')
@@ -1491,7 +1492,7 @@ export const playersMutationResolvers = {
     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
 
     // Agent authorization check
-    await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'unblock')
+    await assertCanActOnUser(ctx, userId, 'unblock')
 
     const { setUserStatusDb } = await import('@/repos/users/usersRepo.js')
     if (!(await setUserStatusDb(userId, 'ACTIVE', tenant))) throw new Error('Player not found')

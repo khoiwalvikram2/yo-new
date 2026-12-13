@@ -17,18 +17,25 @@ import { recordAudit } from '@shared/audit/recordAudit.js'
 import { db } from '../../../db/client.js'
 import { isIdentifierExcluded } from '@shared/services/exclusionRegister.js'
 import { readPlayerModuleSwitches, signupReferralUnderSwitches } from '../../userApp/playerModuleGate.js'
+import { generateOtpCode, inactiveAccountMessage, isPhoneIdentifier } from '../../common/authRules.js'
+import { authAttemptLimits } from '../../common/attemptLimiter.js'
 
 const config = getAppConfig()
 const OTP_PURPOSE_LOGIN: 'login' = 'login'
 const OTP_PURPOSE_REGISTER: 'register' = 'register'
 const OTP_PURPOSE_RESET: 'reset' = 'reset'
 
-function randomOtp() {
-  return String(Math.floor(1000 + Math.random() * 9000))
-}
-
 function signToken(userId: number, tenant: string, tokenVersion: number = 0) {
   return jwt.sign({ sub: String(userId), userId, tenant, v: tokenVersion }, config.jwtSecret, { expiresIn: '7d' })
+}
+
+/**
+ * verifyOtp behind the wrong-code limit: 5 per phone, tenant and purpose in 15 minutes, counted before the code is
+ * checked and not reset by a new OTP (the row's own `attempts` is reset by every send, so alone it allowed five
+ * guesses per SMS, and parallel guesses all read the same count).
+ */
+function verifyOtpLimited(params: Parameters<typeof verifyOtp>[0]) {
+  return authAttemptLimits.checkOtp(params.phone, params.tenant ?? 'default', params.purpose, Date.now(), () => verifyOtp(params))
 }
 
 export async function requestOtp(phone: string, tenant = 'default', purpose: 'login' | 'register' | 'reset' = OTP_PURPOSE_LOGIN) {
@@ -67,8 +74,14 @@ export async function requestOtp(phone: string, tenant = 'default', purpose: 'lo
     throw new Error('Too many OTP requests for this number. Please try again later.')
   }
 
+  // The checks above read the row and the send below writes it, so requests sent together all pass them. This
+  // count is synchronous, so it bounds a burst: 5 sends per phone, tenant and purpose in 15 minutes, and 10 per
+  // phone across tenants (the tenant comes from a header the caller sets). It counts only a request that is about
+  // to send, so one the checks above refused is not counted a second time.
+  authAttemptLimits.countOtpRequest(phone, tenant, purpose, Date.now())
+
   const expiresAt = new Date(Date.now() + config.otpExpiryMinutes * 60 * 1000)
-  const code = randomOtp()
+  const code = generateOtpCode()
   await upsertOtp({ phone, code, purpose, expiresAt, tenant })
   await sendOtpMessage({ tenant, phone, code })
   return { success: true, message: 'OTP sent' }
@@ -127,7 +140,7 @@ export async function registerUser(input: RegisterInput, tenant = 'default') {
   }
 
   // Verify OTP with register purpose
-  const verification = await verifyOtp({
+  const verification = await verifyOtpLimited({
     phone: input.phone,
     otp: input.otp,
     purpose: OTP_PURPOSE_REGISTER,
@@ -325,7 +338,7 @@ export async function loginWithOtp(phone: string, otp: string, tenant = 'default
   const normalizedTenant = (typeof tenant === 'string' && tenant.trim()) ? tenant.trim() : 'default'
   const ipAddress = requestMeta?.ip
   const userAgent = requestMeta?.userAgent
-  const verification = await verifyOtp({ phone, otp, purpose: OTP_PURPOSE_LOGIN, maxAttempts: config.otpMaxAttempts, tenant: normalizedTenant })
+  const verification = await verifyOtpLimited({ phone, otp, purpose: OTP_PURPOSE_LOGIN, maxAttempts: config.otpMaxAttempts, tenant: normalizedTenant })
   if (!verification.valid) {
     await recordAudit(db, {
       tenant: normalizedTenant,
@@ -397,12 +410,15 @@ export async function loginWithOtp(phone: string, otp: string, tenant = 'default
 
 export async function loginWithPassword(identifier: string, password: string, tenant = 'default', requestMeta?: RequestMeta) {
   const normalizedTenant = (typeof tenant === 'string' && tenant.trim()) ? tenant.trim() : 'default'
+  // At most 8 attempts per account named and tenant in 15 minutes, counted before anything is looked up (so
+  // attempts sent together cannot pass it either); throws beyond that. A successful login clears the count.
+  authAttemptLimits.countPasswordAttempt(identifier, normalizedTenant, Date.now())
   // What was typed is a phone number or a username. Something that looks like a phone is looked up as one, and
   // as a username as well: a username may be digits only, and a CREDIT agent's player has no phone at all and
   // signs in with its username (owner, 2026-11-18). Read only as a phone, such a player could never sign in.
   // Spaces round it are not part of either: " 9876543210 " is still a phone.
   const typed = typeof identifier === 'string' ? identifier.trim() : ''
-  const byPhone = /^\+?[0-9]{6,15}$/.test(typed)
+  const byPhone = isPhoneIdentifier(typed)
     ? [await findUserByPhone(typed, normalizedTenant)].filter((row): row is UserRow => row != null)
     : []
   const byUsername = await findUsersByUsername(typed, normalizedTenant)
@@ -481,6 +497,7 @@ export async function loginWithPassword(identifier: string, password: string, te
     }).catch(() => {})
     throw new Error('Invalid credentials')
   }
+  authAttemptLimits.clearPasswordAttempts(identifier, normalizedTenant)
   const userCurrency = await getWhitelabelCurrency(userTenant)
   const wallet = await ensureWallet(user.id, userTenant, userCurrency)
   const referralBalance = await getUnsettledReferralBalance(user.id, userTenant)
@@ -520,6 +537,8 @@ async function recordPasswordChange(user: UserRow, tenant: string, via: 'change'
   }).catch(() => {})
 }
 
+// The token version is not bumped here: every login already bumps it (one session per player), so the only live
+// session is the caller's, and the player sites keep using it after the change (MessageResponse carries no token).
 export async function changePassword(userId: number, currentPassword: string, newPassword: string, tenant = 'default', requestMeta?: RequestMeta) {
   const user = await findUserById(userId, tenant)
   if (!user) throw new Error('User not found')
@@ -532,7 +551,7 @@ export async function changePassword(userId: number, currentPassword: string, ne
 
 export async function resetPassword(phone: string, otp: string, newPassword: string, tenant = 'default', requestMeta?: RequestMeta) {
   // Verify OTP with reset purpose
-  const verification = await verifyOtp({
+  const verification = await verifyOtpLimited({
     phone,
     otp,
     purpose: OTP_PURPOSE_RESET,
@@ -542,15 +561,23 @@ export async function resetPassword(phone: string, otp: string, newPassword: str
   if (!verification.valid) {
     throw new Error('Invalid or expired OTP')
   }
-  
+
   // Find user by phone
   const user = await findUserByPhone(phone, tenant)
   if (!user) {
     throw new Error('User not found')
   }
-  
+
+  // Only an active account can reset its password, as only an active one can log in (same messages)
+  const inactive = inactiveAccountMessage(user.status)
+  if (inactive) {
+    throw new Error(inactive)
+  }
+
   // Update password
   await updatePassword(user.id, newPassword)
+  // End the session signed in before the reset: its JWT carries the old token version
+  await incrementTokenVersion(user.id, tenant)
   await recordPasswordChange(user, tenant, 'otp_reset', requestMeta)
   return { success: true, message: 'Password reset successfully' }
 }

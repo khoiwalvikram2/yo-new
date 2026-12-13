@@ -14,6 +14,7 @@
     "generate:snapshots": "tsx scripts/generateSnapshots.ts",
     "delete:user": "tsx scripts/deleteUserCompletely.ts",
     "purge:credit-agent": "tsx scripts/purgeCreditAgent.ts",
+    "purge:whitelabel": "tsx scripts/purgeWhitelabel.ts",
     "reset:user": "tsx scripts/resetUserToInitialDeposit.ts",
     "reverse:deposit": "tsx scripts/reverseDepositActivity.ts",
     "delete:jagat": "tsx scripts/deleteUserCompletely.ts --userId 487 --tenant grandwinn-com",

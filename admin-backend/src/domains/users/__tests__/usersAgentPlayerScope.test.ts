@@ -21,6 +21,7 @@ import assert from 'node:assert/strict'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { pool, db } from '@src/db/client.js'
 import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
+import { UserTargetReader } from '@src/domains/common/userTarget.js'
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js'
 import { ChipRepo } from '@/repos/agents/ChipRepo.js'
 import { deriveAgentPermissions } from '@src/domains/agents/services/AgentPermissionsService.js'
@@ -97,6 +98,9 @@ beforeEach(() => {
   })
   // The agent's player scope: players 101 and 102 only.
   mock.method(PlayerAuthService.prototype, 'getAgentPlayerIds', async () => [OWN_PLAYER, 102])
+  // The target check (common/userTarget.ts) reads the account once the agent's scope has passed: a player of
+  // this tenant, holding no staff role, so the call goes on to the write.
+  mock.method(UserTargetReader.prototype, 'read', async () => ({ tenant: TENANT, roles: [], platformAccount: false }))
 })
 
 afterEach(() => {

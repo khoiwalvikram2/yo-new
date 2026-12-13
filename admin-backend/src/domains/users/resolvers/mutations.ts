@@ -15,7 +15,8 @@ import { hashPassword } from '@/domains/common/auth.js'
 import { requirePermission } from '@src/domains/common/auth.js'
 import { assertModuleOn, getModulesOff } from '@src/domains/common/moduleAccess.js'
 import { ensureActorMayGrantPermissions, ensureMayUseRoleName } from '@/domains/rbac/services/rbacService.js'
-import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
+import { assertCanActOnUser } from '@src/domains/common/userTarget.js'
+import { requirePlatformAdmin } from '@src/domains/common/platformAdmin.js'
 import { resolveOwningAgentForCreate, refuseAgentCallerForAdminCreate } from '@src/domains/users/resolvers/createPlayerRules.js'
 import { creatorActorOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf, openingChipsRestrictedUplineRefusal } from '@src/domains/agents/services/openingChips.js'
 import { ChipRepo } from '@src/repos/agents/ChipRepo.js'
@@ -28,15 +29,15 @@ import { playerLimitFields, limitInputError } from '@src/domains/players/playerL
 // legacy in-memory usersStore removed
 
 /**
- * Every mutation below that names a player holds only a permission check, and
+ * Every mutation below that names a user holds only a permission check, and
  * agents hold those permissions (`users:write` / `players:manage` map onto
- * `players.profile:update`, `players.wallet:update`, …). Without this an agent
- * could suspend, re-flag or force-logout any player in the whitelabel. The
- * helper is a no-op for admins, who are scoped by the tenant filter in the repo
- * call instead; for agents it walks the closure-table subtree plus
- * referral-linked players, the same scope the players-domain mutations use.
+ * `players.profile:update`, `players.wallet:update`, …). So each one calls
+ * assertCanActOnUser (common/userTarget.ts) right after the id is parsed: an
+ * agent acts only on its own subtree's players (closure table plus referral
+ * links, the players-domain scope), another tenant's account is "User not
+ * found", a staff account needs Support Admins and never a player action, and
+ * the platform Super Admin's account is the platform's alone.
  */
-const playerAuthService = new PlayerAuthService()
 
 /**
  * A manual cash movement on a player's wallet with the whitelabel pool it comes from or returns to, on the
@@ -230,6 +231,10 @@ export const usersMutationResolvers = {
         throw new Error('Invalid credentials')
       }
 
+      // A role named like Super Admin counts only in the platform tenant, the rule buildAuthContext holds every later
+      // request to (adminSessionRules.effectiveRoleNames); `tenant` is the account's own here, on either lookup.
+      const { effectiveRoleNames } = await import('@/domains/common/adminSessionRules.js')
+      user.roles = effectiveRoleNames(tenant, user.roles ?? [])
       if (!user.roles || user.roles.length === 0) {
         recordFailedLoginAttempt(ip, email)
         // No role here: typically a player's credentials typed into the admin panel.
@@ -313,11 +318,15 @@ export const usersMutationResolvers = {
           resourceId: String(user.id),
           after: { success: false, reason: 'inactive', ipAddress: auditIp, userAgent: auditUserAgent, accountKind: 'admin' },
         }).catch(() => {})
-        throw new Error('This account is not active. Contact your administrator.')
+        // The same answer as a wrong password (security port, 2026-12-13): a distinct one told whoever typed the
+        // password that it was right. The audit row above keeps the reason.
+        throw new Error('Invalid credentials')
       }
 
       clearLoginAttempts(ip, email)
-      const token = signJwt({ sub: String(user.id), name: user.name, roles: user.roles, v: session.tokenVersion })
+      // `type: 'admin'` marks an admin-panel session (adminSessionRules.classifyToken). Tokens minted before it are
+      // still honoured, and the roles inside are informational: every request reads them from the database.
+      const token = signJwt({ sub: String(user.id), name: user.name, roles: user.roles, type: 'admin', v: session.tokenVersion })
       const permsPairs = await getUserPermissions(user.id, tenant)
       const permissions = aggregatePermissionPairs(permsPairs)
       const normalizedTenant = (tenant && typeof tenant === 'string') ? tenant.trim() : 'default'
@@ -369,7 +378,7 @@ export const usersMutationResolvers = {
     const { id, sports, casino, matka } = p.data
     const idNum = Number(id)
     if (!Number.isSafeInteger(idNum) || idNum <= 0) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change betting permissions for')
+    await assertCanActOnUser(ctx, idNum, 'change betting permissions for')
     const update: any = {}
     if (typeof sports === 'boolean') update.sportsBetAllowed = sports
     if (typeof casino === 'boolean') update.casinoBetAllowed = casino
@@ -398,7 +407,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change bonus eligibility for')
+    await assertCanActOnUser(ctx, idNum, 'change bonus eligibility for')
 
     // Prevent sharing agents from changing bonus eligibility
     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
@@ -438,7 +447,7 @@ export const usersMutationResolvers = {
     // A tier decides a player's deposit methods and limits, so only whitelabel
     // staff set it. The player drawer has never offered it to agents either.
     if (ctx?.user?.type === 'agent') throw new Error('Agents cannot set player VIP tiers')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'set the VIP tier of')
+    await assertCanActOnUser(ctx, idNum, 'set the VIP tier of')
 
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     
@@ -457,7 +466,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change the status of')
+    await assertCanActOnUser(ctx, idNum, 'change the status of', 'account')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
     
@@ -518,7 +527,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'require a password reset for')
+    await assertCanActOnUser(ctx, idNum, 'require a password reset for', 'account')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
     
@@ -575,7 +584,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change the withdrawal lock of')
+    await assertCanActOnUser(ctx, idNum, 'change the withdrawal lock of')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
 
     // Prevent sharing agents from changing withdrawal lock
@@ -643,7 +652,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.userId)
     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'update the remark of')
+    await assertCanActOnUser(ctx, idNum, 'update the remark of')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const updated = await setPlayerRemarkDb(idNum, tenant, p.data.remark ?? null)
     if (!updated) throw new Error('User not found')
@@ -663,7 +672,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'log out')
+    await assertCanActOnUser(ctx, idNum, 'log out', 'account')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
 
@@ -694,7 +703,7 @@ export const usersMutationResolvers = {
     const { userId, dailyStakeLimit, weeklyStakeLimit, exposureCapOverride, cooldownSeconds, maxBetSports, maxBetCasino, maxBetMatka } = p.data.input
     const idNum = Number(userId)
     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'modify limits for')
+    await assertCanActOnUser(ctx, idNum, 'modify limits for')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     // upsertPlayerLimitsDb refuses an id that is not a player of this tenant ("Player not found").
     const limits = await upsertPlayerLimitsDb(tenant, idNum, { dailyStakeLimit, weeklyStakeLimit, exposureCapOverride, cooldownSeconds, maxBetSports, maxBetCasino, maxBetMatka })
@@ -723,7 +732,7 @@ export const usersMutationResolvers = {
     }
     const idNum = Number(p.data.userId)
     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'adjust the wallet of')
+    await assertCanActOnUser(ctx, idNum, 'adjust the wallet of')
 
     // CRITICAL: no agent adjusts a player's cash wallet here.
     // SHARING and COMMISSION agents were always refused. A CREDIT agent was not,
@@ -878,6 +887,10 @@ export const usersMutationResolvers = {
   },
   upsertRole: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'security.roles', 'create')
+    // The flat role API (upsertRole / assignRole / removeRole) is the platform's (security-port §3.2). No screen
+    // uses it; whitelabel staff manage roles through the nested RBAC API (createRBACRole, assignRoleToAdmin, ...),
+    // which scopes the role to the tenant and refuses players and privileged roles.
+    requirePlatformAdmin(ctx, 'use the flat role API')
     const p = UpsertRoleInput.safeParse(args)
     if (!p.success) throw new Error('Invalid input')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
@@ -897,6 +910,7 @@ export const usersMutationResolvers = {
   },
   assignRole: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'security.roles', 'assign')
+    requirePlatformAdmin(ctx, 'use the flat role API')
     const p = AssignRoleInput.safeParse(args)
     if (!p.success) throw new Error('Invalid input')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
@@ -924,6 +938,7 @@ export const usersMutationResolvers = {
   },
   removeRole: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'security.roles', 'assign')
+    requirePlatformAdmin(ctx, 'use the flat role API')
     const p = AssignRoleInput.safeParse(args)
     if (!p.success) throw new Error('Invalid input')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'

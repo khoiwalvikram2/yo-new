@@ -73,7 +73,8 @@ export function ensureAgentCanMutate(ctx: any): void {
   }
 }
 
-import { getUserPermissions, aggregatePermissionPairs } from '@/repos/rbac/rbacRepo.js'
+import { getUserPermissions, getUserRoleNames, aggregatePermissionPairs } from '@/repos/rbac/rbacRepo.js'
+import { classifyToken, decideAdminSession, effectiveRoleNames } from '@src/domains/common/adminSessionRules.js'
 import { getClientIp, getClientUserAgent } from '@src/utils/getClientIp.js'
 import { getFlatPermissionsThatGrantNested } from '@/config/nestedPermissions.js'
 import { MODULES_OFF_DOMAIN, isBlockedByModulesOff } from '@shared/access/adminModules.js'
@@ -150,7 +151,7 @@ export async function clearRequiredPasswordChange(userId: number): Promise<void>
   await db.update(users).set({ requirePasswordReset: false }).where(eq(users.id, userId))
 }
 
-export async function buildAuthContext(req: any, tenant?: string): Promise<{ user?: JwtPayload; permissions?: { domain: string; actions: string[] }[]; directorMode?: 'core' | 'whitelabel' | null; directorWhitelabelId?: string | null; authRejected?: AuthRejection; passwordChangeRequired?: boolean }> {
+export async function buildAuthContext(req: any, tenant?: string): Promise<{ user?: JwtPayload; permissions?: { domain: string; actions: string[] }[]; directorMode?: 'core' | 'whitelabel' | null; directorWhitelabelId?: string | null; authRejected?: AuthRejection; passwordChangeRequired?: boolean; isPlatformAdmin?: boolean }> {
   const base = getAuthFromRequest(req)
   if (!base.user) {
     // No token is an anonymous caller. A token that was sent but does not verify (expired, or not one of ours)
@@ -158,17 +159,23 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
     return req?.headers?.authorization ? sessionEnded() : {}
   }
 
+  // Which principal the token claims to be (adminSessionRules.ts). A verified signature alone says little: the
+  // player API signs its tokens with the same JWT_SECRET, and a player's token used to fall into the admin flow
+  // below and become a session. It is no session here, answered like a revoked one.
+  const tokenKind = classifyToken(base.user)
+
   // A CRM token is not an admin identity. Without this it would fall through to
   // the admin branch, where Number(sub) on a uuid is NaN and the function
   // returns a user with no permissions — authenticated-looking but meaningless.
   // CRM callers are resolved separately by buildCrmAuthContext.
-  if (base.user.type === 'crm') return {}
-  
+  if (tokenKind === 'crm') return {}
+  if (tokenKind === 'unsupported') return sessionEnded()
+
   // Use provided tenant or default, ensure it's a valid string
   const effectiveTenant = (tenant && typeof tenant === 'string' && tenant.trim() !== '') ? tenant.trim() : 'default'
-  
-  // Check if this is an agent token (type must be explicitly 'agent')
-  if (base.user.type === 'agent' && base.user.agentId) {
+
+  // Check if this is an agent token (type must be explicitly 'agent', with its agent id)
+  if (tokenKind === 'agent' && base.user.agentId) {
     // Load agent data and derive permissions
     const agentsRepo = new AgentsRepo()
     const agent = await agentsRepo.findById(base.user.agentId)
@@ -221,6 +228,8 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
     return {
       user: {
         ...base.user,
+        // An agent holds no admin role; role names inside a token are never trusted (agentLogin mints []).
+        roles: [],
         agentSchemeType: agent.schemeType as 'COMMISSION' | 'SHARING' | 'CREDIT',
         agentAllowedDomains: allowedDomains as string[],
         isReadOnly,
@@ -239,15 +248,19 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
   // so Deactivate, Force Logout and Sign out changed nothing for a live token, and the token of a deleted admin
   // still read every commission payout of its whitelabel. One indexed read, Super Admin included.
   const session = await readAdminSessionState(userIdNum)
-  if (!session || session.status !== 'active') return sessionEnded()
-  // A token minted before admin tokens carried a version has no `v` and counts as version 0. Honouring it instead
-  // would leave Force Logout and Sign out with no effect on such a token until it expired (seven days by default).
-  // The cost is one more sign-in, once, for an admin whose version has already moved on.
-  const jwtVersion = Number(base.user.v ?? 0)
-  if (jwtVersion !== session.tokenVersion) return sessionEnded()
+  // The roles are read from user_roles in the account's own tenant on every request, the rule login uses, and never
+  // from the token: a removed role stops working at once, and a token cannot name itself Super Admin. A role named
+  // like Super Admin counts only in the platform tenant (adminSessionRules.effectiveRoleNames).
+  const homeTenant = session?.tenant ?? 'default'
+  const roleNames = session?.status === 'active' ? effectiveRoleNames(homeTenant, await getUserRoleNames(userIdNum, homeTenant)) : []
+  // The account must exist and be active, the token must carry its current version (a token minted before admin
+  // tokens carried a version has no `v` and counts as 0; honouring it instead would leave Force Logout and Sign out
+  // with no effect on it until it expired), and it must hold a role: an account with none is a player, and a
+  // player's token is no admin session (it was one, with no permissions, which a session-only check accepted).
+  if (!decideAdminSession({ tokenVersionClaim: base.user.v, state: session, roles: roleNames }).ok || !session) return sessionEnded()
+  const user: JwtPayload = { ...base.user, roles: roleNames }
 
-  // CRITICAL: Check if user is Super Admin
-  const roleNames = base.user.roles || []
+  // CRITICAL: Check if user is Super Admin (from the database roles above; only a `default`-tenant account can be)
   const isSuperAdmin = hasSuperAdminRoleName(roleNames)
   
   // CRITICAL: Super Admin mode detection (only process for Super Admin)
@@ -436,7 +449,7 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
   }
   
   // Return auth context with Super Admin mode info
-  const result: any = { user: base.user, permissions: aggregatePermissionPairs(pairs) }
+  const result: any = { user, permissions: aggregatePermissionPairs(pairs) }
 
   // Reset Password (Support Admins) sets require_password_reset, and nothing read it: the admin kept working and
   // signed straight back in. Until the admin chooses a new password the session may do only that
@@ -446,12 +459,14 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
     result.passwordChangeRequired = true
   }
 
-  // Only include Super Admin mode fields if user is Super Admin
+  // Only include Super Admin mode fields if user is Super Admin. isPlatformAdmin is the decision itself, for callers
+  // (buildGraphqlContext) that would otherwise repeat the role-name test.
   if (isSuperAdmin) {
     result.directorMode = directorMode
     result.directorWhitelabelId = directorWhitelabelId
+    result.isPlatformAdmin = true
   }
-  
+
   return result
 }
 

@@ -22,13 +22,15 @@ describe('the admin surface refuses CRM sessions', () => {
     assert.equal(guarded.deletePlayer(undefined, {}, adminCtx, {}), 'ran')
   })
 
-  it('leaves an unauthenticated caller to the resolver, which has its own answer', () => {
-    // The guard separates two principals; it is not the authentication check.
-    const guarded = guardAdminSurface({ health: () => 'ok' })
-    assert.equal(guarded.health(undefined, {}, {}, {}), 'ok')
+  it('lets an unauthenticated caller reach only the pre-session fields', () => {
+    // It is the authentication check for a caller with no session too, since the 2026-12-13 security port
+    // (common/__tests__/adminSurfaceSessions.test.ts covers the rest).
+    const guarded = guardAdminSurface({ health: () => 'ok', deletePlayer: () => 'ran' })
+    assert.equal(guarded.health(undefined, {}, {}, { parentType: { name: 'Query' } }), 'ok')
+    assert.throws(() => guarded.deletePlayer(undefined, {}, {}, { parentType: { name: 'Mutation' } }), /Unauthorized: authentication required/)
   })
 
-  it('does not guard the CRM fields themselves', () => {
+  it('does not apply the admin-surface rules to the CRM fields themselves', () => {
     const guarded = guardAdminSurface({ crmPlayers: () => 'ran' })
     assert.equal(guarded.crmPlayers(undefined, {}, crmCtx, {}), 'ran')
   })

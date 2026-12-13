@@ -11,7 +11,12 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { guardAdminSurface, PASSWORD_CHANGE_REQUIRED_MESSAGE } from '../../crmSurfaceGuard.js'
+import {
+  AUTHENTICATION_REQUIRED_MESSAGE,
+  CRM_SIGN_IN_REQUIRED_MESSAGE,
+  guardAdminSurface,
+  PASSWORD_CHANGE_REQUIRED_MESSAGE,
+} from '../../crmSurfaceGuard.js'
 import { AGENT_EXCLUDED_OPERATIONS } from '../agentExcludedOperations.js'
 
 const SESSION_ENDED = 'Unauthorized: session invalid. Please sign in again.'
@@ -73,8 +78,103 @@ describe('a refused token gets one answer on every admin field', () => {
     )
   })
 
-  it('leaves a caller who sent no token to the resolver, as before', () => {
-    assert.equal(map.usersPage(undefined, {}, {}, as('Query', 'usersPage')), 'ran')
+  it('refuses a caller who sent no token on an ordinary field (see the anonymous block below)', () => {
+    assert.throws(() => map.usersPage(undefined, {}, {}, as('Query', 'usersPage')), /^Error: Unauthorized: authentication required$/)
+  })
+})
+
+/**
+ * A caller with no session at all reaches the pre-session fields and nothing else.
+ *
+ * Measured before (security port, 2026-12-13): the guard refused CRM principals and refused tokens, but let an
+ * anonymous caller through to every resolver, each of which had to remember its own check; `audit:unprobed` and the
+ * probe's anonymous pass exist because some did not. Default-deny closes that for every field at once.
+ */
+describe('a caller with no session reaches only the pre-session fields', () => {
+  const map = guardAdminSurface({
+    usersPage: () => 'ran',
+    whitelabels: () => 'ran',
+    adjustWallet: () => 'ran',
+    agents: () => 'namespace',
+    health: () => 'ok',
+    whitelabelCurrent: () => 'brand',
+    whitelabel: () => 'brand',
+    login: () => 'token',
+    logout: () => 'bye',
+    changeAdminPassword: () => 'changed',
+  })
+  const anonymous = {}
+
+  it('refuses every other field before the resolver runs, in the words the resolvers already used', () => {
+    assert.throws(() => map.whitelabels(undefined, {}, anonymous, as('Query', 'whitelabels')), { message: AUTHENTICATION_REQUIRED_MESSAGE })
+    assert.throws(() => map.adjustWallet(undefined, {}, anonymous, as('Mutation', 'adjustWallet')), { message: AUTHENTICATION_REQUIRED_MESSAGE })
+    assert.throws(() => map.changeAdminPassword(undefined, {}, anonymous, as('Mutation', 'changeAdminPassword')), /authentication required/)
+    // Query.agents is the agent reads; only Mutation.agents (where agentLogin lives) is pre-session.
+    assert.throws(() => map.agents(undefined, {}, anonymous, as('Query', 'agents')), /authentication required/)
+    // An undefined context is a caller with no session too.
+    assert.throws(() => map.usersPage(undefined, {}, undefined, as('Query', 'usersPage')), /authentication required/)
+  })
+
+  it('serves sign-in, sign-out, liveness and the sign-in branding', () => {
+    assert.equal(map.login(undefined, {}, anonymous, as('Mutation', 'login')), 'token')
+    assert.equal(map.logout(undefined, {}, anonymous, as('Mutation', 'logout')), 'bye')
+    assert.equal(map.agents(undefined, {}, anonymous, as('Mutation', 'agents')), 'namespace')
+    assert.equal(map.health(undefined, {}, anonymous, as('Query', 'health')), 'ok')
+    assert.equal(map.whitelabelCurrent(undefined, {}, anonymous, as('Query', 'whitelabelCurrent')), 'brand')
+    assert.equal(map.whitelabel(undefined, {}, anonymous, as('Query', 'whitelabel')), 'brand')
+  })
+
+  it('refuses when it cannot tell which root the field is on', () => {
+    assert.throws(() => map.login(undefined, {}, anonymous, undefined), /authentication required/)
+    assert.throws(() => map.health(undefined, {}, anonymous, {}), /authentication required/)
+  })
+
+  it('answers in words the admin panel neither toasts nor signs out on when it holds no session', () => {
+    // admin/src/shared/core/api.ts: this matches isSessionEndingAuthError, so a query refused this way is not
+    // toasted, and the sign-out it would trigger runs only when the browser holds a token, which it would have sent.
+    assert.match(AUTHENTICATION_REQUIRED_MESSAGE, /unauthorized:\s*authentication required/i)
+    assert.doesNotMatch(AUTHENTICATION_REQUIRED_MESSAGE, /insufficient permissions|permission denied|not allowed|forbidden.*permissions/i)
+  })
+
+  it('leaves a signed-in admin and agent alone', () => {
+    assert.equal(map.whitelabels(undefined, {}, admin, as('Query', 'whitelabels')), 'ran')
+    assert.equal(map.usersPage(undefined, {}, agent, as('Query', 'usersPage')), 'ran')
+  })
+})
+
+describe('the crm* fields: a caller with no session reaches only the CRM sign-in', () => {
+  const map = guardAdminSurface({
+    crmLogin: () => 'token',
+    crmMe: () => null,
+    crmUsers: () => 'ran',
+    crmCreateUser: () => 'ran',
+    crmChangeOwnPassword: () => 'ran',
+  })
+  const crm = { crmUser: { id: 'u1', name: 'Desk', tenant: 't', status: 'ACTIVE' }, permissions: [] }
+
+  it('refuses every crm field but crmLogin and crmMe, in the words requireCrmUser uses', () => {
+    for (const [root, name] of [['Query', 'crmUsers'], ['Mutation', 'crmCreateUser'], ['Mutation', 'crmChangeOwnPassword']] as const) {
+      assert.throws(() => (map as any)[name](undefined, {}, {}, as(root, name)), { message: CRM_SIGN_IN_REQUIRED_MESSAGE }, name)
+      // A refused admin token is no CRM session either.
+      assert.throws(() => (map as any)[name](undefined, {}, revoked, as(root, name)), /CRM sign-in required/, name)
+    }
+    assert.throws(() => map.crmUsers(undefined, {}, {}, undefined), /CRM sign-in required/)
+  })
+
+  it('serves the CRM sign-in, and crmMe, whose null answer is how the CRM app ends a finished session', () => {
+    // crm/src/components/AppShell.tsx signs out when crmMe answers null.
+    assert.equal(map.crmLogin(undefined, {}, {}, as('Mutation', 'crmLogin')), 'token')
+    assert.equal(map.crmMe(undefined, {}, {}, as('Query', 'crmMe')), null)
+  })
+
+  it('leaves a CRM session, and a signed-in admin, to the resolver and its own requireCrmUser', () => {
+    assert.equal(map.crmUsers(undefined, {}, crm, as('Query', 'crmUsers')), 'ran')
+    assert.equal(map.crmCreateUser(undefined, {}, admin, as('Mutation', 'crmCreateUser')), 'ran')
+  })
+
+  it("answers in words the CRM app signs out on only when it holds a token", () => {
+    // crm/src/lib/apollo.ts: /unauthor|authentication required/i, then signOut() only if a token is stored.
+    assert.match(CRM_SIGN_IN_REQUIRED_MESSAGE, /unauthor/i)
   })
 })
 

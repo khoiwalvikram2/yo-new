@@ -24,12 +24,13 @@ let db: (typeof import('@src/db/client.js'))['db']
 let users: any
 const ids = { operator: 0, admin: 0, exAdmin: 0, player: 0 }
 
-/** The whitelabel admin working Support Admins or a player's profile. */
+/** The whitelabel admin working Support Admins or a player's profile (a staff account needs Support Admins: common/userTarget.ts). */
 const operator = () => ({
   user: { sub: String(ids.operator), name: 'vfyho operator', roles: ['vfyho support'], type: 'admin' },
   permissions: [
     { domain: 'players.profile', actions: ['update'] },
     { domain: 'players.sessions', actions: ['delete'] },
+    { domain: 'security.support-admins', actions: ['update'] },
   ],
   tenant: TENANT,
   whitelabel: { id: TENANT },

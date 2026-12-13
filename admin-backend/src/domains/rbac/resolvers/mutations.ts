@@ -2,7 +2,8 @@ import { createRole, updateRoleDb, deleteRole, setRolePermissionsById, assignRol
 import { createAdminUser } from '@/repos/users/usersRepo.js'
 import { addIpToAllowlist, removeIpFromAllowlist } from '@/repos/adminSecurityRepo.js'
 import { recordAuditDb } from '@/repos/audit/auditRepo.js'
-import { ensureNoPrivilegeEscalation, ensureActorMayGrantPermissions, ensureMayUseRoleName } from '@/domains/rbac/services/rbacService.js'
+import { ensureNoPrivilegeEscalation, ensureActorMayGrantPermissions, ensureMayUseRoleName, ensureMayChangeRole } from '@/domains/rbac/services/rbacService.js'
+import { assertCanActOnUser } from '@src/domains/common/userTarget.js'
 import { hasPermission } from '@/domains/common/auth.js'
 import { z } from 'zod'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
@@ -183,7 +184,9 @@ export const rbacMutationResolvers = {
       if (!before) {
         return { success: false, message: 'Role not found', role: null }
       }
-      
+      // The platform's own role is the platform's to change (security-port §3.2).
+      ensureMayChangeRole(ctx?.permissions, before.name)
+
       // A rename reaches the same privileged name as a create would.
       if (name) ensureMayUseRoleName(ctx?.permissions, name)
 
@@ -251,7 +254,8 @@ export const rbacMutationResolvers = {
       if (!role) {
         return { success: false, message: 'Role not found', role: null }
       }
-      
+      ensureMayChangeRole(ctx?.permissions, role.name)
+
       await deleteRole(roleId, tenant)
       
       recordAuditDb({
@@ -310,6 +314,7 @@ export const rbacMutationResolvers = {
       if (!before) {
         return { success: false, message: 'Role not found', role: null }
       }
+      ensureMayChangeRole(ctx?.permissions, before.name)
       await ensureActorMayGrantPermissions(userId, tenant, permPairs)
 
       await setRolePermissionsById(id, permPairs, tenant)
@@ -655,7 +660,10 @@ export const rbacMutationResolvers = {
       if (!Number.isFinite(targetUserId)) {
         return { success: false, message: 'Invalid user ID' }
       }
-      
+      // An allowlist entry locks its account out of every other address, so it is an account action: never on
+      // another tenant's account, a staff account only with Support Admins, the platform's only by the platform.
+      await assertCanActOnUser(ctx, targetUserId, 'change the IP allowlist of', 'account')
+
       const entryId = await addIpToAllowlist(targetUserId, cidr.trim(), tenant)
       
       // Audit event

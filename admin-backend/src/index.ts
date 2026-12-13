@@ -191,11 +191,10 @@ async function buildGraphqlContext(request: any, reply?: any) {
 
     const auth = await buildAuthContext(request, tenant)
     // SECURITY: Super Admin in core mode must see default tenant only (support admins, roles, etc.)
-    // Ignore request X-Whitelabel-ID so they cannot see another whitelabel's data in core mode
-    const isSuperAdmin = auth?.user?.roles?.some((r: string) =>
-      r === 'Super Admin' || r?.toLowerCase() === 'super_admin' ||
-      (r?.toLowerCase?.()?.includes('super') && r?.toLowerCase?.()?.includes('admin'))
-    )
+    // Ignore request X-Whitelabel-ID so they cannot see another whitelabel's data in core mode.
+    // Decided by buildAuthContext from the account's roles in the database (never the token's), and only for an
+    // account of the platform tenant: a whitelabel's role merely named "Super Admin" is not one.
+    const isSuperAdmin = auth?.isPlatformAdmin === true
     if (isSuperAdmin && auth?.directorMode === 'core') {
       tenant = 'default'
       wlabel = await getCurrentWhitelabel({ request: { headers: {} } })
