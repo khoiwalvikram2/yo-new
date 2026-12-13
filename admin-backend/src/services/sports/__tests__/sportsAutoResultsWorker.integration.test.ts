@@ -290,6 +290,31 @@ test('fancy: asked by its provider market code and declared with the runs; a fan
   })
 })
 
+test('fancy: bets placed by the player sites (selection_id = the line id, not the market name) settle', async () => {
+  // user/user01/user02 send the fancy line id as selectionId (GAMX 2026-12-13: '3408322' on "20 Over MLR"). The fancy
+  // settlement filtered bets by selection_id containing the market name, so a declared result settled 0 bets.
+  await rollback(db, async (tx) => {
+    const w = await world(tx)
+    const ev = await w.event(hoursAgo(1))
+    const providerCode = String(Math.floor(Math.random() * 1e9))
+    const fancy = await w.market(ev, 'fancy', { providerMarketCode: providerCode })
+    const back = await w.bet(fancy, { selectionId: providerCode })
+    const lay = await w.bet(fancy, { selectionId: providerCode, side: 'lay' })
+    const otherLine = await w.market(ev, 'fancy')
+    const otherBet = await w.bet(otherLine, { selectionId: '999' + providerCode })
+    await w.settings({ sportId: w.sport.id, exchangeEnabled: false, fancyEnabled: true })
+    routeDbToTransaction(mock, db, tx)
+    const gw = gateway({ [providerCode]: { marketType: 'fancy', resultAvailable: true, action: 'settle', result: '163', status: 'CLOSED', reason: null } })
+    const q = quietLog()
+    const tick = await runSportsAutoResultsTick({ fetchResults: gw.fetchResults, log: q.log })
+    assert.equal(tick.declared, 1, [...tick.errorMessages, ...q.lines].join('\n'))
+    assert.equal(await w.betStatus(back.id), 'won', 'back at 45, 163 runs')
+    assert.equal(await w.betStatus(lay.id), 'lost')
+    assert.equal(await w.betStatus(otherBet.id), 'matched', 'another fancy line of the same event is not touched')
+    mock.restoreAll()
+  })
+})
+
 test('one process at a time: a tick while another holds the lock, or runs here, does nothing', async () => {
   await rollback(db, async (tx) => {
     const w = await world(tx)

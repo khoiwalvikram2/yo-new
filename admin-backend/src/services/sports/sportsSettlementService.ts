@@ -462,17 +462,31 @@ export async function settleSportsBetsForResult(
     // For fancy: filter by selection only when declaring a numeric result (not VOID/CANCELLED/SUSPENDED)
     const isFancySpecialStatus = marketType === 'fancy' && resultData.selectionName && ['VOID', 'CANCELLED', 'SUSPENDED'].includes(resultData.selectionName)
     if (marketType === 'fancy' && resultData.selectionName && !isFancySpecialStatus) {
+      // A fancy market row is one line: every open bet of the declared market, or of another fancy market of the
+      // event with the same name, is on that line. The player sites store the line's id as selection_id ('3408322'),
+      // not its name, so the selection-text match alone settled none of their bets (GAMX 2026-12-13, "20 Over MLR":
+      // declared, 0 settled). The text match is kept for bets that carry the line's name.
+      const declaredName = resultData.selectionName.toLowerCase().trim()
+      const sameLine = await db
+        .select({ id: sportsMarketsTable.id })
+        .from(sportsMarketsTable)
+        .where(
+          and(
+            eq(sportsMarketsTable.eventId, eventId),
+            eq(sportsMarketsTable.type, 'fancy'),
+            sql`lower(trim(${sportsMarketsTable.name})) = ${declaredName}`
+          )
+        )
+      const sameLineMarketIds = new Set<string>([String(marketId), ...sameLine.map((m: { id: string }) => String(m.id))])
       betsToSettle = openBets.filter((bet) => {
+        if (sameLineMarketIds.has(String(bet.marketId))) return true
         const betSelection = (bet.selectionId || '').toLowerCase().trim()
-        const resultSelection = (resultData.selectionName || '').toLowerCase().trim()
         return (
-          betSelection === resultSelection ||
-          betSelection.includes(resultSelection) ||
-          resultSelection.includes(betSelection)
+          betSelection === declaredName ||
+          betSelection.includes(declaredName) ||
+          declaredName.includes(betSelection)
         )
       })
-      if (betsToSettle.length === 0) {
-      }
     }
     // For fancy VOID/CANCELLED/SUSPENDED, betsToSettle stays as openBets (all open bets in market)
     if (betsToSettle.length === 0) {
