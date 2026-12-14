@@ -27,6 +27,7 @@ export const DASHBOARD_KPIS_QUERY = gql`
       sportsGGR
       casinoGGR
       matkaGGR
+      bonusGGR
       activePlayers
       newPlayers
       totalPlayers

@@ -3,6 +3,7 @@ import * as casinoReportingRepo from '@/repos/reporting/casinoReportingRepo.js';
 import * as matkaReportingRepo from '@/repos/reporting/matkaReportingRepo.js';
 import * as agentReportingRepo from '@/repos/reporting/agentReportingRepo.js';
 import * as bonusReportingRepo from '@/repos/reporting/bonusReportingRepo.js';
+import { getBonusWalletGgrDb, getBonusWalletGgrByDayDb, splitDashboardGgr, NO_BONUS_GGR } from '@/repos/reporting/bonusWalletGgrRepo.js';
 import { getLedgerAggregatesByWalletDb, getManualDepositWithdrawalStatsTenantDb } from '@/repos/players/walletsRepo.js';
 import { listDepositRequests } from '@/repos/deposits/depositRequestsRepo.js';
 import { listWithdrawalRequests } from '@/repos/payments/withdrawalRequestsRepo.js';
@@ -53,6 +54,8 @@ export interface DashboardKPIs {
   sportsGGR: number;
   casinoGGR: number;
   matkaGGR: number;
+  /** GGR on bonus-wallet bets (owner 2026-12-14): ggr = the three product lines (cash) + this; ngr = the product lines. */
+  bonusGGR: number;
   activePlayers: number;
   newPlayers: number;
   totalPlayers: number;
@@ -358,6 +361,7 @@ export async function getDashboardKPIs(
         matkaBets: 0,
         agentCommission: 0,
         bonusPayouts: 0,
+        bonusGGR: 0,
         totalSettlement: 0,
         liveSettlement: 0,
         liveCommission: 0,
@@ -415,18 +419,20 @@ export async function getDashboardKPIs(
       };
 
       // Get KPIs from all domains in parallel
-      const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission] = await Promise.all([
+      const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission, bonusGgr] = await Promise.all([
         sportsReportingRepo.getSportsKPIs(commonFilter as any).catch(() => ({ totalStakes: 0, grossGamingRevenue: 0, totalExposure: 0, betCount: 0 })),
         casinoReportingRepo.getCasinoKPIs(commonFilter as any).catch(() => ({ totalStakes: 0, grossGamingRevenue: 0, betCount: 0 })),
         matkaReportingRepo.getMatkaKPIs(commonFilter as any).catch(() => ({ totalStakes: 0, grossGamingRevenue: 0, totalExposure: 0, betCount: 0 })),
         bonusReportingRepo.getBonusKPIs(commonFilter as any).catch(() => ({ totalRedeemed: 0 })),
         computeWhitelabelGrossCommission(wlId, dateFrom, dateTo, wlCurrency),
+        getBonusWalletGgrDb(commonFilter).catch(() => NO_BONUS_GGR),
       ]);
 
       const turnover = sportsKPIs.totalStakes + casinoKPIs.totalStakes + matkaKPIs.totalStakes;
-      const ggr = sportsKPIs.grossGamingRevenue + casinoKPIs.grossGamingRevenue + matkaKPIs.grossGamingRevenue;
+      // GGR is cash + bonus bets, NGR the cash part (owner 2026-12-14).
+      const split = splitDashboardGgr({ sports: sportsKPIs.grossGamingRevenue, casino: casinoKPIs.grossGamingRevenue, matka: matkaKPIs.grossGamingRevenue }, bonusGgr);
+      const { ggr, ngr } = split;
       const agentKPIs = { commissionEarned: grossCommission };
-      const ngr = ggr - grossCommission - bonusKPIs.totalRedeemed;
       const exposure = sportsKPIs.totalExposure + matkaKPIs.totalExposure;
 
       const [ledgerStats, manualStats] = await Promise.all([
@@ -447,7 +453,7 @@ export async function getDashboardKPIs(
 
       const playerStats = await getPlayerStatistics(wlId, dateFrom, dateTo).catch(() => ({ totalPlayers: 0, newPlayers: 0, activePlayers: 0 }));
       const agentStats = await getAgentStats(wlId, dateFrom, dateTo).catch(() => ({ totalSettlement: 0, liveSettlement: 0, totalCommission: 0 }));
-      const advancedMetrics = await getAdvancedMetrics(wlId, dateFrom, dateTo, playerStats, ledgerStats, turnover, ggr, exposure).catch(() => ({
+      const advancedMetrics = await getAdvancedMetrics(wlId, dateFrom, dateTo, playerStats, ledgerStats, turnover, split.cashGGR, exposure).catch(() => ({
         ftd: 0, ftdCount: 0, ltv: 0, arpu: 0, arppu: 0, conversionRate: 0, retentionRate: 0, churnRate: 0,
         dauMauRatio: 0, avgSessionDuration: 0, avgBetSize: 0, winRate: 0, riskScore: 0, complianceScore: 0,
         revenueGrowth: 0, playerGrowth: 0, depositGrowth: 0, totalSessions: 0, avgSessionsPerUser: 0, bounceRate: 0
@@ -473,9 +479,10 @@ export async function getDashboardKPIs(
         totalDeposits: combinedDepositVolume,
         totalWithdrawals: combinedWithdrawalVolume,
         netDeposits: combinedDepositVolume - combinedWithdrawalVolume,
-        sportsGGR: sportsKPIs.grossGamingRevenue || 0,
-        casinoGGR: casinoKPIs.grossGamingRevenue || 0,
-        matkaGGR: matkaKPIs.grossGamingRevenue || 0,
+        sportsGGR: split.sportsGGR,
+        casinoGGR: split.casinoGGR,
+        matkaGGR: split.matkaGGR,
+        bonusGGR: split.bonusGGR,
         activePlayers: playerStats.activePlayers || 0,
         newPlayers: playerStats.newPlayers || 0,
         totalPlayers: playerStats.totalPlayers || 0,
@@ -520,6 +527,7 @@ export async function getDashboardKPIs(
       sportsGGR: acc.sportsGGR + (kpi.sportsGGR || 0),
       casinoGGR: acc.casinoGGR + (kpi.casinoGGR || 0),
       matkaGGR: acc.matkaGGR + (kpi.matkaGGR || 0),
+      bonusGGR: acc.bonusGGR + (kpi.bonusGGR || 0),
       activePlayers: acc.activePlayers + (kpi.activePlayers || 0),
       newPlayers: acc.newPlayers + (kpi.newPlayers || 0),
       totalPlayers: acc.totalPlayers + (kpi.totalPlayers || 0),
@@ -584,6 +592,7 @@ export async function getDashboardKPIs(
       matkaBets: 0,
       agentCommission: 0,
       bonusPayouts: 0,
+      bonusGGR: 0,
       totalSettlement: 0,
       liveSettlement: 0,
       liveCommission: 0,
@@ -611,16 +620,17 @@ export async function getDashboardKPIs(
     } as DashboardKPIs);
     
     // Recalculate derived metrics after aggregation
-    aggregated.ngr = aggregated.ggr - aggregated.agentCommission - aggregated.bonusPayouts;
-    aggregated.ltv = aggregated.totalPlayers > 0 ? (aggregated.ggr / aggregated.totalPlayers) : 0;
-    aggregated.arpu = aggregated.activePlayers > 0 ? (aggregated.ggr / aggregated.activePlayers) : 0;
-    aggregated.arppu = aggregated.ftdCount > 0 ? (aggregated.ggr / aggregated.ftdCount) : 0;
+    // NGR is the cash GGR (owner 2026-12-14); the per-player money metrics below read it.
+    aggregated.ngr = aggregated.ggr - aggregated.bonusGGR;
+    aggregated.ltv = aggregated.totalPlayers > 0 ? (aggregated.ngr / aggregated.totalPlayers) : 0;
+    aggregated.arpu = aggregated.activePlayers > 0 ? (aggregated.ngr / aggregated.activePlayers) : 0;
+    aggregated.arppu = aggregated.ftdCount > 0 ? (aggregated.ngr / aggregated.ftdCount) : 0;
     aggregated.conversionRate = aggregated.totalPlayers > 0 ? ((aggregated.ftdCount / aggregated.totalPlayers) * 100) : 0;
     aggregated.retentionRate = aggregated.totalPlayers > 0 ? ((aggregated.activePlayers / aggregated.totalPlayers) * 100) : 0;
     aggregated.churnRate = aggregated.totalPlayers > 0 ? (100 - aggregated.retentionRate) : 0;
     aggregated.dauMauRatio = aggregated.totalPlayers > 0 ? ((aggregated.activePlayers / aggregated.totalPlayers) * 100) : 0;
     aggregated.avgBetSize = aggregated.totalBets > 0 ? (aggregated.turnover / aggregated.totalBets) : 0;
-    aggregated.winRate = aggregated.turnover > 0 ? (((aggregated.turnover - aggregated.ggr) / aggregated.turnover) * 100) : 0;
+    aggregated.winRate = aggregated.turnover > 0 ? (((aggregated.turnover - aggregated.ngr) / aggregated.turnover) * 100) : 0;
     aggregated.avgSessionsPerUser = aggregated.activePlayers > 0 ? (aggregated.totalSessions / aggregated.activePlayers) : 0;
     
     return aggregated;
@@ -686,7 +696,7 @@ export async function getDashboardKPIs(
   const effectiveDateFrom = toDate(dateFrom, defaultDateFrom);
   const effectiveDateTo = toDate(dateTo, defaultDateTo);
 
-  const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission] = await Promise.all([
+  const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission, bonusGgr] = await Promise.all([
     sportsReportingRepo.getSportsKPIs(commonFilter as any).catch(err => {
       return { totalStakes: 0, grossGamingRevenue: 0, totalExposure: 0, betCount: 0 };
     }),
@@ -700,15 +710,19 @@ export async function getDashboardKPIs(
       return { totalRedeemed: 0 };
     }),
     computeWhitelabelGrossCommission(tenant, effectiveDateFrom, effectiveDateTo, whitelabelCurrency),
+    getBonusWalletGgrDb(commonFilter).catch(err => {
+      console.error('[dashboard] bonus-bet GGR failed', err);
+      return NO_BONUS_GGR;
+    }),
   ]);
 
   const turnover = sportsKPIs.totalStakes + casinoKPIs.totalStakes + matkaKPIs.totalStakes;
-  const ggr = sportsKPIs.grossGamingRevenue + casinoKPIs.grossGamingRevenue + matkaKPIs.grossGamingRevenue;
-  const ngr = ggr - grossCommission - (bonusKPIs.totalRedeemed || 0);
+  // GGR is cash + bonus bets, NGR the cash part (owner 2026-12-14): each product line cash, plus a bonus line.
+  const { ggr, ngr, cashGGR, sportsGGR, casinoGGR, matkaGGR, bonusGGR } = splitDashboardGgr(
+    { sports: sportsKPIs.grossGamingRevenue, casino: casinoKPIs.grossGamingRevenue, matka: matkaKPIs.grossGamingRevenue },
+    bonusGgr,
+  );
   const exposure = (sportsKPIs.totalExposure || 0) + (matkaKPIs.totalExposure || 0);
-  const sportsGGR = sportsKPIs.grossGamingRevenue || 0;
-  const casinoGGR = casinoKPIs.grossGamingRevenue || 0;
-  const matkaGGR = matkaKPIs.grossGamingRevenue || 0;
   const agentCommission = grossCommission;
   const bonusPayouts = bonusKPIs.totalRedeemed || 0;
 
@@ -768,7 +782,7 @@ export async function getDashboardKPIs(
     playerStats, 
     convertedLedgerStats, 
     turnover, 
-    ggr, 
+    cashGGR, 
     exposure,
   );
 
@@ -843,6 +857,7 @@ export async function getDashboardKPIs(
       sportsGGR: safeNumber(sportsGGR),
       casinoGGR: safeNumber(casinoGGR),
       matkaGGR: safeNumber(matkaGGR),
+      bonusGGR: safeNumber(bonusGGR),
       activePlayers: Math.floor(safeNumber(playerStats.activePlayers)),
       newPlayers: Math.floor(safeNumber(playerStats.newPlayers)),
       totalPlayers: Math.floor(safeNumber(playerStats.totalPlayers)),
@@ -912,6 +927,7 @@ export async function getDashboardKPIs(
       matkaBets: 0,
       agentCommission: 0,
       bonusPayouts: 0,
+      bonusGGR: 0,
       totalSettlement: 0,
       liveSettlement: 0,
       liveCommission: 0,
@@ -1013,14 +1029,16 @@ export async function getDashboardTrends(
   // These independent, read-only inputs share the same applied scope/window.
   // Fetch them together instead of serializing ledger, activity and commission
   // behind the three domain queries. The merge and NGR formula below are unchanged.
-  const [sportsTrends, casinoTrends, matkaTrends, depositWithdrawalTrends, playerTrends, grossCommissionForTrends, bonusKPIsForTrends] = await Promise.all([
+  const [sportsTrends, casinoTrends, matkaTrends, depositWithdrawalTrends, playerTrends, bonusGgrByDay] = await Promise.all([
     sportsReportingRepo.getSportsTrends(commonFilter as any),
     casinoReportingRepo.getCasinoTrends(commonFilter as any),
     matkaReportingRepo.getMatkaTrends(commonFilter as any),
     getDepositWithdrawalTrends(tenant, dateFrom, dateTo),
     getPlayerActivityTrends(tenant, dateFrom, dateTo),
-    computeWhitelabelGrossCommission(tenant, dateFrom, dateTo, whitelabelCurrency),
-    bonusReportingRepo.getBonusKPIs(commonFilter as any).catch(() => ({ totalRedeemed: 0 })),
+    getBonusWalletGgrByDayDb(commonFilter).catch((err) => {
+      console.error('[dashboard] bonus-bet GGR by day failed', err);
+      return new Map<string, typeof NO_BONUS_GGR>();
+    }),
   ]);
 
   // Combine all trends by date
@@ -1138,13 +1156,18 @@ export async function getDashboardTrends(
     dateMap.set(point.date, existing);
   });
 
-  // Calculate NGR using actual gross commission and bonus data for the period
-  let totalGGR = 0;
-  dateMap.forEach((point) => { totalGGR += point.ggr; });
-  const effectiveCommissionRate = totalGGR > 0 ? grossCommissionForTrends / totalGGR : 0;
-  const effectiveBonusRate = totalGGR > 0 ? (bonusKPIsForTrends.totalRedeemed || 0) / totalGGR : 0;
-  dateMap.forEach(point => {
-    point.ngr = point.ggr * (1 - effectiveCommissionRate - effectiveBonusRate);
+  // GGR is cash + bonus bets, NGR the cash part (owner 2026-12-14), day by day as the cards count them: the casino
+  // points are cash rounds only and the matka points every matka bet, so each day's bonus-bet GGR goes in by product.
+  bonusGgrByDay.forEach((_bonus, date) => {
+    if (!dateMap.has(date)) {
+      dateMap.set(date, { date, turnover: 0, ggr: 0, ngr: 0, deposits: 0, withdrawals: 0, netDeposits: 0, sportsGGR: 0, casinoGGR: 0, matkaGGR: 0, activePlayers: 0, betCount: 0 });
+    }
+  });
+  dateMap.forEach((point) => {
+    const split = splitDashboardGgr({ sports: point.sportsGGR, casino: point.casinoGGR, matka: point.matkaGGR }, bonusGgrByDay.get(point.date) ?? NO_BONUS_GGR);
+    point.matkaGGR = split.matkaGGR;
+    point.ggr = split.ggr;
+    point.ngr = split.ngr;
   });
 
   // Keep only calendar days inside the selected range (tenant TZ) so "Yesterday" never shows an extra UTC-offset day

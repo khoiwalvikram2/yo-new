@@ -16,7 +16,8 @@ import type { DrillRequest } from './drilldownContext'
 import styles from './DashboardTabs.module.css'
 
 /* The Financial tab's own cards (the owner's redesign, 2026-10-29): the period's money as a statement
-   (cash in and out, then GGR down to NGR) from the period KPIs, the daily money and GGR from
+   (cash in and out, then GGR down to NGR: GGR is cash + bonus-wallet bets, NGR the cash part, owner
+   2026-12-14; agent commission and bonus paid stand beside it) from the period KPIs, the daily money and GGR from
    Query.dashboardTrends with every day of the period drawn (a quiet day is a zero, not a gap), and the
    products side by side. The Financial Summary, Casino Providers and Bonus Analysis follow it on the tab. */
 
@@ -27,6 +28,8 @@ export interface FinancialKpis {
   turnover?: number
   ggr?: number
   ngr?: number
+  /** GGR on bonus-wallet bets: GGR less NGR. */
+  bonusGGR?: number
   agentCommission?: number
   bonusPayouts?: number
   sportsGGR?: number
@@ -150,13 +153,21 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
             <Statement money={money} lines={[
               { label: 'Turnover (settled stakes)', value: k.turnover ?? 0, accent: 'cyan', drill: { kind: 'turnover_players', title: 'Turnover by player' } },
               { label: 'GGR', value: k.ggr ?? 0, accent: (k.ggr ?? 0) < 0 ? 'rose' : 'green', drill: { kind: 'ggr_players', title: 'GGR by player' } },
-              ...(agentsOn ? [{ label: 'Agent commission', value: k.agentCommission ?? 0, accent: 'violet' as Accent, minus: true, drill: { kind: 'agent_commission' } }] : []),
-              ...(bonusesOn ? [{ label: 'Bonus paid', value: k.bonusPayouts ?? 0, accent: 'amber' as Accent, minus: true, drill: { kind: 'bonus_paid' } }] : []),
+              // Shown with the bonuses module on, and with it off while bets made before still count.
+              ...(bonusesOn || (k.bonusGGR ?? 0) !== 0 ? [{ label: 'Bonus bets', value: k.bonusGGR ?? 0, accent: 'amber' as Accent, minus: true, drill: { kind: 'bonus_ggr' } }] : []),
               { label: 'NGR', value: k.ngr ?? 0, accent: 'blue', total: true, drill: { kind: 'net_ggr' } },
             ]} />
           </dl>
+          {(agentsOn || bonusesOn) && (
+            <dl className={styles.statement}>
+              <Statement money={money} lines={[
+                ...(agentsOn ? [{ label: 'Agent commission', value: k.agentCommission ?? 0, accent: 'violet' as Accent, drill: { kind: 'agent_commission' } }] : []),
+                ...(bonusesOn ? [{ label: 'Bonus paid', value: k.bonusPayouts ?? 0, accent: 'amber' as Accent, drill: { kind: 'bonus_paid' } }] : []),
+              ]} />
+            </dl>
+          )}
         </Card>
-        <Card title="Products" sub={`${period} · settled bets`}>
+        <Card title="Products" sub={`${period} · settled cash bets`}>
           {products.length === 0 ? (
             <EmptyState title="No products are on" description="Sports, casino and matka are switched off for this site." inset="none" />
           ) : (

@@ -167,6 +167,23 @@ describe('Dashboard tabs', () => {
     ])
   })
 
+  test('Financial: GGR less the bonus bets is NGR; commission and bonus paid stand beside it (owner 2026-12-14)', () => {
+    useDashboardStore.setState({ getDateRangeForQuery: () => ({ dateFrom: '2026-10-22T18:30:00.000Z', dateTo: '2026-10-29T18:29:59.999Z' }) } as never)
+    const opened: DrillRequest[] = []
+    mount(
+      <DrilldownContext.Provider value={(request) => { opened.push(request) }}>
+        <FinancialTab kpis={{ turnover: 9000, ggr: 2000, bonusGGR: 500, ngr: 1500, agentCommission: 3000, bonusPayouts: 700 }} />
+      </DrilldownContext.Provider>,
+    )
+    const flow = screen.getByRole('region', { name: 'Money Flow' })
+    const lines = (list: Element) => [...list.querySelectorAll(':scope > div')].map((line) => [line.querySelector('dt')?.textContent, line.querySelector('dd:last-child')?.textContent])
+    const [, revenue, beside] = [...flow.querySelectorAll('dl')]
+    assert.deepEqual(lines(revenue), [['Turnover (settled stakes)', 'INR 9000'], ['GGR', 'INR 2000'], ['Bonus bets', '− INR 500'], ['NGR', 'INR 1500']])
+    assert.deepEqual(lines(beside), [['Agent commission', 'INR 3000'], ['Bonus paid', 'INR 700']], 'they do not come off NGR')
+    fireEvent.click(within(flow).getByRole('button', { name: 'Bonus bets' }))
+    assert.deepEqual(opened, [{ title: 'Bonus bets', kind: 'bonus_ggr' }])
+  })
+
   test('Agents: network, commission by domain, leaderboard and the root credit agents on chips', async () => {
     chipDownlineAsks = []
     mount(<AgentsTab />)

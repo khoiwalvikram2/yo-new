@@ -9,9 +9,9 @@
  *   - DAS-AGENTS-TAB-SCHEME: "COMMISSION:all" lists every agent of the scheme (the Agents tab counts
  *     every status); the bare scheme still lists ACTIVE agents only (the Operations figures).
  *   - DAS-BONUS-FULLPAGE: Bonus given opens /bonus-awards, the list of the awards it shows.
- *   - DAS-KPI-DRILL-GGR: Gross Revenue and Net GGR open their parts (GGR by player, each top-level
- *     agent's commission, each bonus paid), whose Amount column adds up to the card (they opened the
- *     GGR-only "GGR by player" list); Agent commission and Bonus paid add up to their own figures.
+ *   - DAS-KPI-DRILL-GGR: Gross Revenue opens its parts (GGR by player, each top-level agent's
+ *     commission) and NGR each player's cash GGR, whose Amount column adds up to the card; Agent
+ *     commission and Bonus paid add up to their own figures.
  *
  * Run: node --env-file-if-exists=.env --test --import tsx src/services/__tests__/dashboardDrilldownFigures.integration.test.ts
  */
@@ -136,7 +136,7 @@ describe('dashboard drill-downs add up to their figures', { skip: !hasDb }, () =
     assert.equal(result.page, '/bonus-awards')
   })
 
-  it('Gross Revenue and Net GGR list their parts, and each list adds up to its card (DAS-KPI-DRILL-GGR)', async (t) => {
+  it('Gross Revenue and NGR list their parts, and each list adds up to its card (DAS-KPI-DRILL-GGR)', async (t) => {
     if (!agentTenant) return t.skip('no tenant in this database')
     // The finding's period: a year to date, so commission and bonus are not 0 (today they usually are).
     const period = { dateFrom: '2026-01-01T00:00:00.000Z', dateTo: new Date().toISOString() }
@@ -150,7 +150,7 @@ describe('dashboard drill-downs add up to their figures', { skip: !hasDb }, () =
     }
     near(await amountOf('gross_revenue'), kpis.ggr + kpis.agentCommission, 'Σ Gross revenue = GGR + agent commission')
     near(await amountOf('gross_revenue', 'GGR'), kpis.ggr, 'its GGR rows = the GGR card')
-    near(await amountOf('net_ggr'), kpis.ngr, 'Σ Net GGR = GGR − commission − bonus paid')
+    near(await amountOf('net_ggr'), kpis.ngr, 'Σ NGR = the cash GGR')
     near(await amountOf('agent_commission'), kpis.agentCommission, 'Σ Agent commission = the commission figure')
     near(await amountOf('bonus_paid'), kpis.bonusPayouts, 'Σ Bonus paid = the bonus figure')
     // A top-level agent with no commission is no part of the card (a quiet day listed every one at 0.00).

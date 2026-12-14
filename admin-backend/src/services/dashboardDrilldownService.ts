@@ -560,7 +560,7 @@ const SPECS: Record<string, DrillSpec> = {
   },
   ggr_players: {
     title: 'GGR by player',
-    subtitle: (c) => `${periodText(c)} · settled cash bets, as the GGR and Turnover cards count them; the house's gain (+) or loss (−)`,
+    subtitle: (c) => `${periodText(c)} · settled bets, cash and bonus wallet, as the GGR card counts them; the house's gain (+) or loss (−)`,
     columns: [
       ...PLAYER_SHORT,
       { key: 'bets', label: 'Settled bets', kind: 'count' },
@@ -569,8 +569,8 @@ const SPECS: Record<string, DrillSpec> = {
     ],
     source: (c) => sql`
       SELECT u.id::text AS row_id, ${PLAYER}, g.bets, g.staked, g.ggr
-      FROM (SELECT x.user_id, COUNT(*)::int AS bets, SUM(x.stake) AS staked, SUM(x.house) AS ggr
-            FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled AND x.cash GROUP BY x.user_id) g
+      FROM (SELECT x.user_id, COUNT(*)::int AS bets, SUM(x.stake) AS staked, SUM(x.house_all) AS ggr
+            FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled GROUP BY x.user_id) g
       JOIN users u ON u.id = g.user_id ${AGENT_OF}`,
     order: sql`ABS(q.ggr) DESC`,
   },
@@ -785,17 +785,29 @@ const CHIP_TITLES: Record<string, string> = {
 }
 
 // The Turnover card: the same rows as GGR by player, largest stake first, so they add up to the card.
-SPECS.turnover_players = { ...SPECS.ggr_players, title: 'Turnover by player', order: sql`q.staked DESC` }
+// Turnover by player keeps the settled cash bets the Turnover card counts (GGR by player now takes every wallet).
+SPECS.turnover_players = {
+  ...SPECS.ggr_players,
+  title: 'Turnover by player',
+  subtitle: (c) => `${periodText(c)} · settled cash bets, as the Turnover card counts them; the house's gain (+) or loss (−)`,
+  source: (c) => sql`
+    SELECT u.id::text AS row_id, ${PLAYER}, g.bets, g.staked, g.ggr
+    FROM (SELECT x.user_id, COUNT(*)::int AS bets, SUM(x.stake) AS staked, SUM(x.house) AS ggr
+          FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled AND x.cash GROUP BY x.user_id) g
+    JOIN users u ON u.id = g.user_id ${AGENT_OF}`,
+  order: sql`q.staked DESC`,
+}
 
-/* ---- revenue parts: Gross Revenue = GGR + agent commission; Net GGR = GGR - commission - bonus paid ---- */
+/* ---- revenue parts: Gross Revenue = GGR + agent commission; NGR = the cash GGR (owner 2026-12-14) ---- */
 
 /*
- * The Gross Revenue and Net GGR cards opened "GGR by player", whose rows add up to GGR only
+ * The Gross Revenue and NGR cards opened "GGR by player", whose rows add up to GGR only
  * (DAS-KPI-DRILL-GGR). These kinds list every part of the card with its sign, so the Amount column adds
  * up to the figure: GGR by player (ggr_players' rows), each top-level agent's commission (the commission
  * engine's figure computeWhitelabelGrossCommission adds up), and each bonus award paid out (a completed
- * award, as getBonusKPIs' totalRedeemed counts it, in the whitelabel's base currency). A tenant of
- * undefined (director core mode) takes every whitelabel, as the core-mode KPIs do.
+ * award, as getBonusKPIs' totalRedeemed counts it, in the whitelabel's base currency). NGR is each
+ * player's cash-wallet GGR alone. A tenant of undefined (director core mode) takes every whitelabel, as
+ * the core-mode KPIs do.
  */
 const PART_COLUMNS: DrillColumn[] = [
   { key: 'part', label: 'Part', kind: 'text' },
@@ -807,11 +819,19 @@ const PART_COLUMNS: DrillColumn[] = [
 const NO_PARTS = sql`SELECT NULL::text AS row_id, NULL::int AS player_id, NULL::text AS username, NULL::text AS agent,
   NULL::text AS agent_id, NULL::text AS part, NULL::numeric AS amount, NULL::text AS search_text WHERE FALSE`
 
-function ggrPartRows(c: DrillContext): SQL {
+const WALLET_PART = { all: 'GGR', cash: 'Cash GGR', bonus: 'Bonus bets' } as const
+
+/**
+ * Each player's GGR on settled bets: every wallet (the GGR card), the cash wallet only (the NGR card), or the
+ * bonus wallets only (the Bonus bets line, GGR less NGR).
+ */
+function ggrPartRows(c: DrillContext, wallet: keyof typeof WALLET_PART = 'all'): SQL {
+  const only = wallet === 'cash' ? sql`AND x.cash_wallet` : wallet === 'bonus' ? sql`AND NOT x.cash_wallet` : sql``
   return sql`
     SELECT 'ggr:' || u.id AS row_id, u.id AS player_id, u.username, ac.username AS agent, u.agent_id::text AS agent_id,
-      'GGR' AS part, g.ggr AS amount, CONCAT_WS(' ', u.username, u.name, u.phone, ac.username) AS search_text
-    FROM (SELECT x.user_id, SUM(x.house) AS ggr FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled AND x.cash GROUP BY x.user_id) g
+      ${WALLET_PART[wallet]}::text AS part, g.ggr AS amount, CONCAT_WS(' ', u.username, u.name, u.phone, ac.username) AS search_text
+    FROM (SELECT x.user_id, SUM(x.house_all) AS ggr FROM (${allBets(c.scope, c.from, c.to)}) x
+          WHERE x.settled ${only} GROUP BY x.user_id) g
     JOIN users u ON u.id = g.user_id ${AGENT_OF}`
 }
 
@@ -859,11 +879,21 @@ SPECS.gross_revenue = {
   source: async (c) => sql`${ggrPartRows(c)} UNION ALL ${await commissionPartRows(c, 1)}`,
   order: sql`ABS(q.amount) DESC`,
 }
+// The NGR card (was Net GGR; owner 2026-12-14): the cash GGR, each player's GGR on bets the cash wallet paid for.
 SPECS.net_ggr = {
-  title: 'Net GGR',
-  subtitle: (c) => `${periodText(c)} · GGR by player, less each top-level agent's commission and each bonus paid; the amounts add up to the card`,
+  title: 'NGR',
+  subtitle: (c) => `${periodText(c)} · each player's GGR on cash-wallet bets (bonus-wallet bets left out); the amounts add up to the card`,
   columns: PART_COLUMNS,
-  source: async (c) => sql`${ggrPartRows(c)} UNION ALL ${await commissionPartRows(c, -1)} UNION ALL ${await bonusPartRows(c, -1)}`,
+  source: (c) => ggrPartRows(c, 'cash'),
+  order: sql`ABS(q.amount) DESC`,
+}
+// GGR less NGR: each player's GGR on bets a bonus wallet paid for. No module switch: bets made while the bonuses
+// module was on still count in GGR after it is switched off.
+SPECS.bonus_ggr = {
+  title: 'Bonus bets',
+  subtitle: (c) => `${periodText(c)} · each player's GGR on bonus-wallet bets (casino bonus and referral bonus, matka bonus); the amounts add up to the figure`,
+  columns: PART_COLUMNS,
+  source: (c) => ggrPartRows(c, 'bonus'),
   order: sql`ABS(q.amount) DESC`,
 }
 SPECS.agent_commission = {
@@ -875,7 +905,7 @@ SPECS.agent_commission = {
 }
 SPECS.bonus_paid = {
   title: 'Bonus paid',
-  subtitle: (c) => `${periodText(c)} · completed bonus awards, as the Net GGR card takes them off`,
+  subtitle: (c) => `${periodText(c)} · completed bonus awards`,
   columns: PART_COLUMNS,
   source: (c) => bonusPartRows(c, 1),
   order: sql`ABS(q.amount) DESC`,

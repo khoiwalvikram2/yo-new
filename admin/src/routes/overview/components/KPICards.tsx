@@ -157,7 +157,7 @@ interface TrendPoint {
 }
 
 /** The Gross Revenue card's foot: its two parts as a bar of shares over a one-line legend, each part in
-    the colour of its own card (GGR green; commission violet, as Net GGR, which it comes out of). */
+    the colour of its own card (GGR green; commission violet). */
 function RevenueSplit({ parts, format }: { parts: ReadonlyArray<{ label: string; amount: number; accent: Accent }>; format: (value: number) => string }) {
   const shown = parts.filter((part) => part.amount > 0)
   const total = shown.reduce((sum, part) => sum + part.amount, 0)
@@ -180,11 +180,12 @@ function RevenueSplit({ parts, format }: { parts: ReadonlyArray<{ label: string;
   )
 }
 
-/* The owner's four (2026-10-29): Gross Revenue, GGR, Net GGR and Turnover. Gross Revenue is GGR plus the
-   commission paid to agents, the house's take before it pays them; Net GGR is GGR after that commission
-   and bonuses (Query.overviewKPIs' ngr). Each figure opens the rows that add up to it: Gross Revenue and
-   Net GGR list their parts (GGR by player, each top-level agent's commission, each bonus paid), not GGR
-   alone. The operations figures sit in OperationsSections below. */
+/* The owner's four (2026-10-29): Gross Revenue, GGR, NGR and Turnover. GGR is the house's take on cash and
+   bonus-wallet bets together, and NGR (was Net GGR) its cash part, GGR less the bonus bets (owner
+   2026-12-14; Query.overviewKPIs' ggr, ngr and bonusGGR). Gross Revenue is GGR plus the commission paid
+   to agents. Each figure opens the rows that add up to it: Gross Revenue its parts (GGR by player, each
+   top-level agent's commission), GGR its players, NGR each player's cash GGR. The operations figures sit
+   in OperationsSections below. */
 export function KPICards() {
   const { getDateRangeForQuery, filters } = useDashboardStore()
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency()
@@ -270,13 +271,14 @@ export function KPICards() {
   const ggr = kpis?.ggr || 0
   const ngr = kpis?.ngr || 0
   const agentCommission = kpis?.agentCommission ?? 0
-  const bonusPayouts = kpis?.bonusPayouts ?? 0
+  const bonusGGR = kpis?.bonusGGR ?? 0
   const grossRevenue = ggr + agentCommission
   const prevGrossRevenue = prev ? Number(prev.ggr ?? 0) + Number(prev.agentCommission ?? 0) : undefined
 
   const productRows = (field: 'ggr' | 'turnover'): TooltipBreakdownRow[] =>
     products.map((product) => ({ label: PRODUCT_LINES[product].label, value: fmt(Number(kpis?.[PRODUCT_LINES[product][field]] ?? 0)) }))
-  const deductions = [agentsOn ? 'commission' : null, bonusesOn ? 'bonus' : null].filter(Boolean).join(' and ')
+  // The bonus-bets line shows with the bonuses module on, and with it off while bets made before still count.
+  const bonusLine = bonusesOn || bonusGGR !== 0
 
   const grossTooltip = (
     <TooltipBreakdown
@@ -288,23 +290,24 @@ export function KPICards() {
       ]}
     />
   )
+  // The product lines are cash bets; the bonus-wallet bets come in on their own line.
   const ggrTooltip = (
     <TooltipBreakdown
       title="GGR by product"
       rows={[
         ...productRows('ggr'),
+        ...(bonusLine ? [{ label: '+ Bonus bets', value: fmt(bonusGGR) }] : []),
         { label: 'GGR', value: fmt(ggr), isTotal: true },
       ]}
     />
   )
   const ngrTooltip = (
     <TooltipBreakdown
-      title="Net GGR"
+      title="NGR"
       rows={[
-        { label: 'GGR', value: fmt(ggr) },
-        ...(agentsOn ? [{ label: '− Agent commission', value: fmt(agentCommission) }] : []),
-        ...(bonusesOn ? [{ label: '− Bonus payouts', value: fmt(bonusPayouts) }] : []),
-        { label: 'Net GGR', value: fmt(ngr), isTotal: true },
+        { label: 'GGR (cash + bonus)', value: fmt(ggr) },
+        ...(bonusLine ? [{ label: '− Bonus bets', value: fmt(bonusGGR) }] : []),
+        { label: 'NGR', value: fmt(ngr), isTotal: true },
       ]}
     />
   )
@@ -348,19 +351,20 @@ export function KPICards() {
           hue={2}
           trend={trend(ggr, prev?.ggr)}
           trendNote={comparison}
-          note="Stakes minus winnings"
+          note="Cash + bonus bets"
           tooltip={ggrTooltip}
           loading={pending}
           spark={series((point) => point.ggr)}
         />
         <KpiCard
-          label="Net GGR"
+          label="NGR"
           accent="violet"
-          value={<DrillButton drill={{ kind: 'net_ggr', title: 'Net GGR' }}>{fmt(ngr)}</DrillButton>}
+          value={<DrillButton drill={{ kind: 'net_ggr', title: 'NGR' }}>{fmt(ngr)}</DrillButton>}
           icon={IconTrendingUp}
           hue={3}
           trend={trend(ngr, prev?.ngr)}
-          trendNote={deductions ? `after ${deductions}` : 'after costs'}
+          trendNote={comparison}
+          note="Cash bets only"
           tooltip={ngrTooltip}
           loading={pending}
           spark={series((point) => point.ngr)}

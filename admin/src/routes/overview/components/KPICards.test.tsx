@@ -1,7 +1,7 @@
 /**
  * Each of the four KPI cards opens the list that adds up to its own figure (DAS-KPI-DRILL-GGR): Gross
- * Revenue and Net GGR open their parts (GGR by player, each top-level agent's commission, each bonus paid);
- * they opened the GGR-only "GGR by player" list, which stays on the GGR card.
+ * Revenue its parts (GGR by player, each top-level agent's commission), GGR "GGR by player", NGR each
+ * player's cash GGR. GGR is cash + bonus-wallet bets and NGR the cash part (owner 2026-12-14).
  */
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
@@ -36,11 +36,14 @@ afterEach(() => {
   useModuleAccessStore.getState().setModulesOff([])
 })
 
-/* Gross Revenue 5,000 (GGR 2,000 + commission 3,000); Net GGR -1,500 (2,000 - 3,000 - bonus 500). */
+/* GGR 2,000 = cash 1,500 + bonus bets 500; NGR 1,500 (the cash part); Gross Revenue 5,000 (GGR + commission 3,000). */
 const KPIS = {
-  ggr: 2000, agentCommission: 3000, bonusPayouts: 500, ngr: -1500, turnover: 90000,
-  sportsGGR: 2000, casinoGGR: 0, matkaGGR: 0, sportsTurnover: 90000, casinoTurnover: 0, matkaTurnover: 0,
+  ggr: 2000, ngr: 1500, bonusGGR: 500, agentCommission: 3000, bonusPayouts: 700, turnover: 90000,
+  sportsGGR: 1500, casinoGGR: 0, matkaGGR: 0, sportsTurnover: 90000, casinoTurnover: 0, matkaTurnover: 0,
 }
+
+/** A tooltip row's label and value, read from the row the label sits in. */
+const tipRow = (label: string) => screen.getAllByText(label).map((node) => node.parentElement?.textContent).filter((text) => text !== label)
 
 describe('KPI cards', () => {
   test('each figure opens the list that adds up to it (DAS-KPI-DRILL-GGR)', () => {
@@ -51,13 +54,13 @@ describe('KPI cards', () => {
         <KPICards />
       </DrilldownContext.Provider>,
     )
-    for (const figure of ['INR 5000', 'INR 2000', '-INR 1500', 'INR 90000']) {
+    for (const figure of ['INR 5000', 'INR 2000', 'INR 1500', 'INR 90000']) {
       fireEvent.click(screen.getByRole('button', { name: figure }))
     }
     assert.deepEqual(opened, [
       { kind: 'gross_revenue', title: 'Gross revenue' },
       { kind: 'ggr_players', title: 'GGR by player' },
-      { kind: 'net_ggr', title: 'Net GGR' },
+      { kind: 'net_ggr', title: 'NGR' },
       { kind: 'turnover_players', title: 'Turnover by player' },
     ])
   })
@@ -78,10 +81,31 @@ describe('KPI cards', () => {
     fireEvent.focus(screen.getByRole('button', { name: 'INR 2000' }))
     assert.ok(screen.getAllByText('Sports').length > 0, 'the GGR tooltip opened')
     assert.ok(screen.queryByText('Casino') === null, 'absent: Casino')
-    fireEvent.focus(screen.getByRole('button', { name: '-INR 1500' }))
-    assert.ok(screen.getAllByText('Net GGR').length > 1, 'the Net GGR tooltip opened')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 1500' }))
+    assert.ok(screen.getAllByText('NGR').length > 1, 'the NGR tooltip opened')
     assert.ok(screen.queryByText('− Agent commission') === null, 'absent: − Agent commission')
-    assert.ok(screen.queryByText('− Bonus payouts') === null, 'absent: − Bonus payouts')
+    // Bonus bets already made still come off, so the rows add up to the figure.
+    assert.deepEqual(tipRow('− Bonus bets'), ['− Bonus betsINR 500'])
+  })
+
+  test('GGR is cash + bonus bets and NGR the cash part: hovering NGR takes the bonus bets off GGR (owner 2026-12-14)', () => {
+    mocks.useQuery.mockReturnValue({ data: { overviewKPIs: KPIS, dashboardTrends: [] }, loading: false })
+    render(
+      <DrilldownContext.Provider value={() => {}}>
+        <KPICards />
+      </DrilldownContext.Provider>,
+    )
+    assert.equal(screen.queryByText(/Net GGR/), null, 'the card is NGR now')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 1500' }))
+    assert.deepEqual(tipRow('GGR (cash + bonus)'), ['GGR (cash + bonus)INR 2000'])
+    assert.deepEqual(tipRow('− Bonus bets'), ['− Bonus betsINR 500'])
+    assert.ok(tipRow('NGR').includes('NGRINR 1500'), 'the total is NGR')
+    assert.equal(screen.queryByText('− Agent commission'), null, 'NGR takes no commission off')
+    assert.equal(screen.queryByText('− Bonus payouts'), null, 'NGR takes no bonus payouts off')
+    fireEvent.blur(screen.getByRole('button', { name: 'INR 1500' }))
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 2000' }))
+    assert.deepEqual(tipRow('Sports'), ['SportsINR 1500'])
+    assert.deepEqual(tipRow('+ Bonus bets'), ['+ Bonus betsINR 500'])
   })
 
   test('with agents off the Gross Revenue note does not claim the figure is stakes minus winnings', () => {
@@ -96,9 +120,10 @@ describe('KPI cards', () => {
         <KPICards />
       </DrilldownContext.Provider>,
     )
-    // The figure stays GGR plus commission (5,000), which is not stakes minus winnings (2,000): only the GGR card says that.
+    // The figure stays GGR plus commission (5,000), which is not GGR (2,000): only the GGR card says what GGR counts.
     assert.ok(screen.getByRole('button', { name: 'INR 5000' }))
-    assert.equal(screen.getAllByText('Stakes minus winnings').length, 1, 'the Gross Revenue card says Stakes minus winnings')
+    assert.equal(screen.getAllByText('Cash + bonus bets').length, 1, 'only the GGR card says Cash + bonus bets')
+    assert.ok(screen.getByText('Cash bets only'), 'the NGR card says what it counts')
     assert.ok(screen.getByText('Revenue for the period'))
     assert.ok(screen.queryByText(/commission/i) === null, 'absent: any mention of commission')
   })

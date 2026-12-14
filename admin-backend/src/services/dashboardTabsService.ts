@@ -60,26 +60,37 @@ function period(range: Range, now: Date): { from: Date; to: Date } {
 /**
  * Every bet of the window, one row per bet in one shape: the product, the player, when, the stake, the
  * house's GGR on it (0 while open) and whether it has settled.
+ *
+ * `house` and `cash` are as the product figures count them (casino: cash rounds only; matka: every bet).
+ * `house_all` is the house's GGR on every settled bet, whatever wallet paid for it, and `cash_wallet` whether
+ * the cash wallet paid for it (a bonus or referral-bonus casino round and a bonus matka bet did not): the
+ * dashboard's GGR card is every wallet, its NGR card the cash wallet (owner 2026-12-14).
  */
 export function allBets(scope: DashboardTabsScope, from: Date, to: Date): SQL {
   const profit = sql.raw(sportsPlayerProfitSql('b'))
   return sql`
     SELECT 'sports' AS product, b.user_id, b.created_at, COALESCE(b.liability::numeric, b.stake::numeric, 0) AS stake,
-      -(${profit}) AS house, (b.status::text IN ('won', 'lost', 'settled')) AS settled, TRUE AS cash
+      -(${profit}) AS house, (b.status::text IN ('won', 'lost', 'settled')) AS settled, TRUE AS cash,
+      -(${profit}) AS house_all, TRUE AS cash_wallet
     FROM sports_bets b
     WHERE ${inTenant(sql`b.tenant`, scope.tenant)} AND b.created_at >= ${from} AND b.created_at <= ${to}
     UNION ALL
     SELECT 'casino', c.user_id, c.created_at, COALESCE(c.stake::numeric, 0),
       CASE WHEN c.status::text IN ('won', 'lost') AND COALESCE(c.wallet_type, 'cash') = 'cash'
         THEN COALESCE(c.stake::numeric, 0) - COALESCE(c.payout, c.win_amount, 0)::numeric ELSE 0 END,
-      (c.status::text IN ('won', 'lost')), COALESCE(c.wallet_type, 'cash') = 'cash'
+      (c.status::text IN ('won', 'lost')), COALESCE(c.wallet_type, 'cash') = 'cash',
+      CASE WHEN c.status::text IN ('won', 'lost') THEN COALESCE(c.stake::numeric, 0) - COALESCE(c.payout, c.win_amount, 0)::numeric ELSE 0 END,
+      COALESCE(c.wallet_type, 'cash') = 'cash'
     FROM casino_bets c
     WHERE ${inTenant(sql`c.tenant`, scope.tenant)} AND c.created_at >= ${from} AND c.created_at <= ${to}
     UNION ALL
     SELECT 'matka', m.user_id, m.created_at, COALESCE(m.bet_amount::numeric, 0),
       CASE WHEN m.status::text = 'won' THEN COALESCE(m.bet_amount::numeric, 0) - COALESCE(m.actual_win::numeric, 0)
            WHEN m.status::text = 'lost' THEN COALESCE(m.bet_amount::numeric, 0) ELSE 0 END,
-      (m.status::text IN ('won', 'lost')), TRUE
+      (m.status::text IN ('won', 'lost')), TRUE,
+      CASE WHEN m.status::text = 'won' THEN COALESCE(m.bet_amount::numeric, 0) - COALESCE(m.actual_win::numeric, 0)
+           WHEN m.status::text = 'lost' THEN COALESCE(m.bet_amount::numeric, 0) ELSE 0 END,
+      COALESCE(m.wallet_type, 'cash') = 'cash'
     FROM matka_bets m
     WHERE ${inTenant(sql`m.tenant`, scope.tenant)} AND m.created_at >= ${from} AND m.created_at <= ${to}`
 }

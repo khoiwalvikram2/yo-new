@@ -62,6 +62,8 @@ type OverviewKPIs {
   sportsGGR: Float!
   casinoGGR: Float!
   matkaGGR: Float!
+  # GGR on bonus-wallet bets (casino bonus / referral bonus, matka bonus): ggr = the product lines + this, ngr = the product lines.
+  bonusGGR: Float!
   activePlayers: Int!
   newPlayers: Int!
   totalPlayers: Int!
