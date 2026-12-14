@@ -208,7 +208,7 @@ function BonusViewPageContent() {
           </Detail>
           {!['signup', 'direct_amount'].includes(campaign.type) && (
             <Detail label="Usage Per Player">
-              {campaign.usagePerPlayer || 1}
+              {campaign.usagePerPlayer ? campaign.usagePerPlayer : 'Unlimited'}
             </Detail>
           )}
           {campaign.expiryBonusDays != null && Number(campaign.expiryBonusDays) >= 1 && (

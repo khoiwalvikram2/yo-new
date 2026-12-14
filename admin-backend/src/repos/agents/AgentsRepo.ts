@@ -21,6 +21,7 @@ export interface CreateAgentInput {
 	// Commission
 	tallyEnabled?: boolean;
 	tallyDomains?: AgentDomain[];
+	carryForwardLoss?: boolean;
 	// Sharing
 	parentAgentId?: string | null;
 	levelIndex?: number | null;
@@ -43,6 +44,7 @@ export interface UpdateAgentInput {
 	// Commission
 	tallyEnabled?: boolean;
 	tallyDomains?: AgentDomain[];
+	carryForwardLoss?: boolean;
 	// Sharing
 	parentAgentId?: string | null;
 	levelIndex?: number | null;
@@ -93,6 +95,8 @@ export class AgentsRepo {
 						input.schemeType === 'COMMISSION'
 							? (input.tallyDomains as unknown as string[]) ?? null
 							: null,
+					// Off unless asked for, and only a COMMISSION agent can carry (owner 2026-12-14).
+					carryForwardLoss: input.schemeType === 'COMMISSION' ? Boolean(input.carryForwardLoss) : false,
 				})
 				.returning();
 
@@ -181,6 +185,7 @@ export class AgentsRepo {
 				levelIndex: input.levelIndex,
 				tallyEnabled: input.tallyEnabled,
 				tallyDomains: input.tallyDomains as unknown as string[] | undefined,
+				carryForwardLoss: input.carryForwardLoss,
 			})
 			.where(eq(agents.id, input.id))
 			.returning();
@@ -271,6 +276,7 @@ export class AgentsRepo {
 				levelIndex: agents.levelIndex,
 				tallyEnabled: agents.tallyEnabled,
 				tallyDomains: agents.tallyDomains,
+				carryForwardLoss: agents.carryForwardLoss,
 				creditUsed: agents.creditUsed,
 				creditAvailable: agents.creditAvailable,
 				creditAlertThreshold: agents.creditAlertThreshold,
@@ -302,6 +308,7 @@ export class AgentsRepo {
 				levelIndex: result.levelIndex,
 				tallyEnabled: result.tallyEnabled,
 				tallyDomains: result.tallyDomains,
+				carryForwardLoss: result.carryForwardLoss,
 				creditUsed: result.creditUsed,
 				creditAvailable: result.creditAvailable,
 				creditAlertThreshold: result.creditAlertThreshold,
@@ -587,6 +594,7 @@ export class AgentsRepo {
 				levelIndex: agents.levelIndex,
 				tallyEnabled: agents.tallyEnabled,
 				tallyDomains: agents.tallyDomains,
+				carryForwardLoss: agents.carryForwardLoss,
 				createdAt: agents.createdAt,
 				username: agentCredentials.username,
 				creditUsed: agents.creditUsed,
@@ -672,6 +680,7 @@ export class AgentsRepo {
 					levelIndex: agents.levelIndex,
 					tallyEnabled: agents.tallyEnabled,
 					tallyDomains: agents.tallyDomains,
+					carryForwardLoss: agents.carryForwardLoss,
 					creditUsed: agents.creditUsed,
 					creditAvailable: agents.creditAvailable,
 					creditAlertThreshold: agents.creditAlertThreshold,

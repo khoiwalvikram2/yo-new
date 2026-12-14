@@ -56,6 +56,8 @@ type AgentAccount {
   levelIndex: Int
   tallyEnabled: Boolean
   tallyDomains: [AgentDomain!]
+  # COMMISSION only: last week's loss comes off this week's commission when on; off, each week stands alone.
+  carryForwardLoss: Boolean
   commissionRates: [AgentDomainRate!]
   sharingRates: [AgentDomainRate!]
   creditUsed: Float
@@ -145,6 +147,8 @@ input CreateAgentInput {
   levelIndex: Int
   tallyEnabled: Boolean
   tallyDomains: [AgentDomain!]
+  # COMMISSION only, off when omitted. Only an administrator may switch it on (an agent creating a sub-agent may not).
+  carryForwardLoss: Boolean
   username: String!
   password: String!
   phone: String
@@ -161,6 +165,8 @@ input UpdateAgentInput {
   levelIndex: Int
   tallyEnabled: Boolean
   tallyDomains: [AgentDomain!]
+  # COMMISSION only. Only an administrator may change it.
+  carryForwardLoss: Boolean
 }
 
 input SetCredentialsInput {

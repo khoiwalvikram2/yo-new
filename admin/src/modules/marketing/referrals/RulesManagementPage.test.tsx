@@ -329,6 +329,9 @@ describe('RulesManagementPage', () => {
         ['Signup CPA (already configured)', true],
         ['First Deposit %', false],
         ['Reload Deposits % (already configured)', true],
+        ['Casino Losing', false],
+        ['Sports Losing', false],
+        ['Total Losing', false],
       ],
     )
 
@@ -479,6 +482,30 @@ describe('RulesManagementPage', () => {
     await waitFor(() => assert.equal(calls('UpsertReferralRule').length, 2))
     assert.deepEqual(lastSent('UpsertReferralRule').input.thresholds, { turnoverTarget: 100000 })
     assert.deepEqual(lastSent('UpsertReferralRule').input.fixedAmounts, { 1: 1 })
+  })
+
+  test('Total Losing (owner 2026-12-14): one weekly percentage, required, sent as fixedAmounts[1]', async () => {
+    await renderLoaded()
+    await waitFor(() => assert.equal(bodyRows().length, 2))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }))
+    await screen.findByRole('dialog', { name: 'Create Rule' })
+    fireEvent.change(ruleTypeSelect(), { target: { value: 'TOTAL_LOSING' } })
+    assert.ok(within(drawer('Create Rule')).getByText(/casino and sports netted together/))
+    await submit('Create Rule')
+    assert.ok(await within(drawer('Create Rule')).findByText('Percentage is required'))
+    assert.equal(calls('UpsertReferralRule').length, 0)
+
+    type(/^Weekly Loss Percentage/, '10')
+    await submit('Create Rule')
+    await waitFor(() => assert.equal(calls('UpsertReferralRule').length, 1))
+    assert.deepEqual(lastSent('UpsertReferralRule').input, {
+      ruleType: 'TOTAL_LOSING',
+      payoutType: 'CASH',
+      splitRatio: { cash: 100, bonus: 0 },
+      escrow: { untilKyc: false, untilFraudClear: false },
+      isActive: true,
+      fixedAmounts: { 1: 10 },
+    })
   })
 
   test('Cancel and the close button close the drawer without saving', async () => {

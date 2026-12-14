@@ -186,6 +186,31 @@ test('View lists the row\'s cards with wagering and dates; only open cards of an
   assert.doesNotMatch(dialog.textContent, /Choose one bonus/);
 });
 
+// The page's own date format ('en-IN', as the currency stub says), with the time (owner 2026-12-14).
+const withTime = iso => new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+test('View dates each card with the time it was awarded and expires, and a forfeited card with the time it was forfeited', async () => {
+  const FORFEITED = '2026-12-02T10:00:05.000Z';
+  const view = harness({ bonuses: [
+    raw('x1', { depositRef: 'dr:10', status: 'active', activatedAt: ACTIVATED, awardedAt: '2026-12-01T10:00:00.000Z' }),
+    raw('x2', { depositRef: 'dr:10', status: 'cancelled', completedAt: FORFEITED, awardedAt: '2026-12-01T10:00:00.000Z' }),
+  ] });
+  await loaded(view, 1);
+  assert.match(view.calls.queries[0], /\bcompletedAt\b/, 'the forfeit time is asked for');
+  const dialog = openView(view, '10');
+  const dates = name => cardRow(dialog, name).querySelectorAll('td')[4].textContent;
+  assert.equal(dates('Bonus x1'), `Awarded: ${withTime('2026-12-01T10:00:00.000Z')}Expires: ${withTime(FUTURE)}`);
+  assert.equal(dates('Bonus x2'), `Awarded: ${withTime('2026-12-01T10:00:00.000Z')}Expires: ${withTime(FUTURE)}Forfeited: ${withTime(FORFEITED)}`);
+});
+
+test('the Activate confirmation gives the expiry with its time', async () => {
+  const view = harness();
+  await loaded(view, 3);
+  const dialog = openView(view, '1');
+  fireEvent.click(within(cardRow(dialog, 'Bonus a1')).getByRole('button', { name: /^Activate/ }));
+  assert.equal(termValue(view.getByRole('dialog', { name: 'Activate Bonus?' }), 'Expiry'), withTime(FUTURE));
+});
+
 test('Activate asks to confirm with the bonus terms; Cancel returns to the cards; confirming activates and reads the list again', async () => {
   const view = harness();
   await loaded(view, 3);

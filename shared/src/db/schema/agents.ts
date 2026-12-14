@@ -26,6 +26,10 @@ export const agents = pgTable('agents', {
 	// Commission tally (commission-only)
 	tallyEnabled: boolean('tally_enabled').notNull().default(false),
 	tallyDomains: text('tally_domains').array(),
+	// "Carry Forward Loss" (commission-only, owner 2026-12-14): on, last week's loss comes off this week's commission
+	// (one week, the rest forgiven); off, every week stands alone. New agents start off; the agents that existed when
+	// the switch came (migration 0031) were set on, as they all carried before.
+	carryForwardLoss: boolean('carry_forward_loss').notNull().default(false),
 	// Credit management
 	creditUsed: numeric('credit_used', { precision: 15, scale: 2 }).default('0'),
 	creditAvailable: numeric('credit_available', { precision: 15, scale: 2 }).default('0'),

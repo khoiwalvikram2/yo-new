@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { loadPlayerDomains } from '@shared/access/playerDomains.js'
-import { bonusAwards, bonusCampaigns, casinoBets, sportsBets, users } from '@shared/db/schema.js'
+import { bonusAwards, bonusCampaigns, casinoBets, notifications, sportsBets, users, whitelabels } from '@shared/db/schema.js'
+import { isAdminResolvedQtechBet } from '@shared/casino/qtechAdminResolve.js'
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
 import { updateBonusWagering } from '@shared/services/bonusService.js'
@@ -268,6 +269,59 @@ function queueReferralSettlement(
           betId: item.betId,
         })
       } catch {}
+    }
+  })
+}
+
+const LATE_MONEY_ALERT = 'qtech_money_after_admin_resolve'
+
+/**
+ * Owner 2026-12-14: a round a Super Admin settled or voided by hand is closed for QT's money. A
+ * deposit or rollback QT sends for it afterwards is acknowledged but moves nothing, and the admins
+ * get one alert per QT transaction so they can decide by hand. Written after the commit, best effort:
+ * a failed alert never fails QT's callback.
+ */
+function queueLateMoneyAlert(
+  afterCommit: Array<() => Promise<void>>,
+  args: { tenant: string; userId: number; roundId: string; txnId: string; operation: 'deposit' | 'rollback'; amount: number; currency: string; betIds: string[] }
+): void {
+  afterCommit.push(async () => {
+    try {
+      const alertKey = `${LATE_MONEY_ALERT}:${args.operation}:${args.txnId}`
+      const [seen] = await db
+        .select({ id: notifications.id })
+        .from(notifications)
+        .where(and(eq(notifications.tenant, args.tenant), sql`${notifications.metadata}->>'alertKey' = ${alertKey}`))
+        .limit(1)
+      if (seen) return
+      // whitelabel_id is a foreign key; without it whitelabel admins do not see the alert.
+      const [whitelabel] = await db.select({ id: whitelabels.id }).from(whitelabels).where(eq(whitelabels.id, args.tenant)).limit(1)
+      const amount = args.amount.toFixed(2)
+      await db.insert(notifications).values({
+        tenant: args.tenant,
+        whitelabelId: whitelabel ? args.tenant : null,
+        userId: args.userId,
+        type: 'SYSTEM',
+        category: 'general',
+        title: args.operation === 'deposit' ? 'QTech sent a win for a round settled by hand' : 'QTech rolled back a bet settled by hand',
+        message: args.operation === 'deposit'
+          ? `QTech sent a deposit of ${amount} ${args.currency} for round ${args.roundId} (player ${args.userId}) after an admin had settled or voided that round. It was NOT paid. Compare QTech's round with what was booked and adjust the wallet by hand if needed.`
+          : `QTech rolled back a ${amount} ${args.currency} bet of round ${args.roundId} (player ${args.userId}) after an admin had settled that round. Nothing was refunded. Compare QTech's round with what was booked and adjust the wallet by hand if needed.`,
+        actionUrl: `/players/profile/${args.userId}`,
+        metadata: {
+          alertKey,
+          alertKind: LATE_MONEY_ALERT,
+          severity: 'critical',
+          operation: args.operation,
+          roundId: args.roundId,
+          txnId: args.txnId,
+          amount: Number(amount),
+          currency: args.currency,
+          betIds: args.betIds,
+        },
+      })
+    } catch (err) {
+      console.error(`${LOG_PREFIX} late-money alert failed`, { roundId: args.roundId, txnId: args.txnId, error: err instanceof Error ? err.message : String(err) })
     }
   })
 }
@@ -660,6 +714,16 @@ export async function handleQtechCredit(body: QtechTransactionBody, walletSessio
     const active = roundBets.filter((b) => b.status === 'active')
 
     if (!active.length) {
+      if (roundBets.some(isAdminResolvedQtechBet)) {
+        // An admin closed this round by hand (owner 2026-12-14): QT's late money is not paid; the admins decide.
+        console.warn(`${LOG_PREFIX} deposit on a round an admin resolved NOT paid`, { userId, txnId: body.txnId, roundId: body.roundId, amount })
+        if (amount > 0) {
+          queueLateMoneyAlert(afterCommit, {
+            tenant, userId, roundId: body.roundId, txnId: body.txnId, operation: 'deposit', amount, currency, betIds: roundBets.map((b) => b.id),
+          })
+        }
+        return ok(201, await readBalance(tx, userId, tenant, currency, walletType), currency, refBet.id)
+      }
       if (roundBets.every((b) => b.status === 'void')) {
         // Every stake of the round was rolled back and refunded; paying on it would mint money.
         console.warn(`${LOG_PREFIX} deposit on a fully rolled-back round NOT paid`, { userId, txnId: body.txnId, roundId: body.roundId, amount })
@@ -782,6 +846,14 @@ export async function handleQtechRollback(body: QtechRollbackBody, walletSession
     // (completed="true"), which QT rolls back when it timed out waiting for our answer.
     const settledByOwnDebit = bet.status === 'lost' && bet.resultTransactionId === bet.transactionId
     const refundable = (bet.status === 'active' && qtechInterimPayout(bet) <= 0) || settledByOwnDebit
+    if (!refundable && isAdminResolvedQtechBet(bet)) {
+      // An admin settled this bet by hand (owner 2026-12-14): nothing moves; the admins decide.
+      console.warn(`${LOG_PREFIX} rollback of a bet an admin settled acknowledged WITHOUT reversal`, { userId, betId: body.betId, txnId: body.txnId, status: bet.status })
+      queueLateMoneyAlert(afterCommit, {
+        tenant, userId, roundId: bet.gameRoundId ?? body.roundId, txnId: body.txnId, operation: 'rollback', amount: Number(bet.stake ?? 0), currency, betIds: [bet.id],
+      })
+      return ok(200, await readBalance(tx, userId, tenant, currency, walletType), currency, bet.id)
+    }
     if (!refundable) {
       // Reversing a paid win needs a claw-back the manual does not define (rollbacks come before
       // deposits, manual 2.5). Acknowledge, move no money, and make it loud (as GMAG does).

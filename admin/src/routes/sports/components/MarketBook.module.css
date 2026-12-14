@@ -142,6 +142,79 @@
 .whoText { display: grid; gap: 3px; min-width: 0; }
 .whoName { color: var(--ink); font-size: 14px; font-weight: 700; }
 
+/* An agent's name opens its downline book (owner 2026-12-14); the trail above the table walks back up */
+.drill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.drill svg { flex: none; color: var(--acc-ink); }
+.drill:hover .whoName { color: var(--acc-ink); text-decoration: underline; text-underline-offset: 3px; }
+.drill:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.trail li { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.trail li > svg { flex: none; color: var(--ink-3); }
+.crumb {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--acc-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crumb:hover { text-decoration: underline; text-underline-offset: 3px; }
+.crumb:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.current { padding: 2px 4px; color: var(--ink); font-weight: 700; }
+
+/* The position book's agents: each scopes the bars and the table to that agent's downline */
+.scope { display: grid; gap: 6px; min-width: 0; }
+.scopeAgents { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.agentChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 8px 3px 10px;
+  border: 1px solid var(--line);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agentChip svg { flex: none; color: var(--acc-ink); }
+.agentChip:hover { border-color: var(--acc-ink); color: var(--acc-ink); }
+.agentChip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.scopeStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
 /* the kit's .ava--soft over Avatar's hue ramp */
 :is(.who, .players) .avatar {
   background: var(--surf-3);

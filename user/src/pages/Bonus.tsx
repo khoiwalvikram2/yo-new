@@ -18,6 +18,7 @@ import {
   bonusStatusLabels,
   buildBonusHistoryRows,
   canActivateCard,
+  cardForfeitedAt,
   cardStatus,
   isMainWalletCard,
   openSiblingCount,
@@ -49,6 +50,8 @@ type BonusItem = {
   awardedAt: string | null
   /** When the player activated or claimed it; null from a user-backend that does not know the field yet. */
   activatedAt: string | null
+  /** When the card ended; for a forfeited (cancelled) card, when it was forfeited. */
+  completedAt: string | null
   expiresAt: string | null
   depositAmount: number | null
   /** The deposit that created this card ('dr:123', 'wlp:45' ...); cards with one ref are one deposit's choices. */
@@ -85,6 +88,7 @@ const bonusDataQuery = (fields: ReadonlySet<OptionalField>) => `
               bonusAmount
               createdAt
               awardedAt
+              completedAt
               ${fields.has('activatedAt') ? 'activatedAt' : ''}
               depositAmount
               ${fields.has('depositRef') ? 'depositRef' : ''}
@@ -135,6 +139,7 @@ function toBonusItem(b: any): BonusItem {
     createdAt: text(b.createdAt),
     awardedAt: text(b.awardedAt),
     activatedAt: text(b.activatedAt),
+    completedAt: text(b.completedAt),
     expiresAt: text(b.expiresAt),
     depositAmount: typeof b.depositAmount === 'number' ? b.depositAmount : null,
     depositRef: text(b.depositRef),
@@ -610,6 +615,7 @@ export default function BonusPage() {
                       ? Math.min((card.fulfilledAmount / card.wageringAmount) * 100, 100)
                       : null
                     const awarded = card.awardedAt ?? card.createdAt
+                    const forfeitedAt = cardForfeitedAt(viewRow, card, now)
                     const verb = claimVerb(card)
                     return (
                       <tr key={card.id}>
@@ -634,8 +640,9 @@ export default function BonusPage() {
                         </td>
                         <td data-label="Dates">
                           <span className="bon-dates">
-                            <span><span>Awarded: </span>{awarded ? formatBonusDate(awarded) : '-'}</span>
-                            {card.expiresAt && <span><span>Expires: </span>{formatBonusDate(card.expiresAt)}</span>}
+                            <span><span>Awarded: </span>{awarded ? formatBonusDate(awarded, true) : '-'}</span>
+                            {card.expiresAt && <span><span>Expires: </span>{formatBonusDate(card.expiresAt, true)}</span>}
+                            {forfeitedAt && <span><span>Forfeited: </span>{formatBonusDate(forfeitedAt, true)}</span>}
                           </span>
                         </td>
                         <td className="is-action">

@@ -36,9 +36,27 @@ describe('agent editor contracts', () => {
   })
   test('the create input carries no phone and no status choice: a new agent is ACTIVE, in the base currency', () => {
     const input = createAgentInput({ ...valid(), currency: 'USD' })
-    assert.deepEqual(input, { username: 'agentone', password: 'fake-pass-1', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: null, tallyEnabled: false, tallyDomains: [], currency: 'USD' })
+    assert.deepEqual(input, { username: 'agentone', password: 'fake-pass-1', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: null, tallyEnabled: false, tallyDomains: [], carryForwardLoss: false, currency: 'USD' })
     assert.equal('phone' in input, false)
     assert.equal('phone' in agentEditorValues(), false)
+  })
+  test('Carry Forward Loss: a new agent starts off; an admin sends it for COMMISSION only; an agent creator never sends it (owner 2026-12-14)', () => {
+    const fresh = valid(); assert.equal(fresh.carryForwardLoss, false); assert.equal(createAgentInput(fresh).carryForwardLoss, false)
+    fresh.carryForwardLoss = true
+    assert.equal(createAgentInput(fresh).carryForwardLoss, true)
+    assert.equal('carryForwardLoss' in createAgentInput(fresh, { id: 'creator', schemeType: 'COMMISSION', levelIndex: 1 }), false, 'only an administrator switches it')
+    assert.equal(createAgentInput({ ...fresh, schemeType: 'SHARING', levelIndex: 1 }).carryForwardLoss, false, 'only COMMISSION carries')
+  })
+  test('Carry Forward Loss on edit: shows the stored switch; an admin sends it for COMMISSION; an agent caller never does', () => {
+    const record = { id: 'edit', username: 'agentone', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1 }
+    assert.equal(agentEditorValues({ ...record, carryForwardLoss: true }).carryForwardLoss, true)
+    assert.equal(agentEditorValues({ ...record, carryForwardLoss: false }).carryForwardLoss, false)
+    assert.equal(agentEditorValues(record).carryForwardLoss, false)
+    const values = agentEditorValues({ ...record, carryForwardLoss: true })
+    assert.equal(updateAgentInput('edit', values).carryForwardLoss, true)
+    assert.equal(updateAgentInput('edit', { ...values, carryForwardLoss: false }).carryForwardLoss, false)
+    assert.equal('carryForwardLoss' in updateAgentInput('edit', values, { agentCaller: true }), false)
+    assert.equal('carryForwardLoss' in updateAgentInput('edit', { ...values, schemeType: 'SHARING' }), false)
   })
   test('update does not introduce password/phone/username changes', () => {
     const input = updateAgentInput('edit', valid())
@@ -170,7 +188,7 @@ describe('agent editor contracts', () => {
   test('an agent editing a sub-agent sends domains and status only (no level, parent or tally)', () => {
     const values = agentEditorValues({ id: 'child', username: 'child', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 3, parentAgentId: 'p', tallyEnabled: true, allowedDomains: ['sports'] })
     assert.deepEqual(updateAgentInput('child', values, { agentCaller: true }), { id: 'child', allowedDomains: ['sports'], status: 'ACTIVE' })
-    assert.deepEqual(Object.keys(updateAgentInput('child', values)).sort(), ['allowedDomains', 'id', 'levelIndex', 'parentAgentId', 'status', 'tallyDomains', 'tallyEnabled'])
+    assert.deepEqual(Object.keys(updateAgentInput('child', values)).sort(), ['allowedDomains', 'carryForwardLoss', 'id', 'levelIndex', 'parentAgentId', 'status', 'tallyDomains', 'tallyEnabled'])
   })
   test('parent candidates share the scheme, are ACTIVE and (SHARING/CREDIT) sit above level 4', () => {
     const options = [

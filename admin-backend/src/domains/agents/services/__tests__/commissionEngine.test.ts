@@ -32,6 +32,8 @@ function agent(id: string, parentAgentId: string | null, extra: Record<string, u
 		allowedDomains: ['sports', 'casino', 'matka'],
 		tallyEnabled: false,
 		tallyDomains: [],
+		// Agents that existed before the Carry Forward Loss switch carry (owner 2026-12-14).
+		carryForwardLoss: true,
 		createdAt: JAN,
 		username: id,
 		...extra,

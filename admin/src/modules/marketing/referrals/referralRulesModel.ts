@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { withRetainedOption, type ChoiceOption } from '../bonuses/bonusCreateModel'
 import type { AdminModule } from '@/shared/core/adminModules'
 import { modulesOffNow } from '@/shared/core/moduleAccessStore'
-import { signupOptionsOn } from '../marketingModules'
+import { losingOptionsOn, signupOptionsOn } from '../marketingModules'
 
 /* The pure model behind /referrals/rules (W6 Task 177). The legacy antd page (pre-image in
  * .backups/page-migration-2026-09-22/task-177) is the contract: the rule types and their colours, the
@@ -24,7 +24,27 @@ export const RULE_TYPES: readonly RuleTypeMeta[] = [
   { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %', hue: 'ind' },
   { value: 'LOSS_SHARE', label: 'Loss Share', hue: 'red' },
   { value: 'TURNOVER_MILESTONE', label: 'Turnover Milestone', hue: 'amb' },
+  // Weekly Losing (owner 2026-12-14): one percentage of the referee's weekly loss, direct referrer only.
+  { value: 'CASINO_LOSING', label: 'Casino Losing', hue: 'vio' },
+  { value: 'SPORTS_LOSING', label: 'Sports Losing', hue: 'ind' },
+  { value: 'TOTAL_LOSING', label: 'Total Losing', hue: 'red' },
 ]
+
+const LOSING_TYPES: readonly string[] = ['CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING']
+
+export function isLosingRuleType(ruleType: string): boolean {
+  return LOSING_TYPES.includes(ruleType)
+}
+
+/** The help under a losing rule's percentage: what loss it reads, and when and to whom it pays. */
+export function losingPercentHelp(ruleType: string): string {
+  const loss = ruleType === 'CASINO_LOSING'
+    ? "the referee's casino loss"
+    : ruleType === 'SPORTS_LOSING'
+      ? "the referee's sports loss"
+      : "the referee's loss with casino and sports netted together"
+  return `Percentage of ${loss} each week (Monday to Monday IST), paid to the direct referrer. A week the referee won pays nothing.`
+}
 
 /** Rule types offered in the Create/Edit rule drawer (Loss Share and Turnover Milestone hidden). */
 export const VISIBLE_RULE_TYPES = RULE_TYPES.filter(
@@ -119,6 +139,9 @@ export function formatRuleValue(rule: ReferralRule, formatAmount: FormatAmount):
     const pct = fixed ?? tier ?? 0
     return `${pct}% @ ${formatAmount((entry(rule.thresholds, 'turnoverTarget') as number) ?? 0)}`
   }
+  if (isLosingRuleType(rule.ruleType)) {
+    return `${fixed ?? tier ?? 0}% of weekly loss`
+  }
   return '—'
 }
 
@@ -149,6 +172,8 @@ export interface RuleFormValues {
   tierRates: Array<number | null>
   turnoverPercent: number | null
   turnoverTarget: number | null
+  /** Casino, Sports and Total Losing: the percentage of the referee's weekly loss. */
+  losingPercent: number | null
 }
 
 /**
@@ -168,6 +193,7 @@ export function createRuleInitialValues(): RuleFormValues {
     tierRates: [],
     turnoverPercent: null,
     turnoverTarget: null,
+    losingPercent: null,
   }
 }
 
@@ -186,6 +212,7 @@ export function ruleTypeChangePatch(ruleType: string, tiers: ProgramTiers): Part
     tierRates: ruleType === 'LOSS_SHARE' ? Array.from({ length: tiers.count }, () => 0) : [],
     turnoverPercent: null,
     turnoverTarget: null,
+    losingPercent: null,
   }
 }
 
@@ -219,6 +246,8 @@ export function ruleToFormValues(rule: ReferralRule, tiers: ProgramTiers): RuleF
   } else if (rule.ruleType === 'TURNOVER_MILESTONE') {
     values.turnoverPercent = asNumber(fixed ?? tier, 0)
     values.turnoverTarget = asNumber(entry(rule.thresholds, 'turnoverTarget'), 0)
+  } else if (isLosingRuleType(rule.ruleType)) {
+    values.losingPercent = asNumber(fixed ?? tier, 0)
   }
   return values
 }
@@ -234,8 +263,9 @@ export function ruleTypeOptions(
   value: string,
   off: readonly AdminModule[] = modulesOffNow(),
 ): readonly ChoiceOption[] {
-  // Signup CPA needs registration (owner 2026-12-10); the rule's own type is kept below (withRetainedOption).
-  const options = signupOptionsOn(VISIBLE_RULE_TYPES, off).map((type) => {
+  // Signup CPA needs registration (owner 2026-12-10), a losing type its products (2026-12-14); the rule's own type is
+  // kept below (withRetainedOption), or here when it is a losing type the switches would take away.
+  const options = losingOptionsOn(signupOptionsOn(VISIBLE_RULE_TYPES, off), off, editing ? [value] : []).map((type) => {
     const configured = !editing && rules.some((rule) => rule.ruleType === type.value)
     return {
       value: type.value,
@@ -360,6 +390,7 @@ const ruleFormBaseSchema = z.object({
   tierRates: z.array(z.number().nullable()),
   turnoverPercent: z.number().nullable(),
   turnoverTarget: z.number().nullable(),
+  losingPercent: z.number().nullable(),
 })
 
 /**
@@ -412,6 +443,8 @@ export function createRuleFormSchema(tiers: ProgramTiers) {
         min: 0,
         rangeMessage: 'Target must be positive',
       })
+    } else if (isLosingRuleType(values.ruleType)) {
+      checkNumber(values.losingPercent, ['losingPercent'], context, PERCENT_RULE)
     }
   })
 }
@@ -476,6 +509,8 @@ export function buildRuleInput(
   } else if (values.ruleType === 'TURNOVER_MILESTONE') {
     input.fixedAmounts = { 1: values.turnoverPercent || 0 }
     input.thresholds = { turnoverTarget: values.turnoverTarget || 0 }
+  } else if (isLosingRuleType(values.ruleType)) {
+    input.fixedAmounts = { 1: values.losingPercent || 0 }
   }
 
   return input

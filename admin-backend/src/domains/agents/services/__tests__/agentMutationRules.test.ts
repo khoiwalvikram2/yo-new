@@ -19,6 +19,7 @@ import {
   firstRatePeriodStart,
   clampFirstRateEffectiveFrom,
   tallyIsOn,
+  carryForwardLossOnCreate,
   isRedundantRateRow,
   type RateRow,
 } from '../agentMutationRules.js'
@@ -75,6 +76,33 @@ describe('restrictedAgentFieldChanges', () => {
       'tallyEnabled',
       'tallyDomains',
     ])
+  })
+  it('names a Carry Forward Loss change, and ignores an echoed one (owner 2026-12-14: only an administrator changes it)', () => {
+    const carrying = { ...current, carryForwardLoss: true }
+    assert.deepEqual(restrictedAgentFieldChanges(carrying, { carryForwardLoss: true }), [])
+    assert.deepEqual(restrictedAgentFieldChanges(carrying, { carryForwardLoss: false }), ['carryForwardLoss'])
+    assert.deepEqual(restrictedAgentFieldChanges(current, { carryForwardLoss: true }), ['carryForwardLoss'])
+  })
+})
+
+describe('carryForwardLossOnCreate', () => {
+  it('is off unless asked for', () => {
+    assert.equal(carryForwardLossOnCreate({ schemeType: 'COMMISSION', requested: undefined, callerIsAgent: false }), false)
+    assert.equal(carryForwardLossOnCreate({ schemeType: 'COMMISSION', requested: null, callerIsAgent: false }), false)
+    assert.equal(carryForwardLossOnCreate({ schemeType: 'COMMISSION', requested: false, callerIsAgent: true }), false)
+  })
+  it('an administrator may switch it on for a COMMISSION agent', () => {
+    assert.equal(carryForwardLossOnCreate({ schemeType: 'COMMISSION', requested: true, callerIsAgent: false }), true)
+  })
+  it('only COMMISSION carries: SHARING and CREDIT stay off', () => {
+    assert.equal(carryForwardLossOnCreate({ schemeType: 'SHARING', requested: true, callerIsAgent: false }), false)
+    assert.equal(carryForwardLossOnCreate({ schemeType: 'CREDIT', requested: true, callerIsAgent: false }), false)
+  })
+  it('an agent creating a sub-agent may not switch it on', () => {
+    assert.throws(
+      () => carryForwardLossOnCreate({ schemeType: 'COMMISSION', requested: true, callerIsAgent: true }),
+      /Forbidden: an agent cannot switch on Carry Forward Loss/
+    )
   })
 })
 

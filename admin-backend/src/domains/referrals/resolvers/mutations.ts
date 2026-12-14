@@ -17,6 +17,7 @@ import { z } from 'zod'
 import { currencyService } from '@src/services/currencyService.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
 import { assertModuleOn } from '@src/domains/common/moduleAccess.js'
+import { isLosingRuleType, losingModesConflict, LOSING_MODES_CONFLICT_MESSAGE } from '@src/services/referrals/weeklyLosing.js'
 
 export const referralsMutationResolvers = {
   upsertReferralProgram: async (_: unknown, args: unknown, ctx: any) => {
@@ -35,6 +36,9 @@ export const referralsMutationResolvers = {
           negativeCarryover: z.boolean().optional(),
         }),
       }).parse(args)
+
+      // Total Losing pays on casino and sports netted; with Casino or Sports Losing on too, one loss would pay twice.
+      if (input.enabledModes && losingModesConflict(input.enabledModes)) throw new Error(LOSING_MODES_CONFLICT_MESSAGE)
 
       // CRITICAL: For Director Admin, use effective tenant based on mode
       const directorTenant = getEffectiveTenantForDirector(ctx)
@@ -137,6 +141,15 @@ export const referralsMutationResolvers = {
       // Validate reloadMinDeposit only for RELOAD_DEPOSITS_PCT
       if (input.reloadMinDeposit !== undefined && input.ruleType !== 'RELOAD_DEPOSITS_PCT') {
         throw new Error('reloadMinDeposit can only be set for RELOAD_DEPOSITS_PCT rule type')
+      }
+
+      // Casino, Sports and Total Losing: one percentage (fixedAmounts[1]), 0-100, paid to the direct referrer weekly.
+      if (isLosingRuleType(input.ruleType)) {
+        const raw = (input.fixedAmounts as Record<string, unknown> | undefined)?.['1']
+        const value = typeof raw === 'number' ? raw : Number(raw)
+        if (raw === undefined || raw === null || !Number.isFinite(value) || value < 0 || value > 100) {
+          throw new Error('Losing percentage must be between 0 and 100')
+        }
       }
 
       const rule = await upsertReferralRuleDb(

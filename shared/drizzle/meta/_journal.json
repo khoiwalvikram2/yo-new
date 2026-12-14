@@ -218,6 +218,20 @@
       "when": 1793404800014,
       "tag": "0030_bookmaker_market_name",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793404800015,
+      "tag": "0031_agent_carry_forward_loss",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793404800016,
+      "tag": "0032_referral_weekly_losing",
+      "breakpoints": true
     }
   ]
 }

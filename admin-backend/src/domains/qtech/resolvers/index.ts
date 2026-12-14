@@ -6,6 +6,7 @@ import { qtechReportingClient } from '@src/services/qtechReportingClient.js'
 import { getWhitelabelCurrency, getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
 import { requireQtechAccess, resolveQtechPlayer } from '../qtechScope.js'
 import { createQtechQueryResolvers } from './qtechQueries.js'
+import { qtechResolveResolvers } from './qtechResolveResolvers.js'
 
 /** QT game id (casino_games.external_id of the QTech provider) → the game's name. */
 export async function qtechGameNames(gameIds: string[]): Promise<Map<string, string>> {
@@ -19,13 +20,17 @@ export async function qtechGameNames(gameIds: string[]): Promise<Map<string, str
 }
 
 export const qtechResolvers = {
-  Query: createQtechQueryResolvers({
-    client: qtechReportingClient,
-    requireAccess: requireQtechAccess,
-    resolvePlayer: resolveQtechPlayer,
-    timeZoneOf: getWhitelabelTimezone,
-    currencyOf: getWhitelabelCurrency,
-    gameNames: qtechGameNames,
-    now: () => new Date(),
-  }),
+  Query: {
+    ...createQtechQueryResolvers({
+      client: qtechReportingClient,
+      requireAccess: requireQtechAccess,
+      resolvePlayer: resolveQtechPlayer,
+      timeZoneOf: getWhitelabelTimezone,
+      currencyOf: getWhitelabelCurrency,
+      gameNames: qtechGameNames,
+      now: () => new Date(),
+    }),
+    ...qtechResolveResolvers.Query,
+  },
+  Mutation: qtechResolveResolvers.Mutation,
 }

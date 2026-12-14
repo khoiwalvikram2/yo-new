@@ -5,6 +5,10 @@ enum ReferralRuleType {
   REVSHARE
   LOSS_SHARE
   TURNOVER_MILESTONE
+  # Weekly Losing (owner 2026-12-14): % of the referee's weekly casino, sports, or casino + sports netted loss
+  CASINO_LOSING
+  SPORTS_LOSING
+  TOTAL_LOSING
   # Deprecated types (kept for migration compatibility)
   DEPOSITS_WINDOW_PCT
   ACTIVITY_MILESTONE

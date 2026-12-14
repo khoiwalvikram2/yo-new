@@ -123,8 +123,12 @@ export class CommissionReadinessService {
 			{ rateRowsLoader: this.deps.rateRowsLoader, adjustmentsReader: adjustmentsRepo },
 		);
 		// The previous cycle's loss carries into this one (one week), so its open bets
-		// keep this cycle's carry provisional. Only from CARRY_FORWARD_FROM on.
+		// keep this cycle's carry provisional. Only from CARRY_FORWARD_FROM on, and only
+		// for an agent whose "Carry Forward Loss" switch is on (owner 2026-12-14): the
+		// payable here is the agent's own gross, which only its own switch carries into.
 		const previousFrom = cycleBoundsFromKey(previousCycleKey(cycleKeyIST(cycleFrom))).from;
+		const agentRow = await this.agentsRepo.findById(agentId);
+		const previousLossCarries = Boolean(agentRow?.carryForwardLoss) && lossCarriesForward(previousFrom);
 		const [summary, postedTotal, paidInCycle, adjustmentDelta, openBets, unresolvedAdjustments, previousCycleOpenBets] = await Promise.all([
 			commissionCalc.calculateCommissionSummary(agentId, cycleFrom, cycleTo, currency, 'gross'),
 			this.ledgerRepo.getEarnedPostedSum(agentId, { from: cycleFrom, to: cycleTo, currency }),
@@ -132,7 +136,7 @@ export class CommissionReadinessService {
 			adjustmentsRepo.sumAppliedForCycle(tenant, agentId, cycleFrom, cycleTo),
 			commissionCalc.countOpenBetsInRange(agentId, cycleFrom, cycleTo),
 			adjustmentsRepo.countPendingForSourceCycle(tenant, agentId, cycleFrom, cycleTo),
-			lossCarriesForward(previousFrom)
+			previousLossCarries
 				? commissionCalc.countOpenBetsInRange(agentId, previousFrom, cycleFrom)
 				: Promise.resolve(0),
 		]);

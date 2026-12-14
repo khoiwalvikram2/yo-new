@@ -34,7 +34,7 @@ export function BonusTerms({ bonus }: { bonus: BonusTermsInfo }) {
     ['Wagering', formatWageringRequirement(bonus.wagering, bonus.wageringAmount, bonus.currency)],
     ...wallet,
     ['Release Type', isMainWalletCard(bonus) ? MAIN_WALLET_RELEASE_LABEL : releaseTypeLabel(bonus.releaseType)],
-    ['Expiry', bonus.expiresAt ? formatBonusDate(bonus.expiresAt) : 'No expiry'],
+    ['Expiry', bonus.expiresAt ? formatBonusDate(bonus.expiresAt, true) : 'No expiry'],
   ]
   return (
     <dl className="bon-terms">

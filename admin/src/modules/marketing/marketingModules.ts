@@ -38,6 +38,23 @@ export function signupOptionsOn<T extends { value: string }>(
   return options.filter((option) => option.value !== 'SIGNUP_CPA' || !off.includes('registration') || held.includes(option.value))
 }
 
+/**
+ * Referral losing types (owner 2026-12-14): Casino Losing needs casino, Sports Losing sports, and Total Losing both,
+ * unless the type is already held (a program's mode, a rule's own type).
+ */
+export function losingOptionsOn<T extends { value: string }>(
+  options: readonly T[],
+  off: readonly AdminModule[] = modulesOffNow(),
+  held: readonly string[] = [],
+): T[] {
+  const needs: Record<string, readonly AdminModule[]> = {
+    CASINO_LOSING: ['casino'],
+    SPORTS_LOSING: ['sports'],
+    TOTAL_LOSING: ['casino', 'sports'],
+  }
+  return options.filter((option) => held.includes(option.value) || !(needs[option.value] ?? []).some((module) => off.includes(module)))
+}
+
 /** Casino game bundles (a bonus's games) exist only while casino and bonuses are both on. */
 export function casinoBundlesOn(off: readonly AdminModule[] = modulesOffNow()): boolean {
   return !off.includes('casino') && !off.includes('bonuses')

@@ -19,6 +19,7 @@ import { MY_WHITELABEL_SHARING_QUERY } from "@/lib/graphql/whitelabel";
 import { FancyBookTable } from "./FancyBookTable";
 import { FancyBookModal } from "./FancyBookModal";
 import { calculateFancyBook } from "../utils/fancyBookCalculator";
+import type { DownlineLoader } from "./hooks/useDownlineLoader";
 
 interface StandardMarketLayoutProps {
   market: EventMarket;
@@ -29,12 +30,15 @@ interface StandardMarketLayoutProps {
   setFancyBookExpandedMap?: Dispatch<SetStateAction<Map<string, boolean>>>;
   fancyBookModalMap?: Map<string, boolean>;
   setFancyBookModalMap?: Dispatch<SetStateAction<Map<string, boolean>>>;
+  /** Lets the fancy position book open an agent's downline (owner 2026-12-14). */
+  loadDownline?: DownlineLoader;
 }
 
 export const StandardMarketLayout = ({
   market,
   bets = [],
   viewContext,
+  loadDownline,
   fancyBookExpandedMap: externalFancyBookExpandedMap,
   setFancyBookExpandedMap: externalSetFancyBookExpandedMap,
   fancyBookModalMap: externalFancyBookModalMap,
@@ -182,7 +186,7 @@ export const StandardMarketLayout = ({
             <MarketOddsTile side="back" price={data.back} integer volume={fancyData?.bs1 || (data.backSize > 0 ? formatOddsVolume(data.backSize) : '100')} />
           </> : <><MarketOddsTile side="back" price={data.back} volume={data.backSize > 0 ? formatOddsVolume(data.backSize) : undefined} /><MarketOddsTile side="lay" price={data.lay} volume={data.laySize > 0 ? formatOddsVolume(data.laySize) : undefined} /></>}</div>}
         {isFancyMarket && <span className={styles.limits}>{!!fancyData?.minBet && <>Min: {fancyData.minBet}</>}</span>}
-      </div>{isFancyMarket && expanded && <div className={styles.analytics}>{hasBets ? <FancyBookTable market={{ ...market, id: market._dbMarketIds ? market._dbMarketIds.join(',') : market.id }} bets={bets} isExpanded onToggle={() => setFancyBookExpandedMap(previous => { const next = new Map(previous); next.set(runnerKey, false); return next; })} selectionId={runnerId} selectionName={runnerName} viewContext={viewContext} /> : <span className={styles.empty}>No bets placed on this selection</span>}</div>}</article>
+      </div>{isFancyMarket && expanded && <div className={styles.analytics}>{hasBets ? <FancyBookTable market={{ ...market, id: market._dbMarketIds ? market._dbMarketIds.join(',') : market.id }} bets={bets} isExpanded onToggle={() => setFancyBookExpandedMap(previous => { const next = new Map(previous); next.set(runnerKey, false); return next; })} selectionId={runnerId} selectionName={runnerName} viewContext={viewContext} loadDownline={loadDownline} /> : <span className={styles.empty}>No bets placed on this selection</span>}</div>}</article>
       {isFancyMarket && <FancyBookModal open={modalOpen} onClose={() => setFancyBookModalMap(previous => { const next = new Map(previous); next.set(runnerKey, false); return next; })} market={{ ...market, id: market._dbMarketIds ? market._dbMarketIds.join(',') : market.id }} bets={bets} fancySelection={runnerName} />}</Fragment>;
     })}
   </div>;

@@ -37,8 +37,10 @@ export type BonusCampaignCreateInput = {
   amountType?: 'fixed' | 'percentage'
   amount?: number
   percentage?: number
-  numberOfPlayers?: number
-  usagePerPlayer?: number
+  /** Null or absent: no cap (Unlimited). */
+  numberOfPlayers?: number | null
+  /** Null or absent: no cap (Unlimited). */
+  usagePerPlayer?: number | null
   startDate?: string
   endDate?: string
   wagering?: number
@@ -662,6 +664,9 @@ export async function updateBonusAwardStatus(
   opts: { fromStatuses?: ('pending' | 'active' | 'completed' | 'expired' | 'cancelled')[] } = {},
 ) {
   const setPayload: Record<string, unknown> = { status: status as any }
+  // A cancelled card's completed_at is when it was forfeited, as every other cancel path stamps it: the player's
+  // Bonus page shows that time.
+  if (status === 'cancelled') setPayload.completedAt = new Date()
   if (adminActor) {
     const note = actionRemark?.trim() || null
     setPayload.adminStatusUpdatedAt = new Date()

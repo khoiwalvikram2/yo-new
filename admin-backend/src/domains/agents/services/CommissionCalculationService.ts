@@ -23,6 +23,7 @@ import {
 	ratesAt,
 	resolveCommissionRate,
 	roundPayable,
+	switchedOnLosses,
 	totalOf,
 	withCarriedLosses,
 	zeroAmounts,
@@ -91,11 +92,11 @@ export interface CommissionCycleBreakdown {
 	grossEffective: number;
 	/** The agent's own share: grossEffective minus what it owes its direct children (their grossEffective, after their own carry). */
 	netEffective: number;
-	/** Loss carried in from the previous cycle (0 when none, or the previous cycle starts before CARRY_FORWARD_FROM). */
+	/** Loss carried in from the previous cycle (0 when none, the agent's Carry Forward Loss is off, or the previous cycle starts before CARRY_FORWARD_FROM). */
 	carriedLoss: number;
 	/** The part of carriedLoss taken off this cycle's gross; the rest is forgiven. */
 	carryApplied: number;
-	/** What the floor removed from this cycle's gross; it carries into the next cycle (0 before CARRY_FORWARD_FROM). */
+	/** What the floor removed from this cycle's gross; it carries into the next cycle (0 when the switch is off or before CARRY_FORWARD_FROM). */
 	lossThisCycle: number;
 	/** The agent's own rates at the cycle start. */
 	rates: DomainAmounts;
@@ -212,7 +213,7 @@ interface CycleGgr {
 
 /** The read-only agent fields the commission engine actually consumes. */
 export type CommissionAgentRecord = Pick<NonNullable<Awaited<ReturnType<AgentsRepo['findById']>>>,
-  'id' | 'tenantId' | 'schemeType' | 'tallyEnabled' | 'tallyDomains' | 'createdAt' | 'username'>;
+  'id' | 'tenantId' | 'schemeType' | 'tallyEnabled' | 'tallyDomains' | 'carryForwardLoss' | 'createdAt' | 'username'>;
 export interface CommissionAgentsReader {
   findById(id: string): Promise<CommissionAgentRecord | null>;
   listChildren(parentAgentId: string): Promise<CommissionAgentRecord[]>;
@@ -329,6 +330,7 @@ export class CommissionCalculationService {
 	 * rates and tally), only when the previous cycle starts on or after
 	 * CARRY_FORWARD_FROM; never below 0; the rest is forgiven. Each direct child is
 	 * reduced by its own previous loss, so the net is gross' - children's gross'.
+	 * Only an agent whose "Carry Forward Loss" switch is on carries (owner 2026-12-14).
 	 */
 	async calculateCommissionSummary(
 		agentId: string,
@@ -347,9 +349,15 @@ export class CommissionCalculationService {
 		}
 
 		const children = (await this.agentsRepo.listChildren(agentId)).filter((c) => c.schemeType === 'COMMISSION');
+		// The "Carry Forward Loss" switch (owner 2026-12-14): each agent's own switch decides whether its own loss
+		// carries; a parent owes a child according to the child's switch.
+		const selfCarries = Boolean(agent.carryForwardLoss);
+		const carryingChildren = new Set(children.filter((c) => Boolean(c.carryForwardLoss)).map((c) => c.id));
 		// Loss carry-forward needs whole cycles the range does not hold: the cycle before
 		// its first one, and its first one when the range starts mid-cycle (spec §3).
-		const lookback = carryLookbackWindow(periodFrom, periodTo, CARRY_FORWARD_FROM);
+		const lookback = selfCarries || carryingChildren.size > 0
+			? carryLookbackWindow(periodFrom, periodTo, CARRY_FORWARD_FROM)
+			: null;
 		const [cycleGgr, lookbackGgr, rateRows] = await Promise.all([
 			this.loadCycleGgr(agent, children, periodFrom, periodTo),
 			lookback
@@ -383,7 +391,11 @@ export class CommissionCalculationService {
 			let losses = noLosses();
 			const whole = lookbackGgr.get(key) ?? cycleGgr.get(key);
 			if (whole && lossCarriesForward(cycleBoundsFromKey(key).from)) {
-				losses = cycleLosses(computeCycleCommission(inputFor(key, whole)));
+				losses = switchedOnLosses(
+					cycleLosses(computeCycleCommission(inputFor(key, whole))),
+					selfCarries,
+					(childId) => carryingChildren.has(childId)
+				);
 			}
 			lossMemo.set(key, losses);
 			return losses;

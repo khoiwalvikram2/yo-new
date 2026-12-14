@@ -324,6 +324,22 @@ export function cycleLosses(result: CycleCommissionResult): CycleLosses {
 	};
 }
 
+/**
+ * Only the losses of agents whose "Carry Forward Loss" switch is on carry (owner 2026-12-14): each agent's switch
+ * governs its own carry, so a child that is off is owed its whole gross whatever its parent's switch says.
+ */
+export function switchedOnLosses(
+	losses: CycleLosses,
+	selfCarries: boolean,
+	childCarries: (childId: string) => boolean
+): CycleLosses {
+	const byChild = new Map<string, number>();
+	for (const [childId, loss] of losses.byChild) {
+		if (childCarries(childId)) byChild.set(childId, loss);
+	}
+	return { self: selfCarries ? losses.self : 0, byChild };
+}
+
 /** The cycle's input with the previous cycle's losses carried in: the agent's own, and each child's own. */
 export function withCarriedLosses(input: CycleCommissionInput, previous: CycleLosses): CycleCommissionInput {
 	return {

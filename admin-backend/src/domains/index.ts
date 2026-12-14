@@ -78,6 +78,7 @@ const rawResolvers = {
     ...otpResolvers.Mutation,
     ...settlementsResolvers.Mutation,
     ...notificationsResolvers.Mutation,
+    ...qtechResolvers.Mutation,
   },
   // Every subscription is gated per field. `guardAdminSurface` wraps Query and
   // Mutation and structurally cannot reach these, because they are

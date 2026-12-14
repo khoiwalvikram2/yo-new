@@ -12,6 +12,8 @@ export type BonusCardInput = DepositGroupInput & {
   status: string
   /** When the player activated (or claimed) the card; absent from a user-backend from before the field. */
   activatedAt?: string | null
+  /** When the card ended; for a cancelled card, when it was forfeited. */
+  completedAt?: string | null
   expiresAt?: string | null
   type?: string | null
 }
@@ -117,6 +119,17 @@ function statusOf(card: BonusCardInput, taken: boolean, now: number): BonusStatu
 /** One card's status inside its row. */
 export function cardStatus<T extends BonusCardInput>(row: BonusHistoryRow<T>, card: T, now: number): BonusStatus {
   return statusOf(card, row.taken, now)
+}
+
+/**
+ * When a forfeited card was forfeited, as ISO; null for any other card or when no time is known. A cancelled card's
+ * completedAt is that time (the server stamps it, owner 2026-12-14). A pending card of a deposit whose other card was
+ * taken (a legacy group) was forfeited when that card was activated.
+ */
+export function cardForfeitedAt<T extends BonusCardInput>(row: BonusHistoryRow<T>, card: T, now: number): string | null {
+  if (cardStatus(row, card, now) !== 'forfeited') return null
+  if (card.status === 'cancelled') return card.completedAt || null
+  return isPending(card) ? row.chosen?.activatedAt || null : null
 }
 
 /** The card can be activated (or claimed): pending, not expired, and nothing of its deposit was taken yet. */

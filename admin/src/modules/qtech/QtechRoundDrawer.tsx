@@ -25,6 +25,8 @@ import {
   type QtechRoundDetail,
   type QtechRoundTransaction,
 } from './qtechModel'
+import { useCanResolveQtech } from './qtechRoundContext'
+import { QtechResolvePanel } from './QtechResolvePanel'
 import styles from './Qtech.module.css'
 
 export interface QtechRoundDrawerProps {
@@ -194,6 +196,12 @@ export function QtechRoundDrawer({ open, onOpenChange, playerId, roundId }: Qtec
   })
   const round = data?.qtechRoundDetail ?? null
   const failure = error ? qtechFailure(error) : null
+  // The Super Admin's settle / void of a round QT left open. Shown once QT's answer is in (or failed), so the
+  // panel can offer QT's total payout; it works without it too.
+  const canResolve = useCanResolveQtech()
+  const resolvePanel = ready && canResolve && !loading && playerId && roundId
+    ? <QtechResolvePanel playerId={playerId} roundId={roundId} qtRound={round} />
+    : null
 
   let body: ReactNode
   if (loading) {
@@ -233,7 +241,10 @@ export function QtechRoundDrawer({ open, onOpenChange, playerId, roundId }: Qtec
       onOpenChange={onOpenChange}
       size="lg"
     >
-      <div className={styles.drawerBody}>{body}</div>
+      <div className={styles.drawerBody}>
+        {resolvePanel}
+        {body}
+      </div>
     </Drawer>
   )
 }

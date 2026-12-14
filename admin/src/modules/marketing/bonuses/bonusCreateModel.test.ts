@@ -109,7 +109,7 @@ describe('bonus create model', () => {
       amount: null,
       percentage: null,
       numberOfPlayers: null,
-      usagePerPlayer: 1,
+      usagePerPlayer: null,
       startDate: '',
       endDate: '',
       wagering: null,
@@ -592,7 +592,7 @@ describe('bonus create model', () => {
       amount: undefined,
       percentage: 15,
       numberOfPlayers: undefined,
-      usagePerPlayer: 1,
+      usagePerPlayer: undefined,
       startDate: undefined,
       endDate: undefined,
       wagering: 1.5,
@@ -669,7 +669,7 @@ describe('bonus create model', () => {
       amount: undefined,
       percentage: 12.5,
       numberOfPlayers: undefined,
-      usagePerPlayer: 1,
+      usagePerPlayer: undefined,
       startDate: undefined,
       endDate: undefined,
       wagering: 2,
@@ -697,7 +697,7 @@ describe('bonus create model', () => {
       amount: 0,
       percentage: undefined,
       numberOfPlayers: undefined,
-      usagePerPlayer: 1,
+      usagePerPlayer: undefined,
       startDate: undefined,
       endDate: undefined,
       wagering: 1,
@@ -756,6 +756,13 @@ describe('bonus create model', () => {
     assert.equal(losing.releaseType, 'bonus_amount_only')
   })
 
+  test('Usage Per Player starts Unlimited: left empty it is not sent (no cap); a number is sent (owner 2026-12-14)', () => {
+    assert.equal(createBonusInitialValues('INR').usagePerPlayer, null)
+    const deposit = directValues({ bonusType: 'deposit', depositConditionType: 'greater_than', depositConditionAmount: 100 })
+    assert.equal(bonusCreateSchema.safeParse(deposit).success, true, 'empty is valid')
+    assert.equal(serializeBonusCreate(deposit).usagePerPlayer, undefined)
+    assert.equal(serializeBonusCreate({ ...deposit, usagePerPlayer: 3 }).usagePerPlayer, 3)
+  })
   test('keeps hidden values in state for their return but never submits them (W1-S4)', () => {
     const deposit = directValues({
       bonusType: 'deposit',

@@ -51,6 +51,8 @@ import {
   ruleTypeHue,
   ruleTypeLabel,
   ruleTypeOptions,
+  isLosingRuleType,
+  losingPercentHelp,
   rulesCountLabel,
   tierCaption,
   tierRatesHelp,
@@ -328,6 +330,7 @@ function RulesManagementPageContent() {
   const reloadMinDeposit = form.field('reloadMinDeposit')
   const turnoverPercent = form.field('turnoverPercent')
   const turnoverTarget = form.field('turnoverTarget')
+  const losingPercent = form.field('losingPercent')
   const tierNumbers = Array.from({ length: tiers.count }, (_, index) => index + 1)
 
   return (
@@ -643,6 +646,22 @@ function RulesManagementPageContent() {
                       required
                     />
                   </>
+                ) : null}
+
+                {isLosingRuleType(values.ruleType) ? (
+                  <NumberField
+                    {...losingPercent}
+                    onChange={(value) => losingPercent.onChange(cleanDecimal(value))}
+                    className={styles.fullRow}
+                    label="Weekly Loss Percentage (%)"
+                    placeholder="Enter percentage"
+                    help={losingPercentHelp(values.ruleType)}
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    suffix="%"
+                    required
+                  />
                 ) : null}
               </FormSection>
             </div>

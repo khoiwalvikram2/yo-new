@@ -2300,6 +2300,7 @@ export async function getBonusAwards(userId: number, tenant: string) {
       firstDepositUnlocked: bonusAwards.firstDepositUnlocked,
       awardedAt: bonusAwards.awardedAt,
       completedAt: bonusAwards.completedAt,
+      adminStatusUpdatedAt: bonusAwards.adminStatusUpdatedAt,
       triggerAmount: bonusAwards.triggerAmount,
       depositRef: bonusAwards.depositRef,
       activatedAt: bonusAwards.activatedAt,
@@ -2376,7 +2377,10 @@ export async function getBonusAwards(userId: number, tenant: string) {
       (row.firstDepositUnlocked ?? false) ||
       (Boolean(row.firstDepositRequired) && hasDeposit)
 
-    const completedAtIso = row.completedAt?.toISOString?.() ?? null
+    // A cancelled card's completedAt is when it was forfeited (the player's Bonus page shows it). Every cancel path
+    // stamps completed_at; a card an admin cancelled before that path did falls back to the admin's update time.
+    const endedAt = row.completedAt ?? (row.status === 'cancelled' ? row.adminStatusUpdatedAt : null)
+    const completedAtIso = endedAt?.toISOString?.() ?? null
     const claimedAt =
       row.status === 'completed'
         ? completedAtIso

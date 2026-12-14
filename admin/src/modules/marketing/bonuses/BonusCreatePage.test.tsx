@@ -299,7 +299,7 @@ describe('BonusCreatePage', () => {
       if (bonusType === 'daily_first_deposit') {
         assert.match(
           screen.getByText(/still at most once per calendar day/).textContent ?? '',
-          /^Max times each player can receive this bonus in total; still at most once per calendar day \(whitelabel timezone\)\./,
+          /^Max times each player can receive this bonus in total \(leave empty for unlimited\); still at most once per calendar day \(whitelabel timezone\)\./,
         )
       }
       if (bonusType === 'special') {
@@ -312,6 +312,14 @@ describe('BonusCreatePage', () => {
     }
   })
 
+  test('Usage Per Player starts empty, read as Unlimited (owner 2026-12-14)', () => {
+    renderPage()
+    choose(/^Bonus Type/, 'deposit')
+    const usage = screen.getByRole('textbox', { name: /^Usage Per Player/ }) as HTMLInputElement
+    assert.equal(usage.value, '')
+    assert.equal(usage.placeholder, 'Unlimited if empty')
+    assert.ok(screen.getByText(/^How many times each player can use this bonus \(leave empty for unlimited\)/))
+  })
   test('brings retained values back when a hidden control returns, as the legacy form did', () => {
     renderPage()
     choose(/^Bonus Type/, 'losing_bonus')
@@ -366,7 +374,7 @@ describe('BonusCreatePage', () => {
       amount: 0,
       percentage: undefined,
       numberOfPlayers: undefined,
-      usagePerPlayer: 1,
+      usagePerPlayer: undefined,
       startDate: undefined,
       endDate: undefined,
       wagering: 2,
@@ -547,7 +555,7 @@ describe('BonusCreatePage', () => {
       amount: 250,
       percentage: undefined,
       numberOfPlayers: undefined,
-      usagePerPlayer: 1,
+      usagePerPlayer: undefined,
       startDate: undefined,
       endDate: undefined,
       wagering: 3,

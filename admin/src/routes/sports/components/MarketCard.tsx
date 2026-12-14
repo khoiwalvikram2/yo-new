@@ -13,6 +13,7 @@ import {
   AGENT_ROOT_AGENTS_QUERY,
 } from "@/lib/graphql/agents";
 import type { BookViewContext } from "../utils/bookCalculator";
+import { useDownlineLoader } from "./hooks/useDownlineLoader";
 import type { EventMarket, EventMarketBet } from './eventMarketTypes';
 
 interface RootAgent { id: string; username: string | null; schemeType: string; rate: number | null }
@@ -58,6 +59,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
     const roles = useAuthStore((s) => s.roles) ?? [];
     const directorMode = useUIStore((s) => s.directorMode);
     const client = useApolloClient();
+    const loadDownline = useDownlineLoader();
 
     const isWhitelabelAdmin = roles.some(
       (r) =>
@@ -195,6 +197,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
                 event={event}
                 bets={bets}
                 viewContext={viewContext}
+                loadDownline={loadDownline}
                 fancyBookExpandedMap={fancyBookExpandedMap}
                 setFancyBookExpandedMap={setFancyBookExpandedMap}
                 fancyBookModalMap={fancyBookModalMap}
@@ -226,6 +229,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
                 event={event}
                 bets={bets}
                 viewContext={viewContext}
+                loadDownline={loadDownline}
                 fancyBookExpandedMap={fancyBookExpandedMap}
                 setFancyBookExpandedMap={setFancyBookExpandedMap}
                 fancyBookModalMap={fancyBookModalMap}
@@ -241,6 +245,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
                 isExpanded={isBookTableExpanded}
                 onToggle={() => setIsBookTableExpanded(!isBookTableExpanded)}
                 viewContext={viewContext}
+                loadDownline={loadDownline}
               />
             )}
           </div>

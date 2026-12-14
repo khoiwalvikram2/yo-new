@@ -339,6 +339,13 @@ const start = async () => {
     app.log.error({ err }, 'Failed to start losing bonus scheduler')
   }
   try {
+    const { startReferralWeeklyLosingScheduler } = await import('@src/services/referrals/weeklyLosingScheduler.js')
+    await startReferralWeeklyLosingScheduler()
+    app.log.info('Referral weekly losing scheduler started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start referral weekly losing scheduler')
+  }
+  try {
     await startCasinoStuckRoundScheduler()
     app.log.info('Casino stuck-round detector started')
   } catch (err) {
@@ -389,6 +396,8 @@ process.on('SIGINT', async () => {
     stopCommissionScheduler();
     const { stopLosingBonusScheduler } = await import('@src/services/losingBonusScheduler.js');
     stopLosingBonusScheduler();
+    const { stopReferralWeeklyLosingScheduler } = await import('@src/services/referrals/weeklyLosingScheduler.js');
+    stopReferralWeeklyLosingScheduler();
     const { stopCasinoStuckRoundScheduler } = await import('@src/services/casinoStuckRoundScheduler.js');
     stopCasinoStuckRoundScheduler();
     const { stopBonusExpiryScheduler } = await import('@src/services/bonusExpiryScheduler.js');
@@ -417,6 +426,8 @@ process.on('SIGTERM', async () => {
     stopCommissionScheduler();
     const { stopLosingBonusScheduler } = await import('@src/services/losingBonusScheduler.js');
     stopLosingBonusScheduler();
+    const { stopReferralWeeklyLosingScheduler } = await import('@src/services/referrals/weeklyLosingScheduler.js');
+    stopReferralWeeklyLosingScheduler();
     const { stopCasinoStuckRoundScheduler } = await import('@src/services/casinoStuckRoundScheduler.js');
     stopCasinoStuckRoundScheduler();
     const { stopBonusExpiryScheduler } = await import('@src/services/bonusExpiryScheduler.js');

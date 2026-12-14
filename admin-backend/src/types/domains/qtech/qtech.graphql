@@ -128,3 +128,74 @@ extend type Query {
   qtechPlayerNgr(playerId: ID!, dateFrom: String, dateTo: String): QtechPlayerNgr!
   qtechPlayerServiceUrl(playerId: ID!): QtechServiceUrl!
 }
+
+# ── Resolving a round QT left open (owner 2026-12-14) ─────────────────────────
+# Super Admin only (all:*). A round is settled with its total payout, or voided with every open stake
+# refunded, moving the money as QT's completing deposit or rollback would. Money QT sends later for a
+# round resolved here is not paid; the admins are alerted instead.
+
+enum QtechResolveAction {
+  SETTLE
+  VOID
+}
+
+type QtechGwRoundBet {
+  id: ID!
+  stake: Float!
+  # Interim deposits QT already paid on this open bet.
+  interimPaid: Float!
+  walletType: String!
+  placedAt: String!
+}
+
+type QtechAdminResolution {
+  action: QtechResolveAction!
+  payout: Float
+  credit: Float
+  reason: String!
+  actorId: String!
+  at: String!
+}
+
+# GW's own side of a QTech round.
+type QtechGwRound {
+  roundId: String!
+  currency: String
+  openBets: [QtechGwRoundBet!]!
+  totalStake: Float!
+  interimPaid: Float!
+  # Bets of the round already won, lost or void.
+  closedBets: Int!
+  # Why the round cannot be resolved now; null when it can.
+  block: String
+  # Set when an admin already settled or voided the round by hand.
+  adminResolution: QtechAdminResolution
+}
+
+input ResolveQtechRoundInput {
+  playerId: ID!
+  roundId: String!
+  action: QtechResolveAction!
+  # SETTLE: the round's total payout (0 for a loss).
+  payout: Float
+  reason: String!
+}
+
+type QtechResolveResult {
+  roundId: String!
+  action: QtechResolveAction!
+  status: String!
+  betCount: Int!
+  # Cash put into the wallet: the payout less interim deposits, or the refunded stakes.
+  credited: Float!
+  # The player's result for the round (0 for a void).
+  net: Float!
+}
+
+extend type Query {
+  qtechGwRound(playerId: ID!, roundId: String!): QtechGwRound!
+}
+
+extend type Mutation {
+  resolveQtechRound(input: ResolveQtechRoundInput!): QtechResolveResult!
+}

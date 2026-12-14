@@ -189,6 +189,12 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
   }, [chipsFree, setValue, getValue])
   // An agent cannot change a sub-agent's tally (the API refuses it); it is shown read-only.
   const tallyReadOnly = isEdit && isAgent
+  // Carry Forward Loss (owner 2026-12-14): an administrator's choice. An agent, creating or editing a sub-agent, only
+  // sees it (carrying lowers what it pays that sub-agent, and the API refuses it).
+  const carryForwardLoss = form.values.carryForwardLoss
+  const carryWords = carryForwardLoss
+    ? "When last week's commission went below zero, that loss comes off this week's. One week only: what this week cannot cover is forgiven."
+    : "Every week stands alone: last week's loss is forgiven and this week's commission is paid in full."
   const rateKey = schemeType === 'COMMISSION' ? 'commissionRates' : 'sharingRates'
   // The line under a rate: its limit and whose it is, or the plain range when nothing caps it below 100.
   const capWords = caps.owner === 'parent' ? "the parent's rate" : caps.owner === 'whitelabel' ? "the whitelabel's sharing" : null
@@ -237,6 +243,14 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
           <CheckboxGroup label="Select Domains for Tally" {...form.field('tallyDomains')} value={allowedDomainsOn(form.values.tallyDomains, modulesOff)}
             onChange={(next) => setValue('tallyDomains', [...next, ...hiddenTally])} options={allowedDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} orientation="horizontal" />
         </>}
+      </div>
+    </Card>}
+    {schemeType === 'COMMISSION' && <Card title="Carry Forward Loss" headingLevel={3} sub="Take last week's loss off this week's commission">
+      <div className={styles.stack}>
+        {isAgent
+          ? <p className={styles.secondary}>{carryForwardLoss ? 'On' : 'Off'}. Only an administrator can change Carry Forward Loss.</p>
+          : <Switch label="Carry Forward Loss" checked={carryForwardLoss} onChange={(value) => setValue('carryForwardLoss', value)} />}
+        <p className={styles.secondary}>{carryWords}</p>
       </div>
     </Card>}
   </div></Card>

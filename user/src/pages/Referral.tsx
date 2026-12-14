@@ -89,6 +89,9 @@ const ruleTypeIcons: Record<string, typeof Gift> = {
   RELOAD_DEPOSITS_PCT: ArrowRightLeft,
   REVSHARE: TrendingUp,
   LOSS_SHARE: BarChart3,
+  CASINO_LOSING: BarChart3,
+  SPORTS_LOSING: BarChart3,
+  TOTAL_LOSING: BarChart3,
   TURNOVER_MILESTONE: TrendingUp,
 }
 

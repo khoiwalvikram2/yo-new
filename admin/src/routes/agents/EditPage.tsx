@@ -25,6 +25,7 @@ const AGENT_PROFILE_QUERY = gql`
         levelIndex
         tallyEnabled
         tallyDomains
+        carryForwardLoss
         commissionRates {
           domain
           rate

@@ -357,7 +357,8 @@ export function createBonusInitialValues(currency = ''): BonusCreateValues {
     amount: null,
     percentage: null,
     numberOfPlayers: null,
-    usagePerPlayer: 1,
+    // Unlimited until a number is typed (owner 2026-12-14); the server reads no cap as no limit.
+    usagePerPlayer: null,
     startDate: '',
     endDate: '',
     wagering: null,
@@ -465,7 +466,8 @@ export function serializeBonusCreate(values: BonusCreateValues): BonusCampaignCr
     amount: bonusType === 'special' ? (amount ?? 0) : amount,
     percentage: optionalNumber(mounted(visibility.showPercentage, values.percentage)),
     numberOfPlayers: optionalNumber(values.numberOfPlayers),
-    ...(visibility.hideUsagePerPlayer ? {} : { usagePerPlayer: values.usagePerPlayer || 1 }),
+    // Empty is Unlimited (owner 2026-12-14): nothing is sent, and the campaign has no per-player cap.
+    ...(visibility.hideUsagePerPlayer ? {} : { usagePerPlayer: optionalNumber(values.usagePerPlayer) }),
     startDate: values.startDate ? istDateTimeToIso(values.startDate) : undefined,
     endDate: values.endDate ? istDateTimeToIso(values.endDate) : undefined,
     wagering: optionalNumber(mounted(visibility.showWagering, values.wagering)),

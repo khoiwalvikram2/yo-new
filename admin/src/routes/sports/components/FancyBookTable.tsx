@@ -9,7 +9,10 @@ import { SegmentedControl } from '@/ui/components/SegmentedControl';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { Tooltip } from '@/ui/components/Tooltip';
 import styles from './MarketBook.module.css';
-import { IconChevronUp, IconChevronDown } from '@tabler/icons-react';
+import { IconChevronUp, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
+import { Button } from '@/ui/components/Button';
+import { betsUnderAgent, playerAgents, subAgentsWithBets } from '../utils/bookDownline';
+import type { DownlineLoader } from './hooks/useDownlineLoader';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { calculateFancyBook, calculateFancyBookByPlayer, type FancyBookEntry, type FancyBookPlayerBreakdown } from '../utils/fancyBookCalculator';
@@ -71,7 +74,12 @@ interface FancyBookTableProps {
   selectionId?: string;
   selectionName?: string;
   viewContext?: BookViewContext | null;
+  /** Loads an agent's sub-agents; with it, the agents with bets scope the book to their downline (owner 2026-12-14). */
+  loadDownline?: DownlineLoader;
 }
+
+type DownlineState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; context: BookViewContext };
+interface ScopeAgent { id: string; name: string }
 
 export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   market,
@@ -81,6 +89,7 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   selectionId,
   selectionName,
   viewContext,
+  loadDownline,
 }) => {
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency();
   const isAgent = useAuthStore((s) => s.isAgent());
@@ -88,38 +97,76 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   const [searchText, setSearchText] = useState('');
   const [showFullRange, setShowFullRange] = useState(false);
   const titleId = useId();
+  // The agents opened from the whole book down; the last one's downline is the book shown.
+  const [trail, setTrail] = useState<ScopeAgent[]>([]);
+  const [downlines, setDownlines] = useState<Record<string, DownlineState>>({});
 
   // Reset search and view when market changes
   useEffect(() => {
     setSearchText('');
     setShowFullRange(false);
+    setTrail([]);
   }, [market?.id]);
+
+  const focus = trail.length ? trail[trail.length - 1] : null;
+  const focusState = focus ? downlines[focus.id] : undefined;
+  const openDownline = useCallback((agentId: string) => {
+    if (!loadDownline) return;
+    setDownlines((previous) => ({ ...previous, [agentId]: { status: 'loading' } }));
+    loadDownline(agentId).then(
+      (context) => setDownlines((previous) => ({ ...previous, [agentId]: { status: 'ready', context } })),
+      () => setDownlines((previous) => ({ ...previous, [agentId]: { status: 'error' } })),
+    );
+  }, [loadDownline]);
+  const drill = (scope: ScopeAgent) => {
+    setTrail((previous) => [...previous, scope]);
+    if (downlines[scope.id]?.status !== 'ready') openDownline(scope.id);
+  };
+
+  // The bets of the book shown: every bet, or the opened agent's downline's once it has loaded
+  const scopedBets = useMemo(() => {
+    if (!focus) return bets;
+    return focusState?.status === 'ready' ? betsUnderAgent(bets || [], focus.id, focusState.context) : [];
+  }, [bets, focus, focusState]);
+
+  // The agents offered to open: the view's direct agents at the top, the opened agent's sub-agents below it; only
+  // those with a bet under them on this market
+  const agentOfPlayer = useMemo(() => playerAgents(bets || []), [bets]);
+  const offeredAgents = useMemo<ScopeAgent[]>(() => {
+    if (!loadDownline) return [];
+    const betName = (id: string) => (bets || []).map((bet) => (bet as { agentInfo?: { agentId?: unknown; agentName?: string | null } | null }).agentInfo).find((info) => info?.agentId != null && String(info.agentId) === id)?.agentName;
+    const level = focus ? (focusState?.status === 'ready' ? focusState.context : null) : viewContext?.directChildAgentIds?.length ? viewContext : null;
+    if (level) return subAgentsWithBets(level, agentOfPlayer).map((id) => ({ id, name: level.getAgentInfo?.(id)?.username || betName(id) || 'Agent' }));
+    if (focus) return [];
+    // no roll-up (the platform view): every agent with players' bets
+    return [...new Set(agentOfPlayer.values())].map((id) => ({ id, name: betName(id) || 'Agent' }));
+  }, [loadDownline, bets, focus, focusState, viewContext, agentOfPlayer]);
 
   // Calculate fancy book
   const bookData = useMemo(() => {
-    if (!bets || bets.length === 0 || !market?.id) {
+    if (!scopedBets || scopedBets.length === 0 || !market?.id) {
       return null;
     }
 
     try {
-      return calculateFancyBook(bets, String(market.id), selectionId, selectionName);
+      return calculateFancyBook(scopedBets, String(market.id), selectionId, selectionName);
     } catch {
       return null;
     }
-  }, [bets, market?.id, selectionId, selectionName]);
+  }, [scopedBets, market?.id, selectionId, selectionName]);
 
   // Calculate player breakdown
   const rawPlayerBreakdown = useMemo(() => {
-    if (!bets || bets.length === 0 || !bookData || !market?.id) {
+    if (!scopedBets || scopedBets.length === 0 || !bookData || !market?.id) {
       return new Map<string, FancyBookPlayerBreakdown>();
     }
 
     try {
-      return calculateFancyBookByPlayer(bets, String(market.id), selectionId, selectionName);
+      return calculateFancyBookByPlayer(scopedBets, String(market.id), selectionId, selectionName);
     } catch {
       return new Map<string, FancyBookPlayerBreakdown>();
     }
-  }, [bets, market?.id, selectionId, selectionName, bookData]);
+  }, [scopedBets, market?.id, selectionId, selectionName, bookData]);
 
   // Helper: map an agent ID to its direct child ancestor when viewContext is provided
   const getDirectChildAgentId = useCallback((agentId: string): string | null => {
@@ -138,6 +185,8 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   // - Agent view: show only direct players (no agent) or players under logged-in agent
   // - Whitelabel view with viewContext: show only players under root agents (direct children)
   const playerBreakdown = useMemo(() => {
+    // An opened agent's book already holds only its downline's players
+    if (focus) return rawPlayerBreakdown;
     // Agent view: filter to logged-in agent's players only
     if (isAgent && agent?.id) {
       const filtered = new Map<string, import('../utils/fancyBookCalculator').FancyBookPlayerBreakdown>();
@@ -176,7 +225,7 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
     }
     
     return rawPlayerBreakdown;
-  }, [rawPlayerBreakdown, isAgent, agent?.id, viewContext, getDirectChildAgentId]);
+  }, [focus, rawPlayerBreakdown, isAgent, agent?.id, viewContext, getDirectChildAgentId]);
 
   // Filter and sort entries
   const filteredEntries = useMemo(() => {
@@ -255,7 +304,42 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   const formatPL = (value: number) => Number.isFinite(value)
     ? <span className={value >= 0 ? styles.positive : styles.negative}>{formatPLString(value)}</span>
     : <span className={styles.muted}>N/A</span>;
-  if (!bets || !bets.length || !bookData?.entries.length) return null;
+  const toggleLabel = isExpanded ? 'Collapse Fancy Book' : 'Expand Fancy Book';
+  const toggle = <Tooltip content={toggleLabel}><IconButton size="sm" label={toggleLabel} icon={isExpanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />} aria-expanded={isExpanded} onClick={onToggle} /></Tooltip>;
+  const title = <h3 id={titleId} className={styles.fancyTitle}>Player position by final score{selectionName ? <> · <b>{selectionName}</b></> : null}</h3>;
+  // The trail back up, then the agents one level down
+  const scopeBar = (trail.length > 0 || offeredAgents.length > 0) && <div className={styles.scope}>
+    {trail.length > 0 && <nav aria-label="Book level" className={styles.trail}>
+      <ol>
+        <li><button type="button" className={styles.crumb} onClick={() => setTrail([])}>Whole book</button></li>
+        {trail.map((step, index) => <li key={step.id}>
+          <IconChevronRight size={14} aria-hidden="true" />
+          {index === trail.length - 1
+            ? <span className={styles.current} aria-current="page">{step.name}</span>
+            : <button type="button" className={styles.crumb} onClick={() => setTrail(trail.slice(0, index + 1))}>{step.name}</button>}
+        </li>)}
+      </ol>
+    </nav>}
+    {offeredAgents.length > 0 && <div className={styles.scopeAgents}>
+      <span className={styles.muted}>{focus ? 'Sub-agents' : 'Agents'}</span>
+      {offeredAgents.map((scope) => <button key={scope.id} type="button" className={styles.agentChip} aria-label={`${scope.name}, open downline`} onClick={() => drill(scope)}>{scope.name}<IconChevronRight size={14} aria-hidden="true" /></button>)}
+    </div>}
+  </div>;
+
+  if (!bets || !bets.length) return null;
+  if (!bookData?.entries.length) {
+    // The whole book with nothing on this line draws nothing; an opened agent says why its book is empty
+    if (!focus) return null;
+    return <div className={styles.fancy}>
+      <div className={styles.fancyHead}>{title}<span className={styles.fancyMeta}>{toggle}</span></div>
+      {isExpanded && <>
+        {scopeBar}
+        {focusState?.status === 'error'
+          ? <p className={styles.scopeStatus} role="alert">This agent’s downline could not load.<Button size="sm" onClick={() => openDownline(focus.id)}>Retry</Button></p>
+          : <p className={styles.scopeStatus} role="status">{focusState?.status === 'ready' ? 'No bets under this agent on this line.' : 'Loading this agent’s downline…'}</p>}
+      </>}
+    </div>;
+  }
   const stats = bookData.statistics;
   const bestPos = bookData.bestPosition;
   const worstPos = bookData.worstPosition;
@@ -280,7 +364,6 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   playerBreakdown.forEach(player => player.entries.forEach(value => {
     if (value.pnl !== 0) playersAt.set(value.position, (playersAt.get(value.position) ?? 0) + 1);
   }));
-  const toggleLabel = isExpanded ? 'Collapse Fancy Book' : 'Expand Fancy Book';
   const columns: DataTableColumn<FancyBookEntry>[] = [
     { key: 'position', header: 'Position', width: 100, cell: entry => <span className={styles.positionCell}>{entry.position}{breakEvens.has(entry.position) && <StatusPill tone="neutral">Break Even</StatusPill>}</span> },
     { key: 'pnl', header: 'Total P/L', align: 'right', width: 150, cell: entry => formatPL(entry.pnl) },
@@ -299,12 +382,13 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   ];
   return <div className={styles.fancy}>
     <div className={styles.fancyHead}>
-      <h3 id={titleId} className={styles.fancyTitle}>Player position by final score{selectionName ? <> · <b>{selectionName}</b></> : null}</h3>
+      {title}
       <span className={styles.fancyMeta}>{stats.totalBets} {stats.totalBets === 1 ? 'bet' : 'bets'}
-        <Tooltip content={toggleLabel}><IconButton size="sm" label={toggleLabel} icon={isExpanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />} aria-expanded={isExpanded} onClick={onToggle} /></Tooltip>
+        {toggle}
       </span>
     </div>
     {isExpanded && <>
+      {scopeBar}
       {stripEntries.length > 0 && <div className={styles.chart}>
         <div className={styles.axis} style={{ height: FLAG + PLOT + 1 }} aria-hidden="true">
           {axisTicks.map(tick => <span key={tick.key} style={{ top: tick.at }}>{compactNumber.format(convertFromWhitelabelCurrency(tick.value))}</span>)}

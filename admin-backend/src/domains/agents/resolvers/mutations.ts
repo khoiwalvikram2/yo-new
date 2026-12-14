@@ -35,6 +35,7 @@ import {
 	firstRatePeriodStart,
 	clampFirstRateEffectiveFrom,
 	tallyIsOn,
+	carryForwardLossOnCreate,
 	isRedundantRateRow,
 	type RateRow,
 } from '../services/agentMutationRules.js';
@@ -377,6 +378,12 @@ export function buildAgentsMutationResolvers() {
 			// that is not ACTIVE, a tenant with no pool) leaves no agent behind.
 			const isCreditAgent = input.schemeType === 'CREDIT';
 			const actor = creatorActorOf(ctx);
+			// Carry Forward Loss (owner 2026-12-14): off unless an administrator switches it on for a COMMISSION agent.
+			const carryForwardLoss = carryForwardLossOnCreate({
+				schemeType: input.schemeType,
+				requested: input.carryForwardLoss,
+				callerIsAgent: ctx?.user?.type === 'agent',
+			});
 
 			const passwordHash = await hashPassword(input.password);
 			const row = await agentsRepo.createAgent({
@@ -390,6 +397,7 @@ export function buildAgentsMutationResolvers() {
 				// On only with a domain to tally (tallyIsOn); the flag alone is how commission is paid as off.
 				tallyEnabled: tallyIsOn(input.tallyEnabled, input.tallyDomains),
 				tallyDomains: input.tallyDomains ?? [],
+				carryForwardLoss,
 				username: usernameValidation.normalized!,
 				passwordHash,
 				currency: input.currency || whitelabelBaseCurrency,
@@ -427,6 +435,7 @@ export function buildAgentsMutationResolvers() {
 					allowedDomains: row.allowedDomains,
 					tallyEnabled: row.tallyEnabled,
 					tallyDomains: row.tallyDomains,
+					carryForwardLoss: row.carryForwardLoss,
 					...(isCreditAgent ? { openingChips } : {}),
 				},
 			});
@@ -549,6 +558,10 @@ export function buildAgentsMutationResolvers() {
 			if (input.tallyDomains !== undefined) {
 				updateInput.tallyDomains = input.tallyDomains;
 			}
+			// Only a COMMISSION agent carries; the switch means nothing on the other schemes and is left as it is.
+			if (input.carryForwardLoss !== undefined && input.carryForwardLoss !== null && agent.schemeType === 'COMMISSION') {
+				updateInput.carryForwardLoss = Boolean(input.carryForwardLoss);
+			}
 
 			// Update the agent; a narrowing also strips the removed domains from every
 			// descendant (allowed and tally domains) in the same transaction.
@@ -584,6 +597,7 @@ export function buildAgentsMutationResolvers() {
 					levelIndex: agent.levelIndex,
 					tallyEnabled: agent.tallyEnabled,
 					tallyDomains: agent.tallyDomains,
+					carryForwardLoss: agent.carryForwardLoss,
 				},
 				after: {
 					allowedDomains: updatedAgent.allowedDomains,
@@ -592,6 +606,7 @@ export function buildAgentsMutationResolvers() {
 					levelIndex: updatedAgent.levelIndex,
 					tallyEnabled: updatedAgent.tallyEnabled,
 					tallyDomains: updatedAgent.tallyDomains,
+					carryForwardLoss: updatedAgent.carryForwardLoss,
 				},
 			});
 

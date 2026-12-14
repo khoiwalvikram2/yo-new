@@ -274,6 +274,21 @@ describe('ProgramEditorPage', () => {
     assert.deepEqual(server.saves[0].enabledModes, ['FIRST_DEPOSIT_PCT', 'SIGNUP_CPA'])
   })
 
+  test('Total Losing with Casino or Sports Losing is refused before saving (owner 2026-12-14)', async () => {
+    renderPage()
+    await screen.findByDisplayValue('Default Referral Program')
+    fireEvent.click(checkbox('Total Losing'))
+    fireEvent.click(checkbox('Casino Losing'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await screen.findByText('Total Losing cannot be on together with Casino Losing or Sports Losing')
+    assert.equal(server.saves.length, 0)
+
+    fireEvent.click(checkbox('Casino Losing'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => assert.equal(server.saves.length, 1))
+    assert.deepEqual(server.saves[0].enabledModes, ['FIRST_DEPOSIT_PCT', 'TOTAL_LOSING'])
+  })
+
   test('the legacy messages block the save and the first invalid field takes focus', async () => {
     renderPage()
     await screen.findByDisplayValue('Default Referral Program')

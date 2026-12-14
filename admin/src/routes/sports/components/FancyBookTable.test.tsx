@@ -180,3 +180,53 @@ describe('fancy position strip', () => {
     assert.ok(screen.getByText('The bars show 25 of 71 positions, around the break-even.'))
   })
 })
+
+// The position book has no player rows to open, so the agents with bets on the line are offered above the chart: an
+// agent scopes the whole book (bars, pills, table) to its downline's bets, and its sub-agents go one level deeper
+// (owner 2026-12-14).
+describe('fancy book by agent downline', () => {
+  const downlineBets = [
+    { id: 'a', userId: 'alice', userName: 'Alice', marketId: 'fancy-1', selectionId: 'runs', side: 'back', price: 10, oddsSize: 100, stake: 100, liability: 100, status: 'matched', agentInfo: { agentId: 'master', agentName: 'Master', schemeType: 'SHARING', rate: 20 } },
+    { id: 'd', userId: 'dave', userName: 'Dave', marketId: 'fancy-1', selectionId: 'runs', side: 'back', price: 12, oddsSize: 100, stake: 50, liability: 50, status: 'matched', agentInfo: { agentId: 'sub', agentName: 'Sub', schemeType: 'SHARING', rate: 10 } },
+    { id: 'b', userId: 'bob', userName: 'Bob', marketId: 'fancy-1', selectionId: 'runs', side: 'lay', price: 12, oddsSize: 100, stake: 50, liability: 50, status: 'matched' },
+  ]
+  const rootView = { directChildAgentIds: ['master'], getDescendantsOf: () => ['master', 'sub'], getAgentInfo: () => ({ username: 'Master', schemeType: 'SHARING', rate: 20 }) }
+  const views: Record<string, { directChildAgentIds: string[]; getDescendantsOf: (id: string) => string[]; getAgentInfo: (id: string) => { username: string; schemeType: string; rate: number } | null }> = {
+    master: { directChildAgentIds: ['sub'], getDescendantsOf: () => ['sub'], getAgentInfo: () => ({ username: 'Sub', schemeType: 'SHARING', rate: 10 }) },
+    sub: { directChildAgentIds: [], getDescendantsOf: id => [id], getAgentInfo: () => null },
+  }
+  const mountScoped = (loadDownline = vi.fn(async (agentId: string) => views[agentId])) => {
+    render(<FancyBookTable market={{ id: 'fancy-1' }} bets={downlineBets} isExpanded onToggle={() => {}} selectionId="runs" viewContext={rootView} loadDownline={loadDownline} />)
+    return loadDownline
+  }
+
+  test('an agent scopes the book to its downline, and its sub-agents go deeper', async () => {
+    const loadDownline = mountScoped()
+    assert.ok(screen.getByText('3 bets'))
+    fireEvent.click(screen.getByRole('button', { name: 'Master, open downline' }))
+    assert.ok(await screen.findByText('2 bets'))
+    assert.deepEqual(loadDownline.mock.calls.map(call => call[0]), ['master'])
+    const trail = screen.getByRole('navigation', { name: 'Book level' })
+    assert.equal(within(trail).getByText('Master').getAttribute('aria-current'), 'page')
+    fireEvent.click(screen.getByRole('button', { name: 'Sub, open downline' }))
+    assert.ok(await screen.findByText('1 bet'))
+    assert.equal(Boolean(screen.queryByRole('button', { name: /open downline/ })), false)
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Book level' })).getByRole('button', { name: 'Whole book' }))
+    assert.ok(screen.getByText('3 bets'))
+  })
+
+  test('a downline that cannot load says so and can be tried again', async () => {
+    let fail = true
+    mountScoped(vi.fn(async (agentId: string) => { if (fail) throw new Error('Forbidden'); return views[agentId] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Master, open downline' }))
+    assert.ok(await screen.findByText('This agent’s downline could not load.'))
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    assert.ok(await screen.findByText('2 bets'))
+  })
+
+  test('without a downline loader no agents are offered', () => {
+    render(<FancyBookTable market={{ id: 'fancy-1' }} bets={downlineBets} isExpanded onToggle={() => {}} selectionId="runs" viewContext={rootView} />)
+    assert.equal(Boolean(screen.queryByRole('button', { name: /open downline/ })), false)
+  })
+})

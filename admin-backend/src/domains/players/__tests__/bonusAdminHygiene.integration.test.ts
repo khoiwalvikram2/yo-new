@@ -211,6 +211,22 @@ test('a status change guarded on the status it was read with leaves a card that 
   })
 })
 
+test('an admin cancel stamps when the card was forfeited (completedAt), which the player\'s Bonus page shows', async () => {
+  await rollback(db, async (tx) => {
+    const f = await fixture(tx)
+    const player = await f.player('REGULAR')
+    const pending = await card(tx, f.tenant, player.id, { status: 'pending', expiryDays: null })
+    const before = Date.now()
+    routeDbToTransaction(mock, db, tx)
+    const changed = await updateBonusAwardStatus(pending.id, 'cancelled', null, null, { fromStatuses: ['pending'] })
+    mock.restoreAll()
+    assert.equal(changed, true)
+    const [row] = await tx.select({ status: t.bonusAwards.status, completedAt: t.bonusAwards.completedAt }).from(t.bonusAwards).where(eq(t.bonusAwards.id, pending.id))
+    assert.equal(row.status, 'cancelled')
+    assert.ok(row.completedAt instanceof Date && row.completedAt.getTime() >= before - 60_000, `completedAt is stamped (got ${row.completedAt})`)
+  })
+})
+
 test('setBonusAwardStatus and forfeit refuse a finished card and leave it as it is', async () => {
   await rollback(db, async (tx) => {
     const f = await fixture(tx)

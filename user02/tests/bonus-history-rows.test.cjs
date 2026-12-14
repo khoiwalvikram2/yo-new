@@ -143,3 +143,22 @@ test('type labels name the known bonus types', () => {
   assert.equal(rows.bonusTypeLabel('new_kind'), 'new_kind');
   assert.equal(rows.bonusTypeLabel(null), 'Bonus');
 });
+
+test('a forfeited card\'s time: its own completedAt when cancelled, else when its deposit\'s other card was taken', () => {
+  const [row] = build([
+    card('1', { depositRef: 'dr:7', status: 'active', activatedAt: '2026-12-02T10:00:00.000Z' }),
+    card('2', { depositRef: 'dr:7', status: 'cancelled', completedAt: '2026-12-02T10:00:01.000Z' }),
+    // A legacy group: still pending, though its deposit's other card was taken.
+    card('3', { depositRef: 'dr:7' }),
+    card('4', { depositRef: 'dr:7', status: 'cancelled', completedAt: null }),
+  ]);
+  const at = id => rows.cardForfeitedAt(row, row.cards.find(c => c.id === id), NOW);
+  assert.equal(at('1'), null, 'the card taken was not forfeited');
+  assert.equal(at('2'), '2026-12-02T10:00:01.000Z');
+  assert.equal(at('3'), '2026-12-02T10:00:00.000Z', 'when its deposit\'s other card was activated');
+  assert.equal(at('4'), null, 'no time is known');
+  const [open] = build([card('9')]);
+  assert.equal(rows.cardForfeitedAt(open, open.cards[0], NOW), null, 'an open card has no forfeit time');
+  const [expired] = build([card('8', { status: 'expired', completedAt: '2026-12-05T00:00:00.000Z' })]);
+  assert.equal(rows.cardForfeitedAt(expired, expired.cards[0], NOW), null, 'an expired card was not forfeited');
+});

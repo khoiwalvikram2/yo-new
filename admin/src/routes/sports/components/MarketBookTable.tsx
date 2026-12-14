@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Avatar } from '@/ui/components/Avatar';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
@@ -6,7 +6,7 @@ import { SearchField } from '@/ui/components/SearchField';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { Tooltip } from '@/ui/components/Tooltip';
-import { IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight, IconInfoCircle } from '@tabler/icons-react';
 import type { EventMarket, EventMarketBet, SportsSharingData } from './eventMarketTypes';
 import styles from './MarketBook.module.css';
 import { useQuery } from '@apollo/client';
@@ -15,6 +15,8 @@ import { useAuthStore } from '@/shared/core/authStore';
 import { useUIStore } from '@/shared/core/uiStore';
 import { calculateSelectionBook, type BookEntry, type BookViewContext } from '../utils/bookCalculator';
 import { calculatePLWithCut } from '../utils/plCalculator';
+import { downlineBookRows } from '../utils/bookDownline';
+import type { DownlineLoader } from './hooks/useDownlineLoader';
 import { MY_AGENT_SHARING_QUERY } from '@/lib/graphql/agentSharing';
 import { MY_WHITELABEL_SHARING_QUERY } from '@/lib/graphql/whitelabel';
 import { PlayerFlagIndicator } from './PlayerFlagIndicator';
@@ -44,6 +46,8 @@ interface MarketBookTableProps {
   isExpanded: boolean;
   onToggle: () => void;
   viewContext?: BookViewContext | null;
+  /** Loads an agent's sub-agents; with it, an agent row opens that agent's downline book (owner 2026-12-14). */
+  loadDownline?: DownlineLoader;
 }
 
 interface TableRowData {
@@ -52,6 +56,10 @@ interface TableRowData {
   agentTag: string;
   agentScheme?: string;
   agentRate?: number;
+  /** An agent row's agent, whose downline the row opens. */
+  agentId?: string;
+  /** The cut the row's figures use (null: the platform's house side); a downline keeps the opened row's cut. */
+  cutRate?: number | null;
   selections: Array<{
     withoutCut: number;
     withCut: number;
@@ -64,6 +72,12 @@ interface TableRowData {
 type BookRows = 'all' | 'players' | 'agents';
 type BookFigure = 'gross' | 'net';
 type BookSide = 'house' | 'player' | 'mixed';
+
+/** One step of the downline trail: the agent opened, and the cut of the top-level row the trail started from. */
+interface TrailStep { id: string; name: string; cutRate: number | null }
+type DownlineState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; context: BookViewContext };
+
+const agentTagFor = (scheme: string | undefined, rate: number | undefined) => `${scheme === 'COMMISSION' ? 'Comm' : 'Share'} ${rate ?? 0}%`;
 
 const ROW_OPTIONS = [{ value: 'all', label: 'All' }, { value: 'players', label: 'Players' }, { value: 'agents', label: 'Agents' }] as const;
 const FIGURE_OPTIONS = [{ value: 'gross', label: 'Gross' }, { value: 'net', label: 'Net' }] as const;
@@ -92,12 +106,17 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
   isExpanded,
   onToggle,
   viewContext,
+  loadDownline,
 }) => {
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency();
   const [searchText, setSearchText] = useState('');
   const [rowKind, setRowKind] = useState<BookRows>('all');
   const [figure, setFigure] = useState<BookFigure>('gross');
   const bodyId = useId();
+  // The agents opened from the top of the book down; empty shows the whole book.
+  const [trail, setTrail] = useState<TrailStep[]>([]);
+  const [downlines, setDownlines] = useState<Record<string, DownlineState>>({});
+  useEffect(() => { setTrail([]); }, [market.id]);
 
   // Get user type and sharing rate
   const isAgent = useAuthStore(s => s.isAgent());
@@ -177,7 +196,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
   // Calculate book for each selection and process data
   const tableData = useMemo(() => {
     if (!bets || bets.length === 0 || selections.length === 0) {
-      return { rows: [], totals: null };
+      return { rows: [], totals: null, entriesBySelection: [] as BookEntry[][], agentOfUser: new Map<string, string>() };
     }
 
     const marketId = String(market.id);
@@ -254,6 +273,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
       rate: number;
       selections: Array<{ withoutCut: number; withCut: number }>;
       playerCount: number;
+      cutRate: number | null;
     }>();
 
     // Helper: When viewContext is provided, map an agent ID to its direct child ancestor
@@ -347,6 +367,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
               rate: viewAgentInfo?.rate ?? rolledAgentEntry?.rate ?? entry.agentRate ?? 0,
               selections: new Array(selections.length).fill(null).map(() => ({ withoutCut: 0, withCut: 0 })),
               playerCount: 0,
+              cutRate: null,
             });
           }
 
@@ -369,6 +390,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
             agentEffectiveRate = agentEntry.rate || 0;
           }
           
+          agentEntry.cutRate = agentEffectiveRate;
           const agentPLCalculated = calculatePLWithCut(entry.netPL, agentEffectiveRate);
           agentEntry.selections[selectionIndex].withoutCut += agentPLCalculated.withoutCut;
           agentEntry.selections[selectionIndex].withCut += agentPLCalculated.withCut;
@@ -409,6 +431,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
             rate: rolledRate,
             selections: new Array(selections.length).fill(null).map(() => ({ withoutCut: 0, withCut: 0 })),
             playerCount: 0,
+            cutRate: null,
           });
         }
         
@@ -437,6 +460,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
           agentEffectiveRate = agentEntry.rate;
         }
         
+        agentEntry.cutRate = agentEffectiveRate;
         player.selections.forEach((sel, idx) => {
           const agentPLCalculated = calculatePLWithCut(sel.withoutCut, agentEffectiveRate);
           agentEntry.selections[idx].withoutCut += agentPLCalculated.withoutCut;
@@ -503,9 +527,11 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
       rows.push({
         key: `agent-${agent.agentId}`,
         name: agent.agentName,
-        agentTag: `${agent.schemeType === 'COMMISSION' ? 'Comm' : 'Share'} ${agent.rate}%`,
+        agentTag: agentTagFor(agent.schemeType, agent.rate),
         agentScheme: agent.schemeType,
         agentRate: agent.rate,
+        agentId: agent.agentId,
+        cutRate: agent.cutRate,
         selections: agent.selections,
         isAgent: true,
         playerCount: agent.playerCount,
@@ -526,12 +552,68 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
       });
     });
 
-    return { rows, totals };
+    const entriesBySelection = selectionBooks.map(({ book }) => book.playerEntries);
+    const agentOfUser = new Map([...userAgentMap].map(([userId, info]) => [userId, info.agentId]));
+    return { rows, totals, entriesBySelection, agentOfUser };
   }, [market, bets, selections, sharingRate, viewContext, isAgent, agent?.id, isWhitelabelAdmin, isSuperAdmin, isSuperAdminInWhitelabelMode]);
+
+  // The opened agent's downline: its own players and its sub-agents, at the cut of the row the trail started from.
+  const focus = trail.length ? trail[trail.length - 1] : null;
+  const focusState = focus ? downlines[focus.id] : undefined;
+  const openDownline = useCallback((agentId: string) => {
+    if (!loadDownline) return;
+    setDownlines((previous) => ({ ...previous, [agentId]: { status: 'loading' } }));
+    loadDownline(agentId).then(
+      (context) => setDownlines((previous) => ({ ...previous, [agentId]: { status: 'ready', context } })),
+      () => setDownlines((previous) => ({ ...previous, [agentId]: { status: 'error' } })),
+    );
+  }, [loadDownline]);
+  const drill = (row: TableRowData) => {
+    if (!row.agentId) return;
+    const agentId = row.agentId;
+    setTrail((previous) => [...previous, { id: agentId, name: row.name, cutRate: previous.length ? previous[0].cutRate : row.cutRate ?? null }]);
+    if (downlines[agentId]?.status !== 'ready') openDownline(agentId);
+  };
+  const downlineRows = useMemo<TableRowData[] | null>(() => {
+    if (!focus || focusState?.status !== 'ready') return null;
+    return downlineBookRows({
+      entriesBySelection: tableData.entriesBySelection,
+      focusAgentId: focus.id,
+      downline: focusState.context,
+      cutRate: focus.cutRate,
+      agentOfUser: tableData.agentOfUser,
+    }).map((row) => {
+      const flags = normalizeFlags(row.userFlags);
+      return {
+        key: row.key,
+        name: row.name,
+        agentTag: row.isAgent ? agentTagFor(row.agentScheme, row.agentRate) : '-',
+        agentScheme: row.agentScheme,
+        agentRate: row.agentRate,
+        agentId: row.agentId,
+        cutRate: focus.cutRate,
+        selections: row.selections,
+        isAgent: row.isAgent,
+        playerCount: row.playerCount,
+        userFlags: flags.length ? flags : undefined,
+      };
+    });
+  }, [focus, focusState, tableData.entriesBySelection, tableData.agentOfUser]);
+  const shownRows = focus ? downlineRows ?? [] : tableData.rows;
+  const shownTotals = useMemo(() => {
+    if (!focus) return tableData.totals;
+    const totals = { selections: selections.map(() => ({ withoutCut: 0, withCut: 0 })) };
+    shownRows.forEach((row) => row.selections.forEach((value, index) => {
+      if (!totals.selections[index]) return;
+      totals.selections[index].withoutCut += value.withoutCut;
+      totals.selections[index].withCut += value.withCut;
+    }));
+    return totals;
+  }, [focus, shownRows, selections, tableData.totals]);
 
   // Filter rows by kind, then by search; the totals still cover every row
   const filteredRows = useMemo(() => {
-    const rows = rowKind === 'all' ? tableData.rows : tableData.rows.filter((row) => row.isAgent === (rowKind === 'agents'));
+    const rows = rowKind === 'all' ? shownRows : shownRows.filter((row) => row.isAgent === (rowKind === 'agents'));
     if (!searchText.trim()) {
       return rows;
     }
@@ -541,7 +623,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
         row.name.toLowerCase().includes(search) ||
         row.agentTag.toLowerCase().includes(search)
     );
-  }, [tableData.rows, searchText, rowKind]);
+  }, [shownRows, searchText, rowKind]);
 
   // Summary counts
   const playerCount = tableData.rows.filter((r) => !r.isAgent).length;
@@ -560,12 +642,17 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
   // Preserve the original book's semantic sign colour as well as its calculated signed values.
   const formatPL = (value: number, worst = false) => <span className={clsx(value >= 0 ? styles.negative : styles.positive, worst && styles.worst)}>{formatAmount(convertFromWhitelabelCurrency(value))}</span>;
   if (!bets || !bets.length) return null;
+  // The bar names the whole book's worst case; the table's footer totals the rows it shows.
   const totalFigures = tableData.totals ? tableData.totals.selections.map((value) => value[figureKey]) : [];
   const worstTotal = worstIndex(totalFigures, bookSide);
+  const shownTotalFigures = shownTotals ? shownTotals.selections.map((value) => value[figureKey]) : [];
+  const tableState = focusState?.status === 'loading' ? 'loading' : focusState?.status === 'error' ? 'error' : 'ready';
   const columns: DataTableColumn<TableRowData>[] = [
     { key: 'identity', header: 'Player / Agent', minWidth: 180, cell: row => <div className={styles.who}>
       <Avatar name={row.isAgent ? null : row.name} size={22} className={styles.avatar} />
-      <span className={styles.whoText}><span className={styles.row}><strong className={styles.whoName}>{row.name}</strong>{!row.isAgent && !!row.userFlags?.length && <PlayerFlagIndicator flags={row.userFlags} userId={row.key.replace('player-', '')} />}</span>
+      <span className={styles.whoText}><span className={styles.row}>{row.isAgent && row.agentId && loadDownline
+        ? <button type="button" className={styles.drill} aria-label={`${row.name}, open downline`} onClick={() => drill(row)}><strong className={styles.whoName}>{row.name}</strong><IconChevronRight size={14} aria-hidden="true" /></button>
+        : <strong className={styles.whoName}>{row.name}</strong>}{!row.isAgent && !!row.userFlags?.length && <PlayerFlagIndicator flags={row.userFlags} userId={row.key.replace('player-', '')} />}</span>
         <span className={styles.row}>{row.isAgent ? <>
           <Tooltip content={`${row.agentScheme === 'COMMISSION' ? 'Commission' : 'Sharing'} at ${row.agentRate}%`}><span tabIndex={0}><StatusPill tone="info">{row.agentTag}</StatusPill></span></Tooltip>
           {!!row.playerCount && <span className={styles.muted}>{row.playerCount}P</span>}
@@ -578,7 +665,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
       align: 'right',
       minWidth: 120,
       cell: row => formatPL(row.selections[index]?.[figureKey] ?? 0, worstIndex(row.selections.map((value) => value[figureKey]), bookSide) === index),
-      footer: tableData.totals ? formatPL(totalFigures[index] ?? 0) : undefined,
+      footer: shownTotals ? formatPL(shownTotalFigures[index] ?? 0) : undefined,
     })),
   ];
   return <div className={styles.book}>
@@ -596,7 +683,20 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
         <SegmentedControl label="Book rows" size="sm" value={rowKind} options={ROW_OPTIONS} onChange={setRowKind} />
         <SegmentedControl label="Figures" size="sm" value={figure} options={FIGURE_OPTIONS} onChange={setFigure} />
       </div>
-      <DataTable className={clsx(styles.table, styles.pinned)} label="Market book selections" density="compact" columns={columns} rows={filteredRows} rowKey={row => row.key} width="narrow" pagination={false} empty={<p className={styles.empty}>No rows match. The totals below still cover the whole book.</p>} />
+      {trail.length > 0 && <nav aria-label="Book level" className={styles.trail}>
+        <ol>
+          <li><button type="button" className={styles.crumb} onClick={() => setTrail([])}>Whole book</button></li>
+          {trail.map((step, index) => <li key={step.id}>
+            <IconChevronRight size={14} aria-hidden="true" />
+            {index === trail.length - 1
+              ? <span className={styles.current} aria-current="page">{step.name}</span>
+              : <button type="button" className={styles.crumb} onClick={() => setTrail(trail.slice(0, index + 1))}>{step.name}</button>}
+          </li>)}
+        </ol>
+      </nav>}
+      <DataTable className={clsx(styles.table, styles.pinned)} label="Market book selections" density="compact" columns={columns} rows={tableState === 'ready' ? filteredRows : []} rowKey={row => row.key} width="narrow" pagination={false}
+        state={tableState} error="This agent’s downline could not load." onRetry={focus ? () => openDownline(focus.id) : undefined}
+        empty={<p className={styles.empty}>{focus && !shownRows.length ? 'No bets under this agent on this market.' : 'No rows match. The totals below still cover the whole book.'}</p>} />
       <p className={styles.note}><IconInfoCircle size={15} aria-hidden="true" /><span>Gross is without cut, Net is with cut. <span>Totals include all loaded book rows, not only search results.</span></span></p>
     </div>}
   </div>;

@@ -128,3 +128,46 @@ export const QTECH_PLAYER_SERVICE_URL = gql`
     }
   }
 `
+
+/** GW's own side of a QTech round: its open bets and why it cannot be resolved now. Super Admin only. */
+export const QTECH_GW_ROUND = gql`
+  query QtechGwRound($playerId: ID!, $roundId: String!) {
+    qtechGwRound(playerId: $playerId, roundId: $roundId) {
+      roundId
+      currency
+      openBets {
+        id
+        stake
+        interimPaid
+        walletType
+        placedAt
+      }
+      totalStake
+      interimPaid
+      closedBets
+      block
+      adminResolution {
+        action
+        payout
+        credit
+        reason
+        actorId
+        at
+      }
+    }
+  }
+`
+
+/** Settle a round QT left open with its total payout, or void it and refund the stakes. Super Admin only. */
+export const RESOLVE_QTECH_ROUND = gql`
+  mutation ResolveQtechRound($input: ResolveQtechRoundInput!) {
+    resolveQtechRound(input: $input) {
+      roundId
+      action
+      status
+      betCount
+      credited
+      net
+    }
+  }
+`

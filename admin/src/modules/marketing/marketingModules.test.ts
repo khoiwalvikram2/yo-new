@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { bonusTypeOptionsOn, bundlesOfProductsOn, bundlesOn, casinoBundlesOn, productOptionsOn, signupOptionsOn } from './marketingModules'
+import { bonusTypeOptionsOn, bundlesOfProductsOn, bundlesOn, casinoBundlesOn, losingOptionsOn, productOptionsOn, signupOptionsOn } from './marketingModules'
 
 describe('marketing options follow the modules switched off (owner 2026-12-10)', () => {
   const domains = [{ value: '' }, { value: 'global' }, { value: 'sports' }, { value: 'casino' }, { value: 'matka' }]
@@ -22,6 +22,13 @@ describe('marketing options follow the modules switched off (owner 2026-12-10)',
     assert.deepEqual(signupOptionsOn(rules, ['registration']).map((o) => o.value), ['FIRST_DEPOSIT_PCT'])
     assert.deepEqual(signupOptionsOn(rules, ['registration'], ['SIGNUP_CPA']).map((o) => o.value), ['SIGNUP_CPA', 'FIRST_DEPOSIT_PCT'])
     assert.deepEqual(signupOptionsOn(rules, []).map((o) => o.value), ['SIGNUP_CPA', 'FIRST_DEPOSIT_PCT'])
+  })
+  test('Casino Losing needs casino, Sports Losing sports, Total Losing both; a held type stays (owner 2026-12-14)', () => {
+    const types = [{ value: 'SIGNUP_CPA' }, { value: 'CASINO_LOSING' }, { value: 'SPORTS_LOSING' }, { value: 'TOTAL_LOSING' }]
+    assert.deepEqual(losingOptionsOn(types, ['casino']).map((o) => o.value), ['SIGNUP_CPA', 'SPORTS_LOSING'])
+    assert.deepEqual(losingOptionsOn(types, ['sports']).map((o) => o.value), ['SIGNUP_CPA', 'CASINO_LOSING'])
+    assert.deepEqual(losingOptionsOn(types, ['casino'], ['TOTAL_LOSING']).map((o) => o.value), ['SIGNUP_CPA', 'SPORTS_LOSING', 'TOTAL_LOSING'])
+    assert.deepEqual(losingOptionsOn(types, []).map((o) => o.value), ['SIGNUP_CPA', 'CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING'])
   })
   test('casino game bundles need casino and bonuses', () => {
     assert.equal(casinoBundlesOn([]), true)

@@ -38,8 +38,10 @@ const BonusCampaignCreateInputSchema = z.object({
   amountType: z.enum(['fixed', 'percentage']).optional(),
   amount: z.number().min(0).optional(),
   percentage: z.number().min(0).max(100).optional(),
-  numberOfPlayers: z.number().int().min(1).optional(),
-  usagePerPlayer: z.number().int().min(1).optional(),
+  // Null or absent is no cap, "Unlimited" (owner 2026-12-14: Usage Per Player starts Unlimited). Null is how the edit
+  // form takes a limit off again; it used to be refused, so a limit once set could never be cleared.
+  numberOfPlayers: z.number().int().min(1).nullable().optional(),
+  usagePerPlayer: z.number().int().min(1).nullable().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   wagering: z.number().min(0).optional(),

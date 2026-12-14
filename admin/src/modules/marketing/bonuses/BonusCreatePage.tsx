@@ -487,10 +487,10 @@ function BonusCreatePageContent() {
               <NumberField
                 {...usagePerPlayer}
                 label="Usage Per Player"
-                placeholder="Enter usage limit"
+                placeholder="Unlimited if empty"
                 help={form.values.bonusType === 'daily_first_deposit'
-                  ? 'Max times each player can receive this bonus in total; still at most once per calendar day (whitelabel timezone).'
-                  : 'How many times each player can use this bonus'}
+                  ? 'Max times each player can receive this bonus in total (leave empty for unlimited); still at most once per calendar day (whitelabel timezone).'
+                  : 'How many times each player can use this bonus (leave empty for unlimited)'}
                 min={1}
                 step={1}
               />

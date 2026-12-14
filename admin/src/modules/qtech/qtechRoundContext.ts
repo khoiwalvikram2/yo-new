@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { canViewQtech } from './qtechModel'
+import { canResolveQtech } from './qtechResolveModel'
 
 export interface QtechRoundTarget {
   playerId: string
@@ -22,4 +23,11 @@ export function useCanViewQtech(): boolean {
   const permissions = useAuthStore((state) => state.permissions)
   const agent = useAuthStore((state) => state.agent)
   return canViewQtech({ isAgent: Boolean(agent), agentAllowedDomains: agent?.allowedDomains, permissions })
+}
+
+/** Whether the signed-in user may settle or void a QTech round by hand: the Super Admin only (the server decides). */
+export function useCanResolveQtech(): boolean {
+  const permissions = useAuthStore((state) => state.permissions)
+  const agent = useAuthStore((state) => state.agent)
+  return canResolveQtech({ isAgent: Boolean(agent), permissions })
 }

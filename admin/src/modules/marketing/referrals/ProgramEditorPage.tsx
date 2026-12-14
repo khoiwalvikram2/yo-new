@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { IconAlertTriangle, IconDeviceFloppy, IconInfoCircle, IconX } from '@tabler/icons-react'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
-import { signupOptionsOn } from '../marketingModules'
+import { losingOptionsOn, signupOptionsOn } from '../marketingModules'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -272,8 +272,13 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
             name={modes.name}
             label="Reward types"
             hideLabel
-            // Signup CPA needs registration (owner 2026-12-10); a program that already has it still shows it.
-            options={signupOptionsOn(VISIBLE_REWARD_TYPES, modulesOff, program?.enabledModes ?? [])}
+            // Signup CPA needs registration (owner 2026-12-10), Casino/Sports/Total Losing their products (2026-12-14);
+            // a program that already has one still shows it.
+            options={losingOptionsOn(
+              signupOptionsOn(VISIBLE_REWARD_TYPES, modulesOff, program?.enabledModes ?? []),
+              modulesOff,
+              program?.enabledModes ?? [],
+            )}
             value={modes.value}
             onChange={(checked) => {
               setValue('enabledModes', nextEnabledModes(getValue('enabledModes'), checked))
@@ -284,6 +289,7 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
           />
           <Notice tone="info" icon={<IconInfoCircle size={18} stroke={strokeFor(18)} />} title="Note">
             After enabling reward types here, you&apos;ll need to create and configure individual rules for each type in the Rules section.
+            Casino, Sports and Total Losing pay weekly (Monday to Monday IST); turn on Total Losing, or Casino and/or Sports Losing, not both.
           </Notice>
         </FormSection>
 

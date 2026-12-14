@@ -547,6 +547,27 @@ export const AGENT_TREE_FOR_VIEW_QUERY = gql`
   }
 `
 
+/** An agent's direct sub-agents with name, scheme and rates: the market book's downline rows (owner 2026-12-14). */
+export const AGENT_DOWNLINE_FOR_BOOK_QUERY = gql`
+  query AgentDownlineForBook($rootId: ID!) {
+    agents {
+      agentTree(rootId: $rootId) {
+        id
+        username
+        schemeType
+        sharingRates {
+          domain
+          rate
+        }
+        commissionRates {
+          domain
+          rate
+        }
+      }
+    }
+  }
+`
+
 /** Self + all descendant agent IDs for roll-up in books. */
 export const AGENT_DESCENDANT_IDS_QUERY = gql`
   query AgentDescendantIds($agentId: ID!) {

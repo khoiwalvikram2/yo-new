@@ -42,6 +42,9 @@ describe('programEditorModel — reward types', () => {
       'RELOAD_DEPOSITS_PCT',
       'LOSS_SHARE',
       'TURNOVER_MILESTONE',
+      'CASINO_LOSING',
+      'SPORTS_LOSING',
+      'TOTAL_LOSING',
     ])
     assert.deepEqual(
       VISIBLE_REWARD_TYPES.map((type) => [type.label, type.description]),
@@ -49,9 +52,22 @@ describe('programEditorModel — reward types', () => {
         ['Signup CPA', 'Fixed bonus on verified signup (direct only)'],
         ['First Deposit %', 'Percentage of first deposit (direct only)'],
         ['Reload Deposits %', 'Percentage of last N deposits (1-30, direct only)'],
+        ['Casino Losing', "Percentage of the referee's weekly casino loss (direct only)"],
+        ['Sports Losing', "Percentage of the referee's weekly sports loss (direct only)"],
+        ['Total Losing', "Percentage of the referee's weekly casino + sports loss, netted together (direct only)"],
       ],
     )
-    assert.deepEqual([...VISIBLE_REWARD_VALUES], ['SIGNUP_CPA', 'FIRST_DEPOSIT_PCT', 'RELOAD_DEPOSITS_PCT'])
+    assert.deepEqual([...VISIBLE_REWARD_VALUES], [
+      'SIGNUP_CPA', 'FIRST_DEPOSIT_PCT', 'RELOAD_DEPOSITS_PCT', 'CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING',
+    ])
+  })
+
+  test('Total Losing cannot be on with Casino or Sports Losing (owner 2026-12-14: the same loss would pay twice)', () => {
+    const message = 'Total Losing cannot be on together with Casino Losing or Sports Losing'
+    assert.equal(firstErrors({ ...valid, enabledModes: ['TOTAL_LOSING', 'CASINO_LOSING'] }).enabledModes, message)
+    assert.equal(firstErrors({ ...valid, enabledModes: ['SPORTS_LOSING', 'TOTAL_LOSING'] }).enabledModes, message)
+    assert.equal(firstErrors({ ...valid, enabledModes: ['TOTAL_LOSING', 'SIGNUP_CPA'] }).enabledModes, undefined)
+    assert.equal(firstErrors({ ...valid, enabledModes: ['CASINO_LOSING', 'SPORTS_LOSING'] }).enabledModes, undefined)
   })
 
   test('a change keeps the earlier order, appends a new type and drops the types without a checkbox', () => {

@@ -11,6 +11,7 @@ export interface AgentParentOption {
 }
 export interface AgentRecord extends AgentParentOption {
   phone?: string | null; status: string; parentAgentId?: string | null; tallyEnabled?: boolean; tallyDomains?: string[] | null
+  carryForwardLoss?: boolean | null
 }
 /**
  * The domains the editor offers out of those available (the parent's, the agent's own, or all three): never a product
@@ -61,6 +62,8 @@ const base = z.object({
   schemeType: z.enum(['COMMISSION', 'SHARING', 'CREDIT']), allowedDomains: z.array(z.string()),
   status: z.string().min(1, 'Please select account status'), parentAgentId: z.string().nullable(), levelIndex: z.number().nullable(),
   tallyEnabled: z.boolean(), tallyDomains: z.array(z.string()), currency: z.string().min(1, 'Currency is required'),
+  // COMMISSION only (owner 2026-12-14): on, last week's loss comes off this week's commission. Only an administrator sets it.
+  carryForwardLoss: z.boolean(),
   commissionRates: z.record(z.string(), z.number().nullable()), sharingRates: z.record(z.string(), z.number().nullable()),
   // CREDIT only, at creation (spec 2026-11-02 §4.4; owner 2026-12-13: no credit reference). Chips deposited to the new agent from its parent (the whitelabel pool for a root agent). Blank or 0: none.
   // Offered only when the creator is that parent (givesOpeningChips).
@@ -117,7 +120,7 @@ export function agentEditorValues(record?: AgentRecord): AgentEditorValues {
     // A new agent starts with the cross-domain tally off (it only applies to COMMISSION): it used to start "on" with
     // no domain, which tallied nothing. An edit shows the stored tally as it is paid (tallyIsOn).
     parentAgentId: record?.parentAgentId || null, levelIndex: record?.levelIndex ?? null, tallyEnabled: record ? tallyIsOn(record.tallyEnabled, record.tallyDomains) : false,
-    tallyDomains: record?.tallyDomains || [], currency: 'INR', commissionRates: rates(record?.commissionRates), sharingRates: rates(record?.sharingRates),
+    tallyDomains: record?.tallyDomains || [], carryForwardLoss: Boolean(record?.carryForwardLoss), currency: 'INR', commissionRates: rates(record?.commissionRates), sharingRates: rates(record?.sharingRates),
     openingChips: null, _chipsFree: null, _usernameError: '', _parentLevel: 0, _caps: { limits: {}, blocked: false, missingWhitelabelDomains: [], owner: null } }
 }
 /** A signed-in agent always creates under itself; anyone else (an admin) picks the parent, or none. */
@@ -143,19 +146,27 @@ export function createAgentInput(values: AgentEditorValues, creator?: { id: stri
   return { username: values.username.trim().toLowerCase(), password: values.password.trim(),
     schemeType: values.schemeType, allowedDomains: values.allowedDomains, status: values.status.toUpperCase(), parentAgentId, levelIndex,
     // Tally is a COMMISSION setting; other schemes never send it on, and it is on only with a domain (tallyIsOn).
-    tallyEnabled: commission && tallyIsOn(values.tallyEnabled, values.tallyDomains), tallyDomains: commission ? values.tallyDomains : [], currency: values.currency || 'INR',
+    tallyEnabled: commission && tallyIsOn(values.tallyEnabled, values.tallyDomains), tallyDomains: commission ? values.tallyDomains : [],
+    // Carry Forward Loss: an administrator's choice for a COMMISSION agent; an agent creating a sub-agent never sends it
+    // (the server refuses it on), so the sub-agent starts off.
+    ...(isAgent ? {} : { carryForwardLoss: commission && values.carryForwardLoss }), currency: values.currency || 'INR',
     // Left out (none) unless the creator is the new agent's direct parent, whatever the form still holds.
     ...(givesOpeningChips(values, creator) && values.openingChips != null && Number.isFinite(values.openingChips) && values.openingChips > 0 ? { openingChips: values.openingChips } : {}) }
 }
 /**
  * The updateAgent input. An agent editing one of its sub-agents may change the domains (within the
- * parent's) and the status only: the hierarchy level, the parent and the tally stay as they are, so
- * they are not sent at all.
+ * parent's) and the status only: the hierarchy level, the parent, the tally and Carry Forward Loss stay
+ * as they are, so they are not sent at all. Carry Forward Loss is sent for a COMMISSION agent only.
  */
-export function updateAgentInput(id: string, values: AgentEditorValues, options: { agentCaller?: boolean } = {}) {
+export interface AgentUpdateInput {
+  id: string; allowedDomains: string[]; status: string
+  parentAgentId?: string | null; levelIndex?: number | null; tallyEnabled?: boolean; tallyDomains?: string[]; carryForwardLoss?: boolean
+}
+export function updateAgentInput(id: string, values: AgentEditorValues, options: { agentCaller?: boolean } = {}): AgentUpdateInput {
   if (options.agentCaller) return { id, allowedDomains: values.allowedDomains, status: values.status.toUpperCase() }
   return { id, allowedDomains: values.allowedDomains, status: values.status.toUpperCase(), parentAgentId: values.parentAgentId || null,
-    levelIndex: values.levelIndex || null, tallyEnabled: tallyIsOn(values.tallyEnabled, values.tallyDomains), tallyDomains: values.tallyDomains }
+    levelIndex: values.levelIndex || null, tallyEnabled: tallyIsOn(values.tallyEnabled, values.tallyDomains), tallyDomains: values.tallyDomains,
+    ...(values.schemeType === 'COMMISSION' ? { carryForwardLoss: values.carryForwardLoss } : {}) }
 }
 /** A setCommissionConfig input (commissionRate) or a setSharingConfig input (shareRate), as a fraction. */
 export interface AgentRateInput { agentId: string; domain: string; effectiveFrom: string; commissionRate?: number; shareRate?: number }
