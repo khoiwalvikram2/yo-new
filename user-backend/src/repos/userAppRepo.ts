@@ -2942,6 +2942,8 @@ export async function getSportsEventDetail(eventId: string, tenant: string) {
               eq(sportsRunnersTable.status, 'active')
             )
           )
+          // Provider order (1 home, 2 away, 3 draw); without it rows come back in heap order, which ingest updates shuffle.
+          .orderBy(asc(sportsRunnersTable.sort), asc(sportsRunnersTable.selectionCode))
 
   const runnersByMarket = new Map<string, typeof runners>()
   for (const r of runners) {

@@ -1,5 +1,5 @@
 import { db } from '@src/db/client.js'
-import { desc, eq, and, gte, lte, sql, count, sum, or, isNull, isNotNull, inArray, max } from 'drizzle-orm'
+import { asc, desc, eq, and, gte, lte, sql, count, sum, or, isNull, isNotNull, inArray, max } from 'drizzle-orm'
 import { sportsTable } from '@shared/db/schema.js'
 import { sportsLeaguesTable, sportsEventsTable, sportsMarketsTable, sportsRunnersTable, sportsAutoRunsTable } from '@shared/db/schema.js'
 import { sportsBets } from '@shared/db/schema.js'
@@ -708,7 +708,9 @@ export async function getEventDetail(eventId: string, whitelabelId: string): Pro
       selectionCode: sportsRunnersTable.selectionCode,
     })
     .from(sportsRunnersTable)
-    .where(inArray(sportsRunnersTable.marketId, marketIds)) : []
+    .where(inArray(sportsRunnersTable.marketId, marketIds))
+    // Provider order (1 home, 2 away, 3 draw); without it rows come back in heap order, which ingest updates shuffle.
+    .orderBy(asc(sportsRunnersTable.sort), asc(sportsRunnersTable.selectionCode)) : []
 
   const runnersByMarket = new Map<string, Array<{ id: string; name: string; sortOrder: number; selectionCode?: string }>>()
   runners.forEach(r => {
