@@ -4,6 +4,30 @@ import { Lock, AlertCircle } from "lucide-react";
 import { memo, useState, useEffect, useRef } from "react";
 import { formatAmount } from "@/lib/currency";
 
+type LadderCell = { value: number; volume: number; isMain: boolean; isLoading?: boolean };
+
+const LADDER_DEPTH = 3;
+
+function pricedLevels(levels: unknown): Array<{ value: number; volume: number }> {
+  return (Array.isArray(levels) ? levels : [])
+    .map((level: any) => ({ value: Number(level?.price), volume: Math.round(Number(level?.size) || 0) }))
+    .filter((level) => Number.isFinite(level.value) && level.value > 0);
+}
+
+/** Best three back prices, shown worst..best (best next to the lay side); a missing level is a locked box on the outside. */
+export function backLadder(levels: unknown): LadderCell[] {
+  const best = pricedLevels(levels).sort((a, b) => b.value - a.value).slice(0, LADDER_DEPTH);
+  return Array.from({ length: LADDER_DEPTH }, (_, i) => best[i] ?? { value: 0, volume: 0 })
+    .reverse()
+    .map((cell, i) => ({ ...cell, isMain: i === LADDER_DEPTH - 1 }));
+}
+
+/** Best three lay prices, shown best..worst (best next to the back side); a missing level is a locked box on the outside. */
+export function layLadder(levels: unknown): LadderCell[] {
+  const best = pricedLevels(levels).sort((a, b) => a.value - b.value).slice(0, LADDER_DEPTH);
+  return Array.from({ length: LADDER_DEPTH }, (_, i) => ({ ...(best[i] ?? { value: 0, volume: 0 }), isMain: i === 0 }));
+}
+
 interface MatchOddsLayoutProps {
   market: Market;
   event: EventDetails;
@@ -140,29 +164,24 @@ function MatchOddsLayout({
         // But if loading > 10 seconds, show "No odds" message instead
         const isLoadingExchange = isExchangeMarket && hasNoExchangeOdds && !shouldShowNoOdds;
 
-        // Create back odds from API data
-        let backOdds = [];
-        if (availableToBack.length >= 3) {
-          const sortedBack = [...availableToBack].sort(
-            (a, b) => Number(a.price) - Number(b.price)
-          );
-          backOdds = [
-            { value: Number(sortedBack[0]?.price || 0), volume: Math.round(Number(sortedBack[0]?.size || 0)), isMain: false },
-            { value: Number(sortedBack[1]?.price || 0), volume: Math.round(Number(sortedBack[1]?.size || 0)), isMain: false },
-            { value: Number(sortedBack[2]?.price || 0), volume: Math.round(Number(sortedBack[2]?.size || 0)), isMain: true },
-          ];
-        } else if (availableToBack.length > 0) {
-          backOdds = availableToBack.map((item: any, index: number) => ({
-            value: Number(item.price || 0),
-            volume: Math.round(Number(item.size || 0)),
-            isMain: index === availableToBack.length - 1,
-          }));
+        // Back/lay from the feed ladder: always 3 columns a side, so a row never slides. A level the feed does not
+        // send has value 0, which OddsButton shows as a locked box (owner 2026-12-15).
+        let backOdds: LadderCell[] = [];
+        let layOdds: LadderCell[] = [];
+        if (!hasNoExchangeOdds) {
+          backOdds = backLadder(availableToBack);
+          layOdds = layLadder(availableToLay);
         } else if (isLoadingExchange) {
           // Show loading skeleton for exchange markets
           backOdds = [
             { value: 0, volume: 0, isMain: false, isLoading: true },
             { value: 0, volume: 0, isMain: false, isLoading: true },
             { value: 0, volume: 0, isMain: true, isLoading: true },
+          ];
+          layOdds = [
+            { value: 0, volume: 0, isMain: true, isLoading: true },
+            { value: 0, volume: 0, isMain: false, isLoading: true },
+            { value: 0, volume: 0, isMain: false, isLoading: true },
           ];
         } else {
           // Fallback to default odds only for non-exchange markets
@@ -171,34 +190,6 @@ function MatchOddsLayout({
             { value: Math.max(1.01, (base.back ?? 0) - 0.01), volume: Math.round((base.volume || 1000) * 0.85), isMain: false },
             { value: base.back ?? 0, volume: Math.round(base.volume || 1000), isMain: true },
           ];
-        }
-
-        // Create lay odds from API data
-        let layOdds = [];
-        if (availableToLay.length >= 3) {
-          const sortedLay = [...availableToLay].sort(
-            (a, b) => Number(a.price) - Number(b.price)
-          );
-          layOdds = [
-            { value: Number(sortedLay[0]?.price || 0), volume: Math.round(Number(sortedLay[0]?.size || 0)), isMain: true },
-            { value: Number(sortedLay[1]?.price || 0), volume: Math.round(Number(sortedLay[1]?.size || 0)), isMain: false },
-            { value: Number(sortedLay[2]?.price || 0), volume: Math.round(Number(sortedLay[2]?.size || 0)), isMain: false },
-          ];
-        } else if (availableToLay.length > 0) {
-          layOdds = availableToLay.map((item: any, index: number) => ({
-            value: Number(item.price || 0),
-            volume: Math.round(Number(item.size || 0)),
-            isMain: index === 0,
-          }));
-        } else if (isLoadingExchange) {
-          // Show loading skeleton for exchange markets
-          layOdds = [
-            { value: 0, volume: 0, isMain: true, isLoading: true },
-            { value: 0, volume: 0, isMain: false, isLoading: true },
-            { value: 0, volume: 0, isMain: false, isLoading: true },
-          ];
-        } else {
-          // Fallback to default odds only for non-exchange markets
           layOdds = [
             { value: base.lay ?? 0, volume: Math.round(base.volume || 1000), isMain: true },
             { value: (base.lay ?? 0) + 0.01, volume: Math.round((base.volume || 1000) * 0.7), isMain: false },
