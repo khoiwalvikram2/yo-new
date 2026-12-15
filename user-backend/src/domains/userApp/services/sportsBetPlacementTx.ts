@@ -1,8 +1,8 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 
 const eqL = eq as any
 const andL = and as any
-import { sportsBets, wallets } from '@shared/db/schema.js'
+import { sportsBets, sportsEventsTable, wallets } from '@shared/db/schema.js'
 
 const sportsBetsT = sportsBets as any
 const walletsT = wallets as any
@@ -107,6 +107,23 @@ export type PlacementTxResultRow = {
 }
 
 /**
+ * Lock the bets' events FOR SHARE until commit and require them active. The admin-backend event auto-close takes
+ * the event row FOR UPDATE and then looks for open bets: it waits for this bet, or this read waits for the close
+ * and sees the event inactive. Without it a bet could land on an event closed a moment earlier.
+ */
+export async function lockActiveEventsInTx(tx: any, eventIds: string[]): Promise<void> {
+  const ids = [...new Set(eventIds.filter(Boolean))]
+  if (ids.length === 0) return
+  const rows: Array<{ id: string; status: string }> = await tx
+    .select({ id: sportsEventsTable.id, status: sportsEventsTable.status })
+    .from(sportsEventsTable)
+    .where(inArray(sportsEventsTable.id, ids))
+    .for('share')
+  const active = new Set(rows.filter((row) => row.status === 'active').map((row) => String(row.id)))
+  if (ids.some((id) => !active.has(id))) throw new Error('Event is not active')
+}
+
+/**
  * Insert matched sports_bets rows, recalc exposure inside tx, optional wallet ledger line for exposure delta.
  * Shared by GraphQL placeSportsBetForUser and bet-tool (excludeFromAdminRunning).
  */
@@ -139,6 +156,8 @@ export async function insertSportsBetsAndRecalcExposureLedgerInTx(
     location = null,
     country = null,
   } = args
+
+  await lockActiveEventsInTx(tx, validatedLegs.map((leg) => leg.eventId))
 
   const inserted: Array<{ row: Record<string, unknown>; leg: SportsPlacementValidatedLeg }> = []
   for (const leg of validatedLegs) {

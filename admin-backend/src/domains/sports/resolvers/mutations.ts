@@ -697,6 +697,13 @@ export const sportsMutationResolvers = {
       } catch (reversalError: any) {
       }
 
+      // Reopened bets need an active event to be declared or auto-settled again (the auto-close worker may have
+      // closed it after it finished). No-op when the event is active or no bet was reopened.
+      try {
+        const { reopenEventWithOpenBets } = await import('@src/repos/sports/sportsEventAutoCloseRepo.js')
+        await reopenEventWithOpenBets(String(resultBefore.eventId), String(resultCtx.actorId))
+      } catch {}
+
       try {
         await recordAuditDb({
           tenant: resultCtx.whitelabelId as any,

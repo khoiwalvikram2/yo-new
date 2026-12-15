@@ -39,6 +39,7 @@ import { startLosingBonusScheduler } from '@src/services/losingBonusScheduler.js
 import { startCasinoStuckRoundScheduler } from '@src/services/casinoStuckRoundScheduler.js'
 import { startBonusExpiryScheduler } from '@src/services/bonusExpiryScheduler.js'
 import { startSportsAutoResultsWorker } from '@src/services/sports/sportsAutoResultsWorker.js'
+import { startSportsEventAutoCloseWorker, stopSportsEventAutoCloseWorker } from '@src/services/sports/sportsEventAutoCloseWorker.js'
 import { startCrmSlaScheduler } from '@src/services/crmSlaScheduler.js'
 import { startVipTierRefreshScheduler } from '@src/services/vipTierRefreshScheduler.js'
 import { registerAdminSupportChat } from '@src/routes/supportChat.js'
@@ -363,6 +364,14 @@ const start = async () => {
   } catch (err) {
     app.log.error({ err }, 'Failed to start sports auto-result worker')
   }
+  try {
+    // Every 2 min (advisory lock): a finished match with no open bets is set inactive, so the player sites drop it.
+    // SPORTS_EVENT_AUTO_CLOSE_ENABLED=false keeps it from starting.
+    startSportsEventAutoCloseWorker((data, message) => app.log.info(data, message))
+    app.log.info(process.env.SPORTS_EVENT_AUTO_CLOSE_ENABLED === 'false' ? 'Sports event auto-close worker off (SPORTS_EVENT_AUTO_CLOSE_ENABLED=false)' : 'Sports event auto-close worker started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start sports event auto-close worker')
+  }
   // start demo sports aggregator publishing to Redis topics
   if (String(process.env.SPORTS_AGGREGATOR_DEMO || 'false') === 'true') {
     try { 
@@ -389,6 +398,7 @@ process.on('SIGINT', async () => {
   try {
     const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
     stopSportsAutoResultsWorker();
+    stopSportsEventAutoCloseWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();
@@ -419,6 +429,7 @@ process.on('SIGTERM', async () => {
   try {
     const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
     stopSportsAutoResultsWorker();
+    stopSportsEventAutoCloseWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();
