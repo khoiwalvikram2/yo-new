@@ -1,6 +1,6 @@
 import { getSportsAdapters } from '@src/adapters/sportsRegistry.js'
 import { completeAutoRun, createAutoRun, getSportById, upsertEvent, upsertLeague, upsertMarket, upsertRunner } from '@src/repos/sports/sportsRepo.js'
-import { markAutoConfigFailure, markAutoConfigRunning, markAutoConfigSuccess } from '@src/repos/sports/sportsAutoConfigRepo.js'
+import { markAutoConfigFailure, markAutoConfigRunning, markAutoConfigSuccess, providerLeagueCodes } from '@src/repos/sports/sportsAutoConfigRepo.js'
 import type { AutoIngestionDeps } from './autoIngestion.js'
 
 /** One feed request may take this long; a hung gateway must not hold the scheduled worker forever. */
@@ -20,6 +20,7 @@ export function createAutoIngestionDeps(): AutoIngestionDeps {
   return {
     now: Date.now,
     getSportCode: async (sportId) => String((await getSportById(sportId))?.sportCode ?? ''),
+    resolveLeagueCodes: (values) => providerLeagueCodes(values),
     listLeagues: (sportCode) => withTimeout(adapter.listLeagues({ sportCode }), 'leagues'),
     listEvents: (leagueId) => withTimeout(adapter.listEvents({ leagueId }), 'events'),
     listMarkets: (eventId) => withTimeout(adapter.listMarkets({ eventId }), 'markets'),

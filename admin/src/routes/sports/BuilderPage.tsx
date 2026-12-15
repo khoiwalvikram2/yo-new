@@ -3,7 +3,6 @@ import { useMemo, useState, useEffect, useRef, useCallback, Suspense, lazy } fro
 import { useApolloClient, useQuery, useMutation } from "@apollo/client";
 import {
   LIST_SPORTS,
-  LIST_LEAGUES,
   LIST_PROVIDER_LEAGUES,
   LIST_PROVIDER_EVENTS,
   PERSIST_SELECTIONS,
@@ -146,28 +145,33 @@ function SportsBuilderPageContent() {
     return map;
   }, [sportIdByKey]);
 
+  // Auto leagues come from the sports feed with its league code as the value, the code the auto run reads events by
+  // (owner 2026-12-15). The platform's own leagues listed only sports already added, and their DB id found no events.
   const ensureLeaguesOptionsForSport = useCallback(async (sportKey: string) => {
     if (leaguesOptionsBySport[sportKey]) return;
-    const sportId = sportIdByKey[sportKey];
-    if (!sportId) return;
+    const sportCode = sportCodeByKey[sportKey];
+    if (!sportIdByKey[sportKey] || !sportCode) return;
     setLeaguesLoadingBySportAuto((prev) => ({ ...prev, [sportKey]: true }));
     try {
       const res = await apollo.query({
-        query: LIST_LEAGUES,
-        variables: { sportId },
+        query: LIST_PROVIDER_LEAGUES,
+        variables: { sportCode },
       });
-      const items = (res?.data?.leagues ?? []) as Array<{
+      const items = (res?.data?.providerLeagues ?? []) as Array<{
         id: string;
         name: string;
       }>;
+      const seen = new Set<string>();
       setLeaguesOptionsBySport((prev) => ({
         ...prev,
-        [sportKey]: items.map((i) => ({ label: i.name, value: i.id })),
+        [sportKey]: items
+          .filter((i) => i.id && !seen.has(i.id) && seen.add(i.id))
+          .map((i) => ({ label: i.name || i.id, value: i.id })),
       }));
     } finally {
       setLeaguesLoadingBySportAuto((prev) => ({ ...prev, [sportKey]: false }));
     }
-  }, [apollo, leaguesOptionsBySport, sportIdByKey]);
+  }, [apollo, leaguesOptionsBySport, sportIdByKey, sportCodeByKey]);
 
   // Pre-fill Auto maps from saved configs
   useEffect(() => {

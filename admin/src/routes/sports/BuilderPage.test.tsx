@@ -126,6 +126,17 @@ test('auto editor All leagues switch saves and runs with every league; off with 
   assert.equal((within(configure).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled, true)
   assert.equal((within(configure).getByRole('button', { name: 'Run Now' }) as HTMLButtonElement).disabled, true)
 })
+test('auto league choices come from the sports feed, so a sport with no saved league still lists its leagues', async () => {
+  page(); await auto(); const configure = screen.getByRole('region', { name: 'Configure Auto Ingestion' })
+  fireEvent.click(within(configure).getByRole('checkbox', { name: 'Football' }))
+  fireEvent.click(await screen.findByRole('switch', { name: 'All leagues for Football' }))
+  const leagues = await screen.findByRole('combobox', { name: 'Leagues for Football' }); fireEvent.focus(leagues); fireEvent.click(leagues)
+  fireEvent.click(await screen.findByRole('option', { name: 'Premier League' }))
+  assert.ok(calls.some(call => call.name === 'ProviderLeagues' && call.variables.sportCode === '1'))
+  assert.equal(calls.some(call => call.name === 'ListLeagues'), false)
+  await act(async () => { fireEvent.click(within(configure).getByRole('button', { name: 'Save' })) })
+  await waitFor(() => assert.deepEqual(calls.find(call => call.name === 'UpsertAutoConfig')?.variables, { sportId: 'sport-football', leagueCodes: ['provider-epl'], frequencyHours: 6, active: false }))
+})
 test('saved table names a config without chosen leagues All leagues', async () => {
   page(); await auto(); const table = screen.getByRole('table', { name: 'Saved auto configurations' })
   const [, cricket, football] = within(table).getAllByRole('row')

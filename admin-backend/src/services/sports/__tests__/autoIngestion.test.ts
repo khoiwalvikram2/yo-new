@@ -69,13 +69,14 @@ const bookmaker = (id: string) => ({
 })
 const other = (id: string) => ({ marketId: `ou-${id}`, marketName: 'Over/Under 2.5', runners: [] })
 
-function fakeDeps(feed: Feed, sportCode = '4') {
+function fakeDeps(feed: Feed, sportCode = '4', dbLeagueIds: Record<string, string> = {}) {
   const calls = { listLeagues: [] as string[], listEvents: [] as string[], listMarkets: [] as string[] }
   const saved = { leagues: [] as any[], events: [] as any[], markets: [] as any[], runners: [] as any[] }
   const runs: Array<{ runId: string; whitelabelId: string; sportId: string; summary?: AutoRunSummary }> = []
   const deps: AutoIngestionDeps = {
     now: () => NOW,
     getSportCode: async () => sportCode,
+    resolveLeagueCodes: async (values) => [...new Set(values.map((value) => dbLeagueIds[value] ?? value))],
     listLeagues: async (code) => {
       calls.listLeagues.push(code)
       if (feed.leagues instanceof Error) throw feed.leagues
@@ -158,6 +159,18 @@ describe('runAutoIngestion', () => {
     assert.deepEqual(saved.events.map((event) => event.eventCode), ['E3'])
     assert.equal(saved.leagues[0].name, 'Ranji Trophy')
     assert.equal(result.outsideWindowCount, 1)
+  })
+
+  it('a league saved by its DB id (older configs) is read by its provider code', async () => {
+    const { deps, calls, saved } = fakeDeps({
+      leagues: [{ id: 'L2', name: 'Ranji Trophy' }],
+      events: { L2: [{ id: 'E3', name: 'E v F', openDate: TOMORROW }] },
+      markets: { E3: [matchOdds('E3')] },
+    }, '4', { '611747ee-85d6-4f3d-ad73-900c834d96f1': 'L2' })
+    const result = await runAutoIngestion(deps, { whitelabelId: 'wl', sportId: 'sport-cricket', leagueCodes: ['611747ee-85d6-4f3d-ad73-900c834d96f1', 'L2'] })
+    assert.deepEqual(calls.listEvents, ['L2'])
+    assert.deepEqual(saved.leagues.map((league) => [league.leagueCode, league.name]), [['L2', 'Ranji Trophy']])
+    assert.equal(result.eventsUpserted, 1)
   })
 
   it('a chosen league keeps its code as name when the league list cannot be read', async () => {

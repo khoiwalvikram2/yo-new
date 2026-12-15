@@ -70,6 +70,11 @@ export type AutoRunSummary = {
 export interface AutoIngestionDeps {
   now: () => number
   getSportCode: (sportId: string) => Promise<string>
+  /**
+   * The provider league codes for a config's saved leagues. Before 2026-12-15 the Auto tab saved the DB league id
+   * (sports_leagues.id), which the feed does not know (it answers []); those are turned into their league_code.
+   */
+  resolveLeagueCodes: (values: string[]) => Promise<string[]>
   listLeagues: (sportCode: string) => Promise<any[]>
   listEvents: (leagueCode: string) => Promise<any[]>
   listMarkets: (eventCode: string) => Promise<any[]>
@@ -110,7 +115,7 @@ export async function runAutoIngestion(
   const { whitelabelId, sportId } = input
   const nowMs = deps.now()
   const [today, tomorrow] = autoIngestWindowDays(nowMs)
-  const chosen = [...new Set((input.leagueCodes ?? []).map((code) => String(code).trim()).filter(Boolean))]
+  const saved = [...new Set((input.leagueCodes ?? []).map((code) => String(code).trim()).filter(Boolean))]
   const runId = await deps.startRun(whitelabelId, sportId)
 
   const upsertedLeagues = new Set<string>()
@@ -124,6 +129,9 @@ export async function runAutoIngestion(
   let failure: string | null = null
 
   try {
+    const chosen = saved.length
+      ? [...new Set((await deps.resolveLeagueCodes(saved)).map((code) => String(code ?? '').trim()).filter(Boolean))]
+      : []
     const sportCode = String((await deps.getSportCode(sportId)) ?? '').trim()
     let leagueNames: Record<string, string> = {}
     let leagueCodes = chosen
