@@ -2,7 +2,7 @@
  * A catalogue upsert never re-activates a suspended row (SPO-GLOBAL-STATUS, Option A: catalogue status is platform
  * data). upsertLeague, upsertEvent and upsertMarket set status = 'active' on every EXISTING row they touched, and none
  * of their callers passes a status: any brand's Sports Builder save (persistSportsSelections), runAutoSportsIngestion
- * and the scheduled autoSportsQueue. So a league, event or market the platform had suspended, or an event the
+ * and the scheduled auto-ingest worker. So a league, event or market the platform had suspended, or an event the
  * declare form's "Disable event after result" had switched off, came back on with the next save or ingest.
  *
  * Requires DATABASE_URL. Builds a vfyog sport with an inactive league > event > market, upserts them the way those

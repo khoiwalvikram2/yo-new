@@ -69,7 +69,7 @@ export async function getSportById(id: string) {
 /**
  * The status an upsert writes on an EXISTING catalogue row: only one the caller passes explicitly. Catalogue status is
  * platform data (SPO-GLOBAL-STATUS, Option A), and none of the upserts' callers passes one: any brand's Sports Builder
- * save (persistSportsSelections), runAutoSportsIngestion and the scheduled autoSportsQueue. Writing 'active' here
+ * save (persistSportsSelections), runAutoSportsIngestion and the scheduled auto-ingest worker. Writing 'active' here
  * re-activated every row a platform admin had suspended, and every event the declare form's "Disable event after
  * result" had switched off, on the next save or ingest that included it. New rows still start 'active'.
  */

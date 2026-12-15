@@ -27,7 +27,7 @@ import { pool } from '@src/db/client.js'
 import { getEnv } from '@src/config/env.js'
 import { queryDepthLimit } from '@src/graphql/depth.js'
 import { createLoaders } from '@src/graphql/loaders.js'
-import { startAutoSportsQueue } from '@src/services/autoSportsQueue.js'
+import { startSportsAutoIngestWorker, stopSportsAutoIngestWorker } from '@src/services/sports/autoIngestionWorker.js'
 import { startSportsAggregator } from '@src/services/sportsAggregator.js'
 import { ensureTodayWorliInstancesForActiveMatkas } from '@src/domains/matka-worli/services/BootstrapService.js'
 import { initializeSchedulers } from '@src/services/resultSchedulerService.js'
@@ -296,8 +296,14 @@ const start = async () => {
     return
   }
 
-  // start background queue for auto sports ingestion (pg-boss)
-  await startAutoSportsQueue()
+  try {
+    // Every 5 min (advisory lock): due Sports Builder → Auto configs add the matches that start today or tomorrow (IST).
+    // SPORTS_AUTO_INGEST_ENABLED=false keeps it from starting.
+    startSportsAutoIngestWorker((data, message) => app.log.info(data, message))
+    app.log.info(process.env.SPORTS_AUTO_INGEST_ENABLED === 'false' ? 'Sports auto-ingest worker off (SPORTS_AUTO_INGEST_ENABLED=false)' : 'Sports auto-ingest worker started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start sports auto-ingest worker')
+  }
   // start snapshot generation queue and scheduler (queue must start first so scheduler can reuse it)
   try {
     await startSnapshotQueue()
@@ -399,6 +405,7 @@ process.on('SIGINT', async () => {
     const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
     stopSportsAutoResultsWorker();
     stopSportsEventAutoCloseWorker();
+    stopSportsAutoIngestWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();
@@ -430,6 +437,7 @@ process.on('SIGTERM', async () => {
     const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
     stopSportsAutoResultsWorker();
     stopSportsEventAutoCloseWorker();
+    stopSportsAutoIngestWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();

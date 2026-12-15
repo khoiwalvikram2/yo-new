@@ -35,6 +35,7 @@
     "run:losing-bonus-real": "tsx scripts/createLosingBonusRealAward.ts",
     "check:bets": "tsx scripts/checkBets.ts",
     "check:event-auto-close": "tsx scripts/checkEventAutoClose.ts",
+    "check:auto-ingest": "tsx scripts/checkAutoIngest.ts",
     "void:casino-bets": "tsx scripts/voidCasinoBetsRefund.ts",
     "settle:casino-bets": "tsx scripts/settleCasinoBetsManual.ts",
     "verify:stuck-rounds": "tsx scripts/verifyStuckRoundDetector.ts",

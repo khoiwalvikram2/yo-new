@@ -5,7 +5,8 @@ import { db } from '@src/db/client.js'
 import { and, eq, inArray } from 'drizzle-orm'
 import { upsertSports, setSportStatus, upsertLeague, upsertEvent, upsertMarket, upsertRunner, deleteAutoRuns } from '@src/repos/sports/sportsRepo.js'
 import { recordAuditDb } from '@src/repos/audit/auditRepo.js'
-import { scheduleAutoConfig } from '@src/services/autoSportsQueue.js'
+import { runAutoIngestion } from '@src/services/sports/autoIngestion.js'
+import { createAutoIngestionDeps } from '@src/services/sports/autoIngestionDeps.js'
 import { upsertSportSettings, sportSettingsAfterUpsert } from '@src/repos/sports/sportsSettingsRepo.js'
 import { sportsLimitsProblem } from '@src/domains/sports/settingsLimits.js'
 import { upsertLeagueSettingsRepo } from '@src/repos/sports/leagueSettingsRepo.js'
@@ -206,8 +207,7 @@ export const sportsMutationResolvers = {
       await db.update(sportsAutoConfigsTable)
         .set({ leagueCodes: (args.leagueCodes ?? null) as any, frequencyHours: Number(args.frequencyHours ?? 6), active: args.active ?? true, updatedAt: new Date() })
         .where(eq(sportsAutoConfigsTable.id, existing[0].id))
-      // re-schedule next run
-      await scheduleAutoConfig(wl, String(args.sportId))
+      // The auto-ingest worker (autoIngestionWorker.ts) picks up the saved config within 5 minutes.
       try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'upsertAutoSportsConfig', resourceType: 'autoConfig', resourceId: String(args.sportId), before: { id: existing[0].id, leagueCodes: existing[0].leagueCodes, frequencyHours: existing[0].frequencyHours, active: existing[0].active }, after: { leagueCodes: args.leagueCodes ?? null, frequencyHours: Number(args.frequencyHours ?? 6), active: args.active ?? true } }) } catch {}
       return { success: true, message: 'Auto config updated' }
     }
@@ -218,124 +218,15 @@ export const sportsMutationResolvers = {
       frequencyHours: Number(args.frequencyHours ?? 6),
       active: args.active ?? true,
     })
-    await scheduleAutoConfig(wl, String(args.sportId))
     try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'createAutoSportsConfig', resourceType: 'autoConfig', resourceId: String(args.sportId), before: null, after: { leagueCodes: args.leagueCodes ?? null, frequencyHours: Number(args.frequencyHours ?? 6), active: args.active ?? true } }) } catch {}
     return { success: true, message: 'Auto config created' }
   },
   runAutoSportsIngestion: async (_: any, args: any, ctx: any) => {
-    // Fetch events for provided leagues; ingest Match Odds and Bookmaker markets (see ingestMarketAllowlist)
+    // Adds the matches that start today or tomorrow (IST) in the chosen leagues, or in every league when none is
+    // chosen; Match Odds and Bookmaker markets only. The scheduled worker runs the same function (autoIngestion.ts).
     const wl = ctx?.whitelabel?.id as string
-    const [adapter] = getSportsAdapters('SportsProviderA')
-    let leaguesUpserted = 0
-    let eventsUpserted = 0
-    let marketsUpserted = 0
-    let runnersUpserted = 0
-    let skippedMarkets = 0
-    const skippedEvents: Array<{ leagueCode: string; leagueName: string; eventCode: string; eventName: string; reason: string }> = []
-    const inputLeagueCodes = (args.leagueCodes ?? []) as string[]
     const sportId = String(args.sportId)
-    const { getSportById, upsertLeague, upsertEvent, upsertMarket, upsertRunner, createAutoRun, completeAutoRun } = await import('@src/repos/sports/sportsRepo.js')
-    const runId = await createAutoRun({ whitelabelId: wl, sportId })
-
-    // Resolve provider sportCode to map league names
-    const sport = await getSportById(sportId)
-    const sportCode = String(sport?.sportCode ?? '')
-    let leagueNameByCode: Record<string, string> = {}
-    if (sportCode) {
-      const leagues = await adapter.listLeagues({ sportCode })
-      leagueNameByCode = Object.fromEntries((leagues || []).map((it: any) => [String(it?.competition?.id ?? ''), String(it?.competition?.name ?? '')]))
-    }
-
-    for (const leagueCode of inputLeagueCodes) {
-      const events = await adapter.listEvents({ leagueId: String(leagueCode) })
-      const leagueName = leagueNameByCode[String(leagueCode)] || String(leagueCode)
-      const leagueKey = slugify(leagueName)
-      for (const e of (events || [])) {
-        const eventCode = String(e?.event?.id ?? '')
-        const eventName = String(e?.event?.name ?? '')
-        const startTime = e?.event?.openDate ? new Date(e.event.openDate).toISOString() : null
-        const markets = await adapter.listMarkets({ eventId: eventCode })
-        if (!eventHasAnyAllowedProviderMarket(markets as any[])) {
-          skippedEvents.push({ leagueCode: String(leagueCode), leagueName, eventCode, eventName, reason: NO_ALLOWED_MARKETS_REASON })
-          continue
-        }
-
-        const dbLeagueId = await upsertLeague({
-          sportId,
-          leagueCode: String(leagueCode),
-          key: leagueKey,
-          name: leagueName,
-        })
-        leaguesUpserted++
-
-        const dbEventId = await upsertEvent({
-          leagueId: dbLeagueId,
-          eventCode,
-          key: slugify(eventName),
-          name: eventName,
-          startTime: startTime ?? null,
-        })
-        eventsUpserted++
-
-        for (const m of (markets || [])) {
-          // Match Odds and Bookmaker markets are stored (each as its own type); everything else is skipped.
-          const marketType = ingestMarketType(m)
-          if (!marketType) {
-            skippedMarkets++
-            continue
-          }
-          const marketId = await upsertMarket({
-            eventId: dbEventId,
-            marketCode: String(m?.marketId ?? ''),
-            name: String(m?.marketName ?? 'Market'),
-            type: marketType,
-          })
-          if (!marketId) {
-            skippedMarkets++
-            continue
-          }
-          marketsUpserted++
-          for (const r of (m?.runners || [])) {
-            await upsertRunner({
-              marketId,
-              selectionCode: String(r?.selectionId ?? ''),
-              name: String(r?.runnerName ?? 'Runner'),
-              sort: Number(r?.sortPriority ?? 999),
-            })
-            runnersUpserted++
-          }
-        }
-      }
-    }
-    try {
-      await db.update(sportsAutoConfigsTable)
-        .set({ lastRunAt: new Date(), lastRunStatus: 'success', updatedAt: new Date() })
-        .where(and(eq(sportsAutoConfigsTable.whitelabelId, wl), eq(sportsAutoConfigsTable.sportId, sportId)))
-      await scheduleAutoConfig(wl, sportId)
-    } catch {}
-    await completeAutoRun({
-      runId,
-      status: 'success',
-      leaguesAdded: leaguesUpserted,
-      eventsAdded: eventsUpserted,
-      marketsAdded: marketsUpserted,
-      runnersAdded: runnersUpserted,
-      skippedEventsCount: skippedEvents.length,
-      skippedEvents,
-    })
-    const runEvSkip = skippedEvents.length > 0 ? `. ${skippedEvents.length} events skipped (no Match Odds market)` : ''
-    const runMarketSkip = skippedMarkets > 0 ? `. ${skippedMarkets} markets skipped (not in allowlist)` : ''
-    const resultRun = { 
-      success: true, 
-      message: `Auto ingestion completed: ${leaguesUpserted} leagues, ${eventsUpserted} events, ${marketsUpserted} markets, and ${runnersUpserted} runners added${runEvSkip}${runMarketSkip}.`,
-      leaguesUpserted, 
-      eventsUpserted, 
-      marketsUpserted, 
-      runnersUpserted, 
-      skippedEventsCount: skippedEvents.length, 
-      skippedEvents,
-      skippedMarketsCount: skippedMarkets,
-    }
+    const resultRun = await runAutoIngestion(createAutoIngestionDeps(), { whitelabelId: wl, sportId, leagueCodes: (args.leagueCodes ?? []) as string[] })
     try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'runAutoSportsIngestion', resourceType: 'autoRun', resourceId: String(sportId), before: null, after: resultRun }) } catch {}
     return resultRun
   },
@@ -343,7 +234,7 @@ export const sportsMutationResolvers = {
     const wl = ctx?.whitelabel?.id as string
     await db.delete(sportsAutoConfigsTable)
       .where(and(eq(sportsAutoConfigsTable.whitelabelId, wl), eq(sportsAutoConfigsTable.sportId, String(args.sportId))))
-    // Note: existing scheduled job (if any) will noop since row is gone; next schedule won't happen
+    // The auto-ingest worker reads saved configs on every tick, so a deleted config simply stops running.
     try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'deleteAutoSportsConfig', resourceType: 'autoConfig', resourceId: String(args.sportId), before: null, after: null }) } catch {}
     return { success: true, message: 'Auto config deleted' }
   },

@@ -43,6 +43,7 @@ import { sportsBets as sportsBetsTable } from "@shared/db/schema.js";
 import { inAgentPlayers, agentPlayerIdsSubquery } from "@src/repos/reporting/agentPlayerScope.js";
 
 import { sportsResultReadScope } from '@src/domains/sports/services/resultReadScope.js';
+import { nextAutoRunAt } from '@src/services/sports/autoIngestion.js';
 
 interface AgentEventTotals {
   matchedVolume: number;
@@ -657,12 +658,7 @@ export const sportsQueryResolvers = {
       active: Boolean(r.active ?? false),
       lastRunAt: r?.lastRunAt ? r.lastRunAt.toISOString() : null,
       lastRunStatus: r?.lastRunStatus ?? "never",
-      nextRunAt:
-        r?.lastRunAt && r?.frequencyHours
-          ? new Date(
-              r.lastRunAt.getTime() + Number(r.frequencyHours) * 3600 * 1000
-            ).toISOString()
-        : null,
+      nextRunAt: nextAutoRunAt(r)?.toISOString() ?? null,
       updatedAt:
         (r.updatedAt ?? r.createdAt)?.toISOString?.() ??
         new Date().toISOString(),
@@ -689,12 +685,7 @@ export const sportsQueryResolvers = {
       active: Boolean(r.active ?? false),
       lastRunAt: r?.lastRunAt ? r.lastRunAt.toISOString() : null,
       lastRunStatus: r?.lastRunStatus ?? "never",
-      nextRunAt:
-        r?.lastRunAt && r?.frequencyHours
-          ? new Date(
-              r.lastRunAt.getTime() + Number(r.frequencyHours) * 3600 * 1000
-            ).toISOString()
-        : null,
+      nextRunAt: nextAutoRunAt(r)?.toISOString() ?? null,
       updatedAt:
         (r.updatedAt ?? r.createdAt)?.toISOString?.() ??
         new Date().toISOString(),
