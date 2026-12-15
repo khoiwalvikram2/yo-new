@@ -43,6 +43,7 @@ import {
 } from '../../../repos/userAppRepo.js'
 import { ensureWallet } from '../../../repos/userRepo.js'
 import { getOrCreateMyReferralLink } from '../../../repos/referralRepo.js'
+import { marketOddsSnapshots } from '../services/marketOddsSnapshot.js'
 import { CREDIT_PLAYER_REFERRAL_MESSAGE, isCreditPlayerUser } from '../services/playerCreditState.js'
 import { AgentBettingBlockedError } from '../services/agentBettingGate.js'
 import { CasinoGameAccessError } from '../../casino/casinoGameAccess.js'
@@ -648,6 +649,12 @@ export const userAppQueryResolvers = {
     const data = await getSportsEventDetail(args.eventId, ctx.auth.requestTenant)
     if (!data) return { meta: { code: 404, message: 'Event not found' }, data: null }
     return { meta: metaOk(), data }
+  },
+  // Public like sportsList: the match lists poll it for markets the odds socket does not push (marketOddsSnapshot.ts).
+  marketOddsSnapshot: async (_: unknown, args: { marketCodes?: unknown }, ctx: ResolverContext) => {
+    const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
+    if (!flags.sportsEnabled) return { meta: metaOk(), data: [] }
+    return { meta: metaOk(), data: await marketOddsSnapshots.get(args.marketCodes) }
   },
   sportsBookmarks: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }

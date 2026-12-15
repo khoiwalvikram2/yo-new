@@ -1189,6 +1189,17 @@ export async function getSportsList() {
   )
 }
 
+/** Match-odds snapshots for markets the odds socket does not push (marketOddsPoller). */
+export async function getMarketOddsSnapshot(marketCodes: string[]) {
+  return mapResponse<Array<Record<string, any> & { marketId: string }>>(
+    graphqlRequest(
+      `query MarketOddsSnapshot($marketCodes: [String!]!) { marketOddsSnapshot(marketCodes: $marketCodes) { meta { code message } data } }`,
+      { marketCodes }
+    ),
+    'marketOddsSnapshot'
+  )
+}
+
 export async function getUserData() {
   // Alias to userDetail for compatibility
   const res = await getUserDetail()

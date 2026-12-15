@@ -20,6 +20,7 @@ import { adaptIbfEventToUi, adaptSportsEventDetailToUi, findEventByDetails, useB
 import { getAllSportsData, getFancyOdds, getSportsEventDetails } from '@/lib/api/user'
 import { useOpenBets } from '@/hooks/useOpenBets'
 import { useOddsSocket } from '@/lib/hooks/useOddsSocket'
+import { useMarketSnapshotOdds } from '@/lib/hooks/useMarketSnapshotOdds'
 import { useAuth } from '@/lib/auth'
 import { usePageSEO } from '../hooks/usePageSEO'
 import ModalSurface from '../components/modals/ModalSurface'
@@ -590,7 +591,14 @@ export default function SportsEventPage() {
     return Array.from(new Set(codes))
   }, [marketsVisible, expandedMarkets])
 
-  const liveMapRaw = useOddsSocket(marketCodesForLive, fancyEventKey ? { eventId: fancyEventKey } : undefined)
+  const liveMapSocket = useOddsSocket(marketCodesForLive, fancyEventKey ? { eventId: fancyEventKey } : undefined)
+  // The socket only carries the relay's (cric01's) markets; exchange markets are also polled from the backend
+  // snapshot. Bookmaker and fancy stay socket-only: the snapshot path answers a bookmaker code with a SUSPENDED placeholder.
+  const snapshotCodes = useMemo(() => {
+    const socketOnly = new Set(marketsVisible.filter(m => m.type === 'bookmaker' || m.type === 'fancy').map(m => String((m as any).marketCode ?? '')))
+    return marketCodesForLive.filter(code => !socketOnly.has(code))
+  }, [marketCodesForLive, marketsVisible])
+  const liveMapRaw = useMarketSnapshotOdds(liveMapSocket, snapshotCodes, status === 'live')
 
   // Time-based throttle (100ms) and reference equality for change detection to avoid heavy JSON.stringify
   const liveMapPendingRef = useRef<Record<string, any>>({})

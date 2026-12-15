@@ -663,6 +663,12 @@ type SportsEventDetailResponse {
   data: SportsEventDetailData
 }
 
+# One feed market each, as the odds socket sends it: marketId, status, inplay, runners[].ex.availableToBack/Lay.
+type MarketOddsSnapshotResponse {
+  meta: ApiMeta!
+  data: [JSON!]!
+}
+
 # VIP Types
 type VIPTier {
   id: ID!
@@ -815,6 +821,8 @@ extend type Query {
   sportsBookmarks: SportsBookmarksResponse!
   recentSports: SportsBookmarksResponse!
   sportsEventDetail(eventId: ID!): SportsEventDetailResponse!
+  # Match-odds snapshots from the feed gateway (display read) for list rows the odds socket does not push. At most 60 codes.
+  marketOddsSnapshot(marketCodes: [String!]!): MarketOddsSnapshotResponse!
   vipStatus: VIPResponse!
   vipTiers: VIPTiersResponse!
   userBets(eventId: ID, marketIds: [ID!], openOnly: Boolean): UserBetsResponse!

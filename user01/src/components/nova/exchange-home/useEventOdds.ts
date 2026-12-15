@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { EventItem } from '@/types'
 import { useOddsSocket } from '@/lib/hooks/useOddsSocket'
+import { marketOddsPoller } from '@/lib/marketOddsFeed'
 import { readMarket, type MarketBadge, type PricePair, type Ways } from './exchangeShared'
 
 /** Socket market payloads say in-play explicitly; the DB list does not, so the socket is the live signal. */
@@ -10,8 +11,10 @@ function isInPlay(payload: any) {
 }
 
 /**
- * Match-odds prices for one event from the odds socket, plus which market families answered.
- * Events that are not in play take a single snapshot; once a payload reports in-play the
+ * Match-odds prices for one event, plus which market families answered.
+ * The odds socket only carries the markets the relay knows (cric01's), so every row also polls the backend's
+ * snapshot (marketOddsPoller); whichever answered last is shown, and the poller backs off while the socket pushes.
+ * Events that are not in play take a single socket snapshot and a slow poll; once a payload reports in-play the
  * subscription switches to continuous updates. Racing (ways 0) has no head-to-head market.
  */
 export function useEventOdds(event: EventItem, ways: Ways) {
@@ -21,22 +24,34 @@ export function useEventOdds(event: EventItem, ways: Ways) {
   const [inPlay, setInPlay] = useState(false)
   const live = Boolean(event.isLive) || inPlay
   const oddsMap = useOddsSocket(marketCode ? [marketCode] : [], { once: !live, eventId: channelEventId })
+  const socketMarket = marketCode ? oddsMap[marketCode] : undefined
+  // The latest match-odds quote, from the socket or from the snapshot poller.
+  const [exchange, setExchange] = useState<any>()
+  useEffect(() => {
+    if (!marketCode || !socketMarket) return
+    marketOddsPoller.noteSocket(marketCode)
+    setExchange(socketMarket)
+  }, [marketCode, socketMarket])
+  useEffect(() => {
+    if (!marketCode) return
+    return marketOddsPoller.watch(marketCode, live, setExchange)
+  }, [marketCode, live])
   const [pairs, setPairs] = useState<(PricePair | undefined)[]>([])
   // The feed keeps sending a suspended market's last ladder; those prices are not available to bet.
   const [suspended, setSuspended] = useState(false)
   useEffect(() => {
     if (ways === 0) return
-    const payload = (marketCode && oddsMap[marketCode]) || (channelEventId ? oddsMap[`bookmaker-${channelEventId}`] : undefined)
+    const payload = exchange || (channelEventId ? oddsMap[`bookmaker-${channelEventId}`] : undefined)
     if (!payload) return
-    if (marketCode && oddsMap[marketCode]) {
-      setInPlay(isInPlay(oddsMap[marketCode]))
-      setSuspended(String(oddsMap[marketCode]?.status ?? '').toUpperCase() === 'SUSPENDED')
+    if (exchange) {
+      setInPlay(isInPlay(exchange))
+      setSuspended(String(exchange?.status ?? '').toUpperCase() === 'SUSPENDED')
     }
     try {
       const next = readMarket(payload, ways)
       if (next) setPairs(next)
     } catch { /* malformed odds payload: keep the last good prices */ }
-  }, [oddsMap, marketCode, channelEventId, ways])
+  }, [exchange, oddsMap, channelEventId, ways])
 
   const badges: MarketBadge[] = []
   if (marketCode) badges.push('MO')
