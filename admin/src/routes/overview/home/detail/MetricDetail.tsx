@@ -1,7 +1,10 @@
+import { useQuery } from '@apollo/client'
 import { IconChartBar } from '@tabler/icons-react'
 import { BarList } from '@/ui/charts/BarList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { plural } from '../../components/insightFormat'
+import { DASHBOARD_RUN_RATE_QUERY } from '../../graphql'
+import { runRate } from './runRate'
 import { activeProducts, hold, val, type PacePoint } from '../paceModel'
 import { PRODUCT_NAMES } from './detailHead'
 import { ChangeLine, Hero, ListState, Note, Section, SlotChart } from './detailShared'
@@ -27,6 +30,28 @@ function metricOf(p: PacePoint | undefined, id: MetricId): number | null {
     return g === null || n === null ? null : g - n
   }
   return val(p[id])
+}
+
+/** "This month at this pace" for GGR and Turnover: hidden while loading, on error (no reporting read) or without a month. */
+function RunRate({ ctx, id }: { ctx: DetailCtx; id: 'ggr' | 'turnover' }) {
+  const { money } = useMoneyWords()
+  const { data } = useQuery(DASHBOARD_RUN_RATE_QUERY, { variables: { dateRange: ctx.dateRange }, errorPolicy: 'all' })
+  const m = data?.dashboardTimeTab?.month
+  if (!m) return null
+  const value = Number(id === 'ggr' ? m.ggr : m.turnover)
+  const previous = Number(id === 'ggr' ? m.previousGgr : m.previousTurnover)
+  if (!Number.isFinite(value) || !Number.isFinite(previous)) return null
+  const r = runRate({ value, previous, daysElapsed: m.daysElapsed, daysInMonth: m.daysInMonth })
+  const against = r.pct === null
+    ? value !== 0 ? 'Nothing last month to this day' : 'None this month or last'
+    : `${r.pct >= 0 ? '▲' : '▼'} ${Math.abs(r.pct).toFixed(1)}% vs ${money(previous)} last month`
+  return (
+    <Section title="This month at this pace">
+      <Hero value={money(r.projected)}>{`${money(r.perDay)} a day × ${m.daysInMonth} days`}</Hero>
+      <Note>{against}</Note>
+      <Note>This is arithmetic, not a forecast: month to date ÷ days gone × days in the month.</Note>
+    </Section>
+  )
 }
 
 /** NGR, GGR, Turnover, Hold or Bonus GGR (mockup BUILD.metric): value and change, the period slot by slot against
@@ -87,6 +112,7 @@ export function MetricDetail({ ctx, id }: { ctx: DetailCtx; id: MetricId }) {
           />
         </Section>
       ) : null}
+      {id === 'ggr' || id === 'turnover' ? <RunRate ctx={ctx} id={id} /> : null}
       <Note>{DEFINITIONS[id]}</Note>
     </>
   )
