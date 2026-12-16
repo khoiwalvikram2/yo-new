@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import pill from '@/ui/components/StatusPill.module.css'
-import { PayoutAccountsTable, usePayoutAccountsExport, type PayoutAccountItem } from './PayoutAccountsTable'
+import { PayoutAccountsTable, type PayoutAccountItem } from './PayoutAccountsTable'
+import { usePayoutAccountsExport } from './usePayoutAccountsExport'
 
 const mocks = vi.hoisted(() => ({
   exportPayoutAccounts: vi.fn(),

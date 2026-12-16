@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { IconEye, IconInbox } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { Card } from '@/ui/components/Card'
@@ -8,15 +8,12 @@ import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
-import { toast } from '@/ui/components/toast'
 import { statusTab } from '../queueModel'
 import {
-  exportFailureMessage,
   payoutAccountLine,
   payoutStatusLabel,
   type PayoutAccountItem,
 } from '../payoutAccountApprovalsModel'
-import { exportPayoutAccountsToExcel } from '../utils/exportPayoutAccounts'
 import { PlayerCell } from './queueCells'
 import { PAYOUT_STATUS_TABS_ID } from './PayoutAccountsFiltersBar'
 import styles from './RequestQueue.module.css'
@@ -35,27 +32,6 @@ type PayoutAccountsTableProps = {
   footer?: ReactNode
   /** The row whose details drawer is open. */
   openId?: string
-}
-
-/** Export Excel for the toolbar's "…" menu: the rows on screen (the current page), titled with the server total. */
-export function usePayoutAccountsExport(items: PayoutAccountItem[], total: number) {
-  const [exporting, setExporting] = useState(false)
-  const exportExcel = async () => {
-    if (!items.length) {
-      toast({ title: 'No Data', message: 'There are no payout accounts to export.', tone: 'warn' })
-      return
-    }
-    setExporting(true)
-    try {
-      await exportPayoutAccountsToExcel(items, total)
-      toast({ title: 'Export Complete', message: 'Payout accounts exported to Excel successfully.', tone: 'ok' })
-    } catch (error: unknown) {
-      toast({ title: 'Export Failed', message: exportFailureMessage(error), tone: 'error' })
-    } finally {
-      setExporting(false)
-    }
-  }
-  return { exporting, exportExcel }
 }
 
 /** One line per account: who, which account, its state and when; holder, number, IFSC and bank with their copy

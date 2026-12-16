@@ -42,7 +42,8 @@ import { toast } from '@/ui/components/toast'
 import { strokeFor } from '@/ui/components/icons'
 import { PayoutAccountsStatsCards } from './components/PayoutAccountsStatsCards'
 import { PayoutAccountsFiltersBar } from './components/PayoutAccountsFiltersBar'
-import { PayoutAccountsTable, usePayoutAccountsExport, type PayoutAccountItem } from './components/PayoutAccountsTable'
+import { PayoutAccountsTable, type PayoutAccountItem } from './components/PayoutAccountsTable'
+import { usePayoutAccountsExport } from './components/usePayoutAccountsExport'
 import {
   buildApprovePayoutAccountInput,
   buildPayoutAccountFilter,

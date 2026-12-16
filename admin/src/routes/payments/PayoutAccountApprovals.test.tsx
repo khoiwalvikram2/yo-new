@@ -53,8 +53,9 @@ interface FilterProps {
 interface TableProps {
   items: PayoutAccountItem[]
   fetching: boolean
-  total?: number
+  status: string
   onView: (item: PayoutAccountItem) => void
+  head?: ReactNode
   footer?: ReactNode
 }
 
@@ -173,7 +174,7 @@ vi.mock('./components/PayoutAccountsTable', () => ({
   PayoutAccountsTable: (props: TableProps) => (
     <section aria-label="Mock payout table">
       <output data-testid="table-state">
-        {JSON.stringify({ fetching: props.fetching, total: props.total, rows: props.items.length })}
+        {JSON.stringify({ fetching: props.fetching, status: props.status, rows: props.items.length })}
       </output>
       {props.items.map((item) => (
         <button key={item.id} type="button" onClick={() => props.onView(item)}>
@@ -184,7 +185,6 @@ vi.mock('./components/PayoutAccountsTable', () => ({
       {props.footer}
     </section>
   ),
-  usePayoutAccountsExport: () => ({ exporting: false, exportExcel: async () => {} }),
 }))
 
 function operationName(document: unknown): string | undefined {
