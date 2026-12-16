@@ -7,6 +7,8 @@ import {
   canUpdateWithdrawalStatus,
   getWithdrawalPresetFromRange,
   getWithdrawalRangeForPreset,
+  withdrawalDefaultRange,
+  withdrawalRangeOnTabChange,
   WITHDRAWAL_STATUS_TABS,
   withdrawalAccountTitle,
   withdrawalMethodLine,
@@ -51,7 +53,7 @@ describe('withdrawal date presets', () => {
     })
   })
 
-  test('recognises every preset and treats incomplete ranges as the Today default', () => {
+  test('recognises every preset; an incomplete range is no date filter (All dates)', () => {
     for (const preset of ['today', 'yesterday', 'last7days', 'last30days'] as const) {
       assert.equal(
         getWithdrawalPresetFromRange(getWithdrawalRangeForPreset(preset, NOW), NOW),
@@ -62,9 +64,27 @@ describe('withdrawal date presets', () => {
       getWithdrawalPresetFromRange({ from: '2025-12-01', to: '2025-12-31' }, NOW),
       'custom',
     )
-    assert.equal(getWithdrawalPresetFromRange({ from: '2026-01-03' }, NOW), 'today')
-    assert.equal(getWithdrawalPresetFromRange({}, NOW), 'today')
-    assert.equal(getWithdrawalPresetFromRange(null, NOW), 'today')
+    assert.equal(getWithdrawalPresetFromRange({ from: '2026-01-03' }, NOW), 'all')
+    assert.equal(getWithdrawalPresetFromRange({}, NOW), 'all')
+    assert.equal(getWithdrawalPresetFromRange(null, NOW), 'all')
+    assert.deepStrictEqual(getWithdrawalRangeForPreset('all', NOW), {})
+  })
+
+  test('the Pending tab opens on every date (its count is of all pending); the other tabs on today', () => {
+    assert.deepStrictEqual(withdrawalDefaultRange('PENDING', NOW), {})
+    for (const status of ['PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED', '']) {
+      assert.deepStrictEqual(withdrawalDefaultRange(status, NOW), { from: '2026-01-03', to: '2026-01-03' })
+    }
+  })
+
+  test('a tab change moves a default range to the new tab\'s default and keeps a range the operator chose', () => {
+    const today = { from: '2026-01-03', to: '2026-01-03' }
+    assert.deepStrictEqual(withdrawalRangeOnTabChange('PENDING', 'COMPLETED', {}, NOW), today)
+    assert.deepStrictEqual(withdrawalRangeOnTabChange('COMPLETED', 'PENDING', today, NOW), {})
+    assert.deepStrictEqual(withdrawalRangeOnTabChange('COMPLETED', 'FAILED', today, NOW), today)
+    const chosen = { from: '2025-12-01', to: '2025-12-31' }
+    assert.deepStrictEqual(withdrawalRangeOnTabChange('PENDING', 'COMPLETED', chosen, NOW), chosen)
+    assert.deepStrictEqual(withdrawalRangeOnTabChange('COMPLETED', 'PENDING', chosen, NOW), chosen)
   })
 })
 
@@ -119,8 +139,8 @@ describe('status update rules', () => {
 
   test('names the account number by method', () => {
     assert.equal(withdrawalAccountNumberLabel('UPI'), 'UPI ID')
-    assert.equal(withdrawalAccountNumberLabel('BANK'), 'Account Number')
-    assert.equal(withdrawalAccountNumberLabel(undefined), 'Account Number')
+    assert.equal(withdrawalAccountNumberLabel('BANK'), 'Account number')
+    assert.equal(withdrawalAccountNumberLabel(undefined), 'Account number')
   })
 })
 

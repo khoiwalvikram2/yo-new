@@ -31,8 +31,9 @@ function statusLabel(status: string): string {
   return status.charAt(0) + status.slice(1).toLowerCase()
 }
 
+/** The export keeps the server's method value as it always wrote it (spaced out); only crypto names its coin. */
 function methodLabel(method: string): string {
-  return depositMethodLabel(method)
+  return method === 'CRYPTO' ? depositMethodLabel(method) : method.replace(/_/g, ' ')
 }
 
 function applyBorder(cell: ExcelJS.Cell) {

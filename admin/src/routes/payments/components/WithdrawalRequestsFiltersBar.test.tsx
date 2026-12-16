@@ -14,7 +14,9 @@ const TODAY: WithdrawalDateRange = { from: '2026-10-03', to: '2026-10-03' }
 const TODAY_TRIGGER = 'Date range: Today'
 // The model's own window: today and the seven days before it.
 const LAST_7_DAYS: WithdrawalDateRange = { from: '2026-09-26', to: '2026-10-03' }
-const LAST_7_DAYS_TRIGGER = 'Date range: Last 7 Days'
+const LAST_7_DAYS_TRIGGER = 'Date range: Last 7 days'
+// The Pending tab opens on every date: its count is of every pending request.
+const ALL_TRIGGER = 'Date range: All dates'
 
 /** Opens the date popover from its trigger and returns the dialog. */
 async function openDates(triggerName: string) {
@@ -37,7 +39,7 @@ function renderFilters(overrides: Partial<React.ComponentProps<typeof Withdrawal
   const props: React.ComponentProps<typeof WithdrawalRequestsFiltersBar> = {
     status: 'PENDING',
     query: '',
-    dateRange: TODAY,
+    dateRange: {},
     ...handlers,
     ...overrides,
   }
@@ -87,11 +89,16 @@ describe('WithdrawalRequestsFiltersBar', () => {
     assert.ok(screen.getByRole('tab', { name: 'Pending' }), 'no count until the statistics answer')
   })
 
-  test('counts only the search and a period other than Today, and offers Clear all only then', () => {
+  test('counts only the search and a period other than the tab\'s own (Pending: all dates, the rest: today), and offers Clear all only then', () => {
     const { handlers, rerender, props } = renderFilters()
     assert.equal(screen.getByRole('status').textContent, '0 filters applied', 'the status tab is not a filter')
-    assert.ok(screen.getByRole('button', { name: TODAY_TRIGGER }))
+    assert.ok(screen.getByRole('button', { name: ALL_TRIGGER }))
     assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
+
+    rerender(<WithdrawalRequestsFiltersBar {...props} dateRange={TODAY} />)
+    assert.equal(screen.getByRole('status').textContent, '1 filter applied', 'Today on Pending is a filter')
+    rerender(<WithdrawalRequestsFiltersBar {...props} status="COMPLETED" dateRange={TODAY} />)
+    assert.equal(screen.getByRole('status').textContent, '0 filters applied', 'Today is the other tabs\' own period')
 
     rerender(
       <WithdrawalRequestsFiltersBar
@@ -128,10 +135,18 @@ describe('WithdrawalRequestsFiltersBar', () => {
     assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[expected]])
   })
 
-  test('opens staged on the range in force, applies a range picked on the calendar and restores Today on Reset', async () => {
+  test('offers All dates as a quick range, which applies no date filter', async () => {
+    const { handlers } = renderFilters({ status: 'COMPLETED', dateRange: TODAY })
+    const dialog = await openDates(TODAY_TRIGGER)
+    fireEvent.click(quickRange(dialog, 'All dates'))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+    assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[{}]])
+  })
+
+  test('opens staged on the range in force, applies a range picked on the calendar and restores the tab\'s own period on Reset', async () => {
     // Last 7 Days is in force. The field has no chip for it, but it was given the days, so the panel opens
     // with that range staged on the calendar and no chip pressed.
-    const { handlers } = renderFilters({ dateRange: LAST_7_DAYS })
+    const { handlers } = renderFilters({ status: 'COMPLETED', dateRange: LAST_7_DAYS })
 
     const dialog = await openDates(LAST_7_DAYS_TRIGGER)
     const apply = within(dialog).getByRole('button', { name: 'Apply' })
@@ -156,11 +171,10 @@ describe('WithdrawalRequestsFiltersBar', () => {
     assert.deepEqual(handlers.onChangeDateRange.mock.calls, [[TODAY]])
   })
 
-  test('handles missing date endpoints as the Today default and names an applied custom range', () => {
+  test('handles missing date endpoints as no date filter and names an applied custom range', () => {
     const { rerender, props } = renderFilters({ status: '', dateRange: { from: '2026-09-01' } })
-    assert.ok(screen.getByRole('button', { name: TODAY_TRIGGER }))
-    assert.equal(screen.getByRole('status').textContent, '0 filters applied')
-    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
+    assert.ok(screen.getByRole('button', { name: ALL_TRIGGER }))
+    assert.equal(screen.getByRole('status').textContent, '1 filter applied', 'All has today as its own period')
 
     rerender(
       <WithdrawalRequestsFiltersBar

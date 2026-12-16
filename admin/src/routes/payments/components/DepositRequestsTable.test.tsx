@@ -164,7 +164,7 @@ describe('DepositRequestsTable', () => {
     assert.ok(within(second).getByText('N/A'))
     assert.ok(within(second).getByText('fallback@example.test'))
     assert.ok(within(second).getByTitle('₹2,500.50'))
-    assert.ok(within(second).getByText('BANK TRANSFER'))
+    assert.ok(within(second).getByText('Bank transfer'))
     assert.ok(within(second).queryByText(/^UTR/) === null, 'no UTR line when the player gave none')
   })
 
