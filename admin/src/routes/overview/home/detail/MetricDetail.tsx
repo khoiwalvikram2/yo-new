@@ -1,0 +1,93 @@
+import { IconChartBar } from '@tabler/icons-react'
+import { BarList } from '@/ui/charts/BarList'
+import { EmptyState } from '@/ui/components/EmptyState'
+import { plural } from '../../components/insightFormat'
+import { hold, val, type PacePoint } from '../paceModel'
+import { PRODUCT_NAMES } from './detailHead'
+import { ChangeLine, Hero, ListState, Note, Section, SlotChart } from './detailShared'
+import { pct, perSlot, previousPoint, quietToday, runningTotal, useMoneyWords, type DetailCtx } from './detailModel'
+
+type MetricId = 'ngr' | 'ggr' | 'turnover' | 'hold' | 'bonus'
+
+const DEFINITIONS: Record<MetricId, string> = {
+  ngr: 'NGR is the GGR from cash bets: bets paid with bonus money are left out.',
+  ggr: 'GGR is stakes minus payouts, on settled bets.',
+  turnover: 'Turnover is the stakes of settled bets.',
+  hold: 'Hold is GGR ÷ turnover: of every 100 staked, what the house kept.',
+  bonus: 'Bonus GGR is the GGR from bets paid with bonus money. It is the gap between GGR and NGR.',
+}
+
+/** One figure of a pace point; Bonus GGR is GGR less NGR, Hold is GGR ÷ turnover. */
+function metricOf(p: PacePoint | undefined, id: MetricId): number | null {
+  if (!p) return null
+  if (id === 'hold') return hold(p.ggr, p.turnover)
+  if (id === 'bonus') {
+    const g = val(p.ggr)
+    const n = val(p.ngr)
+    return g === null || n === null ? null : g - n
+  }
+  return val(p[id])
+}
+
+/** NGR, GGR, Turnover, Hold or Bonus GGR (mockup BUILD.metric): value and change, the period slot by slot against
+ *  the comparison, the split by product and what the figure means. */
+export function MetricDetail({ ctx, id }: { ctx: DetailCtx; id: MetricId }) {
+  const { money, compact } = useMoneyWords()
+  const pace = ctx.data.pace.data
+  if (!pace) return <ListState loading={ctx.data.pace.loading} error={ctx.data.pace.error ?? true} empty={false} emptyTitle="" />
+  const isHold = id === 'hold'
+  const fmt = isHold ? pct : (v: number) => money(v)
+  const totals = pace.current.totals
+  const cur = metricOf(totals, id)
+  const prev = metricOf(previousPoint(ctx), id)
+
+  if (quietToday(ctx, [totals.turnover, totals.ggr, totals.ngr])) {
+    return (
+      <>
+        <Hero value={isHold ? '—' : money(0)} muted>{`${ctx.words.prev}: ${prev === null ? '—' : fmt(prev)}`}</Hero>
+        <EmptyState inset="none" icon={<IconChartBar size={20} stroke={1.75} />} title="Nothing settled yet today" description="This fills in as bets settle." />
+        <Note>{DEFINITIONS[id]}</Note>
+      </>
+    )
+  }
+
+  const products = pace.current.products
+    .filter((p) => p.product.toLowerCase() in PRODUCT_NAMES)
+    .map((p) => {
+      const key = p.product.toLowerCase() as keyof typeof PRODUCT_NAMES
+      const value = id === 'turnover' ? val(p.turnover) : isHold ? hold(p.ggr, p.turnover) : val(p.ggr)
+      const turnover = val(p.turnover)
+      const sub = id === 'turnover'
+        ? `${turnover !== null && val(totals.turnover) ? `${pct((turnover / Number(totals.turnover)) * 100)} of turnover · ` : ''}${plural(p.players, 'player')}`
+        : `${turnover !== null ? `Turnover ${money(turnover)} · ` : ''}${plural(p.players, 'player')}`
+      return { key, label: PRODUCT_NAMES[key], value, sub }
+    })
+    .flatMap((r) => (r.value === null ? [] : [{ ...r, value: r.value }]))
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+
+  const series = (points: readonly PacePoint[]) => runningTotal(points.map((p) => metricOf(p, id) ?? 0))
+
+  return (
+    <>
+      <Hero value={cur === null ? '—' : fmt(cur)}>
+        <ChangeLine cur={cur} prev={prev} vs={ctx.words.vs} format={(v) => money(v)} points={isHold} />
+      </Hero>
+      {isHold ? null : (
+        <Section title={perSlot(ctx)}>
+          <SlotChart ctx={ctx} label={`${id === 'ngr' ? 'NGR' : id === 'bonus' ? 'Bonus GGR' : id === 'ggr' ? 'GGR' : 'Turnover'}, running total`} cur={series(pace.current.points)} prev={series(pace.previous.points)} format={(v) => money(v)} tick={compact} />
+        </Section>
+      )}
+      {id !== 'bonus' && products.length ? (
+        <Section title={id === 'ngr' ? 'GGR by product' : 'By product'}>
+          <BarList
+            label={id === 'ngr' ? 'GGR by product' : `${id === 'hold' ? 'Hold' : id === 'ggr' ? 'GGR' : 'Turnover'} by product`}
+            rows={products}
+            format={fmt}
+            onOpen={ctx.gates.products ? (key) => ctx.open(`product:${key as keyof typeof PRODUCT_NAMES}`) : undefined}
+          />
+        </Section>
+      ) : null}
+      <Note>{DEFINITIONS[id]}</Note>
+    </>
+  )
+}

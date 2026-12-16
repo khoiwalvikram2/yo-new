@@ -1,0 +1,285 @@
+/* The overview's details drawer (mockup dash.css .drawer, .dhead, .dhero, .dfigs, .dsec, .dnote, .dperson, .dfoot),
+   on the kit Drawer: the kicker above the title, the back arrow at the head's left, one headline figure, short
+   sections and one ink button. Existing tokens only. */
+
+/* The kit puts the description under the title; the drawer's kicker reads above it. */
+.panel > header > div:first-child {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.panel > header > div:first-child > p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+.panel > header h2 {
+  font-weight: 600;
+}
+
+.withBack > header {
+  padding-left: 60px;
+}
+
+.back {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+  z-index: 1;
+}
+
+.back:focus-visible,
+.row.opens:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 5px var(--ring);
+}
+
+.live {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.body {
+  outline: none;
+}
+
+/* the headline figure */
+.hero {
+  padding-bottom: 16px;
+}
+
+.value {
+  font-size: var(--t-title);
+  line-height: var(--l-title);
+  font-weight: 600;
+  letter-spacing: -.022em;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--ink-3);
+}
+
+.sub,
+.small {
+  margin: 2px 0 0;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.pos {
+  color: var(--pos-ink);
+  font-weight: 500;
+}
+
+.neg {
+  color: var(--neg-ink);
+  font-weight: 500;
+}
+
+.warn {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+/* the figures strip */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(var(--k, 3), minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 0 4px;
+  overflow: hidden;
+  border-radius: var(--r-tile);
+  background: var(--hair);
+}
+
+.figs > div {
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--fill);
+}
+
+.figs dd {
+  margin: 0;
+}
+
+.label {
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+.fig {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* sections */
+.section {
+  margin-top: 22px;
+}
+
+.section > h3 {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
+}
+
+.note {
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--r-tile);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+/* list rows: one primary line and its figure, one quiet line and its age or status */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hair);
+}
+
+.row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.row.opens {
+  position: relative;
+  padding-right: 20px;
+  cursor: pointer;
+  transition: background-color var(--t-2) var(--ease);
+}
+
+.row.opens::after {
+  content: '›';
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  color: var(--ink-3);
+  transform: translateY(-50%);
+}
+
+.row.opens:hover {
+  background: var(--fill);
+}
+
+.p,
+.s {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.p {
+  font-weight: 500;
+}
+
+.n {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.s,
+.ns {
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.ns {
+  text-align: right;
+}
+
+/* the slot chart's key */
+.legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swCur,
+.swPrev {
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--acc);
+}
+
+.swPrev {
+  border-top: 2px dashed var(--ink-4);
+}
+
+/* the player's head */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-tile);
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font-weight: 600;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row.opens {
+    transition: none;
+  }
+}
