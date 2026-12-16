@@ -65,6 +65,33 @@ type DashboardPace {
   leftOut: [String!]!
 }
 
+"""One whitelabel in the All whitelabels list. Money in the platform's base currency (DashboardWhitelabels.currency)."""
+type DashboardWhitelabelRow {
+  id: String!
+  name: String!
+  """The whitelabel's own base currency."""
+  currency: String!
+  ngr: Float!
+  ggr: Float!
+  turnover: Float!
+  """NGR of the equal window before the period."""
+  ngrPrevious: Float!
+  """Distinct players who placed a bet in the period."""
+  activePlayers: Int!
+  """Withdrawal requests waiting now."""
+  pendingWithdrawals: Int!
+  pendingWithdrawalAmount: Float!
+}
+
+type DashboardWhitelabels {
+  """The platform's base currency, which every row's money is in."""
+  currency: String!
+  """Sorted by NGR, largest first."""
+  rows: [DashboardWhitelabelRow!]!
+  """Whitelabels that could not be read or have no usable exchange rate; not in rows."""
+  leftOut: [String!]!
+}
+
 extend type Query {
   """
   The new Overview's figures slot by slot: HOUR (at most 48 h, e.g. Today against yesterday) or DAY (at most 92
@@ -72,4 +99,9 @@ extend type Query {
   before it. Gate: overview.dashboard:view, no agents; money needs the dashboard money gate.
   """
   dashboardPace(dateRange: DashboardDateRange!, bucket: DashboardBucket!): DashboardPace!
+  """
+  The Super Admin's All whitelabels list: one row per whitelabel for the period (default today so far, IST). Gate:
+  overview.dashboard:view, the dashboard money gate, and director core mode; anyone else is refused.
+  """
+  dashboardWhitelabels(dateRange: DashboardDateRange): DashboardWhitelabels!
 }

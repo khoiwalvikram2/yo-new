@@ -81,6 +81,28 @@ describe('dashboardPace for a dashboard role without money rights', () => {
   })
 })
 
+describe('dashboardWhitelabels', () => {
+  const superAdmin = (mode: 'core' | 'whitelabel') => ({
+    ...ctx(['all', '*']), user: { sub: '1', name: 'Boss', roles: ['Super Admin'], type: 'admin' }, directorMode: mode,
+  })
+
+  it('is refused without money rights and outside All whitelabels mode', async () => {
+    await assert.rejects(Query.dashboardWhitelabels(undefined, range, support()), /dashboard money needs finance or reporting access/)
+    await assert.rejects(Query.dashboardWhitelabels(undefined, range, finance()), /All whitelabels mode/)
+    await assert.rejects(Query.dashboardWhitelabels(undefined, range, superAdmin('whitelabel')), /All whitelabels mode/)
+  })
+
+  it('lists demo-club for the Super Admin in core mode', async () => {
+    const answer = await Query.dashboardWhitelabels(undefined, range, superAdmin('core'))
+    const row = answer.rows.find((r: { id: string }) => r.id === TENANT)
+    assert.ok(row, 'demo-club is listed')
+    assert.equal(typeof row.ngr, 'number')
+    assert.ok(row.turnover > 0)
+    assert.ok(row.activePlayers > 0)
+    assert.deepEqual(answer.leftOut, [])
+  })
+})
+
 describe('a dashboard role with finance:read', () => {
   it('gets the money of dashboardOperations and realtimeSnapshot', async () => {
     const ops = await Query.dashboardOperations(undefined, range, finance())

@@ -1096,6 +1096,14 @@ export const commonQueryResolvers = {
       modulesOff: ctx?.modulesOff ?? [],
     })
   },
+  // The All whitelabels list: the Super Admin in core mode only, with the money gate.
+  dashboardWhitelabels: async (_: any, args: any, ctx: any) => {
+    dashboardCaller(ctx)
+    requireDashboardMoney(ctx)
+    if (!shouldSkipTenantFiltering(ctx)) throw new Error('Forbidden: the whitelabels list is for All whitelabels mode')
+    const { getDashboardWhitelabels } = await import('@/services/dashboardWhitelabelsService.js')
+    return getDashboardWhitelabels(dashboardRangeArg(args))
+  },
   // The rows behind a dashboard figure (its pop-up). Same gate and scope as the insight cards.
   dashboardDrilldown: async (_: any, args: any, ctx: any) => {
     const scope = dashboardInsightScope(ctx)
