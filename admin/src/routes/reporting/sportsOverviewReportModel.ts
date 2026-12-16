@@ -541,7 +541,6 @@ export const SPORTS_TREND_LINES = [
 
 export const SPORTS_REPORT_COPY = {
   title: 'Sports Overview Report',
-  sub: 'Analyze sports betting performance and revenue across all sports',
   trendsTitle: 'Performance Trends',
 } as const
 

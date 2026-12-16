@@ -522,7 +522,6 @@ function SportsAdvancedConfigPageContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title="Advanced Sports Configuration"
-        sub="Configure detailed settings per sport and league. These settings override global defaults."
         back={{ to: BACK_TO_BASIC_CONFIG, label: 'Back to Basic Config' }}
       />
 

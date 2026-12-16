@@ -213,7 +213,6 @@ function WhitelabelWizardPageContent() {
         eyebrow={pageEyebrow}
         back={{ to: WHITELABELS_PATH, label: 'Back to Whitelabels' }}
         title="Create Whitelabel"
-        sub="Set up a new whitelabel partnership with comprehensive configuration"
       />
 
       <Form
