@@ -138,6 +138,46 @@ test('live rows: labelled panel with count, See All and arrows over one row of t
   assert.match(expanded, /<div id="slider-andar-bahar"/);
 });
 
+test('casinoTabFirst: the Casino-tab categories lead, each group keeps its order, no live-only list keeps the order', () => {
+  const { casinoTabFirst } = loader()('src/components/casino/casinoTabFirst.ts');
+  const names = ['Live Roulette', 'Indian Games', 'Live Blackjack', 'Crash Games'];
+  assert.deepEqual([...casinoTabFirst(names, ['Live Roulette', ' Live Blackjack '])], ['Indian Games', 'Crash Games', 'Live Roulette', 'Live Blackjack']);
+  assert.deepEqual([...casinoTabFirst(names, null)], names);
+  assert.deepEqual([...casinoTabFirst(names, [])], names, 'no Live category: nothing moves');
+  assert.deepEqual(names, ['Live Roulette', 'Indian Games', 'Live Blackjack', 'Crash Games'], 'the input is not changed');
+});
+
+test('live lobby: the Casino-tab rows come first, then the Live rows; a failed live-only read keeps the API order', async () => {
+  const flagged = [{ name: 'Live Roulette' }, { name: 'Live Blackjack' }, { name: 'Indian Games' }, { name: 'Crash Games' }];
+  const rowsFor = async (liveOnlyRead) => {
+    const reported = [];
+    const calls = [];
+    const api = {
+      getCasinoCategories: async (params = {}) => {
+        calls.push(params.includeCasinoTab === true ? 'with casino tab' : 'live only');
+        return params.includeCasinoTab ? { data: flagged } : liveOnlyRead();
+      },
+      getCasinoGames: async ({ category }) => ({ data: [game(`${category} 1`)], meta: { total: 5, page: 1 } }),
+      getCasinoSummary: async () => ({ data: [] }),
+    };
+    const lobby = harness('src/components/casino/CategorySections.tsx', { onCategoriesChange: rows => reported.push(rows) }, { api });
+    lobby.render();
+    lobby.runEffects();
+    await flush();
+    lobby.render();
+    lobby.runEffects();
+    await flush();
+    return { names: JSON.parse(JSON.stringify(reported.at(-1))).map(row => row.name), calls };
+  };
+
+  const ordered = await rowsFor(async () => ({ data: [{ name: 'Live Roulette' }, { name: 'Live Blackjack' }] }));
+  assert.deepEqual(ordered.names, ['Indian Games', 'Crash Games', 'Live Roulette', 'Live Blackjack']);
+  assert.ok(ordered.calls.includes('with casino tab') && ordered.calls.includes('live only'), ordered.calls.join(', '));
+
+  const failed = await rowsFor(async () => { throw new Error('offline'); });
+  assert.deepEqual(failed.names, ['Live Roulette', 'Live Blackjack', 'Indian Games', 'Crash Games'], 'the page still loads, in the API order');
+});
+
 test('slots categories typed featured/top render as ordinary rows', async () => {
   const api = {
     getCasinoCategories: async () => ({ data: [{ name: 'Popular', type: 'top', order: 1 }, { name: 'Jackpots', type: 'featured', order: 2 }] }),
