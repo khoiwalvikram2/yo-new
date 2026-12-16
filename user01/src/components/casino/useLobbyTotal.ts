@@ -11,7 +11,7 @@ export default function useLobbyTotal(kind: 'live' | 'slots', providers: string[
     let cancelled = false
     setTotal(undefined)
     const list = providerKey ? providerKey.split('\n') : undefined
-    getCasinoGames({ ...(kind === 'slots' ? { slots: true } : { liveOnly: true }), page: 1, limit: 1, providers: list })
+    getCasinoGames({ ...(kind === 'slots' ? { slots: true } : { liveOnly: true, includeCasinoTab: true }), page: 1, limit: 1, providers: list })
       .then((res) => {
         const value = (res?.meta as Record<string, unknown> | undefined)?.total
         if (!cancelled) setTotal(typeof value === 'number' && Number.isFinite(value) ? value : null)
