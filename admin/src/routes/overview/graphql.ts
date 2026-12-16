@@ -195,6 +195,8 @@ export const REALTIME_SNAPSHOT_QUERY = gql`
       activeBets
       depositsLastHour
       withdrawalsLastHour
+      # false without finance or reporting access: the money fields are null then
+      money
     }
   }
 `;
@@ -268,6 +270,11 @@ export const DASHBOARD_OPERATIONS_QUERY = gql`
       casinoStuckMinutes
       overdueMatkaBets
       overdueMatkaMarkets
+      # ISO time of the oldest request waiting now; null when none
+      oldestPendingWithdrawalAt
+      oldestPendingDepositAt
+      # false without finance or reporting access: the money fields are null then
+      money
       leftOut
     }
   }
@@ -430,6 +437,72 @@ export const DASHBOARD_DRILLDOWN_QUERY = gql`
       rows { id cells playerId agentId currency }
       total
       page
+    }
+  }
+`;
+
+/* The new Overview's figures (dashboard rethink, 2026-12-16): the period hour by hour (Today) or day by day, the
+   previous window of the same length, and the previous window up to the same elapsed time ("yesterday by 18:34").
+   Money fields are null when `money` is false (no finance or reporting access). */
+const PACE_POINT = `
+  at turnover ggr ngr deposits withdrawals sportsGGR casinoGGR matkaGGR
+  depositCount withdrawalCount firstDeposits newPlayers bets activePlayers returningPlayers
+`;
+const PACE_WINDOW = `
+  from
+  to
+  points { ${PACE_POINT} }
+  totals { ${PACE_POINT} }
+  products { product turnover ggr bets players }
+`;
+
+export const DASHBOARD_PACE_QUERY = gql`
+  query DashboardPace($dateRange: DashboardDateRange!, $bucket: DashboardBucket!) {
+    dashboardPace(dateRange: $dateRange, bucket: $bucket) {
+      bucket
+      money
+      leftOut
+      current { ${PACE_WINDOW} }
+      previous { ${PACE_WINDOW} }
+      previousSameTime { ${PACE_POINT} }
+    }
+  }
+`;
+
+/** "All whitelabels": one row per whitelabel, money in the platform's base currency, sorted by NGR. */
+export const DASHBOARD_WHITELABELS_QUERY = gql`
+  query DashboardWhitelabels($dateRange: DashboardDateRange) {
+    dashboardWhitelabels(dateRange: $dateRange) {
+      currency
+      leftOut
+      rows {
+        id
+        name
+        currency
+        ngr
+        ggr
+        turnover
+        ngrPrevious
+        activePlayers
+        pendingWithdrawals
+        pendingWithdrawalAmount
+      }
+    }
+  }
+`;
+
+/** The player drawer's short profile (the players page's own query, fewer fields). */
+export const DASHBOARD_PLAYER_QUERY = gql`
+  query DashboardPlayer($id: ID!) {
+    playerProfile(id: $id) {
+      id
+      username
+      status
+      createdAt
+      lastLogin
+      kycStatus
+      vipTierName
+      wallet { currency balance }
     }
   }
 `;
