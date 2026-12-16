@@ -563,7 +563,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
   const totalFigures = tableData.totals ? tableData.totals.selections.map((value) => value[figureKey]) : [];
   const worstTotal = worstIndex(totalFigures, bookSide);
   const columns: DataTableColumn<TableRowData>[] = [
-    { key: 'identity', header: 'Player / Agent', minWidth: 180, cell: row => <div className={styles.who}>
+    { key: 'identity', header: 'Player / agent', minWidth: 180, cell: row => <div className={styles.who}>
       <Avatar name={row.isAgent ? null : row.name} size={22} className={styles.avatar} />
       <span className={styles.whoText}><span className={styles.row}><strong className={styles.whoName}>{row.name}</strong>{!row.isAgent && !!row.userFlags?.length && <PlayerFlagIndicator flags={row.userFlags} userId={row.key.replace('player-', '')} />}</span>
         <span className={styles.row}>{row.isAgent ? <>

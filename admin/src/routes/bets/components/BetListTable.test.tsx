@@ -1,5 +1,5 @@
 /**
- * The Bet List table card: the columns an operator scans (the set the rows choose: sports, casino, matka or
+ * The Bet list table card: the columns an operator scans (the set the rows choose: sports, casino, matka or
  * mixed), the details drawer a row opens with the rest of the bet, the GM-Ag Round detail mutation
  * (MockedProvider) with its new-tab open and its three failure toasts, the head the card is given (no title,
  * count or export of its own: the toolbar has them) and the loading, empty and error states.
@@ -258,7 +258,7 @@ describe('BetListTable', () => {
     assert.equal(detail.Wallet, 'Referral')
     assert.equal(detail.IP, '10.1.2.3')
     assert.equal(detail.Device, 'Android 14')
-    assert.equal(detail['Payout type'], 'Instant Cash')
+    assert.equal(detail['Payout type'], 'Instant cash')
     assert.equal(detail['Valid from'], '01 Oct 2026')
     assert.ok(within(drawer).getByRole('link', { name: 'rk_sharma88' }))
   })

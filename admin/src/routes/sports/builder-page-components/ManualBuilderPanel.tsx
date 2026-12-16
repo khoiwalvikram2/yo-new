@@ -18,13 +18,13 @@ interface Props {
   toggleSportEvents: (key: string) => void; onToggleLeagueEvents: (key: string, checked: boolean) => void; toggleEvent: (id: string) => void
   expandAllEvents: () => void; collapseAllEvents: () => void; toggleSportReview: (key: string) => void; toggleLeagueReview: (key: string) => void; onRequestConfirm: () => void
 }
-const steps = ['Select Sports', 'Select Leagues', 'Select Events', 'Review'] as const
+const steps = ['Select sports', 'Select leagues', 'Select events', 'Review'] as const
 export default function ManualBuilderPanel(props: Props) {
   const step = props.currentStep
   const leagues = props.leagues.filter(league => league.selected && props.selectedSports.some(sport => sport.key === league.sportKey))
   const events = props.events.filter(event => event.selected && leagues.some(league => league.key === event.leagueKey))
   const count = step === 1 ? props.selectedCount : step === 2 ? leagues.length : events.length
-  const next = step === 1 ? 'Continue to Leagues' : step === 2 ? 'Continue to Events' : 'Review & Continue'
+  const next = step === 1 ? 'Continue to leagues' : step === 2 ? 'Continue to events' : 'Review & continue'
   return <div className={styles.stack}>
     <ol className={styles.steps} aria-label="Manual builder progress">{steps.map((label, index) => <li key={label} aria-current={index + 1 === step ? 'step' : undefined}>
       <StatusPill tone={index + 1 === step ? 'info' : 'muted'}>{index + 1}</StatusPill>{label}
@@ -43,7 +43,7 @@ export default function ManualBuilderPanel(props: Props) {
       <div className={styles.progress}><Meter value={step / 4 * 100} label="Manual builder progress" valueText={`Step ${step} of 4: ${steps[step - 1]}`} /><span>{step}/4 · {steps[step - 1]}</span></div>
       <div className={styles.actions}><StatusPill tone={step === 4 ? 'ok' : 'info'}>{count} {step === 1 ? 'sports' : step === 2 ? 'leagues' : 'events'} selected</StatusPill>
         <Button disabled={step === 1} onClick={() => props.onStepChange(Math.max(1, step - 1) as Props['currentStep'])}>Back</Button>
-        {step === 4 ? <Button variant="primary" onClick={props.onRequestConfirm}>Add to Platform</Button> : <Button variant="primary" disabled={count === 0} onClick={() => props.onStepChange((step + 1) as Props['currentStep'])}>{next}</Button>}
+        {step === 4 ? <Button variant="primary" onClick={props.onRequestConfirm}>Add to platform</Button> : <Button variant="primary" disabled={count === 0} onClick={() => props.onStepChange((step + 1) as Props['currentStep'])}>{next}</Button>}
       </div>
     </div>
   </div>

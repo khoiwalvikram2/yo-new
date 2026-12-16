@@ -17,7 +17,7 @@ export function PlayerFlagIndicator({ flags }: PlayerFlagIndicatorProps) {
     <Tooltip
       content={
         <div className={styles.tooltip}>
-          <strong>Active Flags:</strong>
+          <strong>Active flags:</strong>
           <div className={styles.tooltip}>
             {flags.map((flag, idx) => (
               <span key={idx}>
@@ -29,7 +29,7 @@ export function PlayerFlagIndicator({ flags }: PlayerFlagIndicatorProps) {
       }
       placement="top"
     >
-      <span className={styles.flag} tabIndex={0} aria-label={`Active Flags: ${flags.join(', ')}`}><IconFlag size={14} stroke={strokeFor(14)} aria-hidden="true" /></span>
+      <span className={styles.flag} tabIndex={0} aria-label={`Active flags: ${flags.join(', ')}`}><IconFlag size={14} stroke={strokeFor(14)} aria-hidden="true" /></span>
     </Tooltip>
   );
 }

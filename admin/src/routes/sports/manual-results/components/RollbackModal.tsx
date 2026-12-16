@@ -61,7 +61,7 @@ export function RollbackModal({ open, onClose, onConfirm, result, busy = false, 
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="Rollback Result"
+      title="Rollback result"
       size="md"
       role="alertdialog"
       initialFocus={reasonRef}
@@ -93,7 +93,7 @@ export function RollbackModal({ open, onClose, onConfirm, result, busy = false, 
         {result ? <DescriptionList className={styles.facts} items={rollbackFacts(result)} /> : null}
         <Textarea
           ref={reasonRef}
-          label="Rollback Reason"
+          label="Rollback reason"
           required
           rows={4}
           placeholder="Explain why this result needs to be rolled back..."

@@ -77,18 +77,18 @@ export function EventHeaderControls({ eventName, eventSport, eventCompetition, e
     eventCode && <span key="code">Event {eventCode}</span>,
   ].filter(Boolean)
   return <div className={styles.head}>
-    <PageHeader className={styles.pageHeader} back={{ label: 'Back to Running Events', onClick: backToEvents }}
+    <PageHeader className={styles.pageHeader} back={{ label: 'Back to running events', onClick: backToEvents }}
       eyebrow={<span className={styles.crumb}>
         Trading<IconChevronRight size={12} aria-hidden="true" />Running Events
         {eventSport && <><IconChevronRight size={12} aria-hidden="true" />{eventSport}</>}
       </span>}
-      title={<>{eventName || 'Event Details'}{isLive
+      title={<>{eventName || 'Event details'}{isLive
         ? <StatusPill className={styles.state} tone="ok" icon={<span className={styles.dot} />}>In play</StatusPill>
         : <StatusPill className={styles.state} tone="neutral">{statusLabel(eventStatus)}</StatusPill>}</>}
       meta={<><span className={styles.tile}>{sportIconUrl && failedImage !== sportIconUrl ? <img src={sportIconUrl} alt={eventSport || 'Sport'} onError={() => setFailedImage(sportIconUrl)} /> : <SportIcon size={22} aria-hidden="true" />}</span>{meta.length > 0 ? <span className={styles.meta}>{meta}</span> : null}</>}
       actions={<>
-        {!isAgent && eventId && onRiskConfigClick && <Button size="sm" aria-label="Risk Configuration" icon={<IconShield size={16} />} onClick={onRiskConfigClick}><span className={styles.desktopLabel}>Risk config</span></Button>}
-        {!isAgent && eventId && onAutomationConfigClick && <Button size="sm" aria-label="Automation Configuration" icon={<IconAdjustmentsHorizontal size={16} />} onClick={onAutomationConfigClick}><span className={styles.desktopLabel}>Automation</span></Button>}
+        {!isAgent && eventId && onRiskConfigClick && <Button size="sm" aria-label="Risk configuration" icon={<IconShield size={16} />} onClick={onRiskConfigClick}><span className={styles.desktopLabel}>Risk config</span></Button>}
+        {!isAgent && eventId && onAutomationConfigClick && <Button size="sm" aria-label="Automation configuration" icon={<IconAdjustmentsHorizontal size={16} />} onClick={onAutomationConfigClick}><span className={styles.desktopLabel}>Automation</span></Button>}
       </>}
       menu={<>
         <MenuItem icon={<IconRefresh size={15} />} onSelect={handleRefresh}>Refresh now</MenuItem>

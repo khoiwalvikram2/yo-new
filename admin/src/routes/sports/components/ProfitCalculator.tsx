@@ -27,23 +27,23 @@ export function ProfitCalculator({ visible, onClose }: ProfitCalculatorProps) {
     setError('')
     setResults(calculateProfit(betType, stake, odds, commission ?? 0))
   }
-  return <Dialog open={visible} onOpenChange={next => { if (!next) onClose() }} title="Profit Calculator" description="Local USD estimate only. This does not place or settle a bet." size="lg">
+  return <Dialog open={visible} onOpenChange={next => { if (!next) onClose() }} title="Profit calculator" description="Local USD estimate only. This does not place or settle a bet." size="lg">
     <div className={styles.stack}>
       <Card><form className={styles.stack} onSubmit={event => { event.preventDefault(); calculate() }}>
-        <div className={styles.tabs}><SegmentedControl label="Bet Type" value={betType} onChange={value => { setBetType(value); setResults(null) }} options={[{ value: 'back', label: 'Back (Bet For)' }, { value: 'lay', label: 'Lay (Bet Against)' }]} /></div>
+        <div className={styles.tabs}><SegmentedControl label="Bet type" value={betType} onChange={value => { setBetType(value); setResults(null) }} options={[{ value: 'back', label: 'Back (bet for)' }, { value: 'lay', label: 'Lay (bet against)' }]} /></div>
         <div className={styles.metrics}>
-          <NumberField label="Stake Amount ($)" value={stake} onChange={setStake} min={1} max={1000000} required />
+          <NumberField label="Stake amount ($)" value={stake} onChange={setStake} min={1} max={1000000} required />
           <NumberField label="Odds" value={odds} onChange={setOdds} min={1.01} max={1000} step={0.01} required />
           <NumberField label="Commission (%)" value={commission} onChange={setCommission} min={0} max={20} step={0.5} />
-          <Select label="Quick Stakes" layout="stacked" value="" placeholder="Select quick stake" onChange={value => setStake(Number(value))} options={[10, 25, 50, 100, 250, 500, 1000].map(value => ({ value: String(value), label: '$' + value.toLocaleString('en-US') }))} />
+          <Select label="Quick stakes" layout="stacked" value="" placeholder="Select quick stake" onChange={value => setStake(Number(value))} options={[10, 25, 50, 100, 250, 500, 1000].map(value => ({ value: String(value), label: '$' + value.toLocaleString('en-US') }))} />
         </div>
         {error && <Notice tone="error" live="assertive">{error}</Notice>}
         <div className={styles.row}><Button variant="primary" type="submit">Calculate</Button><Button onClick={reset}>Reset</Button></div>
       </form></Card>
-      {results && <Card title="Calculation Results" headingLevel={3}><div className={styles.stack}>
+      {results && <Card title="Calculation results" headingLevel={3}><div className={styles.stack}>
         <div className={styles.metrics}>
-          <Stat label={results.side === 'back' ? 'Net Profit (if wins)' : 'Profit (if loses)'} value={'$' + results.profit} variant="bare" hue="grn" />
-          <Stat label={results.side === 'back' ? 'Total Return' : 'Liability'} value={'$' + (results.side === 'back' ? results.totalReturn : results.liability)} variant="bare" hue="blu" />
+          <Stat label={results.side === 'back' ? 'Net profit (if wins)' : 'Profit (if loses)'} value={'$' + results.profit} variant="bare" hue="grn" />
+          <Stat label={results.side === 'back' ? 'Total return' : 'Liability'} value={'$' + (results.side === 'back' ? results.totalReturn : results.liability)} variant="bare" hue="blu" />
           <Stat label={results.side === 'back' ? 'Loss (if loses)' : 'Loss (if wins)'} value={'$' + results.loss} variant="bare" hue="red" />
           <Stat label="ROI" value={results.roi + '%'} variant="bare" hue="vio" />
         </div>

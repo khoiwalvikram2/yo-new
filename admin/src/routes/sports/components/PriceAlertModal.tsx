@@ -28,14 +28,14 @@ export function PriceAlertModal({ visible, onClose, marketId, marketName }: Pric
     toast({ tone: 'ok', title: 'Price Alert Created', message: `Alert saved for ${marketName} at ${targetPrice}.` })
     setTargetPrice(null); setCondition('above'); setError('')
   }
-  return <Dialog open={visible} onOpenChange={next => { if (!next) onClose() }} title="Price Alerts" size="md">
+  return <Dialog open={visible} onOpenChange={next => { if (!next) onClose() }} title="Price alerts" size="md">
     <div className={styles.stack}>
-      {marketId && marketName && <Card title="Create New Alert" headingLevel={3}><form className={styles.stack} onSubmit={event => { event.preventDefault(); create() }}>
+      {marketId && marketName && <Card title="Create new alert" headingLevel={3}><form className={styles.stack} onSubmit={event => { event.preventDefault(); create() }}>
         <p className={styles.muted}>{marketName}</p>
-        <NumberField label="Target Price" value={targetPrice} onChange={setTargetPrice} min={1.01} max={1000} step={0.01} required placeholder="Enter target price (e.g., 2.50)" />
-        <div className={styles.tabs}><SegmentedControl label="Notify When Price Is" value={condition} onChange={setCondition} options={[{ value: 'above', label: 'Above Target' }, { value: 'below', label: 'Below Target' }]} /></div>
+        <NumberField label="Target price" value={targetPrice} onChange={setTargetPrice} min={1.01} max={1000} step={0.01} required placeholder="Enter target price (e.g., 2.50)" />
+        <div className={styles.tabs}><SegmentedControl label="Notify when price is" value={condition} onChange={setCondition} options={[{ value: 'above', label: 'Above target' }, { value: 'below', label: 'Below target' }]} /></div>
         {error && <Notice tone="error" live="assertive">{error}</Notice>}
-        <Button type="submit" variant="primary" icon={<IconBell size={16} />}>Create Alert</Button>
+        <Button type="submit" variant="primary" icon={<IconBell size={16} />}>Create alert</Button>
       </form></Card>}
       <Card title={`Active Alerts (${alerts.length})`} headingLevel={3}>
         {!alerts.length ? <EmptyState title="No active alerts" /> : <ul className={styles.list}>{alerts.map(alert => <li key={alert.id} className={styles.listItem}>

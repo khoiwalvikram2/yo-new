@@ -167,7 +167,7 @@ describe('betListModel — query contract', () => {
 describe('betListModel — date presets', () => {
   test('keeps the legacy preset labels and windows: last 7 days is today and six before it', () => {
     assert.deepEqual(BET_DATE_PRESETS.map((preset) => preset.label), [
-      'Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'Custom Range',
+      'Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'Custom range',
     ])
     const now = new Date('2026-10-07T06:00:00.000Z')
     assert.deepEqual(getBetRangeForPreset('today', now), { from: '2026-10-07', to: '2026-10-07' })
@@ -398,7 +398,7 @@ describe('betListModel — table rules', () => {
     assert.deepEqual(lines, [
       { label: 'Name', value: 'Weekend Boost' },
       { label: 'Type', value: 'deposit' },
-      { label: 'Payout type', value: 'Roll Over' },
+      { label: 'Payout type', value: 'Roll over' },
       { label: 'Domain', value: 'sports' },
       { label: 'Status', value: 'active' },
       { label: 'Wagering', value: '0x' },

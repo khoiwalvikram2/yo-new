@@ -12,12 +12,12 @@ const COMMON: readonly TabItem<string>[] = [
   { value: 'performance', label: 'Performance', icon: <IconGauge size={16} /> },
 ]
 const OTHER: readonly TabItem<string>[] = [
-  { value: 'bet-list', label: 'Bet List', icon: <IconList size={16} /> },
+  { value: 'bet-list', label: 'Bet list', icon: <IconList size={16} /> },
   { value: 'comparison', label: 'Compare', icon: <IconScale size={16} /> },
   { value: 'players', label: 'Players', icon: <IconUsers size={16} /> },
 ]
 const SPORTS: readonly TabItem<string>[] = [
-  { value: 'running-events', label: 'Running Events', icon: <IconActivity size={16} /> },
+  { value: 'running-events', label: 'Running events', icon: <IconActivity size={16} /> },
   ...COMMON,
   { value: 'exposure', label: 'Exposure', icon: <IconShield size={16} /> },
   ...OTHER,
@@ -84,7 +84,7 @@ export function LiveWorkspaceTitle({ feature, activeTab, windowMins }: {
       </div>
       {feature === 'casino' ? <span className={styles.sectionMeta}>{windowMins}m</span> :
         feature === 'matka' ? <span className={styles.sectionMeta}>Open bets</span> :
-          activeTab === 'running-events' ? <span className={styles.sectionMeta}>Live Events</span> : null}
+          activeTab === 'running-events' ? <span className={styles.sectionMeta}>Live events</span> : null}
     </div>
   )
 }

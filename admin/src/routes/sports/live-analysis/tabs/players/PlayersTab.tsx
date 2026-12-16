@@ -120,13 +120,13 @@ export const PlayersTab: React.FC<PlayersTabProps> = ({
   const money = (value: number) => formatAmount(convertFromWhitelabelCurrency(value || 0));
   const tableColumns: DataTableColumn<SportsPlayerSummary>[] = [
     { key: 'userId', header: 'User ID', sort: (a, b) => a.userId - b.userId, cell: row => row.userId },
-    { key: 'bets', header: 'Total Bets', align: 'right', sort: (a, b) => a.bets - b.bets, cell: row => row.bets },
+    { key: 'bets', header: 'Total bets', align: 'right', sort: (a, b) => a.bets - b.bets, cell: row => row.bets },
     { key: 'backBets', header: 'Back', align: 'right', cell: row => <StatusPill tone="info">{row.backBets}</StatusPill> },
     { key: 'layBets', header: 'Lay', align: 'right', cell: row => <StatusPill tone="neg">{row.layBets}</StatusPill> },
-    { key: 'totalStake', header: 'Total Stake', align: 'right', sort: (a, b) => a.totalStake - b.totalStake, cell: row => money(row.totalStake) },
-    { key: 'totalLiability', header: 'Total Liability', align: 'right', sort: (a, b) => a.totalLiability - b.totalLiability, cell: row => money(row.totalLiability) },
-    { key: 'avgOdds', header: 'Avg Odds', align: 'right', sort: (a, b) => a.avgOdds - b.avgOdds, cell: row => row.avgOdds.toFixed(2) },
-    { key: 'lastBetAt', header: 'Last Bet', cell: row => row.lastBetAt ? formatDateTime(row.lastBetAt) : '-' },
+    { key: 'totalStake', header: 'Total stake', align: 'right', sort: (a, b) => a.totalStake - b.totalStake, cell: row => money(row.totalStake) },
+    { key: 'totalLiability', header: 'Total liability', align: 'right', sort: (a, b) => a.totalLiability - b.totalLiability, cell: row => money(row.totalLiability) },
+    { key: 'avgOdds', header: 'Avg odds', align: 'right', sort: (a, b) => a.avgOdds - b.avgOdds, cell: row => row.avgOdds.toFixed(2) },
+    { key: 'lastBetAt', header: 'Last bet', cell: row => row.lastBetAt ? formatDateTime(row.lastBetAt) : '-' },
   ];
   const topTable = useLiveTable(topPlayers, tableColumns, 20);
   const allTable = useLiveTable(playerStats, tableColumns, 20);
@@ -136,8 +136,8 @@ export const PlayersTab: React.FC<PlayersTabProps> = ({
       <Stat variant="bare" label="Total player stake" value={formatAmount(convertFromWhitelabelCurrency(totalPlayerStake))} />
       <Stat variant="bare" label="Total player liability" value={formatAmount(convertFromWhitelabelCurrency(totalPlayerLiability))} />
     </StatStrip>
-    <Card title="Top Players by Stake" body="table"><DataTable columns={tableColumns} {...topTable} rowKey={(row) => String(row.userId)} label="Top Players by Stake" state={loading ? 'loading' : 'ready'} /></Card>
-    <Card title="All Active Players" sub="Calculated from up to 10,000 loaded bets. Only matched and unmatched bets are included." body="table"><DataTable columns={tableColumns} {...allTable} rowKey={(row) => String(row.userId)} label="All Active Players" state={loading ? 'loading' : 'ready'} /></Card>
+    <Card title="Top players by stake" body="table"><DataTable columns={tableColumns} {...topTable} rowKey={(row) => String(row.userId)} label="Top players by stake" state={loading ? 'loading' : 'ready'} /></Card>
+    <Card title="All active players" sub="Calculated from up to 10,000 loaded bets. Only matched and unmatched bets are included." body="table"><DataTable columns={tableColumns} {...allTable} rowKey={(row) => String(row.userId)} label="All active players" state={loading ? 'loading' : 'ready'} /></Card>
   </div>;
 };
 

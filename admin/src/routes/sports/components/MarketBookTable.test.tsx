@@ -39,7 +39,7 @@ describe('market book financial and hierarchy contracts', () => {
     assert.deepEqual(pairs('Agent One'), [['₹50.00', '₹50.00'], ['₹-50.00', '₹-50.00']])
     assert.deepEqual(pairs('Total'), [['₹-150.00', '₹-150.00'], ['₹50.00', '₹50.00']])
     assert.equal(Boolean(screen.queryByText('Pending', { exact: true })), false)
-    assert.ok(screen.getByLabelText('Active Flags: REVIEW, AUTOMATIC'))
+    assert.ok(screen.getByLabelText('Active flags: REVIEW, AUTOMATIC'))
     assert.equal(screen.getAllByText('1P').length, 2); assert.ok(screen.getByText('1A'))
     assert.ok(harness.calls.every(call => call.options.skip === true && call.options.errorPolicy === 'all' && call.options.fetchPolicy === 'cache-first'))
   })

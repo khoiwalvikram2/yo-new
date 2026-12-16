@@ -70,7 +70,7 @@ export function EventCards({ events, loading = false, error, onRetry }: EventCar
   }
 
   if (loading && events.length === 0) {
-    return <LoadingState label="Loading Events" />
+    return <LoadingState label="Loading events" />
   }
 
   return (

@@ -585,7 +585,7 @@ function SportsBuilderPageContent() {
         {mode === 'Audits' && <Suspense fallback={<LoadingState label="Loading audits" />}><AuditPanel /></Suspense>}
       </div>
     </div>
-    <ConfirmDialog open={confirmationOpen} onOpenChange={setConfirmationOpen} title="Confirm Addition" confirmLabel="Confirm & Add"
+    <ConfirmDialog open={confirmationOpen} onOpenChange={setConfirmationOpen} title="Confirm addition" confirmLabel="Confirm & add"
       description={`Only leagues with selected events will be added: ${selectedCount} sports, ${selectedLeagueCount} leagues and ${selectedEvents.length} events. These items will be added to your sports platform.`}
       onConfirm={confirmSelection} />
   </Page>

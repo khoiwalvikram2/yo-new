@@ -15,12 +15,12 @@ export function limitErrors(values: ConfigValues): Record<string, string> {
   const errors: Record<string, string> = {}
   for (const domain of DOMAINS) {
     const min = setNumber(values[domain + 'MinStake']); const max = setNumber(values[domain + 'MaxStake'])
-    if (min !== null && max !== null && min > max) errors[domain + 'MinStake'] = `${domainLabel(domain)} Min Stake cannot exceed the Max Stake (${max})`
+    if (min !== null && max !== null && min > max) errors[domain + 'MinStake'] = `${domainLabel(domain)} min stake cannot exceed the max stake (${max})`
   }
   const minOdds = setNumber(values.exchangeMinOdds); const maxOdds = setNumber(values.exchangeMaxOdds)
-  if (minOdds !== null && minOdds < MIN_DECIMAL_ODDS) errors.exchangeMinOdds = `Min Odds must be at least ${MIN_DECIMAL_ODDS}`
-  else if (minOdds !== null && maxOdds !== null && minOdds > maxOdds) errors.exchangeMinOdds = `Min Odds cannot exceed the Max Odds (${maxOdds})`
-  if (maxOdds !== null && maxOdds < MIN_DECIMAL_ODDS) errors.exchangeMaxOdds = `Max Odds must be at least ${MIN_DECIMAL_ODDS}`
+  if (minOdds !== null && minOdds < MIN_DECIMAL_ODDS) errors.exchangeMinOdds = `Min odds must be at least ${MIN_DECIMAL_ODDS}`
+  else if (minOdds !== null && maxOdds !== null && minOdds > maxOdds) errors.exchangeMinOdds = `Min odds cannot exceed the max odds (${maxOdds})`
+  if (maxOdds !== null && maxOdds < MIN_DECIMAL_ODDS) errors.exchangeMaxOdds = `Max odds must be at least ${MIN_DECIMAL_ODDS}`
   return errors
 }
 export const configSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null(), z.undefined()]))
@@ -29,7 +29,7 @@ export const configSchema = z.record(z.string(), z.union([z.string(), z.number()
 export function defaultStakeLimitsError(values: ConfigValues): string | null {
   for (const domain of DOMAINS) {
     const min = setNumber(values[domain + 'Min']); const max = setNumber(values[domain + 'Max'])
-    if (min !== null && max !== null && min > max) return `${domainLabel(domain)} Min Stake cannot exceed the ${domainLabel(domain)} Max Stake (${max})`
+    if (min !== null && max !== null && min > max) return `${domainLabel(domain)} min stake cannot exceed the ${domainLabel(domain)} max stake (${max})`
   }
   return null
 }

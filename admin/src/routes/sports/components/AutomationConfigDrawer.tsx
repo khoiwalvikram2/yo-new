@@ -17,9 +17,9 @@ import styles from './EventConfig.module.css'
 
 interface AutomationConfigDrawerProps { open: boolean; onClose: () => void; eventId: string }
 type AutomationTab = 'autoVoid' | 'marketMaker' | 'patternDetection'
-const tabs = [{ value: 'autoVoid', label: 'Auto-Void' }, { value: 'marketMaker', label: 'Market Maker' }, { value: 'patternDetection', label: 'Pattern Detection' }] as const
-const patterns = [['RAPID_BETTING', 'Rapid Betting'], ['MULTI_ACCOUNT', 'Multi-Account'], ['COORDINATED', 'Coordinated'], ['UNUSUAL_STAKE', 'Unusual Stake'], ['ODD_TIMING', 'Odd Timing'], ['AGENT_COLLUSION', 'Agent Collusion'], ['HIGH_ODDS', 'High Odds']] as const
-const actions = [['FLAG', 'Flag Player'], ['VOID', 'Void Bet'], ['NOTIFY', 'Notify Admin']] as const
+const tabs = [{ value: 'autoVoid', label: 'Auto-void' }, { value: 'marketMaker', label: 'Market maker' }, { value: 'patternDetection', label: 'Pattern detection' }] as const
+const patterns = [['RAPID_BETTING', 'Rapid betting'], ['MULTI_ACCOUNT', 'Multi-account'], ['COORDINATED', 'Coordinated'], ['UNUSUAL_STAKE', 'Unusual stake'], ['ODD_TIMING', 'Odd timing'], ['AGENT_COLLUSION', 'Agent collusion'], ['HIGH_ODDS', 'High odds']] as const
+const actions = [['FLAG', 'Flag player'], ['VOID', 'Void bet'], ['NOTIFY', 'Notify admin']] as const
 
 export function AutomationConfigDrawer(props: AutomationConfigDrawerProps) {
   return props.open ? <AutomationConfigEditor key={props.eventId} {...props} /> : null
@@ -68,10 +68,10 @@ function AutomationConfigEditor({ open, onClose, eventId }: AutomationConfigDraw
   const triggers = configRecord(draft?.config.triggers)
   const riskLevel = typeof triggers.riskLevel === 'string' ? triggers.riskLevel : ''
   const riskOptions = [{ value: 'HIGH', label: 'High' }, { value: 'CRITICAL', label: 'Critical' }, ...(riskLevel && !['HIGH', 'CRITICAL'].includes(riskLevel) ? [{ value: riskLevel, label: riskLevel }] : [])]
-  return <Drawer open={open} onOpenChange={next => { if (!next && !flight.current) onClose() }} dismissible={!pending} title="Automation Configuration" sub="Edit the first loaded rule for this event." size="lg" footer={<div className={styles.footer}>
+  return <Drawer open={open} onOpenChange={next => { if (!next && !flight.current) onClose() }} dismissible={!pending} title="Automation configuration" sub="Edit the first loaded rule for this event." size="lg" footer={<div className={styles.footer}>
     <Button variant="ghost" disabled={!draft || pending} onClick={() => { setDraft(initial.current); setFailure('') }}>Reset edits</Button>
     <Button variant="ghost" disabled={pending} onClick={onClose}>Cancel</Button>
-    <Button variant="primary" loading={pending} disabled={!draft || loading || Boolean(error) || !eventId} onClick={() => void submit()}>Apply Changes</Button>
+    <Button variant="primary" loading={pending} disabled={!draft || loading || Boolean(error) || !eventId} onClick={() => void submit()}>Apply changes</Button>
   </div>}>
     <div className={styles.stack}>
       {failure && <p role="alert" className={styles.error}>{failure}</p>}
@@ -83,18 +83,18 @@ function AutomationConfigEditor({ open, onClose, eventId }: AutomationConfigDraw
           <div className={styles.tabs}><Tabs label="Automation configuration sections" idPrefix={prefix} value={tab} onChange={setTab} items={tabs} /></div>
           <section role="tabpanel" id={tabPanelId(prefix, tab)} aria-labelledby={tabId(prefix, tab)} className={styles.stack}>
             {tab === 'autoVoid' && <Card title="Auto-Void rules"><div className={styles.stack}>
-              <Switch label="Enable Auto-Void" checked={Boolean(draft.config.enabled)} onChange={value => edit('enabled', value)} />
+              <Switch label="Enable auto-void" checked={Boolean(draft.config.enabled)} onChange={value => edit('enabled', value)} />
               <ConfigNumbers fields={[['stakeThreshold', 'Stake threshold']]} values={triggers} onChange={editTrigger} />
               <ConfigChecks legend="Trigger pattern types" choices={patterns.slice(0, 4)} value={triggers.patternTypes} onChange={value => editTrigger('patternTypes', value)} />
               <Select label="Risk level" layout="stacked" placeholder="Select risk level" options={riskOptions} value={riskLevel} onChange={value => editTrigger('riskLevel', value)} />
               <NumberField label="Automation cooldown (seconds)" value={configNumber(draft.config.cooldown)} min={0} onChange={value => edit('cooldown', value)} />
             </div></Card>}
-            {tab === 'marketMaker' && <Card title="Market Maker settings"><div className={styles.stack}>
-              <Switch label="Enable Market Maker" checked={Boolean(draft.config.enabled)} onChange={value => edit('enabled', value)} />
+            {tab === 'marketMaker' && <Card title="Market maker settings"><div className={styles.stack}>
+              <Switch label="Enable market maker" checked={Boolean(draft.config.enabled)} onChange={value => edit('enabled', value)} />
               <ConfigNumbers fields={[['bookBalanceThreshold', 'Minimum book balance'], ['maxExposure', 'Accept if exposure below']]} values={triggers} onChange={editTrigger} />
               <p className={styles.note}>This switch uses the same configuration enabled field as Auto-Void, matching the existing rule contract.</p>
             </div></Card>}
-            {tab === 'patternDetection' && <Card title="Pattern Detection settings"><div className={styles.stack}>
+            {tab === 'patternDetection' && <Card title="Pattern detection settings"><div className={styles.stack}>
               <ConfigChecks legend="Enabled pattern detectors" choices={patterns} value={draft.config.enabledPatterns} onChange={value => edit('enabledPatterns', value)} />
               <ConfigChecks legend="Actions on detection" choices={actions} value={draft.config.actionsOnDetection} onChange={value => edit('actionsOnDetection', value)} />
             </div></Card>}
