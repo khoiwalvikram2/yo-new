@@ -92,7 +92,7 @@ function AutomationConfigEditor({ open, onClose, eventId }: AutomationConfigDraw
             {tab === 'marketMaker' && <Card title="Market maker settings"><div className={styles.stack}>
               <Switch label="Enable market maker" checked={Boolean(draft.config.enabled)} onChange={value => edit('enabled', value)} />
               <ConfigNumbers fields={[['bookBalanceThreshold', 'Minimum book balance'], ['maxExposure', 'Accept if exposure below']]} values={triggers} onChange={editTrigger} />
-              <p className={styles.note}>This switch uses the same configuration enabled field as Auto-Void, matching the existing rule contract.</p>
+              <p className={styles.note}>This switch uses the same configuration enabled field as auto-void, matching the existing rule contract.</p>
             </div></Card>}
             {tab === 'patternDetection' && <Card title="Pattern detection settings"><div className={styles.stack}>
               <ConfigChecks legend="Enabled pattern detectors" choices={patterns} value={draft.config.enabledPatterns} onChange={value => edit('enabledPatterns', value)} />

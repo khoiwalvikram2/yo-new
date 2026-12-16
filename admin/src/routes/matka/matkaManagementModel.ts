@@ -65,7 +65,7 @@ export interface BidRuleDraft {
 export const MATKA_PAGE_SIZES = [10, 20, 50, 100] as const
 
 export const MATKA_STATUS_OPTIONS = [
-  { value: '', label: 'All Status' },
+  { value: '', label: 'All status' },
   { value: 'ACTIVE', label: 'Active' },
   { value: 'INACTIVE', label: 'Inactive' },
   { value: 'SUSPEND', label: 'Suspend' },

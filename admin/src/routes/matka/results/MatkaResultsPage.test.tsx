@@ -303,7 +303,7 @@ describe('MatkaResultsPage', () => {
     await renderLoadedAfterMount()
 
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka Results')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka results')
     assert.ok(screen.queryByText('Trading') === null)
     assert.ok(screen.queryByText('Manage and declare Matka results') === null)
     assert.deepEqual(guard.calls[0], [{ domain: 'matka.results', actions: ['view', 'create', 'rollback'] }])
@@ -410,7 +410,7 @@ describe('MatkaResultsPage', () => {
       'Kalyan (KLN) - 2026-10-01 (2 bets), Milan Day (MLD) - 2026-10-02 (1 bet), 2026-10-03 - 2026-10-03 (5 bets) and 1 more...',
     ))
 
-    fireEvent.click(screen.getByRole('button', { name: 'View All' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View all' }))
     await waitFor(() => assert.equal((lastList().filters as { rolledBack?: boolean }).rolledBack, false))
     assert.equal(screen.getByRole('tab', { name: 'Active' }).getAttribute('aria-selected'), 'true')
     assert.equal(screen.getByText(/filters? applied/).textContent, '0 filters applied', 'the status is a tab, not a filter')
@@ -436,7 +436,7 @@ describe('MatkaResultsPage', () => {
     await waitFor(() => assert.equal((lastList().filters as { search?: string }).search, '45'))
 
     const market = screen.getByRole('combobox', { name: 'Market' })
-    assert.equal(market.getAttribute('placeholder'), 'All Markets')
+    assert.equal(market.getAttribute('placeholder'), 'All markets')
     fireEvent.keyDown(market, { key: 'ArrowDown' })
     const marketList = screen.getByRole('listbox', { name: 'Market' })
     assert.deepEqual(within(marketList).getAllByRole('option').map((option) => option.textContent),
@@ -445,7 +445,7 @@ describe('MatkaResultsPage', () => {
     await waitFor(() => assert.equal((lastList().filters as { matkaId?: string }).matkaId, 'm2'))
 
     const type = screen.getByRole('combobox', { name: 'Type' }) as HTMLSelectElement
-    assert.deepEqual([...type.options].map((option) => option.textContent), ['All Types', 'Open', 'Close'])
+    assert.deepEqual([...type.options].map((option) => option.textContent), ['All types', 'Open', 'Close'])
     fireEvent.change(type, { target: { value: 'close' } })
     await waitFor(() => assert.equal((lastList().filters as { type?: string }).type, 'close'))
 
@@ -575,7 +575,7 @@ describe('MatkaResultsPage', () => {
     const trigger = screen.getByRole('button', { name: `Rollback Kalyan ${istToday()} Open result` })
     trigger.focus()
     fireEvent.click(trigger)
-    const dialog = await screen.findByRole('alertdialog', { name: 'Rollback Result' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Rollback result' })
     assert.ok(within(dialog).getByText('Warning'))
     assert.ok(within(dialog).getByText(/Rolling back a result will mark it as invalid/))
     const facts = within(dialog).getAllByRole('term').map((term) => term.textContent)
@@ -584,9 +584,9 @@ describe('MatkaResultsPage', () => {
     assert.deepEqual(within(dialog).getAllByRole('definition').map((value) => value.textContent),
       ['Kalyan', istToday(), 'Open', '45'])
 
-    const reason = within(dialog).getByRole('textbox', { name: /Rollback Reason/ })
+    const reason = within(dialog).getByRole('textbox', { name: /Rollback reason/ })
     await waitFor(() => assert.ok(document.activeElement === reason))
-    const confirmButton = within(dialog).getByRole('button', { name: 'Confirm Rollback' })
+    const confirmButton = within(dialog).getByRole('button', { name: 'Confirm rollback' })
     assert.equal(confirmButton.getAttribute('aria-disabled'), 'true')
     assert.equal(confirmButton.getAttribute('aria-describedby') !== null, true)
 
@@ -627,10 +627,10 @@ describe('MatkaResultsPage', () => {
     await renderLoaded()
 
     fireEvent.click(screen.getByRole('button', { name: `Rollback Kalyan ${istToday()} Open result` }))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Rollback Result' })
-    fireEvent.change(within(dialog).getByRole('textbox', { name: /Rollback Reason/ }), { target: { value: '  ' } })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Rollback result' })
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Rollback reason/ }), { target: { value: '  ' } })
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Confirmation' }), { target: { value: 'ROLLBACK' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm Rollback' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm rollback' }))
 
     await waitFor(() => assert.equal(calls('RollbackMatkaResult').length, 1))
     assert.deepEqual(sent(calls('RollbackMatkaResult')[0]), { input: { id: 'r1', reason: '  ' } },
@@ -638,7 +638,7 @@ describe('MatkaResultsPage', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20))
     })
-    assert.ok(screen.getByRole('alertdialog', { name: 'Rollback Result' }))
+    assert.ok(screen.getByRole('alertdialog', { name: 'Rollback result' }))
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => assert.ok(screen.queryByRole('alertdialog') === null))
@@ -647,13 +647,13 @@ describe('MatkaResultsPage', () => {
   test('Declare Result opens the declare drawer and Cancel closes it', async () => {
     await renderLoaded()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Declare Result' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Declare Matka Result' })
+    fireEvent.click(screen.getByRole('button', { name: 'Declare result' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Declare Matka result' })
     assert.ok(within(drawer).getByText('Declare open or close result for a Matka market'))
     assert.ok(apollo.mutations.some((call) => call.document === CREATE_MATKA_RESULT_MUTATION))
 
     fireEvent.click(within(drawer).getByRole('button', { name: 'Cancel' }))
-    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Declare Matka Result' }) === null))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Declare Matka result' }) === null))
   })
 
   test('a Super Admin in core mode is asked to select a whitelabel: no query, no subscription, no Declare Result', async () => {
@@ -663,12 +663,12 @@ describe('MatkaResultsPage', () => {
     try {
       const core = renderPage()
       assert.ok(await screen.findByText('Select a whitelabel'))
-      assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka Results')
+      assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka results')
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
       assert.equal(server.calls.length, 0)
       assert.equal(apollo.queries.length, 0)
       assert.equal(apollo.subscriptions.length, 0)
-      assert.ok(screen.queryByRole('button', { name: 'Declare Result' }) === null)
+      assert.ok(screen.queryByRole('button', { name: 'Declare result' }) === null)
       assert.ok(screen.queryByRole('table', { name: 'Matka results' }) === null)
       core.unmount()
       // With a site selected the same admin gets the page, as a whitelabel admin always does.

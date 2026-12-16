@@ -378,8 +378,8 @@ describe('vendor shares', () => {
 describe('analytics drawer', () => {
   test('titles', () => {
     assert.equal(analyticsTitle('QTech'), 'Analytics • QTech')
-    assert.equal(analyticsDrawerTitle(null), 'Provider Analytics')
-    assert.equal(analyticsDrawerTitle({ type: 'vendor', providerId: 'p', vendorId: 'v' }), 'Vendor Analytics')
+    assert.equal(analyticsDrawerTitle(null), 'Provider analytics')
+    assert.equal(analyticsDrawerTitle({ type: 'vendor', providerId: 'p', vendorId: 'v' }), 'Vendor analytics')
     assert.equal(analyticsDrawerTitle({ type: 'provider', providerId: 'p', title: 'Analytics • X' }), 'Analytics • X')
   })
 

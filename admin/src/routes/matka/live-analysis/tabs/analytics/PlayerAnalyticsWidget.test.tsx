@@ -49,14 +49,14 @@ test('lists the players and VIP tiers of active and pending bets, not settled on
   assert.equal(screen.queryByText('No player data'), null)
   assert.equal(screen.queryByText('No tier data'), null)
 
-  const players = section('Top Players by Wagered').getAllByRole('listitem')
+  const players = section('Top players by wagered').getAllByRole('listitem')
   assert.deepEqual(players.map((item) => item.querySelector('strong')?.textContent), ['rakesh001', 'asha'])
   within(players[0]).getByText('INR 300.00')
   within(players[1]).getByText('INR 50.00')
 
   // one tier row per open player's tier; Gold's only bet is settled
-  const tiers = section('VIP Tier Distribution').getAllByRole('listitem')
-  assert.deepEqual(tiers.map((item) => item.textContent), ['Silver1', 'No Tier1'])
+  const tiers = section('VIP tier distribution').getAllByRole('listitem')
+  assert.deepEqual(tiers.map((item) => item.textContent), ['Silver1', 'No tier1'])
   assert.equal(screen.getByRole('meter', { name: 'Player share for tier Silver' }).getAttribute('aria-valuenow'), '50')
 })
 
@@ -65,7 +65,7 @@ test('lists the players and VIP tiers of active and pending bets, not settled on
 test('a role without settlements.center view sees the top players and their shares but not the wagered amounts', () => {
   useAuthStore.setState({ permissions: [{ domain: 'matka', actions: ['read'] }] })
   render(<PlayerAnalyticsWidget />)
-  const players = section('Top Players by Wagered').getAllByRole('listitem')
+  const players = section('Top players by wagered').getAllByRole('listitem')
   assert.deepEqual(players.map((item) => item.querySelector('strong')?.textContent), ['rakesh001', 'asha'])
   assert.deepEqual(players.map((item) => within(item).getByText('••••').textContent), ['••••', '••••'])
   assert.equal(screen.queryByText(/INR/), null, 'no wagered amount shown')
@@ -77,7 +77,7 @@ test('a role with settlements.center view (directly or through finance read) see
   for (const permissions of [[{ domain: 'settlements.center', actions: ['view'] }], [{ domain: 'finance', actions: ['read'] }]]) {
     useAuthStore.setState({ permissions })
     const page = render(<PlayerAnalyticsWidget />)
-    const players = section('Top Players by Wagered').getAllByRole('listitem')
+    const players = section('Top players by wagered').getAllByRole('listitem')
     within(players[0]).getByText('INR 300.00'); within(players[1]).getByText('INR 50.00')
     assert.equal(screen.queryByText('••••'), null, JSON.stringify(permissions))
     page.unmount()

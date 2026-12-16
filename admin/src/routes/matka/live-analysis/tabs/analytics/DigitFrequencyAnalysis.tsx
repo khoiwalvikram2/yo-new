@@ -44,7 +44,7 @@ export const DigitFrequencyAnalysis: React.FC<DigitFrequencyAnalysisProps> = ({ 
 
   const totalBets = digitData.reduce((sum, d) => sum + d.bets, 0)
   const maxFrequency = Math.max(...digitData.map(d => d.frequency), 1)
-  return <Card title="Digit Frequency Analysis" sub={`${digitData.length} digits active · Most bet digits & frequency distribution`}>
+  return <Card title="Digit frequency analysis" sub={`${digitData.length} digits active · Most bet digits & frequency distribution`}>
     {!digitData.length ? <EmptyState title="No digit data available" /> : <div className={styles.stack}>
       <ol className={styles.list}>{digitData.map(digit => {
         const frequencyPercent = totalBets > 0 ? digit.frequency / totalBets * 100 : 0

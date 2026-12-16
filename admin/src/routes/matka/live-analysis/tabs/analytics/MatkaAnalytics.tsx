@@ -45,7 +45,7 @@ export const MatkaAnalytics: React.FC<MatkaAnalyticsProps> = ({ breakdown }) => 
   const totalWagered = topMatkas.reduce((sum, m) => sum + m.wagered, 0)
   const totalExposure = topMatkas.reduce((sum, m) => sum + exposureOf(m), 0)
 
-  return <Card title="Matka Analytics" sub="Individual matka performance">
+  return <Card title="Matka analytics" sub="Individual matka performance">
     {topMatkas.length === 0 ? <EmptyState title="No matka data yet" /> : <ol className={styles.list}>
       {topMatkas.map((matka, idx) => {
         const percentage = matka.wagered / maxMatkaWagered * 100
@@ -54,7 +54,7 @@ export const MatkaAnalytics: React.FC<MatkaAnalyticsProps> = ({ breakdown }) => 
         return <li key={matka.matkaId} className={styles.item}>
           <div className={styles.inline}><span className={styles.rank}>{idx + 1}</span><h3 className={styles.heading}>{matka.matkaName || `Matka #${matka.matkaId.slice(0, 8)}`}</h3></div>
           <p className={styles.muted}>{matka.bets} bets · {exposurePercent.toFixed(1)}% of total</p>
-          <DescriptionList items={[{ term: 'Exposure', value: <span className={styles.negative}>{mask(exposure)}</span> }, { term: 'Wagered', value: mask(matka.wagered) }, { term: 'Potential Payouts', value: mask(matka.potentialPayouts ?? 0) }, { term: 'Payouts', value: mask(matka.payouts) }, { term: 'Bets', value: matka.bets }]} />
+          <DescriptionList items={[{ term: 'Exposure', value: <span className={styles.negative}>{mask(exposure)}</span> }, { term: 'Wagered', value: mask(matka.wagered) }, { term: 'Potential payouts', value: mask(matka.potentialPayouts ?? 0) }, { term: 'Payouts', value: mask(matka.payouts) }, { term: 'Bets', value: matka.bets }]} />
           <Meter value={percentage} label={`Wagered intensity for ${matka.matkaName || matka.matkaId}`} />
         </li>
       })}

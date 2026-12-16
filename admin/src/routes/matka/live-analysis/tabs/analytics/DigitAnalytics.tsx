@@ -57,10 +57,10 @@ export const DigitAnalytics: React.FC<DigitAnalyticsProps> = ({ breakdown }) => 
   }, [digitData])
 
   const maxExposure = Math.max(...digitData.map(d => d.exposure), 1)
-  if (!digitData.length) return <Card title="Digit Analytics" sub="Hot/Cold digits & exposure"><EmptyState title="No digit data available" /></Card>
+  if (!digitData.length) return <Card title="Digit analytics" sub="Hot/Cold digits & exposure"><EmptyState title="No digit data available" /></Card>
   return <div className={styles.stack}><div className={styles.grid2}>
-    {[{ title: 'Hot Digits', sub: 'Most Bets', rows: hotDigits }, { title: 'Cold Digits', sub: 'Least Bets', rows: coldDigits }].map(group => <Card key={group.title} title={group.title} sub={group.sub}><ol className={styles.list}>{group.rows.map((digit, idx) => <li className={styles.item} key={digit.digit}><div className={styles.row}><span className={styles.inline}><span className={styles.rank}>{idx + 1}</span><strong>#{digit.digit}</strong></span><span className={styles.amount}>{digit.bets} bets</span></div></li>)}</ol></Card>)}
-    </div><Card title="Risky Digits (High Exposure)" sub="Digits with highest exposure"><ol className={styles.list}>{riskyDigits.map((digit, idx) => <li className={styles.item} key={digit.digit}>
+    {[{ title: 'Hot digits', sub: 'Most bets', rows: hotDigits }, { title: 'Cold digits', sub: 'Least bets', rows: coldDigits }].map(group => <Card key={group.title} title={group.title} sub={group.sub}><ol className={styles.list}>{group.rows.map((digit, idx) => <li className={styles.item} key={digit.digit}><div className={styles.row}><span className={styles.inline}><span className={styles.rank}>{idx + 1}</span><strong>#{digit.digit}</strong></span><span className={styles.amount}>{digit.bets} bets</span></div></li>)}</ol></Card>)}
+    </div><Card title="Risky digits (high exposure)" sub="Digits with highest exposure"><ol className={styles.list}>{riskyDigits.map((digit, idx) => <li className={styles.item} key={digit.digit}>
       <div className={styles.inline}><span className={styles.rank}>{idx + 1}</span><h3 className={styles.heading}>Digit #{digit.digit}</h3></div>
       <DescriptionList items={[{ term: 'Bets', value: digit.bets }, { term: 'Exposure', value: <span className={styles.negative}>{mask(digit.exposure)}</span> }, { term: 'Wagered', value: mask(digit.wagered) }]} />
       <Meter value={digit.exposure / maxExposure * 100} tone="neg" label={`Exposure intensity for digit ${digit.digit}`} />

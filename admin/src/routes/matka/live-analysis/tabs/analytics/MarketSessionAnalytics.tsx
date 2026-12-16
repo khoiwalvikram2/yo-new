@@ -35,7 +35,7 @@ export const MarketSessionAnalytics: React.FC<MarketSessionAnalyticsProps> = ({ 
     return breakdown.bySession
       .map(s => ({
         session: s.marketSession || 'NO_SESSION',
-        displayName: s.marketSession ? s.marketSession.toUpperCase() : 'No Session',
+        displayName: s.marketSession ? s.marketSession.toUpperCase() : 'No session',
         wagered: s.wagered,
         potentialPayouts: s.potentialPayouts ?? 0,
         // net liability if every open bet wins (the /matka/live tile rule); settled payouts are 0 on open bets
@@ -46,17 +46,17 @@ export const MarketSessionAnalytics: React.FC<MarketSessionAnalyticsProps> = ({ 
   }, [breakdown])
 
   const totalWagered = sessionData.reduce((sum, s) => sum + s.wagered, 0)
-  if (!sessionData.length) return <Card title="Market Session Analytics" sub="OPEN vs CLOSE performance"><EmptyState title="No session data available" /></Card>
+  if (!sessionData.length) return <Card title="Market session analytics" sub="OPEN vs CLOSE performance"><EmptyState title="No session data available" /></Card>
   return <div className={styles.stack}><div className={styles.grid2}>
     {sessionData.map(session => {
       const wageredPercent = totalWagered > 0 ? session.wagered / totalWagered * 100 : 0
       const isOpen = session.session.toUpperCase().includes('OPEN')
       const isClose = session.session.toUpperCase().includes('CLOSE')
       return <Card key={session.session} title={session.displayName} sub={`${session.bets} bets`} tools={<StatusPill tone={isOpen ? 'ok' : isClose ? 'warn' : 'neutral'}>{wageredPercent.toFixed(1)}%</StatusPill>}>
-        <div className={styles.stack}><DescriptionList items={[{ term: 'Wagered', value: mask(session.wagered) }, { term: 'Potential Payouts', value: mask(session.potentialPayouts) }, { term: 'Exposure', value: <span className={styles.negative}>{mask(session.exposure)}</span> }]} /><Meter value={wageredPercent} tone={isClose ? 'warn' : 'acc'} label={`Wagered share for ${session.displayName}`} /></div>
+        <div className={styles.stack}><DescriptionList items={[{ term: 'Wagered', value: mask(session.wagered) }, { term: 'Potential payouts', value: mask(session.potentialPayouts) }, { term: 'Exposure', value: <span className={styles.negative}>{mask(session.exposure)}</span> }]} /><Meter value={wageredPercent} tone={isClose ? 'warn' : 'acc'} label={`Wagered share for ${session.displayName}`} /></div>
       </Card>
     })}
-  </div>{sessionData.length > 1 && <Card title="Session Comparison" sub="Activity distribution"><ul className={styles.list}>{sessionData.map(session => {
+  </div>{sessionData.length > 1 && <Card title="Session comparison" sub="Activity distribution"><ul className={styles.list}>{sessionData.map(session => {
     const wageredPercent = totalWagered > 0 ? session.wagered / totalWagered * 100 : 0
     return <li key={session.session} className={styles.item}><h3 className={styles.heading}>{session.displayName}</h3><DescriptionList items={[{ term: 'Wagered', value: mask(session.wagered) }, { term: 'Bets', value: session.bets }, { term: 'Share', value: `${wageredPercent.toFixed(1)}%` }]} /><Meter value={wageredPercent} label={`Comparison share for ${session.displayName}`} /></li>
   })}</ul></Card>}</div>

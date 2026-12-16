@@ -110,7 +110,7 @@ export function PlayerOverview({ windowMins = 60 }: PlayerOverviewProps) {
   }, [betsData, usersData, dateFrom, sevenDaysAgo])
 
 
-  return <Card title="Player Overview"><div className={styles.grid4}>
+  return <Card title="Player overview"><div className={styles.grid4}>
     <Stat variant="bare" label="Avg player value" value={formatAmount(convertFromWhitelabelCurrency(kpis.avgPlayerValue))} note="GGR per active player" hue="blu" />
     <Stat variant="bare" label="Retention rate" value={`${kpis.retentionRate.toFixed(1)}%`} note="Share of players who bet in this window and registered before it" hue="amb" />
     <Stat variant="bare" label="Avg bets/player" value={kpis.avgBetsPerPlayer.toFixed(1)} note="Average activity level" hue="blu" />

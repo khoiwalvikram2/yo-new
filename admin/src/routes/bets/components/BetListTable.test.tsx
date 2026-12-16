@@ -327,7 +327,7 @@ describe('BetListTable', () => {
       const drawer = await screen.findByRole('dialog', { name: 'Bet details' })
       fireEvent.click(within(drawer).getByRole('button', { name: 'Round detail' }))
       await waitFor(() => assert.deepEqual(feedback.toast.mock.calls.at(-1)?.[0], {
-        title: 'Round Detail',
+        title: 'Round detail',
         message,
         tone: 'error',
         duration: 4500,

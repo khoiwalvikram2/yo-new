@@ -123,7 +123,7 @@ export function GamesContent({
               ) : null}
               {!coreMode ? <TH>Priority</TH> : null}
               <TH>Game</TH>
-              {!isWhitelabelAdmin ? <TH>Master Control</TH> : null}
+              {!isWhitelabelAdmin ? <TH>Master control</TH> : null}
               <TH>Status</TH>
               <TH>Vendor</TH>
               {!coreMode ? <TH>VIP tiers</TH> : null}
@@ -219,7 +219,7 @@ export function GamesContent({
               <div className={styles.cardToggle} onMouseDown={(event) => event.stopPropagation()}>
                 {coreMode && toggleMasterActive ? (
                   <>
-                    <span>Master Control</span>
+                    <span>Master control</span>
                     <MasterControlToggle gameId={game.id} isActive={game.isActive} onToggle={toggleMasterActive} />
                   </>
                 ) : (

@@ -36,9 +36,9 @@ interface VendorDocument extends Document {
 }
 
 const COPY = {
-  sports: { title: 'Live Sports Intelligence', description: 'Running Markets' },
-  casino: { title: 'Live Casino Intelligence', description: 'Live casino activity' },
-  matka: { title: 'Live Matka Intelligence', description: 'Open bets only' },
+  sports: { title: 'Live Sports intelligence', description: 'Running markets' },
+  casino: { title: 'Live Casino intelligence', description: 'Live casino activity' },
+  matka: { title: 'Live Matka intelligence', description: 'Open bets only' },
 } as const
 
 export const CASINO_WINDOWS = [

@@ -192,7 +192,7 @@ function EventsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Sports Events"
+        title="Sports events"
         sub={toolbarLine(pageEyebrow, data ? eventCountLabel(filteredEvents.length) : null)}
         menu={
           <>

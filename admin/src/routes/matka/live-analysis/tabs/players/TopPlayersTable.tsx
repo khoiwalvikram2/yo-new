@@ -151,14 +151,14 @@ export const TopPlayersTable: React.FC<TopPlayersTableProps> = ({ sortBy = 'wage
     { key: 'rank', header: 'Rank', minWidth: 90, cell: (_row, index) => <span className={styles.rank}>{index + 1}</span> },
     { key: 'player', header: 'Player', minWidth: 180, cell: player => player.userName || `User #${player.userId}` },
     { key: 'wagered', header: 'Wagered', align: 'right', minWidth: 140, cell: player => maskAmount(player.wagered) },
-    { key: 'payouts', header: 'Potential Payouts', align: 'right', minWidth: 160, cell: player => maskAmount(player.payouts) },
+    { key: 'payouts', header: 'Potential payouts', align: 'right', minWidth: 160, cell: player => maskAmount(player.payouts) },
     { key: 'exposure', header: 'Exposure', align: 'right', minWidth: 140, cell: player => <span className={styles.negative}>{maskAmount(player.exposure)}</span> },
     { key: 'bets', header: 'Bets', align: 'right', minWidth: 90, cell: player => player.bets.toLocaleString() },
-    { key: 'average', header: 'Avg Bet', align: 'right', minWidth: 140, cell: player => maskAmount(player.avgBet) },
+    { key: 'average', header: 'Avg bet', align: 'right', minWidth: 140, cell: player => maskAmount(player.avgBet) },
     { key: 'markets', header: 'Markets', minWidth: 100, cell: player => <Tooltip content={`${player.matkasPlayed} matkas, ${player.marketsPlayed} markets, ${player.bidTypesPlayed} bid types`}><span tabIndex={0}>{player.marketsPlayed}</span></Tooltip> },
-    { key: 'activity', header: 'Last Activity', minWidth: 155, cell: player => <Tooltip content={player.lastActivity ? formatDateTime(player.lastActivity, 'yyyy-MM-dd HH:mm:ss') : ''}><span tabIndex={0}>{player.lastActivity ? formatDateTime(player.lastActivity, 'MM/dd HH:mm') : '—'}</span></Tooltip> },
+    { key: 'activity', header: 'Last activity', minWidth: 155, cell: player => <Tooltip content={player.lastActivity ? formatDateTime(player.lastActivity, 'yyyy-MM-dd HH:mm:ss') : ''}><span tabIndex={0}>{player.lastActivity ? formatDateTime(player.lastActivity, 'MM/dd HH:mm') : '—'}</span></Tooltip> },
   ]
-  return <Card title="Top Players" sub={`Ranked by ${sortField === 'exposure' ? 'Exposure' : sortField === 'bets' ? 'Bets' : sortField === 'payouts' ? 'Potential Payouts' : 'Wagered'}`} body="table" tools={<SegmentedControl label="Player ranking" value={sortField} onChange={value => setSortField(value as typeof sortField)} options={[{ value: 'wagered', label: 'Wagered' }, { value: 'exposure', label: 'Exposure' }, { value: 'bets', label: 'Bets' }, { value: 'payouts', label: 'Payouts' }]} />}>
+  return <Card title="Top players" sub={`Ranked by ${sortField === 'exposure' ? 'Exposure' : sortField === 'bets' ? 'Bets' : sortField === 'payouts' ? 'Potential payouts' : 'Wagered'}`} body="table" tools={<SegmentedControl label="Player ranking" value={sortField} onChange={value => setSortField(value as typeof sortField)} options={[{ value: 'wagered', label: 'Wagered' }, { value: 'exposure', label: 'Exposure' }, { value: 'bets', label: 'Bets' }, { value: 'payouts', label: 'Payouts' }]} />}>
     <DataTable columns={columns} rows={playerStats} rowKey={player => player.userId} label="Top Matka players" width="wide" state={loading ? 'loading' : 'ready'} />
   </Card>
 }

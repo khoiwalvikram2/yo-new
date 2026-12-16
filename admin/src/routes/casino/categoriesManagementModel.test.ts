@@ -191,10 +191,10 @@ describe('casino categories model', () => {
   test('derives drawer labels and defaults from the opening category', () => {
     assert.equal(mainCategoryLabel('LIVE_CASINO'), 'Live Casino')
     assert.equal(drawerTitle('create', { mainCategory: 'SLOTS' }), 'New Slots Category')
-    assert.equal(drawerTitle('create'), 'New Casino Category')
+    assert.equal(drawerTitle('create'), 'New Casino category')
     assert.equal(drawerTitle('edit', { name: 'Top picks' }), 'Edit Category - Top picks')
     assert.equal(drawerHint('edit'), 'Update category configuration and settings')
-    assert.equal(submitLabel('create'), 'Create Category')
+    assert.equal(submitLabel('create'), 'Create category')
     assert.deepEqual(categoryFormInitialValues({ mainCategory: 'CASINO', name: 'A', isActive: false }), {
       mainCategory: 'CASINO',
       type: 'GENERAL',
@@ -265,7 +265,7 @@ describe('casino categories model', () => {
       iconData: 'data:image/png;base64,new',
       isActive: true,
     })
-    // A missing key leaves the stored subtitle; the emptied field used to save nothing and say "Category Updated".
+    // A missing key leaves the stored subtitle; the emptied field used to save nothing and say "Category updated".
     assert.deepEqual(categoryUpdatePatch(values), {
       mainCategory: 'CASINO',
       name: 'Featured',
@@ -297,12 +297,12 @@ describe('casino categories model', () => {
 
   test('keeps success/error toast copy and timings', () => {
     assert.deepEqual(saveSuccessToast('create', 'VIP'), {
-      title: 'Category Created',
+      title: 'Category created',
       message: 'Category "VIP" has been created successfully.',
       tone: 'ok',
       duration: 4500,
     })
-    assert.equal(saveErrorToast('edit', new Error('Nope')).title, 'Failed to Update Category')
+    assert.equal(saveErrorToast('edit', new Error('Nope')).title, 'Failed to update category')
     assert.equal(saveErrorToast('edit', new Error('Nope')).message, 'Nope')
     assert.equal(iconErrorMessage(null), 'Failed to process icon')
   })

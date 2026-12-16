@@ -57,8 +57,8 @@ describe('live workspace controls', () => {
 
   test.each(['sports', 'matka'] as const)('%s keeps its title and live status without descriptive heading copy', (feature) => {
     render(<Workspace feature={feature} />)
-    assert.ok(screen.getByRole('heading', { level: 1, name: feature === 'sports' ? 'Live Sports Intelligence' : 'Live Matka Intelligence' }))
-    assert.ok(screen.queryByText(feature === 'sports' ? 'Running Markets' : 'Open bets only') === null)
+    assert.ok(screen.getByRole('heading', { level: 1, name: feature === 'sports' ? 'Live Sports intelligence' : 'Live Matka intelligence' }))
+    assert.ok(screen.queryByText(feature === 'sports' ? 'Running markets' : 'Open bets only') === null)
     assert.ok(screen.getByText('Live'))
     assert.equal(screen.queryByRole('combobox', { name: 'Time window' }), null)
   })

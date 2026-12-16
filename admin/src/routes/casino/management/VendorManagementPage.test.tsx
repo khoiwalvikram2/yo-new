@@ -316,7 +316,7 @@ describe('VendorManagementPage contracts', () => {
 
     assert.deepStrictEqual(rbacCalls.at(-1), { required: [{ domain: 'casino.vendors', actions: ['view'] }] })
     // The toolbar names the page and counts the vendors; the table card repeats neither.
-    assert.equal(toolbar?.title, 'Casino Vendor Management')
+    assert.equal(toolbar?.title, 'Casino vendor management')
     assert.equal(toolbar?.sub, 'Trading · 4 vendors')
     assert.equal(toolbar?.eyebrow, undefined)
     assert.ok(screen.queryByText('Manage vendors and their game configurations') === null)
@@ -635,7 +635,7 @@ describe('VendorManagementPage contracts', () => {
     const alert = await screen.findByRole('alert')
     assert.ok(within(alert).getByText('Error loading vendors'))
     assert.ok(within(alert).getByText('Network down'))
-    assert.equal(toolbar?.title, 'Casino Vendor Management')
+    assert.equal(toolbar?.title, 'Casino vendor management')
     assert.equal(screen.queryByRole('table'), null)
     assert.equal(server.vendorRequests.length, 0)
 

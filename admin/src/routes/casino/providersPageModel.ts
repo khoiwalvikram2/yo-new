@@ -7,7 +7,7 @@ import type { DataTableSort } from '@/ui/components/DataTable'
 import type { DateRangePreset } from '@/ui/components/DateRangePanel'
 import { istDayEnd, istDayStart } from '@/ui/components/istDate'
 
-export const PAGE_TITLE = 'Casino Providers'
+export const PAGE_TITLE = 'Casino providers'
 
 /** The games override list loads 20 games a page and appends each page as the list scrolls. */
 export const GAME_PAGE_SIZE = 20
@@ -547,7 +547,7 @@ export function analyticsTitle(name: string): string {
 }
 
 export function analyticsDrawerTitle(mode: AnalyticsMode | null | undefined): string {
-  return mode?.title || (mode?.type === 'vendor' ? 'Vendor Analytics' : 'Provider Analytics')
+  return mode?.title || (mode?.type === 'vendor' ? 'Vendor analytics' : 'Provider analytics')
 }
 
 /** The legacy quick buttons: today, the last 7 and the last 30 days, each ending today (IST). */

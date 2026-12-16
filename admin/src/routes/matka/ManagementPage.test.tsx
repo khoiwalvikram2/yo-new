@@ -236,7 +236,7 @@ describe('MatkaManagementPage', () => {
     await renderLoaded()
 
     assert.deepEqual(guard.calls[0], [{ domain: 'matka.management', actions: ['view'] }])
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka Management' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka management' }))
     assert.ok(screen.queryByText('Manage matka catalog and schedules') === null, 'no line restating the title')
     assert.ok(screen.queryByText('Trading') === null)
     assert.equal(screen.getByRole('link', { name: 'Create Matka' }).getAttribute('href'), '/matka/create')
@@ -284,7 +284,7 @@ describe('MatkaManagementPage', () => {
     renderPage()
     assert.ok(screen.getByRole('alert', { name: '' }))
     assert.equal(calls.length, 0)
-    assert.ok(screen.queryByRole('heading', { name: 'Matka Management' }) === null)
+    assert.ok(screen.queryByRole('heading', { name: 'Matka management' }) === null)
   })
 
   test('changes status/search variables and keeps the two-character debounce', async () => {
@@ -335,7 +335,7 @@ describe('MatkaManagementPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Kalyan' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Bid settings' }))
     await waitFor(() => assert.equal(screen.getByTestId('location').textContent, '/matka/settings/m1?tab=bid'))
-    assert.equal(screen.queryByRole('dialog', { name: 'Edit Matka Settings' }), null)
+    assert.equal(screen.queryByRole('dialog', { name: 'Edit Matka settings' }), null)
   })
 
   test('the toolbar carries the group and the catalog count, and Rates Defaults in its menu', async () => {
@@ -359,8 +359,8 @@ describe('MatkaManagementPage', () => {
   test('offers ten payout types and submits only configured positive rates', async () => {
     await renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Rates Defaults' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Rates Defaults' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Rates defaults' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Rates defaults' })
     const payouts = within(drawer).getAllByRole('textbox', { name: 'Payout x' })
     assert.equal(payouts.length, 10)
     assert.equal((payouts[0] as HTMLInputElement).value, '9')
@@ -376,7 +376,7 @@ describe('MatkaManagementPage', () => {
     assert.ok(entries.every(entry => Number(entry.payoutMultiplier) > 0))
     // The mutation answers the rates (no { success, message }), so the page says it saved.
     await waitFor(() => assert.ok(feedback.toasts.some((entry) => entry.message === 'Default rates saved' && entry.tone === 'ok')))
-    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Rates Defaults' }) === null, 'the drawer closes'))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Rates defaults' }) === null, 'the drawer closes'))
   })
 
   test('a refused Rates Defaults save keeps the drawer open with the server reason', async () => {
@@ -384,11 +384,11 @@ describe('MatkaManagementPage', () => {
     try {
       await renderLoaded()
       fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rates Defaults' }))
-      const drawer = await screen.findByRole('dialog', { name: 'Rates Defaults' })
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rates defaults' }))
+      const drawer = await screen.findByRole('dialog', { name: 'Rates defaults' })
       fireEvent.click(within(drawer).getByRole('button', { name: 'Save' }))
       await waitFor(() => assert.ok(feedback.toasts.some((entry) => entry.message === 'Payout multiplier must be below 1000000' && entry.tone === 'error')))
-      assert.ok(screen.getByRole('dialog', { name: 'Rates Defaults' }))
+      assert.ok(screen.getByRole('dialog', { name: 'Rates defaults' }))
       assert.ok(!feedback.toasts.some((entry) => entry.tone === 'ok'))
     } finally {
       feedback.refuseRates = null
@@ -403,7 +403,7 @@ describe('MatkaManagementPage', () => {
     try {
       const core = renderPage()
       assert.ok(await screen.findByText('Select a whitelabel'))
-      assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka Management' }))
+      assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka management' }))
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
       assert.equal(calls.length, 0, 'no Matkas or MatkaDefaultRates request')
       assert.ok(screen.queryByText('Default payout rates are not configured') === null, 'no rates warning')

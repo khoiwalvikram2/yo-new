@@ -67,7 +67,7 @@ export function PlayerHeatmapWidget({ windowMins = 1440 }: PlayerHeatmapWidgetPr
   }, [data])
 
 
-  if (loading) return <Card title="Player Activity Heatmap"><LoadingState label="Loading..." /></Card>
-  return <HeatmapStrip title="Player Activity Heatmap" empty="No activity data" items={heatmapData.map(player => ({ id: player.userId, name: player.userName, bets: player.bets, intensity: player.intensity, detail: <><span>Bets: {player.bets.toLocaleString()}</span><span>Activity: {player.intensity.toFixed(1)}%</span></> }))} />
+  if (loading) return <Card title="Player activity heatmap"><LoadingState label="Loading..." /></Card>
+  return <HeatmapStrip title="Player activity heatmap" empty="No activity data" items={heatmapData.map(player => ({ id: player.userId, name: player.userName, bets: player.bets, intensity: player.intensity, detail: <><span>Bets: {player.bets.toLocaleString()}</span><span>Activity: {player.intensity.toFixed(1)}%</span></> }))} />
 }
 

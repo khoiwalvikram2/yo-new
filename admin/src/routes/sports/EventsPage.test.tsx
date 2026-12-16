@@ -262,7 +262,7 @@ describe('EventsPage', () => {
 
   test('renders one h1, the five figures in one strip and the events table under no title of its own', async () => {
     await renderLoaded()
-    assert.deepEqual(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent), ['Sports Events'])
+    assert.deepEqual(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent), ['Sports events'])
     assert.ok(screen.queryByText('Trading') === null)
     assert.ok(screen.queryByText('Monitor and manage live and upcoming sporting events') === null)
     // Four segments; the events active in the last hour ride under the bets.
@@ -292,7 +292,7 @@ describe('EventsPage', () => {
       </PageHeaderSlotContext.Provider>,
     )
     await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Trading · 4 events'))
-    assert.equal(heads.at(-1)?.title, 'Sports Events')
+    assert.equal(heads.at(-1)?.title, 'Sports events')
     assert.equal(heads.at(-1)?.actions, undefined)
     assert.ok(heads.at(-1)?.menu)
   })

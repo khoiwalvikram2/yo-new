@@ -203,7 +203,7 @@ export function ResultsTable({ results, fetching, filters, onRefetch, footer, er
         width="wide"
         rowActions={(result) => ({
           primary: !result.rolledBackAt ? (
-            <Tooltip content="Rollback Result">
+            <Tooltip content="Rollback result">
               <IconButton
                 size="sm"
                 className={styles.rollbackButton}

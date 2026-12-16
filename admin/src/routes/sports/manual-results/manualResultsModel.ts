@@ -346,12 +346,12 @@ export function rollbackFacts(
 }
 
 export const ROLLBACK_COMPLETE = {
-  title: 'Rollback Complete',
+  title: 'Rollback complete',
   message: 'Result rolled back successfully. All bet settlements have been reversed.',
 } as const
 
-export const ROLLBACK_FAILED_TITLE = 'Rollback Failed'
-export const ROLLBACK_ERROR_TITLE = 'Rollback Error'
+export const ROLLBACK_FAILED_TITLE = 'Rollback failed'
+export const ROLLBACK_ERROR_TITLE = 'Rollback error'
 
 /** The server's refusal, else the legacy fallback. */
 export function rollbackFailureMessage(message: string | null | undefined): string {

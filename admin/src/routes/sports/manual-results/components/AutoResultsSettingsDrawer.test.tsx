@@ -104,10 +104,10 @@ describe('AutoResultsSettingsDrawer', () => {
 
   test('blocks Save until a scope and an allowed market type are selected', async () => {
     renderDrawer()
-    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
     assert.ok(apollo.toast.mock.calls.some(([value]) => value.message === 'Please select at least one scope (Sport, League, or Event)'))
     await choose('Sport (Optional)', 'Football')
-    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
     assert.ok(apollo.toast.mock.calls.some(([value]) => value.message === 'Please enable Exchange market type'))
     assert.equal(screen.queryByRole('switch', { name: 'Bookmaker' }), null)
     assert.equal(screen.queryByRole('switch', { name: 'Fancy' }), null)
@@ -122,7 +122,7 @@ describe('AutoResultsSettingsDrawer', () => {
       assert.equal(screen.getByRole('switch', { name: 'Exchange' }).getAttribute('aria-checked'), 'true')
       assert.equal(screen.getByRole('switch', { name: 'Fancy' }).getAttribute('aria-checked'), 'true')
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
     await waitFor(() => assert.equal(apollo.mutationCalls.filter((call) => call.name === 'UpsertSportsAutoResultsSettings').length, 1))
     const call = apollo.mutationCalls.find((item) => item.name === 'UpsertSportsAutoResultsSettings')
     assert.deepEqual(call?.options, {

@@ -48,7 +48,7 @@ export function ProfitCalculator({ visible, onClose }: ProfitCalculatorProps) {
           <Stat label="ROI" value={results.roi + '%'} variant="bare" hue="vio" />
         </div>
         <div className={styles.stack}>
-          <p>{results.side === 'back' ? 'Back Bet: You win if the selection wins.' : 'Lay Bet: You win if the selection loses.'}</p>
+          <p>{results.side === 'back' ? 'Back bet: You win if the selection wins.' : 'Lay bet: You win if the selection loses.'}</p>
           <p className={styles.muted}>{results.side === 'back' ? 'Profit = (Stake × Odds - Stake) × (1 - Commission%). Loss = Your stake amount.' : 'Profit = Stake × (1 - Commission%). Liability = Stake × (Odds - 1).'}</p>
         </div>
       </div></Card>}

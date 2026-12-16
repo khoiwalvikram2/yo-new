@@ -94,10 +94,10 @@ export const PlayerAnalyticsWidget: React.FC = () => {
       .sort((a, b) => b.wagered - a.wagered)
       .slice(0, 5)
 
-    // VIP Tier Distribution
+    // VIP tier distribution
     const vipTiers = new Map<string, number>()
     activePlayers.forEach((u: MatkaUser) => {
-      const tier = u.vipTierName || 'No Tier'
+      const tier = u.vipTierName || 'No tier'
       vipTiers.set(tier, (vipTiers.get(tier) || 0) + 1)
     })
 
@@ -114,9 +114,9 @@ export const PlayerAnalyticsWidget: React.FC = () => {
     }
   }, [betsData, usersData])
 
-  return <Card title="Player Analytics" sub="Top players & segments"><div className={styles.grid2}>
-    <section className={styles.stack}><h3 className={styles.heading}>Top Players by Wagered</h3>{!analytics.topPlayers.length ? <EmptyState title="No player data" /> : <ol className={styles.list}>{analytics.topPlayers.map((player, idx) => <li className={styles.item} key={player.userId}><div className={styles.row}><span className={styles.inline}><span className={styles.rank}>{idx + 1}</span><strong className={styles.heading}>{player.userName}</strong></span><span className={styles.amount}>{maskAmount(player.wagered)}</span></div><Meter value={player.wagered / analytics.maxWagered * 100} label={`Wagered intensity for ${player.userName}`} /></li>)}</ol>}</section>
-    <section className={styles.stack}><h3 className={styles.heading}>VIP Tier Distribution</h3>{!analytics.vipTiers.length ? <EmptyState title="No tier data" /> : <ul className={styles.list}>{analytics.vipTiers.map(({ tier, count, percentage }) => <li key={tier} className={styles.item}><div className={styles.row}><strong>{tier}</strong><span>{count}</span></div><Meter value={percentage} label={`Player share for tier ${tier}`} /></li>)}</ul>}</section>
+  return <Card title="Player analytics" sub="Top players & segments"><div className={styles.grid2}>
+    <section className={styles.stack}><h3 className={styles.heading}>Top players by wagered</h3>{!analytics.topPlayers.length ? <EmptyState title="No player data" /> : <ol className={styles.list}>{analytics.topPlayers.map((player, idx) => <li className={styles.item} key={player.userId}><div className={styles.row}><span className={styles.inline}><span className={styles.rank}>{idx + 1}</span><strong className={styles.heading}>{player.userName}</strong></span><span className={styles.amount}>{maskAmount(player.wagered)}</span></div><Meter value={player.wagered / analytics.maxWagered * 100} label={`Wagered intensity for ${player.userName}`} /></li>)}</ol>}</section>
+    <section className={styles.stack}><h3 className={styles.heading}>VIP tier distribution</h3>{!analytics.vipTiers.length ? <EmptyState title="No tier data" /> : <ul className={styles.list}>{analytics.vipTiers.map(({ tier, count, percentage }) => <li key={tier} className={styles.item}><div className={styles.row}><strong>{tier}</strong><span>{count}</span></div><Meter value={percentage} label={`Player share for tier ${tier}`} /></li>)}</ul>}</section>
   </div></Card>
 }
 

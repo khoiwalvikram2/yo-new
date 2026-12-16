@@ -111,17 +111,17 @@ function renderDrawer(mode: AnalyticsMode | null, onClose = vi.fn()) {
 const today = () => istToday()
 
 function rangeTrigger(): HTMLElement {
-  return screen.getByRole('button', { name: /^Date Range: / })
+  return screen.getByRole('button', { name: /^Date range: / })
 }
 
 /** What the period button says: the days in force, then the name they go by. */
 const rangeName = () => rangeTrigger().getAttribute('aria-label')
-const named = (from: string, to: string, name: string) => `Date Range: ${formatDayRange(from, to)}, ${name}`
+const named = (from: string, to: string, name: string) => `Date range: ${formatDayRange(from, to)}, ${name}`
 
 /** Opens the period popover (quick ranges, a month calendar, Apply) and returns it. */
 async function openRange(): Promise<HTMLElement> {
   fireEvent.click(rangeTrigger())
-  return screen.findByRole('dialog', { name: 'Date Range' })
+  return screen.findByRole('dialog', { name: 'Date range' })
 }
 
 /** Stages one of the quick ranges in the open popover, then applies it. */
@@ -155,7 +155,7 @@ describe('AnalyticsDrawer', () => {
     const onClose = vi.fn()
     renderDrawer(null, onClose)
 
-    assert.ok(screen.getByRole('dialog', { name: 'Provider Analytics' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Provider analytics' }))
     assert.ok(screen.getByText('Select a provider or vendor to view analytics'))
     assert.equal(rangeName(), named(today(), today(), 'Today'))
     assert.ok(screen.getByText('View real-time performance metrics and analytics'))
@@ -179,17 +179,17 @@ describe('AnalyticsDrawer', () => {
     })
 
     const dialog = screen.getByRole('dialog')
-    for (const text of ['INR 1500.00', 'Gross Gaming Revenue', 'Total Share Amount', 'INR 150.00', 'Your commission']) {
+    for (const text of ['INR 1500.00', 'Gross gaming revenue', 'Total share amount', 'INR 150.00', 'Your commission']) {
       assert.ok(within(dialog).getByText(text), text)
     }
     assertNoFixedBadges(dialog)
     assert.deepEqual(figureRows(), [
-      'Active Vendorswith bets in range2',
+      'Active vendorswith bets in range2',
       'Transactionsin range12',
       'Avg/Vendorper vendorINR 750.00',
     ])
 
-    assert.ok(screen.getByRole('heading', { level: 3, name: 'Vendor Performance Breakdown' }))
+    assert.ok(screen.getByRole('heading', { level: 3, name: 'Vendor performance breakdown' }))
     const evolution = screen.getByText('Evolution').closest('li') as HTMLElement
     assert.ok(within(evolution).getByText('8 transactions'))
     assert.ok(within(evolution).getByText('Up'))
@@ -200,7 +200,7 @@ describe('AnalyticsDrawer', () => {
 
   test('a provider with a negative total: every vendor that took bets is active, each with its signed share', async () => {
     // September's shape: the house lost overall, and the share of that negative total read 0.0% for every vendor
-    // while "Active Vendors" counted only the vendors with a positive GGR.
+    // while "Active vendors" counted only the vendors with a positive GGR.
     server.totalGGR = -400
     server.breakdown = [
       { vendorId: 'v1', vendorName: 'Evolution', ggr: 300, shareAmount: 30, transactionCount: 8 },
@@ -209,7 +209,7 @@ describe('AnalyticsDrawer', () => {
     renderDrawer(PROVIDER_MODE)
     await screen.findByText('Total GGR')
 
-    assert.equal(figureRows()[0], 'Active Vendorswith bets in range2')
+    assert.equal(figureRows()[0], 'Active vendorswith bets in range2')
     const evolution = screen.getByText('Evolution').closest('li') as HTMLElement
     const ezugi = screen.getByText('Ezugi').closest('li') as HTMLElement
     assert.ok(within(evolution).getByText('30.0%'), 'out of the 1,000 moved, Evolution won the house 300')
@@ -265,7 +265,7 @@ describe('AnalyticsDrawer', () => {
         end: '2026-09-15T18:29:59.999Z',
       }),
     )
-    assert.equal(rangeName(), 'Date Range: 01 Sep 2026 – 15 Sep 2026, Custom')
+    assert.equal(rangeName(), 'Date range: 01 Sep 2026 – 15 Sep 2026, Custom')
 
     fireEvent.click(within(await openRange()).getByRole('button', { name: 'Reset' }))
     await waitFor(() => assert.equal(rangeName(), named(today(), today(), 'Today')))
@@ -298,7 +298,7 @@ describe('AnalyticsDrawer', () => {
     renderDrawer(PROVIDER_MODE)
     assert.ok(await screen.findByText('No vendor data available'))
     assert.deepEqual(figureRows(), [
-      'Active Vendorswith bets in range0',
+      'Active vendorswith bets in range0',
       'Transactionsin range0',
       'Avg/Vendorper vendorINR 0.00',
     ])
@@ -307,7 +307,7 @@ describe('AnalyticsDrawer', () => {
   test('a vendor: its query, the figures with no fixed badge, the average stake, and the tracking note', async () => {
     renderDrawer(VENDOR_MODE)
     assert.ok(screen.getByRole('dialog', { name: 'Analytics • Evolution' }))
-    await screen.findByText('Your Share')
+    await screen.findByText('Your share')
     assert.deepEqual(lastSent('VendorAnalytics'), {
       providerId: 'p1',
       vendorId: 'v1',
@@ -322,22 +322,22 @@ describe('AnalyticsDrawer', () => {
     // 4,000 staked over 8 bets; the legacy figure was |GGR| / bets (125.00), which is no average bet.
     assert.deepEqual(figureRows(), [
       'Transactionsin range8',
-      'Avg Betstake per betINR 500.00',
+      'Avg betstake per betINR 500.00',
       'Playersdistinct players not tracked—',
     ])
-    assert.ok(screen.getByRole('heading', { level: 3, name: 'Performance Details' }))
+    assert.ok(screen.getByRole('heading', { level: 3, name: 'Performance details' }))
     assert.ok(screen.getByText('Win rate, retention and uptime require additional tracking; show when available.'))
   })
 
   test('a vendor with nothing today shows no badge, no average and 0 players', async () => {
     server.vendor = { ggr: 0, shareAmount: 0, transactionCount: 0, totalStake: 0 }
     renderDrawer({ type: 'vendor', providerId: 'p1', vendorId: 'v1' })
-    assert.ok(screen.getByRole('dialog', { name: 'Vendor Analytics' }))
-    await screen.findByText('Your Share')
+    assert.ok(screen.getByRole('dialog', { name: 'Vendor analytics' }))
+    await screen.findByText('Your share')
     assertNoFixedBadges(screen.getByRole('dialog'))
     assert.deepEqual(figureRows(), [
       'Transactionsin range0',
-      'Avg Betstake per bet—',
+      'Avg betstake per bet—',
       'Playersdistinct players not tracked0',
     ])
   })

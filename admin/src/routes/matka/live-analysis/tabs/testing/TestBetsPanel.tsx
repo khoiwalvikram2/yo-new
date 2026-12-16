@@ -15,7 +15,7 @@ import { toast } from '@/ui/components/toast'
 import styles from '../../MatkaLiveUi.module.css'
 const required = (label: string) => z.string().min(1, `Please enter ${label}`)
 const positive = (label: string) => z.number().nullable().refine(value => value != null && value >= 1, `Please enter ${label} of at least 1`)
-const schema = z.object({ userId: positive('User ID'), matkaId: required('Matka'), matkaType: required('Matka Type'), marketName: required('Market Name'), marketSession: z.string(), bidType: required('Bid Type'), betNumbers: required('Bet Numbers'), betAmount: positive('Bet Amount'), payoutMultiplier: positive('Payout Multiplier'), potentialWin: z.number().nullable().refine(value => value == null || value >= 0, 'Potential Win cannot be negative'), count: positive('Count').refine(value => value != null && value <= 50, 'Count must be at most 50'), status: z.string() })
+const schema = z.object({ userId: positive('User ID'), matkaId: required('Matka'), matkaType: required('Matka type'), marketName: required('Market name'), marketSession: z.string(), bidType: required('Bid type'), betNumbers: required('Bet numbers'), betAmount: positive('Bet amount'), payoutMultiplier: positive('Payout multiplier'), potentialWin: z.number().nullable().refine(value => value == null || value >= 0, 'Potential win cannot be negative'), count: positive('Count').refine(value => value != null && value <= 50, 'Count must be at most 50'), status: z.string() })
 type Values = z.infer<typeof schema>
 interface MatkaOption { id: string; name: string; code: string }
 export function TestBetsPanel() {
@@ -54,14 +54,14 @@ export function TestBetsPanel() {
     <div className={styles.grid3}>
       <NumberField label="User ID" min={1} {...form.field('userId')} required disabled={busy} />
       <Combobox label="Matka" name="matkaId" value={form.values.matkaId || null} onChange={value => form.setValue('matkaId', value || '')} onBlur={form.field('matkaId').onBlur} onInputChange={setSearch} filter={false} options={matkaOptions} error={form.errors.matkaId} loading={matkasLoading} placeholder={matkasLoading ? 'Loading matkas...' : 'Select matka'} emptyText={matkasLoading ? 'Loading...' : 'No matkas found'} clearable required disabled={busy} />
-      <Select label="Matka Type" layout="stacked" {...form.field('matkaType')} options={[{ label: 'Worli', value: 'worli' }, { label: 'Starline', value: 'starline' }, { label: 'Jackpot', value: 'jackpot' }]} required disabled={busy} />
-      <TextField label="Market Name" {...form.field('marketName')} placeholder="e.g., OPEN, CLOSE" required disabled={busy} />
-      <TextField label="Market Session" {...form.field('marketSession')} placeholder="Optional" disabled={busy} />
-      <TextField label="Bid Type" {...form.field('bidType')} placeholder="e.g., single, double, triple" required disabled={busy} />
-      <TextField label="Bet Numbers" {...form.field('betNumbers')} placeholder="e.g., 123, 456" required disabled={busy} />
-      <NumberField label="Bet Amount" min={1} {...form.field('betAmount')} required disabled={busy} />
-      <NumberField label="Payout Multiplier" min={1} step={0.1} {...form.field('payoutMultiplier')} required disabled={busy} />
-      <NumberField label="Potential Win" min={0} {...form.field('potentialWin')} placeholder="Auto-calculated if empty" disabled={busy} />
+      <Select label="Matka type" layout="stacked" {...form.field('matkaType')} options={[{ label: 'Worli', value: 'worli' }, { label: 'Starline', value: 'starline' }, { label: 'Jackpot', value: 'jackpot' }]} required disabled={busy} />
+      <TextField label="Market name" {...form.field('marketName')} placeholder="e.g., OPEN, CLOSE" required disabled={busy} />
+      <TextField label="Market session" {...form.field('marketSession')} placeholder="Optional" disabled={busy} />
+      <TextField label="Bid type" {...form.field('bidType')} placeholder="e.g., single, double, triple" required disabled={busy} />
+      <TextField label="Bet numbers" {...form.field('betNumbers')} placeholder="e.g., 123, 456" required disabled={busy} />
+      <NumberField label="Bet amount" min={1} {...form.field('betAmount')} required disabled={busy} />
+      <NumberField label="Payout multiplier" min={1} step={0.1} {...form.field('payoutMultiplier')} required disabled={busy} />
+      <NumberField label="Potential win" min={0} {...form.field('potentialWin')} placeholder="Auto-calculated if empty" disabled={busy} />
       <NumberField label="Count" min={1} max={50} {...form.field('count')} required disabled={busy} />
       <Select label="Status" layout="stacked" {...form.field('status')} options={[{ label: 'Leave empty for pending', value: '' }, ...['pending', 'active', 'won', 'lost', 'cancelled', 'void'].map(value => ({ label: value.toUpperCase(), value }))]} disabled={busy} />
     </div>

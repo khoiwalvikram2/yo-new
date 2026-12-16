@@ -31,7 +31,7 @@ export const BidTypeAnalytics: React.FC<BidTypeAnalyticsProps> = ({ breakdown })
 
   const maxBidTypeWagered = Math.max(...topBidTypes.map(b => b.wagered), 1)
 
-  return <Card title="Bid Type Analytics" sub="Volume & performance">
+  return <Card title="Bid type analytics" sub="Volume & performance">
     {topBidTypes.length === 0 ? <EmptyState title="No bid type data yet" /> : <ol className={styles.list}>
       {topBidTypes.map((bidType, idx) => <li key={bidType.bidType} className={styles.item}>
         <div className={styles.inline}><span className={styles.rank}>{idx + 1}</span><h3 className={styles.heading}>{bidType.bidType}</h3></div>

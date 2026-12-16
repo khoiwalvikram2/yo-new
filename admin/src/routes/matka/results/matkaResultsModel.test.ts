@@ -121,7 +121,7 @@ describe('matkaResultsModel', () => {
 
     assert.deepEqual(withMatkaResultFilter({ page: 4, limit: 50 }, { type: 'open' }), { page: 1, limit: 50, type: 'open' })
 
-    assert.deepEqual(MATKA_RESULT_TYPE_FILTER_OPTIONS.map((option) => option.label), ['All Types', 'Open', 'Close'])
+    assert.deepEqual(MATKA_RESULT_TYPE_FILTER_OPTIONS.map((option) => option.label), ['All types', 'Open', 'Close'])
     assert.equal(typeFilterFromValue('open'), 'open')
     assert.equal(typeFilterFromValue('close'), 'close')
     assert.equal(typeFilterFromValue(''), undefined)

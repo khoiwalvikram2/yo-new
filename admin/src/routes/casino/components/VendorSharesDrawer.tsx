@@ -84,7 +84,7 @@ const VendorShareRow: React.FC<{
 
       {/* The visible label is the legacy caption; the name also says which vendor it sets. */}
       <NumberField
-        label="Share Percentage"
+        label="Share percentage"
         aria-label={`Share Percentage for ${vendor.name}`}
         help="Commission rate for this vendor"
         size="sm"
@@ -105,7 +105,7 @@ const VendorShareRow: React.FC<{
           <dd className={styles.pairValue}>{formattedGgr}</dd>
         </div>
         <div className={styles.pair}>
-          <dt className={styles.pairTerm}>Your Share</dt>
+          <dt className={styles.pairTerm}>Your share</dt>
           <dd className={clsx(styles.pairValue, styles.pairAccent)}>{formattedProjected}</dd>
         </div>
         <div className={styles.pair}>
@@ -202,7 +202,7 @@ export const VendorSharesDrawer: React.FC<Props> = ({ open, onClose, provider, o
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="Manage Vendor Shares"
+      title="Manage vendor shares"
       size="md"
       footer={(
         <div className={styles.drawerFooter}>
@@ -232,7 +232,7 @@ export const VendorSharesDrawer: React.FC<Props> = ({ open, onClose, provider, o
               disabled={!hasChanges}
               onClick={() => void doSave()}
             >
-              Save Changes
+              Save changes
             </Button>
           </div>
         </div>
@@ -243,7 +243,7 @@ export const VendorSharesDrawer: React.FC<Props> = ({ open, onClose, provider, o
       ) : provider ? (
         <div className={styles.drawerBody}>
           <section className={styles.section} aria-labelledby={summaryId}>
-            <h3 id={summaryId} className={styles.sectionTitle}>Vendor Share Summary</h3>
+            <h3 id={summaryId} className={styles.sectionTitle}>Vendor share summary</h3>
             <p className={styles.sectionSub}>Total vendors, share percentage, and configuration status</p>
             <dl className={styles.summary}>
               <div className={styles.summaryItem}>
@@ -251,7 +251,7 @@ export const VendorSharesDrawer: React.FC<Props> = ({ open, onClose, provider, o
                 <dd className={styles.summaryValue}>{provider.vendors.length || 0}</dd>
               </div>
               <div className={styles.summaryItem}>
-                <dt className={styles.summaryTerm}>Total Share</dt>
+                <dt className={styles.summaryTerm}>Total share</dt>
                 <dd className={clsx(styles.summaryValue, TOTAL_TONE_CLASS[totalShareTone(total)])}>
                   {total.toFixed(1)}%
                 </dd>
@@ -290,12 +290,12 @@ export const VendorSharesDrawer: React.FC<Props> = ({ open, onClose, provider, o
               icon={<IconInfoCircle size={18} stroke={strokeFor(18)} />}
               title="You have unsaved changes"
             >
-              Click 'Save Changes' to apply your modifications.
+              Click 'Save changes' to apply your modifications.
             </Notice>
           )}
 
           <section className={styles.section} aria-labelledby={configurationId}>
-            <h3 id={configurationId} className={styles.sectionTitle}>Vendor Share Configuration</h3>
+            <h3 id={configurationId} className={styles.sectionTitle}>Vendor share configuration</h3>
             <p className={styles.sectionSub}>Configure revenue share percentages for each vendor</p>
             {provider.vendors.length > 0 ? (
               <ul className={styles.list}>

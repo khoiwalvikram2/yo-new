@@ -172,7 +172,7 @@ export function ActionsDrawer({ matka, open, onClose, onRefetch }: ActionsDrawer
                   <div className={styles.fact}><dt>Description</dt><dd>{record.description || '—'}</dd></div>
                   <div className={styles.fact}><dt>Timezone</dt><dd>{record.timezone}</dd></div>
                   <div className={styles.fact}><dt>Created</dt><dd>{formatDate(record.createdAt)}</dd></div>
-                  <div className={styles.fact}><dt>Last Updated</dt><dd>{formatDate(record.updatedAt)}</dd></div>
+                  <div className={styles.fact}><dt>Last updated</dt><dd>{formatDate(record.updatedAt)}</dd></div>
                 </dl>
               </div>
             </section>

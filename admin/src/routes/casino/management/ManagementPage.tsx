@@ -22,7 +22,7 @@ function ManagementPageContent() {
   return (
     <Page maxWidth="wide">
       {/* The games count is the toolbar's second line; the games card repeats neither it nor the title. */}
-      <PageHeader title="Casino Management" sub={countLine(eyebrow, total, 'game', 'games')} />
+      <PageHeader title="Casino management" sub={countLine(eyebrow, total, 'game', 'games')} />
       <div className={styles.page}>
         <CasinoStatsCards />
         <CasinoDashboard onTotalChange={setTotal} />

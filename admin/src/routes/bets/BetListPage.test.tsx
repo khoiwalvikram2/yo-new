@@ -443,7 +443,7 @@ describe('BetListPage', () => {
   test('renders one h1, the statistics and the mixed list with every legacy column', async () => {
     await renderLoaded()
 
-    assert.deepEqual(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent), ['Bet List'])
+    assert.deepEqual(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent), ['Bet list'])
     assert.ok(screen.queryByText('Trading') === null)
     assert.ok(screen.queryByText('View and filter all bets across Sports, Casino, Matka') === null)
 
@@ -500,7 +500,7 @@ describe('BetListPage', () => {
     renderPage(defaultHandler, '/bets', { inShell: true })
     await screen.findByRole('table', { name: 'Bets' })
     await waitFor(() => assert.equal(toolbar.head?.sub, 'Trading · 3 bets'))
-    assert.equal(toolbar.head?.title, 'Bet List')
+    assert.equal(toolbar.head?.title, 'Bet list')
     assert.equal(toolbar.head?.eyebrow, undefined, 'the section rides on the count line')
     assert.equal(toolbar.head?.actions, undefined, 'no button competes with the table')
     assert.ok(toolbar.head?.menu)
@@ -821,7 +821,7 @@ describe('BetListPage', () => {
     assert.equal(items[0].status, 'void', 'the aliased status is normalised for the writer')
     assert.equal(reportedTotal, 501)
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Complete',
+      title: 'Export complete',
       message: `Exported ${(501).toLocaleString()} bet(s) matching the current filters.`,
       tone: 'ok',
       duration: 4500,
@@ -834,7 +834,7 @@ describe('BetListPage', () => {
 
     fireEvent.click(await menuItem('Export Excel'))
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Failed',
+      title: 'Export failed',
       message: 'Workbook failed',
       tone: 'error',
       duration: 4500,
@@ -870,7 +870,7 @@ describe('BetListPage', () => {
     renderPage()
 
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[0]?.[0], {
-      title: 'Bet List Error',
+      title: 'Bet list error',
       message: 'Bets service unavailable',
       tone: 'error',
       duration: 4500,

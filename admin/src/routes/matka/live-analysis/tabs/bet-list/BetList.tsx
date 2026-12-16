@@ -141,10 +141,10 @@ export const BetList: React.FC = () => {
     { key: 'user', header: 'User', minWidth: 170, cell: row => <div className={styles.stack}><strong>{row.userName || `User #${row.userId}`}</strong><span className={styles.muted}>ID: {row.userId}</span></div> },
     { key: 'matka', header: 'Matka', minWidth: 190, cell: row => <div className={styles.stack}><strong>{row.matkaName || `Matka #${row.matkaId}`}</strong><Badge label={row.matkaType} /></div> },
     { key: 'market', header: 'Market', minWidth: 150, cell: row => <div className={styles.stack}><span>{row.marketName}</span>{row.marketSession && <span className={styles.muted}>{row.marketSession}</span>}</div> },
-    { key: 'bid', header: 'Bid Type', minWidth: 110, cell: row => <Badge label={row.bidType} /> },
-    { key: 'numbers', header: 'Bet Numbers', minWidth: 130, cell: row => row.betNumbers },
-    { key: 'amount', header: 'Bet Amount', minWidth: 140, align: 'right', sort: (a, b) => a.betAmount - b.betAmount, cell: row => fmt(row.betAmount) },
-    { key: 'potential', header: 'Potential Win', minWidth: 140, align: 'right', sort: (a, b) => (a.potentialWin || 0) - (b.potentialWin || 0), cell: row => row.potentialWin ? <span className={styles.positive}>{fmt(row.potentialWin)}</span> : '-' },
+    { key: 'bid', header: 'Bid type', minWidth: 110, cell: row => <Badge label={row.bidType} /> },
+    { key: 'numbers', header: 'Bet numbers', minWidth: 130, cell: row => row.betNumbers },
+    { key: 'amount', header: 'Bet amount', minWidth: 140, align: 'right', sort: (a, b) => a.betAmount - b.betAmount, cell: row => fmt(row.betAmount) },
+    { key: 'potential', header: 'Potential win', minWidth: 140, align: 'right', sort: (a, b) => (a.potentialWin || 0) - (b.potentialWin || 0), cell: row => row.potentialWin ? <span className={styles.positive}>{fmt(row.potentialWin)}</span> : '-' },
     { key: 'multiplier', header: 'Multiplier', minWidth: 110, cell: row => <Badge label={<>{row.payoutMultiplier}x</>} /> },
     { key: 'status', header: 'Status', minWidth: 125, cell: row => <StatusPill status={row.status}>{row.status.charAt(0).toUpperCase() + row.status.slice(1)}</StatusPill> },
   ]
@@ -157,19 +157,19 @@ export const BetList: React.FC = () => {
   const clearFilters = () => { setSearchQuery(''); setStatusFilter(undefined); setMatkaFilter(undefined); setMarketFilter(undefined); setBidTypeFilter(undefined); setBetAmountRange(undefined); setTableStatus('') }
   const saveCurrentView = () => { const id = `betlist-${Date.now()}`; const name = `Bet List View ${savedViews.filter(view => view.view === 'betList').length + 1}`; saveView({ id, name, createdAt: new Date().toISOString(), view: 'betList', filters: { statusFilter, matkaFilter, marketFilter, bidTypeFilter, betAmountRange, searchQuery } }); setSelectedView(id) }
   // No Export CSV either: its pages would read the platform's own tenant too.
-  if (selectionRequired) return <div className={styles.stack}><Card title="Live Bet List" sub="Search and page the complete matching Matka bet history"><SelectWhitelabelForBets /></Card></div>
-  return <div className={styles.stack}><Card title="Live Bet List" sub="Search and page the complete matching Matka bet history" tools={<div className={styles.inline}><Button size="sm" onClick={saveCurrentView}>Save View</Button>{selectedView && <Button size="sm" variant="danger" onClick={() => { deleteView(selectedView); setSelectedView(undefined) }}>Delete View</Button>}<Button size="sm" onClick={() => void refetch()}>Refresh</Button><Button size="sm" loading={exporting} onClick={() => void handleExportCsv()}>Export CSV</Button></div>}>
+  if (selectionRequired) return <div className={styles.stack}><Card title="Live bet list" sub="Search and page the complete matching Matka bet history"><SelectWhitelabelForBets /></Card></div>
+  return <div className={styles.stack}><Card title="Live bet list" sub="Search and page the complete matching Matka bet history" tools={<div className={styles.inline}><Button size="sm" onClick={saveCurrentView}>Save view</Button>{selectedView && <Button size="sm" variant="danger" onClick={() => { deleteView(selectedView); setSelectedView(undefined) }}>Delete view</Button>}<Button size="sm" onClick={() => void refetch()}>Refresh</Button><Button size="sm" loading={exporting} onClick={() => void handleExportCsv()}>Export CSV</Button></div>}>
     <div className={styles.stack}>
       <FilterBar label="Matka bet filters" activeCount={activeFiltersCount} onClearAll={clearFilters} search={<TextField label="Search Matka bets" hideLabel size="sm" value={searchQuery} onChange={setSearchQuery} clearable placeholder="Search by user, matka, bet numbers, or market..." />}>
         <Select label="Saved views" size="sm" value={selectedView || ''} onChange={loadView} options={[{ label: 'Select saved view', value: '' }, ...savedViews.filter(view => view.view === 'betList').map(view => ({ label: view.name, value: view.id }))]} />
         <Select label="Status" size="sm" value={statusFilter || ''} onChange={value => setStatusFilter(value || undefined)} options={[{ label: OPEN_BETS_LABEL, value: '' }, ...['pending', 'active', 'won', 'lost', 'cancelled', 'void'].map(value => ({ label: value.charAt(0).toUpperCase() + value.slice(1), value }))]} />
         <Combobox label="Matka" size="sm" value={matkaFilter || null} onChange={value => setMatkaFilter(value || undefined)} clearable options={uniqueMatkas.map(value => ({ label: value, value }))} />
         <Select label="Market" size="sm" value={marketFilter || ''} onChange={value => setMarketFilter(value || undefined)} options={[{ label: 'All markets', value: '' }, ...uniqueMarkets.map(value => ({ label: value, value }))]} />
-        <Select label="Bid Type" size="sm" value={bidTypeFilter || ''} onChange={value => setBidTypeFilter(value || undefined)} options={[{ label: 'All bid types', value: '' }, ...uniqueBidTypes.map(value => ({ label: value, value }))]} />
+        <Select label="Bid type" size="sm" value={bidTypeFilter || ''} onChange={value => setBidTypeFilter(value || undefined)} options={[{ label: 'All bid types', value: '' }, ...uniqueBidTypes.map(value => ({ label: value, value }))]} />
         {/* The advanced fields are cells of this bar with no wrapper to name, so the toggle controls each one. */}
         <Button size="sm" aria-expanded={advancedFiltersOpen} aria-controls="matka-bet-amount matka-bet-table-status" onClick={() => setAdvancedFiltersOpen(!advancedFiltersOpen)} variant={advancedFiltersOpen ? 'primary' : 'secondary'}>Advanced{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</Button>
         {advancedFiltersOpen && <>
-          <TextField id="matka-bet-amount" label="Bet Amount Range" size="sm" value={betAmountRange || ''} onChange={value => setBetAmountRange(value || undefined)} placeholder="e.g., 100-500 or 1000+" />
+          <TextField id="matka-bet-amount" label="Bet amount range" size="sm" value={betAmountRange || ''} onChange={value => setBetAmountRange(value || undefined)} placeholder="e.g., 100-500 or 1000+" />
           {/* The help line sits below the bar (a cell is one row high); it still describes this select. */}
           <Select id="matka-bet-table-status" label="Table status" size="sm" value={tableStatus} onChange={setTableStatus} options={[{ label: OPEN_BETS_LABEL, value: '' }, ...['pending', 'active', 'won', 'lost', 'cancelled'].map(value => ({ label: value.charAt(0).toUpperCase() + value.slice(1), value }))]} aria-describedby="matka-bet-table-status-help" />
         </>}

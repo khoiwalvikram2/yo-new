@@ -114,7 +114,7 @@ test('players and markets include only open bets and retain liability-based wage
 });
 test('bet list preserves open server filtering, statuses, side query shape and ID search', async () => {
   mount(<BetList />); const table = screen.getByRole('table', { name: 'Bet list' }); assert.equal(within(table).queryByText('Won') === null, true);
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search by User ID or Bet ID' }), { target: { value: 'b2' } }); assert.ok(within(table).getByText('Lay')); assert.ok(within(table).getByText('Unmatched')); assert.equal(within(table).queryByText('Back') === null, true);
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search by user ID or bet ID' }), { target: { value: 'b2' } }); assert.ok(within(table).getByText('Lay')); assert.ok(within(table).getByText('Unmatched')); assert.equal(within(table).queryByText('Back') === null, true);
   fireEvent.change(screen.getByRole('combobox', { name: 'Filter by side' }), { target: { value: 'lay' } }); assert.deepEqual(mock.calls.filter(call => call.name === 'SportsBets').at(-1)?.options.variables, { query: { statuses: ['matched', 'unmatched'], side: 'lay', limit: 1000 } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh bets' })); }); assert.ok(mock.refetch.mock.calls.length);
 });

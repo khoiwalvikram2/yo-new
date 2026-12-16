@@ -59,7 +59,7 @@ export function withMatkaResultFilter(
 }
 
 export const MATKA_RESULT_TYPE_FILTER_OPTIONS = [
-  { value: '', label: 'All Types' },
+  { value: '', label: 'All types' },
   { value: 'open', label: 'Open' },
   { value: 'close', label: 'Close' },
 ] as const

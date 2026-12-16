@@ -19,7 +19,7 @@ describe('casino risk calculation parity', () => {
   test('retains original critical concentration, volatility and low-liquidity thresholds', () => {
     render(<RiskAnalyticsDashboard kpis={{ ...kpis, payouts: 1200, ggr: 1, rtp: 120 }} breakdown={{ byGame: [game('roulette', 1000)] }} />)
     assert.ok(screen.getByText('Critical risk'))
-    assert.ok(screen.getByText('High Risk Detected'))
+    assert.ok(screen.getByText('High risk detected'))
     assert.ok(screen.getByText('Concentration risk is high. Volatility risk is high. Liquidity risk is high'))
   })
   test('keeps unavailable breakdown as a real no-data state', () => {

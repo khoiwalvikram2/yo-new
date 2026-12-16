@@ -523,7 +523,7 @@ describe('ProvidersPage', () => {
 
     assert.deepEqual(guard.calls.at(-1), { required: [{ domain: 'casino.providers', actions: ['view'] }] })
     assert.ok(screen.queryByText('Trading') === null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino Providers' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino providers' }))
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.ok(screen.queryByText('Manage providers and vendor sharing configuration') === null)
     assert.equal(screen.queryByRole('heading', { name: 'Per-whitelabel provider visibility' }), null)
@@ -715,7 +715,7 @@ describe('ProvidersPage', () => {
     await renderLoaded()
 
     fireEvent.click(await rowMenuItem('QTech', 'Manage vendor shares'))
-    const shares = await screen.findByRole('dialog', { name: 'Manage Vendor Shares' })
+    const shares = await screen.findByRole('dialog', { name: 'Manage vendor shares' })
     await waitFor(() => assert.deepEqual(lastSent('ProviderVendorShares'), { providerId: 'p1' }))
     assert.ok(within(shares).getByRole('textbox', { name: 'Share Percentage for Evolution' }))
     fireEvent.click(within(shares).getByRole('button', { name: 'Cancel' }))

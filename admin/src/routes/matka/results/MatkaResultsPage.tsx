@@ -36,7 +36,7 @@ export default function MatkaResultsPage() {
   // are read for the platform's own tenant.
   return (
     <RBACGuard required={[{ domain: 'matka.results', actions: ['view', 'create', 'rollback'] }]}>
-      <MatkaWhitelabelGate title="Matka Results">
+      <MatkaWhitelabelGate title="Matka results">
         <MatkaResultsPageContent />
       </MatkaWhitelabelGate>
     </RBACGuard>
@@ -80,7 +80,7 @@ function MatkaResultsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Matka Results"
+        title="Matka results"
         sub={resultsLine(pageEyebrow, data ? total : undefined)}
         actions={(
           <Button
@@ -89,13 +89,13 @@ function MatkaResultsPageContent() {
             icon={<IconPlus size={16} stroke={strokeFor(16)} />}
             onClick={() => setDrawerOpen(true)}
           >
-            Declare Result
+            Declare result
           </Button>
         )}
         menu={(
           <>
             <MenuItem icon={<IconPlayerPlay size={15} stroke={strokeFor(15)} />} onSelect={() => navigate('/matka/running')}>
-              Running Markets
+              Running markets
             </MenuItem>
             {/* Called bare: an event passed to Apollo's refetch would be merged into the variables. */}
             <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
@@ -121,7 +121,7 @@ function MatkaResultsPageContent() {
             )}
             action={(
               <Button size="sm" onClick={() => setFilters({ ...filters, rolledBack: false })}>
-                View All
+                View all
               </Button>
             )}
           >
