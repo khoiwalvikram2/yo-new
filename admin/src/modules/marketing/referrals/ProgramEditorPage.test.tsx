@@ -215,8 +215,9 @@ describe('ProgramEditorPage', () => {
     assert.ok(screen.getByText('Code-Only Attribution'))
     assert.ok(screen.getByText(/Referral attribution is code-only and permanent\./))
     assert.ok(screen.getByText(/you'll need to create and configure individual rules for each type in the Rules section\./))
-    assert.ok(screen.getByText('A descriptive name for your referral program'))
-    assert.ok(screen.getByText(/Maximum number of referral tiers \(1-4\)\. Only Loss Share supports multi-tier\./))
+    // No help line restating the field; the tier help keeps what the field cannot say (its range is the field's own line).
+    assert.ok(screen.queryByText('A descriptive name for your referral program') === null)
+    assert.ok(screen.getByText(/Only Loss Share supports more than one tier\./))
     assert.ok(screen.getByText(/Minimum referral balance required before a user can transfer to their cash wallet/))
     assert.equal(depthInput().value, '3')
     assert.equal(minimumInput().value, '500')

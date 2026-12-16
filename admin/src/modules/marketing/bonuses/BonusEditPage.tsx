@@ -191,7 +191,7 @@ function BonusEditPageContent() {
 
   return (
     <Page>
-      <PageHeader eyebrow={pageEyebrow} title="Edit Bonus Campaign" sub="Update bonus campaign settings" />
+      <PageHeader eyebrow={pageEyebrow} title="Edit Bonus Campaign" />
       {body}
     </Page>
   )
@@ -515,7 +515,6 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
             {...numberOfPlayers}
             label="Number of Players"
             placeholder="Unlimited if empty"
-            help="Maximum number of players who can use this bonus (leave empty for unlimited)"
             min={1}
             step={1}
           />
@@ -526,7 +525,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
               placeholder="Enter usage limit"
               help={form.values.bonusType === 'daily_first_deposit'
                 ? 'Max times each player can receive this bonus in total; still at most once per calendar day (whitelabel timezone).'
-                : 'How many times each player can use this bonus'}
+                : undefined}
               min={1}
               step={1}
             />
