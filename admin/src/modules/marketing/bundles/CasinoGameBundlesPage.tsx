@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { gql, useMutation, useQuery } from '@apollo/client'
 import { Link } from 'react-router-dom'
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
+import { IconChevronDown, IconChevronRight, IconDots, IconTrash } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { GAMES_BY_IDS } from '@/lib/graphql/casino'
@@ -14,7 +14,9 @@ import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { Checkbox } from '@/ui/components/Checkbox'
-import { FilterBar } from '@/ui/components/FilterBar'
+import { IconButton } from '@/ui/components/IconButton'
+import { strokeFor } from '@/ui/components/icons'
+import { Menu, MenuItem } from '@/ui/components/Menu'
 import { NumberField } from '@/ui/components/NumberField'
 import { Pagination } from '@/ui/components/Pagination'
 import { SearchField } from '@/ui/components/SearchField'
@@ -25,7 +27,8 @@ import { EmptyState } from '@/ui/components/EmptyState'
 import { Notice } from '@/ui/components/Notice'
 import { confirm } from '@/ui/components/confirm'
 import { toast } from '@/ui/components/toast'
-import { bundleWeightRecord, bundleWeightsChanged, clampBundleWeight, validBundleIds } from './casinoGameBundlesModel'
+import { countLine } from '../marketingFormat'
+import { bundleDomainLabel, bundleItemStatusLabel, bundleWeightRecord, bundleWeightsChanged, clampBundleWeight, validBundleIds } from './casinoGameBundlesModel'
 import styles from './CasinoGameBundlesPage.module.css'
 
 const CASINO_GAME_BUNDLES_QUERY = gql`
@@ -156,9 +159,10 @@ export function BundleGamesList({ gameIds, domain, isExpanded = true, bundleId, 
       <div className={styles.identity}>{domain === 'casino' ? <BundleThumbnail item={item} /> : null}
         <div><div className={styles.name}>{item.name}</div><div className={styles.secondary}>{item.code || item.slug || item.id}</div></div></div> },
     ...(domain === 'casino' ? [{ key: 'vendor', header: 'Vendor', cell: (item: BundleItem) => item.vendorName || '—' }] : []),
-    { key: 'status', header: 'Status', cell: (item) => domain === 'matka' ? <StatusPill status={item.status}>{item.status || '—'}</StatusPill> :
-      <div><StatusPill tone={item.isActive ? 'ok' : 'neg'}>{item.isActive ? 'Active' : 'Inactive'}</StatusPill>
-        {item.tenantEnabled !== null ? <StatusPill tone={item.tenantEnabled ? 'info' : 'muted'}>{item.tenantEnabled ? 'Enabled' : 'Disabled'}</StatusPill> : null}</div> },
+    // One pill, and the whitelabel's switch as the caption under it (it was a second pill).
+    { key: 'status', header: 'Status', cell: (item) => domain === 'matka' ? <StatusPill status={item.status}>{bundleItemStatusLabel(item.status)}</StatusPill> :
+      <div className={styles.stack}><span><StatusPill tone={item.isActive ? 'ok' : 'neg'}>{item.isActive ? 'Active' : 'Inactive'}</StatusPill></span>
+        {item.tenantEnabled !== null && item.tenantEnabled !== undefined ? <span className={styles.secondary}>{item.tenantEnabled ? 'Enabled' : 'Disabled'}</span> : null}</div> },
     { key: 'weight', header: 'Weight', cell: (item) => <NumberField label={`Weight for ${item.name}`} hideLabel className={styles.weight}
       size="sm" min={0} max={1} step={0.01} precision={2} value={weights[String(item.id)] ?? 1} disabled={!bundleId || saving}
       onChange={(value) => { const next = clampBundleWeight(value); if (next !== null) setWeights((previous) => ({ ...previous, [String(item.id)]: next })) }} /> },
@@ -177,8 +181,9 @@ export function BundleGamesList({ gameIds, domain, isExpanded = true, bundleId, 
   const page = Math.min(current, pageCount)
   return <div className={styles.list}>
     <div className={styles.listHeader}>
-      <h3 className={styles.listTitle}>{domain === 'matka' ? 'Markets' : 'Games'} in Bundle ({items.length}):</h3>
-      {bundleId ? <Button variant="primary" size="sm" loading={saving} aria-disabled={!changed}
+      <h3 className={styles.listTitle}>{domain === 'matka' ? 'Markets' : 'Games'} <span className={styles.count}>{items.length}</span></h3>
+      {/* Not ink: the screen's one ink button is Create Bundle. */}
+      {bundleId ? <Button size="sm" loading={saving} aria-disabled={!changed}
         onClick={() => { void updateWeights({ variables: { id: String(bundleId), input: { gameWeights: bundleWeightRecord(weights, []) } } }).catch(() => undefined) }}>Save Weights</Button> : null}
     </div>
     <DataTable columns={columns} rows={items.slice((page - 1) * pageSize, page * pageSize)}
@@ -224,15 +229,16 @@ function CasinoGameBundlesPageContent() {
       } })
   }
   return <Page maxWidth="wide">
-    <PageHeader title="Bundles" eyebrow={eyebrow} sub="Create and manage reusable bundles of games"
+    {/* The bundle count is the toolbar's second line. */}
+    <PageHeader title="Bundles" sub={countLine(eyebrow, domain === 'sports' || (loading && !data) ? undefined : bundles.length, 'bundle', 'bundles')}
       actions={<Link to="/bonuses/bundles/new" className={buttonClassName({ variant: 'primary' })}>Create Bundle</Link>} />
     <div className={styles.workspace}>
-      <FilterBar label="Bundle filters" activeCount={(search ? 1 : 0) + (domain !== 'casino' ? 1 : 0)}
-        onClearAll={() => { setSearch(''); setDomain('casino') }}
-        search={<SearchField label="Search bundles" placeholder="Search bundles..." size="sm" value={search} onChange={setSearch} />}>
+      {/* The domain is a view switch, in sight; the one search beside it. */}
+      <div className={styles.head}>
         <SegmentedControl label="Bundle domain" size="sm" value={domain} onChange={setDomain} stretch="phone"
           options={[{ value: 'casino', label: 'Casino' }, { value: 'sports', label: 'Sports' }, { value: 'matka', label: 'Matka' }]} />
-      </FilterBar>
+        <SearchField label="Search bundles" placeholder="Bundle name" size="sm" value={search} onChange={setSearch} className={styles.search} />
+      </div>
       {error ? <Notice tone="error">{error.message}</Notice> : null}
       {domain === 'sports' ? <EmptyState title="Sports bundles are not available on this page" /> :
         loading ? <LoadingState label="Loading bundles" /> :
@@ -243,9 +249,12 @@ function CasinoGameBundlesPageContent() {
                 {expanded.has(bundle.id) ? <IconChevronDown size={16} aria-hidden="true" /> : <IconChevronRight size={16} aria-hidden="true" />}
                 {bundle.name}
               </button>}
-              sub={<span className={styles.meta}><StatusPill>{bundle.domain.toUpperCase()}</StatusPill><span>{bundle.gameCount || 0} {domain === 'matka' ? 'markets' : 'games'}</span></span>}
+              sub={<span className={styles.meta}>{bundleDomainLabel(bundle.domain)} · {bundle.gameCount || 0} {domain === 'matka' ? 'markets' : 'games'}</span>}
               tools={<div className={styles.actions}><Link to={`/bonuses/bundles/${bundle.id}/edit`} className={buttonClassName({ size: 'sm' })} aria-label={`Edit ${bundle.name}`}>Edit</Link>
-                <Button size="sm" aria-label={`Delete ${bundle.name}`} aria-disabled={deleting} onClick={() => remove(bundle.id)}>Delete</Button></div>}>
+                {/* Edit in sight; Delete in the bundle's "…" menu. */}
+                <Menu trigger={<IconButton size="sm" label={`More actions for ${bundle.name}`} icon={<IconDots size={16} stroke={strokeFor(16)} />} />}>
+                  <MenuItem tone="danger" icon={<IconTrash size={15} stroke={strokeFor(15)} />} disabled={deleting} onSelect={() => remove(bundle.id)}>Delete</MenuItem>
+                </Menu></div>}>
               <div id={`bundle-${bundle.id}`} hidden={!expanded.has(bundle.id)} className={styles.detail}>
                 {bundle.description ? <p className={styles.description}>{bundle.description}</p> : null}
                 <div className={styles.meta}><span>Created: {bundle.createdAt ? formatDate(bundle.createdAt, 'dd MMM yyyy') : '—'}</span>

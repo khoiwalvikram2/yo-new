@@ -16,6 +16,7 @@ import { MockedProvider, MockLink, type MockedResponse } from '@apollo/client/te
 import { GraphQLError, parse, type DocumentNode } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import BonusesListPage from './BonusesListPage'
 import type { BonusCampaignRow } from './bonusesListModel'
 
@@ -324,7 +325,7 @@ function renderPage(path = '/bonuses') {
       <MemoryRouter initialEntries={[path]}>
         <PageEyebrowProvider value="Marketing">
           <Routes>
-            <Route path="/bonuses" element={<BonusesListPage />} />
+            <Route path="/bonuses" element={<ToolbarProbe><BonusesListPage /></ToolbarProbe>} />
             <Route path="*" element={<LocationProbe />} />
           </Routes>
         </PageEyebrowProvider>
@@ -349,7 +350,7 @@ function rowOf(name: string): HTMLElement {
 
 /** The toolbar's second line counts every campaign the filters match. */
 function countShown(count: number): boolean {
-  return screen.queryByText(new RegExp(`(^| · )${count} campaigns?$`)) !== null
+  return screen.queryByTestId('toolbar-sub')?.textContent === `Marketing · ${count} ${count === 1 ? 'campaign' : 'campaigns'}`
 }
 
 /** Export Excel sits in the header's "…" menu. */
