@@ -118,3 +118,49 @@ describe('LineChart', () => {
     assert.ok(parseFloat(tip.style.top) <= 162 - 42, `top ${tip.style.top}`)
   })
 })
+
+describe('LineChart, comparing a running period', () => {
+  const hours = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
+  const yesterday = hours.map((_, i) => 100 + i * 10)
+  const today = [20, 60, 90, 130, 170]
+  const compare = (extra: Partial<Parameters<typeof LineChart>[0]> = {}) => (
+    <LineChart
+      label="Today against yesterday"
+      categories={hours}
+      series={[{ name: 'Yesterday', values: yesterday }, { name: 'Today', values: today }]}
+      yTicks={[]}
+      initial={4}
+      format={(v) => `₹${v}`}
+      title={(i) => hours[i]}
+      tone="compare"
+      nowIndex={4}
+      {...extra}
+    />
+  )
+
+  test('the area under a 5-point current line on a 24-hour axis closes at its fifth point, not the right edge', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    const { container } = render(compare())
+    const area = container.querySelector('path[mask]')!.getAttribute('d')!
+    const [, end] = /L([\d.]+),162L[\d.]+,162Z$/.exec(area)!
+    const now = container.querySelector(`circle.${styles.now}`)!
+    assert.ok(Math.abs(Number(end) - Number(now.getAttribute('cx'))) < 0.1, `area ends at ${end}, the now dot at ${now.getAttribute('cx')}`)
+    assert.ok(Number(end) < 300, 'well short of the right edge')
+  })
+
+  test('the tooltip reads the current figure first', () => {
+    render(compare())
+    const tip = screen.getByText('04:00').closest('[aria-hidden="true"]')!
+    assert.match(tip.textContent ?? '', /Today\s*₹170.*Yesterday\s*₹140/)
+  })
+
+  test('a quiet period draws only the comparison, with its note', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    const { container } = render(compare({ series: [{ name: 'Yesterday', values: yesterday }, { name: 'Today', values: [0, 0] }], flatNote: 'Nothing settled yet today' }))
+    assert.ok(screen.getByText('Nothing settled yet today'))
+    assert.ok(container.querySelector(`path.${styles.first}`))
+    assert.ok(!container.querySelector(`path.${styles.second}`))
+    assert.ok(!container.querySelector('path[mask]'))
+    assert.ok(!container.querySelector(`circle.${styles.now}`))
+  })
+})

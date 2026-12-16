@@ -1,0 +1,202 @@
+/* The Live zone (mockup dash.css .zone, .pulse, .needs, .clear): the heading with the activity line, and the
+   Needs-you-now chips that become one list card on phones. */
+/* ---- zones ---- */
+.zone { min-width: 0; }
+
+.zhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 4px 12px;
+}
+
+.zhead h2 {
+  margin: 0;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
+  font-weight: 600;
+}
+
+.meta {
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.grow { flex: 1; }
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 3px var(--ok-bg);
+}
+
+.pulse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.pulse b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Needs you now ---- */
+.needs {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.need {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surf);
+  box-shadow: var(--sh);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--t-1);
+}
+
+.need:hover { box-shadow: var(--sh), 0 0 0 1px var(--line); }
+
+.need .l {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 16px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.need .v {
+  font-size: var(--t-title);
+  line-height: var(--l-title);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.need .v small {
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.need .s {
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+.need .go {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: var(--ink-3);
+}
+
+.late .s { color: var(--warn); font-weight: 500; }
+
+.wdot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--warn-fill);
+}
+
+.clear {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--surf);
+  box-shadow: var(--sh);
+}
+
+.okTile {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--r-tile);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.et { font-weight: 500; }
+.es { color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
+
+
+.need:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .need { transition: none; }
+}
+
+/* a queue that could not be read */
+.note { margin: 0; color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
+
+/* phone: the chips become one list card */
+@container dash (max-width: 640px) {
+  .pulse { width: 100%; gap: 4px 14px; }
+
+  .needs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--surf);
+    box-shadow: var(--sh);
+  }
+
+  .need {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+    padding: 12px 34px 12px 16px;
+    border-radius: 0;
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+
+  .need .l { flex: 1; padding: 0; color: var(--ink); font-size: var(--t-body); line-height: var(--l-body); }
+  .need .v { font-size: var(--t-head); line-height: var(--l-head); }
+  .need .v small { font-size: var(--t-sec); }
+  .need .s { width: 100%; }
+  .need .go { top: 50%; transform: translateY(-50%); }
+}

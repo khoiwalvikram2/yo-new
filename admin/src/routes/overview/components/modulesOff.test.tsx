@@ -12,8 +12,6 @@ import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } f
 import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { useDashboardStore } from '@/state/dashboardStore'
 import type { AdminModule } from '@/shared/core/adminModules'
-import { OperationsSections } from './OperationsSections'
-import { BigBetsCard, TopRiskEventsCard } from './InsightCards'
 import { PlayersTab } from './PlayersTab'
 import { FinancialTab } from './FinancialTab'
 import { AgentsTab } from './AgentsTab'
@@ -127,41 +125,6 @@ function mount(children: ReactNode) {
 }
 
 describe('Dashboard with modules switched off', () => {
-  test('Operations: no off product in Awaiting settlement, no chip sections, no agent or bonus figures', async () => {
-    off('casino', 'agents', 'bonuses')
-    mount(<OperationsSections kpis={{ totalPlayers: 100 }} />)
-    await screen.findAllByText('INR 4000')
-    const settlement = within(screen.getByRole('region', { name: 'Awaiting settlement' }))
-    assert.ok(settlement.getByText('Sports bets open > 24h'))
-    assert.ok(settlement.getByText('Overdue Matka bets'))
-    assert.ok(settlement.queryByText('Stuck casino rounds') === null, 'absent: Stuck casino rounds')
-    for (const name of ['Chip movements', 'Chip pool', 'Players & agents', 'Balances & agents']) {
-      assert.ok(screen.queryByRole('region', { name }) === null, name)
-    }
-    const balances = within(screen.getByRole('region', { name: 'Balances' }))
-    assert.ok(balances.getByText('Players wallet balance'))
-    for (const label of ['Bonus given', 'Sharing agents', 'Commission agents']) assert.ok(balances.queryByText(label) === null, label)
-  })
-
-  test('Operations: with every product off there is no Awaiting settlement section', async () => {
-    off('sports', 'casino', 'matka')
-    mount(<OperationsSections kpis={{ totalPlayers: 100 }} />)
-    await screen.findAllByText('INR 4000')
-    assert.ok(screen.queryByRole('region', { name: 'Awaiting settlement' }) === null, 'absent: region')
-    assert.ok(screen.getByRole('region', { name: 'Balances & agents' }))
-  })
-
-  test('Big bets and risk events leave out the off products and, with agents off, the agent names', async () => {
-    off('casino', 'matka', 'agents')
-    mount(<><BigBetsCard /><TopRiskEventsCard /></>)
-    await screen.findAllByText('rakesh001')
-    assert.ok(screen.queryByText('casinofan') === null, 'absent: casinofan')
-    assert.ok(screen.queryByText(/vijayji/) === null, 'absent: /vijayji/')
-    const risk = within(screen.getByRole('region', { name: 'Top risk events' }))
-    assert.ok(risk.getByText('India v Australia'))
-    assert.ok(risk.queryByText('KALYAN') === null, 'absent: KALYAN')
-  })
-
   test('Players tab: no off product in Where players play, no agent mix or agent names with agents off', async () => {
     off('casino', 'agents')
     mount(<PlayersTab />)

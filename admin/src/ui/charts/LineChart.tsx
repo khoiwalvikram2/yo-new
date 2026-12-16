@@ -23,6 +23,13 @@ export interface LineChartProps {
   initial: number
   format: (v: number) => string
   title: (i: number) => string
+  /** `compare`: the first series is the comparison (dashed grey), the second the current one (solid accent over
+   *  its area). `hero`: the same on the dark card, the current one in mint. @default 'default' */
+  tone?: 'default' | 'compare' | 'hero'
+  /** Marks this category on the second series with a dot: where a running period has got to. */
+  nowIndex?: number
+  /** A quiet period: the second series is not drawn, only the first (the comparison) with this note over the plot. */
+  flatNote?: string
 }
 
 const HEIGHT = 188
@@ -50,7 +57,7 @@ function smooth(a: readonly number[], X: (i: number) => number, Y: (v: number) =
 }
 
 /** Two lines through the year: no grid and no line-end labels; the picked category reads out in a frosted tooltip. */
-export function LineChart({ label, categories, series, yTicks, initial, format, title }: LineChartProps) {
+export function LineChart({ label, categories, series, yTicks, initial, format, title, tone = 'default', nowIndex, flatNote }: LineChartProps) {
   const ref = useRef<HTMLDivElement>(null)
   const width = useWidth(ref)
   const phone = usePhonePresentation()
@@ -71,24 +78,31 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
   const lines = series.map((s) => s.points ?? s.values)
   const all = [...lines.flat(), ...yTicks.map((t) => t.value)]
   const [lo, hi] = [Math.min(...all), Math.max(...all)]
-  // Room under the lowest point, so the striped area reads as an area and not a strip.
-  const floor = lo - (hi - lo) * 0.2
+  // Room under the lowest point, so the striped area reads as an area and not a strip; a comparison counts from 0.
+  const floor = tone === 'default' ? lo - (hi - lo) * 0.2 : Math.min(0, lo)
   const range = hi + (hi - lo) * 0.02 - floor || 1
   const Y = (v: number) => BASE - ((BASE - TOP) * (v - floor)) / range
   const along = (count: number) => (i: number) => left + ((right - left) * i) / Math.max(1, count - 1)
   const cx = along(categories.length)
-  const [path1, path2] = lines.map((line) => smooth(line, along(line.length), Y))
+  // A denser line spreads over the whole width; plain values sit on their categories, so a shorter one stops early.
+  const xs = series.map((s) => (s.points ? along(s.points.length) : cx))
+  const [path1, path2] = lines.map((line, k) => smooth(line, xs[k], Y))
+  const end2 = xs[1](lines[1].length - 1)
+  const ghost = flatNote !== undefined
+  const now = nowIndex !== undefined && !ghost && Number.isFinite(second.values[nowIndex]) ? nowIndex : null
 
   const drawn = width > 0 && categories.length > 0
   const px = cx(shown)
   // A series shorter than the categories has no value for the later ones: it draws and says nothing there.
   const has = (s: LineSeries) => Number.isFinite(s.values[shown])
-  const told = series.filter(has)
+  const drawn2 = has(second) && !ghost
+  // The comparison tones read the current figure first.
+  const told = (tone === 'default' ? series : [second, first]).filter(has)
   const y1 = has(first) ? Y(first.values[shown]) : BASE
   const side = px + 16 + TIP_W > width ? 'left' : 'right'
 
   return (
-    <div ref={ref} className={styles.wrap} role="group" aria-label={label} {...handlers}>
+    <div ref={ref} className={clsx(styles.wrap, styles[tone])} role="group" aria-label={label} {...handlers}>
       <svg className={styles.svg} viewBox={`0 0 ${width} ${HEIGHT}`} height={HEIGHT} aria-hidden="true">
         {drawn ? (
           <>
@@ -113,20 +127,27 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
               ),
             )}
             <g className={styles.lines}>
-              <path fill={`url(#${id}s)`} mask={`url(#${id}m)`} d={`${path2}L${f(right)},${BASE}L${f(left)},${BASE}Z`} />
-              <path className={styles.second} d={path2} />
+              {path2 && !ghost ? (
+                <>
+                  <path fill={`url(#${id}s)`} mask={`url(#${id}m)`} d={`${path2}L${f(end2)},${BASE}L${f(left)},${BASE}Z`} />
+                  <path className={styles.second} d={path2} />
+                </>
+              ) : null}
               <path className={styles.first} d={path1} />
             </g>
             <g className={styles.marks}>
               {has(first) ? <line className={styles.guide} x1={px} x2={px} y1={y1} y2={BASE} /> : null}
-              {has(second) ? <circle className={styles.mark2} cx={px} cy={Y(second.values[shown])} r={5} /> : null}
+              {drawn2 ? <circle className={styles.mark2} cx={px} cy={Y(second.values[shown])} r={5} /> : null}
               {has(first) ? <circle className={styles.mark1} cx={px} cy={y1} r={5.5} /> : null}
+              {now !== null ? <circle className={styles.now} cx={cx(now)} cy={Y(second.values[now])} r={5} /> : null}
             </g>
           </>
         ) : null}
       </svg>
+      {ghost ? <span className={styles.flat}>{flatNote}</span> : null}
       {categories.length > 0 ? (
         <ChartTip
+          tone={tone === 'hero' ? 'light' : 'card'}
           x={side === 'left' ? Math.max(px, left + TIP_W + 12) : px}
           y={Math.min(BASE - TIP_HALF_H, Math.max(TIP_HALF_H + 4, y1))}
           side={side}

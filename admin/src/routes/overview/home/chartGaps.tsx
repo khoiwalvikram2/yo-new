@@ -9,8 +9,8 @@ export interface Gaps {
 type Report = (chart: string, gaps: Gaps | null) => void
 
 /**
- * A tab's charts that read their own window (the KPI sparklines' 14 days, the Revenue bars' days, weeks or months,
- * the Financial summary) report what their answer leaves out here, so the tab's one line (OverviewPage, through
+ * A tab's charts that read their own window (the Financial summary's days, weeks or months)
+ * report what their answer leaves out here, so the tab's one line (OverviewPage, through
  * useTabLeftOut) names it beside what the period's figures leave out. OverviewPage provides it.
  */
 export const ChartGapsContext = createContext<Report | null>(null)
