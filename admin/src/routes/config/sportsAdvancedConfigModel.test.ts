@@ -199,19 +199,19 @@ describe('sportsAdvancedConfigModel', () => {
   test('the stake and odds limits the server enforces are refused on their field before the save (SPO-SETTINGS-MINMAX)', async () => {
     // The finding's case: Tennis Minimum Stake 50000 with Maximum Stake 10000 went to the server with no message.
     assert.deepStrictEqual(await issues({ exchangeMinStake: 50000, exchangeMaxStake: 10000 }), {
-      exchangeMinStake: 'Exchange Min Stake cannot exceed the Max Stake (10000)',
+      exchangeMinStake: 'Exchange min stake cannot exceed the max stake (10000)',
     })
     assert.deepStrictEqual(await issues({ bookmakerMinStake: 6, bookmakerMaxStake: 5, fancyMinStake: 3, fancyMaxStake: 2 }), {
-      bookmakerMinStake: 'Bookmaker Min Stake cannot exceed the Max Stake (5)',
-      fancyMinStake: 'Fancy Min Stake cannot exceed the Max Stake (2)',
+      bookmakerMinStake: 'Bookmaker min stake cannot exceed the max stake (5)',
+      fancyMinStake: 'Fancy min stake cannot exceed the max stake (2)',
     })
     // Odds start at 1.01, the lowest decimal price, and the minimum may not pass the maximum.
     assert.deepStrictEqual(await issues({ exchangeMinOdds: 0.5, exchangeMaxOdds: 1 }), {
-      exchangeMinOdds: 'Min Odds must be at least 1.01',
-      exchangeMaxOdds: 'Max Odds must be at least 1.01',
+      exchangeMinOdds: 'Min odds must be at least 1.01',
+      exchangeMaxOdds: 'Max odds must be at least 1.01',
     })
     assert.deepStrictEqual(await issues({ exchangeMinOdds: 5, exchangeMaxOdds: 2 }), {
-      exchangeMinOdds: 'Min Odds cannot exceed the Max Odds (2)',
+      exchangeMinOdds: 'Min odds cannot exceed the max odds (2)',
     })
     // A negative stake is its own field's error, not also a contradiction with its pair (the server reports it first).
     assert.deepStrictEqual(await issues({ bookmakerMinStake: 50, bookmakerMaxStake: -5 }), { bookmakerMaxStake: 'Maximum Stake must be minimum 0' })

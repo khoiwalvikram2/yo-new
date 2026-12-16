@@ -374,7 +374,7 @@ describe('SportsAdvancedConfigPage', () => {
     setNumber(numberInput('Minimum Stake', { name: 'Exchange Markets', index: 0 }), '50000')
     setNumber(numberInput('Maximum Stake', { name: 'Exchange Markets', index: 0 }), '10000')
     save()
-    await screen.findByText('Exchange Min Stake cannot exceed the Max Stake (10000)')
+    await screen.findByText('Exchange min stake cannot exceed the max stake (10000)')
     assert.equal(numberInput('Minimum Stake', { name: 'Exchange Markets', index: 0 }).getAttribute('aria-invalid'), 'true')
     assert.equal(named('UpsertSportSettings').length, 0, 'nothing reaches the server')
   })
