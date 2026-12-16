@@ -16,6 +16,12 @@ export function canSeeDashboardMoney(perms: Perms): boolean {
     || hasPermission(perms, 'reporting.pnl', 'view')
 }
 
+/** The Overview's biggest bets and top winners: reporting:read or any reporting.* view (spec, "Calls made" 1). */
+export function canSeeDashboardBets(perms: Perms): boolean {
+  return hasPermission(perms, 'reporting', 'read')
+    || (perms ?? []).some((p) => p.domain.startsWith('reporting.') && hasPermission(perms, p.domain, 'view'))
+}
+
 /** For a query that is all money: refuses a caller without the money gate. */
 export function requireDashboardMoney(ctx: any): void {
   if (!canSeeDashboardMoney(ctx?.permissions ?? [])) throw new Error(DASHBOARD_MONEY_REFUSAL)

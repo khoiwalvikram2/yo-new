@@ -10,7 +10,7 @@ import { getFinancialForecast } from '@/services/forecastingService.js'
 import { getEffectiveTenantForDirector, shouldSkipTenantFiltering } from '@/domains/common/directorModeUtils.js'
 import { hasPermission } from '@/domains/common/auth.js'
 import { dashboardCaller, refuseAgentCaller } from '@/domains/common/dashboardCaller.js'
-import { canSeeDashboardMoney, gateDashboardMoney, requireDashboardMoney } from '@/domains/common/dashboardGates.js'
+import { canSeeDashboardBets, canSeeDashboardMoney, gateDashboardMoney, requireDashboardMoney } from '@/domains/common/dashboardGates.js'
 import { assertModuleOn, ignoringAgentsSwitch } from '@/domains/common/moduleAccess.js'
 
 
@@ -1056,7 +1056,9 @@ export const commonQueryResolvers = {
     const scope = dashboardInsightScope(ctx)
     const includeRisk = hasPermission(ctx?.permissions ?? [], 'reporting.exposure', 'view')
     const { getDashboardInsights } = await import('@/services/dashboardInsightsService.js')
-    return getDashboardInsights(scope, dashboardRangeArg(args), { includeRisk })
+    const insights = await getDashboardInsights(scope, dashboardRangeArg(args), { includeRisk })
+    // Biggest bets and top winners need reporting access, not just the dashboard.
+    return canSeeDashboardBets(ctx?.permissions ?? []) ? insights : { ...insights, bigBets: [], topWinners: [] }
   },
   dashboardPlayerRetention: async (_: any, args: any, ctx: any) => {
     const scope = dashboardInsightScope(ctx)

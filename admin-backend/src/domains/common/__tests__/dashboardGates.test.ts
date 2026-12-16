@@ -5,7 +5,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { canSeeDashboardMoney, stripDashboardMoney } from '../dashboardGates.js'
+import { canSeeDashboardBets, canSeeDashboardMoney, stripDashboardMoney } from '../dashboardGates.js'
 
 const perms = (...pairs: Array<[string, string]>) => pairs.map(([domain, action]) => ({ domain, actions: [action] }))
 
@@ -37,5 +37,19 @@ describe('stripDashboardMoney', () => {
     const value = { a: 1, c: 3 }
     stripDashboardMoney(value, ['a'])
     assert.deepEqual(value, { a: 1, c: 3 })
+  })
+})
+
+describe('canSeeDashboardBets', () => {
+  it('lets reporting:read or any reporting.* view see the biggest bets and top winners', () => {
+    assert.equal(canSeeDashboardBets(perms(['reporting', 'read'])), true)
+    assert.equal(canSeeDashboardBets(perms(['reporting.exposure', 'view'])), true)
+    assert.equal(canSeeDashboardBets(perms(['all', '*'])), true)
+  })
+
+  it('refuses finance-only and support roles', () => {
+    assert.equal(canSeeDashboardBets(perms(['overview.dashboard', 'view'], ['finance', 'read'])), false)
+    assert.equal(canSeeDashboardBets(perms(['overview.dashboard', 'view'], ['players.list', 'view'])), false)
+    assert.equal(canSeeDashboardBets(undefined), false)
   })
 })
