@@ -67,4 +67,4 @@ export function scopeAcceptsTenant(
 
 export const SELECT_WHITELABEL_TITLE = 'Select a whitelabel'
 export const SELECT_WHITELABEL_MESSAGE =
-  'Switch to Whitelabel mode and select the site whose payment gateway you want to configure.'
+  'Switch to whitelabel mode and select the site whose payment gateway you want to configure.'

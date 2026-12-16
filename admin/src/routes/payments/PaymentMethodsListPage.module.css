@@ -81,7 +81,7 @@
 
 .methodBody {
   display: grid;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -105,79 +105,43 @@
   white-space: nowrap;
 }
 
-/* BEYOND-MOCKUP: the legacy term/value lines with copy actions, in the .dl term and value colours
-   (M:1153-1156) at table size. */
-.detailList {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  margin: 0;
-}
-
-.detailRow {
-  display: grid;
-  grid-template-columns: 56px minmax(0, auto);
-  align-items: center;
-  gap: 6px;
-  min-height: 22px;
-}
-
-.detailTerm {
-  margin: 0;
+/* The row's one secondary line under the title; the full account details are in the drawer. */
+.methodSummary {
+  max-width: 300px;
+  overflow: hidden;
   color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* The CopyButton's visually hidden announcement is absolutely positioned; this value is its containing
-   block, or it escapes the table's horizontal scroller and widens the page. */
+/* A drawer value with its copy action. The CopyButton's visually hidden announcement is absolutely
+   positioned; this value is its containing block. */
 .detailValue {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
 }
 
 /* The full value stays in the title and is what the copy action copies. */
 .detailText {
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Notes and the QR state sit under a hairline, as the legacy cell set them apart. */
-.notes,
-.qrRow {
-  margin: 0;
-  padding-top: 6px;
-  border-top: 1px solid var(--hair);
-}
-
-.notes {
-  max-width: 320px;
-  overflow: hidden;
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-style: italic;
-  line-height: var(--l-cap);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qrRow {
-  display: flex;
-  align-items: center;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* BEYOND-MOCKUP: the legacy "QR Code Uploaded" control is a button that looks like an ok status pill
+.drawerFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+/* BEYOND-MOCKUP: the legacy "QR code uploaded" control is a button that looks like an ok status pill
    (.pill.verified M:1018-1025); its hover outlines the pill in its own ink. */
 .qrButton {
   display: inline-flex;

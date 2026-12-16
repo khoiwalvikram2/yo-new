@@ -199,9 +199,9 @@ test('NGR shows the totals and the window QT read', async () => {
   const panel = within(await screen.findByRole('tabpanel', { name: 'NGR' }))
   const value = (label: string) => (panel.getByText(label).nextElementSibling as HTMLElement).textContent
   // While QT is read the cards hold their place with a placeholder, so wait for the figure itself.
-  await waitFor(() => assert.equal(value('Total Bet'), 'INR 1200.00'))
-  assert.equal(value('Total Payout'), 'INR 900.00')
-  assert.equal(value('Net Gaming Revenue'), 'INR 300.00')
+  await waitFor(() => assert.equal(value('Total bet'), 'INR 1200.00'))
+  assert.equal(value('Total payout'), 'INR 900.00')
+  assert.equal(value('Net gaming revenue'), 'INR 300.00')
   assert.equal(value('Rounds'), '12')
   assert.equal(value('Games'), '3')
   assert.deepEqual(of('QtechPlayerNgr')[0].variables, { playerId: 'player-1', dateFrom: '2026-11-09', dateTo: '2026-12-08' })

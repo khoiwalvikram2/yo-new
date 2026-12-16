@@ -120,7 +120,7 @@ export function SharingTab({ agentId, agent }: SharingTabProps) {
   const netPL = Number(settlement?.netPL || 0)
   // 2026-10-29 layout: the period and its four figures, the rates, then the ledger lines and the settlements.
   return <div className={clsx(styles.stack, styles.tabPanel)}>
-    <Card title="Settlement summary" sub={`${rangeText} · net P/L and settlement due`} tools={<div className={styles.actions}>{hasDue && <Button variant="primary" size="sm" onClick={() => navigate('/settlement')}>Initiate Settlement</Button>}<Button size="sm" onClick={reload}>Refresh</Button></div>}>
+    <Card title="Settlement summary" sub={`${rangeText} · net P/L and settlement due`} tools={<div className={styles.actions}>{hasDue && <Button variant="primary" size="sm" onClick={() => navigate('/settlement')}>Initiate settlement</Button>}<Button size="sm" onClick={reload}>Refresh</Button></div>}>
       <div className={styles.stack}>
         {/* Reset goes back to the last 30 days: setDate without both days restores that default. */}
         <div className={styles.period}><DateRangeField label="Sharing period" size="sm" presets={PERIOD_PRESETS} appliedPreset="custom" appliedFrom={periodFrom} appliedTo={periodTo} onApply={range => { if (range.kind === 'custom') setDate(range.from, range.to) }} onReset={() => setDate('', '')} /></div>

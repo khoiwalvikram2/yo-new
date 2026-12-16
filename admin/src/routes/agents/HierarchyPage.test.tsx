@@ -129,7 +129,7 @@ describe('/agents/hierarchy', () => {
     renderPage()
     expect(await screen.findByText('Credit Partner')).toBeTruthy()
     expect(calls.find((call) => call.operationName === 'AgentTree')?.variables).toEqual({ rootId: 'root-agent' })
-    expect(screen.getByRole('heading', { level: 1, name: 'Agent Hierarchy' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Agent hierarchy' })).toBeTruthy()
     expect(screen.queryByText('Users')).toBeNull()
     const summary = screen.getByLabelText('Hierarchy summary')
     expect(within(summary).getByText('Total sub-agents')).toBeTruthy()

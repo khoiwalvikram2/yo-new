@@ -116,7 +116,7 @@ export function payoutMethodLabel(method: string | null | undefined): 'UPI' | 'B
 
 /** A UPI account carries its VPA in accountNumber; every other method carries a bank account number. */
 export function payoutAccountNumberLabel(method: string | null | undefined): string {
-  return method === 'UPI' ? 'UPI ID' : 'Account Number'
+  return method === 'UPI' ? 'UPI ID' : 'Account number'
 }
 
 type PayoutAccountLineCandidate = Omit<PayoutAccountLine, 'value'> & { value: string | null | undefined }
@@ -133,7 +133,7 @@ export function payoutAccountSummaryLines(account: PayoutAccountFields): PayoutA
   if (account.method === 'BANK') {
     return presentLines([
       { key: 'holder', label: 'Holder', value: account.accountHolderName, mono: false },
-      { key: 'number', label: 'Account No', value: account.accountNumber, mono: true },
+      { key: 'number', label: 'Account no', value: account.accountNumber, mono: true },
       { key: 'ifsc', label: 'IFSC', value: account.ifscCode, mono: true },
       { key: 'bank', label: 'Bank', value: account.bankName, mono: false },
     ])
@@ -156,10 +156,10 @@ export function payoutAccountLine(account: PayoutAccountFields): string {
 /** The drawer's account rows, in the legacy order, leaving out missing or empty values. */
 export function payoutAccountDetailLines(account: PayoutAccountFields): PayoutAccountLine[] {
   return presentLines([
-    { key: 'holder', label: 'Account Holder Name', value: account.accountHolderName, mono: false },
+    { key: 'holder', label: 'Account holder name', value: account.accountHolderName, mono: false },
     { key: 'number', label: payoutAccountNumberLabel(account.method), value: account.accountNumber, mono: true },
     { key: 'ifsc', label: 'IFSC', value: account.ifscCode, mono: true },
-    { key: 'bank', label: 'Bank Name', value: account.bankName, mono: false },
+    { key: 'bank', label: 'Bank name', value: account.bankName, mono: false },
   ])
 }
 

@@ -43,7 +43,7 @@ export function VipAuditSection({ user, saving, setSavingFlag, onRefetch }: VipA
   }
   return <div className={styles.stack}>
     {error ? <Notice tone="error">Unable to load VIP tiers. Try again before saving.</Notice> : null}
-    <Combobox label="VIP Tier" value={user.vipTierMode === 'AUTO' || !user.vipTierId ? 'AUTO' : user.vipTierId}
+    <Combobox label="VIP tier" value={user.vipTierMode === 'AUTO' || !user.vipTierId ? 'AUTO' : user.vipTierId}
       options={[{ label: 'Automatic — monthly approved deposits', value: 'AUTO' }, ...(data?.vipTiers || []).filter(t => t.status === 'active').map(t => ({ label: t.name + ' (L' + t.level + ')', value: t.id }))]}
       onChange={value => void change(value)} placeholder="Select VIP tier" disabled={!canUpdate || loading || !!error || !!saving['vip-' + user.id]} loading={!!saving['vip-' + user.id]} />
     {user.vipTierName ? <Badge icon={<IconCrown size={12} stroke={1.75} />} label={`Current: ${user.vipTierName}`} /> : null}

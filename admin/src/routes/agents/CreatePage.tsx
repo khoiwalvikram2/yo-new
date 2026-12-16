@@ -64,7 +64,7 @@ function CreateAgentContent() {
   const [pending, setPending] = useState<PendingSetup | null>(null)
   const [retrying, setRetrying] = useState(false)
   if (agent && agent.schemeType !== 'COMMISSION' && agent.levelIndex != null && agent.levelIndex >= 4)
-    return <Page><PageHeader title="Cannot Create Agent" eyebrow="Agents" back={{ to: '/agents', label: 'Back to Agents' }} />
+    return <Page><PageHeader title="Cannot create agent" eyebrow="Agents" back={{ to: '/agents', label: 'Back to agents' }} />
       <Notice tone="warn">Maximum hierarchy depth (4 levels) reached. You cannot create sub-agents.</Notice></Page>
   /** Saves each rate; returns the ones that failed (with the first error) so only they are retried. */
   async function saveRates(schemeType: string, inputs: AgentRateInput[]) {
@@ -108,7 +108,7 @@ function CreateAgentContent() {
       finish(pending.id, pending.schemeType, pending.username, failed, error)
     } finally { setRetrying(false) }
   }
-  if (pending) return <Page><PageHeader title="Finish Agent Setup" eyebrow="Agents" back={{ to: '/agents', label: 'Back to Agents' }}
+  if (pending) return <Page><PageHeader title="Finish agent setup" eyebrow="Agents" back={{ to: '/agents', label: 'Back to agents' }}
     meta={pending.username} />
     <Notice tone="error" title="Rates not saved" action={<div className={styles.actions}>
       <Button variant="primary" loading={retrying} onClick={() => void retry()}>Retry saving rates</Button>

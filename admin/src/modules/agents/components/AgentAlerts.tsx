@@ -60,7 +60,7 @@ export default function AgentAlerts({ agentId, autoRefresh = true }: AgentAlerts
         newAlerts.push({
           id: `activity-${activity.id}`,
           type: 'info',
-          title: 'New Player Registered',
+          title: 'New player registered',
           message: `${activity.playerName} has registered`,
           timestamp: activity.timestamp,
           dismissible: true,
@@ -69,7 +69,7 @@ export default function AgentAlerts({ agentId, autoRefresh = true }: AgentAlerts
         newAlerts.push({
           id: `activity-${activity.id}`,
           type: 'warning',
-          title: 'Large Bet Detected',
+          title: 'Large bet detected',
           message: activity.details || 'A large bet has been placed',
           timestamp: activity.timestamp,
           dismissible: true,

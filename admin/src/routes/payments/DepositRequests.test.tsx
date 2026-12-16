@@ -909,7 +909,7 @@ describe('DepositRequestsPage crypto deposits', () => {
     assert.ok(within(dialog).getByText('Crypto (USDT)'))
     const section = cryptoSection()
     for (const [term, value] of [
-      ['USDT to Receive', '108.11 USDT'],
+      ['USDT to receive', '108.11 USDT'],
       ['Network', 'TRC20 (Tron)'],
       ['Rate', '1 USDT = INR 92.50'],
       ['Bonus', '5% · INR 500.00 paid on approval'],

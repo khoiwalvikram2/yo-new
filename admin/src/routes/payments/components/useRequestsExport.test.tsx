@@ -100,7 +100,7 @@ describe('useWithdrawalRequestsExport', () => {
     }])
     assert.deepEqual(mocks.exportWithdrawals.mock.calls[0], [[only], 1])
     await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Complete',
+      title: 'Export complete',
       message: '1 withdrawal request exported to Excel.',
       tone: 'ok',
     }))
@@ -122,7 +122,7 @@ describe('useWithdrawalRequestsExport', () => {
     assert.equal(mocks.exportWithdrawals.mock.calls[0][0].length, 502)
     assert.equal(mocks.exportWithdrawals.mock.calls[0][1], 502)
     assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Complete',
+      title: 'Export complete',
       message: '502 withdrawal requests exported to Excel.',
       tone: 'ok',
     })
@@ -143,7 +143,7 @@ describe('useWithdrawalRequestsExport', () => {
     await waitFor(() => assert.equal(mocks.toast.mock.calls.length, 1))
     assert.equal(mocks.exportWithdrawals.mock.calls.length, 0)
     assert.deepEqual(mocks.toast.mock.calls[0][0], {
-      title: 'No Data',
+      title: 'No data',
       message: 'There are no withdrawal requests to export.',
       tone: 'warn',
     })
@@ -158,7 +158,7 @@ describe('useWithdrawalRequestsExport', () => {
     render(<Harness total={4} />)
     fireEvent.click(exportButton())
 
-    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export Failed', message: copy, tone: 'error' }))
+    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export failed', message: copy, tone: 'error' }))
     assert.equal(mocks.exportWithdrawals.mock.calls.length, 0)
     await waitFor(() => assert.ok(exportButton().getAttribute('aria-busy') === null))
   })
@@ -170,7 +170,7 @@ describe('useWithdrawalRequestsExport', () => {
     fireEvent.click(exportButton())
 
     await waitFor(() => assert.equal(exportButton().getAttribute('aria-busy'), 'true'))
-    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export Failed', message: 'Workbook save failed', tone: 'error' }))
+    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export failed', message: 'Workbook save failed', tone: 'error' }))
     assert.equal(mocks.exportWithdrawals.mock.calls.length, 1)
     await waitFor(() => assert.ok(exportButton().getAttribute('aria-busy') === null))
   })
@@ -227,7 +227,7 @@ describe('useDepositRequestsExport', () => {
     }])
     assert.deepEqual(mocks.exportDeposits.mock.calls[0], [[only], 1])
     await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], {
-      title: 'Export Complete',
+      title: 'Export complete',
       message: '1 deposit request exported to Excel.',
       tone: 'ok',
     }))
@@ -244,7 +244,7 @@ describe('useDepositRequestsExport', () => {
     await waitFor(() => assert.equal(mocks.exportDeposits.mock.calls.length, 1))
     assert.deepEqual(mocks.query.mock.calls.map(([options]) => options.variables.input.offset), [0, 501])
     assert.deepEqual(mocks.exportDeposits.mock.calls[0], [[...first, ...second], 502])
-    assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export Complete', message: '502 deposit requests exported to Excel.', tone: 'ok' })
+    assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export complete', message: '502 deposit requests exported to Excel.', tone: 'ok' })
     await waitFor(() => assert.ok(exportButton().getAttribute('aria-busy') === null))
 
     vi.clearAllMocks()
@@ -252,13 +252,13 @@ describe('useDepositRequestsExport', () => {
     fireEvent.click(exportButton())
     await waitFor(() => assert.equal(mocks.toast.mock.calls.length, 1))
     assert.equal(mocks.exportDeposits.mock.calls.length, 0)
-    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'No Data', message: 'There are no deposit requests to export.', tone: 'warn' })
+    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'No data', message: 'There are no deposit requests to export.', tone: 'warn' })
 
     vi.clearAllMocks()
     mocks.query.mockResolvedValueOnce(queryResult([request(1), request(2)], 2))
     mocks.exportDeposits.mockRejectedValueOnce(new Error('Workbook save failed'))
     fireEvent.click(exportButton())
-    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export Failed', message: 'Workbook save failed', tone: 'error' }))
+    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export failed', message: 'Workbook save failed', tone: 'error' }))
     await waitFor(() => assert.ok(exportButton().getAttribute('aria-busy') === null))
   })
 
@@ -271,7 +271,7 @@ describe('useDepositRequestsExport', () => {
     render(<Harness total={4} />)
     fireEvent.click(exportButton())
 
-    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export Failed', message: copy, tone: 'error' }))
+    await waitFor(() => assert.deepEqual(mocks.toast.mock.calls.at(-1)?.[0], { title: 'Export failed', message: copy, tone: 'error' }))
     assert.equal(mocks.exportDeposits.mock.calls.length, 0)
     await waitFor(() => assert.ok(exportButton().getAttribute('aria-busy') === null))
   })

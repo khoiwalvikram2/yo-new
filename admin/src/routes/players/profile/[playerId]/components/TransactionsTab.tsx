@@ -177,29 +177,29 @@ export function TransactionsTab({
       try { const metadata: ProfileTransactionMetadata = typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata; if (metadata?.remark) display = metadata.remark } catch { display = row.type }
     }
     // A credit player's chips moved by the upline (D/W) are rows of their own on this statement.
-    return display === 'manual_deposit' ? 'Manual Deposit' : display === 'manual_withdrawal' ? 'Manual Withdrawal'
-      : display === 'chip_deposit' ? 'Chip Deposit' : display === 'chip_withdrawal' ? 'Chip Withdrawal'
-      : display === 'bonus_win_forfeited' ? 'Bonus Win Forfeited' : display
+    return display === 'manual_deposit' ? 'Manual deposit' : display === 'manual_withdrawal' ? 'Manual withdrawal'
+      : display === 'chip_deposit' ? 'Chip deposit' : display === 'chip_withdrawal' ? 'Chip withdrawal'
+      : display === 'bonus_win_forfeited' ? 'Bonus win forfeited' : display
   }
   const columns: DataTableColumn<ProfileTransaction>[] = [
     { key: 'type', header: 'Type', minWidth: 170, cell: (row) => <Badge label={typeLabel(row)} /> },
     { key: 'method', header: 'Method', minWidth: 150, cell: (row) => row.method || '—' },
     { key: 'amount', header: 'Amount', align: 'right', minWidth: 150, cell: (row) => formatAmount(row.amount || 0, row.currency) },
-    { key: 'netAmount', header: 'Net Amount', align: 'right', minWidth: 150, cell: (row) => formatAmount(row.netAmount || 0, row.currency) },
+    { key: 'netAmount', header: 'Net amount', align: 'right', minWidth: 150, cell: (row) => formatAmount(row.netAmount || 0, row.currency) },
     { key: 'status', header: 'Status', minWidth: 110, cell: (row) => <StatusPill status={row.status}>{row.status === 'completed' ? 'Completed' : row.status === 'pending' ? 'Pending' : row.status === 'failed' ? 'Failed' : row.status}</StatusPill> },
     { key: 'reference', header: 'Reference', minWidth: 170, emphasis: 'id', cell: (row) => row.reference || '—' },
     { key: 'createdAt', header: 'Created', minWidth: 150, cell: (row) => <span>{formatDate(row.createdAt, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.createdAt, 'HH:mm')}</span></span> },
   ]
   return <div className={styles.stack}>
-    <Card title="Transactions" body="table" tools={<Button size="sm" loading={exporting} icon={<IconDownload size={16} />} onClick={() => void handleExport()}>Export</Button>}>
-      <FilterBar label="Transaction filters" activeCount={activeFiltersCount} onClearAll={handleClearAll} search={<TextField label="Search transactions" hideLabel placeholder="Transaction ID or reference" prefix={<IconSearch size={16} />} value={query} onChange={setQuery} clearable />}>
+    <Card aria-label="Transactions" body="table">
+      <FilterBar label="Transaction filters" summary={<Button size="sm" loading={exporting} icon={<IconDownload size={16} />} onClick={() => void handleExport()}>Export</Button>} activeCount={activeFiltersCount} onClearAll={handleClearAll} search={<TextField label="Search transactions" hideLabel placeholder="Transaction ID or reference" prefix={<IconSearch size={16} />} value={query} onChange={setQuery} clearable />}>
         <Select label="Type" value={typeFilter} onChange={(next) => { setTypeFilter(next); setPage(1) }} options={[
-          { value: '', label: 'All types' }, { value: 'all_deposit', label: 'All Deposits' }, { value: 'all_withdrawal', label: 'All Withdrawals' },
-          { value: 'deposit', label: 'Deposit' }, { value: 'manual_deposit', label: 'Manual Deposit' }, { value: 'withdrawal', label: 'Withdrawal' },
-          { value: 'manual_withdrawal', label: 'Manual Withdrawal' },
-          ...(agentsOn ? [{ value: 'chip_deposit', label: 'Chip Deposit' }, { value: 'chip_withdrawal', label: 'Chip Withdrawal' }] : []),
+          { value: '', label: 'All types' }, { value: 'all_deposit', label: 'All deposits' }, { value: 'all_withdrawal', label: 'All withdrawals' },
+          { value: 'deposit', label: 'Deposit' }, { value: 'manual_deposit', label: 'Manual deposit' }, { value: 'withdrawal', label: 'Withdrawal' },
+          { value: 'manual_withdrawal', label: 'Manual withdrawal' },
+          ...(agentsOn ? [{ value: 'chip_deposit', label: 'Chip deposit' }, { value: 'chip_withdrawal', label: 'Chip withdrawal' }] : []),
           { value: 'transfer', label: 'Transfer' }, { value: 'adjustment', label: 'Adjustment' },
-          ...(bonusesOn ? [{ value: 'bonus_win_forfeited', label: 'Bonus Win Forfeited' }] : []),
+          ...(bonusesOn ? [{ value: 'bonus_win_forfeited', label: 'Bonus win forfeited' }] : []),
         ]} />
         <Select label="Status" value={statusFilter} onChange={(next) => { setStatusFilter(next); setPage(1) }} options={[{ value: '', label: 'All statuses' }, { value: 'completed', label: 'Completed' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }]} />
       </FilterBar>

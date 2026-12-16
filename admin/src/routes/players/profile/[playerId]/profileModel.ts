@@ -59,7 +59,7 @@ export const playerPasswordSchema = z.object({
   if (values.confirmPassword && values.newPassword !== values.confirmPassword) context.addIssue({ code: 'custom', path: ['confirmPassword'], message: 'Passwords do not match' })
 })
 export function profilePlayerType(type?: string | null): string {
-  return type === 'AGENT_CREDIT' ? 'Credit' : type === 'WHITELABEL_CREDIT' ? 'Whitelabel Credit' : type === 'SHARING_AGENT_PLAYER' ? 'Sharing Player' : type === 'COMMISSION_AGENT_PLAYER' ? 'Commission Player' : 'Normal'
+  return type === 'AGENT_CREDIT' ? 'Credit' : type === 'WHITELABEL_CREDIT' ? 'Whitelabel credit' : type === 'SHARING_AGENT_PLAYER' ? 'Sharing player' : type === 'COMMISSION_AGENT_PLAYER' ? 'Commission player' : 'Normal'
 }
 export function relativeProfileTime(value?: string | null, now = Date.now()): string {
   if (!value) return 'Never'

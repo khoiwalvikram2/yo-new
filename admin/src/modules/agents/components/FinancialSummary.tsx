@@ -22,7 +22,7 @@ interface FinancialSummaryProps {
 // Commission cycles historically use the browser's calendar day, not the dashboard's IST day.
 function localCalendarDay(value: string | Date): string {
   const date = typeof value === 'string' ? new Date(value) : value
-  return Number.isFinite(date.getTime()) ? format(date, 'yyyy-MM-dd') : 'Invalid Date'
+  return Number.isFinite(date.getTime()) ? format(date, 'yyyy-MM-dd') : 'Invalid date'
 }
 
 export default function FinancialSummary({ agentId, periodFrom, periodTo, schemeType }: FinancialSummaryProps) {

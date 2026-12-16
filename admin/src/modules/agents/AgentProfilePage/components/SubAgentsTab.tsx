@@ -210,7 +210,7 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
       <Stat variant="bare" label="Not active" value={directChildren.length - activeCount} note="Inactive or suspended" loading={pending} />
       {commissionTree && <Stat variant="bare" label="Tally on" value={tallyCount} note={share(tallyCount)} loading={pending} />}
     </StatStrip>
-    <Card title="Sub-Agent Hierarchy" sub={`${directChildren.length} direct sub-agent${directChildren.length === 1 ? '' : 's'} · use the arrow to open a branch`} body="table" tools={<div className={styles.actions}><Button size="sm" onClick={() => { setExpandedIds(new Set()); setChildrenMap(new Map()) }}>Collapse All</Button><Button size="sm" onClick={() => { void refetchRoot(); setChildrenMap(new Map()); setExpandedIds(new Set()) }}>Refresh</Button></div>}>
+    <Card title="Sub-agent hierarchy" sub={`${directChildren.length} direct sub-agent${directChildren.length === 1 ? '' : 's'} · use the arrow to open a branch`} body="table" tools={<div className={styles.actions}><Button size="sm" onClick={() => { setExpandedIds(new Set()); setChildrenMap(new Map()) }}>Collapse all</Button><Button size="sm" onClick={() => { void refetchRoot(); setChildrenMap(new Map()); setExpandedIds(new Set()) }}>Refresh</Button></div>}>
       <DataTable label="Sub-agent hierarchy" rows={flatData} rowKey={row => row.id} columns={columns} state={rootLoading ? 'loading' : rootError ? 'error' : 'ready'} error={rootError?.message} onRetry={() => void refetchRoot()} empty={<EmptyState title="No sub-agents found" />} pagination={false}
         density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined} />
     </Card>

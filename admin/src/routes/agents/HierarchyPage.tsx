@@ -225,7 +225,7 @@ export function HierarchyPageContent() {
     return (
       <Page maxWidth="wide" className={styles.content}>
         <PageHeader
-          title="Agent Hierarchy"
+          title="Agent hierarchy"
           sub={pageEyebrow}
         />
         <Notice
@@ -242,7 +242,7 @@ export function HierarchyPageContent() {
   return (
     <Page maxWidth="wide" className={styles.content}>
       <PageHeader
-        title="Agent Hierarchy"
+        title="Agent hierarchy"
         sub={pageEyebrow}
         actions={canCreateHierarchyAgent(agent) ? (
           <Button

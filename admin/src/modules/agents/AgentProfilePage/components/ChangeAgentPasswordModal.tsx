@@ -42,14 +42,14 @@ export function ChangeAgentPasswordModal({
       else setError(result.data?.agents?.adminResetAgentPassword?.message || 'Failed to reset agent password')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Failed to reset agent password') }
   }
-  return <Dialog open={open} onOpenChange={value => { if (!value && !loading) cancel() }} title="Reset Agent Password" description={agentName} size="md" dismissible={!loading}>
+  return <Dialog open={open} onOpenChange={value => { if (!value && !loading) cancel() }} title="Reset agent password" description={agentName} size="md" dismissible={!loading}>
     <form className={styles.stack} onSubmit={event => { event.preventDefault(); void submit() }}>
       {error && <Notice tone="error">{error}</Notice>}
-      <PasswordField label="New Password" value={values.newPassword} autoComplete="new-password" onChange={newPassword => setValues(previous => ({ ...previous, newPassword }))} placeholder="Enter new password" error={errors.newPassword} disabled={loading} />
-      <PasswordField label="Confirm New Password" value={values.confirmPassword} autoComplete="new-password" onChange={confirmPassword => setValues(previous => ({ ...previous, confirmPassword }))} placeholder="Confirm new password" error={errors.confirmPassword} disabled={loading} />
-      <Notice tone="warn" title="Authorization Required">Enter your own login password to confirm this action.</Notice>
-      <PasswordField label="Your Login Password" value={values.adminPassword} autoComplete="current-password" onChange={adminPassword => setValues(previous => ({ ...previous, adminPassword }))} placeholder="Enter your login password" error={errors.adminPassword} disabled={loading} />
-      <div className={styles.actions}><Button disabled={loading} onClick={cancel}>Cancel</Button><Button variant="dangerSolid" type="submit" loading={loading}>Reset Password</Button></div>
+      <PasswordField label="New password" value={values.newPassword} autoComplete="new-password" onChange={newPassword => setValues(previous => ({ ...previous, newPassword }))} placeholder="Enter new password" error={errors.newPassword} disabled={loading} />
+      <PasswordField label="Confirm new password" value={values.confirmPassword} autoComplete="new-password" onChange={confirmPassword => setValues(previous => ({ ...previous, confirmPassword }))} placeholder="Confirm new password" error={errors.confirmPassword} disabled={loading} />
+      <Notice tone="warn" title="Authorization required">Enter your own login password to confirm this action.</Notice>
+      <PasswordField label="Your login password" value={values.adminPassword} autoComplete="current-password" onChange={adminPassword => setValues(previous => ({ ...previous, adminPassword }))} placeholder="Enter your login password" error={errors.adminPassword} disabled={loading} />
+      <div className={styles.actions}><Button disabled={loading} onClick={cancel}>Cancel</Button><Button variant="dangerSolid" type="submit" loading={loading}>Reset password</Button></div>
     </form>
   </Dialog>
 }

@@ -47,7 +47,7 @@ export function BettingControlsSection({ user, saving, setSavingFlag }: Props) {
     } finally { setSavingFlag(key, false) }
   }
   return <div className={styles.stack}>
-    <p className={styles.help}>Visible controls the player menu and game access. Betting Allowed controls new bets. Agent and site restrictions also apply. Each switch saves immediately.</p>
+    <p className={styles.help}>Visible controls the player menu and game access. Betting allowed controls new bets. Agent and site restrictions also apply. Each switch saves immediately.</p>
     {domains.filter(domain => productsOn.includes(domain)).map(domain => {
       const ownDomain = !agent || agent.allowedDomains?.some(item => item.toLowerCase() === domain)
       const busy = !!saving[`domain-${domain}-${user.id}`]
@@ -55,7 +55,7 @@ export function BettingControlsSection({ user, saving, setSavingFlag }: Props) {
         <div><strong>{labels[domain]}</strong><p>{!ownDomain ? 'This domain is outside your agent permissions.' : flags[domain].visible ? 'Visibility enabled for this player.' : 'Hidden from this player. New bets are blocked.'}</p></div>
         <div className={styles.switches}>
           <Switch className={styles.control} label={`${labels[domain]} Visible`} checked={flags[domain].visible} disabled={!canEdit || busy || (!ownDomain && !flags[domain].visible)} onChange={value => void update(domain, 'visible', value)} />
-          <Switch className={styles.control} label={`${labels[domain]} Betting Allowed`} checked={flags[domain].allowed} disabled={!canEdit || busy || ((!ownDomain || !flags[domain].visible) && !flags[domain].allowed)} onChange={value => void update(domain, 'allowed', value)} />
+          <Switch className={styles.control} label={`${labels[domain]} betting allowed`} checked={flags[domain].allowed} disabled={!canEdit || busy || ((!ownDomain || !flags[domain].visible) && !flags[domain].allowed)} onChange={value => void update(domain, 'allowed', value)} />
         </div>
       </section>
     })}

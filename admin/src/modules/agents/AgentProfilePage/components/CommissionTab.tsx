@@ -293,7 +293,7 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
     ...domainConfigs.map(domain => ({ key: domain.key, header: domain.label, align: 'right' as const, cell: (row: SubAgentSummary) => domainCell(row, domain) })),
     { key: 'paid', header: 'Total paid', align: 'right', cell: row => fmt(Number(row.totalPaid || 0)) },
     { key: 'lastPaid', header: 'Last paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
-    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.agentId, username: row.username, cycleFrom: subAgentCycle.from, cycleTo: subAgentCycle.to }); setViewBetsOpen(true) }}>View Bets</Button> },
+    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.agentId, username: row.username, cycleFrom: subAgentCycle.from, cycleTo: subAgentCycle.to }); setViewBetsOpen(true) }}>View bets</Button> },
   ]
   const playerColumns: DataTableColumn<PlayerCommissionSummary>[] = [
     { key: 'player', header: 'Player', cell: row => row.playerName || '—' },
@@ -304,9 +304,9 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
     } },
     ...domainConfigs.map(domain => ({ key: domain.key, header: domain.label, align: 'right' as const, cell: (row: PlayerCommissionSummary) => domainCell(row, domain) })),
     { key: 'total', header: 'Total commission', align: 'right', cell: row => { const value = Number(row.totalCommission ?? 0); return <strong className={value > 0 ? styles.positive : value < 0 ? styles.negative : styles.muted}>{value > 0 ? '+' : ''}{fmt(value)}</strong> } },
-    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.subAgentId || agentId, username: row.playerName, cycleFrom: playerCycle.from, cycleTo: playerCycle.to, playerId: row.playerId }); setViewBetsOpen(true) }}>View Bets</Button> },
+    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.subAgentId || agentId, username: row.playerName, cycleFrom: playerCycle.from, cycleTo: playerCycle.to, playerId: row.playerId }); setViewBetsOpen(true) }}>View bets</Button> },
   ]
-  const cycleOptions = (['lastWeek', 'currentWeek'] as const).map(value => ({ value, label: `${value === 'lastWeek' ? 'Last Week' : 'Current Week'} (${dayjs(getCycleRange(value).from).format('DD MMM')} - ${dayjs(getCycleRange(value).to).subtract(1, 'day').format('DD MMM')})` }))
+  const cycleOptions = (['lastWeek', 'currentWeek'] as const).map(value => ({ value, label: `${value === 'lastWeek' ? 'Last week' : 'Current week'} (${dayjs(getCycleRange(value).from).format('DD MMM')} - ${dayjs(getCycleRange(value).to).subtract(1, 'day').format('DD MMM')})` }))
   const summaryDates = (from: string, to: string) => {
     const range = rangePickerToIST(from && to ? [dayjs(from), dayjs(to)] : null)
     setDateRange(range || [nowIST().subtract(30, 'days').startOf('day'), nowIST().startOf('day').add(1, 'day')])
@@ -383,7 +383,7 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
       <Pagination current={currentPlayerPage} pageSize={playerPageSize} total={playerSummaries.length} onChange={setPlayerPage} onPageSizeChange={size => { setPlayerPageSize(size); setPlayerPage(1) }} pageSizeOptions={[5, 10, 20, 50]} formatSummary={() => `Total ${playerSummaries.length} players`} />
     </Card>
     <Card title="Sub-agent commission" sub={subAgentSummaries.length > 0 ? cycleTotals(subAgentCommissionTotals) : 'Commission breakdown by sub-agent'} body="table" tools={<Button size="sm" loading={isSubAgentRefetching} onClick={() => void refetchSubAgent()}>Refresh</Button>}>
-      <div className={styles.tableTools}><div className={styles.tabs}><SegmentedControl label="Sub-Agent cycle" value={subAgentCycleTab} options={cycleOptions} onChange={value => { setSubAgentCycleTab(value); setSubPage(1) }} size="sm" /></div></div>
+      <div className={styles.tableTools}><div className={styles.tabs}><SegmentedControl label="Sub-agent cycle" value={subAgentCycleTab} options={cycleOptions} onChange={value => { setSubAgentCycleTab(value); setSubPage(1) }} size="sm" /></div></div>
       <DataTable label="Sub-agent commission" columns={subColumns} rows={subAgentSummaries.slice((currentSubPage - 1) * subPageSize, currentSubPage * subPageSize)} rowKey={row => row.agentId} state={isSubAgentRefetching ? 'loading' : 'ready'} empty={<EmptyState title="No sub-agents found" />} pagination={false} />
       <Pagination current={currentSubPage} pageSize={subPageSize} total={subAgentSummaries.length} onChange={setSubPage} onPageSizeChange={size => { setSubPageSize(size); setSubPage(1) }} pageSizeOptions={[5, 10, 20, 50]} formatSummary={() => `Total ${subAgentSummaries.length} sub-agents`} />
     </Card>

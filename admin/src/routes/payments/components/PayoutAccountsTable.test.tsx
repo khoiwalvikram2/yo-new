@@ -167,7 +167,7 @@ describe('usePayoutAccountsExport', () => {
     render(<ExportHarness items={[]} total={0} />)
     fireEvent.click(exportButton())
     assert.equal(mocks.exportPayoutAccounts.mock.calls.length, 0)
-    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'No Data', message: 'There are no payout accounts to export.', tone: 'warn' })
+    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'No data', message: 'There are no payout accounts to export.', tone: 'warn' })
   })
 
   test('exports the rows on screen with the server total and the legacy success copy', async () => {
@@ -178,7 +178,7 @@ describe('usePayoutAccountsExport', () => {
     await waitFor(() => assert.equal(mocks.toast.mock.calls.length, 1))
     assert.ok(mocks.exportPayoutAccounts.mock.calls[0][0] === rows)
     assert.equal(mocks.exportPayoutAccounts.mock.calls[0][1], 40)
-    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'Export Complete', message: 'Payout accounts exported to Excel successfully.', tone: 'ok' })
+    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'Export complete', message: 'Payout accounts exported to Excel successfully.', tone: 'ok' })
     await waitFor(() => assert.equal(exportButton().getAttribute('aria-busy'), null))
   })
 
@@ -191,7 +191,7 @@ describe('usePayoutAccountsExport', () => {
     fireEvent.click(exportButton())
 
     await waitFor(() => assert.equal(mocks.toast.mock.calls.length, 1))
-    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'Export Failed', message: copy, tone: 'error' })
+    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'Export failed', message: copy, tone: 'error' })
     await waitFor(() => assert.equal(exportButton().getAttribute('aria-busy'), null))
   })
 })

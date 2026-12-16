@@ -58,9 +58,9 @@ export default function PlayerActivityChart({
 
   const chartData = activity.map((a: { date?: string; newPlayers?: number; activePlayers?: number; totalBets?: number }) => ({
     date: formatDate(a.date ?? '', 'MMM d'),
-    'New Players': a.newPlayers ?? 0,
-    'Active Players': a.activePlayers ?? 0,
-    'Total Bets': a.totalBets ?? 0,
+    'New players': a.newPlayers ?? 0,
+    'Active players': a.activePlayers ?? 0,
+    'Total bets': a.totalBets ?? 0,
   }))
 
   return (
@@ -80,21 +80,21 @@ export default function PlayerActivityChart({
           <Line
             yAxisId="left"
             type="monotone"
-            dataKey="New Players"
+            dataKey="New players"
             className={styles.series0} stroke="var(--h-blu)" fill="none"
             strokeWidth={2}
           />
           <Line
             yAxisId="left"
             type="monotone"
-            dataKey="Active Players"
+            dataKey="Active players"
             className={styles.series1} stroke="var(--h-red)" fill="none"
             strokeWidth={2}
           />
           <Line
             yAxisId="right"
             type="monotone"
-            dataKey="Total Bets"
+            dataKey="Total bets"
             className={styles.series2} stroke="var(--h-grn)" fill="none"
             strokeWidth={2}
           />

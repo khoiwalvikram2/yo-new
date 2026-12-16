@@ -163,7 +163,7 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
       case 'AGENT_CREDIT':
         return 'Credit'
       case 'WHITELABEL_CREDIT':
-        return 'Whitelabel Credit'
+        return 'Whitelabel credit'
       case 'SHARING_AGENT_PLAYER':
         return 'Sharing'
       case 'COMMISSION_AGENT_PLAYER':

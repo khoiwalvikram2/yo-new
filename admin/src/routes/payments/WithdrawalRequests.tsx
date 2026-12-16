@@ -755,7 +755,7 @@ function WithdrawalRequestsContent() {
             {payoutActions?.show ? (
               <DrawerSection
                 icon={<IconSend size={17} stroke={strokeFor(17)} />}
-                title="WeLivePay Payout"
+                title="WeLivePay payout"
                 sub={gatewayPayout ? 'IMPS payout to the approved bank account' : 'Send this withdrawal to the bank account by IMPS'}
               >
                 <div className={styles.payoutPanel}>

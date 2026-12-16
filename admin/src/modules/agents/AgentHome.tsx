@@ -151,18 +151,18 @@ export default function AgentHome() {
       <PerformanceCharts agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} />
     </div> },
     { key: 'financial', label: 'Financial', children: financial },
-    { key: 'players', label: 'Players', children: <div className={styles.stack}><PlayerQuickView agentId={agent.id} /><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/players')}>Manage All Players</Button><Button onClick={() => navigate('/players/create')}>Create New Player</Button></div></div> },
-    { key: 'subagents', label: 'Sub-Agents', children: isCommissionAgent ? <Card title="Manage sub-agents and commission" sub="View hierarchy, create sub-agents, and pay commission from the Commission dashboard."><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/agents')}>View Agents</Button><Button onClick={() => navigate('/commission/overview')}>Sub-Agent Commission</Button>{canCreateSubAgent && <Button onClick={() => navigate('/agent/create')}>Create Sub-Agent</Button>}</div></Card> : <div className={styles.stack}><SubAgentPerformance agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} /><Button variant="primary" onClick={() => navigate('/agents/hierarchy')}>Manage Hierarchy</Button></div> },
+    { key: 'players', label: 'Players', children: <div className={styles.stack}><PlayerQuickView agentId={agent.id} /><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/players')}>Manage all players</Button><Button onClick={() => navigate('/players/create')}>Create new player</Button></div></div> },
+    { key: 'subagents', label: 'Sub-agents', children: isCommissionAgent ? <Card title="Manage sub-agents and commission" sub="View hierarchy, create sub-agents, and pay commission from the Commission dashboard."><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/agents')}>View agents</Button><Button onClick={() => navigate('/commission/overview')}>Sub-agent commission</Button>{canCreateSubAgent && <Button onClick={() => navigate('/agent/create')}>Create sub-agent</Button>}</div></Card> : <div className={styles.stack}><SubAgentPerformance agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} /><Button variant="primary" onClick={() => navigate('/agents/hierarchy')}>Manage hierarchy</Button></div> },
     { key: 'reports', label: 'Reports', children: <ReportingQuickAccess agentId={agent.id} /> },
   ]
   void _tabItems
   // Preserve the original real refresh: a page reload, not an unconnected simulated action.
   const handleRefresh = () => window.location.reload()
   return <Page maxWidth="wide" className={styles.page}>
-    <PageHeader title="Agent Dashboard" sub={`Agent workspace · ${agent.username || 'Agent'}`} menu={<MenuItem icon={<IconRefresh size={15} />} onSelect={handleRefresh}>Refresh</MenuItem>} />
+    <PageHeader title="Agent dashboard" sub={`Agent workspace · ${agent.username || 'Agent'}`} menu={<MenuItem icon={<IconRefresh size={15} />} onSelect={handleRefresh}>Refresh</MenuItem>} />
     <div className={styles.actions}><DateRangeField label="Period" presets={PERIOD_PRESETS} appliedPreset={appliedPreset} appliedFrom={periodFrom} appliedTo={periodTo} max={istToday()} onApply={handleFieldApply} onReset={handlePeriodReset} /></div>
     {statsError && <Notice tone="error" title="Error loading data">{statsError.message}</Notice>}
-    <div className={styles.tabRail}><Tabs value={activeTab} onChange={setActiveTab} label="Agent Dashboard" idPrefix="agent-dashboard" items={[{ value: 'overview', label: 'Overview', icon: <IconChartBar size={16} /> }, { value: 'financial', label: 'Financial', icon: <IconCoin size={16} /> }]} /></div>
+    <div className={styles.tabRail}><Tabs value={activeTab} onChange={setActiveTab} label="Agent dashboard" idPrefix="agent-dashboard" items={[{ value: 'overview', label: 'Overview', icon: <IconChartBar size={16} /> }, { value: 'financial', label: 'Financial', icon: <IconCoin size={16} /> }]} /></div>
     <div role="tabpanel" id={`agent-dashboard-panel-${activeTab}`} aria-labelledby={`agent-dashboard-tab-${activeTab}`} aria-busy={statsLoading || kpisLoading}>{activeTab === 'overview' ? overview : financial}</div>
   </Page>
 }

@@ -38,7 +38,7 @@ for (const type of ['REGULAR','WHITELABEL_CREDIT','AGENT_CREDIT','SHARING_AGENT_
       const domain = label.toLowerCase(), visible = screen.getByRole('switch', { name: `${label} Visible` })
       fireEvent.click(visible)
       await waitFor(() => assert.equal(visible.getAttribute('aria-checked'), 'true'))
-      const betting = screen.getByRole('switch', { name: `${label} Betting Allowed` })
+      const betting = screen.getByRole('switch', { name: `${label} betting allowed` })
       fireEvent.click(betting)
       await waitFor(() => assert.equal(betting.getAttribute('aria-checked'), 'true'))
       assert.ok(calls.some(call => call[`${domain}Visible`] === true && call.id === '123'))

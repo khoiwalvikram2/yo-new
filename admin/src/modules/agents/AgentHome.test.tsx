@@ -49,7 +49,7 @@ afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop());
 test('two actual tabs, all overview metrics and exact agent/report query scopes remain unchanged', async () => {
   mount(); await screen.findByText('INR 77500')
   const chips = screen.getByRole('group', { name: 'My chip figures' }); await within(chips).findByText('+INR 4700')
-  assert.deepEqual(within(screen.getByRole('tablist', { name: 'Agent Dashboard' })).getAllByRole('tab').map(tab => tab.textContent), ['Overview', 'Financial'])
+  assert.deepEqual(within(screen.getByRole('tablist', { name: 'Agent dashboard' })).getAllByRole('tab').map(tab => tab.textContent), ['Overview', 'Financial'])
   assert.equal(Boolean(screen.queryByRole('tab', { name: 'Players' })), false)
   assert.ok(screen.getByText('INR 249000')); assert.ok(screen.getByText('1,240'))
   // Pending Deposits / Withdrawals show the money waiting, with the number of requests as the note (AGE-15):

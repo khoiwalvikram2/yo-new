@@ -34,7 +34,7 @@ function view(user = player(), onRefetch = vi.fn(), setSavingFlag = vi.fn()) {
   render(<MockedProvider link={link}><VipAuditSection user={user} saving={{}} setSavingFlag={setSavingFlag} onRefetch={onRefetch} /></MockedProvider>)
   return { onRefetch, setSavingFlag }
 }
-const field = () => screen.getByRole('combobox', { name: 'VIP Tier' }) as HTMLInputElement
+const field = () => screen.getByRole('combobox', { name: 'VIP tier' }) as HTMLInputElement
 async function choose(label: string) {
   fireEvent.keyDown(field(), { key: 'ArrowDown' })
   await screen.findByRole('listbox')

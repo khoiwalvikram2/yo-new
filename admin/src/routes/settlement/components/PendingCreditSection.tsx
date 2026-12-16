@@ -43,7 +43,7 @@ export function PendingCreditSection({ isAgent, rows, onSettled }: PendingCredit
       return <div className={styles.stack}><strong className={direction === 'TO_AGENT' ? styles.negative : direction === 'FROM_AGENT' ? styles.positive : undefined}>{direction === 'TO_AGENT' ? <IconArrowUp size={14} aria-hidden="true" /> : direction === 'FROM_AGENT' ? <IconArrowDown size={14} aria-hidden="true" /> : null}{money(Math.abs(Number(row.pendingAmount) || 0))}</strong><span className={styles.muted}>{creditDirectionLabel(direction)}</span>{side && <span className={styles.muted}>{side.charAt(0).toUpperCase() + side.slice(1)}</span>}</div>;
     } },
     { key: 'window', header: 'Window', cell: row => row.periodFrom || row.periodTo ? <span className={styles.muted}>{when(row.periodFrom) ?? 'Start'} – {when(row.periodTo) ?? 'now'}</span> : <span className={styles.muted}>Since last settlement</span> },
-    { key: 'lastSettlementDate', header: 'Last Settlement', cell: row => when(row.lastSettlementDate) ?? 'Never' },
+    { key: 'lastSettlementDate', header: 'Last settlement', cell: row => when(row.lastSettlementDate) ?? 'Never' },
     { key: 'actions', header: 'Actions', cell: row => <Button variant="primary" size="sm" disabled={!hasPendingAmount(row.pendingAmount)} onClick={() => setSelected(row)}>Settle</Button> },
   ];
   const table = useSettlementTable(rows, columns, 10);
@@ -52,7 +52,7 @@ export function PendingCreditSection({ isAgent, rows, onSettled }: PendingCredit
   const renderDomains = (row: PendingSettlement) => row.settlementBreakdownByDomain?.length
     ? <section className={styles.stack}><h3>Players' P/L by domain</h3>{row.settlementBreakdownByDomain.map(item => { const pl = Number(item.amount) || 0; return <div key={item.domain} className={styles.item}><span>{domainLabel(item.domain)}</span><strong className={pl < 0 ? styles.positive : pl > 0 ? styles.negative : undefined}>{money(pl)}</strong></div>; })}</section>
     : <span className={styles.muted}>No play in this window.</span>;
-  const title = isAgent ? 'Sub-Agents Pending (Credit)' : 'Pending Credit Settlements';
+  const title = isAgent ? 'Sub-agents pending (credit)' : 'Pending credit settlements';
   return <div className={styles.stack}>
     <Card title={<span className={styles.inline}><IconUsers size={18} aria-hidden="true" />{title}</span>} sub="The players' whole P/L since the last settlement. Settling records the full amount; no chips move." body="table">
       <DataTable label="Pending credit settlements" columns={columns} {...table} rowKey={row => row.agentId} expandable={{ expanded, onToggle: toggle, render: renderDomains }} empty={isAgent ? 'No sub-agents with pending credit settlements' : 'No pending credit settlements'} />
@@ -79,7 +79,7 @@ function CreditSettleDialog({ row, money, when, onClose, onSettled }: CreditSett
       const result = await settleAgent({ variables: { input: creditSettleInput(row, notes) } });
       const payload = result.data?.settleAgent;
       if (!payload?.success) { setFailure(payload?.message || 'Settlement failed'); return; }
-      notify.success(payload.message || 'Settlement recorded', 'Settlement Successful');
+      notify.success(payload.message || 'Settlement recorded', 'Settlement successful');
       onClose();
       await onSettled?.();
     } catch (error) {
@@ -87,7 +87,7 @@ function CreditSettleDialog({ row, money, when, onClose, onSettled }: CreditSett
     } finally { setBusy(false); }
   };
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }} title={`Settle with ${username}`} size="md" dismissible={!busy}
-    footer={<div className={styles.tools}><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant={collecting ? 'dangerSolid' : 'primary'} loading={busy} onClick={() => void confirm()}>Confirm Settlement</Button></div>}>
+    footer={<div className={styles.tools}><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant={collecting ? 'dangerSolid' : 'primary'} loading={busy} onClick={() => void confirm()}>Confirm settlement</Button></div>}>
     <div className={styles.stack}>
       <Notice title="Unsettled P/L"><strong className={collecting ? styles.positive : styles.negative}>{money(Math.abs(Number(row.pendingAmount) || 0))}</strong><span className={styles.note}>{creditDirectionLabel(direction)} · {playersSide(direction)}</span><span className={styles.note}>Window: {when(row.periodFrom) ?? 'Start'} – {when(row.periodTo) ?? 'now'}</span></Notice>
       <Notice tone="warn" title="Full settlement">This records the whole amount above as settled. The money changes hands outside the system. No chips move: use Deposit / Withdraw for chips.</Notice>

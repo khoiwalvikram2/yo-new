@@ -368,7 +368,7 @@ function DepositRequestsContent() {
             </StatusPill>
           ),
         },
-        { key: 'gateway-utr', term: 'Gateway UTR / Txn Ref', value: gatewayInfo.txnRef ? <code className={styles.code}>{gatewayInfo.txnRef}</code> : '—' },
+        { key: 'gateway-utr', term: 'Gateway UTR / txn ref', value: gatewayInfo.txnRef ? <code className={styles.code}>{gatewayInfo.txnRef}</code> : '—' },
         ...(gatewayInfo.expiresAt
           ? [{
               key: 'gateway-expires',
@@ -384,7 +384,7 @@ function DepositRequestsContent() {
 
   const cryptoItems = cryptoSummary
     ? [
-        { key: 'usdt', term: 'USDT to Receive', value: <strong className={styles.usdt}>{cryptoSummary.usdt}</strong> },
+        { key: 'usdt', term: 'USDT to receive', value: <strong className={styles.usdt}>{cryptoSummary.usdt}</strong> },
         { key: 'network', term: 'Network', value: cryptoSummary.network },
         { key: 'rate', term: 'Rate', value: cryptoSummary.rate },
         ...(cryptoSummary.bonus ? [{ key: 'bonus', term: 'Bonus', value: cryptoSummary.bonus }] : []),
@@ -693,7 +693,7 @@ function DepositRequestsContent() {
                   >
                     <Textarea
                       label="Rejection note"
-                      help="Optional - Add a note if rejecting"
+                      help="Optional - add a note if rejecting"
                       rows={2}
                       placeholder="Enter reason for rejection (optional)..."
                       value={rejectNote}

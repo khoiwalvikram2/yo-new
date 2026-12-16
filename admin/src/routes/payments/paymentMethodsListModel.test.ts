@@ -5,6 +5,7 @@ import {
   addMethodLabel,
   addMethodPath,
   bankDetailLines,
+  bankSummary,
   buildDeleteBankInput,
   buildDeleteUpiInput,
   buildToggleBankInput,
@@ -27,6 +28,7 @@ import {
   tabItemName,
   tabMethodType,
   tabTitle,
+  upiSummary,
   upiTitle,
   buildCryptoBonusInput,
   buildCryptoRateInput,
@@ -247,14 +249,14 @@ describe('copy and paths', () => {
         tabTitle(tab), tabEmptyTitle(tab), tabItemName(tab), tabMethodType(tab), addMethodLabel(tab), addMethodPath(tab),
       ]),
       [
-        ['Bank Accounts', 'No bank accounts found', 'bank accounts', 'bank', 'Add Bank', '/payments/methods/create?type=bank'],
-        ['UPI Accounts', 'No UPI accounts found', 'UPI accounts', 'upi', 'Add UPI', '/payments/methods/create?type=upi'],
+        ['Bank accounts', 'No bank accounts found', 'bank accounts', 'bank', 'Add Bank', '/payments/methods/create?type=bank'],
+        ['UPI accounts', 'No UPI accounts found', 'UPI accounts', 'upi', 'Add UPI', '/payments/methods/create?type=upi'],
       ],
     )
     assert.equal(editMethodPath('bank', 'b1'), '/payments/methods/edit/bank/b1')
     assert.equal(editMethodPath('upi', 'u-7'), '/payments/methods/edit/upi/u-7')
-    assert.equal(deleteConfirmTitle('bank'), 'Delete Bank Account')
-    assert.equal(deleteConfirmTitle('upi'), 'Delete UPI Account')
+    assert.equal(deleteConfirmTitle('bank'), 'Delete bank account')
+    assert.equal(deleteConfirmTitle('upi'), 'Delete UPI account')
   })
 
   test('prints a dash for no minimum, infinity for no maximum, and formats a zero', () => {
@@ -287,6 +289,13 @@ describe('copy and paths', () => {
     assert.equal(hasQrCode({ qrUrl: null, qrKey: null }), false)
   })
 
+  test('sums a row up in one secondary line', () => {
+    assert.equal(bankSummary({ bankName: 'HDFC Bank', accountNumber: '50100234567812' }), 'HDFC Bank · 50100234567812')
+    assert.equal(bankSummary({ bankName: '', accountNumber: '' }), '—')
+    assert.equal(upiSummary({ displayName: 'Floxi', upiId: 'floxi@okaxis', qrUrl: null, qrKey: 'k' }), 'floxi@okaxis · QR code')
+    assert.equal(upiSummary({ displayName: null, upiId: 'ops@paytm', qrUrl: null, qrKey: null }), 'No QR code')
+  })
+
   test('names a row control by its title, or by its kind when the title is empty', () => {
     assert.equal(methodName('Vijay Kumar', 'bank'), 'Vijay Kumar')
     assert.equal(methodName('', 'bank'), 'Bank account')
@@ -300,10 +309,10 @@ describe('crypto wallets', () => {
   test('the third tab has its own copy, links and a wallet count', () => {
     assert.deepStrictEqual(
       [tabTitle('cryptos'), tabEmptyTitle('cryptos'), tabItemName('cryptos'), tabMethodType('cryptos'), addMethodLabel('cryptos'), addMethodPath('cryptos')],
-      ['Crypto Wallets', 'No crypto wallets found', 'crypto wallets', 'crypto', 'Add Crypto', '/payments/methods/create?type=crypto'],
+      ['Crypto wallets', 'No crypto wallets found', 'crypto wallets', 'crypto', 'Add Crypto', '/payments/methods/create?type=crypto'],
     )
     assert.equal(editMethodPath('crypto', 'crypto-17'), '/payments/methods/edit/crypto/crypto-17')
-    assert.equal(deleteConfirmTitle('crypto'), 'Delete Crypto Wallet')
+    assert.equal(deleteConfirmTitle('crypto'), 'Delete crypto wallet')
     assert.equal(methodName('', 'crypto'), 'Crypto wallet')
     assert.equal(tabCountLabel('cryptos', 1), '1 wallet')
     assert.equal(tabCountLabel('cryptos', 3), '3 wallets')

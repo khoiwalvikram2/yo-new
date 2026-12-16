@@ -149,20 +149,20 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
   // or an admin for a whitelabel credit player), behind the permission the chip moves demand.
   const actions = <><RBACGuard required={[{ domain: 'players.profile', actions: ['update'] }]}>
       <Menu trigger={<Button><span className={styles.menuLabel}>Player actions<IconChevronDown size={16} stroke={strokeFor(16)} aria-hidden /></span></Button>}>
-        <MenuItem type="checkbox" checked={status === 'ACTIVE'} disabled={statusSaving || status === 'SUSPENDED'} title="Inactive players cannot log in or place bets" onSelect={() => void updateStatus(status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}>Account Active</MenuItem>
+        <MenuItem type="checkbox" checked={status === 'ACTIVE'} disabled={statusSaving || status === 'SUSPENDED'} title="Inactive players cannot log in or place bets" onSelect={() => void updateStatus(status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}>Account active</MenuItem>
         <MenuItem type="checkbox" checked={status === 'SUSPENDED'} disabled={statusSaving} tone="danger" title="Suspended users are force logged out and cannot bet or log in" onSelect={() => void updateStatus(status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED')}>Suspended</MenuItem>
         <MenuSeparator />
-        {canChangePassword ? <MenuItem onSelect={() => setPasswordOpen(true)}>Change Password</MenuItem> : null}
-        <MenuItem onSelect={() => void resetPassword()}>Reset Password on Next Login</MenuItem>
-        <MenuItem onSelect={() => onTabChange?.('activity-log')}>View Activity Logs</MenuItem>
-        {agentsOn && profile.playerType === 'COMMISSION_AGENT_PLAYER' && !agent && hasPermissionWithNested(permissions, 'players.move-agent', 'execute') ? <MenuItem onSelect={() => setMoveOpen(true)}>Move to Another Agent</MenuItem> : null}
+        {canChangePassword ? <MenuItem onSelect={() => setPasswordOpen(true)}>Change password</MenuItem> : null}
+        <MenuItem onSelect={() => void resetPassword()}>Reset password on next login</MenuItem>
+        <MenuItem onSelect={() => onTabChange?.('activity-log')}>View activity logs</MenuItem>
+        {agentsOn && profile.playerType === 'COMMISSION_AGENT_PLAYER' && !agent && hasPermissionWithNested(permissions, 'players.move-agent', 'execute') ? <MenuItem onSelect={() => setMoveOpen(true)}>Move to another agent</MenuItem> : null}
       </Menu>
-      {!isCredit && canAdjustBalance ? <Button variant="primary" icon={<IconWallet size={16} stroke={strokeFor(16)} />} onClick={() => setBalanceOpen(true)}>Adjust Balance</Button> : null}
+      {!isCredit && canAdjustBalance ? <Button variant="primary" icon={<IconWallet size={16} stroke={strokeFor(16)} />} onClick={() => setBalanceOpen(true)}>Adjust balance</Button> : null}
   </RBACGuard>
   {isCredit && chipAccount ? <ChipActions account={chipAccount} variant="full" onDone={onRefetch} /> : null}
   </>
   return <>
-  <PageHeader title="Player Profile" back={{ to: '/players/search', label: 'Back to Players' }} className={styles.pageHeader} actions={actions} />
+  <PageHeader title="Player profile" back={{ to: '/players/search', label: 'Back to players' }} className={styles.pageHeader} actions={actions} />
   <section className={styles.summary} aria-label="Player summary">
     <div className={styles.summaryTop}>
       <div className={styles.identity}>
@@ -178,8 +178,8 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
           </div>
           <div className={styles.meta}>
             {meta('ID', <span className={styles.metaValue}>{profile.id}<CopyButton value={String(profile.id)} label="Copy ID" copiedLabel="ID copied" size="sm" /></span>)}
-            {profile.phone ? meta('Phone', <span className={styles.metaValue}>{profile.phone}<CopyButton value={profile.phone} label="Copy Phone" copiedLabel="Phone copied" size="sm" /></span>) : null}
-            {profile.email ? meta('Email', <span className={styles.metaValue}>{profile.email}<CopyButton value={profile.email} label="Copy Email" copiedLabel="Email copied" size="sm" /></span>) : null}
+            {profile.phone ? meta('Phone', <span className={styles.metaValue}>{profile.phone}<CopyButton value={profile.phone} label="Copy phone" copiedLabel="Phone copied" size="sm" /></span>) : null}
+            {profile.email ? meta('Email', <span className={styles.metaValue}>{profile.email}<CopyButton value={profile.email} label="Copy email" copiedLabel="Email copied" size="sm" /></span>) : null}
             {showParent && parentAgent ? meta('Agent', <Link className={styles.link} to={`/agents/${parentAgent.id}`}>{parentAgent.username || parentAgent.phone || parentAgent.id.slice(0, 8)}</Link>) : null}
             {referralsOn && profile.referredBy?.id ? meta('Referred by', <span>{profile.referredBy.name || profile.referredBy.username}{profile.referredBy.phone ? ` (${profile.referredBy.phone})` : ''}</span>) : null}
             {profile.createdAt ? meta('Joined', <Tooltip content={`Registered: ${formatDate(profile.createdAt, 'MMMM d, yyyy')}`}><span tabIndex={0}>{formatDate(profile.createdAt, 'MMM d, yyyy')}</span></Tooltip>) : null}

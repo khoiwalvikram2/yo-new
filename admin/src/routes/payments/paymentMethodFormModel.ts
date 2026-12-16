@@ -129,16 +129,16 @@ export function methodKindOf(type: string | null | undefined): PaymentMethodKind
 }
 
 const DETAIL_STEPS: Record<PaymentMethodKind, StepCopy> = {
-  bank: { title: 'Bank Details', description: 'Account holder & routing', short: 'Bank Details' },
-  upi: { title: 'UPI Details', description: 'UPI handle & QR', short: 'UPI Details' },
-  crypto: { title: 'Wallet Details', description: 'Network, address & QR', short: 'Wallet Details' },
+  bank: { title: 'Bank details', description: 'Account holder & routing', short: 'Bank details' },
+  upi: { title: 'UPI details', description: 'UPI handle & QR', short: 'UPI details' },
+  crypto: { title: 'Wallet details', description: 'Network, address & QR', short: 'Wallet details' },
 }
 
 export function stepsFor(kind: PaymentMethodKind): StepCopy[] {
   return [
     { ...DETAIL_STEPS[kind] },
-    { title: 'Limits & Priority', description: 'Tiers, weight & status', short: 'Limits' },
-    { title: 'Review & Save', description: 'Confirm before publishing', short: 'Review' },
+    { title: 'Limits & priority', description: 'Tiers, weight & status', short: 'Limits' },
+    { title: 'Review & save', description: 'Confirm before publishing', short: 'Review' },
   ]
 }
 
@@ -473,8 +473,8 @@ function row(label: string, value: string | null | undefined): ReviewRow {
 export function detailReviewRows(values: PaymentMethodFormValues, kind: PaymentMethodKind, qrAttached: boolean): ReviewRow[] {
   if (kind === 'bank') {
     return [
-      row('Account Name', values.accountName),
-      row('Account No.', values.accountNumber),
+      row('Account name', values.accountName),
+      row('Account no.', values.accountNumber),
       row('IFSC', values.ifsc),
       row('Bank', values.bankName),
       row('Branch', values.branch),
@@ -485,15 +485,15 @@ export function detailReviewRows(values: PaymentMethodFormValues, kind: PaymentM
     return [
       row('Coin', CRYPTO_COIN),
       row('Network', cryptoNetworkLabel(values.network)),
-      row('Wallet Address', values.walletAddress.trim()),
-      row('Display Name', values.displayName.trim()),
-      row('QR Code', qrAttached ? 'Attached' : 'Not added'),
+      row('Wallet address', values.walletAddress.trim()),
+      row('Display name', values.displayName.trim()),
+      row('QR code', qrAttached ? 'Attached' : 'Not added'),
     ]
   }
   return [
     row('UPI ID', values.upiId),
-    row('Display Name', values.displayName),
-    row('QR Code', qrAttached ? 'Attached' : 'Not added'),
+    row('Display name', values.displayName),
+    row('QR code', qrAttached ? 'Attached' : 'Not added'),
   ]
 }
 
@@ -503,7 +503,7 @@ export function cryptoRateReviewRow(rate: number | null | undefined, formatAmoun
 }
 
 export const CRYPTO_NO_RATE_REVIEW_NOTICE =
-  `No ${CRYPTO_COIN} rate is saved yet. Set it on the Crypto Wallets tab of Payment Methods — players will not see this wallet until then.`
+  `No ${CRYPTO_COIN} rate is saved yet. Set it on the Crypto wallets tab of Payment methods — players will not see this wallet until then.`
 
 /** Wallet limits are amounts in the deposit currency, like every other method's. */
 export function cryptoLimitsNote(currencySymbol: string): string {
@@ -512,31 +512,34 @@ export function cryptoLimitsNote(currencySymbol: string): string {
 
 export function limitReviewRows(values: PaymentMethodFormValues, formatAmount: (amount: number) => string): ReviewRow[] {
   return [
-    row('Min Amount', values.minAmount ? formatAmount(values.minAmount) : 'No minimum'),
-    row('Max Amount', values.maxAmount ? formatAmount(values.maxAmount) : 'Unlimited'),
+    row('Min amount', values.minAmount ? formatAmount(values.minAmount) : 'No minimum'),
+    row('Max amount', values.maxAmount ? formatAmount(values.maxAmount) : 'Unlimited'),
     row('Weight', String(values.weight ?? 0)),
     row('Status', values.enabled === false ? 'Inactive' : 'Active'),
   ]
 }
 
 const KIND_NAMES: Record<PaymentMethodKind, string> = {
-  bank: 'Bank Account',
-  upi: 'UPI Account',
-  crypto: 'Crypto Wallet',
+  bank: 'Bank account',
+  upi: 'UPI account',
+  crypto: 'Crypto wallet',
 }
 
+/** The kind inside a sentence: lower case, but UPI stays an acronym. */
+const kindInSentence = (kind: PaymentMethodKind): string => (kind === 'upi' ? KIND_NAMES.upi : KIND_NAMES[kind].toLowerCase())
+
 export function pageTitle(isEdit: boolean, kind: PaymentMethodKind): string {
-  return isEdit ? `Edit ${KIND_NAMES[kind]}` : 'Add Payment Method'
+  return isEdit ? `Edit ${kindInSentence(kind)}` : 'Add payment method'
 }
 
 export function pageSub(isEdit: boolean, kind: PaymentMethodKind): string {
   return isEdit
-    ? `Update ${kind === 'upi' ? 'UPI account' : KIND_NAMES[kind].toLowerCase()} details`
+    ? `Update ${kindInSentence(kind)} details`
     : 'Add a new bank account, UPI account or crypto wallet for deposits'
 }
 
 export function submitLabel(isEdit: boolean, kind: PaymentMethodKind): string {
-  return `${isEdit ? 'Update' : 'Create'} ${KIND_NAMES[kind]}`
+  return `${isEdit ? 'Update' : 'Create'} ${kindInSentence(kind)}`
 }
 
 export function limitsIntro(isEdit: boolean): string {

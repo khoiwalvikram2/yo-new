@@ -87,7 +87,7 @@ async function rowMenu(id: string) { fireEvent.click(screen.getByRole('button', 
 async function pick(id: string, item: string) { fireEvent.click(within(await rowMenu(id)).getByRole('menuitem', { name: item })) }
 async function drawer(name = 'Preview regular') {
   fireEvent.click(screen.getByRole('button', { name }))
-  return screen.findByRole('dialog', { name: 'Player Actions' })
+  return screen.findByRole('dialog', { name: 'Player actions' })
 }
 beforeEach(() => {
   options = {}; calls = []; subtree = {}; emptyList = false; vi.clearAllMocks()
@@ -111,7 +111,7 @@ test('the toolbar reads "Players · People · N players" with Add Player its one
   view.unmount(); cleanup()
   // Without the shell's toolbar the head draws itself: Add Player, then a "…" with the page's secondary actions.
   page(); await list()
-  assert.ok(screen.getByRole('link', { name: 'Add Player' }))
+  assert.ok(screen.getByRole('link', { name: 'Add player' }))
   assert.equal(screen.queryByRole('button', { name: 'Fullscreen' }), null); assert.equal(screen.queryByRole('button', { name: 'Export Excel' }), null)
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
   const menu = await screen.findByRole('menu')
@@ -159,7 +159,7 @@ test('an empty view says so in the kit\'s empty state, in the table', async () =
 test('a row opens the details drawer, which holds what left the row: contact, VIP, agent, counts, activity', async () => {
   page(); await list()
   fireEvent.click(row('Preview commission').querySelectorAll('td')[2] as HTMLElement)
-  const d = await screen.findByRole('dialog', { name: 'Player Actions' })
+  const d = await screen.findByRole('dialog', { name: 'Player actions' })
   const details = within(d).getByRole('region', { name: 'Player details' })
   for (const text of ['@commission', '9000000004', 'Gold', 'Preview partner', '5 deposits, 2 manual', '1 withdrawal, 3 manual', 'GGR', '20', 'Turnover', 'Commission']) assert.ok(details.textContent?.includes(text), text)
   fireEvent.click(within(details).getByRole('button', { name: 'Copy phone' }))
@@ -221,7 +221,7 @@ test('search minimum, balance/status/type and IST custom range filters retain ex
   await waitFor(() => assert.equal(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables.limit, 20))
   assert.equal(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables.offset, 0)
 })
-test('a link with ?search= (the global search "See all Players") opens the list already filtered by the term', async () => {
+test('a link with ?search= (the global search "See all players") opens the list already filtered by the term', async () => {
   page('/players/search?search=vfypsh'); await list()
   assert.equal((screen.getByRole('searchbox', { name: 'Search players' }) as HTMLInputElement).value, 'vfypsh')
   // The first list request already carries it: no unfiltered page first.
@@ -242,11 +242,11 @@ test('wallet figures are converted/masked and Export Excel writes the whole filt
 })
 test('account switches and force logout confirmation preserve exact mutations and UI context', async () => {
   page(); await list(); const d = await drawer()
-  fireEvent.click(within(d).getByRole('switch', { name: 'Account Active' }))
+  fireEvent.click(within(d).getByRole('switch', { name: 'Account active' }))
   await waitFor(() => assert.ok(calls.some(c => c.name === 'SetUserStatus' && JSON.stringify(c.variables) === '{"id":"regular-1","status":"INACTIVE"}')))
   fireEvent.click(within(d).getByRole('switch', { name: 'Suspended' }))
   await waitFor(() => assert.ok(calls.some(c => c.name === 'SetUserStatus' && c.variables.status === 'SUSPENDED')))
-  fireEvent.click(within(d).getByRole('switch', { name: 'Password Reset' }))
+  fireEvent.click(within(d).getByRole('switch', { name: 'Password reset' }))
   await waitFor(() => assert.ok(calls.some(c => c.name === 'SetRequirePasswordReset' && c.variables.require === true)))
   fireEvent.click(within(d).getByRole('button', { name: 'Logout' }))
   assert.equal(calls.some(c => c.name === 'ForceLogout'), false)
@@ -258,38 +258,38 @@ test('account switches and force logout confirmation preserve exact mutations an
 test('all seven limits, betting domains and wallet/bonus controls preserve nullable inputs and optimistic workflows', async () => {
   page(); await list(); const d = await drawer()
   fireEvent.click(within(d).getByRole('button', { name: 'Limits' }))
-  await waitFor(() => assert.equal((screen.getByRole('textbox', { name: 'Daily Limit' }) as HTMLInputElement).value, '10000'))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Daily Limit' }), { target: { value: '' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Sports' }), { target: { value: '42' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save All Limits' }))
+  await waitFor(() => assert.equal((screen.getByRole('textbox', { name: 'Daily limit' }) as HTMLInputElement).value, '10000'))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Daily limit' }), { target: { value: '' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Sports' }), { target: { value: '42' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save all limits' }))
   await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'UpsertPlayerLimits')?.variables.input, { userId: 'regular-1', dailyStakeLimit: null, weeklyStakeLimit: 20000, exposureCapOverride: 5000, cooldownSeconds: 5, maxBetSports: 42, maxBetCasino: 500, maxBetMatka: 100 }))
-  fireEvent.click(within(d).getByRole('button', { name: 'Betting Controls' }))
-  fireEvent.click(screen.getByRole('switch', { name: 'Casino Betting Allowed' }))
+  fireEvent.click(within(d).getByRole('button', { name: 'Betting controls' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Casino betting allowed' }))
   await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'SetUserDomainBets')?.variables, { id: 'regular-1', casino: false }))
-  fireEvent.click(within(d).getByRole('button', { name: 'Wallet & Bonus' }))
-  fireEvent.click(screen.getByRole('switch', { name: 'Withdrawal Lock' })); fireEvent.click(screen.getByRole('switch', { name: 'Bonus Eligibility' }))
+  fireEvent.click(within(d).getByRole('button', { name: 'Wallet & bonus' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Withdrawal lock' })); fireEvent.click(screen.getByRole('switch', { name: 'Bonus eligibility' }))
   await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'SetWithdrawalLock')?.variables, { id: 'regular-1', lock: true }))
   assert.deepEqual(calls.find(c => c.name === 'SetUserBonusAllowed')?.variables, { id: 'regular-1', allow: false })
 })
 test('VIP manual tier and Automatic both go through setUserVipTier', async () => {
   useAuthStore.setState({ permissions: [...adminPermissions, { domain: 'players.vip', actions: ['view', 'update'] }] })
   page(); await list(); const d = await drawer()
-  fireEvent.click(within(d).getByRole('button', { name: 'VIP Tier' }))
-  await choose('VIP Tier', 'Platinum (L2)')
+  fireEvent.click(within(d).getByRole('button', { name: 'VIP tier' }))
+  await choose('VIP tier', 'Platinum (L2)')
   await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'SetUserVipTier')?.variables, { id: 'regular-1', vipTierId: 'vip-2' }))
-  await choose('VIP Tier', 'Automatic — monthly approved deposits')
+  await choose('VIP tier', 'Automatic — monthly approved deposits')
   await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'SetUserVipTier').at(-1)?.variables, { id: 'regular-1', vipTierId: null }))
   assert.equal(calls.some(c => c.name === 'AdjustPlayerVipTier'), false)
 })
 test('credit players get no VIP tier section', async () => {
   useAuthStore.setState({ permissions: [...adminPermissions, { domain: 'players.vip', actions: ['view', 'update'] }] })
   page(); await list(); const d = await drawer('Preview whitelabel credit')
-  assert.equal(within(d).queryByRole('button', { name: 'VIP Tier' }), null)
+  assert.equal(within(d).queryByRole('button', { name: 'VIP tier' }), null)
 })
 test('deposit/withdrawal send signed amounts, bonus flags and trimmed audit reason; refusal preserves draft', async () => {
   page(); await list(); await pick('regular-1', 'Adjust balance')
-  const d = await screen.findByRole('dialog', { name: 'Adjust Balance' })
+  const d = await screen.findByRole('dialog', { name: 'Adjust balance' })
   fireEvent.click(within(d).getByRole('button', { name: 'Deposit' })); within(d).getByText('Please enter a valid amount')
-  fireEvent.change(screen.getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '25' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Deposit amount' }), { target: { value: '25' } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: ' Manual correction ' } })
   fireEvent.click(screen.getByRole('checkbox', { name: 'Apply bonus if eligible campaign is active' }))
   options.refuseMutation = 'AdjustWallet'; await act(async () => { fireEvent.click(within(d).getByRole('button', { name: 'Deposit' })) })
@@ -298,20 +298,20 @@ test('deposit/withdrawal send signed amounts, bonus flags and trimmed audit reas
   // The reason is a mutation argument (the server stores it with the ledger and audit rows), not client context.
   const deposit = calls.find(c => c.name === 'AdjustWallet')!; assert.deepEqual(deposit.variables, { userId: 'regular-1', amount: 25, applyBonus: true, reason: 'Manual correction' }); assert.equal(deposit.context.meta, undefined)
   await pick('regular-1', 'Adjust balance'); fireEvent.click(screen.getByRole('tab', { name: 'Withdrawal' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Withdrawal Amount' }), { target: { value: '10' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Return funds' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Withdrawal amount' }), { target: { value: '10' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Return funds' } })
   fireEvent.click(screen.getByRole('button', { name: 'Withdraw' })); await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'AdjustWallet').at(-1)?.variables, { userId: 'regular-1', amount: -10, reason: 'Return funds' }))
 })
 test('a withdrawal above the balance keeps the typed amount, warns and is not sent', async () => {
   page(); await list(); await pick('regular-1', 'Adjust balance')
-  const d = await screen.findByRole('dialog', { name: 'Adjust Balance' }); fireEvent.click(within(d).getByRole('tab', { name: 'Withdrawal' }))
-  const amount = within(d).getByRole('textbox', { name: 'Withdrawal Amount' }) as HTMLInputElement
+  const d = await screen.findByRole('dialog', { name: 'Adjust balance' }); fireEvent.click(within(d).getByRole('tab', { name: 'Withdrawal' }))
+  const amount = within(d).getByRole('textbox', { name: 'Withdrawal amount' }) as HTMLInputElement
   // 495 is within the cash (500) but above what a withdrawal may take, the cash less its exposure (10): the server's rule.
   fireEvent.change(amount, { target: { value: '495' } }); fireEvent.blur(amount); fireEvent.change(within(d).getByRole('textbox', { name: 'Reason' }), { target: { value: 'Chargeback' } })
   assert.equal(amount.value.replace(/,/g, ''), '495', 'the typed amount is not clamped to the balance')
   assert.ok(within(d).queryAllByText('Withdrawal amount exceeds available balance').length > 0, 'the warning shows while the amount is above the available balance')
   await act(async () => { fireEvent.click(within(d).getByRole('button', { name: 'Withdraw' })) })
   assert.equal(calls.some(c => c.name === 'AdjustWallet'), false, 'nothing is sent')
-  assert.ok(Boolean(screen.queryByRole('dialog', { name: 'Adjust Balance' })), 'the dialog stays open')
+  assert.ok(Boolean(screen.queryByRole('dialog', { name: 'Adjust balance' })), 'the dialog stays open')
 })
 test('credit rows show their chips (no credit reference or Ref P/L); the admin moves chips for whitelabel credit players only', async () => {
   useAuthStore.setState({ permissions: [...adminPermissions, { domain: 'agents.credit', actions: ['update'] }] })
@@ -348,7 +348,7 @@ test('special bonus and remark retain validation and refused drafts before an ex
   // Credit players get no bonus (the server refuses them), so their rows offer none.
   for (const id of ['wl-credit-1', 'agent-credit-1']) { assert.equal(Boolean(within(await rowMenu(id)).queryByRole('menuitem', { name: 'Special bonus' })), false, id); fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' }) }
   await pick('regular-1', 'Special bonus')
-  await screen.findByRole('dialog', { name: 'Grant Special Bonus' }); fireEvent.click(screen.getByRole('button', { name: 'Grant' })); screen.getByText('Please select a campaign and enter a positive amount')
+  await screen.findByRole('dialog', { name: 'Grant special bonus' }); fireEvent.click(screen.getByRole('button', { name: 'Grant' })); screen.getByText('Please select a campaign and enter a positive amount')
   await choose('Campaign', 'Preview reward (INR)'); fireEvent.change(screen.getByRole('textbox', { name: 'Amount' }), { target: { value: '10' } })
   options.refuseMutation = 'GrantSpecialBonus'; fireEvent.click(screen.getByRole('button', { name: 'Grant' })); await screen.findByText('Preview mutation refused')
   assert.equal((screen.getByRole('textbox', { name: 'Amount' }) as HTMLInputElement).value, '10')
@@ -358,17 +358,17 @@ test('special bonus and remark retain validation and refused drafts before an ex
   fireEvent.click(screen.getByRole('button', { name: 'Save' })); await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'UpdatePlayerRemark')?.variables, { userId: 'regular-1', remark: null }))
 })
 test('commission transfer validates target eligibility and requires confirmation; refusal preserves reason', async () => {
-  page(); await list(); const d = await drawer('Preview commission'); fireEvent.click(within(d).getByRole('button', { name: 'Commission Information' }))
-  await screen.findByText('Commission Statistics'); fireEvent.click(screen.getByRole('button', { name: 'Move to Another Agent' }))
-  const move = await screen.findByRole('dialog', { name: 'Move Player to Another Agent' })
-  assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Player Actions' })), false)
-  await choose('Select Target Agent', 'Target partner (L1)'); await within(move).findByText('All checks passed. Player can be moved.')
+  page(); await list(); const d = await drawer('Preview commission'); fireEvent.click(within(d).getByRole('button', { name: 'Commission information' }))
+  await screen.findByText('Commission statistics'); fireEvent.click(screen.getByRole('button', { name: 'Move to another agent' }))
+  const move = await screen.findByRole('dialog', { name: 'Move player to another agent' })
+  assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Player actions' })), false)
+  await choose('Select target agent', 'Target partner (L1)'); await within(move).findByText('All checks passed. Player can be moved.')
   assert.deepEqual(calls.find(c => c.name === 'MovePlayerPreCheck')?.variables, { playerId: 'commission-1', targetAgentId: 'agent-target' })
-  fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: ' Approved transfer ' } }); fireEvent.click(screen.getByRole('button', { name: 'Move Player' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: ' Approved transfer ' } }); fireEvent.click(screen.getByRole('button', { name: 'Move player' }))
   assert.equal(calls.some(c => c.name === 'MovePlayerToAgent'), false)
-  options.refuseMutation = 'MovePlayerToAgent'; fireEvent.click(screen.getByRole('button', { name: 'Yes, Move Player' })); await screen.findByText('Preview mutation refused')
+  options.refuseMutation = 'MovePlayerToAgent'; fireEvent.click(screen.getByRole('button', { name: 'Yes, move player' })); await screen.findByText('Preview mutation refused')
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' })); assert.equal((screen.getByRole('textbox', { name: 'Reason' }) as HTMLTextAreaElement).value, ' Approved transfer ')
-  options.refuseMutation = undefined; fireEvent.click(screen.getByRole('button', { name: 'Move Player' })); fireEvent.click(screen.getByRole('button', { name: 'Yes, Move Player' }))
+  options.refuseMutation = undefined; fireEvent.click(screen.getByRole('button', { name: 'Move player' })); fireEvent.click(screen.getByRole('button', { name: 'Yes, move player' }))
   await waitFor(() => assert.ok(calls.filter(c => c.name === 'MovePlayerToAgent').length === 2))
   assert.deepEqual(calls.find(c => c.name === 'MovePlayerToAgent')?.variables.input, { playerId: 'commission-1', targetAgentId: 'agent-target', reason: 'Approved transfer' })
 })
@@ -394,9 +394,9 @@ test('a CREDIT agent moves chips for its own players only; chip figures are mask
 
 test('sharing agents cannot submit balance adjustments through an already-open modal', async () => {
   page(); await list(); await pick('regular-1', 'Adjust balance')
-  await screen.findByRole('dialog', { name: 'Adjust Balance' })
+  await screen.findByRole('dialog', { name: 'Adjust balance' })
   await act(async () => { useAuthStore.setState({ agent: { ...AGENT, schemeType: 'SHARING' } }) })
-  fireEvent.change(screen.getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '25' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Restricted adjustment' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Deposit amount' }), { target: { value: '25' } }); fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'Restricted adjustment' } })
   fireEvent.click(screen.getByRole('button', { name: 'Deposit' })); screen.getByText('Sharing agents cannot adjust player balances')
   assert.equal(calls.some(c => c.name === 'AdjustWallet'), false)
 })

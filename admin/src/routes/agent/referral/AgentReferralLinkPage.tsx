@@ -64,7 +64,7 @@ export default function AgentReferralLinkPage() {
         const outcome = result?.generateReferralLink
         if (outcome?.success) {
           toast({
-            title: 'Referral Link Generated',
+            title: 'Referral link generated',
             message: 'Your referral link has been created successfully!',
             tone: 'ok',
             duration: 3000,
@@ -73,7 +73,7 @@ export default function AgentReferralLinkPage() {
           return
         }
         toast({
-          title: 'Failed to Generate Link',
+          title: 'Failed to generate link',
           message: outcome?.message || 'Failed to generate referral link. Please try again.',
           tone: 'error',
           duration: 5000,
@@ -98,7 +98,7 @@ export default function AgentReferralLinkPage() {
   const pageHeader = (
     <PageHeader
       eyebrow={pageEyebrow}
-      title="Invite Players"
+      title="Invite players"
       actions={access === 'allowed' && data?.agentReferralLink ? (
         <Button
           icon={<IconArrowLeft size={16} stroke={strokeFor(16)} />}
@@ -121,7 +121,7 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Not Authenticated"
+          title="Not authenticated"
         >
           Please log in as an agent to view this page.
         </Notice>
@@ -137,7 +137,7 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Access Denied"
+          title="Access denied"
           action={
             <Button variant="primary" onClick={() => navigate('/agent')}>
               Go to dashboard
@@ -167,7 +167,7 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Error Loading Referral Link"
+          title="Error loading referral link"
           action={<Button onClick={() => void refetch()}>Retry</Button>}
         >
           {error.message || 'Failed to load referral link. Please try again.'}
@@ -185,7 +185,7 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="warn"
           icon={<IconLink size={18} stroke={strokeFor(18)} />}
-          title="Referral Link Not Found"
+          title="Referral link not found"
           action={
             <Button
               variant="primary"

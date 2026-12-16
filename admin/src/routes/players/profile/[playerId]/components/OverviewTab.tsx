@@ -239,7 +239,7 @@ function AgentTransferHistory({ playerId }: { playerId: string }) {
   const { data, loading, error, refetch } = useQuery<{ playerAgentTransferHistory: AgentTransfer[] }>(TRANSFER_HISTORY_QUERY, { variables: { playerId: String(playerId), limit: 20 }, skip: !playerId || !canView, fetchPolicy: 'cache-and-network', errorPolicy: 'all' })
   if (!canView) return null
   const transfers = data?.playerAgentTransferHistory || []
-  return <Card title="Agent Transfer History" sub="History of player moves between commission agents">
+  return <Card title="Agent transfer history" sub="History of player moves between commission agents">
     {loading ? <div className={styles.loading} role="status"><Spinner /> Loading transfers…</div> : null}
     {error ? <Notice tone="error" title="Transfer history unavailable" action={<Button onClick={() => void refetch()}>Retry</Button>}>{error.message}</Notice> : null}
     {!loading && !error && !transfers.length ? <EmptyState title="No agent transfers recorded" /> : null}

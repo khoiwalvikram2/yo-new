@@ -376,7 +376,7 @@ function PlayersListPageContent() {
     <div ref={pageContainerRef} className={styles.fullscreen}>
       <Page maxWidth="none" className={styles.page}>
         <PageHeader title="Players" sub={sub} menu={menu}
-          actions={<Link to="/players/create" className={buttonClassName({ variant: "primary" })}><IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />Add Player</Link>} />
+          actions={<Link to="/players/create" className={buttonClassName({ variant: "primary" })}><IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />Add player</Link>} />
         {queryError && <Notice tone="error" action={<Button size="sm" onClick={() => void refetch()}>Retry</Button>}>{queryError.message}</Notice>}
         <StatsCards parentType={parentType} defer={!mainLoaded} />
         <div className={styles.insights}>
