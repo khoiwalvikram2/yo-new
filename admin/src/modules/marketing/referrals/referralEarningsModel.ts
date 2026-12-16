@@ -1,4 +1,5 @@
 import { istDayEnd, istDayStart } from '@/ui/components/istDate'
+import { ruleTypeLabel } from './referralsOverviewModel'
 
 /* The pure model behind /referrals/earnings (W6 Task 178). The legacy antd page (pre-image in
  * .backups/page-migration-2026-09-22/task-178) is the contract: the search thresholds, the query
@@ -198,8 +199,9 @@ export function tierText(tier: number | null | undefined): string {
   return tier != null ? `L${tier}` : '—'
 }
 
+/** A rule type by its name ("First Deposit %"), not the code in capitals. */
 export function ruleTypeText(ruleType: string | null | undefined): string {
-  return ruleType ? ruleType.replace(/_/g, ' ') : '—'
+  return ruleType ? ruleTypeLabel(ruleType) : '—'
 }
 
 export function earningsEmptyTitle(filtered: boolean): string {
