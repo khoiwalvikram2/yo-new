@@ -133,7 +133,7 @@ describe('Player Profile workspace', () => {
     // The actions are on the page title's row, beside "Player Profile".
     assert.ok(screen.getByRole('button', { name: 'Adjust Balance' })); assert.ok(screen.getByRole('button', { name: 'Player actions' }))
     const wallets = within(head.getByRole('group', { name: 'Wallets' }))
-    for (const label of ['Balance', 'Exposure', 'Bonus Wallet', 'Referral Bonus']) assert.ok(wallets.getByText(label), label)
+    for (const label of ['Balance', 'Exposure', 'Bonus wallet', 'Referral bonus']) assert.ok(wallets.getByText(label), label)
     assert.ok(wallets.getByText(/12,345\.67/))
     assert.equal(screen.queryByRole('heading', { name: 'Account summary' }), null)
   })
@@ -262,7 +262,7 @@ describe('Player Profile workspace', () => {
     workspace({ type: 'WHITELABEL_CREDIT' })
     const head = within(await screen.findByRole('region', { name: 'Player summary' }))
     const chips = within(head.getByRole('group', { name: 'Chips' }))
-    for (const label of ['Balance', 'Exposure', 'Credit Reference', 'Ref P/L']) assert.ok(chips.getByText(label), label)
+    for (const label of ['Balance', 'Exposure', 'Credit reference', 'Ref P/L']) assert.ok(chips.getByText(label), label)
     for (const text of [/12,345\.67/, /850\.00/, /1,00,000\.00|100,000\.00/, /87,654\.33/, 'Owes upline']) assert.ok(await chips.findByText(text), String(text))
     for (const text of ['Credit Limit', 'Credit Used']) assert.equal(chips.queryByText(text), null, text)
     assert.deepEqual(calls.find((call) => call.name === 'ChipAccount')?.variables, { accountType: 'PLAYER', accountId: 'p1' })

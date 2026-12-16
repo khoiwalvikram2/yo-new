@@ -135,9 +135,9 @@
   max-width: 260px;
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -162,8 +162,8 @@
 .detailTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The CopyButton's visually hidden announcement is absolutely positioned; this value is its containing
@@ -176,9 +176,9 @@
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 /* The full value stays in the title and is what the copy action copies. */
@@ -201,9 +201,9 @@
   max-width: 320px;
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-style: italic;
-  line-height: 1.4;
+  line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -227,7 +227,7 @@
   background: var(--ok-bg);
   color: var(--ok);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -263,18 +263,18 @@
 .limitTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .limitValue {
   margin: 0;
   justify-self: end;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 /* BEYOND-MOCKUP: the legacy five-star priority. The stars are decorative (the amber step of the hue
@@ -297,8 +297,8 @@
 
 .weight {
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .statusCell {
@@ -309,9 +309,9 @@
 
 .statusText {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 /* An enabled method reads in the positive ink, as the legacy green text did. */
@@ -379,8 +379,8 @@
 .settingExample,
 .settingError {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .settingExample {
@@ -397,7 +397,8 @@
 /* The dialog title carries the account's name in the dim ink, as the legacy modal title did. */
 .qrTitleName {
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 400;
   overflow-wrap: anywhere;
 }
@@ -428,8 +429,8 @@
 .qrCaption {
   margin: 0;
   color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .qrProblem {
@@ -446,29 +447,31 @@
   width: 192px;
   height: 192px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .qrProblemTitle {
   margin: 0;
   color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.45;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
 }
 
 .qrProblemText {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .qrEmpty {
   margin: 0;
   padding: 24px 0;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   text-align: center;
 }
 

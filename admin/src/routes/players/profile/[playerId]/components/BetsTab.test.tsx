@@ -75,7 +75,7 @@ test('campaign and bet detail popovers preserve metadata including explicit zero
 })
 test('search queries all bets before pagination and export requests the complete filtered result', async () => {
   page(); await screen.findByRole('table', { name: 'Sports player bets' }); const before = calls.length; fireEvent.change(screen.getByRole('textbox', { name: 'Search bets' }), { target: { value: 'India v' } }); await waitFor(() => assert.equal(calls.at(-1)?.filter.search, 'India v')); const table = await screen.findByRole('table', { name: 'Sports player bets' }); await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 2)); assert.ok(calls.length > before)
-  fireEvent.click(screen.getByRole('button', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob)); assert.equal(calls.at(-1)?.filter.limit, 500); assert.equal((HTMLAnchorElement.prototype.click as ReturnType<typeof vi.fn>).mock.calls.length, 1); assert.equal((URL.revokeObjectURL as ReturnType<typeof vi.fn>).mock.calls[0][0], 'blob:preview')
+  fireEvent.click(screen.getByRole('button', { name: 'More bet actions' })); fireEvent.click(await screen.findByRole('menuitem', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob)); assert.equal(calls.at(-1)?.filter.limit, 500); assert.equal((HTMLAnchorElement.prototype.click as ReturnType<typeof vi.fn>).mock.calls.length, 1); assert.equal((URL.revokeObjectURL as ReturnType<typeof vi.fn>).mock.calls[0][0], 'blob:preview')
 })
 test('network failure pauses requests but Retry reconnects, and GraphQL-only Retry actually refetches', async () => {
   networkFail = true; const failed = page(); await screen.findByText('Error loading bets'); await screen.findByText('Network offline'); networkFail = false; await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry' })) }); await screen.findByRole('table', { name: 'Sports player bets' }); assert.equal(calls.length, 2); failed.unmount()
@@ -85,7 +85,7 @@ test('every product total shows up front, and the tab opens on the first product
   // A casino-only player: the headline and the product tabs used to read 0 until the Casino tab was opened.
   productRows = { sports: 0, casino: 7, matka: 0 }
   page(); const casino = await screen.findByRole('table', { name: 'Casino player bets' })
-  await waitFor(() => assert.equal((screen.getByText('Total Bets').nextElementSibling as HTMLElement).textContent, '7'))
+  await waitFor(() => assert.equal((screen.getByText('Total bets').nextElementSibling as HTMLElement).textContent, '7'))
   for (const name of ['Sports (0)', 'Casino (7)', 'Matka (0)']) assert.ok(screen.getByRole('tab', { name }), name)
   assert.equal(within(casino).getAllByRole('row').length, 8, 'the header and the 7 casino bets')
   // One request counts all three products under the page's own filters, one row each.

@@ -101,15 +101,15 @@
 }
 
 .typeTitle {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
 }
 
 .typeSub {
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The step indicator is the kit Steps strip, which brings its own border, so it sits outside a card. */
@@ -143,7 +143,7 @@ input.address {
 .qrPlaceholder {
   padding: 2px;
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-cap);
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.2;
@@ -158,9 +158,9 @@ input.address {
 
 .statusText {
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--t-sec);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 /* ---------- review ---------- */
@@ -176,16 +176,16 @@ input.address {
 .reviewHeading {
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.35;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
 }
 
 .reviewIntro {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.5;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .reviewGrid {
@@ -228,8 +228,8 @@ input.address {
 .footerHint {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .requiredMark {

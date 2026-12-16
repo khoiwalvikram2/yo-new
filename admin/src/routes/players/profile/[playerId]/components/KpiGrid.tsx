@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import clsx from 'clsx'
-import { IconTrendingUp, IconCurrencyDollar, IconPercentage, IconArrowsExchange, IconGift, IconChartLine, IconCash, IconWallet, IconUsers } from '@tabler/icons-react'
+import { IconGift, IconWallet, IconUsers } from '@tabler/icons-react'
 import { usePlayerProfileStore, defaultProfileFilters } from '@/state/playerProfileStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
-import { AccountListMetric } from '@/modules/account-lists/AccountList'
-import type { StatHue } from '@/ui/components/Stat'
+import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { DateRangeField } from '@/ui/components/DateRangeField'
 import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
@@ -25,7 +25,6 @@ interface KpiItem {
   title: string
   value: string
   subtitle?: string
-  icon: ReactNode
   /** Signs a P/L figure. */
   tone?: 'positive' | 'negative'
 }
@@ -101,25 +100,24 @@ export function KpiGrid({ playerId, kpis: kpisProp, wallet, loading = false }: K
 
   const items: Record<WalletTab, KpiItem[]> = {
     cash: [
-      { title: 'Cash P/L', value: fmtPL(plCash, canViewWallet), tone: toneOf(plCash), subtitle: `GGR ${fmtPL(ggrCash, canViewWallet)}`, icon: <IconCurrencyDollar size={18} /> },
-      { title: 'Total Wagered', value: fmt(totalWagered), subtitle: `${totalBets.toLocaleString('en-IN')} bets · avg ${fmt(averageBetSize)}`, icon: <IconTrendingUp size={18} /> },
-      { title: 'Win Rate', value: winRate + '%', subtitle: 'Winnings of wagered', icon: <IconPercentage size={18} /> },
-      { title: 'Net Deposits', value: fmtNet(netDeposits), subtitle: `${fmt(depositsVolume)} in · ${fmt(withdrawalsVolume)} out`, icon: <IconArrowsExchange size={18} /> },
+      { title: 'Cash P/L', value: fmtPL(plCash, canViewWallet), tone: toneOf(plCash), subtitle: `GGR ${fmtPL(ggrCash, canViewWallet)}` },
+      { title: 'Total wagered', value: fmt(totalWagered), subtitle: `${totalBets.toLocaleString('en-IN')} bets · avg ${fmt(averageBetSize)}` },
+      { title: 'Win rate', value: winRate + '%', subtitle: 'Winnings of wagered' },
+      { title: 'Net deposits', value: fmtNet(netDeposits), subtitle: `${fmt(depositsVolume)} in · ${fmt(withdrawalsVolume)} out` },
     ],
     bonus: [
-      { title: 'Bonus Balance', value: fmtBonus(bonusBalance), subtitle: 'Active', icon: <IconGift size={18} /> },
-      { title: 'GGR', value: fmtPL(ggrBonus, canViewBonuses), subtitle: 'Bonus (period)', icon: <IconTrendingUp size={18} /> },
-      { title: 'P/L', value: fmtPL(plBonus, canViewBonuses), tone: toneOf(plBonus), subtitle: 'Bonus (period)', icon: <IconCurrencyDollar size={18} /> },
-      { title: 'Wagering', value: wageringPercent != null ? `${wageringPercent}%` : 'N/A', subtitle: 'Completion', icon: <IconChartLine size={18} /> },
+      { title: 'Bonus balance', value: fmtBonus(bonusBalance), subtitle: 'Active' },
+      { title: 'GGR', value: fmtPL(ggrBonus, canViewBonuses), subtitle: 'Bonus (period)' },
+      { title: 'P/L', value: fmtPL(plBonus, canViewBonuses), tone: toneOf(plBonus), subtitle: 'Bonus (period)' },
+      { title: 'Wagering', value: wageringPercent != null ? `${wageringPercent}%` : 'N/A', subtitle: 'Completion' },
     ],
     referralBonus: [
-      { title: 'Referral Bonus Balance', value: fmt(referralBonusBalance), subtitle: 'Active', icon: <IconGift size={18} /> },
-      { title: 'GGR', value: fmtPL(ggrReferral, canViewWallet), subtitle: 'Referral (period)', icon: <IconTrendingUp size={18} /> },
-      { title: 'P/L', value: fmtPL(plReferral, canViewWallet), tone: toneOf(plReferral), subtitle: 'Referral (period)', icon: <IconCurrencyDollar size={18} /> },
-      { title: 'Referral to Cash', value: fmt(referralToCashTransfer), subtitle: 'Released to cash', icon: <IconCash size={18} /> },
+      { title: 'Referral bonus balance', value: fmt(referralBonusBalance), subtitle: 'Active' },
+      { title: 'GGR', value: fmtPL(ggrReferral, canViewWallet), subtitle: 'Referral (period)' },
+      { title: 'P/L', value: fmtPL(plReferral, canViewWallet), tone: toneOf(plReferral), subtitle: 'Referral (period)' },
+      { title: 'Referral to cash', value: fmt(referralToCashTransfer), subtitle: 'Released to cash' },
     ],
   }
-  const hues: StatHue[] = ['ind', 'blu', 'vio', 'grn']
   const value = (item: KpiItem) => <span className={clsx(styles.moneyValue, item.tone && styles[item.tone])}>{item.value}</span>
   return <div className={styles.stack}>
     <div className={styles.controls}>
@@ -130,7 +128,9 @@ export function KpiGrid({ playerId, kpis: kpisProp, wallet, loading = false }: K
       ]} />
       <ProfilePeriod playerId={playerId} />
     </div>
-    {/* The same stats cards as every list page (AccountListMetric), four across. */}
-    <div className={styles.overviewKpis} aria-busy={loading || undefined}>{items[walletTab].map((item, index) => <AccountListMetric key={item.title} label={item.title} value={value(item)} note={item.subtitle} icon={item.icon} hue={hues[index % hues.length]} loading={loading} />)}</div>
+    {/* The wallet's four figures in one strip, as on every list page. */}
+    <div aria-busy={loading || undefined}><StatStrip label={`${walletTab === 'cash' ? 'Cash' : walletTab === 'bonus' ? 'Bonus' : 'Referral bonus'} figures`}>
+      {items[walletTab].map((item) => <Stat key={item.title} variant="bare" label={item.title} value={value(item)} note={item.subtitle} loading={loading} />)}
+    </StatStrip></div>
   </div>
 }

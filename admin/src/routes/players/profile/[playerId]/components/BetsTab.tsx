@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } fro
 import { useApolloClient, useQuery, gql } from '@apollo/client'
 import { format } from 'date-fns'
 import clsx from 'clsx'
+import { IconDots } from '@tabler/icons-react'
 import { toast } from '@/ui/components/toast'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -13,6 +14,10 @@ import { Notice } from '@/ui/components/Notice'
 import { Popover } from '@/ui/components/Popover'
 import { Select } from '@/ui/components/Select'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
+import { IconButton } from '@/ui/components/IconButton'
+import { Menu, MenuItem } from '@/ui/components/Menu'
+import { strokeFor } from '@/ui/components/icons'
 import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tabs } from '@/ui/components/Tabs'
@@ -854,20 +859,27 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
   const tableColumns: DataTableColumn<BetRow>[] = columns.map(column => ({ key: column.key, header: column.header, align: column.align, minWidth: Number.parseInt(column.minW ?? '') || undefined, cell: row => column.render(row, formatBetAmount) }))
   const errorState = Boolean(error || networkErrorSkip)
   return <div className={styles.stack}>
-    {!errorState && <div className={styles.metrics}>
-      <Stat label="Total Bets" value={(tabTotals.sports + tabTotals.casino + tabTotals.matka).toLocaleString()} note={`Current-page stake: ${formatBetAmount(totalStake, defaultCurrency)}`} tooltip="Bet counts cover every product under the current filters; monetary totals are the currently filtered page." hue="blu" />
-      <Stat label="Sports" value={tabTotals.sports.toLocaleString()} note="Exchange bets" hue="grn" />
-      <Stat label="Casino" value={tabTotals.casino.toLocaleString()} note="Live & Slots" hue="amb" />
-      <Stat label="Matka" value={tabTotals.matka.toLocaleString()} note="Worli / Starline" hue="vio" />
-      <Stat label="Profit / Loss" value={(totalPL >= 0 ? '+' : '-') + formatBetAmount(Math.abs(totalPL), defaultCurrency)} note={`Current page · ${totalPL >= 0 ? 'Player winning' : 'House winning'}`} hue={totalPL >= 0 ? 'red' : 'grn'} />
-    </div>}
-    <FilterBar label="Bet filters" activeCount={activeFilterCount} onClearAll={handleClearAll} search={<TextField label="Search bets" hideLabel size="sm" placeholder="Search event, game, market or selection…" value={searchText} onChange={setSearchText} clearable />}>
-      <Select label="Status" size="sm" value={statusFilter} onChange={setStatusFilter} options={[{value:'',label:'All Status'},...['pending','active','matched','won','lost','settled','void','cancelled'].map(value=>({value,label:value.charAt(0).toUpperCase()+value.slice(1)}))]} />
-      <Select label="Wallet" size="sm" value={walletTypeFilter} onChange={setWalletTypeFilter} options={[{value:'',label:'All Wallet'},{value:'cash',label:'Cash'},{value:'bonus',label:'Bonus'},{value:'referralBonus',label:'Referral Bonus'}]} />
-    </FilterBar>
-    <Card title="Player bets" body="table" tools={<><Tabs label="Bet product tabs" idPrefix="player-profile-bets" value={activeProductTab} onChange={pickProduct}
-      items={(['sports','casino','matka'] as const).map(value=>({value,label:`${value.charAt(0).toUpperCase()+value.slice(1)} (${tabTotals[value] > 99999 ? '99999+' : tabTotals[value]})`}))} />
-      <Button size="sm" loading={loading} onClick={handleRefresh}>Refresh bets</Button><Button size="sm" loading={exporting} onClick={() => void handleExport()}>Export</Button></>}>
+    {/* The product counts are the tabs' own; the strip carries the total and the page's money. */}
+    {!errorState && <StatStrip label="Bet figures">
+      <Stat variant="bare" label="Total bets" value={(tabTotals.sports + tabTotals.casino + tabTotals.matka).toLocaleString()} note={`Sports ${tabTotals.sports.toLocaleString()} · Casino ${tabTotals.casino.toLocaleString()} · Matka ${tabTotals.matka.toLocaleString()}`} tooltip="Bet counts cover every product under the current filters; monetary totals are the currently filtered page." />
+      <Stat variant="bare" label="Stake" value={formatBetAmount(totalStake, defaultCurrency)} note="Current page" />
+      <Stat variant="bare" label="Profit / loss" value={(totalPL >= 0 ? '+' : '-') + formatBetAmount(Math.abs(totalPL), defaultCurrency)} note={`Current page · ${totalPL >= 0 ? 'Player winning' : 'House winning'}`} />
+    </StatStrip>}
+    <Card body="table">
+      <div className={styles.head}>
+        <div className={styles.headRow}>
+          <Tabs label="Bet product tabs" idPrefix="player-profile-bets" variant="segmented" size="sm" value={activeProductTab} onChange={pickProduct}
+            items={(['sports','casino','matka'] as const).map(value=>({value,label:`${value.charAt(0).toUpperCase()+value.slice(1)} (${tabTotals[value] > 99999 ? '99999+' : tabTotals[value]})`}))} />
+          <Menu trigger={<IconButton size="sm" label="More bet actions" icon={<IconDots size={16} stroke={strokeFor(16)} />} />}>
+            <MenuItem disabled={loading} onSelect={handleRefresh}>Refresh bets</MenuItem>
+            <MenuItem disabled={exporting} onSelect={() => void handleExport()}>{exporting ? 'Exporting…' : 'Export'}</MenuItem>
+          </Menu>
+        </div>
+        <FilterBar className={styles.filterBar} label="Bet filters" activeCount={activeFilterCount} onClearAll={handleClearAll} search={<TextField label="Search bets" hideLabel size="sm" placeholder="Search event, game, market or selection" value={searchText} onChange={setSearchText} clearable />}>
+          <Select label="Status" size="sm" value={statusFilter} onChange={setStatusFilter} options={[{value:'',label:'All statuses'},...['pending','active','matched','won','lost','settled','void','cancelled'].map(value=>({value,label:value.charAt(0).toUpperCase()+value.slice(1)}))]} />
+          <Select label="Wallet" size="sm" value={walletTypeFilter} onChange={setWalletTypeFilter} options={[{value:'',label:'All wallets'},{value:'cash',label:'Cash'},{value:'bonus',label:'Bonus'},{value:'referralBonus',label:'Referral bonus'}]} />
+        </FilterBar>
+      </div>
       {errorState ? <Notice tone="error" title="Error loading bets" action={<Button onClick={handleRetry}>Retry</Button>}>{error?.message ?? lastNetworkError ?? 'A network error stopped automatic requests. Retry to reconnect.'}</Notice>
         : <div role="tabpanel" id={`player-profile-bets-panel-${activeProductTab}`} aria-labelledby={`player-profile-bets-tab-${activeProductTab}`}>
           <DataTable label={`${activeProductTab.charAt(0).toUpperCase()+activeProductTab.slice(1)} player bets`} columns={tableColumns} rows={filteredBets} rowKey={row=>row.id} width="wide" state={loading ? 'loading' : 'ready'}
