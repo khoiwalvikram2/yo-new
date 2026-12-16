@@ -240,7 +240,7 @@ describe('RolesManagementPage', () => {
 
     const stats = screen.getByRole('group', { name: 'Role statistics' })
     assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
-    for (const value of ['Total Roles', 'Total Permissions', 'Domains', 'Active Rate', '100%']) {
+    for (const value of ['Total roles', 'Total permissions', 'Domains', 'Active rate', '100%']) {
       assert.ok(within(stats).getAllByText(value).length > 0, value)
     }
 
@@ -277,7 +277,7 @@ describe('RolesManagementPage', () => {
     allow(['read'])
     await renderLoaded()
 
-    assert.ok(screen.queryByRole('button', { name: 'Create Role' }) === null)
+    assert.ok(screen.queryByRole('button', { name: 'Create role' }) === null)
     const row = rowOf('Operations Admin')
     assert.equal(within(row).getAllByRole('button').length, 1, 'one row icon: the menu')
     const menu = rowMenu('Operations Admin')
@@ -344,7 +344,7 @@ describe('RolesManagementPage', () => {
 
     renderPage()
     await screen.findByText('Operations Admin')
-    fireEvent.click(screen.getByRole('button', { name: 'Create Role' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create role' }))
     assert.equal(screen.getByTestId('location').textContent, '/security/roles/new')
   })
 

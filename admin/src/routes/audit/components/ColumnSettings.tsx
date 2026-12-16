@@ -49,7 +49,7 @@ export function ColumnSettings({ open, onClose, visibleColumns, columnOrder, tab
         </div></li>)}</ol>
       </section>
       <Select label="Table Density" layout="stacked" value={tableDensity} options={[{ value: 'small', label: 'Compact' }, { value: 'middle', label: 'Middle' }, { value: 'large', label: 'Large' }]} onChange={(value) => onTableDensityChange(value as ColumnSettingsProps['tableDensity'])} />
-      <Button block onClick={() => { onVisibleColumnsChange([...DEFAULT_COLUMN_ORDER]); onColumnOrderChange([...DEFAULT_COLUMN_ORDER]); onTableDensityChange('middle') }}>Reset to Defaults</Button>
+      <Button block onClick={() => { onVisibleColumnsChange([...DEFAULT_COLUMN_ORDER]); onColumnOrderChange([...DEFAULT_COLUMN_ORDER]); onTableDensityChange('middle') }}>Reset to defaults</Button>
     </div>
   </Drawer>
 }

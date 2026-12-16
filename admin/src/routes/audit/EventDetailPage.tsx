@@ -47,15 +47,15 @@ function EventDetailPageContent() {
           <Card title="Event Information">
             <DescriptionList items={[
               { term: 'Audit ID', value: <div className={styles.inline}><code>{event.id}</code>
-                <Button size="sm" onClick={() => copy(event.id, 'Event ID copied!')}>Copy Audit ID</Button></div> },
+                <Button size="sm" onClick={() => copy(event.id, 'Event ID copied!')}>Copy audit ID</Button></div> },
               { term: 'Domain', value: <Badge label={event.domain} /> },
               { term: 'Action', value: <Badge label={event.action} /> },
               { term: 'Resource Type', value: event.resourceType },
               { term: 'Resource ID', value: <div className={styles.inline}><code>{event.resourceId}</code>
-                {resourceNav.available ? <Button size="sm" onClick={() => navigate(resourceNav.path)}>View Resource</Button> : null}</div> },
+                {resourceNav.available ? <Button size="sm" onClick={() => navigate(resourceNav.path)}>View resource</Button> : null}</div> },
               { term: 'Actor', value: <div className={styles.stackSmall}><span>{event.actor?.name || event.actorId}</span>
                 {event.actor?.email ? <span className={styles.secondary}>{event.actor.email}</span> : null}
-                {actorNav?.available ? <Button size="sm" onClick={() => navigate(actorNav.path)}>View Profile</Button> : null}</div> },
+                {actorNav?.available ? <Button size="sm" onClick={() => navigate(actorNav.path)}>View profile</Button> : null}</div> },
               ...(event.actor?.role ? [{ term: 'Role', value: event.actor.role }] : []),
               { term: 'Timestamp', value: <div className={styles.stackSmall}><span>{formatted.formattedTimestamp}</span>
                 <span>{formatted.formattedTime}</span><span className={styles.secondary}>{formatted.relativeTime}</span></div> },
@@ -66,17 +66,17 @@ function EventDetailPageContent() {
             <div className={styles.changes}>
               {event.before ? <section aria-label="Before data">
                 <div className={styles.inline}><h3 className={styles.before}>Before</h3>
-                  <Button size="sm" onClick={() => copy(JSON.stringify(event.before, null, 2), 'Before data copied!')}>Copy Before</Button></div>
+                  <Button size="sm" onClick={() => copy(JSON.stringify(event.before, null, 2), 'Before data copied!')}>Copy before</Button></div>
                 <pre className={styles.json}>{JSON.stringify(event.before, null, 2)}</pre>
               </section> : null}
               {event.after ? <section aria-label="After data">
                 <div className={styles.inline}><h3 className={styles.after}>After</h3>
-                  <Button size="sm" onClick={() => copy(JSON.stringify(event.after, null, 2), 'After data copied!')}>Copy After</Button></div>
+                  <Button size="sm" onClick={() => copy(JSON.stringify(event.after, null, 2), 'After data copied!')}>Copy after</Button></div>
                 <pre className={styles.json}>{JSON.stringify(event.after, null, 2)}</pre>
               </section> : null}
             </div>
           </Card> : null}
-          <Card title="Raw JSON" tools={<Button size="sm" onClick={() => copy(JSON.stringify(event, null, 2), 'JSON copied!')}>Copy All</Button>}>
+          <Card title="Raw JSON" tools={<Button size="sm" onClick={() => copy(JSON.stringify(event, null, 2), 'JSON copied!')}>Copy all</Button>}>
             <pre className={styles.json}>{JSON.stringify(event, null, 2)}</pre>
           </Card>
         </div>

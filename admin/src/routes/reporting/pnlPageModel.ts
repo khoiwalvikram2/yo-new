@@ -60,7 +60,7 @@ export const PNL_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 export const PNL_DEFAULT_PAGE_SIZE = 20
 
 export const PNL_DOMAIN_LABELS: Record<PnlDomain, string> = {
-  all: 'All Domains',
+  all: 'All domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',
@@ -72,10 +72,10 @@ const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
 const COMMISSION_COPY: PnlCopy = {
   title: 'Commission Earned Report',
   sub: 'Track your commission earnings from player turnover',
-  totalLabel: 'Total Commission',
-  avgLabel: 'Avg Commission',
-  rateLabel: 'Earning Rate',
-  bestLabel: 'Best Earning',
+  totalLabel: 'Total commission',
+  avgLabel: 'Avg commission',
+  rateLabel: 'Earning rate',
+  bestLabel: 'Best earning',
   tableTitle: 'Commission Earned Data',
   valueHeader: 'Commission',
   exportFilename: 'Commission-Earned-Report',
@@ -91,8 +91,8 @@ const PNL_COPY: PnlCopy = {
   sub: 'Analyze profit and loss performance across all domains',
   totalLabel: 'Total P&L',
   avgLabel: 'Average P&L',
-  rateLabel: 'Win Rate',
-  bestLabel: 'Profitable Days',
+  rateLabel: 'Win rate',
+  bestLabel: 'Profitable days',
   tableTitle: 'Profit & Loss Data',
   valueHeader: 'P&L',
   exportFilename: 'PNL-Report',

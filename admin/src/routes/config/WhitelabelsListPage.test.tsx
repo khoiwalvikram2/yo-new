@@ -253,7 +253,7 @@ describe('WhitelabelsListPage', () => {
   test('opens the real details drawer with assets, sharing, status and all theme values', async () => {
     renderPage()
     assert.ok(screen.queryByRole('button', { name: 'View details for Partner 01' }) === null, 'one row icon: the menu')
-    assert.ok(within(await openMore()).getByRole('menuitem', { name: 'View Details' }))
+    assert.ok(within(await openMore()).getByRole('menuitem', { name: 'View details' }))
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: 'Partner 01' }))
     const drawer = await screen.findByRole('dialog', { name: 'Whitelabel Details' })
@@ -270,12 +270,12 @@ describe('WhitelabelsListPage', () => {
   test('submits exact adjust-credit variables, default reason, success copy and refetch', async () => {
     renderPage()
     const menu = await openMore()
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Adjust Credit' }))
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Adjust credit' }))
     const dialog = await screen.findByRole('dialog', { name: 'Adjust Whitelabel Credit' })
     const limit = within(dialog).getByRole('textbox', { name: /Credit Limit/ })
     fireEvent.focus(limit)
     fireEvent.change(limit, { target: { value: '2500' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Adjust Credit' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adjust credit' }))
     await waitFor(() => assert.equal(calls('AdjustWhitelabelCredit').length, 1))
     assert.deepEqual(calls('AdjustWhitelabelCredit')[0], {
       variables: {
@@ -302,13 +302,13 @@ describe('WhitelabelsListPage', () => {
     assert.deepEqual(mocks.notifySuccess.mock.calls.at(-1), ['Generated', 'Casino categories generated'])
 
     menu = await openMore()
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Reset Admin Password' }))
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Reset admin password' }))
     const dialog = await screen.findByRole('dialog', { name: 'Reset Whitelabel Admin Password' })
     fireEvent.change(within(dialog).getByLabelText('Admin Email (optional)'), { target: { value: '  ' } })
     fireEvent.change(within(dialog).getByLabelText(/^New Password/), { target: { value: 'secret1' } })
     fireEvent.change(within(dialog).getByLabelText(/^Confirm Password/), { target: { value: 'secret1' } })
     fireEvent.change(within(dialog).getByLabelText(/^Your Password/), { target: { value: 'owner-password' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset Password' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }))
     await waitFor(() => assert.equal(calls('ResetWhitelabelAdminPassword').length, 1))
     assert.deepEqual(calls('ResetWhitelabelAdminPassword')[0], {
       variables: {
@@ -330,14 +330,14 @@ describe('WhitelabelsListPage', () => {
     mocks.roles = ['Support Admin']
     const regularView = renderPage()
     const menu = await openMore()
-    assert.ok(within(menu).queryByRole('menuitem', { name: 'Reset Admin Password' }) === null)
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'App Configuration' }))
+    assert.ok(within(menu).queryByRole('menuitem', { name: 'Reset admin password' }) === null)
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'App configuration' }))
     assert.ok(await screen.findByText('App configuration route'))
 
     regularView.unmount()
     mocks.loading = true
     const loadingView = renderPage()
-    assert.ok(screen.getByText('Total Whitelabels').closest('[aria-busy="true"]'), 'the stat tiles hold their place')
+    assert.ok(screen.getByText('Total whitelabels').closest('[aria-busy="true"]'), 'the stat tiles hold their place')
     assert.equal(screen.getByRole('table', { name: 'Whitelabels' }).getAttribute('aria-busy'), 'true')
     loadingView.unmount()
 

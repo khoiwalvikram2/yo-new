@@ -438,9 +438,9 @@ describe('SportsOverviewReport contract', () => {
     assert.equal(screen.getByRole('tablist', { name: 'View mode' }).querySelectorAll('svg').length, 0, 'segmented tabs carry no icons')
     for (const text of [
       'Total GGR', '₹1,800.00', 'Hold: 10.00%',
-      'Total Stakes', '₹18,000.00', 'Payouts: ₹16,200.00',
-      'Total Bets', '2,300', 'Avg: 30.7/player',
-      'Active Players', '60', '75 total',
+      'Total stakes', '₹18,000.00', 'Payouts: ₹16,200.00',
+      'Total bets', '2,300', 'Avg: 30.7/player',
+      'Active players', '60', '75 total',
     ]) {
       within(stats).getByText(text)
     }

@@ -40,28 +40,28 @@ export function WhitelabelsStatsCards() {
       <StatStrip label="Whitelabel statistics">
         <Stat
           variant="bare"
-          label="Total Whitelabels"
+          label="Total whitelabels"
           value={stats.totalWhitelabels}
           note={`${stats.activeWhitelabels} active, ${stats.inactiveWhitelabels} inactive`}
           loading={pending}
         />
         <Stat
           variant="bare"
-          label="Total Domains"
+          label="Total domains"
           value={stats.totalDomains}
           note={`${stats.primaryDomains} primary, ${stats.extraDomains} extra`}
           loading={pending}
         />
         <Stat
           variant="bare"
-          label="Credit Usage"
+          label="Credit usage"
           value={`${stats.creditUtilization}%`}
           note={`${formatAmount(stats.totalCreditUsed)} / ${formatAmount(stats.totalCreditLimit)}`}
           loading={pending}
         />
         <Stat
           variant="bare"
-          label="Active Rate"
+          label="Active rate"
           value={`${stats.activeRate}%`}
           note={`${stats.activeWhitelabels} of ${stats.totalWhitelabels}`}
           loading={pending}

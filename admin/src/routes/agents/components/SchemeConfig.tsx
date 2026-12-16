@@ -226,8 +226,8 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
       <div className={styles.stack}>
         <Switch label="Cross-Domain Tally" checked={tallyEnabled} onChange={(value) => setValue('tallyEnabled', value)} />
         {tallyEnabled && <>
-          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains])}>Select All</Button>
-            <Button size="sm" aria-disabled={!form.values.tallyDomains.length} onClick={() => setValue('tallyDomains', [])}>Clear All</Button></div>
+          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains])}>Select all</Button>
+            <Button size="sm" aria-disabled={!form.values.tallyDomains.length} onClick={() => setValue('tallyDomains', [])}>Clear all</Button></div>
           <CheckboxGroup label="Select Domains for Tally" {...form.field('tallyDomains')} options={allowedDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} orientation="horizontal" />
         </>}
       </div>

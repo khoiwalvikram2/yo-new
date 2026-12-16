@@ -28,7 +28,7 @@ test('column visibility, order, density and reset retain the existing callbacks'
   fireEvent.click(screen.getByRole('checkbox', { name: 'Actor' })); assert.deepEqual(values.columns, ['id']); assert.deepEqual(values.order, ['id'])
   fireEvent.click(screen.getByRole('checkbox', { name: 'Action' })); assert.deepEqual(values.columns, ['id', 'action']); assert.deepEqual(values.order, ['id', 'action'])
   fireEvent.change(screen.getByRole('combobox', { name: 'Table Density' }), { target: { value: 'small' } }); assert.equal(values.density, 'small')
-  fireEvent.click(screen.getByRole('button', { name: 'Reset to Defaults' })); assert.deepEqual(values.columns, ['expand', 'id', 'timestamp', 'actor', 'domain', 'action', 'resource', 'details']); assert.deepEqual(values.order, values.columns); assert.equal(values.density, 'middle')
+  fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' })); assert.deepEqual(values.columns, ['expand', 'id', 'timestamp', 'actor', 'domain', 'action', 'resource', 'details']); assert.deepEqual(values.order, values.columns); assert.equal(values.density, 'middle')
   fireEvent.click(screen.getByRole('button', { name: 'Close dialog' })); assert.equal(close.mock.calls.length, 1)
 })
 test('each chip clears only its filter and resets pagination, including the last multi-value entry', () => {
@@ -43,14 +43,14 @@ test('each chip clears only its filter and resets pagination, including the last
   for (const [label, expected] of removals) {
     fireEvent.click(screen.getByRole('button', { name: `Remove ${label}` })); assert.deepEqual(change.mock.lastCall?.[0], expected)
   }
-  fireEvent.click(screen.getByRole('button', { name: 'Clear All' })); assert.equal(clear.mock.calls.length, 1)
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all' })); assert.equal(clear.mock.calls.length, 1)
   view.rerender(<FilterChips filters={{ page: 1, limit: 100, sort: 'timestamp:desc' }} onFiltersChange={change} onClearAll={clear} />)
   assert.ok(screen.queryByRole('button') === null)
 })
 test('the table\'s menu items invoke only the selected action', async () => {
   const column = vi.fn(); const print = vi.fn(); const refresh = vi.fn()
   render(<Menu trigger={<button type="button">More actions</button>}><AuditTableMenuItems onOpenColumnSettings={column} onPrint={print} onRefresh={refresh} /></Menu>)
-  for (const name of ['Column Settings', 'Print Table', 'Refresh']) { fireEvent.click(screen.getByRole('button', { name: 'More actions' })); fireEvent.click(await screen.findByRole('menuitem', { name })) }
+  for (const name of ['Column settings', 'Print table', 'Refresh']) { fireEvent.click(screen.getByRole('button', { name: 'More actions' })); fireEvent.click(await screen.findByRole('menuitem', { name })) }
   assert.equal(column.mock.calls.length, 1); assert.equal(print.mock.calls.length, 1); assert.equal(refresh.mock.calls.length, 1)
 })
 const statistics: AuditStatistics = { total: 1234, today: 12, uniqueActors: 8, byDomain: [{ domain: 'sports', count: 40 }, { domain: 'casino', count: 20 }], byAction: [{ action: 'update', count: 31 }], recentEvents: [{ id: '1', domain: 'sports', action: 'update', timestamp: '2026-10-09T12:00:00Z' }] }

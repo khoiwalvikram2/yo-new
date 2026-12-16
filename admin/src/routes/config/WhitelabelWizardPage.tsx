@@ -255,7 +255,7 @@ function WhitelabelWizardPageContent() {
                   <Button onClick={() => navigate(WHITELABELS_PATH)}>Cancel</Button>
                 )}
                 {current < STEP_COUNT - 1 ? (
-                  <Button variant="primary" onClick={() => void next()}>Next Step</Button>
+                  <Button variant="primary" onClick={() => void next()}>Next step</Button>
                 ) : (
                   <Button
                     variant="primary"
@@ -263,7 +263,7 @@ function WhitelabelWizardPageContent() {
                     icon={<IconCircleCheck size={16} stroke={strokeFor(16)} />}
                     onClick={() => void handleSubmit()}
                   >
-                    Create Whitelabel
+                    Create whitelabel
                   </Button>
                 )}
               </FormActions>
@@ -290,7 +290,7 @@ function WhitelabelWizardPageContent() {
                   >
                     Generate categories
                   </Button>
-                  <Button onClick={() => navigate(WHITELABELS_PATH)}>Go to Whitelabels</Button>
+                  <Button onClick={() => navigate(WHITELABELS_PATH)}>Go to whitelabels</Button>
                 </div>
               )}
             />

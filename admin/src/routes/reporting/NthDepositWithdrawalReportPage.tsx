@@ -252,9 +252,9 @@ function NthDepositWithdrawalReportPageContent() {
       <div className={styles.content}>
         <StatStrip label="Deposit and withdrawal figures">
           <Stat variant="bare" label="Players" value={total.toLocaleString()} note={`${tableData.length} on this page`} />
-          <Stat variant="bare" label="Total Deposits" value={formatAmount(convertFromWhitelabelCurrency(totals.totalDeposit))} />
-          <Stat variant="bare" label="Total Withdrawals" value={formatAmount(convertFromWhitelabelCurrency(totals.totalWithdraw))} />
-          <Stat variant="bare" label="Net Flow" value={formatAmount(convertFromWhitelabelCurrency(totals.netFlow))} />
+          <Stat variant="bare" label="Total deposits" value={formatAmount(convertFromWhitelabelCurrency(totals.totalDeposit))} />
+          <Stat variant="bare" label="Total withdrawals" value={formatAmount(convertFromWhitelabelCurrency(totals.totalWithdraw))} />
+          <Stat variant="bare" label="Net flow" value={formatAmount(convertFromWhitelabelCurrency(totals.netFlow))} />
         </StatStrip>
 
         {totalsError ? (

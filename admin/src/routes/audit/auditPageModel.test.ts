@@ -19,7 +19,7 @@ test('change expansion still requires an object with keys', () => {
   assert.equal(auditHasChanges(auditFixtureEvent), true)
   assert.equal(auditHasChanges({ ...auditFixtureEvent, before: {}, after: null }), false)
 })
-test('empty-table Clear All really clears a merging store, not only pagination defaults', () => {
+test('empty-table Clear all really clears a merging store, not only pagination defaults', () => {
   const active = { page: 4, limit: 50, sort: 'actorId:asc', id: 'event', domain: ['sports'], action: ['update'], actorId: 'admin', resourceType: ['player'], resourceId: 'player', from: '2026-10-01', to: '2026-10-09', search: 'needle' }
   const merged = { ...active, ...auditResetFilters() }
   assert.equal(auditActiveFilters(merged), 0)

@@ -27,7 +27,7 @@ test('last settlement retains the Never state, posted amount and both contributi
 test('admin dashboard retains its five financial figures including last30 days and commission MTD, with no CREDIT pending', () => {
   // CREDIT left the settlement centre (spec 2026-11-02 §6): its chips move by Deposit / Withdraw on the Chips pages.
   render(<MemoryRouter><SettlementDashboardTab isAgent={false} dashboard={{ pendingSharingSettlements: 10, pendingCommissionPayouts: 30, totalSettledThisMonth: 40, totalSettledLast30Days: 50, totalCommissionPaidThisMonth: 60 }} /></MemoryRouter>);
-  for (const value of [20, 60, 80, 100, 120]) assert.ok(screen.getByText(`₹${value.toFixed(2)}`)); for (const name of ['Pending Sharing', 'Pending Commission', 'Total Settled (This Month)', 'Total Settled (Last 30 Days)', 'Commission Paid (MTD)']) assert.ok(screen.getByText(name));
+  for (const value of [20, 60, 80, 100, 120]) assert.ok(screen.getByText(`₹${value.toFixed(2)}`)); for (const name of ['Pending sharing', 'Pending commission', 'Total settled (this month)', 'Total settled (last 30 days)', 'Commission paid (MTD)']) assert.ok(screen.getByText(name));
   assert.equal(screen.queryByText('Pending Credit'), null);
 });
 test('admin dashboard shows the net sharing pending as a size with its direction, and to pay / to collect separately', () => {
@@ -43,7 +43,7 @@ test('agent dashboard shows pending as a size with who pays, signed P&L, share r
   view.rerender(<MemoryRouter><SettlementDashboardTab isAgent agentSchemeType="SHARING" /></MemoryRouter>); assert.ok(screen.getByText('No settlement summary available'));
 });
 test('dashboard error/loading/empty and Commission CTA remain real accessible states', () => {
-  const view = render(<MemoryRouter><SettlementDashboardTab isAgent={false} loading /></MemoryRouter>); assert.equal(screen.getByText('Pending Sharing').closest('[aria-busy="true"]') !== null, true); assert.equal(screen.getAllByText('Loading').length, 5); assert.equal(screen.queryByText('No settlement data available'), null); view.rerender(<MemoryRouter><SettlementDashboardTab isAgent={false} error={new Error('Read failed')} /></MemoryRouter>); assert.ok(screen.getByText('Read failed')); view.rerender(<MemoryRouter><SettlementDashboardTab isAgent={false} /></MemoryRouter>); assert.ok(screen.getByText('No settlement data available')); view.rerender(<MemoryRouter><SettlementDashboardTab isAgent agentSchemeType="COMMISSION" /></MemoryRouter>); assert.ok(screen.getByRole('button', { name: 'Go to Commission' }));
+  const view = render(<MemoryRouter><SettlementDashboardTab isAgent={false} loading /></MemoryRouter>); assert.equal(screen.getByText('Pending sharing').closest('[aria-busy="true"]') !== null, true); assert.equal(screen.getAllByText('Loading').length, 5); assert.equal(screen.queryByText('No settlement data available'), null); view.rerender(<MemoryRouter><SettlementDashboardTab isAgent={false} error={new Error('Read failed')} /></MemoryRouter>); assert.ok(screen.getByText('Read failed')); view.rerender(<MemoryRouter><SettlementDashboardTab isAgent={false} /></MemoryRouter>); assert.ok(screen.getByText('No settlement data available')); view.rerender(<MemoryRouter><SettlementDashboardTab isAgent agentSchemeType="COMMISSION" /></MemoryRouter>); assert.ok(screen.getByRole('button', { name: 'Go to commission' }));
 });
 test('already-converted trend chart values format once at non-unit exchange rates, including negatives and zero', () => {
   render(<MemoryRouter><SettlementDashboardTab isAgent={false} dashboard={{ pendingSharingSettlements: 100, monthlyTrend: [{ month: 'October', totalSettled: -50, commissionPaid: 0 }] }} /></MemoryRouter>);
@@ -101,7 +101,7 @@ test('filtered activity uses the selected-period totals and leaves current pendi
     totalSettledThisMonth: 9999, totalSettledLast30Days: 8888, totalCommissionPaidThisMonth: 7777,
   }} /></MemoryRouter>);
   for (const value of [22, 66, 88, 110, 132]) assert.ok(screen.getByText(`₹${value.toFixed(2)}`));
-  for (const label of ['Paid to Agents', 'Collected from Agents', 'Commission Paid']) assert.ok(screen.getByText(label));
+  for (const label of ['Paid to agents', 'Collected from agents', 'Commission paid']) assert.ok(screen.getByText(label));
   assert.equal(screen.getAllByText('01 Sep 2026 – 30 Sep 2026').length, 3);
   assert.equal(screen.queryByText('₹19998.00'), null);
   assert.ok(screen.getByText('All unpaid weeks'));

@@ -293,7 +293,7 @@ export function drawerHint(mode: DrawerMode): string {
 }
 
 export function submitLabel(mode: DrawerMode): string {
-  return mode === 'create' ? 'Add Provider' : 'Save Changes'
+  return mode === 'create' ? 'Add provider' : 'Save changes'
 }
 
 export function metaPlaceholder(field: MetaField): string {

@@ -390,7 +390,7 @@ function AgentOverviewReportContent() {
                   <StatStrip label="Agent overview totals">
                     <Stat
                       variant="bare"
-                      label="Total Turnover"
+                      label="Total turnover"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.totalTurnover || 0))}
                       note={agentOverviewPeriodNote(period)}
                       loading={kpisPending}
@@ -404,7 +404,7 @@ function AgentOverviewReportContent() {
                     />
                     <Stat
                       variant="bare"
-                      label="Commission Earned"
+                      label="Commission earned"
                       value={
                         <Tooltip content="All commissions">
                           <span className={styles.figureHint} tabIndex={0}>{formatAmount(convertFromWhitelabelCurrency(kpis?.commissionEarned || 0))}</span>
@@ -414,7 +414,7 @@ function AgentOverviewReportContent() {
                     />
                     <Stat
                       variant="bare"
-                      label="Share Earned"
+                      label="Share earned"
                       value={
                         <Tooltip content="All shares">
                           <span className={styles.figureHint} tabIndex={0}>{formatAmount(convertFromWhitelabelCurrency(kpis?.shareEarned || 0))}</span>

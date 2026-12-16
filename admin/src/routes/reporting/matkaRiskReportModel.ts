@@ -385,7 +385,7 @@ export function matkaKpiTiles(kpis: MatkaKpis, money: (value: number) => string)
     },
     {
       key: 'stakes',
-      label: 'Total Stakes',
+      label: 'Total stakes',
       value: money(kpis.totalStakes || 0),
       note: `Payouts: ${money(kpis.totalPayouts || 0)}`,
       hue: 'grn',
@@ -393,7 +393,7 @@ export function matkaKpiTiles(kpis: MatkaKpis, money: (value: number) => string)
     },
     {
       key: 'bets',
-      label: 'Total Bets',
+      label: 'Total bets',
       value: (kpis.betCount || 0).toLocaleString(),
       note: playerCount > 0 ? `Avg: ${((kpis.betCount || 0) / playerCount).toFixed(1)}/player` : '—',
       hue: 'ind',
@@ -401,7 +401,7 @@ export function matkaKpiTiles(kpis: MatkaKpis, money: (value: number) => string)
     },
     {
       key: 'players',
-      label: 'Active Players',
+      label: 'Active players',
       value: kpis.activePlayerCount || 0,
       note: `${kpis.playerCount || 0} total`,
       hue: 'red',

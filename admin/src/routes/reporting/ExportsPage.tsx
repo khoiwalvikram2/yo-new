@@ -77,7 +77,7 @@ const NO_ROLES: readonly string[] = []
 
 /** The two tabs, segmented and without icons; History carries the jobs' count (the page grammar puts it there). */
 const tabItems = (historyTotal: number | undefined): readonly TabItem<ExportsTab>[] => [
-  { value: 'create', label: 'Create Export' },
+  { value: 'create', label: 'Create export' },
   { value: 'history', label: 'History', count: historyTotal },
 ]
 
@@ -94,7 +94,7 @@ function ExportCenterWhitelabelGuard({ children }: { children: ReactNode }) {
         title="Export Center is only available in Whitelabel view"
         action={(
           <Link to="/" className={buttonClassName({ variant: 'primary', size: 'sm' })}>
-            Go to Dashboard
+            Go to dashboard
           </Link>
         )}
       >
@@ -357,10 +357,10 @@ function ExportsPageContent() {
 
       <div className={styles.content}>
         <StatStrip label="Export totals">
-          <Stat variant="bare" label="Total Exports" value={analytics.total} note={`${analytics.completed} completed`} />
-          <Stat variant="bare" label="Success Rate" value={`${analytics.successRate}%`} note={`${analytics.failed} failed`} />
-          <Stat variant="bare" label="In Progress" value={analytics.pending} note="Pending / processing" />
-          <Stat variant="bare" label="Avg. Time" value={`${analytics.avgProcessingTime}min`} note="All time" />
+          <Stat variant="bare" label="Total exports" value={analytics.total} note={`${analytics.completed} completed`} />
+          <Stat variant="bare" label="Success rate" value={`${analytics.successRate}%`} note={`${analytics.failed} failed`} />
+          <Stat variant="bare" label="In progress" value={analytics.pending} note="Pending / processing" />
+          <Stat variant="bare" label="Avg. time" value={`${analytics.avgProcessingTime}min`} note="All time" />
         </StatStrip>
 
         {/* Segmented Tabs */}

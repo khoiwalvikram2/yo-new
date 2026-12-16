@@ -58,13 +58,13 @@ export function AuditTable({ data, loading, error, filters, onFiltersChange, set
     // The resource opens from the row menu (View Resource); its id filters the trail.
     if (key === 'resource') return <div className={styles.cell}><span className={styles.strong}>{row.resourceType}</span><Button size="xs" variant="link" onClick={() => onFiltersChange({ resourceId: row.resourceId, page: 1 })}><code className={styles.code}>{row.resourceId}</code></Button></div>
     return <Menu trigger={<Button size="xs" aria-label={`Actions for ${row.id}`} icon={<IconDots size={16} />} />}>
-      <MenuItem onSelect={() => setSelected(row)}>View Details</MenuItem>
-      <MenuItem onSelect={() => copy(row.id, 'Event ID copied!')}>Copy Event ID</MenuItem>
+      <MenuItem onSelect={() => setSelected(row)}>View details</MenuItem>
+      <MenuItem onSelect={() => copy(row.id, 'Event ID copied!')}>Copy event ID</MenuItem>
       <MenuItem onSelect={() => copy(JSON.stringify(row, null, 2), 'JSON copied!')}>Copy JSON</MenuItem>
-      <MenuItem onSelect={() => onFiltersChange({ actorId: row.actorId, page: 1 })}>Filter by Actor</MenuItem>
-      <MenuItem onSelect={() => onFiltersChange({ resourceId: row.resourceId, page: 1 })}>Filter by Resource</MenuItem>
-      {actorNav?.available && <MenuItem onSelect={() => navigate(actorNav.path)}>View Actor Profile</MenuItem>}
-      {resourceNav.available && <MenuItem onSelect={() => navigate(resourceNav.path)}>View Resource</MenuItem>}
+      <MenuItem onSelect={() => onFiltersChange({ actorId: row.actorId, page: 1 })}>Filter by actor</MenuItem>
+      <MenuItem onSelect={() => onFiltersChange({ resourceId: row.resourceId, page: 1 })}>Filter by resource</MenuItem>
+      {actorNav?.available && <MenuItem onSelect={() => navigate(actorNav.path)}>View actor profile</MenuItem>}
+      {resourceNav.available && <MenuItem onSelect={() => navigate(resourceNav.path)}>View resource</MenuItem>}
     </Menu>
   }
   if (loading && !data) return <LoadingState label="Loading audit events" />
@@ -81,7 +81,7 @@ export function AuditTable({ data, loading, error, filters, onFiltersChange, set
       }}>{columns.map((key) => <TD key={key}>{cell(key, row)}</TD>)}</TR>
         {expanded.has(row.id) && <TR><TD colSpan={Math.max(1, columns.length)}><AuditExpandableRow record={row} onCopy={copy} /></TD></TR>}
       </Fragment>)}
-      {!events.length && <TR><TD colSpan={Math.max(1, columns.length)}><EmptyState title={auditActiveFilters(filters) ? 'No events match your filters' : 'No audit events found'} action={auditActiveFilters(filters) ? <Button variant="primary" onClick={() => onFiltersChange(auditResetFilters())}>Clear All Filters</Button> : undefined} /></TD></TR>}
+      {!events.length && <TR><TD colSpan={Math.max(1, columns.length)}><EmptyState title={auditActiveFilters(filters) ? 'No events match your filters' : 'No audit events found'} action={auditActiveFilters(filters) ? <Button variant="primary" onClick={() => onFiltersChange(auditResetFilters())}>Clear all filters</Button> : undefined} /></TD></TR>}
       </TBody>
     </Table>
     <Pagination loading={Boolean(loading)} current={data?.page ?? 1} pageSize={data?.pageSize ?? 100} total={total} itemName="events" pageSizeOptions={[25, 50, 100, 200]} formatSummary={() => `${total.toLocaleString()} events`} onChange={(page) => onFiltersChange({ page, limit: data?.pageSize ?? 100 })} onPageSizeChange={(limit) => onFiltersChange({ page: 1, limit })} />

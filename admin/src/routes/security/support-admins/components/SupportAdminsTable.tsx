@@ -221,10 +221,10 @@ function RowActions({ admin, actions }: { admin: AdminUser; actions: SupportAdmi
       >
         {/* Manage Roles first: it was the row's own gear button. */}
         <MenuItem icon={icon(IconSettings)} onSelect={() => actions.onManageRoles(admin)}>
-          Manage Roles
+          Manage roles
         </MenuItem>
         <MenuItem icon={icon(IconHistory)} onSelect={() => actions.onOpenAudit(admin)}>
-          View All Activity
+          View all activity
         </MenuItem>
         <MenuSeparator />
         {active ? (
@@ -237,14 +237,14 @@ function RowActions({ admin, actions }: { admin: AdminUser; actions: SupportAdmi
           </MenuItem>
         )}
         <MenuItem icon={icon(IconLogout)} onSelect={() => actions.onForceLogout(admin)}>
-          Force Logout
+          Force logout
         </MenuItem>
         <MenuItem icon={icon(IconKey)} onSelect={() => actions.onResetPassword(admin)}>
-          Reset Password
+          Reset password
         </MenuItem>
         <MenuSeparator />
         <MenuItem icon={icon(IconShieldLock)} onSelect={() => actions.onOpenSecurity(admin)}>
-          IP Allowlist
+          IP allowlist
         </MenuItem>
         <MenuSeparator />
         <MenuItem icon={icon(IconTrash)} tone="danger" onSelect={() => actions.onDelete(admin)}>

@@ -268,7 +268,7 @@ function renderPage() {
 
 async function loaded() {
   await screen.findByText('Monthly Players Report')
-  await waitFor(() => assert.equal(within(statsGroup()).getByText('Total Exports').nextSibling?.textContent, '4'))
+  await waitFor(() => assert.equal(within(statsGroup()).getByText('Total exports').nextSibling?.textContent, '4'))
 }
 
 const statsGroup = () => screen.getByRole('group', { name: 'Export totals' })
@@ -323,7 +323,7 @@ describe('guards', () => {
     renderPage()
     screen.getByText('Export Center is only available in Whitelabel view')
     screen.getByText('Switch to a whitelabel context to create and download exports.')
-    assert.equal(screen.getByRole('link', { name: 'Go to Dashboard' }).getAttribute('href'), '/')
+    assert.equal(screen.getByRole('link', { name: 'Go to dashboard' }).getAttribute('href'), '/')
     assert.ok(screen.queryByRole('heading', { level: 1 }) === null)
     assert.equal(apollo.queries.length, 0)
   })
@@ -340,10 +340,10 @@ describe('page frame and data', () => {
     assert.equal(statsGroup().querySelectorAll('svg').length, 0, 'the strip has no icons')
     const stats = within(statsGroup())
     for (const [label, value, note] of [
-      ['Total Exports', '4', '1 completed'],
-      ['Success Rate', '25.0%', '1 failed'],
-      ['In Progress', '2', 'Pending / processing'],
-      ['Avg. Time', '3.0min', 'All time'],
+      ['Total exports', '4', '1 completed'],
+      ['Success rate', '25.0%', '1 failed'],
+      ['In progress', '2', 'Pending / processing'],
+      ['Avg. time', '3.0min', 'All time'],
     ]) {
       stats.getByText(label)
       stats.getByText(value)
@@ -372,7 +372,7 @@ describe('page frame and data', () => {
     assert.equal(tablist.querySelectorAll('svg').length, 0, 'segmented tabs carry no icons')
     // The page grammar: the history's count is on its tab (exportJobsPage.total), not a card sub line.
     within(tablist).getByRole('tab', { name: 'History, 4' })
-    const create0 = within(tablist).getByRole('tab', { name: 'Create Export' })
+    const create0 = within(tablist).getByRole('tab', { name: 'Create export' })
     assert.equal(create0.getAttribute('aria-selected'), 'true')
     assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'), create0.id)
   })
@@ -390,7 +390,7 @@ describe('page frame and data', () => {
   })
 })
 
-describe('Create Export', () => {
+describe('Create export', () => {
   test('an admin is not offered a type the server would refuse it (F-REP-10)', async () => {
     // A Whitelabel Admin's grants: reporting and users, but no audit export.
     auth.roles = ['Whitelabel Admin']
@@ -480,7 +480,7 @@ describe('Create Export', () => {
     await waitFor(() => assert.ok(sent('ExportJobs').some((operation) => Object.keys(operation.variables).length === 0)))
 
     // back on Create, the type filters were reset
-    fireEvent.click(screen.getByRole('tab', { name: 'Create Export' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Create export' }))
     const again = screen.getByRole('heading', { level: 3, name: 'Players Data' }).closest('li') as HTMLElement
     assert.equal((within(again).getByRole('combobox', { name: 'Player Status' }) as HTMLSelectElement).value, '')
   })
@@ -525,7 +525,7 @@ describe('Create Export', () => {
       tone: 'error',
       duration: 5000,
     })
-    assert.equal(screen.getByRole('tab', { name: 'Create Export' }).getAttribute('aria-selected'), 'true')
+    assert.equal(screen.getByRole('tab', { name: 'Create export' }).getAttribute('aria-selected'), 'true')
   })
 
   test("an agent sees its scheme's and domains' types and its exports carry the agent and tenant", async () => {
@@ -713,12 +713,12 @@ describe('History', () => {
     screen.getByText('1-4 of 4 exports')
   })
 
-  test('Refresh Now refetches the jobs; the card has no second Refresh (the toolbar menu has it)', async () => {
+  test('Refresh now refetches the jobs; the card has no second Refresh (the toolbar menu has it)', async () => {
     renderPage()
     await loaded()
     await openHistory()
     const before = sent('ExportJobs').length
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh Now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }))
     await waitFor(() => assert.ok(sent('ExportJobs').length > before))
     assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
   })
@@ -809,7 +809,7 @@ describe('History', () => {
     const empty = renderPage()
     await screen.findByText('Monthly Players Report')
     await openHistory()
-    await screen.findByText('No exports yet. Create your first export from the Create Export tab.')
+    await screen.findByText('No exports yet. Create your first export from the Create export tab.')
     assert.ok(screen.queryByText(/of 0 exports/) === null)
     assert.ok(screen.queryByText(/currently in progress/) === null)
     empty.unmount()

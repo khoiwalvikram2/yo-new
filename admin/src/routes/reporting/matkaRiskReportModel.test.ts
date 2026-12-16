@@ -331,9 +331,9 @@ describe('matkaRiskReportModel', () => {
       tiles.map(({ label, value, note, hue, icon }) => ({ label, value, note, hue, icon })),
       [
         { label: 'Total GGR', value: '₹271600.00', note: 'Hold: 14.57%', hue: 'blu', icon: 'chart' },
-        { label: 'Total Stakes', value: '₹1864200.00', note: 'Payouts: ₹1592600.00', hue: 'grn', icon: 'cash' },
-        { label: 'Total Bets', value: (88420).toLocaleString(), note: 'Avg: 22.1/player', hue: 'ind', icon: 'bars' },
-        { label: 'Active Players', value: 1250, note: '4000 total', hue: 'red', icon: 'users' },
+        { label: 'Total stakes', value: '₹1864200.00', note: 'Payouts: ₹1592600.00', hue: 'grn', icon: 'cash' },
+        { label: 'Total bets', value: (88420).toLocaleString(), note: 'Avg: 22.1/player', hue: 'ind', icon: 'bars' },
+        { label: 'Active players', value: 1250, note: '4000 total', hue: 'red', icon: 'users' },
       ],
     )
     const empty = matkaKpiTiles({ grossGamingRevenue: null, playerCount: 0 }, money)

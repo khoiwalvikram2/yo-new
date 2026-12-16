@@ -57,7 +57,7 @@ describe('commission cycles', () => {
     assert.equal(readinessReasonText('SOMETHING_NEW'), 'SOMETHING_NEW')
   })
 })
-describe('commission segments (Receivable / Payable / My Share)', () => {
+describe('commission segments (Receivable / Payable / My share)', () => {
   const own = { sportsGGR: 1000, casinoGGR: 200, matkaGGR: -50, directSportsGGR: 100, directCasinoGGR: 50, directMatkaGGR: -10,
     sportsCommissionRate: 0.1, casinoCommissionRate: 0.05, matkaCommissionRate: 0.2, sportsCommission: 10, casinoCommission: 20, matkaCommission: -5,
     grossEffectiveSportsCommission: 30, grossEffectiveCasinoCommission: 15, grossEffectiveMatkaCommission: -5, grossEffectiveCalculatedTotal: 41,
@@ -66,15 +66,15 @@ describe('commission segments (Receivable / Payable / My Share)', () => {
     { sportsGGR: 200, casinoGGR: -100, matkaGGR: 0, sportsCommission: 18, casinoCommission: -5, matkaCommission: 0, effectiveSportsCommission: 20, effectiveCasinoCommission: -5, effectiveMatkaCommission: 0, effectiveCalculatedTotal: 15 },
     { sportsGGR: 50, casinoGGR: 0, matkaGGR: 0, sportsCommission: 5, casinoCommission: 0, matkaCommission: 0, effectiveSportsCommission: 0, effectiveCasinoCommission: 0, effectiveMatkaCommission: 0, effectiveCalculatedTotal: 0 },
   ]
-  test('Receivable is the backend gross after tally (not GGR x rate), Payable sums the children\'s effective (their gross), My Share is the backend net', () => {
+  test('Receivable is the backend gross after tally (not GGR x rate), Payable sums the children\'s effective (their gross), My share is the backend net', () => {
     const { receivable, payable, myShare } = commissionSegments(own, children)
-    // The backend totals win over the domain sums (Receivable 41 vs 40, My Share 26 vs 25).
+    // The backend totals win over the domain sums (Receivable 41 vs 40, My share 26 vs 25).
     assert.deepEqual(receivable, { sports: { ggr: 1000, commission: 30 }, casino: { ggr: 200, commission: 15 }, matka: { ggr: -50, commission: -5 }, totalGgr: 1150, totalCommission: 41 })
     assert.deepEqual(payable, { sports: { ggr: 250, commission: 20 }, casino: { ggr: -100, commission: -5 }, matka: { ggr: 0, commission: 0 }, totalGgr: 150, totalCommission: 15 })
-    // My Share's GGR is the agent's direct players' only.
+    // My share's GGR is the agent's direct players' only.
     assert.deepEqual(myShare, { sports: { ggr: 100, commission: 10 }, casino: { ggr: 50, commission: 20 }, matka: { ggr: -10, commission: -5 }, totalGgr: 140, totalCommission: 26 })
   })
-  test('without the net fields My Share is Receivable − Payable; the payable total is the domain sum unless every child has its total', () => {
+  test('without the net fields My share is Receivable − Payable; the payable total is the domain sum unless every child has its total', () => {
     const noNet = { ...own, netEffectiveSportsCommission: null, netEffectiveCasinoCommission: undefined, netEffectiveMatkaCommission: null, netEffectiveCalculatedTotal: null }
     const partial = [children[0], { ...children[1], effectiveSportsCommission: 2, effectiveCalculatedTotal: null }]
     const { payable, myShare } = commissionSegments(noNet, partial)

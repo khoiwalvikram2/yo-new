@@ -33,10 +33,10 @@ export function AuditStatsCards({ data, loading, error, activeFilterCount = 0 }:
     {activeFilterCount > 0 && <p className={styles.secondary}>Statistics reflect current filters ({activeFilterCount} active).</p>}
     {error && data && <Notice tone="warn">Statistics could not refresh: {error.message ?? 'Unknown error'}. Showing the last available figures.</Notice>}
     <StatStrip label="Audit figures">
-      <Stat variant="bare" label="Total Events" value={stats.total.toLocaleString()} loading={pending} />
-      <Stat variant="bare" label="Events Today" value={stats.today.toLocaleString()} loading={pending} />
-      <Stat variant="bare" label="Active Actors" value={stats.uniqueActors.toLocaleString()} loading={pending} />
-      <Stat variant="bare" label="Recent Events" value={stats.recentEvents.length} loading={pending} />
+      <Stat variant="bare" label="Total events" value={stats.total.toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Events today" value={stats.today.toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Active actors" value={stats.uniqueActors.toLocaleString()} loading={pending} />
+      <Stat variant="bare" label="Recent events" value={stats.recentEvents.length} loading={pending} />
     </StatStrip>
     {/* The table reads first: the four charts wait under Insights, closed until asked for. */}
     <Disclosure title="Insights" summary="Events by domain, action and hour, and the timeline">

@@ -234,7 +234,7 @@ export function ExportsHistoryPanel({
               tone="info"
               action={(
                 <Button size="sm" onClick={onRefresh}>
-                  Refresh Now
+                  Refresh now
                 </Button>
               )}
             >
@@ -253,7 +253,7 @@ export function ExportsHistoryPanel({
           state={loading ? 'loading' : failed ? 'error' : 'ready'}
           error="Export history could not be loaded."
           onRetry={onRefresh}
-          empty={<EmptyState inset="none" title="No exports yet. Create your first export from the Create Export tab." />}
+          empty={<EmptyState inset="none" title="No exports yet. Create your first export from the Create export tab." />}
           expandable={{
             expanded,
             onToggle: toggle,

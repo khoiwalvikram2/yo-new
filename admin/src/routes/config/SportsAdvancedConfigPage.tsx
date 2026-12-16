@@ -358,7 +358,7 @@ function SettingsForm({ initialValues, saving, onSave, onReset }: SettingsFormPr
           icon={<IconDeviceFloppy size={16} stroke={strokeFor(16)} />}
           loading={saving || form.submitting}
         >
-          Save Settings
+          Save settings
         </Button>
       </FormActions>
     </Form>

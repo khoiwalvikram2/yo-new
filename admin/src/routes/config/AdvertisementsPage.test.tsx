@@ -132,7 +132,7 @@ describe('advertisement management workflows', () => {
   })
 
   test('create uploads a compressed string, retains defaults and sends exact nullable input', async () => {
-    page(); fireEvent.click(screen.getByRole('button', { name: 'Create Advertisement' }))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'Create advertisement' }))
     const drawer = screen.getByRole('dialog', { name: 'Create Advertisement' })
     fireEvent.change(within(drawer).getByRole('textbox', { name: 'Title' }), { target: { value: 'Deposit offer' } })
     fireEvent.change(within(drawer).getByLabelText('Upload Image'), { target: { files: [new File(['image'], 'banner.png', { type: 'image/png' })] } })
@@ -176,7 +176,7 @@ describe('advertisement management workflows', () => {
   })
 
   test('required image/title validation blocks mutations and invalid file types never compress', async () => {
-    page(); fireEvent.click(screen.getByRole('button', { name: 'Create Advertisement' }))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'Create advertisement' }))
     const drawer = screen.getByRole('dialog', { name: 'Create Advertisement' })
     fireEvent.click(within(drawer).getByRole('button', { name: 'Create' }))
     await waitFor(() => assert.ok(screen.getByText('Please enter title')))

@@ -72,16 +72,16 @@ test('a live event refetches both lists and duplicate delivery is ignored', asyn
 })
 test('expansion, drawer diff/raw/related/notes and explicit event navigation remain available', async () => {
   page(); const table = await screen.findByRole('table', { name: 'Audit events' }); fireEvent.click(within(table).getByRole('button', { name: 'Expand event-1' })); screen.getByRole('button', { name: 'Copy before state' }); screen.getByRole('button', { name: 'Copy after state' })
-  fireEvent.click(within(table).getByRole('button', { name: 'Actions for event-1' })); fireEvent.click(await screen.findByRole('menuitem', { name: 'View Details' })); const drawer = await screen.findByRole('dialog', { name: 'Audit Event Details' }); within(drawer).getByText('0 added, 0 removed, 2 modified')
+  fireEvent.click(within(table).getByRole('button', { name: 'Actions for event-1' })); fireEvent.click(await screen.findByRole('menuitem', { name: 'View details' })); const drawer = await screen.findByRole('dialog', { name: 'Audit Event Details' }); within(drawer).getByText('0 added, 0 removed, 2 modified')
   fireEvent.click(within(drawer).getByRole('tab', { name: 'Before' })); within(drawer).getByRole('button', { name: 'Copy' }); within(drawer).getByText(/"limit": 100/)
-  fireEvent.click(within(drawer).getByRole('tab', { name: /Related by Resource/ })); await within(drawer).findByRole('button', { name: 'View' }); assert.ok(calls.some((call) => JSON.stringify(call.variables.filters) === JSON.stringify({ resourceId: 'player-1', limit: 10 })))
-  fireEvent.click(within(drawer).getByRole('tab', { name: /Related by Actor/ })); await within(drawer).findByRole('button', { name: 'View' }); assert.ok(calls.some((call) => JSON.stringify(call.variables.filters) === JSON.stringify({ actorId: 'admin-1', limit: 10 })))
+  fireEvent.click(within(drawer).getByRole('tab', { name: /Related by resource/ })); await within(drawer).findByRole('button', { name: 'View' }); assert.ok(calls.some((call) => JSON.stringify(call.variables.filters) === JSON.stringify({ resourceId: 'player-1', limit: 10 })))
+  fireEvent.click(within(drawer).getByRole('tab', { name: /Related by actor/ })); await within(drawer).findByRole('button', { name: 'View' }); assert.ok(calls.some((call) => JSON.stringify(call.variables.filters) === JSON.stringify({ actorId: 'admin-1', limit: 10 })))
   fireEvent.click(within(drawer).getByRole('tab', { name: 'Notes' })); await within(drawer).findByText('No annotations yet'); assert.ok(calls.some((call) => call.name === 'AuditAnnotations' && call.variables.auditEventId === 'event-1'))
-  fireEvent.click(within(drawer).getByRole('tab', { name: 'Raw JSON' })); within(drawer).getByRole('button', { name: 'Copy All' }); fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' })); await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+  fireEvent.click(within(drawer).getByRole('tab', { name: 'Raw JSON' })); within(drawer).getByRole('button', { name: 'Copy all' }); fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' })); await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
   fireEvent.click(within(table).getByRole('button', { name: 'Open audit event event-1' })); await screen.findByText('Destination page'); assert.ok(screen.getByLabelText('Current route').textContent?.startsWith('/audit/events/event-1'))
 })
 test('export jobs use the exact current filters and a refused create retains the selected format', async () => {
-  page('/audit/events?domain=players'); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export Jobs'); const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' }); await within(jobs).findByRole('button', { name: 'Download' })
+  page('/audit/events?domain=players'); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export jobs'); const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' }); await within(jobs).findByRole('button', { name: 'Download' })
   fireEvent.click(within(jobs).getByRole('button', { name: 'New export job' })); const create = await screen.findByRole('dialog', { name: 'Create export job' }); fireEvent.click(within(create).getByRole('button', { name: 'Create job' })); within(create).getByText('Please select a format'); assert.equal(calls.some((call) => call.name === 'CreateAuditExportJob'), false)
   options.refuseJob = true; fireEvent.change(within(create).getByRole('combobox', { name: 'Format' }), { target: { value: 'JSON' } }); await act(async () => { fireEvent.click(within(create).getByRole('button', { name: 'Create job' })) }); await waitFor(() => assert.equal(feedback.error.mock.calls.length, 1)); assert.ok(create.textContent?.includes('Export queue unavailable')); assert.equal((within(create).getByRole('combobox', { name: 'Format' }) as HTMLSelectElement).value, 'JSON')
   options.refuseJob = false; await act(async () => { fireEvent.click(within(create).getByRole('button', { name: 'Create job' })) }); await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Create export job' }), null))
@@ -91,7 +91,7 @@ test('Download asks auditExportJobDownload for the file and saves its data URI a
   const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
   const saved: string[] = []
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) { saved.push(this.download) })
-  page(); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export Jobs')
+  page(); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export jobs')
   const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' })
   await act(async () => { fireEvent.click(await within(jobs).findByRole('button', { name: 'Download' })) })
   await waitFor(() => assert.equal(feedback.success.mock.calls.length, 1))
@@ -104,7 +104,7 @@ test('Download asks auditExportJobDownload for the file and saves its data URI a
 })
 test("a refused audit download shows the server's words and saves nothing", async () => {
   downloadAnswer = { data: { auditExportJobDownload: null }, errors: [{ message: 'This export was made before files moved into the database; run it again' }] as never }
-  page(); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export Jobs')
+  page(); await screen.findByRole('table', { name: 'Audit events' }); await fromMenu('Export jobs')
   const jobs = await screen.findByRole('dialog', { name: 'Export Jobs' })
   await act(async () => { fireEvent.click(await within(jobs).findByRole('button', { name: 'Download' })) })
   await waitFor(() => assert.equal(feedback.error.mock.calls.length, 1))

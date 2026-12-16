@@ -147,7 +147,7 @@ function AdvertisementsPageContent() {
     <Page maxWidth="wide">
       {/* The count is the toolbar's second line; Create is the one ink button, Export and Refresh the page's menu. */}
       <PageHeader title="Advertisements" sub={eyebrow ? `${eyebrow} · ${countText}` : countText}
-        actions={<Button ref={createRef} variant="primary" icon={<IconPlus size={16} />} onClick={() => openEditor(null)}>Create Advertisement</Button>}
+        actions={<Button ref={createRef} variant="primary" icon={<IconPlus size={16} />} onClick={() => openEditor(null)}>Create advertisement</Button>}
         menu={<>
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={() => void refetch()}>Refresh</MenuItem>
           <MenuSeparator />

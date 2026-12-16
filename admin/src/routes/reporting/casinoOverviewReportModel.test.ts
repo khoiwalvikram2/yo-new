@@ -321,9 +321,9 @@ describe('KPIs and trends', () => {
     )
     assert.deepEqual(tiles, [
       { key: 'ggr', label: 'Total GGR', value: '₹200.00', note: 'Hold: 5.32%' },
-      { key: 'stakes', label: 'Total Stakes', value: '₹2000.00', note: 'Payouts: ₹1800.00' },
-      { key: 'bets', label: 'Total Bets', value: (12345).toLocaleString(), note: 'Avg: 308.6/player' },
-      { key: 'players', label: 'Active Players', value: '12345', note: '40 total' },
+      { key: 'stakes', label: 'Total stakes', value: '₹2000.00', note: 'Payouts: ₹1800.00' },
+      { key: 'bets', label: 'Total bets', value: (12345).toLocaleString(), note: 'Avg: 308.6/player' },
+      { key: 'players', label: 'Active players', value: '12345', note: '40 total' },
     ])
   })
 

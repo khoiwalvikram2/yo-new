@@ -65,7 +65,7 @@ describe('Agent Create/Edit, one page', () => {
     page()
     assert.ok(screen.getByRole('heading', { name: 'Agent Details' })); assert.ok(screen.getByRole('heading', { name: 'Scheme Configuration' }))
     assert.ok(screen.getByRole('button', { name: 'Create Agent' })); assert.ok(screen.getByRole('button', { name: 'Cancel' }))
-    for (const name of ['Next Step', 'Previous']) assert.ok(screen.queryByRole('button', { name }) === null, name)
+    for (const name of ['Next step', 'Previous']) assert.ok(screen.queryByRole('button', { name }) === null, name)
     assert.ok(screen.queryByRole('list', { name: 'Agent setup steps' }) === null, 'no steps')
     assert.ok(screen.queryByText(/^Step \d of \d$/) === null, 'no step counter')
     assert.ok(screen.queryByRole('heading', { name: 'Review Agent Details' }) === null)
@@ -284,7 +284,7 @@ describe('Agent Create/Edit, one page', () => {
   test('edit is one page too: it seeds percentage units and sends existing supported settings only', async () => {
     page(true); await screen.findByLabelText('Username', { exact: false })
     assert.ok(screen.getByRole('heading', { name: 'Agent Details' })); assert.ok(screen.getByRole('heading', { name: 'Scheme Configuration' }))
-    for (const name of ['Next Step', 'Previous']) assert.ok(screen.queryByRole('button', { name }) === null, name)
+    for (const name of ['Next step', 'Previous']) assert.ok(screen.queryByRole('button', { name }) === null, name)
     assert.equal(username().disabled, true); assert.equal(username().value, 'existing_agent', 'an older name with an underscore is shown as it is')
     assert.ok(screen.queryByLabelText(/^Password/) === null); assert.ok(screen.queryByLabelText(/Phone/) === null)
     // The account status is set on this page only.
@@ -316,7 +316,7 @@ describe('Agent Create/Edit, one page', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Cross-Domain Tally' }))
     create(); await screen.findByText('Select at least one domain to tally, or turn the tally off')
     assert.equal(calls.some((call) => call.name === 'CreateAgent'), false)
-    fireEvent.click(screen.getByRole('button', { name: 'Select All' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
     create(); await screen.findByText('Agent list')
     const input = inputOf('CreateAgent')
     assert.equal(input.tallyEnabled, true); assert.deepEqual(input.tallyDomains, ['sports'])

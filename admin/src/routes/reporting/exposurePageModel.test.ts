@@ -50,7 +50,7 @@ describe('exposure date ranges', () => {
     assert.deepStrictEqual(PAGE_SIZE_OPTIONS, [10, 20, 50, 100])
   })
 
-  test('resolves All Time, Today, Yesterday and the 30-prior-day Custom seed in IST', () => {
+  test('resolves All time, Today, Yesterday and the 30-prior-day Custom seed in IST', () => {
     assert.deepStrictEqual(getExposureDateRange('allTime', '2026-01-03'), {
       dateFrom: '2000-01-01',
       dateTo: '2026-01-03',

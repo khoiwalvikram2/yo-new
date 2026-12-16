@@ -210,7 +210,7 @@ export default function AppConfigurationPage() {
     <div ref={containerRef} className={fullscreen ? styles.fullscreen : styles.page}>
       <Page>
         <PageHeader title="App Configuration" sub={pageEyebrow} actions={<Button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} icon={fullscreen ? <IconArrowsMinimize size={16} stroke={strokeFor(16)} /> : <IconArrowsMaximize size={16} stroke={strokeFor(16)} />} onClick={() => void toggleFullscreen()} />} />
-        {targetId && whitelabel.name && whitelabel.domain ? <Notice tone="info" title={`Managing: ${text(whitelabel.name)}`} className={styles.target} action={roleState.isSuperAdmin ? <Button onClick={() => navigate('/config/whitelabels')}>Back to Whitelabels</Button> : undefined}>{text(whitelabel.domain)}</Notice> : null}
+        {targetId && whitelabel.name && whitelabel.domain ? <Notice tone="info" title={`Managing: ${text(whitelabel.name)}`} className={styles.target} action={roleState.isSuperAdmin ? <Button onClick={() => navigate('/config/whitelabels')}>Back to whitelabels</Button> : undefined}>{text(whitelabel.domain)}</Notice> : null}
         {configError || whitelabelError ? <Notice tone="error" title="Configuration could not be loaded" action={<Button onClick={() => { void refetch(); void refetchWhitelabel() }}>Retry</Button>}>{configError?.message || whitelabelError?.message}</Notice> : null}
         <div className={styles.workspace}>
           <aside className={styles.menuPanel} aria-labelledby="app-config-menu-title">

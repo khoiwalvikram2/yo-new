@@ -292,9 +292,9 @@ describe('MatkaRiskReport contract', () => {
     assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
     assert.equal(figure('Total GGR'), 'Total GGR₹5,43,200.00Hold: 14.57%')
-    assert.equal(figure('Total Stakes'), 'Total Stakes₹37,28,400.00Payouts: ₹31,85,200.00')
-    assert.equal(figure('Total Bets'), `Total Bets${(88420).toLocaleString()}Avg: 22.1/player`)
-    assert.equal(figure('Active Players'), 'Active Players12504000 total')
+    assert.equal(figure('Total stakes'), 'Total stakes₹37,28,400.00Payouts: ₹31,85,200.00')
+    assert.equal(figure('Total bets'), `Total bets${(88420).toLocaleString()}Avg: 22.1/player`)
+    assert.equal(figure('Active players'), 'Active players12504000 total')
 
     assert.deepStrictEqual(headers(), ['Matka Type', 'Total Stakes', 'GGR', 'Bets', 'Markets'])
     assert.deepStrictEqual(bodyRows().map(cells), [

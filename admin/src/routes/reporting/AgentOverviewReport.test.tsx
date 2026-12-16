@@ -478,10 +478,10 @@ describe('AgentOverviewReport', () => {
     assert.equal(totals.querySelectorAll('svg').length, 0)
     for (const [label, value, note] of [
       // F-REP-09: the note is the applied period, not "All time"
-      ['Total Turnover', '₹25,00,000.00', 'Last 30 Days'],
+      ['Total turnover', '₹25,00,000.00', 'Last 30 Days'],
       ['Total GGR', '₹1,64,001.00', 'Gross gaming revenue'],
-      ['Commission Earned', '₹8,200.00', null],
-      ['Share Earned', '₹1,800.00', null],
+      ['Commission earned', '₹8,200.00', null],
+      ['Share earned', '₹1,800.00', null],
     ] as const) {
       assert.ok(within(totals).getByText(label), label)
       assert.ok(within(totals).getByText(value), value)
@@ -540,16 +540,16 @@ describe('AgentOverviewReport', () => {
     const tabs = within(tablist).getAllByRole('tab')
     // F-REP-08: the Top Events/Games placeholder (no query behind it) is gone
     assert.deepEqual(tabs.map((tab) => tab.textContent), [
-      'GGR by Domain',
-      'Player Activity',
-      'Top Players',
+      'GGR by domain',
+      'Player activity',
+      'Top players',
     ])
     assert.equal(tabs[0].getAttribute('aria-selected'), 'true')
     assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'), tabs[0].id)
 
     tabs[0].focus()
     fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
-    const activityTab = screen.getByRole('tab', { name: 'Player Activity' })
+    const activityTab = screen.getByRole('tab', { name: 'Player activity' })
     assert.equal(activityTab.getAttribute('aria-selected'), 'true')
     assert.equal(document.activeElement, activityTab)
     assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'), activityTab.id)
@@ -569,7 +569,7 @@ describe('AgentOverviewReport', () => {
     )
     assert.ok(screen.queryByRole('group', { name: 'Agent overview totals' }) === null)
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
     const players = screen.getByRole('table', { name: 'Top players' })
     assert.deepEqual(within(players).getAllByRole('columnheader').map((cell) => cell.textContent), [
       'Player',
@@ -594,8 +594,8 @@ describe('AgentOverviewReport', () => {
     assert.equal(within(lastPage[9]).getAllByRole('cell')[0].textContent, 'player49ID: p-49')
     assert.ok(screen.queryByRole('button', { name: 'Page 4' }) === null)
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'GGR by Domain' }), { key: 'End' })
-    assert.equal(screen.getByRole('tab', { name: 'Top Players' }).getAttribute('aria-selected'), 'true')
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'GGR by domain' }), { key: 'End' })
+    assert.equal(screen.getByRole('tab', { name: 'Top players' }).getAttribute('aria-selected'), 'true')
     assert.ok(screen.queryByText('Top events and games will be displayed here') === null)
   })
 
@@ -607,7 +607,7 @@ describe('AgentOverviewReport', () => {
     const group = screen.getByRole('group', { name: 'Domain' })
     const radios = within(group).getAllByRole('radio')
     assert.deepEqual(radios.map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent), [
-      'All Domains',
+      'All domains',
       'Sports',
       'Casino',
       'Matka',
@@ -633,7 +633,7 @@ describe('AgentOverviewReport', () => {
     const firstCell = (name: string) =>
       within(bodyRows(screen.getByRole('table', { name }))[0]).getAllByRole('cell')[0].textContent
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
     fireEvent.click(screen.getByRole('button', { name: 'Page 3' }))
     assert.equal(firstCell('Top players'), 'player40ID: p-40')
 
@@ -655,14 +655,14 @@ describe('AgentOverviewReport', () => {
     assert.equal(firstCell('Top players'), 'player40ID: p-40')
 
     // leaving the view and coming back; the active tab clicked again keeps it
-    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
     assert.equal(firstCell('Top players'), 'player40ID: p-40')
-    fireEvent.click(screen.getByRole('tab', { name: 'Player Activity' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Player activity' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
     assert.equal(firstCell('Top players'), 'N/AID: p-0')
 
     // the performance table, through Reset
-    fireEvent.click(screen.getByRole('tab', { name: 'GGR by Domain' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'GGR by domain' }))
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     assert.equal(firstCell('Agent performance'), 'Agent 10a1b2c3d4...')
     fireEvent.click(screen.getByRole('button', { name: 'Reset Period' }))
@@ -683,7 +683,7 @@ describe('AgentOverviewReport', () => {
     const group = screen.getByRole('group', { name: 'Domain' })
     assert.deepEqual(
       within(group).getAllByRole('radio').map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent),
-      ['All Domains', 'Casino'],
+      ['All domains', 'Casino'],
     )
     assert.deepEqual(guard.calls[0], {
       required: [{ domain: 'reporting.agent-overview', actions: ['view'] }],
@@ -797,9 +797,9 @@ describe('AgentOverviewReport', () => {
     await screen.findByText('No data available for the selected date range')
     assert.ok(screen.queryByRole('group', { name: 'Agent overview totals' }) === null)
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Player Activity' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Player activity' }))
     await screen.findByText('No activity data available for the selected date range')
-    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
     await screen.findByText('No player data available for the selected date range')
     assert.ok(screen.queryByText('Error Loading Data') === null)
   })

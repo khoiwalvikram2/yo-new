@@ -164,7 +164,7 @@ export default function RolesManagementPage() {
               icon={<IconPlus size={15} stroke={strokeFor(15)} />}
               onClick={() => navigate(ROUTES.SECURITY_ROLES_CREATE)}
             >
-              Create Role
+              Create role
             </Button>
           ) : null
         }

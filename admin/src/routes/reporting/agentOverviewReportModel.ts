@@ -38,13 +38,13 @@ export const AGENT_OVERVIEW_DEFAULT_PRESET = 'last30days' satisfies AgentOvervie
 
 /** The legacy view tabs, in order and wording. */
 export const AGENT_OVERVIEW_TABS = [
-  { value: 'ggr', label: 'GGR by Domain' },
-  { value: 'activity', label: 'Player Activity' },
-  { value: 'top-players', label: 'Top Players' },
+  { value: 'ggr', label: 'GGR by domain' },
+  { value: 'activity', label: 'Player activity' },
+  { value: 'top-players', label: 'Top players' },
 ] as const satisfies readonly { value: AgentOverviewTab; label: string }[]
 
 export const AGENT_OVERVIEW_DOMAIN_LABELS: Record<AgentOverviewDomain, string> = {
-  all: 'All Domains',
+  all: 'All domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',
@@ -214,7 +214,7 @@ export function agentOverviewPeriodNote(period: Pick<AgentOverviewPeriod, 'prese
   return AGENT_OVERVIEW_PRESETS.find((preset) => preset.value === period.preset)?.label ?? range
 }
 
-/** The filter the four queries receive: the two days, then the domain unless it is All Domains. */
+/** The filter the four queries receive: the two days, then the domain unless it is All domains. */
 export function agentOverviewFilter(
   period: Pick<AgentOverviewPeriod, 'dateFrom' | 'dateTo'>,
   domain: AgentOverviewDomain,
@@ -244,7 +244,7 @@ export function agentOverviewExportRange(
 }
 
 /**
- * The domain choices the legacy page offered: All Domains always, then each domain a non-agent sees or
+ * The domain choices the legacy page offered: All domains always, then each domain a non-agent sees or
  * the agent's allowedDomains include. Presentation only; the server scopes the data.
  */
 export function visibleAgentOverviewDomains(

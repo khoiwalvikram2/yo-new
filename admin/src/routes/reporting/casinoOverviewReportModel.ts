@@ -357,19 +357,19 @@ export function casinoKpiTiles(
     },
     {
       key: 'stakes',
-      label: 'Total Stakes',
+      label: 'Total stakes',
       value: formatAmount(convert(kpis.totalStakes || 0)),
       note: `Payouts: ${formatAmount(convert(kpis.totalPayouts || 0))}`,
     },
     {
       key: 'bets',
-      label: 'Total Bets',
+      label: 'Total bets',
       value: betCount.toLocaleString(),
       note: (kpis.playerCount as number) > 0 ? `Avg: ${(betCount / (kpis.playerCount as number)).toFixed(1)}/player` : '—',
     },
     {
       key: 'players',
-      label: 'Active Players',
+      label: 'Active players',
       // the legacy card printed the raw number, with no grouping
       value: String(kpis.activePlayerCount || 0),
       note: `${playerCount} total`,

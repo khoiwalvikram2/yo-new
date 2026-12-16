@@ -116,18 +116,18 @@ describe('/commission/history', () => {
     expect(screen.getByRole('tablist', { name: 'Commission history views' }).querySelectorAll('svg')).toHaveLength(0)
     // the tab already names the table: only the Adjustments card keeps a heading
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Adjustments'])
-    const card = screen.getByRole('region', { name: 'My Settlements' })
+    const card = screen.getByRole('region', { name: 'My settlements' })
     within(card).getByRole('search', { name: 'Commission history filters' })
     within(card).getByRole('button', { name: /^Settlement period: / })
 
-    fireEvent.click(screen.getByRole('tab', { name: /Sub-agent Settlements/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Sub-agent settlements/ }))
     await screen.findByText('Paid to partner')
     await waitFor(() => expect(screen.getByTestId('toolbar-sub').textContent).toBe('Analytics · 1 payout'))
   })
 
   test('switches to the downline tab, URL and exact unfiltered query', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: /Sub-agent Settlements/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Sub-agent settlements/ }))
     expect(await screen.findByText('Paid to partner')).toBeTruthy()
     expect(screen.getByLabelText('Current location').textContent).toBe('/commission/history?tab=subAgent')
     expect(calls.find((call) => call.operationName === 'DownlineCommissionSettlementHistory')?.variables).toEqual({
@@ -139,7 +139,7 @@ describe('/commission/history', () => {
   test('hydrates a sub-agent URL and sends the selected ID', async () => {
     renderPage('/commission/history?subAgentId=sub-1')
     expect(await screen.findByText('Paid to partner')).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /Sub-agent Settlements/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: /Sub-agent settlements/ }).getAttribute('aria-selected')).toBe('true')
     expect(calls.find((call) => call.operationName === 'DownlineCommissionSettlementHistory')?.variables.subAgentId).toBe('sub-1')
   })
 
@@ -160,7 +160,7 @@ describe('/commission/history', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     await waitFor(() => expect(calls.some((call) => call.operationName === 'MyCommissionSettlementHistory' && call.variables.offset === 50)).toBe(true))
     // Scoped: the Adjustments card below has its own pagination.
-    fireEvent.change(within(screen.getByRole('region', { name: 'My Settlements' })).getByLabelText('Rows per page:'), { target: { value: '20' } })
+    fireEvent.change(within(screen.getByRole('region', { name: 'My settlements' })).getByLabelText('Rows per page:'), { target: { value: '20' } })
     await waitFor(() => expect(calls.some((call) => call.operationName === 'MyCommissionSettlementHistory' && call.variables.limit === 20 && call.variables.offset === 0)).toBe(true))
   })
 
@@ -178,10 +178,10 @@ describe('/commission/history', () => {
     empty = true
     renderPage()
     expect(await screen.findByText('No settlements received for the selected period')).toBeTruthy()
-    expect(within(screen.getByRole('region', { name: 'My Settlements' })).queryByRole('navigation', { name: 'Pagination' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'My settlements' })).queryByRole('navigation', { name: 'Pagination' })).toBeNull()
   })
 
-  test('lists my adjustments read-only under My Settlements', async () => {
+  test('lists my adjustments read-only under My settlements', async () => {
     renderPage()
     const section = await screen.findByRole('region', { name: 'Adjustments' })
     expect(await within(section).findByText('-INR 25.50')).toBeTruthy()

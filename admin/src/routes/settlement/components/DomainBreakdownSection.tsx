@@ -14,7 +14,7 @@ export function DomainBreakdownSection({ isAgent, agentSchemeType, settlement, p
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency();
   const navigate = useNavigate();
   const money = (amount: number) => formatAmount(convertFromWhitelabelCurrency(amount));
-  if (isAgent && agentSchemeType === 'COMMISSION') return <Card title="Domain Breakdown"><div className={styles.stack}><p className={styles.note}>Domain breakdown is available for P&L settlement agents. Commission agents can see breakdown in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/overview')}>Go to Commission</Button></div></Card>;
+  if (isAgent && agentSchemeType === 'COMMISSION') return <Card title="Domain Breakdown"><div className={styles.stack}><p className={styles.note}>Domain breakdown is available for P&L settlement agents. Commission agents can see breakdown in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/overview')}>Go to commission</Button></div></Card>;
   if (isAgent && settlement) {
     const rows = agentSettlementDomains(settlement);
     if (!rows.length) return <Card title="Domain Breakdown"><EmptyState title="No domain data available" /></Card>;

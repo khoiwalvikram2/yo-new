@@ -275,19 +275,19 @@ function PlayerProfitabilityPageContent() {
           />
           <Stat
             variant="bare"
-            label="Total Stakes"
+            label="Total stakes"
             value={formatAmount(convertFromWhitelabelCurrency(totals.totalStakes))}
             note={`${totals.totalBets.toLocaleString()} bets`}
           />
           <Stat
             variant="bare"
-            label="Total Payouts"
+            label="Total payouts"
             value={formatAmount(convertFromWhitelabelCurrency(totals.totalPayouts))}
             note={payoutShareNote(totals)}
           />
           <Stat
             variant="bare"
-            label="Active Players"
+            label="Active players"
             value={filteredPlayers.length}
             note={`${paginatedPlayers.length} showing`}
           />

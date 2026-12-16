@@ -29,12 +29,12 @@ export function SettlementDashboardTab({ isAgent, agentSchemeType, dashboard, ac
   const loadingFigures = Boolean(loading) && !(isAgent ? settlement : dashboard);
   if (error && !loadingFigures) return <Notice title="Error loading settlement dashboard" tone="error">{error.message}</Notice>;
   if (isAgent) {
-    if (agentSchemeType === 'COMMISSION') return <Card title="Dashboard"><div className={styles.stack}><p className={styles.note}>Commission agents manage earnings and payouts in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/overview')}>Go to Commission</Button></div></Card>;
+    if (agentSchemeType === 'COMMISSION') return <Card title="Dashboard"><div className={styles.stack}><p className={styles.note}>Commission agents manage earnings and payouts in the Commission section.</p><Button variant="primary" onClick={() => navigate('/commission/overview')}>Go to commission</Button></div></Card>;
     // settlementDue positive = TO_AGENT (you receive from your upline), negative = FROM_AGENT (you pay): its size plus who pays.
     const pendingLabel = hasPendingAmount(settlement?.settlementDue) ? agentDirectionLabel(settlementDirectionOf(settlement?.settlementDirection, settlement?.settlementDue)) : 'Settled';
     return <div className={styles.stack}><StatStrip label="My settlement">
-      <Stat variant="bare" label="My Pending" value={formatCurrency(Math.abs(settlement?.settlementDue ?? 0))} note={`${pendingLabel} · since last settlement`} loading={loadingFigures} />
-      <Stat variant="bare" label="Last Settlement" value={settlement?.lastSettlementDate ? formatDateTime(settlement.lastSettlementDate, 'MMM d, yyyy · hh:mm a') : 'Never'} loading={loadingFigures} />
+      <Stat variant="bare" label="My pending" value={formatCurrency(Math.abs(settlement?.settlementDue ?? 0))} note={`${pendingLabel} · since last settlement`} loading={loadingFigures} />
+      <Stat variant="bare" label="Last settlement" value={settlement?.lastSettlementDate ? formatDateTime(settlement.lastSettlementDate, 'MMM d, yyyy · hh:mm a') : 'Never'} loading={loadingFigures} />
       <Stat variant="bare" label="Share %" value={settlement?.sharePercentage != null ? `${settlement.sharePercentage.toFixed(1)}%` : '—'} loading={loadingFigures} />
       <Stat variant="bare" label="Net P&L" value={formatCurrency(settlement?.netPL ?? 0)} loading={loadingFigures} />
     </StatStrip>
@@ -62,13 +62,13 @@ export function SettlementDashboardTab({ isAgent, agentSchemeType, dashboard, ac
   const trendCard = monthlyTrendData.length > 0 ? <Card title="Settled & Commission over time" sub={filteredActivity ? activityPeriodLabel : undefined}><div className={styles.chart}><ResponsiveContainer width="100%" height={256}><LineChart data={monthlyTrendData} margin={{ left: 10, right: 10 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fontSize: 11 }} /><YAxis tickFormatter={value => formatAmount(Number(value))} tick={{ fontSize: 11 }} /><Tooltip content={tooltip(formatAmount)} /><Legend content={TrendLegend} /><Line type="monotone" dataKey="settled" name="Settled" className={styles.chartBlue} strokeWidth={2} dot={{ r: 3, className: styles.chartBlue }} /><Line type="monotone" dataKey="commission" name="Commission" className={styles.chartPositive} strokeWidth={2} dot={{ r: 3, className: styles.chartPositive }} /></LineChart></ResponsiveContainer></div></Card> : null;
   // One strip (the page grammar): the live pending figures, then the period's paid and collected. The fifth figure
   // (commission paid) and the charts sit under Insights, closed until asked for.
-  const commissionPaid = <Stat variant="bare" label={filteredActivity ? "Commission Paid" : "Commission Paid (MTD)"} note={filteredActivity ? activityPeriodLabel : undefined} value={formatCurrency(Number(filteredActivity ? dashboard?.totalCommissionPaidInPeriod ?? 0 : dashboard?.totalCommissionPaidThisMonth ?? 0))} loading={loadingFigures} />;
+  const commissionPaid = <Stat variant="bare" label={filteredActivity ? "Commission paid" : "Commission paid (MTD)"} note={filteredActivity ? activityPeriodLabel : undefined} value={formatCurrency(Number(filteredActivity ? dashboard?.totalCommissionPaidInPeriod ?? 0 : dashboard?.totalCommissionPaidThisMonth ?? 0))} loading={loadingFigures} />;
   return <div className={styles.stack}>
     <StatStrip label="Settlement figures">
-      <Stat variant="bare" label="Pending Sharing" value={formatCurrency(Math.abs(sharing.net))} note={sharingNote} loading={loadingFigures} />
-      <Stat variant="bare" label="Pending Commission" note="All unpaid weeks" value={formatCurrency(Number(dashboard?.pendingCommissionPayouts ?? 0))} loading={loadingFigures} />
-      <Stat variant="bare" label={filteredActivity ? "Paid to Agents" : "Total Settled (This Month)"} value={formatCurrency(totalSettled)} note={filteredActivity ? activityPeriodLabel : "Paid and collected"} loading={loadingFigures} />
-      <Stat variant="bare" label={filteredActivity ? "Collected from Agents" : "Total Settled (Last 30 Days)"} value={formatCurrency(Number(filteredActivity ? dashboard?.totalCollectedFromAgentsInPeriod ?? 0 : dashboard?.totalSettledLast30Days ?? 0))} note={filteredActivity ? activityPeriodLabel : "Paid and collected"} loading={loadingFigures} />
+      <Stat variant="bare" label="Pending sharing" value={formatCurrency(Math.abs(sharing.net))} note={sharingNote} loading={loadingFigures} />
+      <Stat variant="bare" label="Pending commission" note="All unpaid weeks" value={formatCurrency(Number(dashboard?.pendingCommissionPayouts ?? 0))} loading={loadingFigures} />
+      <Stat variant="bare" label={filteredActivity ? "Paid to agents" : "Total settled (this month)"} value={formatCurrency(totalSettled)} note={filteredActivity ? activityPeriodLabel : "Paid and collected"} loading={loadingFigures} />
+      <Stat variant="bare" label={filteredActivity ? "Collected from agents" : "Total settled (last 30 days)"} value={formatCurrency(Number(filteredActivity ? dashboard?.totalCollectedFromAgentsInPeriod ?? 0 : dashboard?.totalSettledLast30Days ?? 0))} note={filteredActivity ? activityPeriodLabel : "Paid and collected"} loading={loadingFigures} />
     </StatStrip>
     <Disclosure title="Insights" summary="Commission paid, pending by type and the trend">
       <div className={styles.stack}>

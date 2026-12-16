@@ -79,7 +79,7 @@ interface ExposureTableRow extends ExposureDataPoint {
 }
 
 const DOMAIN_LABELS: Record<ExposureDomain, string> = {
-  all: 'All Domains',
+  all: 'All domains',
   sports: 'Sports',
   matka: 'Matka',
 }
@@ -312,19 +312,19 @@ function ExposurePageContent() {
         <StatStrip label="Exposure statistics">
           <Stat
             variant="bare"
-            label="Total Exposure"
+            label="Total exposure"
             value={formatAmount(totalExposure)}
             note={`Change: ${formatExposureChange(metrics.exposureChange)}`}
           />
           <Stat
             variant="bare"
-            label="Avg Exposure"
+            label="Avg exposure"
             value={formatAmount(convertFromWhitelabelCurrency(metrics.avgExposure))}
             note={`${domainRows.length} records`}
           />
           <Stat
             variant="bare"
-            label="Peak Exposure"
+            label="Peak exposure"
             value={formatAmount(convertFromWhitelabelCurrency(metrics.maxExposure))}
             note={`Min: ${formatAmount(convertFromWhitelabelCurrency(metrics.minExposure))}`}
           />

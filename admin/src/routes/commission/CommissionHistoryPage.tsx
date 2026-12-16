@@ -167,7 +167,7 @@ export default function CommissionHistoryPage() {
   const columns = activeTab === 'my' ? myColumns : downlineColumns
   const noun = activeTab === 'my' ? (total === 1 ? 'settlement' : 'settlements') : (total === 1 ? 'payout' : 'payouts')
   const countText = loading ? null : `${total.toLocaleString()} ${noun}`
-  const tabTitle = activeTab === 'my' ? 'My Settlements' : 'Sub-agent Settlements'
+  const tabTitle = activeTab === 'my' ? 'My settlements' : 'Sub-agent settlements'
   const emptyTitle = activeTab === 'my'
     ? 'No settlements received for the selected period'
     : 'No payouts to sub-agents for the selected period'
