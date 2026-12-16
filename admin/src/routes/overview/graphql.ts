@@ -481,3 +481,12 @@ export const DASHBOARD_PLAYER_QUERY = gql`
     }
   }
 `;
+
+/** This month's run rate for the GGR and Turnover drawers: only the month block, which does not depend on the range. */
+export const DASHBOARD_RUN_RATE_QUERY = gql`
+  query DashboardRunRate($dateRange: DashboardDateRange) {
+    dashboardTimeTab(dateRange: $dateRange) {
+      month { month daysElapsed daysInMonth ggr turnover previousGgr previousTurnover }
+    }
+  }
+`;
