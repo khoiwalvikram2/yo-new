@@ -1,8 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import clsx from 'clsx';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@apollo/client';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconEye, IconRefresh } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
@@ -13,6 +11,7 @@ import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { FilterBar } from '@/ui/components/FilterBar';
+import { IconButton } from '@/ui/components/IconButton';
 import { MenuItem } from '@/ui/components/Menu';
 import { Notice } from '@/ui/components/Notice';
 import { Page } from '@/ui/components/Page';
@@ -31,8 +30,6 @@ import {
   collectBreakdownPlayerIds,
   collectPlayerActivityErrors,
   filterPlayerActivity,
-  formatBettingFrequency,
-  formatWinRate,
   isPlayerActivitySortKey,
   mergePlayerActivity,
   paginatePlayerActivity,
@@ -58,6 +55,7 @@ import {
   SPORTS_PLAYER_BREAKDOWN_QUERY,
   USERS_BY_IDS_QUERY,
 } from './playerActivityReportQueries';
+import { AmountWithCount, PlayerActivityDrawer } from './components/PlayerActivityDetails';
 import styles from './PlayerActivityReportPage.module.css';
 
 /* /reporting/players/activity on the kit (page migration C, W3 Task 123). The GraphQL documents live
@@ -89,6 +87,12 @@ function PlayerActivityReportPageContent() {
   const [pageSize, setPageSize] = useState(PLAYER_ACTIVITY_DEFAULT_PAGE_SIZE);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sort, setSort] = useState<DataTableSort | null>(null);
+  const [detailsRow, setDetailsRow] = useState<PlayerActivityRow | null>(null);
+  const detailsTriggerRef = useRef<HTMLElement | null>(null);
+  const openDetails = (row: PlayerActivityRow, trigger?: HTMLElement) => {
+    detailsTriggerRef.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setDetailsRow(row);
+  };
 
   const filter = useMemo(() => ({ dateFrom, dateTo }), [dateFrom, dateTo]);
 
@@ -205,49 +209,22 @@ function PlayerActivityReportPageContent() {
   const totals = useMemo(() => playerActivityTotals(filteredPlayers), [filteredPlayers]);
 
   const money = (value: number) => formatAmount(convertFromWhitelabelCurrency(value));
-  /* Money in (deposits) reads green and money out (withdrawals) red, as on the Nth D/W report; a zero
-     reads muted, so the rows that did move money stand out. The count in brackets stays the grey caption. */
-  const amountWithCount = (amount: number, count: number, flow: 'in' | 'out') => (
-    <span className={clsx(styles.amount, amount > 0 ? (flow === 'in' ? styles.moneyIn : styles.moneyOut) : styles.zero)}>
-      {money(amount)}
-      <span className={styles.count}>({count})</span>
-    </span>
-  );
-  const soft = (content: ReactNode) => <span className={styles.soft}>{content}</span>;
 
-  /* The legacy columns in their order, headers and cell copy; `sort: true` hands sorting to the page,
-     which sorts only the rows on the current page, as the antd table did. */
+  /* The columns an operator scans first (owner, 2026-12-16); the rest of the record is in the row's
+     details drawer. `sort: true` hands sorting to the page, which sorts only the rows on the current
+     page, as the antd table did. */
   const columns: DataTableColumn<PlayerActivityRow>[] = [
     {
       key: 'playerUsername',
-      header: 'Username',
+      header: 'Player',
       emphasis: 'key',
       sort: true,
-      cell: (r) => r.playerUsername,
-    },
-    {
-      key: 'name',
-      header: 'Name',
-      cell: (r) => r.name || '—',
-    },
-    {
-      key: 'email',
-      header: 'Email',
-      sort: true,
-      cell: (r) => <span className={styles.dim}>{r.email || '—'}</span>,
-    },
-    {
-      key: 'phone',
-      header: 'Phone',
-      sort: true,
-      cell: (r) =>
-        r.phone ? (
-          <Link to={`/players/profile/${r.playerId}`} className={styles.playerLink}>
-            {r.phone}
-          </Link>
-        ) : (
-          '—'
-        ),
+      cell: (r) => (
+        <span className={styles.stack}>
+          <span>{r.playerUsername}</span>
+          {r.name ? <span className={styles.secondary}>{r.name}</span> : null}
+        </span>
+      ),
     },
     {
       key: 'status',
@@ -256,65 +233,32 @@ function PlayerActivityReportPageContent() {
         r.status ? <StatusPill tone={playerStatusTone(r.status)}>{playerStatusLabel(r.status)}</StatusPill> : '—',
     },
     {
-      key: 'directAgent',
-      header: 'Direct Agent',
-      cell: (r) => (r.directAgentName ? <span className={styles.agent}>{r.directAgentName}</span> : <span className={styles.dim}>—</span>),
-    },
-    {
-      key: 'totalDeposit',
-      header: 'Total Deposit (All-time)',
-      align: 'right',
-      sort: true,
-      cell: (r) => amountWithCount(r.totalDepositAmount ?? 0, r.totalDepositCount ?? 0, 'in'),
-    },
-    {
       key: 'rangeDeposit',
-      header: 'Range Deposit (Date filter)',
+      header: 'Deposits (period)',
       align: 'right',
       sort: true,
-      cell: (r) => amountWithCount(r.rangeDepositAmount ?? 0, r.rangeDepositCount ?? 0, 'in'),
-    },
-    {
-      key: 'totalWithdraw',
-      header: 'Total Withdraw (All-time)',
-      align: 'right',
-      sort: true,
-      cell: (r) => amountWithCount(r.totalWithdrawalAmount ?? 0, r.totalWithdrawalCount ?? 0, 'out'),
+      cell: (r) => <AmountWithCount amount={r.rangeDepositAmount} count={r.rangeDepositCount} flow="in" money={money} />,
     },
     {
       key: 'rangeWithdraw',
-      header: 'Range Withdraw (Date filter)',
+      header: 'Withdrawals (period)',
       align: 'right',
       sort: true,
-      cell: (r) => amountWithCount(r.rangeWithdrawalAmount ?? 0, r.rangeWithdrawalCount ?? 0, 'out'),
+      cell: (r) => <AmountWithCount amount={r.rangeWithdrawalAmount} count={r.rangeWithdrawalCount} flow="out" money={money} />,
     },
     {
       key: 'totalBets',
-      header: 'Total Bets',
+      header: 'Total bets',
       align: 'right',
       sort: true,
       cell: (r) => <span className={styles.strong}>{r.totalBets.toLocaleString()}</span>,
     },
     {
-      key: 'bettingFrequency',
-      header: 'Betting Frequency',
-      align: 'right',
-      sort: true,
-      cell: (r) => soft(formatBettingFrequency(r.bettingFrequency)),
-    },
-    {
       key: 'totalStakes',
-      header: 'Total Stakes',
+      header: 'Total stakes',
       align: 'right',
       sort: true,
       cell: (r) => <span className={styles.strong}>{money(r.totalStakes)}</span>,
-    },
-    {
-      key: 'totalPayouts',
-      header: 'Total Payouts',
-      align: 'right',
-      sort: true,
-      cell: (r) => <span className={r.totalPayouts > 0 ? styles.payout : styles.zero}>{money(r.totalPayouts)}</span>,
     },
     {
       key: 'grossGamingRevenue',
@@ -331,38 +275,6 @@ function PlayerActivityReportPageContent() {
           </span>
         );
       },
-    },
-    {
-      key: 'avgStake',
-      header: 'Avg Stake',
-      align: 'right',
-      sort: true,
-      cell: (r) => soft(money(r.avgStake)),
-    },
-    {
-      key: 'winRate',
-      header: 'Win Rate',
-      align: 'right',
-      sort: true,
-      // the figure with a short bar (full at 100%), so the rate reads at a glance down the column
-      cell: (r) => (
-        <span className={styles.rate}>
-          <span className={styles.rateBar} aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, Number(r.winRate) * 100))}%` }} /></span>
-          {formatWinRate(r.winRate)}
-        </span>
-      ),
-    },
-    {
-      key: 'activeDays',
-      header: 'Period Days',
-      align: 'right',
-      sort: true,
-      cell: (r) => soft(r.activeDays.toLocaleString()),
-    },
-    {
-      key: 'lastBetInPeriod',
-      header: 'Bets in Period',
-      cell: (r) => (r.lastBetInPeriod ? <StatusPill tone="ok">Yes</StatusPill> : <StatusPill tone="neutral">No</StatusPill>),
     },
   ];
 
@@ -419,20 +331,20 @@ function PlayerActivityReportPageContent() {
 
       <div className={styles.content}>
         <StatStrip label="Player activity statistics">
-          <Stat variant="bare" label="Active Players" value={totals.totalPlayers} note={`${paginatedPlayers.length} showing`} />
+          <Stat variant="bare" label="Active players" value={totals.totalPlayers} note={`${paginatedPlayers.length} showing`} />
           <Stat
             variant="bare"
-            label="Total Bets"
+            label="Total bets"
             value={totals.totalBets.toLocaleString()}
             note={`Avg: ${totals.avgBetsPerPlayer.toFixed(1)}/player`}
           />
           <Stat
             variant="bare"
-            label="Total Stakes"
+            label="Total stakes"
             value={money(totals.totalStakes)}
             note={filteredPlayers.length > 0 ? `Avg: ${money(totals.totalStakes / filteredPlayers.length)}` : '—'}
           />
-          <Stat variant="bare" label="Avg Bets/Player" value={totals.avgBetsPerPlayer.toFixed(1)} />
+          <Stat variant="bare" label="Avg bets/player" value={totals.avgBetsPerPlayer.toFixed(1)} />
         </StatStrip>
 
         {queryErrors.length > 0 ? (
@@ -495,7 +407,23 @@ function PlayerActivityReportPageContent() {
               rows={sortedPagePlayers}
               rowKey={(r) => String(r.playerId)}
               columns={columns}
-              width="wide"
+              onRowActivate={openDetails}
+              openRowKey={detailsRow ? String(detailsRow.playerId) : undefined}
+              rowActions={(r) => ({
+                primary: (
+                  <IconButton
+                    size="sm"
+                    label={`View details for ${r.playerUsername}`}
+                    icon={<IconEye size={15} stroke={strokeFor(15)} />}
+                    onClick={(event) => openDetails(r, event.currentTarget)}
+                  />
+                ),
+              })}
+              card={(r) => ({
+                title: r.playerUsername,
+                value: money(r.totalStakes),
+                meta: `${r.totalBets.toLocaleString()} bets · GGR ${money(r.grossGamingRevenue ?? 0)}`,
+              })}
               state={isLoading ? 'loading' : 'ready'}
               empty={<EmptyState inset="none" title={playerActivityEmptyText(filteredPlayers.length, isLoading)} />}
               sort={sort}
@@ -515,6 +443,14 @@ function PlayerActivityReportPageContent() {
           </div>
         </Card>
       </div>
+
+      <PlayerActivityDrawer
+        row={detailsRow}
+        open={detailsRow !== null}
+        onClose={() => setDetailsRow(null)}
+        money={money}
+        restoreFocusTo={detailsTriggerRef}
+      />
     </Page>
   );
 }

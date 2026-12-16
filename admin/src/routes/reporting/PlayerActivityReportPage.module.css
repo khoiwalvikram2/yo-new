@@ -31,7 +31,7 @@
   container-type: inline-size;
 }
 
-/* BEYOND-MOCKUP: eighteen columns make the table far wider than the card, and the kit centres its
+/* BEYOND-MOCKUP: on narrow screens the table is wider than the card, and the kit centres its
    loading and empty states across the whole table, which put them out of sight at tablet and phone
    widths. The state is held at the left of the scroller at the card's own width, as the legacy antd
    table held its placeholder. Only the DataTable's state rows span columns in this table. */
@@ -39,6 +39,28 @@
   position: sticky;
   left: 0;
   width: 100cqi;
+}
+
+/* The player cell: the username, then the name as the one secondary line. */
+.stack {
+  display: grid;
+  min-width: 0;
+}
+
+.secondary {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  font-weight: 400;
+  line-height: var(--l-cap);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The details drawer: its sections 24px apart. */
+.drawerBody {
+  display: grid;
+  gap: 24px;
 }
 
 /* An amount with its count in brackets: the count is the legacy small grey caption (12px, the dim
@@ -139,7 +161,7 @@
   border: 0;
 }
 
-/* The phone number links to the player's profile: the mockup's .linkbtn (M:879-886). */
+/* The phone number (in the details drawer) links to the player's profile: the mockup's .linkbtn (M:879-886). */
 .playerLink {
   border-radius: var(--ui-radius);
   color: var(--ink);
