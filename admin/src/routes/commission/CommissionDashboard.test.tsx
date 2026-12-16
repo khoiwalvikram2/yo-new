@@ -42,11 +42,11 @@ describe('commission overview', () => {
     page(); await screen.findAllByText('Partner with a descriptive account name')
     assert.ok(screen.getByRole('heading', { name: 'Receivable' }))
     // Receivable = the backend gross after tally (40), not GGR x rate (100); Payable = the sub-agents' effective (15);
-    // My Share = the backend net (25 = 40 − 15). Every figure is converted once (x2).
+    // My share = the backend net (25 = 40 − 15). Every figure is converted once (x2).
     const receivable = await screen.findByRole('region', { name: 'Receivable' })
     await within(receivable).findByText('INR 80.00'); assert.ok(within(receivable).queryByText('INR 200.00') === null)
     assert.ok(within(receivable).getByText('INR 60.00')); assert.ok(within(receivable).getByText('INR 30.00')); assert.ok(within(receivable).getByText('INR -10.00'))
-    assert.ok(within(screen.getByRole('region', { name: 'My Share' })).getByText('INR 50.00'))
+    assert.ok(within(screen.getByRole('region', { name: 'My share' })).getByText('INR 50.00'))
     assert.ok(within(screen.getByRole('region', { name: 'Payable' })).getByText('INR 30.00'))
     assert.deepEqual(calls.find((call) => call.name === 'CommissionSummary')?.variables, { agentId: 'agent-1', periodFrom: '2026-10-05', periodTo: '2026-10-12' })
     // The page grammar: GGR is one figure strip without a card title; no filler lines under the titles;

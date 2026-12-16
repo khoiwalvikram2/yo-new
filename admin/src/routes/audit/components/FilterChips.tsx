@@ -108,6 +108,6 @@ export function FilterChips({ filters, onFiltersChange, onClearAll }: FilterChip
 
   return <div className={styles.chips} aria-label="Active audit filters">
     {chips.map((chip) => <Button key={chip.key} size="xs" variant="pill" aria-label={`Remove ${chip.label}`} onClick={chip.onClose} icon={<IconX size={14} />}>{chip.label}</Button>)}
-    <Button size="xs" variant="ghost" onClick={onClearAll}>Clear All</Button>
+    <Button size="xs" variant="ghost" onClick={onClearAll}>Clear all</Button>
   </div>
 }

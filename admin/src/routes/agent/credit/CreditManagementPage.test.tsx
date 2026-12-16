@@ -96,7 +96,7 @@ describe('/agent/credit (the agent Chips page)', () => {
     const server = renderPage()
     assert.ok(screen.getByText('Access Denied'))
     assert.ok(screen.getByText(/only available for CREDIT scheme agents/))
-    fireEvent.click(screen.getByRole('button', { name: 'Go to Overview' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go to overview' }))
     assert.ok(await screen.findByText('Agent overview'))
     assert.deepEqual(server.calls, [])
   })

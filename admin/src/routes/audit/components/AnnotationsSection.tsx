@@ -87,7 +87,7 @@ function AnnotationEditor({ initialNote = '', onSubmit, onCancel, editing = fals
         placeholder="Enter your note here..." rows={4} showCount maxLength={1000} required />
       {form.formError ? <Notice tone="error">{form.formError}</Notice> : null}
       <div className={styles.inline}>
-        <Button type="submit" variant="primary" loading={form.submitting}>{editing ? 'Save' : 'Add Note'}</Button>
+        <Button type="submit" variant="primary" loading={form.submitting}>{editing ? 'Save' : 'Add note'}</Button>
         {onCancel ? <Button onClick={onCancel}>Cancel</Button> : null}
       </div>
     </Form>

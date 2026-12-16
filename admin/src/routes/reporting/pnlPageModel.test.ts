@@ -75,8 +75,8 @@ describe('personas', () => {
       sub: 'Analyze profit and loss performance across all domains',
       totalLabel: 'Total P&L',
       avgLabel: 'Average P&L',
-      rateLabel: 'Win Rate',
-      bestLabel: 'Profitable Days',
+      rateLabel: 'Win rate',
+      bestLabel: 'Profitable days',
       tableTitle: 'Profit & Loss Data',
       valueHeader: 'P&L',
       exportFilename: 'PNL-Report',
@@ -89,10 +89,10 @@ describe('personas', () => {
     assert.deepStrictEqual(pnlCopy(true), {
       title: 'Commission Earned Report',
       sub: 'Track your commission earnings from player turnover',
-      totalLabel: 'Total Commission',
-      avgLabel: 'Avg Commission',
-      rateLabel: 'Earning Rate',
-      bestLabel: 'Best Earning',
+      totalLabel: 'Total commission',
+      avgLabel: 'Avg commission',
+      rateLabel: 'Earning rate',
+      bestLabel: 'Best earning',
       tableTitle: 'Commission Earned Data',
       valueHeader: 'Commission',
       exportFilename: 'Commission-Earned-Report',
@@ -115,7 +115,7 @@ describe('personas', () => {
     // an empty list is a list (the legacy `||` kept it), so only All remains
     assert.deepStrictEqual(visiblePnlDomains(true, []), ['all'])
     assert.deepStrictEqual(PNL_DOMAIN_LABELS, {
-      all: 'All Domains',
+      all: 'All domains',
       sports: 'Sports',
       casino: 'Casino',
       matka: 'Matka',
@@ -381,7 +381,7 @@ describe('totals that did not load', () => {
     )
     assert.equal(
       pnlRefusedTotalsText(pnlCopy(true), ['sports']),
-      'You do not have access to the Sports report, so Total Commission does not include it.',
+      'You do not have access to the Sports report, so Total commission does not include it.',
     )
   })
 })

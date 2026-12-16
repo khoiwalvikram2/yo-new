@@ -231,13 +231,13 @@ export function WhitelabelsTable({
                 )}
               >
                 <MenuItem icon={menuIcon(IconEye)} onSelect={() => onViewDetails(whitelabel)}>
-                  View Details
+                  View details
                 </MenuItem>
                 <MenuItem icon={menuIcon(IconCash)} onSelect={() => onAdjustCredit(whitelabel)}>
-                  Adjust Credit
+                  Adjust credit
                 </MenuItem>
                 <MenuItem icon={menuIcon(IconSettings)} onSelect={() => navigate(appConfigurationPath(whitelabel.id))}>
-                  App Configuration
+                  App configuration
                 </MenuItem>
                 <MenuSeparator />
                 <MenuItem
@@ -255,7 +255,7 @@ export function WhitelabelsTable({
                       tone="danger"
                       onSelect={() => onResetAdminPassword(whitelabel)}
                     >
-                      Reset Admin Password
+                      Reset admin password
                     </MenuItem>
                   </>
                 ) : null}

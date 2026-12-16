@@ -115,7 +115,7 @@ function AuditEventsContent() {
     {canExport && <>
       <MenuItem disabled={events.loading || exporting} onSelect={() => void exportCSV()}>Export CSV</MenuItem>
       <MenuItem disabled={events.loading || !eventsOnScreen.length} onSelect={() => download(JSON.stringify(eventsOnScreen, null, 2), 'application/json', 'json')}>Export current page (JSON)</MenuItem>
-      <MenuItem onSelect={() => setJobsOpen(true)}>Export Jobs</MenuItem>
+      <MenuItem onSelect={() => setJobsOpen(true)}>Export jobs</MenuItem>
       <MenuSeparator />
     </>}
     <AuditTableMenuItems onOpenColumnSettings={() => setSettingsOpen(true)} onRefresh={refresh}

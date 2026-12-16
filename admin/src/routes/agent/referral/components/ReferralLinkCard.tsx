@@ -191,13 +191,13 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
             icon={<IconShare size={16} stroke={strokeFor(16)} />}
             onClick={() => void shareLink()}
           >
-            Share Link
+            Share link
           </Button>
           <Button
             icon={<IconQrcode size={16} stroke={strokeFor(16)} />}
             onClick={() => setQrOpen(true)}
           >
-            View QR Code
+            View QR code
           </Button>
         </div>
       </Card>
@@ -216,13 +216,13 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
               loading={downloading}
               onClick={() => void downloadQr()}
             >
-              Download QR Code
+              Download QR code
             </Button>
             <Button
               icon={<IconShare size={16} stroke={strokeFor(16)} />}
               onClick={() => void shareQr()}
             >
-              Share QR Code
+              Share QR code
             </Button>
           </div>
         }

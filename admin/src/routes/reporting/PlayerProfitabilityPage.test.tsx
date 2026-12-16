@@ -2,7 +2,7 @@
  * /reporting/players/profitability mounted against MockedProvider (real documents, exact variables: an
  * unmatched request fails the query) and a MemoryRouter. It pins the seven documents and their legacy
  * variables, skips and policies; the RBAC requirement with its agent bypass; the agent domain rules; the
- * merged All Domains rows and the KPI figures; the client-side search, paging and page-local sort; the
+ * merged All domains rows and the KPI figures; the client-side search, paging and page-local sort; the
  * period control's variables; Refresh; and the loading, empty and error states. Currency, the auth store
  * and the RBAC guard are stubbed; the clock is fixed at 12:00 IST on 7 Oct 2026.
  */
@@ -115,7 +115,7 @@ function breakdownRow(playerId: number, patch: Partial<Row> = {}): Row {
 }
 
 /* Sports holds players 1-25 (player 1 with an Unknown agent), casino player 1 again and player 26, matka
-   player 27: All Domains merges them into 27 players over two pages of 20. */
+   player 27: All domains merges them into 27 players over two pages of 20. */
 const SPORTS_ROWS = Array.from({ length: 25 }, (_, index) => breakdownRow(index + 1, index === 0
   ? { directAgentName: 'Unknown' }
   : {}))
@@ -299,7 +299,7 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
     assert.equal(screen.queryByRole('heading', { level: 1 }), null)
   })
 
-  test('an agent sees only its domains, and All Domains skips the breakdowns it may not see', async () => {
+  test('an agent sees only its domains, and All domains skips the breakdowns it may not see', async () => {
     auth.isAgent = true
     auth.agent = { allowedDomains: ['sports'] }
     renderPage()
@@ -309,7 +309,7 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
     assert.equal(domains.querySelectorAll('svg').length, 0, 'segmented domain tabs carry no icons')
     assert.deepEqual(
       within(domains).getAllByRole('tab').map((tab) => tab.textContent),
-      ['All Domains', 'Sports'],
+      ['All domains', 'Sports'],
     )
     assert.equal(lastOptions('SportsPlayerBreakdownProfitability').skip, false)
     assert.equal(lastOptions('CasinoPlayerBreakdownProfitability').skip, true)
@@ -327,14 +327,14 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
     await loaded()
     assert.deepEqual(
       within(screen.getByRole('tablist', { name: 'Domain' })).getAllByRole('tab').map((tab) => tab.textContent),
-      ['All Domains', 'Sports', 'Casino', 'Matka'],
+      ['All domains', 'Sports', 'Casino', 'Matka'],
       'an agent with no allowedDomains falls back to all three',
     )
   })
 })
 
 describe('PlayerProfitabilityPage — rows and figures', () => {
-  test('merges All Domains by player and prints the legacy cells and KPI figures', async () => {
+  test('merges All domains by player and prints the legacy cells and KPI figures', async () => {
     renderPage()
     await loaded()
 
@@ -373,7 +373,7 @@ describe('PlayerProfitabilityPage — rows and figures', () => {
     assert.ok(screen.getByText('364 bets'))
     assert.ok(screen.getByText('INR 34200.00'))
     assert.ok(screen.getByText('Payout: 46.2%'))
-    assert.equal(screen.getByText('Active Players').parentElement?.textContent, 'Active Players2720 showing')
+    assert.equal(screen.getByText('Active players').parentElement?.textContent, 'Active players2720 showing')
     assert.ok(screen.getByText('Total 27 players'))
     assert.equal(bodyRows().length, 20)
   })
@@ -386,15 +386,15 @@ describe('PlayerProfitabilityPage — rows and figures', () => {
     assert.equal(currentPage(), '2')
     assert.equal(bodyRows().length, 7)
     // a press on the tab already selected changes nothing, as the legacy radio did
-    fireEvent.click(screen.getByRole('tab', { name: 'All Domains' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'All domains' }))
     assert.equal(currentPage(), '2')
     assert.equal(bodyRows().length, 7)
 
-    // one tab stop for the strip, arrows move the selection: All Domains → Sports → Casino
-    const allTab = screen.getByRole('tab', { name: 'All Domains' })
+    // one tab stop for the strip, arrows move the selection: All domains → Sports → Casino
+    const allTab = screen.getByRole('tab', { name: 'All domains' })
     assert.equal(allTab.getAttribute('tabindex'), '0')
     assert.equal(screen.getByRole('tab', { name: 'Casino' }).getAttribute('tabindex'), '-1')
-    assert.equal(screen.getByRole('tabpanel', { name: 'All Domains' }).id, allTab.getAttribute('aria-controls'))
+    assert.equal(screen.getByRole('tabpanel', { name: 'All domains' }).id, allTab.getAttribute('aria-controls'))
     fireEvent.keyDown(allTab, { key: 'ArrowRight' })
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Sports' }), { key: 'ArrowRight' })
     await screen.findByText('Total 2 players')

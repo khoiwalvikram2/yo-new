@@ -35,7 +35,7 @@ function section(label: string) { fireEvent.click(within(screen.getByRole('navig
 function change(label: string, value: string) { fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } }) }
 beforeEach(() => { calls = []; options = {}; state.roles = ['Super Admin']; state.allowed = true; state.guards = []; vi.clearAllMocks(); state.compress.mockResolvedValue('data:image/png;base64,cHJldmlldw==') })
 
-describe('App Configuration full working UI', () => {
+describe('App configuration full working UI', () => {
   test('loads target context and retains all fifteen sections without implicit writes', async () => {
     page(); await ready(); assert.equal(within(screen.getByRole('navigation')).getAllByRole('button').length, 15)
     assert.ok(screen.getByText('Managing: Preview partner with a long descriptive name'))
@@ -56,15 +56,15 @@ describe('App Configuration full working UI', () => {
     assert.equal('appConfig' in (cache.extract().ROOT_QUERY ?? {}), false, "the managed whitelabel's config replaced the current tenant's in the cache")
   })
   test('brand saves unchanged asset/theme contracts and omits untouched banners', async () => {
-    page(); await ready(); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(state.success.mock.calls.length))
+    page(); await ready(); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await waitFor(() => assert.ok(state.success.mock.calls.length))
     const tenant = calls.find((call) => call.name === 'UpdateWhitelabel')!
     assert.equal(tenant.input.id, 'target-tenant'); assert.equal(tenant.target, 'target-tenant')
     assert.equal(calls.find((call) => call.name === 'UpdateAppConfig')?.target, 'target-tenant', 'the theme is saved to the same whitelabel as the logo')
     assert.deepEqual(calls.find((call) => call.name === 'UpdateAppConfig')?.input, { playerTheme: { presetId: 'matchbook', sportsIconStyle: 'default', colors: MATCHBOOK_COLORS } })
   })
   test('each save is reported once, by the page: the notification link stays quiet for its writes (SYS-05)', async () => {
-    page(); await ready(); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(state.success.mock.calls.length))
-    section('SEO & Social'); fireEvent.click(screen.getByRole('button', { name: 'Save SEO & Social' }))
+    page(); await ready(); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await waitFor(() => assert.ok(state.success.mock.calls.length))
+    section('SEO & social'); fireEvent.click(screen.getByRole('button', { name: 'Save SEO & social' }))
     await waitFor(() => assert.equal(calls.filter((call) => call.name === 'UpdateAppConfig').length, 2))
     const writes = calls.filter((call) => call.name.startsWith('Update'))
     assert.equal(writes.length, 4)
@@ -73,7 +73,7 @@ describe('App Configuration full working UI', () => {
   })
   test("a refused branding write is reported in the server's words", async () => {
     options.appNameRefused = true; page(); await ready()
-    fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await waitFor(() => assert.deepEqual(state.error.mock.calls, [['Name refused']]))
     assert.equal(state.success.mock.calls.length, 0)
   })
@@ -85,9 +85,9 @@ describe('App Configuration full working UI', () => {
     await waitFor(() => assert.equal(state.compress.mock.calls.length, 2)); assert.equal(state.compress.mock.calls[1][1], 'favicon')
     fireEvent.change(screen.getByLabelText('Upload Pre-Login Banner'), { target: { files: [new File(['banner'], 'banner.png', { type: 'image/png' })] } })
     await waitFor(() => assert.equal(state.compress.mock.calls.length, 3)); assert.equal(state.compress.mock.calls[2][1], 'banner')
-    fireEvent.click(screen.getByRole('tab', { name: 'Light Theme' })); change('Page', '#fafafa')
+    fireEvent.click(screen.getByRole('tab', { name: 'Light theme' })); change('Page', '#fafafa')
     const post = screen.getByAltText('Post-Login Banner preview').closest('div')!
-    fireEvent.click(within(post).getByRole('button', { name: 'Remove Banner' })); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' }))
+    fireEvent.click(within(post).getByRole('button', { name: 'Remove Banner' })); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const input = calls.find((call) => call.name === 'UpdateAppConfig')!.input
     assert.equal(input.preLoginBannerUrl, 'data:image/png;base64,cHJldmlldw=='); assert.equal(input.postLoginBannerUrl, null)
@@ -115,7 +115,7 @@ describe('App Configuration full working UI', () => {
   })
   test.each(Object.keys(CONFIG_DEFINITIONS).filter((tab) => tab !== 'seo'))('%s section saves all original registered fields only with target header', async (name) => {
     page(); await ready(); const tab = name as keyof typeof CONFIG_DEFINITIONS
-    const labels: Record<string, string> = { general: 'General Settings', contact: 'Contact Settings', features: 'Feature Toggles', analytics: 'Analytics', payments: 'Payments & KYC', risk: 'Risk & Limits', notify: 'Email & SMS', 'admin-notify': 'Admin Notifications', webhooks: 'Webhooks', observability: 'Observability', maintenance: 'Maintenance', news: 'News Ticker', pwa: 'PWA Settings' }
+    const labels: Record<string, string> = { general: 'General settings', contact: 'Contact settings', features: 'Feature toggles', analytics: 'Analytics', payments: 'Payments & KYC', risk: 'Risk & limits', notify: 'Email & SMS', 'admin-notify': 'Admin notifications', webhooks: 'Webhooks', observability: 'Observability', maintenance: 'Maintenance', news: 'News ticker', pwa: 'PWA settings' }
     section(labels[name]); fireEvent.click(screen.getByRole('button', { name: CONFIG_DEFINITIONS[tab].saveText }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const expected = JSON.parse(JSON.stringify(sectionPayload(tab, sectionInitialValues(tab, CONFIG_PREVIEW_DATA, {}))))
@@ -123,70 +123,73 @@ describe('App Configuration full working UI', () => {
     assert.equal(calls.find((call) => call.name === 'UpdateAppConfig')!.target, 'target-tenant')
   })
   test('SEO saves blank app name to whitelabel first, never to app_config, and preserves social fields', async () => {
-    page(); await ready(); section('SEO & Social'); change('App Name', '   '); change('Twitter', '')
-    fireEvent.click(screen.getByRole('button', { name: 'Save SEO & Social' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
+    page(); await ready(); section('SEO & social'); change('App Name', '   '); change('Twitter', '')
+    fireEvent.click(screen.getByRole('button', { name: 'Save SEO & social' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const writes = calls.filter((call) => call.name.startsWith('Update')); assert.equal(writes[0].name, 'UpdateWhitelabel'); assert.deepEqual(writes[0].input, { id: 'target-tenant', name: '' })
     assert.equal('appName' in writes[1].input, false); assert.equal((writes[1].input.socialLinks as Record<string, unknown>).twitter, null)
   })
   test('SMTP chips accept comma/space/Enter, deduplicate, validate and remove', async () => {
     page(); await ready(); section('Email & SMS'); change('Alert Recipients', 'invalid'); fireEvent.keyDown(screen.getByRole('textbox', { name: 'Alert Recipients' }), { key: 'Enter' })
-    fireEvent.click(screen.getByRole('button', { name: 'Save Notifications' })); await screen.findByText('Invalid email: invalid'); assert.equal(calls.some((call) => call.name === 'UpdateAppConfig'), false)
+    fireEvent.click(screen.getByRole('button', { name: 'Save notifications' })); await screen.findByText('Invalid email: invalid'); assert.equal(calls.some((call) => call.name === 'UpdateAppConfig'), false)
     fireEvent.click(screen.getByRole('button', { name: 'Remove invalid' })); change('Alert Recipients', 'other@example.test,ops@example.test ')
-    fireEvent.click(screen.getByRole('button', { name: 'Save Notifications' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
+    fireEvent.click(screen.getByRole('button', { name: 'Save notifications' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     assert.deepEqual((calls.find((call) => call.name === 'UpdateAppConfig')!.input.notifications as Record<string, unknown>).alertRecipients, ['ops@example.test', 'other@example.test'])
   })
   test('save refusal preserves draft and provides retry rather than false completion', async () => {
-    options.refused = true; page(); await ready(); section('Contact Settings'); change('Support Phone Number', 'draft phone')
-    fireEvent.click(screen.getByRole('button', { name: 'Save Contact Settings' })); await screen.findByText('Settings refused')
+    options.refused = true; page(); await ready(); section('Contact settings'); change('Support Phone Number', 'draft phone')
+    fireEvent.click(screen.getByRole('button', { name: 'Save contact settings' })); await screen.findByText('Settings refused')
     assert.equal((screen.getByRole('textbox', { name: 'Support Phone Number' }) as HTMLInputElement).value, 'draft phone')
-    options.refused = false; fireEvent.click(screen.getByRole('button', { name: 'Save Contact Settings' })); await waitFor(() => assert.equal(calls.filter((call) => call.name === 'UpdateAppConfig').length, 2))
+    options.refused = false; fireEvent.click(screen.getByRole('button', { name: 'Save contact settings' })); await waitFor(() => assert.equal(calls.filter((call) => call.name === 'UpdateAppConfig').length, 2))
   })
   test('branding required colors focus the invalid control and rapid saves create one mutation pair', async () => {
     page(); await ready(); change('Action', '')
-    fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await screen.findByText('Please choose a color')
+    fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await screen.findByText('Please choose a color')
     assert.equal(document.activeElement, screen.getByRole('textbox', { name: 'Action' })); assert.equal(calls.some((call) => call.name.startsWith('Update')), false)
-    change('Action', '#123456'); const save = screen.getByRole('button', { name: 'Save Branding & Theme' })
+    change('Action', '#123456'); const save = screen.getByRole('button', { name: 'Save branding & theme' })
     fireEvent.click(save); fireEvent.click(save)
     await waitFor(() => assert.equal(calls.filter((call) => call.name === 'UpdateAppConfig').length, 1))
     assert.equal(calls.filter((call) => call.name === 'UpdateWhitelabel').length, 1)
   })
-  test('brand draft persists across other tabs and Reset to Default returns to Matchbook', async () => {
-    page(); await ready(); change('Action', '#1E40AF'); section('Risk & Limits'); section('Branding & Theme')
+  test('brand draft persists across other tabs and Reset to default returns to Matchbook', async () => {
+    page(); await ready(); change('Action', '#1E40AF'); section('Risk & limits'); section('Branding & theme')
     assert.equal((screen.getByRole('textbox', { name: 'Action' }) as HTMLInputElement).value, '#1E40AF')
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to Default' })); assert.equal((screen.getByRole('textbox', { name: 'Action' }) as HTMLInputElement).value, '#C51A1B')
-    fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' })); assert.equal((screen.getByRole('textbox', { name: 'Action' }) as HTMLInputElement).value, '#C51A1B')
+    fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const theme = calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { presetId: string; colors: { action: string } }
     assert.equal(theme.colors.action, '#C51A1B'); assert.equal(theme.presetId, 'matchbook')
   })
   test('brand colors must be hex and readable; a valid one is saved normalised', async () => {
-    page(); await ready(); change('Action', 'not a color'); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' }))
+    page(); await ready(); change('Action', 'not a color'); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await screen.findByText('Use a hex color such as #C51A1B'); assert.equal(calls.some((call) => call.name.startsWith('Update')), false)
-    change('Action', '#C51A1B'); change('Chrome', '#DDDDDD'); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' }))
+    change('Action', '#C51A1B'); change('Chrome', '#DDDDDD'); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await screen.findByText('Menu text is hard to read on this color; choose a darker shade')
     assert.equal(document.activeElement, screen.getByRole('textbox', { name: 'Chrome' })); assert.equal(calls.some((call) => call.name.startsWith('Update')), false)
-    change('Chrome', '#2B2F35'); change('Action', '#1d4ed8'); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' }))
+    change('Chrome', '#2B2F35'); change('Action', '#1d4ed8'); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     assert.equal((calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { colors: { action: string } }).colors.action, '#1D4ED8')
   })
   test('a bright action color saves, because button text switches to dark ink', async () => {
-    page(); await ready(); change('Action', '#0DCE97'); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' }))
+    page(); await ready(); change('Action', '#0DCE97'); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     assert.equal((calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { colors: { action: string } }).colors.action, '#0DCE97')
     assert.equal(screen.queryByText(/Button text is hard to read/), null)
   })
   test('failed app-name save stops the SEO sequence and retains values', async () => {
-    options.appNameRefused = true; page(); await ready(); section('SEO & Social'); change('App Name', 'Changed name')
-    fireEvent.click(screen.getByRole('button', { name: 'Save SEO & Social' })); await screen.findByText('Name refused')
+    options.appNameRefused = true; page(); await ready(); section('SEO & social'); change('App Name', 'Changed name')
+    fireEvent.click(screen.getByRole('button', { name: 'Save SEO & social' })); await screen.findByText('Name refused')
     assert.equal(calls.some((call) => call.name === 'UpdateAppConfig'), false)
     assert.equal((screen.getByRole('textbox', { name: 'App Name' }) as HTMLInputElement).value, 'Changed name')
   })
   test('the section menu marks the current section and the head names it', async () => {
     page(); await ready(); const nav = screen.getByRole('navigation', { name: 'App configuration sections' })
-    assert.equal(within(nav).getByRole('button', { name: 'Branding & Theme' }).getAttribute('aria-current'), 'true')
-    section('Risk & Limits')
-    assert.equal(within(nav).getByRole('button', { name: 'Risk & Limits' }).getAttribute('aria-current'), 'true')
-    assert.equal(within(nav).getByRole('button', { name: 'Branding & Theme' }).getAttribute('aria-current'), null)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Risk & Limits' }))
+    assert.equal(within(nav).getByRole('button', { name: 'Branding & theme' }).getAttribute('aria-current'), 'true')
+    section('Risk & limits')
+    assert.equal(within(nav).getByRole('button', { name: 'Risk & limits' }).getAttribute('aria-current'), 'true')
+    assert.equal(within(nav).getByRole('button', { name: 'Branding & theme' }).getAttribute('aria-current'), null)
+    const title = screen.getByRole('heading', { level: 2, name: 'Risk & limits' })
+    // the head is the eyebrow and the title, no description line
+    assert.deepEqual([...title.closest('header')!.children].map((el) => el.tagName), ['P', 'H2'])
+    assert.ok(screen.queryByText('Default exposure and stake limits, and cash-out.') === null)
     assert.ok(screen.getByRole('switch', { name: 'Enable Cashout' }))
   })
   test('Discard is off on a clean form and undoes both the theme draft and a removed banner', async () => {
@@ -207,15 +210,15 @@ describe('App Configuration full working UI', () => {
     change('Action', '#1E40AF')
     assert.equal(within(presets).getAllByRole('radio').some((radio) => (radio as HTMLInputElement).checked), false)
     assert.ok(screen.getByText('Custom colors. Choose a preset to start again from it.'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
+    fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const theme = calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { presetId: string; colors: { action: string; dark: { page: string } } }
     assert.equal(theme.presetId, 'custom'); assert.equal(theme.colors.action, '#1E40AF'); assert.equal(theme.colors.dark.page, BLUE.dark.page)
   })
   test('an unreadable light-theme color switches to the Light tab and focuses the field', async () => {
-    page(); await ready(); fireEvent.click(screen.getByRole('tab', { name: 'Light Theme' })); change('Text', '#EEEEEE')
-    fireEvent.click(screen.getByRole('tab', { name: 'Dark Theme' })); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' }))
+    page(); await ready(); fireEvent.click(screen.getByRole('tab', { name: 'Light theme' })); change('Text', '#EEEEEE')
+    fireEvent.click(screen.getByRole('tab', { name: 'Dark theme' })); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await screen.findByText('Text is hard to read on the page or panel color')
-    assert.equal(screen.getByRole('tab', { name: 'Light Theme' }).getAttribute('aria-selected'), 'true')
+    assert.equal(screen.getByRole('tab', { name: 'Light theme' }).getAttribute('aria-selected'), 'true')
     assert.equal(document.activeElement, screen.getByRole('textbox', { name: 'Text' }))
   })
   test('colors saved by the old editor are offered, never applied on their own', async () => {
@@ -225,7 +228,7 @@ describe('App Configuration full working UI', () => {
     assert.equal((screen.getByRole('textbox', { name: 'Action' }) as HTMLInputElement).value, '#123456')
     assert.equal(calls.some((call) => call.name.startsWith('Update')), false)
     assert.equal(screen.queryByRole('button', { name: 'Use colors from the old editor' }), null)
-    fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
+    fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const theme = calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { presetId: string; colors: { action: string; light: { page: string; panel: string } } }
     assert.equal(theme.presetId, 'custom'); assert.equal(theme.colors.action, '#123456'); assert.equal(theme.colors.light.page, '#FAFAFB'); assert.equal(theme.colors.light.panel, '#FFFFFF')
   })
@@ -246,7 +249,7 @@ describe('App Configuration full working UI', () => {
     assert.equal(group.querySelectorAll('img').length, 9)
     assert.equal((within(group).getByRole('radio', { name: /^Default/ }) as HTMLInputElement).checked, true)
     fireEvent.click(within(group).getByRole('radio', { name: /^3D Colorful/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
+    fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     assert.equal((calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { sportsIconStyle: string }).sportsIconStyle, '3d')
   })
   test('the banner card says the banners are popups', async () => {
@@ -257,8 +260,8 @@ describe('App Configuration full working UI', () => {
   test('whitelabel admin retains restricted tabs and cross-target redirect; update guards remain on four sections', async () => {
     state.roles = ['whitelabel_admin']; page(); await ready(); await waitFor(() => assert.ok(state.error.mock.calls.some(([message]) => String(message).includes('Access Denied'))))
     assert.equal(within(screen.getByRole('navigation')).getAllByRole('button').length, 8)
-    assert.equal(within(screen.getByRole('navigation')).queryByRole('button', { name: 'General Settings' }), null)
-    assert.ok(within(screen.getByRole('navigation')).getByRole('button', { name: 'News Ticker' }), 'a whitelabel admin runs their own news')
+    assert.equal(within(screen.getByRole('navigation')).queryByRole('button', { name: 'General settings' }), null)
+    assert.ok(within(screen.getByRole('navigation')).getByRole('button', { name: 'News ticker' }), 'a whitelabel admin runs their own news')
     state.allowed = false; section('Payments & KYC'); assert.equal(screen.queryByRole('heading', { name: 'Deposit & Withdrawal Limits' }), null)
     assert.deepEqual((state.guards.at(-1) as { required: unknown }).required, [{ domain: 'config.app', actions: ['update'] }])
     assert.ok(screen.getByText("You can't change these settings"))

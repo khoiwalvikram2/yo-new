@@ -13,7 +13,7 @@ export function LastSettlementCard({ settlement }: { settlement?: SettlementSumm
   const lastSettlementAmount = convertFromWhitelabelCurrency(settlement.lastSettlementAmount || 0);
   return <Card title="Last Settlement" tools={<div className={styles.tools}><strong>{formatAmount(lastSettlementAmount)}</strong><StatusPill tone="ok">Posted</StatusPill></div>}>
     <div className={styles.stack}><span className={styles.muted}>{formatDateTime(settlement.lastSettlementDate, 'MMM dd, yyyy · hh:mm a')}</span>
-      <div className={styles.split}><Stat variant="bare" label="Direct Players" value={`${settlement.directPlayersCount || 0} players`} note={`Contribution: ${formatAmount(convertFromWhitelabelCurrency(settlement.directPlayersContribution || 0))}`} />
+      <div className={styles.split}><Stat variant="bare" label="Direct players" value={`${settlement.directPlayersCount || 0} players`} note={`Contribution: ${formatAmount(convertFromWhitelabelCurrency(settlement.directPlayersContribution || 0))}`} />
         <Stat variant="bare" label="Sub-Agents" value={`${settlement.subAgentsCount || 0} sub-agents`} note={`Contribution: ${formatAmount(convertFromWhitelabelCurrency(settlement.subAgentsContribution || 0))}`} />
       </div>
     </div>

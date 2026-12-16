@@ -64,7 +64,7 @@ export default function AgentCreditManagementPage() {
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
           title="Access Denied"
-          action={<Button variant="primary" onClick={() => navigate('/agent')}>Go to Overview</Button>}
+          action={<Button variant="primary" onClick={() => navigate('/agent')}>Go to overview</Button>}
         >
           This page is only available for CREDIT scheme agents. Sharing and Commission agents have different management pages.
         </Notice>

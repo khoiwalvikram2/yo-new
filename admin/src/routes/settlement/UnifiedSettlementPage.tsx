@@ -264,7 +264,7 @@ function UnifiedSettlementPageContent() {
   return <Page maxWidth="wide" className={styles.page}>
     {/* Refresh is a secondary action: the toolbar's "…" menu. */}
     <PageHeader title={isAgent ? 'Settlement Center' : 'Settlement Management'} sub={eyebrow ?? undefined}
-      actions={isAgent && settlement && settlement.settlementDue !== 0 ? <Button onClick={() => { setActiveTab('pending'); navigate('/settlement?tab=pending', { replace: true }); }}>Request Settlement</Button> : null}
+      actions={isAgent && settlement && settlement.settlementDue !== 0 ? <Button onClick={() => { setActiveTab('pending'); navigate('/settlement?tab=pending', { replace: true }); }}>Request settlement</Button> : null}
       menu={<MenuItem icon={<IconRefresh size={16} />} disabled={refreshing} onSelect={() => { void handleRefresh().catch(() => undefined); }}>Refresh</MenuItem>} />
     {isAgent && settlement && <LastSettlementCard settlement={settlement} />}
     <div className={styles.periodScroll}><Tabs value={activeTab} items={tabOptions} label="Settlement tabs" idPrefix="settlement-center"

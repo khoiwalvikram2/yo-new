@@ -263,9 +263,9 @@ describe('KPIs, filters and copy', () => {
       ).map(({ label, value, note }) => [label, value, note]),
       [
         ['Total GGR', '₹1800', 'Hold: 12.34%'],
-        ['Total Stakes', '₹18000', 'Payouts: ₹16200'],
-        ['Total Bets', (2300).toLocaleString(), 'Avg: 30.7/player'],
-        ['Active Players', '60', '75 total'],
+        ['Total stakes', '₹18000', 'Payouts: ₹16200'],
+        ['Total bets', (2300).toLocaleString(), 'Avg: 30.7/player'],
+        ['Active players', '60', '75 total'],
       ],
     )
     const empty = sportsKpiFigures({}, money)

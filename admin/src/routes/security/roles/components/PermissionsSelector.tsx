@@ -197,10 +197,10 @@ function ResourceGroup({
           <Button
             size="xs"
             variant={allOn ? 'danger' : 'secondary'}
-            aria-label={`${allOn ? 'Revoke' : 'Grant All'} ${resource.label}`}
+            aria-label={`${allOn ? 'Revoke' : 'Grant all'} ${resource.label}`}
             onClick={() => onEmit(toggleResource(value, resource.domain, resource.actions))}
           >
-            {allOn ? 'Revoke' : 'Grant All'}
+            {allOn ? 'Revoke' : 'Grant all'}
           </Button>
         </div>
       </div>
@@ -356,10 +356,10 @@ export function PermissionsSelector({
 
         <div className={styles.bulk}>
           <Button size="sm" icon={<IconChecks size={14} stroke={strokeFor(14)} />} onClick={() => emit(grantAll(permissionsByDomain))}>
-            Grant All
+            Grant all
           </Button>
           <Button size="sm" variant="danger" icon={<IconEraser size={14} stroke={strokeFor(14)} />} onClick={() => emit(revokeAll())}>
-            Revoke All
+            Revoke all
           </Button>
         </div>
       </div>

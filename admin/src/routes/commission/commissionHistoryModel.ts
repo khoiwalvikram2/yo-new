@@ -4,8 +4,8 @@ import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 export type CommissionHistoryTab = 'my' | 'subAgent'
 
 export const COMMISSION_HISTORY_TABS: readonly { value: CommissionHistoryTab; label: string }[] = [
-  { value: 'my', label: 'My Settlements' },
-  { value: 'subAgent', label: 'Sub-agent Settlements' },
+  { value: 'my', label: 'My settlements' },
+  { value: 'subAgent', label: 'Sub-agent settlements' },
 ]
 
 export const COMMISSION_HISTORY_PAGE_SIZES = [10, 20, 50, 100] as const

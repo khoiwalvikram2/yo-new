@@ -406,8 +406,8 @@ describe('PNLPage contract', () => {
     // all domains: (100 + 50 + 25) converted ×2; the change runs from the oldest day (300) to the newest (100)
     assert.equal(figure('Total P&L'), 'Total P&L₹350.00Change: -66.67%')
     assert.equal(figure('Average P&L'), 'Average P&L₹180.004 days')
-    assert.equal(figure('Win Rate'), 'Win Rate50.0%2 profitable, 1 loss')
-    assert.equal(figure('Profitable Days'), 'Profitable Days2Best: ₹600.00')
+    assert.equal(figure('Win rate'), 'Win rate50.0%2 profitable, 1 loss')
+    assert.equal(figure('Profitable days'), 'Profitable days2Best: ₹600.00')
 
     const rows = bodyRows()
     assert.deepStrictEqual(
@@ -442,11 +442,11 @@ describe('PNLPage contract', () => {
     assert.ok(screen.queryByText('Track your commission earnings from player turnover') === null)
     screen.getByRole('table', { name: 'Commission Earned Data' })
     const stats = screen.getByRole('group', { name: 'Commission statistics' })
-    for (const label of ['Total Commission', 'Avg Commission', 'Earning Rate', 'Best Earning']) {
+    for (const label of ['Total commission', 'Avg commission', 'Earning rate', 'Best earning']) {
       within(stats).getByText(label)
     }
     // (100 + 40) converted ×2, from the ledger days; the GGR documents are not sent for this agent.
-    assert.equal(within(stats).getByText('Total Commission').parentElement?.querySelector('div + div')?.textContent, '₹280.00')
+    assert.equal(within(stats).getByText('Total commission').parentElement?.querySelector('div + div')?.textContent, '₹280.00')
     for (const name of ['PNL', 'SportsKPIs', 'MatkaKPIs', 'CasinoKPIs']) assert.equal(latest(name).options.skip, true, name)
     assert.deepStrictEqual(latest('AgentCommissionDays').options.variables, { filter: { ...ALL_TIME } })
     assert.equal(counts.pnl + counts.sports + counts.matka + counts.casino, 0)
@@ -469,15 +469,15 @@ describe('PNLPage contract', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'Domain filter' })).getByRole('button', { name: 'Casino' }))
     await screen.findByText('+₹150.00')
     assert.deepStrictEqual(latest('AgentCommissionDays').options.variables, { filter: { ...ALL_TIME, domain: 'casino' } })
-    assert.equal(within(stats).getByText('Total Commission').parentElement?.querySelector('div + div')?.textContent, '₹150.00')
+    assert.equal(within(stats).getByText('Total commission').parentElement?.querySelector('div + div')?.textContent, '₹150.00')
   })
 
   test('shows every domain tab to an admin and only the allowed ones to an agent', async () => {
     const scenarios: Array<{ agent?: MockAgent; visible: string[]; hidden: string[] }> = [
-      { visible: ['All Domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
-      { agent: { schemeType: 'CREDIT', allowedDomains: ['sports'] }, visible: ['All Domains', 'Sports'], hidden: ['Casino', 'Matka'] },
-      { agent: { schemeType: 'SHARING', allowedDomains: ['casino', 'matka'] }, visible: ['All Domains', 'Casino', 'Matka'], hidden: ['Sports'] },
-      { agent: { schemeType: 'CREDIT' }, visible: ['All Domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
+      { visible: ['All domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
+      { agent: { schemeType: 'CREDIT', allowedDomains: ['sports'] }, visible: ['All domains', 'Sports'], hidden: ['Casino', 'Matka'] },
+      { agent: { schemeType: 'SHARING', allowedDomains: ['casino', 'matka'] }, visible: ['All domains', 'Casino', 'Matka'], hidden: ['Sports'] },
+      { agent: { schemeType: 'CREDIT' }, visible: ['All domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
     ]
     for (const scenario of scenarios) {
       auth.isAgent = Boolean(scenario.agent)
@@ -486,7 +486,7 @@ describe('PNLPage contract', () => {
       const group = screen.getByRole('group', { name: 'Domain filter' })
       for (const label of scenario.visible) within(group).getByRole('button', { name: label })
       for (const label of scenario.hidden) assert.equal(within(group).queryByRole('button', { name: label }), null)
-      assert.equal(within(group).getByRole('button', { name: 'All Domains' }).getAttribute('aria-pressed'), 'true')
+      assert.equal(within(group).getByRole('button', { name: 'All domains' }).getAttribute('aria-pressed'), 'true')
       cleanup()
     }
   })
@@ -509,7 +509,7 @@ describe('PNLPage filters', () => {
     assert.equal(within(stats).getByText('Total P&L').parentElement?.querySelector('div + div')?.textContent, '₹200.00')
     // F-REP-17: the averages count the tab's 7 days, not the 25 rows of every domain
     within(stats).getByText('7 days')
-    assert.equal(within(stats).getByText('Win Rate').parentElement?.textContent, 'Win Rate100.0%7 profitable, 0 loss')
+    assert.equal(within(stats).getByText('Win rate').parentElement?.textContent, 'Win rate100.0%7 profitable, 0 loss')
     screen.getByText('1 filter applied')
   })
 

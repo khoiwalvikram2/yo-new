@@ -211,7 +211,7 @@ function setNumber(input: HTMLInputElement, value: string) {
 }
 
 function save() {
-  fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
 }
 
 describe('SportsAdvancedConfigPage', () => {
@@ -240,7 +240,7 @@ describe('SportsAdvancedConfigPage', () => {
     await waitFor(() => assert.equal(named('ListSports').length, 1))
     assert.deepStrictEqual(named('ListLeagues'), [], 'no leagues before a sport is chosen')
     assert.deepStrictEqual(named('GetSportSettings'), [])
-    assert.equal(screen.queryByRole('button', { name: 'Save Settings' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Save settings' }), null)
   })
 
   test('a denied caller starts no query', async () => {
@@ -259,10 +259,10 @@ describe('SportsAdvancedConfigPage', () => {
     await choose('Select Sport', 'Cricket')
     assert.ok(screen.getByText('Configuring: Cricket'))
     assert.ok(screen.getByText('Loading sport settings'), 'no empty form while the record loads')
-    assert.equal(screen.queryByRole('button', { name: 'Save Settings' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Save settings' }), null)
     await waitFor(() => assert.ok(releaseResponse.GetSportSettings))
     act(() => releaseResponse.GetSportSettings!())
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
 
     const [query] = named('GetSportSettings')
     assert.deepStrictEqual(query.variables, { sportId: '1', tierId: 'default' })
@@ -304,7 +304,7 @@ describe('SportsAdvancedConfigPage', () => {
   test('saving sends the legacy input with every stored and edited value, toasts once and refetches', async () => {
     renderPage()
     await choose('Select Sport', 'Cricket')
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
     setNumber(numberInput('Exchange Commission'), '3')
     setNumber(numberInput('Fancy Commission'), '1.5')
     setNumber(numberInput('Exchange Delay'), '')
@@ -341,7 +341,7 @@ describe('SportsAdvancedConfigPage', () => {
     sportRecord = null
     renderPage()
     await choose('Select Sport', 'Soccer')
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
     assert.equal(numberInput('Exchange Commission').value, '')
     assert.equal(screen.getByRole('switch', { name: 'Cashout Active' }).getAttribute('aria-checked'), 'false')
     assert.equal((screen.getByRole('combobox', { name: 'Risk Level' }) as HTMLSelectElement).value, '')
@@ -355,7 +355,7 @@ describe('SportsAdvancedConfigPage', () => {
   test('the legacy rules stop the save and say why', async () => {
     renderPage()
     await choose('Select Sport', 'Cricket')
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
     setNumber(numberInput('Exchange Commission'), '150')
     setNumber(numberInput('Maximum Stake', { name: 'Bookmaker Markets', index: 0 }), '-5')
     save()
@@ -370,7 +370,7 @@ describe('SportsAdvancedConfigPage', () => {
   test('a Min Stake above its Max Stake is refused on the field before the save (SPO-SETTINGS-MINMAX)', async () => {
     renderPage()
     await choose('Select Sport', 'Cricket')
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
     setNumber(numberInput('Minimum Stake', { name: 'Exchange Markets', index: 0 }), '50000')
     setNumber(numberInput('Maximum Stake', { name: 'Exchange Markets', index: 0 }), '10000')
     save()
@@ -382,7 +382,7 @@ describe('SportsAdvancedConfigPage', () => {
   test('a refused or thrown save toasts its message; Reset restores the loaded values and refetches', async () => {
     renderPage()
     await choose('Select Sport', 'Cricket')
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
 
     sportResult = { success: false, message: null }
     save()
@@ -412,19 +412,19 @@ describe('SportsAdvancedConfigPage', () => {
     await choose('Select Sport', 'Cricket')
     await screen.findByText('Settings could not be loaded')
     assert.ok(screen.getByText('Sport settings unavailable'))
-    assert.equal(screen.queryByRole('button', { name: 'Save Settings' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Save settings' }), null)
     respond.GetSportSettings = () => ({
       data: { sportSettings: { __typename: 'SportSettings', sportId: '1', tierId: 'default', ...storedSettings() } },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
     assert.equal(numberInput('Exchange Commission').value, '2.5')
   })
 
   test('the league tab: leagues load for a sport, a leagueâ€™s settings save, and the sport tab keeps its edits', async () => {
     renderPage()
     await choose('Select Sport', 'Cricket')
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
     setNumber(numberInput('Exchange Commission'), '4')
 
     fireEvent.click(screen.getByRole('tab', { name: 'League-Level Settings' }))
@@ -442,7 +442,7 @@ describe('SportsAdvancedConfigPage', () => {
     await waitFor(() => assert.equal((screen.getByRole('combobox', { name: 'Select League' }) as HTMLInputElement).disabled, false))
     await choose('Select League', 'Premier League')
     assert.ok(screen.getByText('Configuring: Premier League'))
-    await screen.findByRole('button', { name: 'Save Settings' })
+    await screen.findByRole('button', { name: 'Save settings' })
     assert.deepStrictEqual(named('GetLeagueSettings')[0].variables, { leagueId: '21', tierId: 'default' })
     assert.equal(numberInput('Exchange Commission').value, '1')
     assert.equal((screen.getByRole('combobox', { name: 'Risk Level' }) as HTMLSelectElement).value, 'low')

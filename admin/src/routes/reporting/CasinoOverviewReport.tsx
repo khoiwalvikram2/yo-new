@@ -508,7 +508,6 @@ function CasinoOverviewReportContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title="Casino Overview Report"
-        sub="Analyze casino gaming performance and revenue across all vendors"
         menu={
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
             Refresh

@@ -163,7 +163,7 @@ export function AppConfigurationBranding({ form, whitelabel, config, targetId, u
         <ThemeColorsCard form={form} mode={themeMode} onModeChange={setThemeMode} appName={text(whitelabel.name)} legacy={legacyThemeColors(config.theme)} storedUnreadable={storedThemeUnreadable(config)} />
         <SportsIconsCard value={form.values.sportsIconStyle} onChange={(style) => form.setValue('sportsIconStyle', style)} />
       </fieldset>
-      <ConfigSaveBar dirty={form.dirty || preLogin.changed || postLogin.changed} busy={busy} saving={saving || whitelabelLoading || appConfigLoading} saveDisabled={anyUploading} saveText="Save Branding & Theme" onDiscard={() => { form.reset(); resetBanners() }} />
+      <ConfigSaveBar dirty={form.dirty || preLogin.changed || postLogin.changed} busy={busy} saving={saving || whitelabelLoading || appConfigLoading} saveDisabled={anyUploading} saveText="Save branding & theme" onDiscard={() => { form.reset(); resetBanners() }} />
     </Form>
   )
 }

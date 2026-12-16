@@ -46,7 +46,7 @@ type StatsCardsProps = {
   chipsVersion?: number;
 };
 
-const SCHEME_LABELS: Record<string, string> = { COMMISSION: 'Commission Agents', CREDIT: 'Credit Agents', SHARING: 'Sharing Agents' };
+const SCHEME_LABELS: Record<string, string> = { COMMISSION: 'Commission agents', CREDIT: 'Credit agents', SHARING: 'Sharing agents' };
 const LEVELS = [1, 2, 3, 4];
 
 /** One segment of the strip: a label, the figure and one sub line (no icon tile). */
@@ -129,14 +129,14 @@ export function StatsCards({ schemeType, defer = false, ownNetwork = false, chip
   const toSettle = (count: number) => count === 0 ? 'Nothing to settle'
     : ownNetwork ? 'To settle' : `${count} ${count === 1 ? 'agent' : 'agents'} to settle`
 
-  const levelsCard = <AccountListMetric label="Network Levels"
+  const levelsCard = <AccountListMetric label="Network levels"
     value={<span className={own.levels}><span aria-hidden="true">{levels.map((level) => level.count).join(' · ')}</span><span className={own.srOnly}>{levels.map((level) => `${level.name} ${level.count}`).join(', ')}</span></span>}
     note={<span aria-hidden="true">{`${levels[0].name} to ${levels[levels.length - 1].name}`}</span>}
     tooltip={levels.map((level) => `${level.name} ${level.count}`).join(' · ')} loading={pending} />
 
   const chipNote = (note: string) => chipsFailed ? 'Not available right now' : note
   return <StatStrip label="Agent statistics">
-    <AccountListMetric label={SCHEME_LABELS[schemeType ?? ''] ?? 'Total Agents'} value={agents.length} note={statusNote} loading={pending} />
+    <AccountListMetric label={SCHEME_LABELS[schemeType ?? ''] ?? 'Total agents'} value={agents.length} note={statusNote} loading={pending} />
     {creditScheme ? <>
       <AccountListMetric label="Chips" value={chipsFailed ? '—' : chipFormat(chipNetwork.chips)} note={chipNote(ownNetwork ? 'With you and your downline' : 'With agents and their players')} loading={chipsPending} />
       <AccountListMetric label="Exposure" value={chipsFailed ? '—' : chipFormat(chipNetwork.exposure)} note={chipNote('Held for open bets')} loading={chipsPending} />
@@ -146,11 +146,11 @@ export function StatsCards({ schemeType, defer = false, ownNetwork = false, chip
     </> : schemeType === 'SHARING' ? <>
       {levelsCard}
       <AccountListMetric label="P/L" value={moneyFailed ? '—' : <span className={profitLoss > 0 ? own.positive : profitLoss < 0 ? own.negative : undefined}>{formatAmount(profitLoss)}</span>} note={moneyNote(network('sharing'))} loading={moneyPending} />
-      <AccountListMetric label="Pending Settlement" value={money(sharingPending)} note={moneyNote(toSettle(sharingToSettle.length))} loading={moneyPending} />
+      <AccountListMetric label="Pending settlement" value={money(sharingPending)} note={moneyNote(toSettle(sharingToSettle.length))} loading={moneyPending} />
     </> : <>
       {levelsCard}
       <AccountListMetric label="Turnover" value={money(turnover)} note={moneyNote(network('commission'))} loading={moneyPending} />
-      <AccountListMetric label="Commission Earned" value={money(commissionEarned)} note={moneyNote(ownNetwork ? 'Your share' : network('commission'))} loading={moneyPending} />
+      <AccountListMetric label="Commission earned" value={money(commissionEarned)} note={moneyNote(ownNetwork ? 'Your share' : network('commission'))} loading={moneyPending} />
     </>}
   </StatStrip>
 }

@@ -346,7 +346,7 @@ function OtpProvidersContent() {
             icon={<IconPlus size={16} stroke={strokeFor(16)} />}
             onClick={() => openDrawer('create')}
           >
-            Add Provider
+            Add provider
           </Button>
         }
         menu={

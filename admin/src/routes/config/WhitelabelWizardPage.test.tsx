@@ -108,7 +108,7 @@ function fillBasic(name = 'Partner Gaming', domain = 'partner.example.com') {
 
 async function goToAccount() {
   fillBasic()
-  fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
   await screen.findByRole('heading', { name: 'Account Status' })
 }
 
@@ -127,13 +127,13 @@ function fillAccount() {
 async function goToBranding() {
   await goToAccount()
   fillAccount()
-  fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
   await screen.findByRole('heading', { name: 'Branding Assets' })
 }
 
 async function goToReview() {
   await goToBranding()
-  fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
   await screen.findByText('Review Whitelabel Changes')
 }
 
@@ -199,16 +199,16 @@ describe('WhitelabelWizardPage', () => {
 
   test('Next shows exact basic errors, focuses the first field and preserves values across Previous', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
     assert.ok(await screen.findByText('Please enter whitelabel name'))
     assert.equal(document.activeElement, field('Whitelabel Name'))
 
     fillBasic('Partner Gaming', 'wrong')
-    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
     assert.ok(await screen.findByText('Enter a valid domain'))
 
     setText('Primary Domain', 'partner.example.com')
-    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
     await screen.findByRole('heading', { name: 'Account Status' })
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
     assert.equal((field('Whitelabel Name') as HTMLInputElement).value, 'Partner Gaming')
@@ -237,13 +237,13 @@ describe('WhitelabelWizardPage', () => {
     setText('Admin Name', 'A')
     setText('Login Password', 'short')
     setText('Confirm Password', 'different')
-    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
     assert.ok(await screen.findByText('Please enter a valid email'))
     assert.ok(screen.getByText('Name must be at least 2 characters'))
     assert.ok(screen.getByText('Password must be at least 8 characters'))
 
     fillAccount()
-    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
     assert.ok(await screen.findByRole('heading', { name: 'Branding Assets' }))
   })
 
@@ -282,7 +282,7 @@ describe('WhitelabelWizardPage', () => {
     assert.ok(screen.getByText('Partner Admin'))
     assert.equal(screen.queryByText('safe-pass-123'), null, 'the review never renders the secret')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
     await screen.findByText('Whitelabel created successfully')
     const [mutation] = named('CreateWhitelabel')
     assert.deepStrictEqual(mutation.variables, {
@@ -313,11 +313,11 @@ describe('WhitelabelWizardPage', () => {
     await goToAccount()
     fillAccount()
     fireEvent.change(field('Sports Share (%)'), { target: { value: '200' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
     await screen.findByRole('heading', { name: 'Branding Assets' })
-    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
     await screen.findByText('Review Whitelabel Changes')
-    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
 
     await screen.findByRole('heading', { name: 'Account Status' })
     assert.equal(feedback.notify.error.mock.calls.at(-1)?.[0], 'Share must be 0-100%')
@@ -329,12 +329,12 @@ describe('WhitelabelWizardPage', () => {
     respond.CreateWhitelabel = () => ({ errors: [{ message: 'Domain already exists' }] })
     renderPage()
     await goToReview()
-    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
     await waitFor(() => assert.equal(feedback.notify.error.mock.calls.at(-1)?.[0], 'Domain already exists'))
     assert.ok(screen.getByText('Review Whitelabel Changes'))
 
     respond.CreateWhitelabel = () => new Error('Network unavailable')
-    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
     await waitFor(() => assert.equal(feedback.notify.error.mock.calls.at(-1)?.[0], 'Network unavailable'))
     assert.equal(named('CreateWhitelabel').length, 2)
   })
@@ -342,7 +342,7 @@ describe('WhitelabelWizardPage', () => {
   test('success can generate categories with notification suppression and navigate to the list', async () => {
     renderPage()
     await goToReview()
-    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
     await screen.findByText('Whitelabel created successfully')
     fireEvent.click(screen.getByRole('button', { name: 'Generate categories' }))
     await waitFor(() => assert.equal(feedback.notify.success.mock.calls.at(-1)?.[0], 'Casino categories generated.'))
@@ -350,7 +350,7 @@ describe('WhitelabelWizardPage', () => {
     assert.deepStrictEqual(generate.variables, { tenantId: 'partner-example-com' })
     assert.equal(generate.context.skipNotification, true)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go to Whitelabels' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go to whitelabels' }))
     assert.equal(screen.getByLabelText('location').textContent, '/config/whitelabels')
   })
 
@@ -368,7 +368,7 @@ describe('WhitelabelWizardPage', () => {
     })
     renderPage()
     await goToReview()
-    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
     await screen.findByText('Whitelabel created successfully')
     fireEvent.click(screen.getByRole('button', { name: 'Generate categories' }))
     await waitFor(() => assert.equal(

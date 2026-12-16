@@ -1,7 +1,7 @@
 /**
  * The role editor's permission picker on its own: the loading state, the category tablist and its keyboard
- * model, each action checkbox, a resource's Grant All / Revoke, the category's tri-state select-all, Grant
- * All / Revoke All, the search, and that every emitted list is built exactly as the legacy handlers built it.
+ * model, each action checkbox, a resource's Grant all / Revoke, the category's tri-state select-all, Grant
+ * All / Revoke all, the search, and that every emitted list is built exactly as the legacy handlers built it.
  */
 import { beforeEach, describe, test } from 'vitest'
 import assert from 'node:assert/strict'
@@ -127,11 +127,11 @@ describe('PermissionsSelector', () => {
     assert.deepEqual(lastEmitted(), [{ domain: 'roles', actions: ['read'] }])
   })
 
-  test("a resource's Grant All grants every action at the end of the list; Revoke removes the entry", () => {
+  test("a resource's Grant all grants every action at the end of the list; Revoke removes the entry", () => {
     render(<Harness initial={[{ domain: 'players.notes', actions: ['view'] }, { domain: 'roles', actions: ['read'] }]} />)
     fireEvent.click(screen.getByRole('tab', { name: /^Players/ }))
 
-    fireEvent.click(within(group('Notes')).getByRole('button', { name: 'Grant All Notes' }))
+    fireEvent.click(within(group('Notes')).getByRole('button', { name: 'Grant all Notes' }))
     assert.deepEqual(lastEmitted(), [
       { domain: 'roles', actions: ['read'] },
       { domain: 'players.notes', actions: ['view', 'create', 'delete'] },
@@ -162,9 +162,9 @@ describe('PermissionsSelector', () => {
     assert.equal(selectAll.indeterminate, false)
   })
 
-  test('Grant All takes every nested domain and drops flat entries; Revoke All clears the list', () => {
+  test('Grant all takes every nested domain and drops flat entries; Revoke all clears the list', () => {
     render(<Harness initial={[{ domain: 'roles', actions: ['read'] }]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grant All' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grant all' }))
     assert.deepEqual(lastEmitted(), [
       { domain: 'overview.dashboard', actions: ['view'] },
       { domain: 'players.list', actions: ['view', 'export'] },
@@ -175,7 +175,7 @@ describe('PermissionsSelector', () => {
     assert.ok(screen.getByText('100%'))
     assert.match(screen.getByText('Categories').parentElement?.textContent ?? '', /Categories3\/3/)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke All' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke all' }))
     assert.deepEqual(lastEmitted(), [])
   })
 

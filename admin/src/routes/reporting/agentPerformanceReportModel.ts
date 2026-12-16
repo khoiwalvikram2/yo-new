@@ -84,7 +84,7 @@ export const AGENT_TYPE_OPTIONS: ReadonlyArray<{ value: AgentPerfScheme; label: 
 ]
 
 export const AGENT_PERF_DOMAIN_LABELS: Record<AgentPerfDomain, string> = {
-  all: 'All Domains',
+  all: 'All domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',
@@ -470,7 +470,7 @@ export function agentPerfKpiTiles(kpis: AgentPerfKpis, money: (value: number) =>
   return [
     {
       key: 'turnover',
-      label: 'Total Turnover',
+      label: 'Total turnover',
       value: money(kpis.totalTurnover || 0),
       note: `${kpis.agentCount || 0} agents`,
       hue: 'blu',
@@ -494,7 +494,7 @@ export function agentPerfKpiTiles(kpis: AgentPerfKpis, money: (value: number) =>
     },
     {
       key: 'agents',
-      label: 'Active Agents',
+      label: 'Active agents',
       value: kpis.agentCount || 0,
       note: `${kpis.playerCount || 0} players`,
       hue: 'red',

@@ -114,11 +114,11 @@ test('Sharing columns preserve percentage interpretation, P/L, GGR, exposure, op
   for (const text of ['40.00%', '30.00%', '20.00%', 'INR 110000', 'INR 14000', 'INR -8000', 'INR 2500', 'INR 4000', 'INR 21000']) assert.ok(screen.getByText(text))
   // The list's SHARING pending is signed (positive = TO_AGENT): shown as its size with who pays.
   assert.ok(screen.getByText('Pay to agent'))
-  assert.ok(screen.getByText('12 open bets')); assert.ok(screen.getByRole('button', { name: 'Settle Now' }))
+  assert.ok(screen.getByText('12 open bets')); assert.ok(screen.getByRole('button', { name: 'Settle now' }))
 })
-test('Settle Now settles from the agent\'s pending row: its amount, direction and window end (periodTo)', async () => {
+test('Settle now settles from the agent\'s pending row: its amount, direction and window end (periodTo)', async () => {
   mount('/agents?type=SHARING'); await screen.findByText('INR 250000')
-  fireEvent.click(screen.getByRole('button', { name: 'Settle Now' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Settle now' }))
   const dialog = await screen.findByRole('dialog', { name: 'Settle with: Root Partner' })
   await waitFor(() => assert.deepEqual(calls.find(call => call.name === 'PendingSettlements')?.variables, { schemeType: 'SHARING' }))
   assert.equal((within(dialog).getByRole('textbox', { name: 'Settlement Amount' }) as HTMLInputElement).value, '3,500'); assert.ok(within(dialog).getByText('Pay TO Agent (You pay agent)')); assert.ok(within(dialog).getByText('Agent share +INR 3500'))
@@ -141,7 +141,7 @@ test('CREDIT rows show chips and Ref P/L instead of credit used, with D / W / CR
   assert.ok(within(row).getByRole('button', { name: 'Deposit chips to Root Partner' }))
   assert.ok(within(row).getByRole('button', { name: 'Withdraw chips from Root Partner' }))
   assert.ok(within(row).getByRole('button', { name: 'Set credit reference for Root Partner' }))
-  assert.ok(screen.queryByRole('button', { name: 'Settle Now' }) === null)
+  assert.ok(screen.queryByRole('button', { name: 'Settle now' }) === null)
   // The chips read mirrors the list's filters and page.
   const page = calls.find(call => call.name === 'AgentsPage')?.variables
   assert.deepEqual(calls.find(call => call.name === 'AgentsChips')?.variables, page)
@@ -188,8 +188,8 @@ test('agent scope is fixed to own scheme and ID, and level-four credit agents ca
   useAuthStore.setState({ agent: { id: 'logged', username: 'Logged partner', tenantId: 'preview', phone: null, schemeType: 'CREDIT', allowedDomains: [], status: 'ACTIVE', parentAgentId: null, levelIndex: 4, tallyEnabled: false, tallyDomains: [], createdAt: '2026-09-22' } })
   mount('/agents?type=COMMISSION'); await screen.findByText('Child Partner')
   assert.ok(screen.queryByRole('tablist', { name: 'Agent scheme' }) === null)
-  assert.ok(screen.queryByRole('link', { name: 'Add Agent' }) === null)
-  assert.ok(screen.queryByRole('button', { name: 'Settle Now' }) === null)
+  assert.ok(screen.queryByRole('link', { name: 'Add agent' }) === null)
+  assert.ok(screen.queryByRole('button', { name: 'Settle now' }) === null)
   assert.deepEqual(calls.find(call => call.name === 'AgentsPage')?.variables, { schemeType: 'CREDIT', parentAgentId: 'logged', offset: 0, limit: 10 })
 })
 test('tree expansion loads children in small batches and reuses collapsed branches', async () => {
@@ -230,10 +230,10 @@ test('commission stats cards add network money up once: a sub-agent turnover sta
   mount(); const stats = await screen.findByRole('group', { name: 'Agent statistics' })
   await within(stats).findByText('INR 900000')
   for (const text of [
-    'Commission Agents', '2', '1 active · 0 inactive · 1 suspended',
-    'Network Levels', '1 · 1 · 0 · 0', 'Super Master 1, Master 1, Agent 0, Sub Agent 0', 'Super Master to Sub Agent',
+    'Commission agents', '2', '1 active · 0 inactive · 1 suspended',
+    'Network levels', '1 · 1 · 0 · 0', 'Super Master 1, Master 1, Agent 0, Sub Agent 0', 'Super Master to Sub Agent',
     // Earned is each agent's own share, so it adds up over every agent: 2500 + 500.
-    'Turnover', 'Commission Earned', 'INR 3000',
+    'Turnover', 'Commission earned', 'INR 3000',
   ]) assert.ok(within(stats).getByText(text), text)
   assert.equal(within(stats).getAllByText('All commission agents').length, 2)
   assert.ok(calls.some(call => call.name === 'AgentSchemeTotals' && call.variables.schemeType === 'COMMISSION'))
@@ -243,24 +243,24 @@ test('credit stats cards add up the top-level agents\' chips and ask for no stat
   // Chips with the network: the top-level agent's balance plus its downline's (30000 + 5000); its sub-agent is inside.
   await within(stats).findByText('INR 35000')
   for (const text of [
-    'Credit Agents', '1 active · 0 inactive · 1 suspended', 'Chips', 'With agents and their players',
+    'Credit agents', '1 active · 0 inactive · 1 suspended', 'Chips', 'With agents and their players',
     'Exposure', 'INR 700', 'Ref P/L', '−INR 5000', 'Owes upline · credit ref INR 40000',
   ]) assert.ok(within(stats).getByText(text), text)
-  for (const gone of ['Credit Used', 'Pending Settlement', 'Near Credit Limit']) assert.equal(within(stats).queryByText(gone), null, gone)
+  for (const gone of ['Credit Used', 'Pending settlement', 'Near Credit Limit']) assert.equal(within(stats).queryByText(gone), null, gone)
   assert.equal(calls.some(call => call.name === 'AgentSchemeTotals'), false)
   assert.equal(calls.filter(call => call.name === 'AgentChipTotals').length, 1)
 })
 test('sharing stats cards show network P/L and the top-level pending size', async () => {
   mount('/agents?type=SHARING'); const stats = await screen.findByRole('group', { name: 'Agent statistics' })
   await within(stats).findByText('INR 64000')
-  for (const text of ['Sharing Agents', 'Network Levels', 'P/L', 'All sharing agents', 'Pending Settlement', 'INR 7000', '1 agent to settle']) assert.ok(within(stats).getByText(text), text)
+  for (const text of ['Sharing agents', 'Network levels', 'P/L', 'All sharing agents', 'Pending settlement', 'INR 7000', '1 agent to settle']) assert.ok(within(stats).getByText(text), text)
 })
 // There is no Quick View drawer: a row's menu and a tree row both go to the agent's profile page.
-test('the row menu has no Quick View, and View Profile opens the agent profile', async () => {
+test('the row menu has no Quick View, and View profile opens the agent profile', async () => {
   mount('/agents?type=CREDIT'); await screen.findByText('INR 42000')
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Root Partner' }))
   assert.ok(screen.queryByRole('menuitem', { name: 'Quick View' }) === null)
-  fireEvent.click(screen.getByRole('menuitem', { name: 'View Profile' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'View profile' }))
   await screen.findByText('Agent profile page')
 })
 test('tree rows have no Details button, and View opens the agent profile', async () => {
@@ -287,7 +287,7 @@ test('the CREDIT tree shows each level\'s chips: a branch reads its own beside i
 })
 test('commission payout picks a closed unpaid week and pays its fixed readiness amount for that week\'s IST dates, with untrimmed notes', async () => {
   mount(); await screen.findByText('INR 1200')
-  fireEvent.click(screen.getByRole('button', { name: 'Pay Commission' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Pay commission' }))
   const dialog = screen.getByRole('dialog', { name: 'Pay commission — Root Partner' })
   // No free-form amount or period: only the closed, unpaid week is offered, and the amount is the readiness payable.
   const picker = await within(dialog).findByRole('combobox', { name: 'Unpaid cycle' }) as HTMLSelectElement
@@ -301,9 +301,9 @@ test('commission payout picks a closed unpaid week and pays its fixed readiness 
   await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
 })
 test('whitelabel admins cannot initiate commission payments, and failed payments preserve the draft', async () => {
-  useAuthStore.setState({ roles: ['Whitelabel Admin'] }); mount(); await screen.findByText('INR 1200'); assert.equal(screen.queryByRole('button', { name: 'Pay Commission' }), null)
+  useAuthStore.setState({ roles: ['Whitelabel Admin'] }); mount(); await screen.findByText('INR 1200'); assert.equal(screen.queryByRole('button', { name: 'Pay commission' }), null)
   cleanup(); useAuthStore.setState({ roles: [] }); state.refused = true; mount(); await screen.findByText('INR 1200')
-  fireEvent.click(screen.getByRole('button', { name: 'Pay Commission' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Pay commission' }))
   const pay = await within(screen.getByRole('dialog')).findByRole('button', { name: 'Pay this cycle' }) as HTMLButtonElement; await waitFor(() => assert.equal(pay.disabled, false))
   fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Keep payout draft' } })
   fireEvent.click(pay)
@@ -317,16 +317,16 @@ test('a search looks through every level (no root-only filter), so a sub-agent i
   const searched = calls.filter(call => call.name === 'AgentsPage' && call.variables.query === 'child').at(-1)?.variables
   assert.equal('directOnly' in (searched ?? {}), false)
 })
-test('admins and agents reach Edit Agent from a row; an agent edits its sub-agents only', async () => {
+test('admins and agents reach Edit agent from a row; an agent edits its sub-agents only', async () => {
   mount(); await screen.findByText('Root Partner')
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Root Partner' }))
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit Agent' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit agent' }))
   await screen.findByText('Edit agent page')
   cleanup()
   useAuthStore.setState({ agent: { id: 'logged', username: 'Logged partner', tenantId: 'preview', phone: null, schemeType: 'CREDIT', allowedDomains: [], status: 'ACTIVE', parentAgentId: null, levelIndex: 1, tallyEnabled: false, tallyDomains: [], createdAt: '2026-09-22' } })
   mount('/agents?type=CREDIT'); await screen.findByText('Child Partner')
   // The rows are its sub-agents; it edits them, and its own row never appears here.
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Child Partner' }))
-  assert.ok(screen.getByRole('menuitem', { name: 'Edit Agent' }))
+  assert.ok(screen.getByRole('menuitem', { name: 'Edit agent' }))
   assert.ok(screen.queryByRole('button', { name: 'More actions for Logged partner' }) === null)
 })

@@ -31,7 +31,6 @@ import {
   runStatusTone,
   snapshotRowKey,
   staleSummary,
-  summaryHues,
   type SnapshotHealthSummary,
 } from './snapshotHealthModel'
 
@@ -135,19 +134,6 @@ describe('snapshotHealthModel', () => {
     assert.equal(
       lastJobNote(summary({ lastScheduleFailureAt: '2026-10-06T00:00:00Z', lastScheduleFailureMessage: 'publish failed' })),
       'Schedule issue: publish failed',
-    )
-  })
-
-  test('tile hues follow the legacy colours on the kit ramp', () => {
-    assert.deepEqual(summaryHues(summary()), { nextRun: 'blu', errors: 'ind', missing: 'ind', lastJob: 'grn' })
-    assert.deepEqual(
-      summaryHues(summary({
-        errorsLast24h: 2,
-        missingDaysCount: 1,
-        lastScheduleFailureAt: '2026-10-06T00:00:00Z',
-        lastScheduleFailureMessage: 'x',
-      })),
-      { nextRun: 'blu', errors: 'red', missing: 'amb', lastJob: 'red' },
     )
   })
 

@@ -17,7 +17,7 @@ describe('App configuration section contracts', () => {
     assert.equal(sectionSchema('pwa').safeParse({ themeColor: 'not a color' }).success, false)
     assert.deepEqual(sectionPayload('pwa', { themeColor: 'rebeccapurple', backgroundColor: 'rgba(1, 2, 3, 0.5)' }), { pwa: { themeColor: 'rebeccapurple', backgroundColor: 'rgba(1, 2, 3, 0.5)' } })
   })
-  // Fifteen since News Ticker got its own tab (2026-10-29); whitelabel admins see it, to run their own news.
+  // Fifteen since News ticker got its own tab (2026-10-29); whitelabel admins see it, to run their own news.
   test('all fifteen active sections and original per-role hidden tabs remain available', () => {
     const tabs = CONFIG_MENU.flatMap((group) => group.items.map((item) => item.key))
     assert.equal(tabs.length, 15); assert.equal(new Set(tabs).size, 15)

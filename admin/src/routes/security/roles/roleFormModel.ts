@@ -116,6 +116,6 @@ export function pageSub(isEdit: boolean): string {
 }
 
 export function submitLabel(isEdit: boolean): string {
-  return isEdit ? 'Update Role' : 'Create Role'
+  return isEdit ? 'Update role' : 'Create role'
 }
 

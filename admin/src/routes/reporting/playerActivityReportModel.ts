@@ -128,7 +128,7 @@ export const PLAYER_ACTIVITY_DEFAULT_PAGE_SIZE = 20
 export const DEFAULT_ALLOWED_DOMAINS: readonly string[] = ['sports', 'casino', 'matka']
 
 export const PLAYER_ACTIVITY_DOMAIN_LABELS: Record<PlayerActivityDomain, string> = {
-  all: 'All Domains',
+  all: 'All domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',
@@ -139,7 +139,7 @@ export function resolveAllowedDomains(allowedDomains?: readonly string[] | null)
 }
 
 /**
- * Which breakdown queries the page skips. A domain tab asks for its own domain only; on All Domains
+ * Which breakdown queries the page skips. A domain tab asks for its own domain only; on All domains
  * an agent asks only for the domains it is allowed (presentation and request scoping as before; the
  * server still decides what an agent may read).
  */
@@ -158,7 +158,7 @@ export function playerActivitySkips(
   }
 }
 
-/** The domain tabs: All Domains always, each domain for an admin or an agent allowed it. */
+/** The domain tabs: All domains always, each domain for an admin or an agent allowed it. */
 export function visiblePlayerActivityDomains(
   isAgent: boolean,
   allowedDomains: readonly string[],

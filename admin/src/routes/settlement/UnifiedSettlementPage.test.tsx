@@ -46,8 +46,8 @@ test('agent summary and upline/downline history retain original periods, IDs and
   assert.deepEqual(mock.calls.find(call => call.name === 'AgentSettlements')?.options.variables, { agentId: 'root1', periodFrom: '2025-10-10', periodTo: '2026-10-10' });
   assert.equal(mock.calls.find(call => call.name === 'DownlineSettlementHistory')?.options.skip, false); assert.equal(mock.calls.find(call => call.name === 'AllSettlementHistory')?.options.skip, true);
 });
-test('sharing agent Request Settlement updates canonical URL and enables only the existing pending query', async () => {
-  setAgent('SHARING'); mount(); assert.ok(await screen.findByText('Agent dashboard content')); fireEvent.click(screen.getByRole('button', { name: 'Request Settlement' })); assert.ok(await screen.findByText('Sub-agent pending content')); assert.ok(screen.getByText('/settlement?tab=pending')); assert.equal(mock.calls.filter(call => call.name === 'SubAgentsPendingSettlements').at(-1)?.options.skip, false);
+test('sharing agent Request settlement updates canonical URL and enables only the existing pending query', async () => {
+  setAgent('SHARING'); mount(); assert.ok(await screen.findByText('Agent dashboard content')); fireEvent.click(screen.getByRole('button', { name: 'Request settlement' })); assert.ok(await screen.findByText('Sub-agent pending content')); assert.ok(screen.getByText('/settlement?tab=pending')); assert.equal(mock.calls.filter(call => call.name === 'SubAgentsPendingSettlements').at(-1)?.options.skip, false);
 });
 test('a CREDIT agent is sent to its Chips page and reads no settlement data', async () => {
   // A CREDIT agent settles nothing here since 2026-11-02: its chips, downline and Ref P/L are on its Chips page.
@@ -55,10 +55,10 @@ test('a CREDIT agent is sent to its Chips page and reads no settlement data', as
   for (const name of ['SettlementSummary', 'SubAgentsPendingSettlements', 'AgentSettlements', 'DownlineSettlementHistory', 'EnhancedPendingSettlements', 'SettlementDashboard', 'AllSettlementHistory']) {
     assert.ok(mock.calls.filter(call => call.name === name).every(call => call.options.skip === true), `${name} stays skipped`);
   }
-  assert.equal(screen.queryByRole('button', { name: 'Request Settlement' }), null);
+  assert.equal(screen.queryByRole('button', { name: 'Request settlement' }), null);
 });
 test('commission agents retain their original redirect without rendering settlement actions', async () => {
-  setAgent('COMMISSION'); mount('pending'); assert.ok(await screen.findByRole('heading', { name: 'Commission destination' })); assert.equal(screen.queryByRole('button', { name: 'Request Settlement' }), null);
+  setAgent('COMMISSION'); mount('pending'); assert.ok(await screen.findByRole('heading', { name: 'Commission destination' })); assert.equal(screen.queryByRole('button', { name: 'Request settlement' }), null);
 });
 test('admin contribution selection passes the real selected pending row and can be cleared', async () => {
   mount('contributions'); assert.ok(await screen.findByText('No selected contributions')); assert.equal(screen.queryByRole('option', { name: 'Credit Partner' }), null);

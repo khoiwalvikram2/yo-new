@@ -63,7 +63,7 @@ test('commission periods retain full IST cycles, exclusive-end label, old date v
 // Pay opens CommissionCyclePayDialog: a picker of the agent's CLOSED_UNSETTLED weeks (never the open week or all time).
 const payDialog = () => screen.getByRole('dialog', { name: 'Pay commission — Commission Partner' });
 test('payment reads exact selected-agent cycle/readiness/history shapes and shows all domains, tally and count', async () => {
-  mountCommission(); await click(screen.getByRole('button', { name: 'Pay Commission' })); const dialog = payDialog();
+  mountCommission(); await click(screen.getByRole('button', { name: 'Pay commission' })); const dialog = payDialog();
   assert.deepEqual(lastCall('CommissionCyclesForAgent').options.variables, { agentId: 'c1' }); assert.equal(lastCall('CommissionCyclesForAgent').options.fetchPolicy, 'network-only');
   // Only the closed week is offered, with its payable; its IST dates drive readiness, history and the payout.
   const picker = within(dialog).getByRole('combobox', { name: 'Unpaid cycle' }) as HTMLSelectElement; assert.equal(picker.options.length, 1); assert.equal(picker.options[0].textContent, '28 Sep – 04 Oct 2026 · payable ₹84.00');
@@ -75,12 +75,12 @@ test('payment reads exact selected-agent cycle/readiness/history shapes and show
   assert.ok(within(dialog).getByText('Commission ₹24.00 (10.00%)')); assert.ok(within(dialog).getByText('After tally ₹60.00')); assert.ok(within(dialog).getByText('GGR ₹-100.00')); assert.ok(within(dialog).getByText('Payable amount (fixed)'));
 });
 test('fixed payout submits readiness amount rather than row pending and preserves raw optional notes plus original refetch', async () => {
-  mountCommission(); await click(screen.getByRole('button', { name: 'Pay Commission' })); fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: '  Approved audit  ' } }); await click(screen.getByRole('button', { name: 'Pay this cycle' }));
+  mountCommission(); await click(screen.getByRole('button', { name: 'Pay commission' })); fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: '  Approved audit  ' } }); await click(screen.getByRole('button', { name: 'Pay this cycle' }));
   assert.deepEqual(mock.mutate.mock.calls[0], [{ variables: { input: { agentId: 'c1', amount: 42, periodFrom: '2026-09-28', periodTo: '2026-10-05', notes: '  Approved audit  ' } } }]);
   const options = mock.mutationOptions.PayCommission as Record<string, unknown>; assert.equal(options.awaitRefetchQueries, true); const refs = options.refetchQueries as Array<{ variables: unknown }>; assert.deepEqual(refs[0].variables, { periodFrom: '2026-10-05', periodTo: '2026-10-12' });
 });
 test('empty commission notes retain original fallback; success closes/reset and refusal/error keep the target visible', async () => {
-  mountCommission(); await click(screen.getByRole('button', { name: 'Pay Commission' })); await click(screen.getByRole('button', { name: 'Pay this cycle' }));
+  mountCommission(); await click(screen.getByRole('button', { name: 'Pay commission' })); await click(screen.getByRole('button', { name: 'Pay this cycle' }));
   assert.equal((mock.mutate.mock.calls[0] as unknown as [{ variables: { input: { notes: string } } }])[0].variables.input.notes, 'Commission payout (full cycle IST)');
   await act(async () => { mock.mutationOptions.PayCommission.onCompleted?.({ payCommission: { success: false, message: 'Not permitted' } }); }); assert.ok(payDialog()); assert.ok(mock.error.mock.calls.some(call => call[0] === 'Not permitted'));
   await act(async () => { mock.mutationOptions.PayCommission.onError?.(new Error('Transport failed')); }); assert.ok(mock.error.mock.calls.some(call => call[0] === 'Transport failed'));
@@ -88,24 +88,24 @@ test('empty commission notes retain original fallback; success closes/reset and 
 });
 test('not-ready/zero/negative payout guards and readiness notices preserve existing rules', async () => {
   const payButton = () => screen.getByRole('button', { name: 'Pay this cycle' }) as HTMLButtonElement;
-  mock.readiness = { ready: false, payableAmount: 0, reasons: ['ZERO_PAYABLE_NET'] }; const view = mountCommission(); await click(screen.getByRole('button', { name: 'Pay Commission' })); assert.ok(screen.getByText('No payout due')); assert.equal(payButton().disabled, true);
+  mock.readiness = { ready: false, payableAmount: 0, reasons: ['ZERO_PAYABLE_NET'] }; const view = mountCommission(); await click(screen.getByRole('button', { name: 'Pay commission' })); assert.ok(screen.getByText('No payout due')); assert.equal(payButton().disabled, true);
   // Open bets placed in the week and unresolved adjustments block the payout; a ledger gap only informs.
   mock.readiness = { ready: false, payableAmount: 7, reasons: ['MISSING_BETS', 'UNRESOLVED_ADJUSTMENT', 'LEDGER_GAP'], openBets: 3, unresolvedAdjustments: 1 }; view.rerender(<MemoryRouter><PendingCommissionSection /></MemoryRouter>);
   assert.ok(screen.getByText('Cannot pay this cycle yet')); assert.ok(screen.getByText('3 bets placed in this week are still open. Pay after they settle, so they are included.')); assert.ok(screen.getByText('1 adjustment raised against this week is still pending.')); assert.ok(screen.getByText('Ledger gap')); assert.equal(payButton().disabled, true);
   mock.readiness = { ready: true, payableAmount: -2, reasons: [] }; view.rerender(<MemoryRouter><PendingCommissionSection /></MemoryRouter>); assert.equal(payButton().disabled, true); assert.equal(mock.mutate.mock.calls.length, 0);
 });
 test('no closed unpaid week: nothing to pay, zero-commission weeks count as settled, and no readiness is read', async () => {
-  mock.cycles = [{ ...CLOSED, status: 'SETTLED', payableAmount: 0, zeroCommission: true }, OPEN]; mountCommission(); await click(screen.getByRole('button', { name: 'Pay Commission' }));
+  mock.cycles = [{ ...CLOSED, status: 'SETTLED', payableAmount: 0, zeroCommission: true }, OPEN]; mountCommission(); await click(screen.getByRole('button', { name: 'Pay commission' }));
   assert.ok(within(payDialog()).getByText('Nothing to pay')); assert.ok(within(payDialog()).getByText(/1 week counted as settled/)); assert.equal(lastCall('CommissionCycleReadiness').options.skip, true); assert.equal((screen.getByRole('button', { name: 'Pay this cycle' }) as HTMLButtonElement).disabled, true);
 });
-test('cancel resets notes/query guards; existing View Bets receives unchanged selected target cycle props', async () => {
-  mountCommission(); await click(screen.getByRole('button', { name: 'Pay Commission' })); fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Draft notes' } }); await click(screen.getByRole('button', { name: 'View Bets' }));
+test('cancel resets notes/query guards; existing View bets receives unchanged selected target cycle props', async () => {
+  mountCommission(); await click(screen.getByRole('button', { name: 'Pay commission' })); fireEvent.change(screen.getByRole('textbox', { name: 'Notes' }), { target: { value: 'Draft notes' } }); await click(screen.getByRole('button', { name: 'View bets' }));
   const bets = screen.getByRole('complementary', { name: 'Existing Bets dialog' }); assert.ok(bets.textContent?.includes(JSON.stringify({ agentId: 'c1', username: 'Commission Partner', cycleFrom: '2026-09-28', cycleTo: '2026-10-05', activeCycleKey: CLOSED.from })));
-  await click(screen.getByRole('button', { name: 'Close Bets' })); await click(screen.getByRole('button', { name: 'Cancel' })); assert.equal(lastCall('CommissionHistory').options.skip, true); await click(screen.getByRole('button', { name: 'Pay Commission' })); assert.equal((screen.getByRole('textbox', { name: 'Notes' }) as HTMLTextAreaElement).value, '');
+  await click(screen.getByRole('button', { name: 'Close Bets' })); await click(screen.getByRole('button', { name: 'Cancel' })); assert.equal(lastCall('CommissionHistory').options.skip, true); await click(screen.getByRole('button', { name: 'Pay commission' })); assert.equal((screen.getByRole('textbox', { name: 'Notes' }) as HTMLTextAreaElement).value, '');
 });
 test('commission strict .01 threshold, all-row export and pagination preserve original contracts', () => {
   mock.summaries = Array.from({ length: 12 }, (_, index) => ({ ...summary, agentId: `c${index + 1}`, username: `Partner ${index + 1}`, pendingCommission: index ? 20 : .01 })); mountCommission();
-  const buttons = within(screen.getByRole('table', { name: 'Commission Agents' })).getAllByRole('button', { name: 'Pay Commission' }); assert.equal(buttons.length, 10); assert.equal((buttons[0] as HTMLButtonElement).disabled, true); assert.equal((buttons[1] as HTMLButtonElement).disabled, false);
+  const buttons = within(screen.getByRole('table', { name: 'Commission Agents' })).getAllByRole('button', { name: 'Pay commission' }); assert.equal(buttons.length, 10); assert.equal((buttons[0] as HTMLButtonElement).disabled, true); assert.equal((buttons[1] as HTMLButtonElement).disabled, false);
   const options = mock.exports.at(-1)!; assert.equal((options.data as unknown[]).length, 12); assert.equal(options.filename, 'Pending-Commission-Agents'); assert.equal(options.sheetName, 'Commission Agents'); fireEvent.click(screen.getByRole('button', { name: 'Export' })); assert.equal(mock.export.mock.calls.length, 1);
 });
 test('expanded commission row reads same agent/cycle cache policy and retains effective/domain figures', async () => {

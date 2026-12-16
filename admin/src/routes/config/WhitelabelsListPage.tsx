@@ -396,7 +396,7 @@ function WhitelabelsListPageContent() {
             <div className={styles.dialogActions}>
               <Button onClick={closeSelectedOverlay}>Cancel</Button>
               <Button type="submit" form={CREDIT_FORM_ID} variant="primary" loading={adjustingCredit}>
-                Adjust Credit
+                Adjust credit
               </Button>
             </div>
           )}
@@ -445,7 +445,7 @@ function WhitelabelsListPageContent() {
             <div className={styles.dialogActions}>
               <Button onClick={closeSelectedOverlay}>Cancel</Button>
               <Button type="submit" form={RESET_FORM_ID} variant="dangerSolid" loading={resettingPassword}>
-                Reset Password
+                Reset password
               </Button>
             </div>
           )}

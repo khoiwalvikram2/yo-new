@@ -172,13 +172,6 @@
   line-height: var(--l-head);
 }
 
-.sectionSub {
-  margin: 4px 0 0;
-  color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-}
-
 .sectionForm,
 .fieldset {
   display: grid;

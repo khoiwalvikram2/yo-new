@@ -126,7 +126,7 @@ describe('/agent/referral', () => {
     renderPage()
     expect(screen.getByText('Access Denied')).toBeTruthy()
     expect(screen.getByText('Referral links are only available for SHARING and COMMISSION agents.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Go to Dashboard' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go to dashboard' }))
     expect(await screen.findByText('Agent dashboard')).toBeTruthy()
   })
 
@@ -148,7 +148,7 @@ describe('/agent/referral', () => {
   test('opens an accessible QR dialog with the encoded public link', async () => {
     renderPage()
     await screen.findByText('Your Referral Link')
-    fireEvent.click(screen.getByRole('button', { name: 'View QR Code' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View QR code' }))
     expect(screen.getByRole('dialog', { name: 'QR Code' })).toBeTruthy()
     const image = screen.getByRole('img', { name: 'Referral QR code for JOIN-2026' })
     expect(image.getAttribute('src')).toContain('data=https%3A%2F%2Fplay.example.com%2Fr%3Fref%3DJOIN-2026')
@@ -160,7 +160,7 @@ describe('/agent/referral', () => {
     queryMode = 'missing'
     renderPage()
     expect(await screen.findByText('Referral Link Not Found')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Generate Referral Link' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generate referral link' }))
     await waitFor(() => {
       expect(calls.find((call) => call.operationName === 'GenerateAgentReferralLink')?.variables).toEqual({
         agentId: 'agent-1',
@@ -192,7 +192,7 @@ describe('/agent/referral', () => {
     await waitFor(() => {
       expect(calls.filter((call) => call.operationName === 'AgentReferralLink').length).toBeGreaterThan(before)
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Dashboard' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }))
     expect(await screen.findByText('Agent dashboard')).toBeTruthy()
   })
 })

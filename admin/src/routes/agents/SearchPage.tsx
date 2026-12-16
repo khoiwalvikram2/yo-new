@@ -412,16 +412,16 @@ function AgentsSearchContent() {
     const chips = chipsOwnedBy(row)
     const primary = agentPrimaryAction(row, { ...money, hasPending: due, chips: !!chips })
     return <div className={styles.rowActions}>
-      {primary === 'settle' ? <Button size="sm" loading={settleLoadingId === row.id} onClick={() => void openSettlement(row)}>Settle Now</Button>
-        : primary === 'pay' ? <Button size="sm" onClick={() => openCommission(row)}>Pay Commission</Button>
+      {primary === 'settle' ? <Button size="sm" loading={settleLoadingId === row.id} onClick={() => void openSettlement(row)}>Settle now</Button>
+        : primary === 'pay' ? <Button size="sm" onClick={() => openCommission(row)}>Pay commission</Button>
         : primary === 'reactivate' ? <Button size="sm" loading={updatingStatus} onClick={() => void handleStatusChange(row.id, 'ACTIVE', row.status)}>Reactivate</Button>
         : primary === 'chips' && chips ? <ChipActions account={chips} onDone={chipsChanged} />
         : <Link to={`/agents/${row.id}`} className={buttonClassName({ size: 'sm' })} aria-label={`View profile ${name}`}>View</Link>}
       <Menu trigger={<IconButton size="sm" label={`More actions for ${name}`} icon={<IconDots size={16} />} />}>
-        <MenuItem onSelect={() => navigate(`/agents/${row.id}`)}>View Profile</MenuItem>
+        <MenuItem onSelect={() => navigate(`/agents/${row.id}`)}>View profile</MenuItem>
         {/* Admins edit any agent; an agent edits its sub-agents (the rows here), never itself. */}
         {row.id !== agent?.id && <RBACGuard required={[{ domain: 'agents.profile', actions: ['update'] }]} bypassForAgents fallback={null}>
-          <MenuItem onSelect={() => navigate(`/agents/${row.id}/edit`)}>Edit Agent</MenuItem>
+          <MenuItem onSelect={() => navigate(`/agents/${row.id}/edit`)}>Edit agent</MenuItem>
         </RBACGuard>}
         {chips && <>
           <MenuItem onSelect={() => setChipDialog({ kind: 'deposit', account: chips })}>Deposit chips</MenuItem>
@@ -455,7 +455,7 @@ function AgentsSearchContent() {
   return <Page maxWidth="none" className={styles.page}>
     {/* One ink button (Add Agent); Export goes to the toolbar's "…" menu. The count is the toolbar's second line. */}
     <PageHeader title={isAgentLoggedIn ? 'Sub Agents' : 'Agents'} sub={eyebrow ? `${eyebrow} · ${agentCount}` : agentCount}
-      actions={canCreateSubAgent ? <Link to={isAgentLoggedIn ? '/agent/create' : '/agents/create'} className={buttonClassName({ variant: 'primary' })}><IconPlus size={16} aria-hidden />Add Agent</Link> : null}
+      actions={canCreateSubAgent ? <Link to={isAgentLoggedIn ? '/agent/create' : '/agents/create'} className={buttonClassName({ variant: 'primary' })}><IconPlus size={16} aria-hidden />Add agent</Link> : null}
       menu={<MenuItem icon={<IconDownload size={16} />} disabled={!agents.length || fetching || exportingAgents} onSelect={() => void handleExportAgents()}>Export Excel</MenuItem>} />
     <StatsCards schemeType={schemeType} defer={!mainLoaded} ownNetwork={isAgentLoggedIn} chipsVersion={chipsVersion} />
     <Card body="table" aria-label={isAgentLoggedIn ? 'Sub agents' : 'Agents'}>
@@ -466,7 +466,7 @@ function AgentsSearchContent() {
         </div>
         <FiltersBar query={query} status={status} onChangeQuery={setQuery} onChangeStatus={setStatus} onClearAll={() => { setQuery(''); setStatus(''); setSelectedParentAgentId(undefined); setBreadcrumb([]); setCurrentPage(1); void refetch() }} schemeType={schemeType} selectedParentAgentId={selectedParentAgentId} onChangeParentAgent={setSelectedParentAgentId} agentsForSelector={agentsForSelector} loggedInAgentId={isAgentLoggedIn ? agent?.id : undefined} />
       </div>
-      {breadcrumb.length > 0 && <nav className={styles.breadcrumb} aria-label="Agent hierarchy"><Button variant="link" onClick={() => { setBreadcrumb([]); setSelectedParentAgentId(undefined); setCurrentPage(1) }}>All Agents</Button>{breadcrumb.map((item, index) => <Button key={item.id} variant="link" onClick={() => handleBreadcrumbClick(index)}>{item.username} {item.levelIndex ? agentLevelNames[item.levelIndex] || `Level ${item.levelIndex}` : ''}</Button>)}</nav>}
+      {breadcrumb.length > 0 && <nav className={styles.breadcrumb} aria-label="Agent hierarchy"><Button variant="link" onClick={() => { setBreadcrumb([]); setSelectedParentAgentId(undefined); setCurrentPage(1) }}>All agents</Button>{breadcrumb.map((item, index) => <Button key={item.id} variant="link" onClick={() => handleBreadcrumbClick(index)}>{item.username} {item.levelIndex ? agentLevelNames[item.levelIndex] || `Level ${item.levelIndex}` : ''}</Button>)}</nav>}
       {agentsError && <Notice tone="error" title="Unable to load agents">{agentsError.message}<Button onClick={() => void refetch()}>Retry</Button></Notice>}
       <div role="tabpanel" id={tabPanelId('agents-view', viewMode)} aria-labelledby={tabId('agents-view', viewMode)}>{viewMode === 'table' ? <><DataTable label="Agents list" columns={columns} rows={agents} rowKey={row => row.id} state={fetching ? 'loading' : 'ready'} pagination={false} empty="No agents found" width="wide" />{pagination}</> : <>
         {fetching ? <LoadingState label="Loading agent tree" /> : agents.length ? <AgentTreeView

@@ -301,7 +301,7 @@ function SupportAdminsPageContent() {
               setCreateOpen(true)
             }}
           >
-            Create Support Admin
+            Create support admin
           </Button>
         ) : null}
       />

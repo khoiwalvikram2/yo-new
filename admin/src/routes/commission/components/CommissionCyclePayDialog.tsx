@@ -131,7 +131,7 @@ export function CommissionCyclePayDialog({ open, agentId, username, onClose, onP
           </section>
           <div className={styles.row}>
             <span className={styles.muted}>{betCount} settled bet{betCount === 1 ? '' : 's'} in this cycle{summary?.tallyApplied?.enabled ? ` · Tally ON: ${(summary.tallyApplied.domains ?? []).map(domainName).join(', ')}` : ''}</span>
-            {onViewBets && period && <Button size="sm" onClick={() => onViewBets({ from: cycle.from, to: cycle.to, periodFrom: period.periodFrom, periodTo: period.periodTo })}>View Bets</Button>}
+            {onViewBets && period && <Button size="sm" onClick={() => onViewBets({ from: cycle.from, to: cycle.to, periodFrom: period.periodFrom, periodTo: period.periodTo })}>View bets</Button>}
           </div>
           {readinessLoading ? <LoadingState label="Checking payout readiness" height={49} /> : readinessError ? <Notice tone="error">{readinessError.message}</Notice> : null}
           {readiness && blocking.length > 0 && <Notice tone="warn" title="Cannot pay this cycle yet"

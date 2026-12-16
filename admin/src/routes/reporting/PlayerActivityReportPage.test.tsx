@@ -402,47 +402,68 @@ describe('PlayerActivityReportPage contracts', () => {
     screen.getByText('Total 3 players')
     assert.equal(bodyRows().length, 3)
 
+    // The columns an operator scans; the rest of the record is in the row's details drawer.
+    const table = screen.getByRole('table', { name: 'Player activity' })
+    assert.deepEqual(
+      within(table).getAllByRole('columnheader').map((th) => th.textContent),
+      ['Player', 'Status', 'Deposits (period)', 'Withdrawals (period)', 'Total bets', 'Total stakes', 'GGR', 'Actions'],
+    )
     // Sports + casino merged, user details joined, stats joined (amounts converted x2).
     assert.equal(
       rowText('rk_sharma88'),
       [
         'rk_sharma88',
         'Rakesh Sharma',
-        'rk@example.test',
-        '9810000001',
         'Active',
-        'Kiran D.',
-        '₹10,000.00(3)',
         '₹2,000.00(1)',
-        '₹4,000.00(1)',
         '₹0.00(0)',
         '15',
-        `${(15 / Number(playerActivityPeriodDays(ALL_TIME.dateFrom, ALL_TIME.dateTo))).toFixed(2)} bets/day`,
         '₹3,000.00',
-        '₹1,000.00',
         // the GGR carries its house sign in words for assistive tech (its colour says it on screen)
         'House gain ₹2,000.00',
-        '₹200.00',
-        '33.3%',
-        days,
-        'Yes',
       ].join(''),
     )
-    const phone = screen.getByRole('link', { name: '9810000001' })
-    assert.equal(phone.getAttribute('href'), '/players/profile/101')
-    // No name, email, phone or agent: dashes; inactive status; no stats row; no bets in the period.
-    assert.match(rowText('vjy_2401'), /^vjy_2401———Inactive—₹0\.00\(0\)/)
-    assert.match(rowText('vjy_2401'), /No$/)
+    // No name: the username alone; inactive status; no stats row.
+    assert.match(rowText('vjy_2401'), /^vjy_2401Inactive₹0\.00\(0\)/)
     // A status outside active/inactive keeps its word, in sentence case.
-    assert.match(rowText('meena.p'), /^meena\.pMeena Pmeena@example\.test—Pending—₹0\.00\(0\)/)
+    assert.match(rowText('meena.p'), /^meena\.pMeena PPending₹0\.00\(0\)/)
+
+    // The row (or its one icon) opens the drawer with everything else, the phone still linking to the profile.
+    fireEvent.click(screen.getByRole('button', { name: 'View details for rk_sharma88' }))
+    const drawer = await screen.findByRole('dialog', { name: 'rk_sharma88' })
+    const detail = (term: string) => within(drawer).getByText(term).nextElementSibling?.textContent
+    assert.equal(detail('Name'), 'Rakesh Sharma')
+    assert.equal(detail('Email'), 'rk@example.test')
+    assert.equal(detail('Phone'), '9810000001')
+    assert.equal(within(drawer).getByRole('link', { name: '9810000001' }).getAttribute('href'), '/players/profile/101')
+    assert.equal(detail('Direct agent'), 'Kiran D.')
+    assert.equal(detail('Deposits (all time)'), '₹10,000.00(3)')
+    assert.equal(detail('Deposits (period)'), '₹2,000.00(1)')
+    assert.equal(detail('Withdrawals (all time)'), '₹4,000.00(1)')
+    assert.equal(detail('Withdrawals (period)'), '₹0.00(0)')
+    assert.equal(detail('Betting frequency'), `${(15 / Number(playerActivityPeriodDays(ALL_TIME.dateFrom, ALL_TIME.dateTo))).toFixed(2)} bets/day`)
+    assert.equal(detail('Total payouts'), '₹1,000.00')
+    assert.equal(detail('Avg stake'), '₹200.00')
+    assert.equal(detail('Win rate'), '33.3%')
+    assert.equal(detail('Period days'), days)
+    assert.equal(detail('Bets in period'), 'Yes')
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' }))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
+
+    // A click on a plain cell opens the drawer too; a player without details shows dashes there.
+    fireEvent.click(within(bodyRows().find((row) => within(row).queryByText('vjy_2401') !== null)!).getByText('Inactive'))
+    const other = await screen.findByRole('dialog', { name: 'vjy_2401' })
+    assert.equal(within(other).getByText('Email').nextElementSibling?.textContent, '—')
+    assert.equal(within(other).getByText('Bets in period').nextElementSibling?.textContent, 'No')
+    fireEvent.click(within(other).getByRole('button', { name: 'Close dialog' }))
 
     const stats = screen.getByRole('group', { name: 'Player activity statistics' })
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
     // the listed players' own rows: 3 players, 15 + 0 + 3 bets, stakes 1,500 + 200 + 300 (converted ×2)
-    assert.equal(figure('Active Players'), 'Active Players33 showing')
-    assert.equal(figure('Total Bets'), 'Total Bets18Avg: 6.0/player')
-    assert.equal(figure('Total Stakes'), 'Total Stakes₹4,000.00Avg: ₹1,333.33')
-    assert.equal(figure('Avg Bets/Player'), 'Avg Bets/Player6.0', 'no note repeating the label')
+    assert.equal(figure('Active players'), 'Active players33 showing')
+    assert.equal(figure('Total bets'), 'Total bets18Avg: 6.0/player')
+    assert.equal(figure('Total stakes'), 'Total stakes₹4,000.00Avg: ₹1,333.33')
+    assert.equal(figure('Avg bets/player'), 'Avg bets/player6.0', 'no note repeating the label')
   })
 })
 
@@ -454,7 +475,7 @@ describe('PlayerActivityReportPage domains and agents', () => {
     const tabs = screen.getByRole('tablist', { name: 'Domain' })
     assert.deepStrictEqual(
       within(tabs).getAllByRole('tab').map((tab) => tab.textContent),
-      ['All Domains', 'Sports', 'Casino', 'Matka'],
+      ['All domains', 'Sports', 'Casino', 'Matka'],
     )
     fireEvent.click(within(tabs).getByRole('tab', { name: 'Casino' }))
     await waitFor(() => {
@@ -468,9 +489,9 @@ describe('PlayerActivityReportPage domains and agents', () => {
     // F-REP-16: the cards follow the tab, from the casino rows only (player 101: 5 bets, stakes 500 ×2).
     const stats = screen.getByRole('group', { name: 'Player activity statistics' })
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
-    assert.equal(figure('Active Players'), 'Active Players11 showing')
-    assert.equal(figure('Total Bets'), 'Total Bets5Avg: 5.0/player')
-    assert.equal(figure('Total Stakes'), 'Total Stakes₹1,000.00Avg: ₹1,000.00')
+    assert.equal(figure('Active players'), 'Active players11 showing')
+    assert.equal(figure('Total bets'), 'Total bets5Avg: 5.0/player')
+    assert.equal(figure('Total stakes'), 'Total stakes₹1,000.00Avg: ₹1,000.00')
   })
 
   test('an agent sees and asks for only its allowed domains, and the tabs keep one tab stop', async () => {
@@ -482,14 +503,14 @@ describe('PlayerActivityReportPage domains and agents', () => {
     const tabs = screen.getByRole('tablist', { name: 'Domain' })
     assert.deepStrictEqual(
       within(tabs).getAllByRole('tab').map((tab) => tab.textContent),
-      ['All Domains', 'Sports'],
+      ['All domains', 'Sports'],
     )
     assert.equal(latest('SportsPlayerBreakdown').options.skip, false)
     assert.equal(latest('CasinoPlayerBreakdown').options.skip, true)
     assert.equal(latest('MatkaPlayerBreakdown').options.skip, true)
     assert.ok(screen.queryByText('meena.p') === null)
 
-    const allTab = within(tabs).getByRole('tab', { name: 'All Domains' })
+    const allTab = within(tabs).getByRole('tab', { name: 'All domains' })
     const sportsTab = within(tabs).getByRole('tab', { name: 'Sports' })
     assert.equal(allTab.getAttribute('tabindex'), '0')
     assert.equal(sportsTab.getAttribute('tabindex'), '-1')
@@ -538,9 +559,13 @@ describe('PlayerActivityReportPage filters, sorting and paging', () => {
     })
     await loaded()
     assert.equal(screen.getByLabelText('Period applied').textContent, 'custom|2026-01-02 – 2026-01-04')
-    // Three calendar days in the custom period; 15 bets over 3 days.
-    assert.match(rowText('rk_sharma88'), /5\.00 bets\/day/)
-    assert.match(rowText('rk_sharma88'), /33\.3%3Yes$/)
+    // Three calendar days in the custom period; 15 bets over 3 days (in the row's details).
+    fireEvent.click(screen.getByRole('button', { name: 'View details for rk_sharma88' }))
+    const drawer = await screen.findByRole('dialog', { name: 'rk_sharma88' })
+    assert.equal(within(drawer).getByText('Betting frequency').nextElementSibling?.textContent, '5.00 bets/day')
+    assert.equal(within(drawer).getByText('Period days').nextElementSibling?.textContent, '3')
+    assert.equal(within(drawer).getByText('Bets in period').nextElementSibling?.textContent, 'Yes')
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => assert.deepStrictEqual(latest('SportsPlayerBreakdown').options.variables, { filter: ALL_TIME }))
@@ -589,8 +614,8 @@ describe('PlayerActivityReportPage filters, sorting and paging', () => {
       'p25',
     ])
 
-    const header = screen.getByRole('columnheader', { name: /Total Bets/ })
-    const sortButton = within(header).getByRole('button', { name: 'Total Bets' })
+    const header = screen.getByRole('columnheader', { name: /Total bets/ })
+    const sortButton = within(header).getByRole('button', { name: 'Total bets' })
     fireEvent.click(sortButton)
     assert.equal(header.getAttribute('aria-sort'), 'ascending')
     // Ascending within page 2 only: p25 has the fewest bets of the whole list and of this page.
@@ -630,8 +655,8 @@ describe('PlayerActivityReportPage states and refresh', () => {
     renderPage(scenarioMocks({ range: ALL_TIME, sports: [], casino: [], matka: [], idSets: [] }))
 
     screen.getByText('Loading Player activity')
-    screen.getByRole('columnheader', { name: /Username/ })
-    screen.getByRole('columnheader', { name: /Bets in Period/ })
+    screen.getByRole('columnheader', { name: /Player/ })
+    screen.getByRole('columnheader', { name: /GGR/ })
     await screen.findByText('No players in this period')
     screen.getByText('Total 0 players')
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 players')

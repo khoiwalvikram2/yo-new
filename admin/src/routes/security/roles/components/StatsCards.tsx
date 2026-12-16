@@ -18,10 +18,10 @@ export function StatsCards() {
 
   return (
     <StatStrip label="Role statistics">
-      <Stat variant="bare" label="Total Roles" value={totalRoles} note={`${activeRoles} active`} loading={pending} />
-      <Stat variant="bare" label="Total Permissions" value={totalPermissions} note={`${avgPermissionsPerRole} avg/role`} loading={pending} />
+      <Stat variant="bare" label="Total roles" value={totalRoles} note={`${activeRoles} active`} loading={pending} />
+      <Stat variant="bare" label="Total permissions" value={totalPermissions} note={`${avgPermissionsPerRole} avg/role`} loading={pending} />
       <Stat variant="bare" label="Domains" value={domains} note={`${totalRoles} roles`} loading={pending} />
-      <Stat variant="bare" label="Active Rate" value="100%" note={`${activeRoles} of ${totalRoles}`} loading={pending} />
+      <Stat variant="bare" label="Active rate" value="100%" note={`${activeRoles} of ${totalRoles}`} loading={pending} />
     </StatStrip>
   )
 }

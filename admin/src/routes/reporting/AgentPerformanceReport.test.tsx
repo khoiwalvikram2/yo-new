@@ -357,10 +357,10 @@ describe('AgentPerformanceReport contract', () => {
 
     const stats = await screen.findByRole('group', { name: 'Agent performance statistics' })
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
-    assert.equal(figure('Total Turnover'), 'Total Turnover₹8,000.002 agents')
+    assert.equal(figure('Total turnover'), 'Total turnover₹8,000.002 agents')
     assert.equal(figure('Total GGR'), `Total GGR₹1,600.00${(9000).toLocaleString()} bets`)
     assert.equal(figure('Commission'), 'Commission₹120.00Share: ₹50.00')
-    assert.equal(figure('Active Agents'), 'Active Agents2500 players')
+    assert.equal(figure('Active agents'), 'Active agents2500 players')
 
     assert.deepStrictEqual(headers(), [
       'Agent', 'Total GGR', 'Cut', 'Commission', 'Players', 'Sports Cut', 'Casino Cut', 'Matka Cut', 'Bets',
@@ -466,7 +466,7 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     await within(table()).findByText('No data')
     assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }), stats)
     assert.equal(stats.parentElement?.getAttribute('aria-busy'), null)
-    assert.equal(within(stats).getByText('Total Turnover').nextElementSibling?.textContent, '₹0.00')
+    assert.equal(within(stats).getByText('Total turnover').nextElementSibling?.textContent, '₹0.00')
     assert.equal(sent('AgentKPIs').length, 0)
   })
 
@@ -498,13 +498,13 @@ describe('AgentPerformanceReport rails and agent branches', () => {
 
     const domains = screen.getByRole('group', { name: 'Domain' })
     assert.deepStrictEqual(within(domains).getAllByRole('radio').map((radio) => radio.parentElement?.textContent), [
-      'All Domains', 'Sports', 'Casino', 'Matka',
+      'All domains', 'Sports', 'Casino', 'Matka',
     ])
     fireEvent.click(within(domains).getByRole('radio', { name: 'Casino' }))
     await waitFor(() => assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), { filter: adminFilter({ domain: 'casino' }) }))
     assert.equal(useReportingStore.getState().filters.domain, 'casino')
 
-    fireEvent.click(within(domains).getByRole('radio', { name: 'All Domains' }))
+    fireEvent.click(within(domains).getByRole('radio', { name: 'All domains' }))
     await waitFor(() => assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), { filter: adminFilter() }))
     assert.equal(useReportingStore.getState().filters.domain, undefined)
   })
@@ -530,7 +530,7 @@ describe('AgentPerformanceReport rails and agent branches', () => {
 
     assert.ok(screen.queryByRole('group', { name: 'Agent type' }) === null)
     const domains = screen.getByRole('group', { name: 'Domain' })
-    assert.deepStrictEqual(within(domains).getAllByRole('radio').map((radio) => radio.parentElement?.textContent), ['All Domains', 'Casino'])
+    assert.deepStrictEqual(within(domains).getAllByRole('radio').map((radio) => radio.parentElement?.textContent), ['All domains', 'Casino'])
     const expected = adminFilter({ domain: 'casino', schemeType: 'SHARING', parentAgentId: 'ag-9' })
     await waitFor(() => assert.deepStrictEqual(lastSent('AgentPerformance'), { filter: expected, limit: 50 }))
     assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), { filter: expected })
@@ -540,7 +540,7 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     ]))
   })
 
-  test('an agent with several domains keeps All Domains unscoped', async () => {
+  test('an agent with several domains keeps All domains unscoped', async () => {
     auth.isAgent = true
     auth.agent = { id: 'ag-9', schemeType: 'CREDIT', allowedDomains: ['sports', 'matka'] }
     renderPage()
@@ -548,7 +548,7 @@ describe('AgentPerformanceReport rails and agent branches', () => {
 
     assert.deepStrictEqual(
       within(screen.getByRole('group', { name: 'Domain' })).getAllByRole('radio').map((radio) => radio.parentElement?.textContent),
-      ['All Domains', 'Sports', 'Matka'],
+      ['All domains', 'Sports', 'Matka'],
     )
     await waitFor(() => assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), {
       filter: adminFilter({ schemeType: 'CREDIT', parentAgentId: 'ag-9' }),

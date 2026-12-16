@@ -305,8 +305,8 @@ describe('copy', () => {
     assert.equal(drawerSub('edit', 'TWILIO'), 'Update provider configuration')
     assert.equal(drawerHint('create'), 'Configure provider credentials and settings')
     assert.equal(drawerHint('edit'), 'Update credentials to rotate keys; leave blank to keep existing values')
-    assert.equal(submitLabel('create'), 'Add Provider')
-    assert.equal(submitLabel('edit'), 'Save Changes')
+    assert.equal(submitLabel('create'), 'Add provider')
+    assert.equal(submitLabel('edit'), 'Save changes')
     assert.equal(metaPlaceholder(PROVIDER_META_FIELDS.MSG91[0]), 'Enter Sender ID')
     assert.equal(metaPlaceholder(PROVIDER_META_FIELDS.TWILIO[0]), '+1XXXXXXXXXX')
     const [apiKey, apiSecret] = PROVIDER_SECRET_FIELDS.TWO_FACTOR

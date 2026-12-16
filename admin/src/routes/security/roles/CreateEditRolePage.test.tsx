@@ -273,7 +273,7 @@ describe('creating a role', () => {
       screen.getAllByRole('tab').map((tab) => tab.textContent),
       ['Players, 0 of 3 selected', 'Security, 0 of 4 selected'],
     )
-    assert.ok(screen.getByRole('button', { name: 'Create Role' }))
+    assert.ok(screen.getByRole('button', { name: 'Create role' }))
   })
 
   test('the name rules block the save with the legacy messages and focus the field', async () => {
@@ -304,8 +304,8 @@ describe('creating a role', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'List' })).getByRole('checkbox', { name: 'delete' }))
     fireEvent.click(within(screen.getByRole('group', { name: 'List' })).getByRole('checkbox', { name: 'view' }))
     fireEvent.click(screen.getByRole('tab', { name: /^Security/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Grant All Roles' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Create Role' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grant all Roles' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create role' }))
 
     await waitFor(() => assert.equal(server.creates.length, 1))
     assert.deepEqual(server.creates[0], {
@@ -327,7 +327,7 @@ describe('creating a role', () => {
     const first = renderAt('/security/roles/new')
     await screen.findByRole('tablist')
     fireEvent.change(nameField(), { target: { value: 'Ops' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create Role' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create role' }))
     await waitFor(() => assert.deepEqual(feedback.error.mock.calls, [['Failed to create role']]))
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Create Role' }))
     assert.ok(screen.queryByTestId('location') === null)
@@ -337,7 +337,7 @@ describe('creating a role', () => {
     renderAt('/security/roles/new', [permissionsMock(), failingCreateMock()])
     await screen.findByRole('tablist')
     fireEvent.change(nameField(), { target: { value: 'Ops' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create Role' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create role' }))
     await waitFor(() => assert.deepEqual(feedback.error.mock.calls, [['Network down']]))
   })
 
@@ -366,7 +366,7 @@ describe('editing a role', () => {
       (within(screen.getByRole('group', { name: 'List' })).getByRole('checkbox', { name: 'view' }) as HTMLInputElement).checked,
       true,
     )
-    assert.ok(screen.getByRole('button', { name: 'Update Role' }))
+    assert.ok(screen.getByRole('button', { name: 'Update role' }))
   })
 
   test('saves the exact update input, keeping entries the picker does not show, without typenames', async () => {
@@ -374,7 +374,7 @@ describe('editing a role', () => {
     await screen.findByRole('tablist')
     fireEvent.change(nameField(), { target: { value: 'Support Lead' } })
     fireEvent.click(within(screen.getByRole('group', { name: 'List' })).getByRole('checkbox', { name: 'export' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Update Role' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update role' }))
 
     await waitFor(() => assert.equal(server.updates.length, 1))
     assert.deepEqual(server.updates[0], {
@@ -396,7 +396,7 @@ describe('editing a role', () => {
     server.reply = { success: false, message: 'Role name already exists' }
     renderAt('/security/roles/r7/edit')
     await screen.findByRole('tablist')
-    fireEvent.click(screen.getByRole('button', { name: 'Update Role' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update role' }))
     await waitFor(() => assert.deepEqual(feedback.error.mock.calls, [['Role name already exists']]))
     assert.equal(nameField().value, 'Support Admin')
   })
@@ -418,7 +418,7 @@ describe('editing a role', () => {
     assert.ok(screen.getByText('There is no such role in this whitelabel. It may have been deleted.'))
     assert.equal(screen.getByRole('link', { name: 'Back to Roles' }).getAttribute('href'), '/security/roles')
     assert.ok(screen.queryByRole('textbox') === null)
-    assert.ok(screen.queryByRole('button', { name: 'Update Role' }) === null)
+    assert.ok(screen.queryByRole('button', { name: 'Update role' }) === null)
   })
 
   test('a failed permission list shows the closable load error and keeps the form', async () => {

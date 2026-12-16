@@ -344,7 +344,6 @@ function SportsOverviewReportContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title={SPORTS_REPORT_COPY.title}
-        sub={SPORTS_REPORT_COPY.sub}
         menu={(
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
             Refresh

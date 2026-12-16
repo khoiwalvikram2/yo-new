@@ -336,28 +336,28 @@ describe('ExposurePage query, access and persona contracts', () => {
       {
         name: 'admin',
         isAgent: false,
-        visible: ['All Domains', 'Sports', 'Matka'],
+        visible: ['All domains', 'Sports', 'Matka'],
         hidden: [],
       },
       {
         name: 'CREDIT sports agent',
         isAgent: true,
         agent: { schemeType: 'CREDIT', allowedDomains: ['sports'] },
-        visible: ['All Domains', 'Sports'],
+        visible: ['All domains', 'Sports'],
         hidden: ['Matka'],
       },
       {
         name: 'SHARING matka agent',
         isAgent: true,
         agent: { schemeType: 'SHARING', allowedDomains: ['matka'] },
-        visible: ['All Domains', 'Matka'],
+        visible: ['All domains', 'Matka'],
         hidden: ['Sports'],
       },
       {
         name: 'COMMISSION casino-only agent',
         isAgent: true,
         agent: { schemeType: 'COMMISSION', allowedDomains: ['casino'] },
-        visible: ['All Domains'],
+        visible: ['All domains'],
         hidden: ['Sports', 'Matka'],
       },
     ]
@@ -402,7 +402,7 @@ describe('ExposurePage query, access and persona contracts', () => {
       assert.equal(queryOptions('MatkaKPIs').skip, scenario.matkaSkip, label)
       assert.equal(screen.queryByText('Some totals could not be loaded'), null, label)
       const stats = screen.getByLabelText('Exposure statistics')
-      assert.equal(within(stats).getByText('Total Exposure').parentElement?.querySelector('div + div')?.textContent, scenario.total, label)
+      assert.equal(within(stats).getByText('Total exposure').parentElement?.querySelector('div + div')?.textContent, scenario.total, label)
       assert.ok(screen.getAllByRole('row').length > 1, `${label}: the exposure rows still load`)
       cleanup()
     }
@@ -564,8 +564,8 @@ describe('ExposurePage metrics and data states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sports' }))
     await waitFor(() => assert.equal(within(stats).getByText('Records').parentElement?.querySelector('div + div')?.textContent, '2'))
     // the 83,000 matka row is no longer the Peak under Sports; the average is over the two sports rows
-    assert.equal(within(stats).getByText('Peak Exposure').parentElement?.querySelector('div + div')?.textContent, '₹600.00')
-    assert.equal(within(stats).getByText('Avg Exposure').parentElement?.querySelector('div + div')?.textContent, '₹400.00')
+    assert.equal(within(stats).getByText('Peak exposure').parentElement?.querySelector('div + div')?.textContent, '₹600.00')
+    assert.equal(within(stats).getByText('Avg exposure').parentElement?.querySelector('div + div')?.textContent, '₹400.00')
     assert.ok(within(stats).getByText('2 records'))
   })
 

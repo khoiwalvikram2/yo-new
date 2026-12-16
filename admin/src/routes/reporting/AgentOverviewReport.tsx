@@ -20,6 +20,7 @@ import { RadioGroup, type RadioOption } from '@/ui/components/RadioGroup'
 import { Stat } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
+import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import {
@@ -389,7 +390,7 @@ function AgentOverviewReportContent() {
                   <StatStrip label="Agent overview totals">
                     <Stat
                       variant="bare"
-                      label="Total Turnover"
+                      label="Total turnover"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.totalTurnover || 0))}
                       note={agentOverviewPeriodNote(period)}
                       loading={kpisPending}
@@ -403,14 +404,22 @@ function AgentOverviewReportContent() {
                     />
                     <Stat
                       variant="bare"
-                      label="Commission Earned"
-                      value={formatAmount(convertFromWhitelabelCurrency(kpis?.commissionEarned || 0))}
+                      label="Commission earned"
+                      value={
+                        <Tooltip content="All commissions">
+                          <span className={styles.figureHint} tabIndex={0}>{formatAmount(convertFromWhitelabelCurrency(kpis?.commissionEarned || 0))}</span>
+                        </Tooltip>
+                      }
                       loading={kpisPending}
                     />
                     <Stat
                       variant="bare"
-                      label="Share Earned"
-                      value={formatAmount(convertFromWhitelabelCurrency(kpis?.shareEarned || 0))}
+                      label="Share earned"
+                      value={
+                        <Tooltip content="All shares">
+                          <span className={styles.figureHint} tabIndex={0}>{formatAmount(convertFromWhitelabelCurrency(kpis?.shareEarned || 0))}</span>
+                        </Tooltip>
+                      }
                       loading={kpisPending}
                     />
                   </StatStrip>

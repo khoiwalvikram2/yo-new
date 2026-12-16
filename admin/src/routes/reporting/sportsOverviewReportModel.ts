@@ -438,19 +438,19 @@ export function sportsKpiFigures(kpis: SportsKpis, money: (value: number) => str
     },
     {
       key: 'stakes',
-      label: 'Total Stakes',
+      label: 'Total stakes',
       value: money(kpis.totalStakes || 0),
       note: `Payouts: ${money(kpis.totalPayouts || 0)}`,
     },
     {
       key: 'bets',
-      label: 'Total Bets',
+      label: 'Total bets',
       value: betCount.toLocaleString(),
       note: playerCount > 0 ? `Avg: ${(betCount / playerCount).toFixed(1)}/player` : '—',
     },
     {
       key: 'players',
-      label: 'Active Players',
+      label: 'Active players',
       value: String(kpis.activePlayerCount || 0),
       note: `${kpis.playerCount || 0} total`,
     },
@@ -541,7 +541,6 @@ export const SPORTS_TREND_LINES = [
 
 export const SPORTS_REPORT_COPY = {
   title: 'Sports Overview Report',
-  sub: 'Analyze sports betting performance and revenue across all sports',
   trendsTitle: 'Performance Trends',
 } as const
 

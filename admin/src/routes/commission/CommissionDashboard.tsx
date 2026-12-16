@@ -380,7 +380,7 @@ export default function CommissionDashboard() {
     { key: 'actions', header: 'Actions', sticky: 'end', cell: (record) => <Button size="sm" onClick={() => {
       setViewBetsParams({ agentId: record.subAgentId || agent?.id || '', username: record.playerName,
         cycleFrom: playerPeriodFrom ?? undefined, cycleTo: playerPeriodTo ?? undefined, playerId: record.playerId }); setViewBetsOpen(true)
-    }}>View Bets</Button> },
+    }}>View bets</Button> },
   ]
   const actualSubPage = Math.min(subPage, Math.max(1, Math.ceil(subAgentSummariesSorted.length / subSize)))
   const actualPlayerPage = Math.min(playerPage, Math.max(1, Math.ceil(playerSummaries.length / playerSize)))
@@ -394,7 +394,7 @@ export default function CommissionDashboard() {
       <Select label="Commission period" size="sm" value={topStatsPeriod} onChange={(value) => {
         setTopStatsPeriod(value as TopStatsPeriodTab)
         if (value === 'custom' && !customStatsRange && cycleFromIST && cycleToIST) setCustomStatsRange([cycleFromIST, cycleToIST])
-      }} options={[{ label: 'All Time', value: 'allTime' }, { label: cycleItems[1].label, value: 'currentWeek' }, { label: cycleItems[0].label, value: 'lastWeek' }, { label: 'Custom range', value: 'custom' }]} />
+      }} options={[{ label: 'All time', value: 'allTime' }, { label: cycleItems[1].label, value: 'currentWeek' }, { label: cycleItems[0].label, value: 'lastWeek' }, { label: 'Custom range', value: 'custom' }]} />
       {topStatsPeriod === 'custom' && <DateRangeField label="Custom commission range" presets={[]}
         appliedPreset="custom" appliedFrom={customStatsRange?.[0].format('YYYY-MM-DD') ?? ''} appliedTo={customStatsRange?.[1].subtract(1, 'day').format('YYYY-MM-DD') ?? ''}
         onApply={(range) => { if (range.kind === 'custom') setCustomStatsRange([dayjs.tz(range.from, IST).startOf('day'), dayjs.tz(range.to, IST).add(1, 'day').startOf('day')]) }}
@@ -406,7 +406,7 @@ export default function CommissionDashboard() {
       {domains.map((domain) => <Stat key={domain} variant="bare" label={`${domain[0].toUpperCase() + domain.slice(1)} GGR`} value={fmt(topStatsSegments.lena[domain].ggr)} loading={topStatsPending} />)}
     </StatStrip></div>
     <div className={styles.summaries}>
-      {([{ key: 'lena', title: 'Receivable' }, { key: 'apna', title: 'My Share' }, { key: 'dena', title: 'Payable' }] as const).map(({ key, title }) =>
+      {([{ key: 'lena', title: 'Receivable' }, { key: 'apna', title: 'My share' }, { key: 'dena', title: 'Payable' }] as const).map(({ key, title }) =>
         <Card key={key} title={title} sub={topStatsPending ? <Skeleton width={32} height={10} /> : topStatsSegments.currency} aria-busy={topStatsPending || undefined}><div className={styles.stack}>
           <Stat variant="bare" size="compact" label="Total commission" value={<>{key === 'apna' && topStatsSegments[key].totalCommission >= 0 ? '+' : ''}{money(topStatsSegments[key].totalCommission)}</>} loading={topStatsPending} />
           <dl className={styles.domainList}>{domains.map((domain) => <div key={domain}><dt>{domain[0].toUpperCase() + domain.slice(1)}

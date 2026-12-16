@@ -104,7 +104,7 @@ export default function AgentReferralLinkPage() {
           icon={<IconArrowLeft size={16} stroke={strokeFor(16)} />}
           onClick={() => navigate('/agent')}
         >
-          Back to Dashboard
+          Back to dashboard
         </Button>
       ) : undefined}
       menu={access === 'allowed' && data?.agentReferralLink ? (
@@ -140,7 +140,7 @@ export default function AgentReferralLinkPage() {
           title="Access Denied"
           action={
             <Button variant="primary" onClick={() => navigate('/agent')}>
-              Go to Dashboard
+              Go to dashboard
             </Button>
           }
         >
@@ -193,7 +193,7 @@ export default function AgentReferralLinkPage() {
               loading={generating}
               onClick={generate}
             >
-              Generate Referral Link
+              Generate referral link
             </Button>
           }
         >

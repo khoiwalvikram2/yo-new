@@ -64,7 +64,7 @@ export interface ProfitabilitySort {
 export const PROFITABILITY_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 
 export const PROFITABILITY_DOMAIN_LABELS: Record<ProfitabilityDomain, string> = {
-  all: 'All Domains',
+  all: 'All domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',

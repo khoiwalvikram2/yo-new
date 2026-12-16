@@ -276,12 +276,12 @@ describe('/security/support-admins', () => {
     mocks.allowed = new Set(['security.roles:assign'])
     renderPage()
     assert.ok(screen.getAllByRole('heading', { level: 1, name: 'Support Admins' }).length >= 1)
-    assert.ok(screen.queryByRole('button', { name: 'Create Support Admin' }) === null)
+    assert.ok(screen.queryByRole('button', { name: 'Create support admin' }) === null)
   })
 
   test('validates and creates with the exact legacy input, then refetches and closes', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Create Support Admin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create support admin' }))
     const drawer = await screen.findByRole('dialog', { name: 'Create Support Admin' })
     fireEvent.click(within(drawer).getByRole('button', { name: 'Create' }))
     assert.ok(await within(drawer).findByText('Please enter name'))
@@ -310,7 +310,7 @@ describe('/security/support-admins', () => {
   test('manages roles and shows the selected administrator activity without changing query contracts', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Asha Menon' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage Roles' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage roles' }))
     const drawer = await screen.findByRole('dialog', { name: 'Manage Roles - Administrator' })
     assert.ok(within(drawer).getByText('payments: 2 actions'))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Assign' }))
@@ -339,11 +339,11 @@ describe('/security/support-admins', () => {
     await waitFor(() => assert.deepEqual(sent('status')[1], { id: RAVI.id, status: 'ACTIVE' }))
 
     await openMore('Asha Menon')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Force Logout' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Force logout' }))
     await waitFor(() => assert.deepEqual(sent('logout'), [{ id: ASHA.id }]))
 
     await openMore('Asha Menon')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset Password' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset password' }))
     await waitFor(() => assert.deepEqual(sent('reset'), [{ id: ASHA.id, require: true }]))
 
     await openMore('Asha Menon')
@@ -361,7 +361,7 @@ describe('/security/support-admins', () => {
   test('adds and removes IP entries with the exact variables and modal confirmation', async () => {
     renderPage()
     await openMore('Asha Menon')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'IP Allowlist' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'IP allowlist' }))
     const drawer = await screen.findByRole('dialog', { name: 'IP Allowlist - Administrator' })
     assert.ok(within(drawer).getByText('10.0.0.1'))
     const field = within(drawer).getByRole('textbox', { name: 'IP Address or CIDR' })
@@ -390,7 +390,7 @@ describe('/security/support-admins', () => {
     assert.ok(screen.getByText('Asha Menon'))
 
     await openMore('Asha Menon')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'View All Activity' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View all activity' }))
     const drawer = await screen.findByRole('dialog', { name: 'Activity Log - Administrator' })
     assert.ok(within(drawer).getByText('Role Assigned'))
     assert.ok(within(drawer).getByText('security.roles'))

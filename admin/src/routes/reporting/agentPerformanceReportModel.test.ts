@@ -109,7 +109,7 @@ describe('agentPerformanceReportModel', () => {
     ])
   })
 
-  test('agent branches: one allowed domain scopes All Domains, and the agent sees their sub-agents', () => {
+  test('agent branches: one allowed domain scopes All domains, and the agent sees their sub-agents', () => {
     const base = {
       filters: { dateFrom: '2026-10-01', dateTo: '2026-10-02' },
       drillDownPath: [],
@@ -319,10 +319,10 @@ describe('agentPerformanceReportModel', () => {
         money,
       ).map(({ label, value, note, hue, icon }) => ({ label, value, note, hue, icon })),
       [
-        { label: 'Total Turnover', value: '₹3421000.00', note: '4 agents', hue: 'blu', icon: 'chart' },
+        { label: 'Total turnover', value: '₹3421000.00', note: '4 agents', hue: 'blu', icon: 'chart' },
         { label: 'Total GGR', value: '₹812400.00', note: `${(42000).toLocaleString()} bets`, hue: 'grn', icon: 'cash' },
         { label: 'Commission', value: '₹68420.00', note: 'Share: ₹1000.00', hue: 'ind', icon: 'percent' },
-        { label: 'Active Agents', value: 4, note: '1004 players', hue: 'red', icon: 'users' },
+        { label: 'Active agents', value: 4, note: '1004 players', hue: 'red', icon: 'users' },
       ],
     )
     assert.deepStrictEqual(agentPerfKpiTiles({}, money).map((tile) => [tile.value, tile.note]), [

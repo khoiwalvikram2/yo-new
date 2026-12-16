@@ -93,7 +93,7 @@ export function ThemeColorsCard({ form, mode, onModeChange, appName, legacy, sto
       title="Theme Colors"
       sub="The user panel's colors. Pick a preset, then adjust the key colors; the rest of the palette follows them."
       headingLevel={3}
-      tools={<Button size="sm" onClick={() => { choosePreset(MATCHBOOK_PRESET_ID); notify.success('Theme colors reset to default values') }}>Reset to Default</Button>}
+      tools={<Button size="sm" onClick={() => { choosePreset(MATCHBOOK_PRESET_ID); notify.success('Theme colors reset to default values') }}>Reset to default</Button>}
     >
       {storedUnreadable ? <Notice tone="warn" title="Saved theme could not be fully read">Players see the parts that could be read; anything else shows the default Matchbook look. Saving replaces the stored theme.</Notice> : null}
       {legacy && values.presetId === MATCHBOOK_PRESET_ID ? (
@@ -115,7 +115,7 @@ export function ThemeColorsCard({ form, mode, onModeChange, appName, legacy, sto
           <section className={styles.colorGroup} aria-labelledby="config-surface-colors">
             <div className={styles.colorGroupHead}>
               <h4 className={styles.colorGroupTitle} id="config-surface-colors">Surface & text</h4>
-              <Tabs size="sm" label="User panel theme colors" idPrefix="config-theme" value={mode} items={[{ value: 'dark', label: 'Dark Theme' }, { value: 'light', label: 'Light Theme' }]} onChange={onModeChange} />
+              <Tabs size="sm" label="User panel theme colors" idPrefix="config-theme" value={mode} items={[{ value: 'dark', label: 'Dark theme' }, { value: 'light', label: 'Light theme' }]} onChange={onModeChange} />
             </div>
             <div role="tabpanel" id={tabPanelId('config-theme', mode)} aria-labelledby={tabId('config-theme', mode)} className={styles.colorGrid}>
               {MODE_FIELDS.map(([name, label]) => (
