@@ -228,3 +228,12 @@ test('page grammar: one strip of four bare figures, sentence-case status, counts
   assert.equal(within(row).queryByText(/^[A-Z]{3,}$/),null,'no capitalised status words')
   for(const cell of row.querySelectorAll('td')){const lines=cell.querySelector(':scope > div');if(lines && !lines.querySelector('button,input,img'))assert.equal(lines.children.length<=2,true,`at most two lines: ${cell.textContent}`)}
 })
+test('the sports, leagues and events tables have no Performance column (no data stands behind it) and sentence-case headers',async()=>{
+  asPlatformAdmin();page()
+  const heads=(t:HTMLElement)=>within(t).getAllByRole('columnheader').map(h=>h.textContent).filter(t=>t && t!=='Select all')
+  assert.deepEqual(heads(await table()),['Priority','Sport details','Status','Stake limits','Markets & exposure','Actions'])
+  fireEvent.click(screen.getByRole('button',{name:'Cricket'}))
+  assert.deepEqual(heads(await table('Leagues')),['Priority','Leagues','Status','Stake limits','Markets & exposure','Actions'])
+  fireEvent.click(screen.getByRole('button',{name:'Premier league'}))
+  assert.deepEqual(heads(await table('Events')),['Events','Status','Stake limits','Markets & exposure','Actions'])
+})
