@@ -1,0 +1,75 @@
+# The new dashboard Overview's queries (dashboard rethink, 2026-12-16). Loaded with common.graphql (common.ts).
+
+enum DashboardBucket { HOUR DAY }
+
+"""
+One slot (an hour or a day) of dashboardPace, or a window's totals. Money is in the whitelabel's currency (All
+whitelabels: the platform's) and null when DashboardPace.money is false; a switched-off product's GGR is null.
+Turnover is the stake of settled bets (casino: cash rounds); GGR every wallet's, NGR and the product GGRs the cash
+part, as dashboardTrendSeries counts them. Totals count distinct players over the window.
+"""
+type DashboardPacePoint {
+  """ISO start of the slot (whitelabel time zone; IST in All whitelabels mode); a window's start for totals."""
+  at: String!
+  turnover: Float
+  ggr: Float
+  ngr: Float
+  deposits: Float
+  withdrawals: Float
+  sportsGGR: Float
+  casinoGGR: Float
+  matkaGGR: Float
+  depositCount: Int!
+  withdrawalCount: Int!
+  """Players whose first deposit (an approved request or an admin credit) falls in the slot."""
+  firstDeposits: Int!
+  newPlayers: Int!
+  """Bets placed, open ones included."""
+  bets: Int!
+  """Distinct players who placed a bet."""
+  activePlayers: Int!
+  """Active players registered before the window's start."""
+  returningPlayers: Int!
+}
+
+"""A product (switched-on ones only) over a window: settled cash turnover, cash GGR, bets placed, distinct players."""
+type DashboardPaceProduct {
+  product: String!
+  turnover: Float
+  ggr: Float
+  bets: Int!
+  players: Int!
+}
+
+type DashboardPaceWindow {
+  """ISO start of the window."""
+  from: String!
+  """ISO end of the window, exclusive."""
+  to: String!
+  """Every slot of the window; for the current window only up to the slot holding now (zero-filled)."""
+  points: [DashboardPacePoint!]!
+  totals: DashboardPacePoint!
+  products: [DashboardPaceProduct!]!
+}
+
+type DashboardPace {
+  bucket: DashboardBucket!
+  current: DashboardPaceWindow!
+  """The equal window before current."""
+  previous: DashboardPaceWindow!
+  """previous window from its start up to the same elapsed time as current (today vs yesterday by now)"""
+  previousSameTime: DashboardPacePoint!
+  """False when the caller lacks finance:read, reporting:read and reporting.pnl:view: money fields are then null."""
+  money: Boolean!
+  """All whitelabels mode: the whitelabels these figures leave out. Empty otherwise."""
+  leftOut: [String!]!
+}
+
+extend type Query {
+  """
+  The new Overview's figures slot by slot: HOUR (at most 48 h, e.g. Today against yesterday) or DAY (at most 92
+  days). The window runs from the start of dateFrom's slot to the end of dateTo's; previous is the equal window
+  before it. Gate: overview.dashboard:view, no agents; money needs the dashboard money gate.
+  """
+  dashboardPace(dateRange: DashboardDateRange!, bucket: DashboardBucket!): DashboardPace!
+}

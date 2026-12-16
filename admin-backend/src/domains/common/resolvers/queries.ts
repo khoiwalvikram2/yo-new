@@ -10,7 +10,7 @@ import { getFinancialForecast } from '@/services/forecastingService.js'
 import { getEffectiveTenantForDirector, shouldSkipTenantFiltering } from '@/domains/common/directorModeUtils.js'
 import { hasPermission } from '@/domains/common/auth.js'
 import { dashboardCaller, refuseAgentCaller } from '@/domains/common/dashboardCaller.js'
-import { gateDashboardMoney, requireDashboardMoney } from '@/domains/common/dashboardGates.js'
+import { canSeeDashboardMoney, gateDashboardMoney, requireDashboardMoney } from '@/domains/common/dashboardGates.js'
 import { assertModuleOn, ignoringAgentsSwitch } from '@/domains/common/moduleAccess.js'
 
 
@@ -1086,6 +1086,15 @@ export const commonQueryResolvers = {
     const scope = dashboardInsightScope(ctx)
     const { getTimeTab } = await import('@/services/dashboardTabsService.js')
     return getTimeTab(scope, dashboardRangeArg(args))
+  },
+  // The new Overview's slot-by-slot figures. dashboardCaller's gate and tenant; money only with the money gate.
+  dashboardPace: async (_: any, args: any, ctx: any) => {
+    const { tenant } = dashboardCaller(ctx)
+    const { getDashboardPace } = await import('@/services/dashboardPaceService.js')
+    return getDashboardPace({ tenant }, { ...dashboardRangeArg(args), bucket: args?.bucket === 'DAY' ? 'DAY' : 'HOUR' }, {
+      money: canSeeDashboardMoney(ctx?.permissions ?? []),
+      modulesOff: ctx?.modulesOff ?? [],
+    })
   },
   // The rows behind a dashboard figure (its pop-up). Same gate and scope as the insight cards.
   dashboardDrilldown: async (_: any, args: any, ctx: any) => {

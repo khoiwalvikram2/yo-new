@@ -68,6 +68,19 @@ describe('a dashboard role without money rights', () => {
   })
 })
 
+describe('dashboardPace for a dashboard role without money rights', () => {
+  it('answers money false, null money and the counts', async () => {
+    const { PACE_MONEY } = await import('@/services/dashboardPaceService.js')
+    const pace = await Query.dashboardPace(undefined, { ...range, bucket: 'DAY' }, support())
+    assert.equal(pace.money, false)
+    for (const key of PACE_MONEY) assert.equal(pace.current.totals[key], null, key)
+    assert.equal(typeof pace.current.totals.bets, 'number')
+    const paid = await Query.dashboardPace(undefined, { ...range, bucket: 'DAY' }, finance())
+    assert.equal(paid.money, true)
+    assert.equal(typeof paid.current.totals.ngr, 'number')
+  })
+})
+
 describe('a dashboard role with finance:read', () => {
   it('gets the money of dashboardOperations and realtimeSnapshot', async () => {
     const ops = await Query.dashboardOperations(undefined, range, finance())
