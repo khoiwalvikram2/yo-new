@@ -1,4 +1,5 @@
 import { getQtechCasinoEnv } from '../env.js'
+import { qtLogBody, qtLogShort, qtTrace, qtTraceEnabled, qtTraceId } from './qtechLog.js'
 
 /**
  * Outbound client for the QT Platform operator API (QT Common Wallet manual v2.50, chapter 4):
@@ -6,6 +7,10 @@ import { getQtechCasinoEnv } from '../env.js'
  *
  * Secrets never reach a log line: the token request carries the password in its query string,
  * so neither its URL nor the token itself is logged.
+ *
+ * With `trace` on (QT_LOG, the default for the process-wide client) every call prints a
+ * "[QT OUT] request" line and a "[QT OUT] response" line under one id (qtechLog.ts): the token call
+ * without its password, the launch-url call with the wallet session shortened.
  */
 
 const LOG_PREFIX = '[QtechApiClient]'
@@ -60,6 +65,8 @@ export interface QtechApiClientDeps {
   fetch?: typeof fetch
   now?: () => number
   timeoutMs?: number
+  /** Print each call and its answer (qtechLog.ts). Off unless given; the process-wide client follows QT_LOG. */
+  trace?: () => boolean
 }
 
 export interface QtechApiClient {
@@ -100,6 +107,27 @@ export function createQtechApiClient(deps: QtechApiClientDeps): QtechApiClient {
   /** One token request at a time: concurrent callers wait for the same promise. */
   let pendingToken: Promise<string> | null = null
 
+  function traceOn(): boolean {
+    try {
+      return deps.trace?.() === true
+    } catch {
+      return false
+    }
+  }
+
+  /** A fetch that prints why it got no answer (timeout, DNS, refused) before passing the error on. */
+  async function tracedFetch(trace: { on: boolean; id: string; call: string; started: number }, url: string, init: RequestInit): Promise<Response> {
+    try {
+      return await timedFetch(url, init)
+    } catch (err) {
+      if (trace.on) {
+        const aborted = err instanceof Error && err.name === 'AbortError'
+        qtTrace('OUT', 'response', { id: trace.id, call: trace.call, ms: Date.now() - trace.started, error: aborted ? `timeout after ${timeoutMs} ms` : err instanceof Error ? err.message : String(err) })
+      }
+      throw err
+    }
+  }
+
   function config(): QtechApiConfig {
     const cfg = deps.getConfig()
     if (!cfg) throw new Error('QTech casino is not configured')
@@ -124,16 +152,24 @@ export function createQtechApiClient(deps: QtechApiClientDeps): QtechApiClient {
       username: cfg.username,
       password: cfg.password,
     })
-    const res = await timedFetch(`${cfg.baseUrl.replace(/\/+$/, '')}/v1/auth/token?${search.toString()}`, {
+    const base = cfg.baseUrl.replace(/\/+$/, '')
+    const trace = { on: traceOn(), id: '', call: 'auth-token', started: Date.now() }
+    if (trace.on) {
+      trace.id = qtTraceId()
+      // The query string carries the password: only its other fields are printed.
+      qtTrace('OUT', 'request', { id: trace.id, call: trace.call, method: 'POST', url: `${base}/v1/auth/token`, query: { grant_type: 'password', response_type: 'token', username: qtLogShort(cfg.username) } })
+    }
+    const res = await tracedFetch(trace, `${base}/v1/auth/token?${search.toString()}`, {
       method: 'POST',
       headers: { Accept: 'application/json' },
     })
+    const text = await res.text().catch(() => '')
+    if (trace.on) qtTrace('OUT', 'response', { id: trace.id, call: trace.call, status: res.status, ms: Date.now() - trace.started, body: qtLogBody(text) })
     if (!res.ok) {
-      const body = await res.text().catch(() => '')
-      console.error(`${LOG_PREFIX} auth token failed`, { status: res.status, body: body.slice(0, 500) })
+      console.error(`${LOG_PREFIX} auth token failed`, { status: res.status, body: text.slice(0, 500) })
       throw new Error(`QT auth failed: ${res.status}`)
     }
-    const data = (await res.json()) as { access_token?: unknown; expires_in?: unknown }
+    const data = JSON.parse(text) as { access_token?: unknown; expires_in?: unknown }
     if (typeof data.access_token !== 'string' || !data.access_token) {
       throw new Error('QT auth returned no access token')
     }
@@ -171,13 +207,20 @@ export function createQtechApiClient(deps: QtechApiClientDeps): QtechApiClient {
   async function authedJson<T>(label: string, url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<T> {
     let token = await getAccessToken()
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const res = await timedFetch(url, {
+      const trace = { on: traceOn(), id: '', call: label, started: Date.now() }
+      if (trace.on) {
+        trace.id = qtTraceId()
+        // No headers: the only one worth seeing is the bearer token, and it is a credential.
+        qtTrace('OUT', 'request', { id: trace.id, call: label, attempt, method: init.method, url, body: qtLogBody(init.body ?? null) })
+      }
+      const res = await tracedFetch(trace, url, {
         method: init.method,
         headers: { ...init.headers, Authorization: `Bearer ${token}` },
         ...(init.body !== undefined ? { body: init.body } : {}),
       })
-      if (res.ok) return (await res.json()) as T
       const body = await res.text().catch(() => '')
+      if (trace.on) qtTrace('OUT', 'response', { id: trace.id, call: label, attempt, status: res.status, ms: Date.now() - trace.started, body: qtLogBody(body) })
+      if (res.ok) return JSON.parse(body) as T
       if (res.status === 401) {
         invalidate(token)
         if (attempt === 1) {
@@ -217,6 +260,7 @@ export function createQtechApiClient(deps: QtechApiClientDeps): QtechApiClient {
 
 /** The process-wide client: one token cache shared by every launch. */
 const defaultClient = createQtechApiClient({
+  trace: () => qtTraceEnabled(),
   getConfig: () => {
     const env = getQtechCasinoEnv()
     return env ? { baseUrl: env.QT_API_BASE_URL, username: env.QT_USERNAME, password: env.QT_PASSWORD } : null
