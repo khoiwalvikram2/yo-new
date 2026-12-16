@@ -40,7 +40,7 @@ import {
   createRuleInitialValues,
   displayedRules,
   formatRuleValue,
-  payoutTypeHue,
+  payoutTypeText,
   payoutTypeOptions,
   programTiers,
   ruleDrawerCopy,
@@ -263,28 +263,19 @@ function RulesManagementPageContent() {
   const columns: DataTableColumn<ReferralRule>[] = [
     {
       key: 'ruleType',
-      header: 'Rule Type',
+      header: 'Rule type',
+      // The name, then its configuration as the one secondary line (no icon tile, no "Config:" label).
       cell: (rule) => (
-        <div className={styles.ruleCell}>
-          <span className={clsx(styles.ruleTile, HUE_CLASS[ruleTypeHue(rule.ruleType)])} aria-hidden="true">
-            <IconFileText size={16} stroke={strokeFor(16)} />
-          </span>
-          <div className={styles.ruleCopy}>
-            <span className={styles.ruleName}>{ruleTypeLabel(rule.ruleType)}</span>
-            <span className={styles.ruleConfig}>
-              <span className={styles.configTerm}>Config:</span>
-              <span className={styles.configValue}>{formatRuleValue(rule, formatAmount)}</span>
-            </span>
-          </div>
+        <div className={styles.ruleCopy}>
+          <span className={styles.ruleName}>{ruleTypeLabel(rule.ruleType)}</span>
+          <span className={styles.ruleConfig}>{formatRuleValue(rule, formatAmount)}</span>
         </div>
       ),
     },
     {
       key: 'payoutType',
-      header: 'Payout Type',
-      cell: (rule) => (
-        <span className={clsx(styles.tag, HUE_CLASS[payoutTypeHue(rule.payoutType)])}>{rule.payoutType}</span>
-      ),
+      header: 'Payout type',
+      cell: (rule) => payoutTypeText(rule.payoutType),
     },
     {
       key: 'status',
@@ -331,9 +322,8 @@ function RulesManagementPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Referral Rules"
-        sub="Configure reward rules for your referral program"
+        sub={[pageEyebrow, loading && !data ? null : rulesCountLabel(activeRules, rulesDisplay.length)].filter(Boolean).join(' · ') || undefined}
         actions={(
           <Button
             variant="primary"
@@ -353,7 +343,6 @@ function RulesManagementPageContent() {
             title="No Rules Configured"
             action={(
               <Button
-                variant="primary"
                 size="sm"
                 icon={<IconPlus size={15} stroke={strokeFor(15)} />}
                 onClick={handleAdd}
@@ -362,13 +351,12 @@ function RulesManagementPageContent() {
               </Button>
             )}
           >
-            Create your first referral rule to start earning rewards. Rules define how referrers are rewarded for
-            different actions.
+            Create your first referral rule to start earning rewards.
           </Notice>
         ) : null}
 
-        {/* O7: the card repeats the page title, as the mockup draws it (M:3366); legacy "Referral Rules List". */}
-        <Card title="Referral Rules" sub={rulesCountLabel(activeRules, rulesDisplay.length)} body="table">
+        {/* No title: the toolbar names the page and counts the active rules. */}
+        <Card body="table">
           <DataTable
             columns={columns}
             rows={rulesDisplay}

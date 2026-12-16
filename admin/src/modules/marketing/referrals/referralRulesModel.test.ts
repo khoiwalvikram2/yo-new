@@ -2,6 +2,7 @@ import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import {
   PAYOUT_TYPES,
+  payoutTypeText,
   RULE_TYPES,
   VISIBLE_RULE_TYPES,
   activeRuleCount,
@@ -403,5 +404,10 @@ describe('the UpsertReferralRule input', () => {
     assert.deepEqual(input.fixedAmounts, { 1: 1 })
     assert.deepEqual(input.thresholds, { turnoverTarget: 100000 })
     assert.equal(input.payoutType, 'SPLIT')
+  })
+  test('the payout type reads in sentence case', () => {
+    assert.equal(payoutTypeText('CASH'), 'Cash')
+    assert.equal(payoutTypeText('SPLIT'), 'Split')
+    assert.equal(payoutTypeText(null), '—')
   })
 })

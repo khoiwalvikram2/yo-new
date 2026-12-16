@@ -12,6 +12,7 @@ import { ApolloLink, Observable, type FetchResult, type Operation } from '@apoll
 import { print } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import RulesManagementPage from './RulesManagementPage'
 
 interface GuardCall {
@@ -198,7 +199,7 @@ function renderPage() {
     <MockedProvider link={serverLink}>
       <MemoryRouter initialEntries={['/referrals/rules']}>
         <PageEyebrowProvider value="Marketing">
-          <RulesManagementPage />
+          <ToolbarProbe><RulesManagementPage /></ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -276,14 +277,15 @@ describe('RulesManagementPage', () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
     const headers = within(table()).getAllByRole('columnheader').map((header) => header.textContent)
-    assert.deepEqual(headers, ['Rule Type', 'Payout Type', 'Status', 'Created', 'Actions'])
+    assert.deepEqual(headers, ['Rule type', 'Payout type', 'Status', 'Created', 'Actions'])
     const [signup, reload] = bodyRows()
-    assert.match(signup.textContent ?? '', /Signup CPAConfig:₹250\.00CASHActive/)
+    assert.match(signup.textContent ?? '', /Signup CPA₹250\.00CashActive/)
     assert.ok(within(signup).getByText('date:2026-09-01T10:00:00.000Z:MMM d, yyyy'))
     assert.ok(within(signup).getByText('time:2026-09-01T10:00:00.000Z:HH:mm'))
-    assert.match(reload.textContent ?? '', /Reload Deposits %Config:2\.5% \(5 deposits, min ₹500\.00\)BONUSInactive—/)
-    assert.ok(screen.getByText('1 of 2 rules active'))
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Referral Rules' }))
+    assert.match(reload.textContent ?? '', /Reload Deposits %2\.5% \(5 deposits, min ₹500\.00\)BonusInactive—/)
+    // The active count is the toolbar's second line; the table card repeats no title.
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 1 of 2 rules active')
+    assert.equal(screen.queryByRole('heading', { level: 2, name: 'Referral Rules' }), null)
     assert.ok(screen.queryByText('No Rules Configured') === null)
   })
 
@@ -293,7 +295,7 @@ describe('RulesManagementPage', () => {
     assert.ok(await screen.findByText('No Rules Configured'))
     assert.ok(screen.getByText(/Create your first referral rule to start earning rewards/))
     assert.ok(within(table()).getByText('No rules configured'))
-    assert.ok(screen.getByText('0 of 0 rules active'))
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 0 of 0 rules active')
     fireEvent.click(screen.getByRole('button', { name: 'Create Rule' }))
     const dialog = await screen.findByRole('dialog', { name: 'Create Rule' })
     assert.ok(within(dialog).getByText('New Referral Rule'))
@@ -446,8 +448,8 @@ describe('RulesManagementPage', () => {
     server.rules = [LOSS, TURNOVER]
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    assert.match(bodyRows()[0].textContent ?? '', /Loss ShareConfig:L1: 10%, L3: 2%SPLIT/)
-    assert.match(bodyRows()[1].textContent ?? '', /Turnover MilestoneConfig:1% @ ₹100000\.00/)
+    assert.match(bodyRows()[0].textContent ?? '', /Loss ShareL1: 10%, L3: 2%Split/)
+    assert.match(bodyRows()[1].textContent ?? '', /Turnover Milestone1% @ ₹100000\.00/)
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Loss Share rule' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit Rule' })
