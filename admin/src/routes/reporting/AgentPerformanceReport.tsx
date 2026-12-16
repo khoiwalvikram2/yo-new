@@ -126,7 +126,7 @@ function AgentPerformanceReportContent() {
 
   const currentLevel = agentPerfCurrentLevel(drillDownPath);
 
-  // An agent on All Domains with one allowed domain is scoped to it; an agent sees their direct sub-agents.
+  // An agent on All domains with one allowed domain is scoped to it; an agent sees their direct sub-agents.
   const filter = useMemo(
     () => agentPerfFilter({
       filters,
@@ -251,7 +251,7 @@ function AgentPerformanceReportContent() {
     onRemove: () => removeFilter(key),
   }));
 
-  // Domain rail: All Domains, then each domain an admin sees or the agent's allowedDomains include.
+  // Domain rail: All domains, then each domain an admin sees or the agent's allowedDomains include.
   const domainOptions = useMemo<RadioOption<string>[]>(
     () => agentPerfDomainOptions(isAgent, allowedDomains, modulesOff).map((domain) => ({
       value: domain,
@@ -318,7 +318,7 @@ function AgentPerformanceReportContent() {
   return (
     <Page maxWidth="wide" className={styles.page}>
       <PageHeader
-        title="Agent Performance Report"
+        title="Agent performance report"
         sub={pageEyebrow ? `${pageEyebrow} · ${countText}` : countText}
         menu={(
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>

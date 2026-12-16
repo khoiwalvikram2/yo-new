@@ -200,9 +200,9 @@ describe('agentPerformanceReportModel', () => {
         'Commission:right:true',
         'Share:right:true',
         'Players:right:true',
-        'Sports Cut:right:false',
-        'Casino Cut:right:false',
-        'Matka Cut:right:false',
+        'Sports cut:right:false',
+        'Casino cut:right:false',
+        'Matka cut:right:false',
         'Bets:right:true',
       ],
     )
@@ -210,11 +210,11 @@ describe('agentPerformanceReportModel', () => {
       agentPerfColumns('player', true, 'CREDIT').map((c) => `${c.key}:${c.title}:${c.sortable}`),
       [
         'player:Player:false',
-        'totalStakes:Total Stakes:true',
-        'totalPayouts:Total Payouts:true',
+        'totalStakes:Total stakes:true',
+        'totalPayouts:Total payouts:true',
         'ggr:GGR:true',
-        'avgStake:Avg Stake:true',
-        'winRate:Win Rate:true',
+        'avgStake:Avg stake:true',
+        'winRate:Win rate:true',
         'betCount:Bets:true',
       ],
     )
@@ -269,8 +269,8 @@ describe('agentPerformanceReportModel', () => {
     assert.equal(agentPerfRowKey('player', row({}), 3), 'player-3')
     assert.equal(agentPerfRowKey('sport', row({}), 4), 'row-4')
 
-    assert.equal(agentPerfTableTitle('all'), 'Agent Performance')
-    assert.equal(agentPerfTableTitle('player'), 'Player Performance')
+    assert.equal(agentPerfTableTitle('all'), 'Agent performance')
+    assert.equal(agentPerfTableTitle('player'), 'Player performance')
     assert.equal(agentPerfCountText(1, 'all'), '1 agent')
     assert.equal(agentPerfCountText(0, 'agent'), '0 agents')
     assert.equal(agentPerfCountText(1, 'player'), '1 player')

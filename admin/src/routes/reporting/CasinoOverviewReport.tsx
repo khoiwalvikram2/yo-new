@@ -111,13 +111,13 @@ function breakdownColumns(
   const figures: DataTableColumn<BreakdownRow>[] = [
     {
       key: 'totalStakes',
-      header: 'Total Stakes',
+      header: 'Total stakes',
       align: 'right',
       cell: (row) => money(row.record.totalStakes as number),
     },
     {
       key: 'totalPayouts',
-      header: 'Total Payouts',
+      header: 'Total payouts',
       align: 'right',
       cell: (row) => money(row.record.totalPayouts ?? 0),
     },
@@ -507,7 +507,7 @@ function CasinoOverviewReportContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Casino Overview Report"
+        title="Casino overview report"
         menu={
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
             Refresh
@@ -620,7 +620,7 @@ function CasinoOverviewReportContent() {
               {/* Trends Tab */}
               {activeViewTab === 'trends' ? (
                 <TrendCard
-                  title="Performance Trends"
+                  title="Performance trends"
                   data={trendsDataFormatted}
                   loading={trendsLoading}
                   lines={[...CASINO_TREND_LINES]}

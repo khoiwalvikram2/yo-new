@@ -3,7 +3,7 @@ import type { AdminModule } from '@/shared/core/adminModules'
 import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 import { reportProducts } from './reportProducts'
 
-/* Player Profitability (/reporting/players/profitability): the page's logic without React (page
+/* Player profitability (/reporting/players/profitability): the page's logic without React (page
    migration C, W3 Task 124). Every rule here moved from the legacy PlayerProfitabilityPage.tsx, with its
    arithmetic, fallbacks and copy unchanged; playerProfitabilityModel.test.ts pins them. */
 
@@ -79,7 +79,7 @@ export const PROFITABILITY_DEFAULT_DOMAINS = ['sports', 'casino', 'matka'] as co
 const DOMAIN_ORDER = ['sports', 'casino', 'matka'] as const
 
 /**
- * The tabs a caller sees: All Domains always; a domain tab for an admin, or for an agent whose
+ * The tabs a caller sees: All domains always; a domain tab for an admin, or for an agent whose
  * allowedDomains include it. The tabs decide which documents run, nothing more: the server still
  * scopes every figure (W1-S1).
  */
@@ -143,7 +143,7 @@ export function normalizeProfitabilityRow(row: PlayerBreakdownSource): PlayerBre
 }
 
 /**
- * The rows for the selected tab. A single domain shows its own rows; All Domains merges the three by
+ * The rows for the selected tab. A single domain shows its own rows; All domains merges the three by
  * playerId, sums the figures, keeps the first real agent label, chain and phone it meets, and
  * recomputes the average stake and win rate from the sums.
  */
@@ -289,7 +289,7 @@ export function profitabilityTotals(
   }
 }
 
-/** Total Payouts' note: the payout share of stakes, or a dash with no stakes. */
+/** Total payouts' note: the payout share of stakes, or a dash with no stakes. */
 export function payoutShareNote(totals: ProfitabilityTotals): string {
   return totals.totalStakes > 0
     ? `Payout: ${((totals.totalPayouts / totals.totalStakes) * 100).toFixed(1)}%`

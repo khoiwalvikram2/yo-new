@@ -94,15 +94,15 @@ describe('the catalogue', () => {
       'casino-bets', 'matka-bets', 'sports-kpis', 'casino-kpis', 'matka-kpis', 'agent-performance',
       'bonus-campaigns', 'exposure', 'pnl', 'audit-logs', 'deposits', 'withdrawals',
     ])
-    assert.equal(exportTypeById('players')?.name, 'Players Data')
+    assert.equal(exportTypeById('players')?.name, 'Players data')
     assert.equal(
       exportTypeById('players')?.description,
       'Comprehensive player list with balances, stats, activity, and profile information',
     )
-    assert.deepEqual(exportTypeById('agents')?.filters?.map((filter) => filter.label), ['Agent Status', 'Agent Level'])
+    assert.deepEqual(exportTypeById('agents')?.filters?.map((filter) => filter.label), ['Agent status', 'Agent level'])
     assert.deepEqual(
       exportTypeById('bonus-campaigns')?.filters?.[1].options?.map((option) => option.label),
-      ['All Domains', 'Sports', 'Casino', 'Matka', 'Global'],
+      ['All domains', 'Sports', 'Casino', 'Matka', 'Global'],
     )
     assert.ok(EXPORT_TYPES.every((type) => type.availableFormats.join() === 'csv,xlsx'))
     assert.deepEqual(
@@ -123,19 +123,19 @@ describe('the catalogue', () => {
 
   test('keeps the category labels, the category options and the backend-supported list', () => {
     assert.deepEqual(EXPORT_CATEGORY_LABELS, {
-      core: 'Core Data',
-      betting: 'Betting Data',
-      financial: 'Financial Reports',
+      core: 'Core data',
+      betting: 'Betting data',
+      financial: 'Financial reports',
       analytics: 'Analytics & KPIs',
-      payments: 'Payment Requests',
-      system: 'System Data',
+      payments: 'Payment requests',
+      system: 'System data',
     })
     assert.deepEqual(EXPORT_CATEGORY_OPTIONS.map((option) => option.value), [
       'core', 'betting', 'financial', 'analytics', 'payments', 'system',
     ])
     assert.equal(BACKEND_SUPPORTED_EXPORT_TYPE_IDS.size, 14)
     assert.equal(BACKEND_SUPPORTED_EXPORT_TYPE_IDS.has('pnl'), false)
-    assert.equal(exportTypeName('players'), 'Players Data')
+    assert.equal(exportTypeName('players'), 'Players data')
     assert.equal(exportTypeName('mystery-report'), 'mystery-report')
   })
 })
@@ -222,7 +222,7 @@ describe('availableExportTypes', () => {
       'core', 'financial', 'betting', 'analytics', 'system', 'payments',
     ])
     assert.deepEqual(groups.map((group) => group.label), [
-      'Core Data', 'Financial Reports', 'Betting Data', 'Analytics & KPIs', 'System Data', 'Payment Requests',
+      'Core data', 'Financial reports', 'Betting data', 'Analytics & KPIs', 'System data', 'Payment requests',
     ])
     assert.deepEqual(ids(groups[0].types), ['players', 'transactions', 'agents'])
     assert.deepEqual(groupExportTypes([]), [])
@@ -410,7 +410,7 @@ describe('jobs', () => {
     assert.equal(exportTypeExcerpt('mystery-report'), '...')
     assert.equal(historyRangeText(11, 20, 42), '11-20 of 42 exports')
     assert.deepEqual(HISTORY_STATUS_OPTIONS.map((option) => option.label), [
-      'All Status', 'Pending', 'Processing', 'Completed', 'Failed',
+      'All status', 'Pending', 'Processing', 'Completed', 'Failed',
     ])
     assert.equal(HISTORY_PAGE_SIZE, 10)
     assert.deepEqual(HISTORY_PAGE_SIZE_OPTIONS, [10, 20, 50, 100])
@@ -419,10 +419,10 @@ describe('jobs', () => {
   test("a download's file name: the type, the creation day in the browser's zone, the id prefix", () => {
     const created = job({ createdAt: '2026-10-06T18:30:00.000Z', exportFormat: 'XLSX' })
     inZone('Asia/Kolkata', -330, () => {
-      assert.equal(exportJobFilename(created), 'Players Data-2026-10-07-3f2a9c1e.xlsx')
+      assert.equal(exportJobFilename(created), 'Players data-2026-10-07-3f2a9c1e.xlsx')
     })
     inZone('UTC', 0, () => {
-      assert.equal(exportJobFilename(created), 'Players Data-2026-10-06-3f2a9c1e.xlsx')
+      assert.equal(exportJobFilename(created), 'Players data-2026-10-06-3f2a9c1e.xlsx')
       assert.equal(
         exportJobFilename(job({ reportType: 'mystery-report', createdAt: 'not a date' })),
         'mystery-report-Invalid Date-3f2a9c1e.csv',

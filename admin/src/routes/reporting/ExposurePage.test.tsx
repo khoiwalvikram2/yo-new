@@ -139,7 +139,7 @@ vi.mock('@/ui/components/DateRangeField', () => ({
           to: '2026-01-04',
         })}
       >
-        Apply Custom Range
+        Apply Custom range
       </button>
       <button type="button" onClick={onReset}>Reset Period</button>
     </fieldset>
@@ -307,7 +307,7 @@ describe('ExposurePage query, access and persona contracts', () => {
     })
     // The section and the record count are the toolbar's second line; the table card repeats no title.
     assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ records?$/)
-    assert.ok(screen.getByRole('heading', { name: 'Exposure Report', level: 1 }))
+    assert.ok(screen.getByRole('heading', { name: 'Exposure report', level: 1 }))
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
     assert.equal(screen.getByRole('group', { name: 'Exposure statistics' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
   })
@@ -318,7 +318,7 @@ describe('ExposurePage query, access and persona contracts', () => {
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
     assert.equal(apollo.useQuery.mock.calls.length, 0)
-    assert.ok(screen.queryByRole('heading', { name: 'Exposure Report' }) === null)
+    assert.ok(screen.queryByRole('heading', { name: 'Exposure report' }) === null)
     assert.deepStrictEqual(guard.calls.at(-1), {
       required: [{ domain: 'reporting.exposure', actions: ['view'] }],
       bypassForAgents: true,
@@ -451,7 +451,7 @@ describe('ExposurePage filters, sorting and pagination', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
     await waitFor(() => {
       assert.equal(currentPage(), '1')
       assert.deepStrictEqual(queryOptions('Exposure').variables, {

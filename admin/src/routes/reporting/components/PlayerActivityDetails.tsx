@@ -7,7 +7,7 @@ import { StatusPill } from '@/ui/components/StatusPill';
 import { formatBettingFrequency, formatWinRate, type PlayerActivityRow } from '../playerActivityReportModel';
 import styles from '../PlayerActivityReportPage.module.css';
 
-/* The Player Activity row's details drawer: the figures the table leaves out (owner, 2026-12-16), in the
+/* The Player activity row's details drawer: the figures the table leaves out (owner, 2026-12-16), in the
    cell copy and colours the table used for them. */
 
 type Money = (value: number) => string;

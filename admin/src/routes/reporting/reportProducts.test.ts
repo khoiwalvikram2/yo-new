@@ -17,7 +17,7 @@ describe('reportProducts (owner 2026-12-10: an off product shows in no report)',
 
   test('drops the options named after a module that is off', () => {
     const options = [
-      { label: 'All Domains', value: 'all' },
+      { label: 'All domains', value: 'all' },
       { label: 'Players', value: 'players' },
       { label: 'Agents', value: 'agents' },
       { label: 'Sports', value: 'sports' },

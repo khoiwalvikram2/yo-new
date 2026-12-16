@@ -284,7 +284,7 @@ describe('NthDepositWithdrawalReportPage — documents and access', () => {
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Nth D/W')
     assert.ok(screen.queryByText('Player deposit and withdrawal totals — all-time and date range. Times in IST.') === null)
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the one table card repeats no title')
-    assert.ok(screen.getByRole('region', { name: 'Deposit & Withdrawal Summary' }))
+    assert.ok(screen.getByRole('region', { name: 'Deposit & withdrawal summary' }))
     assert.ok(screen.getByText('All amounts in whitelabel currency · Times in IST'))
     assert.equal(screen.getByRole('group', { name: 'Deposit and withdrawal figures' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
     assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
@@ -434,8 +434,8 @@ describe('NthDepositWithdrawalReportPage — paging, search, period and sort', (
     await loaded('Player 21')
     const before = { ...counters }
 
-    const header = screen.getByRole('columnheader', { name: /Total Deposit/ })
-    const sortButton = within(header).getByRole('button', { name: 'Total Deposit' })
+    const header = screen.getByRole('columnheader', { name: /Total deposit/ })
+    const sortButton = within(header).getByRole('button', { name: 'Total deposit' })
     fireEvent.click(sortButton)
     fireEvent.click(sortButton)
     assert.equal(header.getAttribute('aria-sort'), 'descending')
@@ -474,7 +474,7 @@ describe('NthDepositWithdrawalReportPage — loading, empty and error states', (
     renderPage({ users: [] })
 
     assert.ok(screen.getByText('Loading Deposit and withdrawal summary'))
-    assert.ok(screen.getByRole('columnheader', { name: /Range Withdraw/ }))
+    assert.ok(screen.getByRole('columnheader', { name: /Range withdraw/ }))
     assert.ok(await screen.findByText('No players found'))
     assert.ok(screen.queryByText('Try adjusting your search or date range.') === null, 'a one-line empty state')
     assert.equal(lastOptions('PlayerActivityDepositWithdrawalStats').skip, true)

@@ -115,7 +115,7 @@ vi.mock('@/ui/components/DateRangeField', () => ({
         Apply Today
       </button>
       <button type="button" onClick={() => onApply({ kind: 'custom', from: '2026-01-02', to: '2026-01-04' })}>
-        Apply Custom Range
+        Apply Custom range
       </button>
       <button type="button" onClick={onReset}>
         Reset Period
@@ -371,7 +371,7 @@ describe('PlayerActivityReportPage contracts', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player Activity Report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player activity report')
     assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ players?$/, 'the section and the count are the toolbar second line')
     assert.ok(screen.queryByText('Analyze player betting activity across all domains') === null)
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the one table card repeats no title')
@@ -397,7 +397,7 @@ describe('PlayerActivityReportPage contracts', () => {
     await loaded()
 
     const days = playerActivityPeriodDays(ALL_TIME.dateFrom, ALL_TIME.dateTo).toLocaleString()
-    assert.ok(screen.getByRole('region', { name: 'Player Activity' }))
+    assert.ok(screen.getByRole('region', { name: 'Player activity' }))
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 3 players')
     screen.getByText('Total 3 players')
     assert.equal(bodyRows().length, 3)
@@ -549,7 +549,7 @@ describe('PlayerActivityReportPage filters, sorting and paging', () => {
     await loaded()
     screen.getByText('1 filter applied')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
     await waitFor(() => {
       assert.deepStrictEqual(latest('CasinoPlayerBreakdown').options.variables, { filter: custom })
       assert.deepStrictEqual(latest('PlayerActivityDepositWithdrawalStats').options.variables, {

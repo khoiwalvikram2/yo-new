@@ -78,7 +78,7 @@ export default function PNLPage() {
   const noProduct = productsOn(useModulesOff()).length === 0;
   return (
     <RBACGuard required={[{ domain: 'reporting.pnl', actions: ['view'] }]} bypassForAgents>
-      {noProduct ? <NoProductReport title="Profit & Loss Report" /> : <PNLPageContent />}
+      {noProduct ? <NoProductReport title="Profit & loss report" /> : <PNLPageContent />}
     </RBACGuard>
   );
 }

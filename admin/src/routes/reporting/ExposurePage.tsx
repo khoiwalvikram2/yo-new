@@ -92,7 +92,7 @@ export default function ExposurePage() {
   const noProduct = modulesOff.includes('sports') && modulesOff.includes('matka')
   return (
     <RBACGuard required={[{ domain: 'reporting.exposure', actions: ['view'] }]} bypassForAgents>
-      {noProduct ? <NoProductReport title="Exposure Report" /> : <ExposurePageContent />}
+      {noProduct ? <NoProductReport title="Exposure report" /> : <ExposurePageContent />}
     </RBACGuard>
   )
 }
@@ -306,7 +306,7 @@ function ExposurePageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Exposure Report"
+        title="Exposure report"
         sub={pageEyebrow ? `${pageEyebrow} · ${recordsLabel}` : recordsLabel}
         menu={(
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={() => void refetchExposure()}>

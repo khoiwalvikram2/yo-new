@@ -108,9 +108,9 @@ describe('agentOverviewReportModel', () => {
       'Yesterday',
       'Last 7 Days',
       'Last 30 Days',
-      'This Month',
-      'Last Month',
-      'Custom Range',
+      'This month',
+      'Last month',
+      'Custom range',
     ])
     assert.deepEqual(AGENT_OVERVIEW_PRESETS.map((preset) => preset.value), [
       'today',

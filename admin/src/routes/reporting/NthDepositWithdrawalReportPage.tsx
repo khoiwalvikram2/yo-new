@@ -47,7 +47,7 @@ import styles from './NthDepositWithdrawalReportPage.module.css';
 /* /reporting/players/nth-dw on the kit (page migration C, W3 Task 125; mockup M:2522-2530). The three
    documents live in nthDepositWithdrawalQueries.ts and the row, total and sort rules in
    nthDepositWithdrawalModel.ts, both unchanged in substance; the queries below keep their legacy
-   variables, skips and policies. The layout follows the sibling Player Activity report (Task 123):
+   variables, skips and policies. The layout follows the sibling Player activity report (Task 123):
    search and the reporting period control (M:1736-1746) in the FilterBar, then the table card. */
 
 export default function NthDepositWithdrawalReportPage() {
@@ -185,7 +185,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'totalDepositAmount',
-      header: 'Total Deposit',
+      header: 'Total deposit',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -197,7 +197,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'rangeDepositAmount',
-      header: 'Range Deposit',
+      header: 'Range deposit',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -209,7 +209,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'totalWithdrawalAmount',
-      header: 'Total Withdraw',
+      header: 'Total withdraw',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -221,7 +221,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'rangeWithdrawalAmount',
-      header: 'Range Withdraw',
+      header: 'Range withdraw',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -267,7 +267,7 @@ function NthDepositWithdrawalReportPageContent() {
 
         {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the search
             and the period sit in its head, with the note on amounts and times. */}
-        <Card className={styles.tableCard} body="table" aria-label="Deposit & Withdrawal Summary">
+        <Card className={styles.tableCard} body="table" aria-label="Deposit & withdrawal summary">
           <div className={styles.cardHead}>
             <FilterBar
               activeCount={activeFiltersCount}

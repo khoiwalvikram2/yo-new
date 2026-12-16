@@ -92,7 +92,7 @@ function ExportCenterWhitelabelGuard({ children }: { children: ReactNode }) {
       <Notice
         tone="warn"
         icon={<IconLock size={18} stroke={strokeFor(18)} />}
-        title="Export Center is only available in Whitelabel view"
+        title="Export center is only available in Whitelabel view"
         action={(
           <Link to="/" className={buttonClassName({ variant: 'primary', size: 'sm' })}>
             Go to dashboard
@@ -169,7 +169,7 @@ function ExportsPageContent() {
     onCompleted: (data) => {
       if (data?.createExportJob) {
         toast({
-          title: 'Export Job Created Successfully',
+          title: 'Export job created successfully',
           message: 'Your export has been queued and will be processed shortly. Check the History tab for real-time updates.',
           tone: 'ok',
           duration: 4000,
@@ -182,7 +182,7 @@ function ExportsPageContent() {
     },
     onError: (error) => {
       toast({
-        title: 'Export Creation Failed',
+        title: 'Export creation failed',
         message: error.message || 'Failed to create export job. Please try again.',
         tone: 'error',
         duration: 5000,
@@ -209,7 +209,7 @@ function ExportsPageContent() {
     onCompleted: (data) => {
       if (data?.deleteSavedReport?.success) {
         toast({
-          title: 'Template Deleted',
+          title: 'Template deleted',
           message: data.deleteSavedReport.message || 'The export template has been deleted.',
           tone: 'ok',
           duration: NOTIFICATION_MS,
@@ -264,7 +264,7 @@ function ExportsPageContent() {
 
     if (exportType.requiresDateRange && (!dateFrom || !dateTo)) {
       toast({
-        title: 'Date Range Required',
+        title: 'Date range required',
         message: `${exportType.name} requires a date range to be selected.`,
         tone: 'warn',
         duration: NOTIFICATION_MS,
@@ -291,7 +291,7 @@ function ExportsPageContent() {
       // Success notification and tab switch are handled by mutation onCompleted
     } catch (error: unknown) {
       toast({
-        title: 'Export Failed',
+        title: 'Export failed',
         message: errorMessageOf(error) || 'Failed to create export job. Please try again.',
         tone: 'error',
         duration: NOTIFICATION_MS,
@@ -344,7 +344,7 @@ function ExportsPageContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Export Center"
+        title="Export center"
         menu={(
           <MenuItem
             icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
@@ -370,7 +370,7 @@ function ExportsPageContent() {
         <Tabs
           variant="segmented"
           className={styles.pageTabs}
-          label="Export Center tabs selector"
+          label="Export center tabs selector"
           idPrefix={TAB_ID_PREFIX}
           items={tabItems(exportJobsData?.exportJobsPage?.total)}
           value={activeTab}

@@ -283,10 +283,10 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
       bypassForAgents: true,
     })
     assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ players?$/, 'the section and the count are the toolbar second line')
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player Profitability Report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player profitability report')
     assert.ok(screen.queryByText('Analyze player profitability and revenue across all domains') === null)
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the one table card repeats no title')
-    assert.ok(screen.getByRole('region', { name: 'Player Profitability' }))
+    assert.ok(screen.getByRole('region', { name: 'Player profitability' }))
     assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
   })
 
@@ -470,8 +470,8 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
     await loaded()
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
-    const header = screen.getByRole('columnheader', { name: /Total Stakes/ })
-    const sortButton = within(header).getByRole('button', { name: 'Total Stakes' })
+    const header = screen.getByRole('columnheader', { name: /Total stakes/ })
+    const sortButton = within(header).getByRole('button', { name: 'Total stakes' })
     fireEvent.click(sortButton)
     fireEvent.click(sortButton)
     assert.equal(header.getAttribute('aria-sort'), 'descending')
@@ -522,7 +522,7 @@ describe('PlayerProfitabilityPage — loading, empty and error states', () => {
     renderPage({ sports: [], casino: [], matka: [] })
 
     assert.ok(screen.getByText('Loading Player profitability'))
-    assert.ok(screen.getByRole('columnheader', { name: /Win Rate/ }))
+    assert.ok(screen.getByRole('columnheader', { name: /Win rate/ }))
     assert.ok(await screen.findByText('No data'))
     assert.ok(screen.getByText('Total 0 players'))
     assert.equal(screen.getAllByText('0 players').length, 1)

@@ -87,7 +87,7 @@ vi.mock('@/modules/reporting/ui/ReportingPeriodFilter', () => ({
     <div role="group" aria-label="Period (stub)">
       <output data-testid="period-state">{`${preset}|${dateFrom}|${dateTo}`}</output>
       <button type="button" onClick={() => onChange('2026-10-07', '2026-10-07', 'today')}>Apply Today</button>
-      <button type="button" onClick={() => onChange('2026-10-01', '2026-10-03', 'custom')}>Apply Custom Range</button>
+      <button type="button" onClick={() => onChange('2026-10-01', '2026-10-03', 'custom')}>Apply Custom range</button>
     </div>
   ),
 }))
@@ -239,12 +239,12 @@ describe('MatkaRiskReport contract', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka Risk Report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka risk report')
     assert.ok(screen.queryByText('Analyze matka betting performance and risk exposure across all markets') === null)
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
     // The one table card repeats no title (the page grammar); it is named for assistive tech instead.
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    assert.ok(screen.getByRole('region', { name: 'Matka Risk Report' }))
+    assert.ok(screen.getByRole('region', { name: 'Matka risk report' }))
 
     const documents = [
       ['MatkaKPIs', MATKA_KPIS_QUERY, undefined],
@@ -296,7 +296,7 @@ describe('MatkaRiskReport contract', () => {
     assert.equal(figure('Total bets'), `Total bets${(88420).toLocaleString()}Avg: 22.1/player`)
     assert.equal(figure('Active players'), 'Active players12504000 total')
 
-    assert.deepStrictEqual(headers(), ['Matka Type', 'Total Stakes', 'GGR', 'Bets', 'Markets'])
+    assert.deepStrictEqual(headers(), ['Matka type', 'Total stakes', 'GGR', 'Bets', 'Markets'])
     assert.deepStrictEqual(bodyRows().map(cells), [
       ['Kalyan', '₹37,28,400.00', '₹5,43,200.00', (88420).toLocaleString(), '3'],
       ['Milan', '₹17,89,400.00', '₹-1,35,200.00', (42180).toLocaleString(), '3'],
@@ -350,7 +350,7 @@ describe('MatkaRiskReport drill-down', () => {
     await waitFor(() => assert.deepStrictEqual(lastSent('MatkaKPIs'), { filter: { tenant: 'core', ...ALL_TIME, matkaType: 'Kalyan' } }))
     // The type's markets, not the clicked type row again.
     await loaded('Kalyan Day')
-    assert.deepStrictEqual(headers(), ['Market', 'Total Stakes', 'GGR', 'Sessions'])
+    assert.deepStrictEqual(headers(), ['Market', 'Total stakes', 'GGR', 'Sessions'])
     assert.deepStrictEqual(lastSent('MatkaMarketBreakdown'), { filter: { tenant: 'core', ...ALL_TIME, matkaType: 'Kalyan' } })
     assert.equal(screen.getByRole('searchbox', { name: 'Search the matka report' }).getAttribute('placeholder'), 'Search by market name...')
 
@@ -359,7 +359,7 @@ describe('MatkaRiskReport drill-down', () => {
     fireEvent.click(within(bodyRows()[0]).getByText('₹1,000.00'))
     await waitFor(() => assert.deepStrictEqual(useReportingStore.getState().drillDownPath.map((level) => level.type), ['matkaType', 'market']))
     await loaded('OPEN')
-    assert.deepStrictEqual(headers(), ['Session', 'Total Stakes', 'GGR', 'Bets'])
+    assert.deepStrictEqual(headers(), ['Session', 'Total stakes', 'GGR', 'Bets'])
 
     fireEvent.click(within(path).getByRole('button', { name: 'All Matka' }))
     await waitFor(() => assert.deepStrictEqual(useReportingStore.getState().drillDownPath, []))
@@ -410,7 +410,7 @@ describe('MatkaRiskReport drill-down', () => {
     renderPage()
     await loaded('riya')
 
-    assert.deepStrictEqual(headers(), ['Player', 'Total Stakes', 'Avg Stake', 'Win Rate', 'Bets'])
+    assert.deepStrictEqual(headers(), ['Player', 'Total stakes', 'Avg stake', 'Win rate', 'Bets'])
     assert.deepStrictEqual(bodyRows().map(cells), [
       ['riyaID: 41', '₹200.00', '₹22.00', '45.67%', '9'],
       ['N/AID: 42', '₹180.00', '₹180.00', '75.00%', '1'],
@@ -427,7 +427,7 @@ describe('MatkaRiskReport drill-down', () => {
     fireEvent.click(within(path).getByRole('button', { name: 'Kalyan Day' }))
     await waitFor(() => assert.equal(useReportingStore.getState().drillDownPath.length, 2))
     await loaded('OPEN')
-    assert.deepStrictEqual(headers(), ['Session', 'Total Stakes', 'GGR', 'Bets'])
+    assert.deepStrictEqual(headers(), ['Session', 'Total stakes', 'GGR', 'Bets'])
     assert.deepStrictEqual(lastSent('MatkaSessionBreakdown'), { filter: { ...ALL_TIME, matkaType: 'Kalyan', matkaId: 12 } })
   })
 })
@@ -464,7 +464,7 @@ describe('MatkaRiskReport filters, table and states', () => {
     renderPage()
     await loaded()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
     const expected = { filter: { tenant: 'core', dateFrom: '2026-10-01', dateTo: '2026-10-03' } }
     for (const name of ['MatkaKPIs', 'MatkaTypeBreakdown', 'MatkaMarketBreakdown', 'MatkaSessionBreakdown', 'MatkaAgentBreakdown', 'MatkaPlayerBreakdown']) {
       await waitFor(() => assert.deepStrictEqual(lastSent(name), expected, name))
@@ -500,9 +500,9 @@ describe('MatkaRiskReport filters, table and states', () => {
     const sizes = within(screen.getByRole('combobox', { name: /Rows per page/ })).getAllByRole('option').map((option) => option.textContent)
     assert.deepStrictEqual(sizes, ['10', '20', '50', '100'])
 
-    fireEvent.click(within(table()).getByRole('button', { name: 'Total Stakes' }))
+    fireEvent.click(within(table()).getByRole('button', { name: 'Total stakes' }))
     assert.equal(cells(bodyRows()[0])[0], 'Type 20', 'ascending orders the 20 rows of the page only')
-    fireEvent.click(within(table()).getByRole('button', { name: 'Total Stakes' }))
+    fireEvent.click(within(table()).getByRole('button', { name: 'Total stakes' }))
     assert.equal(cells(bodyRows()[0])[0], 'Type 01')
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))

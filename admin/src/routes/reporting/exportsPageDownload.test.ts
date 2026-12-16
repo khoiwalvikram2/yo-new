@@ -93,7 +93,7 @@ afterEach(() => {
 })
 
 const PREPARING = {
-  title: 'Preparing Download...',
+  title: 'Preparing download...',
   message: 'Please wait while we prepare your file.',
   tone: 'info',
   busy: true,
@@ -103,7 +103,7 @@ describe('downloadExportFile', () => {
   test('asks for the file, saves the decoded data URI as a Blob of its type under the given name and says so', async () => {
     const api = client({ exportJobDownloadUrl: CSV_URI })
 
-    await downloadExportFile(api.client, 'job-1', 'Players Data-2026-10-07-job-1.csv')
+    await downloadExportFile(api.client, 'job-1', 'Players data-2026-10-07-job-1.csv')
 
     // Kept out of the Apollo cache, and reported here rather than by the error link.
     assert.deepEqual(api.calls, [{
@@ -115,13 +115,13 @@ describe('downloadExportFile', () => {
     assert.equal(fetchMock.mock.calls.length, 0, 'nothing is fetched: the answer is the file')
     assert.equal(clicks.length, 1)
     assert.equal(clicks[0].href, 'blob:export-1')
-    assert.equal(clicks[0].download, 'Players Data-2026-10-07-job-1.csv')
+    assert.equal(clicks[0].download, 'Players data-2026-10-07-job-1.csv')
     assert.equal(clicks[0].blob?.type, 'text/csv')
     assert.equal(new TextDecoder().decode(await blobBytes(clicks[0].blob)), CSV)
     assert.equal((window.URL.revokeObjectURL as ReturnType<typeof vi.fn>).mock.calls[0]?.[0], 'blob:export-1')
     assert.deepEqual(feedback.toast.mock.calls.map((call) => call[0]), [
       PREPARING,
-      { title: 'Download Started', message: 'Your file download has started.', tone: 'ok', duration: 4500 },
+      { title: 'Download started', message: 'Your file download has started.', tone: 'ok', duration: 4500 },
     ])
     assert.deepEqual(feedback.dismiss.mock.calls, [[41]])
     assert.equal(document.querySelectorAll('a').length, 0, 'the temporary link is removed')
@@ -129,11 +129,11 @@ describe('downloadExportFile', () => {
 
   test('an Excel export keeps its spreadsheet type and its bytes', async () => {
     const bytes = String.fromCharCode(80, 75, 3, 4, 0, 255)
-    await downloadExportFile(client({ exportJobDownloadUrl: `data:${XLSX};base64,${btoa(bytes)}` }).client, 'job-2', 'GGR Reports-2026-10-07-job-2.xlsx')
-    assert.equal(clicks[0]?.download, 'GGR Reports-2026-10-07-job-2.xlsx')
+    await downloadExportFile(client({ exportJobDownloadUrl: `data:${XLSX};base64,${btoa(bytes)}` }).client, 'job-2', 'GGR reports-2026-10-07-job-2.xlsx')
+    assert.equal(clicks[0]?.download, 'GGR reports-2026-10-07-job-2.xlsx')
     assert.equal(clicks[0]?.blob?.type, XLSX)
     assert.deepEqual(Array.from(await blobBytes(clicks[0]?.blob)), [80, 75, 3, 4, 0, 255])
-    assert.equal(feedback.toast.mock.calls[1]?.[0].title, 'Download Started')
+    assert.equal(feedback.toast.mock.calls[1]?.[0].title, 'Download started')
   })
 
   test("a refusal is a failed download with the server's own words, and nothing is saved", async () => {
@@ -144,12 +144,12 @@ describe('downloadExportFile', () => {
     await downloadExportFile(refused.client, 'job-3', 'file-3.csv')
     assert.equal(clicks.length, 0)
     assert.deepEqual(feedback.toast.mock.calls[1]?.[0], {
-      title: 'Download Failed',
+      title: 'Download failed',
       message: 'This export was made before files moved into the database; run it again',
       tone: 'error',
       duration: 4500,
     })
-    assert.equal(feedback.toast.mock.calls.some((call) => call[0].title === 'Download Started'), false)
+    assert.equal(feedback.toast.mock.calls.some((call) => call[0].title === 'Download started'), false)
     assert.equal(feedback.dismiss.mock.calls.length, 1)
   })
 
@@ -158,7 +158,7 @@ describe('downloadExportFile', () => {
     assert.equal(fetchMock.mock.calls.length, 0)
     assert.equal(clicks.length, 0)
     assert.deepEqual(feedback.toast.mock.calls[1]?.[0], {
-      title: 'Download Failed',
+      title: 'Download failed',
       message: 'The file the server sent could not be read.',
       tone: 'error',
       duration: 4500,

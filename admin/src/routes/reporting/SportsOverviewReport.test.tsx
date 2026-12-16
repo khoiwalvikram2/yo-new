@@ -108,7 +108,7 @@ vi.mock('@/modules/reporting/ui/ReportingPeriodFilter', () => ({
       <div role="group" aria-label="Period (stub)">
         <output data-testid="period-state">{`${props.preset}|${props.dateFrom}|${props.dateTo}`}</output>
         <button type="button" onClick={() => props.onChange('2026-01-02', '2026-01-04', 'custom')}>
-          Apply Custom Range
+          Apply Custom range
         </button>
       </div>
     )
@@ -395,7 +395,7 @@ describe('SportsOverviewReport contract', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Sports Overview Report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Sports overview report')
     assert.ok(screen.queryByText('Analyze sports betting performance and revenue across all sports') === null)
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
 
@@ -446,7 +446,7 @@ describe('SportsOverviewReport contract', () => {
     }
 
     // the root table: sports, legacy headers, signed GGR inks, Total N items
-    assert.deepStrictEqual(headers(), ['Sport', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players'])
+    assert.deepStrictEqual(headers(), ['Sport', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players'])
     assert.deepStrictEqual(firstCells(), ['Cricket', 'Football', 'Tennis'])
     const football = bodyRows()[1]
     // the stub formatter prints the sign after the symbol; the real one keeps whatever sign it is given
@@ -492,7 +492,7 @@ describe('SportsOverviewReport drill-down', () => {
     assert.deepStrictEqual(lastCall('SportsBreakdown'), { filter: drilled, dimension: 'sport' })
     assert.deepStrictEqual(lastCall('SportsEventBreakdown'), { filter: drilled })
 
-    assert.deepStrictEqual(headers(), ['League', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players'])
+    assert.deepStrictEqual(headers(), ['League', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players'])
     within(bodyRows()[0]).getByText('Cricket') // the league's sport on the dim line
     const crumbs = screen.getByRole('navigation', { name: 'Drill-down path' })
     within(crumbs).getByRole('button', { name: 'All Sports' })
@@ -523,7 +523,7 @@ describe('SportsOverviewReport drill-down', () => {
         },
       }),
     )
-    assert.deepStrictEqual(headers(), ['Market', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players'])
+    assert.deepStrictEqual(headers(), ['Market', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players'])
     const marketRow = screen.getByText('Match Odds').closest('tr')
     assert.ok(marketRow)
     assert.equal(marketRow.getAttribute('tabindex'), null)
@@ -568,7 +568,7 @@ describe('SportsOverviewReport filters', () => {
     screen.getByText('Total 1 items')
     screen.getByText('1 filter applied')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
     screen.getByText('2 filters applied')
     assert.equal(screen.getByTestId('period-state').textContent, 'custom|2026-01-02|2026-01-04')
     assert.deepStrictEqual(
@@ -629,7 +629,7 @@ describe('SportsOverviewReport table', () => {
   test('sorting cycles ascending, descending and none on the page, with aria-sort', async () => {
     renderPage()
     await screen.findByText('Cricket')
-    const sortButton = within(table()).getByRole('button', { name: 'Total Stakes' })
+    const sortButton = within(table()).getByRole('button', { name: 'Total stakes' })
     const header = sortButton.closest('th')
     assert.ok(header)
 
@@ -757,7 +757,7 @@ describe('SportsOverviewReport views', () => {
     fireEvent.keyDown(breakdown, { key: 'End' })
     const trends = within(tabs).getByRole('tab', { name: 'Trends' })
     assert.equal(trends.getAttribute('aria-selected'), 'true')
-    const trendCard = await screen.findByRole('region', { name: 'Performance Trends' })
+    const trendCard = await screen.findByRole('region', { name: 'Performance trends' })
     within(trendCard).getByText('2 data points')
     await waitFor(() => assert.equal(trendCard.querySelectorAll('.recharts-line').length, 3))
     const trendChart = legendAndLines(trendCard)
