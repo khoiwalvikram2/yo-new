@@ -10,6 +10,7 @@ import { getFinancialForecast } from '@/services/forecastingService.js'
 import { getEffectiveTenantForDirector, shouldSkipTenantFiltering } from '@/domains/common/directorModeUtils.js'
 import { hasPermission } from '@/domains/common/auth.js'
 import { dashboardCaller, refuseAgentCaller } from '@/domains/common/dashboardCaller.js'
+import { gateDashboardMoney, requireDashboardMoney } from '@/domains/common/dashboardGates.js'
 import { assertModuleOn, ignoringAgentsSwitch } from '@/domains/common/moduleAccess.js'
 
 
@@ -1005,6 +1006,8 @@ export const commonQueryResolvers = {
         return withLeftOut(await getAgentDashboardKPIs({ tenant: agentTenant, whitelabelId: whitelabelId ?? agentTenant, agentId }, dateRange))
       }
 
+      // Every figure here is the whitelabel's money or rests on it: refused without the money gate (agents above keep theirs).
+      requireDashboardMoney(ctx)
       const report = await getDashboardReportKPIs(tenant, whitelabelId, dateRange, selectedDashboardFields(info))
       if (report !== null) return withLeftOut(report)
 
@@ -1018,11 +1021,13 @@ export const commonQueryResolvers = {
   // The gate and tenant of both come from dashboardCaller.
   dashboardTrends: async (_: any, args: any, ctx: any) => {
     const { tenant, whitelabelId } = dashboardCaller(ctx)
+    requireDashboardMoney(ctx)
     return getDashboardTrends(tenant, whitelabelId, dashboardRangeArg(args))
   },
   // dashboardTrends' days with the whitelabels "All whitelabels" mode leaves out.
   dashboardTrendSeries: async (_: any, args: any, ctx: any) => {
     const { tenant, whitelabelId } = dashboardCaller(ctx)
+    requireDashboardMoney(ctx)
     return getDashboardTrendSeries(tenant, whitelabelId, dashboardRangeArg(args))
   },
   // The Overview's operations sections (the owner's list, 2026-10-29). Admins only: an agent has its own
@@ -1040,7 +1045,10 @@ export const commonQueryResolvers = {
     const tenant = skipFiltering ? undefined : (directorTenant ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default')
     const text = (value: unknown) => value instanceof Date ? value.toISOString() : typeof value === 'string' ? value : undefined
     const { getDashboardOperations } = await import('@/services/dashboardOperationsService.js')
-    return getDashboardOperations({ tenant }, { dateFrom: text(args?.dateRange?.dateFrom), dateTo: text(args?.dateRange?.dateTo) })
+    const { OPERATIONS_MONEY } = await import('@/services/dashboardOperationsParts.js')
+    const ops = await getDashboardOperations({ tenant }, { dateFrom: text(args?.dateRange?.dateFrom), dateTo: text(args?.dateRange?.dateTo) })
+    // The counts for anyone on the dashboard; the money (each Float) only with the money gate.
+    return gateDashboardMoney(ctx, ops, OPERATIONS_MONEY)
   },
   // The dashboard's insight cards, one query per tab (Overview, Players, Financial). Same gate and tenant
   // resolution as dashboardOperations; the Overview's risk events also need the exposure permission.
@@ -1057,6 +1065,7 @@ export const commonQueryResolvers = {
   },
   dashboardFinancialInsights: async (_: any, args: any, ctx: any) => {
     const scope = dashboardInsightScope(ctx)
+    requireDashboardMoney(ctx)
     const { getFinancialInsights } = await import('@/services/dashboardInsightsService.js')
     return getFinancialInsights(scope, dashboardRangeArg(args))
   },
@@ -1108,6 +1117,9 @@ export const commonQueryResolvers = {
     const whitelabelId = skipFiltering ? undefined : (directorTenant ?? ctx?.whitelabel?.id)
 
     const { getRealtimeSnapshot, emptyRealtimeSnapshot } = await import('@/services/realtimeSnapshotService.js')
+    // The counts for anyone on the dashboard; the last hour's money only with the money gate.
+    const gated = (snapshot: Awaited<ReturnType<typeof getRealtimeSnapshot>>) =>
+      gateDashboardMoney(ctx, snapshot, ['depositsLastHour', 'withdrawalsLastHour'])
 
     // Stricter than overviewKPIs, which does not scope agents at all: an agent
     // sees only the players of its own subtree. getAgentPlayerIds walks
@@ -1116,15 +1128,15 @@ export const commonQueryResolvers = {
     if (ctx?.user?.type === 'agent') {
       const agentId = ctx?.user?.agentId ? String(ctx.user.agentId) : ''
       // An agent session without an agent id cannot be scoped; fail closed.
-      if (!agentId) return emptyRealtimeSnapshot()
+      if (!agentId) return gated(emptyRealtimeSnapshot())
       // An agent is never in core mode; keep a tenant predicate regardless.
       const agentTenant = tenant ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
       const { PlayerAuthService } = await import('@/domains/players/services/PlayerAuthService.js')
       const playerIds = await new PlayerAuthService().getAgentPlayerIds(agentId, agentTenant)
-      return getRealtimeSnapshot({ tenant: agentTenant, whitelabelId, agent: { agentId, playerIds } })
+      return gated(await getRealtimeSnapshot({ tenant: agentTenant, whitelabelId, agent: { agentId, playerIds } }))
     }
 
-    return getRealtimeSnapshot({ tenant, whitelabelId })
+    return gated(await getRealtimeSnapshot({ tenant, whitelabelId }))
   },
   // The open book split by market: the dashboard Exposure figure, per sport plus
   // one matka row. No arguments, like realtimeSnapshot: it is a reading of what
