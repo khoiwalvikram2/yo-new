@@ -1,3 +1,4 @@
+import { IconCrown } from '@tabler/icons-react'
 import { useQuery, gql } from '@apollo/client'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -138,7 +139,7 @@ export function RecentActivity({ defer = false }: RecentActivityProps) {
         <Link to="/players"><Button variant="link">View all registrations</Button></Link>
       </div>}
     </Card>
-    <Card title="High-value players" tools={vipTiers.length > 0 && <Badge label={String(vipTiers[0] || 'VIP Tier')} />}>
+    <Card title="High-value players" tools={vipTiers.length > 0 && <Badge icon={<IconCrown size={12} stroke={1.75} />} label={String(vipTiers[0] || 'VIP tier')} />}>
       {highValueLoading ? <LoadingState label="Loading high value players" /> : highValuePlayers.length === 0 ? <EmptyState title="No high value players found" /> : <div className={styles.stack}>
         {highValuePlayers.sort((a: Player, b: Player) => (b.wallet?.balance || 0) - (a.wallet?.balance || 0)).slice(0, 3).map((player: Player) => <div key={player.id} className={styles.row}><div className={styles.person}><Avatar name={player.name} hue="auto" /><div><div className={styles.name}>{player.name || '—'}</div><p className={styles.secondary}>{canViewWallet ? formatAmount(convertFromWhitelabelCurrency(player.wallet?.balance || 0)) : mask} balance</p></div></div><div><div className={styles.name}>{player.vipTierName || '—'}</div><p className={styles.secondary}>{player.vipTierName ? 'VIP tier' : 'High balance'}</p></div></div>)}
         <Link to="/players"><Button variant="link">View all VIP players</Button></Link>

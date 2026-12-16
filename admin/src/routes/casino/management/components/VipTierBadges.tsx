@@ -1,3 +1,4 @@
+import { IconCrown } from '@tabler/icons-react'
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client'
 import { GAME_VIP_TIERS } from '@/lib/graphql/casino'
@@ -37,7 +38,7 @@ export function VipTierBadges({ gameId, vipTiers, onManage }: VipTierBadgesProps
           {enabledTiers.slice(0, 2).map((setting) => {
             const tier = vipTiers.find((candidate) => candidate.id === setting.tierId)
             return tier ? (
-              <Badge key={setting.tierId} label={tier.name} />
+              <Badge key={setting.tierId} icon={<IconCrown size={12} stroke={1.75} />} label={tier.name} />
             ) : null
           })}
           {enabledTiers.length > 2 ? <Badge label={`+${enabledTiers.length - 2}`} /> : null}

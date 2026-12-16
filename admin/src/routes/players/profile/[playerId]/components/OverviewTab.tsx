@@ -1,3 +1,4 @@
+import { IconCrown } from '@tabler/icons-react'
 import { useQuery, gql } from '@apollo/client'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -172,7 +173,7 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
   const account = <Card title="Account">
     <DescriptionList items={[
       { term: 'Player type', value: profilePlayerType(profile.playerType) },
-      { term: 'VIP tier', value: <span className={styles.inlineValue}>{profile.vipTierName ? <Badge label={profile.vipTierName} /> : 'No tier'}{link('VIP status', 'vip')}</span> },
+      { term: 'VIP tier', value: <span className={styles.inlineValue}>{profile.vipTierName ? <Badge icon={<IconCrown size={12} stroke={1.75} />} label={profile.vipTierName} /> : 'No tier'}{link('VIP status', 'vip')}</span> },
       { term: 'KYC', value: kyc || '—' },
       { term: 'Risk', value: profile.riskType ? titleCase(profile.riskType) : '—' },
       { term: 'Currency', value: profile.wallet?.currency || '—' },

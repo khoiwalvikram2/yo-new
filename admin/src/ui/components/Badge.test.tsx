@@ -61,7 +61,7 @@ describe('Badge', () => {
 
 /**
  * The label form names what something is (a type, role, method, tier, tag), where StatusPill says what state it
- * is in. It is a quiet grey capsule with no icon, as tall as a StatusPill so the two sit on one line.
+ * is in. It is a quiet grey capsule, with an optional decorative glyph, as tall as a StatusPill so the two sit on one line.
  */
 describe('Badge label', () => {
   test('renders the label as its only content, with no icon', () => {
@@ -69,6 +69,14 @@ describe('Badge label', () => {
     const el = getByText('UPI')
     assert.equal(el.textContent, 'UPI')
     assert.equal(el.querySelector('svg') === null, true)
+  })
+
+  test('an icon leads the label, hidden from assistive tech; the name stays the text', () => {
+    const el = render(<Badge label="Gold" icon={<svg data-testid="crown" />} />).getByText('Gold')
+    const glyph = el.querySelector('[aria-hidden="true"]')
+    assert.equal(glyph?.querySelector('[data-testid="crown"]') !== null, true)
+    assert.equal(el.firstElementChild === glyph, true)
+    assert.equal(el.textContent, 'Gold')
   })
 
   test('takes the label class, never a count tone', () => {

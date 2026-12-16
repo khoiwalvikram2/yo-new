@@ -48,6 +48,14 @@
   white-space: nowrap;
 }
 
+/* the label's glyph sits before the word, in the badge's own grey */
+.labelIcon {
+  display: inline-grid;
+  place-items: center;
+  margin-right: 4px;
+  margin-left: -2px;
+}
+
 /* The context panel's current row (data-current, a plain attribute) fills the badge itself. */
 [data-current='true'] .soft {
   box-shadow: none;

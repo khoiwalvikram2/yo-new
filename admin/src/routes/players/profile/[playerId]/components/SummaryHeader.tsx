@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, gql } from '@apollo/client'
-import { IconChevronDown, IconWallet } from '@tabler/icons-react'
+import { IconChevronDown, IconWallet, IconCrown } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -162,7 +162,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
             {profile.username ? <span className={styles.subtle}>@{profile.username}</span> : null}
             <StatusPill status={profile.status}>{profile.status === 'ACTIVE' ? 'Active' : profile.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill>
             {profile.playerType ? <Badge label={profilePlayerType(profile.playerType)} /> : null}
-            {profile.vipTierName ? <Badge label={profile.vipTierName} /> : null}
+            {profile.vipTierName ? <Badge icon={<IconCrown size={12} stroke={1.75} />} label={profile.vipTierName} /> : null}
             {profile.kycStatus?.toLowerCase() === 'verified' ? <StatusPill tone="ok">KYC verified</StatusPill> : null}
           </div>
           <div className={styles.meta}>

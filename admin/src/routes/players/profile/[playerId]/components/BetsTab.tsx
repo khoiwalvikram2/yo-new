@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } fro
 import { useApolloClient, useQuery, gql } from '@apollo/client'
 import { format } from 'date-fns'
 import clsx from 'clsx'
-import { IconDots } from '@tabler/icons-react'
+import { IconDots, IconBallFootball, IconCards, IconDice5 } from '@tabler/icons-react'
 import { toast } from '@/ui/components/toast'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -132,7 +132,8 @@ function SideBadge({ side }: { side?: string | null }) {
   return side ? <StatusPill tone={side.toLowerCase() === 'back' ? 'info' : 'warn'}>{side}</StatusPill> : <span className={styles.secondary}>—</span>
 }
 function DomainBadge({ product }: { product: string }) {
-  return <Badge label={product === 'sports' ? 'Sports' : product === 'casino' ? 'Casino' : 'Matka'} />
+  return <Badge icon={product === 'sports' ? <IconBallFootball size={12} stroke={1.75} /> : product === 'casino' ? <IconCards size={12} stroke={1.75} /> : <IconDice5 size={12} stroke={1.75} />}
+    label={product === 'sports' ? 'Sports' : product === 'casino' ? 'Casino' : 'Matka'} />
 }
 function WalletBadge({ walletType }: { walletType?: string | null }) {
   const value = String(walletType || 'cash').toLowerCase().replace(/_/g, '')
