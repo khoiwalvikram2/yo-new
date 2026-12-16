@@ -45,6 +45,14 @@ describe('Live support behavior',()=>{
   const sends=request.mock.calls.filter(([url,method])=>url.endsWith('/messages')&&method==='POST')
   assert.equal(sends.length,2);assert.deepEqual(sends[0][2],sends[1][2])
  })
+ test('the header line is the shared default unless the host renders it',async()=>{
+  const {client}=fakeClient(),staffBoot={...boot,actor:{...boot.actor,kind:'admin' as const}}
+  const view=render(<ChatThread client={client} id={conversation.id} bootstrap={staffBoot} event={null} onChanged={async()=>{}}/>)
+  await screen.findByText('Account · Waiting · REGULAR')
+  view.unmount()
+  render(<ChatThread client={client} id={conversation.id} bootstrap={staffBoot} event={null} onChanged={async()=>{}} renderMeta={chat=><i>{chat.topic} only</i>}/>)
+  await screen.findByText('Account only');assert.equal(screen.queryByText('Account · Waiting · REGULAR')===null,true)
+ })
  test('read-only staff can read history but cannot send or take workflow actions',async()=>{
   const {client}=fakeClient()
   render(<ChatThread client={client} id={conversation.id} bootstrap={{...boot,actor:{...boot.actor,kind:'crm',readOnly:true,canAssign:true}}} event={null} onChanged={async()=>{}}/>)
