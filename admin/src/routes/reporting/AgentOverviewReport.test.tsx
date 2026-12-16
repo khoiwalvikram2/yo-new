@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { ApolloLink, Observable } from '@apollo/client'
@@ -487,8 +487,18 @@ describe('AgentOverviewReport', () => {
       assert.ok(within(totals).getByText(value), value)
       if (note) assert.ok(within(totals).getByText(note), note)
     }
+    // "All commissions" and "All shares" are hover (and focus) tooltips on their figures, not lines
     assert.ok(screen.queryByText('All commissions') === null)
     assert.ok(screen.queryByText('All shares') === null)
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    for (const [value, tip] of [['₹8,200.00', 'All commissions'], ['₹1,800.00', 'All shares']] as const) {
+      const figure = within(totals).getByText(value)
+      assert.equal(figure.tabIndex, 0)
+      act(() => figure.focus())
+      assert.equal((await screen.findByRole('tooltip')).textContent, tip)
+      act(() => figure.blur())
+      await waitFor(() => assert.ok(screen.queryByRole('tooltip') === null))
+    }
   })
 
   test('shows agent performance ten to a page with the legacy cells', async () => {
