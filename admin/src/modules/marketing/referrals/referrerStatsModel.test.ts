@@ -75,7 +75,7 @@ describe('referrerStatsModel — the page copy', () => {
     ]
     assert.deepEqual(visibleRuleEarnings(rows).map((row) => row.ruleType), ['SIGNUP_CPA', 'FIRST_DEPOSIT_PCT'])
     assert.deepEqual(visibleRuleEarnings(null), [])
-    assert.equal(ruleTypeLabel('FIRST_DEPOSIT_PCT'), 'FIRST DEPOSIT PCT')
+    assert.equal(ruleTypeLabel('FIRST_DEPOSIT_PCT'), 'First Deposit %')
     assert.equal(ruleCountText(1), '1 rule')
     assert.equal(ruleCountText(0), '0 rules')
     assert.equal(ruleCountText(3), '3 rules')

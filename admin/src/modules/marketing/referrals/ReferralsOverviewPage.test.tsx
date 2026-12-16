@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError, parse, print, type DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import ReferralsOverviewPage from './ReferralsOverviewPage'
 
 const PROGRAM_TEXT = 'query ReferralProgram { referralProgramByTenant { id name enabledModes maxDepth } }'
@@ -177,7 +178,7 @@ function renderPage() {
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/referrals']}>
         <PageEyebrowProvider value="Marketing">
-          <ReferralsOverviewPage />
+          <ToolbarProbe><ReferralsOverviewPage /></ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -263,7 +264,7 @@ describe('ReferralsOverviewPage', () => {
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral Program')
     assert.ok(screen.queryByText('Manage referral programs, track performance, and configure rewards') === null)
-    assert.ok(screen.queryByText('Marketing') === null)
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing')
     assert.equal(screen.getByTestId('period-state').textContent, 'all|||All dates,Custom range')
     assert.equal(screen.getByRole('link', { name: 'Program Settings' }).getAttribute('href'), '/referrals/program')
     assert.equal(screen.getByRole('link', { name: 'Edit Settings' }).getAttribute('href'), '/referrals/program')
@@ -285,9 +286,9 @@ describe('ReferralsOverviewPage', () => {
     )
     assert.deepEqual(
       card.getAllByRole('definition').map((value) => value.textContent),
-      ['Default Referral Program', '4 tiers', 'SIGNUP CPAFIRST DEPOSIT PCT'],
+      ['Default Referral Program', '4 tiers', 'Signup CPAFirst Deposit %'],
     )
-    assert.ok(screen.getByText('Current referral program settings'))
+    assert.ok(screen.queryByText('Current referral program settings') === null, 'no filler sub line')
     assert.ok(screen.queryByText('REVSHARE') === null)
     assert.ok(screen.queryByText('No Program Configured') === null)
   })
@@ -310,13 +311,11 @@ describe('ReferralsOverviewPage', () => {
   test('the six figures, in the stats currency, with signups over clicks', async () => {
     renderPage()
     const group = await screen.findByRole('group', { name: 'Referral statistics' })
-    await waitFor(() => assert.equal(group.getAttribute('aria-busy'), null))
+    // One strip of four segments; the conversion rate is the Signups note, Settled the Earnings note.
+    await waitFor(() => assert.ok((group.textContent ?? '').includes(`Clicks${(12480).toLocaleString()}`)))
     const text = group.textContent ?? ''
-    assert.ok(text.includes(`Total Clicks${(12480).toLocaleString()}`))
-    assert.ok(text.includes(`Total Signups${(312).toLocaleString()}`))
-    assert.ok(text.includes('Total EarningsINR 482650.50'))
-    assert.ok(text.includes('Total SettledINR 300000.00'))
-    assert.ok(text.includes('Conversion Rate2.50%'))
+    assert.ok(text.includes(`Signups${(312).toLocaleString()}2.50% conversion`))
+    assert.ok(text.includes('EarningsINR 482650.50INR 300000.00 settled'))
     assert.ok(text.includes('PendingINR 182650.50'))
   })
 
@@ -326,7 +325,7 @@ describe('ReferralsOverviewPage', () => {
     const rows = bodyRows()
     assert.equal(rows.length, 10)
     const first = within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent)
-    assert.deepEqual(first, ['101', '501', 'L2', 'SIGNUP CPA', 'INR 10.00', 'formatted:2026-10-01T10:00:00.000Z:MMM d, yyyy HH:mm'])
+    assert.deepEqual(first, ['101', '501', 'L2', 'Signup CPA', 'INR 10.00', 'formatted:2026-10-01T10:00:00.000Z:MMM d, yyyy HH:mm'])
     assert.ok(screen.getByText((_, node) => node?.textContent === '1–10 of 12'))
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
@@ -376,7 +375,9 @@ describe('ReferralsOverviewPage', () => {
     await waitFor(() => assert.equal(server.earningsCalls.length, 1))
     const before = { program: server.programCalls, earnings: server.earningsCalls.length, stats: server.statsCalls.length }
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    // Refresh is in the toolbar's "…" menu.
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.equal(server.programCalls, before.program + 1))
     await waitFor(() => assert.equal(server.earningsCalls.length, before.earnings + 1))
     assert.equal(server.statsCalls.length, before.stats)
@@ -386,7 +387,6 @@ describe('ReferralsOverviewPage', () => {
     server.earnings = [earning(1, { ruleType: 'REVSHARE' })]
     renderPage()
     assert.ok(screen.getByText('Loading Recent earnings'))
-    assert.equal(screen.getByRole('group', { name: 'Referral statistics' }).getAttribute('aria-busy'), 'true')
     await screen.findByText('No earnings data available')
   })
 
