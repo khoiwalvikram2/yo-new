@@ -13,6 +13,8 @@ import {
   exposureHealth,
   groupMarketRows,
   isQuickFilter,
+  statusLabel,
+  sessionsLine,
   isWorliStatus,
   loadErrorText,
   marketRowFigures,
@@ -77,7 +79,7 @@ describe('quick filters', () => {
     const rows = [session({ id: 'a', status: 'OPEN' }), session({ id: 'b', status: 'SETTLED' })]
     assert.deepEqual(applyQuickFilter(rows, null, NOW).map((r) => r.id), ['a', 'b'])
     assert.deepEqual(applyQuickFilter(rows, 'live', NOW).map((r) => r.id), ['a'])
-    assert.deepEqual(QUICK_FILTERS.map((f) => f.label), ['Live', 'High Exposure', 'Locking Soon', 'Paused'])
+    assert.deepEqual(QUICK_FILTERS.map((f) => f.label), ['Live', 'High exposure', 'Locking soon', 'Paused'])
   })
 
   test('picking the active quick filter turns it off; another one replaces it', () => {
@@ -112,7 +114,9 @@ describe('stats and the filter count', () => {
     assert.deepEqual(WORLI_STATUS_OPTIONS.map((o) => o.value), [
       'SCHEDULED', 'OPENING_SOON', 'OPEN', 'LOCKED', 'CLOSED', 'SETTLING', 'SETTLED', 'PAUSED', 'VOIDED',
     ])
-    assert.deepEqual(WORLI_STATUS_OPTIONS.map((o) => o.label), WORLI_STATUS_OPTIONS.map((o) => o.value))
+    assert.deepEqual(WORLI_STATUS_OPTIONS.map((o) => o.label), [
+      'Scheduled', 'Opening soon', 'Open', 'Locked', 'Closed', 'Settling', 'Settled', 'Paused', 'Voided',
+    ])
     assert.deepEqual(WORLI_SORT_OPTIONS.map((o) => [o.value, o.label]), [
       ['closeAt:asc', 'Close ↑'],
       ['closeAt:desc', 'Close ↓'],
@@ -215,5 +219,17 @@ describe('paging, cards and copy', () => {
   test('the load error says what failed', () => {
     assert.equal(loadErrorText('Network down'), 'Failed to load Worli markets: Network down')
     assert.equal(loadErrorText(undefined), 'Failed to load Worli markets: Unknown error')
+  })
+
+  test('a status reads in sentence case, a missing one as N/A stays', () => {
+    assert.equal(statusLabel('OPENING_SOON'), 'Opening soon')
+    assert.equal(statusLabel('N/A'), 'N/A')
+    assert.equal(statusLabel(null), '')
+  })
+
+  test('the toolbar line carries the section and the session count', () => {
+    assert.equal(sessionsLine('Gaming', 3), 'Gaming · 3 sessions')
+    assert.equal(sessionsLine('Gaming', 1), 'Gaming · 1 session')
+    assert.equal(sessionsLine(undefined, 0), '0 sessions')
   })
 })
