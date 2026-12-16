@@ -62,7 +62,7 @@
   background: var(--surf-3);
   color: var(--ink-2);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
 }

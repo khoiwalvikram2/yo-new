@@ -103,12 +103,12 @@
 
 .rateHigh {
   color: var(--pos-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rateMid {
   color: var(--warn);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rateHint {

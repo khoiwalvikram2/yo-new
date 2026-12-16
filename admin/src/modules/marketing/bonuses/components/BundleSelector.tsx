@@ -10,6 +10,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Tabs } from '@/ui/components/Tabs'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { StatusPill } from '@/ui/components/StatusPill'
+import { codeText } from '../../marketingFormat'
 import { confirm } from '@/ui/components/confirm'
 import { BundleGamesList } from '../../bundles/CasinoGameBundlesPage'
 import { bonusNotification as notification, type BonusBundle } from './bonusDetailModel'
@@ -155,7 +156,7 @@ export function BundleSelector({
           return <section className={styles.bundle} key={bundle.id}>
             <div className={styles.bundleHead}>
               <button type="button" className={styles.bundleToggle} aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpandedPanels(expanded ? expandedPanels.filter(id => id !== bundle.id) : [...expandedPanels, bundle.id])}>
-                <span><span className={styles.name}>{bundle.name}</span><span className={styles.bundleMeta}><StatusPill tone="info">{(bundle.domain || '').toUpperCase()}</StatusPill><StatusPill>{bundle.gameCount || 0} {bundle.domain === 'matka' ? 'markets' : 'games'}</StatusPill></span></span>{expanded ? <IconChevronUp size={16} aria-hidden /> : <IconChevronDown size={16} aria-hidden />}
+                <span><span className={styles.name}>{bundle.name}</span><span className={styles.bundleMeta}><StatusPill tone="info">{codeText(bundle.domain)}</StatusPill><StatusPill>{bundle.gameCount || 0} {bundle.domain === 'matka' ? 'markets' : 'games'}</StatusPill></span></span>{expanded ? <IconChevronUp size={16} aria-hidden /> : <IconChevronDown size={16} aria-hidden />}
               </button>
               <div className={styles.actions}><Button size="sm" loading={applying} onClick={() => void confirm({ title: 'Apply this bundle to the campaign?', description: 'This will add all games from the bundle to the campaign. Existing games will be preserved.', confirmLabel: 'Yes', cancelLabel: 'No', onConfirm: () => handleApplyBundle(bundle) })}>Apply</Button><Button size="sm" onClick={() => navigate(`/bonuses/bundles/${bundle.id}/edit`)}>Edit</Button></div>
             </div>
