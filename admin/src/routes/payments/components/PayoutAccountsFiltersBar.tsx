@@ -2,13 +2,15 @@ import { DateRangeField } from '@/ui/components/DateRangeField'
 import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { SearchField } from '@/ui/components/SearchField'
-import { Select } from '@/ui/components/Select'
+import { Tabs } from '@/ui/components/Tabs'
+import { statusFromTab, statusTab } from '../queueModel'
 import {
   countPayoutFilters,
   getPayoutDatePreset,
   type PayoutDatePreset,
   type PayoutDateRange,
 } from '../payoutAccountApprovalsModel'
+import styles from './RequestQueue.module.css'
 
 // The legacy picker had no presets: an empty picker meant every date, otherwise a custom range.
 const DATE_PRESETS: ReadonlyArray<{ value: PayoutDatePreset; label: string }> = [
@@ -20,8 +22,9 @@ const DATE_PRESETS: ReadonlyArray<{ value: PayoutDatePreset; label: string }> = 
 // name overflows the compact row at 375px (Task 101).
 const FILTERS_LABEL = 'Filters'
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'All Status' },
+export const PAYOUT_STATUS_TABS_ID = 'payout-account-status'
+const STATUS_TABS = [
+  { value: statusTab(''), label: 'All' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'REJECTED', label: 'Rejected' },
@@ -48,7 +51,8 @@ export function PayoutAccountsFiltersBar({
 }: PayoutAccountsFiltersBarProps) {
   const appliedPreset = getPayoutDatePreset(dateRange)
   // A date range counts as one filter (the legacy badge counted its two ends separately).
-  const activeCount = countPayoutFilters(query, status, dateRange)
+  // The status is the tab, not a filter.
+  const activeCount = countPayoutFilters(query, '', dateRange)
 
   function applyDateRange(payload: DateRangeApply) {
     if (payload.kind === 'custom') {
@@ -60,37 +64,42 @@ export function PayoutAccountsFiltersBar({
   }
 
   return (
-    <FilterBar
-      label={FILTERS_LABEL}
-      activeCount={activeCount}
-      onClearAll={onClearAll}
-      search={(
-        <SearchField
-          label="Search payout accounts"
-          placeholder="User name, phone, email..."
-          size="sm"
-          value={query}
-          onChange={onChangeQuery}
-        />
-      )}
-    >
-      <Select
-        label="Status"
-        hideLabel
+    <div className={styles.head}>
+      <Tabs
+        className={styles.tabs}
+        variant="segmented"
         size="sm"
-        value={status}
-        options={STATUS_OPTIONS}
-        onChange={onChangeStatus}
+        label="Payout account status"
+        idPrefix={PAYOUT_STATUS_TABS_ID}
+        value={statusTab(status)}
+        items={STATUS_TABS}
+        onChange={(tab) => onChangeStatus(statusFromTab(tab))}
       />
-      <DateRangeField
-        label="Date range"
-        presets={DATE_PRESETS}
-        appliedPreset={appliedPreset}
-        appliedFrom={dateRange?.from}
-        appliedTo={dateRange?.to}
-        onApply={applyDateRange}
-        onReset={() => onChangeDateRange(null)}
-      />
-    </FilterBar>
+      <FilterBar
+        className={styles.filterBar}
+        label={FILTERS_LABEL}
+        activeCount={activeCount}
+        onClearAll={onClearAll}
+        search={(
+          <SearchField
+            label="Search payout accounts"
+            placeholder="User name, phone, email..."
+            size="sm"
+            value={query}
+            onChange={onChangeQuery}
+          />
+        )}
+      >
+        <DateRangeField
+          label="Date range"
+          presets={DATE_PRESETS}
+          appliedPreset={appliedPreset}
+          appliedFrom={dateRange?.from}
+          appliedTo={dateRange?.to}
+          onApply={applyDateRange}
+          onReset={() => onChangeDateRange(null)}
+        />
+      </FilterBar>
+    </div>
   )
 }

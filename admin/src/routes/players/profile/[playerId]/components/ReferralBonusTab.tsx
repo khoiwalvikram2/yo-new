@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useQuery, gql } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
-import { IconUsers, IconCurrencyDollar, IconCheck, IconPercentage } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
@@ -10,6 +9,7 @@ import { Card } from '@/ui/components/Card'
 import { Button } from '@/ui/components/Button'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
@@ -199,12 +199,12 @@ function ReferralBonusTabContent({ playerId }: { playerId: string }) {
   }
   const state = loading ? 'loading' : error || networkErrorSkip ? 'error' : 'ready'
   return <div className={styles.stack}>
-    <div className={styles.financialGrid}>
-      <Stat label="Total Referrals" value={loading ? '-' : profile?.totalReferrals ?? 0} note={loading ? undefined : `${profile?.activeReferrals ?? 0} active`} icon={<IconUsers size={18} />} hue="blu" />
-      <Stat label="Total Earnings" value={<span className={styles.moneyValue}>{loading ? '-' : formatAmount(profile?.grossEarnings ?? 0)}</span>} note={loading ? undefined : `Net: ${formatAmount(profile?.totalEarnings ?? 0)}`} icon={<IconCurrencyDollar size={18} />} hue="grn" />
-      <Stat label="Settled" value={<span className={styles.moneyValue}>{loading ? '-' : formatAmount(settledTotal)}</span>} note={loading ? undefined : `${formatAmount(pendingTotal)} pending`} icon={<IconCheck size={18} />} hue="vio" />
-      <Stat label="Conversion Rate" value={loading ? '-' : `${(profile?.conversionRate ?? 0).toFixed(1)}%`} note={loading ? undefined : `${profile?.totalClicks ?? 0} clicks`} icon={<IconPercentage size={18} />} hue="amb" />
-    </div>
+    <StatStrip label="Referral figures">
+      <Stat variant="bare" label="Total referrals" value={loading ? '-' : profile?.totalReferrals ?? 0} note={loading ? undefined : `${profile?.activeReferrals ?? 0} active`} />
+      <Stat variant="bare" label="Total earnings" value={<span className={styles.moneyValue}>{loading ? '-' : formatAmount(profile?.grossEarnings ?? 0)}</span>} note={loading ? undefined : `Net: ${formatAmount(profile?.totalEarnings ?? 0)}`} />
+      <Stat variant="bare" label="Settled" value={<span className={styles.moneyValue}>{loading ? '-' : formatAmount(settledTotal)}</span>} note={loading ? undefined : `${formatAmount(pendingTotal)} pending`} />
+      <Stat variant="bare" label="Conversion rate" value={loading ? '-' : `${(profile?.conversionRate ?? 0).toFixed(1)}%`} note={loading ? undefined : `${profile?.totalClicks ?? 0} clicks`} />
+    </StatStrip>
     {!loading && profile?.earningsByRuleType?.length ? <Card title="Earnings by rule type" body="table"><DataTable label="Earnings by referral rule type" rows={profile.earningsByRuleType} columns={byRuleColumns} rowKey={(row) => row.ruleType} /></Card> : null}
     {!loading && profile ? <div className={styles.fields}>
       <Card title="Referral Link">{profile.referralLink ? referralLinkDetails(profile.referralLink) : <p className={styles.subtle}>No referral link generated</p>}</Card>

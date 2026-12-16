@@ -53,8 +53,9 @@ interface FilterProps {
 interface TableProps {
   items: PayoutAccountItem[]
   fetching: boolean
-  total?: number
+  status: string
   onView: (item: PayoutAccountItem) => void
+  head?: ReactNode
   footer?: ReactNode
 }
 
@@ -173,13 +174,14 @@ vi.mock('./components/PayoutAccountsTable', () => ({
   PayoutAccountsTable: (props: TableProps) => (
     <section aria-label="Mock payout table">
       <output data-testid="table-state">
-        {JSON.stringify({ fetching: props.fetching, total: props.total, rows: props.items.length })}
+        {JSON.stringify({ fetching: props.fetching, status: props.status, rows: props.items.length })}
       </output>
       {props.items.map((item) => (
         <button key={item.id} type="button" onClick={() => props.onView(item)}>
           View account {item.id}
         </button>
       ))}
+      {props.head}
       {props.footer}
     </section>
   ),
@@ -305,7 +307,7 @@ afterEach(() => {
 })
 
 describe('PayoutAccountApprovalsPage query and access contracts', () => {
-  test('keeps the exact unfiltered list query, both mutations, the guard and the header', () => {
+  test('keeps the exact unfiltered list query, both mutations, the guard and the header', async () => {
     renderPage()
 
     assert.ok(hooks.useQuery.mock.calls.every(([document]) => document === ADMIN_PAYOUT_ACCOUNTS))
@@ -338,8 +340,12 @@ describe('PayoutAccountApprovalsPage query and access contracts', () => {
     ) === null)
     assert.ok(screen.getByLabelText('Payout account statistics'))
 
+    // Refresh and Export Excel wait in the toolbar's "…" menu.
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
     hooks.refetch.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.ok(await screen.findByRole('menuitem', { name: 'Export Excel' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     assert.equal(hooks.refetch.mock.calls.length, 1)
   })
 

@@ -335,6 +335,12 @@ async function renderLoaded(mocks?: MockedResponse[]) {
   return view
 }
 
+/** Delete waits in the row's "…" menu. */
+async function deleteRow(title: string) {
+  fireEvent.click(within(rowOf(title)).getByRole('button', { name: /^More actions for / }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+}
+
 /** The table row holding a visible title. */
 function rowOf(title: string): HTMLElement {
   const cell = screen.getAllByText(title).find((element) => element.closest('tbody tr'))
@@ -401,9 +407,8 @@ describe('PaymentMethodsListPage contracts', () => {
 
     const stats = screen.getByRole('group', { name: 'Payment method statistics' })
     for (const text of [
-      'Bank Accounts', 'Active: 1 · Inactive: 1', 'UPI Accounts', 'Active: 2 · Inactive: 1',
-      'Crypto Wallets', 'Active: 0 · Inactive: 0',
-      'Total Methods', 'Banks: 2 · UPI: 3 · Crypto: 0', 'Active Rate', '60%', 'Active: 3 · Total: 5',
+      'Bank accounts', 'Active: 1 · Inactive: 1', 'UPI accounts', 'Active: 2 · Inactive: 1',
+      'Crypto wallets', 'Active: 0 · Inactive: 0', 'Active rate', '60%', 'Active: 3 · Total: 5',
     ]) {
       assert.ok(within(stats).getByText(text), text)
     }
@@ -418,8 +423,7 @@ describe('PaymentMethodsListPage contracts', () => {
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), bankTab.id)
     assert.equal(bankTab.getAttribute('aria-controls'), panel.id)
-    assert.ok(within(panel).getByRole('heading', { level: 2, name: 'Bank Accounts' }))
-    assert.ok(within(panel).getByText('2 accounts'))
+    assert.equal(within(panel).queryByRole('heading', { level: 2 }), null, 'the tab names the table; its count is the tab\'s')
 
     const table = screen.getByRole('table', { name: 'Bank accounts' })
     assert.deepStrictEqual(
@@ -473,7 +477,6 @@ describe('PaymentMethodsListPage contracts', () => {
     renderPage()
 
     assert.ok(await screen.findByText('No bank accounts found'))
-    assert.ok(screen.getByText('0 accounts'))
     assert.ok(screen.getByRole('tab', { name: 'Bank Accounts (0)' }))
     assert.equal(screen.queryByRole('navigation', { name: 'Pagination' }), null)
   })
@@ -493,8 +496,7 @@ describe('PaymentMethodsListPage tabs and paging', () => {
 
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), upiTab.id)
-    assert.ok(within(panel).getByRole('heading', { level: 2, name: 'UPI Accounts' }))
-    assert.ok(within(panel).getByText('3 accounts'))
+    assert.ok(screen.getByRole('tab', { name: 'UPI Accounts (3)' }))
     const table = screen.getByRole('table', { name: 'UPI accounts' })
     assert.deepStrictEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
@@ -619,7 +621,7 @@ describe('PaymentMethodsListPage changes', () => {
       return true
     })
     await renderLoaded()
-    fireEvent.click(within(rowOf('Vijay Kumar')).getByRole('button', { name: 'Delete Vijay Kumar' }))
+    await deleteRow('Vijay Kumar')
 
     await waitFor(() => assert.equal(server.upserts.length, 1))
     assert.deepStrictEqual(confirmCopy(), {
@@ -633,16 +635,16 @@ describe('PaymentMethodsListPage changes', () => {
     assert.deepStrictEqual(server.upserts[0]?.input.upis.map((upi) => upi.id), ['u1', 'u2', 'u3'])
     await waitFor(() => assert.equal(server.queries, 2))
     await waitFor(() => assert.ok(screen.queryByText('Vijay Kumar') === null))
-    assert.ok(screen.getByText('1 account'))
+    assert.ok(screen.getByRole('tab', { name: 'Bank Accounts (1)' }))
   })
 
   test('a cancelled delete sends nothing, and a UPI delete names the UPI account', async () => {
     await renderLoaded()
-    fireEvent.click(within(rowOf('Sunita Rathi')).getByRole('button', { name: 'Delete Sunita Rathi' }))
+    await deleteRow('Sunita Rathi')
     await waitFor(() => assert.equal(feedback.confirm.mock.calls.length, 1))
 
     await showUpis()
-    fireEvent.click(within(rowOf('ops@paytm')).getByRole('button', { name: 'Delete ops@paytm' }))
+    await deleteRow('ops@paytm')
     await waitFor(() => assert.equal(feedback.confirm.mock.calls.length, 2))
     assert.equal(confirmCopy(1).title, 'Delete UPI Account')
     assert.equal(server.upserts.length, 0)
@@ -771,7 +773,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     await renderLoaded()
 
     const stats = screen.getByRole('group', { name: 'Payment method statistics' })
-    for (const text of ['Crypto Wallets', 'Banks: 2 · UPI: 3 · Crypto: 2', '57%', 'Active: 4 · Total: 7']) {
+    for (const text of ['Crypto wallets', '57%', 'Active: 4 · Total: 7']) {
       assert.ok(within(stats).getByText(text), text)
     }
 
@@ -781,8 +783,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     assert.equal(screen.getByRole('link', { name: 'Add Crypto' }).getAttribute('href'), '/payments/methods/create?type=crypto')
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), tab.id)
-    assert.ok(within(panel).getByRole('heading', { level: 2, name: 'Crypto Wallets' }))
-    assert.ok(within(panel).getByText('2 wallets'))
+    assert.ok(screen.getByRole('tab', { name: 'Crypto Wallets (2)' }))
     const table = screen.getByRole('table', { name: 'Crypto wallets' })
     assert.deepStrictEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
@@ -938,7 +939,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     })
     await renderLoaded()
     await showCryptos()
-    fireEvent.click(within(rowOf('Main Tron')).getByRole('button', { name: 'Delete Main Tron' }))
+    await deleteRow('Main Tron')
 
     await waitFor(() => assert.equal(server.upserts.length, 1))
     assert.deepStrictEqual(confirmCopy(), {
@@ -951,7 +952,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     assert.deepStrictEqual(Object.keys(server.upserts[0]?.input ?? {}), ['cryptos'])
     assert.deepStrictEqual(server.upserts[0]?.input.cryptos?.map((crypto) => crypto.id), ['c2'])
     await waitFor(() => assert.ok(screen.queryByText('Main Tron') === null))
-    assert.ok(screen.getByText('1 wallet'))
+    assert.ok(screen.getByRole('tab', { name: 'Crypto Wallets (1)' }))
   })
 
   test('edit opens the wallet form', async () => {

@@ -66,8 +66,8 @@ describe('PayoutAccountsStatsCards', () => {
     assert.ok(within(stat('Approved')).getByText('43% rate'))
     assert.ok(within(stat('Rejected')).getByText('1'))
     assert.ok(within(stat('Rejected')).getByText('14%'))
-    assert.ok(within(stat('Approval Rate')).getByText('43%'))
-    assert.ok(within(stat('Approval Rate')).getByText('3 of 7'), 'the denominator is the complete aggregate total')
+    assert.ok(within(stat('Approval rate')).getByText('43%'))
+    assert.ok(within(stat('Approval rate')).getByText('3 of 7'), 'the denominator is the complete aggregate total')
   })
 
   test('holds the four cards as placeholders until the first answer, then keeps stale figures through a refetch', () => {
@@ -75,8 +75,8 @@ describe('PayoutAccountsStatsCards', () => {
     const view = render(<PayoutAccountsStatsCards />)
 
     const group = screen.getByRole('group', { name: 'Payout account statistics' })
-    assert.equal(group.getAttribute('aria-busy'), 'true')
-    for (const label of ['Pending', 'Approved', 'Rejected', 'Approval Rate']) {
+    assert.equal(group.parentElement?.getAttribute('aria-busy'), 'true')
+    for (const label of ['Pending', 'Approved', 'Rejected', 'Approval rate']) {
       assert.equal(stat(label).getAttribute('aria-busy'), 'true', `${label} is a placeholder`)
     }
     assert.equal(screen.queryByText('3 of 7'), null)
@@ -84,10 +84,10 @@ describe('PayoutAccountsStatsCards', () => {
     mocks.useQuery.mockReturnValue({ data: DATA, loading: true })
     view.rerender(<PayoutAccountsStatsCards />)
 
-    assert.equal(group.getAttribute('aria-busy'), null)
+    assert.equal(group.parentElement?.getAttribute('aria-busy'), null)
     assert.equal(stat('Pending').getAttribute('aria-busy'), null)
     assert.ok(within(stat('Pending')).getByText('3'))
-    assert.ok(within(stat('Approval Rate')).getByText('3 of 7'))
+    assert.ok(within(stat('Approval rate')).getByText('3 of 7'))
   })
 
   test('keeps the empty-result copy and zero rates', () => {
@@ -105,6 +105,6 @@ describe('PayoutAccountsStatsCards', () => {
     render(<PayoutAccountsStatsCards />)
 
     assert.ok(within(stat('Pending')).getByText('0'))
-    assert.ok(within(stat('Approval Rate')).getByText('0 of 0'))
+    assert.ok(within(stat('Approval rate')).getByText('0 of 0'))
   })
 })

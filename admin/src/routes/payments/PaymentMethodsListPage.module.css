@@ -18,43 +18,6 @@
   min-width: 0;
 }
 
-/* ---------- statistics ---------- */
-
-/* Five cards: one per method type, then the totals. One column on a phone, two from a 520px page column
-   (the totals' last card takes a row of its own) and all five in a row from 1000px. The wrapper answers
-   the container query; the grid it restyles cannot answer its own. */
-.statsFrame {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  min-width: 0;
-}
-
-@container (min-width: 520px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stats > :last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@container (min-width: 1000px) {
-  .stats {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .stats > :last-child {
-    grid-column: auto;
-  }
-}
-
 /* ---------- header actions ---------- */
 
 /* BEYOND-MOCKUP: the bank/UPI/crypto switch is the mockup's .seg in .ph-right (M:761, M:777-794) as a tab
@@ -135,9 +98,9 @@
   max-width: 260px;
   overflow: hidden;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -162,8 +125,8 @@
 .detailTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 /* The CopyButton's visually hidden announcement is absolutely positioned; this value is its containing
@@ -176,9 +139,9 @@
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 /* The full value stays in the title and is what the copy action copies. */
@@ -201,9 +164,9 @@
   max-width: 320px;
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-cap);
   font-style: italic;
-  line-height: 1.4;
+  line-height: var(--l-cap);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -227,7 +190,7 @@
   background: var(--ok-bg);
   color: var(--ok);
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -263,18 +226,18 @@
 .limitTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .limitValue {
   margin: 0;
   justify-self: end;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--t-sec);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4;
+  line-height: var(--l-sec);
 }
 
 /* BEYOND-MOCKUP: the legacy five-star priority. The stars are decorative (the amber step of the hue
@@ -297,8 +260,8 @@
 
 .weight {
   color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .statusCell {
@@ -309,20 +272,14 @@
 
 .statusText {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--t-cap);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--l-cap);
 }
 
 /* An enabled method reads in the positive ink, as the legacy green text did. */
 .statusActive {
   color: var(--pos-ink);
-}
-
-.rowActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 /* ---------- crypto settings (BEYOND-MOCKUP: the legacy rate and bonus controls) ---------- */
@@ -379,8 +336,8 @@
 .settingExample,
 .settingError {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .settingExample {
@@ -397,7 +354,8 @@
 /* The dialog title carries the account's name in the dim ink, as the legacy modal title did. */
 .qrTitleName {
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   font-weight: 400;
   overflow-wrap: anywhere;
 }
@@ -428,8 +386,8 @@
 .qrCaption {
   margin: 0;
   color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .qrProblem {
@@ -446,29 +404,31 @@
   width: 192px;
   height: 192px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
 }
 
 .qrProblemTitle {
   margin: 0;
   color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.45;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
 }
 
 .qrProblemText {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
 }
 
 .qrEmpty {
   margin: 0;
   padding: 24px 0;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
   text-align: center;
 }
 

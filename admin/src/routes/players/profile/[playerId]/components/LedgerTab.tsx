@@ -407,14 +407,14 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
     <div className={styles.row}><SegmentedControl label="Ledger wallet" value={mainTab} options={MAIN_TAB_OPTIONS} onChange={(next) => { setMainTab(next); setPage(1) }} />
       {mainTab === 'referral' ? <SegmentedControl label="Referral wallet" value={referralSubTab} options={REFERRAL_SUB_OPTIONS} size="sm" onChange={(next) => { setReferralSubTab(next); setPage(1) }} /> : null}
     </div>
-    <FilterBar label="Ledger filters" activeCount={activeFiltersCount} onClearAll={handleClearFilters}>
-      <Select label="Category" value={category || ''} options={[{ label: 'All categories', value: '' }, ...CATEGORY_SELECT_OPTIONS.flatMap((group) => group.options)]} onChange={(next) => { setCategory(next || undefined); setPage(1) }} />
-      <DateRangeField label="Date range" size="md" presets={LEDGER_DATE_PRESETS} appliedPreset={dateRange ? 'custom' : 'all'} appliedFrom={dateRange?.from} appliedTo={dateRange?.to}
-        onApply={(next) => { setDateRange(next.kind === 'custom' ? { from: next.from, to: next.to } : null); setPage(1) }}
-        onReset={() => { setDateRange(null); setPage(1) }} />
-    </FilterBar>
     {error ? <Notice title="Failed to load ledger" tone="error">{error.message || 'Please try again or check your connection.'}</Notice> : null}
-    <Card title={`Ledger — ${walletLabel}`} sub={`${total} ${total === 1 ? 'entry' : 'entries'}`} body="table" tools={<Button size="sm" icon={<IconDownload size={16} />} onClick={handleExport}>Export</Button>}>
+    <Card title={`Ledger — ${walletLabel}`} body="table" tools={<Button size="sm" icon={<IconDownload size={16} />} onClick={handleExport}>Export</Button>}>
+      <FilterBar label="Ledger filters" activeCount={activeFiltersCount} onClearAll={handleClearFilters}>
+        <Select label="Category" value={category || ''} options={[{ label: 'All categories', value: '' }, ...CATEGORY_SELECT_OPTIONS.flatMap((group) => group.options)]} onChange={(next) => { setCategory(next || undefined); setPage(1) }} />
+        <DateRangeField label="Date range" size="md" presets={LEDGER_DATE_PRESETS} appliedPreset={dateRange ? 'custom' : 'all'} appliedFrom={dateRange?.from} appliedTo={dateRange?.to}
+          onApply={(next) => { setDateRange(next.kind === 'custom' ? { from: next.from, to: next.to } : null); setPage(1) }}
+          onReset={() => { setDateRange(null); setPage(1) }} />
+      </FilterBar>
       <DataTable columns={columns} rows={items} rowKey={(row) => row.id} label="Player wallet ledger" width="wide" state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message} onRetry={() => void refetch()} empty={<EmptyState title="No ledger entries for this wallet" />} pagination={{ current: page, pageSize, total, onChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1) }, pageSizeOptions: [20, 50, 100], itemName: 'entries' }} />
     </Card>
   </div>

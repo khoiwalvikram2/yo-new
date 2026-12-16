@@ -177,16 +177,16 @@ export function TransactionsTab({
     { key: 'createdAt', header: 'Created', minWidth: 150, cell: (row) => <span>{formatDate(row.createdAt, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.createdAt, 'HH:mm')}</span></span> },
   ]
   return <div className={styles.stack}>
-    <FilterBar label="Transaction filters" activeCount={activeFiltersCount} onClearAll={handleClearAll} search={<TextField label="Search transactions" hideLabel placeholder="Transaction ID, Reference..." prefix={<IconSearch size={16} />} value={query} onChange={setQuery} clearable />}>
-      <Select label="Type" value={typeFilter} onChange={(next) => { setTypeFilter(next); setPage(1) }} options={[
-        { value: '', label: 'All Types' }, { value: 'all_deposit', label: 'All Deposits' }, { value: 'all_withdrawal', label: 'All Withdrawals' },
-        { value: 'deposit', label: 'Deposit' }, { value: 'manual_deposit', label: 'Manual Deposit' }, { value: 'withdrawal', label: 'Withdrawal' },
-        { value: 'manual_withdrawal', label: 'Manual Withdrawal' }, { value: 'chip_deposit', label: 'Chip Deposit' }, { value: 'chip_withdrawal', label: 'Chip Withdrawal' },
-        { value: 'transfer', label: 'Transfer' }, { value: 'adjustment', label: 'Adjustment' },
-      ]} />
-      <Select label="Status" value={statusFilter} onChange={(next) => { setStatusFilter(next); setPage(1) }} options={[{ value: '', label: 'All Status' }, { value: 'completed', label: 'Completed' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }]} />
-    </FilterBar>
-    <Card title="Transactions" sub={`${displayTotal} ${displayTotal === 1 ? 'transaction' : 'transactions'}`} body="table" tools={<Button size="sm" loading={exporting} icon={<IconDownload size={16} />} onClick={() => void handleExport()}>Export</Button>}>
+    <Card title="Transactions" body="table" tools={<Button size="sm" loading={exporting} icon={<IconDownload size={16} />} onClick={() => void handleExport()}>Export</Button>}>
+      <FilterBar label="Transaction filters" activeCount={activeFiltersCount} onClearAll={handleClearAll} search={<TextField label="Search transactions" hideLabel placeholder="Transaction ID or reference" prefix={<IconSearch size={16} />} value={query} onChange={setQuery} clearable />}>
+        <Select label="Type" value={typeFilter} onChange={(next) => { setTypeFilter(next); setPage(1) }} options={[
+          { value: '', label: 'All types' }, { value: 'all_deposit', label: 'All Deposits' }, { value: 'all_withdrawal', label: 'All Withdrawals' },
+          { value: 'deposit', label: 'Deposit' }, { value: 'manual_deposit', label: 'Manual Deposit' }, { value: 'withdrawal', label: 'Withdrawal' },
+          { value: 'manual_withdrawal', label: 'Manual Withdrawal' }, { value: 'chip_deposit', label: 'Chip Deposit' }, { value: 'chip_withdrawal', label: 'Chip Withdrawal' },
+          { value: 'transfer', label: 'Transfer' }, { value: 'adjustment', label: 'Adjustment' },
+        ]} />
+        <Select label="Status" value={statusFilter} onChange={(next) => { setStatusFilter(next); setPage(1) }} options={[{ value: '', label: 'All statuses' }, { value: 'completed', label: 'Completed' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }]} />
+      </FilterBar>
       <DataTable columns={columns} rows={error ? [] : transactions} rowKey={(row) => row.id} label="Player transactions" width="wide" state={loading ? 'loading' : error ? 'error' : 'ready'} error="Error loading transactions" onRetry={() => void refetch()} empty={<EmptyState title="No transactions found" />} pagination={displayTotal ? { current: page, pageSize, total: displayTotal, onChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1) }, pageSizeOptions: [10, 20, 50, 100], itemName: 'transactions' } : false} />
     </Card>
   </div>

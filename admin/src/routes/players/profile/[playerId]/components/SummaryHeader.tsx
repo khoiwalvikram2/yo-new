@@ -123,7 +123,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
     ? [
         { label: 'Balance', value: chip(chipAccount?.balance) },
         { label: 'Exposure', value: chip(chipAccount?.exposure) },
-        { label: 'Credit Reference', value: chip(chipAccount?.creditReference) },
+        { label: 'Credit reference', value: chip(chipAccount?.creditReference) },
         {
           label: 'Ref P/L',
           value: canViewCredit && chipAccount ? signedChips(chipAccount.refPnl, formatChips) : chip(undefined),
@@ -132,7 +132,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
           note: !canViewCredit ? undefined : chipAccount ? refPnlNote(chipAccount.refPnl) : ' ',
         },
       ]
-    : [{ label: 'Balance', value: money(profile.wallet?.balance, canViewWallet) }, { label: 'Exposure', value: money(profile.wallet?.exposure, canViewWallet) }, { label: 'Bonus Wallet', value: money(profile.wallet?.bonus, canViewBonuses) }, { label: 'Referral Bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }]
+    : [{ label: 'Balance', value: money(profile.wallet?.balance, canViewWallet) }, { label: 'Exposure', value: money(profile.wallet?.exposure, canViewWallet) }, { label: 'Bonus wallet', value: money(profile.wallet?.bonus, canViewBonuses) }, { label: 'Referral bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }]
   // The actions sit on the page title's row (its right side was empty); the card below is the player itself.
   // Deposit / Withdraw chips and the credit reference render for the player's direct parent only (its agent,
   // or an admin for a whitelabel credit player), behind the permission the chip moves demand.

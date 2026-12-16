@@ -15,6 +15,7 @@ import {
   IconCheck,
   IconInfoCircle,
   IconNote,
+  IconDownload,
   IconRefresh,
   IconShieldCheck,
   IconUser,
@@ -26,6 +27,7 @@ import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useSearch } from '@/shared/hooks/useSearch'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
+import { MenuItem } from '@/ui/components/Menu'
 import { confirm } from '@/ui/components/confirm'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
@@ -41,6 +43,7 @@ import { strokeFor } from '@/ui/components/icons'
 import { PayoutAccountsStatsCards } from './components/PayoutAccountsStatsCards'
 import { PayoutAccountsFiltersBar } from './components/PayoutAccountsFiltersBar'
 import { PayoutAccountsTable, type PayoutAccountItem } from './components/PayoutAccountsTable'
+import { usePayoutAccountsExport } from './components/usePayoutAccountsExport'
 import {
   buildApprovePayoutAccountInput,
   buildPayoutAccountFilter,
@@ -195,6 +198,7 @@ function PayoutAccountApprovalsContent() {
 
   const items: PayoutAccountItem[] = data?.adminPayoutAccounts?.items ?? []
   const total = data?.adminPayoutAccounts?.total ?? 0
+  const { exporting, exportExcel } = usePayoutAccountsExport(items, total)
 
   const handleView = (item: PayoutAccountItem) => {
     if (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement) {
@@ -307,41 +311,43 @@ function PayoutAccountApprovalsContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title="Payout Account Approvals"
-        sub="Approve or reject user withdrawal accounts. Only approved accounts can be used for withdrawals."
-        actions={(
-          <Button
-            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onClick={() => void refetch()}
-          >
-            Refresh
-          </Button>
+        sub={`Payments · ${total.toLocaleString('en-US')} ${total === 1 ? 'account' : 'accounts'}`}
+        menu={(
+          <>
+            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>Refresh</MenuItem>
+            <MenuItem icon={<IconDownload size={15} stroke={strokeFor(15)} />} disabled={!items.length || loading || exporting} onSelect={() => void exportExcel()}>
+              {exporting ? 'Exporting…' : 'Export Excel'}
+            </MenuItem>
+          </>
         )}
       />
 
       <div className={styles.content}>
         <PayoutAccountsStatsCards revision={statsRevision} />
 
-        <PayoutAccountsFiltersBar
-          status={status}
-          query={query}
-          dateRange={dateRange}
-          onChangeStatus={setStatus}
-          onChangeQuery={setQuery}
-          onChangeDateRange={handleDateRangeChange}
-          onClearAll={() => {
-            setStatus('')
-            setQuery('')
-            setDateRange({})
-            setCurrentPage(1)
-            void refetch()
-          }}
-        />
-
         <PayoutAccountsTable
           items={items}
           fetching={loading}
-          total={total}
+          status={status}
           onView={handleView}
+          openId={drawerOpen ? selectedAccount?.id : undefined}
+          head={(
+            <PayoutAccountsFiltersBar
+              status={status}
+              query={query}
+              dateRange={dateRange}
+              onChangeStatus={setStatus}
+              onChangeQuery={setQuery}
+              onChangeDateRange={handleDateRangeChange}
+              onClearAll={() => {
+                setStatus('')
+                setQuery('')
+                setDateRange({})
+                setCurrentPage(1)
+                void refetch()
+              }}
+            />
+          )}
           footer={(
             <Pagination loading={loading}
               current={currentPage}
