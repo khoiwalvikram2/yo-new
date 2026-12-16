@@ -217,7 +217,7 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
     <div className={styles.filters}>
       <TextField label="Search recent bets" value={filter.search} onChange={value => changeFilter('search', value)} clearable />
       <Select label="Status" layout="stacked" value={filter.status} onChange={value => changeFilter('status', value)} options={[{ value: '', label: 'All' }, ...['won', 'lost', 'matched', 'unmatched'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))]} />
-      <DateRangeField label="Date range" size="md" presets={BET_DATE_PRESETS} appliedPreset={filter.from && filter.to ? 'custom' : 'all'} appliedFrom={filter.from} appliedTo={filter.to}
+      <DateRangeField label="Date range" presets={BET_DATE_PRESETS} appliedPreset={filter.from && filter.to ? 'custom' : 'all'} appliedFrom={filter.from} appliedTo={filter.to}
         onApply={range => { if (range.kind === 'custom') changeDates(range.from, range.to); else changeDates('', '') }} onReset={() => changeDates('', '')} />
       <Button icon={<IconDownload size={16} />} onClick={exportBets} disabled={!filteredBets.length}>Export CSV</Button>
     </div>

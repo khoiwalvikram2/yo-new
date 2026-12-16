@@ -55,7 +55,7 @@ export const DigitFrequencyAnalysis: React.FC<DigitFrequencyAnalysisProps> = ({ 
           <div className={styles.row}><span className={styles.muted}>Relative frequency</span><span className={styles.amount}>{intensityPercent.toFixed(0)}%</span></div><Meter value={intensityPercent} label={`Relative frequency of digit ${digit.digit}`} />
         </li>
       })}</ol>
-      <div className={styles.grid3}><Stat variant="bare" size="compact" label="Total Bets" value={totalBets} /><Stat variant="bare" size="compact" label="Active Digits" value={digitData.length} /><Stat variant="bare" size="compact" label="Avg Bets/Digit" value={totalBets > 0 ? (totalBets / digitData.length).toFixed(1) : '0'} /></div>
+      <div className={styles.grid3}><Stat variant="bare" size="compact" label="Total bets" value={totalBets} /><Stat variant="bare" size="compact" label="Active digits" value={digitData.length} /><Stat variant="bare" size="compact" label="Avg bets/digit" value={totalBets > 0 ? (totalBets / digitData.length).toFixed(1) : '0'} /></div>
     </div>}
   </Card>
 }

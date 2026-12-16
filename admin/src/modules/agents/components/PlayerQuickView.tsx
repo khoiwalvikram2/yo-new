@@ -61,8 +61,8 @@ export default function PlayerQuickView({ agentId }: PlayerQuickViewProps) {
   const totalGGR = topPlayers.reduce((sum, p) => sum + (p.totalGGR ?? 0), 0)
   return <div className={styles.stack}>
     <div className={styles.three}>
-      <Stat label="New Players Today" value={newPlayersToday} note="Today" icon={<IconUser size={20} />} hue="blu" />
-      <Stat label="Top Players" value={topPlayers.length} note="Last 7 Days" icon={<IconUser size={20} />} hue="grn" />
+      <Stat label="New players today" value={newPlayersToday} note="Today" icon={<IconUser size={20} />} hue="blu" />
+      <Stat label="Top players" value={topPlayers.length} note="Last 7 days" icon={<IconUser size={20} />} hue="grn" />
       <Stat label="Total GGR (Top 5)" value={formatAmount(convertFromWhitelabelCurrency(totalGGR ?? 0))} note={`${totalGGR ? (totalGGR / 1000).toFixed(1) + 'K' : '0'} · INR`} icon={<IconCoin size={20} />} hue="vio" />
     </div>
     <Card title="Top players" body="table"><DataTable columns={columns} rows={topPlayers} rowKey={p => p.playerId} label="Top players" pagination={false} width="wide" state={topPlayersLoading ? 'loading' : error ? 'error' : 'ready'} error={error?.message} /></Card>

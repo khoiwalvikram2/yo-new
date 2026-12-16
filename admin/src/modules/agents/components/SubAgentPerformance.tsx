@@ -47,8 +47,8 @@ export default function SubAgentPerformance({ agentId }: SubAgentPerformanceProp
   const empty = <EmptyState title="No sub-agents found" description="Create sub-agents to manage your hierarchy." action={(agent?.schemeType === 'SHARING' || agent?.schemeType === 'CREDIT') && canCreateSubAgent && <Button variant="primary" onClick={() => navigate(agent ? '/agent/create' : '/agents/create')}>Create Sub-Agent</Button>} />
   return <div className={styles.stack}>
     {subAgents.length > 0 && <div className={styles.three}>
-      <Stat label="Total Sub-Agents" value={subAgents.length} note={`${activeSubAgents} active`} />
-      <Stat label="Active Sub-Agents" value={activeSubAgents} />
+      <Stat label="Total sub-agents" value={subAgents.length} note={`${activeSubAgents} active`} />
+      <Stat label="Active sub-agents" value={activeSubAgents} />
       <Stat label="Total GGR" value={formatAmount(0)} note="Placeholder only · INR · No sub-agent GGR source is connected here." />
     </div>}
     <Card title="Sub-Agent Performance" body="table"><DataTable columns={columns} rows={subAgents.slice((page - 1) * 10, page * 10)} rowKey={a => a.id} label="Sub-agents" width="wide" state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message} empty={empty} pagination={{ current: page, pageSize: 10, total: subAgents.length, onChange: setPage, onPageSizeChange: () => {}, pageSizeOptions: [10], itemName: 'sub-agents' }} /></Card>

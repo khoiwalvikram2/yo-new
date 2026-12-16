@@ -13,7 +13,7 @@ describe('casino risk calculation parity', () => {
     assert.ok(screen.getByText('Req: 1900.00'))
     assert.ok(screen.getByText('Moderate risk'))
     assert.equal(Boolean(screen.queryByText('MODERATE RISK')), false)
-    const overall = screen.getByText('Overall Risk Score').parentElement!
+    const overall = screen.getByText('Overall risk score').parentElement!
     assert.ok(within(overall).getByText('25'))
   })
   test('retains original critical concentration, volatility and low-liquidity thresholds', () => {
@@ -26,6 +26,6 @@ describe('casino risk calculation parity', () => {
     render(<RiskAnalyticsDashboard kpis={kpis} breakdown={{ byGame: [] }} />)
     assert.ok(screen.getByText('No risk data yet'))
     assert.equal(screen.queryByRole('status'), null)
-    assert.equal(Boolean(screen.queryByText('Overall Risk Score')), false)
+    assert.equal(Boolean(screen.queryByText('Overall risk score')), false)
   })
 })

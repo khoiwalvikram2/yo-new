@@ -36,14 +36,14 @@ beforeEach(() => {
 test('Retention Rate is the share of the players who bet in the window and registered before it', () => {
   render(<PlayerOverview />)
   // 2 of the 3 players who bet are returning; the 7 who did not bet do not count (it read 2 of 10, 20.0%)
-  stat('Returning Players').getByText('2')
-  stat('Retention Rate').getByText('66.7%')
-  stat('Retention Rate').getByText('Share of players who bet in this window and registered before it')
+  stat('Returning players').getByText('2')
+  stat('Retention rate').getByText('66.7%')
+  stat('Retention rate').getByText('Share of players who bet in this window and registered before it')
   assert.equal(screen.queryByText('20.0%'), null)
 })
 
 test('Retention Rate is 0.0% with no bets in the window', () => {
   answer([], USERS)
   render(<PlayerOverview />)
-  stat('Retention Rate').getByText('0.0%')
+  stat('Retention rate').getByText('0.0%')
 })

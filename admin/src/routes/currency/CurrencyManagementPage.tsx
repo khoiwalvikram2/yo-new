@@ -127,14 +127,14 @@ function CurrencySettings({
             <div className={styles.settingTile}>
               <Stat
                 variant="bare"
-                label="Default Currency"
+                label="Default currency"
                 value={symbol ? `${symbol} ${defaultCurrency}` : defaultCurrency}
               />
             </div>
             <div className={styles.settingTile}>
               <Stat
                 variant="bare"
-                label="Active Currencies"
+                label="Active currencies"
                 value={(
                   <>
                     {activeCurrencies.length}{' '}

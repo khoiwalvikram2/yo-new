@@ -411,7 +411,7 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
     <Card title={`Ledger — ${walletLabel}`} body="table" tools={<Button size="sm" icon={<IconDownload size={16} />} onClick={handleExport}>Export</Button>}>
       <FilterBar label="Ledger filters" activeCount={activeFiltersCount} onClearAll={handleClearFilters}>
         <Select label="Category" value={category || ''} options={[{ label: 'All categories', value: '' }, ...CATEGORY_SELECT_OPTIONS.flatMap((group) => group.options)]} onChange={(next) => { setCategory(next || undefined); setPage(1) }} />
-        <DateRangeField label="Date range" size="md" presets={LEDGER_DATE_PRESETS} appliedPreset={dateRange ? 'custom' : 'all'} appliedFrom={dateRange?.from} appliedTo={dateRange?.to}
+        <DateRangeField label="Date range" presets={LEDGER_DATE_PRESETS} appliedPreset={dateRange ? 'custom' : 'all'} appliedFrom={dateRange?.from} appliedTo={dateRange?.to}
           onApply={(next) => { setDateRange(next.kind === 'custom' ? { from: next.from, to: next.to } : null); setPage(1) }}
           onReset={() => { setDateRange(null); setPage(1) }} />
       </FilterBar>

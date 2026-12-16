@@ -27,8 +27,8 @@ test('Matka exposure is potential payouts above stake (MAT-13), never negative, 
     { matkaId: 'm3', matkaName: 'Old snapshot', wagered: 20, payouts: 0, ggr: 20, potentialPayouts: null, bets: 1 },
   ]
   const page = render(<MatkaAnalytics breakdown={{ byMatka: rows }} />)
-  within(screen.getByText('Total Wagered').parentElement!).getByText('INR 340.00')
-  within(screen.getByText('Total Exposure').parentElement!).getByText('INR 800.00')
+  within(screen.getByText('Total wagered').parentElement!).getByText('INR 340.00')
+  within(screen.getByText('Total exposure').parentElement!).getByText('INR 800.00')
   assert.deepEqual(termValues('Exposure'), ['INR 0.00', 'INR 800.00', 'INR 0.00'])
   assert.deepEqual(termValues('Potential Payouts'), ['INR 180.00', 'INR 900.00', 'INR 0.00'])
   assert.equal(screen.queryByText('INR 80.00'), null)

@@ -205,7 +205,7 @@ test('search minimum, balance/status/type and IST custom range filters retain ex
   fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'suspended' } })
   fireEvent.change(screen.getByRole('combobox', { name: 'Balance' }), { target: { value: '100-1000' } })
   fireEvent.change(screen.getByRole('combobox', { name: 'Player type' }), { target: { value: 'WHITELABEL_CREDIT' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Registration: All Time' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Registration: All time' }))
   const registration = screen.getByRole('dialog', { name: 'Registration' })
   pickCalendarRange(registration, '2026-10-01', '2026-10-09')
   fireEvent.click(within(registration).getByRole('button', { name: 'Apply' }))

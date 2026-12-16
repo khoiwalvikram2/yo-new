@@ -43,11 +43,11 @@ type FiltersBarProps = {
    as 'all'. The three day-count presets are no longer offered (the field's quick ranges are Today, Yesterday,
    Last week and Last month on every page); they stay listed so the button can still name one in force. */
 const REGISTRATION_PRESETS = [
-  { value: 'all', label: 'All Time' },
+  { value: 'all', label: 'All time' },
   { value: '7days', label: 'Last 7 days' },
   { value: '30days', label: 'Last 30 days' },
   { value: '90days', label: 'Last 90 days' },
-  { value: 'custom', label: 'Custom Range' },
+  { value: 'custom', label: 'Custom range' },
 ]
 
 export function FiltersBar({
@@ -79,7 +79,7 @@ export function FiltersBar({
       { value: '', label: 'All balances' }, ...['0-100', '100-1000', '1000-10000'].map(value => ({ value, label: value.split('-').map(n => formatAmount(Number(n))).join(' - ') })),
       { value: '10000+', label: formatAmount(10000) + '+' },
     ]} />
-    <DateRangeField label="Registration" size="md" presets={REGISTRATION_PRESETS} appliedPreset={registered || 'all'} appliedFrom={from} appliedTo={to}
+    <DateRangeField label="Registration" presets={REGISTRATION_PRESETS} appliedPreset={registered || 'all'} appliedFrom={from} appliedTo={to}
       onApply={applyRegistered} onReset={clearRegistered} />
     {showAgentFilter && parentType !== 'DIRECT' && <Combobox hideLabel label="Filter by agent" value={agentId || ''} onChange={value => onChangeAgentId?.(value || undefined)} options={agentsForSelector.map(agent => ({ label: agent.username || agent.id, value: agent.id, description: agent.description }))} clearable placeholder="Filter by agent" />}
     {showPlayerTypeFilter && <Select hideLabel label="Player type" value={playerTypeFilter} onChange={value => onChangePlayerTypeFilter?.(value === 'REGULAR' || value === 'WHITELABEL_CREDIT' ? value : '')} options={[{ value: '', label: 'All player types' }, { value: 'REGULAR', label: 'Regular' }, { value: 'WHITELABEL_CREDIT', label: 'Whitelabel credit' }]} />}

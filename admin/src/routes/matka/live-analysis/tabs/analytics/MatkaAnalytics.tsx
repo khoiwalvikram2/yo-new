@@ -59,7 +59,7 @@ export const MatkaAnalytics: React.FC<MatkaAnalyticsProps> = ({ breakdown }) => 
         </li>
       })}
     </ol>}
-    {topMatkas.length > 0 && <div className={styles.footer}><div className={styles.grid3}><Stat variant="bare" size="compact" label="Active Matkas" value={topMatkas.length} /><Stat variant="bare" size="compact" label="Total Wagered" value={mask(totalWagered)} /><Stat variant="bare" size="compact" label="Total Exposure" value={mask(totalExposure)} /></div></div>}
+    {topMatkas.length > 0 && <div className={styles.footer}><div className={styles.grid3}><Stat variant="bare" size="compact" label="Active matkas" value={topMatkas.length} /><Stat variant="bare" size="compact" label="Total wagered" value={mask(totalWagered)} /><Stat variant="bare" size="compact" label="Total exposure" value={mask(totalExposure)} /></div></div>}
   </Card>
 }
 

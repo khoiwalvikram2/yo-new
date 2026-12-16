@@ -86,7 +86,7 @@ export const SelectionRiskDashboard: React.FC<SelectionRiskDashboardProps> = ({ 
   if (!selectionData.length) return <Card title="Selection Risk Dashboard" sub="Top risky selections & concentration"><EmptyState title="No selection data available" /></Card>
   return <div className={styles.stack}>
     {highRiskAlerts.length > 0 && <Notice title="High Risk Selections Detected" tone="warn">{highRiskAlerts.length} selection(s) with very high exposure concentration</Notice>}
-    <div className={styles.grid2}><Stat label="Unique Selections" value={concentrationMetrics.uniqueSelections} /><Stat label="Total Exposure" value={mask(concentrationMetrics.totalExposure)} hue="red" /><Stat label="Top 5 Concentration" value={`${concentrationMetrics.top5Concentration.toFixed(1)}%`} hue="amb" /><Stat label="Top 10 Concentration" value={`${concentrationMetrics.top10Concentration.toFixed(1)}%`} hue="amb" /></div>
+    <div className={styles.grid2}><Stat label="Unique selections" value={concentrationMetrics.uniqueSelections} /><Stat label="Total exposure" value={mask(concentrationMetrics.totalExposure)} hue="red" /><Stat label="Top 5 concentration" value={`${concentrationMetrics.top5Concentration.toFixed(1)}%`} hue="amb" /><Stat label="Top 10 concentration" value={`${concentrationMetrics.top10Concentration.toFixed(1)}%`} hue="amb" /></div>
     {capped && <p className={styles.muted}>{`Showing top ${selectionData.length} of ${concentrationMetrics.uniqueSelections.toLocaleString()} selections`}</p>}
     <Card title="Top Risky Selections" sub="Selections with highest exposure"><ol className={styles.list}>{topRisky.map((selection, idx) => {
       const exposurePercent = selection.exposure / maxExposure * 100
