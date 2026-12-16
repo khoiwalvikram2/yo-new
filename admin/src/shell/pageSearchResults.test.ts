@@ -62,14 +62,14 @@ describe('toPageSearchResults', () => {
   })
 
   test('keeps input order, copies the destination verbatim and never mutates its input', () => {
-    const rows = [row('/players?tab=all', 'All Players'), row('/bets/', 'Bet List')]
+    const rows = [row('/players?tab=all', 'All players'), row('/bets/', 'Bet list')]
     const copies = rows.map((r) => ({ ...r }))
     const results = toPageSearchResults(rows)
     assert.deepStrictEqual(
       results.map((r) => [r.id, r.route, r.label]),
       [
-        ['/players?tab=all', '/players?tab=all', 'All Players'],
-        ['/bets/', '/bets/', 'Bet List'],
+        ['/players?tab=all', '/players?tab=all', 'All players'],
+        ['/bets/', '/bets/', 'Bet list'],
       ],
     )
     assert.deepStrictEqual(rows, copies)
@@ -81,11 +81,11 @@ describe('toPageSearchResults', () => {
       row('/a', 'Settings', ['alpha deposit']),
       row('/b', 'Payments', ['deposits']),
       row('/c', 'Pending deposits'),
-      row('/d', 'Deposit Requests'),
+      row('/d', 'Deposit requests'),
     ]
     assert.deepStrictEqual(
       toPageSearchResults(matchPages('dep', rows)).map((r) => r.label),
-      ['Deposit Requests', 'Pending deposits', 'Payments', 'Settings'],
+      ['Deposit requests', 'Pending deposits', 'Payments', 'Settings'],
     )
   })
 })
@@ -204,7 +204,7 @@ describe('usePageMatcher', () => {
     const settle = result.current('settle')
     assert.deepStrictEqual(
       settle.map((page) => [page.label, page.route]),
-      [['Settlement Center', '/settlement']],
+      [['Settlement center', '/settlement']],
     )
     assert.deepStrictEqual(settle, expectedPages('settle', getAgentNavigation(AGENT, AGENT.allowedDomains)))
   })

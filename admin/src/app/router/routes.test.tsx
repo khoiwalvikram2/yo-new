@@ -80,7 +80,7 @@ describe('an unknown address is a not-found page inside the shell (SYS-11)', () 
     const router = open('/finance/overview')
     await screen.findByText('Page not found')
     assert.equal(router.state.location.pathname, '/finance/overview')
-    assert.equal(screen.getByRole('link', { name: 'Go to Overview' }).getAttribute('href'), '/overview')
+    assert.equal(screen.getByRole('link', { name: 'Go to overview' }).getAttribute('href'), '/overview')
     assert.equal(screen.queryByText('Something went wrong'), null)
   })
 
@@ -170,7 +170,7 @@ describe('the notification inbox opens for agents as well as admins (MAR-16)', (
   })
 })
 
-/* Owner 2026-12-10: the old Domain Reports address opens on the first product the whitelabel still has on. */
+/* Owner 2026-12-10: the old Domain reports address opens on the first product the whitelabel still has on. */
 describe('/reporting/domain follows the products switched on', () => {
   afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 

@@ -1,6 +1,6 @@
 /**
  * The QTech round drawer: what it asks the server for, the five sections it shows from QT's record of the
- * round, and its waiting, missing, failed and not-set-up states. Also the "QTech Detail" link that opens it.
+ * round, and its waiting, missing, failed and not-set-up states. Also the "QTech detail" link that opens it.
  */
 import assert from 'node:assert/strict'
 import { beforeEach, describe, test, vi } from 'vitest'
@@ -77,7 +77,7 @@ describe('QtechRoundDrawer', () => {
     let release = () => {}
     gate = new Promise<void>((resolve) => { release = resolve })
     mount(<QtechRoundDrawer open onOpenChange={() => {}} playerId="42" roundId="qt-round-1" />)
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     assert.equal(within(drawer).getByRole('status').textContent, 'Loading QTech round')
     await act(async () => { release() })
     await within(drawer).findByText('Book of Riches')
@@ -87,7 +87,7 @@ describe('QtechRoundDrawer', () => {
 
   test('the round, the game and the money each have their section', async () => {
     mount(<QtechRoundDrawer open onOpenChange={() => {}} playerId="42" roundId="qt-round-1" />)
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     await within(drawer).findByText('Book of Riches')
 
     const section = (name: string) => within(drawer).getByRole('region', { name })
@@ -159,7 +159,7 @@ describe('QtechRoundDrawer', () => {
   test('a round QT does not hold for this player is said plainly', async () => {
     answer = { round: null }
     mount(<QtechRoundDrawer open onOpenChange={() => {}} playerId="42" roundId="qt-round-1" />)
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     await within(drawer).findByText('QTech has no record of this round')
     assert.equal(within(drawer).queryByRole('region', { name: 'Money' }), null)
   })
@@ -167,7 +167,7 @@ describe('QtechRoundDrawer', () => {
   test('a failed read shows the reason, and Retry reads again', async () => {
     answer = { error: 'QTech did not answer in time. Try again.' }
     mount(<QtechRoundDrawer open onOpenChange={() => {}} playerId="42" roundId="qt-round-1" />)
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     await within(drawer).findByText('QTech did not answer in time. Try again.')
     answer = { round: round() }
     await act(async () => { fireEvent.click(within(drawer).getByRole('button', { name: 'Retry' })) })
@@ -178,7 +178,7 @@ describe('QtechRoundDrawer', () => {
   test('a server without QT keys shows a set-up notice with no Retry', async () => {
     answer = { error: 'QTech is not configured on this server' }
     mount(<QtechRoundDrawer open onOpenChange={() => {}} playerId="42" roundId="qt-round-1" />)
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     await within(drawer).findByText('QTech is not set up on this server')
     assert.equal(within(drawer).queryByRole('button', { name: 'Retry' }), null)
   })
@@ -186,7 +186,7 @@ describe('QtechRoundDrawer', () => {
   test('closing asks the owner to close', async () => {
     const changes: boolean[] = []
     mount(<QtechRoundDrawer open onOpenChange={(next) => changes.push(next)} playerId="42" roundId="qt-round-1" />)
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     fireEvent.keyDown(drawer, { key: 'Escape' })
     await waitFor(() => assert.deepEqual(changes, [false]))
   })
@@ -198,8 +198,8 @@ describe('QtechDetailLink', () => {
   test('a QTech bet offers the link, and it opens the drawer on that round', async () => {
     mount(<QtechRoundHost><QtechDetailLink playerId="42" bet={qtBet} /></QtechRoundHost>)
     assert.equal(calls.length, 0, 'nothing is read before the click')
-    fireEvent.click(screen.getByRole('button', { name: 'QTech Detail' }))
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    fireEvent.click(screen.getByRole('button', { name: 'QTech detail' }))
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     await within(drawer).findByText('Book of Riches')
     assert.deepEqual(calls[0].variables, { playerId: '42', roundId: 'qt-round-1' })
   })
@@ -211,34 +211,34 @@ describe('QtechDetailLink', () => {
         <QtechDetailLink playerId="42" bet={{ providerKey: 'qtechcasino', gameRoundId: null }} />
       </QtechRoundHost>,
     )
-    assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null)
   })
 
   test('a row without a player gets no link', () => {
     mount(<QtechRoundHost><QtechDetailLink playerId={null} bet={qtBet} /></QtechRoundHost>)
-    assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null)
   })
 
   test('an admin without casino.bets:view gets no link', () => {
     auth.state.permissions = [{ domain: 'players', actions: ['view'] }]
     mount(<QtechRoundHost><QtechDetailLink playerId="42" bet={qtBet} /></QtechRoundHost>)
-    assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null)
   })
 
   test('an agent gets it only with casino among its domains', () => {
     auth.state.permissions = []
     auth.state.agent = { allowedDomains: ['sports'] }
     const first = mount(<QtechRoundHost><QtechDetailLink playerId="42" bet={qtBet} /></QtechRoundHost>)
-    assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null)
     first.unmount()
     auth.state.agent = { allowedDomains: ['sports', 'casino'] }
     mount(<QtechRoundHost><QtechDetailLink playerId="42" bet={qtBet} /></QtechRoundHost>)
-    assert.ok(screen.getByRole('button', { name: 'QTech Detail' }))
+    assert.ok(screen.getByRole('button', { name: 'QTech detail' }))
   })
 
   test('outside a host the link is not drawn, since nothing could open', () => {
     mount(<QtechDetailLink playerId="42" bet={qtBet} />)
-    assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null)
   })
 
   test('closing the drawer and opening another round reads that round', async () => {
@@ -248,15 +248,15 @@ describe('QtechDetailLink', () => {
         <QtechDetailLink playerId="43" bet={{ providerKey: 'qtechcasino', gameRoundId: 'qt-round-2' }} />
       </QtechRoundHost>,
     )
-    const [first, second] = screen.getAllByRole('button', { name: 'QTech Detail' })
+    const [first, second] = screen.getAllByRole('button', { name: 'QTech detail' })
     fireEvent.click(first)
-    const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
+    const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
     await within(drawer).findByText('Book of Riches')
     fireEvent.keyDown(drawer, { key: 'Escape' })
-    await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog', { name: 'QTech Round' })), false))
+    await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog', { name: 'QTech round' })), false))
     answer = { round: round({ roundId: 'qt-round-2', gameName: 'Second Game' }) }
     fireEvent.click(second)
-    await within(await screen.findByRole('dialog', { name: 'QTech Round' })).findByText('Second Game')
+    await within(await screen.findByRole('dialog', { name: 'QTech round' })).findByText('Second Game')
     assert.deepEqual(calls.at(-1)?.variables, { playerId: '43', roundId: 'qt-round-2' })
   })
 })

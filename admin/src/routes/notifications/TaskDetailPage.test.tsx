@@ -187,7 +187,7 @@ describe('TaskDetailPage', () => {
       ['CompletedTask has been completed', null],
     ])
 
-    assert.deepEqual(terms(), ['Description', 'Created', 'Task Details', 'Action URL'])
+    assert.deepEqual(terms(), ['Description', 'Created', 'Task details', 'Action URL'])
     assert.ok(screen.getByText('Above the review limit'))
     assert.ok(screen.getByText('(about 2 hours ago)'))
     assert.deepEqual(
@@ -200,10 +200,10 @@ describe('TaskDetailPage', () => {
     assert.equal(screen.getByText('/agent/3').tagName, 'CODE')
   })
 
-  test('Go to Task Action opens the resolved app route', async () => {
+  test('Go to task action opens the resolved app route', async () => {
     renderPage([listMock([REVIEW])])
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Go to Task Action' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to task action' }))
     await waitFor(() => assert.equal(screen.getByTestId('location').textContent, '/agents/3'))
     assert.ok(screen.getByText('Agent profile route'))
   })
@@ -213,7 +213,7 @@ describe('TaskDetailPage', () => {
     rbac.allowed = false
     renderPage([listMock([REVIEW])])
 
-    assert.ok(await screen.findByRole('button', { name: 'Go to Task Action' }))
+    assert.ok(await screen.findByRole('button', { name: 'Go to task action' }))
     assert.equal(rbac.calls.length, 0)
     assert.equal(screen.queryByText('Access denied'), null)
   })
@@ -254,7 +254,7 @@ describe('TaskDetailPage', () => {
     assert.equal(marks.count, 1)
   })
 
-  test('an unread task with no status reads Pending and In Progress until it is marked', async () => {
+  test('an unread task with no status reads Pending and In progress until it is marked', async () => {
     renderPage([
       listMock([{ ...REVIEW, isRead: false, metadata: null }]),
       { request: { query: MARK_NOTIFICATION_READ_MUTATION, variables: { id: '51' } }, error: new Error('nope') },
@@ -267,7 +267,7 @@ describe('TaskDetailPage', () => {
     assert.ok(screen.getByText('Pending'))
     assert.deepEqual(steps(), [
       ['Createdtenant 2026-10-07T04:30:00.000Z as dd MMM yyyy, HH:mm:ss', null],
-      ['In ProgressTask is currently in progress', 'step'],
+      ['In progressTask is currently in progress', 'step'],
     ])
     assert.deepEqual(terms(), ['Description', 'Created', 'Action URL'])
   })
@@ -277,7 +277,7 @@ describe('TaskDetailPage', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Task 51' })
     assert.ok(screen.getByText('Pending'))
-    assert.equal(steps()[1][0], 'In ProgressTask is currently in progress')
+    assert.equal(steps()[1][0], 'In progressTask is currently in progress')
     // `status` is not one of the listed keys, so the full metadata is offered.
     assert.ok(screen.getByText('Show all metadata'))
   })
@@ -289,7 +289,7 @@ describe('TaskDetailPage', () => {
     assert.ok(screen.getAllByText('Invalid date').length >= 2)
     assert.ok(screen.queryByText(/ago\)/) === null)
     assert.deepEqual(terms(), ['Description', 'Created'])
-    assert.equal(screen.queryByRole('button', { name: 'Go to Task Action' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Go to task action' }), null)
   })
 
   test('shows a loading state, then says the task was not found', async () => {
@@ -297,7 +297,7 @@ describe('TaskDetailPage', () => {
 
     assert.ok(screen.getByText('Loading task'))
     assert.ok(await screen.findByText('Task not found'))
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Task Details')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Task details')
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/notifications')
   })
 

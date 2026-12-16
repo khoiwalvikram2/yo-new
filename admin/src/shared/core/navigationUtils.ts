@@ -54,12 +54,12 @@ export function getAgentNavigation(
 	if (allowedDomains.includes('sports')) {
 		tradingItems.push({
 			key: 'sports',
-			label: 'Sports Exchange',
-			subtitle: 'Markets & Risk',
+			label: 'Sports exchange',
+			subtitle: 'Markets & risk',
 			icon: 'fa-solid fa-football',
 			to: '/sports/events',
 			children: [
-				{ to: '/sports/events', icon: 'fa-solid fa-calendar-days', label: 'Sports Running Events' },
+				{ to: '/sports/events', icon: 'fa-solid fa-calendar-days', label: 'Sports running events' },
 			],
 		})
 	}
@@ -70,9 +70,9 @@ export function getAgentNavigation(
 			to: '/casino/live',
 			icon: 'fa-solid fa-dice',
 			label: 'Casino',
-			subtitle: 'Casino Live Analysis',
+			subtitle: 'Casino live analysis',
 			children: [
-				{ to: '/casino/live', icon: 'fa-solid fa-wave-square', label: 'Casino Live Analysis' },
+				{ to: '/casino/live', icon: 'fa-solid fa-wave-square', label: 'Casino live analysis' },
 			],
 		})
 	}
@@ -85,9 +85,9 @@ export function getAgentNavigation(
 			to: '/matka/live',
 			icon: 'fa-solid fa-ticket',
 			label: 'Matka',
-			subtitle: 'Matka Live Analysis',
+			subtitle: 'Matka live analysis',
 			children: [
-				{ to: '/matka/live', icon: 'fa-solid fa-wave-square', label: 'Matka Live Analysis' },
+				{ to: '/matka/live', icon: 'fa-solid fa-wave-square', label: 'Matka live analysis' },
 			],
 		})
 	}
@@ -98,14 +98,14 @@ export function getAgentNavigation(
 			key: 'bets',
 			to: '/bets',
 			icon: 'fa-solid fa-list-check',
-			label: 'Bet List',
+			label: 'Bet list',
 			subtitle: 'My players\' bets',
 		})
 	}
 
 	if (tradingItems.length > 0) {
 		filtered.trading = {
-			label: 'Trading Operations',
+			label: 'Trading operations',
 			icon: 'fa-solid fa-chart-simple',
 			items: tradingItems,
 		}
@@ -120,10 +120,10 @@ export function getAgentNavigation(
 		to: '/players',
 		icon: 'fa-solid fa-users',
 		label: 'Players',
-		subtitle: 'Manage Players',
+		subtitle: 'Manage players',
 		children: [
-			{ to: '/players', icon: 'fa-solid fa-list', label: 'All Players' },
-			{ to: '/players/create', icon: 'fa-solid fa-user-plus', label: 'Create Player' },
+			{ to: '/players', icon: 'fa-solid fa-list', label: 'All players' },
+			{ to: '/players/create', icon: 'fa-solid fa-user-plus', label: 'Create player' },
 		],
 	})
 	
@@ -137,10 +137,10 @@ export function getAgentNavigation(
 			to: '/agents',
 			icon: 'fa-solid fa-sitemap',
 			label: 'Agents',
-			subtitle: 'Management & Credit',
+			subtitle: 'Management & credit',
 			children: [
-				{ to: '/agents', icon: 'fa-solid fa-list', label: 'All Agents' },
-				{ to: '/agent/create', icon: 'fa-solid fa-user-plus', label: 'Create Agent' },
+				{ to: '/agents', icon: 'fa-solid fa-list', label: 'All agents' },
+				{ to: '/agent/create', icon: 'fa-solid fa-user-plus', label: 'Create agent' },
 			],
 		})
 	} else if (isCommissionAgent) {
@@ -149,7 +149,7 @@ export function getAgentNavigation(
 			to: '/agents',
 			icon: 'fa-solid fa-users',
 			label: 'Sub-Agents',
-			subtitle: 'List & Create',
+			subtitle: 'List & create',
 			children: [
 				{ to: '/agents', icon: 'fa-solid fa-list', label: 'All Sub-Agents' },
 				{ to: '/agent/create', icon: 'fa-solid fa-user-plus', label: 'Create Sub-Agent' },
@@ -158,7 +158,7 @@ export function getAgentNavigation(
 	}
 	
 	filtered.userManagement = {
-		label: 'User Management',
+		label: 'User management',
 		icon: 'fa-solid fa-users-gear',
 		items: userManagementItems,
 	}
@@ -172,14 +172,14 @@ export function getAgentNavigation(
 			to: '/agent/referral',
 			icon: 'fa-solid fa-user-group',
 			label: 'Referrals',
-			subtitle: 'Invite Players',
+			subtitle: 'Invite players',
 			children: [
-				{ to: '/agent/referral', icon: 'fa-solid fa-link', label: 'My Referral Link' },
+				{ to: '/agent/referral', icon: 'fa-solid fa-link', label: 'My referral link' },
 			],
 		})
 	}
 	filtered.marketing = {
-		label: 'Marketing & Engagement',
+		label: 'Marketing & engagement',
 		icon: 'fa-solid fa-bullhorn',
 		items: marketingItems,
 	}
@@ -194,11 +194,11 @@ export function getAgentNavigation(
 					key: 'commission',
 					to: '/commission/overview',
 					icon: 'fa-solid fa-sack-dollar',
-					label: 'My Commission',
-					subtitle: 'Earnings & Payments',
+					label: 'My commission',
+					subtitle: 'Earnings & payments',
 					children: [
 						{ to: '/commission/overview', icon: 'fa-solid fa-chart-pie', label: 'Dashboard' },
-						{ to: '/commission/history', icon: 'fa-solid fa-clock-rotate-left', label: 'Commission History' },
+						{ to: '/commission/history', icon: 'fa-solid fa-clock-rotate-left', label: 'Commission history' },
 					],
 				},
 			],
@@ -216,14 +216,14 @@ export function getAgentNavigation(
 					to: '/agent/credit',
 					icon: 'fa-solid fa-coins',
 					label: 'Chips',
-					subtitle: 'Deposit & Withdraw',
+					subtitle: 'Deposit & withdraw',
 				}] : []),
 				{
 					key: 'settlements',
 					to: '/settlement',
 					icon: 'fa-solid fa-handshake',
-					label: 'Settlement Center',
-					subtitle: 'Ledger & Payments',
+					label: 'Settlement center',
+					subtitle: 'Ledger & payments',
 					// Single clickable button (no children) - agent goes to unified settlement page
 				},
 			],
@@ -232,29 +232,29 @@ export function getAgentNavigation(
 
 	// 6. Reporting & Analytics (matches whitelabel admin structure with grouped reports)
 	const businessReportChildren: NavChild[] = [
-		{ to: '/reporting/pnl', icon: 'fa-solid fa-chart-line', label: 'P&L Report' },
-		{ to: '/reporting/exposure', icon: 'fa-solid fa-shield-halved', label: 'Exposure Report' },
+		{ to: '/reporting/pnl', icon: 'fa-solid fa-chart-line', label: 'P&L report' },
+		{ to: '/reporting/exposure', icon: 'fa-solid fa-shield-halved', label: 'Exposure report' },
 	]
 	
 	const domainReportChildren: NavChild[] = []
 	if (allowedDomains.includes('sports')) {
-		domainReportChildren.push({ to: '/reporting/sports', icon: 'fa-solid fa-futbol', label: 'Sports Report' })
+		domainReportChildren.push({ to: '/reporting/sports', icon: 'fa-solid fa-futbol', label: 'Sports report' })
 	}
 	if (allowedDomains.includes('casino')) {
-		domainReportChildren.push({ to: '/reporting/casino', icon: 'fa-solid fa-dice', label: 'Casino Report' })
+		domainReportChildren.push({ to: '/reporting/casino', icon: 'fa-solid fa-dice', label: 'Casino report' })
 	}
 	if (allowedDomains.includes('matka')) {
-		domainReportChildren.push({ to: '/reporting/matka', icon: 'fa-solid fa-chart-bar', label: 'Matka Report' })
+		domainReportChildren.push({ to: '/reporting/matka', icon: 'fa-solid fa-chart-bar', label: 'Matka report' })
 	}
 	
 	const agentReportChildren: NavChild[] = [
-		{ to: '/reporting/agents/performance', icon: 'fa-solid fa-chart-line', label: 'Agent Performance' },
+		{ to: '/reporting/agents/performance', icon: 'fa-solid fa-chart-line', label: 'Agent performance' },
 	]
 	
 	// Commission agents: hide Player Profitability report
 	const playerReportChildren: NavChild[] = [
-		{ to: '/reporting/players/activity', icon: 'fa-solid fa-chart-area', label: 'Player Activity' },
-		...(isCommissionAgent ? [] : [{ to: '/reporting/players/profitability', icon: 'fa-solid fa-dollar-sign', label: 'Player Profitability' }]),
+		{ to: '/reporting/players/activity', icon: 'fa-solid fa-chart-area', label: 'Player activity' },
+		...(isCommissionAgent ? [] : [{ to: '/reporting/players/profitability', icon: 'fa-solid fa-dollar-sign', label: 'Player profitability' }]),
 		{ to: '/reporting/players/nth-dw', icon: 'fa-solid fa-wallet', label: 'Nth D/W' },
 	]
 
@@ -263,8 +263,8 @@ export function getAgentNavigation(
 			key: 'reports',
 			to: '/reporting/pnl',
 			icon: 'fa-solid fa-chart-line',
-			label: 'Business Reports',
-			subtitle: 'P&L & Exposure',
+			label: 'Business reports',
+			subtitle: 'P&L & exposure',
 			children: businessReportChildren,
 		},
 	]
@@ -274,8 +274,8 @@ export function getAgentNavigation(
 			key: 'domain-reports',
 			to: domainReportChildren[0].to,
 			icon: 'fa-solid fa-chart-pie',
-			label: 'Domain Reports',
-			subtitle: 'Sports, Casino, Matka',
+			label: 'Domain reports',
+			subtitle: 'Sports, casino, Matka',
 			children: domainReportChildren,
 		})
 	}
@@ -284,8 +284,8 @@ export function getAgentNavigation(
 		key: 'agent-reports',
 		to: '/reporting/agents/performance',
 		icon: 'fa-solid fa-chart-bar',
-		label: 'Agent Reports',
-		subtitle: 'Performance & Commission',
+		label: 'Agent reports',
+		subtitle: 'Performance & commission',
 		children: agentReportChildren,
 	})
 	
@@ -293,8 +293,8 @@ export function getAgentNavigation(
 		key: 'player-reports',
 		to: '/reporting/players/activity',
 		icon: 'fa-solid fa-chart-area',
-		label: 'Player Reports',
-		subtitle: 'Activity & Profitability',
+		label: 'Player reports',
+		subtitle: 'Activity & profitability',
 		children: playerReportChildren,
 	})
 	
@@ -306,13 +306,13 @@ export function getAgentNavigation(
 		key: 'exports',
 		to: '/reporting/exports',
 		icon: 'fa-solid fa-download',
-		label: 'Export Center',
-		subtitle: 'Download Reports',
+		label: 'Export center',
+		subtitle: 'Download reports',
 		keywords: ['export', 'download', 'reports', 'csv', 'excel'],
 	})
 
 	filtered.reporting = {
-		label: 'Reporting & Analytics',
+		label: 'Reporting & analytics',
 		icon: 'fa-solid fa-chart-pie',
 		items: reportingItems,
 	}
@@ -788,8 +788,8 @@ export function getNavigationForUser(
 				// Both require roles:read which Whitelabel Admin has
 				// Explicitly include both children without filtering
 				const allSecurityChildren = [
-					{ to: "/security/roles", icon: "fa-solid fa-users-gear", label: "Roles Management", keywords: ["roles", "create", "edit"] },
-					{ to: "/security/support-admins", icon: "fa-solid fa-headset", label: "Support Admins", permissions: { domain: "roles", actions: ["read"] }, keywords: ["admins", "support", "assign"] }
+					{ to: "/security/roles", icon: "fa-solid fa-users-gear", label: "Roles management", keywords: ["roles", "create", "edit"] },
+					{ to: "/security/support-admins", icon: "fa-solid fa-headset", label: "Support admins", permissions: { domain: "roles", actions: ["read"] }, keywords: ["admins", "support", "assign"] }
 				]
 				
 				if (hasSecurityItem) {
@@ -812,8 +812,8 @@ export function getNavigationForUser(
 			if (originalSecurityItem) {
 				// Explicitly include both children for Whitelabel Admin
 				const allSecurityChildren = [
-					{ to: "/security/roles", icon: "fa-solid fa-users-gear", label: "Roles Management", keywords: ["roles", "create", "edit"] },
-					{ to: "/security/support-admins", icon: "fa-solid fa-headset", label: "Support Admins", permissions: { domain: "roles", actions: ["read"] }, keywords: ["admins", "support", "assign"] }
+					{ to: "/security/roles", icon: "fa-solid fa-users-gear", label: "Roles management", keywords: ["roles", "create", "edit"] },
+					{ to: "/security/support-admins", icon: "fa-solid fa-headset", label: "Support admins", permissions: { domain: "roles", actions: ["read"] }, keywords: ["admins", "support", "assign"] }
 				]
 				filtered.system = {
 					...navigation.system,

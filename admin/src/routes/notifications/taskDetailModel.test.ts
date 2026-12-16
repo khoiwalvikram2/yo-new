@@ -73,7 +73,7 @@ describe('taskDetailModel', () => {
     assert.deepEqual(taskStatusTag(undefined), { label: 'Pending', tone: 'warn' })
   })
 
-  test('builds the two steps: Created, then Completed or In Progress', () => {
+  test('builds the two steps: Created, then Completed or In progress', () => {
     const created = new Date('2026-10-07T04:30:00.000Z')
     assert.deepEqual(taskSteps(created, 'completed', formatDateTime), [
       { key: 'created', title: 'Created', description: 'tenant 2026-10-07T04:30:00.000Z as dd MMM yyyy, HH:mm:ss', state: 'finish' },
@@ -81,7 +81,7 @@ describe('taskDetailModel', () => {
     ])
     assert.deepEqual(taskSteps(new Date('nope'), 'pending', formatDateTime), [
       { key: 'created', title: 'Created', description: 'Invalid date', state: 'finish' },
-      { key: 'progress', title: 'In Progress', description: 'Task is currently in progress', state: 'process' },
+      { key: 'progress', title: 'In progress', description: 'Task is currently in progress', state: 'process' },
     ])
   })
 

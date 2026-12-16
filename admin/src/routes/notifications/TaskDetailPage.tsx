@@ -105,7 +105,7 @@ function TaskDetailPageContent() {
 	if (!task) {
 		return (
 			<Page>
-				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Task Details" />
+				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Task details" />
 				<Card as="div" body="flush">
 					{error ? (
 						<div className={styles.state}>
@@ -154,7 +154,7 @@ function TaskDetailPageContent() {
 	if (metadata) {
 		items.push({
 			key: 'details',
-			term: 'Task Details',
+			term: 'Task details',
 			value: (
 				<div className={styles.metaList}>
 					{taskMetadataLines(metadata, formatAmount).map((line) => (
@@ -224,7 +224,7 @@ function TaskDetailPageContent() {
 						{actionUrl && (
 							<div className={styles.actions}>
 								<Button variant="primary" size="lg" onClick={() => navigate(resolveNotificationActionUrl(actionUrl))}>
-									Go to Task Action
+									Go to task action
 								</Button>
 							</div>
 						)}

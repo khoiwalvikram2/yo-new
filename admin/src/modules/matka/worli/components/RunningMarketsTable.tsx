@@ -181,7 +181,7 @@ export function RunningMarketsTable({ items, loading, error, onRetry, onView }: 
       rowActions={({ figures }) => ({
         primary: (
           <IconButton
-            label="View Details"
+            label="View details"
             icon={<IconEye size={16} stroke={strokeFor(16)} />}
             disabled={!figures.viewId}
             onClick={() => view(figures)}

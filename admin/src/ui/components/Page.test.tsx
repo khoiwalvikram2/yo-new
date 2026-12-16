@@ -10,13 +10,13 @@ describe('Page', () => {
   test('is a plain content wrapper because AppShell owns the main landmark', () => {
     const { container } = render(
       <Page>
-        <h1>Deposit Requests</h1>
+        <h1>Deposit requests</h1>
       </Page>,
     )
 
     assert.equal(container.firstElementChild?.tagName, 'DIV')
     assert.equal(screen.queryByRole('main'), null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Deposit Requests' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Deposit requests' }))
   })
 
   test('uses the default content cap unless the page selects another width', () => {

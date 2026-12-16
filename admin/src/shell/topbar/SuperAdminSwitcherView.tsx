@@ -49,7 +49,7 @@ export function SuperAdminSwitcherView({ state, compact }: SuperAdminSwitcherVie
           hideLabel
           size="sm"
           className={styles.whitelabelSelect}
-          placeholder="Select Whitelabel"
+          placeholder="Select whitelabel"
           value={state.selectedWhitelabelId ?? ''}
           options={state.whitelabels.map((wl) => ({ value: wl.id, label: wl.name }))}
           loading={state.whitelabelsLoading}

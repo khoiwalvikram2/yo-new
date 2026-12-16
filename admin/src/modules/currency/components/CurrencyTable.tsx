@@ -42,7 +42,7 @@ const ACTION_ICON_SIZE = 15
 /** The row's one visible icon: Edit, or its spinner while it runs. */
 function EditAction({ currency, onEdit }: { currency: Currency; onEdit: () => void }) {
   return (
-    <Tooltip content="Edit Currency">
+    <Tooltip content="Edit currency">
       <IconButton
         size="sm"
         label={`Edit ${currency.code}`}
@@ -158,7 +158,7 @@ export function CurrencyTable({
     },
     {
       key: 'exchangeRate',
-      header: 'Exchange Rate',
+      header: 'Exchange rate',
       align: 'right',
       cell: (currency) => <span className={styles.rate}>{formatExchangeRate(currency.exchangeRate)}</span>,
     },

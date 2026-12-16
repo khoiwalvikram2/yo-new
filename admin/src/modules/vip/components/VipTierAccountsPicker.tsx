@@ -50,7 +50,7 @@ export function VipTierAccountsPicker({ tierId, value, onChange, onAccounts }: {
     <legend>Receiving accounts</legend>
     {loading ? <p role="status">Loading receiving accounts…</p> : null}
     {error ? <Notice tone="error">Unable to load receiving accounts. Saving keeps their current tier access.</Notice> : null}
-    {!loading && !error && !accounts.length ? <p>No bank accounts, UPI IDs or crypto wallets yet. Add them in Payment Methods.</p> : null}
+    {!loading && !error && !accounts.length ? <p>No bank accounts, UPI IDs or crypto wallets yet. Add them in payment methods.</p> : null}
     {value !== null ? accounts.map(account => <Checkbox key={account.id} label={`${account.label}${account.enabled ? '' : ' — inactive'}`}
       checked={value.includes(account.id)} onChange={checked => onChange(checked ? [...value, account.id] : value.filter(id => id !== account.id))} />) : null}
     {value !== null && accounts.length > 0 && !value.length

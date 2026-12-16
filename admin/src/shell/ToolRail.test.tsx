@@ -64,9 +64,9 @@ vi.mock('@apollo/client', async (importOriginal) => ({
 
 const row = (to: string, label: string, sectionKey: string, sectionTitle: string, icon = IconCash): ShellRow =>
   ({ id: `${sectionKey}|${to}`, sectionKey, sectionTitle, to, label, icon, keywords: [], badgeKey: null })
-const deposits = row('/finance/deposits', 'Deposit Requests', 'finance', 'Finance')
-const exportsRow = row('/reporting/exports', 'Export Center', 'reports', 'Reports', IconChartBar)
-const liveChatRow = row('/support/live-chat', 'Live Chat Inbox', 'system', 'System')
+const deposits = row('/finance/deposits', 'Deposit requests', 'finance', 'Finance')
+const exportsRow = row('/reporting/exports', 'Export center', 'reports', 'Reports', IconChartBar)
+const liveChatRow = row('/support/live-chat', 'Live chat', 'system', 'System')
 const section = (key: string, title: string, rows: ShellRow[]): ShellSection =>
   ({ key, title, subtitle: null, icon: IconCash, badgeKey: null, entries: rows.map((r) => ({ kind: 'row' as const, row: r })), rows })
 const SECTIONS = [section('finance', 'Finance', [deposits]), section('reports', 'Reports', [exportsRow])]
@@ -88,9 +88,9 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 describe('the right tool rail', () => {
-  test('the Live Chat shortcut navigates to the permitted inbox and closes the open tool panel', () => {
+  test('the Live chat shortcut navigates to the permitted inbox and closes the open tool panel', () => {
     mount([...SECTIONS, section('system', 'System', [liveChatRow])])
-    const chat = within(screen.getByRole('complementary', { name: 'Tools' })).getByRole('link', { name: 'Live Chat' })
+    const chat = within(screen.getByRole('complementary', { name: 'Tools' })).getByRole('link', { name: 'Live chat' })
     assert.equal(chat.getAttribute('href'), '/support/live-chat')
     assert.equal(chat.getAttribute('aria-haspopup'), null)
     fireEvent.click(screen.getByRole('button', { name: 'Favourites' }))
@@ -101,13 +101,13 @@ describe('the right tool rail', () => {
     assert.equal(screen.queryByRole('dialog'), null)
   })
 
-  test('the Live Chat shortcut follows filtered navigation and is unavailable to agents', () => {
+  test('the Live chat shortcut follows filtered navigation and is unavailable to agents', () => {
     const denied = mount()
-    assert.equal(screen.queryByRole('link', { name: 'Live Chat' }), null)
+    assert.equal(screen.queryByRole('link', { name: 'Live chat' }), null)
     denied.unmount()
     harness.isAgent = true
     mount([...SECTIONS, section('system', 'System', [liveChatRow])])
-    assert.equal(screen.queryByRole('link', { name: 'Live Chat' }), null)
+    assert.equal(screen.queryByRole('link', { name: 'Live chat' }), null)
   })
 
   test('shows the kit tools with their counts, each a dialog trigger', () => {
@@ -122,7 +122,7 @@ describe('the right tool rail', () => {
     }
   })
 
-  test('keeps to what the user had: no bells without the roles, no assistant for agents, no exports without the Export Center', () => {
+  test('keeps to what the user had: no bells without the roles, no assistant for agents, no exports without the Export center', () => {
     harness.roles = { showGeneralBell: false, showTaskBell: false }
     harness.isAgent = true
     mount([section('finance', 'Finance', [deposits])])
@@ -169,7 +169,7 @@ describe('the right tool rail', () => {
     fireEvent.click(within(drawer).getByRole('button', { name: 'Save this page' }))
     assert.deepEqual(useSidebarStore.getState().favorites, ['/finance/deposits'])
     assert.equal(within(drawer).getByRole('button', { name: 'Saved' }).getAttribute('aria-pressed'), 'true')
-    assert.ok(within(drawer).getByRole('link', { name: /Deposit Requests/ }))
+    assert.ok(within(drawer).getByRole('link', { name: /Deposit requests/ }))
   })
 
   test('Exports reads the latest jobs only once opened, with a download for a finished one', async () => {
@@ -184,7 +184,7 @@ describe('the right tool rail', () => {
     assert.equal(harness.queryOptions.length > 0, true)
     assert.equal(within(drawer).getAllByRole('button', { name: /^Download / }).length, 1)
     assert.ok(within(drawer).getByText('Processing'))
-    assert.ok(within(drawer).getByRole('button', { name: 'Open Export Center' }))
+    assert.ok(within(drawer).getByRole('button', { name: 'Open export center' }))
   })
 
   test('Assistant opens the assistant inline in the same rail panel', () => {

@@ -37,12 +37,12 @@ function open(sections: ShellSection[]) {
 }
 
 describe('MoreMenu', () => {
-  test('offers the Export Center only when the user\'s navigation has it', () => {
-    open([sectionOf([row('/reporting/exports', 'Export Center')])])
-    assert.ok(screen.queryByRole('menuitem', { name: 'Export Center' }) !== null)
+  test('offers the Export center only when the user\'s navigation has it', () => {
+    open([sectionOf([row('/reporting/exports', 'Export center')])])
+    assert.ok(screen.queryByRole('menuitem', { name: 'Export center' }) !== null)
     cleanup()
     open([sectionOf([row('/bets', 'Bets')])])
-    assert.ok(screen.queryByRole('menuitem', { name: 'Export Center' }) === null)
+    assert.ok(screen.queryByRole('menuitem', { name: 'Export center' }) === null)
   })
 
   test('keeps the assistant mounted while closed, so closing keeps its conversation', () => {

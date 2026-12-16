@@ -172,7 +172,7 @@ function OperatorMessage({ message }: { message: string }) {
     <Notice
       tone="info"
       icon={<IconSpeakerphone size={18} stroke={strokeFor(18)} />}
-      title="Operator Message"
+      title="Operator message"
       action={(
         <IconButton
           label="Close"
@@ -294,7 +294,7 @@ function RunningMarketDetailPageContent() {
           live="polite"
           title={view === 'error' ? loadErrorText(error?.message) : 'Market not found'}
         >
-          Returning to Worli Running Markets…
+          Returning to Worli running markets…
         </Notice>
       </Page>
     )
@@ -315,7 +315,7 @@ function RunningMarketDetailPageContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         back={{ to: LIST_PATH, label: 'Back' }}
-        title={inst.marketName || 'Worli Market'}
+        title={inst.marketName || 'Worli market'}
         menu={(
           <>
             <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>Refresh</MenuItem>
@@ -386,7 +386,7 @@ function RunningMarketDetailPageContent() {
                 <IconDoorEnter size={18} stroke={strokeFor(18)} />
               </span>
               <span className={styles.scheduleText}>
-                <span className={styles.scheduleLabel}>Open Time</span>
+                <span className={styles.scheduleLabel}>Open time</span>
                 <span className={styles.scheduleValue}>
                   {inst.scheduledOpenAt ? formatTime(inst.scheduledOpenAt, 'h:mm a') : '-'}
                 </span>
@@ -397,7 +397,7 @@ function RunningMarketDetailPageContent() {
                 <IconLock size={18} stroke={strokeFor(18)} />
               </span>
               <span className={styles.scheduleText}>
-                <span className={styles.scheduleLabel}>Lock Time</span>
+                <span className={styles.scheduleLabel}>Lock time</span>
                 <span className={styles.scheduleValue}>
                   {inst.scheduledLockAt ? formatTime(inst.scheduledLockAt, 'h:mm a') : '-'}
                 </span>
@@ -408,7 +408,7 @@ function RunningMarketDetailPageContent() {
                 <IconDoorExit size={18} stroke={strokeFor(18)} />
               </span>
               <span className={styles.scheduleText}>
-                <span className={styles.scheduleLabel}>Close Time</span>
+                <span className={styles.scheduleLabel}>Close time</span>
                 <span className={styles.scheduleValue}>
                   {inst.scheduledCloseAt ? formatTime(inst.scheduledCloseAt, 'h:mm a') : '-'}
                 </span>
@@ -919,7 +919,7 @@ function BetsTable({ instanceId, onRefetch }: { instanceId: string; onRefetch?: 
 
       <ReasonModal
         open={modalFor !== null}
-        title="Confirm VOID Bet"
+        title="Confirm VOID bet"
         onCancel={() => setModalFor(null)}
         onOk={async (reason) => {
           if (modalFor) {

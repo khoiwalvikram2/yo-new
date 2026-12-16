@@ -160,7 +160,7 @@ export function ReportDetailDrawer({ domain, filter }: ReportDetailDrawerProps) 
     return (
       <Card title="Contributors">
         <EmptyState
-          title="No Selection"
+          title="No selection"
           description={noSelectionMessage(domain)}
           icon={<IconTrophy size={20} stroke={strokeFor(20)} />}
           inset="none"

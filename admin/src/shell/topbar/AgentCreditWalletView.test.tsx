@@ -1,7 +1,7 @@
 /**
  * AgentCreditWalletView renders from state alone. A CREDIT agent's wallet is on Deposit/Withdraw chips
  * (spec 2026-11-02 §8): the trigger shows its balance, the panel its balance, downline balance and
- * unsettled P/L with the "Open Chips" footer. There is no credit reference (owner 2026-12-13). The credit-limit figures, the status pill, the
+ * unsettled P/L with the "Open chips" footer. There is no credit reference (owner 2026-12-13). The credit-limit figures, the status pill, the
  * Settlement tab and the Sharing tab are gone (CREDIT has no partnership split).
  */
 import { describe, test, vi } from 'vitest'
@@ -21,7 +21,7 @@ const readyState: AgentCreditState = {
 async function openPopover(state: AgentCreditState = readyState, onViewDetails = () => {}) {
   render(<AgentCreditWalletView state={state} compact={false} formatAmount={formatAmount} onViewDetails={onViewDetails} />)
   fireEvent.click(screen.getByRole('button', { name: /chips wallet/i }))
-  await waitFor(() => assert.ok(screen.getByRole('dialog', { name: 'Chips Wallet' })))
+  await waitFor(() => assert.ok(screen.getByRole('dialog', { name: 'Chips wallet' })))
 }
 
 describe('AgentCreditWalletView', () => {
@@ -58,10 +58,10 @@ describe('AgentCreditWalletView', () => {
     for (const text of ['Balance', 'Downline balance', 'INR9700.00', 'Unsettled P/L', '+INR4700.00', 'Upline owes you']) {
       assert.ok(screen.getByText(text), text)
     }
-    for (const text of ['Limit', 'Used', 'Usage', 'Available Credit', 'Healthy', 'Settlement Balance', 'Credit reference', 'Ref P/L']) {
+    for (const text of ['Limit', 'Used', 'Usage', 'Available credit', 'Healthy', 'Settlement Balance', 'Credit reference', 'Ref P/L']) {
       assert.equal(screen.queryByText(text), null, text)
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Open Chips' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open chips' }))
     assert.equal(onViewDetails.mock.calls.length, 1)
   })
 
@@ -69,7 +69,7 @@ describe('AgentCreditWalletView', () => {
     await openPopover()
     assert.equal(screen.queryByRole('tablist'), null)
     assert.equal(screen.queryByRole('tab', { name: 'Sharing' }), null)
-    assert.equal(screen.queryByText('Current Period Total'), null)
-    assert.ok(screen.getByText('Deposit & Withdraw'))
+    assert.equal(screen.queryByText('Current period total'), null)
+    assert.ok(screen.getByText('Deposit & withdraw'))
   })
 })

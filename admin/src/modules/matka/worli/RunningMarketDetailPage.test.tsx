@@ -3,7 +3,7 @@
  * 5-second poll switched by Auto-refresh, skipped for a bad id), its two subscriptions (instance updates
  * refetch, new bets fill the live feed and raise one replacing toast), the redirects (a bad id at once, a
  * missing or failed session after two seconds), the matka.worli guards (page view/update, controls update),
- * every operator action with its reason prompt and payload (and a failed Resume, Set Message and Void keeping
+ * every operator action with its reason prompt and payload (and a failed Resume, Set message and Void keeping
  * their dialogs open, the suspend prompt's focus target), and the four tabs: the overview from WorliBook,
  * the book's filters, the bets with their search, bid-type variable, export notice and void, and the activity
  * log. The guards, formatters, toast, Dialog shell and the client's subscribe are stubs; the rest is real.
@@ -379,7 +379,7 @@ describe('RunningMarketDetailPage', () => {
     assert.ok(times.getByText('h:mm a@2099-10-07T06:00:00.000Z'))
 
     assert.ok(screen.getByRole('heading', { level: 2, name: 'Operator controls' }))
-    for (const name of ['Pause', 'Resume', 'Lock Now', 'Close Now', 'Set Message', 'Adjust Suspend Minutes']) {
+    for (const name of ['Pause', 'Resume', 'Lock now', 'Close now', 'Set message', 'Adjust suspend minutes']) {
       assert.ok(screen.getByRole('button', { name }))
     }
     // An open session has nothing to unlock.
@@ -438,8 +438,8 @@ describe('RunningMarketDetailPage', () => {
     renderPage([{ request: { query: WORLI_INSTANCE, variables: { id: ID } }, result: { data: { worliInstance: null } } }])
     await screen.findByText('Market not found')
     assert.equal(noticeTone('Market not found'), 'warn')
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Market Details' }))
-    assert.ok(screen.getByText('Returning to Worli Running Markets…'))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Market details' }))
+    assert.ok(screen.getByText('Returning to Worli running markets…'))
     assert.equal(apollo.subscriptions.length, 0, 'no live feed for a session that is not there')
     await screen.findByText('Worli list route', undefined, { timeout: 4000 })
   })
@@ -468,8 +468,8 @@ describe('RunningMarketDetailPage', () => {
     await screen.findByText('Market not found')
     assert.equal(noticeTone('Market not found'), 'warn')
     assert.ok(screen.queryByText(/Failed to load market details/) === null, 'no failed-load notice')
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Market Details' }))
-    assert.ok(screen.getByText('Returning to Worli Running Markets…'))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Market details' }))
+    assert.ok(screen.getByText('Returning to Worli running markets…'))
     await screen.findByText('Worli list route', undefined, { timeout: 4000 })
   })
 
@@ -493,7 +493,7 @@ describe('RunningMarketDetailPage', () => {
     try {
       const core = renderPage(BASE_MOCKS())
       assert.ok(await screen.findByText('Select a whitelabel'))
-      assert.ok(screen.getByRole('heading', { level: 1, name: 'Market Details' }))
+      assert.ok(screen.getByRole('heading', { level: 1, name: 'Market details' }))
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
       assert.equal(apollo.queries.length, 0, 'no WorliInstance lookup')
       assert.equal(server.lookups, 0)
@@ -563,7 +563,7 @@ describe('RunningMarketDetailPage', () => {
   test('the operator message shows until it is closed', async () => {
     renderPage([instanceMock({ operatorMessage: 'Results at 6 PM' }), bookMock])
     await ready()
-    assert.ok(screen.getByText('Operator Message'))
+    assert.ok(screen.getByText('Operator message'))
     assert.ok(screen.getByText('Results at 6 PM'))
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     assertAbsent(screen.queryByText('Results at 6 PM'))
@@ -588,7 +588,7 @@ describe('RunningMarketDetailPage', () => {
     await waitFor(() => assert.ok(server.lookups > before))
 
     // The prompt starts empty again.
-    fireEvent.click(screen.getByRole('button', { name: 'Lock Now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lock now' }))
     const lock = within(screen.getByRole('dialog', { name: 'Confirm LOCK' }))
     assert.equal((lock.getByRole('textbox', { name: /Reason/ }) as HTMLTextAreaElement).value, '')
   })
@@ -609,13 +609,13 @@ describe('RunningMarketDetailPage', () => {
     assert.ok(screen.getByRole('dialog', { name: 'Confirm RESUME' }))
   })
 
-  test('a failed Set Message keeps its dialog open with the error and the note', async () => {
+  test('a failed Set message keeps its dialog open with the error and the note', async () => {
     renderPage([
       ...BASE_MOCKS(),
       { request: { query: SET_MESSAGE_WORLI, variables: { id: ID, message: 'Closing early' } }, error: new Error('Message rejected') },
     ])
     await ready()
-    fireEvent.click(screen.getByRole('button', { name: 'Set Message' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set message' }))
     const message = within(screen.getByRole('dialog', { name: 'Set market message' }))
     fireEvent.change(message.getByRole('textbox', { name: 'Market message' }), { target: { value: 'Closing early' } })
     await act(async () => {
@@ -626,7 +626,7 @@ describe('RunningMarketDetailPage', () => {
     assert.equal((message.getByRole('textbox', { name: 'Market message' }) as HTMLInputElement).value, 'Closing early')
   })
 
-  test('Set Message sends the note as typed; Adjust Suspend Minutes parses the minutes, then asks for a reason', async () => {
+  test('Set message sends the note as typed; Adjust suspend minutes parses the minutes, then asks for a reason', async () => {
     renderPage([
       ...BASE_MOCKS(),
       mutationMock(SET_MESSAGE_WORLI, 'setWorliMarketMessage', { id: ID, message: 'Closing early' }),
@@ -634,7 +634,7 @@ describe('RunningMarketDetailPage', () => {
     ])
     await ready()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Set Message' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set message' }))
     const message = within(screen.getByRole('dialog', { name: 'Set market message' }))
     fireEvent.change(message.getByRole('textbox', { name: 'Market message' }), { target: { value: 'Closing early' } })
     await act(async () => {
@@ -642,7 +642,7 @@ describe('RunningMarketDetailPage', () => {
     })
     await waitFor(() => assertAbsent(screen.queryByRole('dialog')))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Adjust Suspend Minutes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust suspend minutes' }))
     const minutes = within(screen.getByRole('dialog', { name: 'Adjust suspend minutes' }))
     const field = minutes.getByRole('textbox', { name: 'Minutes before close' }) as HTMLInputElement
     assert.equal(field.value, '5')
@@ -653,8 +653,8 @@ describe('RunningMarketDetailPage', () => {
     // The minutes dialog's OK is gone once this prompt opens, so it hands focus back to the flow's trigger.
     assert.ok(
       dialogs.restoreFocusTo.get('Reason for suspend adjustment')?.current ===
-        screen.getByRole('button', { name: 'Adjust Suspend Minutes' }),
-      'the suspend reason prompt restores focus to Adjust Suspend Minutes',
+        screen.getByRole('button', { name: 'Adjust suspend minutes' }),
+      'the suspend reason prompt restores focus to Adjust suspend minutes',
     )
     fireEvent.change(reason.getByRole('textbox', { name: /Reason/ }), { target: { value: 'Late start' } })
     await act(async () => {
@@ -667,7 +667,7 @@ describe('RunningMarketDetailPage', () => {
     await waitFor(() => assertAbsent(screen.queryByRole('dialog')))
 
     // The note was cleared after a successful send.
-    fireEvent.click(screen.getByRole('button', { name: 'Set Message' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set message' }))
     assert.equal((screen.getByRole('textbox', { name: 'Market message' }) as HTMLInputElement).value, '')
   })
 
@@ -763,7 +763,7 @@ describe('RunningMarketDetailPage', () => {
     // The search re-rendered the rows, so the first one is looked up again.
     const firstRow = within(screen.getByRole('table')).getAllByRole('row')[1]
     fireEvent.click(within(firstRow).getByRole('button', { name: 'Void' }))
-    const dialog = within(screen.getByRole('dialog', { name: 'Confirm VOID Bet' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Confirm VOID bet' }))
     fireEvent.change(dialog.getByRole('textbox', { name: /Reason/ }), { target: { value: 'Duplicate' } })
     const betsBefore = server.bets.length
     const lookupsBefore = server.lookups
@@ -795,13 +795,13 @@ describe('RunningMarketDetailPage', () => {
     await screen.findByText('user-abc...')
     const firstRow = within(screen.getByRole('table')).getAllByRole('row')[1]
     fireEvent.click(within(firstRow).getByRole('button', { name: 'Void' }))
-    const dialog = within(screen.getByRole('dialog', { name: 'Confirm VOID Bet' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Confirm VOID bet' }))
     fireEvent.change(dialog.getByRole('textbox', { name: /Reason/ }), { target: { value: 'Duplicate' } })
     await act(async () => {
       fireEvent.click(dialog.getByRole('button', { name: 'Confirm' }))
     })
     await waitFor(() => assert.equal(dialog.getByRole('alert').textContent, 'Bet already settled'))
-    assert.ok(screen.getByRole('dialog', { name: 'Confirm VOID Bet' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Confirm VOID bet' }))
     assert.equal((dialog.getByRole('textbox', { name: /Reason/ }) as HTMLTextAreaElement).value, 'Duplicate')
     assert.ok(!feedback.toasts.some((entry) => entry.message === 'Bet voided successfully'))
   })
@@ -827,13 +827,13 @@ describe('RunningMarketDetailPage', () => {
     // The API sends statuses lower-case: won, lost and void bets cannot be voided.
     assert.deepEqual(rows.map((row) => (within(row).getByRole('button', { name: 'Void' }) as HTMLButtonElement).disabled), [false, true, true, true])
     fireEvent.click(within(rows[0]).getByRole('button', { name: 'Void' }))
-    const dialog = within(screen.getByRole('dialog', { name: 'Confirm VOID Bet' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Confirm VOID bet' }))
     fireEvent.change(dialog.getByRole('textbox', { name: /Reason/ }), { target: { value: 'Duplicate' } })
     await act(async () => {
       fireEvent.click(dialog.getByRole('button', { name: 'Confirm' }))
     })
     await waitFor(() => assert.equal(dialog.getByRole('alert').textContent, 'Rollback the settled result before voiding this bet'))
-    assert.ok(screen.getByRole('dialog', { name: 'Confirm VOID Bet' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Confirm VOID bet' }))
     assert.ok(!feedback.toasts.some((entry) => entry.tone === 'ok'), 'no success toast for a refusal')
   })
 
@@ -842,20 +842,20 @@ describe('RunningMarketDetailPage', () => {
     await ready()
     assert.equal(statNote('Total bets'), 'Closed · Betting closed')
     const enabled = (name: string) => !(screen.getByRole('button', { name }) as HTMLButtonElement).disabled
-    assert.deepEqual(['Pause', 'Resume', 'Lock Now', 'Close Now', 'Set Message', 'Adjust Suspend Minutes'].map(enabled), [false, false, false, true, true, true])
+    assert.deepEqual(['Pause', 'Resume', 'Lock now', 'Close now', 'Set message', 'Adjust suspend minutes'].map(enabled), [false, false, false, true, true, true])
     // Locked by the clock (or past the result or the close), the server says it cannot be unlocked: no button.
     assertAbsent(screen.queryByRole('button', { name: 'Unlock' }), 'Unlock')
   })
 
-  test('G501: a session Lock Now stopped offers Unlock next to Lock Now / Close Now; it asks for a reason, sends it and reloads', async () => {
+  test('G501: a session Lock now stopped offers Unlock next to Lock now / Close now; it asks for a reason, sends it and reloads', async () => {
     renderPage([
       instanceMock({ status: 'LOCKED', canUnlock: true }), bookMock, betsMock(), activityMock,
       mutationMock(UNLOCK_WORLI, 'unlockWorliInstance', { id: ID, reason: 'Locked by mistake' }),
     ])
     await ready()
-    const controls = screen.getByRole('button', { name: 'Close Now' }).parentElement as HTMLElement
+    const controls = screen.getByRole('button', { name: 'Close now' }).parentElement as HTMLElement
     const names = within(controls).getAllByRole('button').map((button) => button.textContent)
-    assert.deepEqual(names.slice(names.indexOf('Lock Now'), names.indexOf('Lock Now') + 3), ['Lock Now', 'Close Now', 'Unlock'])
+    assert.deepEqual(names.slice(names.indexOf('Lock now'), names.indexOf('Lock now') + 3), ['Lock now', 'Close now', 'Unlock'])
     assert.equal((screen.getByRole('button', { name: 'Unlock' }) as HTMLButtonElement).disabled, false)
 
     fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))

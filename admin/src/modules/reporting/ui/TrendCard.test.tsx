@@ -23,33 +23,33 @@ const DATA = [
 
 describe('TrendCard', () => {
   test('a titled card with its data-point count and one plot (jsdom draws no lines)', () => {
-    render(<TrendCard title="Performance Trends" data={DATA} lines={LINES} />)
-    const card = screen.getByRole('region', { name: 'Performance Trends' })
-    assert.ok(within(card).getByRole('heading', { level: 2, name: 'Performance Trends' }))
+    render(<TrendCard title="Performance trends" data={DATA} lines={LINES} />)
+    const card = screen.getByRole('region', { name: 'Performance trends' })
+    assert.ok(within(card).getByRole('heading', { level: 2, name: 'Performance trends' }))
     assert.ok(within(card).getByText('2 data points'))
     assert.equal(card.querySelectorAll('.recharts-responsive-container').length, 1)
     assert.equal(card.getAttribute('aria-busy'), null)
   })
 
   test('no data says so, with no plot', () => {
-    render(<TrendCard title="Performance Trends" data={[]} lines={LINES} />)
-    const card = screen.getByRole('region', { name: 'Performance Trends' })
+    render(<TrendCard title="Performance trends" data={[]} lines={LINES} />)
+    const card = screen.getByRole('region', { name: 'Performance trends' })
     assert.ok(within(card).getByText('No data available'))
     assert.equal(card.querySelector('.recharts-responsive-container'), null)
     assert.equal(within(card).queryByText(/data points/), null)
   })
 
   test('loading before the first data announces itself instead of claiming there is none', () => {
-    render(<TrendCard title="Performance Trends" data={[]} lines={LINES} loading />)
-    const card = screen.getByRole('region', { name: 'Performance Trends' })
+    render(<TrendCard title="Performance trends" data={[]} lines={LINES} loading />)
+    const card = screen.getByRole('region', { name: 'Performance trends' })
     assert.equal(within(card).getByRole('status').textContent, 'Loading trend data')
     assert.equal(within(card).queryByText('No data available'), null)
     assert.equal(card.getAttribute('aria-busy'), 'true')
   })
 
   test('a refetch keeps the plot and marks the card busy with a named spinner', () => {
-    render(<TrendCard title="Performance Trends" data={DATA} lines={LINES} loading />)
-    const card = screen.getByRole('region', { name: 'Performance Trends' })
+    render(<TrendCard title="Performance trends" data={DATA} lines={LINES} loading />)
+    const card = screen.getByRole('region', { name: 'Performance trends' })
     assert.ok(within(card).getByRole('img', { name: 'Refreshing trend data' }))
     assert.equal(card.querySelectorAll('.recharts-responsive-container').length, 1)
     assert.equal(card.getAttribute('aria-busy'), 'true')

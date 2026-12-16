@@ -1,5 +1,5 @@
 /**
- * The Change Password dialog on the real kit Dialog, Form and PasswordField, against MockedProvider:
+ * The Change password dialog on the real kit Dialog, Form and PasswordField, against MockedProvider:
  * the exact admin and agent documents, their variables and the notification context; the legacy rules
  * and messages; the failed-submit summary and first-invalid focus; the success, false-success, GraphQL
  * error and network error paths; reset on every way out; single flight; and that no typed secret
@@ -125,18 +125,18 @@ function renderDialog(mocks: MockedResponse[] = [], initialOpen = true, link?: A
 
 const currentPath = () => screen.getByTestId('location').textContent
 
-const dialog = () => screen.getByRole('dialog', { name: 'Change Password' })
+const dialog = () => screen.getByRole('dialog', { name: 'Change password' })
 const input = (label: string) => within(dialog()).getByLabelText(label) as HTMLInputElement
-const submitButton = () => within(dialog()).getByRole('button', { name: 'Update Password' })
+const submitButton = () => within(dialog()).getByRole('button', { name: 'Update password' })
 
 function type(label: string, value: string) {
   fireEvent.change(input(label), { target: { value } })
 }
 
 function fillValid(newPassword = NEW) {
-  type('Current Password', OLD)
-  type('New Password', newPassword)
-  type('Confirm New Password', newPassword)
+  type('Current password', OLD)
+  type('New password', newPassword)
+  type('Confirm new password', newPassword)
 }
 
 async function submit() {
@@ -148,7 +148,7 @@ async function submit() {
 async function reopen() {
   await waitFor(() => assertAbsent(screen.queryByRole('dialog'), 'the dialog'))
   fireEvent.click(screen.getByRole('button', { name: 'Open change password' }))
-  await screen.findByRole('dialog', { name: 'Change Password' })
+  await screen.findByRole('dialog', { name: 'Change password' })
 }
 
 /* Elements are compared by identity: a node:assert diff of a jsdom element inside waitFor exhausts
@@ -171,10 +171,10 @@ function lastMutation() {
 }
 
 function assertCleared() {
-  for (const label of ['Current Password', 'New Password', 'Confirm New Password']) {
+  for (const label of ['Current password', 'New password', 'Confirm new password']) {
     assert.equal(input(label).value, '', `${label} is cleared`)
   }
-  assertAbsent(within(dialog()).queryByText('Password Requirements:'), 'the checklist')
+  assertAbsent(within(dialog()).queryByText('Password requirements:'), 'the checklist')
 }
 
 beforeEach(() => {
@@ -191,14 +191,14 @@ describe('ChangePasswordModal', () => {
     assertAbsent(screen.queryByRole('dialog'), 'the dialog')
 
     fireEvent.click(screen.getByRole('button', { name: 'Open change password' }))
-    const opened = await screen.findByRole('dialog', { name: 'Change Password' })
+    const opened = await screen.findByRole('dialog', { name: 'Change password' })
     assert.ok(within(opened).getByText('Update your account password for better security'))
-    assert.equal(within(opened).getByRole('heading', { level: 2 }).textContent, 'Change Password')
+    assert.equal(within(opened).getByRole('heading', { level: 2 }).textContent, 'Change password')
 
     const expected = [
-      ['Current Password', 'current-password', 'Enter your current password'],
-      ['New Password', 'new-password', 'Enter new password (min 8 characters)'],
-      ['Confirm New Password', 'new-password', 'Re-enter your new password'],
+      ['Current password', 'current-password', 'Enter your current password'],
+      ['New password', 'new-password', 'Enter new password (min 8 characters)'],
+      ['Confirm new password', 'new-password', 'Re-enter your new password'],
     ] as const
     for (const [label, autoComplete, placeholder] of expected) {
       const field = input(label)
@@ -218,15 +218,15 @@ describe('ChangePasswordModal', () => {
     )
     fireEvent.click(toggles[1])
     assert.equal(toggles[1].getAttribute('aria-pressed'), 'true')
-    assert.equal(input('New Password').type, 'text')
+    assert.equal(input('New password').type, 'text')
     fireEvent.click(toggles[1])
-    assert.equal(input('New Password').type, 'password')
+    assert.equal(input('New password').type, 'password')
 
-    // The footer submit names its form, and focus starts in Current Password.
+    // The footer submit names its form, and focus starts in Current password.
     const form = opened.querySelector('form') as HTMLFormElement
     assert.ok((submitButton() as HTMLButtonElement).form === form)
     assert.equal(submitButton().getAttribute('type'), 'submit')
-    await waitFor(() => assert.ok(document.activeElement === input('Current Password')))
+    await waitFor(() => assert.ok(document.activeElement === input('Current password')))
 
     const mutation = lastMutation()
     assert.ok(mutation)
@@ -236,7 +236,7 @@ describe('ChangePasswordModal', () => {
 
   test('a failed submit shows the legacy messages and the summary, focuses the first invalid field and sends nothing', async () => {
     renderDialog()
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     await submit()
 
     await waitFor(() => assert.ok(within(dialog()).getByText('Please enter your current password')))
@@ -245,29 +245,29 @@ describe('ChangePasswordModal', () => {
     assert.ok(within(dialog()).getByText('Password not changed'))
     assert.ok(within(dialog()).getByText('Fix 3 highlighted fields and submit again.'))
     assert.ok(within(dialog()).getByText('3 form errors found.'))
-    for (const label of ['Current Password', 'New Password', 'Confirm New Password']) {
+    for (const label of ['Current password', 'New password', 'Confirm new password']) {
       assert.equal(input(label).getAttribute('aria-invalid'), 'true')
     }
-    await waitFor(() => assert.ok(document.activeElement === input('Current Password')))
+    await waitFor(() => assert.ok(document.activeElement === input('Current password')))
     assert.equal(feedback.toast.mock.calls.length, 0)
 
     // The summary follows the remaining errors.
-    type('Current Password', OLD)
+    type('Current password', OLD)
     await waitFor(() => assert.ok(within(dialog()).getByText('Fix 2 highlighted fields and submit again.')))
     await submit()
-    await waitFor(() => assert.ok(document.activeElement === input('New Password')))
+    await waitFor(() => assert.ok(document.activeElement === input('New password')))
   })
 
-  test('checks the length and the confirmation, and re-validates Confirm when New Password changes', async () => {
+  test('checks the length and the confirmation, and re-validates Confirm when New password changes', async () => {
     renderDialog()
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
 
-    type('New Password', 'abc')
-    fireEvent.blur(input('New Password'))
+    type('New password', 'abc')
+    fireEvent.blur(input('New password'))
     await waitFor(() => assert.ok(within(dialog()).getByText('Password must be at least 8 characters')))
 
-    const checklist = within(dialog()).getByText('Password Requirements:').parentElement as HTMLElement
-    assert.ok(input('New Password').getAttribute('aria-describedby')?.split(' ').includes(checklist.id))
+    const checklist = within(dialog()).getByText('Password requirements:').parentElement as HTMLElement
+    assert.ok(input('New password').getAttribute('aria-describedby')?.split(' ').includes(checklist.id))
     assert.deepEqual(
       within(checklist).getAllByRole('listitem').map((item) => item.textContent),
       [
@@ -278,7 +278,7 @@ describe('ChangePasswordModal', () => {
       ],
     )
 
-    type('New Password', NEW)
+    type('New password', NEW)
     await waitFor(() => assertAbsent(within(dialog()).queryByText('Password must be at least 8 characters'), 'the length error'))
     assert.deepEqual(
       within(checklist).getAllByRole('listitem').map((item) => item.textContent),
@@ -290,58 +290,58 @@ describe('ChangePasswordModal', () => {
       ],
     )
 
-    type('Confirm New Password', 'New-pass-2')
-    fireEvent.blur(input('Confirm New Password'))
+    type('Confirm new password', 'New-pass-2')
+    fireEvent.blur(input('Confirm new password'))
     await waitFor(() => assert.ok(within(dialog()).getByText('Passwords do not match')))
 
-    // Matching New Password to Confirm clears it; changing New Password away brings it back.
-    type('New Password', 'New-pass-2')
+    // Matching New password to Confirm clears it; changing New password away brings it back.
+    type('New password', 'New-pass-2')
     await waitFor(() => assertAbsent(within(dialog()).queryByText('Passwords do not match'), 'the mismatch error'))
-    type('New Password', 'New-pass-3')
+    type('New password', 'New-pass-3')
     await waitFor(() => assert.ok(within(dialog()).getByText('Passwords do not match')))
 
-    // Clearing New Password hides the checklist again.
-    type('New Password', '')
-    await waitFor(() => assertAbsent(within(dialog()).queryByText('Password Requirements:'), 'the checklist'))
+    // Clearing New password hides the checklist again.
+    type('New password', '')
+    await waitFor(() => assertAbsent(within(dialog()).queryByText('Password requirements:'), 'the checklist'))
   })
 
-  test('with New Password and Confirm both in error, New Password\'s own error follows each keystroke', async () => {
+  test('with New password and Confirm both in error, New password\'s own error follows each keystroke', async () => {
     renderDialog()
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
 
-    type('New Password', 'abc')
-    fireEvent.blur(input('New Password'))
+    type('New password', 'abc')
+    fireEvent.blur(input('New password'))
     await waitFor(() => assert.ok(within(dialog()).getByText('Password must be at least 8 characters')))
-    type('Confirm New Password', 'abc')
-    type('New Password', 'abcd')
+    type('Confirm new password', 'abc')
+    type('New password', 'abcd')
     await waitFor(() => assert.ok(within(dialog()).getByText('Passwords do not match')))
     assert.ok(within(dialog()).getByText('Password must be at least 8 characters'))
 
     // Both fields show an error: reaching the minimum clears the length error while Confirm still mismatches.
-    type('New Password', 'abcdefgh')
+    type('New password', 'abcdefgh')
     await waitFor(() => assertAbsent(
       within(dialog()).queryByText('Password must be at least 8 characters'),
       'the length error',
     ))
-    assert.equal(input('New Password').getAttribute('aria-invalid'), null)
+    assert.equal(input('New password').getAttribute('aria-invalid'), null)
     assert.ok(within(dialog()).getByText('Passwords do not match'))
 
-    // Only Confirm in error: New Password is still re-checked on change (useForm does so once any field shows one).
-    type('New Password', 'abcdefg')
+    // Only Confirm in error: New password is still re-checked on change (useForm does so once any field shows one).
+    type('New password', 'abcdefg')
     await waitFor(() => assert.ok(within(dialog()).getByText('Password must be at least 8 characters')))
     assert.ok(within(dialog()).getByText('Passwords do not match'))
   })
 
   test('the summary belongs to the opening it was raised in: Cancel and success both start the next one clean', async () => {
     renderDialog([adminMock({ success: true, message: 'Password updated' })])
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     await submit()
     await waitFor(() => assert.ok(within(dialog()).getByText('Password not changed')))
 
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
     await reopen()
     assertAbsent(within(dialog()).queryByText('Password not changed'), 'the summary after Cancel')
-    fireEvent.blur(input('New Password'))
+    fireEvent.blur(input('New password'))
     await waitFor(() => assert.ok(within(dialog()).getByText('Please enter a new password')))
     assertAbsent(within(dialog()).queryByText('Password not changed'), 'the summary for a blur error')
 
@@ -354,14 +354,14 @@ describe('ChangePasswordModal', () => {
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
 
     await reopen()
-    fireEvent.blur(input('Current Password'))
+    fireEvent.blur(input('Current password'))
     await waitFor(() => assert.ok(within(dialog()).getByText('Please enter your current password')))
     assertAbsent(within(dialog()).queryByText('Password not changed'), 'the summary after a success')
   })
 
   test('admin success sends the exact variables, closes, clears the fields, signs out and asks for a sign-in', async () => {
     const { onClose } = renderDialog([adminMock({ success: true, message: 'Password updated' })])
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     assert.equal(currentPath(), '/players/search')
     fillValid()
     await submit()
@@ -371,7 +371,7 @@ describe('ChangePasswordModal', () => {
     assert.equal(auth.logout.mock.calls.length, 1)
     assert.equal(currentPath(), '/login')
     assert.deepEqual(feedback.toast.mock.calls, [[{
-      title: 'Password Changed Successfully',
+      title: 'Password changed successfully',
       message: 'Sign in with your new password.',
       tone: 'ok',
       duration: 4500,
@@ -394,7 +394,7 @@ describe('ChangePasswordModal', () => {
         </MemoryRouter>
       </MockedProvider>,
     )
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     assert.ok(within(dialog()).getByText('Your administrator asked you to choose a new password before you continue.'))
     // The admin document, with the sign-in token on the request (the auth link adds none: nobody is signed in).
     assert.equal(print(lastMutation().mutation), print(ADMIN_DOCUMENT))
@@ -409,7 +409,7 @@ describe('ChangePasswordModal', () => {
     assert.equal(auth.logout.mock.calls.length, 0)
     assert.equal(currentPath(), '/login')
     assert.deepEqual(feedback.toast.mock.calls, [[{
-      title: 'Password Changed Successfully',
+      title: 'Password changed successfully',
       message: 'Sign in with your new password.',
       tone: 'ok',
       duration: 4500,
@@ -425,14 +425,14 @@ describe('ChangePasswordModal', () => {
         </MemoryRouter>
       </MockedProvider>,
     )
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     assert.equal(print(lastMutation().mutation), print(ADMIN_DOCUMENT))
-    assert.equal(input('New Password').placeholder, 'Enter new password (min 8 characters)')
+    assert.equal(input('New password').placeholder, 'Enter new password (min 8 characters)')
   })
 
   test('a failed admin change keeps the session', async () => {
     renderDialog([{ request: { query: ADMIN_DOCUMENT, variables: { currentPassword: OLD, newPassword: NEW } }, result: { errors: [new GraphQLError('Current password is incorrect')] } }])
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     fillValid()
     await submit()
 
@@ -444,23 +444,23 @@ describe('ChangePasswordModal', () => {
   test('agent: the nested agent mutation, a 6-character minimum and the fallback success copy', async () => {
     auth.isAgent = true
     const { onClose } = renderDialog([agentMock({ success: true, message: null }, 'Agent-77')])
-    await screen.findByRole('dialog', { name: 'Change Password' })
-    assert.equal(input('New Password').placeholder, 'Enter new password (min 6 characters)')
+    await screen.findByRole('dialog', { name: 'Change password' })
+    assert.equal(input('New password').placeholder, 'Enter new password (min 6 characters)')
     assert.equal(print(lastMutation().mutation), print(AGENT_DOCUMENT))
 
-    type('Current Password', OLD)
-    type('New Password', 'abcde')
-    fireEvent.blur(input('New Password'))
+    type('Current password', OLD)
+    type('New password', 'abcde')
+    fireEvent.blur(input('New password'))
     await waitFor(() => assert.ok(within(dialog()).getByText('Password must be at least 6 characters')))
     assert.ok(within(dialog()).getByText('At least 6 characters'))
 
-    type('New Password', 'Agent-77')
-    type('Confirm New Password', 'Agent-77')
+    type('New password', 'Agent-77')
+    type('Confirm new password', 'Agent-77')
     await submit()
 
     await waitFor(() => assert.equal(onClose.mock.calls.length, 1))
     assert.deepEqual(feedback.toast.mock.calls, [[{
-      title: 'Password Changed Successfully',
+      title: 'Password changed successfully',
       message: 'Your password has been updated successfully',
       tone: 'ok',
       duration: 4500,
@@ -473,7 +473,7 @@ describe('ChangePasswordModal', () => {
   test('a false success keeps the dialog open with the typed values and raises nothing here', async () => {
     const counter = { count: 0 }
     const { onClose } = renderDialog([adminMock({ success: false, message: 'Current password is incorrect' }, counter)])
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     fillValid()
     await submit()
 
@@ -481,8 +481,8 @@ describe('ChangePasswordModal', () => {
     await waitFor(() => assert.equal(submitButton().getAttribute('aria-busy'), null))
     assert.equal(onClose.mock.calls.length, 0)
     assert.equal(feedback.toast.mock.calls.length, 0)
-    assert.equal(input('Current Password').value, OLD)
-    assert.equal(input('Confirm New Password').value, NEW)
+    assert.equal(input('Current password').value, OLD)
+    assert.equal(input('Confirm new password').value, NEW)
   })
 
   test('a GraphQL error is reported with its message; a network error stays silent; both leave the dialog open', async () => {
@@ -491,13 +491,13 @@ describe('ChangePasswordModal', () => {
       { request: { query: ADMIN_DOCUMENT, variables }, result: { errors: [new GraphQLError('Current password is incorrect')] } },
       { request: { query: ADMIN_DOCUMENT, variables }, error: new Error('Failed to fetch') },
     ])
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     fillValid()
     await submit()
 
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepEqual(feedback.toast.mock.calls[0], [{
-      title: 'Password Change Failed',
+      title: 'Password change failed',
       message: 'Current password is incorrect',
       tone: 'error',
       duration: 4500,
@@ -508,12 +508,12 @@ describe('ChangePasswordModal', () => {
     await waitFor(() => assert.equal(submitButton().getAttribute('aria-busy'), null))
     assert.equal(feedback.toast.mock.calls.length, 1)
     assert.equal(onClose.mock.calls.length, 0)
-    assert.equal(input('Current Password').value, OLD)
+    assert.equal(input('Current password').value, OLD)
   })
 
   test('Cancel, Escape and the close button each clear the fields and call onClose', async () => {
     const { onClose } = renderDialog()
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
 
     fillValid()
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
@@ -525,14 +525,14 @@ describe('ChangePasswordModal', () => {
     await reopen()
     assertCleared()
 
-    type('New Password', 'abc')
+    type('New password', 'abc')
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Close dialog' }))
     await reopen()
     assertCleared()
     assert.equal(onClose.mock.calls.length, 3)
   })
 
-  test('the submit is single flight: Update Password is busy while the mutation runs', async () => {
+  test('the submit is single flight: Update password is busy while the mutation runs', async () => {
     const counter = { count: 0 }
     let release: (() => void) | undefined
     // Hold the network response through every busy/single-flight assertion. A
@@ -548,7 +548,7 @@ describe('ChangePasswordModal', () => {
       return () => { release = undefined }
     }))
     const { onClose } = renderDialog([], true, link)
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     fillValid()
     await submit()
 
@@ -572,10 +572,10 @@ describe('ChangePasswordModal', () => {
     )
     const storageSpy = vi.spyOn(Storage.prototype, 'setItem')
     const { onClose } = renderDialog([adminMock({ success: true, message: 'Password updated' })])
-    await screen.findByRole('dialog', { name: 'Change Password' })
+    await screen.findByRole('dialog', { name: 'Change password' })
     fillValid()
 
-    for (const label of ['Current Password', 'New Password', 'Confirm New Password']) {
+    for (const label of ['Current password', 'New password', 'Confirm new password']) {
       assert.equal(input(label).getAttribute('value'), null)
     }
     assert.equal(document.body.innerHTML.includes(OLD), false)

@@ -93,47 +93,47 @@ export function levelKpis(
 
   if ((level === 'all' && domain === 'bonuses') || level === 'campaign') {
     kpis.push(
-      { title: 'Total Issued', ...amount(data.totalIssued || 0) },
-      { title: 'Total Redeemed', ...amount(data.totalRedeemed || 0) },
-      { title: 'Outstanding Liability', ...amount(data.outstandingLiability || 0) },
-      { title: 'Total Revenue', ...amount(data.totalRevenue || 0) },
+      { title: 'Total issued', ...amount(data.totalIssued || 0) },
+      { title: 'Total redeemed', ...amount(data.totalRedeemed || 0) },
+      { title: 'Outstanding liability', ...amount(data.outstandingLiability || 0) },
+      { title: 'Total revenue', ...amount(data.totalRevenue || 0) },
       { title: 'ROI', ...percent(data.roi || 0) },
       { title: 'Awards', value: data.awardCount || 0, formatter: count },
       { title: 'Players', value: data.playerCount || 0, formatter: count },
     )
   } else if (level === 'all' || level === 'sport' || level === 'league' || level === 'event') {
     kpis.push(
-      { title: 'Total Stakes', ...amount(data.totalStakes || 0) },
-      { title: 'Total Payouts', ...amount(data.totalPayouts || 0) },
-      { title: 'Gross Gaming Revenue', ...amount(data.grossGamingRevenue || 0) },
-      { title: 'Hold Percentage', ...percent(data.holdPercentage || 0) },
-      { title: 'Total Bets', value: data.betCount || 0, formatter: count },
-      { title: 'Active Players', value: data.activePlayerCount || data.playerCount || 0, formatter: count },
+      { title: 'Total stakes', ...amount(data.totalStakes || 0) },
+      { title: 'Total payouts', ...amount(data.totalPayouts || 0) },
+      { title: 'Gross gaming revenue', ...amount(data.grossGamingRevenue || 0) },
+      { title: 'Hold percentage', ...percent(data.holdPercentage || 0) },
+      { title: 'Total bets', value: data.betCount || 0, formatter: count },
+      { title: 'Active players', value: data.activePlayerCount || data.playerCount || 0, formatter: count },
     )
   } else if (level === 'agent') {
     kpis.push(
-      { title: 'Total Turnover', ...amount(data.totalTurnover || data.totalStakes || 0) },
+      { title: 'Total turnover', ...amount(data.totalTurnover || data.totalStakes || 0) },
       { title: 'Total GGR', ...amount(data.totalGGR || data.grossGamingRevenue || 0) },
-      { title: 'Commission Earned', ...amount(data.commissionEarned || data.commission || 0) },
-      { title: 'Player Count', value: data.playerCount || 0, formatter: count },
+      { title: 'Commission earned', ...amount(data.commissionEarned || data.commission || 0) },
+      { title: 'Player count', value: data.playerCount || 0, formatter: count },
     )
   } else if (level === 'player') {
     if (domain === 'bonuses') {
       kpis.push(
-        { title: 'Total Issued', ...amount(data.totalIssued || 0) },
-        { title: 'Total Redeemed', ...amount(data.totalRedeemed || 0) },
-        { title: 'Total Expired', ...amount(data.totalExpired || 0) },
-        { title: 'Avg Amount', ...amount(data.avgAmount || 0) },
-        { title: 'Redemption Rate', ...percent(data.redemptionRate || 0) },
+        { title: 'Total issued', ...amount(data.totalIssued || 0) },
+        { title: 'Total redeemed', ...amount(data.totalRedeemed || 0) },
+        { title: 'Total expired', ...amount(data.totalExpired || 0) },
+        { title: 'Avg amount', ...amount(data.avgAmount || 0) },
+        { title: 'Redemption rate', ...percent(data.redemptionRate || 0) },
         { title: 'Awards', value: data.awardCount || 0, formatter: count },
       )
     } else {
       kpis.push(
-        { title: 'Total Stakes', ...amount(data.totalStakes || 0) },
-        { title: 'Total Payouts', ...amount(data.totalPayouts || 0) },
-        { title: 'Average Stake', ...amount(data.avgStake || 0) },
-        { title: 'Win Rate', ...percent(data.winRate || 0) },
-        { title: 'Total Bets', value: data.betCount || 0, formatter: count },
+        { title: 'Total stakes', ...amount(data.totalStakes || 0) },
+        { title: 'Total payouts', ...amount(data.totalPayouts || 0) },
+        { title: 'Average stake', ...amount(data.avgStake || 0) },
+        { title: 'Win rate', ...percent(data.winRate || 0) },
+        { title: 'Total bets', value: data.betCount || 0, formatter: count },
       )
     }
   }
@@ -380,9 +380,9 @@ export interface ContextChartCopy {
 export function contextChartCopy(domain: ChartDomain): ContextChartCopy {
   if (domain === 'bonuses') {
     return {
-      trendTitle: 'Bonus Trends',
-      barTitle: 'Top Campaigns (Issued)',
-      barSeries: 'Total Issued',
+      trendTitle: 'Bonus trends',
+      barTitle: 'Top campaigns (issued)',
+      barSeries: 'Total issued',
       pieTitle: 'Distribution (Redeemed)',
       // The legacy lines were indigo, green, red and amber in this order, so redeemed bonuses read
       // green and expired ones red. Named slots keep that reading; the hue ramp's own order would
@@ -396,9 +396,9 @@ export function contextChartCopy(domain: ChartDomain): ContextChartCopy {
     }
   }
   return {
-    trendTitle: 'Performance Trends',
-    barTitle: 'Top Performers (Stakes)',
-    barSeries: 'Total Stakes',
+    trendTitle: 'Performance trends',
+    barTitle: 'Top performers (stakes)',
+    barSeries: 'Total stakes',
     pieTitle: 'Distribution (GGR)',
     lines: [
       { key: 'stakes', name: 'Stakes' },
@@ -473,7 +473,7 @@ export function pageRows<T>(rows: readonly T[], current: number, pageSize: numbe
 /* ============================== Breadcrumbs ============================== */
 
 export function domainRootLabel(domain: string): string {
-  return `All ${domain.charAt(0).toUpperCase() + domain.slice(1)}`
+  return `All ${domain}`
 }
 
 /* ============================== Detail drawer ============================== */

@@ -98,7 +98,7 @@ function NotificationDetailPageContent() {
 	if (!notification) {
 		return (
 			<Page>
-				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Notification Details" />
+				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Notification details" />
 				<Card as="div" body="flush">
 					{error ? (
 						<div className={styles.state}>
@@ -186,7 +186,7 @@ function NotificationDetailPageContent() {
 					{actionUrl && (
 						<div className={styles.actions}>
 							<Button variant="primary" size="lg" onClick={() => navigate(resolveNotificationActionUrl(actionUrl))}>
-								Go to Action
+								Go to action
 							</Button>
 						</div>
 					)}

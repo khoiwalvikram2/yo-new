@@ -74,14 +74,14 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
             <div className={styles.actions}>
               <Button variant="primary" block onClick={() => window.location.reload()}>
-                Refresh Page
+                Refresh page
               </Button>
               {/* a real link, so it can be opened in a new tab; it used to be an antd Button with href */}
               <a className={buttonClassName({ block: true })} href="/overview">
-                Go to Overview
+                Go to overview
               </a>
               <Button block onClick={() => this.setState({ hasError: false, error: undefined, componentStack: undefined })}>
-                Try Again
+                Try again
               </Button>
               <Button variant="danger" block onClick={clearPersistedStateAndReload}>
                 Clear data and reload

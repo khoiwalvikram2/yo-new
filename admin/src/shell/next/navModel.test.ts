@@ -52,7 +52,7 @@ describe('buildNavModel with the real navigation', () => {
   test('sub-groups become small headings followed by their rows', () => {
     const finance = model.groups.find((g) => g.key === 'finance')
     assert.ok(finance)
-    assert.deepEqual(labels(finance).slice(0, 5), ['# Payments', 'Deposit Requests', 'Withdrawal Requests', 'Payout Account Approvals', 'Payment Methods'])
+    assert.deepEqual(labels(finance).slice(0, 5), ['# Payments', 'Deposit requests', 'Withdrawal requests', 'Payout account approvals', 'Payment methods'])
   })
 
   test('deposit and withdrawal rows carry their own counts; the Finance group keeps the payments total', () => {
@@ -76,10 +76,10 @@ describe('buildNavModel', () => {
 
   test("adds the user's favourites to Pinned after the defaults, once each, with the page's own name", () => {
     const sections = [
-      section('finance', 'Finance', [row('finance', '/payments/deposits', 'Deposit Requests'), row('finance', '/payments/methods', 'Payment Methods')]),
+      section('finance', 'Finance', [row('finance', '/payments/deposits', 'Deposit requests'), row('finance', '/payments/methods', 'Payment methods')]),
     ]
     const model = buildNavModel(sections, ['/payments/methods', '/payments/deposits/', '/gone'])
-    assert.deepEqual(model.pinned.map((r) => r.label), ['Deposits', 'Payment Methods'])
+    assert.deepEqual(model.pinned.map((r) => r.label), ['Deposits', 'Payment methods'])
   })
 
   test('folds groups past the sixth into the sixth, each under its own heading', () => {
@@ -97,7 +97,7 @@ describe('buildNavModel', () => {
 })
 
 describe('currentRowId and groupOf', () => {
-  const sections = [section('finance', 'Finance', [row('finance', '/payments/deposits', 'Deposit Requests'), row('finance', '/payments/methods', 'Payment Methods')])]
+  const sections = [section('finance', 'Finance', [row('finance', '/payments/deposits', 'Deposit requests'), row('finance', '/payments/methods', 'Payment methods')])]
   const model = buildNavModel(sections, [])
 
   test('the capsule goes on the Pinned row when Pinned is open, else on the open group row', () => {

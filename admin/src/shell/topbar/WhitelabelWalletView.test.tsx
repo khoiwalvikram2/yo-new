@@ -3,7 +3,7 @@
  * be credited, and what the whitelabel has earned from sharing. The rebuild must keep today's behaviour:
  * a placeholder until credit data exists (also after a credit error), the available amount on the trigger
  * (only in its name when compact below 1024px), Credit and Sharing tabs, the status pill and the
- * "Open Chips" footer on the Credit tab only (the pool's page is the admin Chips page since 2026-11-02),
+ * "Open chips" footer on the Credit tab only (the pool's page is the admin Chips page since 2026-11-02),
  * sharing amounts in the sharing payload's currency, and
  * "No sharing data available" once sharing has finished loading with nothing. The trigger had no accessible
  * name before; it now names the wallet and the amount. The view takes everything as props, so it needs no mocks.
@@ -49,7 +49,7 @@ function makeState(overrides: Partial<WhitelabelCreditState> = {}): WhitelabelCr
 
 async function openWallet(): Promise<HTMLElement> {
   fireEvent.click(screen.getByRole('button', { name: /^Whitelabel wallet, / }))
-  return screen.findByRole('dialog', { name: 'Whitelabel Wallet' })
+  return screen.findByRole('dialog', { name: 'Whitelabel wallet' })
 }
 
 describe('WhitelabelWalletView', () => {
@@ -100,8 +100,8 @@ describe('WhitelabelWalletView', () => {
     const dialog = await openWallet()
     const text = dialog.textContent ?? ''
 
-    assert.ok(text.includes('Whitelabel Wallet'))
-    assert.ok(text.includes('Credit & Sharing'))
+    assert.ok(text.includes('Whitelabel wallet'))
+    assert.ok(text.includes('Credit & sharing'))
 
     assert.ok(screen.getByRole('tablist'))
     const tabs = screen.getAllByRole('tab')
@@ -117,10 +117,10 @@ describe('WhitelabelWalletView', () => {
     assert.equal(panel.getAttribute('aria-labelledby'), screen.getByRole('tab', { name: 'Credit' }).id)
 
     assert.ok(text.includes('Healthy'), 'status pill on the Credit tab')
-    assert.ok(text.includes('Available Credit'))
+    assert.ok(text.includes('Available credit'))
     assert.ok(text.includes('X10000.00'), 'limit, no currency argument')
     assert.ok(text.includes('X4000.00'), 'used, no currency argument')
-    assert.ok(screen.getByRole('button', { name: 'Open Chips' }))
+    assert.ok(screen.getByRole('button', { name: 'Open chips' }))
     assert.equal(screen.queryByRole('button', { name: 'View Credit Details' }), null)
   })
 
@@ -140,12 +140,12 @@ describe('WhitelabelWalletView', () => {
     )
 
     const text = dialog.textContent ?? ''
-    assert.ok(text.includes('Current Period Total'))
+    assert.ok(text.includes('Current period total'))
     assert.ok(text.includes('INR300.00'), 'period total in the sharing currency')
     assert.ok(text.includes('INR1000.00'), 'all-time row amount in the sharing currency')
-    assert.equal(text.includes('Available Credit'), false)
+    assert.equal(text.includes('Available credit'), false)
     assert.equal(text.includes('Healthy'), false, 'no status pill on the Sharing tab')
-    assert.equal(screen.queryByRole('button', { name: 'Open Chips' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Open chips' }), null)
   })
 
   test('the Sharing tab without data shows no message while loading and the message after', async () => {
@@ -165,26 +165,26 @@ describe('WhitelabelWalletView', () => {
 
     rerender(view(false))
 
-    const reopened = screen.getByRole('dialog', { name: 'Whitelabel Wallet' })
+    const reopened = screen.getByRole('dialog', { name: 'Whitelabel wallet' })
     assert.ok((reopened.textContent ?? '').includes('No sharing data available'))
   })
 
   /* Owner 2026-12-10: with agents switched off for the whitelabel the Chips page is gone, and so is its link. */
-  test('without a Chips page to open (agents off) the Credit tab has no Open Chips', async () => {
+  test('without a Chips page to open (agents off) the Credit tab has no Open chips', async () => {
     render(<WhitelabelWalletView state={makeState()} compact={false} formatAmount={formatAmount} />)
     await openWallet()
-    assert.equal(screen.queryByRole('button', { name: 'Open Chips' }) === null, true, 'Open Chips shown')
-    assert.equal(screen.queryByRole('dialog', { name: 'Whitelabel Wallet' }) !== null, true)
+    assert.equal(screen.queryByRole('button', { name: 'Open chips' }) === null, true, 'Open chips shown')
+    assert.equal(screen.queryByRole('dialog', { name: 'Whitelabel wallet' }) !== null, true)
   })
 
-  test('Open Chips closes the popover and calls onViewDetails once', async () => {
+  test('Open chips closes the popover and calls onViewDetails once', async () => {
     const onViewDetails = vi.fn()
     render(
       <WhitelabelWalletView state={makeState()} compact={false} formatAmount={formatAmount} onViewDetails={onViewDetails} />,
     )
     await openWallet()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open Chips' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open chips' }))
 
     assert.equal(onViewDetails.mock.calls.length, 1)
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))

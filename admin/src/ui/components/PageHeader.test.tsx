@@ -19,7 +19,7 @@ describe('PageHeader', () => {
     renderHeader(
       <PageHeader
         eyebrow="Finance"
-        title="Deposit Requests"
+        title="Deposit requests"
         sub="Requests waiting on a decision, newest first."
       />,
     )
@@ -27,7 +27,7 @@ describe('PageHeader', () => {
     const headings = screen.getAllByRole('heading')
     assert.equal(headings.length, 1)
     assert.equal(headings[0]?.tagName, 'H1')
-    assert.equal(headings[0]?.textContent, 'Deposit Requests')
+    assert.equal(headings[0]?.textContent, 'Deposit requests')
     assert.ok(screen.queryByText('Finance') === null)
     assert.ok(screen.queryByText(/Requests waiting/) === null)
   })
@@ -35,7 +35,7 @@ describe('PageHeader', () => {
   test('uses an accessible icon link immediately to the left of the title', () => {
     renderHeader(
       <PageHeader
-        title="Create Bonus"
+        title="Create bonus"
         back={{ to: '/bonuses', label: 'Back to bonuses' }}
       />,
     )

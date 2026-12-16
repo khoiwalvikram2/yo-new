@@ -51,7 +51,7 @@ const section: ShellSection = {
           sectionKey: 'trading',
           sectionTitle: 'Trading',
           to: '/payments/deposits',
-          label: 'Deposit Requests',
+          label: 'Deposit requests',
           icon: IconUsers,
           keywords: [],
           badgeKey: null,
@@ -61,7 +61,7 @@ const section: ShellSection = {
           sectionKey: 'trading',
           sectionTitle: 'Trading',
           to: '/payments/withdrawals',
-          label: 'Withdrawal Requests',
+          label: 'Withdrawal requests',
           icon: IconUsers,
           keywords: [],
           badgeKey: null,
@@ -87,8 +87,8 @@ test('shows the section header, every row and group heading, and the heading bad
   assert.ok(screen.getByRole('heading', { name: 'Payments' }))
   assert.ok(screen.getByText('3 waiting'))
   assert.ok(screen.getByRole('link', { name: /Overview/ }))
-  assert.ok(screen.getByRole('link', { name: /Deposit Requests/ }))
-  assert.ok(screen.getByRole('link', { name: /Withdrawal Requests/ }))
+  assert.ok(screen.getByRole('link', { name: /Deposit requests/ }))
+  assert.ok(screen.getByRole('link', { name: /Withdrawal requests/ }))
 })
 
 test('exactly one row is announced as the current page', () => {
@@ -99,7 +99,7 @@ test('exactly one row is announced as the current page', () => {
   )
   const current = document.querySelectorAll('[aria-current="page"]')
   assert.equal(current.length, 1)
-  assert.equal(current[0].textContent?.includes('Deposit Requests'), true)
+  assert.equal(current[0].textContent?.includes('Deposit requests'), true)
 })
 
 test('a group heading with a real badgeKey but zero live count shows no badge or waiting text', () => {

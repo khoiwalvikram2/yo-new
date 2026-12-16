@@ -1,6 +1,6 @@
 /**
  * The first page an admin lands on never belongs to a module the whitelabel switched off (owner 2026-12-10), and the
- * Bet List stays a landing page while any product's bets are open to the admin.
+ * Bet list stays a landing page while any product's bets are open to the admin.
  */
 import assert from 'node:assert/strict'
 import { afterEach, describe, test } from 'vitest'
@@ -26,12 +26,12 @@ describe('the default home page and the module switches', () => {
     assert.equal(home, '/audit/events')
   })
 
-  test('casino bets alone open the Bet List while sports is off', () => {
+  test('casino bets alone open the Bet list while sports is off', () => {
     useModuleAccessStore.getState().setModulesOff(['sports'])
     assert.equal(getAdminDefaultHomePath([{ domain: 'casino.bets', actions: ['view'] }]), '/bets')
   })
 
-  test('every product off: no Bet List landing', () => {
+  test('every product off: no Bet list landing', () => {
     useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])
     assert.equal(getAdminDefaultHomePath([{ domain: 'casino.bets', actions: ['view'] }]), '/overview')
   })

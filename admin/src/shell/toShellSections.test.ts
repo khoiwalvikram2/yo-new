@@ -110,7 +110,7 @@ describe('toShellSections — admin navigationData', () => {
     const finance = sectionByKey(rawSections(), 'finance')
     assert.deepEqual(
       finance.rows.map((row) => row.label),
-      ['Deposit Requests', 'Withdrawal Requests', 'Payout Account Approvals', 'Payment Methods', 'Settlement Center'],
+      ['Deposit requests', 'Withdrawal requests', 'Payout account approvals', 'Payment methods', 'Settlement center'],
     )
   })
 
@@ -161,7 +161,7 @@ describe('toShellSections — shapes built from real entries', () => {
   test('drops a section whose items are empty and keeps the order of the rest', () => {
     const sections = rawSections({
       ...navigationData,
-      marketing: { label: 'Marketing & Engagement', icon: 'fa-solid fa-bullhorn', items: [] },
+      marketing: { label: 'Marketing & engagement', icon: 'fa-solid fa-bullhorn', items: [] },
     })
     assert.deepEqual(
       sections.map((section) => section.key),
@@ -227,9 +227,9 @@ describe('toShellSections — getAgentNavigation output', () => {
       sections.map((section) => section.key),
       ['trading', 'userManagement', 'finance', 'reporting'],
     )
-    // 21 rows: a CREDIT agent's finance is its Chips page and, since 2026-12-13 (owner), the Settlement Center.
+    // 21 rows: a CREDIT agent's finance is its Chips page and, since 2026-12-13 (owner), the Settlement center.
     assert.equal(rowCount(sections), 21)
-    // Every agent scheme has the Export Center (owner decision 4, 2026-10-22), last under Reporting,
+    // Every agent scheme has the Export center (owner decision 4, 2026-10-22), last under Reporting,
     // whatever its domains and level.
     for (const scheme of ['CREDIT', 'SHARING', 'COMMISSION'] as const) {
       for (const [domains, level] of [[['sports', 'casino', 'matka'], 1], [[], 4]] as const) {
@@ -237,7 +237,7 @@ describe('toShellSections — getAgentNavigation output', () => {
         const last = reporting.rows[reporting.rows.length - 1]
         assert.deepEqual(
           [last.label, last.to],
-          ['Export Center', '/reporting/exports'],
+          ['Export center', '/reporting/exports'],
           `${scheme} ${domains.join('+') || 'no domains'} level ${level}`,
         )
       }
@@ -256,14 +256,14 @@ describe('toShellSections — getAgentNavigation output', () => {
     )
     const trading = sectionByKey(sections, 'trading')
     assert.deepEqual(tos(trading), ['/agent', '/sports/events', '/bets'])
-    assert.equal(trading.rows[1].label, 'Sports Running Events')
+    assert.equal(trading.rows[1].label, 'Sports running events')
     assert.deepEqual(trading.rows[1].keywords, ['sports exchange'])
     const referral = sectionByKey(sections, 'marketing').rows[0]
-    assert.equal(referral.label, 'My Referral Link')
+    assert.equal(referral.label, 'My referral link')
     assert.equal(referral.to, '/agent/referral')
     assert.equal(referral.icon, IconLink)
     const settlement = sectionByKey(sections, 'finance').rows[0]
-    assert.equal(settlement.label, 'Settlement Center')
+    assert.equal(settlement.label, 'Settlement center')
     assert.equal(settlement.icon, IconHeartHandshake)
     assert.equal(sectionByKey(sections, 'reporting').entries[1].kind, 'row')
     assert.deepEqual(tos(sectionByKey(sections, 'userManagement')), ['/players', '/players/create', '/agents', '/agent/create'])
@@ -280,7 +280,7 @@ describe('toShellSections — getAgentNavigation output', () => {
       finance.rows.map((row) => [row.label, row.to]),
       [
         ['Dashboard', '/commission/overview'],
-        ['Commission History', '/commission/history'],
+        ['Commission history', '/commission/history'],
       ],
     )
     assert.equal(finance.rows[1].icon, IconHistory)
@@ -294,15 +294,15 @@ describe('toShellSections — getAgentNavigation output', () => {
     ])
   })
 
-  test('A3b agents get Matka Live Analysis (not the admin-only Results); CREDIT agents get their Chips page', () => {
+  test('A3b agents get Matka live analysis (not the admin-only Results); CREDIT agents get their Chips page', () => {
     const credit = agentSections('CREDIT', ['matka'], 1)
     const trading = tos(sectionByKey(credit, 'trading'))
     assert.ok(trading.includes('/matka/live'))
     assert.equal(trading.includes('/matka/results'), false)
-    // CREDIT's finance: its Chips page, and since 2026-12-13 (owner) the Settlement Center for its CREDIT sub-agents.
+    // CREDIT's finance: its Chips page, and since 2026-12-13 (owner) the Settlement center for its CREDIT sub-agents.
     assert.deepEqual(
       sectionByKey(credit, 'finance').rows.map((row) => [row.label, row.to]),
-      [['Chips', '/agent/credit'], ['Settlement Center', '/settlement']],
+      [['Chips', '/agent/credit'], ['Settlement center', '/settlement']],
     )
     const sharingFinance = tos(sectionByKey(agentSections('SHARING', ['matka'], 1), 'finance'))
     assert.deepEqual(sharingFinance, ['/settlement'])

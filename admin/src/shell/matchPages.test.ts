@@ -35,7 +35,7 @@ function makeSection(key: string, title: string, rows: ShellRow[]): ShellSection
 
 describe('rankPageRow', () => {
   test('rank 0: label starts with the query', () => {
-    const row = makeRow({ to: '/payments/deposits', label: 'Deposit Requests' })
+    const row = makeRow({ to: '/payments/deposits', label: 'Deposit requests' })
     assert.equal(rankPageRow('deposit', row), 0)
   })
 
@@ -50,12 +50,12 @@ describe('rankPageRow', () => {
   })
 
   test('rank 3: a keyword contains the query but no keyword starts with it', () => {
-    const row = makeRow({ to: '/bets', label: 'Bet List', keywords: ['legacy casino bets'] })
+    const row = makeRow({ to: '/bets', label: 'Bet list', keywords: ['legacy casino bets'] })
     assert.equal(rankPageRow('casino', row), 3)
   })
 
   test('null: neither the label nor any keyword matches', () => {
-    const row = makeRow({ to: '/bets', label: 'Bet List', keywords: ['wagers'] })
+    const row = makeRow({ to: '/bets', label: 'Bet list', keywords: ['wagers'] })
     assert.equal(rankPageRow('casino', row), null)
   })
 })
@@ -71,10 +71,10 @@ describe('matchPages', () => {
   })
 
   test('M2 ranks label-starts before label-contains before keyword-starts before keyword-contains', () => {
-    const casinoReport = makeRow({ to: '/reporting/casino', label: 'Casino Report' })
+    const casinoReport = makeRow({ to: '/reporting/casino', label: 'Casino report' })
     const somethingCasino = makeRow({ to: '/somewhere', label: 'Something Casino' })
     const management = makeRow({ to: '/casino/management', label: 'Management', keywords: ['casino management'] })
-    const betList = makeRow({ to: '/bets', label: 'Bet List', keywords: ['legacy casino bets'] })
+    const betList = makeRow({ to: '/bets', label: 'Bet list', keywords: ['legacy casino bets'] })
     const rows = [betList, management, somethingCasino, casinoReport]
     assert.deepEqual(
       matchPages('casino', rows).map((row) => row.to),
@@ -92,7 +92,7 @@ describe('matchPages', () => {
   })
 
   test('M3 is case-insensitive', () => {
-    const row = makeRow({ to: '/reporting/casino', label: 'Casino Report' })
+    const row = makeRow({ to: '/reporting/casino', label: 'Casino report' })
     assert.deepEqual(matchPages('CASINO', [row]), matchPages('casino', [row]))
   })
 
@@ -110,16 +110,16 @@ describe('matchPages', () => {
   })
 
   test('M6 de-duplicates by normalised `to`, keeping the first match', () => {
-    const first = makeRow({ to: '/bets', label: 'Bet List' })
-    const second = makeRow({ to: '/bets/', label: 'Bet List (copy)' })
+    const first = makeRow({ to: '/bets', label: 'Bet list' })
+    const second = makeRow({ to: '/bets/', label: 'Bet list (copy)' })
     assert.deepEqual(
       matchPages('bet', [first, second]).map((row) => row.label),
-      ['Bet List'],
+      ['Bet list'],
     )
   })
 
   test('rows keep their own sectionKey/sectionTitle for the result meta', () => {
-    const row = makeRow({ to: '/config/crm-access', label: 'CRM Access', sectionKey: 'system', sectionTitle: 'System' })
+    const row = makeRow({ to: '/config/crm-access', label: 'CRM access', sectionKey: 'system', sectionTitle: 'System' })
     const [match] = matchPages('crm', [row])
     assert.equal(match.sectionKey, 'system')
     assert.equal(match.sectionTitle, 'System')
@@ -128,10 +128,10 @@ describe('matchPages', () => {
 
 describe('searchablePageRows', () => {
   test("flattens every section's rows in order", () => {
-    const tradingRow = makeRow({ to: '/bets', label: 'Bet List', sectionKey: 'trading', sectionTitle: 'Trading' })
+    const tradingRow = makeRow({ to: '/bets', label: 'Bet list', sectionKey: 'trading', sectionTitle: 'Trading' })
     const reportingRow = makeRow({
       to: '/reporting/casino',
-      label: 'Casino Report',
+      label: 'Casino report',
       sectionKey: 'reporting',
       sectionTitle: 'Reporting',
     })
@@ -146,7 +146,7 @@ describe('searchablePageRows', () => {
   })
 
   test("de-duplicates across sections too, keeping the earlier section's row", () => {
-    const first = makeRow({ to: '/players', label: 'All Players', sectionKey: 'userManagement', sectionTitle: 'User management' })
+    const first = makeRow({ to: '/players', label: 'All players', sectionKey: 'userManagement', sectionTitle: 'User management' })
     const second = makeRow({ to: '/players/', label: 'Players (duplicate)', sectionKey: 'other', sectionTitle: 'Other' })
     const sections = [makeSection('userManagement', 'User management', [first]), makeSection('other', 'Other', [second])]
 
@@ -154,7 +154,7 @@ describe('searchablePageRows', () => {
 
     assert.deepEqual(
       rows.filter((row) => row.to === '/players' || row.to === '/players/').map((row) => row.label),
-      ['All Players'],
+      ['All players'],
     )
   })
 })

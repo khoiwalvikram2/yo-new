@@ -181,7 +181,7 @@ describe('grouping and row figures', () => {
   })
 
   test('exposure health bands, volume label and session tones are the legacy thresholds', () => {
-    assert.deepEqual(exposureHealth(100000.01), { text: 'High Risk', percent: 100, tone: 'neg' })
+    assert.deepEqual(exposureHealth(100000.01), { text: 'High risk', percent: 100, tone: 'neg' })
     assert.deepEqual(exposureHealth(100000), { text: 'Medium', percent: 60, tone: 'warn' })
     assert.deepEqual(exposureHealth(50000.01), { text: 'Medium', percent: 60, tone: 'warn' })
     assert.deepEqual(exposureHealth(50000), { text: 'Low', percent: 30, tone: 'acc' })

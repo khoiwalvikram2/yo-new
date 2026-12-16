@@ -179,7 +179,7 @@ export default function LoginPage() {
         const msg = status === 'SUSPENDED' ? 'Agent account is suspended.' : 'Agent account is blocked.'
         setError(msg)
         toast({
-          title: status === 'SUSPENDED' ? 'Account Suspended' : 'Account Blocked',
+          title: status === 'SUSPENDED' ? 'Account suspended' : 'Account blocked',
           message: msg,
           tone: 'error',
           duration: 5000,
@@ -211,7 +211,7 @@ export default function LoginPage() {
       // The whitelabel switched agents off: no agent of it signs in (owner 2026-12-10).
       const agentsOff = /agents are switched off/i.test(msg)
       toast({
-        title: agentsOff ? 'Agents switched off' : isSuspended ? 'Account Suspended' : isBlocked ? 'Account Blocked' : 'Login Failed',
+        title: agentsOff ? 'Agents switched off' : isSuspended ? 'Account suspended' : isBlocked ? 'Account blocked' : 'Login failed',
         message: msg,
         tone: 'error',
         duration: 5000,
@@ -268,14 +268,14 @@ export default function LoginPage() {
         <section className={styles.card} aria-labelledby="login-title">
           <div className={styles.brand}>
             <span className={styles.brandIcon} aria-hidden="true"><IconShieldCheck size={28} stroke={1.6} /></span>
-            <h1 className={styles.title} id="login-title">Admin / Agent Portal</h1>
+            <h1 className={styles.title} id="login-title">Admin / agent portal</h1>
             <p className={styles.subtitle}>Sign in to access your dashboard</p>
           </div>
           {signedOut ? <Notice tone="warn" live="polite" title={signedOut.title}>{signedOut.text}</Notice> : null}
           {error ? <Notice tone="error" live="assertive">{error}</Notice> : null}
           {notice ? <Notice tone="ok" live="polite">{notice}</Notice> : null}
           <form onSubmit={onSubmit} className={styles.form} aria-busy={loading}>
-            <TextField label="Email or Username" name="identifier" value={identifier}
+            <TextField label="Email or username" name="identifier" value={identifier}
               onChange={setIdentifier} required autoFocus autoComplete="username"
               placeholder="admin@company.com or agent_username" />
             <PasswordField label="Password" name="password" value={password}
@@ -283,7 +283,7 @@ export default function LoginPage() {
               placeholder="Enter your password" />
             <Button type="submit" variant="primary" loading={loading} className={styles.submit}
               icon={<IconLogin2 size={18} />}>
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
           <p className={styles.security}>Secure admin access · Protected by enterprise authentication</p>

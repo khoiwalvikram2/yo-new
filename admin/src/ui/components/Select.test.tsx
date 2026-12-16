@@ -121,12 +121,12 @@ describe('Select', () => {
 
   test('shows the placeholder first as a disabled empty option and selects it for an empty value', () => {
     render(
-      <Select label="Whitelabel" hideLabel placeholder="Select Whitelabel" options={whitelabels} value="" onChange={() => {}} />,
+      <Select label="Whitelabel" hideLabel placeholder="Select whitelabel" options={whitelabels} value="" onChange={() => {}} />,
     )
     const options = screen.getAllByRole('option') as HTMLOptionElement[]
     assert.equal(options.length, 3)
     assert.equal(options[0].value, '')
-    assert.equal(options[0].textContent, 'Select Whitelabel')
+    assert.equal(options[0].textContent, 'Select whitelabel')
     assert.equal(options[0].disabled, true)
     assert.equal(combobox('Whitelabel').value, '')
   })
@@ -137,7 +137,7 @@ describe('Select', () => {
       <Select
         label="Whitelabel"
         hideLabel
-        placeholder="Select Whitelabel"
+        placeholder="Select whitelabel"
         options={whitelabels}
         value="wl-1"
         onChange={(value) => calls.push(value)}

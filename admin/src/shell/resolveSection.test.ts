@@ -40,24 +40,24 @@ describe('findActiveRow', () => {
   test('longest match wins across sections, not the first found', () => {
     const sections = [
       makeSection('overview', [makeRow('overview', '/agent', 'Dashboard')]),
-      makeSection('userManagement', [makeRow('userManagement', '/agent/create', 'Create Agent')]),
-      makeSection('marketing', [makeRow('marketing', '/agent/referral', 'My Referral Link')]),
+      makeSection('userManagement', [makeRow('userManagement', '/agent/create', 'Create agent')]),
+      makeSection('marketing', [makeRow('marketing', '/agent/referral', 'My referral link')]),
     ]
-    assert.equal(findActiveRow('/agent/create', sections)?.label, 'Create Agent')
-    assert.equal(findActiveRow('/agent/referral', sections)?.label, 'My Referral Link')
+    assert.equal(findActiveRow('/agent/create', sections)?.label, 'Create agent')
+    assert.equal(findActiveRow('/agent/referral', sections)?.label, 'My referral link')
     assert.equal(findActiveRow('/agent', sections)?.label, 'Dashboard')
   })
 
   test('/players/create matches only the create row, not /players', () => {
     const sections = [
       makeSection('userManagement', [
-        makeRow('userManagement', '/players', 'All Players'),
-        makeRow('userManagement', '/players/create', 'Create Player'),
+        makeRow('userManagement', '/players', 'All players'),
+        makeRow('userManagement', '/players/create', 'Create player'),
       ]),
     ]
     const active = findActiveRow('/players/create', sections)
     assert.equal(active?.to, '/players/create')
-    assert.equal(active?.label, 'Create Player')
+    assert.equal(active?.label, 'Create player')
   })
 
   test('ties keep the earlier section', () => {
@@ -71,8 +71,8 @@ describe('findActiveRow', () => {
   })
 
   test('normalises a trailing slash on the pathname', () => {
-    const sections = [makeSection('trading', [makeRow('trading', '/bets', 'Bet List')])]
-    assert.equal(findActiveRow('/bets/', sections)?.label, 'Bet List')
+    const sections = [makeSection('trading', [makeRow('trading', '/bets', 'Bet list')])]
+    assert.equal(findActiveRow('/bets/', sections)?.label, 'Bet list')
   })
 
   test('no row matches -> null', () => {
@@ -121,8 +121,8 @@ describe('resolveSection', () => {
     const sections = [
       makeSection('overview', [makeRow('overview', '/overview', 'Overview')]),
       makeSection('userManagement', [
-        makeRow('userManagement', '/players', 'All Players'),
-        makeRow('userManagement', '/players/create', 'Create Player'),
+        makeRow('userManagement', '/players', 'All players'),
+        makeRow('userManagement', '/players/create', 'Create player'),
       ]),
     ]
     const resolved = resolveSection('/players/create', sections, 'overview')
@@ -130,11 +130,11 @@ describe('resolveSection', () => {
     assert.equal(resolved.activeTo, '/players/create')
   })
 
-  test('step 1: SHARING agent /agent/create resolves to userManagement / Create Agent', () => {
+  test('step 1: SHARING agent /agent/create resolves to userManagement / Create agent', () => {
     const sections = [
       makeSection('overview', [makeRow('overview', '/agent', 'Dashboard')]),
-      makeSection('userManagement', [makeRow('userManagement', '/agent/create', 'Create Agent')]),
-      makeSection('marketing', [makeRow('marketing', '/agent/referral', 'My Referral Link')]),
+      makeSection('userManagement', [makeRow('userManagement', '/agent/create', 'Create agent')]),
+      makeSection('marketing', [makeRow('marketing', '/agent/referral', 'My referral link')]),
     ]
     const resolved = resolveSection('/agent/create', sections, null)
     assert.equal(resolved.sectionKey, 'userManagement')
@@ -144,8 +144,8 @@ describe('resolveSection', () => {
   test('step 2: no active row falls back to the prefix table, with no active row', () => {
     const sections = [
       makeSection('overview', [makeRow('overview', '/overview', 'Overview')]),
-      makeSection('trading', [makeRow('trading', '/bets', 'Bet List')]),
-      makeSection('system', [makeRow('system', '/audit/events', 'Audit Trail')]),
+      makeSection('trading', [makeRow('trading', '/bets', 'Bet list')]),
+      makeSection('system', [makeRow('system', '/audit/events', 'Audit trail')]),
     ]
     const resolved = resolveSection('/sports-exchange/x', sections, 'system')
     assert.equal(resolved.sectionKey, 'trading')
@@ -155,7 +155,7 @@ describe('resolveSection', () => {
   test('step 3: /audit matches no row and no prefix, so the section already shown is kept', () => {
     const sections = [
       makeSection('overview', [makeRow('overview', '/overview', 'Overview')]),
-      makeSection('system', [makeRow('system', '/audit/events', 'Audit Trail')]),
+      makeSection('system', [makeRow('system', '/audit/events', 'Audit trail')]),
     ]
     const resolved = resolveSection('/audit', sections, 'overview')
     assert.equal(resolved.sectionKey, 'overview')
@@ -165,7 +165,7 @@ describe('resolveSection', () => {
   test('step 3 is skipped once previousKey has disappeared, falling through to step 4', () => {
     const sections = [
       makeSection('overview', [makeRow('overview', '/overview', 'Overview')]),
-      makeSection('trading', [makeRow('trading', '/bets', 'Bet List')]),
+      makeSection('trading', [makeRow('trading', '/bets', 'Bet list')]),
     ]
     const resolved = resolveSection('/notifications', sections, 'marketing')
     assert.equal(resolved.sectionKey, 'overview')
@@ -175,7 +175,7 @@ describe('resolveSection', () => {
   test('step 4: a cold load (no previous section) on an unmatched route picks the first section', () => {
     const sections = [
       makeSection('overview', [makeRow('overview', '/overview', 'Overview')]),
-      makeSection('trading', [makeRow('trading', '/bets', 'Bet List')]),
+      makeSection('trading', [makeRow('trading', '/bets', 'Bet list')]),
     ]
     const resolved = resolveSection('/notifications', sections, null)
     assert.equal(resolved.sectionKey, 'overview')

@@ -62,7 +62,7 @@ function ReplyBody({ text }: { text: string }) {
   })}</div>
 }
 
-export const ASSISTANT_TITLE = 'AI Assistant'
+export const ASSISTANT_TITLE = 'AI assistant'
 export const ASSISTANT_SUB = 'Insights and actions for your workspace'
 
 /** Live answers use the signed-in administrator's permissions; proposals require explicit approval.

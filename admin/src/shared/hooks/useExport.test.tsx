@@ -293,7 +293,7 @@ describe('useExport', () => {
     })
     assert.equal(apollo.query.mock.calls.length, 10)
     assert.deepEqual(feedback.info.mock.calls, [
-      ['Export is still running. It will appear in the Export Centre when it is ready.'],
+      ['Export is still running. It will appear in the export centre when it is ready.'],
     ])
     assert.equal(feedback.hide.mock.calls.length, 1)
     assert.equal(clicked.length, 0)

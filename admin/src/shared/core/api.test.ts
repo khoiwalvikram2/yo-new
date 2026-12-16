@@ -7,7 +7,7 @@
  * time. One click on a refused save ran the mutation twice, one wrong password counted twice against the
  * login lockout, and a mutation whose response was lost after the server committed it ran again.
  *
- * The auth link half: an operation may name the whitelabel it is about. App Configuration opened from the
+ * The auth link half: an operation may name the whitelabel it is about. App configuration opened from the
  * Whitelabels list sent a bare x-whitelabel-id header, which the server ignores in core mode, so the page
  * said "Managing: <brand>" while it read and would have saved the default tenant's settings.
  */
