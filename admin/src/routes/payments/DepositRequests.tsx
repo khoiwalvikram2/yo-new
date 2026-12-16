@@ -423,7 +423,7 @@ function DepositRequestsContent() {
     ? [
         { key: 'request-id', term: 'Request ID', value: <code className={styles.code}>{selectedRequest.id}</code> },
         ...(selectedRequest.utr && !isCrypto
-          ? [{ key: 'utr', term: 'UTR Number', value: <code className={styles.code}>{selectedRequest.utr}</code> }]
+          ? [{ key: 'utr', term: 'UTR number', value: <code className={styles.code}>{selectedRequest.utr}</code> }]
           : []),
         // For CRYPTO the reference repeats the TxID shown in the crypto section.
         ...(selectedRequest.referenceId && !isCrypto
@@ -538,7 +538,7 @@ function DepositRequestsContent() {
         </div>
 
         <Drawer
-          title={`Deposit Request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
+          title={`Deposit request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
           sub="Review the payment evidence and request details before taking action."
           size="md"
           open={drawerOpen}

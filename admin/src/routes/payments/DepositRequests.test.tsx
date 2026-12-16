@@ -594,7 +594,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     trigger.focus()
     fireEvent.click(trigger)
 
-    const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #dep-1' })
+    const dialog = await screen.findByRole('dialog', { name: 'Deposit request - #dep-1' })
     assert.match(screen.getByTestId('table-state').textContent ?? '', /"openId":"dep-1"/, 'the table marks the open request')
     assert.ok(screen.getByText('Asha Player'))
     assert.equal(screen.getByRole('link', { name: 'View profile' }).getAttribute('href'), '/players/profile/user-1')
@@ -614,7 +614,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     await waitFor(() => assert.equal(document.activeElement, trigger))
 
     fireEvent.click(trigger)
-    await screen.findByRole('dialog', { name: 'Deposit Request - #dep-1' })
+    await screen.findByRole('dialog', { name: 'Deposit request - #dep-1' })
     assert.equal((screen.getByRole('textbox', { name: /^Remark/ }) as HTMLTextAreaElement).value, '')
     assert.equal((screen.getByRole('textbox', { name: 'Rejection note' }) as HTMLTextAreaElement).value, '')
     assert.ok(dialog)
@@ -665,7 +665,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     assert.ok(hooks.useQuery.mock.calls.every(([document]) => document !== DEPOSIT_REQUEST_PROOF), 'the page reads no proof itself')
 
     fireEvent.click(screen.getByRole('button', { name: 'View request dep-2' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #dep-2' })
+    const dialog = await screen.findByRole('dialog', { name: 'Deposit request - #dep-2' })
     assert.ok(within(dialog).getByRole('img', { name: 'Payment proof of dep-2' }))
     assert.ok(within(dialog).queryByRole('img', { name: 'Payment proof of dep-1' }) === null)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
@@ -673,7 +673,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
 
     for (const id of ['dep-3', 'dep-4', 'dep-5']) {
       fireEvent.click(screen.getByRole('button', { name: `View request ${id}` }))
-      const drawer = await screen.findByRole('dialog', { name: `Deposit Request - #${id}` })
+      const drawer = await screen.findByRole('dialog', { name: `Deposit request - #${id}` })
       assert.ok(within(drawer).queryByRole('heading', { name: 'Payment proof' }) === null, `${id} shows no proof section`)
       fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' }))
       await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the drawer closes'))
@@ -924,7 +924,7 @@ describe('DepositRequestsPage crypto deposits', () => {
     assert.equal(explorer.getAttribute('target'), '_blank')
     assert.equal(explorer.getAttribute('rel'), 'noopener noreferrer')
     // The TxID is not repeated as a UTR or reference in the transaction details.
-    assert.ok(within(dialog).queryByText('UTR Number') === null)
+    assert.ok(within(dialog).queryByText('UTR number') === null)
     assert.ok(within(dialog).queryByText('Reference ID') === null)
   })
 
@@ -1018,7 +1018,7 @@ describe('DepositRequestsPage task links', () => {
     }
     renderPage('/payments/deposits?depositId=2776')
 
-    const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #2776' })
+    const dialog = await screen.findByRole('dialog', { name: 'Deposit request - #2776' })
     // FIN-04: the lookup names the request by its id, so an old one is found too (it searched the 100 newest)
     assert.deepStrictEqual(latestLinkOptions, {
       variables: { input: { id: '2776', offset: 0, limit: 1 } },

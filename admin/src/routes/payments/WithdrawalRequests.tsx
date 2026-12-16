@@ -665,7 +665,7 @@ function WithdrawalRequestsContent() {
       </div>
 
       <Drawer
-        title={`Withdrawal Request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
+        title={`Withdrawal request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
         size="md"
         open={drawerOpen}
         onOpenChange={(open) => {
