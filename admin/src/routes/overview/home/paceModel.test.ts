@@ -50,6 +50,7 @@ describe('paceModel', () => {
   test('a running Today compares with yesterday by the same time', () => {
     assert.equal(periodWords('today', true, '18:34').vs, 'vs yesterday by 18:34')
     assert.equal(periodWords('today', true, '18:34').prev, 'Yesterday by 18:34')
+    assert.equal(periodWords('today', true, '18:34').prevName, 'Yesterday')
     assert.equal(periodWords('last7days', true, '18:34').vs, 'vs previous 7 days')
   })
 

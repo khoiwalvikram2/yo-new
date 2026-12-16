@@ -1,0 +1,71 @@
+/* The Overview's page: two zones (Live, then Performance), each a stack of 12-column rows. The page is the `dash`
+   container, so the blocks follow the width they are given: tablet at 1100px and under, phone at 640px and under. */
+.page {
+  container: dash / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  min-width: 0;
+}
+
+.zone { min-width: 0; }
+
+.zhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 4px 12px;
+}
+
+.zhead h2 {
+  margin: 0;
+  font-size: var(--t-head);
+  line-height: var(--l-head);
+  font-weight: 600;
+}
+
+.meta {
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.grow { flex: 1; }
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.grid > div { display: flex; min-width: 0; }
+.grid > div > * { flex: 1; min-width: 0; }
+
+.c12 { grid-column: span 12; }
+.c8 { grid-column: span 8; }
+.c6 { grid-column: span 6; }
+.c4 { grid-column: span 4; }
+
+/* tablet: the hero and the KPI strip each take the row; three cards go two and one */
+@container dash (max-width: 1100px) {
+  .c8,
+  .c6 { grid-column: span 12; }
+  .c4 { grid-column: span 6; }
+  .grid > .c4:last-child:nth-child(odd),
+  .grid > .c8 + .c4 { grid-column: span 12; }
+}
+
+@container dash (max-width: 640px) {
+  .page { gap: 22px; }
+  .rows,
+  .grid { gap: 12px; }
+  .c4 { grid-column: span 12; }
+  .period { width: 100%; }
+}

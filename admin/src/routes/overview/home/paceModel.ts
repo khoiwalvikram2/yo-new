@@ -104,17 +104,26 @@ export function bucketFor(range: { dateFrom: string; dateTo: string }): Bucket {
   return Date.parse(range.dateTo) - Date.parse(range.dateFrom) <= 48 * 3_600_000 ? 'HOUR' : 'DAY'
 }
 
-/** The period's heading and the words for its comparison. `by` is "18:34", the time a running Today is compared to. */
-export function periodWords(preset: DateRangePreset, running: boolean, by: string): { head: string; vs: string; prev: string; cur: string } {
+/** The period's heading and the words for its comparison: `vs` ("vs yesterday by 18:34"), `prev` for a quiet line
+ *  ("Yesterday by 18:34: ₹X"), `cur` and `prevName` for a legend. `by` is the time a running Today is compared to. */
+export interface PeriodWords {
+  head: string
+  vs: string
+  prev: string
+  cur: string
+  prevName: string
+}
+
+export function periodWords(preset: DateRangePreset, running: boolean, by: string): PeriodWords {
   if (preset === 'today') {
     return running
-      ? { head: 'Today, since midnight IST', vs: `vs yesterday by ${by}`, prev: `Yesterday by ${by}`, cur: 'Today' }
-      : { head: 'Today', vs: 'vs yesterday', prev: 'Yesterday', cur: 'Today' }
+      ? { head: 'Today, since midnight IST', vs: `vs yesterday by ${by}`, prev: `Yesterday by ${by}`, cur: 'Today', prevName: 'Yesterday' }
+      : { head: 'Today', vs: 'vs yesterday', prev: 'Yesterday', cur: 'Today', prevName: 'Yesterday' }
   }
-  if (preset === 'yesterday') return { head: 'Yesterday', vs: 'vs the day before', prev: 'The day before', cur: 'Yesterday' }
-  if (preset === 'last7days') return { head: 'Last 7 days', vs: 'vs previous 7 days', prev: 'Previous 7 days', cur: 'Last 7 days' }
-  if (preset === 'last30days') return { head: 'Last 30 days', vs: 'vs previous 30 days', prev: 'Previous 30 days', cur: 'Last 30 days' }
-  return { head: 'Selected period', vs: 'vs the period before', prev: 'Period before', cur: 'This period' }
+  if (preset === 'yesterday') return { head: 'Yesterday', vs: 'vs the day before', prev: 'The day before', cur: 'Yesterday', prevName: 'The day before' }
+  if (preset === 'last7days') return { head: 'Last 7 days', vs: 'vs previous 7 days', prev: 'Previous 7 days', cur: 'Last 7 days', prevName: 'Previous 7 days' }
+  if (preset === 'last30days') return { head: 'Last 30 days', vs: 'vs previous 30 days', prev: 'Previous 30 days', cur: 'Last 30 days', prevName: 'Previous 30 days' }
+  return { head: 'Selected period', vs: 'vs the period before', prev: 'Period before', cur: 'This period', prevName: 'Period before' }
 }
 
 /** True when every one of these figures is 0 (or missing) in the window so far: a quiet block. */
