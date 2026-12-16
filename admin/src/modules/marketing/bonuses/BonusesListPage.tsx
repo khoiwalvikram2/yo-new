@@ -1,9 +1,12 @@
 import { useQuery, useMutation, useLazyQuery } from '@apollo/client'
-import { useState, useMemo } from 'react'
+import { useCallback, useState, useMemo } from 'react'
 import { gql } from '@apollo/client'
 import { Link, useSearchParams } from 'react-router-dom'
-import { IconPlus } from '@tabler/icons-react'
+import { IconDownload, IconPlus } from '@tabler/icons-react'
 import { useSearchParamUpdates } from '@/shared/hooks/useSearchParamUpdates'
+import { useTableExport } from '@/shared/hooks/useTableExport'
+import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useFormatDate } from '@/shared/core/useFormatDate'
 import { StatsCards } from './components/StatsCards'
 import { FiltersBar } from './components/FiltersBar'
 import { BonusesTable } from './components/BonusesTable'
@@ -14,12 +17,15 @@ import { buttonClassName } from '@/ui/components/buttonClassName'
 import { Dialog } from '@/ui/components/Dialog'
 import { strokeFor } from '@/ui/components/icons'
 import { LoadingState } from '@/ui/components/LoadingState'
+import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
 import { toast } from '@/ui/components/toast'
+import { countLine } from '../marketingFormat'
 import {
+  bonusExportColumns,
   bonusPageSlice,
   buildBonusCampaignsVariables,
   distributeBlocked,
@@ -220,6 +226,25 @@ function BonusesListPageContent() {
     [campaigns, currentPage, pageSize],
   )
 
+  const { formatAmount } = useCurrency()
+  const { formatDateTime } = useFormatDate()
+  const formatDateDisplay = useCallback(
+    (date?: string | null) => (date ? formatDateTime(date, 'dd MMM yyyy HH:mm') : '—'),
+    [formatDateTime],
+  )
+  const exportColumns = useMemo(
+    () => bonusExportColumns(formatAmount, formatDateDisplay),
+    [formatAmount, formatDateDisplay],
+  )
+  // Every campaign the filters match, not only the page shown (B007).
+  const { exporting, handleExport } = useTableExport({
+    data: campaigns,
+    columns: exportColumns,
+    filename: 'Bonus-Campaigns',
+    sheetName: 'Campaigns',
+    title: `Bonus Campaigns — ${campaigns.length} campaign(s)`,
+  })
+
   // Each handler returns the mutation, so its confirmation stays busy until the server answers.
   // deleteBonusCampaign ends the campaign (status ended); it does not remove it.
   const handleEnd = (id: string) => deleteCampaign({ variables: { id } })
@@ -294,9 +319,17 @@ function BonusesListPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Bonus Campaigns"
-        sub="Manage bonus campaigns and rewards"
+        sub={countLine(pageEyebrow, loading && !data ? undefined : campaigns.length, 'campaign', 'campaigns')}
+        menu={(
+          <MenuItem
+            icon={<IconDownload size={15} stroke={strokeFor(15)} />}
+            disabled={!campaigns.length || loading}
+            onSelect={() => void handleExport()}
+          >
+            {exporting ? 'Exporting…' : 'Export Excel'}
+          </MenuItem>
+        )}
         actions={(
           <Link to="/bonuses/new" className={createLinkClass}>
             <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
@@ -308,22 +341,23 @@ function BonusesListPageContent() {
       <div className={styles.content}>
         <StatsCards campaigns={campaigns} loading={loading} />
 
-        <FiltersBar
-          search={search}
-          status={status}
-          domain={domain}
-          type={type}
-          onSearchChange={setSearch}
-          onStatusChange={setStatus}
-          onDomainChange={setDomain}
-          onTypeChange={setType}
-          onClearAll={handleClearAll}
-        />
-
         <BonusesTable
           campaigns={paginated.rows}
-          exportRows={campaigns}
           loading={loading || deleting || updatingStatus}
+          status={status}
+          head={(
+            <FiltersBar
+              search={search}
+              status={status}
+              domain={domain}
+              type={type}
+              onSearchChange={setSearch}
+              onStatusChange={setStatus}
+              onDomainChange={setDomain}
+              onTypeChange={setType}
+              onClearAll={handleClearAll}
+            />
+          )}
           onEnd={handleEnd}
           onActivate={handleActivate}
           onDeactivate={handleDeactivate}

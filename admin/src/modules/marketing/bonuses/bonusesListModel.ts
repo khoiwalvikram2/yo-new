@@ -63,6 +63,8 @@ export interface FilterOption {
 
 /* The legacy option lists in their legacy order. The native select's empty choice replaces antd's
    placeholder-plus-clear (`Status`, `Domain`, `Type`). */
+const ALL_STATUSES_TAB = 'all'
+
 export const STATUS_FILTER_OPTIONS: readonly FilterOption[] = [
   { value: '', label: 'All statuses' },
   { label: 'Draft', value: 'draft' },
@@ -70,6 +72,20 @@ export const STATUS_FILTER_OPTIONS: readonly FilterOption[] = [
   { label: 'Paused', value: 'paused' },
   { label: 'Ended', value: 'ended' },
 ]
+
+/** The status filter as the card's segmented tabs: the same choices, All for none. */
+export const BONUS_STATUS_TABS = STATUS_FILTER_OPTIONS.map((option) => ({
+  value: option.value || ALL_STATUSES_TAB,
+  label: option.value ? option.label : 'All',
+}))
+
+export function statusTab(status: string): string {
+  return status || ALL_STATUSES_TAB
+}
+
+export function statusFromTab(tab: string): string {
+  return tab === ALL_STATUSES_TAB ? '' : tab
+}
 
 export const DOMAIN_FILTER_OPTIONS: readonly FilterOption[] = [
   { value: '', label: 'All domains' },
@@ -205,8 +221,9 @@ export function formatDistributionType(type?: string | null): string {
 }
 
 /** The domain under the campaign name: `All` for a global campaign, otherwise upper case. */
+/** The domain in sentence case (the page grammar; it was in capitals). */
 export function bonusDomainLabel(domain: string): string {
-  return domain === 'global' ? 'All' : domain.toUpperCase()
+  return domain === 'global' ? 'All' : domain.charAt(0).toUpperCase() + domain.slice(1).toLowerCase()
 }
 
 type FormatAmount = (amount: number, currency?: string) => string
