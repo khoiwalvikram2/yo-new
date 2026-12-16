@@ -48,7 +48,7 @@ export default function GGRChart({ agentId, periodFrom, periodTo, height = 300 }
     skip: !agentId,
   })
 
-  if (loading && !data) return <Card title="GGR Trends Over Time"><LoadingState label="Loading chart" height={height} /></Card>
+  if (loading && !data) return <Card title="GGR trends over time"><LoadingState label="Loading chart" height={height} /></Card>
   if (error) return <Card><Notice tone="error" title="Chart unavailable">{error.message}</Notice></Card>
   if (!data?.reporting?.ggrTrends?.length) return <Card><EmptyState title="No GGR data available for this period" /></Card>
 
@@ -63,7 +63,7 @@ export default function GGRChart({ agentId, periodFrom, periodTo, height = 300 }
   }))
 
   return (
-    <Card title="GGR Trends Over Time">
+    <Card title="GGR trends over time">
       <div className={styles.chart}><ResponsiveContainer width="100%" height={height}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />

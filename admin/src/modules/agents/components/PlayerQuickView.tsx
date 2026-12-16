@@ -65,7 +65,7 @@ export default function PlayerQuickView({ agentId }: PlayerQuickViewProps) {
       <Stat label="Top Players" value={topPlayers.length} note="Last 7 Days" icon={<IconUser size={20} />} hue="grn" />
       <Stat label="Total GGR (Top 5)" value={formatAmount(convertFromWhitelabelCurrency(totalGGR ?? 0))} note={`${totalGGR ? (totalGGR / 1000).toFixed(1) + 'K' : '0'} · INR`} icon={<IconCoin size={20} />} hue="vio" />
     </div>
-    <Card title="Top Players" body="table"><DataTable columns={columns} rows={topPlayers} rowKey={p => p.playerId} label="Top players" pagination={false} width="wide" state={topPlayersLoading ? 'loading' : error ? 'error' : 'ready'} error={error?.message} /></Card>
+    <Card title="Top players" body="table"><DataTable columns={columns} rows={topPlayers} rowKey={p => p.playerId} label="Top players" pagination={false} width="wide" state={topPlayersLoading ? 'loading' : error ? 'error' : 'ready'} error={error?.message} /></Card>
   </div>
 }
 
