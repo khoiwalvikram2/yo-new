@@ -246,7 +246,7 @@ function OverviewPageContent() {
       aria-labelledby={tabButtonId('players')}
     >
       <PlayersTab />
-      <Card title="Top Players by Balance" body="table">
+      <Card title="Top players by balance" body="table">
         <Suspense fallback={<ChartFallback />}>
           <TopPlayersTable />
         </Suspense>
@@ -264,7 +264,7 @@ function OverviewPageContent() {
       <FinancialTab kpis={kpis} />
       {/* Shared Table/DataTable own the horizontal gutter and overflow cue; Card's table body
           supplies only the closing inset, so no nested card or duplicate padding is introduced. */}
-      <Card title="Financial Summary" body="table">
+      <Card title="Financial summary" body="table">
         <Suspense fallback={<ChartFallback />}>
           <FinancialSummaryTable />
         </Suspense>
@@ -365,7 +365,7 @@ function OverviewPageContent() {
         <Notice
           tone="error"
           icon={<IconAlertCircle size={18} stroke={1.75} />}
-          title="Failed to Load"
+          title="Failed to load"
           className={styles.noticeBlock}
           live="polite"
         >

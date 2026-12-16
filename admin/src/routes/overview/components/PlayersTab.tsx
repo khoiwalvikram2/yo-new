@@ -102,7 +102,7 @@ export function PlayersTab() {
   return (
     <div className={styles.tab}>
       <div className={`${styles.pair} ${styles.wideFirst}`}>
-        <Card title="Player Funnel" sub="Now · from sign-up to betting today" accent="violet">
+        <Card title="Player funnel" sub="Now · from sign-up to betting today" accent="violet">
           <div className={styles.padded}>
             <Funnel format={count} steps={[
               { label: 'Registered', value: d.funnel.registered, note: 'Every player account', accent: 'blue', drill: { kind: 'players' } },
@@ -113,7 +113,7 @@ export function PlayersTab() {
             ]} />
           </div>
         </Card>
-        <Card title="Player Mix" sub="Now · every player account">
+        <Card title="Player mix" sub="Now · every player account">
           <div className={`${styles.stack} ${styles.padded}`}>
             <SplitBar title="By status" format={count} segments={d.byStatus.map((row) => ({
               label: STATUS[row.key]?.label ?? row.key, value: row.players, accent: STATUS[row.key]?.accent ?? 'cyan',
@@ -129,16 +129,16 @@ export function PlayersTab() {
         </Card>
       </div>
 
-      <FigureSection title="This Period vs the One Before" sub={`${period} against the same length just before it`} icon={IconArrowsDiff} accent="blue" pending={pending} figures={[
-        { label: 'New Players', value: count(c.newPlayers), ...change(c.newPlayers, p.newPlayers, count), drill: { kind: 'players', arg: 'registered:period' } },
-        { label: 'Active Bettors', value: count(c.bettors), ...change(c.bettors, p.bettors, count), drill: { kind: 'bettors' } },
-        { label: 'Bets Placed', value: count(c.bets), ...change(c.bets, p.bets, count), drill: { kind: 'bets' } },
+      <FigureSection title="This period vs the one before" sub={`${period} against the same length just before it`} icon={IconArrowsDiff} accent="blue" pending={pending} figures={[
+        { label: 'New players', value: count(c.newPlayers), ...change(c.newPlayers, p.newPlayers, count), drill: { kind: 'players', arg: 'registered:period' } },
+        { label: 'Active bettors', value: count(c.bettors), ...change(c.bettors, p.bettors, count), drill: { kind: 'bettors' } },
+        { label: 'Bets placed', value: count(c.bets), ...change(c.bets, p.bets, count), drill: { kind: 'bets' } },
         { label: 'Staked', value: money(c.turnover), ...change(c.turnover, p.turnover, money), drill: { kind: 'bettors' } },
         { label: 'Depositors', value: count(c.depositors), ...change(c.depositors, p.depositors, count), drill: { kind: 'depositors', arg: 'period' } },
         { label: 'Deposited', value: money(c.depositAmount), ...change(c.depositAmount, p.depositAmount, money), drill: { kind: 'depositors', arg: 'period' } },
       ]} />
 
-      <Card title="Sign-ups & First Deposits" sub={`Per IST day · ${plural(totalFirst, 'first deposit')} worth ${money(totalFirstAmount)}`} accent="green">
+      <Card title="Sign-ups & first deposits" sub={`Per IST day · ${plural(totalFirst, 'first deposit')} worth ${money(totalFirstAmount)}`} accent="green">
         <ColumnChart
           label="Daily registrations and first deposits"
           categories={d.daily.map((day) => dayjs(day.day).format('D MMM'))}
@@ -156,7 +156,7 @@ export function PlayersTab() {
 
       <div className={styles.pair}>
         {products.length > 0 ? (
-        <Card title="Where Players Play" sub={`${period} · staked includes open bets`} body="flush">
+        <Card title="Where players play" sub={`${period} · staked includes open bets`} body="flush">
           <div className={styles.list}>
             <div className={styles.padded}>
               <SplitBar title="Staked by product" format={money} segments={products.map((row) => ({
@@ -184,15 +184,15 @@ export function PlayersTab() {
           </ul>
         </Card>
         ) : null}
-        <FigureSection title="How Players Bet & Deposit" sub={period} icon={IconChartDots} accent="cyan" pending={pending} figures={[
-          { label: 'Bets per Active Player', value: per(c.bets, c.bettors).toFixed(1), note: `${plural(c.bets, 'bet')} by ${plural(c.bettors, 'player')}` },
-          { label: 'Average Stake', value: money(per(c.turnover, c.bets)), note: 'Per bet placed' },
-          { label: 'Average Deposit', value: money(per(c.depositAmount, c.deposits)), note: `Over ${plural(c.deposits, 'approved deposit')}` },
-          { label: 'Deposits per Depositor', value: per(c.deposits, c.depositors).toFixed(1), note: `${plural(c.depositors, 'depositor')}` },
+        <FigureSection title="How players bet & deposit" sub={period} icon={IconChartDots} accent="cyan" pending={pending} figures={[
+          { label: 'Bets per active player', value: per(c.bets, c.bettors).toFixed(1), note: `${plural(c.bets, 'bet')} by ${plural(c.bettors, 'player')}` },
+          { label: 'Average stake', value: money(per(c.turnover, c.bets)), note: 'Per bet placed' },
+          { label: 'Average deposit', value: money(per(c.depositAmount, c.deposits)), note: `Over ${plural(c.deposits, 'approved deposit')}` },
+          { label: 'Deposits per depositor', value: per(c.deposits, c.depositors).toFixed(1), note: `${plural(c.depositors, 'depositor')}` },
         ]} />
       </div>
 
-      <Card title="Top Players" sub={`${period} · by stake and by deposits`} body="flush">
+      <Card title="Top players" sub={`${period} · by stake and by deposits`} body="flush">
         <div className={styles.cols}>
           <div>
             <h3 className={styles.colLabel}>Biggest stakers</h3>

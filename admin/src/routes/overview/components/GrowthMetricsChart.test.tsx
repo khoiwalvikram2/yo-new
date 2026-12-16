@@ -1,5 +1,5 @@
 /**
- * The Growth Metrics card is the one /overview chart whose three figures sat outside its plot helper, so its
+ * The Growth metrics card is the one /overview chart whose three figures sat outside its plot helper, so its
  * expand dialog showed the bars alone and the figures only one at a time in the tooltip, on hover. Every other
  * chart dialog shows what its card shows. This mounts the card, opens the dialog and checks that the dialog
  * carries the same three rows as the card (name, signed value, up or down arrow) above a 490px plot, 10px under
@@ -14,10 +14,10 @@ import { GrowthMetricsChart } from './GrowthMetricsChart'
 const KPIS = { revenueGrowth: 12.34, playerGrowth: -3.1, depositGrowth: 0 }
 
 const EXPECTED = [
-  ['Revenue Growth', '+12.34%', 'up'],
-  ['Player Growth', '-3.10%', 'down'],
+  ['Revenue growth', '+12.34%', 'up'],
+  ['Player growth', '-3.10%', 'down'],
   // zero is not a fall, so it takes the up arrow and the plus sign, as the bar colour does
-  ['Deposit Growth', '+0.00%', 'up'],
+  ['Deposit growth', '+0.00%', 'up'],
 ]
 
 /** Each row as [name, value, arrow], read from the label, the value and the tile's tabler glyph. */
@@ -39,19 +39,19 @@ function readRows(root: HTMLElement): string[][] {
 describe('GrowthMetricsChart', () => {
   test('the card shows the three figures above its plot', () => {
     render(<GrowthMetricsChart kpis={KPIS} />)
-    const card = screen.getByRole('region', { name: 'Growth Metrics' })
+    const card = screen.getByRole('region', { name: 'Growth metrics' })
     assert.deepStrictEqual(readRows(card), EXPECTED)
     assert.equal(screen.queryByRole('dialog'), null)
   })
 
   test('the expand dialog repeats the figures, contains focus and restores its opener on close', async () => {
     render(<GrowthMetricsChart kpis={KPIS} />)
-    const card = screen.getByRole('region', { name: 'Growth Metrics' })
-    const opener = screen.getByRole('button', { name: 'Expand Growth Metrics' })
+    const card = screen.getByRole('region', { name: 'Growth metrics' })
+    const opener = screen.getByRole('button', { name: 'Expand growth metrics' })
     opener.focus()
     fireEvent.click(opener)
 
-    const dialog = await screen.findByRole('dialog', { name: 'Growth Metrics' })
+    const dialog = await screen.findByRole('dialog', { name: 'Growth metrics' })
     // the dialog portals to document.body, so none of its rows are the card's own
     assert.equal(card.contains(dialog), false)
     assert.deepStrictEqual(readRows(dialog), readRows(card))
@@ -60,7 +60,7 @@ describe('GrowthMetricsChart', () => {
     assert.equal(plots.length, 1)
     assert.equal(plots[0].style.height, '490px')
     // rows first, then the plot, as on the card
-    const firstRow = within(dialog).getByText('Revenue Growth')
+    const firstRow = within(dialog).getByText('Revenue growth')
     assert.ok(firstRow.compareDocumentPosition(plots[0]) & Node.DOCUMENT_POSITION_FOLLOWING)
 
     // Nothing in the rows takes focus, so the kit header close control is the first stop.
@@ -76,10 +76,10 @@ describe('GrowthMetricsChart', () => {
 
   test('Escape dismisses the shared dialog and returns focus to the trigger', async () => {
     render(<GrowthMetricsChart kpis={KPIS} />)
-    const opener = screen.getByRole('button', { name: 'Expand Growth Metrics' })
+    const opener = screen.getByRole('button', { name: 'Expand growth metrics' })
     opener.focus()
     fireEvent.click(opener)
-    const dialog = await screen.findByRole('dialog', { name: 'Growth Metrics' })
+    const dialog = await screen.findByRole('dialog', { name: 'Growth metrics' })
 
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
@@ -88,8 +88,8 @@ describe('GrowthMetricsChart', () => {
 
   test('the scrim dismisses the shared dialog without leaking the body lock', async () => {
     render(<GrowthMetricsChart kpis={KPIS} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Growth Metrics' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Growth Metrics' })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand growth metrics' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Growth metrics' })
     assert.equal(document.body.style.overflow, 'hidden')
 
     fireEvent.pointerDown(dialog.parentElement as HTMLElement)

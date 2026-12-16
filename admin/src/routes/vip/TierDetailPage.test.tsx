@@ -94,6 +94,6 @@ describe('VIP tier detail', () => {
   test('guard, loading and missing-tier states remain accessible', () => {
     mocks.allowed = false; const a = page(); assert.ok(screen.getByText('Access denied')); assert.equal(mocks.membersQuery.mock.calls.length, 0); a.unmount()
     mocks.allowed = true; mocks.loading = true; const b = page(); assert.ok(screen.getByText('Loading VIP tier')); b.unmount()
-    mocks.loading = false; mocks.missing = true; page(); assert.ok(screen.getByText('VIP Tier not found'))
+    mocks.loading = false; mocks.missing = true; page(); assert.ok(screen.getByText('VIP tier not found'))
   })
 })

@@ -1,6 +1,6 @@
 /**
  * The overview charts' series declarations and legends (task 410). recharts 3.10 sorts its default legend by
- * name, which put GGR first on Revenue Trends and gave it Turnover's swatch; these pin the declared order and
+ * name, which put GGR first on Revenue trends and gave it Turnover's swatch; these pin the declared order and
  * the slot each entry carries, so a legend drawn from them cannot drift from its series.
  */
 import { describe, test } from 'vitest';
@@ -19,7 +19,7 @@ import {
 const sortedByName = (names: string[]) => [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
 describe('series declarations', () => {
-  test('Revenue Trends: Turnover, GGR, NGR on the indigo ramp in order (the mockup legend, M:1777-1780)', () => {
+  test('Revenue trends: Turnover, GGR, NGR on the indigo ramp in order (the mockup legend, M:1777-1780)', () => {
     assert.deepStrictEqual(REVENUE_SERIES, [
       { key: 'turnover', name: 'Turnover', slot: 's1' },
       { key: 'ggr', name: 'GGR', slot: 's2' },
@@ -27,7 +27,7 @@ describe('series declarations', () => {
     ]);
   });
 
-  test('Product Revenue: Sports, Casino, Matka on the indigo ramp in order, keyed by their data keys', () => {
+  test('Product revenue: Sports, Casino, Matka on the indigo ramp in order, keyed by their data keys', () => {
     assert.deepStrictEqual(PRODUCT_REVENUE_SERIES, [
       { key: 'Sports', name: 'Sports', slot: 's1' },
       { key: 'Casino', name: 'Casino', slot: 's2' },
@@ -35,8 +35,8 @@ describe('series declarations', () => {
     ]);
   });
 
-  test('Product Distribution: one Bet Count series on the first hue', () => {
-    assert.deepStrictEqual(PRODUCT_DISTRIBUTION_SERIES, [{ key: 'bets', name: 'Bet Count', slot: 'hInd' }]);
+  test('Product distribution: one Bet count series on the first hue', () => {
+    assert.deepStrictEqual(PRODUCT_DISTRIBUTION_SERIES, [{ key: 'bets', name: 'Bet count', slot: 'hInd' }]);
   });
 });
 
@@ -100,20 +100,20 @@ describe('categorySlot and categoryLegend', () => {
 
   test('lists the rows in data order, each on the slot of its own slice, with a custom label', () => {
     const rows = [
-      { name: 'New Players', value: 40 },
-      { name: 'Active Players', value: 1200 },
-      { name: 'First Time Depositors', value: 15 },
-      { name: 'Inactive Players', value: 300 },
+      { name: 'New players', value: 40 },
+      { name: 'Active players', value: 1200 },
+      { name: 'First time depositors', value: 15 },
+      { name: 'Inactive players', value: 300 },
     ];
     const legend = categoryLegend(rows, (row) => `${row.name}: ${row.value.toLocaleString('en-US')}`);
     assert.deepStrictEqual(legend, [
-      { key: 'New Players', label: 'New Players: 40', slot: 'hInd' },
-      { key: 'Active Players', label: 'Active Players: 1,200', slot: 'hRed' },
-      { key: 'First Time Depositors', label: 'First Time Depositors: 15', slot: 'hGrn' },
-      { key: 'Inactive Players', label: 'Inactive Players: 300', slot: 'hVio' },
+      { key: 'New players', label: 'New players: 40', slot: 'hInd' },
+      { key: 'Active players', label: 'Active players: 1,200', slot: 'hRed' },
+      { key: 'First time depositors', label: 'First time depositors: 15', slot: 'hGrn' },
+      { key: 'Inactive players', label: 'Inactive players: 300', slot: 'hVio' },
     ]);
-    // recharts would have listed Active Players first, on New Players' hue
-    assert.equal(sortedByName(rows.map((row) => row.name))[0], 'Active Players');
+    // recharts would have listed Active players first, on New players' hue
+    assert.equal(sortedByName(rows.map((row) => row.name))[0], 'Active players');
     legend.forEach((entry, index) => assert.equal(entry.slot, categorySlot(index)));
   });
 

@@ -1,7 +1,7 @@
 /**
  * The four /overview charts that carry a legend (task 410). recharts 3.10 sorts its default legend by name and
  * numbers legend-item-N after sorting, so the old position-based swatch CSS put Turnover's colour on GGR,
- * Sports' on Casino and New Players' hue on Active Players. Each chart now draws ChartLegend from its own
+ * Sports' on Casino and New players' hue on Active players. Each chart now draws ChartLegend from its own
  * series declaration. These mount each chart for real (recharts drawing SVG into jsdom at a fixed size, since
  * ResponsiveContainer measures 0 there) and check, against literal expectations, that the legend lists the
  * series in declared order and that every swatch wears the same slot as its area, bar segment or slice.
@@ -216,7 +216,7 @@ describe('RevenueChart legend', () => {
   test('the expanded dialog carries the same legend', async () => {
     serve({ data: TRENDS, loading: false });
     render(<RevenueChart expanded onCollapse={() => {}} />);
-    const dialog = await screen.findByRole('dialog', { name: 'Revenue Trends' });
+    const dialog = await screen.findByRole('dialog', { name: 'Revenue trends' });
     assert.deepStrictEqual(readLegends(dialog), [
       [
         ['Turnover', 'k1'],
@@ -267,7 +267,7 @@ describe('ProductRevenueTrendsChart legend', () => {
   test('the expanded dialog carries the same legend; loading renders none', async () => {
     serve({ data: TRENDS, loading: false });
     const { unmount } = render(<ProductRevenueTrendsChart expanded onCollapse={() => {}} />);
-    const dialog = await screen.findByRole('dialog', { name: 'Product Revenue' });
+    const dialog = await screen.findByRole('dialog', { name: 'Product revenue' });
     assert.deepStrictEqual(readLegends(dialog), [
       [
         ['Sports', 'k1'],
@@ -287,15 +287,15 @@ describe('ProductRevenueTrendsChart legend', () => {
 describe('PlayerSegmentationChart legend', () => {
   const KPI_PROPS = { ftdCount: 15, activePlayers: 1200, totalPlayers: 1500, newPlayers: 40 };
   const EXPECTED = [
-    ['New Players: 40', 'kInd'],
-    ['Active Players: 1,200', 'kRed'],
-    ['First Time Depositors: 15', 'kGrn'],
-    ['Inactive Players: 300', 'kVio'],
+    ['New players: 40', 'kInd'],
+    ['Active players: 1,200', 'kRed'],
+    ['First time depositors: 15', 'kGrn'],
+    ['Inactive players: 300', 'kVio'],
   ];
 
   test('lists the four segments in data order with their counts, each swatch on its own slice', () => {
     const { container } = render(<PlayerSegmentationChart kpis={KPI_PROPS} />);
-    const card = screen.getByRole('region', { name: 'Player Segmentation' });
+    const card = screen.getByRole('region', { name: 'Player segmentation' });
 
     const legends = readLegends(card);
     assert.deepStrictEqual(legends, [EXPECTED]);
@@ -311,22 +311,22 @@ describe('PlayerSegmentationChart legend', () => {
 
   test('the expand dialog carries the same legend', async () => {
     render(<PlayerSegmentationChart kpis={KPI_PROPS} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Player Segmentation' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Player Segmentation' });
+    fireEvent.click(screen.getByRole('button', { name: 'Expand player segmentation' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Player segmentation' });
     assert.deepStrictEqual(readLegends(dialog), [EXPECTED]);
-    assert.ok(within(dialog).getByText('Inactive Players: 300'));
+    assert.ok(within(dialog).getByText('Inactive players: 300'));
   });
 });
 
 describe('ProductDistributionChart legend', () => {
-  test('keeps its one Bet Count entry on the first bar hue; the bars keep one hue per product', () => {
+  test('keeps its one Bet count entry on the first bar hue; the bars keep one hue per product', () => {
     serve({ data: TRENDS, loading: false }, { data: KPIS, loading: false });
     const { container } = render(<ProductDistributionChart />);
 
     assert.deepStrictEqual(mocks.useQuery.mock.calls[0], [DASHBOARD_KPIS_QUERY, QUERY_OPTIONS]);
 
     const legends = readLegends(container);
-    assert.deepStrictEqual(legends, [[['Bet Count', 'kInd']]]);
+    assert.deepStrictEqual(legends, [[['Bet count', 'kInd']]]);
     assertNoDefaultLegend(container);
 
     // the series is one Bar whose Cells take a hue per product, in data order

@@ -42,7 +42,7 @@ function CreditAgentsChipsCard() {
     ? `Now · ${plural(downline.total, 'root agent')}`
     : 'Now · root agents and their downline'
   return (
-    <Card title="Credit Agents" sub={sub} body="table">
+    <Card title="Credit agents" sub={sub} body="table">
       {loading && !downline ? <LoadingState height={200} label="Loading credit agents" />
         : error && !downline ? <p className={styles.empty}>Credit agents could not be loaded: {error.message}</p>
         : rows.length === 0 ? <p className={styles.empty}>No root credit agents yet.</p> : (
@@ -143,11 +143,11 @@ export function AgentsTab() {
 
   return (
     <div className={styles.tab}>
-      <FigureSection title="Agent Network" sub="Now · new agents in the period" icon={IconHierarchy2} accent="violet" pending={pending} figures={[
-        { label: 'Total Agents', value: count(n.total), note: agentStatusNote(n), drill: { kind: 'agents', title: 'All agents' } },
-        { label: 'Top-Level Agents', value: count(n.topLevel), note: `${plural(n.levels, 'level')} deep` },
-        { label: 'New Agents', value: count(n.newAgents), note: period, accent: n.newAgents > 0 ? 'green' : undefined },
-        { label: 'Players Under Agents', value: count(n.playersUnderAgents), note: `${count(n.directPlayers)} direct players`, drill: { kind: 'players', arg: 'agent:any' } },
+      <FigureSection title="Agent network" sub="Now · new agents in the period" icon={IconHierarchy2} accent="violet" pending={pending} figures={[
+        { label: 'Total agents', value: count(n.total), note: agentStatusNote(n), drill: { kind: 'agents', title: 'All agents' } },
+        { label: 'Top-level agents', value: count(n.topLevel), note: `${plural(n.levels, 'level')} deep` },
+        { label: 'New agents', value: count(n.newAgents), note: period, accent: n.newAgents > 0 ? 'green' : undefined },
+        { label: 'Players under agents', value: count(n.playersUnderAgents), note: `${count(n.directPlayers)} direct players`, drill: { kind: 'players', arg: 'agent:any' } },
       ]}>
         <div className={styles.padded}>
           <div className={styles.list}>
@@ -162,14 +162,14 @@ export function AgentsTab() {
         </div>
       </FigureSection>
 
-      <FigureSection title="Commission & Settlement" sub={`${period} · balances now`} icon={IconReceipt2} accent="green" pending={pending} figures={[
-        { label: 'Commission Posted', value: money(d.commissionTotal), note: domains ? `${domains} · agent ledgers` : 'Nothing posted to agent ledgers in this period', accent: d.commissionTotal > 0 ? 'violet' : undefined },
-        { label: 'Settlements Posted', value: count(d.settlementsPosted), note: money(d.settlementsAmount) },
-        { label: 'Settlement Balance (+)', value: money(d.settlementOwed), note: 'Agents with a positive balance' },
-        { label: 'Settlement Balance (−)', value: money(Math.abs(d.settlementOwing)), note: `${plural(d.agentsWithBalance, 'agent')} carry a balance` },
+      <FigureSection title="Commission & settlement" sub={`${period} · balances now`} icon={IconReceipt2} accent="green" pending={pending} figures={[
+        { label: 'Commission posted', value: money(d.commissionTotal), note: domains ? `${domains} · agent ledgers` : 'Nothing posted to agent ledgers in this period', accent: d.commissionTotal > 0 ? 'violet' : undefined },
+        { label: 'Settlements posted', value: count(d.settlementsPosted), note: money(d.settlementsAmount) },
+        { label: 'Settlement balance (+)', value: money(d.settlementOwed), note: 'Agents with a positive balance' },
+        { label: 'Settlement balance (−)', value: money(Math.abs(d.settlementOwing)), note: `${plural(d.agentsWithBalance, 'agent')} carry a balance` },
       ]} />
 
-      <Card title="Agent Leaderboard" sub={`${period} · own players (direct and referred), most staked first`} body="table">
+      <Card title="Agent leaderboard" sub={`${period} · own players (direct and referred), most staked first`} body="table">
         {d.leaderboard.length === 0 ? <p className={styles.empty}>No agents yet.</p> : (
           <Table caption="Agents by their players' stakes" width="wide">
             <THead>

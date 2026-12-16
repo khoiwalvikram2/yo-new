@@ -1,6 +1,6 @@
 /**
- * The Overview's insight cards read one stubbed DashboardInsights reply: Top Risk Events lists the open
- * book by event with each row's share, and Big Bets & Winners links each player to their profile. (The
+ * The Overview's insight cards read one stubbed DashboardInsights reply: Top risk events lists the open
+ * book by event with each row's share, and Big bets & winners links each player to their profile. (The
  * Agents Near Credit Limit card went with the credit limits: the CREDIT scheme is on chips since 2026-11-02.)
  * The Players tab's retention and the Financial tab's casino providers and bonus analysis are checked against
  * their own stubs.
@@ -85,9 +85,9 @@ function figure(section: string, label: string): HTMLElement {
 }
 
 describe('Overview insight cards', () => {
-  test('Top Risk Events lists each open event with its share of the open book', async () => {
+  test('Top risk events lists each open event with its share of the open book', async () => {
     mount(<TopRiskEventsCard />)
-    const card = screen.getByRole('region', { name: 'Top Risk Events' })
+    const card = screen.getByRole('region', { name: 'Top risk events' })
     await within(card).findByText('India v Australia')
     assert.ok(within(card).getByText('Cricket · 12 bets · 5 players'))
     assert.ok(within(card).getByText('INR 6000'))
@@ -95,9 +95,9 @@ describe('Overview insight cards', () => {
     assert.ok(within(card).getByText('KALYAN'))
   })
 
-  test('Big Bets & Winners links each player to their profile', async () => {
+  test('Big bets & winners links each player to their profile', async () => {
     mount(<BigBetsCard />)
-    const card = screen.getByRole('region', { name: 'Big Bets & Winners' })
+    const card = screen.getByRole('region', { name: 'Big bets & winners' })
     const links = await within(card).findAllByRole('link', { name: 'rakesh001' })
     assert.equal(links.length, 2)
     assert.ok(links.every((link) => link.getAttribute('href') === '/players/profile/746'))
@@ -111,7 +111,7 @@ describe('Overview insight cards', () => {
     useAuthStore.setState({ roles: ['Super Admin'] }); useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
     try {
       const core = mount(<BigBetsCard />)
-      const card = screen.getByRole('region', { name: 'Big Bets & Winners' })
+      const card = screen.getByRole('region', { name: 'Big bets & winners' })
       assert.equal((await within(card).findAllByText('rakesh001')).length, 2)
       assert.equal(within(card).queryAllByRole('link').length, 0)
       assert.ok(within(card).getByText('+INR 100900'))
@@ -119,7 +119,7 @@ describe('Overview insight cards', () => {
       // With a whitelabel selected the profile opens in that site, so the names link again.
       useUIStore.setState({ directorMode: 'whitelabel', selectedWhitelabelId: 'grandwinn-com' })
       mount(<BigBetsCard />)
-      const links = await within(screen.getByRole('region', { name: 'Big Bets & Winners' })).findAllByRole('link', { name: 'rakesh001' })
+      const links = await within(screen.getByRole('region', { name: 'Big bets & winners' })).findAllByRole('link', { name: 'rakesh001' })
       assert.ok(links.length === 2 && links.every((link) => link.getAttribute('href') === '/players/profile/746'))
     } finally {
       useAuthStore.setState({ roles }); useUIStore.setState({ directorMode: ui.directorMode, selectedWhitelabelId: ui.selectedWhitelabelId })
@@ -135,10 +135,10 @@ describe('Overview insight cards', () => {
 
   test('Retention figures divide as labelled', async () => {
     mount(<RetentionSections />)
-    await screen.findByRole('region', { name: 'Active Players' })
-    await within(screen.getByRole('region', { name: 'Active Players' })).findByText('10')
-    assert.equal(figure('Active Players', 'Stickiness').textContent, '10.0%')
-    assert.equal(figure('Retention & Conversion', 'First-Deposit Conversion').textContent, '25.0%')
+    await screen.findByRole('region', { name: 'Active players' })
+    await within(screen.getByRole('region', { name: 'Active players' })).findByText('10')
+    assert.equal(figure('Active players', 'Stickiness').textContent, '10.0%')
+    assert.equal(figure('Retention & conversion', 'First-deposit conversion').textContent, '25.0%')
     assert.ok(screen.getByText("50.0% of last period's players came back"))
   })
 
@@ -148,9 +148,9 @@ describe('Overview insight cards', () => {
     assert.ok(within(table).getByText('Ezugi'))
     assert.ok(within(table).getByText('10.0%'))
     assert.ok(within(table).getByText('All providers'))
-    await within(screen.getByRole('region', { name: 'Bonus Analysis' })).findByText('INR 2000')
-    assert.equal(figure('Bonus Analysis', 'Bonus vs GGR').textContent, '20.0%')
-    assert.equal(figure('Bonus Analysis', 'Wagering Completed').textContent, '75.0%')
+    await within(screen.getByRole('region', { name: 'Bonus analysis' })).findByText('INR 2000')
+    assert.equal(figure('Bonus analysis', 'Bonus vs GGR').textContent, '20.0%')
+    assert.equal(figure('Bonus analysis', 'Wagering completed').textContent, '75.0%')
     assert.ok(screen.getByText('Daily first deposit'))
   })
 })

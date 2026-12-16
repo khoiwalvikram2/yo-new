@@ -174,7 +174,7 @@ export function FinancialSummaryTable() {
       },
       {
         key: 'netDeposits',
-        header: 'Net Deposits',
+        header: 'Net deposits',
         cell: (row) => (
           <span className={row.netDeposits >= 0 ? styles.positive : styles.negative}>
             {formatAmount(row.netDeposits)}

@@ -74,12 +74,12 @@ function VIPTiersPageContent() {
   const { exporting, handleExport } = useTableExport({ data: tiers, columns: exportColumns,
     filename: 'VIP-Tiers', sheetName: 'VIP Tiers', title: `VIP Tiers — ${tiers.length} tier(s)` })
   const columns: DataTableColumn<VIPTier>[] = [
-    { key: 'tier', header: 'Tier Details', cell: (tier) => <div className={styles.identity}>
+    { key: 'tier', header: 'Tier details', cell: (tier) => <div className={styles.identity}>
       <span className={styles.swatch} style={{ backgroundColor: tier.color }} aria-hidden="true" />
       <div><div className={styles.name}><Link to={`/vip/tiers/${tier.id}`} className={styles.nameLink}>{tier.name}</Link></div>
         <div className={styles.secondary}>{plural(tier.benefits.length, 'benefit', 'benefits')} · {plural(tier.perks.length, 'perk', 'perks')}</div></div></div> },
     { key: 'level', header: 'Level', cell: (tier) => <Badge label={<>Level {tier.level}</>} /> },
-    { key: 'deposit', header: 'Min Monthly Deposit', align: 'right',
+    { key: 'deposit', header: 'Min monthly deposit', align: 'right',
       cell: (tier) => formatAmount(convertFromWhitelabelCurrency(tier.minMonthlyDeposit), getWhitelabelBaseCurrencyCode()) },
     { key: 'members', header: 'Members', align: 'right', cell: (tier) => {
       const distribution = stats?.tierDistribution.find((item) => item.tierId === tier.id)
@@ -105,8 +105,8 @@ function VIPTiersPageContent() {
   }
   const issues: { code: string; message: string }[] = validateData?.vipTierValidate || []
   return <Page maxWidth="wide">
-    <PageHeader title="VIP Tiers Management" sub={tiersLine(eyebrow, active, tiers.length, Boolean(tiersData))}
-      actions={<Link to="/vip/tiers/create" className={buttonClassName({ variant: 'primary' })}>Add Tier</Link>}
+    <PageHeader title="VIP tiers management" sub={tiersLine(eyebrow, active, tiers.length, Boolean(tiersData))}
+      actions={<Link to="/vip/tiers/create" className={buttonClassName({ variant: 'primary' })}>Add tier</Link>}
       menu={<MenuItem disabled={!tiers.length || loading || exporting} onSelect={() => { void handleExport() }}>Export Excel</MenuItem>} />
     <div className={styles.workspace}>
       <StatStrip label="VIP summary">
@@ -117,7 +117,7 @@ function VIPTiersPageContent() {
       </StatStrip>
       {error && tiers.length ? <Notice tone="error">{error.message}</Notice> : null}
       <Card body="table">
-        <DataTable columns={columns} rows={tiers} rowKey={(tier) => tier.id} label="VIP Tiers"
+        <DataTable columns={columns} rows={tiers} rowKey={(tier) => tier.id} label="VIP tiers"
           state={loading ? 'loading' : error && !tiers.length ? 'error' : 'ready'} error={error?.message}
           onRetry={() => void refetch()} empty={<EmptyState title="No VIP tiers configured" />} pagination={false} width="wide"
           rowActions={rowActions} />

@@ -128,9 +128,9 @@ describe('TopPlayersTable', () => {
       .map((th) => th.textContent ?? '');
     assert.ok(headers.includes('Balance'), headers.join(','));
     assert.ok(!headers.includes('Bonus'), headers.join(','));
-    assert.ok(!headers.includes('Referral Bonus'), headers.join(','));
+    assert.ok(!headers.includes('Referral bonus'), headers.join(','));
     const exported = (mocks.exportConfig?.columns as Array<{ header: string }>).map((column) => column.header);
-    assert.ok(!exported.includes('Bonus') && !exported.includes('Referral Bonus'), exported.join(','));
+    assert.ok(!exported.includes('Bonus') && !exported.includes('Referral bonus'), exported.join(','));
   });
 
   test('keeps the Users document options, conversions, fallbacks, statuses and export contract', () => {

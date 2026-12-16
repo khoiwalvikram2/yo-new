@@ -76,7 +76,7 @@ describe('VIP tiers overview', () => {
     assert.deepEqual(mocks.near.mock.calls[0], [0.2, 8])
     const links = screen.getAllByRole('link').filter((link) => link.textContent === 'Edit')
     assert.deepEqual(links.map((link) => link.getAttribute('href')), ['/vip/tiers/silver/edit', '/vip/tiers/gold/edit'])
-    assert.equal(screen.getByRole('link', { name: 'Add Tier' }).getAttribute('href'), '/vip/tiers/create')
+    assert.equal(screen.getByRole('link', { name: 'Add tier' }).getAttribute('href'), '/vip/tiers/create')
     assert.ok(screen.getByText('INR 200')); assert.ok(screen.getByText('41.7%'))
     assert.ok(screen.getByText('All good. No validation issues.'))
   })
@@ -90,7 +90,7 @@ describe('VIP tiers overview', () => {
     assert.equal(strip.querySelectorAll('svg').length, 0, 'no icons in the strip')
     assert.equal(heads.at(-1)?.sub, 'VIP · 1 of 2 tiers active')
     assert.ok(heads.at(-1)?.menu, 'Export Excel waits in the toolbar menu')
-    assert.ok(screen.queryByRole('heading', { name: 'VIP Tiers List' }) === null)
+    assert.ok(screen.queryByRole('heading', { name: 'VIP tiers List' }) === null)
     // the tier cell: its name over its benefit and perk counts on one line
     assert.equal(screen.getAllByText('1 benefit · 0 perks').length, 2)
   })

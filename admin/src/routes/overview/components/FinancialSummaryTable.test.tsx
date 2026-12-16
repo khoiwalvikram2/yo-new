@@ -83,7 +83,7 @@ const SORT_CASES: ReadonlyArray<{
   { header: 'Date', clicks: 2, value: (point) => new Date(point.date).getTime() },
   { header: 'Deposits', clicks: 1, value: (point) => point.deposits },
   { header: 'Withdrawals', clicks: 1, value: (point) => point.withdrawals },
-  { header: 'Net Deposits', clicks: 1, value: (point) => point.netDeposits },
+  { header: 'Net deposits', clicks: 1, value: (point) => point.netDeposits },
   { header: 'GGR', clicks: 1, value: (point) => point.ggr },
   { header: 'NGR', clicks: 1, value: (point) => point.ngr },
 ];
