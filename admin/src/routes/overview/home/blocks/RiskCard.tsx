@@ -34,7 +34,7 @@ export function RiskCard() {
       <div className={s.figs}>
         <Fig label="Open liability" value={money(insights.openExposure)} open="risk:all" sub={split ? <span className={s.ss}>{split}</span> : undefined} />
       </div>
-      <div className={s.viz}>
+      <div className={`${s.viz} ${s.vizTop}`}>
         <div className={s.vcap}>Biggest events at risk</div>
         {events.length ? (
           <BarList

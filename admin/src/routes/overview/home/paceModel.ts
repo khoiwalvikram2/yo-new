@@ -128,3 +128,10 @@ export function periodWords(preset: DateRangePreset, running: boolean, by: strin
 
 /** True when every one of these figures is 0 (or missing) in the window so far: a quiet block. */
 export const quiet = (totals: PacePoint | undefined, keys: readonly PaceKey[]) => !!totals && keys.every((k) => !val(totals[k]))
+
+/** The products worth a row: those that took bets in this window or the one before (a product that is on but has no
+ *  markets, like Matka with none set up, is only noise). */
+export const activeProducts = (pace: Pick<Pace, 'current' | 'previous'>): PaceProduct[] => {
+  const before = new Set(pace.previous.products.filter((p) => p.bets > 0).map((p) => p.product))
+  return pace.current.products.filter((p) => p.bets > 0 || before.has(p.product))
+}

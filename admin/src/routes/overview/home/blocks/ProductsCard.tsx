@@ -3,7 +3,7 @@ import { BarList } from '@/ui/charts/BarList'
 import { LineChart } from '@/ui/charts/LineChart'
 import { ROUTES } from '@/shared/core/constants'
 import { yTicks } from '../homeModel'
-import { hold, quiet, sameTimeChange, val, type PaceKey } from '../paceModel'
+import { activeProducts, hold, quiet, sameTimeChange, val, type PaceKey } from '../paceModel'
 import { useOverview } from '../overviewContext'
 import { useOpenDetail } from '../detail/DetailContext'
 import type { DetailKey } from '../detail/detailKeys'
@@ -22,7 +22,7 @@ export function ProductsCard() {
   const slots = useSlots(pace)
   const link = <CardLink to={ROUTES.REPORTING_PNL}>Reports</CardLink>
   if (!pace || !slots) return <BlockCard title="Products" busy={loading} link={link}>{loading ? null : <Failed />}</BlockCard>
-  const rows = pace.current.products
+  const rows = activeProducts(pace)
   const hushed = running && quiet(pace.current.totals, ['turnover', 'ggr', 'bets'])
   if (hushed || rows.length === 0) {
     const before = pace.previous.products.filter((p) => val(p.ggr) !== null)
@@ -73,9 +73,11 @@ export function ProductsCard() {
   }
 
   const total = rows.reduce((a, r) => a + (val(r.ggr) ?? 0), 0)
+  // A share of GGR only reads right when no product lost money.
+  const shares = total > 0 && rows.every((r) => (val(r.ggr) ?? 0) >= 0)
   const line = (r: (typeof rows)[number]) =>
     pace.money
-      ? [total ? `${Math.round(((val(r.ggr) ?? 0) / total) * 100)}% of GGR` : null, `Turnover ${money(val(r.turnover) ?? 0)}`, `Hold ${pct(hold(r.ggr, r.turnover))}`, `${count(r.players)} players`].filter(Boolean).join(' · ')
+      ? [shares ? `${Math.round(((val(r.ggr) ?? 0) / total) * 100)}% of GGR` : null, `Turnover ${money(val(r.turnover) ?? 0)}`, `Hold ${pct(hold(r.ggr, r.turnover))}`, `${count(r.players)} players`].filter(Boolean).join(' · ')
       : `${count(r.bets)} bets`
   return (
     <BlockCard title="Products" link={link}>

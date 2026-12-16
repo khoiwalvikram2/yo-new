@@ -66,7 +66,7 @@ export function FlowBars({ label, categories, up, down, names = ['Deposits', 'Wi
         {sel !== null ? <span className={styles.cross} style={{ left: x }} aria-hidden="true" /> : null}
       </div>
       <div className={styles.axisX} aria-hidden="true">
-        {categories.map((c, i) => (i % step === 0 || i === n - 1 ? <span key={i} style={{ left: `${((i + 0.5) / n) * 100}%` }}>{c}</span> : null))}
+        {categories.map((c, i) => (i % step === 0 || (i === n - 1 && (n - 1) % step >= step * 0.75) ? <span key={i} style={{ left: `${((i + 0.5) / n) * 100}%` }}>{c}</span> : null))}
       </div>
       {n > 0 && has(shown) ? (
         <ChartTip x={x} y={HEIGHT / 2} side={x + 16 + TIP_W > width ? 'left' : 'right'} say={byKey ? told(shown) : undefined}>

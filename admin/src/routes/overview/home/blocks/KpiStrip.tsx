@@ -6,7 +6,7 @@ import type { DetailKey } from '../detail/detailKeys'
 import { Delta, Fig, PrevLine, type Kind } from './parts'
 import s from './blocks.module.css'
 
-/** Bonus cost: the GGR of bonus-wallet bets, which NGR leaves out (GGR − NGR). */
+/** Bonus GGR: the GGR of bonus-wallet bets, which NGR leaves out (GGR − NGR). */
 const bonus = (p: PacePoint) => {
   const g = val(p.ggr)
   const n = val(p.ngr)
@@ -33,7 +33,7 @@ export function KpiStrip() {
     { label: 'Turnover', open: 'metric:turnover', now: val(cur.turnover), then: val(same.turnover), kind: 'money' },
     { label: 'Hold', open: 'metric:hold', now: hold(cur.ggr, cur.turnover), then: hold(same.ggr, same.turnover), kind: 'pts' },
   ]
-  if (bonusesOn) items.push({ label: 'Bonus cost', open: 'metric:bonus', now: bonus(cur), then: bonus(same), kind: 'money' })
+  if (bonusesOn) items.push({ label: 'Bonus GGR', open: 'metric:bonus', now: bonus(cur), then: bonus(same), kind: 'money' })
   const show = (v: number | null, kind: Kind) => (v === null ? '—' : kind === 'pts' ? `${v.toFixed(1)}%` : money(v))
   const change = (now: number | null, then: number | null, kind: Kind): Change | null =>
     kind === 'pts' ? (now === null || then === null ? null : { money: now - then, pct: null }) : sameTimeChange(now, then)

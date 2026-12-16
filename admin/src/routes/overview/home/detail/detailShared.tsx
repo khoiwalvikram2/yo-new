@@ -10,6 +10,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Skeleton } from '@/ui/components/Skeleton'
 import { yTicks } from '../homeModel'
 import { sameTimeChange, slotLabels, val } from '../paceModel'
+import { sparse } from '../blocks/parts'
 import { pct, type DetailCtx } from './detailModel'
 import styles from './detail.module.css'
 
@@ -120,8 +121,8 @@ export function SlotChart({ ctx, label, cur, prev, format, tick }: {
       <LineChart
         label={label}
         tone="compare"
-        categories={axis}
-        series={[{ name: ctx.words.prev, values: prev.slice(0, axis.length) }, { name: ctx.words.cur, values: cur.slice(0, axis.length) }]}
+        categories={sparse(axis)}
+        series={[{ name: ctx.words.prevName, values: prev.slice(0, axis.length) }, { name: ctx.words.cur, values: cur.slice(0, axis.length) }]}
         yTicks={yTicks([0, ...cur, ...prev], tick)}
         initial={nowIndex ?? axis.length - 1}
         nowIndex={nowIndex}
@@ -130,7 +131,7 @@ export function SlotChart({ ctx, label, cur, prev, format, tick }: {
       />
       <div className={styles.legend} aria-hidden="true">
         <span><i className={styles.swCur} />{ctx.words.cur}</span>
-        <span><i className={styles.swPrev} />{ctx.words.prev}</span>
+        <span><i className={styles.swPrev} />{ctx.words.prevName}</span>
       </div>
     </>
   )

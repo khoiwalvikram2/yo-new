@@ -22,7 +22,7 @@ export interface DetailCtx {
   bucket: Bucket
   preset: DateRangePreset
   /** The period's words: "Today", "Yesterday by 18:34", "vs yesterday by 18:34". */
-  words: { cur: string; prev: string; vs: string }
+  words: { cur: string; prev: string; vs: string; prevName: string }
   /** The viewer may see money (the API's money gate). */
   money: boolean
   /** "All whitelabels": players of every whitelabel, whose profiles cannot be opened from here. */

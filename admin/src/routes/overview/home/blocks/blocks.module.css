@@ -89,6 +89,9 @@
 .cbody > .viz,
 .cbody > .empty { margin-top: auto; }
 
+/* a list, not a chart: it stays with its figure instead of sinking to the card's foot */
+.cbody > .vizTop { margin-top: 0; }
+
 /* a card alone in its row: the figures on the left, the picture on the right */
 @container card (min-width: 760px) {
   .split {

@@ -148,10 +148,14 @@ describe('LineChart, comparing a running period', () => {
     assert.ok(Number(end) < 300, 'well short of the right edge')
   })
 
-  test('the tooltip reads the current figure first', () => {
-    render(compare())
-    const tip = screen.getByText('04:00').closest('[aria-hidden="true"]')!
-    assert.match(tip.textContent ?? '', /Today\s*₹170.*Yesterday\s*₹140/)
+  test('the tooltip waits for the pointer or the arrow keys, then reads the current figure first', () => {
+    const { container } = render(compare())
+    assert.ok(!screen.queryByText('Today', { selector: 'span' }), 'no pinned tip over the comparison line')
+    const plot = container.querySelector('[tabindex="0"]') as HTMLElement
+    fireEvent.keyDown(plot, { key: 'ArrowLeft' })
+    fireEvent.keyDown(plot, { key: 'ArrowRight' })
+    const tip = screen.getByText('Today', { selector: 'span' }).closest('[aria-hidden="true"]')!
+    assert.match(tip.textContent ?? '', /04:00.*Today\s*₹170.*Yesterday\s*₹140/)
   })
 
   test('a quiet period draws only the comparison, with its note', () => {

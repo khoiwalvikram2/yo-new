@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'
-import { bucketFor, cumulative, hold, periodWords, quiet, sameTimeChange, slotLabels, type PacePoint } from './paceModel'
+import { activeProducts, bucketFor, cumulative, hold, periodWords, quiet, sameTimeChange, slotLabels, type PacePoint } from './paceModel'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -58,5 +58,14 @@ describe('paceModel', () => {
     assert.equal(quiet(point({}), ['turnover', 'ggr']), true)
     assert.equal(quiet(point({ ggr: 5 }), ['turnover', 'ggr']), false)
     assert.equal(quiet(undefined, ['ggr']), false)
+  })
+
+  test('activeProducts keeps products with bets now or before and drops the idle ones', () => {
+    const row = (product: string, bets: number) => ({ product, turnover: 0, ggr: 0, bets, players: 0 })
+    const rows = activeProducts({
+      current: { from: '', to: '', points: [], totals: point({}), products: [row('sports', 3), row('casino', 0), row('matka', 0)] },
+      previous: { from: '', to: '', points: [], totals: point({}), products: [row('sports', 1), row('casino', 2), row('matka', 0)] },
+    })
+    assert.deepEqual(rows.map((r) => r.product), ['sports', 'casino'])
   })
 })

@@ -171,6 +171,11 @@
 /* a queue that could not be read */
 .note { margin: 0; color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
 
+/* tablet: five chips in one row cut their labels, so they wrap at 200px each (mockup) */
+@container dash (max-width: 1100px) {
+  .needs { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
 /* phone: the chips become one list card */
 @container dash (max-width: 640px) {
   .pulse { width: 100%; gap: 4px 14px; }

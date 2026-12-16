@@ -41,7 +41,11 @@ const TIP_W = 180
 const TIP_HALF_H = 42
 
 const f = (n: number) => n.toFixed(1)
-const plotX = (width: number, phone: boolean) => ({ left: phone ? 36 : 42, right: width - 8 })
+// The left gutter fits the longest y label (about 6.4px a character at the tick size), so "−₹10,000" never spills out.
+const plotX = (width: number, phone: boolean, ticks: readonly { label: string }[]) => {
+  const longest = Math.max(0, ...ticks.map((t) => t.label.length))
+  return { left: Math.max(phone ? 36 : 42, Math.ceil(longest * 6.4 + 12)), right: width - 8 }
+}
 
 /** A smooth curve through every point: Catmull-Rom, written as cubic Béziers. */
 function smooth(a: readonly number[], X: (i: number) => number, Y: (v: number) => number): string {
@@ -63,17 +67,19 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
   const phone = usePhonePresentation()
   const id = useId().replace(/[^\w-]/g, '')
   const last = Math.max(1, categories.length - 1)
-  const { shown, byKey, handlers } = useChartNav({
+  const { sel, shown, byKey, handlers } = useChartNav({
     count: categories.length,
     fallback: initial,
     pick: (e) => {
       const box = e.currentTarget.getBoundingClientRect()
-      const { left, right } = plotX(box.width, phone)
+      const { left, right } = plotX(box.width, phone, yTicks)
       return Math.round(((e.clientX - box.left - left) / (right - left)) * last)
     },
   })
 
-  const { left, right } = plotX(width, phone)
+  const { left, right } = plotX(width, phone, yTicks)
+  // A comparison chart reads only where the pointer or arrow keys are, so the pinned tip never covers the other line.
+  const pinned = tone === 'default' || sel !== null
   const [first, second] = series
   const lines = series.map((s) => s.points ?? s.values)
   const all = [...lines.flat(), ...yTicks.map((t) => t.value)]
@@ -136,16 +142,16 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
               <path className={styles.first} d={path1} />
             </g>
             <g className={styles.marks}>
-              {has(first) ? <line className={styles.guide} x1={px} x2={px} y1={y1} y2={BASE} /> : null}
-              {drawn2 ? <circle className={styles.mark2} cx={px} cy={Y(second.values[shown])} r={5} /> : null}
-              {has(first) ? <circle className={styles.mark1} cx={px} cy={y1} r={5.5} /> : null}
+              {pinned && has(first) ? <line className={styles.guide} x1={px} x2={px} y1={y1} y2={BASE} /> : null}
+              {pinned && drawn2 ? <circle className={styles.mark2} cx={px} cy={Y(second.values[shown])} r={5} /> : null}
+              {pinned && has(first) ? <circle className={styles.mark1} cx={px} cy={y1} r={5.5} /> : null}
               {now !== null ? <circle className={styles.now} cx={cx(now)} cy={Y(second.values[now])} r={5} /> : null}
             </g>
           </>
         ) : null}
       </svg>
       {ghost ? <span className={styles.flat}>{flatNote}</span> : null}
-      {categories.length > 0 ? (
+      {pinned && categories.length > 0 ? (
         <ChartTip
           tone={tone === 'hero' ? 'light' : 'card'}
           x={side === 'left' ? Math.max(px, left + TIP_W + 12) : px}

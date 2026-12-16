@@ -155,7 +155,8 @@ export const productName = (p: string) => p.charAt(0).toUpperCase() + p.slice(1)
 
 /** Every `step`-th name kept for an axis, the others blank, so a day of hours reads 00:00, 06:00, 12:00, 18:00. */
 export const sparse = (names: readonly string[], step = Math.max(1, Math.ceil(names.length / 5))) =>
-  names.map((n, i) => (i % step === 0 || i === names.length - 1 ? n : ''))
+  // The last name only when it sits far enough from the one before, so "20:00" and "23:00" never touch.
+  names.map((n, i) => (i % step === 0 || (i === names.length - 1 && (names.length - 1) % step >= step * 0.75) ? n : ''))
 
 /** The slots' names of the period and of its comparison, for the axes and tooltips. */
 export function useSlots(pace: Pace | undefined) {

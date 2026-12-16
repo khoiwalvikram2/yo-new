@@ -2,7 +2,7 @@ import { IconChartBar } from '@tabler/icons-react'
 import { BarList } from '@/ui/charts/BarList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { plural } from '../../components/insightFormat'
-import { hold, val, type PacePoint } from '../paceModel'
+import { activeProducts, hold, val, type PacePoint } from '../paceModel'
 import { PRODUCT_NAMES } from './detailHead'
 import { ChangeLine, Hero, ListState, Note, Section, SlotChart } from './detailShared'
 import { pct, perSlot, previousPoint, quietToday, runningTotal, useMoneyWords, type DetailCtx } from './detailModel'
@@ -51,7 +51,7 @@ export function MetricDetail({ ctx, id }: { ctx: DetailCtx; id: MetricId }) {
     )
   }
 
-  const products = pace.current.products
+  const products = activeProducts(pace)
     .filter((p) => p.product.toLowerCase() in PRODUCT_NAMES)
     .map((p) => {
       const key = p.product.toLowerCase() as keyof typeof PRODUCT_NAMES
