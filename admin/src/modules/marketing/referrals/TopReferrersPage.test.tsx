@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError, parse, print, type DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import TopReferrersPage from './TopReferrersPage'
 
 const TOP_TEXT = 'query TopReferrers($limit: Int, $sortBy: String, $fromDate: String, $toDate: String) { topReferrers(limit: $limit, sortBy: $sortBy, fromDate: $fromDate, toDate: $toDate) { referrerId referrerName referrerPhone totalEarnings totalReferrals activeReferrals totalTransactions totalClicks conversionRate } }'
@@ -135,7 +136,7 @@ function renderPage() {
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/referrals/top-referrers']}>
         <PageEyebrowProvider value="Marketing">
-          <TopReferrersPage />
+          <ToolbarProbe><TopReferrersPage /></ToolbarProbe>
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -187,15 +188,16 @@ describe('TopReferrersPage', () => {
     await screen.findByText('Referrer 1')
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Top Referrers')
     assert.ok(screen.queryByText('Track top performing referrers and their statistics') === null)
-    assert.ok(screen.queryByText('Marketing') === null)
     assert.equal(screen.getByRole('link', { name: 'Back to Referrals' }).getAttribute('href'), '/referrals')
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Top Referrers (25)')
+    // The count is the toolbar's second line; the card repeats neither the title nor the total.
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 25 referrers')
+    assert.equal(screen.queryByRole('heading', { level: 2 }), null)
     const earnings = server.rows.reduce((sum, row) => sum + row.totalEarnings, 0)
     const referrals = server.rows.reduce((sum, row) => sum + row.totalReferrals, 0)
-    assert.ok(screen.getByText(`Total earnings: INR ${earnings.toFixed(2)}`))
+    assert.ok(screen.queryByText(`Total earnings: INR ${earnings.toFixed(2)}`) === null)
     const totals = screen.getByRole('group', { name: 'Top referrer totals' }).textContent ?? ''
-    assert.ok(totals.includes(`Total EarningsINR ${earnings.toFixed(2)}`))
-    assert.ok(totals.includes(`Total Referrals${referrals}`))
+    assert.ok(totals.includes(`Total earningsINR ${earnings.toFixed(2)}`))
+    assert.ok(totals.includes(`Total referrals${referrals}`))
     assert.ok(totals.includes('Referrers25'))
   })
 
@@ -206,7 +208,7 @@ describe('TopReferrersPage', () => {
     assert.equal(rows.length, 20)
     assert.deepEqual(cellTexts(rows[0]), [
       '#1',
-      `Referrer 19876500001ID: 101 · View stats`,
+      `Referrer 19876500001 · ID 101`,
       '59',
       '29/ 59',
       'INR 9900.00',
@@ -214,19 +216,20 @@ describe('TopReferrersPage', () => {
       '14.50%',
       (1001).toLocaleString(),
     ])
-    assert.equal(within(rows[0]).getByRole('link', { name: 'ID: 101 · View stats' }).getAttribute('href'), '/referrals/referrers/101')
-    assert.ok(screen.getByText('Total 25 referrers'))
+    // The name opens the referrer's stats.
+    assert.equal(within(rows[0]).getByRole('link', { name: 'Referrer 1' }).getAttribute('href'), '/referrals/referrers/101')
+    assert.ok(screen.getByText((_, node) => node?.textContent === '1–20 of 25'))
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     await waitFor(() => assert.equal(bodyRows().length, 5))
     assert.equal(cellTexts(bodyRows()[0])[0], '#21')
   })
 
-  test('a column sort reorders every row and each keeps its rank; Total Earnings ascending', async () => {
+  test('a column sort reorders every row and each keeps its rank; Total earnings ascending', async () => {
     renderPage()
     await screen.findByText('Referrer 1')
-    fireEvent.click(screen.getByRole('button', { name: 'Total Earnings' }))
-    assert.equal(screen.getByRole('columnheader', { name: 'Total Earnings' }).getAttribute('aria-sort'), 'ascending')
+    fireEvent.click(screen.getByRole('button', { name: 'Total earnings' }))
+    assert.equal(screen.getByRole('columnheader', { name: 'Total earnings' }).getAttribute('aria-sort'), 'ascending')
     assert.deepEqual(cellTexts(bodyRows()[0]).slice(0, 1), ['#25'])
     assert.equal(cellTexts(bodyRows()[0])[4], 'INR 7500.00')
   })
@@ -250,7 +253,7 @@ describe('TopReferrersPage', () => {
     renderPage()
     await screen.findByText('Referrer 1')
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Total Referrals' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Total referrals' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply custom range' }))
     await waitFor(() => assert.deepEqual(server.calls.at(-1), {
@@ -262,7 +265,7 @@ describe('TopReferrersPage', () => {
     assert.equal(screen.getByTestId('period-state').textContent, 'custom|2026-10-01|2026-10-05')
     await waitFor(() => assert.equal(bodyRows().length, 20))
     assert.equal(cellTexts(bodyRows()[0])[0], '#1')
-    assert.equal(screen.getByRole('columnheader', { name: 'Total Referrals' }).getAttribute('aria-sort'), 'none')
+    assert.equal(screen.getByRole('columnheader', { name: 'Total referrals' }).getAttribute('aria-sort'), 'none')
     assert.ok(screen.getByText('1 filter applied'))
   })
 
@@ -272,7 +275,7 @@ describe('TopReferrersPage', () => {
     await screen.findByText('No referrers data available')
     assert.equal(screen.queryByRole('group', { name: 'Top referrer totals' }), null)
     assert.equal(screen.queryByRole('navigation', { name: 'Pagination' }), null)
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Top Referrers (0)')
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 0 referrers')
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Limit' }), { target: { value: '25' } })
     await screen.findByText('No referrers match your filters')
@@ -291,7 +294,9 @@ describe('TopReferrersPage', () => {
     renderPage()
     await screen.findByText('Referrer 1')
     const before = server.calls.length
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    // Refresh is in the toolbar's "…" menu.
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
     await waitFor(() => assert.equal(server.calls.length, before + 1))
   })
 })
