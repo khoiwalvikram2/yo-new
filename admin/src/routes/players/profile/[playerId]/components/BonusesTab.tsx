@@ -188,7 +188,7 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
     { key: 'lock', header: 'Deposit Lock', align: 'center', minWidth: 160, cell: (row) => row.firstDepositRequired ? <StatusPill tone={row.firstDepositUnlocked ? 'ok' : 'warn'}>{row.firstDepositUnlocked ? 'Deposit made — unlocked' : 'Awaiting first deposit'}</StatusPill> : '-' },
     { key: 'grantedAt', header: 'Granted', minWidth: 155, cell: (row) => date(row.grantedAt) },
     { key: 'completedAt', header: 'Completed', minWidth: 155, cell: (row) => date(row.completedAt, 'Pending') },
-    { key: 'expiresAt', header: 'Expires', minWidth: 155, cell: (row) => <span>{date(row.expiresAt, 'Never')}{row.expiresAt && dayjs(row.expiresAt).isBefore(dayjs()) ? <StatusPill tone="neg">EXPIRED</StatusPill> : null}</span> },
+    { key: 'expiresAt', header: 'Expires', minWidth: 155, cell: (row) => <span>{date(row.expiresAt, 'Never')}{row.expiresAt && dayjs(row.expiresAt).isBefore(dayjs()) ? <StatusPill tone="neg">Expired</StatusPill> : null}</span> },
     { key: 'campaign', header: 'Campaign', align: 'center', minWidth: 110, cell: (row) => row.campaign ? <Button size="xs" variant="ghost" onClick={() => setExpandedBonusId(expandedBonusId === row.id ? null : row.id)} aria-expanded={expandedBonusId === row.id}>{expandedBonusId === row.id ? 'Hide' : 'Details'}</Button> : '-' },
   ]
   return <div className={styles.stack}>

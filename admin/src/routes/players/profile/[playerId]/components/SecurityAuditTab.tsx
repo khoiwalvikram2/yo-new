@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, gql } from '@apollo/client'
-import { IconShieldCheck, IconLogin, IconKey, IconDevices, IconWorld, IconDeviceMobile, IconDeviceTablet, IconDeviceDesktop, IconRefresh, IconInfoCircle } from '@tabler/icons-react'
+import { IconDeviceMobile, IconDeviceTablet, IconDeviceDesktop, IconRefresh, IconInfoCircle } from '@tabler/icons-react'
 import { UAParser } from 'ua-parser-js'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -9,6 +9,8 @@ import { IconButton } from '@/ui/components/IconButton'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
+import { Disclosure } from '@/ui/components/Disclosure'
 import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Select } from '@/ui/components/Select'
@@ -119,16 +121,21 @@ function SecurityAuditTabContent({ playerId }: { playerId: string }) {
     } },
   ]
   return <div className={styles.stack}>
-    <div className={styles.auditStats}>
-      <Stat label="Matching Events" value={data?.playerSecurityAuditPage?.total ?? 0} icon={<IconShieldCheck size={18} />} />
-      <Stat label="Page: Successful Logins" value={successfulLogins} icon={<IconLogin size={18} />} hue="grn" />
-      <Stat label="Page: Failed Logins" value={failedLogins} icon={<IconLogin size={18} />} hue="red" />
-      <Stat label="Page: Password Changes" value={passwordChanges} icon={<IconKey size={18} />} hue="vio" />
-      <Stat label="Page: Unique IPs" value={uniqueIPs} icon={<IconWorld size={18} />} hue="blu" />
-      <Stat label="Page: Unique Devices" value={uniqueDevices} icon={<IconDevices size={18} />} hue="amb" />
-    </div>
+    {/* The total, then this page's counts: four in the strip, the IP and device counts under Insights. */}
+    <StatStrip label="Security event figures">
+      <Stat variant="bare" label="Matching events" value={data?.playerSecurityAuditPage?.total ?? 0} />
+      <Stat variant="bare" label="Successful logins" value={successfulLogins} note="This page" />
+      <Stat variant="bare" label="Failed logins" value={failedLogins} note="This page" />
+      <Stat variant="bare" label="Password changes" value={passwordChanges} note="This page" />
+    </StatStrip>
+    <Disclosure title="Insights" summary="Unique IPs and devices on this page">
+      <StatStrip label="Unique IPs and devices">
+        <Stat variant="bare" label="Unique IPs" value={uniqueIPs} note="This page" />
+        <Stat variant="bare" label="Unique devices" value={uniqueDevices} note="This page" />
+      </StatStrip>
+    </Disclosure>
     {error && data ? <Notice tone="warn">{error.message}</Notice> : null}
-    <Card title="Security Events" sub={`${events.length} ${events.length === 1 ? 'event' : 'events'}`} body="table" tools={<Button size="sm" icon={<IconRefresh size={16} />} loading={loading} onClick={() => void refetch()}>Refresh</Button>}>
+    <Card title="Security Events" body="table" tools={<Button size="sm" icon={<IconRefresh size={16} />} loading={loading} onClick={() => void refetch()}>Refresh</Button>}>
       <FilterBar label="Security event filters" activeCount={Number(Boolean(type)) + Number(Boolean(status))} onClearAll={() => { setType(''); setStatus(''); setPage(1) }}>
         <Select label="Type" value={type} options={[{ value: '', label: 'All types' }, { value: 'login', label: 'Login' }, { value: 'change_password', label: 'Password Change' }]} onChange={(value) => { setType(value); setPage(1) }} />
         <Select label="Status" value={status} options={[{ value: '', label: 'All statuses' }, { value: 'true', label: 'Success' }, { value: 'false', label: 'Failed' }]} onChange={(value) => { setStatus(value); setPage(1) }} />
