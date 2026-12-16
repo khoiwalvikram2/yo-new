@@ -7,6 +7,7 @@ import CategoryHeaderControls from "./CategoryHeaderControls";
 import LobbyTile from "./LobbyTile";
 import { categoryIconSrc, type LobbyCategory } from "./lobbyModel";
 import { scrollBehavior } from "./lobbyScroll";
+import { casinoTabFirst } from "./casinoTabFirst";
 import { getCasinoCategories, getCasinoGames, getCasinoSummary } from '@/lib/api/user'
 import { useLocation } from 'react-router-dom'
 import { mapConcurrent } from '@/lib/mapConcurrent'
@@ -266,10 +267,17 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
           setTotalByCat(nextTotal)
           }
         } else {
-          const catsRes = await getCasinoCategories({ liveOnly: true })
+          // The plain live-only list tells the Live categories apart, so the Casino-tab ones can lead
+          // (casinoTabFirst.ts). Its failure only keeps the API order; the page still loads.
+          const [catsRes, liveOnlyRes] = await Promise.all([
+            getCasinoCategories({ liveOnly: true, includeCasinoTab: true }),
+            getCasinoCategories({ liveOnly: true }).catch(() => null),
+          ])
           const catData = Array.isArray(catsRes?.data) ? catsRes.data : []
+          const liveOnlyData = Array.isArray((liveOnlyRes as any)?.data) ? (liveOnlyRes as any).data as any[] : null
+          const liveOnlyNames = liveOnlyData ? liveOnlyData.map((c: any) => normalizeCat(typeof c === 'string' ? c : c?.name)) : null
           const catIconMap = new Map<string, string | null>()
-          const catNames = Array.from(
+          const catNames = casinoTabFirst(Array.from(
             new Set(
               catData.map((c: any) => {
                 const name = typeof c === 'string' ? c : c?.name
@@ -280,7 +288,7 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
                 return key
               }).filter(Boolean) as string[]
             )
-          ).filter((c) => c && c.toLowerCase() !== 'slots')
+          ).filter((c) => c && c.toLowerCase() !== 'slots'), liveOnlyNames)
             .sort((a, b) => categoryPriority(a) - categoryPriority(b))
 
           // Fetch first page for each category from DB to seed UI
@@ -295,7 +303,7 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
           await mapConcurrent(catNames, 3, async (cat) => {
             if (!current()) return
             try {
-              const res = await getCasinoGames({ category: cat, page: 1, limit: 24, liveOnly: true, providers: providers || undefined })
+              const res = await getCasinoGames({ category: cat, page: 1, limit: 24, liveOnly: true, includeCasinoTab: true, providers: providers || undefined })
               if (!current()) return
               const mapped: TopItem[] = mapGames((res as any)?.data)
 
@@ -319,7 +327,7 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
 
           // Fallback: if nothing seeded, try summary list once
           if (seeded.length === 0) {
-            const summary = await getCasinoSummary({ limit: 50, sort: 'popularity', liveOnly: true, providers: providers || undefined })
+            const summary = await getCasinoSummary({ limit: 50, sort: 'popularity', liveOnly: true, includeCasinoTab: true, providers: providers || undefined })
             const data = Array.isArray(summary?.data) ? summary.data : []
             const grouped = new Map<string, TopItem[]>()
             data.forEach((g: any) => {
@@ -447,7 +455,8 @@ export default function CategorySections({ slotsOnly = false, providers, onCateg
       try {
         const existingCursor = cursorByCat[cat.id]
         const filterCategory = cat.filterCategory ?? cat.name
-        const base = { category: filterCategory, limit: slotsOnly ? 48 : 24, liveOnly: !slotsOnly, slots: slotsOnly } as any
+        // includeCasinoTab only on the Casino lobby: Slots must not send a field an older backend rejects.
+        const base = { category: filterCategory, limit: slotsOnly ? 48 : 24, liveOnly: !slotsOnly, slots: slotsOnly, ...(slotsOnly ? {} : { includeCasinoTab: true }) } as any
         if (providers && providers.length > 0) base.providers = providers
         const params = existingCursor
           ? { ...base, cursor: existingCursor }

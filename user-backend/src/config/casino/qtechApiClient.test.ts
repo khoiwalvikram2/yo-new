@@ -219,3 +219,65 @@ test('a request that hangs is aborted at the timeout', async () => {
   const client = createQtechApiClient({ getConfig: () => config, fetch: fetchImpl, timeoutMs: 20 })
   await assert.rejects(client.getAccessToken(), /aborted/)
 })
+
+/** Capture console.log while `run` runs; returns the [QT ...] lines. */
+async function captureTrace(run: () => Promise<unknown>): Promise<string[]> {
+  const lines: string[] = []
+  const original = console.log
+  console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')) }
+  try {
+    await run().catch(() => undefined)
+  } finally {
+    console.log = original
+  }
+  return lines.filter((line) => line.startsWith('[QT '))
+}
+
+test('with trace on, every call prints a request and a response under one id, and no secret', async () => {
+  const session = '3b03c260-2cf4-44c2-9706-8b3542590853'
+  const { fetchImpl } = stubFetch([
+    [200, { access_token: 'secret-access-token-1', expires_in: 21_600_000 }],
+    [200, { url: `https://games.qt.invalid/play?token=${session}abcdef&lang=en` }],
+  ])
+  const client = createQtechApiClient({ getConfig: () => config, fetch: fetchImpl, trace: () => true })
+  const lines = await captureTrace(() => client.getGameLaunchUrl({ ...launch, walletSessionId: session }))
+  assert.equal(lines.length, 4, lines.join('\n'))
+  assert.match(lines[0], /^\[QT OUT\] request .*"call":"auth-token"/)
+  assert.match(lines[1], /^\[QT OUT\] response .*"status":200/)
+  assert.match(lines[2], /^\[QT OUT\] request .*"call":"launch-url"/)
+  assert.match(lines[3], /^\[QT OUT\] response .*"status":200/)
+  const id = (line: string) => JSON.parse(line.replace(/^\[QT OUT\] \w+ /, '')).id
+  assert.equal(id(lines[0]), id(lines[1]))
+  assert.equal(id(lines[2]), id(lines[3]))
+  assert.notEqual(id(lines[0]), id(lines[2]))
+  const all = lines.join('\n')
+  for (const secret of ['p&ss=word', 'password=', 'secret-access-token-1', 'Bearer', session, 'operator user']) {
+    assert.equal(all.includes(secret), false, `${secret} leaked:\n${all}`)
+  }
+  assert.equal(all.includes('3b03***(36)'), true, 'the session prints in its short form')
+  assert.equal(all.includes('TK-froggrog'), true, 'the game is named')
+})
+
+test('with trace on, an error answer and a dead request still print a response line', async () => {
+  const { fetchImpl } = stubFetch([
+    [200, { access_token: 'tok', expires_in: 21_600_000 }],
+    [404, { code: 'GAME_NOT_FOUND', message: 'Game is not available.' }],
+  ])
+  const client = createQtechApiClient({ getConfig: () => config, fetch: fetchImpl, trace: () => true })
+  const lines = await captureTrace(() => client.getGameLaunchUrl(launch))
+  assert.match(lines.at(-1) ?? '', /"status":404.*GAME_NOT_FOUND/)
+
+  const hang = ((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })))
+  })) as unknown as typeof fetch
+  const slow = createQtechApiClient({ getConfig: () => config, fetch: hang, timeoutMs: 20, trace: () => true })
+  const dead = await captureTrace(() => slow.getAccessToken())
+  assert.equal(dead.length, 2, dead.join('\n'))
+  assert.match(dead[1], /^\[QT OUT\] response .*"error":"timeout after 20 ms"/)
+})
+
+test('trace is off unless asked for', async () => {
+  const { fetchImpl } = stubFetch([[200, { access_token: 'tok', expires_in: 21_600_000 }]])
+  const client = createQtechApiClient({ getConfig: () => config, fetch: fetchImpl })
+  assert.deepEqual(await captureTrace(() => client.getAccessToken()), [])
+})

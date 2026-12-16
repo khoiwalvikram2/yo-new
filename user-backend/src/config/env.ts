@@ -53,6 +53,11 @@ const userBackendEnvSchema = otpEnvSchema.extend({
   QT_PASS_KEY: z.preprocess(emptyAsUnset, z.string().optional()),
   /** QTech: game exit URL override, used only outside production (seeded domains do not resolve locally). */
   QT_REDIRECT_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
+  /**
+   * QTech: print every launch, every call to QT and every wallet callback to the terminal ([QT LAUNCH],
+   * [QT OUT], [QT IN]). On unless set to 0 / off / false / no. Read by casino/qtechLog.ts.
+   */
+  QT_LOG: z.preprocess(emptyAsUnset, z.string().optional()),
   // PGA (Power Game Aggregator, seamless wallet). Wallet callbacks are served under /primeclub.
   /** PGA: Operator API base URL, e.g. https://operator.example.com/v1. */
   PGA_API_BASE_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),

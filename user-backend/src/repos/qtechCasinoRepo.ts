@@ -41,6 +41,37 @@ export async function getQtechSession(
   return { session: row, expired }
 }
 
+/**
+ * Trace only (qtechCallbackRoutes, on a refused Wallet-Session): what a token names, whatever
+ * provider minted it, so the log tells a token we never issued from one that expired, belongs to
+ * another player or was minted for another provider.
+ */
+export async function describeCasinoSessionToken(
+  token: string,
+  executor: Executor = db
+): Promise<{ found: false } | { found: true; provider: string; userId: number; tenant: string; expiresAt: string | null; expired: boolean }> {
+  const [row] = await executor
+    .select({
+      providerKey: userCasinoSessions.providerKey,
+      userId: userCasinoSessions.userId,
+      tenant: userCasinoSessions.tenant,
+      expiresAt: userCasinoSessions.expiresAt,
+    })
+    .from(userCasinoSessions)
+    .where(eq(userCasinoSessions.token, token))
+    .limit(1)
+  if (!row) return { found: false }
+  const expiresAt = row.expiresAt != null ? new Date(row.expiresAt) : null
+  return {
+    found: true,
+    provider: row.providerKey,
+    userId: row.userId,
+    tenant: row.tenant,
+    expiresAt: expiresAt ? expiresAt.toISOString() : null,
+    expired: expiresAt != null && expiresAt.getTime() < Date.now(),
+  }
+}
+
 const qtechBetColumns = { bet: casinoBets }
 
 function qtechBetsQuery(executor: Executor) {

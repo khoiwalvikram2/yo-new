@@ -5,6 +5,7 @@ import { users, whitelabels } from '@shared/db/schema.js'
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { getQtechCasinoEnv } from '../../config/env.js'
 import { getQtechGameLaunchUrl } from '../../config/casino/qtechApiClient.js'
+import { qtTrace, qtTraceEnabled, qtTraceId } from '../../config/casino/qtechLog.js'
 import { db } from '../../db/client.js'
 import { getCasinoBetSettings, getCasinoGameByExternalIdAndProviderKey } from '../../repos/casinoGameRepo.js'
 import { createCasinoSession } from '../../repos/casinoSessionRepo.js'
@@ -81,21 +82,68 @@ export function qtechLaunchWalletType(args: {
   return 'cash'
 }
 
+/** What a launch minted, for the trace line (qtechLog.ts shortens the session). */
+interface LaunchOutcome extends QtechLaunchResult {
+  session: string
+  walletType: string
+  currency: string
+  device: string
+}
+
 /**
  * Open a QTech game: the same account, agent-branch, domain and per-game checks as GMAG, a fresh
  * 24h wallet session (the Wallet-Session QT echoes back on every callback), then QT's launch-url.
+ *
+ * Trace (QT_LOG, on by default): "[QT LAUNCH] request" with who opened which game, and
+ * "[QT LAUNCH] response" with the wallet session minted (shortened, the same form the callbacks
+ * print) or why the launch was refused.
  */
 export async function getQtechCasinoRedirectUrl(params: QtechLaunchParams): Promise<QtechLaunchResult> {
+  const trace = qtTraceEnabled() ? { id: qtTraceId(), started: Date.now() } : null
+  if (trace) {
+    qtTrace('LAUNCH', 'request', {
+      id: trace.id,
+      userId: params.userId,
+      tenant: params.tenant,
+      gameId: params.gameId,
+      walletRequested: params.walletType ?? null,
+      device: qtechDeviceFor(params.userAgent),
+      ip: params.clientIp ?? null,
+    })
+  }
   try {
-    return await launch(params)
+    const outcome = await launch(params)
+    if (trace) {
+      qtTrace('LAUNCH', 'response', {
+        id: trace.id,
+        ok: true,
+        ms: Date.now() - trace.started,
+        playerId: String(params.userId),
+        session: outcome.session,
+        walletType: outcome.walletType,
+        currency: outcome.currency,
+        device: outcome.device,
+        redirectUrl: outcome.redirectUrl,
+      })
+    }
+    return { redirectUrl: outcome.redirectUrl }
   } catch (err) {
+    if (trace) {
+      qtTrace('LAUNCH', 'response', {
+        id: trace.id,
+        ok: false,
+        ms: Date.now() - trace.started,
+        refusedBy: err instanceof Error ? err.name : 'Error',
+        message: err instanceof Error ? err.message : String(err),
+      })
+    }
     if (err instanceof QtechLaunchError || err instanceof AgentBettingBlockedError || err instanceof CasinoGameAccessError) throw err
     console.error(`${LOG_PREFIX} launch failed`, { userId: params.userId, tenant: params.tenant, gameId: params.gameId, error: err instanceof Error ? err.message : String(err) })
     throw new QtechLaunchError(LAUNCH_FAILED_MESSAGE)
   }
 }
 
-async function launch(params: QtechLaunchParams): Promise<QtechLaunchResult> {
+async function launch(params: QtechLaunchParams): Promise<LaunchOutcome> {
   const env = getQtechCasinoEnv()
   if (!env) {
     console.warn(`${LOG_PREFIX} QTech is not configured`)
@@ -169,5 +217,5 @@ async function launch(params: QtechLaunchParams): Promise<QtechLaunchResult> {
     maxWinAmount: settings?.maxWin != null && settings.maxWin > 0 ? settings.maxWin : undefined,
   })
   console.log(`${LOG_PREFIX} launch ok`, { userId: params.userId, gameId: params.gameId, device, walletType, currency })
-  return { redirectUrl }
+  return { redirectUrl, session: token, walletType, currency, device }
 }

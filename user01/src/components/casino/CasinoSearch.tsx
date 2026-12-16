@@ -75,7 +75,7 @@ export default function CasinoSearch({
     ;(async () => {
       try {
         const [catRes, provRes] = await Promise.all([
-          getCasinoCategories({ liveOnly: !slotsOnly, slotsOnly }),
+          getCasinoCategories({ liveOnly: !slotsOnly, slotsOnly, includeCasinoTab: !slotsOnly }),
           getCasinoProviders({ liveOnly: !slotsOnly }),
         ])
         if (cancelled) return
@@ -169,7 +169,7 @@ export default function CasinoSearch({
         setLoading(true)
         setSearchError(null)
         const provs = selectedProviders.length > 0 ? selectedProviders : undefined
-        const res = await getCasinoGames(slotsOnly ? { search: q, page: 1, limit: 12, slots: true, providers: provs } : { search: q, page: 1, limit: 12, liveOnly: true, providers: provs })
+        const res = await getCasinoGames(slotsOnly ? { search: q, page: 1, limit: 12, slots: true, providers: provs } : { search: q, page: 1, limit: 12, liveOnly: true, includeCasinoTab: true, providers: provs })
         if (requestId !== searchRequestRef.current) return
         const list: CasinoCardItem[] = Array.isArray(res?.data) ? (res.data.map(mapGame).filter(Boolean) as CasinoCardItem[]) : []
         setResults(list)
@@ -202,7 +202,7 @@ export default function CasinoSearch({
       setLoadingMore(true)
       const nextPage = page + 1
       const provs = selectedProviders.length > 0 ? selectedProviders : undefined
-      const res = await getCasinoGames(slotsOnly ? { search: q, page: nextPage, limit: 24, slots: true, providers: provs } : { search: q, page: nextPage, limit: 24, liveOnly: true, providers: provs })
+      const res = await getCasinoGames(slotsOnly ? { search: q, page: nextPage, limit: 24, slots: true, providers: provs } : { search: q, page: nextPage, limit: 24, liveOnly: true, includeCasinoTab: true, providers: provs })
       const list: CasinoCardItem[] = Array.isArray(res?.data) ? (res.data.map(mapGame).filter(Boolean) as CasinoCardItem[]) : []
       setResults(prev => [...prev, ...list])
       setPage(nextPage)

@@ -10,6 +10,8 @@ const guard = isolateDatabase()
 const PASS_KEY = 'isolated-qtech-pass-key'
 Object.assign(process.env, {
   QT_API_BASE_URL: 'https://qt.invalid', QT_USERNAME: 'isolated', QT_PASSWORD: 'isolated', QT_PASS_KEY: PASS_KEY,
+  // The trace is on by default; only the trace test below switches it on, so the other tests stay quiet.
+  QT_LOG: '0',
 })
 const { db, pool } = await import('../../db/client.js')
 const { registerCasinoCallbackRoutes } = await import('./casinoCallbackRoutes.js')
@@ -180,4 +182,69 @@ test('QTech not configured: 500 UNKNOWN_ERROR', async () => {
   } finally {
     process.env.QT_PASS_KEY = saved
   }
+})
+
+/** Capture console.log while `run` runs; returns the [QT IN] lines as { kind, fields }. */
+async function captureTrace(run: () => Promise<void>): Promise<Array<{ kind: string; fields: Record<string, any>; line: string }>> {
+  const lines: string[] = []
+  const original = console.log
+  console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')) }
+  process.env.QT_LOG = '1'
+  try {
+    await run()
+  } finally {
+    console.log = original
+    process.env.QT_LOG = '0'
+  }
+  return lines.filter((line) => line.startsWith('[QT IN] ')).map((line) => {
+    const [, kind, json] = /^\[QT IN\] (request|response) (.*)$/.exec(line)!
+    return { kind, fields: JSON.parse(json), line }
+  })
+}
+
+test('trace: one request and one response line per callback, no Pass-Key, and a refused session says what the token is', async () => {
+  await rollback(db, async (tx) => {
+    const f = await setup(tx)
+    const expired = randomUUID()
+    await tx.insert(t.userCasinoSessions).values({ tenant: f.tenant, userId: f.player.id, token: expired, providerKey: 'qtechcasino', walletType: 'cash', expiresAt: new Date(Date.now() - 60000) })
+    const sessionUrl = `/qtech/accounts/${f.playerId}/session?gameId=${f.code}`
+    const lines = await captureTrace(async () => {
+      json(await call('GET', sessionUrl, { session: f.token }), 200)
+      error(await call('GET', sessionUrl, { passKey: 'wrong-key-123', session: f.token }), 401, 'LOGIN_FAILED')
+      error(await call('GET', sessionUrl, { session: 'not-a-session' }), 400, 'INVALID_TOKEN')
+      error(await call('GET', `/qtech/accounts/${f.player.id + 1}/session?gameId=${f.code}`, { session: f.token }), 400, 'INVALID_TOKEN')
+      error(await call('GET', sessionUrl, { session: expired }), 400, 'INVALID_TOKEN')
+      error(await call('POST', '/qtech/transactions', { session: f.token, raw: '{"txnType":' }), 400, 'REQUEST_DECLINED')
+    })
+    assert.equal(lines.length, 12, lines.map((l) => l.line).join('\n'))
+    for (let i = 0; i < 12; i += 2) {
+      assert.equal(lines[i].kind, 'request', lines[i].line)
+      assert.equal(lines[i + 1].kind, 'response', lines[i + 1].line)
+      assert.equal(lines[i].fields.id, lines[i + 1].fields.id, 'a request and its response share an id')
+    }
+    const all = lines.map((l) => l.line).join('\n')
+    for (const secret of [PASS_KEY, 'wrong-key-123', f.token, expired]) assert.equal(all.includes(secret), false, `${secret} leaked:\n${all}`)
+
+    const [ok, okRes, refused, refusedRes, unknownReq, unknown, , otherPlayer, , expiredRes, malformed, malformedRes] = lines
+    assert.equal(ok.fields.endpoint, 'session'); assert.equal(ok.fields.auth, 'ok')
+    assert.equal(ok.fields.walletSession, `${f.token.slice(0, 4)}***(36)`, 'the session prints short, the same form the launch line uses')
+    assert.equal(okRes.fields.status, 200); assert.deepEqual(okRes.fields.body, { balance: 10000, currency: 'INR' })
+    assert.equal(okRes.fields.session, undefined, 'no lookup when the session was accepted')
+
+    assert.equal(refused.fields.auth, 'wrong pass-key'); assert.equal(refused.fields.keyLen, 13)
+    assert.match(refused.fields.keyFp, /^[0-9a-f]{8}$/); assert.notEqual(refused.fields.keyFp, refused.fields.expectedFp)
+    assert.equal(refused.fields.body, undefined, 'a refused request prints no body')
+    assert.equal(refusedRes.fields.status, 401)
+
+    assert.equal(unknownReq.fields.walletSession, 'not-***(13)')
+    assert.deepEqual(unknown.fields.session, { found: false })
+    assert.equal(otherPlayer.fields.session.found, true)
+    assert.equal(otherPlayer.fields.session.userId, f.player.id, 'the token belongs to another player than the URL names')
+    assert.equal(otherPlayer.fields.session.provider, 'qtechcasino')
+    assert.equal(expiredRes.fields.session.expired, true)
+
+    assert.match(malformed.fields.refusedBy, /^HTTP 400/)
+    assert.equal(malformedRes.fields.body.code, 'REQUEST_DECLINED')
+    mock.restoreAll()
+  })
 })
