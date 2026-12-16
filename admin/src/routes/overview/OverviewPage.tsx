@@ -19,7 +19,6 @@ import { PageHeader } from '@/ui/components/PageHeader';
 import { Tabs } from '@/ui/components/Tabs';
 import { tabId, tabPanelId } from '@/ui/components/tabIds';
 import { PeriodSheet } from './components/PeriodSheet';
-import { DetailsTab } from './components/DetailsTab';
 import { BonusAnalysisSection, CasinoProvidersCard } from './components/FinancialInsights';
 import { PlayersTab } from './components/PlayersTab';
 import { FinancialTab } from './components/FinancialTab';
@@ -59,7 +58,7 @@ import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
 import { useModuleOn, useModulesOff } from '@/shared/core/moduleAccessStore';
 
 /** Tab keys for dashboard segments */
-const TAB_KEYS = ['overview', 'details', 'players', 'financial', 'agents', 'time'] as const;
+const TAB_KEYS = ['overview', 'players', 'financial', 'agents', 'time'] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
 /* The ids that tie a tab to the panel it controls. The strip derives its own half from the
@@ -74,7 +73,7 @@ function canViewDashboardTab(
   tab: TabKey,
   modulesOff: readonly string[]
 ): boolean {
-  if (tab === 'overview' || tab === 'details') return true; // Page guard already ensured overview.dashboard:view
+  if (tab === 'overview') return true; // Page guard already ensured overview.dashboard:view
   if (tab === 'players')
     return (
       hasPermissionWithNested(permissions, 'players.list', 'view') ||
@@ -103,7 +102,6 @@ function canViewDashboardTab(
 /* The tabs, same order and same copy. Words only: the mockup's tab row has no glyphs. */
 const TAB_OPTIONS_BASE: { value: TabKey; label: string }[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'details', label: 'Details' },
   { value: 'players', label: 'Players' },
   { value: 'financial', label: 'Financial' },
   { value: 'agents', label: 'Agents' },
@@ -191,7 +189,10 @@ function OverviewPageContent() {
   const apolloClient = useApolloClient();
   const [refreshing, setRefreshing] = useState(false);
 
+  /* The other tabs read these KPIs as a whole; the Overview asks for its own figures (a role without money rights is
+     refused overviewKPIs, so it is not asked there). */
   const { data, error, loading } = useQuery(DASHBOARD_KPIS_QUERY, {
+    skip: activeTab === 'overview',
     variables: { dateRange },
     pollInterval: 60000,
     errorPolicy: 'all',
@@ -211,27 +212,16 @@ function OverviewPageContent() {
   /* Where the figures come from: the toolbar's second line ("Overview · <whitelabel>"), and the dashboard's
      date line on phones, where the toolbar hides that line. */
   const { scope, platformWide } = useDashboardScope();
-  /* What the Details or Financial tab's figures miss: the whitelabels left out ("All whitelabels") and the parts
+  /* What the Financial tab's figures miss: the whitelabels left out ("All whitelabels") and the parts
      that could not be read, with what the tab's charts report for their own windows (chartGaps). */
   const charts = useChartGaps();
   const tabGaps = useTabLeftOut(activeTab, kpis, charts.gaps);
 
-  /* The dashboard the owner chose (the mockup's): a few cards that carry the number only. What the Overview
-     used to hold, the KPI row, revenue bars, operations sections and the rail, moved to the Details tab. */
+  /* The Overview (dashboard rethink, 2026-12-16): Live and Performance zones in one page; it replaced the Overview
+     and Details tabs. Its card links reach the other tabs. */
   const overviewTabContent = (
     <div role="tabpanel" id={panelId('overview')} aria-labelledby={tabButtonId('overview')}>
-      <DashboardHome platformWide={platformWide} />
-    </div>
-  );
-
-  const detailsTabContent = (
-    <div
-      className={styles.stack}
-      role="tabpanel"
-      id={panelId('details')}
-      aria-labelledby={tabButtonId('details')}
-    >
-      <DetailsTab kpis={kpis} loading={loading} error={error} />
+      <DashboardHome platformWide={platformWide} onTab={setActiveTab} />
     </div>
   );
 
@@ -331,7 +321,8 @@ function OverviewPageContent() {
       <DashboardHead
         name={accountName}
         scope={scope}
-        period={activeTab === 'overview'}
+        period={false}
+        greeting={activeTab !== 'overview'}
         tabs={
           visibleTabOptions.length > 0 ? (
             <Tabs
@@ -376,7 +367,6 @@ function OverviewPageContent() {
       {/* Tab Content: its charts report what their own windows leave out to the line above. */}
       <ChartGapsContext.Provider value={charts.report}>
         {visibleTabs.includes('overview') && activeTab === 'overview' && overviewTabContent}
-        {visibleTabs.includes('details') && activeTab === 'details' && detailsTabContent}
         {visibleTabs.includes('players') && activeTab === 'players' && playersTabContent}
         {visibleTabs.includes('financial') && activeTab === 'financial' && financialTabContent}
         {visibleTabs.includes('agents') && activeTab === 'agents' && agentsTabContent}

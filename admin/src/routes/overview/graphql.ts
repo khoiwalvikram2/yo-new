@@ -147,33 +147,8 @@ export const DASHBOARD_FINANCIAL_SERIES_QUERY = gql`
   }
 `;
 
-/** The Details tab's charts over their own windows: the KPI sparklines (the last 14 days) and the Revenue bars (14
- *  days, 12 weeks or 12 months). One document for both, for the same reason as above: their 14 days are the same
- *  window. What the days leave out is reported to the tab's line (chartGaps). */
-export const DASHBOARD_REVENUE_SERIES_QUERY = gql`
-  query DashboardRevenueSeries($dateRange: DashboardDateRange) {
-    dashboardTrendSeries(dateRange: $dateRange) {
-      leftOut
-      unread
-      days {
-        date
-        turnover
-        ggr
-        ngr
-      }
-    }
-  }
-`;
-
 /* Only the whitelabels an answer leaves out, read from the cache (useTabLeftOut): the tab's own cards asked for the
-   answer, so these are never sent. */
-export const OPERATIONS_LEFT_OUT_QUERY = gql`
-  query DashboardOperationsLeftOut($dateRange: DashboardDateRange) {
-    dashboardOperations(dateRange: $dateRange) {
-      leftOut
-    }
-  }
-`;
+   answer, so this is never sent. */
 export const TREND_SERIES_LEFT_OUT_QUERY = gql`
   query DashboardTrendSeriesLeftOut($dateRange: DashboardDateRange) {
     dashboardTrendSeries(dateRange: $dateRange) {
