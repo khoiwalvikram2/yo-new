@@ -6,6 +6,9 @@ import {
   DOMAIN_FILTER_OPTIONS,
   EMPTY_BONUS_FILTERS,
   STATUS_FILTER_OPTIONS,
+  BONUS_STATUS_TABS,
+  statusTab,
+  statusFromTab,
   TYPE_FILTER_OPTIONS,
   activeBonusFilterCount,
   activeShareNote,
@@ -83,6 +86,11 @@ describe('bonusesListModel', () => {
 
   test('keeps the legacy status and domain lists behind an "All" choice', () => {
     assert.deepEqual(STATUS_FILTER_OPTIONS.map((option) => option.value), ['', 'draft', 'active', 'paused', 'ended'])
+    // The same choices as the card's status tabs; All stands for none and maps back to it.
+    assert.deepEqual(BONUS_STATUS_TABS.map((tab) => tab.label), ['All', 'Draft', 'Active', 'Paused', 'Ended'])
+    assert.equal(statusTab(''), 'all')
+    assert.equal(statusFromTab('all'), '')
+    assert.equal(statusFromTab(statusTab('paused')), 'paused')
     assert.deepEqual(DOMAIN_FILTER_OPTIONS.map((option) => option.label), [
       'All domains', 'Sports', 'Casino', 'Matka', 'Global',
     ])
@@ -170,7 +178,7 @@ describe('bonusesListModel', () => {
     assert.equal(formatDistributionType(null), '—')
     assert.equal(formatDistributionType(''), '—')
     assert.equal(bonusDomainLabel('global'), 'All')
-    assert.equal(bonusDomainLabel('casino'), 'CASINO')
+    assert.equal(bonusDomainLabel('casino'), 'Casino')
   })
 
   test('shows the amount and its type caption', () => {

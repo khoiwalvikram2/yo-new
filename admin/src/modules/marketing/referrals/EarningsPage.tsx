@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { useQuery, useLazyQuery, gql } from '@apollo/client'
-import { IconCoins, IconCurrencyDollar, IconList, IconReceipt, IconX } from '@tabler/icons-react'
-import clsx from 'clsx'
+import { IconReceipt, IconX } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
@@ -19,6 +18,7 @@ import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { strokeFor } from '@/ui/components/icons'
 import {
   EARNINGS_DATE_PRESETS,
@@ -35,7 +35,6 @@ import {
   earningsEmptyTitle,
   earningsFilterCount,
   earningsQueryVariables,
-  earningsTotalLabel,
   earningsTotals,
   hasEarningsFilters,
   mergeRefereeOptions,
@@ -54,6 +53,7 @@ import {
   type ReferralEarning,
   type UserOption,
 } from './referralEarningsModel'
+import { countLine } from '../marketingFormat'
 import styles from './EarningsPage.module.css'
 
 const REFERRAL_EARNINGS_QUERY = gql`
@@ -380,8 +380,7 @@ function EarningsPageContent() {
       cell: (record) => (
         <div className={styles.person}>
           <span className={styles.personName}>{record.referrerName ?? '—'}</span>
-          <span className={styles.personPhone}>{record.referrerPhone ?? '—'}</span>
-          <span className={styles.personId}>ID: {record.referrerId}</span>
+          <span className={styles.personMeta}>{record.referrerPhone ?? '—'} · ID {record.referrerId}</span>
         </div>
       ),
     },
@@ -392,8 +391,7 @@ function EarningsPageContent() {
       cell: (record) => (
         <div className={styles.person}>
           <span className={styles.personName}>{record.refereeName ?? '—'}</span>
-          <span className={styles.personPhone}>{record.refereePhone ?? '—'}</span>
-          <span className={styles.personId}>ID: {record.refereeId}</span>
+          <span className={styles.personMeta}>{record.refereePhone ?? '—'} · ID {record.refereeId}</span>
         </div>
       ),
     },
@@ -401,27 +399,23 @@ function EarningsPageContent() {
       key: 'tier',
       header: 'Tier',
       sort: true,
-      cell: (record) => (record.tier != null
-        ? <span className={clsx(styles.tag, styles.hueVio)}>{tierText(record.tier)}</span>
-        : '—'),
+      cell: (record) => tierText(record.tier),
     },
     {
       key: 'ruleType',
-      header: 'Rule Type',
-      cell: (record) => (record.ruleType
-        ? <span className={clsx(styles.tag, styles.hueBlu)}>{ruleTypeText(record.ruleType)}</span>
-        : '—'),
+      header: 'Rule type',
+      cell: (record) => ruleTypeText(record.ruleType),
     },
     {
       key: 'grossAmount',
-      header: 'Gross Amount',
+      header: 'Gross amount',
       align: 'right',
       sort: true,
       cell: (record) => formatAmount(Number(record.grossAmount) || 0, record.currency || 'INR'),
     },
     {
       key: 'netAmount',
-      header: 'Net Amount',
+      header: 'Net amount',
       align: 'right',
       emphasis: 'key',
       sort: true,
@@ -461,108 +455,12 @@ function EarningsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        eyebrow={pageEyebrow}
         title="Referral Earnings"
-        sub="View and track all referral earnings"
+        sub={countLine(pageEyebrow, loading && !data ? undefined : earningsDisplay.length, 'earning', 'earnings')}
         back={{ to: '/referrals', label: 'Back to Referrals' }}
       />
 
       <div className={styles.content}>
-        {/* Filters Bar */}
-        <FilterBar
-          label={FILTERS_LABEL}
-          activeCount={filterCount + columnFilterCount(columnFilters)}
-          onClearAll={handleClearAll}
-        >
-          <Combobox
-            label="Referrer"
-            hideLabel
-            size="sm"
-            className={styles.personField}
-            placeholder="Referrer (search name or phone)"
-            clearable
-            filter={false}
-            options={referrerSelectOptions}
-            value={filters.referrerId || null}
-            onChange={(value, option) => onReferrerChange(value ?? undefined, option ?? undefined)}
-            onInputChange={setReferrerSearch}
-            onKeyDown={(event) => pickFirstOnKey(event, referrerSelectOptions, filters.referrerId, onReferrerChange)}
-            loading={usersSearchLoading}
-            emptyText={referrerEmptyText(referrerSearch)}
-          />
-          <Combobox
-            label="Referee"
-            hideLabel
-            size="sm"
-            className={styles.personField}
-            placeholder={refereePlaceholder(filters.referrerId)}
-            clearable
-            filter={false}
-            options={refereeSelectOptions}
-            value={filters.refereeId || null}
-            onChange={(value, option) => onRefereeChange(value ?? undefined, option ?? undefined)}
-            onInputChange={setRefereeSearch}
-            onKeyDown={(event) => pickFirstOnKey(event, refereeSelectOptions, filters.refereeId, onRefereeChange)}
-            loading={refereeLoading(refereeState)}
-            // antd showed an empty list while a search ran; the kit's list says so.
-            emptyText={refereeEmptyText(refereeState) ?? 'Loading…'}
-          />
-          <Combobox
-            label="Rule Type"
-            hideLabel
-            size="sm"
-            className={styles.ruleTypeField}
-            placeholder="Rule Type"
-            searchable={false}
-            clearable
-            options={RULE_TYPE_FILTER_OPTIONS}
-            value={filters.ruleType ?? null}
-            onChange={(value) => setFilters({ ...filters, ruleType: value ?? undefined })}
-          />
-          <DateRangeField
-            label="Date range"
-            presets={EARNINGS_DATE_PRESETS}
-            appliedPreset={earningsDatePreset(filters.dateRange)}
-            appliedFrom={filters.dateRange?.from}
-            appliedTo={filters.dateRange?.to}
-            onApply={applyDateRange}
-            onReset={() => setFilters({ ...filters, dateRange: undefined })}
-          />
-          {/* The legacy table's Tier and Rule Type column filters (D5): they narrow the rows on screen only. */}
-          <MultiSelect
-            label="Show tiers"
-            hideLabel
-            size="sm"
-            className={styles.columnField}
-            placeholder="Show tiers"
-            searchable={false}
-            clearable
-            maxTagCount={1}
-            options={TIER_FILTER_OPTIONS}
-            value={tierFilter}
-            onChange={(values) => {
-              setTierFilter(values)
-              setPage(1)
-            }}
-          />
-          <MultiSelect
-            label="Show rule types"
-            hideLabel
-            size="sm"
-            className={styles.columnField}
-            placeholder="Show rule types"
-            searchable={false}
-            clearable
-            maxTagCount={1}
-            options={RULE_TYPE_FILTER_OPTIONS}
-            value={ruleTypeFilter}
-            onChange={(values) => {
-              setRuleTypeFilter(values)
-              setPage(1)
-            }}
-          />
-        </FilterBar>
-
         {showError && earningsError ? (
           <Notice
             tone="error"
@@ -581,42 +479,114 @@ function EarningsPageContent() {
           </Notice>
         ) : null}
 
-        {/* Summary */}
         {earningsDisplay.length > 0 ? (
-          <div className={styles.statsFrame}>
-            <div className={styles.stats} role="group" aria-label="Earnings summary">
-              <Stat
-                label="Total Earnings"
-                value={formatAmount(totals.net, totals.currency)}
-                note="Net"
-                icon={<IconCurrencyDollar size={18} stroke={strokeFor(18)} />}
-                hue="grn"
-              />
-              <Stat
-                label="Total Gross"
-                value={formatAmount(totals.gross, totals.currency)}
-                note="Gross"
-                icon={<IconCoins size={18} stroke={strokeFor(18)} />}
-                hue="blu"
-              />
-              <Stat
-                label="Total Records"
-                value={totals.count}
-                icon={<IconList size={18} stroke={strokeFor(18)} />}
-                hue="vio"
-              />
-            </div>
-          </div>
+          <StatStrip label="Earnings summary">
+            <Stat variant="bare" label="Net earnings" value={formatAmount(totals.net, totals.currency)} />
+            <Stat variant="bare" label="Gross" value={formatAmount(totals.gross, totals.currency)} />
+            <Stat variant="bare" label="Records" value={totals.count} />
+          </StatStrip>
         ) : null}
 
-        {/* Deviation from O7: the card keeps the legacy title, which carries the count. */}
-        <Card
-          title={`Earnings (${earningsDisplay.length})`}
-          body="table"
-          tools={earningsDisplay.length > 0 ? (
-            <p className={styles.cardTotal}>Total: {formatAmount(totals.net, totals.currency)}</p>
-          ) : undefined}
-        >
+        {/* No title: the toolbar names the page and counts the earnings. The filters are the card's head. */}
+        <Card body="table">
+          <div className={styles.head}>
+            <FilterBar
+              className={styles.filterBar}
+              label={FILTERS_LABEL}
+              activeCount={filterCount + columnFilterCount(columnFilters)}
+              onClearAll={handleClearAll}
+              search={(
+                  <Combobox
+                    label="Referrer"
+                    hideLabel
+                    size="sm"
+                    className={styles.personField}
+                    placeholder="Referrer (search name or phone)"
+                    clearable
+                    filter={false}
+                    options={referrerSelectOptions}
+                    value={filters.referrerId || null}
+                    onChange={(value, option) => onReferrerChange(value ?? undefined, option ?? undefined)}
+                    onInputChange={setReferrerSearch}
+                    onKeyDown={(event) => pickFirstOnKey(event, referrerSelectOptions, filters.referrerId, onReferrerChange)}
+                    loading={usersSearchLoading}
+                    emptyText={referrerEmptyText(referrerSearch)}
+                  />
+              )}
+            >
+              <Combobox
+                label="Referee"
+                hideLabel
+                size="sm"
+                className={styles.personField}
+                placeholder={refereePlaceholder(filters.referrerId)}
+                clearable
+                filter={false}
+                options={refereeSelectOptions}
+                value={filters.refereeId || null}
+                onChange={(value, option) => onRefereeChange(value ?? undefined, option ?? undefined)}
+                onInputChange={setRefereeSearch}
+                onKeyDown={(event) => pickFirstOnKey(event, refereeSelectOptions, filters.refereeId, onRefereeChange)}
+                loading={refereeLoading(refereeState)}
+                // antd showed an empty list while a search ran; the kit's list says so.
+                emptyText={refereeEmptyText(refereeState) ?? 'Loading…'}
+              />
+              <Combobox
+                label="Rule Type"
+                hideLabel
+                size="sm"
+                className={styles.ruleTypeField}
+                placeholder="Rule type"
+                searchable={false}
+                clearable
+                options={RULE_TYPE_FILTER_OPTIONS}
+                value={filters.ruleType ?? null}
+                onChange={(value) => setFilters({ ...filters, ruleType: value ?? undefined })}
+              />
+              <DateRangeField
+                label="Date range"
+                presets={EARNINGS_DATE_PRESETS}
+                appliedPreset={earningsDatePreset(filters.dateRange)}
+                appliedFrom={filters.dateRange?.from}
+                appliedTo={filters.dateRange?.to}
+                onApply={applyDateRange}
+                onReset={() => setFilters({ ...filters, dateRange: undefined })}
+              />
+              {/* The legacy table's Tier and Rule Type column filters (D5): they narrow the rows on screen only. */}
+              <MultiSelect
+                label="Show tiers"
+                hideLabel
+                size="sm"
+                className={styles.columnField}
+                placeholder="Show tiers"
+                searchable={false}
+                clearable
+                maxTagCount={1}
+                options={TIER_FILTER_OPTIONS}
+                value={tierFilter}
+                onChange={(values) => {
+                  setTierFilter(values)
+                  setPage(1)
+                }}
+              />
+              <MultiSelect
+                label="Show rule types"
+                hideLabel
+                size="sm"
+                className={styles.columnField}
+                placeholder="Show rule types"
+                searchable={false}
+                clearable
+                maxTagCount={1}
+                options={RULE_TYPE_FILTER_OPTIONS}
+                value={ruleTypeFilter}
+                onChange={(values) => {
+                  setRuleTypeFilter(values)
+                  setPage(1)
+                }}
+              />
+            </FilterBar>
+          </div>
           <DataTable
             columns={columns}
             rows={pageOf(tableRows, page, pageSize)}
@@ -624,6 +594,11 @@ function EarningsPageContent() {
             label="Referral earnings"
             state={loading ? 'loading' : 'ready'}
             width="wide"
+            card={(record) => ({
+              title: `${record.referrerName ?? '—'} → ${record.refereeName ?? '—'}`,
+              value: formatAmount(Number(record.netAmount) || 0, record.currency || 'INR'),
+              meta: `${tierText(record.tier)} · ${ruleTypeText(record.ruleType)}${record.calculatedAt ? ` · ${formatDateTime(record.calculatedAt, 'MMM d, yyyy HH:mm')}` : ''}`,
+            })}
             sort={sort}
             onSortChange={setSort}
             empty={(
@@ -640,7 +615,6 @@ function EarningsPageContent() {
               onPageSizeChange: setPageSize,
               itemName: 'earnings',
               pageSizeOptions: EARNINGS_PAGE_SIZE_OPTIONS,
-              formatSummary: ({ total }) => earningsTotalLabel(total),
               variant: 'embedded',
             } : false}
           />

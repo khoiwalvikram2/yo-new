@@ -19,6 +19,8 @@ import { CasinoGamesTab } from './components/CasinoGamesTab'
 import { MatkaGamesTab } from './components/MatkaGamesTab'
 import { BundleSelector } from './components/BundleSelector'
 import { ExclusionListTab } from './components/ExclusionListTab'
+import { codeText } from '../marketingFormat'
+import { bonusDisplayStatusKey, bonusDisplayStatusLabel, bonusDomainLabel } from './bonusesListModel'
 import styles from './BonusViewPage.module.css'
 
 const GET_BONUS_CAMPAIGN_QUERY = gql`
@@ -129,10 +131,10 @@ function BonusViewPageContent() {
         <dl className={styles.details}>
           <Detail label="Campaign Name">{campaign.name}</Detail>
           <Detail label="Status">
-            <StatusPill status={campaign.status}>{campaign.status.toUpperCase()}</StatusPill>
+            <StatusPill status={bonusDisplayStatusKey(campaign)}>{bonusDisplayStatusLabel(campaign)}</StatusPill>
           </Detail>
           <Detail label="Domain">
-            <StatusPill tone="info">{domain === 'global' ? 'All' : domain.toUpperCase()}</StatusPill>
+            {bonusDomainLabel(domain)}
           </Detail>
           <Detail label="Bonus Type">{formatBonusType(campaign.type)}</Detail>
           <Detail label="Currency">{campaign.currency}</Detail>
@@ -141,7 +143,7 @@ function BonusViewPageContent() {
           </Detail>
           {campaign.codeMode && (
             <Detail label="Code Mode">
-              {campaign.codeMode.replace('_', ' ').toUpperCase()}
+              {codeText(campaign.codeMode)}
             </Detail>
           )}
           {campaign.validFrom && (
@@ -157,7 +159,7 @@ function BonusViewPageContent() {
           {campaign.depositConditionType && (
             <>
               <Detail label="Deposit Condition Type">
-                {campaign.depositConditionType.replace('_', ' ').toUpperCase()}
+                {codeText(campaign.depositConditionType)}
               </Detail>
               <Detail label="Deposit Condition Amount">
                 {formatAmount(campaign.depositConditionAmount || 0, campaign.currency)}
@@ -165,9 +167,7 @@ function BonusViewPageContent() {
             </>
           )}
           <Detail label="Distribution Type">
-            {campaign.distributionType
-              ? campaign.distributionType.replace('_', ' ').toUpperCase()
-              : '—'}
+            {codeText(campaign.distributionType)}
           </Detail>
           {campaign.type === 'signup' && campaign.depositRequired != null && (
             <Detail label="Deposit Required">
@@ -182,7 +182,7 @@ function BonusViewPageContent() {
             </Detail>
           )}
           <Detail label="Amount Type">
-            {campaign.amountType ? campaign.amountType.toUpperCase() : '—'}
+            {codeText(campaign.amountType)}
           </Detail>
           {campaign.amountType === 'fixed' && (
             <Detail label="Amount">
@@ -280,11 +280,12 @@ function BonusViewPageContent() {
 
   return (
     <Page maxWidth="wide">
-      <PageHeader title={campaign.name} sub="Bonus Campaign Details" back={{ to: '/bonuses', label: 'Back' }}
+      <PageHeader title={campaign.name} sub={`${bonusDisplayStatusLabel(campaign)} · ${formatBonusType(campaign.type)}`} back={{ to: '/bonuses', label: 'Back' }}
         actions={<Button variant="primary" icon={<IconEdit size={16} />} onClick={() => navigate(`/bonuses/${id}/edit`)}>Edit</Button>} />
       {error && <Notice tone="warn" title="Campaign data may be incomplete">{error.message}<Button onClick={() => void refetch()}>Retry</Button></Notice>}
       <div className={styles.tabs}><Tabs value={effectiveActiveTab} items={tabOptions} onChange={setActiveTab} label="Tab selector" idPrefix="bonus-detail" /></div>
-      <Card title={effectiveActiveTab === 'details' ? 'Campaign Details' : tabOptions.find(t => t.value === effectiveActiveTab)?.label} body={effectiveActiveTab === 'details' ? 'padded' : 'flush'}>
+      {/* No title: the selected tab names the card. */}
+      <Card body={effectiveActiveTab === 'details' ? 'padded' : 'flush'}>
         <div role="tabpanel" id={tabPanelId('bonus-detail', effectiveActiveTab)} aria-labelledby={tabId('bonus-detail', effectiveActiveTab)}>{renderTabContent()}</div>
       </Card>
     </Page>

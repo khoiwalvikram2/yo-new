@@ -17,39 +17,16 @@
   }
 }
 
-/* ---------- totals ---------- */
+/* ---------- card head ---------- */
 
-/* The three totals follow the width of their own column (the context panel changes it by 269px), so the
-   grid is decided by a container query on this stretching wrapper. A ₹12,48,76,540.00 figure at the
-   Stat's 24px/700 (.kpi-val M:833-836) needs about a 268px card: one per row until three fit, from 844px
-   (3 x 268 + two 20px gaps). Gap: .kpis M:808, 14px on phones (M:1603). */
-.statsRegion {
-  min-width: 0;
-  container-type: inline-size;
+/* The table card's head: the filters. */
+.head {
+  padding: 20px 22px 12px;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+.filterBar {
+  padding: 0;
 }
-
-@container (min-width: 844px) {
-  .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
-  }
-}
-
-/* The legacy card head's right-hand total, in the card subtitle's metrics (.card-sub M:866). */
-.total {
-  color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- table cells ---------- */
 
 /* Rank is the mockup's right-aligned key cell (`>Rank` with td.k, M:2368, M:997); the top three keep the
    legacy trophy, coloured from the decorative ramp, never the only signal (the text carries the rank). */
@@ -76,7 +53,7 @@
   color: var(--h-red);
 }
 
-/* The referrer cell's three lines: name, phone, then the stats link. */
+/* The referrer cell: the name (a link to the stats), then the phone and the ID. */
 .referrer {
   display: grid;
   gap: 2px;
@@ -85,9 +62,20 @@
   padding: 6px 0;
 }
 
+/* The name is the link to the referrer's stats: ink at 500, underlined only on hover. */
 .referrerName {
   color: var(--ink);
   font-weight: 500;
+  text-decoration: none;
+}
+
+.referrerName:hover {
+  text-decoration: underline;
+}
+
+.referrerName:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .secondary {
@@ -96,34 +84,7 @@
   line-height: var(--l-cap);
 }
 
-/* The mockup's text link (.linkbtn M:879-886), at the secondary line's size. */
-.statsLink {
-  border-radius: var(--ui-radius);
-  color: var(--acc-ink);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 3px;
-  transition: text-decoration-color var(--t-1) ease, color var(--t-1) ease;
-}
-
-.statsLink:hover {
-  text-decoration-color: currentColor;
-}
-
-.statsLink:active {
-  color: var(--acc-h);
-  text-decoration-color: currentColor;
-}
-
-.statsLink:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-/* Active referrals: the green count pill (.pill.active M:1025) then "/ total". */
+/* Active referrals: the count then "/ total". */
 .active {
   display: inline-flex;
   align-items: center;
@@ -142,12 +103,12 @@
 
 .rateHigh {
   color: var(--pos-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rateMid {
   color: var(--warn);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rateHint {

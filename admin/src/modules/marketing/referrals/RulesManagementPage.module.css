@@ -6,31 +6,13 @@
 
 .content {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   min-width: 0;
 }
 
 /* ---------- table cells ---------- */
 
-/* BEYOND-MOCKUP: the legacy rule cell (a type tile, the type and its Config line) on the who-cell row
-   (.who-cell M:1008) with the KPI tile's shape (.tile M:823-826) at table size. */
-.ruleCell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 6px 0;
-}
-
-.ruleTile {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ui-radius);
-}
-
+/* The rule: its name, then its configuration as one caption line. */
 .ruleCopy {
   display: grid;
   gap: 2px;
@@ -45,21 +27,10 @@
 }
 
 .ruleConfig {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
   min-width: 0;
+  color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-}
-
-.configTerm {
-  color: var(--ink-3);
-}
-
-.configValue {
-  color: var(--ink-2);
-  font-weight: 600;
 }
 
 /* Two-line Created cell: the time takes the dim cell colour (td.dim M:998). */
@@ -80,8 +51,7 @@
   line-height: var(--l-cap);
 }
 
-/* BEYOND-MOCKUP: the payout type and the drawer's Edit/New marker are categories, not statuses, so they
-   take the .flag shape (M:1029-1033) on the decorative hue ramp (.av.a1-a5 M:1013-1017), as the Bet List's
+/* BEYOND-MOCKUP: the drawer's Edit/New marker is a category, not a status, so it takes the .flag shape (M:1029-1033) on the decorative hue ramp (.av.a1-a5 M:1013-1017), as the Bet List's
    categorical badges do; the Status column alone uses the semantic .pill tones. */
 .tag {
   display: inline-flex;
@@ -92,7 +62,7 @@
   background: var(--surf-3);
   color: var(--ink-2);
   font-size: var(--t-cap);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
 }

@@ -63,6 +63,11 @@ export function ruleTypeHue(type: string): RuleHue {
 }
 
 /** The legacy payout tag colour: CASH green, BONUS blue, anything else purple. */
+/** The payout type in sentence case ("Cash"); it was the code in capitals. */
+export function payoutTypeText(payoutType: string | null | undefined): string {
+  return payoutType ? payoutType.charAt(0).toUpperCase() + payoutType.slice(1).toLowerCase() : '—'
+}
+
 export function payoutTypeHue(payoutType: string | null | undefined): RuleHue {
   if (payoutType === 'CASH') return 'grn'
   if (payoutType === 'BONUS') return 'blu'

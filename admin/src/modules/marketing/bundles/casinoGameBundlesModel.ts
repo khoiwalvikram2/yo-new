@@ -27,3 +27,13 @@ export function bundleWeightsChanged(local: Record<string, number>, original: Re
 export function clampBundleWeight(value: number | null) {
   return value !== null && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : null
 }
+
+/** A domain in sentence case (it was in capitals): "Casino". */
+export function bundleDomainLabel(domain: string): string {
+  return domain ? domain.charAt(0).toUpperCase() + domain.slice(1).toLowerCase() : '—'
+}
+
+/** A market's status word in sentence case, whatever case the server sends: "Active", "—" when missing. */
+export function bundleItemStatusLabel(status: string | null | undefined): string {
+  return status ? bundleDomainLabel(status.replace(/_/g, ' ')) : '—'
+}

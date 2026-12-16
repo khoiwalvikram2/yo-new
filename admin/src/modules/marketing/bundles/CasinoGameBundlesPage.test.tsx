@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import { GAMES_BY_IDS } from '@/lib/graphql/casino'
 import { MATKAS_BY_IDS } from '@/lib/graphql/matka'
 import type { ConfirmOptions } from '@/ui/components/confirm'
@@ -36,11 +37,13 @@ vi.mock('@/ui/components/confirm', () => ({ confirm: mocks.confirm }))
 vi.mock('@/ui/components/toast', () => ({ toast: mocks.toast }))
 beforeEach(() => { vi.clearAllMocks(); mocks.allowed = true; mocks.failure = false })
 afterEach(cleanup)
-function page() { return render(<MemoryRouter><PageEyebrowProvider value="Bonuses"><CasinoGameBundlesPage /></PageEyebrowProvider></MemoryRouter>) }
+function page() { return render(<MemoryRouter><PageEyebrowProvider value="Bonuses"><ToolbarProbe><CasinoGameBundlesPage /></ToolbarProbe></PageEyebrowProvider></MemoryRouter>) }
 describe('bundle list and saved weights', () => {
   test('retains domain/search policies, create/edit links, lazy expansion and casino vendor bypass', () => {
     page()
     assert.equal(screen.getByRole('link', { name: 'Create Bundle' }).getAttribute('href'), '/bonuses/bundles/new')
+    // The count is the toolbar's second line; the filler sub line is gone.
+    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Bonuses · 1 bundle')
     assert.ok(mocks.query.mock.calls.some(([, options]) => options.variables?.domain === 'casino' && options.fetchPolicy === 'cache-and-network'))
     assert.ok(mocks.query.mock.calls.some(([document, options]) => document === GAMES_BY_IDS && options.skip === true))
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search bundles' }), { target: { value: ' starter ' } })
@@ -76,7 +79,7 @@ describe('bundle list and saved weights', () => {
     assert.ok(mocks.query.mock.calls.every(([, options]) => options.skip === true))
   })
   test('confirmed deletion retains id-only payload; refused weight saves do not refetch', async () => {
-    page(); fireEvent.click(screen.getByRole('button', { name: 'Delete Starter bundle' }))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'More actions for Starter bundle' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
     const options = mocks.confirm.mock.calls[0][0] as ConfirmOptions
     assert.equal(options.title, 'Delete bundle?'); assert.equal(options.confirmLabel, 'Yes')
     await act(async () => { await options.onConfirm?.() })

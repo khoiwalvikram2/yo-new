@@ -16,6 +16,7 @@ import { MockedProvider, MockLink, type MockedResponse } from '@apollo/client/te
 import { GraphQLError, parse, type DocumentNode } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import BonusesListPage from './BonusesListPage'
 import type { BonusCampaignRow } from './bonusesListModel'
 
@@ -324,7 +325,7 @@ function renderPage(path = '/bonuses') {
       <MemoryRouter initialEntries={[path]}>
         <PageEyebrowProvider value="Marketing">
           <Routes>
-            <Route path="/bonuses" element={<BonusesListPage />} />
+            <Route path="/bonuses" element={<ToolbarProbe><BonusesListPage /></ToolbarProbe>} />
             <Route path="*" element={<LocationProbe />} />
           </Routes>
         </PageEyebrowProvider>
@@ -347,8 +348,28 @@ function rowOf(name: string): HTMLElement {
   return found as HTMLElement
 }
 
-function tableCard(): HTMLElement {
-  return screen.getByRole('region', { name: 'Bonus Campaigns' })
+/** The toolbar's second line counts every campaign the filters match. */
+function countShown(count: number): boolean {
+  return screen.queryByTestId('toolbar-sub')?.textContent === `Marketing · ${count} ${count === 1 ? 'campaign' : 'campaigns'}`
+}
+
+/** Export Excel sits in the header's "…" menu. */
+async function exportItem(): Promise<HTMLElement> {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole('menuitem', { name: /Export Excel/ })
+}
+
+/** A row's "…" menu: its item names (the menu renders in a portal, outside the row). */
+function rowMenu(name: string): string[] {
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: /^More actions for / }))
+  const items = screen.getAllByRole('menuitem').map((item) => item.textContent ?? '')
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+  return items
+}
+
+async function rowMenuItem(name: string, item: string): Promise<HTMLElement> {
+  fireEvent.click(within(rowOf(name)).getByRole('button', { name: /^More actions for / }))
+  return screen.findByRole('menuitem', { name: item })
 }
 
 function bodyRowNames(): string[] {
@@ -397,9 +418,9 @@ describe('BonusesListPage', () => {
     assert.ok(screen.queryByText('Marketing') === null)
     const create = screen.getByRole('link', { name: 'Create Campaign' })
     assert.equal(create.getAttribute('href'), '/bonuses/new')
-    assert.equal(screen.getByRole('heading', { level: 2, name: 'Bonus Campaigns' }).textContent, 'Bonus Campaigns')
-    // The card's count is the rows on the page; the Total Budget tile says the same for the whole list.
-    assert.ok(within(tableCard()).getByText('3 campaigns'))
+    // The table card repeats no title; the count is the toolbar's second line.
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Bonus Campaigns' }) === null)
+    assert.ok(countShown(3))
   })
 
   test('denies through the unchanged guard without querying', async () => {
@@ -413,13 +434,10 @@ describe('BonusesListPage', () => {
 
   test('shows the loading states, then the statistics and the legacy cells', async () => {
     renderPage()
-    // The tiles hold their place with placeholders until the list answers.
-    assert.equal(screen.getByRole('group', { name: 'Bonus campaign statistics' }).getAttribute('aria-busy'), 'true')
     assert.ok(screen.getByText('Loading Bonus campaigns'))
     await renderLoadedStats()
 
     const stats = screen.getByRole('group', { name: 'Bonus campaign statistics' })
-    assert.equal(stats.getAttribute('aria-busy'), null)
     const statText = stats.textContent ?? ''
     assert.match(statText, /Active1/)
     assert.match(statText, /1 campaigns, 3 total/)
@@ -432,7 +450,7 @@ describe('BonusesListPage', () => {
     const welcome = rowOf('Welcome 100%')
     const cells = within(welcome).getAllByRole('cell').map((cell) => cell.textContent)
     assert.deepEqual(cells.slice(0, 8), [
-      'Welcome 100%SPORTS',
+      'Welcome 100%Sports',
       'Deposit',
       'Active',
       'Roll Over',
@@ -445,43 +463,37 @@ describe('BonusesListPage', () => {
     assert.deepEqual(launch.slice(0, 8), [
       'Launch dropAll', 'Direct Bonus', 'Paused', 'Instant Cash', 'INR 250.00Fixed', '∞', '—', '—',
     ])
-    // A distributed direct bonus carries the Distributed tag with its date printed.
+    // A distributed direct bonus says so, with its date, under the status.
     const diwali = within(rowOf('Diwali drop')).getAllByRole('cell')
-    assert.equal(diwali[2].textContent, 'EndedDistributed2026-10-02 [dd MMM yyyy HH:mm]')
+    assert.equal(diwali[2].textContent, 'EndedDistributed 2026-10-02 [dd MMM yyyy HH:mm]')
     assert.equal(diwali[3].textContent, '—')
   })
 
-  test('offers the legacy row actions per campaign and navigates to view and edit', async () => {
+  test('offers the legacy row actions per campaign: Edit in sight, the rest in the row menu', async () => {
     await renderLoaded()
     assert.deepEqual(
       within(rowOf('Welcome 100%')).getAllByRole('button').map((button) => button.getAttribute('aria-label')),
-      ['View details of Welcome 100%', 'Edit Welcome 100%', 'Deactivate Welcome 100%', 'End Welcome 100%'],
+      ['Edit Welcome 100%', 'More actions for 7'],
     )
-    assert.deepEqual(
-      within(rowOf('Launch drop')).getAllByRole('button').map((button) => button.getAttribute('aria-label')),
-      [
-        'Distribute Launch drop to users',
-        'View details of Launch drop',
-        'Edit Launch drop',
-        'Activate Launch drop',
-        'End Launch drop',
-      ],
-    )
+    assert.deepEqual(rowMenu('Welcome 100%'), ['View details', 'Deactivate', 'End campaign'])
+    assert.deepEqual(rowMenu('Launch drop'), ['Distribute to users', 'View details', 'Activate', 'End campaign'])
     // Already distributed: no Distribute action. Already ended: nothing to end, and Activate says Reactivate (MAR-07).
-    assert.ok(within(rowOf('Diwali drop')).queryByRole('button', { name: /^Distribute/ }) === null)
-    assert.deepEqual(
-      within(rowOf('Diwali drop')).getAllByRole('button').map((button) => button.getAttribute('aria-label')),
-      ['View details of Diwali drop', 'Edit Diwali drop', 'Reactivate Diwali drop'],
-    )
+    assert.deepEqual(rowMenu('Diwali drop'), ['View details', 'Reactivate'])
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Welcome 100%' }))
     assert.equal(screen.getByTestId('location').textContent, '/bonuses/7/edit')
   })
 
-  test('opens a campaign from View Details', async () => {
+  test('opens a campaign from View details', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'View details of Launch drop' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'View details'))
     assert.equal(screen.getByTestId('location').textContent, '/bonuses/8')
+  })
+
+  test('opens a campaign by clicking its row', async () => {
+    await renderLoaded()
+    fireEvent.click(within(rowOf('Welcome 100%')).getAllByRole('cell')[1])
+    assert.equal(screen.getByTestId('location').textContent, '/bonuses/7')
   })
 
   test('a link with ?search= (the global search "See all Bonuses") opens the list already searched', async () => {
@@ -497,7 +509,7 @@ describe('BonusesListPage', () => {
     await renderLoaded()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search campaigns' }), { target: { value: '  drop ' } })
     await waitFor(() => assert.deepEqual(server.listCalls.at(-1), { search: 'drop' }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'paused' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Paused' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Domain' }), { target: { value: 'global' } })
     fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: 'direct_amount' } })
     await waitFor(() => assert.deepEqual(server.listCalls.at(-1), {
@@ -506,11 +518,12 @@ describe('BonusesListPage', () => {
       type: 'direct_amount',
       search: 'drop',
     }))
-    assert.ok(screen.getByText('4 filters applied'))
+    // The status is the tab, not a counted filter.
+    assert.ok(screen.getByText('3 filters applied'))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => assert.equal((screen.getByRole('searchbox', { name: 'Search campaigns' }) as HTMLInputElement).value, ''))
-    assert.equal((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value, '')
+    assert.equal(screen.getByRole('tab', { name: 'All' }).getAttribute('aria-selected'), 'true')
     // Every type the create form offers (MAR-03).
     assert.deepEqual(
       within(screen.getByRole('combobox', { name: 'Type' })).getAllByRole('option').map((option) => option.textContent),
@@ -524,27 +537,27 @@ describe('BonusesListPage', () => {
     server.campaigns = Array.from({ length: 23 }, (_, index) => row(String(index + 1)))
     await renderLoaded()
     assert.equal(bodyRowNames().length, 10)
-    assert.equal(bodyRowNames()[0], 'Campaign 1CASINO')
-    // The card counts every campaign the filters match, like the pager total, not the page's 10.
-    assert.ok(within(tableCard()).getByText('23 campaigns'))
+    assert.equal(bodyRowNames()[0], 'Campaign 1Casino')
+    // The toolbar counts every campaign the filters match, like the pager total, not the page's 10.
+    assert.ok(countShown(23))
     // Export Excel takes every campaign the filters match, not the page's 10 (B007).
     assert.equal(exporter.options?.title, 'Bonus Campaigns — 23 campaign(s)')
     assert.deepEqual(exporter.options?.data.map((campaign) => campaign.id), server.campaigns.map((campaign) => campaign.id))
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 3' }))
-    await waitFor(() => assert.deepEqual(bodyRowNames(), ['Campaign 21CASINO', 'Campaign 22CASINO', 'Campaign 23CASINO']))
+    await waitFor(() => assert.deepEqual(bodyRowNames(), ['Campaign 21Casino', 'Campaign 22Casino', 'Campaign 23Casino']))
     const callsBefore = server.listCalls.length
 
     // A filter that leaves fewer rows shows the last page instead of an empty table (named change).
     server.campaigns = server.campaigns.slice(0, 12)
-    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'draft' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Draft' }))
     await waitFor(() => assert.ok(server.listCalls.length > callsBefore))
-    await waitFor(() => assert.deepEqual(bodyRowNames(), ['Campaign 11CASINO', 'Campaign 12CASINO']))
+    await waitFor(() => assert.deepEqual(bodyRowNames(), ['Campaign 11Casino', 'Campaign 12Casino']))
     assert.equal(screen.getByRole('button', { name: 'Page 2' }).getAttribute('aria-current'), 'page')
-    // The export and the card follow the filter: the 12 it leaves, though the page shows 2.
+    // The export and the count follow the filter: the 12 it leaves, though the page shows 2.
     assert.equal(exporter.options?.title, 'Bonus Campaigns — 12 campaign(s)')
     assert.equal(exporter.options?.data.length, 12)
-    assert.ok(within(tableCard()).getByText('12 campaigns'))
+    assert.ok(countShown(12))
 
     fireEvent.change(screen.getByRole('combobox', { name: /Rows per page/ }), { target: { value: '25' } })
     await waitFor(() => assert.equal(bodyRowNames().length, 12))
@@ -557,9 +570,9 @@ describe('BonusesListPage', () => {
     renderPage()
     await screen.findByText('No bonus campaigns found')
     assert.ok(screen.queryByRole('navigation', { name: 'Pagination' }) === null, 'no pager')
-    const exportButton = screen.getByRole('button', { name: 'Export Excel' })
+    const exportButton = await exportItem()
     assert.equal(exportButton.hasAttribute('disabled') || exportButton.getAttribute('aria-disabled') === 'true', true)
-    assert.ok(within(tableCard()).getByText('0 campaigns'))
+    assert.ok(countShown(0))
   })
 
   test('exports with the legacy file names', async () => {
@@ -569,13 +582,13 @@ describe('BonusesListPage', () => {
     assert.deepEqual(exporter.options?.columns.map((column) => column.header), [
       'Campaign', 'Domain', 'Type', 'Status', 'Distribution', 'Amount', 'Players', 'Start Date', 'End Date', 'Currency',
     ])
-    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' }))
+    fireEvent.click(await exportItem())
     assert.equal(exporter.handleExport.mock.calls.length, 1)
   })
 
   test('deactivates and activates through the legacy confirmations and refetches', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Deactivate Welcome 100%' }))
+    fireEvent.click(await rowMenuItem('Welcome 100%', 'Deactivate'))
     const deactivate = lastConfirm()
     assert.equal(deactivate.title, 'Deactivate campaign?')
     assert.equal(deactivate.description, 'This will pause the campaign and prevent new awards.')
@@ -596,7 +609,7 @@ describe('BonusesListPage', () => {
     }))
     await waitFor(() => assert.ok(server.listCalls.length > listCallsBefore, 'the list refetched'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Activate Launch drop' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'Activate'))
     const activate = lastConfirm()
     assert.equal(activate.title, 'Activate campaign?')
     assert.equal(activate.description, 'This will make the campaign active and allow new awards.')
@@ -610,7 +623,7 @@ describe('BonusesListPage', () => {
       duration: TOAST_MS,
     }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Activate Launch drop' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'Activate'))
     server.replies.status = [new Error('Only one signup campaign can be active')]
     await act(async () => { await lastConfirm().onConfirm?.() })
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[2][0], {
@@ -623,7 +636,7 @@ describe('BonusesListPage', () => {
 
   test('ends a campaign through a confirmation that says what End does, and reports each outcome (MAR-07)', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'End Launch drop' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'End campaign'))
     const confirmation = lastConfirm()
     assert.equal(confirmation.title, 'End campaign?')
     assert.equal(confirmation.description, 'It stops new awards. The campaign stays in the list and can be activated again.')
@@ -637,7 +650,7 @@ describe('BonusesListPage', () => {
     await waitFor(() => assert.equal(feedback.toast.mock.calls[0][0].message, 'Bonus campaign ended successfully'))
     await waitFor(() => assert.ok(server.listCalls.length > listCallsBefore, 'the list refetched'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'End Welcome 100%' }))
+    fireEvent.click(await rowMenuItem('Welcome 100%', 'End campaign'))
     server.replies.delete = [{ success: false, message: 'Campaign has active awards' }]
     await act(async () => { await lastConfirm().onConfirm?.() })
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[1][0], {
@@ -650,9 +663,9 @@ describe('BonusesListPage', () => {
 
   test('reports each mutation once: every page mutation tells the global toast to stay quiet (MAR-06)', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Deactivate Welcome 100%' }))
+    fireEvent.click(await rowMenuItem('Welcome 100%', 'Deactivate'))
     await act(async () => { await lastConfirm().onConfirm?.() })
-    fireEvent.click(screen.getByRole('button', { name: 'End Launch drop' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'End campaign'))
     await act(async () => { await lastConfirm().onConfirm?.() })
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 2))
 
@@ -673,13 +686,12 @@ describe('BonusesListPage', () => {
     assert.equal(within(rowOf('FTD')).getAllByRole('cell')[2].textContent, 'Expired')
     assert.equal(within(rowOf('Welcome 100%')).getAllByRole('cell')[2].textContent, 'Active')
     // It is still active by status, so it still offers Deactivate and End.
-    assert.ok(within(rowOf('FTD')).getByRole('button', { name: 'Deactivate FTD' }))
-    assert.ok(within(rowOf('FTD')).getByRole('button', { name: 'End FTD' }))
+    assert.deepEqual(rowMenu('FTD'), ['View details', 'Deactivate', 'End campaign'])
   })
 
   test('previews and distributes a direct bonus, then refetches and closes', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Distribute Launch drop to users' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
     const dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
     await within(dialog).findByText('Launch drop')
     assert.deepEqual(server.previewCalls, [{ campaignId: '8' }])
@@ -713,7 +725,7 @@ describe('BonusesListPage', () => {
       distributedAt: '2026-10-01T10:00:00.000Z',
     }
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Distribute Launch drop to users' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
     let dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
     await within(dialog).findByText('This campaign has already been distributed.')
     assert.equal(within(dialog).getByRole('button', { name: 'Distribute' }).hasAttribute('disabled'), true)
@@ -721,7 +733,7 @@ describe('BonusesListPage', () => {
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the dialog closed'))
 
     server.preview = { ...server.preview, alreadyDistributed: false, eligibleCount: 0, distributedAt: null }
-    fireEvent.click(screen.getByRole('button', { name: 'Distribute Launch drop to users' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
     dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
     await within(dialog).findByText('No eligible users for distribution.')
     assert.equal(within(dialog).getByRole('button', { name: 'Distribute' }).hasAttribute('disabled'), true)
@@ -731,7 +743,7 @@ describe('BonusesListPage', () => {
   test('reports a failed preview and a refused distribution and closes the dialog', async () => {
     server.preview = new Error('Campaign is not a direct bonus')
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Distribute Launch drop to users' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[0][0], {
       title: 'Error',
       message: 'Campaign is not a direct bonus',
@@ -748,7 +760,7 @@ describe('BonusesListPage', () => {
       distributedAt: null,
     }
     server.replies.distribute = [{ success: false, message: 'Distribution already running' }]
-    fireEvent.click(screen.getByRole('button', { name: 'Distribute Launch drop to users' }))
+    fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
     const dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
     await within(dialog).findByText('Launch drop')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Distribute' }))

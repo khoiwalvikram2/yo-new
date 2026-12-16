@@ -2,6 +2,7 @@
    reward modes the page shows, the six referral figures and the earnings table's cell text and
    sorting. React-free, so the page and its tests share one reading of the legacy page. */
 import { istDayEnd, istDayStart, isDayString } from '@/ui/components/istDate'
+import { RULE_TYPES } from './referralRulesModel'
 
 /** One `referralEarnings` row, exactly the fields the overview's earnings document selects. */
 export interface ReferralEarningRow {
@@ -91,8 +92,13 @@ export function visibleRewardModes(modes: readonly string[] | null | undefined):
 }
 
 /** `SIGNUP_CPA` reads `SIGNUP CPA`, as the legacy tags printed it. */
+/** A rule type by its name ("Signup CPA", "First Deposit %"), as the Rules page names it; it was the raw code in
+ *  capitals ("SIGNUP CPA"). An unknown code reads in sentence case. */
 export function ruleTypeLabel(type: string | null | undefined): string {
-  return (type ?? '').replace(/_/g, ' ')
+  const known = RULE_TYPES.find((rule) => rule.value === type)?.label
+  if (known) return known
+  const words = (type ?? '').replace(/_/g, ' ').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function tierLabel(tier: number | null | undefined): string {

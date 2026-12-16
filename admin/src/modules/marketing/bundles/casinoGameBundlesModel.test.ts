@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { bundleWeightRecord, bundleWeightsChanged, clampBundleWeight, validBundleIds } from './casinoGameBundlesModel'
+import { bundleDomainLabel, bundleItemStatusLabel, bundleWeightRecord, bundleWeightsChanged, clampBundleWeight, validBundleIds } from './casinoGameBundlesModel'
 describe('bundle list mechanics', () => {
   test('retains numeric-id normalization and matka UUID filtering', () => {
     assert.deepEqual(validBundleIds([123, ' 456 ', '0', 'bad', null, 'undefined'], 'casino'), ['123', '456'])
@@ -18,5 +18,12 @@ describe('bundle list mechanics', () => {
   test('weight edits clamp to the persisted zero-to-one range and ignore non-numeric input', () => {
     assert.equal(clampBundleWeight(-1), 0); assert.equal(clampBundleWeight(2), 1)
     assert.equal(clampBundleWeight(0.2), 0.2); assert.equal(clampBundleWeight(null), null)
+  })
+  test('domain and market status read in sentence case', () => {
+    assert.equal(bundleDomainLabel('casino'), 'Casino')
+    assert.equal(bundleDomainLabel('MATKA'), 'Matka')
+    assert.equal(bundleItemStatusLabel('ACTIVE'), 'Active')
+    assert.equal(bundleItemStatusLabel('result_declared'), 'Result declared')
+    assert.equal(bundleItemStatusLabel(null), '—')
   })
 })

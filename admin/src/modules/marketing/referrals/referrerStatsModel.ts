@@ -2,6 +2,7 @@
    facts, the four figures' copy and the rule-type rows. React-free, so the page and its tests share one
    reading of the legacy page. */
 import { istDayEnd, istDayStart, isDayString } from '@/ui/components/istDate'
+import { RULE_TYPES } from './referralRulesModel'
 
 export interface RuleTypeEarning {
   ruleType: string
@@ -70,8 +71,13 @@ export function visibleRuleEarnings(rows: readonly RuleTypeEarning[] | null | un
   return (rows ?? []).filter((row) => row.ruleType !== 'REVSHARE')
 }
 
+/** A rule type by its name ("Signup CPA", "First Deposit %"), as the Rules page names it; it was the raw code in
+ *  capitals ("SIGNUP CPA"). An unknown code reads in sentence case. */
 export function ruleTypeLabel(type: string | null | undefined): string {
-  return (type ?? '').replace(/_/g, ' ')
+  const known = RULE_TYPES.find((rule) => rule.value === type)?.label
+  if (known) return known
+  const words = (type ?? '').replace(/_/g, ' ').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 export function ruleCountText(count: number): string {

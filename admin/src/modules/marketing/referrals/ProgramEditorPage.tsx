@@ -120,7 +120,6 @@ function ProgramEditorPageContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title="Referral Program Settings"
-        sub="Configure your referral program settings and enabled reward types"
         back={{ to: REFERRALS_PATH, label: 'Back to Referrals' }}
       />
 
@@ -230,7 +229,6 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
             }}
             label="Program Name"
             placeholder="Default Referral Program"
-            help="A descriptive name for your referral program"
             required
           />
           <NumberField
@@ -241,7 +239,7 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
             }}
             label="Max Tier Depth"
             placeholder="4"
-            help="Maximum number of referral tiers (1-4). Only Loss Share supports multi-tier."
+            help="Only Loss Share supports more than one tier."
             min={1}
             max={4}
             step={1}

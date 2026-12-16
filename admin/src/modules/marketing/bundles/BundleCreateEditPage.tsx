@@ -208,7 +208,6 @@ function BundleCreateEditPageContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title={isEditMode ? 'Edit Bundle' : 'Create Bundle'}
-        sub={isEditMode ? 'Update bundle settings and game selection' : 'Create a reusable game bundle'}
         back={{ to: '/bonuses/bundles', label: 'Back to Bundles' }}
       />
       {body}
