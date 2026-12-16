@@ -16,14 +16,14 @@ export default function WhitelabelEditBasicInfo({ form }: WhitelabelEditBasicInf
 
   return (
     <Card
-      title="Basic Information"
+      title="Basic information"
       sub="Choose the partner name and the primary domain people will use."
     >
       <div className={styles.twoColumnGrid}>
         <TextField
           id={name.id}
           name={name.name}
-          label="Whitelabel Name"
+          label="Whitelabel name"
           value={name.value}
           onChange={name.onChange}
           onBlur={name.onBlur}
@@ -37,7 +37,7 @@ export default function WhitelabelEditBasicInfo({ form }: WhitelabelEditBasicInf
         <TextField
           id={domain.id}
           name={domain.name}
-          label="Primary Domain"
+          label="Primary domain"
           value={domain.value}
           onChange={domain.onChange}
           onBlur={domain.onBlur}

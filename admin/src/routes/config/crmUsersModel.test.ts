@@ -129,8 +129,8 @@ describe('crmUsersModel', () => {
 
   test('new-user rules: antd required messages; one message for an empty or short password, in code points', () => {
     assert.deepStrictEqual(createUserIssues(EMPTY_CREATE_USER), [
-      { path: 'name', message: 'Please enter Name' },
-      { path: 'username', message: 'Please enter Username' },
+      { path: 'name', message: 'Please enter name' },
+      { path: 'username', message: 'Please enter username' },
       { path: 'password', message: 'At least 10 characters' },
     ])
     const filled = { name: 'Asha', username: 'asha', password: 'abcdefghij', email: '', roleIds: [] }
@@ -158,7 +158,7 @@ describe('crmUsersModel', () => {
 
   test('edit: the record seeds the form; empties whose record value was missing go back as null', () => {
     assert.deepStrictEqual(editUserInitialValues(USER), { name: 'Asha Menon', email: '', phone: '9876543210' })
-    assert.deepStrictEqual(editUserIssues({ name: '', email: '', phone: '' }), [{ path: 'name', message: 'Please enter Name' }])
+    assert.deepStrictEqual(editUserIssues({ name: '', email: '', phone: '' }), [{ path: 'name', message: 'Please enter name' }])
     assert.deepStrictEqual(editUserIssues({ name: 'A', email: '', phone: '' }), [])
     const untouched = editUserVariables('floxi', USER, editUserInitialValues(USER))
     assert.deepStrictEqual(untouched, {

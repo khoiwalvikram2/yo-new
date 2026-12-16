@@ -57,7 +57,7 @@ describe('audit detail and annotations contracts', () => {
       options.variables.auditEventId === 'event-1' && options.fetchPolicy === 'cache-and-network'))
     assert.ok(screen.getByText('agent@example.test'))
     assert.ok(screen.getByText('tenant-1'))
-    assert.ok(screen.getByRole('heading', { name: 'Change Data' }))
+    assert.ok(screen.getByRole('heading', { name: 'Change data' }))
     assert.ok(screen.getByRole('heading', { name: 'Raw JSON' }))
   })
   test('denied users start no event or annotation queries', () => {

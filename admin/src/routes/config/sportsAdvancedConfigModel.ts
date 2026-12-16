@@ -10,8 +10,8 @@ import { limitErrors, type ConfigValues } from '@/routes/sports/configuration-co
 export type SettingsTab = 'sport' | 'league'
 
 export const TAB_ITEMS: ReadonlyArray<{ value: SettingsTab; label: string }> = [
-  { value: 'sport', label: 'Sport-Level Settings' },
-  { value: 'league', label: 'League-Level Settings' },
+  { value: 'sport', label: 'Sport-level settings' },
+  { value: 'league', label: 'League-level settings' },
 ]
 
 /** Legacy :627: the tier is fixed. */
@@ -140,21 +140,21 @@ const seconds = (name: NumberFieldName, label: string): NumberFieldSpec => ({
 
 /** Legacy :138-191. */
 export const COMMISSION_FIELDS: readonly NumberFieldSpec[] = [
-  commission('exchangeCommission', 'Exchange Commission', '5.0'),
-  commission('bookmakerCommission', 'Bookmaker Commission', '3.0'),
-  commission('fancyCommission', 'Fancy Commission', '2.0'),
+  commission('exchangeCommission', 'Exchange commission', '5.0'),
+  commission('bookmakerCommission', 'Bookmaker commission', '3.0'),
+  commission('fancyCommission', 'Fancy commission', '2.0'),
 ]
 
 const stakeGroup = (title: string, min: NumberFieldName, max: NumberFieldName): FieldGroup => ({
   title,
-  fields: [money(min, 'Minimum Stake', '10', 1), money(max, 'Maximum Stake', '100000', 100)],
+  fields: [money(min, 'Minimum stake', '10', 1), money(max, 'Maximum stake', '100000', 100)],
 })
 
 /** Legacy :195-306. */
 export const STAKE_GROUPS: readonly FieldGroup[] = [
-  stakeGroup('Exchange Markets', 'exchangeMinStake', 'exchangeMaxStake'),
-  stakeGroup('Bookmaker Markets', 'bookmakerMinStake', 'bookmakerMaxStake'),
-  stakeGroup('Fancy Markets', 'fancyMinStake', 'fancyMaxStake'),
+  stakeGroup('Exchange markets', 'exchangeMinStake', 'exchangeMaxStake'),
+  stakeGroup('Bookmaker markets', 'bookmakerMinStake', 'bookmakerMaxStake'),
+  stakeGroup('Fancy markets', 'fancyMinStake', 'fancyMaxStake'),
 ]
 
 const exposureGroup = (
@@ -165,45 +165,45 @@ const exposureGroup = (
 ): FieldGroup => ({
   title,
   fields: [
-    money(daily, 'Daily Limit', '1000000', 1000),
-    money(weekly, 'Weekly Limit', '5000000', 1000),
-    money(cap, 'Total Cap', '10000000', 10000),
+    money(daily, 'Daily limit', '1000000', 1000),
+    money(weekly, 'Weekly limit', '5000000', 1000),
+    money(cap, 'Total cap', '10000000', 10000),
   ],
 })
 
 /** Legacy :310-466. */
 export const EXPOSURE_GROUPS: readonly FieldGroup[] = [
-  exposureGroup('Exchange Markets', 'exchangeExposureDaily', 'exchangeExposureWeekly', 'exchangeExposureCap'),
-  exposureGroup('Bookmaker Markets', 'bookmakerExposureDaily', 'bookmakerExposureWeekly', 'bookmakerExposureCap'),
-  exposureGroup('Fancy Markets', 'fancyExposureDaily', 'fancyExposureWeekly', 'fancyExposureCap'),
+  exposureGroup('Exchange markets', 'exchangeExposureDaily', 'exchangeExposureWeekly', 'exchangeExposureCap'),
+  exposureGroup('Bookmaker markets', 'bookmakerExposureDaily', 'bookmakerExposureWeekly', 'bookmakerExposureCap'),
+  exposureGroup('Fancy markets', 'fancyExposureDaily', 'fancyExposureWeekly', 'fancyExposureCap'),
 ]
 
 /** Legacy :470-505. */
 export const DELAY_FIELDS: readonly NumberFieldSpec[] = [
-  seconds('exchangeDelay', 'Exchange Delay'),
-  seconds('bookmakerDelay', 'Bookmaker Delay'),
-  seconds('fancyDelay', 'Fancy Delay'),
-  seconds('exchangeCooldown', 'Exchange Cooldown'),
-  seconds('bookmakerCooldown', 'Bookmaker Cooldown'),
-  seconds('fancyCooldown', 'Fancy Cooldown'),
+  seconds('exchangeDelay', 'Exchange delay'),
+  seconds('bookmakerDelay', 'Bookmaker delay'),
+  seconds('fancyDelay', 'Fancy delay'),
+  seconds('exchangeCooldown', 'Exchange cooldown'),
+  seconds('bookmakerCooldown', 'Bookmaker cooldown'),
+  seconds('fancyCooldown', 'Fancy cooldown'),
 ]
 
 /** Legacy :509-524. */
 export const ODDS_FIELDS: readonly NumberFieldSpec[] = [
-  { name: 'exchangeMinOdds', label: 'Exchange Minimum Odds', placeholder: '1.01', min: 1, step: 0.01 },
-  { name: 'exchangeMaxOdds', label: 'Exchange Maximum Odds', placeholder: '1000', min: 1, step: 1 },
+  { name: 'exchangeMinOdds', label: 'Exchange minimum odds', placeholder: '1.01', min: 1, step: 0.01 },
+  { name: 'exchangeMaxOdds', label: 'Exchange maximum odds', placeholder: '1000', min: 1, step: 1 },
 ]
 
 /** Legacy :541-550, beside the Risk Level select. */
 export const RISK_NUMBER_FIELDS: readonly NumberFieldSpec[] = [
-  { name: 'riskThreshold', label: 'Risk Threshold', placeholder: '0.5', min: 0, step: 0.1 },
-  { name: 'volatilityThreshold', label: 'Volatility Threshold', placeholder: '0.3', min: 0, step: 0.1 },
+  { name: 'riskThreshold', label: 'Risk threshold', placeholder: '0.5', min: 0, step: 0.1 },
+  { name: 'volatilityThreshold', label: 'Volatility threshold', placeholder: '0.3', min: 0, step: 0.1 },
 ]
 
 /** Legacy :579-583. */
 export const ALERT_RATE_LIMIT_FIELD: NumberFieldSpec = {
   name: 'alertRateLimit',
-  label: 'Alert Rate Limit (per hour)',
+  label: 'Alert rate limit (per hour)',
   placeholder: '10',
   min: 1,
   step: 1,
@@ -257,24 +257,24 @@ const choiceValue = z.string().nullable().optional()
  * The other fields had no rule. An empty field (null or never set) passes, as it did.
  */
 export const settingsSchema = z.object({
-  exchangeCommission: percentValue('Exchange Commission'),
-  bookmakerCommission: percentValue('Bookmaker Commission'),
-  fancyCommission: percentValue('Fancy Commission'),
-  exchangeMinStake: amountValue('Minimum Stake'),
-  exchangeMaxStake: amountValue('Maximum Stake'),
-  bookmakerMinStake: amountValue('Minimum Stake'),
-  bookmakerMaxStake: amountValue('Maximum Stake'),
-  fancyMinStake: amountValue('Minimum Stake'),
-  fancyMaxStake: amountValue('Maximum Stake'),
-  exchangeExposureDaily: amountValue('Daily Limit'),
-  exchangeExposureWeekly: amountValue('Weekly Limit'),
-  exchangeExposureCap: amountValue('Total Cap'),
-  bookmakerExposureDaily: amountValue('Daily Limit'),
-  bookmakerExposureWeekly: amountValue('Weekly Limit'),
-  bookmakerExposureCap: amountValue('Total Cap'),
-  fancyExposureDaily: amountValue('Daily Limit'),
-  fancyExposureWeekly: amountValue('Weekly Limit'),
-  fancyExposureCap: amountValue('Total Cap'),
+  exchangeCommission: percentValue('Exchange commission'),
+  bookmakerCommission: percentValue('Bookmaker commission'),
+  fancyCommission: percentValue('Fancy commission'),
+  exchangeMinStake: amountValue('Minimum stake'),
+  exchangeMaxStake: amountValue('Maximum stake'),
+  bookmakerMinStake: amountValue('Minimum stake'),
+  bookmakerMaxStake: amountValue('Maximum stake'),
+  fancyMinStake: amountValue('Minimum stake'),
+  fancyMaxStake: amountValue('Maximum stake'),
+  exchangeExposureDaily: amountValue('Daily limit'),
+  exchangeExposureWeekly: amountValue('Weekly limit'),
+  exchangeExposureCap: amountValue('Total cap'),
+  bookmakerExposureDaily: amountValue('Daily limit'),
+  bookmakerExposureWeekly: amountValue('Weekly limit'),
+  bookmakerExposureCap: amountValue('Total cap'),
+  fancyExposureDaily: amountValue('Daily limit'),
+  fancyExposureWeekly: amountValue('Weekly limit'),
+  fancyExposureCap: amountValue('Total cap'),
   exchangeDelay: numberValue,
   bookmakerDelay: numberValue,
   fancyDelay: numberValue,

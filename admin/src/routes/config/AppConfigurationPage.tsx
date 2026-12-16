@@ -141,7 +141,7 @@ export default function AppConfigurationPage() {
   }, [whitelabel, config, resetBranding])
   useEffect(() => {
     if (roleState.isWhitelabelAdmin && currentWhitelabelData?.whitelabelCurrent?.id && targetId && targetId !== currentWhitelabelData.whitelabelCurrent.id) {
-      notify.error('Access Denied: You can only manage your own whitelabel configuration.')
+      notify.error('Access denied: You can only manage your own whitelabel configuration.')
       navigate('/config/app-configuration', { replace: true })
     }
   }, [targetId, roleState.isWhitelabelAdmin, currentWhitelabelData, navigate])
@@ -205,11 +205,11 @@ export default function AppConfigurationPage() {
   const content = activeKey === 'branding' ? (
     <AppConfigurationBranding form={brandingForm} whitelabel={whitelabel} config={config} targetId={targetId} updateWhitelabelDocument={UPDATE_WHITELABEL} onSaveSuccess={async () => { await refetchWhitelabel() }} />
   ) : <AppConfigurationSection key={activeKey} tab={activeKey} config={config} whitelabel={whitelabel} onSave={saveConfig} onSaveAppName={saveAppName} />
-  if (loading || whitelabelLoading) return <Page><PageHeader title="App Configuration" sub={pageEyebrow} /><Card><div className={styles.loading} role="status"><Spinner /> Loading configuration…</div></Card></Page>
+  if (loading || whitelabelLoading) return <Page><PageHeader title="App configuration" sub={pageEyebrow} /><Card><div className={styles.loading} role="status"><Spinner /> Loading configuration…</div></Card></Page>
   return (
     <div ref={containerRef} className={fullscreen ? styles.fullscreen : styles.page}>
       <Page>
-        <PageHeader title="App Configuration" sub={pageEyebrow} actions={<Button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} icon={fullscreen ? <IconArrowsMinimize size={16} stroke={strokeFor(16)} /> : <IconArrowsMaximize size={16} stroke={strokeFor(16)} />} onClick={() => void toggleFullscreen()} />} />
+        <PageHeader title="App configuration" sub={pageEyebrow} actions={<Button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} icon={fullscreen ? <IconArrowsMinimize size={16} stroke={strokeFor(16)} /> : <IconArrowsMaximize size={16} stroke={strokeFor(16)} />} onClick={() => void toggleFullscreen()} />} />
         {targetId && whitelabel.name && whitelabel.domain ? <Notice tone="info" title={`Managing: ${text(whitelabel.name)}`} className={styles.target} action={roleState.isSuperAdmin ? <Button onClick={() => navigate('/config/whitelabels')}>Back to whitelabels</Button> : undefined}>{text(whitelabel.domain)}</Notice> : null}
         {configError || whitelabelError ? <Notice tone="error" title="Configuration could not be loaded" action={<Button onClick={() => { void refetch(); void refetchWhitelabel() }}>Retry</Button>}>{configError?.message || whitelabelError?.message}</Notice> : null}
         <div className={styles.workspace}>

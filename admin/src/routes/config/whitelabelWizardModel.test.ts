@@ -36,7 +36,7 @@ const validValues = (): WhitelabelWizardValues => ({
 describe('whitelabel wizard model', () => {
   test('keeps the four legacy step labels and scoped Next fields', () => {
     expect(WIZARD_STEPS).toEqual([
-      { title: 'Basic Info', description: 'Name & domains', short: 'Basic' },
+      { title: 'Basic info', description: 'Name & domains', short: 'Basic' },
       { title: 'Account', description: 'Login & sharing', short: 'Account' },
       { title: 'Branding', description: 'Logo & favicon', short: 'Branding' },
       { title: 'Review', description: 'Confirm changes', short: 'Review' },
@@ -168,11 +168,11 @@ describe('whitelabel wizard model', () => {
 
   test('formats review rates and classifications at both boundaries', () => {
     expect(rateReviews(validValues())).toEqual([
-      { domain: 'sports', label: 'Sports Share', value: '15.00%', status: 'Standard Share', tone: 'info' },
-      { domain: 'casino', label: 'Casino Share', value: '27.50%', status: 'High Share', tone: 'neg' },
-      { domain: 'matka', label: 'Matka Share', value: '2.00%', status: 'Low Share', tone: 'ok' },
+      { domain: 'sports', label: 'Sports share', value: '15.00%', status: 'Standard share', tone: 'info' },
+      { domain: 'casino', label: 'Casino share', value: '27.50%', status: 'High share', tone: 'neg' },
+      { domain: 'matka', label: 'Matka share', value: '2.00%', status: 'Low share', tone: 'ok' },
     ])
-    expect(rateReviews({ ...validValues(), sharingRates: { sports: 5, casino: 25, matka: 0 } })[0]?.status).toBe('Standard Share')
+    expect(rateReviews({ ...validValues(), sharingRates: { sports: 5, casino: 25, matka: 0 } })[0]?.status).toBe('Standard share')
   })
 
   test('keeps all account status labels and descriptions', () => {

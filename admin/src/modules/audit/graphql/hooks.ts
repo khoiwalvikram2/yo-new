@@ -69,7 +69,7 @@ export function useAuditSubscription(options: UseAuditSubscriptionOptions = {}) 
 
       // Show toast notification
       const actorName = event.actor?.name || event.actorId
-      toast({ title: 'New Audit Event', message: `${event.domain}.${event.action} by ${actorName}`, tone: 'info', duration: 3000 })
+      toast({ title: 'New audit event', message: `${event.domain}.${event.action} by ${actorName}`, tone: 'info', duration: 3000 })
 
       // Call custom callback if provided
       if (onNewEvent) {

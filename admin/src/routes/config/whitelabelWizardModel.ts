@@ -116,7 +116,7 @@ export interface WizardStep {
 }
 
 export const WIZARD_STEPS: readonly WizardStep[] = [
-  { title: 'Basic Info', description: 'Name & domains', short: 'Basic' },
+  { title: 'Basic info', description: 'Name & domains', short: 'Basic' },
   { title: 'Account', description: 'Login & sharing', short: 'Account' },
   { title: 'Branding', description: 'Logo & favicon', short: 'Branding' },
   { title: 'Review', description: 'Confirm changes', short: 'Review' },
@@ -220,7 +220,7 @@ export interface RateReview {
   domain: string
   label: string
   value: string
-  status: 'High Share' | 'Low Share' | 'Standard Share'
+  status: 'High share' | 'Low share' | 'Standard share'
   tone: 'neg' | 'ok' | 'info'
 }
 
@@ -231,9 +231,9 @@ export function rateReviews(values: WhitelabelWizardValues): RateReview[] {
     const low = numeric < 5
     return {
       domain,
-      label: `${domain.charAt(0).toUpperCase()}${domain.slice(1)} Share`,
+      label: `${domain.charAt(0).toUpperCase()}${domain.slice(1)} share`,
       value: `${typeof rate === 'number' ? rate.toFixed(2) : rate ?? 0}%`,
-      status: high ? 'High Share' : low ? 'Low Share' : 'Standard Share',
+      status: high ? 'High share' : low ? 'Low share' : 'Standard share',
       tone: high ? 'neg' : low ? 'ok' : 'info',
     }
   })

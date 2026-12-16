@@ -221,7 +221,7 @@ export default function CrmUsersPage() {
   return (
     <Page>
       <PageHeader
-        title="CRM Users"
+        title="CRM users"
         sub={toolbarSub}
         actions={
           <>
@@ -257,7 +257,7 @@ export default function CrmUsersPage() {
             title="The CRM is switched off for this whitelabel"
           >
             Existing users are listed below but nothing can be changed. Only a Super Admin can switch the CRM on,
-            from Config → CRM Access.
+            from Config → CRM access.
           </Notice>
         ) : null}
 

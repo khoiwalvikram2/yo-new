@@ -102,68 +102,68 @@ describe('sportsAdvancedConfigModel', () => {
     assert.deepStrictEqual(
       TAB_ITEMS.map((item) => [item.value, item.label]),
       [
-        ['sport', 'Sport-Level Settings'],
-        ['league', 'League-Level Settings'],
+        ['sport', 'Sport-level settings'],
+        ['league', 'League-level settings'],
       ],
     )
   })
 
   test('every field keeps its legacy label, placeholder, bounds, step and adornment', () => {
     assert.deepStrictEqual(COMMISSION_FIELDS.map(spec), [
-      ['exchangeCommission', 'Exchange Commission', '5.0', 0, 100, 0.1, true, false],
-      ['bookmakerCommission', 'Bookmaker Commission', '3.0', 0, 100, 0.1, true, false],
-      ['fancyCommission', 'Fancy Commission', '2.0', 0, 100, 0.1, true, false],
+      ['exchangeCommission', 'Exchange commission', '5.0', 0, 100, 0.1, true, false],
+      ['bookmakerCommission', 'Bookmaker commission', '3.0', 0, 100, 0.1, true, false],
+      ['fancyCommission', 'Fancy commission', '2.0', 0, 100, 0.1, true, false],
     ])
     assert.deepStrictEqual(
       STAKE_GROUPS.map((group) => [group.title, group.fields.map(spec)]),
       [
-        ['Exchange Markets', [
-          ['exchangeMinStake', 'Minimum Stake', '10', 0, null, 1, false, true],
-          ['exchangeMaxStake', 'Maximum Stake', '100000', 0, null, 100, false, true],
+        ['Exchange markets', [
+          ['exchangeMinStake', 'Minimum stake', '10', 0, null, 1, false, true],
+          ['exchangeMaxStake', 'Maximum stake', '100000', 0, null, 100, false, true],
         ]],
-        ['Bookmaker Markets', [
-          ['bookmakerMinStake', 'Minimum Stake', '10', 0, null, 1, false, true],
-          ['bookmakerMaxStake', 'Maximum Stake', '100000', 0, null, 100, false, true],
+        ['Bookmaker markets', [
+          ['bookmakerMinStake', 'Minimum stake', '10', 0, null, 1, false, true],
+          ['bookmakerMaxStake', 'Maximum stake', '100000', 0, null, 100, false, true],
         ]],
-        ['Fancy Markets', [
-          ['fancyMinStake', 'Minimum Stake', '10', 0, null, 1, false, true],
-          ['fancyMaxStake', 'Maximum Stake', '100000', 0, null, 100, false, true],
+        ['Fancy markets', [
+          ['fancyMinStake', 'Minimum stake', '10', 0, null, 1, false, true],
+          ['fancyMaxStake', 'Maximum stake', '100000', 0, null, 100, false, true],
         ]],
       ],
     )
     assert.deepStrictEqual(
       EXPOSURE_GROUPS.map((group) => [group.title, group.fields.map(spec)]),
       ['exchange', 'bookmaker', 'fancy'].map((market, index) => [
-        ['Exchange Markets', 'Bookmaker Markets', 'Fancy Markets'][index],
+        ['Exchange markets', 'Bookmaker markets', 'Fancy markets'][index],
         [
-          [`${market}ExposureDaily`, 'Daily Limit', '1000000', 0, null, 1000, false, true],
-          [`${market}ExposureWeekly`, 'Weekly Limit', '5000000', 0, null, 1000, false, true],
-          [`${market}ExposureCap`, 'Total Cap', '10000000', 0, null, 10000, false, true],
+          [`${market}ExposureDaily`, 'Daily limit', '1000000', 0, null, 1000, false, true],
+          [`${market}ExposureWeekly`, 'Weekly limit', '5000000', 0, null, 1000, false, true],
+          [`${market}ExposureCap`, 'Total cap', '10000000', 0, null, 10000, false, true],
         ],
       ]),
     )
     assert.deepStrictEqual(
       DELAY_FIELDS.map((field) => [field.name, field.label, field.placeholder, field.min, field.step]),
       [
-        ['exchangeDelay', 'Exchange Delay', '0', 0, 1],
-        ['bookmakerDelay', 'Bookmaker Delay', '0', 0, 1],
-        ['fancyDelay', 'Fancy Delay', '0', 0, 1],
-        ['exchangeCooldown', 'Exchange Cooldown', '0', 0, 1],
-        ['bookmakerCooldown', 'Bookmaker Cooldown', '0', 0, 1],
-        ['fancyCooldown', 'Fancy Cooldown', '0', 0, 1],
+        ['exchangeDelay', 'Exchange delay', '0', 0, 1],
+        ['bookmakerDelay', 'Bookmaker delay', '0', 0, 1],
+        ['fancyDelay', 'Fancy delay', '0', 0, 1],
+        ['exchangeCooldown', 'Exchange cooldown', '0', 0, 1],
+        ['bookmakerCooldown', 'Bookmaker cooldown', '0', 0, 1],
+        ['fancyCooldown', 'Fancy cooldown', '0', 0, 1],
       ],
     )
     assert.deepStrictEqual(ODDS_FIELDS.map(spec), [
-      ['exchangeMinOdds', 'Exchange Minimum Odds', '1.01', 1, null, 0.01, false, false],
-      ['exchangeMaxOdds', 'Exchange Maximum Odds', '1000', 1, null, 1, false, false],
+      ['exchangeMinOdds', 'Exchange minimum odds', '1.01', 1, null, 0.01, false, false],
+      ['exchangeMaxOdds', 'Exchange maximum odds', '1000', 1, null, 1, false, false],
     ])
     assert.deepStrictEqual(RISK_NUMBER_FIELDS.map(spec), [
-      ['riskThreshold', 'Risk Threshold', '0.5', 0, null, 0.1, false, false],
-      ['volatilityThreshold', 'Volatility Threshold', '0.3', 0, null, 0.1, false, false],
+      ['riskThreshold', 'Risk threshold', '0.5', 0, null, 0.1, false, false],
+      ['volatilityThreshold', 'Volatility threshold', '0.3', 0, null, 0.1, false, false],
     ])
     assert.deepStrictEqual(spec(ALERT_RATE_LIMIT_FIELD), [
       'alertRateLimit',
-      'Alert Rate Limit (per hour)',
+      'Alert rate limit (per hour)',
       '10',
       1,
       null,
@@ -181,13 +181,13 @@ describe('sportsAdvancedConfigModel', () => {
     assert.deepStrictEqual(
       await issues({ exchangeCommission: 100.5, fancyCommission: -1, bookmakerCommission: 100 }),
       {
-        exchangeCommission: 'Exchange Commission must be between 0-100',
-        fancyCommission: 'Fancy Commission must be between 0-100',
+        exchangeCommission: 'Exchange commission must be between 0-100',
+        fancyCommission: 'Fancy commission must be between 0-100',
       },
     )
     assert.deepStrictEqual(await issues({ bookmakerMaxStake: -1, fancyExposureCap: -0.5, exchangeExposureWeekly: 0 }), {
-      bookmakerMaxStake: 'Maximum Stake must be minimum 0',
-      fancyExposureCap: 'Total Cap must be minimum 0',
+      bookmakerMaxStake: 'Maximum stake must be minimum 0',
+      fancyExposureCap: 'Total cap must be minimum 0',
     })
     assert.deepStrictEqual(
       await issues({ exchangeDelay: -3, alertRateLimit: 0, riskThreshold: -1 }),
@@ -197,7 +197,7 @@ describe('sportsAdvancedConfigModel', () => {
   })
 
   test('the stake and odds limits the server enforces are refused on their field before the save (SPO-SETTINGS-MINMAX)', async () => {
-    // The finding's case: Tennis Minimum Stake 50000 with Maximum Stake 10000 went to the server with no message.
+    // The finding's case: Tennis Minimum stake 50000 with Maximum stake 10000 went to the server with no message.
     assert.deepStrictEqual(await issues({ exchangeMinStake: 50000, exchangeMaxStake: 10000 }), {
       exchangeMinStake: 'Exchange min stake cannot exceed the max stake (10000)',
     })
@@ -214,7 +214,7 @@ describe('sportsAdvancedConfigModel', () => {
       exchangeMinOdds: 'Min odds cannot exceed the max odds (2)',
     })
     // A negative stake is its own field's error, not also a contradiction with its pair (the server reports it first).
-    assert.deepStrictEqual(await issues({ bookmakerMinStake: 50, bookmakerMaxStake: -5 }), { bookmakerMaxStake: 'Maximum Stake must be minimum 0' })
+    assert.deepStrictEqual(await issues({ bookmakerMinStake: 50, bookmakerMaxStake: -5 }), { bookmakerMaxStake: 'Maximum stake must be minimum 0' })
     // Equal limits, a single set limit and empty fields all pass, as on the server.
     assert.deepStrictEqual(await issues({ exchangeMinStake: 100, exchangeMaxStake: 100, exchangeMinOdds: 1.01, exchangeMaxOdds: 1.01 }), {})
     assert.deepStrictEqual(await issues({ exchangeMinStake: 50000, exchangeMaxStake: null, bookmakerMaxStake: 1, exchangeMaxOdds: 1000 }), {})

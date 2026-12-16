@@ -162,17 +162,17 @@ function AdvertisementsPageContent() {
               onClearAll={() => { setStatus(''); setType(''); setDeviceType(''); setQuery(''); void refetch() }}
               search={<SearchField label="Search advertisements" size="sm" value={query} onChange={setQuery} placeholder="Search by title..." />}>
               <Select label="Status" size="sm" value={status} onChange={setStatus} options={[
-                { value: '', label: 'All Status' }, { value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' },
+                { value: '', label: 'All status' }, { value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' },
               ]} />
-              <Select label="Type" size="sm" value={type} onChange={setType} options={[{ value: '', label: 'All Types' }, ...AD_TYPES]} />
-              <Select label="Device" size="sm" value={deviceType} onChange={setDeviceType} options={[{ value: '', label: 'All Devices' }, ...AD_DEVICES]} />
+              <Select label="Type" size="sm" value={type} onChange={setType} options={[{ value: '', label: 'All types' }, ...AD_TYPES]} />
+              <Select label="Device" size="sm" value={deviceType} onChange={setDeviceType} options={[{ value: '', label: 'All devices' }, ...AD_DEVICES]} />
             </FilterBar>
           </div>
           <AdvertisementTable ads={filtered} loading={loading} onEdit={openEditor} onDelete={remove} onToggle={toggle} onReorder={reorder} />
         </Card>
       </div>
       <Drawer open={editor !== null} onOpenChange={(open) => { if (!open) setEditor(null) }}
-        title={editor?.ad ? 'Edit Advertisement' : 'Create Advertisement'}
+        title={editor?.ad ? 'Edit advertisement' : 'Create advertisement'}
         restoreFocusTo={drawerOrigin} themeFrom={drawerOrigin} size="md">
         {editor ? <AdvertisementEditor key={editor.ad?.id || 'new'} ad={editor.ad} onSave={save} onCancel={() => setEditor(null)} /> : null}
       </Drawer>
@@ -317,15 +317,15 @@ function AdvertisementEditor({ ad, onSave, onCancel }: {
       form.handleSubmit(event)
     }}
       errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision}>
-      <Card title="Basic Information">
+      <Card title="Basic information">
         <div className={styles.fields}>
           <TextField label="Title" {...form.field('title')} required placeholder="Advertisement title" />
           <TextField label="Subtitle" {...form.field('subtitle')} placeholder="Optional subtitle" maxLength={512} />
         </div>
       </Card>
-      <Card title="Advertisement Image" sub="Upload banner or promotional image (automatically compressed)">
+      <Card title="Advertisement image" sub="Upload banner or promotional image (automatically compressed)">
         {/* the zone itself shows the upload and the current image's row stays put, so the form does not move */}
-        <FileField label="Upload Image" name="imageUrl" accept="image/*" fit="contain"
+        <FileField label="Upload image" name="imageUrl" accept="image/*" fit="contain"
           busy={uploading} disabled={form.submitting} error={form.errors.imageUrl}
           files={form.values.imageUrl ? [{ id: 'image', name: 'Advertisement image', src: form.values.imageUrl, alt: 'Preview', zoomable: true }] : []}
           onFiles={([file]) => { if (file) void upload(file) }} />
@@ -334,7 +334,7 @@ function AdvertisementEditor({ ad, onSave, onCancel }: {
         <div className={styles.form}>
           <div className={styles.fields}>
             <Select label="Type" {...form.field('type')} layout="stacked" options={AD_TYPES} required />
-            <Select label="Device Type" {...form.field('deviceType')} layout="stacked" options={AD_DEVICES} required />
+            <Select label="Device type" {...form.field('deviceType')} layout="stacked" options={AD_DEVICES} required />
           </div>
           <TextField label="URL" {...form.field('url')} placeholder="https://example.com or /page (optional)"
             help="Optional: Link to redirect when advertisement is clicked" />
@@ -350,7 +350,7 @@ function AdvertisementEditor({ ad, onSave, onCancel }: {
         <Button onClick={() => { uploadRevision.current += 1; setUploading(false); form.reset(advertisementValues(ad)) }}>Reset</Button>
         <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" loading={form.submitting} aria-disabled={uploading}>
-          {ad ? 'Save Changes' : 'Create'}
+          {ad ? 'Save changes' : 'Create'}
         </Button>
       </div>
     </Form>

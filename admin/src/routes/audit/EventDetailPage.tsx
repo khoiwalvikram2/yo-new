@@ -32,10 +32,10 @@ function EventDetailPageContent() {
   const event = data?.auditEvents?.items?.[0]
   const header = <PageHeader title="Audit event" eyebrow={eyebrow}
     meta={event ? `Audit ID: ${event.id}` : undefined}
-    back={{ to: ROUTES.AUDIT_EVENTS, label: 'Back to Audit Trail' }} />
+    back={{ to: ROUTES.AUDIT_EVENTS, label: 'Back to audit trail' }} />
   if (loading && !data) return <Page>{header}<LoadingState label="Loading audit event" /></Page>
   if (error && !data) return <Page>{header}<Notice tone="error" title="Error">Failed to load audit event: {error.message}</Notice></Page>
-  if (!event) return <Page>{header}<Notice tone="warn" title="Not Found">Audit event not found</Notice></Page>
+  if (!event) return <Page>{header}<Notice tone="warn" title="Not found">Audit event not found</Notice></Page>
   const formatted = formatEvent(event)
   const resourceNav = getResourceNavigationPath(event.resourceType, event.resourceId, event)
   const actorNav = event.actor ? getActorNavigationPath(event.actor.type, event.actor.id) : null
@@ -44,13 +44,13 @@ function EventDetailPageContent() {
     <Page maxWidth="wide">{header}
       <div className={styles.layout}>
         <div className={styles.stack}>
-          <Card title="Event Information">
+          <Card title="Event information">
             <DescriptionList items={[
               { term: 'Audit ID', value: <div className={styles.inline}><code>{event.id}</code>
                 <Button size="sm" onClick={() => copy(event.id, 'Event ID copied!')}>Copy audit ID</Button></div> },
               { term: 'Domain', value: <Badge label={event.domain} /> },
               { term: 'Action', value: <Badge label={event.action} /> },
-              { term: 'Resource Type', value: event.resourceType },
+              { term: 'Resource type', value: event.resourceType },
               { term: 'Resource ID', value: <div className={styles.inline}><code>{event.resourceId}</code>
                 {resourceNav.available ? <Button size="sm" onClick={() => navigate(resourceNav.path)}>View resource</Button> : null}</div> },
               { term: 'Actor', value: <div className={styles.stackSmall}><span>{event.actor?.name || event.actorId}</span>
@@ -62,7 +62,7 @@ function EventDetailPageContent() {
               { term: 'Tenant', value: event.tenant },
             ]} />
           </Card>
-          {event.before || event.after ? <Card title="Change Data">
+          {event.before || event.after ? <Card title="Change data">
             <div className={styles.changes}>
               {event.before ? <section aria-label="Before data">
                 <div className={styles.inline}><h3 className={styles.before}>Before</h3>

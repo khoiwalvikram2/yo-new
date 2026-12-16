@@ -254,7 +254,7 @@ describe('OtpProvidersPage list', () => {
     })
     assert.equal(server.queries, 1)
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 4 providers')
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'OTP Providers' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'OTP providers' }))
     assert.ok(screen.queryByText('Manage Twilio, AWS SNS, MSG91, and 2Factor credentials for sending OTPs.') === null)
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the table card does not repeat the title')
     assert.ok(screen.getByRole('region', { name: 'OTP providers' }))
@@ -265,7 +265,7 @@ describe('OtpProvidersPage list', () => {
     const headers = within(screen.getByRole('table', { name: 'OTP providers' }))
       .getAllByRole('columnheader')
       .map((header) => header.textContent)
-    assert.deepStrictEqual(headers, ['Provider Details', 'Configuration', 'Priority', 'Status', 'Actions'])
+    assert.deepStrictEqual(headers, ['Provider details', 'Configuration', 'Priority', 'Status', 'Actions'])
 
     const twilio = rowOf('Twilio')
     assert.equal(within(twilio).getAllByText('Active').length, 2)
@@ -302,7 +302,7 @@ describe('OtpProvidersPage list', () => {
     }
     assert.equal(exportOptions.data.length, 4)
     assert.equal(exportOptions.filename, 'OTP-Providers')
-    assert.equal(exportOptions.sheetName, 'OTP Providers')
+    assert.equal(exportOptions.sheetName, 'OTP providers')
     assert.equal(exportOptions.title, 'OTP Providers — 4 provider(s)')
     assert.deepStrictEqual(exportOptions.columns.map((column) => column.header), [
       'Provider', 'Region', 'Sender ID', 'Template ID', 'Priority', 'Active',
@@ -395,12 +395,12 @@ describe('OtpProvidersPage drawer', () => {
   test('Add provider: the legacy defaults and rules, then the exact input, toast, close and refetch', async () => {
     await renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Add provider' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: Twilio' })
+    const dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: Twilio' })
 
     assert.ok(within(dialog).getByText('Configure Twilio provider'))
     assert.ok(within(dialog).getByText('New'))
     assert.ok(within(dialog).getByText('Configure provider credentials and settings'))
-    const select = within(dialog).getByRole('combobox', { name: 'Provider Type' }) as HTMLSelectElement
+    const select = within(dialog).getByRole('combobox', { name: 'Provider type' }) as HTMLSelectElement
     assert.equal(select.value, 'TWILIO')
     assert.equal(select.disabled, false)
     await waitFor(() => assert.ok(document.activeElement === select))
@@ -411,11 +411,11 @@ describe('OtpProvidersPage drawer', () => {
     assert.ok(within(dialog).getByText('Inactive'))
     assert.ok(within(dialog).getByText('Sender IDs, templates, and regions vary per provider'))
 
-    const sender = field(dialog, 'Sender ID / From Number')
+    const sender = field(dialog, 'Sender ID / from number')
     assert.equal(sender.placeholder, '+1XXXXXXXXXX')
     assert.equal(sender.getAttribute('aria-required'), 'true')
     const sid = field(dialog, 'Account SID')
-    const token = field(dialog, 'Auth Token')
+    const token = field(dialog, 'Auth token')
     for (const secret of [sid, token]) {
       assert.equal(secret.type, 'password')
       assert.equal(secret.getAttribute('autocomplete'), 'new-password')
@@ -424,9 +424,9 @@ describe('OtpProvidersPage drawer', () => {
     assert.equal(sid.placeholder, 'Enter Account SID')
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add provider' }))
-    await within(dialog).findByText('Enter Sender ID / From Number')
+    await within(dialog).findByText('Enter Sender ID / from number')
     assert.ok(within(dialog).getByText('Enter Account SID'))
-    assert.ok(within(dialog).getByText('Enter Auth Token'))
+    assert.ok(within(dialog).getByText('Enter Auth token'))
     await waitFor(() => assert.ok(document.activeElement === sender))
     assert.equal(server.upserts.length, 0)
 
@@ -456,52 +456,52 @@ describe('OtpProvidersPage drawer', () => {
     server.providers = initialProviders().map((row) => ({ ...row, active: false }))
     await renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Add provider' }))
-    let dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: Twilio' })
+    let dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: Twilio' })
     assert.equal(within(dialog).getByRole('switch', { name: 'Active' }).getAttribute('aria-checked'), 'true')
 
-    type(field(dialog, 'Sender ID / From Number'), 'OTPMSG')
+    type(field(dialog, 'Sender ID / from number'), 'OTPMSG')
     type(field(dialog, 'Account SID'), 'placeholder-sid')
 
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider Type' }), { target: { value: 'MSG91' } })
-    dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: MSG91' })
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider type' }), { target: { value: 'MSG91' } })
+    dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: MSG91' })
     assert.ok(within(dialog).getByText('Configure MSG91 provider'))
     assert.equal(field(dialog, 'Sender ID').value, 'OTPMSG')
     assert.equal(field(dialog, 'Template ID').placeholder, 'Enter Template ID')
     assert.ok(within(dialog).getByText('MSG91_TEMPLATE_ID'))
-    type(field(dialog, 'API Key'), 'placeholder-key')
+    type(field(dialog, 'API key'), 'placeholder-key')
 
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider Type' }), { target: { value: 'TWO_FACTOR' } })
-    dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: 2Factor' })
-    assert.equal(field(dialog, '2Factor API Key').value, 'placeholder-key')
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider type' }), { target: { value: 'TWO_FACTOR' } })
+    dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: 2Factor' })
+    assert.equal(field(dialog, '2Factor API key').value, 'placeholder-key')
     const number = field(dialog, '2Factor Number')
     assert.equal(number.type, 'text')
     assert.equal(number.placeholder, 'Enter 2Factor Number')
 
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider Type' }), { target: { value: 'AWS_SNS' } })
-    dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: AWS SNS' })
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider type' }), { target: { value: 'AWS_SNS' } })
+    dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: AWS SNS' })
     assert.equal(field(dialog, 'Region').placeholder, 'ap-south-1')
     assert.ok(within(dialog).getByText('AWS_SNS_REGION'))
-    assert.equal(field(dialog, 'Access Key ID').value, '')
+    assert.equal(field(dialog, 'Access key ID').value, '')
 
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider Type' }), { target: { value: 'TWILIO' } })
-    dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: Twilio' })
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Provider type' }), { target: { value: 'TWILIO' } })
+    dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: Twilio' })
     assert.equal(field(dialog, 'Account SID').value, '')
-    assert.equal(field(dialog, 'Sender ID / From Number').value, 'OTPMSG')
+    assert.equal(field(dialog, 'Sender ID / from number').value, 'OTPMSG')
   })
 
   test('Edit keeps stored credentials unless a new one is typed; emptied delivery fields are cleared', async () => {
     await renderLoaded()
     fireEvent.click(within(rowOf('MSG91')).getByRole('button', { name: 'Edit MSG91' }))
-    let dialog = await screen.findByRole('dialog', { name: 'Edit OTP Provider: MSG91' })
+    let dialog = await screen.findByRole('dialog', { name: 'Edit OTP provider: MSG91' })
 
     assert.ok(within(dialog).getByText('Update provider configuration'))
     assert.ok(within(dialog).getByText('Update credentials to rotate keys; leave blank to keep existing values'))
-    assert.equal((within(dialog).getByRole('combobox', { name: 'Provider Type' }) as HTMLSelectElement).disabled, true)
+    assert.equal((within(dialog).getByRole('combobox', { name: 'Provider type' }) as HTMLSelectElement).disabled, true)
     const priority = within(dialog).getByRole('textbox', { name: 'Priority' }) as HTMLInputElement
     await waitFor(() => assert.ok(document.activeElement === priority))
     assert.equal(field(dialog, 'Sender ID').value, 'FLOXIP')
     assert.equal(field(dialog, 'Sender ID').getAttribute('aria-required'), null)
-    const apiKey = field(dialog, 'API Key')
+    const apiKey = field(dialog, 'API key')
     assert.equal(apiKey.placeholder, '••••••••')
     assert.equal(apiKey.getAttribute('aria-required'), null)
     const help = document.getElementById(`${apiKey.id}-help`)
@@ -520,9 +520,9 @@ describe('OtpProvidersPage drawer', () => {
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
 
     fireEvent.click(within(rowOf('MSG91')).getByRole('button', { name: 'Edit MSG91' }))
-    dialog = await screen.findByRole('dialog', { name: 'Edit OTP Provider: MSG91' })
-    type(field(dialog, 'API Key'), 'placeholder-key')
-    type(field(dialog, 'API Key'), '')
+    dialog = await screen.findByRole('dialog', { name: 'Edit OTP provider: MSG91' })
+    type(field(dialog, 'API key'), 'placeholder-key')
+    type(field(dialog, 'API key'), '')
     type(field(dialog, 'Template ID'), '')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => assert.equal(server.upserts.length, 2))
@@ -536,8 +536,8 @@ describe('OtpProvidersPage drawer', () => {
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
 
     fireEvent.click(within(rowOf('MSG91')).getByRole('button', { name: 'Edit MSG91' }))
-    dialog = await screen.findByRole('dialog', { name: 'Edit OTP Provider: MSG91' })
-    type(field(dialog, 'API Key'), 'placeholder-new-key')
+    dialog = await screen.findByRole('dialog', { name: 'Edit OTP provider: MSG91' })
+    type(field(dialog, 'API key'), 'placeholder-new-key')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => assert.equal(server.upserts.length, 3))
     assert.equal(server.upserts[2]?.apiKey, 'placeholder-new-key')
@@ -546,7 +546,7 @@ describe('OtpProvidersPage drawer', () => {
   test('a fractional priority sent past the blur clamp is refused inline, not by GraphQL', async () => {
     await renderLoaded()
     fireEvent.click(within(rowOf('AWS SNS')).getByRole('button', { name: 'Edit AWS SNS' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit OTP Provider: AWS SNS' })
+    const dialog = await screen.findByRole('dialog', { name: 'Edit OTP provider: AWS SNS' })
     const priority = within(dialog).getByRole('textbox', { name: 'Priority' }) as HTMLInputElement
     fireEvent.focus(priority)
     type(priority, '1.5')
@@ -558,7 +558,7 @@ describe('OtpProvidersPage drawer', () => {
   test('Reset returns the form to the values it opened with; Cancel closes without saving', async () => {
     await renderLoaded()
     fireEvent.click(within(rowOf('MSG91')).getByRole('button', { name: 'Edit MSG91' }))
-    let dialog = await screen.findByRole('dialog', { name: 'Edit OTP Provider: MSG91' })
+    let dialog = await screen.findByRole('dialog', { name: 'Edit OTP provider: MSG91' })
 
     const priority = within(dialog).getByRole('textbox', { name: 'Priority' }) as HTMLInputElement
     fireEvent.focus(priority)
@@ -578,12 +578,12 @@ describe('OtpProvidersPage drawer', () => {
     assert.equal(server.upserts.length, 0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Add provider' }))
-    dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: Twilio' })
+    dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: Twilio' })
     type(field(dialog, 'Account SID'), 'placeholder-sid')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
     fireEvent.click(screen.getByRole('button', { name: 'Add provider' }))
-    dialog = await screen.findByRole('dialog', { name: 'Add OTP Provider: Twilio' })
+    dialog = await screen.findByRole('dialog', { name: 'Add OTP provider: Twilio' })
     assert.equal(field(dialog, 'Account SID').value, '')
     assert.equal(server.upserts.length, 0)
   })
@@ -592,22 +592,22 @@ describe('OtpProvidersPage drawer', () => {
     server.reply = { success: false, message: null }
     const view = await renderLoaded()
     fireEvent.click(within(rowOf('Twilio')).getByRole('button', { name: 'Edit Twilio' }))
-    let dialog = await screen.findByRole('dialog', { name: 'Edit OTP Provider: Twilio' })
+    let dialog = await screen.findByRole('dialog', { name: 'Edit OTP provider: Twilio' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
       assert.deepStrictEqual(toastCalls(), [{ message: 'Failed to save provider', tone: 'error', duration: 5000 }]),
     )
-    assert.ok(screen.getByRole('dialog', { name: 'Edit OTP Provider: Twilio' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Edit OTP provider: Twilio' }))
     assert.equal(server.queries, 1)
     view.unmount()
 
     feedback.toast.mockReset()
     await renderLoaded([queryMock(), throwingUpsertMock()])
     fireEvent.click(within(rowOf('Twilio')).getByRole('button', { name: 'Edit Twilio' }))
-    dialog = await screen.findByRole('dialog', { name: 'Edit OTP Provider: Twilio' })
+    dialog = await screen.findByRole('dialog', { name: 'Edit OTP provider: Twilio' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => assert.deepStrictEqual(toastCalls(), [{ message: 'Network down', tone: 'error', duration: 5000 }]))
-    assert.ok(screen.getByRole('dialog', { name: 'Edit OTP Provider: Twilio' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Edit OTP provider: Twilio' }))
   })
 })
 

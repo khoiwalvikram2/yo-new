@@ -211,8 +211,8 @@ function WhitelabelWizardPageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        back={{ to: WHITELABELS_PATH, label: 'Back to Whitelabels' }}
-        title="Create Whitelabel"
+        back={{ to: WHITELABELS_PATH, label: 'Back to whitelabels' }}
+        title="Create whitelabel"
       />
 
       <Form

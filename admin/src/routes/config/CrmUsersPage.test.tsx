@@ -289,7 +289,7 @@ describe('CrmUsersPage', () => {
     assert.equal(feedback.rbac.mock.calls.length, 0, 'the page adds no RBACGuard; the route guard is adminRoute')
     assert.equal(screen.queryByRole('combobox', { name: 'Whitelabel' }), null)
 
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'CRM Users' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'CRM users' }))
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 2 CRM users')
     assert.ok(screen.queryByText(
         'Logins for the CRM at crm.<your domain>. These are separate accounts from the admin panel — a CRM user cannot sign in here, and an admin cannot sign in there.',
@@ -352,7 +352,7 @@ describe('CrmUsersPage', () => {
     await screen.findByText('The CRM is switched off for this whitelabel')
     assert.ok(
       screen.getByText(
-        /Existing users are listed below but nothing can be changed\. Only a Super Admin can switch the CRM on,\s+from Config → CRM Access\./,
+        /Existing users are listed below but nothing can be changed\. Only a Super Admin can switch the CRM on,\s+from Config → CRM access\./,
       ),
     )
     assert.ok(screen.queryByText(/seats used/) === null)
@@ -441,8 +441,8 @@ describe('CrmUsersPage', () => {
     assert.ok(within(dialog).getByText('Without a role they can sign in and do nothing.'))
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
-    await within(dialog).findByText('Please enter Name')
-    assert.ok(within(dialog).getByText('Please enter Username'))
+    await within(dialog).findByText('Please enter name')
+    assert.ok(within(dialog).getByText('Please enter username'))
     assert.ok(within(dialog).getByText('At least 10 characters'))
     assert.equal(server.calls.whitelabelCrmCreateUser, undefined)
 
@@ -500,7 +500,7 @@ describe('CrmUsersPage', () => {
 
     fireEvent.change(name, { target: { value: '' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-    await within(dialog).findByText('Please enter Name')
+    await within(dialog).findByText('Please enter name')
     assert.equal(server.calls.whitelabelCrmUpdateUser, undefined)
 
     fireEvent.change(name, { target: { value: 'Asha M.' } })

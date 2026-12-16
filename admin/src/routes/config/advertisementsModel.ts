@@ -20,8 +20,8 @@ export const AD_TYPES = [
   { value: 'FEATURED', label: 'Featured' },
 ]
 export const AD_DEVICES = [
-  { value: 'DESKTOP', label: 'Desktop Only' }, { value: 'MOBILE', label: 'Mobile Only' },
-  { value: 'BOTH', label: 'Both (Desktop & Mobile)' },
+  { value: 'DESKTOP', label: 'Desktop only' }, { value: 'MOBILE', label: 'Mobile only' },
+  { value: 'BOTH', label: 'Both (desktop & mobile)' },
 ]
 
 export const advertisementSchema = z.object({

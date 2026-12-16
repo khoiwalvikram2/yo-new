@@ -133,9 +133,9 @@ describe('advertisement management workflows', () => {
 
   test('create uploads a compressed string, retains defaults and sends exact nullable input', async () => {
     page(); fireEvent.click(screen.getByRole('button', { name: 'Create advertisement' }))
-    const drawer = screen.getByRole('dialog', { name: 'Create Advertisement' })
+    const drawer = screen.getByRole('dialog', { name: 'Create advertisement' })
     fireEvent.change(within(drawer).getByRole('textbox', { name: 'Title' }), { target: { value: 'Deposit offer' } })
-    fireEvent.change(within(drawer).getByLabelText('Upload Image'), { target: { files: [new File(['image'], 'banner.png', { type: 'image/png' })] } })
+    fireEvent.change(within(drawer).getByLabelText('Upload image'), { target: { files: [new File(['image'], 'banner.png', { type: 'image/png' })] } })
     await waitFor(() => assert.equal(mocks.compress.mock.calls.length, 1))
     await waitFor(() => assert.ok(within(drawer).getByRole('button', { name: 'Open preview: Preview' })))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Create' }))
@@ -144,23 +144,23 @@ describe('advertisement management workflows', () => {
       title: 'Deposit offer', subtitle: null, type: 'BANNER', url: null, order: null,
       status: 'ACTIVE', deviceType: 'BOTH', imageUrl: 'data:image/png;base64,QUJD',
     } } })
-    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Create Advertisement' }) === null))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Create advertisement' }) === null))
     assert.equal(mocks.refetch.mock.calls.length, 1)
   })
 
   test('edit preserves image/status and includes id while failed saves retain the drawer', async () => {
     page(); await rowAction('Sports promo', 'Edit')
-    const drawer = screen.getByRole('dialog', { name: 'Edit Advertisement' })
+    const drawer = screen.getByRole('dialog', { name: 'Edit advertisement' })
     assert.equal(within(drawer).getByRole('switch', { name: 'Status: Active' }).getAttribute('aria-checked'), 'false')
     mocks.mutation.mockResolvedValue({ data: { updateAdvertisement: { success: false, message: 'Save refused' } } })
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Save Changes' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => assert.ok(screen.getByText('Save refused')))
     assert.deepEqual(mocks.mutation.mock.calls[0][1], { variables: { input: {
       id: 'sports', title: 'Sports promo', subtitle: 'Cricket', type: 'PROMOTIONAL', url: null, order: 2,
       status: 'INACTIVE', deviceType: 'MOBILE', imageUrl: 'https://example.test/sports.png',
     } } })
     assert.equal(mocks.refetch.mock.calls.length, 0)
-    assert.ok(screen.getByRole('dialog', { name: 'Edit Advertisement' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Edit advertisement' }))
   })
 
   test('toggle and confirmed delete retain mutation variables and confirmation copy', async () => {
@@ -177,12 +177,12 @@ describe('advertisement management workflows', () => {
 
   test('required image/title validation blocks mutations and invalid file types never compress', async () => {
     page(); fireEvent.click(screen.getByRole('button', { name: 'Create advertisement' }))
-    const drawer = screen.getByRole('dialog', { name: 'Create Advertisement' })
+    const drawer = screen.getByRole('dialog', { name: 'Create advertisement' })
     fireEvent.click(within(drawer).getByRole('button', { name: 'Create' }))
     await waitFor(() => assert.ok(screen.getByText('Please enter title')))
     assert.ok(screen.getByText('Please upload an image'))
     assert.equal(mocks.mutation.mock.calls.length, 0)
-    fireEvent.change(within(drawer).getByLabelText('Upload Image'), { target: { files: [new File(['text'], 'file.txt', { type: 'text/plain' })] } })
+    fireEvent.change(within(drawer).getByLabelText('Upload image'), { target: { files: [new File(['text'], 'file.txt', { type: 'text/plain' })] } })
     assert.equal(mocks.compress.mock.calls.length, 0)
     assert.equal(mocks.toast.mock.calls.at(-1)?.[0].message, 'You can only upload image files!')
   })

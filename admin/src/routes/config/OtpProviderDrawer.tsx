@@ -146,7 +146,7 @@ export function OtpProviderDrawer({ mode, record, initialValues, saving, onSubmi
           id={providerBinding.id}
           name="provider"
           layout="stacked"
-          label="Provider Type"
+          label="Provider type"
           options={OTP_PROVIDER_OPTIONS}
           value={values.provider}
           onChange={(next) => form.setValues(withProvider(form.values, next))}
@@ -156,7 +156,7 @@ export function OtpProviderDrawer({ mode, record, initialValues, saving, onSubmi
           error={providerBinding.error}
         />
 
-        <FormSection title="Basic Settings" description="Priority and activation status">
+        <FormSection title="Basic settings" description="Priority and activation status">
           <NumberField
             {...form.field('priority')}
             ref={priorityRef}
@@ -180,7 +180,7 @@ export function OtpProviderDrawer({ mode, record, initialValues, saving, onSubmi
 
         {metaFields.length > 0 ? (
           <FormSection
-            title="Delivery Metadata"
+            title="Delivery metadata"
             description={
               <>
                 Details the provider uses to render or route OTP messages
@@ -206,7 +206,7 @@ export function OtpProviderDrawer({ mode, record, initialValues, saving, onSubmi
         ) : null}
 
         <FormSection
-          title="Credential Secrets"
+          title="Credential secrets"
           description="Rotate keys periodically and store production values securely"
           cols={{ base: 1 }}
         >

@@ -168,7 +168,7 @@ describe('CrmAccessPage', () => {
 
     assert.equal(server.queries, 1)
     assert.equal(feedback.rbac.mock.calls.length, 0, 'the page adds no RBACGuard; the route guard is adminRoute')
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'CRM Access' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'CRM access' }))
     // the section and the whitelabel count are the toolbar's second line
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 3 whitelabels')
     assert.doesNotMatch(document.body.textContent ?? '', /Which whitelabels have a CRM at crm\.<their-domain>, and how\s+many people each may put on it\./)
@@ -176,7 +176,7 @@ describe('CrmAccessPage', () => {
     assert.ok(screen.getByText(/A whitelabel with no allowance here has no CRM: its crm\. address refuses every sign-in\./))
     // the one table card does not repeat the page's title
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    assert.ok(screen.getByRole('region', { name: 'CRM Access' }))
+    assert.ok(screen.getByRole('region', { name: 'CRM access' }))
     assert.deepStrictEqual(
       screen.getAllByRole('columnheader').map((cell) => cell.textContent),
       ['Whitelabel', 'CRM', 'Seats', 'In use', 'Actions'],
@@ -343,9 +343,9 @@ describe('CrmAccessPage', () => {
     assert.ok(within(dialog).getByText('They will be asked to choose their own on first sign-in.'))
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
-    await within(dialog).findByText('Please enter Full name')
-    assert.ok(within(dialog).getByText('Please enter Username'))
-    assert.ok(within(dialog).getByText('Please enter Temporary password'))
+    await within(dialog).findByText('Please enter full name')
+    assert.ok(within(dialog).getByText('Please enter username'))
+    assert.ok(within(dialog).getByText('Please enter temporary password'))
     assert.equal(server.creates.length, 0)
 
     fireEvent.change(name, { target: { value: 'Asha Menon' } })

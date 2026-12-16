@@ -30,7 +30,7 @@ function page(path = '/config/app-configuration?whitelabelId=target-tenant', cac
   }))
   return render(<MockedProvider link={link} cache={cache}><MemoryRouter initialEntries={[path]}>{beside}<Routes><Route path="/config/app-configuration" element={<PageEyebrowProvider value="System"><ToolbarProbe><AppConfigurationPage /></ToolbarProbe></PageEyebrowProvider>} /><Route path="/config/whitelabels" element={<div>Whitelabel list</div>} /></Routes></MemoryRouter></MockedProvider>)
 }
-async function ready() { await screen.findByRole('heading', { name: 'Logo & Favicon' }) }
+async function ready() { await screen.findByRole('heading', { name: 'Logo & favicon' }) }
 function section(label: string) { fireEvent.click(within(screen.getByRole('navigation', { name: 'App configuration sections' })).getByRole('button', { name: label })) }
 function change(label: string, value: string) { fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } }) }
 beforeEach(() => { calls = []; options = {}; state.roles = ['Super Admin']; state.allowed = true; state.guards = []; vi.clearAllMocks(); state.compress.mockResolvedValue('data:image/png;base64,cHJldmlldw==') })
@@ -78,16 +78,16 @@ describe('App configuration full working UI', () => {
     assert.equal(state.success.mock.calls.length, 0)
   })
   test('branding compression presets, removals and two theme tabs remain functioning', async () => {
-    page(); await ready(); fireEvent.change(screen.getByLabelText('Upload Logo'), { target: { files: [new File(['logo'], 'logo.png', { type: 'image/png' })] } })
+    page(); await ready(); fireEvent.change(screen.getByLabelText('Upload logo'), { target: { files: [new File(['logo'], 'logo.png', { type: 'image/png' })] } })
     await waitFor(() => assert.equal((screen.getByAltText('Logo') as HTMLImageElement).src, 'data:image/png;base64,cHJldmlldw=='))
     assert.equal(state.compress.mock.calls[0][1], 'logo')
-    fireEvent.change(screen.getByLabelText('Upload Favicon'), { target: { files: [new File(['favicon'], 'favicon.png', { type: 'image/png' })] } })
+    fireEvent.change(screen.getByLabelText('Upload favicon'), { target: { files: [new File(['favicon'], 'favicon.png', { type: 'image/png' })] } })
     await waitFor(() => assert.equal(state.compress.mock.calls.length, 2)); assert.equal(state.compress.mock.calls[1][1], 'favicon')
-    fireEvent.change(screen.getByLabelText('Upload Pre-Login Banner'), { target: { files: [new File(['banner'], 'banner.png', { type: 'image/png' })] } })
+    fireEvent.change(screen.getByLabelText('Upload pre-login banner'), { target: { files: [new File(['banner'], 'banner.png', { type: 'image/png' })] } })
     await waitFor(() => assert.equal(state.compress.mock.calls.length, 3)); assert.equal(state.compress.mock.calls[2][1], 'banner')
     fireEvent.click(screen.getByRole('tab', { name: 'Light theme' })); change('Page', '#fafafa')
-    const post = screen.getByAltText('Post-Login Banner preview').closest('div')!
-    fireEvent.click(within(post).getByRole('button', { name: 'Remove Banner' })); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
+    const post = screen.getByAltText('Post-login banner preview').closest('div')!
+    fireEvent.click(within(post).getByRole('button', { name: 'Remove banner' })); fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const input = calls.find((call) => call.name === 'UpdateAppConfig')!.input
     assert.equal(input.preLoginBannerUrl, 'data:image/png;base64,cHJldmlldw=='); assert.equal(input.postLoginBannerUrl, null)
@@ -96,15 +96,15 @@ describe('App configuration full working UI', () => {
   })
   test('non-image and failed compression do not replace existing assets', async () => {
     page(); await ready(); const original = (screen.getByAltText('Logo') as HTMLImageElement).src
-    fireEvent.change(screen.getByLabelText('Upload Logo'), { target: { files: [new File(['text'], 'text.txt', { type: 'text/plain' })] } }); assert.equal(state.compress.mock.calls.length, 0)
+    fireEvent.change(screen.getByLabelText('Upload logo'), { target: { files: [new File(['text'], 'text.txt', { type: 'text/plain' })] } }); assert.equal(state.compress.mock.calls.length, 0)
     state.compress.mockRejectedValue(new Error('Compression refused'))
-    fireEvent.change(screen.getByLabelText('Upload Logo'), { target: { files: [new File(['bad'], 'bad.png', { type: 'image/png' })] } })
+    fireEvent.change(screen.getByLabelText('Upload logo'), { target: { files: [new File(['bad'], 'bad.png', { type: 'image/png' })] } })
     await waitFor(() => assert.ok(state.error.mock.calls.some(([message]) => message === 'Compression refused')))
     assert.equal((screen.getByAltText('Logo') as HTMLImageElement).src, original)
   })
   test('a stored logo, favicon or banner that will not load is a placeholder naming it, never a broken image (SYS-18)', async () => {
     page(); await ready()
-    for (const name of ['Logo', 'Favicon', 'Post-Login Banner preview']) {
+    for (const name of ['Logo', 'Favicon', 'Post-login banner preview']) {
       fireEvent.error(screen.getByAltText(name))
       assert.equal(screen.queryByAltText(name), null, `${name} left a broken image`)
       const placeholder = screen.getByRole('img', { name })
@@ -123,22 +123,22 @@ describe('App configuration full working UI', () => {
     assert.equal(calls.find((call) => call.name === 'UpdateAppConfig')!.target, 'target-tenant')
   })
   test('SEO saves blank app name to whitelabel first, never to app_config, and preserves social fields', async () => {
-    page(); await ready(); section('SEO & social'); change('App Name', '   '); change('Twitter', '')
+    page(); await ready(); section('SEO & social'); change('App name', '   '); change('Twitter', '')
     fireEvent.click(screen.getByRole('button', { name: 'Save SEO & social' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     const writes = calls.filter((call) => call.name.startsWith('Update')); assert.equal(writes[0].name, 'UpdateWhitelabel'); assert.deepEqual(writes[0].input, { id: 'target-tenant', name: '' })
     assert.equal('appName' in writes[1].input, false); assert.equal((writes[1].input.socialLinks as Record<string, unknown>).twitter, null)
   })
   test('SMTP chips accept comma/space/Enter, deduplicate, validate and remove', async () => {
-    page(); await ready(); section('Email & SMS'); change('Alert Recipients', 'invalid'); fireEvent.keyDown(screen.getByRole('textbox', { name: 'Alert Recipients' }), { key: 'Enter' })
+    page(); await ready(); section('Email & SMS'); change('Alert recipients', 'invalid'); fireEvent.keyDown(screen.getByRole('textbox', { name: 'Alert recipients' }), { key: 'Enter' })
     fireEvent.click(screen.getByRole('button', { name: 'Save notifications' })); await screen.findByText('Invalid email: invalid'); assert.equal(calls.some((call) => call.name === 'UpdateAppConfig'), false)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove invalid' })); change('Alert Recipients', 'other@example.test,ops@example.test ')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove invalid' })); change('Alert recipients', 'other@example.test,ops@example.test ')
     fireEvent.click(screen.getByRole('button', { name: 'Save notifications' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     assert.deepEqual((calls.find((call) => call.name === 'UpdateAppConfig')!.input.notifications as Record<string, unknown>).alertRecipients, ['ops@example.test', 'other@example.test'])
   })
   test('save refusal preserves draft and provides retry rather than false completion', async () => {
-    options.refused = true; page(); await ready(); section('Contact settings'); change('Support Phone Number', 'draft phone')
+    options.refused = true; page(); await ready(); section('Contact settings'); change('Support phone number', 'draft phone')
     fireEvent.click(screen.getByRole('button', { name: 'Save contact settings' })); await screen.findByText('Settings refused')
-    assert.equal((screen.getByRole('textbox', { name: 'Support Phone Number' }) as HTMLInputElement).value, 'draft phone')
+    assert.equal((screen.getByRole('textbox', { name: 'Support phone number' }) as HTMLInputElement).value, 'draft phone')
     options.refused = false; fireEvent.click(screen.getByRole('button', { name: 'Save contact settings' })); await waitFor(() => assert.equal(calls.filter((call) => call.name === 'UpdateAppConfig').length, 2))
   })
   test('branding required colors focus the invalid control and rapid saves create one mutation pair', async () => {
@@ -175,10 +175,10 @@ describe('App configuration full working UI', () => {
     assert.equal(screen.queryByText(/Button text is hard to read/), null)
   })
   test('failed app-name save stops the SEO sequence and retains values', async () => {
-    options.appNameRefused = true; page(); await ready(); section('SEO & social'); change('App Name', 'Changed name')
+    options.appNameRefused = true; page(); await ready(); section('SEO & social'); change('App name', 'Changed name')
     fireEvent.click(screen.getByRole('button', { name: 'Save SEO & social' })); await screen.findByText('Name refused')
     assert.equal(calls.some((call) => call.name === 'UpdateAppConfig'), false)
-    assert.equal((screen.getByRole('textbox', { name: 'App Name' }) as HTMLInputElement).value, 'Changed name')
+    assert.equal((screen.getByRole('textbox', { name: 'App name' }) as HTMLInputElement).value, 'Changed name')
   })
   test('the section menu marks the current section and the head names it', async () => {
     page(); await ready(); const nav = screen.getByRole('navigation', { name: 'App configuration sections' })
@@ -190,15 +190,15 @@ describe('App configuration full working UI', () => {
     // the head is the eyebrow and the title, no description line
     assert.deepEqual([...title.closest('header')!.children].map((el) => el.tagName), ['P', 'H2'])
     assert.ok(screen.queryByText('Default exposure and stake limits, and cash-out.') === null)
-    assert.ok(screen.getByRole('switch', { name: 'Enable Cashout' }))
+    assert.ok(screen.getByRole('switch', { name: 'Enable cashout' }))
   })
   test('Discard is off on a clean form and undoes both the theme draft and a removed banner', async () => {
     page(); await ready(); const discard = screen.getByRole('button', { name: 'Discard' })
     assert.equal((discard as HTMLButtonElement).disabled, true); assert.ok(screen.getByText('Settings are up to date'))
-    change('Action', '#1E40AF'); fireEvent.click(within(screen.getByAltText('Pre-Login Banner preview').closest('div')!).getByRole('button', { name: 'Remove Banner' }))
-    assert.ok(screen.getByText('Unsaved changes')); assert.equal(screen.queryByAltText('Pre-Login Banner preview'), null)
+    change('Action', '#1E40AF'); fireEvent.click(within(screen.getByAltText('Pre-login banner preview').closest('div')!).getByRole('button', { name: 'Remove banner' }))
+    assert.ok(screen.getByText('Unsaved changes')); assert.equal(screen.queryByAltText('Pre-login banner preview'), null)
     fireEvent.click(discard)
-    assert.equal((screen.getByRole('textbox', { name: 'Action' }) as HTMLInputElement).value, '#C51A1B'); assert.ok(screen.getByAltText('Pre-Login Banner preview'))
+    assert.equal((screen.getByRole('textbox', { name: 'Action' }) as HTMLInputElement).value, '#C51A1B'); assert.ok(screen.getByAltText('Pre-login banner preview'))
     assert.ok(screen.getByText('Settings are up to date'))
   })
   test('a preset fills every key color; an edit turns it into Custom', async () => {
@@ -244,7 +244,7 @@ describe('App configuration full working UI', () => {
     assert.ok(screen.getByText('Saved theme could not be fully read'))
     assert.equal((screen.getByRole('textbox', { name: 'Action' }) as HTMLInputElement).value, '#C51A1B')
   })
-  test('Sports Icons previews three sports per set and saves the chosen set', async () => {
+  test('Sports icons previews three sports per set and saves the chosen set', async () => {
     page(); await ready(); const group = screen.getByRole('group', { name: 'Sports icon style' })
     assert.equal(group.querySelectorAll('img').length, 9)
     assert.equal((within(group).getByRole('radio', { name: /^Default/ }) as HTMLInputElement).checked, true)
@@ -252,7 +252,7 @@ describe('App configuration full working UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save branding & theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     assert.equal((calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { sportsIconStyle: string }).sportsIconStyle, '3d')
   })
-  test('Default Theme starts on Light (owner 2026-12-16), and picking Dark saves it for players', async () => {
+  test('Default theme starts on Light (owner 2026-12-16), and picking Dark saves it for players', async () => {
     page(); await ready(); const group = screen.getByRole('group', { name: 'Default theme' })
     assert.equal((within(group).getByRole('radio', { name: /^Light/ }) as HTMLInputElement).checked, true)
     fireEvent.click(within(group).getByRole('radio', { name: /^Dark/ }))
@@ -269,11 +269,11 @@ describe('App configuration full working UI', () => {
     assert.ok(screen.getByText('Popup before sign-in')); assert.ok(screen.getByText('Popup after sign-in'))
   })
   test('whitelabel admin retains restricted tabs and cross-target redirect; update guards remain on four sections', async () => {
-    state.roles = ['whitelabel_admin']; page(); await ready(); await waitFor(() => assert.ok(state.error.mock.calls.some(([message]) => String(message).includes('Access Denied'))))
+    state.roles = ['whitelabel_admin']; page(); await ready(); await waitFor(() => assert.ok(state.error.mock.calls.some(([message]) => String(message).includes('Access denied'))))
     assert.equal(within(screen.getByRole('navigation')).getAllByRole('button').length, 8)
     assert.equal(within(screen.getByRole('navigation')).queryByRole('button', { name: 'General settings' }), null)
     assert.ok(within(screen.getByRole('navigation')).getByRole('button', { name: 'News ticker' }), 'a whitelabel admin runs their own news')
-    state.allowed = false; section('Payments & KYC'); assert.equal(screen.queryByRole('heading', { name: 'Deposit & Withdrawal Limits' }), null)
+    state.allowed = false; section('Payments & KYC'); assert.equal(screen.queryByRole('heading', { name: 'Deposit & withdrawal limits' }), null)
     assert.deepEqual((state.guards.at(-1) as { required: unknown }).required, [{ domain: 'config.app', actions: ['update'] }])
     assert.ok(screen.getByText("You can't change these settings"))
   })
