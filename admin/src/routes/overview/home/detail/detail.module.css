@@ -283,3 +283,19 @@
     transition: none;
   }
 }
+
+/* The run rate's days gone (mockup .mtrack) */
+.mtrack {
+  height: 6px;
+  margin: 12px 0 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.mtrack i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--acc);
+}

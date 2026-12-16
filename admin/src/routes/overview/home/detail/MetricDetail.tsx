@@ -4,10 +4,11 @@ import { BarList } from '@/ui/charts/BarList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { plural } from '../../components/insightFormat'
 import { DASHBOARD_RUN_RATE_QUERY } from '../../graphql'
-import { runRate } from './runRate'
+import { projectMonth } from './runRate'
 import { activeProducts, hold, val, type PacePoint } from '../paceModel'
 import { PRODUCT_NAMES } from './detailHead'
-import { ChangeLine, Hero, ListState, Note, Section, SlotChart } from './detailShared'
+import { ChangeLine, Figures, Hero, ListState, Note, Section, SlotChart } from './detailShared'
+import styles from './detail.module.css'
 import { pct, perSlot, previousPoint, quietToday, runningTotal, useMoneyWords, type DetailCtx } from './detailModel'
 
 type MetricId = 'ngr' | 'ggr' | 'turnover' | 'hold' | 'bonus'
@@ -32,7 +33,8 @@ function metricOf(p: PacePoint | undefined, id: MetricId): number | null {
   return val(p[id])
 }
 
-/** "This month at this pace" for GGR and Turnover: hidden while loading, on error (no reporting read) or without a month. */
+/** "This month at this pace" for GGR and Turnover (mockup paceSection): so far, at this pace, last month to the same
+ *  day, the days gone and the change. Hidden while loading, on error (no reporting read) or without a month. */
 function RunRate({ ctx, id }: { ctx: DetailCtx; id: 'ggr' | 'turnover' }) {
   const { money } = useMoneyWords()
   const { data } = useQuery(DASHBOARD_RUN_RATE_QUERY, { variables: { dateRange: ctx.dateRange }, errorPolicy: 'all' })
@@ -41,15 +43,19 @@ function RunRate({ ctx, id }: { ctx: DetailCtx; id: 'ggr' | 'turnover' }) {
   const value = Number(id === 'ggr' ? m.ggr : m.turnover)
   const previous = Number(id === 'ggr' ? m.previousGgr : m.previousTurnover)
   if (!Number.isFinite(value) || !Number.isFinite(previous)) return null
-  const r = runRate({ value, previous, daysElapsed: m.daysElapsed, daysInMonth: m.daysInMonth })
-  const against = r.pct === null
-    ? value !== 0 ? 'Nothing last month to this day' : 'None this month or last'
-    : `${r.pct >= 0 ? '▲' : '▼'} ${Math.abs(r.pct).toFixed(1)}% vs ${money(previous)} last month`
+  const monthShort = new Date(`${m.month}-01T00:00:00Z`).toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' })
   return (
     <Section title="This month at this pace">
-      <Hero value={money(r.projected)}>{`${money(r.perDay)} a day × ${m.daysInMonth} days`}</Hero>
-      <Note>{against}</Note>
-      <Note>This is arithmetic, not a forecast: month to date ÷ days gone × days in the month.</Note>
+      <Figures items={[
+        { label: 'So far', value: money(value), sub: `${m.daysElapsed} of ${m.daysInMonth} days` },
+        { label: 'At this pace', value: money(projectMonth(value, m.daysElapsed, m.daysInMonth)), sub: `By ${m.daysInMonth} ${monthShort}` },
+        { label: 'Last month', value: money(previous), sub: `By day ${m.daysElapsed}` },
+      ]} />
+      <div className={styles.mtrack} role="img" aria-label={`${m.daysElapsed} of ${m.daysInMonth} days gone`}>
+        <i style={{ width: `${Math.min(100, (m.daysElapsed / Math.max(1, m.daysInMonth)) * 100)}%` }} />
+      </div>
+      <div className={styles.sub}><ChangeLine cur={value} prev={previous} vs="vs last month by the same day" format={(v) => money(v)} /></div>
+      <Note>At this pace is arithmetic, not a forecast: month to date ÷ days gone × days in the month.</Note>
     </Section>
   )
 }
