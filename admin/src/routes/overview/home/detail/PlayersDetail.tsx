@@ -1,9 +1,9 @@
 import clsx from 'clsx'
-import { IconUsers } from '@tabler/icons-react'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { count, plural } from '../../components/insightFormat'
 import type { PacePoint } from '../paceModel'
 import { ChangeLine, Hero, ListState, Note, Row, Rows, Section, SlotChart } from './detailShared'
+import { glyph } from '../blocks/parts'
 import { perSlot, previousPoint, quietToday, runningTotal, timeOf, useDrill, useMoneyWords, type DetailCtx, type DrillRow } from './detailModel'
 import styles from './detail.module.css'
 
@@ -41,7 +41,7 @@ export function PlayersDetail({ ctx, id }: { ctx: DetailCtx; id: PlayersId }) {
     return (
       <>
         <Hero value="0" muted>{`${ctx.words.prev}: ${prev === null ? '—' : count(prev)}`}</Hero>
-        <EmptyState inset="none" icon={<IconUsers size={20} stroke={1.75} />} title="Nobody yet today" />
+        <EmptyState inset="none" icon={glyph('chart')} title="Nobody yet today" />
         <Note>{DEFINITIONS[id]}</Note>
       </>
     )

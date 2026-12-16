@@ -1,6 +1,7 @@
 /* Each drawer's head and its one button (mockup drawer.js BUILD: kick, title, foot): worked out from the key and the
    page's own answers, so the drawer frame stays put while its content changes. */
 import { ROUTES } from '@/shared/core/constants'
+import type { DashIconKey } from '@/ui/duotone/meanings'
 import type { OverviewData } from '../useOverviewData'
 import type { DetailKey } from './detailKeys'
 
@@ -85,4 +86,14 @@ export function detailHead(key: DetailKey, data: OverviewData, words: { cur: str
       return { kicker: w ? `Whitelabel · ${w.currency}` : 'Whitelabel', live: false, title: w?.name ?? 'Whitelabel', action: w ? { label: `Switch to ${name}`, switchTo: { id, name } } : null }
     }
   }
+}
+
+const KIND_ICON: Record<string, DashIconKey> = { players: 'players', risk: 'risk', event: 'risk', product: 'products', player: 'user', agent: 'agents', wl: 'wls' }
+
+/** The head's icon (mockup drawer.js DICO): a queue or a figure by its own meaning, the rest by kind. */
+export function detailIcon(key: DetailKey): DashIconKey {
+  const [kind, id] = splitKey(key)
+  if (kind === 'queue' || kind === 'metric') return id as QueueId | keyof typeof METRIC_TITLES
+  if (kind === 'cash') return id === 'net' ? 'cash' : (id as 'dep' | 'wd')
+  return KIND_ICON[kind]
 }

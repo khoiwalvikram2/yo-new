@@ -1,8 +1,8 @@
-import { IconChartBar } from '@tabler/icons-react'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { count, plural } from '../../components/insightFormat'
 import { hold, val, type PacePoint } from '../paceModel'
 import { ChangeLine, Figures, Hero, ListState, Section, SlotChart } from './detailShared'
+import { glyph } from '../blocks/parts'
 import { pct, perSlot, previousPoint, quietToday, runningTotal, useMoneyWords, type DetailCtx } from './detailModel'
 
 type ProductId = 'sports' | 'casino' | 'matka'
@@ -26,7 +26,7 @@ export function ProductDetail({ ctx, id }: { ctx: DetailCtx; id: ProductId }) {
     return (
       <>
         <Hero value={ggr === null ? '0' : money(0)} muted>{ggr === null || prev === null ? 'No bets yet today' : `${ctx.words.prev}: ${money(prev)}`}</Hero>
-        <EmptyState inset="none" icon={<IconChartBar size={20} stroke={1.75} />} title="No settled bets yet today" />
+        <EmptyState inset="none" icon={glyph('chart')} title="No settled bets yet today" />
       </>
     )
   }
