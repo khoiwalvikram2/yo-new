@@ -10,25 +10,27 @@ import {
   DEPOSIT_STATUS_TABS_ID,
   getDepositPresetFromRange,
   getDepositRangeForPreset,
+  depositDefaultRange,
   type DepositDatePreset,
   type DepositDateRange,
 } from '../depositRequestsModel'
 import styles from './RequestQueue.module.css'
 
 const DATE_PRESETS: ReadonlyArray<{ value: DepositDatePreset; label: string }> = [
+  { value: 'all', label: 'All dates' },
   { value: 'today', label: 'Today' },
   { value: 'yesterday', label: 'Yesterday' },
-  { value: 'last7days', label: 'Last 7 Days' },
-  { value: 'last30days', label: 'Last 30 Days' },
+  { value: 'last7days', label: 'Last 7 days' },
+  { value: 'last30days', label: 'Last 30 days' },
   { value: 'custom', label: 'Custom range' },
 ]
 
 const METHOD_OPTIONS = [
-  { value: '', label: 'All Methods' },
-  { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+  { value: '', label: 'All methods' },
+  { value: 'BANK_TRANSFER', label: 'Bank transfer' },
   { value: 'UPI', label: 'UPI' },
   { value: 'CRYPTO', label: 'Crypto (USDT)' },
-  { value: 'GATEWAY', label: 'Payment Gateway' },
+  { value: 'GATEWAY', label: 'Payment gateway' },
 ]
 
 type DepositRequestsFiltersBarProps = {
@@ -60,8 +62,8 @@ export function DepositRequestsFiltersBar({
   onClearAll,
 }: DepositRequestsFiltersBarProps) {
   const appliedPreset = getDepositPresetFromRange(dateRange)
-  // The status is the tab, not a filter; the date range counts only when it is not the default Today.
-  const activeCount = [query, method, appliedPreset !== 'today' ? true : null].filter(Boolean).length
+  // The status is the tab, not a filter; the date range counts only when it is not the tab's own (Pending: all dates, the rest: today).
+  const activeCount = [query, method, appliedPreset !== getDepositPresetFromRange(depositDefaultRange(status)) ? true : null].filter(Boolean).length
   const presetLabel = appliedPreset === 'custom' ? undefined : DATE_PRESETS.find((preset) => preset.value === appliedPreset)?.label
 
   const tabs = DEPOSIT_STATUS_TABS.map((tab) =>
@@ -79,7 +81,7 @@ export function DepositRequestsFiltersBar({
   }
 
   function resetDateRange() {
-    onChangeDateRange(getDepositRangeForPreset('today'))
+    onChangeDateRange(depositDefaultRange(status))
   }
 
   return (

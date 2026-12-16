@@ -9,16 +9,18 @@ import {
   WITHDRAWAL_STATUS_TABS_ID,
   getWithdrawalPresetFromRange,
   getWithdrawalRangeForPreset,
+  withdrawalDefaultRange,
   type WithdrawalDatePreset,
   type WithdrawalDateRange,
 } from '../withdrawalRequestsModel'
 import styles from './RequestQueue.module.css'
 
 const DATE_PRESETS: ReadonlyArray<{ value: WithdrawalDatePreset; label: string }> = [
+  { value: 'all', label: 'All dates' },
   { value: 'today', label: 'Today' },
   { value: 'yesterday', label: 'Yesterday' },
-  { value: 'last7days', label: 'Last 7 Days' },
-  { value: 'last30days', label: 'Last 30 Days' },
+  { value: 'last7days', label: 'Last 7 days' },
+  { value: 'last30days', label: 'Last 30 days' },
   { value: 'custom', label: 'Custom range' },
 ]
 
@@ -51,8 +53,8 @@ export function WithdrawalRequestsFiltersBar({
   onClearAll,
 }: WithdrawalRequestsFiltersBarProps) {
   const appliedPreset = getWithdrawalPresetFromRange(dateRange)
-  // The status is the tab, not a filter; the date range counts only when it is not the default Today.
-  const activeCount = [query, appliedPreset !== 'today' ? true : null].filter(Boolean).length
+  // The status is the tab, not a filter; the date range counts only when it is not the tab's own (Pending: all dates, the rest: today).
+  const activeCount = [query, appliedPreset !== getWithdrawalPresetFromRange(withdrawalDefaultRange(status)) ? true : null].filter(Boolean).length
   const presetLabel = appliedPreset === 'custom' ? undefined : DATE_PRESETS.find((preset) => preset.value === appliedPreset)?.label
 
   const tabs = WITHDRAWAL_STATUS_TABS.map((tab) =>
@@ -70,7 +72,7 @@ export function WithdrawalRequestsFiltersBar({
   }
 
   function resetDateRange() {
-    onChangeDateRange(getWithdrawalRangeForPreset('today'))
+    onChangeDateRange(withdrawalDefaultRange(status))
   }
 
   return (

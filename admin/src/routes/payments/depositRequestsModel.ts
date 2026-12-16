@@ -113,6 +113,7 @@ export interface DepositDateRange {
 }
 
 export type DepositDatePreset =
+  | 'all'
   | 'today'
   | 'yesterday'
   | 'last7days'
@@ -122,7 +123,7 @@ export type DepositDatePreset =
 export interface DepositRequestsFilter {
   status?: string
   method?: string
-  /** GATEWAY: payment-gateway deposits only (the "Payment Gateway" method choice). */
+  /** GATEWAY: payment-gateway deposits only (the "Payment gateway" method choice). */
   source?: 'GATEWAY'
   query?: string
   fromDate?: string
@@ -161,6 +162,7 @@ export function getDepositRangeForPreset(
 ): DepositDateRange | null {
   const today = calendarDate(now)
 
+  if (preset === 'all') return {}
   if (preset === 'today') return { from: today, to: today }
   if (preset === 'yesterday') {
     const yesterday = relativeCalendarDate(now, -1)
@@ -172,14 +174,14 @@ export function getDepositRangeForPreset(
   return null
 }
 
-/** Infer a known preset from a controlled date range; incomplete ranges retain the Today default. */
+/** Infer a known preset from a controlled date range; an incomplete range is no date filter. */
 export function getDepositPresetFromRange(
   range: DepositDateRange | null | undefined,
   now: Date = new Date(),
 ): DepositDatePreset {
-  if (!range?.from || !range.to) return 'today'
+  if (!range?.from || !range.to) return 'all'
 
-  const presets: readonly Exclude<DepositDatePreset, 'custom'>[] = [
+  const presets: readonly Exclude<DepositDatePreset, 'all' | 'custom'>[] = [
     'today',
     'yesterday',
     'last7days',
@@ -192,6 +194,17 @@ export function getDepositPresetFromRange(
   }
 
   return 'custom'
+}
+
+/** The range a status tab opens on: Pending on every date (its count is of every pending request), the others on today. */
+export function depositDefaultRange(status: string, now: Date = new Date()): DepositDateRange {
+  return status === 'PENDING' ? {} : getDepositRangeForPreset('today', now) ?? {}
+}
+
+/** A tab change moves a range still at the old tab's default to the new tab's; a range the operator chose stays. */
+export function depositRangeOnTabChange(from: string, to: string, range: DepositDateRange, now: Date = new Date()): DepositDateRange {
+  const fallback = depositDefaultRange(from, now)
+  return range.from === fallback.from && range.to === fallback.to ? depositDefaultRange(to, now) : range
 }
 
 /** Build the server filter while omitting empty values and too-short search terms. */
@@ -299,9 +312,15 @@ export function depositUtrLine(request: Pick<DepositRequest, 'method' | 'utr'>):
   return { text: `UTR ${value}`, title: undefined }
 }
 
-/** The method as the table, drawer and export show it: "Crypto (USDT)", else the stored value spaced out. */
+const DEPOSIT_METHOD_LABELS: Readonly<Record<string, string>> = {
+  BANK_TRANSFER: 'Bank transfer',
+  UPI: 'UPI',
+  CRYPTO: `Crypto (${CRYPTO_COIN})`,
+}
+
+/** The method as the table and drawer show it, in sentence case; an unknown one as stored, spaced out. */
 export function depositMethodLabel(method: string): string {
-  return method === 'CRYPTO' ? `Crypto (${CRYPTO_COIN})` : method.replace(/_/g, ' ')
+  return DEPOSIT_METHOD_LABELS[method] ?? method.replace(/_/g, ' ')
 }
 
 /** A long transaction hash cut for a table cell: its start and end, which is what an admin compares. */

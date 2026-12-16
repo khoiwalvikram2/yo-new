@@ -414,8 +414,8 @@ describe('DepositRequestsPage query and access contracts', () => {
           status: 'PENDING',
           method: undefined,
           query: undefined,
-          fromDate: getDepositRangeForPreset('today')?.from,
-          toDate: getDepositRangeForPreset('today')?.to,
+          fromDate: undefined,
+          toDate: undefined,
           includeGatewayOrders: true,
           offset: 0,
           limit: 10,
@@ -453,7 +453,7 @@ describe('DepositRequestsPage query and access contracts', () => {
     renderPage()
     assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
     assert.ok(screen.queryByRole('button', { name: /Export/ }) === null)
-    assert.ok(screen.queryByRole('link', { name: 'Payment Methods' }) === null)
+    assert.ok(screen.queryByRole('link', { name: 'Payment methods' }) === null)
 
     hooks.refetch.mockClear()
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
@@ -470,15 +470,15 @@ describe('DepositRequestsPage query and access contracts', () => {
         status: 'PENDING',
         method: undefined,
         query: undefined,
-        fromDate: getDepositRangeForPreset('today')?.from,
-        toDate: getDepositRangeForPreset('today')?.to,
+        fromDate: undefined,
+        toDate: undefined,
         includeGatewayOrders: true,
       },
       false,
     ])
 
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Payment Methods' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Payment methods' }))
     await waitFor(() => assert.equal(screen.getByTestId('location-path').textContent, '/payments/methods'))
   })
 
@@ -507,6 +507,7 @@ describe('DepositRequestsPage query and access contracts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set approved' }))
     await waitFor(() => {
       assert.equal(latestQueryOptions?.variables.input.status, 'APPROVED')
+      assert.equal(latestQueryOptions?.variables.input.fromDate, getDepositRangeForPreset('today')?.from, 'the other tabs open on today')
       assert.equal(latestQueryOptions?.variables.input.offset, 0)
     })
 
@@ -538,7 +539,7 @@ describe('DepositRequestsPage query and access contracts', () => {
     assert.match(screen.getByTestId('table-state').textContent ?? '', /"status":"APPROVED"/)
   })
 
-  test('Clear All preserves the immediate stale refetch, then applies Pending + Today', async () => {
+  test('Clear All preserves the immediate stale refetch, then applies Pending on every date', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Set approved' }))
     fireEvent.click(screen.getByRole('button', { name: 'Set UPI' }))
@@ -564,8 +565,8 @@ describe('DepositRequestsPage query and access contracts', () => {
     await waitFor(() => {
       assert.equal(latestQueryOptions?.variables.input.status, 'PENDING')
       assert.equal(latestQueryOptions?.variables.input.method, undefined)
-      assert.equal(latestQueryOptions?.variables.input.fromDate, getDepositRangeForPreset('today')?.from)
-      assert.equal(latestQueryOptions?.variables.input.toDate, getDepositRangeForPreset('today')?.to)
+      assert.equal(latestQueryOptions?.variables.input.fromDate, undefined, 'Pending opens on every date')
+      assert.equal(latestQueryOptions?.variables.input.toDate, undefined)
     })
   })
 
@@ -593,12 +594,12 @@ describe('DepositRequestsPage drawer and mutations', () => {
     trigger.focus()
     fireEvent.click(trigger)
 
-    const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #dep-1' })
+    const dialog = await screen.findByRole('dialog', { name: 'Deposit request - #dep-1' })
     assert.match(screen.getByTestId('table-state').textContent ?? '', /"openId":"dep-1"/, 'the table marks the open request')
     assert.ok(screen.getByText('Asha Player'))
-    assert.equal(screen.getByRole('link', { name: 'View Profile' }).getAttribute('href'), '/players/profile/user-1')
+    assert.equal(screen.getByRole('link', { name: 'View profile' }).getAttribute('href'), '/players/profile/user-1')
     assert.ok(screen.queryByRole('link', { name: /undefined/i }) === null)
-    const proofSection = screen.getByRole('heading', { level: 3, name: 'Payment Proof' }).closest('section') as HTMLElement
+    const proofSection = screen.getByRole('heading', { level: 3, name: 'Payment proof' }).closest('section') as HTMLElement
     assert.ok(within(proofSection).getByRole('img', { name: 'Payment proof of dep-1' }))
 
     const approveField = screen.getByRole('textbox', { name: /^Remark/ }) as HTMLTextAreaElement
@@ -613,7 +614,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     await waitFor(() => assert.equal(document.activeElement, trigger))
 
     fireEvent.click(trigger)
-    await screen.findByRole('dialog', { name: 'Deposit Request - #dep-1' })
+    await screen.findByRole('dialog', { name: 'Deposit request - #dep-1' })
     assert.equal((screen.getByRole('textbox', { name: /^Remark/ }) as HTMLTextAreaElement).value, '')
     assert.equal((screen.getByRole('textbox', { name: 'Rejection note' }) as HTMLTextAreaElement).value, '')
     assert.ok(dialog)
@@ -638,11 +639,11 @@ describe('DepositRequestsPage drawer and mutations', () => {
     assert.ok(screen.getByText('This request has been approved'))
     assert.ok(dialogButton(dialog, 'Close'))
     assert.equal([...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Reject'), false)
-    assert.equal([...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Approve Deposit'), false)
+    assert.equal([...dialog.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Approve deposit'), false)
     assert.ok(screen.queryByRole('textbox') === null)
-    assert.ok(screen.queryByRole('heading', { name: 'Payment Proof' }) === null)
+    assert.ok(screen.queryByRole('heading', { name: 'Payment proof' }) === null)
     assert.deepEqual(proofPreviews, [], 'no proof is read for a request without one')
-    assert.ok(screen.queryByRole('link', { name: 'View Profile' }) === null)
+    assert.ok(screen.queryByRole('link', { name: 'View profile' }) === null)
     assert.ok(document.querySelector('a[href*="undefined"]') === null)
   })
 
@@ -664,7 +665,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     assert.ok(hooks.useQuery.mock.calls.every(([document]) => document !== DEPOSIT_REQUEST_PROOF), 'the page reads no proof itself')
 
     fireEvent.click(screen.getByRole('button', { name: 'View request dep-2' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #dep-2' })
+    const dialog = await screen.findByRole('dialog', { name: 'Deposit request - #dep-2' })
     assert.ok(within(dialog).getByRole('img', { name: 'Payment proof of dep-2' }))
     assert.ok(within(dialog).queryByRole('img', { name: 'Payment proof of dep-1' }) === null)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
@@ -672,8 +673,8 @@ describe('DepositRequestsPage drawer and mutations', () => {
 
     for (const id of ['dep-3', 'dep-4', 'dep-5']) {
       fireEvent.click(screen.getByRole('button', { name: `View request ${id}` }))
-      const drawer = await screen.findByRole('dialog', { name: `Deposit Request - #${id}` })
-      assert.ok(within(drawer).queryByRole('heading', { name: 'Payment Proof' }) === null, `${id} shows no proof section`)
+      const drawer = await screen.findByRole('dialog', { name: `Deposit request - #${id}` })
+      assert.ok(within(drawer).queryByRole('heading', { name: 'Payment proof' }) === null, `${id} shows no proof section`)
       fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' }))
       await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'the drawer closes'))
     }
@@ -696,7 +697,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     const dialog = await screen.findByRole('dialog')
     const approveField = screen.getByRole('textbox', { name: /^Remark/ })
     const rejectField = screen.getByRole('textbox', { name: 'Rejection note' })
-    const approveButton = dialogButton(dialog, 'Approve Deposit')
+    const approveButton = dialogButton(dialog, 'Approve deposit')
     assert.equal(approveButton.disabled, true)
     fireEvent.change(approveField, { target: { value: '  wallet verified  ' } })
     fireEvent.change(rejectField, { target: { value: 'keep this draft' } })
@@ -713,9 +714,9 @@ describe('DepositRequestsPage drawer and mutations', () => {
         tone: confirmation.tone,
       },
       {
-        title: 'Approve Deposit Request',
+        title: 'Approve deposit request',
         description: "This will credit the player's wallet. Are you sure?",
-        confirmLabel: 'Yes, Approve',
+        confirmLabel: 'Yes, approve',
         cancelLabel: 'Cancel',
         tone: undefined,
       },
@@ -760,7 +761,7 @@ describe('DepositRequestsPage drawer and mutations', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View request dep-1' }))
     const dialog = await screen.findByRole('dialog')
     const approveField = screen.getByRole('textbox', { name: /^Remark/ }) as HTMLTextAreaElement
-    const approveButton = dialogButton(dialog, 'Approve Deposit')
+    const approveButton = dialogButton(dialog, 'Approve deposit')
     fireEvent.change(approveField, { target: { value: '  retain me  ' } })
     fireEvent.click(approveButton)
 
@@ -823,9 +824,9 @@ describe('DepositRequestsPage drawer and mutations', () => {
         tone: confirmation.tone,
       },
       {
-        title: 'Reject Deposit Request',
+        title: 'Reject deposit request',
         description: 'Are you sure you want to reject this deposit?',
-        confirmLabel: 'Yes, Reject',
+        confirmLabel: 'Yes, reject',
         cancelLabel: 'Cancel',
         tone: 'danger',
       },
@@ -896,7 +897,7 @@ describe('DepositRequestsPage crypto deposits', () => {
   }
 
   function cryptoSection(): HTMLElement {
-    return screen.getByRole('heading', { level: 3, name: 'Crypto Payment' }).closest('section') as HTMLElement
+    return screen.getByRole('heading', { level: 3, name: 'Crypto payment' }).closest('section') as HTMLElement
   }
 
   test('shows what to check on the chain: USDT, network, rate, bonus and the TxID with its explorer link', async () => {
@@ -923,7 +924,7 @@ describe('DepositRequestsPage crypto deposits', () => {
     assert.equal(explorer.getAttribute('target'), '_blank')
     assert.equal(explorer.getAttribute('rel'), 'noopener noreferrer')
     // The TxID is not repeated as a UTR or reference in the transaction details.
-    assert.ok(within(dialog).queryByText('UTR Number') === null)
+    assert.ok(within(dialog).queryByText('UTR number') === null)
     assert.ok(within(dialog).queryByText('Reference ID') === null)
   })
 
@@ -933,7 +934,7 @@ describe('DepositRequestsPage crypto deposits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View request dep-1' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(screen.getByRole('textbox', { name: /^Remark/ }), { target: { value: 'seen on tronscan' } })
-    fireEvent.click(dialogButton(dialog, 'Approve Deposit'))
+    fireEvent.click(dialogButton(dialog, 'Approve deposit'))
 
     await waitFor(() => assert.equal(feedback.confirm.mock.calls.length, 1))
     assert.equal(
@@ -956,7 +957,7 @@ describe('DepositRequestsPage crypto deposits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View request dep-1' }))
     const dialog = await screen.findByRole('dialog')
     assert.ok(within(cryptoSection()).getByText('5% · INR 500.00 credited'))
-    assert.ok(within(dialog).getByText('Bonus Txn ID'))
+    assert.ok(within(dialog).getByText('Bonus txn ID'))
     assert.ok(within(dialog).getByText('wl-2'))
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
@@ -986,12 +987,12 @@ describe('DepositRequestsPage gateway deposits', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'View request GW-7' }))
     const dialog = await screen.findByRole('dialog')
-    const section = screen.getByRole('heading', { level: 3, name: 'Payment Gateway' }).closest('section') as HTMLElement
+    const section = screen.getByRole('heading', { level: 3, name: 'Payment gateway' }).closest('section') as HTMLElement
     assert.ok(within(section).getByText('WeLivePay'))
     assert.ok(within(section).getByText('QuickPayCash'))
     assert.ok(within(section).getAllByText('ORD_7_abc').length >= 1)
     assert.ok(within(section).getByText('Awaiting payment'))
-    assert.ok(within(dialog).queryByRole('button', { name: /Approve Deposit/ }) === null)
+    assert.ok(within(dialog).queryByRole('button', { name: /Approve deposit/ }) === null)
     assert.ok(within(dialog).queryByRole('button', { name: /^Reject/ }) === null)
     assert.ok(within(dialog).getByText(/cannot be approved or rejected by hand/))
   })
@@ -1003,7 +1004,7 @@ describe('DepositRequestsPage gateway deposits', () => {
     const dialog = await screen.findByRole('dialog')
     assert.ok(within(dialog).getByText('UTR998877'))
     assert.ok(within(dialog).getByText('Paid'))
-    assert.ok(within(dialog).queryByRole('button', { name: /Approve Deposit/ }) === null)
+    assert.ok(within(dialog).queryByRole('button', { name: /Approve deposit/ }) === null)
   })
 })
 
@@ -1017,7 +1018,7 @@ describe('DepositRequestsPage task links', () => {
     }
     renderPage('/payments/deposits?depositId=2776')
 
-    const dialog = await screen.findByRole('dialog', { name: 'Deposit Request - #2776' })
+    const dialog = await screen.findByRole('dialog', { name: 'Deposit request - #2776' })
     // FIN-04: the lookup names the request by its id, so an old one is found too (it searched the 100 newest)
     assert.deepStrictEqual(latestLinkOptions, {
       variables: { input: { id: '2776', offset: 0, limit: 1 } },

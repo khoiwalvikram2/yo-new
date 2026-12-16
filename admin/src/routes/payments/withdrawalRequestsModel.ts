@@ -72,6 +72,7 @@ export interface WithdrawalDateRange {
 }
 
 export type WithdrawalDatePreset =
+  | 'all'
   | 'today'
   | 'yesterday'
   | 'last7days'
@@ -121,6 +122,7 @@ export function getWithdrawalRangeForPreset(
 ): WithdrawalDateRange | null {
   const today = calendarDate(now)
 
+  if (preset === 'all') return {}
   if (preset === 'today') return { from: today, to: today }
   if (preset === 'yesterday') {
     const yesterday = relativeCalendarDate(now, -1)
@@ -132,14 +134,14 @@ export function getWithdrawalRangeForPreset(
   return null
 }
 
-/** Infer a known preset from a controlled date range; incomplete ranges keep the Today default. */
+/** Infer a known preset from a controlled date range; an incomplete range is no date filter. */
 export function getWithdrawalPresetFromRange(
   range: WithdrawalDateRange | null | undefined,
   now: Date = new Date(),
 ): WithdrawalDatePreset {
-  if (!range?.from || !range.to) return 'today'
+  if (!range?.from || !range.to) return 'all'
 
-  const presets: readonly Exclude<WithdrawalDatePreset, 'custom'>[] = [
+  const presets: readonly Exclude<WithdrawalDatePreset, 'all' | 'custom'>[] = [
     'today',
     'yesterday',
     'last7days',
@@ -152,6 +154,17 @@ export function getWithdrawalPresetFromRange(
   }
 
   return 'custom'
+}
+
+/** The range a status tab opens on: Pending on every date (its count is of every pending request), the others on today. */
+export function withdrawalDefaultRange(status: string, now: Date = new Date()): WithdrawalDateRange {
+  return status === 'PENDING' ? {} : getWithdrawalRangeForPreset('today', now) ?? {}
+}
+
+/** A tab change moves a range still at the old tab's default to the new tab's; a range the operator chose stays. */
+export function withdrawalRangeOnTabChange(from: string, to: string, range: WithdrawalDateRange, now: Date = new Date()): WithdrawalDateRange {
+  const fallback = withdrawalDefaultRange(from, now)
+  return range.from === fallback.from && range.to === fallback.to ? withdrawalDefaultRange(to, now) : range
 }
 
 /** Build the server filter, omitting an empty status and a search shorter than two trimmed characters. */
@@ -186,7 +199,7 @@ export function buildSetWithdrawalStatusInput(id: string, status: string, note: 
 
 /** A UPI account carries its VPA in accountNumber; every other method carries a bank account number. */
 export function withdrawalAccountNumberLabel(method: string | null | undefined): string {
-  return method === 'UPI' ? 'UPI ID' : 'Account Number'
+  return method === 'UPI' ? 'UPI ID' : 'Account number'
 }
 
 /** The pill beside an account the player has since deleted (only the player deletes one, and never while a

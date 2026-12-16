@@ -349,7 +349,7 @@ function hasDialogButton(dialog: HTMLElement, label: string): boolean {
 
 async function openRequest(id = 'wd-1') {
   fireEvent.click(screen.getByRole('button', { name: `View request ${id}` }))
-  return screen.findByRole('dialog', { name: `Withdrawal Request - #${id}` })
+  return screen.findByRole('dialog', { name: `Withdrawal request - #${id}` })
 }
 
 /** A new-status tile by its raw status: the tile is named by its label first (Failed, then its meaning). */
@@ -446,8 +446,8 @@ describe('WithdrawalRequestsPage query and access contracts', () => {
         input: {
           status: 'PENDING',
           query: undefined,
-          fromDate: getWithdrawalRangeForPreset('today')?.from,
-          toDate: getWithdrawalRangeForPreset('today')?.to,
+          fromDate: undefined,
+          toDate: undefined,
           offset: 0,
           limit: 10,
         },
@@ -508,8 +508,8 @@ describe('WithdrawalRequestsPage query and access contracts', () => {
       {
         status: 'PENDING',
         query: undefined,
-        fromDate: getWithdrawalRangeForPreset('today')?.from,
-        toDate: getWithdrawalRangeForPreset('today')?.to,
+        fromDate: undefined,
+        toDate: undefined,
       },
       false,
     ])
@@ -552,6 +552,7 @@ describe('WithdrawalRequestsPage query and access contracts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set completed' }))
     await waitFor(() => {
       assert.equal(latestQueryOptions?.variables.input.status, 'COMPLETED')
+      assert.equal(latestQueryOptions?.variables.input.fromDate, getWithdrawalRangeForPreset('today')?.from, 'the other tabs open on today')
       assert.equal(latestQueryOptions?.variables.input.offset, 0)
     })
 
@@ -578,7 +579,7 @@ describe('WithdrawalRequestsPage query and access contracts', () => {
     assert.deepStrictEqual(hooks.useExport.mock.calls.at(-1)?.[1], { status: 'COMPLETED', query: '98', fromDate: undefined, toDate: undefined })
   })
 
-  test('Clear All keeps the immediate stale refetch, then applies Pending + Today', async () => {
+  test('Clear All keeps the immediate stale refetch, then applies Pending on every date', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Set completed' }))
     fireEvent.click(screen.getByRole('button', { name: 'Set custom dates' }))
@@ -600,8 +601,8 @@ describe('WithdrawalRequestsPage query and access contracts', () => {
     })
     await waitFor(() => {
       assert.equal(latestQueryOptions?.variables.input.status, 'PENDING')
-      assert.equal(latestQueryOptions?.variables.input.fromDate, getWithdrawalRangeForPreset('today')?.from)
-      assert.equal(latestQueryOptions?.variables.input.toDate, getWithdrawalRangeForPreset('today')?.to)
+      assert.equal(latestQueryOptions?.variables.input.fromDate, undefined, 'Pending opens on every date')
+      assert.equal(latestQueryOptions?.variables.input.toDate, undefined)
     })
   })
 })
@@ -612,23 +613,23 @@ describe('WithdrawalRequestsPage drawer', () => {
     const trigger = screen.getByRole('button', { name: 'View request wd-1' })
     trigger.focus()
     fireEvent.click(trigger)
-    const dialog = await screen.findByRole('dialog', { name: 'Withdrawal Request - #wd-1' })
+    const dialog = await screen.findByRole('dialog', { name: 'Withdrawal request - #wd-1' })
     assert.match(screen.getByTestId('table-state').textContent ?? '', /"openId":"wd-1"/, 'the table marks the open request')
 
     assert.ok(within(dialog).getAllByText('Asha Player').length >= 1)
     assert.ok(within(dialog).getByText('asha@example.test'))
-    assert.equal(within(dialog).getByRole('link', { name: 'View Profile' }).getAttribute('href'), '/players/profile/user-1')
+    assert.equal(within(dialog).getByRole('link', { name: 'View profile' }).getAttribute('href'), '/players/profile/user-1')
     assert.ok(within(dialog).getByText('INR 1250.00'))
     assert.ok(within(dialog).getByText('Pending'))
-    assert.ok(within(dialog).getByText('Account Details'))
+    assert.ok(within(dialog).getByText('Account details'))
     assert.ok(within(dialog).getByText('UPI ID'))
     assert.ok(within(dialog).getByText('asha@okbank'))
     assert.ok(within(dialog).getByRole('button', { name: 'Copy UPI ID' }))
-    assert.ok(within(dialog).getByRole('button', { name: 'Copy Account Holder Name' }))
+    assert.ok(within(dialog).getByRole('button', { name: 'Copy Account holder name' }))
     assert.ok(within(dialog).queryByText('IFSC') === null, 'an empty IFSC row is left out')
-    assert.ok(within(dialog).queryByText('Bank Name') === null, 'a missing bank name row is left out')
+    assert.ok(within(dialog).queryByText('Bank name') === null, 'a missing bank name row is left out')
     assert.ok(within(dialog).getByText('formatted:2026-09-22T08:30:00.000Z:dd MMM yyyy, HH:mm:ss'))
-    assert.ok(within(dialog).queryByText('Reviewed At') === null)
+    assert.ok(within(dialog).queryByText('Reviewed at') === null)
     assert.ok(within(dialog).queryByText('Reviewer ID') === null)
     assert.ok(within(dialog).getByText('Player asked for a same-day payout.'))
     assert.ok(within(dialog).getByText('Select new status for this request'))
@@ -639,13 +640,13 @@ describe('WithdrawalRequestsPage drawer', () => {
       within(group).getAllByRole('button').map((button) => [button.querySelector('b')?.textContent, button.getAttribute('aria-pressed')]),
       [['Processing', 'false'], ['Completed', 'false'], ['Failed', 'false'], ['Cancelled', 'false']],
     )
-    assert.equal(dialogButton(dialog, 'Update Status').disabled, true)
+    assert.equal(dialogButton(dialog, 'Update status').disabled, true)
 
     chooseStatus(dialog, 'FAILED')
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note' }), { target: { value: 'draft' } })
     assert.equal(statusTile(dialog, 'FAILED').getAttribute('aria-pressed'), 'true')
     assert.ok(within(dialog).getByText('Update to Failed'))
-    assert.equal(dialogButton(dialog, 'Update Status').disabled, false)
+    assert.equal(dialogButton(dialog, 'Update status').disabled, false)
 
     fireEvent.click(dialogButton(dialog, 'Cancel'))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
@@ -692,12 +693,12 @@ describe('WithdrawalRequestsPage drawer', () => {
     renderPage()
     const dialog = await openRequest()
 
-    assert.ok(within(dialog).getByText('Account Number'))
-    assert.ok(within(dialog).getByRole('button', { name: 'Copy Account Number' }))
+    assert.ok(within(dialog).getByText('Account number'))
+    assert.ok(within(dialog).getByRole('button', { name: 'Copy Account number' }))
     assert.ok(within(dialog).getByRole('button', { name: 'Copy IFSC' }))
     assert.ok(within(dialog).getByText('HDFC Bank'))
     assert.ok(within(dialog).getByRole('group', { name: 'New status' }))
-    assert.ok(hasDialogButton(dialog, 'Update Status'))
+    assert.ok(hasDialogButton(dialog, 'Update status'))
   })
 
   test('marks an account the player deleted beside its method, says when, and leaves a live account unmarked', async () => {
@@ -728,7 +729,7 @@ describe('WithdrawalRequestsPage drawer', () => {
     assert.ok(within(methodRow).getByText('BANK'))
     const pill = within(methodRow).getByText('Deleted')
     assert.equal(pill.closest('[title]')?.getAttribute('title'), 'The player deleted this payout account')
-    const deletedAtRow = within(dialog).getByText('Deleted At').parentElement as HTMLElement
+    const deletedAtRow = within(dialog).getByText('Deleted at').parentElement as HTMLElement
     const deletedAt = within(deletedAtRow).getByText('formatted:2026-11-04T06:15:00.000Z:dd MMM yyyy, HH:mm:ss')
     assert.equal(deletedAt.tagName, 'TIME')
     assert.equal(deletedAt.getAttribute('datetime'), '2026-11-04T06:15:00.000Z')
@@ -738,9 +739,9 @@ describe('WithdrawalRequestsPage drawer', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
     const live = await openRequest('wd-2')
-    assert.ok(within(live).getByText('Account Details'))
+    assert.ok(within(live).getByText('Account details'))
     assert.ok(within(live).queryByText('Deleted') === null)
-    assert.ok(within(live).queryByText('Deleted At') === null)
+    assert.ok(within(live).queryByText('Deleted at') === null)
   })
 
   test('renders a settled request read-only without a player link or account section', async () => {
@@ -762,18 +763,18 @@ describe('WithdrawalRequestsPage drawer', () => {
 
     assert.ok(within(dialog).getByText('This request has been completed'))
     assert.ok(hasDialogButton(dialog, 'Close'))
-    assert.equal(hasDialogButton(dialog, 'Update Status'), false)
+    assert.equal(hasDialogButton(dialog, 'Update status'), false)
     assert.equal(hasDialogButton(dialog, 'Cancel'), false)
     assert.ok(within(dialog).queryByRole('group', { name: 'New status' }) === null)
     assert.ok(within(dialog).queryByRole('textbox') === null)
-    assert.ok(within(dialog).queryByText('Account Details') === null)
-    assert.ok(within(dialog).queryByRole('link', { name: 'View Profile' }) === null)
+    assert.ok(within(dialog).queryByText('Account details') === null)
+    assert.ok(within(dialog).queryByRole('link', { name: 'View profile' }) === null)
     assert.ok(document.querySelector('a[href*="undefined"]') === null)
     assert.ok(within(dialog).getByText('N/A'))
     assert.ok(within(dialog).getByText('No contact info'))
     assert.ok(within(dialog).getByText('formatted:2026-09-22T09:00:00.000Z:dd MMM yyyy, HH:mm:ss'))
     assert.ok(within(dialog).getByText('admin-7'))
-    assert.ok(hasDialogButton(dialog, 'View History'))
+    assert.ok(hasDialogButton(dialog, 'View history'))
   })
 })
 
@@ -794,7 +795,7 @@ describe('WithdrawalRequestsPage status update', () => {
     chooseStatus(dialog, 'COMPLETED')
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note' }), { target: { value: '  paid out  ' } })
     hooks.refetch.mockClear()
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
     const confirmation = feedback.confirm.mock.calls[0]?.[0] as ConfirmOptions
@@ -807,9 +808,9 @@ describe('WithdrawalRequestsPage status update', () => {
         tone: confirmation.tone,
       },
       {
-        title: 'Update Withdrawal Status',
+        title: 'Update withdrawal status',
         description: 'Are you sure you want to update this request to Completed?',
-        confirmLabel: 'Yes, Update',
+        confirmLabel: 'Yes, update',
         cancelLabel: 'Cancel',
         tone: undefined,
       },
@@ -839,7 +840,7 @@ describe('WithdrawalRequestsPage status update', () => {
     const dialog = await openRequest()
     chooseStatus(dialog, 'PROCESSING')
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note' }), { target: { value: '   ' } })
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
     assert.deepStrictEqual(hooks.setStatus.mock.calls[0]?.[0], {
@@ -851,14 +852,14 @@ describe('WithdrawalRequestsPage status update', () => {
   test('does nothing while no status is chosen and keeps the drawer when the confirmation is cancelled', async () => {
     renderPage()
     const dialog = await openRequest()
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
     assert.equal(feedback.confirm.mock.calls.length, 0)
 
     chooseStatus(dialog, 'CANCELLED')
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
     await waitFor(() => assert.equal(feedback.confirm.mock.calls.length, 1))
     assert.equal(hooks.setStatus.mock.calls.length, 0)
-    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal Request - #wd-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal request - #wd-1' }))
     assert.ok(within(dialog).getByText('Update to Cancelled'))
   })
 
@@ -884,14 +885,14 @@ describe('WithdrawalRequestsPage status update', () => {
     chooseStatus(dialog, 'FAILED')
     const noteField = within(dialog).getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement
     fireEvent.change(noteField, { target: { value: '  bank rejected  ' } })
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
 
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepStrictEqual(feedback.toast.mock.calls[0]?.[0], {
       message: 'Failed to update withdrawal status',
       tone: 'error',
     })
-    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal Request - #wd-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal request - #wd-1' }))
     assert.equal(noteField.value, '  bank rejected  ')
     assert.ok(within(dialog).getByText('Update to Failed'))
     assert.ok(capturedConfirmation?.onConfirm)
@@ -929,10 +930,10 @@ describe('WithdrawalRequestsPage status update', () => {
     renderPage()
     const dialog = await openRequest()
     chooseStatus(dialog, 'COMPLETED')
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
 
     await waitFor(() => assert.equal(confirmationFailure?.message, 'Request is already settled'))
-    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal Request - #wd-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal request - #wd-1' }))
     assert.ok(within(dialog).getByText('Update to Completed'))
     assert.equal(feedback.toast.mock.calls.length, 0)
   })
@@ -960,12 +961,12 @@ describe('WithdrawalRequestsPage status update', () => {
     renderPage()
     const dialog = await openRequest()
     chooseStatus(dialog, 'CANCELLED')
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
 
     await waitFor(() => assert.equal(confirmationFailure?.message, 'This request is already COMPLETED. Nothing was changed.'))
     await waitFor(() => assert.ok(within(dialog).getByText('This request has been completed')))
     assert.ok(within(dialog).queryByRole('group', { name: 'New status' }) === null, 'no status choice for a settled request')
-    assert.equal(hasDialogButton(dialog, 'Update Status'), false)
+    assert.equal(hasDialogButton(dialog, 'Update status'), false)
     assert.equal(hooks.refetch.mock.calls.length, 1, 'the list is read again')
     assert.equal(feedback.toast.mock.calls.length, 0)
   })
@@ -991,13 +992,13 @@ describe('WithdrawalRequestsPage status update', () => {
     renderPage()
     const dialog = await openRequest()
     chooseStatus(dialog, 'COMPLETED')
-    fireEvent.click(dialogButton(dialog, 'Update Status'))
+    fireEvent.click(dialogButton(dialog, 'Update status'))
 
     await waitFor(() => assert.equal(confirmationFailure?.message, reason))
     assert.equal(mutationOptions?.onError, undefined, 'a hook onError would make Apollo resolve the refusal with no data')
     assert.deepStrictEqual(feedback.toast.mock.calls.map(([options]) => options), [{ message: reason, tone: 'error' }])
     // The drawer keeps the request and the choice for a retry or a cancel.
-    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal Request - #wd-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal request - #wd-1' }))
     assert.ok(within(dialog).getByText('Update to Completed'))
     assert.equal(hooks.refetch.mock.calls.length, 0)
   })
@@ -1008,7 +1009,7 @@ describe('WithdrawalRequestsPage task links', () => {
     linkData = { adminWithdrawalRequests: { items: [makeRequest({ id: '1141', status: 'COMPLETED', createdAt: '2026-01-02T10:00:00.000Z' })], total: 1 } }
     renderPage('/payments/withdrawal-requests?withdrawalId=1141')
 
-    const dialog = await screen.findByRole('dialog', { name: 'Withdrawal Request - #1141' })
+    const dialog = await screen.findByRole('dialog', { name: 'Withdrawal request - #1141' })
     assert.deepStrictEqual(latestLinkOptions, {
       variables: { input: { id: '1141', offset: 0, limit: 1 } },
       skip: false,
@@ -1045,9 +1046,9 @@ describe('WithdrawalRequestsPage history', () => {
     historyLoading = true
     const view = renderPage()
     const drawer = await openRequest()
-    fireEvent.click(dialogButton(drawer, 'View History'))
+    fireEvent.click(dialogButton(drawer, 'View history'))
 
-    const history = await screen.findByRole('dialog', { name: 'Withdrawal History' })
+    const history = await screen.findByRole('dialog', { name: 'Withdrawal history' })
     assert.deepStrictEqual(latestHistoryOptions, {
       variables: { id: 'wd-1' },
       skip: false,
@@ -1073,7 +1074,7 @@ describe('WithdrawalRequestsPage history', () => {
     const table = within(history).getByRole('table', { name: 'Withdrawal history' })
     assert.deepStrictEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
-      ['Status', 'Reviewer', 'Reviewed At', 'Note'],
+      ['Status', 'Reviewer', 'Reviewed at', 'Note'],
     )
     assert.ok(within(table).getByText('Processing'))
     assert.ok(within(table).getByText('admin-7'))
@@ -1083,8 +1084,8 @@ describe('WithdrawalRequestsPage history', () => {
     assert.equal(within(table).getAllByText('—').length, 3)
 
     fireEvent.click(within(history).getByRole('button', { name: 'Close dialog' }))
-    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Withdrawal History' }) === null))
-    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal Request - #wd-1' }))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Withdrawal history' }) === null))
+    assert.ok(screen.getByRole('dialog', { name: 'Withdrawal request - #wd-1' }))
     assert.equal(latestHistoryOptions?.skip, true)
   })
 
@@ -1095,9 +1096,9 @@ describe('WithdrawalRequestsPage history', () => {
     historyData = { adminWithdrawalHistory: [] }
     renderPage()
     const drawer = await openRequest()
-    fireEvent.click(dialogButton(drawer, 'View History'))
+    fireEvent.click(dialogButton(drawer, 'View history'))
 
-    const history = await screen.findByRole('dialog', { name: 'Withdrawal History' })
+    const history = await screen.findByRole('dialog', { name: 'Withdrawal history' })
     assert.ok(within(history).getByText('No data'))
   })
 })
