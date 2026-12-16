@@ -84,11 +84,11 @@ describe('bonusAwardsModel dates', () => {
     assert.equal(getBonusAwardsRangeForPreset('custom', now), null)
     assert.deepStrictEqual(
       BONUS_AWARDS_DATE_PRESETS.map((preset) => preset.label),
-      ['Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'Custom Range'],
+      ['Today', 'Yesterday', 'Last 7 days', 'Last 30 days', 'Custom range'],
     )
   })
 
-  test('a range reads back as its preset, anything else as Custom Range', () => {
+  test('a range reads back as its preset, anything else as Custom range', () => {
     const now = LATE_IST_EVENING
     assert.equal(getBonusAwardsPresetFromRange('2026-10-07', '2026-10-07', now), 'today')
     assert.equal(getBonusAwardsPresetFromRange('2026-10-06', '2026-10-06', now), 'yesterday')

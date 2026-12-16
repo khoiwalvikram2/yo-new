@@ -90,7 +90,7 @@ export function SupportAdminsTable({
   const columns: DataTableColumn<AdminUser>[] = [
     {
       key: 'details',
-      header: 'Admin Details',
+      header: 'Admin details',
       cell: (admin) => (
         <span className={styles.who}>
           <Avatar name={admin.name} size={22} hue="auto" />
@@ -129,7 +129,7 @@ export function SupportAdminsTable({
     },
     {
       key: 'activity',
-      header: 'Recent Activity',
+      header: 'Recent activity',
       cell: (admin) => {
         const event = activity.get(admin.id)
         if (!event) return <span className={styles.dim}>No recent activity</span>

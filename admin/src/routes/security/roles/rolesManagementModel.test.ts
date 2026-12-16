@@ -43,7 +43,7 @@ describe('rolesManagementModel', () => {
     assert.equal(DEFAULT_PAGE_SIZE, 10)
     assert.deepEqual(PAGE_SIZE_OPTIONS, [10, 20, 50, 100])
     assert.deepEqual(ACCESS_DENIED, {
-      title: 'Access Denied',
+      title: 'Access denied',
       text: "You don't have permission to view roles. Please contact your administrator.",
       requirementLead: 'Required permission:',
       requirement: 'roles:read',
@@ -119,7 +119,7 @@ describe('rolesManagementModel', () => {
     const columns = roleExportColumns((value) => `date:${value}`)
     assert.deepEqual(columns.map((column) => column.header), [
       'Role',
-      'Permissions Count',
+      'Permissions count',
       'Domains',
       'Updated',
     ])

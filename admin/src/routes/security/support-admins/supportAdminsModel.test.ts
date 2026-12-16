@@ -138,7 +138,7 @@ describe('activity model', () => {
   })
 
   test('formats action labels, tones and relative time with the legacy boundaries', () => {
-    assert.equal(formatAction('role_assigned'), 'Role Assigned')
+    assert.equal(formatAction('role_assigned'), 'Role assigned')
     assert.equal(activityTone('user_created'), 'ok')
     assert.equal(activityTone('role_revoked'), 'neg')
     assert.equal(activityTone('user_viewed'), 'info')
@@ -186,7 +186,7 @@ describe('roles, actions and export', () => {
     assert.deepEqual(resetPasswordVariables(ASHA), { id: ASHA.id, require: true })
     assert.deepEqual(deleteVariables(ASHA), { id: ASHA.id })
     assert.deepEqual(DELETE_CONFIRM, {
-      title: 'Delete Support Admin',
+      title: 'Delete support admin',
       warning: 'This action cannot be undone. All associated data including roles will be permanently deleted.',
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',

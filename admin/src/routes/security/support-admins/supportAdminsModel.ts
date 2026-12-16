@@ -118,9 +118,10 @@ export function latestActivityByAdmin(
   return activitiesByAdmin
 }
 
-/** `role_assigned` → `Role Assigned` (legacy). */
+/** `role_assigned` → `Role assigned`. */
 export function formatAction(action: string): string {
-  return action.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+  const words = action.replace(/_/g, ' ').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 /** The table and Activity Log tag colour: green create/assign/reactivate, red delete/revoke/deactivate/blocked,
@@ -243,7 +244,7 @@ export function deleteVariables(admin: Pick<AdminUser, 'id'>): { id: string } {
 
 /** The legacy Modal.confirm (its two paragraphs are composed by the page around the bold name). */
 export const DELETE_CONFIRM = {
-  title: 'Delete Support Admin',
+  title: 'Delete support admin',
   warning: 'This action cannot be undone. All associated data including roles will be permanently deleted.',
   confirmLabel: 'Delete',
   cancelLabel: 'Cancel',

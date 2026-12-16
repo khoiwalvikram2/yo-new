@@ -131,9 +131,9 @@ export type BonusAwardsDatePreset = 'today' | 'yesterday' | 'last7days' | 'last3
 export const BONUS_AWARDS_DATE_PRESETS: ReadonlyArray<{ value: BonusAwardsDatePreset; label: string }> = [
   { value: 'today', label: 'Today' },
   { value: 'yesterday', label: 'Yesterday' },
-  { value: 'last7days', label: 'Last 7 Days' },
-  { value: 'last30days', label: 'Last 30 Days' },
-  { value: 'custom', label: 'Custom Range' },
+  { value: 'last7days', label: 'Last 7 days' },
+  { value: 'last30days', label: 'Last 30 days' },
+  { value: 'custom', label: 'Custom range' },
 ]
 
 export interface BonusAwardsDateRange {

@@ -108,7 +108,7 @@ export function buildUpdateRoleInput(id: string, values: RoleFormValues): Update
 }
 
 export function pageTitle(isEdit: boolean): string {
-  return isEdit ? 'Edit Role' : 'Create Role'
+  return isEdit ? 'Edit role' : 'Create role'
 }
 
 export function pageSub(isEdit: boolean): string {

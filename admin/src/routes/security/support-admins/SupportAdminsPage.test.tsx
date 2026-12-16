@@ -235,13 +235,13 @@ beforeEach(() => {
 describe('/security/support-admins', () => {
   test('renders the kit list, presence, activity, paging/export contract and client search; excludes self', async () => {
     renderPage()
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Support Admins' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Support admins' }))
     assert.ok(screen.queryByText('System') === null)
     assert.ok(screen.getByText('Asha Menon'))
     assert.ok(screen.getByText('Ravi Kumar'))
     assert.ok(screen.queryByText('Current User') === null)
     assert.ok(screen.getByText('Online'))
-    assert.ok(screen.getByText('Role Assigned'))
+    assert.ok(screen.getByText('Role assigned'))
     // The count is the toolbar's second line.
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 2 admins')
     assert.deepEqual(mocks.guardCalls[0], {
@@ -268,21 +268,21 @@ describe('/security/support-admins', () => {
   test('keeps the inner OR permission state and hides create without both write and assign', () => {
     mocks.allowed = new Set()
     renderPage()
-    assert.ok(screen.getByText('Access Denied'))
+    assert.ok(screen.getByText('Access denied'))
     assert.ok(screen.getByText('roles:read'))
     const supportCall = mocks.useQuery.mock.calls.find(([document]) => document === SUPPORT_ADMINS)
     assert.equal((supportCall?.[1] as QueryOptions).skip, true)
 
     mocks.allowed = new Set(['security.roles:assign'])
     renderPage()
-    assert.ok(screen.getAllByRole('heading', { level: 1, name: 'Support Admins' }).length >= 1)
+    assert.ok(screen.getAllByRole('heading', { level: 1, name: 'Support admins' }).length >= 1)
     assert.ok(screen.queryByRole('button', { name: 'Create support admin' }) === null)
   })
 
   test('validates and creates with the exact legacy input, then refetches and closes', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Create support admin' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Create Support Admin' })
+    const drawer = await screen.findByRole('dialog', { name: 'Create support admin' })
     fireEvent.click(within(drawer).getByRole('button', { name: 'Create' }))
     assert.ok(await within(drawer).findByText('Please enter name'))
     assert.ok(within(drawer).getByText('Please enter email'))
@@ -303,7 +303,7 @@ describe('/security/support-admins', () => {
     assert.deepEqual(sent('create')[0], {
       input: { name: 'Neha Rao', email: 'neha@example.test', password: 'secret9', phone: '+91 777', roleIds: [VIEW.id] },
     })
-    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Create Support Admin' }), null))
+    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Create support admin' }), null))
     assert.equal(mocks.refetch.mock.calls.length, 1)
   })
 
@@ -311,7 +311,7 @@ describe('/security/support-admins', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Asha Menon' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Manage roles' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Manage Roles - Administrator' })
+    const drawer = await screen.findByRole('dialog', { name: 'Manage roles - administrator' })
     assert.ok(within(drawer).getByText('payments: 2 actions'))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Assign' }))
     await waitFor(() => assert.deepEqual(sent('assign'), [{ input: { userId: ASHA.id, roleId: VIEW.id } }]))
@@ -320,7 +320,7 @@ describe('/security/support-admins', () => {
     assert.equal(mocks.refetchRoles.mock.calls.length, 2)
 
     fireEvent.click(within(drawer).getByRole('tab', { name: 'Activity' }))
-    assert.ok(within(drawer).getByText('Role Assigned'))
+    assert.ok(within(drawer).getByText('Role assigned'))
     assert.ok(within(drawer).getByText(`datetime:${RECENT.timestamp}`))
     const adminRolesCall = mocks.useQuery.mock.calls.find(([document, options]) => (
       document === ADMIN_ROLES && (options as QueryOptions).variables?.userId === ASHA.id
@@ -350,7 +350,7 @@ describe('/security/support-admins', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
     assert.equal(mocks.confirm.mock.calls.length, 1)
     const request = mocks.confirm.mock.calls[0][0] as ConfirmOptions
-    assert.equal(request.title, 'Delete Support Admin')
+    assert.equal(request.title, 'Delete support admin')
     assert.equal(request.confirmLabel, 'Delete')
     assert.equal(request.cancelLabel, 'Cancel')
     assert.equal(request.tone, 'danger')
@@ -362,9 +362,9 @@ describe('/security/support-admins', () => {
     renderPage()
     await openMore('Asha Menon')
     fireEvent.click(screen.getByRole('menuitem', { name: 'IP allowlist' }))
-    const drawer = await screen.findByRole('dialog', { name: 'IP Allowlist - Administrator' })
+    const drawer = await screen.findByRole('dialog', { name: 'IP allowlist - administrator' })
     assert.ok(within(drawer).getByText('10.0.0.1'))
-    const field = within(drawer).getByRole('textbox', { name: 'IP Address or CIDR' })
+    const field = within(drawer).getByRole('textbox', { name: 'IP address or CIDR' })
     fireEvent.change(field, { target: { value: '192.168.1.0/24' } })
     fireEvent.click(within(drawer).getByRole('button', { name: 'Add IP' }))
     await waitFor(() => assert.deepEqual(sent('addIp'), [{ userId: ASHA.id, cidr: '192.168.1.0/24' }]))
@@ -391,8 +391,8 @@ describe('/security/support-admins', () => {
 
     await openMore('Asha Menon')
     fireEvent.click(screen.getByRole('menuitem', { name: 'View all activity' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Activity Log - Administrator' })
-    assert.ok(within(drawer).getByText('Role Assigned'))
+    const drawer = await screen.findByRole('dialog', { name: 'Activity log - administrator' })
+    assert.ok(within(drawer).getByText('Role assigned'))
     assert.ok(within(drawer).getByText('security.roles'))
     assert.ok(within(drawer).getByText('After:', { exact: false }))
     assert.ok(within(drawer).getByText('ID: resource-123...'))

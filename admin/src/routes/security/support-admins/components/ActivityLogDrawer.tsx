@@ -94,7 +94,7 @@ export function ActivityLogDrawer({
 
   return (
     <Drawer
-      title="Activity Log - Administrator"
+      title="Activity log - administrator"
       size="lg"
       open={open}
       onOpenChange={onOpenChange}
@@ -111,7 +111,7 @@ export function ActivityLogDrawer({
           icon={<IconUser size={17} stroke={strokeFor(17)} />}
           title={admin.name}
           sub="Administrator activity log"
-          tag="Activity Log"
+          tag="Activity log"
         />
         <div className={styles.tableBox}>
           <DataTable

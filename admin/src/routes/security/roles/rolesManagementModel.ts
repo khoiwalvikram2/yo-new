@@ -12,13 +12,13 @@ import type { GraphQLRole } from './types'
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 export const DEFAULT_PAGE_SIZE = 10
 
-export const PAGE_TITLE = 'Roles & Permissions'
-export const TABLE_TITLE = 'Roles List'
+export const PAGE_TITLE = 'Roles & permissions'
+export const TABLE_TITLE = 'Roles list'
 export const SEARCH_PLACEHOLDER = 'Role or permission'
 
 /** The legacy access-denied copy, shown when the caller lacks security.roles:view. */
 export const ACCESS_DENIED = {
-  title: 'Access Denied',
+  title: 'Access denied',
   text: "You don't have permission to view roles. Please contact your administrator.",
   requirementLead: 'Required permission:',
   requirement: 'roles:read',
@@ -29,7 +29,7 @@ export const LOAD_ERROR_TITLE = 'Error loading data'
 export const LOAD_ERROR_FALLBACK = 'Failed to load roles'
 
 /** The two confirmations a delete passes through (legacy: a Popconfirm on the row, then a Modal). */
-export const DELETE_ROLE_TITLE = 'Delete Role'
+export const DELETE_ROLE_TITLE = 'Delete role'
 export const ROW_CONFIRM = {
   confirmLabel: 'Delete',
   cancelLabel: 'Cancel',
@@ -160,7 +160,7 @@ export function roleExportColumns(formatDate: (date: string) => string): TableEx
   return [
     { header: 'Role', key: 'name', width: 24, getter: (r) => r.name ?? '' },
     {
-      header: 'Permissions Count',
+      header: 'Permissions count',
       key: 'permissionsCount',
       width: 16,
       getter: (r) => r.permissions.reduce((sum, p) => sum + p.actions.length, 0),

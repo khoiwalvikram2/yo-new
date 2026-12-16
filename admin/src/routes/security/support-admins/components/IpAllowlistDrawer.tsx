@@ -75,7 +75,7 @@ export function IpAllowlistDrawer({
 
   return (
     <Drawer
-      title="IP Allowlist - Administrator"
+      title="IP allowlist - administrator"
       size="md"
       open={open}
       onOpenChange={onOpenChange}
@@ -93,9 +93,9 @@ export function IpAllowlistDrawer({
           icon={<IconShieldLock size={17} stroke={strokeFor(17)} />}
           title={admin.name}
           sub="IP allowlist management"
-          tag="IP Allowlist"
+          tag="IP allowlist"
         />
-        <DrawerSection title="Add IP Address">
+        <DrawerSection title="Add IP address">
           <div className={styles.ipBox}>
             <Form
               id={formId}
@@ -108,7 +108,7 @@ export function IpAllowlistDrawer({
                 {...form.field('cidr')}
                 ref={cidrRef}
                 className={styles.ipField}
-                label="IP Address or CIDR"
+                label="IP address or CIDR"
                 placeholder={IP_PLACEHOLDER}
                 help={IP_HELP}
                 required
