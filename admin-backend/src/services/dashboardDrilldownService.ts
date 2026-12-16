@@ -35,6 +35,7 @@ import {
   istMidnight,
 } from '@/services/dashboardOperationsService.js'
 import { allBets } from '@/services/dashboardTabsService.js'
+import { methodsSpec, withLargest } from '@/services/drilldownMoneyKinds.js'
 import { rowCurrencies } from '@/services/dashboardDrillCurrency.js'
 
 export type DrillColumnKind = 'text' | 'player' | 'agent' | 'money' | 'count' | 'datetime' | 'status' | 'percent' | 'duration'
@@ -72,7 +73,7 @@ export interface DrillScope {
   modulesOff?: readonly AdminModule[]
 }
 
-interface DrillContext {
+export interface DrillContext {
   scope: DrillScope
   from: Date
   to: Date
@@ -82,7 +83,7 @@ interface DrillContext {
   windowFromArg: boolean
 }
 
-interface DrillSpec {
+export interface DrillSpec {
   title: string
   subtitle: (c: DrillContext) => string
   /** Fixed, or chosen by the arg (an open book adds an Exposure column). */
@@ -90,7 +91,7 @@ interface DrillSpec {
   /** Async when part of the list is computed outside SQL (the commission engine's root-agent figures). */
   source: (c: DrillContext) => SQL | Promise<SQL>
   /** Over the source's alias `q`. */
-  order: SQL
+  order: SQL | ((c: DrillContext) => SQL)
   page?: string
 }
 
@@ -788,6 +789,11 @@ const CHIP_TITLES: Record<string, string> = {
   to_agents: 'chips given to agents',
 }
 
+SPECS.deposit_methods = methodsSpec(SPECS.deposits, directDeposits, 'Deposits')
+SPECS.withdrawal_methods = methodsSpec(SPECS.withdrawals, directWithdrawals, 'Withdrawals')
+SPECS.deposits = withLargest(SPECS.deposits, directDeposits)
+SPECS.withdrawals = withLargest(SPECS.withdrawals, directWithdrawals)
+
 // The Turnover card: the same rows as GGR by player, largest stake first, so they add up to the card.
 // Turnover by player keeps the settled cash bets the Turnover card counts (GGR by player now takes every wallet).
 SPECS.turnover_players = {
@@ -968,7 +974,7 @@ export async function getDashboardDrilldown(
   const columns = typeof spec.columns === 'function' ? spec.columns(c) : spec.columns
 
   const [found, counted] = await Promise.all([
-    db.execute(sql`SELECT * FROM (${source}) q ${filter} ORDER BY ${spec.order}, q.row_id LIMIT ${limit} OFFSET ${offset}`),
+    db.execute(sql`SELECT * FROM (${source}) q ${filter} ORDER BY ${typeof spec.order === 'function' ? spec.order(c) : spec.order}, q.row_id LIMIT ${limit} OFFSET ${offset}`),
     db.execute(sql`SELECT COUNT(*)::int AS n FROM (${source}) q ${filter}`),
   ])
   const rows = (found.rows as Record<string, unknown>[]).map((r) => ({
