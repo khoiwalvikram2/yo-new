@@ -98,24 +98,8 @@
   max-width: 130px;
 }
 
-.wideCell {
-  max-width: 220px;
-}
-
-.allEventCell {
-  max-width: 200px;
-}
-
 .mediumCell {
   max-width: 150px;
-}
-
-.narrowCell {
-  max-width: 120px;
-}
-
-.resultCell {
-  max-width: 110px;
 }
 
 /* The key ink of a cell's main value (td.k M:997) at the grammar's 500. */
@@ -128,20 +112,10 @@
   color: var(--ink-3);
 }
 
-/* the domain reads as plain text: the tab above names the one in view */
-.domain {
-  color: var(--ink-2);
-}
-
 .mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-}
-
-/* The event path: sport, league and separators in the dim ink (td.dim M:998); the event takes .keyText. */
-.path {
-  color: var(--ink-3);
 }
 
 /* The player name links to the profile: ink at 500 like any row's name, underlined on hover. */
@@ -234,72 +208,10 @@
   line-height: var(--l-cap);
 }
 
-/* The details cell: the popover trigger and, for a settled casino round, the round link side by side. */
-.detailsCell {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-/* The campaign name is the popover trigger, cut at the legacy measure (Button truncates its label). */
-.campaignTrigger {
-  max-width: 120px;
-}
-
-/* ---------- detail popovers ---------- */
-
-/* BEYOND-MOCKUP: the legacy "Bet Details" and campaign popovers. The heading is the drawer section label
-   (.dr-sec M:1151) and the rows the drawer's description list (.dl M:1153-1156) at popover size. The
-   popover is portalled outside Page's margin reset, so it zeroes its own margins. */
-.popBody {
+/* The details drawer: its sections 24px apart (grammar 9). */
+.drawerBody {
   display: grid;
-  gap: 8px;
-  min-width: 220px;
-  max-width: 300px;
-  padding: 12px 14px;
-}
-
-.popTitle {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
-}
-
-.detailList {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  margin: 0;
-}
-
-.detailList dt,
-.detailList dd {
-  min-width: 0;
-  margin: 0;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--hair);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-}
-
-.detailList dt {
-  padding-right: 12px;
-  color: var(--ink-3);
-}
-
-.detailList dd {
-  color: var(--ink);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-.detailList dt:nth-last-child(2),
-.detailList dd:last-child {
-  border-bottom: 0;
+  gap: 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {
