@@ -16,9 +16,18 @@
   padding: 20px 22px 12px;
 }
 
-/* The kit's filter row without its own inset (the card head has it). */
+/* The kit's filter row without its own inset (the card head has it); the referrer search takes the free width. */
 .filterBar {
   padding: 0;
+}
+
+.filterBar > :first-child {
+  flex-grow: 1;
+  max-width: none;
+}
+
+.filterBar > :first-child > * {
+  width: 100%;
 }
 
 /* BEYOND-MOCKUP: the legacy row's control widths (referrer and referee 208, rule type 160). They apply

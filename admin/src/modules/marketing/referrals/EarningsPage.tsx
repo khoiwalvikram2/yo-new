@@ -536,7 +536,7 @@ function EarningsPageContent() {
                 hideLabel
                 size="sm"
                 className={styles.ruleTypeField}
-                placeholder="Rule Type"
+                placeholder="Rule type"
                 searchable={false}
                 clearable
                 options={RULE_TYPE_FILTER_OPTIONS}
