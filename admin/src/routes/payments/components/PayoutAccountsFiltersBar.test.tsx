@@ -39,7 +39,7 @@ function renderFilters(overrides: Partial<React.ComponentProps<typeof PayoutAcco
 afterEach(cleanup)
 
 describe('PayoutAccountsFiltersBar', () => {
-  test('keeps the search placeholder, All Status plus the three states, and their callbacks', () => {
+  test('keeps the search placeholder, All plus the three states as tabs, and their callbacks', () => {
     const { handlers } = renderFilters()
 
     assert.ok(screen.getByRole('search', { name: 'Filters' }))
@@ -48,17 +48,12 @@ describe('PayoutAccountsFiltersBar', () => {
     fireEvent.change(search, { target: { value: '98765' } })
     assert.deepEqual(handlers.onChangeQuery.mock.calls, [['98765']])
 
-    const status = screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement
-    assert.deepEqual([...status.options].map((option) => [option.value, option.text]), [
-      ['', 'All Status'],
-      ['PENDING', 'Pending'],
-      ['APPROVED', 'Approved'],
-      ['REJECTED', 'Rejected'],
-    ])
-    assert.equal(status.value, '')
-    fireEvent.change(status, { target: { value: 'REJECTED' } })
-    fireEvent.change(status, { target: { value: '' } })
-    assert.deepEqual(handlers.onChangeStatus.mock.calls, [['REJECTED'], ['']])
+    // The status is the card's segmented tabs, All first.
+    const tabs = within(screen.getByRole('tablist', { name: 'Payout account status' })).getAllByRole('tab')
+    assert.deepEqual(tabs.map((tab) => tab.textContent), ['All', 'Pending', 'Approved', 'Rejected'])
+    assert.equal(tabs[0].getAttribute('aria-selected'), 'true')
+    fireEvent.click(tabs[3])
+    assert.deepEqual(handlers.onChangeStatus.mock.calls, [['REJECTED']])
   })
 
   test('starts unfiltered on All dates and hides Clear all until a filter applies', () => {
@@ -68,13 +63,13 @@ describe('PayoutAccountsFiltersBar', () => {
     assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null, 'no Clear all while nothing is filtered')
   })
 
-  test('counts search, status and a date range once each and delegates Clear all once', () => {
+  test('counts search and a date range once each (the status is the tab) and delegates Clear all once', () => {
     const { handlers } = renderFilters({
       status: 'APPROVED',
       query: 'asha',
       dateRange: { from: '2026-09-01', to: '2026-09-12' },
     })
-    assert.equal(screen.getByRole('status').textContent, '3 filters applied')
+    assert.equal(screen.getByRole('status').textContent, '2 filters applied')
     assert.ok(screen.getByRole('button', { name: SEPTEMBER_TRIGGER }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))

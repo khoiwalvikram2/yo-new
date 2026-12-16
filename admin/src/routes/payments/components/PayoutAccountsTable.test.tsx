@@ -3,19 +3,17 @@ import assert from 'node:assert/strict'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import badge from '@/ui/components/Badge.module.css'
 import pill from '@/ui/components/StatusPill.module.css'
-import { PayoutAccountsTable, type PayoutAccountItem } from './PayoutAccountsTable'
+import { PayoutAccountsTable, usePayoutAccountsExport, type PayoutAccountItem } from './PayoutAccountsTable'
 
 const mocks = vi.hoisted(() => ({
   exportPayoutAccounts: vi.fn(),
   toast: vi.fn(),
-  formatDate: vi.fn((value: string, pattern?: string) => `DATE:${value}:${pattern}`),
-  formatTime: vi.fn((value: string, pattern?: string) => `TIME:${value}:${pattern}`),
+  formatDateTime: vi.fn((value: string, pattern?: string) => `DATETIME:${value}:${pattern}`),
 }))
 
 vi.mock('@/shared/core/useFormatDate', () => ({
-  useFormatDate: () => ({ formatDate: mocks.formatDate, formatTime: mocks.formatTime }),
+  useFormatDate: () => ({ formatDateTime: mocks.formatDateTime }),
 }))
 
 vi.mock('@/ui/components/toast', () => ({ toast: mocks.toast }))
@@ -52,31 +50,32 @@ function account(id: number | string, overrides: Partial<PayoutAccountItem> = {}
 interface RenderOptions {
   items?: PayoutAccountItem[]
   fetching?: boolean
-  total?: number
+  status?: string
   onView?: (item: PayoutAccountItem) => void
+  head?: ReactNode
   footer?: ReactNode
 }
 
-function renderTable({
-  items = [account(1)],
-  fetching = false,
-  total = items.length,
-  onView = () => {},
-  footer,
-}: RenderOptions = {}) {
+function renderTable({ items = [account(1)], fetching = false, status = '', onView = () => {}, head, footer }: RenderOptions = {}) {
   return render(
     <MemoryRouter>
-      <PayoutAccountsTable items={items} fetching={fetching} total={total} onView={onView} footer={footer} />
+      <PayoutAccountsTable items={items} fetching={fetching} status={status} onView={onView} head={head} footer={footer} />
     </MemoryRouter>,
   )
 }
 
-function exportButton(): HTMLButtonElement {
-  return screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement
-}
-
 function bodyRows(): HTMLElement[] {
   return within(screen.getByRole('table', { name: 'Payout accounts' })).getAllByRole('row').slice(1)
+}
+
+/** The page's toolbar menu item, reduced to a button. */
+function ExportHarness({ items, total }: { items: PayoutAccountItem[]; total: number }) {
+  const { exporting, exportExcel } = usePayoutAccountsExport(items, total)
+  return <button type="button" aria-busy={exporting || undefined} onClick={() => void exportExcel()}>Export Excel</button>
+}
+
+function exportButton(): HTMLButtonElement {
+  return screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement
 }
 
 beforeEach(() => {
@@ -87,13 +86,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('PayoutAccountsTable', () => {
-  test('keeps the legacy columns, count, labels, dates and the supplied footer', () => {
+  test('one line per account: player, account, status on All, created; the head and footer it is given; no title', () => {
     renderTable({
-      total: 3,
+      head: <div>Status tabs</div>,
       footer: <div>Server pagination</div>,
       items: [
         account(1),
-        account(2, { method: 'UPI', approvalStatus: 'APPROVED', ifscCode: null, bankName: null }),
+        account(2, { method: 'UPI', accountNumber: 'player2@okaxis', approvalStatus: 'APPROVED', ifscCode: null, bankName: null }),
         account(3, { approvalStatus: 'REJECTED', createdAt: '' }),
       ],
     })
@@ -101,75 +100,33 @@ describe('PayoutAccountsTable', () => {
     const table = screen.getByRole('table', { name: 'Payout accounts' })
     assert.deepEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
-      ['User', 'Type', 'Account Details', 'Status', 'Created', 'Actions'],
+      ['Player', 'Account', 'Status', 'Created', 'Actions'],
     )
-    assert.ok(screen.getByRole('heading', { name: 'Payout Account Approvals', level: 2 }))
-    assert.ok(screen.getByText('3 accounts'))
-
+    assert.equal(screen.queryByRole('heading', { level: 2 }), null, 'the toolbar names the page')
     const [bank, upi, rejected] = bodyRows()
-    const typeAndStatus = (row: HTMLElement) => {
+    const accountAndStatus = (row: HTMLElement) => {
       const cells = within(row).getAllByRole('cell')
-      return [cells[1].textContent, cells[3].textContent]
+      return [cells[1].textContent, cells[2].querySelector(`.${pill.pill}`)?.textContent]
     }
-    assert.deepEqual(typeAndStatus(bank), ['Bank', 'Pending'])
-    assert.deepEqual(typeAndStatus(upi), ['UPI', 'Approved'])
-    assert.deepEqual(typeAndStatus(rejected), ['Bank', 'Rejected'])
-    assert.ok(within(bank).getByText('DATE:2026-09-21T10:11:12.000Z:dd MMM yyyy'))
-    assert.ok(within(bank).getByText('TIME:2026-09-21T10:11:12.000Z:HH:mm'))
-    assert.equal(within(rejected).getAllByText('—').length, 2, 'a missing date shows a dash on both lines')
+    assert.deepEqual(accountAndStatus(bank), ['HDFC Bank ·· 4561Holder 1', 'Pending'])
+    assert.deepEqual(accountAndStatus(upi), ['UPI · player2@okaxisHolder 2', 'Approved'])
+    assert.deepEqual(accountAndStatus(rejected)[1], 'Rejected')
+    assert.ok(within(bank).getByText('DATETIME:2026-09-21T10:11:12.000Z:dd MMM yyyy, HH:mm'))
+    assert.ok(within(rejected).getByText('—'), 'a missing date shows a dash')
+    assert.ok(screen.getByText('Status tabs'))
     assert.ok(screen.getByText('Server pagination'))
+    assert.equal(within(bank).queryByRole('button', { name: /^Copy / }), null, 'the copy actions are in the drawer')
   })
 
-  test('names the account type with a label badge, while the approval stays a status pill', () => {
-    renderTable({ items: [account(1), account(2, { method: 'UPI', approvalStatus: 'APPROVED', ifscCode: null, bankName: null })] })
-    for (const [row, type, status] of [[bodyRows()[0], 'Bank', 'Pending'], [bodyRows()[1], 'UPI', 'Approved']] as const) {
-      const cells = within(row).getAllByRole('cell')
-      const label = cells[1].querySelector(`.${badge.label}`)
-      assert.equal(label?.textContent, type)
-      assert.equal(label?.querySelector('svg') === null, true, 'a label carries no icon')
-      assert.equal(cells[1].querySelector(`.${pill.pill}`) === null, true)
-      assert.equal(cells[3].querySelector(`.${pill.pill}`)?.textContent, status)
-    }
-  })
-
-  test('summarises a bank account in four lines and a UPI account in two, each copyable by name', () => {
-    renderTable({
-      items: [
-        account(1),
-        account(2, { method: 'UPI', accountNumber: 'player2@okaxis', ifscCode: null, bankName: null }),
-        account(3, { ifscCode: '', bankName: null }),
-      ],
-    })
-    const [bank, upi, partial] = bodyRows()
-
+  test('a status tab hides the Status column', () => {
+    renderTable({ status: 'PENDING' })
     assert.deepEqual(
-      within(bank).getAllByRole('term').map((term) => term.textContent),
-      ['Holder', 'Account No', 'IFSC', 'Bank'],
+      within(screen.getByRole('table', { name: 'Payout accounts' })).getAllByRole('columnheader').map((header) => header.textContent),
+      ['Player', 'Account', 'Created', 'Actions'],
     )
-    assert.equal(within(bank).getByText('50100234561').getAttribute('title'), '50100234561')
-    assert.ok(within(bank).getByRole('button', { name: 'Copy Holder' }))
-    assert.ok(within(bank).getByRole('button', { name: 'Copy Account No' }))
-    assert.ok(within(bank).getByRole('button', { name: 'Copy IFSC' }))
-    assert.ok(within(bank).getByRole('button', { name: 'Copy Bank' }))
-
-    assert.deepEqual(within(upi).getAllByRole('term').map((term) => term.textContent), ['Holder', 'UPI ID'])
-    assert.ok(within(upi).getByText('player2@okaxis'))
-    assert.ok(within(upi).getByRole('button', { name: 'Copy UPI ID' }))
-
-    assert.deepEqual(within(partial).getAllByRole('term').map((term) => term.textContent), ['Holder', 'Account No'])
   })
 
-  test('copies the exact account number and announces it by name', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    renderTable({ items: [account(5)] })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Copy Account No' }))
-    await waitFor(() => assert.ok(screen.getByText('Account No copied')))
-    assert.deepStrictEqual(writeText.mock.calls, [['50100234565']])
-  })
-
-  test('links a user only with a real id, falls back to dashes and opens the matching row', () => {
+  test('links a user only with a real id and opens the matching row from its one icon', () => {
     const onView = vi.fn()
     const unlinked = account(2, { user: { id: '', name: 'Unlinked Player', phone: null, email: null } })
     const noUser = account(3, { user: null })
@@ -179,59 +136,48 @@ describe('PayoutAccountsTable', () => {
     assert.ok(screen.getByText('9000001'), 'the table prefers the phone')
     assert.equal(screen.getByText('Unlinked Player').closest('a'), null)
     assert.equal(document.querySelector('a[href*="undefined"]'), null)
-    const [, unlinkedRow, noUserRow] = bodyRows()
-    assert.ok(within(unlinkedRow).getByText('—'))
-    assert.equal(within(noUserRow).getAllByText('—').length, 2)
+    assert.ok(within(bodyRows()[2]).getByText('N/A'))
 
     fireEvent.click(screen.getByRole('button', { name: 'View details for payout account 2' }))
     assert.equal(onView.mock.calls.length, 1)
     assert.ok(onView.mock.calls[0][0] === unlinked)
   })
 
-  test('keeps rows visible during a refetch but disables export', () => {
+  test('keeps rows visible during a refetch', () => {
     renderTable({ fetching: true, items: [account(7)] })
-
     assert.ok(screen.getByText('Player 7'))
-    assert.ok(screen.getByRole('button', { name: 'View details for payout account 7' }))
     assert.equal(screen.getByRole('table', { name: 'Payout accounts' }).getAttribute('aria-busy'), 'true')
-    assert.equal(exportButton().disabled, true)
   })
 
-  test('shows the loading and empty states and disables export without rows', () => {
-    const view = renderTable({ fetching: true, items: [], total: 0 })
+  test('shows the loading and empty states', () => {
+    const view = renderTable({ fetching: true, items: [] })
     assert.match(screen.getByRole('status').textContent ?? '', /Loading Payout accounts/)
-
     view.rerender(
       <MemoryRouter>
-        <PayoutAccountsTable items={[]} fetching={false} total={0} onView={() => {}} />
+        <PayoutAccountsTable items={[]} fetching={false} status="" onView={() => {}} />
       </MemoryRouter>,
     )
     assert.ok(screen.getByText('No payout accounts found'))
-    assert.ok(screen.getByText('0 accounts'))
-    assert.equal(exportButton().disabled, true)
+  })
+})
+
+describe('usePayoutAccountsExport', () => {
+  test('says there is nothing to export without rows', () => {
+    render(<ExportHarness items={[]} total={0} />)
     fireEvent.click(exportButton())
     assert.equal(mocks.exportPayoutAccounts.mock.calls.length, 0)
-  })
-
-  test('says one account in the singular', () => {
-    renderTable({ items: [account(1)], total: 1 })
-    assert.ok(screen.getByText('1 account'))
+    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'No Data', message: 'There are no payout accounts to export.', tone: 'warn' })
   })
 
   test('exports the rows on screen with the server total and the legacy success copy', async () => {
     const rows = [account(1), account(2)]
-    renderTable({ items: rows, total: 40 })
+    render(<ExportHarness items={rows} total={40} />)
     fireEvent.click(exportButton())
 
     await waitFor(() => assert.equal(mocks.toast.mock.calls.length, 1))
-    assert.equal(mocks.exportPayoutAccounts.mock.calls.length, 1)
     assert.ok(mocks.exportPayoutAccounts.mock.calls[0][0] === rows)
     assert.equal(mocks.exportPayoutAccounts.mock.calls[0][1], 40)
-    assert.deepEqual(mocks.toast.mock.calls[0][0], {
-      title: 'Export Complete',
-      message: 'Payout accounts exported to Excel successfully.',
-      tone: 'ok',
-    })
+    assert.deepEqual(mocks.toast.mock.calls[0][0], { title: 'Export Complete', message: 'Payout accounts exported to Excel successfully.', tone: 'ok' })
     await waitFor(() => assert.equal(exportButton().getAttribute('aria-busy'), null))
   })
 
@@ -240,7 +186,7 @@ describe('PayoutAccountsTable', () => {
     ['a non-Error rejection', 'offline', 'Something went wrong during export.'],
   ])('reports %s and clears the exporting state', async (_case, failure, copy) => {
     mocks.exportPayoutAccounts.mockRejectedValueOnce(failure)
-    renderTable({ items: [account(1)], total: 1 })
+    render(<ExportHarness items={[account(1)]} total={1} />)
     fireEvent.click(exportButton())
 
     await waitFor(() => assert.equal(mocks.toast.mock.calls.length, 1))

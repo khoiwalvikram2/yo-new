@@ -180,9 +180,11 @@ vi.mock('./components/PayoutAccountsTable', () => ({
           View account {item.id}
         </button>
       ))}
+      {props.head}
       {props.footer}
     </section>
   ),
+  usePayoutAccountsExport: () => ({ exporting: false, exportExcel: async () => {} }),
 }))
 
 function operationName(document: unknown): string | undefined {
@@ -305,7 +307,7 @@ afterEach(() => {
 })
 
 describe('PayoutAccountApprovalsPage query and access contracts', () => {
-  test('keeps the exact unfiltered list query, both mutations, the guard and the header', () => {
+  test('keeps the exact unfiltered list query, both mutations, the guard and the header', async () => {
     renderPage()
 
     assert.ok(hooks.useQuery.mock.calls.every(([document]) => document === ADMIN_PAYOUT_ACCOUNTS))
@@ -338,8 +340,12 @@ describe('PayoutAccountApprovalsPage query and access contracts', () => {
     ) === null)
     assert.ok(screen.getByLabelText('Payout account statistics'))
 
+    // Refresh and Export Excel wait in the toolbar's "…" menu.
+    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
     hooks.refetch.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    assert.ok(await screen.findByRole('menuitem', { name: 'Export Excel' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
     assert.equal(hooks.refetch.mock.calls.length, 1)
   })
 

@@ -11,6 +11,7 @@ import {
   isPendingPayoutAccount,
   normalizePayoutDateRange,
   payoutAccountDetailLines,
+  payoutAccountLine,
   payoutAccountNumberLabel,
   payoutAccountSummaryLines,
   payoutDrawerContact,
@@ -122,6 +123,13 @@ describe('labels and tones', () => {
 })
 
 describe('account lines', () => {
+  test("the table's one account line: bank and the last four digits, or the UPI ID", () => {
+    assert.equal(payoutAccountLine(BANK), 'HDFC Bank ·· 7812')
+    assert.equal(payoutAccountLine({ ...BANK, bankName: null }), 'Bank ·· 7812')
+    assert.equal(payoutAccountLine(UPI), 'UPI · arif@okaxis')
+    assert.equal(payoutAccountLine({ ...UPI, accountNumber: ' ' }), 'UPI')
+  })
+
   test('a BANK account summarises holder, number, IFSC and bank; any other method holder and UPI ID', () => {
     assert.deepStrictEqual(payoutAccountSummaryLines(BANK), [
       { key: 'holder', label: 'Holder', value: 'Vijay Kumar', mono: false },

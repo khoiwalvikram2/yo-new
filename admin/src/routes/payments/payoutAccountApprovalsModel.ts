@@ -1,3 +1,5 @@
+import { accountTail } from './queueModel'
+
 /** The approval states `PayoutAccountApprovalStatus` defines (admin-backend payments.graphql). */
 export type PayoutApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
@@ -140,6 +142,15 @@ export function payoutAccountSummaryLines(account: PayoutAccountFields): PayoutA
     { key: 'holder', label: 'Holder', value: account.accountHolderName, mono: false },
     { key: 'number', label: 'UPI ID', value: account.accountNumber, mono: true },
   ])
+}
+
+/** The table's one account line, as the withdrawal queue writes it; the full details are in the drawer. */
+export function payoutAccountLine(account: PayoutAccountFields): string {
+  const number = account.accountNumber?.trim() ?? ''
+  if (account.method === 'UPI') return number ? `UPI · ${number}` : 'UPI'
+  const tail = accountTail(number)
+  const name = account.bankName?.trim() || 'Bank'
+  return tail ? `${name} ·· ${tail}` : name
 }
 
 /** The drawer's account rows, in the legacy order, leaving out missing or empty values. */
