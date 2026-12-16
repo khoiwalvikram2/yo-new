@@ -4,6 +4,7 @@ import { hasPrice } from '../nova/exchange-home/exchangeShared'
 import { useMemo, useCallback, useState, memo } from 'react'
 import FancyBookDisplay from './FancyBookDisplay'
 import { formatAmount } from '@/lib/currency'
+import { formatBookmakerRate, isBookmakerMarketType } from '@/lib/oddsText'
 import { marketBookBets, runnerBook, runnerBookAfterSlip, slipOnMarket } from './runnerBook'
 
 /** One book amount: the figure as Match Odds shows it (no sign, green or red), its sign said in words. */
@@ -26,6 +27,8 @@ interface StandardMarketLayoutProps {
 
 const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSlip = null, myBets = [], onOddsClick }: StandardMarketLayoutProps) {
   const isFancyMarket = market.type === 'fancy'
+  // A bookmaker runner reads one Back and one Lay rate, (price − 1) × 100, with no size under it (owner 2026-12-16)
+  const isBookmaker = !isFancyMarket && (isBookmakerMarketType(market.type) || isBookmakerMarketType(market.marketType))
   // A bookmaker runner shows the player's book, as Match Odds does: while there are open bets or a stake in the slip
   const bookBets = useMemo(() => isFancyMarket ? [] : marketBookBets(myBets, market), [isFancyMarket, myBets, market])
   const slipActive = !isFancyMarket && slipOnMarket(betSlip, market)
@@ -178,8 +181,8 @@ const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSli
                       ...(isFancyMarket ? { oddsSize: size ? Number(size) : undefined } : {}),
                     })}
                   >
-                    <span className="nova-ev-odd-price">{isFancyMarket ? price.toFixed(0) : price.toFixed(2)}</span>
-                    {size
+                    <span className="nova-ev-odd-price">{isFancyMarket ? price.toFixed(0) : isBookmaker ? formatBookmakerRate(price) : price.toFixed(2)}</span>
+                    {isBookmaker ? null : size
                       ? <span className="nova-ev-odd-size">{size}</span>
                       : odds.volume ? <span className="nova-ev-odd-size">{formatVolume(odds.volume)}</span> : null}
                   </button>

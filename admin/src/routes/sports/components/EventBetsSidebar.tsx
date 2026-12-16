@@ -30,6 +30,7 @@ import { EmptyState } from '@/ui/components/EmptyState';
 import { LoadingState } from '@/ui/components/LoadingState';
 import { toast } from '@/ui/components/toast';
 import { sidebarCut, sidebarPotentialPayout, sidebarBetPnL, resolveSidebarMarket, resolveSidebarRunner, type SidebarBet, type ProcessedSidebarBet, type SidebarPattern, type SidebarMarket, type SidebarRunner, type SidebarAgent, type SidebarUserSummary } from '../live-analysis/sportsLiveModel';
+import { formatBookmakerRate, isBookmakerMarketType } from '@/lib/formatOdds';
 import styles from './EventBetsSidebar.module.css';
 const EVENT_BETS_QUERY = gql`
   query EventBets($query: SportsBetsQuery) {
@@ -972,7 +973,9 @@ function BetRow({ bet, marketsMap, runnersByMarketId, onViewPlayer, showSportsHi
   const market = resolveSidebarMarket(marketsMap, bet.marketId);
   const isFancy = market && (market.kind === 'fancy' || market.type === 'fancy');
   const oddsSize = bet.oddsSize ?? bet.odds_size ?? null;
-  const odds = isFancy ? bet.price ? Math.round(Number(bet.price)) : '-' : bet.price ? Number(bet.price).toFixed(2) : '-';
+  // A bookmaker bet reads as its rate, (price - 1) x 100, like the player sites (owner 2026-12-16).
+  const isBookmaker = !isFancy && isBookmakerMarketType(market?.kind || market?.type);
+  const odds = isFancy ? bet.price ? Math.round(Number(bet.price)) : '-' : !bet.price ? '-' : isBookmaker ? formatBookmakerRate(bet.price) : Number(bet.price).toFixed(2);
   const status = String(bet.status || '').toLowerCase();
   const statusText = status === 'matched' ? 'OPEN' : status === 'unmatched' ? 'UNMATCHED' : status.toUpperCase() || 'UNKNOWN';
   const pnl = sidebarBetPnL(bet);

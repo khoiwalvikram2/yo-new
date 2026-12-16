@@ -66,6 +66,7 @@ function themeEnvironment(saved = {}, blocked = false) {
   const storage = {
     getItem(key) { if (blocked) throw new Error('Storage unavailable'); return values.get(key) ?? null; },
     setItem(key, value) { if (blocked) throw new Error('Storage unavailable'); values.set(key, String(value)); },
+    removeItem(key) { if (blocked) throw new Error('Storage unavailable'); values.delete(key); },
   };
   const rootElement = { classList: classList(), style: { setProperty: (key, value) => styles.set(key, value) } };
   const window = {

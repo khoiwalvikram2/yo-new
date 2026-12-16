@@ -250,6 +250,7 @@ export default function MobileTabBar() {
                                 betType={betType}
                                 selection={bet?.selection || '-'}
                                 odds={odds}
+                                marketType={bet?.marketType}
                                 stake={stake}
                                 potential={pl}
                               />

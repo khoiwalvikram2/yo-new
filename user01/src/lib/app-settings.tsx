@@ -10,6 +10,7 @@ import { setWhitelabelCurrencyDefaults } from './currency'
 import { setWhitelabelTimezone } from './dateUtils'
 import { normalizeLocale } from './locale'
 import { applyPlayerTheme, parsePlayerThemeSetting } from './playerTheme'
+import { setSiteDefaultThemeMode } from './theme'
 import type { PlayerTheme } from '../../../shared/src/theme/playerTheme'
 
 // Cache configuration
@@ -914,6 +915,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
           setParsedSettings(cached)
           updateSEOMetadata(cached)
           applyTheme(cached)
+          setSiteDefaultThemeMode(cached.playerTheme?.defaultMode)
           updateFavicon(cached)
           initializeAnalytics(cached)
           setLastRefreshTime(Date.now())
@@ -947,6 +949,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         // Update SEO, theme, favicon, and analytics
         updateSEOMetadata(parsed)
         applyTheme(parsed)
+        // The light/dark default admin picked; only real settings set it, never the built-in fallback below.
+        setSiteDefaultThemeMode(parsed.playerTheme?.defaultMode)
         updateFavicon(parsed)
         initializeAnalytics(parsed)
         
@@ -986,6 +990,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         setParsedSettings(cached)
         updateSEOMetadata(cached)
         applyTheme(cached)
+        setSiteDefaultThemeMode(cached.playerTheme?.defaultMode)
         updateFavicon(cached)
         setLastRefreshTime(Date.now())
       } else {

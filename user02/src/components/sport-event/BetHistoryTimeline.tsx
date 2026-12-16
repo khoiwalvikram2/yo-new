@@ -3,6 +3,7 @@ import { History } from 'lucide-react'
 import type { Bet } from './types'
 import { formatAmount, getDefaultLocale } from '@/lib/currency'
 import { betsForEvent } from './eventBets'
+import { formatOdds } from '@/lib/oddsText'
 
 interface BetHistoryTimelineProps {
   bets: Bet[]
@@ -110,7 +111,7 @@ const BetHistoryTimeline = memo(function BetHistoryTimeline({ bets, eventId }: B
                   </span>
                 </td>
                 <td className="is-num">
-                  {isFancy ? <>{odds.toFixed(0)}<small>/{(bet as any).oddsSize || 100}</small></> : odds.toFixed(2)}
+                  {isFancy ? <>{odds.toFixed(0)}<small>/{(bet as any).oddsSize || 100}</small></> : formatOdds(odds, mktLabel === 'B' ? 'bookmaker' : 'exchange')}
                 </td>
                 <td className="is-num">{stake.toLocaleString(getDefaultLocale(), { maximumFractionDigits: 0 })}</td>
                 <td className="is-num">

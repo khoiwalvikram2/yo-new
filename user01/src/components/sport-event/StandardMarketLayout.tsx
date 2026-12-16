@@ -1,9 +1,11 @@
 import type { Market, BetSlipData, EventDetails, Bet } from './types'
 import { Lock, Minus, BarChart3 } from "lucide-react"
 import { hasPrice } from '../nova/exchange-home/exchangeShared'
-import { useMemo, useCallback, useState, memo } from 'react'
+import { useMemo, useCallback, useState, memo, useContext, Fragment } from 'react'
 import FancyBookDisplay from './FancyBookDisplay'
+import { RowSlipContext, isRowSlip } from './rowSlip'
 import { formatAmount } from '@/lib/currency'
+import { formatBookmakerRate, isBookmakerMarketType } from '@/lib/oddsText'
 import { marketBookBets, runnerBook, runnerBookAfterSlip, slipOnMarket } from './runnerBook'
 
 /** One book amount: the figure as Match Odds shows it (no sign, green or red), its sign said in words. */
@@ -24,8 +26,14 @@ interface StandardMarketLayoutProps {
   onOddsClick?: (team: string, odds: number, type: 'back' | 'lay', market: string, teamIndex: number, event: React.MouseEvent, extras?: { marketId?: string; marketType?: 'exchange' | 'bookmaker' | 'fancy'; marketCode?: string; selectionId?: string | number; backOdds?: number; layOdds?: number; oddsSize?: number }) => void
 }
 
-const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSlip = null, myBets = [], onOddsClick }: StandardMarketLayoutProps) {
+const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSlip = null, event, myBets = [], onOddsClick }: StandardMarketLayoutProps) {
   const isFancyMarket = market.type === 'fancy'
+  // A bookmaker runner reads one Back and one Lay rate, (price − 1) × 100, with no size under it (owner 2026-12-16)
+  const isBookmaker = !isFancyMarket && (isBookmakerMarketType(market.type) || isBookmakerMarketType(market.marketType))
+  // Phones: the slip opens under the row whose price was picked (the event page provides it; see rowSlip.ts).
+  const RowSlip = useContext(RowSlipContext)
+  const rowSlip = (selection: string) =>
+    RowSlip && isRowSlip(betSlip, market.name, selection) ? <RowSlip event={event} marketName={market.name} selection={selection} /> : null
   // A bookmaker runner shows the player's book, as Match Odds does: while there are open bets or a stake in the slip
   const bookBets = useMemo(() => isFancyMarket ? [] : marketBookBets(myBets, market), [isFancyMarket, myBets, market])
   const slipActive = !isFancyMarket && slipOnMarket(betSlip, market)
@@ -99,11 +107,16 @@ const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSli
     : [{ side: 'back' as const, label: 'Back' }, { side: 'lay' as const, label: 'Lay' }]
 
   if (market.status === 'suspended') {
+    // A slip already open on this market stays, under the notice, with its stake: suspensions are often brief.
+    const slipSelection = market.odds.find(odds => isRowSlip(betSlip, market.name, odds.selection))?.selection
     return (
-      <div className="nova-ev-market-suspended" role="status">
-        <Lock aria-hidden="true" />
-        <span>Suspended</span>
-      </div>
+      <>
+        <div className="nova-ev-market-suspended" role="status">
+          <Lock aria-hidden="true" />
+          <span>Suspended</span>
+        </div>
+        {slipSelection !== undefined && rowSlip(slipSelection)}
+      </>
     )
   }
 
@@ -123,7 +136,8 @@ const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSli
         const closed = status === 'SUSPENDED' || status === 'Ball Running'
 
         return (
-          <div key={index} className={`nova-ev-runner nova-ev-line${closed ? ' is-closed' : ''}`} data-market-row>
+          <Fragment key={index}>
+          <div className={`nova-ev-runner nova-ev-line${closed ? ' is-closed' : ''}`} data-market-row>
             <div className="nova-ev-line-info">
               <div className="nova-ev-runner-name">{odds.selection}</div>
               {showBook && (() => {
@@ -178,8 +192,8 @@ const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSli
                       ...(isFancyMarket ? { oddsSize: size ? Number(size) : undefined } : {}),
                     })}
                   >
-                    <span className="nova-ev-odd-price">{isFancyMarket ? price.toFixed(0) : price.toFixed(2)}</span>
-                    {size
+                    <span className="nova-ev-odd-price">{isFancyMarket ? price.toFixed(0) : isBookmaker ? formatBookmakerRate(price) : price.toFixed(2)}</span>
+                    {isBookmaker ? null : size
                       ? <span className="nova-ev-odd-size">{size}</span>
                       : odds.volume ? <span className="nova-ev-odd-size">{formatVolume(odds.volume)}</span> : null}
                   </button>
@@ -187,6 +201,8 @@ const StandardMarketLayout = memo(function StandardMarketLayout({ market, betSli
               })}
             </div>
           </div>
+          {rowSlip(odds.selection)}
+          </Fragment>
         )
       })}
 

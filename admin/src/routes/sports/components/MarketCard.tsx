@@ -162,9 +162,12 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
     // Check if it's a fancy market (should use StandardMarketLayout with single odds)
     const isFancy = market.kind === "fancy" || market.type === "fancy";
 
-    // Match Odds uses 3-level depth layout, Fancy uses single odds layout
+    // Match Odds uses 3-level depth layout, Fancy uses single odds layout. A bookmaker keeps one Back and one Lay
+    // per runner (owner 2026-12-16), even with the 2-3 runners that otherwise read as match odds.
+    const isBookmaker = market.kind === "bookmaker" || market.type === "bookmaker";
     const isMatchOdds =
       !isFancy &&
+      !isBookmaker &&
       (market.kind === "match-odds" ||
         market.type === "match-odds" ||
         market.kind === "exchange" ||

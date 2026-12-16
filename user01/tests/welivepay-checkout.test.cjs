@@ -156,14 +156,25 @@ function depositPage(options = {}) {
   const view = render(React.createElement(MemoryRouter, null, React.createElement(Page)));
   return { view, calls, auth, timers };
 }
-const card = (view, name) => view.getByText(name, { selector: 'h4' }).closest('.dep-method');
+// Two levels (owner 2026-12-16): the method type first (UPI, Bank Account, Crypto, Payment Gateway), then its account
+const TYPE_OF = { 'USDT (TRC20)': 'Crypto', 'Fixture Bank': 'Bank Account', 'Fixture UPI': 'UPI', 'UPI (Instant)': 'Payment Gateway' };
+// The account to click: a gateway card, else its pay box (no account cards for bank, UPI or crypto, owner 2026-12-16).
+// Opening its type picks its first account; with two or more listed, its "Paid to this account" mark picks it.
+const card = (view, name) => {
+  if (!view.queryByText(name, { selector: 'h4' })) {
+    const type = [...view.container.querySelectorAll('.dep-types .dep-type')].find(node => node.textContent.trim() === TYPE_OF[name]);
+    if (type) fireEvent.click(type);
+  }
+  const heading = view.getByText(name, { selector: 'h4' });
+  return heading.closest('.dep-method') ?? heading.closest('.dep-paybox')?.querySelector('input[type="radio"]') ?? heading;
+};
 const checkoutCard = view => view.container.querySelector('section.dep-checkout');
 async function toMethods(view, amount = '9250') {
   fireEvent.change(view.getByPlaceholderText('Enter amount'), { target: { value: amount } });
   // Enabled once the accounts have loaded and the amount fits them
   await waitFor(() => assert.equal(view.getByRole('button', { name: 'Continue' }).disabled, false));
   fireEvent.click(view.getByRole('button', { name: 'Continue' }));
-  await waitFor(() => assert.ok(view.getByRole('button', { name: 'Proceed' })));
+  await waitFor(() => assert.ok(view.getByRole('heading', { name: 'Choose a payment method' })));
 }
 async function startCheckout(view) {
   await toMethods(view);
@@ -312,21 +323,18 @@ test('blocked storage: the checkout still starts and shows, nothing throws', asy
   assert.deepEqual(calls.creates, [9250]);
 });
 
-test('bank, UPI and crypto still go through the confirm step, even with a checkout open', async () => {
+test('bank, UPI and crypto still take a proof and Confirm, even with a checkout open', async () => {
   const { view, calls } = depositPage();
   await startCheckout(view);
-  for (const [name, label] of [['Fixture Bank', 'UTR / Reference'], ['USDT (TRC20)', 'Transaction hash (TxID)'], ['Fixture UPI', 'UTR / Reference']]) {
+  const utrLabel = 'Unique Transaction Reference (UTR)';
+  for (const [name, label] of [['Fixture Bank', utrLabel], ['USDT (TRC20)', 'Transaction hash (TxID)'], ['Fixture UPI', utrLabel]]) {
     // The method list reloads after the order: wait for it
     fireEvent.click(await waitFor(() => card(view, name)));
     assert.ok(!view.container.textContent.includes('Complete or close your open online payment'), `${name} is not blocked`);
-    fireEvent.click(view.getByRole('button', { name: 'Proceed' }));
     await waitFor(() => assert.ok(view.getByLabelText(label)), name);
-    if (name !== 'Fixture UPI') {
-      fireEvent.click(view.getByRole('button', { name: /Change method/ }));
-      await waitFor(() => assert.ok(view.getByRole('button', { name: 'Proceed' })));
-    }
+    assert.equal(view.queryByRole('button', { name: 'Proceed' }), null, `${name}: no gateway Proceed`);
   }
-  fireEvent.change(view.getByLabelText('UTR / Reference'), { target: { value: 'UTR123456789' } });
+  fireEvent.change(view.getByLabelText(utrLabel), { target: { value: 'UTR123456789' } });
   await act(async () => { fireEvent.click(view.getByRole('button', { name: 'Confirm Deposit' })); });
   assert.deepEqual(plain(calls.adminDeposits), [{ accountId: 'u1', amount: 9250, txnRef: 'UTR123456789', type: 'upi' }]);
   assert.deepEqual(calls.creates, [9250], 'no second gateway checkout');

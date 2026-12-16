@@ -14,6 +14,13 @@ test('nothing stored sends nothing; a valid theme is sent as stored', () => {
   assert.deepEqual(logged, [])
 })
 
+test('the default theme mode admin picked reaches the player app', () => {
+  const logged: string[] = []
+  assert.deepEqual(playerThemeSetting({ presetId: 'teal', colors: teal, defaultMode: 'dark' }, 't', (m) => logged.push(m)), { presetId: 'teal', colors: teal, defaultMode: 'dark' })
+  assert.deepEqual(playerThemeSetting({ defaultMode: 'light' }, 't', (m) => logged.push(m)), { defaultMode: 'light' })
+  assert.deepEqual(logged, [])
+})
+
 test('a value the schema refuses is logged and only its valid parts are sent', () => {
   resetPlayerThemeWarnings()
   const logged: string[] = []

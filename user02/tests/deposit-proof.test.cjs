@@ -124,9 +124,9 @@ async function toBankConfirm(view) {
   fireEvent.change(view.getByPlaceholderText('Enter amount'), { target: { value: '5000' } });
   await waitFor(() => assert.equal(view.getByRole('button', { name: 'Continue' }).disabled, false));
   fireEvent.click(view.getByRole('button', { name: 'Continue' }));
-  await waitFor(() => assert.ok(view.getByRole('button', { name: 'Proceed' })));
-  fireEvent.click(view.getByText('Fixture Bank', { selector: 'h4' }).closest('.dep-method'));
-  fireEvent.click(view.getByRole('button', { name: 'Proceed' }));
+  // Two steps (owner 2026-12-16): the only account is chosen on the payment step, with Confirm on the same step
+  await waitFor(() => assert.ok(view.getByRole('heading', { name: 'Choose a payment method' })));
+  assert.ok(view.getByText('Fixture Bank', { selector: 'h4' }).closest('.dep-paybox'), 'the only account is shown at once');
   await waitFor(() => assert.ok(view.getByRole('button', { name: 'Confirm Deposit' })));
 }
 const fileInput = view => view.container.querySelector('input[type="file"]');

@@ -4,6 +4,7 @@ import StatusBadge from './StatusBadge'
 import DateCell from './DateCell'
 import type { TabKey } from './types'
 import './statements-ui.css'
+import { formatOdds } from '@/lib/oddsText'
 
 /** Sport > League > Event trail: which part of the title this is. */
 const pathPart = (idx: number) => (idx === 0 ? 'is-sport' : idx === 1 ? 'is-league' : idx === 2 ? 'is-event' : 'is-extra')
@@ -17,7 +18,7 @@ export default function DetailsModal({ details, onClose }: { details: null | { t
   const renderSportsDetails = () => {
     const isFancy = (row.oddsSize != null && row.oddsSize > 0) || row.marketType === 'fancy'
     const formattedOdds = row.odds != null
-      ? (isFancy ? row.odds.toFixed(0) : row.odds.toFixed(2))
+      ? (isFancy ? row.odds.toFixed(0) : formatOdds(row.odds, row.marketType))
       : '-'
 
     return (

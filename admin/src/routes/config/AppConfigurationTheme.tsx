@@ -130,6 +130,20 @@ export function ThemeColorsCard({ form, mode, onModeChange, appName, legacy, sto
   )
 }
 
+const DEFAULT_MODE_OPTIONS = [
+  { value: 'light' as const, label: 'Light', description: 'Players start on the light theme.' },
+  { value: 'dark' as const, label: 'Dark', description: 'Players start on the dark theme.' },
+]
+
+/** Which mode players get until they switch with the theme button; a player's own pick is kept over it. */
+export function DefaultThemeCard({ value, onChange }: { value: ThemeMode; onChange: (mode: ThemeMode) => void }) {
+  return (
+    <Card title="Default Theme" sub="The theme players see when they open the site. A player can still switch with the theme button, and their own pick is kept." headingLevel={3}>
+      <RadioGroup label="Default theme" hideLabel options={DEFAULT_MODE_OPTIONS} value={value} onChange={onChange} />
+    </Card>
+  )
+}
+
 export function SportsIconsCard({ value, onChange }: { value: SportsIconStyle; onChange: (style: SportsIconStyle) => void }) {
   const options = SPORTS_ICON_STYLE_OPTIONS.map((option) => ({
     value: option.value,

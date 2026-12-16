@@ -24,6 +24,7 @@ import { useStakeLimits } from "@/hooks/useStakeLimits";
 import { formatAmount, getCurrencySymbol } from "@/lib/currency";
 import { getFancyLiveSnapshot } from "./fancySocketOdds";
 import ModalSurface from "../modals/ModalSurface";
+import { formatOdds, isFixedOddsMarket } from "@/lib/oddsText";
 
 interface EnterpriseBetSlipProps {
   bet: BetSlipData;
@@ -911,7 +912,7 @@ export default function EnterpriseBetSlip({
                       : "bg-[color:var(--ds-color-slate-700)] text-[color:var(--ds-color-slate-400)] border-[color:var(--ds-color-slate-600)] hover:border-[color:var(--ds-color-slate-500)]"
                   } ${liveBackOdds <= 0 ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
-                  Back {liveBackOdds > 0 ? (bet.marketType === "fancy" ? liveBackOdds.toFixed(0) : liveBackOdds.toFixed(2)) : "–"}
+                  Back {liveBackOdds > 0 ? formatOdds(liveBackOdds, bet.marketType) : "–"}
                 </button>
                 <button
                   type="button"
@@ -923,7 +924,7 @@ export default function EnterpriseBetSlip({
                       : "bg-[color:var(--ds-color-slate-700)] text-[color:var(--ds-color-slate-400)] border-[color:var(--ds-color-slate-600)] hover:border-[color:var(--ds-color-slate-500)]"
                   } ${liveLayOdds <= 0 ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
-                  Lay {liveLayOdds > 0 ? (bet.marketType === "fancy" ? liveLayOdds.toFixed(0) : liveLayOdds.toFixed(2)) : "–"}
+                  Lay {liveLayOdds > 0 ? formatOdds(liveLayOdds, bet.marketType) : "–"}
                 </button>
               </div>
             </div>
@@ -939,7 +940,7 @@ export default function EnterpriseBetSlip({
                     </div>
                     <p className="text-base font-bold text-[var(--brand-primary)] mb-1">Bet Placed</p>
                     <p className="text-xs text-[color:var(--ds-color-slate-400)]">
-                      {formatAmount(Number(stake))} @ {bet.marketType === "fancy" ? odds.toFixed(0) : odds.toFixed(2)}
+                      {formatAmount(Number(stake))} @ {formatOdds(odds, bet.marketType)}
                     </p>
                   </div>
                 </div>
@@ -962,7 +963,7 @@ export default function EnterpriseBetSlip({
                   {bet.marketType === "fancy" ? `Odds @ ${odds.toFixed(0)}/${(bet.oddsSize ?? bet.odds_size) || 100}` : "Your odds"}
                 </label>
                 <div className="flex items-center rounded-xl border border-[color:var(--ds-color-slate-600)] bg-[color:var(--ds-color-slate-800)] overflow-hidden focus-within:ring-2 focus-within:ring-[var(--brand-primary)]/30 focus-within:border-[var(--brand-primary)]/50">
-                  {bet.marketType !== "fancy" && (
+                  {!isFixedOddsMarket(bet.marketType) && (
                     <button
                       type="button"
                       onClick={() => handleOddsChange(Math.max(1.01, Number((odds - 0.01).toFixed(2))))}
@@ -975,16 +976,16 @@ export default function EnterpriseBetSlip({
                     type="number"
                     inputMode="decimal"
                     aria-label="Your odds"
-                    value={Number.isFinite(odds) ? (bet.marketType === "fancy" ? odds.toFixed(0) : odds.toFixed(2)) : ""}
+                    value={Number.isFinite(odds) ? formatOdds(odds, bet.marketType) : ""}
                     onChange={(e) => {
-                      if (bet.marketType === "fancy") return;
+                      if (isFixedOddsMarket(bet.marketType)) return;
                       const num = Number(e.target.value);
                       if (!Number.isNaN(num)) handleOddsChange(num);
                     }}
-                    readOnly={bet.marketType === "fancy"}
+                    readOnly={isFixedOddsMarket(bet.marketType)}
                     className="flex-1 min-w-0 py-2.5 bg-transparent text-center text-lg font-bold tabular-nums text-[var(--brand-primary)] focus:outline-none appearance-none [-moz-appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
-                  {bet.marketType !== "fancy" && (
+                  {!isFixedOddsMarket(bet.marketType) && (
                     <button
                       type="button"
                       onClick={() => handleOddsChange(Number((odds + 0.01).toFixed(2)))}
@@ -1000,7 +1001,7 @@ export default function EnterpriseBetSlip({
                     onClick={() => handleUseLiveOdds(liveBackOdds)}
                     className="mt-2 text-[10px] font-medium text-[var(--brand-primary)] hover:underline"
                   >
-                    Use Back {bet.marketType === "fancy" ? liveBackOdds.toFixed(0) : liveBackOdds.toFixed(2)}
+                    Use Back {formatOdds(liveBackOdds, bet.marketType)}
                   </button>
                 )}
                 {isBack && liveLayOdds > 0 && liveLayOdds !== odds && (
@@ -1009,7 +1010,7 @@ export default function EnterpriseBetSlip({
                     onClick={() => handleUseLiveOdds(liveLayOdds)}
                     className="mt-2 text-[10px] font-medium text-[var(--brand-primary)] hover:underline"
                   >
-                    Use Lay {bet.marketType === "fancy" ? liveLayOdds.toFixed(0) : liveLayOdds.toFixed(2)}
+                    Use Lay {formatOdds(liveLayOdds, bet.marketType)}
                   </button>
                 )}
               </div>
@@ -1117,7 +1118,7 @@ export default function EnterpriseBetSlip({
                 <span>{bet.isCashout ? "Cashout" : isBack ? "Place Back Bet" : "Place Lay Bet"}</span>
                 {stake && parseFloat(stake) > 0 && !bet.isCashout && (
                   <span className="px-2 py-0.5 rounded-md bg-black/10 text-[10px] font-bold">
-                    @ {bet.marketType === "fancy" ? odds.toFixed(0) : odds.toFixed(2)}
+                    @ {formatOdds(odds, bet.marketType)}
                   </span>
                 )}
               </button>
@@ -1197,7 +1198,7 @@ export default function EnterpriseBetSlip({
                 : "bg-rose-500/5 border-rose-500/40"
             }`}>
               {/* Hide plus/minus for fancy */}
-              {bet.marketType !== 'fancy' && (
+              {!isFixedOddsMarket(bet.marketType) && (
                 <button
                   onClick={() => handleOddsChange(Math.max(1.01, Number((odds - 0.01).toFixed(2))))}
                   className="p-1.5 hover:bg-black/10 rounded-l-lg transition-colors"
@@ -1209,17 +1210,17 @@ export default function EnterpriseBetSlip({
                 type="number"
                 inputMode="decimal"
                 aria-label="Your odds"
-                value={Number.isFinite(odds) ? (bet.marketType === 'fancy' ? odds.toFixed(0) : odds.toFixed(2)) : ""}
+                value={Number.isFinite(odds) ? formatOdds(odds, bet.marketType) : ""}
                 onChange={(e) => {
-                  if (bet.marketType === 'fancy') return; // Read-only for fancy
+                  if (isFixedOddsMarket(bet.marketType)) return; // Read-only for fancy and bookmaker
                   const num = Number(e.target.value);
                   if (!Number.isNaN(num)) handleOddsChange(num);
                 }}
-                readOnly={bet.marketType === 'fancy'}
-                className={`flex-1 min-w-0 px-1 py-1.5 bg-transparent text-xs font-black tabular-nums text-center focus:outline-none appearance-none [-moz-appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${primaryColorClass} ${bet.marketType === 'fancy' ? 'cursor-default' : ''}`}
+                readOnly={isFixedOddsMarket(bet.marketType)}
+                className={`flex-1 min-w-0 px-1 py-1.5 bg-transparent text-xs font-black tabular-nums text-center focus:outline-none appearance-none [-moz-appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${primaryColorClass} ${isFixedOddsMarket(bet.marketType) ? 'cursor-default' : ''}`}
               />
               {/* Hide plus/minus for fancy */}
-              {bet.marketType !== 'fancy' && (
+              {!isFixedOddsMarket(bet.marketType) && (
                 <button
                   onClick={() => handleOddsChange(Number((odds + 0.01).toFixed(2)))}
                   className="p-1.5 hover:bg-black/10 rounded-r-lg transition-colors"

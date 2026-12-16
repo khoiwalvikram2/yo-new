@@ -19,3 +19,9 @@ test('a bad shape or an unreadable colour is refused with the field and the reas
   assert.throws(() => parsePlayerThemeInput({ colors: { ...MATCHBOOK_COLORS, chrome: '#DDDDDD' } }), /Invalid player theme: colors\.chrome: Menu text is hard to read/)
   assert.throws(() => parsePlayerThemeInput('theme'), /Invalid player theme/)
 })
+
+test('the default theme mode is kept on save; a mode other than light or dark is refused', () => {
+  assert.deepEqual(parsePlayerThemeInput({ sportsIconStyle: 'flat', defaultMode: 'dark' }), { sportsIconStyle: 'flat', defaultMode: 'dark' })
+  assert.deepEqual(parsePlayerThemeInput({ defaultMode: 'light' }), { defaultMode: 'light' })
+  assert.throws(() => parsePlayerThemeInput({ defaultMode: 'system' }), /Invalid player theme: defaultMode: /)
+})

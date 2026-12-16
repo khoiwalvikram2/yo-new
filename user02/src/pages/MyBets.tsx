@@ -9,6 +9,7 @@ import { useFeatureFlags } from "@/hooks/useAppSettings";
 import { groupMatkaMarkets, groupSportsMarkets, matkaGameLabel, type SportsOpenBet as BetItem } from "@/features/my-bets/model";
 import type { MatkaBet } from "@/lib/api/matka";
 import "@/styles/account/my-bets.css";
+import { formatOdds } from "@/lib/oddsText";
 
 function DateCell({ iso }: { iso: string }) {
   const d = new Date(iso);
@@ -138,7 +139,7 @@ function BetsTable({ bets }: { bets: BetItem[] }) {
                       )}
                     </>
                   ) : (
-                    odds.toFixed(2)
+                    formatOdds(odds, bet.marketType)
                   )}
                 </td>
 

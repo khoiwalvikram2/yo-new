@@ -8,7 +8,7 @@ import type { SidebarBet } from '../live-analysis/sportsLiveModel';
 
 const mock = vi.hoisted(() => ({ bets: [] as SidebarBet[], agent: false, whitelabel: true, success: true, reject: false, roles: [] as string[], queries: [] as Array<{ name: string; options: Record<string, unknown> }>, refetch: vi.fn(), fetchMore: vi.fn(), voidBet: vi.fn(), cancelBet: vi.fn(), toast: vi.fn(), roots: [] as Array<{ id: string; username: string; schemeType: string; rate: number }> }));
 function operation(doc: DocumentNode) { const def = doc.definitions.find(item => item.kind === 'OperationDefinition'); return def?.kind === 'OperationDefinition' ? def.name?.value || '' : ''; }
-const markets = [{ id: 'm1', name: 'First innings', type: 'fancy' }, { id: 'm2', name: 'Match Odds', type: 'exchange' }];
+const markets = [{ id: 'm1', name: 'First innings', type: 'fancy' }, { id: 'm2', name: 'Match Odds', type: 'exchange' }, { id: 'm3', name: 'Bookmaker', type: 'bookmaker' }];
 const sidebarClient = { query: async ({ query }: { query: DocumentNode }) => ({ data: operation(query) === 'RunnersByMarket' ? { runnersByMarket: [{ id: 'r1', name: 'India', selectionCode: 'IND' }] } : { agents: { agentDescendantIds: ['root1', 'child1'] } } }) };
 vi.mock('@apollo/client', async importOriginal => ({ ...(await importOriginal<typeof import('@apollo/client')>()),
   useQuery: (doc: DocumentNode, options: Record<string, unknown>) => {
@@ -135,6 +135,11 @@ test('exchange runner lookup retains selection-code matching and decimal odds di
   const row = (await screen.findByText('India', { selector: 'b' })).closest('tr')!;
   assert.ok(within(row).getByText('Match Odds')); assert.ok(within(row).getByText('@2.20'));
   assert.ok(screen.getByRole('button', { name: 'Actions for Preview Player, India' }));
+});
+test('a bookmaker bet shows its rate, (price - 1) x 100, as the player read it (owner 2026-12-16)', async () => {
+  mock.bets = [bet('b1', { marketId: 'm3', price: 2.92, oddsSize: undefined })]; mount();
+  const row = (await screen.findByText('India', { selector: 'b' })).closest('tr')!;
+  assert.ok(within(row).getByText('Bookmaker')); assert.ok(within(row).getByText('@192'));
 });
 test('All / Back / Lay narrows the list to one side of the book and the head count follows', async () => {
   mock.bets = [bet(), bet('b2', { side: 'lay' }), bet('b3', { side: 'lay' })]; mount(); await waitFor(() => assert.ok(betIds().includes('b3')));

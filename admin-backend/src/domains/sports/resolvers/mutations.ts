@@ -568,11 +568,17 @@ export const sportsMutationResolvers = {
         }
       }
       const isGlobal = Boolean((resultBefore as any).isGlobal)
+      if ((resultBefore as any).rolledBackAt) {
+        return { success: false, message: 'Result is already rolled back' }
+      }
 
-      // Rollback the result
-      const result = await rollbackResult(input, resultCtx)
-
-      // Reverse all settlements for this result (all whitelabels when global)
+      // The settled bets are reversed first (all whitelabels when global), and the result is marked rolled back only
+      // when every one of them was. It used to be marked first and a failed reversal (a won profit no longer in the
+      // player's cash) was swallowed: the admin read "rolled back", the bets kept the old result's money, and the
+      // corrected result found no open bet to settle (owner 2026-12-16). A whitelabel whose reversal fails reverses
+      // nothing (one transaction), so the rollback can be run again once the cause is fixed; bets an earlier run
+      // reopened are no longer settled and are skipped.
+      let reversalErrors: string[]
       try {
         const reversalResult = await reverseSportsBetSettlements(
           input.id,
@@ -582,11 +588,16 @@ export const sportsMutationResolvers = {
           resultCtx.whitelabelId,
           isGlobal ? { isGlobal: true } : undefined
         )
-
-        if (reversalResult.errors.length > 0) {
-        }
+        reversalErrors = reversalResult.errors
       } catch (reversalError: any) {
+        reversalErrors = [reversalError?.message || 'The settled bets could not be reversed']
       }
+      if (reversalErrors.length > 0) {
+        return { success: false, message: `Not rolled back, the result is still active: ${reversalErrors[0]}` }
+      }
+
+      // Rollback the result
+      const result = await rollbackResult(input, resultCtx)
 
       // Reopened bets need an active event to be declared or auto-settled again (the auto-close worker may have
       // closed it after it finished). No-op when the event is active or no bet was reopened.

@@ -13,7 +13,8 @@ export const THEME_MODES = ['light', 'dark'] as const
 export type ThemeMode = (typeof THEME_MODES)[number]
 export type ModeColors = { page: string; panel: string; text: string; line: string }
 export type PlayerThemeColors = { action: string; link: string; chrome: string; light: ModeColors; dark: ModeColors }
-export type PlayerTheme = { presetId?: string; sportsIconStyle?: SportsIconStyle; colors?: PlayerThemeColors }
+/** `defaultMode`: the mode players get until they pick one with the theme button; absent = light. */
+export type PlayerTheme = { presetId?: string; sportsIconStyle?: SportsIconStyle; colors?: PlayerThemeColors; defaultMode?: ThemeMode }
 export type PlayerThemePreset = { id: string; name: string; colors: PlayerThemeColors }
 
 export const MATCHBOOK_PRESET_ID = 'matchbook'
@@ -70,11 +71,13 @@ const lenientColorsSchema = z.object({
 })
 const presetIdSchema = z.string().trim().regex(/^[a-z0-9-]{1,40}$/)
 const iconStyleSchema = z.enum(SPORTS_ICON_STYLES)
+const themeModeSchema = z.enum(THEME_MODES)
 /** What admin-backend accepts on save (strict: unknown keys are refused). */
 export const playerThemeSchema = z.object({
   presetId: presetIdSchema.optional(),
   sportsIconStyle: iconStyleSchema.optional(),
   colors: playerThemeColorsSchema.optional(),
+  defaultMode: themeModeSchema.optional(),
 }).strict()
 
 /** The same colours, upper-case 6-digit hex where they are hex, in one key order. */
@@ -386,6 +389,8 @@ export function resolvePlayerTheme(stored: unknown): PlayerTheme | null {
   if (icons.success) theme.sportsIconStyle = icons.data
   const colors = lenientColorsSchema.safeParse(raw.colors)
   if (colors.success && Object.keys(playerThemeErrors(colors.data)).length === 0) theme.colors = colors.data
+  const defaultMode = themeModeSchema.safeParse(raw.defaultMode)
+  if (defaultMode.success) theme.defaultMode = defaultMode.data
   return theme
 }
 

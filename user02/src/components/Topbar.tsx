@@ -381,17 +381,20 @@ export default function Topbar() {
             </div>
           )}
 
-          {isAuthenticated && !hideDW && !isCreditPlayer && <>
-            <Link to="/deposit" className="nova-header-primary">
-              <ArrowDownCircle aria-hidden="true" />
-              <span>{t('nav.deposit')}</span>
-            </Link>
-            {/* Desktop only; phones reach it from the account sheet. */}
-            <Link to="/withdrawal" className="nova-header-withdraw">
-              <ArrowUpCircle aria-hidden="true" />
-              <span>{t('nav.withdrawal')}</span>
-            </Link>
-          </>}
+          {/* Deposit and Withdraw share one group: it adds no box above 800px; on phones it sits beside the wallet in
+              the lower band, Withdraw included (owner 2026-12-16). */}
+          {isAuthenticated && !hideDW && !isCreditPlayer && (
+            <div className="nova-header-funds">
+              <Link to="/deposit" className="nova-header-primary">
+                <ArrowDownCircle aria-hidden="true" />
+                <span>{t('nav.deposit')}</span>
+              </Link>
+              <Link to="/withdrawal" className="nova-header-withdraw">
+                <ArrowUpCircle aria-hidden="true" />
+                <span>{t('nav.withdrawal')}</span>
+              </Link>
+            </div>
+          )}
           {isAuthenticated && (features?.bonusesEnabled ?? true) && !isCreditPlayer && (
             <Link to="/bonus" className="nova-header-bonus" title={t('nav.bonus')}>
               <Gift aria-hidden="true" />

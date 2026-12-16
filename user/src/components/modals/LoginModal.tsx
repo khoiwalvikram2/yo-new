@@ -14,17 +14,17 @@ import AuthIntro from "./AuthIntro";
 const RESEND_MAX = 120;
 
 // Two ways in (owner, 2026-11-18): the phone number, with its password or a one-time code, and the username. A
-// CREDIT agent's player is created with a username and no phone, so the username is its only way in. The phone
-// way stays the default; the way that last signed somebody in on this device is the one the modal opens on.
+// CREDIT agent's player is created with a username and no phone, so the username is its only way in. The
+// username way is shown first and is the default (owner 2026-12-16); the way that last signed somebody in on this device is the one the modal opens on.
 type LoginMethod = "phone" | "username";
 const METHOD_KEY = "stakex_login_method";
 const USERNAME_MIN = 3;
 function rememberedMethod(): LoginMethod {
-  try { return window.localStorage.getItem(METHOD_KEY) === "username" ? "username" : "phone"; }
-  catch { return "phone"; }
+  try { return window.localStorage.getItem(METHOD_KEY) === "phone" ? "phone" : "username"; }
+  catch { return "username"; }
 }
 function rememberMethod(method: LoginMethod) {
-  // A convenience only: with storage blocked the modal simply opens on the phone.
+  // A convenience only: with storage blocked the modal simply opens on the username.
   try { window.localStorage.setItem(METHOD_KEY, method); } catch { /* nothing to do */ }
 }
 
@@ -193,8 +193,8 @@ export default function LoginModal() {
         <header className="nova-auth-heading"><h2 id="login-modal-title">{title}</h2><p>{forgotPasswordMode ? t("auth.resetDescription") : byUsername ? t("auth.loginDescriptionUsername") : t("auth.loginDescription")}</p></header>
         <form onSubmit={handleSubmit} className="nova-auth-form" aria-busy={isSubmitting}>
           {showMethods && <div className="nova-auth-method" role="group" aria-label={t("auth.loginMethod")}>
-            <button type="button" aria-pressed={method === "phone"} disabled={isSubmitting} onClick={() => chooseMethod("phone")}><Phone size={15} aria-hidden="true" />{t("auth.methodPhone")}</button>
             <button type="button" aria-pressed={method === "username"} disabled={isSubmitting} onClick={() => chooseMethod("username")}><User size={15} aria-hidden="true" />{t("auth.methodUsername")}</button>
+            <button type="button" aria-pressed={method === "phone"} disabled={isSubmitting} onClick={() => chooseMethod("phone")}><Phone size={15} aria-hidden="true" />{t("auth.methodPhone")}</button>
           </div>}
           {byUsername ? <div>
             <TextField id="login-username" ref={idInputRef} label={t("auth.usernameLabel")} type="text" value={username}

@@ -146,6 +146,7 @@ test('LoginModal stays closed unless login mode is explicitly open', () => {
 
 test('LoginModal blocks invalid credentials without calling login or OTP adapters', () => {
   const view = loginModalHarness();
+  fireEvent.click(methodButton(view, 'Phone'));
   const phone = view.getByLabelText('Phone Number');
   const password = view.getByLabelText('Password');
   const submit = view.getByRole('button', { name: 'Sign in' });
@@ -167,6 +168,7 @@ test('LoginModal submits a normalized phone and trimmed password through the pas
   const pending = deferred();
   const login = spy(() => pending.promise);
   const view = loginModalHarness({ auth: { login } });
+  fireEvent.click(methodButton(view, 'Phone'));
 
   fireEvent.change(view.getByLabelText('Phone Number'), {
     target: { value: '9876543210' },
@@ -194,6 +196,7 @@ test('LoginModal surfaces a rejected password login and does not fall back to OT
     throw new Error('Invalid credentials');
   });
   const view = loginModalHarness({ auth: { login } });
+  fireEvent.click(methodButton(view, 'Phone'));
 
   fireEvent.change(view.getByLabelText('Phone Number'), {
     target: { value: '9876543210' },
@@ -229,20 +232,17 @@ function requireAuthHarness(initialAuth) {
 }
 
 // Owner, 2026-11-18: a CREDIT agent's player has no phone and signs in with its username, so the login offers
-// both ways. The phone way is the one above, unchanged, and stays the default.
+// both ways. Owner, 2026-12-16: the username way is shown first and the login opens on it; the phone way is beside it.
 function methodButton(view, name) {
   return [...view.getByRole('group', { name: 'Sign in with' }).querySelectorAll('button')].find(button => button.textContent.trim() === name);
 }
 
-test('LoginModal offers a username sign-in beside the phone one, and the phone one first', () => {
+test('LoginModal opens on the username sign-in, shown first, with the phone one beside it (owner 2026-12-16)', () => {
   const view = loginModalHarness();
-  assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'true');
-  assert.equal(methodButton(view, 'Username').getAttribute('aria-pressed'), 'false');
-  assert.ok(view.getByLabelText('Phone Number'));
-  assert.equal(view.queryByLabelText('Username'), null);
-
-  fireEvent.click(methodButton(view, 'Username'));
+  const order = [...view.getByRole('group', { name: 'Sign in with' }).querySelectorAll('button')].map(button => button.textContent.trim());
+  assert.deepEqual(order, ['Username', 'Phone']);
   assert.equal(methodButton(view, 'Username').getAttribute('aria-pressed'), 'true');
+  assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'false');
   assert.equal(view.queryByLabelText('Phone Number'), null);
   const username = view.getByLabelText('Username');
   assert.equal(username.getAttribute('autocomplete'), 'username');
@@ -253,6 +253,11 @@ test('LoginModal offers a username sign-in beside the phone one, and the phone o
   assert.equal(view.queryByRole('button', { name: 'Forgot Password?' }), null);
   // A player who has a phone resets it there; one who has none asks the agent.
   assert.equal(view.getByText(/Switch to Phone to reset it/).textContent, 'Forgot your password? Switch to Phone to reset it. No phone on your account? Ask your agent.');
+
+  fireEvent.click(methodButton(view, 'Phone'));
+  assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'true');
+  assert.ok(view.getByLabelText('Phone Number'));
+  assert.equal(view.queryByLabelText('Username'), null);
 });
 
 test('LoginModal signs in with the username as typed, trimmed, and never asks for a code', async () => {
@@ -309,6 +314,7 @@ test('LoginModal shows a refused username sign-in and keeps what was typed', asy
 test('LoginModal switching the sign-in method starts that method clean', async () => {
   const login = spy(async () => { throw new Error('Invalid credentials'); });
   const view = loginModalHarness({ auth: { login } });
+  fireEvent.click(methodButton(view, 'Phone'));
   fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } });
   fireEvent.change(view.getByLabelText('Password'), { target: { value: 'wrong-pass' } });
   fireEvent.click(view.getByRole('button', { name: 'Sign in' }));
@@ -327,6 +333,7 @@ test('LoginModal switching the sign-in method starts that method clean', async (
 
 test('LoginModal has no method switch while a code or a password reset is under way', async () => {
   const view = loginModalHarness();
+  fireEvent.click(methodButton(view, 'Phone'));
   fireEvent.click(view.getByRole('button', { name: 'Forgot Password?' }));
   assert.equal(view.queryByRole('group', { name: 'Sign in with' }), null);
   fireEvent.click(view.getByRole('button', { name: 'Back to login' }));
@@ -345,17 +352,17 @@ test('LoginModal: a way chosen but not used is forgotten when the modal closes, 
   fireEvent.click(view.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => assert.equal(view.getByRole('alert').textContent, 'Invalid credentials'));
   assert.equal(localStorage.getItem('stakex_login_method'), null, 'a refused sign-in is not remembered');
-  // Closed and opened again on the same page: back on the remembered way (the phone), nothing typed kept.
+  // Closed and opened again on the same page: back on the default way (the username), nothing typed kept.
   view.auth.isAuthModalOpen = false; view.rerenderModal();
   view.auth.isAuthModalOpen = true; view.rerenderModal();
-  assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'true');
-  assert.equal(view.getByLabelText('Phone Number').value, '');
-  assert.equal(view.queryByRole('alert'), null);
-  fireEvent.click(methodButton(view, 'Username'));
+  assert.equal(methodButton(view, 'Username').getAttribute('aria-pressed'), 'true');
   assert.equal(view.getByLabelText('Username').value, '');
+  assert.equal(view.queryByRole('alert'), null);
+  fireEvent.click(methodButton(view, 'Phone'));
+  assert.equal(view.getByLabelText('Phone Number').value, '');
 });
 
-test('LoginModal works with storage blocked: it opens on the phone and a sign-in still goes through', async () => {
+test('LoginModal works with storage blocked: it opens on the username and a sign-in still goes through', async () => {
   const getItem = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(localStorage), 'getItem');
   const setItem = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(localStorage), 'setItem');
   const blocked = () => { throw new Error('SecurityError: storage is blocked'); };
@@ -363,8 +370,7 @@ test('LoginModal works with storage blocked: it opens on the phone and a sign-in
   Object.defineProperty(Object.getPrototypeOf(localStorage), 'setItem', { ...setItem, value: blocked });
   try {
     const view = loginModalHarness();
-    assert.equal(methodButton(view, 'Phone').getAttribute('aria-pressed'), 'true');
-    fireEvent.click(methodButton(view, 'Username'));
+    assert.equal(methodButton(view, 'Username').getAttribute('aria-pressed'), 'true');
     fireEvent.change(view.getByLabelText('Username'), { target: { value: 'rahul99' } });
     fireEvent.change(view.getByLabelText('Password'), { target: { value: 'secret1' } });
     fireEvent.click(view.getByRole('button', { name: 'Sign in' }));
@@ -419,6 +425,11 @@ test('LoginModal opens on the sign-in method that last worked on this device', a
   fireEvent.change(phone.getByLabelText('Password'), { target: { value: 'secret1' } });
   fireEvent.click(phone.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => assert.equal(localStorage.getItem('stakex_login_method'), 'phone'));
+  phone.unmount();
+  // So a player who signs in by phone finds the phone way open next time.
+  const back = loginModalHarness();
+  assert.equal(methodButton(back, 'Phone').getAttribute('aria-pressed'), 'true');
+  assert.ok(back.getByLabelText('Phone Number'));
 });
 
 test('RequireAuth renders private content only for a signed-in user', () => {
@@ -804,7 +815,7 @@ test('registration WhatsApp shortcut remains absent unless the tenant actually s
   assert.ok(link); assert.ok(link.getAttribute('href').startsWith('https://wa.me/911234567890?text=')); assert.equal(link.target, '_blank'); assert.match(link.rel, /noopener/); assert.match(link.rel, /noreferrer/);
 });
 test('login OTP retains its separate request/verification adapters and120-second resend guard', async () => {
-  const timers = authClock(); const view = loginModalHarness({ clock: timers }); fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } });
+  const timers = authClock(); const view = loginModalHarness({ clock: timers }); fireEvent.click(methodButton(view, 'Phone')); fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } });
   await act(async () => fireEvent.click(view.getByRole('button', { name: 'Send OTP' })));
   assert.deepEqual(view.calls.requestOtp.calls[0], ['+919876543210']); assert.equal(view.getByRole('button', { name: /Resend in 120s/ }).disabled, true);
   for (let index = 0; index < 120; index++) await act(async () => timers.advance(1000));
@@ -817,7 +828,7 @@ test('editing a middle OTP digit preserves later slots, blocks incomplete verifi
   for (const mode of ['login', 'register']) {
     const view = authModalHarness(mode);
     if (mode === 'register') { fillRegistration(view); await act(async () => fireEvent.click(view.getByRole('button', { name: 'Create account' }))); }
-    else { fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } }); await act(async () => fireEvent.click(view.getByRole('button', { name: 'Send OTP' }))); }
+    else { fireEvent.click(methodButton(view, 'Phone')); fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } }); await act(async () => fireEvent.click(view.getByRole('button', { name: 'Send OTP' }))); }
     fillOtp(view); const inputs = [...document.querySelectorAll('.otp-input')];
     inputs.forEach((input, index) => assert.equal(input.getAttribute('aria-label'), `Code digit ${index + 1} of 4`));
     fireEvent.change(inputs[1], { target: { value: '' } }); assert.deepEqual(inputs.map(input => input.value), ['1', '', '3', '4']);
@@ -828,7 +839,7 @@ test('editing a middle OTP digit preserves later slots, blocks incomplete verifi
   }
 });
 test('forgot-password initial send and resend use reset OTP exclusively and preserve reset payload', async () => {
-  const timers = authClock(); const view = loginModalHarness({ clock: timers });
+  const timers = authClock(); const view = loginModalHarness({ clock: timers }); fireEvent.click(methodButton(view, 'Phone'));
   fireEvent.change(view.getByLabelText('Phone Number'), { target: { value: '9876543210' } }); fireEvent.click(view.getByRole('button', { name: 'Forgot Password?' }));
   await act(async () => fireEvent.submit(view.getByRole('dialog').querySelector('form')));
   assert.deepEqual(view.calls.requestResetOtp.calls[0], ['+919876543210']); assert.equal(view.calls.requestOtp.calls.length, 0);
@@ -841,7 +852,7 @@ test('forgot-password initial send and resend use reset OTP exclusively and pres
 test('registration and OTP failures remain actionable errors without successful close or fallback authentication', async () => {
   const register = spy(async () => { throw new Error('Fixture registration error'); }); const registration = authModalHarness('register', { auth: { register } }); fillRegistration(registration);
   await act(async () => fireEvent.click(registration.getByRole('button', { name: 'Create account' }))); assert.ok(registration.getByText('Fixture registration error')); assert.equal(registration.calls.closeAuthModal.calls.length, 0); assert.equal(registration.calls.registerWithOtp.calls.length, 0); registration.unmount();
-  const loginWithOtp = spy(async () => { throw new Error('Fixture invalid code'); }); const login = loginModalHarness({ auth: { loginWithOtp } }); fireEvent.change(login.getByLabelText('Phone Number'), { target: { value: '9876543210' } }); await act(async () => fireEvent.click(login.getByRole('button', { name: 'Send OTP' }))); fillOtp(login);
+  const loginWithOtp = spy(async () => { throw new Error('Fixture invalid code'); }); const login = loginModalHarness({ auth: { loginWithOtp } }); fireEvent.click(methodButton(login, 'Phone')); fireEvent.change(login.getByLabelText('Phone Number'), { target: { value: '9876543210' } }); await act(async () => fireEvent.click(login.getByRole('button', { name: 'Send OTP' }))); fillOtp(login);
   await act(async () => fireEvent.click(login.getByRole('button', { name: 'Verify and sign in' }))); assert.ok(login.getByText('Fixture invalid code')); assert.equal(login.calls.login.calls.length, 0); assert.equal(login.calls.closeAuthModal.calls.length, 0);
 });
 test('AuthProvider retains referral metadata across the two registration endpoints without replacing identity or credentials', async () => {

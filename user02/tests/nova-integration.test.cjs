@@ -811,12 +811,12 @@ test('theme button labels the next action and reflects the applied mode, even wi
   assert.match(html, /aria-pressed="true"/);
 });
 
-test('startup is the dark Trader Desk (owner 2026-12-05) and final refresh uses semantic surfaces, accessible controls and reduced motion', () => {
+test('startup is light (owner 2026-12-16) and final refresh uses semantic surfaces, accessible controls and reduced motion', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'src/styles/nova.css'), 'utf8');
   const refresh = fs.readFileSync(path.join(root, 'src/styles/panel-refresh.css'), 'utf8');
   const main = fs.readFileSync(path.join(root, 'src/main.tsx'), 'utf8');
-  assert.match(html, /<html[^>]+class="dark"/);
+  assert.match(html, /<html[^>]+class="light"/);
   assert.ok(html.includes('family=IBM+Plex+Mono'), 'IBM Plex Mono for figures');
   assert.ok(html.includes('family=IBM+Plex+Sans'), 'IBM Plex Sans for text');
   assert.match(html, /href="\/nova\/favicon\.svg"/);
@@ -1163,13 +1163,13 @@ test('actual theme-button click synchronizes multiple toggles through its mode e
   }
   const first = mount();
   mount();
-  assert.equal(environment.rootElement.classList.contains('dark'), true, 'startup is dark (Trader Desk, owner 2026-12-05)');
+  assert.equal(environment.rootElement.classList.contains('light'), true, 'startup is light (owner 2026-12-16)');
   first.props.onClick();
-  assert.equal(environment.rootElement.classList.contains('light'), true);
-  for (const mounted of mounts) assert.equal(mounted.state.value, 'light');
+  assert.equal(environment.rootElement.classList.contains('dark'), true);
+  for (const mounted of mounts) assert.equal(mounted.state.value, 'dark');
   const current = mount();
   current.props.onClick();
-  for (const mounted of mounts) assert.equal(mounted.state.value, 'dark');
+  for (const mounted of mounts) assert.equal(mounted.state.value, 'light');
   for (const mounted of mounts) mounted.cleanup.forEach(close => close?.());
 });
 
@@ -2551,4 +2551,34 @@ test('phone header, signed out: the logo, Login and Register share one band (own
   assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar\.is-guest \.nova-news-ticker\) \{ --header-height: 82px; \}/);
   assert.match(trader, /grid-template-rows: 52px;\s*grid-template-areas: "menu logo search theme profile";\s*height: 52px;/);
   assert.match(trader, /\.nova-topbar\.is-guest \.nova-auth-actions \{ display: flex; grid-area: profile;/);
+});
+
+// Owner 2026-12-16: phones show Withdraw beside Deposit in the header's lower band. The two links share one group
+// (nova-header-funds), which is display: contents above 800px, so the desktop header is unchanged.
+const phoneMediaBlocks = css => {
+  const blocks = [];
+  const opener = /@media \(max-width: 800px\) \{/g;
+  let match;
+  while ((match = opener.exec(css))) {
+    let depth = 1;
+    let index = opener.lastIndex;
+    for (; index < css.length && depth; index++) { if (css[index] === '{') depth++; else if (css[index] === '}') depth--; }
+    blocks.push(css.slice(opener.lastIndex, index - 1));
+  }
+  return blocks.join('\n');
+};
+
+test('phone header shows Withdraw beside Deposit, both in the funds group of the lower band (owner 2026-12-16)', () => {
+  const view = chromeHarness('Topbar', { phone: true, auth: { isAuthenticated: true, user: { username: 'tenant-player', balance: 1000 } } });
+  try {
+    const funds = view.container.querySelector('.nova-header-funds');
+    assert.ok(funds, 'Deposit and Withdraw sit in one group');
+    assert.deepEqual([...funds.querySelectorAll('a')].map(link => link.getAttribute('href')), ['/deposit', '/withdrawal'], 'Deposit first, Withdraw beside it');
+  } finally { view.close(); }
+  const css = fs.readFileSync(path.join(root, 'src/components/topbar-controls.css'), 'utf8').replace(/\r/g, '');
+  const phone = phoneMediaBlocks(css);
+  assert.doesNotMatch(phone, /\.nova-header-withdraw(?:,[^{)]*)?\)?\s*\{[^}]*display:\s*none/, 'phones no longer hide Withdraw');
+  assert.match(phone, /"wallet wallet funds funds funds funds"/, 'the lower band: the wallet, then the funds group');
+  assert.match(phone, /\.nova-header-funds \{[^}]*grid-area: funds/);
+  assert.match(css, /\.nova-header-funds \{ display: contents; \}/, 'above 800px the group adds no box');
 });

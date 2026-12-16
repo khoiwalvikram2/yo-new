@@ -176,19 +176,6 @@
 .nova-acct .dep-limit-hint { color: var(--acct-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* ----------------------------------------------------------- method step */
-.nova-acct .dep-amount-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--mb-line);
-  border-radius: var(--ui-radius);
-  background: var(--mb-panel-2);
-}
-.nova-acct .dep-amount-strip-label { margin-right: auto; color: var(--acct-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.nova-acct .dep-amount-strip-value { color: var(--acct-ink); font-family: var(--mb-font-mono); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.nova-acct .dep-amount-strip svg { flex: none; width: 18px; height: 18px; color: var(--mb-faint); }
 
 .nova-acct .dep-filters { display: flex; gap: 6px; padding-bottom: 1px; overflow-x: auto; scrollbar-width: none; }
 .nova-acct .dep-filters::-webkit-scrollbar { display: none; }
@@ -386,6 +373,124 @@
 .nova-acct .dep-upload-error { margin-top: 6px; color: var(--acct-error); font-size: 13px; font-weight: 600; }
 .nova-acct .dep-hint { display: flex; align-items: center; gap: 6px; color: var(--acct-amber); font-size: 14px; font-weight: 600; }
 .nova-acct .dep-hint::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--ui-radius); background: currentColor; }
+
+/* ------------------------------------------------- payment step (owner 2026-12-16) */
+/* Two steps: the amount, then everything to pay on one step. "Choose a payment method" is a row of small cards
+   (name over its mark, limits below; the chosen one in the tenant action colour); the chosen account follows in one
+   box: its details on rows with copy buttons, the QR with full screen / share / download beside it. */
+.nova-acct .dep-section-title { color: var(--acct-ink); font-size: 15px; font-weight: 600; }
+/* The method types first (UPI, Bank Account, Crypto, Payment Gateway), then the open type's accounts. */
+.nova-acct .dep-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.nova-acct .dep-type {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 124px;
+  min-height: 84px;
+  padding: 10px 8px;
+  border: 1px solid var(--acct-line);
+  border-radius: var(--ui-radius);
+  color: var(--acct-ink);
+  background: var(--mb-panel);
+  font-family: var(--font-inter);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.nova-acct .dep-type:hover:not(:disabled) { border-color: var(--mb-line-3); }
+.nova-acct .dep-type:focus-visible { outline: 2px solid var(--acct-red); outline-offset: 2px; }
+.nova-acct .dep-type:disabled { opacity: .55; cursor: not-allowed; }
+.nova-acct .dep-type.is-selected { border-color: var(--acct-red); color: var(--mb-red-text); background: var(--mb-brand-wash); box-shadow: inset 0 0 0 1px var(--acct-red); }
+.nova-acct .dep-type-icon { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.nova-acct .dep-type-icon svg { width: 20px; height: 20px; }
+.nova-acct .dep-type.is-selected .dep-type-icon { border-color: var(--mb-red); }
+.nova-acct .dep-type.is-skeleton { border-style: dashed; background: var(--mb-soft); cursor: default; }
+.nova-acct .dep-accounts { display: grid; gap: 8px; }
+.nova-acct .dep-accounts-title { color: var(--acct-muted); font-size: 13px; font-weight: 600; }
+.nova-acct .dep-methods.is-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.nova-acct .dep-method.is-card {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 132px;
+  min-height: 100px;
+  padding: 10px 8px;
+  color: var(--acct-ink);
+  font-family: var(--font-inter);
+  text-align: center;
+}
+.nova-acct .dep-method.is-card .dep-method-name { max-width: 100%; font-size: 13px; font-weight: 600; text-transform: uppercase; white-space: normal; overflow-wrap: anywhere; }
+.nova-acct .dep-method.is-card .dep-method-icon { width: 38px; height: 38px; }
+.nova-acct .dep-method.is-card .dep-method-sub { color: var(--acct-muted); font-size: 11px; font-weight: 600; }
+.nova-acct .dep-method.is-card .dep-method-limits { font-size: 11px; line-height: 1.3; }
+.nova-acct .dep-method.is-card .dep-method-limits.is-prominent { color: var(--acct-ink); font-weight: 600; }
+.nova-acct .dep-method.is-card.is-selected .dep-method-name { color: var(--mb-red-text); }
+.nova-acct .dep-method.is-card:focus-visible { outline: 2px solid var(--acct-red); outline-offset: 2px; }
+.nova-acct .dep-method.is-card.is-skeleton { border-style: dashed; background: var(--mb-soft); cursor: default; }
+
+.nova-acct .dep-paybox { display: grid; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--acct-red); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.nova-acct .dep-paybox-rows:empty { display: none; }
+/* Every account of the open type, one below the other (owner 2026-12-16); with two or more, the marked one keeps the accent */
+.nova-acct .dep-paybox-list { display: grid; gap: 12px; min-width: 0; }
+.nova-acct .dep-paybox.is-other { border-color: var(--mb-line); }
+.nova-acct .dep-paybox-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
+.nova-acct .dep-paybox-title { display: grid; gap: 2px; min-width: 0; }
+.nova-acct .dep-paybox-name { margin: 0; color: var(--acct-ink); font-size: 14px; font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
+.nova-acct .dep-paybox-limits { color: var(--acct-muted); font-size: 12px; font-weight: 600; }
+.nova-acct .dep-paybox-pick { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--acct-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.nova-acct .dep-paybox.is-selected .dep-paybox-pick { color: var(--mb-red-text); }
+.nova-acct .dep-paybox-pick input { --ui-radius: 50%; width: 16px; height: 16px; margin: 0; accent-color: var(--mb-red); cursor: pointer; }
+.nova-acct .dep-paybox-rows { overflow: hidden; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel-2); }
+.nova-acct .dep-copy.is-row { padding: 5px 6px 5px 12px; border: 0; border-radius: 0; background: transparent; }
+.nova-acct .dep-copy.is-row + .dep-copy.is-row { border-top: 1px solid var(--mb-line); }
+.nova-acct .dep-copy.is-row .dep-copy-text { display: grid; grid-template-columns: minmax(96px, 32%) minmax(0, 1fr); align-items: baseline; gap: 10px; }
+.nova-acct .dep-copy.is-row .dep-copy-label { color: var(--acct-muted); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.nova-acct .dep-copy.is-row .dep-copy-label::after { content: ' :'; }
+.nova-acct .dep-copy.is-row .dep-copy-value { font-size: 14px; font-weight: 600; }
+.nova-acct .dep-paybox .dep-pay-qr { position: relative; display: flex; justify-content: center; padding: 4px 48px; }
+.nova-acct .dep-paybox .dep-pay-qr img { width: 176px; height: 176px; }
+.nova-acct .dep-qr-actions { position: absolute; top: 50%; right: 0; display: grid; gap: 6px; transform: translateY(-50%); }
+.nova-acct .dep-qr-action { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 1px solid var(--acct-line); border-radius: var(--ui-radius); color: var(--acct-ink); background: var(--mb-panel); cursor: pointer; }
+.nova-acct .dep-qr-action svg { width: 17px; height: 17px; }
+.nova-acct .dep-qr-action:hover { border-color: var(--acct-red); color: var(--mb-red-text); }
+.dep-qr-modal .dep-qr-zoom { display: grid; place-items: center; }
+.dep-qr-modal .dep-qr-zoom img { width: min(78vw, 420px); height: auto; aspect-ratio: 1; padding: 10px; background: #FFFFFF; /* theme: fixed — a QR scans dark-on-white */ object-fit: contain; }
+
+.nova-acct .dep-gateway { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--acct-red); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.nova-acct .dep-gateway-text { color: var(--acct-muted); font-size: 14px; line-height: 1.45; }
+
+.nova-acct .dep-proof-fields { display: grid; gap: 14px; }
+.nova-acct .dep-field { display: grid; gap: 6px; min-width: 0; }
+.nova-acct .dep-field .dep-label { margin: 0; color: var(--acct-ink); font-size: 14px; }
+.nova-acct .dep-field-note { color: var(--acct-muted); font-size: 12px; }
+.nova-acct .dep-flow input.dep-input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--acct-field); border-radius: var(--ui-radius); color: var(--acct-ink); background: var(--mb-field); font-family: var(--font-inter); font-size: 15px; }
+.nova-acct .dep-flow input.dep-input:hover:not(:focus) { border-color: var(--mb-line-3); }
+.nova-acct .dep-flow input.dep-input:focus { border-color: var(--acct-dark); outline: none; box-shadow: 0 0 0 3px var(--mb-focus-ring); }
+.nova-acct .dep-filefield { display: flex; align-items: stretch; min-width: 0; min-height: 44px; overflow: hidden; border: 1px solid var(--acct-field); border-radius: var(--ui-radius); background: var(--mb-field); }
+.nova-acct .dep-filefield:has(.dep-filefield-btn:focus-visible) { border-color: var(--acct-dark); box-shadow: 0 0 0 3px var(--mb-focus-ring); }
+.nova-acct .dep-filefield.is-done { border-color: var(--mb-green-line); }
+.nova-acct .dep-filefield-btn { --ui-radius: 0; flex: none; padding: 0 16px; border: 0; border-radius: 0; color: var(--mb-panel); background: var(--acct-ink); font-family: var(--font-inter); font-size: 14px; font-weight: 600; cursor: pointer; }
+.nova-acct .dep-filefield-btn:hover:not(:disabled) { opacity: .88; }
+.nova-acct .dep-filefield-btn:focus-visible { outline: none; }
+.nova-acct .dep-filefield-btn:disabled { opacity: .55; cursor: progress; }
+.nova-acct .dep-filefield-name { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; overflow: hidden; color: var(--acct-muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.nova-acct .dep-filefield .dep-file { flex: 1 1 auto; min-height: 0; padding: 0 4px 0 12px; border: 0; border-radius: 0; background: transparent; }
+@media (max-width: 639px) {
+  .nova-acct .dep-methods.is-cards { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px 2px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .nova-acct .dep-methods.is-cards::-webkit-scrollbar { display: none; }
+  .nova-acct .dep-types { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px 2px; overflow-x: auto; scrollbar-width: none; }
+  .nova-acct .dep-types::-webkit-scrollbar { display: none; }
+  .nova-acct .dep-type { width: 104px; min-height: 80px; }
+  .nova-acct .dep-method.is-card { width: 116px; min-height: 92px; scroll-snap-align: start; }
+  .nova-acct .dep-copy.is-row .dep-copy-text { grid-template-columns: minmax(84px, 36%) minmax(0, 1fr); gap: 8px; }
+  .nova-acct .dep-paybox .dep-pay-qr img { width: 160px; height: 160px; }
+}
 
 /* ---------------------------------------------------------------- history */
 .nova-acct .dep-history { overflow: hidden; border-radius: var(--ui-radius); }

@@ -1,8 +1,9 @@
 import type { Market, EventDetails, BetSlipData, Bet } from "./types";
 import OddsButton from "./OddsButton";
 import { Lock, AlertCircle } from "lucide-react";
-import { memo, useState, useEffect, useRef } from "react";
+import { memo, useState, useEffect, useRef, useContext } from "react";
 import { formatAmount } from "@/lib/currency";
+import { RowSlipContext, isRowSlip } from "./rowSlip";
 
 type LadderCell = { value: number; volume: number; isMain: boolean; isLoading?: boolean };
 
@@ -46,10 +47,13 @@ interface MatchOddsLayoutProps {
 
 function MatchOddsLayout({
   market,
+  event,
   betSlip,
   myBets = [],
   onOddsClick,
 }: MatchOddsLayoutProps) {
+  // Phones: the slip opens under the runner whose price was picked (the event page provides it; see rowSlip.ts).
+  const RowSlip = useContext(RowSlipContext);
   // Use runner names from market data to ensure correct mapping to selectionId and live odds
   const baseRunners = (() => {
     const arr = Array.isArray(market.odds) ? market.odds : []
@@ -477,6 +481,9 @@ function MatchOddsLayout({
               </div>
             </div>
 
+            {RowSlip && isRowSlip(betSlip, market.name, teamData.team) && (
+              <RowSlip event={event} marketName={market.name} selection={teamData.team} />
+            )}
           </div>
         );
       })}

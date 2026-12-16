@@ -1,4 +1,5 @@
 import { formatAmount } from "../../lib/currency";
+import { formatOdds } from "../../lib/oddsText";
 
 export interface BetListCardProps {
   eventName?: string;
@@ -7,6 +8,8 @@ export interface BetListCardProps {
   betType: string;
   selection: string;
   odds: number;
+  /** bookmaker odds read as a rate (owner 2026-12-16) */
+  marketType?: string | null;
   stake: number;
   potential: number;
   className?: string;
@@ -19,6 +22,7 @@ export default function BetListCard({
   betType,
   selection,
   odds,
+  marketType,
   stake,
   potential,
   className,
@@ -80,7 +84,7 @@ export default function BetListCard({
                 isBack ? "text-sky-600 dark:text-sky-400" : "text-rose-600 dark:text-rose-400"
               } font-extrabold`}
             >
-              {Number(odds).toFixed(2)}
+              {formatOdds(Number(odds), marketType)}
             </span>
           </div>
         </div>

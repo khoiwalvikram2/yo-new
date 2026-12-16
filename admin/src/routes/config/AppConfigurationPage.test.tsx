@@ -58,7 +58,7 @@ describe('App Configuration full working UI', () => {
     const tenant = calls.find((call) => call.name === 'UpdateWhitelabel')!
     assert.equal(tenant.input.id, 'target-tenant'); assert.equal(tenant.target, 'target-tenant')
     assert.equal(calls.find((call) => call.name === 'UpdateAppConfig')?.target, 'target-tenant', 'the theme is saved to the same whitelabel as the logo')
-    assert.deepEqual(calls.find((call) => call.name === 'UpdateAppConfig')?.input, { playerTheme: { presetId: 'matchbook', sportsIconStyle: 'default', colors: MATCHBOOK_COLORS } })
+    assert.deepEqual(calls.find((call) => call.name === 'UpdateAppConfig')?.input, { playerTheme: { presetId: 'matchbook', sportsIconStyle: 'default', colors: MATCHBOOK_COLORS, defaultMode: 'light' } })
   })
   test('each save is reported once, by the page: the notification link stays quiet for its writes (SYS-05)', async () => {
     page(); await ready(); fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(state.success.mock.calls.length))
@@ -246,6 +246,17 @@ describe('App Configuration full working UI', () => {
     fireEvent.click(within(group).getByRole('radio', { name: /^3D Colorful/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
     assert.equal((calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { sportsIconStyle: string }).sportsIconStyle, '3d')
+  })
+  test('Default Theme starts on Light (owner 2026-12-16), and picking Dark saves it for players', async () => {
+    page(); await ready(); const group = screen.getByRole('group', { name: 'Default theme' })
+    assert.equal((within(group).getByRole('radio', { name: /^Light/ }) as HTMLInputElement).checked, true)
+    fireEvent.click(within(group).getByRole('radio', { name: /^Dark/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Branding & Theme' })); await waitFor(() => assert.ok(calls.some((call) => call.name === 'UpdateAppConfig')))
+    assert.equal((calls.find((call) => call.name === 'UpdateAppConfig')!.input.playerTheme as { defaultMode: string }).defaultMode, 'dark')
+  })
+  test('a saved Dark default opens selected', async () => {
+    options.playerTheme = { sportsIconStyle: 'default', defaultMode: 'dark' }; page(); await ready()
+    assert.equal((within(screen.getByRole('group', { name: 'Default theme' })).getByRole('radio', { name: /^Dark/ }) as HTMLInputElement).checked, true)
   })
   test('the banner card says the banners are popups', async () => {
     page(); await ready()

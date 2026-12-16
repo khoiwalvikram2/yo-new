@@ -7,9 +7,17 @@ const THEME_MODE_VERSION_KEY = 'stakex_theme_mode_version'
 // mostly the old default rather than a choice. Version 3 picks were made on the Emerald Salon (light by default), which
 // Trader Desk replaced on 2026-12-05; they are ignored too, and the visitor starts at the default.
 const THEME_MODE_VERSION = '4'
-/** The mode a visitor gets until they pick one with the theme button. user02 is the Trader Desk panel (owner
- *  2026-12-05, mockup D1): its approved look is the dark navy desk; light is the "day desk". */
-export const DEFAULT_THEME_MODE: ThemeMode = 'dark'
+// The default mode admin picked (App Configuration → Branding & Theme → Default theme), kept for the next visit's
+// first paint. index.html reads the same keys before any script loads.
+const SITE_DEFAULT_STORAGE_KEY = 'stakex_theme_site_default'
+/** The mode a visitor gets until they pick one with the theme button, when admin has not picked a default
+ *  (owner 2026-12-16: light). */
+export const DEFAULT_THEME_MODE: ThemeMode = 'light'
+// Admin's default as this page load last read it from the settings; undefined until the settings arrive (storage then
+// holds the last visit's), null when admin has not picked one.
+let siteDefaultMode: ThemeMode | null | undefined
+
+const isThemeMode = (value: unknown): value is ThemeMode => value === 'light' || value === 'dark'
 
 // NOVA's cobalt palette is the fallback; configured whitelabel branding still wins.
 export const defaultTheme: BrandTheme = {
@@ -292,16 +300,53 @@ export function setThemeMode(mode: ThemeMode, persist = true): void {
  */
 export function getThemeMode(): ThemeMode {
   if (typeof window === 'undefined') return DEFAULT_THEME_MODE;
+  return visitorThemeMode() ?? siteThemeMode();
+}
+
+/** The mode the visitor picked with the theme button, or null when they have not picked one. */
+function visitorThemeMode(): ThemeMode | null {
   try {
     // Only a v4 value is the visitor's own pick (see THEME_MODE_VERSION); anything older starts at the default.
-    if (localStorage.getItem(THEME_MODE_VERSION_KEY) !== THEME_MODE_VERSION) return DEFAULT_THEME_MODE;
+    if (localStorage.getItem(THEME_MODE_VERSION_KEY) !== THEME_MODE_VERSION) return null;
     const saved = localStorage.getItem(THEME_MODE_STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    return isThemeMode(saved) ? saved : null;
   } catch {
-    // First visit and blocked storage both use the default.
+    // Blocked storage: no pick survives, so the visitor gets the default.
+    return null;
   }
+}
 
+/** The site's default: admin's pick, else light. */
+function siteThemeMode(): ThemeMode {
+  if (siteDefaultMode !== undefined) return siteDefaultMode ?? DEFAULT_THEME_MODE;
+  try {
+    const stored = localStorage.getItem(SITE_DEFAULT_STORAGE_KEY);
+    if (isThemeMode(stored)) return stored;
+  } catch {
+    // First visit and blocked storage both use the built-in default.
+  }
   return DEFAULT_THEME_MODE;
+}
+
+/**
+ * Admin's default mode from the settings (`playerTheme.defaultMode`); anything but light or dark means admin has not
+ * picked one, so light. It is remembered for the next visit's first paint and applied now, unless the visitor has
+ * picked a mode of their own. It is never saved as the visitor's choice.
+ */
+export function setSiteDefaultThemeMode(mode: unknown): void {
+  if (typeof window === 'undefined') return;
+  siteDefaultMode = isThemeMode(mode) ? mode : null;
+  try {
+    if (siteDefaultMode) localStorage.setItem(SITE_DEFAULT_STORAGE_KEY, siteDefaultMode);
+    else localStorage.removeItem(SITE_DEFAULT_STORAGE_KEY);
+  } catch {
+    // Storage may be blocked; this page load still follows the default.
+  }
+  if (visitorThemeMode()) return;
+  const wanted = siteDefaultMode ?? DEFAULT_THEME_MODE;
+  const root = document.documentElement;
+  // Only a change is applied: the settings are re-read every few seconds.
+  if (!root.classList.contains(wanted) || root.classList.contains(wanted === 'dark' ? 'light' : 'dark')) setThemeMode(wanted, false);
 }
 
 /**

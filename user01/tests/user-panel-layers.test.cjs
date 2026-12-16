@@ -145,6 +145,12 @@ test('wallet is named and connected to its trigger, Escape returns focus, and in
   assert.equal(panel.hasAttribute('style'), false);
   assert.equal(view.queryByRole('button', { name: 'Info' }), null);
   assert.ok(within(panel).getByRole('button', { name: 'Close' }));
+  // The balance card (owner 2026-12-16): Available as the trigger shows it (1000 - 100), with Exposure inside the card.
+  const card = panel.querySelector('.nova-wallet-card');
+  assert.equal(Boolean(card), true, 'the popover opens with a balance card');
+  assert.equal(card.querySelector('.nova-wallet-card-amount').textContent, '₹900.00');
+  assert.equal(card.querySelector('.nova-wallet-card-amount').textContent, trigger.querySelector('.nova-wallet-available strong').textContent);
+  assert.equal(card.querySelector('.nova-wallet-exposure-row strong').textContent, '₹100.00', 'exposure sits in the card');
   assert.equal(document.activeElement.getAttribute('aria-pressed'), 'true');
   fireEvent.keyDown(document, { key: 'Escape' });
   assert.equal(view.queryByRole('dialog'), null); assert.equal(document.activeElement, trigger);

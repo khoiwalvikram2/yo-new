@@ -95,6 +95,14 @@ test('a stored theme is read part by part', () => {
   assert.deepEqual(resolvePlayerTheme({ colors: preset('teal') })?.colors, preset('teal'))
 })
 
+test('the default mode admin picks is saved and read back; anything else is refused on save and dropped on read', () => {
+  assert.equal(playerThemeSchema.parse({ defaultMode: 'light' }).defaultMode, 'light')
+  assert.equal(playerThemeSchema.parse({ defaultMode: 'dark' }).defaultMode, 'dark')
+  assert.equal(playerThemeSchema.safeParse({ defaultMode: 'system' }).success, false)
+  assert.deepEqual(resolvePlayerTheme({ defaultMode: 'dark', sportsIconStyle: '3d' }), { defaultMode: 'dark', sportsIconStyle: '3d' })
+  assert.deepEqual(resolvePlayerTheme({ defaultMode: 'auto', sportsIconStyle: '3d' }), { sportsIconStyle: '3d' })
+})
+
 test('matchingPresetId finds a preset by its colours, ignoring case', () => {
   assert.equal(matchingPresetId(MATCHBOOK_COLORS), 'matchbook')
   const blue = preset('royal-blue')

@@ -207,6 +207,26 @@ test('settings and cache are owner scoped and a late old-owner response cannot o
   assert.equal(view.settings.getCachedSettings('fixture-tenant:owner-a'), null);
 });
 
+test('the default theme admin picks is applied on load and changes live, but never overrides the visitor\'s own pick', async () => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+  const root = document.documentElement; root.className = '';
+  let mode = 'dark';
+  const response = () => ({ meta: { code: 200 }, version: mode, data: [{ key: 'appName', value: 'Site' }, { key: 'playerTheme', value: JSON.stringify({ defaultMode: mode }) }] });
+  const api = { getAppSettings: async () => response(), getAppSettingsVersion: async () => mode, getAdvertisements: async () => ok([]) };
+  try {
+    let view = settingsHarness(api);
+    await waitFor(() => assert.ok(!view.current().isLoading, 'settings loaded'));
+    assert.ok(root.classList.contains('dark') && !root.classList.contains('light'), 'the default admin picked (dark) is applied');
+    mode = 'light'; await view.tick();
+    await waitFor(() => assert.ok(root.classList.contains('light') && !root.classList.contains('dark'), 'a changed default reaches an open tab'));
+    view.unmount(); localStorage.clear(); root.className = '';
+    localStorage.setItem('stakex_theme_mode', 'light'); localStorage.setItem('stakex_theme_mode_version', '4');
+    mode = 'dark'; view = settingsHarness(api);
+    await waitFor(() => assert.ok(!view.current().isLoading, 'settings loaded again'));
+    assert.ok(!root.classList.contains('dark'), 'the visitor picked light, so admin dark does not switch them');
+  } finally { root.className = ''; }
+});
+
 test('casino concurrency is bounded and results preserve the configured order', async () => {
   const { mapConcurrent } = loader()('src/lib/mapConcurrent.ts');
   let active = 0, peak = 0; const pending = new Map();

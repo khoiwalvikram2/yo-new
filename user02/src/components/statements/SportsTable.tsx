@@ -3,6 +3,7 @@ import DateCell from './DateCell'
 import StatusBadge from './StatusBadge'
 import type { Bet } from './types'
 import './statements-ui.css'
+import { formatOdds } from '@/lib/oddsText'
 
 /** Sport > League > Event trail: which part of the title this is. */
 const pathPart = (idx: number) => (idx === 0 ? 'is-sport' : idx === 1 ? 'is-league' : idx === 2 ? 'is-event' : 'is-extra')
@@ -68,7 +69,7 @@ export default function SportsTable({ rows, onRowClick }: { rows: Bet[]; onRowCl
                   {row.odds != null ? (
                     (row.oddsSize != null && row.oddsSize > 0) || row.marketType === 'fancy'
                       ? row.odds.toFixed(0)
-                      : row.odds.toFixed(2)
+                      : formatOdds(row.odds, row.marketType)
                   ) : '-'}
                 </td>
                 {/* Liability */}

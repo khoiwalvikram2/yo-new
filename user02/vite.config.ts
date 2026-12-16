@@ -35,6 +35,8 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/graphql': { target: apiTarget, changeOrigin: true, ws: true },
         '/api': { target: apiTarget, changeOrigin: true },
+        // Live chat: the support API paths nginx forwards on the servers (/support/live is its websocket).
+        '^/support/(public|bootstrap|conversations|attachments|presence|settings|live)(/|$)': { target: apiTarget, changeOrigin: true, ws: true },
       },
     },
     build: {

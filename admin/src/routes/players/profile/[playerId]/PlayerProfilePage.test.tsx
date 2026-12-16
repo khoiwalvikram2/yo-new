@@ -139,8 +139,11 @@ describe('Player Profile workspace', () => {
     // The actions are on the page title's row, beside "Player Profile".
     assert.ok(screen.getByRole('button', { name: 'Adjust Balance' })); assert.ok(screen.getByRole('button', { name: 'Player actions' }))
     const wallets = within(head.getByRole('group', { name: 'Wallets' }))
-    for (const label of ['Balance', 'Exposure', 'Bonus Wallet', 'Referral Bonus']) assert.ok(wallets.getByText(label), label)
+    for (const label of ['Balance', 'Exposure', 'Available', 'Bonus Wallet', 'Referral Bonus']) assert.ok(wallets.getByText(label), label)
     assert.ok(wallets.getByText(/12,345\.67/))
+    // Available = Balance − Exposure, the figure the Ledger's Balance After carries.
+    const available = wallets.getByText('Available').nextElementSibling?.textContent ?? ''
+    assert.ok(/11,495\.67/.test(available), `Available reads ${available}`)
     assert.equal(screen.queryByRole('heading', { name: 'Account summary' }), null)
   })
   test('the Overview groups the period: each product, money flow, bonus and referral, recent bets and transactions', async () => {

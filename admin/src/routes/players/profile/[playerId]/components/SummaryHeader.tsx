@@ -127,6 +127,9 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
   const chip = (value: number | undefined) => !canViewCredit ? mask : chipAccount ? formatChips(Number(value ?? 0)) : chipLoading ? '…' : '—'
   // A credit player's strip is its chips; with agents off, its plain wallet.
   const chipStrip = isCredit && agentsOn
+  // Available is Balance less the exposure the open bets hold: what the player can bet or withdraw, the Main Wallet
+  // the player site shows, and the figure the Ledger's Balance After carries (sports rows are cash − exposure). Without
+  // it an open bet read as a ledger that did not match the balance (owner 2026-12-16).
   const wallets: Array<{ label: string; value: string; tone?: 'gain' | 'loss'; note?: string }> = chipStrip
     ? [
         { label: 'Balance', value: chip(chipAccount?.balance) },
@@ -136,6 +139,7 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
     : [
         { label: 'Balance', value: money(profile.wallet?.balance, canViewWallet) },
         { label: 'Exposure', value: money(profile.wallet?.exposure, canViewWallet) },
+        { label: 'Available', value: money(Number(profile.wallet?.balance || 0) - Number(profile.wallet?.exposure || 0), canViewWallet) },
         ...(bonusesOn ? [{ label: 'Bonus Wallet', value: money(profile.wallet?.bonus, canViewBonuses) }] : []),
         ...(referralsOn ? [{ label: 'Referral Bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }] : []),
       ]

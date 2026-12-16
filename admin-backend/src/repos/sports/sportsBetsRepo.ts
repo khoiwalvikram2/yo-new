@@ -696,10 +696,16 @@ export async function cancelBet(
       } as any,
     });
 
-    // Recalculate exposure from remaining open bets (this bet now excluded)
+    // Recalculate exposure from remaining open bets (this bet now excluded), with the wallet_ledger row for the
+    // exposure it frees, so the ledger's last balance_after stays cash − exposure.
     try {
-      const { recalculateUserExposure } = await import('@src/services/sports/sportsSettlementService.js');
-      await recalculateUserExposure(bet.userId, tenant, tx);
+      const { recalculateUserExposureWithLedger } = await import('@src/services/sports/sportsSettlementService.js');
+      await recalculateUserExposureWithLedger(bet.userId, tenant, tx, {
+        description: 'Sports bet cancelled (exposure release)',
+        referenceType: 'sports_bet',
+        referenceId: betId,
+        meta: { betId, marketId: bet.marketId, reason },
+      });
     } catch (err) {
     }
   });
@@ -789,10 +795,16 @@ export async function voidBetWithRefund(betId: string, _reason: string, tenant: 
       } as any,
     })
 
-    // Recalculate exposure from remaining open bets (this bet now excluded)
+    // Recalculate exposure from remaining open bets (this bet now excluded), with the wallet_ledger row for the
+    // exposure it frees, so the ledger's last balance_after stays cash − exposure.
     try {
-      const { recalculateUserExposure } = await import('@src/services/sports/sportsSettlementService.js')
-      await recalculateUserExposure(bet.userId, betTenant, tx)
+      const { recalculateUserExposureWithLedger } = await import('@src/services/sports/sportsSettlementService.js')
+      await recalculateUserExposureWithLedger(bet.userId, betTenant, tx, {
+        description: 'Sports bet void (exposure release)',
+        referenceType: 'sports_bet',
+        referenceId: betId,
+        meta: { betId, marketId: bet.marketId },
+      })
     } catch (err) {
       // Don't fail the void; exposure will correct on next recalc
     }

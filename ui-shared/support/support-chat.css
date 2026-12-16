@@ -115,12 +115,23 @@
 .gw-support .gw-chat-launcher{position:fixed;right:110px;bottom:22px;z-index:92;width:56px;height:56px;min-height:0;padding:0;border:0;--ui-radius:6px 50% 50% 50%;border-radius:var(--ui-radius);background:var(--chat-red);color:var(--mb-on-red,#fff);box-shadow:0 8px 20px color-mix(in srgb,var(--chat-red) 38%,transparent),0 2px 6px #0002;transition:transform .15s,background-color .15s}
 .gw-support .gw-chat-launcher:hover:not(:disabled),.gw-support .gw-chat-launcher:focus-visible{background:var(--mb-red-hover,#a81516);color:var(--mb-on-red,#fff);transform:translateY(-1px)}
 .gw-support .gw-chat-launcher:active{transform:scale(.95)}
-.gw-chat-launcher[aria-expanded=true]{visibility:hidden;pointer-events:none}
+.gw-chat-launcher[data-chat-open]{visibility:hidden;pointer-events:none}
+.gw-support .gw-chat-launcher>svg:not(.gw-chat-launcher-glyph){width:24px;height:24px}
+/* Contact options (owner 2026-12-16): with a WhatsApp number set, the button opens Live Chat and WhatsApp beside it.
+   The widget sets right/bottom from the button's place; where the screen is too narrow for one row, WhatsApp goes
+   above Live Chat. */
+.gw-support .gw-chat-options{position:fixed;right:176px;bottom:28px;z-index:92;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:center;gap:8px;animation:gw-chat-options-in .16s ease-out}
+.gw-support .gw-chat-option{display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;height:44px;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--chat-line);--ui-radius:999px;border-radius:var(--ui-radius);background:var(--chat-bg);color:var(--chat-fg);box-shadow:0 8px 20px #0002;font-size:14px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap}
+.gw-support .gw-chat-option:hover:not(:disabled){background:var(--chat-panel);color:var(--chat-fg)}
+.gw-support .gw-chat-option svg{flex:none;width:22px;height:22px}
+.gw-support .gw-chat-option.is-chat svg{color:var(--chat-red)}
+.gw-support .gw-chat-option.is-whatsapp svg{color:#25D366 /* theme: fixed - WhatsApp's own green */}
+@keyframes gw-chat-options-in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
 .gw-chat-launcher-glyph{fill:currentColor}
 .gw-chat-launcher-glyph circle{fill:var(--chat-red)}
 .gw-support .gw-chat-launcher:hover .gw-chat-launcher-glyph circle,.gw-support .gw-chat-launcher:focus-visible .gw-chat-launcher-glyph circle{fill:var(--mb-red-hover,#a81516)}
 .gw-chat-launcher b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;--ui-radius:10px;border-radius:var(--ui-radius);background:#fff;color:#bc1422;box-shadow:0 0 0 2px var(--chat-red);font-size:11px;line-height:20px;text-align:center}
-@media(prefers-reduced-motion:reduce){.gw-support .gw-chat-launcher{transition:none}}
+@media(prefers-reduced-motion:reduce){.gw-support .gw-chat-launcher{transition:none}.gw-support .gw-chat-options{animation:none}}
 /* Player chat shares the user panel's rail-drawer placement and slide animation. */
 .gw-support.gw-chat-dialog{
   --chat-bg:var(--mb-drawer,#fff);--chat-panel:var(--mb-panel-2,#f6f6f7);--chat-fg:var(--mb-ink,#18212e);--chat-muted:var(--mb-muted,#667085);--chat-line:var(--mb-line,#d9dde4);

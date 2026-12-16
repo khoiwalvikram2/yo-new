@@ -118,6 +118,14 @@ describe('market card composition and shared book scope', () => {
     assert.ok(screen.getByText('₹300', { exact: true }))
     assert.equal((harness.match?.market as EventMarket).runners![0].ex?.availableToBack?.[0].size, 150)
   })
+  test('a bookmaker with two or three runners keeps the one-price layout, never the exchange depth (owner 2026-12-16)', () => {
+    const odds = [{ id: 'r1', name: 'South Africa W', back: 2.92, lay: 3.08 }, { id: 'r2', name: 'India W', back: 1.48, lay: 1.52 }]
+    const { rerender } = render(<MarketCard market={{ id: 'bm', kind: 'bookmaker', name: 'Bookmaker', odds, runners: odds }} event={{ id: 'event-1' }} isExpanded onToggle={() => {}} sharedBookViewContext={null} />)
+    assert.ok(screen.getByTestId('standard-layout'))
+    assert.equal(Boolean(screen.queryByTestId('match-layout')), false, 'bookmaker is not drawn with exchange depth')
+    rerender(<MarketCard market={{ id: 'ex', kind: 'exchange', name: 'Match Odds', odds, runners: odds }} event={{ id: 'event-1' }} isExpanded onToggle={() => {}} sharedBookViewContext={null} />)
+    assert.ok(screen.getByTestId('match-layout'))
+  })
   test('passes immutable event changes through while stable market, event and bets references still memoize', () => {
     const market: EventMarket = { id: 'm1', kind: 'exchange', name: 'Match Odds' }
     const bets: EventMarketBet[] = [{ id: 'bet-1', stake: 100 }]

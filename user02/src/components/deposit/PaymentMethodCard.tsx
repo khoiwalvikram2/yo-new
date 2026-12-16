@@ -38,6 +38,8 @@ interface PaymentMethodCardProps {
   prominentAccountLimits?: boolean
   /** Deposit amount entered so far; a crypto wallet shows the USDT it costs */
   amount?: number
+  /** A small card in the "Choose a payment method" row: icon, name and limits; the details show below the row */
+  compact?: boolean
 }
 
 /**
@@ -45,7 +47,7 @@ interface PaymentMethodCardProps {
  * its unit). `wrap` shows a long value in full instead of cutting it off: a wallet address must be
  * readable to the last character.
  */
-export function CopyableField({ label, value, copyValue, wrap = false }: { label: string; value: string; copyValue?: string; wrap?: boolean }) {
+export function CopyableField({ label, value, copyValue, wrap = false, row = false }: { label: string; value: string; copyValue?: string; wrap?: boolean; row?: boolean }) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = (e: React.MouseEvent) => {
@@ -57,7 +59,7 @@ export function CopyableField({ label, value, copyValue, wrap = false }: { label
   }
 
   return (
-    <div className="dep-copy">
+    <div className={`dep-copy${row ? ' is-row' : ''}`}>
       <div className="dep-copy-text">
         <span className="dep-copy-label">{label}</span>
         <span className={`dep-copy-value${wrap ? ' is-wrap' : ''}`}>{value}</span>
@@ -67,6 +69,7 @@ export function CopyableField({ label, value, copyValue, wrap = false }: { label
         onClick={handleCopy}
         className={`dep-copy-btn${copied ? ' is-copied' : ''}`}
         title={`Copy ${label}`}
+        aria-label={`Copy ${label}`}
       >
         {copied ? <Check /> : <Copy />}
       </button>
@@ -128,6 +131,7 @@ export function PaymentMethodCard({
   showDetails = false,
   prominentAccountLimits = false,
   amount,
+  compact = false,
 }: PaymentMethodCardProps) {
   const isAvailable = method.isActive !== false
   const usdtToSend = method.type === 'crypto' && amount != null ? usdtFor(amount, method.cryptoRate) : null
@@ -137,6 +141,28 @@ export function PaymentMethodCard({
     bank: <Building />,
     gateway: <CreditCard />,
     crypto: <Coins />,
+  }
+
+  if (compact) {
+    const limits = [method.minAmount != null ? `Min ${formatAmount(method.minAmount)}` : null, method.maxAmount != null ? `Max ${formatAmount(method.maxAmount)}` : null].filter(Boolean)
+    return (
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        onClick={onClick}
+        disabled={disabled || !isAvailable}
+        className={`dep-method is-card${disabled || !isAvailable ? ' is-disabled' : ''}${isSelected ? ' is-selected' : ''}`}
+      >
+        <h4 className="dep-method-name">{method.displayName || method.name}</h4>
+        <span className={`dep-method-icon is-${method.type}`} aria-hidden="true">
+          {method.iconUrl ? <img src={method.iconUrl} alt="" /> : methodIconsSmall[method.type]}
+        </span>
+        {method.type === 'crypto' && method.network && <span className="dep-method-sub">{CRYPTO_COIN} · {method.network}</span>}
+        {limits.length > 0 && (
+          <span className={`dep-method-limits${prominentAccountLimits ? ' is-prominent' : ''}`}>{limits.join(' · ')}</span>
+        )}
+      </button>
+    )
   }
 
   const handleSelect = (e: React.MouseEvent) => {
