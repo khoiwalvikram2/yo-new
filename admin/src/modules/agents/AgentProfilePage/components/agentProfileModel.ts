@@ -74,3 +74,9 @@ export function agentRestrictionNotice(restriction: AgentRestriction, parentAgen
     text: `${where === 'parent' ? ', its parent,' : ', higher in its upline,'} is ${status.toLowerCase()}. Until it is active again this agent ${blocks ? 'cannot sign in' : 'can only view'} and its players cannot place new bets, whatever its own status shows.`,
   }
 }
+
+/** A status as people read it ("ACTIVE" -> "Active"); display only, what the page sends stays the server's value. */
+export function sentenceCase(value: string | null | undefined): string {
+  const words = (value ?? '').replace(/[_-]+/g, ' ').trim().toLowerCase()
+  return words ? words[0].toUpperCase() + words.slice(1) : ''
+}

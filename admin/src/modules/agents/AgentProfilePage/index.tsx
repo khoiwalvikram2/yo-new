@@ -209,9 +209,9 @@ function AgentProfileContent() {
     ...(scheme === 'SHARING' ? [{ value: 'settlement', label: 'Settlement' }] : []),
     ...(scheme === 'CREDIT' ? [{ value: 'chips', label: 'Chips' }] : scheme === 'SHARING' ? [{ value: 'sharing', label: 'Sharing' }] : []),
     { value: 'players', label: 'Players', count: typeof agentStats?.totalPlayers === 'number' ? agentStats.totalPlayers : undefined },
-    ...(listsSubAgents(scheme) && subAgentsCount > 0 ? [{ value: 'sub-agents', label: 'Sub-Agents', count: subAgentsCount }] : []),
-    ...(scheme === 'COMMISSION' ? [{ value: 'referral-link', label: 'Referral Link' }] : []),
-    { value: 'activity-log', label: 'Activity Log' },
+    ...(listsSubAgents(scheme) && subAgentsCount > 0 ? [{ value: 'sub-agents', label: 'Sub-agents', count: subAgentsCount }] : []),
+    ...(scheme === 'COMMISSION' ? [{ value: 'referral-link', label: 'Referral link' }] : []),
+    { value: 'activity-log', label: 'Activity log' },
   ]
   // Hairlines between the mockup's groups: the overview, the money and network tabs, then the records.
   const firstRecord = tabs.findIndex(tab => tab.value === 'referral-link' || tab.value === 'activity-log')

@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import clsx from 'clsx'
-import { IconUsers, IconCurrencyRupee, IconTrendingUp, IconArrowsExchange, IconClockHour4, IconBolt, IconGift } from '@tabler/icons-react'
+import { IconUsers, IconGift } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
-import { AccountListMetric } from '@/modules/account-lists/AccountList'
-import type { StatHue } from '@/ui/components/Stat'
+import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { DateRangeField } from '@/ui/components/DateRangeField'
 import type { DateRangeApply } from '@/ui/components/DateRangePanel'
@@ -51,7 +51,7 @@ interface AgentKpiGridProps extends PeriodProps {
   loading?: boolean
 }
 type WalletTab = 'cash' | 'bonus' | 'referralBonus'
-interface KpiItem { title: string; value: string; note?: string; icon: ReactNode; tone?: 'positive' | 'negative' }
+interface KpiItem { title: string; value: string; note?: string; tone?: 'positive' | 'negative' }
 
 /** The Overview's head: which wallet and period, then four headline figures for that wallet. */
 export function AgentKpiGrid({ stats, loading = false, ...period }: AgentKpiGridProps) {
@@ -74,42 +74,41 @@ export function AgentKpiGrid({ stats, loading = false, ...period }: AgentKpiGrid
   const ggrBonus = money(stats?.ggrByWalletType?.bonus)
   const ggrReferral = money(stats?.ggrByWalletType?.referralBonus)
   const pending = Number(stats?.pendingDeposits ?? 0) + Number(stats?.pendingWithdrawals ?? 0)
-  const players: KpiItem = { title: 'Total Players', value: count(stats?.totalPlayers), note: `${count(stats?.directPlayerCount)} direct · ${count(stats?.subAgentPlayerCount)} under sub-agents`, icon: <IconUsers size={18} /> }
-  const active: KpiItem = { title: 'Active Players', value: count(stats?.activePlayers24h), note: `Last 24 hours · ${count(stats?.newPlayersToday)} new today`, icon: <IconBolt size={18} /> }
+  const players: KpiItem = { title: 'Total players', value: count(stats?.totalPlayers), note: `${count(stats?.directPlayerCount)} direct · ${count(stats?.subAgentPlayerCount)} under sub-agents` }
+  const active: KpiItem = { title: 'Active players', value: count(stats?.activePlayers24h), note: `Last 24 hours · ${count(stats?.newPlayersToday)} new today` }
 
   const items: Record<WalletTab, KpiItem[]> = {
     cash: [
-      { title: 'Cash P/L', value: fmtPl(plCash), tone: toneOf(plCash), note: `GGR ${fmtGgr(ggrCash)}`, icon: <IconCurrencyRupee size={18} /> },
-      { title: 'Net Deposits', value: fmtGgr(totalDeposits - totalWithdrawals), note: `${formatAmount(totalDeposits)} in · ${formatAmount(totalWithdrawals)} out`, icon: <IconArrowsExchange size={18} /> },
+      { title: 'Cash P/L', value: fmtPl(plCash), tone: toneOf(plCash), note: `GGR ${fmtGgr(ggrCash)}` },
+      { title: 'Net deposits', value: fmtGgr(totalDeposits - totalWithdrawals), note: `${formatAmount(totalDeposits)} in · ${formatAmount(totalWithdrawals)} out` },
       active,
-      { title: 'Pending Requests', value: count(pending), note: `${formatAmount(money(stats?.pendingDepositsAmount))} deposits · ${formatAmount(money(stats?.pendingWithdrawalsAmount))} withdrawals`, icon: <IconClockHour4 size={18} /> },
+      { title: 'Pending requests', value: count(pending), note: `${formatAmount(money(stats?.pendingDepositsAmount))} deposits · ${formatAmount(money(stats?.pendingWithdrawalsAmount))} withdrawals` },
     ],
     bonus: [
-      { title: 'Bonus P/L', value: fmtPl(plBonus), tone: toneOf(plBonus), note: 'Bonus (period)', icon: <IconCurrencyRupee size={18} /> },
-      { title: 'Bonus GGR', value: fmtGgr(ggrBonus), note: 'Bonus (period)', icon: <IconTrendingUp size={18} /> },
+      { title: 'Bonus P/L', value: fmtPl(plBonus), tone: toneOf(plBonus), note: 'Bonus (period)' },
+      { title: 'Bonus GGR', value: fmtGgr(ggrBonus), note: 'Bonus (period)' },
       players,
       active,
     ],
     referralBonus: [
-      { title: 'Referral P/L', value: fmtPl(plReferral), tone: toneOf(plReferral), note: 'Referral (period)', icon: <IconCurrencyRupee size={18} /> },
-      { title: 'Referral GGR', value: fmtGgr(ggrReferral), note: 'Referral (period)', icon: <IconTrendingUp size={18} /> },
+      { title: 'Referral P/L', value: fmtPl(plReferral), tone: toneOf(plReferral), note: 'Referral (period)' },
+      { title: 'Referral GGR', value: fmtGgr(ggrReferral), note: 'Referral (period)' },
       players,
       active,
     ],
   }
-  const hues: StatHue[] = ['ind', 'blu', 'vio', 'grn']
   return <div className={styles.stack}>
     <div className={styles.controls}>
       <SegmentedControl label="Wallet type" value={walletTab} onChange={(next) => setWalletTab(next as WalletTab)} options={[
         { value: 'cash', label: 'Cash' },
         { value: 'bonus', label: 'Bonus', icon: <IconGift size={16} /> },
-        { value: 'referralBonus', label: 'Referral Bonus', icon: <IconUsers size={16} /> },
+        { value: 'referralBonus', label: 'Referral bonus', icon: <IconUsers size={16} /> },
       ]} />
       <AgentStatsPeriod {...period} />
     </div>
-    {/* The same stats cards as every list page (AccountListMetric), four across. */}
-    <div className={styles.overviewKpis} role="group" aria-label="Agent figures" aria-busy={loading || undefined}>
-      {items[walletTab].map((item, index) => <AccountListMetric key={item.title} label={item.title} value={<span className={clsx(item.tone && styles[item.tone])}>{item.value}</span>} note={item.note} icon={item.icon} hue={hues[index % hues.length]} loading={loading} />)}
-    </div>
+    {/* One strip of four (the page grammar), the same figures the cards showed. */}
+    <StatStrip label="Agent figures">
+      {items[walletTab].map((item) => <Stat key={item.title} variant="bare" label={item.title} value={<span className={clsx(item.tone && styles[item.tone])}>{item.value}</span>} note={item.note} loading={loading} />)}
+    </StatStrip>
   </div>
 }

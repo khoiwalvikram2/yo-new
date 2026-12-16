@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useQuery, useMutation } from '@apollo/client'
-import { IconClick, IconLink, IconPercentage, IconUserPlus } from '@tabler/icons-react'
+import { IconLink } from '@tabler/icons-react'
 import { AGENT_REFERRAL_LINK_QUERY, GENERATE_AGENT_REFERRAL_LINK_MUTATION } from '@/lib/graphql/agents'
 import { environmentConfig } from '@/shared/config/environment'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -116,21 +116,21 @@ export function ReferralLinkTab({ agentId, agentUsername }: ReferralLinkTabProps
   if (!agentId) return <Notice>Agent ID is required</Notice>
   if (loading) return <LoadingState label="Loading referral link" />
   if (error && !error.message?.includes('not found')) return <Notice tone="error" title="Error Loading Referral Link">{error.message || 'Failed to load referral link.'}<Button size="sm" onClick={() => void refetch()}>Retry</Button></Notice>
-  if (!referralLink) return <Card title="Referral Link" sub="Players who sign up through it join this agent">
+  if (!referralLink) return <Card title="Referral link" sub="Players who sign up through it join this agent">
     <EmptyState title="No referral link yet" icon={<IconLink size={20} />} description={agentUsername ? `Generate a referral link for agent "${agentUsername}" so they can share it with players.` : 'Generate a referral link for this commission agent.'} action={<Button variant="primary" onClick={handleGenerate} loading={generating}>Generate Referral Link</Button>} />
   </Card>
   // One card: the link and its code to share, then how the link is doing.
   const clicks = referralLink.totalClicks, signups = referralLink.totalSignups
   const conversion = referralLink.conversionRate != null && clicks > 0 ? `${Number(referralLink.conversionRate).toFixed(1)}%` : '—'
   return <div className={clsx(styles.stack, styles.tabPanel)}>
-    <Card title="Referral Link" sub={referralLink.createdAt ? `Created ${formatDate(referralLink.createdAt, 'dd MMM yyyy')} · players who sign up through it join this agent` : 'Players who sign up through it join this agent'} tools={<div className={styles.actions}><StatusPill tone={referralLink.isActive ? 'ok' : 'muted'}>{referralLink.isActive ? 'Active' : 'Inactive'}</StatusPill><Button size="sm" onClick={() => void refetch()}>Refresh</Button></div>}>
+    <Card title="Referral link" sub={referralLink.createdAt ? `Created ${formatDate(referralLink.createdAt, 'dd MMM yyyy')} · players who sign up through it join this agent` : 'Players who sign up through it join this agent'} tools={<div className={styles.actions}><StatusPill tone={referralLink.isActive ? 'ok' : 'muted'}>{referralLink.isActive ? 'Active' : 'Inactive'}</StatusPill><Button size="sm" onClick={() => void refetch()}>Refresh</Button></div>}>
       <div className={styles.stack}>
         <div className={styles.url}><TextField label="Full URL" className={styles.urlField} value={fullUrl} onChange={() => {}} readOnly /><Button variant="primary" onClick={handleCopyUrl}>Copy URL</Button></div>
         <div className={styles.actions}><span className={styles.muted}>Referral code</span><strong className={styles.mono}>{referralLink.code}</strong><Button size="sm" onClick={handleCopyCode}>Copy code</Button></div>
         <div className={clsx(styles.tabKpis, styles.tabKpis3)} role="group" aria-label="Referral figures">
-          <AccountListMetric label="Clicks" value={clicks ?? '—'} note="Visits through the link" icon={<IconClick size={18} />} hue="blu" />
-          <AccountListMetric label="Signups" value={signups ?? '—'} note="Players who joined" icon={<IconUserPlus size={18} />} hue="grn" />
-          <AccountListMetric label="Conversion Rate" value={conversion} note="Signups per click" icon={<IconPercentage size={18} />} hue="vio" />
+          <AccountListMetric label="Clicks" value={clicks ?? '—'} note="Visits through the link" />
+          <AccountListMetric label="Signups" value={signups ?? '—'} note="Players who joined" />
+          <AccountListMetric label="Conversion rate" value={conversion} note="Signups per click" />
         </div>
       </div>
     </Card>

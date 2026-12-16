@@ -97,14 +97,14 @@ export function AgentSummaryHeader({ agent, stats, chipAccount = null, chipLoadi
   const refTone = chipAccount ? chipTone(chipAccount.refPnl) : undefined
   const strip: Array<{ label: string; value: string; note: string; tone?: 'warn' | 'gain' | 'loss' }> = isCredit ? [
     { label: 'Balance', value: chip(chipAccount?.balance), note: chipNote(`Downline holds ${chip(chipAccount?.downlineBalance)}`) },
-    { label: 'Credit Reference', value: chip(chipAccount?.creditReference), note: chipNote('Reference only') },
+    { label: 'Credit reference', value: chip(chipAccount?.creditReference), note: chipNote('Reference only') },
     { label: 'Ref P/L', value: chipAccount ? signedChips(chipAccount.refPnl, formatChips) : '—', note: chipNote(chipAccount ? refPnlNote(chipAccount.refPnl) : ''), tone: refTone },
     players,
   ] : [
     players,
     { label: 'Sub-agents', value: count(stats?.totalSubAgents), note: 'Directly under this agent' },
-    { label: 'Downline Balance', value: stat(stats?.totalDownlineBalance), note: "In players' wallets" },
-    { label: 'Downline Exposure', value: stat(stats?.totalDownlineExposure), note: 'In open bets' },
+    { label: 'Downline balance', value: stat(stats?.totalDownlineBalance), note: "In players' wallets" },
+    { label: 'Downline exposure', value: stat(stats?.totalDownlineExposure), note: 'In open bets' },
   ]
   const meta = (label: string, value: ReactNode) => <span className={styles.metaItem}><span className={styles.metaLabel}>{label}</span>{value}</span>
   const restrictionNotice = restriction ? agentRestrictionNotice(restriction, agent.parentAgentId) : null
