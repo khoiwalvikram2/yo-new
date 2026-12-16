@@ -18,21 +18,21 @@ describe('Matka live RTP requires final settled returns', () => {
   test('zero bets is an empty state without an RTP error notification', () => {
     render(<AlertsAndAnomaliesDashboard kpis={empty} breakdown={{ byMatka: [] }} />)
     screen.getByText('No open Matka bets'); screen.getByText('RTP unavailable for open bets')
-    assert.equal(screen.queryByText('Overall RTP Below Threshold'), null)
+    assert.equal(screen.queryByText('Overall RTP below threshold'), null)
     assert.equal(notifyError.mock.calls.length, 0)
   })
 
   test('pending stakes with no final payout do not create low-RTP alerts, while concentration still works', () => {
     render(<AlertsAndAnomaliesDashboard kpis={{ ...empty, wagered: 1000, activePlayers: 2 }} breakdown={{ byMatka: [openMarket] }} />)
-    screen.getByText('High Matka Concentration')
-    assert.equal(screen.queryByText('Overall RTP Below Threshold'), null)
+    screen.getByText('High Matka concentration')
+    assert.equal(screen.queryByText('Overall RTP below threshold'), null)
     assert.equal(screen.queryByText(/Matka RTP Alert:/), null)
     assert.equal(notifyError.mock.calls.length, 0)
   })
 
   test('open-bet performance and risk do not label missing RTP as zero or use it for volatility risk', () => {
     render(<><MatkaPerformance breakdown={{ byMatka: [openMarket] }} /><RiskAnalyticsDashboard kpis={{ ...empty, wagered: 1000, activePlayers: 2 }} breakdown={{ byMatka: [openMarket] }} /></>)
-    screen.getByText('RTP pending'); screen.getByText('RTP / Volatility')
+    screen.getByText('RTP pending'); screen.getByText('RTP / volatility')
     assert.equal(screen.queryByText('RTP deviation'), null)
     assert.equal(screen.queryByText('Volatility risk is HIGH'), null)
   })

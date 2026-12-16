@@ -25,7 +25,7 @@ export function PriceAlertModal({ visible, onClose, marketId, marketName }: Pric
     if (!marketId || !marketName) return
     if (targetPrice === null || targetPrice < 1.01 || targetPrice > 1000) { setError('Enter a target price from 1.01 to 1,000.'); return }
     addPriceAlert({ marketId, marketName, targetPrice, condition })
-    toast({ tone: 'ok', title: 'Price Alert Created', message: `Alert saved for ${marketName} at ${targetPrice}.` })
+    toast({ tone: 'ok', title: 'Price alert created', message: `Alert saved for ${marketName} at ${targetPrice}.` })
     setTargetPrice(null); setCondition('above'); setError('')
   }
   return <Dialog open={visible} onOpenChange={next => { if (!next) onClose() }} title="Price alerts" size="md">

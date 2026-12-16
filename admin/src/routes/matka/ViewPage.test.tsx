@@ -313,7 +313,7 @@ describe('MatkaViewPage', () => {
       request: { query: MATKA_QUERY, variables: { id: '7' } },
       result: { data: { matka: null } },
     }])
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Matka Details' })
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Matka details' })
     assert.ok(heading)
     assert.ok(screen.getByText('Not found'))
     assertAbsent(screen.queryByRole('button', { name: 'More actions' }), 'the Edit and Clone menu')
@@ -329,7 +329,7 @@ describe('MatkaViewPage', () => {
       listMock,
     ])
     await screen.findByText('Failed to load matka: Response not successful: Received status code 502')
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka Details' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka details' }))
     assertAbsent(screen.queryByText('Not found'), 'Not found')
 
     await act(async () => {
@@ -346,7 +346,7 @@ describe('MatkaViewPage', () => {
     try {
       const core = renderPage([matkaMock(), listMock])
       assert.ok(await screen.findByText('Select a whitelabel'))
-      assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka Details' }))
+      assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka details' }))
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
       assert.equal(server.lookups, 0, 'no Matka lookup')
       assert.equal(apollo.queries.length, 0)

@@ -57,10 +57,10 @@ export const PlayerSegments: React.FC = () => {
     const activePlayerIds = new Set(bets.map((b: MatkaBet) => String(b.userId)))
     const activePlayers = users.filter((u: MatkaUser) => activePlayerIds.has(String(u.id)))
 
-    // VIP Tier Distribution
+    // VIP tier distribution
     const vipTiers = new Map<string, number>()
     activePlayers.forEach((u: MatkaUser) => {
-      const tier = u.vipTierName || 'No Tier'
+      const tier = u.vipTierName || 'No tier'
       vipTiers.set(tier, (vipTiers.get(tier) || 0) + 1)
     })
 
@@ -134,10 +134,10 @@ export const PlayerSegments: React.FC = () => {
   }, [betsData, usersData])
 
   return <div className={styles.stack}>
-    <Card title="VIP Tier Distribution" sub="Active players by tier">{!segments.vipTiers.length ? <EmptyState title="No VIP tier data" /> : <ul className={styles.list}>{segments.vipTiers.map(({ tier, count, percentage }) => <li key={tier} className={styles.item}><div className={styles.row}><strong>{tier}</strong><span>{count} players ({percentage.toFixed(1)}%)</span></div><Meter value={percentage} label={`Active players in ${tier}`} /></li>)}</ul>}</Card>
+    <Card title="VIP tier distribution" sub="Active players by tier">{!segments.vipTiers.length ? <EmptyState title="No VIP tier data" /> : <ul className={styles.list}>{segments.vipTiers.map(({ tier, count, percentage }) => <li key={tier} className={styles.item}><div className={styles.row}><strong>{tier}</strong><span>{count} players ({percentage.toFixed(1)}%)</span></div><Meter value={percentage} label={`Active players in ${tier}`} /></li>)}</ul>}</Card>
     <div className={styles.grid2}>
-      <Card title="New vs Returning" sub="Player acquisition"><div className={styles.stack}>{[{ label: 'New Players (Last 7 days)', count: segments.newVsReturning.new, share: segments.newVsReturning.newPercentage }, { label: 'Returning Players', count: segments.newVsReturning.returning, share: 100 - segments.newVsReturning.newPercentage }].map(item => <div key={item.label} className={styles.stack}><div className={styles.row}><span>{item.label}</span><strong>{item.count}</strong></div><Meter value={item.share} label={item.label} /></div>)}</div></Card>
-      <Card title="Player Types" sub="High rollers vs regular"><div className={styles.stack}>{[{ label: 'High Rollers', count: segments.playerTypes.highRollers, share: segments.playerTypes.highRollerPercentage }, { label: 'Regular Players', count: segments.playerTypes.regular, share: 100 - segments.playerTypes.highRollerPercentage }].map(item => <div key={item.label} className={styles.stack}><div className={styles.row}><span>{item.label}</span><strong>{item.count}</strong></div><Meter value={item.share} tone={item.label === 'High Rollers' ? 'warn' : 'acc'} label={item.label} /></div>)}</div></Card>
+      <Card title="New vs returning" sub="Player acquisition"><div className={styles.stack}>{[{ label: 'New players (last 7 days)', count: segments.newVsReturning.new, share: segments.newVsReturning.newPercentage }, { label: 'Returning players', count: segments.newVsReturning.returning, share: 100 - segments.newVsReturning.newPercentage }].map(item => <div key={item.label} className={styles.stack}><div className={styles.row}><span>{item.label}</span><strong>{item.count}</strong></div><Meter value={item.share} label={item.label} /></div>)}</div></Card>
+      <Card title="Player types" sub="High rollers vs regular"><div className={styles.stack}>{[{ label: 'High rollers', count: segments.playerTypes.highRollers, share: segments.playerTypes.highRollerPercentage }, { label: 'Regular players', count: segments.playerTypes.regular, share: 100 - segments.playerTypes.highRollerPercentage }].map(item => <div key={item.label} className={styles.stack}><div className={styles.row}><span>{item.label}</span><strong>{item.count}</strong></div><Meter value={item.share} tone={item.label === 'High rollers' ? 'warn' : 'acc'} label={item.label} /></div>)}</div></Card>
     </div>
   </div>
 }

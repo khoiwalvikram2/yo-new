@@ -959,7 +959,7 @@ export function EventBetsSidebar({
     </Dialog>
     <Dialog open={connectionBet !== null} onOpenChange={open => { if (!open) setConnectionBet(null); }} size="sm" restoreFocusTo={dialogOpenerRef} themeFrom={dialogOpenerRef} title="Connection details" description="IP & device info">
       {connectionBet && <div className={styles.stack}>
-        <DescriptionList items={[{ term: 'IP Address', value: connectionBet.ipAddress || connectionBet.ip || 'Not captured' }, { term: 'User agent', value: connectionBet.userAgent || connectionBet.user_agent || 'Not captured' }, { term: 'Device', value: connectionBet.deviceInfo || connectionBet.device_info || 'N/A' }, { term: 'Location', value: connectionBet.location || connectionBet.country || 'N/A' }]} />
+        <DescriptionList items={[{ term: 'IP address', value: connectionBet.ipAddress || connectionBet.ip || 'Not captured' }, { term: 'User agent', value: connectionBet.userAgent || connectionBet.user_agent || 'Not captured' }, { term: 'Device', value: connectionBet.deviceInfo || connectionBet.device_info || 'N/A' }, { term: 'Location', value: connectionBet.location || connectionBet.country || 'N/A' }]} />
         {!connectionBet.ipAddress && !connectionBet.ip && !connectionBet.userAgent && !connectionBet.user_agent && <span className={styles.muted}>IP tracking not enabled</span>}
       </div>}
     </Dialog>

@@ -344,7 +344,7 @@ export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFoc
               loading={saving}
               onClick={() => void save()}
             >
-              Save Settings
+              Save settings
             </Button>
           </div>
         </div>
@@ -368,7 +368,7 @@ export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFoc
             className={styles.tabPanel}
           >
             <Notice tone="info" title="Configure automatic result declaration for sports markets">
-              Select a scope (Sport, League, or Event) and enable market types. At least one market type must be enabled.
+              Select a scope (sport, league, or event) and enable market types. At least one market type must be enabled.
             </Notice>
             <div className={styles.settingsPanel}>
               <Combobox

@@ -563,7 +563,7 @@ function SportsBuilderPageContent() {
   }
   const selectedEvents = events.filter(event => event.selected && selectedSports.some(sport => sport.key === event.sportKey) && leagues.some(league => league.key === event.leagueKey && league.selected))
   const selectedLeagueCount = leagues.filter(league => league.selected && selectedSports.some(sport => sport.key === league.sportKey) && selectedEvents.some(event => event.leagueKey === league.key)).length
-  return <Page><PageHeader title="Sports Builder" eyebrow={eyebrow} sub={mode === 'Manual' ? 'Add sports events to your platform' : mode === 'Auto' ? 'Configure automated sports ingestion' : 'Recent changes & audit trails'}
+  return <Page><PageHeader title="Sports builder" eyebrow={eyebrow} sub={mode === 'Manual' ? 'Add sports events to your platform' : mode === 'Auto' ? 'Configure automated sports ingestion' : 'Recent changes & audit trails'}
     actions={<Tabs variant="segmented" size="sm" label="Builder mode" idPrefix="sports-builder" value={mode} onChange={setMode} items={[{ value: 'Manual', label: 'Manual' }, { value: 'Auto', label: 'Auto' }, { value: 'Audits', label: 'Audits' }]} />} />
     <div className={styles.stack}>
       {sportsError && <Notice tone="error" title="Unable to load sports" action={<Button size="sm" onClick={() => { void refetchSports().catch(() => undefined) }}>Retry</Button>}>{sportsError.message}</Notice>}

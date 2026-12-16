@@ -77,7 +77,7 @@ export function RollbackModal({ open, onClose, onConfirm, result, busy = false, 
             aria-describedby={confirmable ? undefined : confirmHintId}
             onClick={handleSubmit}
           >
-            Confirm Rollback
+            Confirm rollback
           </Button>
           <span id={confirmHintId} className={styles.srOnly}>
             Type &apos;{ROLLBACK_CONFIRM_WORD}&apos; to confirm

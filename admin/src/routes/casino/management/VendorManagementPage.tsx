@@ -164,7 +164,7 @@ function VendorRowToggle({
     <IconCheck size={15} stroke={strokeFor(15)} />
   )
   return (
-    <Tooltip content="Toggle Status">
+    <Tooltip content="Toggle status">
       <IconButton
         size="sm"
         label={rowToggleLabel(vendor.name, vendor.enabled)}

@@ -32,7 +32,7 @@ export function DeclareResultDrawer({ open, onClose, onSuccess, restoreFocusTo, 
   // The kit Drawer renders nothing while closed, so the form starts afresh on every open (antd destroyOnClose).
   return (
     <Drawer
-      title="Declare Matka Result"
+      title="Declare Matka result"
       size="md"
       open={open}
       onOpenChange={(next) => {
@@ -69,7 +69,7 @@ export function DeclareResultDrawer({ open, onClose, onSuccess, restoreFocusTo, 
               onClick={handleSubmit}
               icon={<IconCheck size={15} stroke={strokeFor(15)} />}
             >
-              Declare Result
+              Declare result
             </Button>
           </div>
         </div>

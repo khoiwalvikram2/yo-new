@@ -74,7 +74,7 @@ export function FiltersBar({ filters, onChangeFilters, onClearAll }: FiltersBarP
           hideLabel
           size="sm"
           className={styles.marketField}
-          placeholder="All Markets"
+          placeholder="All markets"
           clearable
           options={marketOptions}
           value={filters.matkaId ?? null}

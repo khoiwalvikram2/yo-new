@@ -463,5 +463,5 @@ export function vipTierDiff(original: ReadonlySet<string>, next: ReadonlySet<str
 
 export function categoryLabel(category: CasinoMainCategory | null): string | null {
   if (!category) return null
-  return category === 'ALL' ? 'All Categories' : category.replace('_', ' ')
+  return category === 'ALL' ? 'All categories' : category.replace('_', ' ')
 }

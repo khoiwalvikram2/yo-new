@@ -104,11 +104,11 @@ interface SettingsDrawerProps {
 interface BetSettingsData { casinoGameBetSettings: BetSetting[] }
 
 const DRAWER_TABS: TabItem<DrawerTab>[] = [
-  { value: 'main', label: 'Access Settings' },
-  { value: 'betSettings', label: 'Bet Settings' },
+  { value: 'main', label: 'Access settings' },
+  { value: 'betSettings', label: 'Bet settings' },
 ]
 const TARGET_TABS: TabItem<BetTargetTab>[] = [
-  { value: 'all', label: 'All Players' },
+  { value: 'all', label: 'All players' },
   { value: 'specific', label: 'Specific players' },
 ]
 
@@ -228,7 +228,7 @@ export function SettingsDrawer({
   )
   const drawerTitle = drawerMode === 'single'
     ? `Edit Game Settings${drawerGame?.name ? ` - ${drawerGame.name}` : ''}`
-    : 'Bulk Update Settings'
+    : 'Bulk update settings'
 
   const resetAccess = () => {
     if (drawerMode === 'single' && drawerGame) {
@@ -301,7 +301,7 @@ export function SettingsDrawer({
 
   const saveBetSetting = async () => {
     if (targetPlayerTab === 'specific' && targetPlayers.length === 0) {
-      notify.warning('Add at least one player in the Specific players tab before saving.')
+      notify.warning('Add at least one player in the specific players tab before saving.')
       return
     }
     // A minimum above the maximum would refuse every stake on this game; the server refuses it too.
@@ -364,7 +364,7 @@ export function SettingsDrawer({
           icon={<IconCheck size={14} stroke={strokeFor(14)} />}
           onClick={() => void saveAccess()}
         >
-          {drawerMode === 'bulk' ? 'Update Settings' : 'Apply Changes'}
+          {drawerMode === 'bulk' ? 'Update settings' : 'Apply changes'}
         </Button>
       </div>
     </div>
@@ -429,14 +429,14 @@ export function SettingsDrawer({
                         {editingSettingId ? <IconEdit size={16} stroke={strokeFor(16)} /> : <IconPlus size={16} stroke={strokeFor(16)} />}
                       </span>
                       <div>
-                        <h3 id="bet-form-title">{editingSettingId ? 'Edit Bet Setting' : 'New Bet Setting'}</h3>
+                        <h3 id="bet-form-title">{editingSettingId ? 'Edit bet setting' : 'New bet setting'}</h3>
                         <p>{editingSettingId ? 'Update existing configuration' : 'Configure betting limits and rules'}</p>
                       </div>
                     </div>
                     <div className={styles.sectionActions}>
                       {editingSettingId ? (
                         <Button size="xs" variant="ghost" icon={<IconX size={13} stroke={strokeFor(13)} />} onClick={() => resetBetForm(true)}>
-                          Cancel Edit
+                          Cancel edit
                         </Button>
                       ) : null}
                       <Button
@@ -529,7 +529,7 @@ export function SettingsDrawer({
                           error={betFieldError?.field === 'maxStake' ? betFieldError.message : undefined}
                         />
                         <NumberField
-                          label="Max Win (daily)"
+                          label="Max win (daily)"
                           value={betValues.maxWin}
                           onChange={(value) => updateBetValue('maxWin', value)}
                           min={0}
@@ -560,7 +560,7 @@ export function SettingsDrawer({
                               : <IconPlus size={14} stroke={strokeFor(14)} />}
                             onClick={() => void saveBetSetting()}
                           >
-                            {editingSettingId ? 'Update' : 'Add Setting'}
+                            {editingSettingId ? 'Update' : 'Add setting'}
                           </Button>
                         </div>
                       </div>
@@ -568,7 +568,7 @@ export function SettingsDrawer({
                   ) : null}
                 </section>
 
-                <div className={styles.settingsDivider}><span>Configured Settings</span></div>
+                <div className={styles.settingsDivider}><span>Configured settings</span></div>
                 {drawerMode === 'single' && drawerGame?.id ? (
                   betSettingsLoading && !betSettingsData ? (
                     <LoadingState label="Loading bet settings" minHeight={192} />
@@ -622,7 +622,7 @@ export function SettingsDrawer({
                             void confirm({
                               title: group.settings.length > 1
                                 ? `Delete this setting for ${group.settings.length} players?`
-                                : 'Delete Bet Setting?',
+                                : 'Delete bet setting?',
                               description: 'This action cannot be undone. The bet setting will be permanently deleted.',
                               confirmLabel: 'Delete',
                               tone: 'danger',
@@ -654,7 +654,7 @@ export function SettingsDrawer({
                     />
                   )
                 ) : (
-                  <Notice tone="info" icon={<IconStack2 size={17} stroke={strokeFor(17)} />} title="Bulk Configuration Mode">
+                  <Notice tone="info" icon={<IconStack2 size={17} stroke={strokeFor(17)} />} title="Bulk configuration mode">
                     Settings will be applied to all {selectedKeys.size} selected games
                   </Notice>
                 )}
@@ -729,7 +729,7 @@ function AccessSettings({
   return (
     <div className={styles.accessSettings}>
       {isWhitelabelAdmin && drawerMode === 'single' && drawerGame && !drawerGame.isActive ? (
-        <Notice tone="error" icon={<IconAlertTriangle size={17} stroke={strokeFor(17)} />} title="Game Disabled by Platform">
+        <Notice tone="error" icon={<IconAlertTriangle size={17} stroke={strokeFor(17)} />} title="Game disabled by platform">
           This game has been globally disabled by the platform administrator. You cannot enable it until the platform administrator reactivates it.
         </Notice>
       ) : null}
@@ -763,7 +763,7 @@ function AccessSettings({
         <div className={styles.settingIntro}>
           <span className={styles.settingIcon} aria-hidden="true"><IconStar size={18} stroke={strokeFor(18)} /></span>
           <span>
-            <strong>{drawerMode === 'single' ? 'Premium Game' : 'Bulk premium'}</strong>
+            <strong>{drawerMode === 'single' ? 'Premium game' : 'Bulk premium'}</strong>
             <small>{drawerMode === 'single' ? 'Premium games are for active VIP members only' : 'Set premium (VIP members only) for all selected games'}</small>
           </span>
         </div>
@@ -775,8 +775,8 @@ function AccessSettings({
           />
         ) : (
           <div className={styles.choiceActions}>
-            <Button size="sm" variant={drawerPremiumOnly ? 'primary' : 'secondary'} onClick={() => setDrawerPremiumOnly(true)}>Set Premium</Button>
-            <Button size="sm" variant={!drawerPremiumOnly ? 'primary' : 'secondary'} onClick={() => setDrawerPremiumOnly(false)}>Set Standard</Button>
+            <Button size="sm" variant={drawerPremiumOnly ? 'primary' : 'secondary'} onClick={() => setDrawerPremiumOnly(true)}>Set premium</Button>
+            <Button size="sm" variant={!drawerPremiumOnly ? 'primary' : 'secondary'} onClick={() => setDrawerPremiumOnly(false)}>Set standard</Button>
           </div>
         )}
       </section>
@@ -785,7 +785,7 @@ function AccessSettings({
           <div className={styles.settingIntro}>
             <span className={styles.settingIcon} aria-hidden="true"><IconCrown size={18} stroke={strokeFor(18)} /></span>
             <span>
-              <strong>VIP Tier Access</strong>
+              <strong>VIP tier access</strong>
               <small>
                 {drawerMode === 'single'
                   ? chosenTiers.size === 0 ? 'Available to all VIP tiers (default)' : 'Restricted to selected VIP tiers'
@@ -795,7 +795,7 @@ function AccessSettings({
           </div>
           {chosenTiers.size > 0 ? (
             <Button size="xs" icon={<IconLockOpen size={13} stroke={strokeFor(13)} />} onClick={() => setChosenTiers(new Set())}>
-              {drawerMode === 'single' ? 'Set as Available to All' : 'Clear Selection'}
+              {drawerMode === 'single' ? 'Set as available to all' : 'Clear selection'}
             </Button>
           ) : null}
         </div>
@@ -806,7 +806,7 @@ function AccessSettings({
         ) : (
           <>
             {chosenTiers.size === 0 ? (
-              <Notice tone={drawerMode === 'single' ? 'ok' : 'info'} title={drawerMode === 'single' ? 'Available to All VIP Tiers' : 'No VIP Tiers Selected'}>
+              <Notice tone={drawerMode === 'single' ? 'ok' : 'info'} title={drawerMode === 'single' ? 'Available to all VIP tiers' : 'No VIP tiers selected'}>
                 {drawerMode === 'single'
                   ? 'This game is accessible to all VIP members and non-VIP users by default'
                   : 'Selected games will remain available to all VIP tiers by default'}
@@ -892,9 +892,9 @@ function BetSettingCard({
       {!collapsed ? (
         <div className={styles.settingGroupBody}>
           <dl className={styles.limitList}>
-            <div><dt>Min Stake</dt><dd>{formatMoney(setting.minStake)}</dd></div>
-            <div><dt>Max Stake</dt><dd>{formatMoney(setting.maxStake)}</dd></div>
-            <div><dt>Max Win <small>(per day)</small></dt><dd>{formatMoney(setting.maxWin)}</dd></div>
+            <div><dt>Min stake</dt><dd>{formatMoney(setting.minStake)}</dd></div>
+            <div><dt>Max stake</dt><dd>{formatMoney(setting.maxStake)}</dd></div>
+            <div><dt>Max win <small>(per day)</small></dt><dd>{formatMoney(setting.maxWin)}</dd></div>
           </dl>
           {setting.minStake == null && setting.maxStake == null && setting.maxWin == null ? (
             <p className={styles.noLimits}>No limits configured</p>

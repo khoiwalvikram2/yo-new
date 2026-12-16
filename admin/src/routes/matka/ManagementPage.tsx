@@ -82,7 +82,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="Rates Defaults"
+      title="Rates defaults"
       sub="Set default payout multipliers and odds limits"
       size="lg"
       footer={(
@@ -105,7 +105,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
               <IconPercentage size={18} stroke={strokeFor(18)} />
             </span>
             <div className={styles.drawerHeading}>
-              <span className={styles.drawerTitle}>Default Bet Type Rates</span>
+              <span className={styles.drawerTitle}>Default bet type rates</span>
               <span className={styles.drawerSub}>Set default payout multipliers and odds limits</span>
             </div>
           </div>
@@ -126,7 +126,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
                   onChange={(value) => updateRow(index, { payoutMultiplier: value ?? 0 })}
                 />
                 <NumberField
-                  label="Min Odds"
+                  label="Min odds"
                   size="sm"
                   min={0}
                   step={0.1}
@@ -134,7 +134,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
                   onChange={(value) => updateRow(index, { minOdds: value })}
                 />
                 <NumberField
-                  label="Max Odds"
+                  label="Max odds"
                   size="sm"
                   min={0}
                   step={0.1}
@@ -155,7 +155,7 @@ export default function MatkaManagementPage() {
   // platform's own tenant, and no "rates are not configured" warning is shown for it.
   return (
     <RBACGuard required={ACCESS_REQUIREMENT}>
-      <MatkaWhitelabelGate title="Matka Management">
+      <MatkaWhitelabelGate title="Matka management">
         <MatkaManagementPageContent />
       </MatkaWhitelabelGate>
     </RBACGuard>
@@ -238,7 +238,7 @@ function MatkaManagementPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Matka Management"
+        title="Matka management"
         sub={catalogLine(pageEyebrow, allTotalData ? statsTotals.total : undefined)}
         actions={(
           <Link
@@ -251,7 +251,7 @@ function MatkaManagementPageContent() {
         )}
         menu={(
           <MenuItem icon={<IconPercentage size={15} stroke={strokeFor(15)} />} onSelect={() => setRatesDrawerOpen(true)}>
-            Rates Defaults
+            Rates defaults
           </MenuItem>
         )}
       />
@@ -264,7 +264,7 @@ function MatkaManagementPageContent() {
             title="Default payout rates are not configured"
             action={<Button size="sm" onClick={() => setRatesDrawerOpen(true)}>Configure rates</Button>}
           >
-            Markets without their own active rate version cannot accept entries. Configure Rates Defaults, then check each market's session settings before opening betting.
+            Markets without their own active rate version cannot accept entries. Configure Rates defaults, then check each market's session settings before opening betting.
           </Notice>
         )}
         <MatkasTable

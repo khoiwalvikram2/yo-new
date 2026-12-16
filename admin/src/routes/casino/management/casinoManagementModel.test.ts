@@ -168,7 +168,7 @@ describe('casino management model', () => {
     assert.equal(paginationCopy(2, 20, 45), 'Showing 21–40 of 45 games')
     assert.equal(paginationCopy(1, 20, 0), 'Showing 0 of 0 games')
     assert.equal(categoryLabel('LIVE_CASINO'), 'LIVE CASINO')
-    assert.equal(categoryLabel('ALL'), 'All Categories')
+    assert.equal(categoryLabel('ALL'), 'All categories')
   })
 
   test('derives the three visible access states, in sentence case', () => {

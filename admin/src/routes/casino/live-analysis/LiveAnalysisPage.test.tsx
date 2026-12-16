@@ -51,7 +51,7 @@ describe('complete casino live workspace', () => {
   test('uses persisted valid window and exact tenant/whitelabel subscription scope', async () => {
     localStorage.setItem('liveCasinoAnalysis_windowMins', '60')
     mount()
-    await screen.findByRole('heading', { name: 'Live Casino Intelligence' })
+    await screen.findByRole('heading', { name: 'Live Casino intelligence' })
     await waitFor(() => assert.ok(calls.some(call => call.name === 'CasinoLiveDashboard')))
     assert.deepEqual(calls.find(call => call.name === 'CasinoLiveDashboard')?.variables, { scope: { tenant: 'default', whitelabelId: 'default', windowMins: 60 } })
     fireEvent.change(screen.getByRole('combobox', { name: 'Time window' }), { target: { value: '30' } })
@@ -62,8 +62,8 @@ describe('complete casino live workspace', () => {
     // The platform administrator: the only caller the server lets place test bets.
     useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }] })
     mount()
-    await screen.findByRole('region', { name: 'Exposure & Payouts' })
-    for (const [tab, heading] of [['Analytics', 'Player Journey Mapping'], ['Performance', 'Risk Analytics'], ['Heatmap', 'Games Activity Heatmap'], ['Bet list', 'Bet List'], ['Compare', 'Comparison Controls'], ['Players', 'Player Overview'], ['Testing', 'Test Bets Panel']]) {
+    await screen.findByRole('region', { name: 'Exposure & payouts' })
+    for (const [tab, heading] of [['Analytics', 'Player journey mapping'], ['Performance', 'Risk analytics'], ['Heatmap', 'Games activity heatmap'], ['Bet list', 'Bet list'], ['Compare', 'Comparison controls'], ['Players', 'Player overview'], ['Testing', 'Test bets panel']]) {
       fireEvent.click(screen.getByRole('tab', { name: tab }))
       assert.ok(await screen.findByRole('region', { name: heading }))
       assert.equal(screen.getByRole('tab', { name: tab }).getAttribute('aria-selected'), 'true')
@@ -71,7 +71,7 @@ describe('complete casino live workspace', () => {
   })
   test('pauses only the documented subscription streams and Refresh resumes without new APIs', async () => {
     mount()
-    await screen.findByRole('region', { name: 'Exposure & Payouts' })
+    await screen.findByRole('region', { name: 'Exposure & payouts' })
     await waitFor(() => assert.equal(activeSubscriptions.size, 2))
     fireEvent.click(await menuItem('Auto-refresh', 'menuitemcheckbox'))
     await waitFor(() => assert.equal(activeSubscriptions.size, 0))
@@ -87,7 +87,7 @@ describe('complete casino live workspace', () => {
   test('preserves complete server pagination, filters, exact server status and clear/reset', async () => {
     mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet list' }))
     // One card: the filters in its head, the count on its second line, the range in the pager (no "Showing").
-    const region = await screen.findByRole('region', { name: 'Bet List' })
+    const region = await screen.findByRole('region', { name: 'Bet list' })
     await within(region).findByText('1–20 of 24')
     assert.ok(within(region).getByText('24 bets'))
     assert.ok(within(region).getByRole('table', { name: 'Live casino bets' }))
@@ -108,7 +108,7 @@ describe('complete casino live workspace', () => {
     useAuthStore.setState({ roles: ['Super Admin'] }); useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
     try {
       const core = mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet list' }))
-      const region = await screen.findByRole('region', { name: 'Bet List' })
+      const region = await screen.findByRole('region', { name: 'Bet list' })
       assert.ok(within(region).getByText('Select a whitelabel'))
       assert.equal(within(region).queryByRole('searchbox', { name: 'Search casino bets' }), null)
       assert.equal(screen.queryByRole('table', { name: 'Live casino bets' }), null)
@@ -125,7 +125,7 @@ describe('complete casino live workspace', () => {
   })
   test('retains player rankings and original ten table fields after selected sort', async () => {
     mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Players' }))
-    const top = await screen.findByRole('region', { name: 'Top Players' })
+    const top = await screen.findByRole('region', { name: 'Top players' })
     const table = await within(top).findByRole('table', { name: 'Top players' })
     await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 4))
     assert.equal(within(table).getAllByRole('columnheader').length, 10)
@@ -138,16 +138,16 @@ describe('complete casino live workspace', () => {
   test('the Testing tab is offered only to the platform administrator, whom the server lets place test bets', async () => {
     // A Whitelabel Admin or an agent saw the whole form and was refused on every submit.
     mount()
-    await screen.findByRole('region', { name: 'Exposure & Payouts' })
+    await screen.findByRole('region', { name: 'Exposure & payouts' })
     assert.ok(screen.getByRole('tab', { name: 'Players' }))
     assert.equal(screen.queryByRole('tab', { name: 'Testing' }), null)
-    assert.equal(screen.queryByRole('region', { name: 'Test Bets Panel' }), null)
+    assert.equal(screen.queryByRole('region', { name: 'Test bets panel' }), null)
   })
   test('Players, Bet list and Testing open before the dashboard snapshot arrives', async () => {
     useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }] })
     mount({ holdDashboard: true })
     await screen.findByText('Loading live intelligence data...')
-    for (const [tab, heading] of [['Players', 'Player Overview'], ['Bet list', 'Bet List'], ['Testing', 'Test Bets Panel']]) {
+    for (const [tab, heading] of [['Players', 'Player overview'], ['Bet list', 'Bet list'], ['Testing', 'Test bets panel']]) {
       fireEvent.click(screen.getByRole('tab', { name: tab }))
       assert.ok(await screen.findByRole('region', { name: heading }))
       assert.equal(screen.queryByText('Loading live intelligence data...'), null)
@@ -165,7 +165,7 @@ describe('complete casino live workspace', () => {
   })
   test('changing the time window clears old statistics while a delayed new-scope snapshot loads', async () => {
     mount({ holdWindow: 30 })
-    await screen.findByRole('region', { name: 'Exposure & Payouts' })
+    await screen.findByRole('region', { name: 'Exposure & payouts' })
     fireEvent.change(screen.getByRole('combobox', { name: 'Time window' }), { target: { value: '30' } })
     await waitFor(() => assert.ok(dashboardObservers.has(30)))
     const pendingStatistics = screen.getByRole('region', { name: 'casino live statistics' })

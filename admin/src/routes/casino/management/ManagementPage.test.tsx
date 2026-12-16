@@ -240,7 +240,7 @@ describe('/casino/management', () => {
   test('uses the exact RBAC guard and renders the migrated scope, statistics and all-category games', async () => {
     await renderLoaded()
     assert.deepEqual(guard.calls[0], [{ domain: 'casino.management', actions: ['view'] }])
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino Management' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino management' }))
     assert.ok(screen.queryByText('Manage games by provider, category, and vendor') === null)
     assert.ok(screen.getByRole('search', { name: 'Scope filters' }))
     // The games card does not repeat the toolbar's title; its count is the toolbar's second line.
@@ -272,7 +272,7 @@ describe('/casino/management', () => {
     useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
     await renderLoaded()
     assert.ok(screen.getByText(/Core mode lists every game on the platform/))
-    assert.ok(screen.getByRole('columnheader', { name: 'Master Control' }))
+    assert.ok(screen.getByRole('columnheader', { name: 'Master control' }))
     for (const header of ['Priority', 'VIP tiers', 'Bet settings', 'Actions']) {
       assert.equal(screen.queryByRole('columnheader', { name: header }), null, header)
     }
@@ -288,14 +288,14 @@ describe('/casino/management', () => {
     await renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Edit settings for Roulette Gold' }))
     const drawer = await screen.findByRole('dialog', { name: /Edit Game Settings - Roulette Gold/ })
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Bet Settings' }))
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Bet settings' }))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Expand' }))
-    await within(drawer).findByText('Configured Settings')
+    await within(drawer).findByText('Configured settings')
     const minimum = within(drawer).getByRole('textbox', { name: 'Minimum' })
     fireEvent.focus(minimum)
     fireEvent.change(minimum, { target: { value: '500' } })
     fireEvent.blur(minimum)
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Add Setting' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Add setting' }))
     await within(drawer).findByText('Minimum cannot be above the maximum')
     assert.equal(calls('UpsertCasinoGameBetSettings').length, 0)
   })
@@ -355,7 +355,7 @@ describe('/casino/management', () => {
     )
     await screen.findByText('Roulette Gold')
     await waitFor(() => assert.equal(toolbar?.sub, 'Gaming · 3 games'))
-    assert.equal(toolbar?.title, 'Casino Management')
+    assert.equal(toolbar?.title, 'Casino management')
     // The toolbar shows the eyebrow before the second line, so the page hands it none.
     assert.equal(toolbar?.eyebrow, undefined)
     const search = screen.getByRole('searchbox', { name: 'Search games' }) as HTMLInputElement
@@ -448,10 +448,10 @@ describe('/casino/management', () => {
   test('selects a row and preserves both exact bulk access mutations and contexts', async () => {
     await renderLoaded()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Poker Elite' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Update Settings' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Bulk Update Settings' })
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Set Premium' }))
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Update Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update settings' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Bulk update settings' })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Set premium' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Update settings' }))
     await waitFor(() => assert.equal(calls('BulkUpdateCasinoGameSettings').length, 2))
     assert.deepEqual(calls('BulkUpdateCasinoGameSettings').map((call) => call.variables), [
       { gameIds: ['poker'], enabled: false },
@@ -469,9 +469,9 @@ describe('/casino/management', () => {
     await renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Edit settings for Roulette Gold' }))
     const drawer = await screen.findByRole('dialog', { name: /Edit Game Settings - Roulette Gold/ })
-    const clearTiers = await within(drawer).findByRole('button', { name: 'Set as Available to All' })
+    const clearTiers = await within(drawer).findByRole('button', { name: 'Set as available to all' })
     fireEvent.click(clearTiers)
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Apply Changes' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Apply changes' }))
     await waitFor(() => assert.equal(calls('UpdateCasinoGameSettings').length, 2))
     assert.deepEqual(calls('UpdateCasinoGameSettings').map((call) => call.variables), [
       { gameId: 'roulette', enabled: true },
@@ -497,10 +497,10 @@ describe('/casino/management', () => {
     await renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Edit settings for Roulette Gold' }))
     const drawer = await screen.findByRole('dialog', { name: /Edit Game Settings - Roulette Gold/ })
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Bet Settings' }))
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Bet settings' }))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Expand' }))
-    await within(drawer).findByText('Configured Settings')
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Add Setting' }))
+    await within(drawer).findByText('Configured settings')
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Add setting' }))
     await waitFor(() => assert.equal(calls('UpsertCasinoGameBetSettings').length, 1))
     assert.deepEqual(calls('UpsertCasinoGameBetSettings')[0].variables, {
       gameId: 'roulette',
@@ -570,7 +570,7 @@ describe('/casino/management', () => {
     useAuthStore.setState({ roles: ['TENANT_ADMIN'] })
     await renderLoaded()
     assert.equal(screen.queryByRole('combobox', { name: 'API provider' }), null)
-    assert.equal(screen.queryByRole('columnheader', { name: 'Master Control' }), null)
+    assert.equal(screen.queryByRole('columnheader', { name: 'Master control' }), null)
     const allCalls = calls('CasinoGames').filter((call) => !('category' in (call.variables.input as Record<string, unknown>)))
     assert.ok(allCalls.length >= 1)
     assert.ok(allCalls.every((call) => !('providerId' in (call.variables.input as Record<string, unknown>))))

@@ -66,8 +66,8 @@ export interface CategorySubmitValues {
   isActive: boolean
 }
 
-export const PAGE_TITLE = 'Casino Categories'
-export const CREATE_CATEGORY_LABEL = 'Create Category'
+export const PAGE_TITLE = 'Casino categories'
+export const CREATE_CATEGORY_LABEL = 'Create category'
 
 /* The legacy page raised antd notifications (4.5 s by default) and antd messages (3 s by default); the kit
    toasts keep those timings, as shared/services/notification.ts does. */
@@ -250,9 +250,9 @@ export function mainCategoryLabel(category?: MainCategory): string {
 
 export function drawerTitle(mode: DrawerMode, initial?: CategoryDrawerInitial): string {
   if (mode === 'create') {
-    return initial?.mainCategory ? `New ${mainCategoryLabel(initial.mainCategory)} Category` : 'New Casino Category'
+    return initial?.mainCategory ? `New ${mainCategoryLabel(initial.mainCategory)} Category` : 'New Casino category'
   }
-  return initial?.name ? `Edit Category - ${initial.name}` : 'Edit Category'
+  return initial?.name ? `Edit Category - ${initial.name}` : 'Edit category'
 }
 
 export function drawerHint(mode: DrawerMode): string {
@@ -262,7 +262,7 @@ export function drawerHint(mode: DrawerMode): string {
 }
 
 export function submitLabel(mode: DrawerMode): string {
-  return mode === 'create' ? 'Create Category' : 'Save Changes'
+  return mode === 'create' ? 'Create category' : 'Save changes'
 }
 
 /** The legacy Name field's slug, written into Slug only while the drawer opened without one. */
@@ -374,7 +374,7 @@ export function categorySubmitValues(
 
 /**
  * UpdateCasinoCategory input, in the legacy key order. An emptied subtitle is sent as null, which clears it: a
- * missing key leaves the stored one, so clearing the field used to save nothing and still say "Category Updated".
+ * missing key leaves the stored one, so clearing the field used to save nothing and still say "Category updated".
  * The icon is null when removed and absent when unchanged.
  */
 export function categoryUpdatePatch(values: CategorySubmitValues): Record<string, unknown> {
@@ -399,13 +399,13 @@ export interface ToastCopy {
 export function saveSuccessToast(mode: DrawerMode, name: string): ToastCopy {
   return mode === 'create'
     ? {
-        title: 'Category Created',
+        title: 'Category created',
         message: `Category "${name}" has been created successfully.`,
         tone: 'ok',
         duration: NOTIFICATION_DURATION_MS,
       }
     : {
-        title: 'Category Updated',
+        title: 'Category updated',
         message: `Category "${name}" has been updated successfully.`,
         tone: 'ok',
         duration: NOTIFICATION_DURATION_MS,
@@ -415,7 +415,7 @@ export function saveSuccessToast(mode: DrawerMode, name: string): ToastCopy {
 export function saveErrorToast(mode: DrawerMode, error: unknown): ToastCopy {
   const message = (error as { message?: unknown } | null | undefined)?.message
   return {
-    title: mode === 'create' ? 'Failed to Create Category' : 'Failed to Update Category',
+    title: mode === 'create' ? 'Failed to create category' : 'Failed to update category',
     message: (typeof message === 'string' && message) || SAVE_ERROR_FALLBACK,
     tone: 'error',
     duration: NOTIFICATION_DURATION_MS,

@@ -78,7 +78,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
       </div>
     </Disclosure>
     <Card title="Back vs lay distribution">{totalBets > 0
-      ? <DistributionChart data={[{ name: 'Back', value: backBets }, { name: 'Lay', value: layBets }]} height={250} type="donut" colors={['var(--blu-ink)', 'var(--red-ink)']} />
+      ? <DistributionChart data={[{ name: 'Back', value: backBets }, { name: 'Lay', value: layBets }]} height={250} type="donut" colors={['var(--back)', 'var(--lay)']} />
       : <p className={styles.muted}>No bet data available</p>}</Card>
     <Card title="Exposure analysis"><GaugeChart value={exposureRatio} max={100} height={250} label="Exposure ratio" formatValue={(value) => `${value.toFixed(1)}%`} /></Card>
   </div>;

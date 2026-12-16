@@ -51,7 +51,7 @@ export function DeclareResultDrawer({ open, onClose, onSuccess, restoreFocusTo }
               aria-disabled={!canSubmit || undefined}
               onClick={() => formRef.current?.submit()}
             >
-              Declare Result
+              Declare result
             </Button>
           </div>
         </div>

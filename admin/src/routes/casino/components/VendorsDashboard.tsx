@@ -209,7 +209,7 @@ export const VendorsDashboard: React.FC<{
       sticky: 'end',
       cell: (row) => (
         <div className={styles.rowActions}>
-          <Tooltip content="View Analytics">
+          <Tooltip content="View analytics">
             <IconButton
               size="sm"
               label={`View Analytics for ${row.name}`}

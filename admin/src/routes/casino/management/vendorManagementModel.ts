@@ -60,7 +60,7 @@ export interface BulkConfirmCopy {
   cancelLabel: string
 }
 
-export const PAGE_TITLE = 'Casino Vendor Management'
+export const PAGE_TITLE = 'Casino vendor management'
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 export const DEFAULT_PAGE_SIZE = 20

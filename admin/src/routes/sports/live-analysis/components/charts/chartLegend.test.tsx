@@ -26,3 +26,10 @@ test('the chart legends render their own list without recharts props reaching th
   const unknownProps = errors.mock.calls.map((call) => call.map(String).join(' ')).filter((text) => /does not recognize|Unknown prop|React does not recognize/i.test(text))
   assert.deepEqual(unknownProps, [])
 })
+
+test('the back / lay distribution draws back and lay in the Back and Lay tag colours', () => {
+  const { container } = render(<DistributionChart data={[{ name: 'Back', value: 3 }, { name: 'Lay', value: 1 }]} colors={['var(--back)', 'var(--lay)']} />)
+  const markers = [...container.querySelectorAll('li > span')].map((el) => el.className)
+  assert.equal(/chartBack/.test(markers[0] ?? ''), true)
+  assert.equal(/chartLay/.test(markers[1] ?? ''), true)
+})

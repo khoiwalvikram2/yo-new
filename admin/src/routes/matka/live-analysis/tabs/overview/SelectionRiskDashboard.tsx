@@ -83,12 +83,12 @@ export const SelectionRiskDashboard: React.FC<SelectionRiskDashboardProps> = ({ 
 
   const capped = concentrationMetrics.uniqueSelections > selectionData.length
   const maxExposure = Math.max(...selectionData.map(s => s.exposure), 1)
-  if (!selectionData.length) return <Card title="Selection Risk Dashboard" sub="Top risky selections & concentration"><EmptyState title="No selection data available" /></Card>
+  if (!selectionData.length) return <Card title="Selection risk dashboard" sub="Top risky selections & concentration"><EmptyState title="No selection data available" /></Card>
   return <div className={styles.stack}>
-    {highRiskAlerts.length > 0 && <Notice title="High Risk Selections Detected" tone="warn">{highRiskAlerts.length} selection(s) with very high exposure concentration</Notice>}
+    {highRiskAlerts.length > 0 && <Notice title="High risk selections detected" tone="warn">{highRiskAlerts.length} selection(s) with very high exposure concentration</Notice>}
     <div className={styles.grid2}><Stat label="Unique selections" value={concentrationMetrics.uniqueSelections} /><Stat label="Total exposure" value={mask(concentrationMetrics.totalExposure)} hue="red" /><Stat label="Top 5 concentration" value={`${concentrationMetrics.top5Concentration.toFixed(1)}%`} hue="amb" /><Stat label="Top 10 concentration" value={`${concentrationMetrics.top10Concentration.toFixed(1)}%`} hue="amb" /></div>
     {capped && <p className={styles.muted}>{`Showing top ${selectionData.length} of ${concentrationMetrics.uniqueSelections.toLocaleString()} selections`}</p>}
-    <Card title="Top Risky Selections" sub="Selections with highest exposure"><ol className={styles.list}>{topRisky.map((selection, idx) => {
+    <Card title="Top risky selections" sub="Selections with highest exposure"><ol className={styles.list}>{topRisky.map((selection, idx) => {
       const exposurePercent = selection.exposure / maxExposure * 100
       const concentration = concentrationMetrics.totalExposure > 0 ? selection.exposure / concentrationMetrics.totalExposure * 100 : 0
       // A row is one matka, market, session, bid type and numbers (the server groups them so): the same numbers in the

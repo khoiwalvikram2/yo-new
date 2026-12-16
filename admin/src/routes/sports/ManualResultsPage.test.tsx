@@ -139,7 +139,7 @@ beforeEach(() => {
 describe('/sports/manual-results page orchestration', () => {
   test('renders the approved header, guard and initial list variables', () => {
     renderPage()
-    assert.equal(screen.getByRole('heading', { level: 1, name: 'Sports Results' }).textContent, 'Sports Results')
+    assert.equal(screen.getByRole('heading', { level: 1, name: 'Sports results' }).textContent, 'Sports results')
     assert.ok(screen.queryByText('Manage results and auto result settings for sports markets') === null)
     assert.ok(screen.queryByText('Trading') === null)
     assert.deepEqual(state.guardCalls[0], [{ domain: 'sports.results', actions: ['view'] }])
@@ -164,7 +164,7 @@ describe('/sports/manual-results page orchestration', () => {
     state.total = 4559
     renderPage(undefined, { inShell: true })
     await waitFor(() => assert.equal(toolbar.head?.sub, 'Trading · 4,559 results'))
-    assert.equal(toolbar.head?.title, 'Sports Results')
+    assert.equal(toolbar.head?.title, 'Sports results')
   })
 
   test('opens and closes both page drawers: Declare result is the one ink button, the settings sit in the menu', async () => {

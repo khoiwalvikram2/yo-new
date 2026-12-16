@@ -41,7 +41,7 @@ test('an active bet reaches the player segments and the top contributors list', 
   stat('High rollers').getByText('0')
   stat('Regular').getByText('1')
   stat('Low stakes').getByText('0')
-  screen.getByText('Top GGR Contributors')
+  screen.getByText('Top GGR contributors')
   screen.getByText('rakesh001')
 })
 

@@ -239,7 +239,7 @@ function currentStep() {
 }
 
 async function next(expected: RegExp) {
-  fireEvent.click(button('Next Step'))
+  fireEvent.click(button('Next step'))
   await waitFor(() => assert.match(currentStep()?.textContent ?? '', expected))
 }
 
@@ -270,12 +270,12 @@ describe('MatkaCreateEditPage create', () => {
     assert.ok(screen.queryByText('Configure new matka with schedule and betting limits') === null)
     assert.ok(screen.queryByText('Trading') === null)
     assert.ok(button('Back to Matkas'))
-    assert.match(currentStep()?.textContent ?? '', /Basic InfoName & schedule/)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Basic Matka Information' }))
+    assert.match(currentStep()?.textContent ?? '', /Basic infoName & schedule/)
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Basic Matka information' }))
     assert.equal(textbox('Name').getAttribute('placeholder'), 'e.g., Kalyan Morning')
     assert.equal(textbox('Code').getAttribute('placeholder'), 'kalyan-morning')
-    assert.equal((screen.getByLabelText(/Open Time/) as HTMLInputElement).value, '09:00')
-    assert.equal((screen.getByLabelText(/Close Time/) as HTMLInputElement).value, '21:00')
+    assert.equal((screen.getByLabelText(/Open time/) as HTMLInputElement).value, '09:00')
+    assert.equal((screen.getByLabelText(/Close time/) as HTMLInputElement).value, '21:00')
     assert.ok(screen.getByText('Set open/close in local tenant time.'), 'the section says the zone once')
     assert.equal(screen.queryAllByText('Local time').length, 0, 'no helper line repeating it under each time')
     assert.equal(button('Sunday').getAttribute('aria-pressed'), 'false')
@@ -309,12 +309,12 @@ describe('MatkaCreateEditPage create', () => {
   test('Next keeps an invalid basic step open, reports fields and focuses the first invalid control', async () => {
     renderAt('/matka/create')
     fireEvent.click(button('Clear'))
-    fireEvent.click(button('Next Step'))
+    fireEvent.click(button('Next step'))
 
     assert.ok(await screen.findByText('Please enter name'))
     assert.ok(screen.getByText('kebab-case only (a-z, 0-9, - )'))
     assert.ok(screen.getByText('Select at least one day'))
-    assert.match(currentStep()?.textContent ?? '', /Basic Info/)
+    assert.match(currentStep()?.textContent ?? '', /Basic info/)
     await waitFor(() => assert.equal(document.activeElement, textbox('Name')))
   })
 
@@ -328,15 +328,15 @@ describe('MatkaCreateEditPage create', () => {
     assert.equal(button('Monday').getAttribute('aria-pressed'), 'false')
     assert.ok(screen.getByText('2 days selected'))
 
-    await next(/Betting Configuration/)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Betting Configuration' }))
-    assert.equal(textbox('Min Bet Amount').value, '10')
-    assert.equal(textbox('Max Bet Amount').value, '10000')
+    await next(/Betting configuration/)
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Betting configuration' }))
+    assert.equal(textbox('Min bet amount').value, '10')
+    assert.equal(textbox('Max bet amount').value, '10000')
     assert.equal((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value, 'ACTIVE')
     assert.ok(screen.getByText('Inactive prevents placing bets'))
     assert.ok(screen.getByText('Auto-pause when total liability exceeds this amount Minimum: 0.'))
-    assert.equal(textbox('Betting Cutoff (Before Open)').value, '15')
-    assert.equal(textbox('Betting Cutoff (Before Close)').value, '10')
+    assert.equal(textbox('Betting cutoff (before Open)').value, '15')
+    assert.equal(textbox('Betting cutoff (before Close)').value, '10')
     assert.equal(screen.getByRole('switch', { name: 'Featured' }).getAttribute('aria-checked'), 'false')
   })
 
@@ -344,19 +344,19 @@ describe('MatkaCreateEditPage create', () => {
     renderAt('/matka/create')
     change('Name', 'Milan Day')
     await waitFor(() => assert.equal(textbox('Code').value, 'milan-day'))
-    await next(/Betting Configuration/)
-    change('Min Bet Amount', '')
-    change('Betting Cutoff (Before Open)', '')
+    await next(/Betting configuration/)
+    change('Min bet amount', '')
+    change('Betting cutoff (before Open)', '')
 
     // It used to go on to Review, and only Create Matka found the errors.
-    fireEvent.click(button('Next Step'))
+    fireEvent.click(button('Next step'))
     assert.ok(await screen.findByText('Please enter min bet amount'))
     assert.ok(screen.getByText('Please enter betting cutoff before open'))
-    assert.match(currentStep()?.textContent ?? '', /Betting Configuration/)
-    await waitFor(() => assert.ok(document.activeElement === textbox('Min Bet Amount'), 'focus moves to the first invalid field'))
+    assert.match(currentStep()?.textContent ?? '', /Betting configuration/)
+    await waitFor(() => assert.ok(document.activeElement === textbox('Min bet amount'), 'focus moves to the first invalid field'))
 
-    change('Min Bet Amount', '25')
-    change('Betting Cutoff (Before Open)', '15')
+    change('Min bet amount', '25')
+    change('Betting cutoff (before Open)', '15')
     await next(/Review/)
     assert.ok(screen.getByText('INR 25.00'))
     assert.equal(server.creates.length, 0)
@@ -366,9 +366,9 @@ describe('MatkaCreateEditPage create', () => {
     renderAt('/matka/create')
     change('Name', 'Milan Day')
     await waitFor(() => assert.equal(textbox('Code').value, 'milan-day'))
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     fireEvent.click(screen.getByRole('switch', { name: 'Featured' }))
-    change('Internal Notes', 'Desk note')
+    change('Internal notes', 'Desk note')
     await next(/Review/)
 
     for (const value of ['Milan Day', 'milan-day', '09:00', '21:00', 'INR 10.00', 'INR 10000.00', 'ACTIVE', 'Yes', 'Desk note']) {
@@ -383,9 +383,9 @@ describe('MatkaCreateEditPage create', () => {
     renderAt('/matka/create')
     change('Name', 'Milan Day')
     await waitFor(() => assert.equal(textbox('Code').value, 'milan-day'))
-    await next(/Betting Configuration/)
-    change('Internal Notes', 'Desk note')
-    const previousNext = button('Next Step')
+    await next(/Betting configuration/)
+    change('Internal notes', 'Desk note')
+    const previousNext = button('Next step')
     await next(/Review/)
     assert.equal(previousNext.isConnected, false, 'Next must not morph into submit during activation')
     assert.equal(server.creates.length, 0)
@@ -410,7 +410,7 @@ describe('MatkaCreateEditPage create', () => {
     renderAt('/matka/create', [createMock(new Error('Network down')), listMock])
     change('Name', 'Milan Day')
     await waitFor(() => assert.equal(textbox('Code').value, 'milan-day'))
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     await next(/Review/)
     fireEvent.click(button('Create Matka'))
 
@@ -425,7 +425,7 @@ describe('MatkaCreateEditPage create', () => {
     renderAt('/matka/create', [refusedMock(CREATE_MATKA_MUTATION, 'A matka with this code already exists', server.creates), listMock])
     change('Name', 'Milan Day')
     await waitFor(() => assert.equal(textbox('Code').value, 'milan-day'))
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     await next(/Review/)
     fireEvent.click(button('Create Matka'))
 
@@ -438,21 +438,21 @@ describe('MatkaCreateEditPage create', () => {
     renderAt('/matka/create')
     change('Name', 'Milan Day')
     await waitFor(() => assert.equal(textbox('Code').value, 'milan-day'))
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     // The hint read "Minimum: 0." beside the error "Value must be more than 0".
-    const described = () => (textbox('Min Bet Amount').getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+    const described = () => (textbox('Min bet amount').getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
       .map((id) => document.getElementById(id)?.textContent ?? '').join(' | ')
     assert.equal(described(), 'Must be more than 0.')
-    change('Min Bet Amount', '0')
-    fireEvent.blur(textbox('Min Bet Amount'))
-    fireEvent.click(button('Next Step'))
+    change('Min bet amount', '0')
+    fireEvent.blur(textbox('Min bet amount'))
+    fireEvent.click(button('Next step'))
 
     // It used to reach Review ("Min Bet Amount ₹0.00"); only Create Matka refused it.
     assert.ok(await screen.findByText('Value must be more than 0'))
-    assert.match(currentStep()?.textContent ?? '', /Betting Configuration/)
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Review Matka Information' }) === null, 'Review is not reached')
+    assert.match(currentStep()?.textContent ?? '', /Betting configuration/)
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Review Matka information' }) === null, 'Review is not reached')
     assert.equal(described(), 'Must be more than 0. | Value must be more than 0')
-    assert.equal(textbox('Min Bet Amount').getAttribute('aria-invalid'), 'true')
+    assert.equal(textbox('Min bet amount').getAttribute('aria-invalid'), 'true')
     assert.equal(server.creates.length, 0)
     assert.equal(feedback.error.mock.calls.length, 0)
   })
@@ -467,8 +467,8 @@ describe('MatkaCreateEditPage edit and access', () => {
     assert.ok(screen.queryByText('Update matka configuration') === null)
     assert.equal(screen.queryByRole('textbox', { name: 'Code' }), null)
     assert.equal(textbox('Priority').value, '3')
-    assert.equal((screen.getByLabelText(/Open Time/) as HTMLInputElement).value, '10:00')
-    assert.equal((screen.getByLabelText(/Close Time/) as HTMLInputElement).value, '12:30')
+    assert.equal((screen.getByLabelText(/Open time/) as HTMLInputElement).value, '10:00')
+    assert.equal((screen.getByLabelText(/Close time/) as HTMLInputElement).value, '12:30')
     assert.equal(button('Weekdays').getAttribute('aria-pressed'), 'true')
     const lookup = apollo.queries.find((call) => call.query === MATKA_QUERY)
     assert.deepEqual(lookup?.options, { variables: { id: '7' }, skip: false, errorPolicy: 'all' })
@@ -478,9 +478,9 @@ describe('MatkaCreateEditPage edit and access', () => {
     renderAt('/matka/edit/7')
     await loadEdit()
     change('Name', 'Kalyan Morning Plus')
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     await next(/Review/)
-    fireEvent.click(button('Save Changes'))
+    fireEvent.click(button('Save changes'))
 
     assert.equal((await screen.findByTestId('location')).textContent, '/matka/list')
     assert.equal(server.updates.length, 1)
@@ -500,12 +500,12 @@ describe('MatkaCreateEditPage edit and access', () => {
   test('a changed status asks for a reason; Cancel does nothing, Apply updates then changes status', async () => {
     renderAt('/matka/edit/7')
     await loadEdit()
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'INACTIVE' } })
     await next(/Review/)
-    fireEvent.click(button('Save Changes'))
+    fireEvent.click(button('Save changes'))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Reason for Status Change' })
+    const dialog = await screen.findByRole('dialog', { name: 'Reason for status change' })
     assert.ok(within(dialog).getByText('Please provide a brief reason for changing the status. This will be recorded in the audit log.'))
     assert.ok(within(dialog).getByRole('textbox', { name: 'Reason' }))
     assert.equal(server.updates.length, 0)
@@ -513,8 +513,8 @@ describe('MatkaCreateEditPage edit and access', () => {
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
     assert.equal(server.updates.length, 0)
 
-    fireEvent.click(button('Save Changes'))
-    const reopened = await screen.findByRole('dialog', { name: 'Reason for Status Change' })
+    fireEvent.click(button('Save changes'))
+    const reopened = await screen.findByRole('dialog', { name: 'Reason for status change' })
     fireEvent.change(within(reopened).getByRole('textbox', { name: 'Reason' }), { target: { value: 'Operator review' } })
     fireEvent.click(within(reopened).getByRole('button', { name: 'Apply' }))
 
@@ -529,10 +529,10 @@ describe('MatkaCreateEditPage edit and access', () => {
     const reason = 'Settle or void pending bets before changing the market type or schedule'
     renderAt('/matka/edit/7', [matkaMock(), refusedMock(UPDATE_MATKA_MUTATION, reason, server.updates), statusMock(), listMock])
     await loadEdit()
-    fireEvent.change(screen.getByLabelText(/Close Time/), { target: { value: '12:35' } })
-    await next(/Betting Configuration/)
+    fireEvent.change(screen.getByLabelText(/Close time/), { target: { value: '12:35' } })
+    await next(/Betting configuration/)
     await next(/Review/)
-    fireEvent.click(button('Save Changes'))
+    fireEvent.click(button('Save changes'))
 
     await waitFor(() => assert.equal(feedback.error.mock.calls.length, 1))
     assert.deepEqual(feedback.error.mock.calls[0], [reason])
@@ -545,11 +545,11 @@ describe('MatkaCreateEditPage edit and access', () => {
     const record: MockedResponse = { request: { query: MATKA_QUERY, variables: { id: '7' } }, maxUsageCount: Number.POSITIVE_INFINITY, result: { data: { matka: { ...MATKA, priority: -1 } } } }
     renderAt('/matka/edit/7', [record, updateMock(), statusMock(), listMock])
     await loadEdit()
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     await next(/Review/)
-    fireEvent.click(button('Save Changes'))
+    fireEvent.click(button('Save changes'))
 
-    await waitFor(() => assert.match(currentStep()?.textContent ?? '', /Basic Info/))
+    await waitFor(() => assert.match(currentStep()?.textContent ?? '', /Basic info/))
     assert.ok(await screen.findByText('Value must be at least 0'))
     assert.equal(server.updates.length, 0)
   })
@@ -557,11 +557,11 @@ describe('MatkaCreateEditPage edit and access', () => {
   test('Apply accepts an empty reason and sends the legacy default', async () => {
     renderAt('/matka/edit/7')
     await loadEdit()
-    await next(/Betting Configuration/)
+    await next(/Betting configuration/)
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'SUSPEND' } })
     await next(/Review/)
-    fireEvent.click(button('Save Changes'))
-    const dialog = await screen.findByRole('dialog', { name: 'Reason for Status Change' })
+    fireEvent.click(button('Save changes'))
+    const dialog = await screen.findByRole('dialog', { name: 'Reason for status change' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
 
     await waitFor(() => assert.equal(server.statuses.length, 1))
@@ -576,7 +576,7 @@ describe('MatkaCreateEditPage edit and access', () => {
     assert.ok(await screen.findByText('Matka not found'))
     assert.ok(screen.getByText('There is no such matka in this whitelabel. It may have been deleted.'))
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Edit Matka' }))
-    assert.equal(screen.queryByRole('button', { name: 'Next Step' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Next step' }), null)
     assert.equal(screen.queryByRole('textbox', { name: 'Name' }), null)
     fireEvent.click(button('Back to Matkas'))
     assert.equal((await screen.findByTestId('location')).textContent, '/matka/list')
@@ -588,7 +588,7 @@ describe('MatkaCreateEditPage edit and access', () => {
     renderAt('/matka/edit/9', [failed, listMock])
     assert.ok(await screen.findByText('Error loading matka'))
     assert.ok(screen.getByText('Matka lookup failed'))
-    assert.equal(screen.queryByRole('button', { name: 'Next Step' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Next step' }), null)
   })
 
   test('while the matka loads the editor is not replaced by the not-found state', async () => {
@@ -596,7 +596,7 @@ describe('MatkaCreateEditPage edit and access', () => {
     assert.equal(screen.queryByText('Matka not found'), null)
     await loadEdit()
     assert.equal(screen.queryByText('Matka not found'), null)
-    assert.ok(button('Next Step'))
+    assert.ok(button('Next step'))
   })
 
   test('Cancel and Back to Matkas return to the list without a mutation', async () => {
@@ -633,7 +633,7 @@ describe('MatkaCreateEditPage edit and access', () => {
       const create = renderAt('/matka/create')
       assert.ok(await screen.findByText('Select a whitelabel'))
       assert.ok(screen.getByRole('heading', { level: 1, name: 'Create Matka' }))
-      assert.ok(screen.queryByRole('button', { name: 'Next Step' }) === null, 'no Next Step')
+      assert.ok(screen.queryByRole('button', { name: 'Next step' }) === null, 'no Next Step')
       assert.ok(screen.queryByRole('textbox', { name: 'Name' }) === null, 'no form')
       create.unmount()
 
@@ -652,7 +652,7 @@ describe('MatkaCreateEditPage edit and access', () => {
       const selected = renderAt('/matka/edit/7')
       await loadEdit()
       assert.ok(screen.queryByText('Select a whitelabel') === null, 'no select state with a site selected')
-      assert.ok(button('Next Step'))
+      assert.ok(button('Next step'))
       selected.unmount()
 
       // A whitelabel admin is never asked, whatever mode the store holds.

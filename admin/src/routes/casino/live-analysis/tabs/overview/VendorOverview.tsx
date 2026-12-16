@@ -81,7 +81,7 @@ export function VendorOverview({ breakdown }: VendorOverviewProps) {
     
     return breakdown.byVendor
       .map(vendor => ({
-        name: vendor.vendorName || 'Unknown Vendor',
+        name: vendor.vendorName || 'Unknown vendor',
         wagered: vendor.wagered,
         ggr: vendor.ggr,
         bets: vendor.bets,
@@ -104,11 +104,11 @@ export function VendorOverview({ breakdown }: VendorOverviewProps) {
     { key: 'ggr', header: 'GGR', align: 'right', cell: row => <strong className={row.ggr >= 0 ? styles.positive : styles.negative}>{fmt(row.ggr)}</strong> },
     { key: 'bets', header: 'Bets', align: 'right', cell: row => row.bets.toLocaleString() },
     { key: 'rtp', header: 'RTP', align: 'right', cell: row => <StatusPill tone={row.rtp < 85 ? 'ok' : row.rtp < 95 ? 'info' : row.rtp < 105 ? 'warn' : 'neg'}>{row.rtp.toFixed(1)}%</StatusPill> },
-    { key: 'share', header: 'Market Share', align: 'right', cell: row => <div className={styles.tableDetails}><span>{(totalWagered > 0 ? row.wagered / totalWagered * 100 : 0).toFixed(1)}%</span><Meter value={totalWagered > 0 ? row.wagered / totalWagered * 100 : 0} /></div> },
+    { key: 'share', header: 'Market share', align: 'right', cell: row => <div className={styles.tableDetails}><span>{(totalWagered > 0 ? row.wagered / totalWagered * 100 : 0).toFixed(1)}%</span><Meter value={totalWagered > 0 ? row.wagered / totalWagered * 100 : 0} /></div> },
     { key: 'margin', header: 'Margin', align: 'right', cell: row => <StatusPill tone={row.margin >= 20 ? 'ok' : row.margin >= 10 ? 'info' : row.margin >= 5 ? 'warn' : row.margin >= 0 ? 'neutral' : 'neg'}>{row.margin >= 0 ? '+' : ''}{row.margin.toFixed(1)}%</StatusPill> }]
-  return <Card title="Top Vendors" body={viewMode === 'table' ? 'table' : 'padded'} tools={vendorStats.length > 0 && <SegmentedControl label="Vendor view" value={viewMode} onChange={value => setViewMode(value)} options={[{ label: 'Grid', value: 'grid' }, { label: 'Table', value: 'table' }]} size="sm" />}>
+  return <Card title="Top vendors" body={viewMode === 'table' ? 'table' : 'padded'} tools={vendorStats.length > 0 && <SegmentedControl label="Vendor view" value={viewMode} onChange={value => setViewMode(value)} options={[{ label: 'Grid', value: 'grid' }, { label: 'Table', value: 'table' }]} size="sm" />}>
     {!vendorStats.length ? <EmptyState title="No vendor data available" /> : viewMode === 'table' ? <DataTable label="Top casino vendors" columns={columns} rows={vendorStats} rowKey={row => row.name} pagination={false} /> :
-      <div ref={scrollContainerRef} className={clsx(styles.carousel, isDragging && styles.dragging)} role="region" aria-label="Top Vendors cards" tabIndex={0} onMouseDown={handleMouseDown} onMouseLeave={handleMouseLeave} onMouseUp={handleMouseUp} onMouseMove={handleMouseMove} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+      <div ref={scrollContainerRef} className={clsx(styles.carousel, isDragging && styles.dragging)} role="region" aria-label="Top vendors cards" tabIndex={0} onMouseDown={handleMouseDown} onMouseLeave={handleMouseLeave} onMouseUp={handleMouseUp} onMouseMove={handleMouseMove} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
         <div className={styles.carouselItems}>{vendorStats.map((vendor, index) => { const share = totalWagered > 0 ? vendor.wagered / totalWagered * 100 : 0; return <article key={vendor.name} className={styles.carouselItem}>
           
           <div className={styles.details}><div className={styles.actions}><Badge label={`#${index + 1}`} /><h3 className={styles.heading} title={vendor.name}>{vendor.name}</h3></div>

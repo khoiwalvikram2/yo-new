@@ -200,7 +200,7 @@ export default function CategoryFormDrawer({
         className={styles.drawerForm}
       >
         <FormField
-          label="Main Category"
+          label="Main category"
           required
           help="Choose the main category type"
           error={errors.mainCategory}
@@ -215,12 +215,12 @@ export default function CategoryFormDrawer({
         </FormField>
 
         <FormSection
-          title="Category Details"
+          title="Category details"
           description="Basic information and identification"
           cols={{ base: 1 }}
         >
           <Select
-            label="Category Type"
+            label="Category type"
             value={values.type}
             options={CATEGORY_TYPE_OPTIONS}
             onChange={(value) => setValue('type', value)}
@@ -260,7 +260,7 @@ export default function CategoryFormDrawer({
         </FormSection>
 
         <FormSection
-          title="Icon & Appearance"
+          title="Icon & appearance"
           description="Upload an icon to represent this category"
           cols={{ base: 1 }}
         >

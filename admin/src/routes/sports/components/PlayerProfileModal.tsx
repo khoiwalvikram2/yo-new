@@ -142,7 +142,7 @@ export function PlayerProfileModal({ open, onClose, userId }: PlayerProfileModal
     </Popover> },
   ]
   const deviceColumns: DataTableColumn<(typeof devices)[number]>[] = [
-    { key: 'ipAddress', header: 'IP Address', width: 150, cell: row => row.ipAddress },
+    { key: 'ipAddress', header: 'IP address', width: 150, cell: row => row.ipAddress },
     { key: 'userAgent', header: 'User agent', width: 200, cell: row => row.userAgent },
     { key: 'location', header: 'Location', width: 150, cell: row => row.location },
     { key: 'country', header: 'Country', width: 100, cell: row => row.country },

@@ -20,7 +20,7 @@ export function MultiActions({ selectedCount, onUpdate, onClear }: MultiActionsP
         icon={<IconSettings size={14} stroke={strokeFor(14)} />}
         onClick={onUpdate}
       >
-        Update Settings
+        Update settings
       </Button>
       <Button icon={<IconX size={14} stroke={strokeFor(14)} />} onClick={onClear}>
         Clear

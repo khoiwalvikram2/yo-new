@@ -223,7 +223,7 @@ function MatkaCreateEditPageContent() {
               <Button onClick={() => navigate(MATKA_LIST_PATH)}>Cancel</Button>
             )}
             {!finalStep ? (
-              <Button key="next" variant="primary" onClick={(event) => { event.preventDefault(); void next() }}>Next Step</Button>
+              <Button key="next" variant="primary" onClick={(event) => { event.preventDefault(); void next() }}>Next step</Button>
             ) : (
               <Button
                 key="save"
@@ -232,7 +232,7 @@ function MatkaCreateEditPageContent() {
                 icon={<IconCircleCheck size={16} stroke={strokeFor(16)} />}
                 loading={creating || updating}
               >
-                {isEdit ? 'Save Changes' : 'Create Matka'}
+                {isEdit ? 'Save changes' : 'Create Matka'}
               </Button>
             )}
           </FormActions>
@@ -244,7 +244,7 @@ function MatkaCreateEditPageContent() {
         onOpenChange={(open) => {
           if (!open) cancelReason()
         }}
-        title="Reason for Status Change"
+        title="Reason for status change"
         description="Please provide a brief reason for changing the status. This will be recorded in the audit log."
         size="sm"
         footer={(

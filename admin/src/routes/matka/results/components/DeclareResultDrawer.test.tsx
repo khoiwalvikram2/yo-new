@@ -133,7 +133,7 @@ async function renderDrawer() {
       <DeclareResultDrawer open onClose={callbacks.onClose} onSuccess={callbacks.onSuccess} />
     </MockedProvider>,
   )
-  const drawer = await screen.findByRole('dialog', { name: 'Declare Matka Result' })
+  const drawer = await screen.findByRole('dialog', { name: 'Declare Matka result' })
   await waitFor(() => assert.equal(calls('MatkaCatalog').length, 1))
   return drawer
 }
@@ -155,7 +155,7 @@ function resultField() {
 }
 
 function declareButton() {
-  return screen.getByRole('button', { name: 'Declare Result' })
+  return screen.getByRole('button', { name: 'Declare result' })
 }
 
 async function pickMarket(name: string) {
@@ -185,7 +185,7 @@ describe('DeclareResultDrawer', () => {
 
     assert.deepEqual(
       within(drawer).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
-      ['Market & Date', 'Result Type', 'Result Value'],
+      ['Market & date', 'Result type', 'Result value'],
     )
     assert.ok(within(drawer).getByText('Select the Matka market and result date'))
     assert.ok(within(drawer).getByText('Choose open or close result'))
@@ -204,7 +204,7 @@ describe('DeclareResultDrawer', () => {
     assert.ok(within(drawer).getByRole('button', { name: 'Reset' }))
     assert.ok(within(drawer).getByRole('button', { name: 'Cancel' }))
     assert.equal(declareButton().getAttribute('aria-disabled'), null)
-    assert.ok(screen.queryByText('Live Preview') === null)
+    assert.ok(screen.queryByText('Live preview') === null)
 
     const create = apollo.mutations.find((call) => call.document === CREATE_MATKA_RESULT_MUTATION)
     assert.deepEqual(create?.options, { refetchQueries: [{ query: MATKA_RESULTS_QUERY }], errorPolicy: 'all' })
@@ -236,12 +236,12 @@ describe('DeclareResultDrawer', () => {
     fireEvent.change(resultField(), { target: { value: 'a4' } })
     assert.equal(resultField().value, '4')
     assert.ok(screen.getByText('Enter a three-digit Pana in 1-9,0 order'))
-    assert.ok(screen.queryByText('Live Preview') === null)
+    assert.ok(screen.queryByText('Live preview') === null)
 
     fireEvent.change(resultField(), { target: { value: '4b56' } })
     assert.equal(resultField().value, '456')
     assert.ok(screen.queryByText('Enter a three-digit Pana in 1-9,0 order') === null)
-    assert.ok(screen.getByText('Live Preview'))
+    assert.ok(screen.getByText('Live preview'))
     assert.equal(screen.getByText('Result:').closest('p')?.textContent, 'Result: 456')
     assert.ok(screen.getByText(`This will be the open result for ${istToday()}`))
 

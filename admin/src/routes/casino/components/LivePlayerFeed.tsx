@@ -230,7 +230,7 @@ export const LivePlayerFeed: React.FC<Props> = ({
     {recentError && <Notice tone="error" action={<Button size="sm" onClick={() => void refetchRecent()}>Retry</Button>}>{recentError.message}</Notice>}
     {renderFeedContent()}
     <div className={styles.actSummary}><span className={styles.muted}>{summary}</span>{filteredItems.length > 0 && <span className={styles.muted}>{formatTimeRelativeOrTz(filteredItems[0]?.at || "")}</span>}</div>
-    <Dialog open={isExpanded} onOpenChange={setIsExpanded} title="Live Activity Feed" description="Real-time feed - Expanded view" size="lg">
+    <Dialog open={isExpanded} onOpenChange={setIsExpanded} title="Live activity feed" description="Real-time feed - Expanded view" size="lg">
       <div className={styles.stack}><SearchField label="Search expanded activities" placeholder="Player or game" value={playerFilter} onChange={setPlayerFilter} />{renderFeedContent()}<div className={styles.actSummary}><span className={styles.muted}>{summary}</span>{filteredItems.length > 0 && <span className={styles.muted}>Latest: {formatTimeRelativeOrTz(filteredItems[0]?.at || "")}</span>}</div></div>
     </Dialog>
   </div>;

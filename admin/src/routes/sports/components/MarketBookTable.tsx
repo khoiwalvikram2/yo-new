@@ -213,7 +213,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
         if (!userAgentMap.has(userId)) {
           userAgentMap.set(userId, {
             agentId: String(bet.agentInfo.agentId),
-            agentName: bet.agentInfo.agentName || 'Unknown Agent',
+            agentName: bet.agentInfo.agentName || 'Unknown agent',
             schemeType: bet.agentInfo.schemeType || 'COMMISSION',
             rate: bet.agentInfo.rate || 0,
           });
@@ -362,7 +362,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
             const rolledAgentEntry = book.agentEntries?.get(effectiveAgentId);
             agentMap.set(effectiveAgentId, {
               agentId: effectiveAgentId,
-              agentName: viewAgentInfo?.username || rolledAgentEntry?.agentName || entry.agentName || 'Unknown Agent',
+              agentName: viewAgentInfo?.username || rolledAgentEntry?.agentName || entry.agentName || 'Unknown agent',
               schemeType: (viewAgentInfo?.schemeType as 'COMMISSION' | 'SHARING' | 'CREDIT') || rolledAgentEntry?.schemeType || entry.agentScheme || 'COMMISSION',
               rate: viewAgentInfo?.rate ?? rolledAgentEntry?.rate ?? entry.agentRate ?? 0,
               selections: new Array(selections.length).fill(null).map(() => ({ withoutCut: 0, withCut: 0 })),

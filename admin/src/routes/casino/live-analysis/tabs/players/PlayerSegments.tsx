@@ -64,10 +64,10 @@ export function PlayerSegments({ windowMins = 60 }: PlayerSegmentsProps) {
     const activePlayerIds = new Set(bets.map((b: CasinoBet) => String(b.userId)))
     const activePlayers = users.filter((u: CasinoPlayerRecord & { status?: string | null }) => activePlayerIds.has(String(u.id)))
 
-    // VIP Tier Distribution
+    // VIP tier distribution
     const vipTiers = new Map<string, number>()
     activePlayers.forEach((u: CasinoPlayerRecord & { status?: string | null }) => {
-      const tier = u.vipTierName || 'No Tier'
+      const tier = u.vipTierName || 'No tier'
       vipTiers.set(tier, (vipTiers.get(tier) || 0) + 1)
     })
 
@@ -140,7 +140,7 @@ export function PlayerSegments({ windowMins = 60 }: PlayerSegmentsProps) {
     }
   }, [betsData, usersData])
 
-  return <div className={styles.stack}><Card title="VIP Tier Distribution">{!segments.vipTiers.length ? <EmptyState title="No VIP tier data" /> : <div className={styles.stack}>{segments.vipTiers.map(({ tier, count, percentage }) => <div key={tier} className={styles.details}><div className={styles.feedTop}><strong>{tier}</strong><span>{count} players ({percentage.toFixed(1)}%)</span></div><Meter value={percentage} /></div>)}</div>}</Card>
+  return <div className={styles.stack}><Card title="VIP tier distribution">{!segments.vipTiers.length ? <EmptyState title="No VIP tier data" /> : <div className={styles.stack}>{segments.vipTiers.map(({ tier, count, percentage }) => <div key={tier} className={styles.details}><div className={styles.feedTop}><strong>{tier}</strong><span>{count} players ({percentage.toFixed(1)}%)</span></div><Meter value={percentage} /></div>)}</div>}</Card>
     <div className={styles.grid2}><Card title="New vs Returning"><div className={styles.stack}>
       <div className={styles.details}><div className={styles.feedTop}><span>New Players (Last 7 days)</span><strong>{segments.newVsReturning.new}</strong></div><Meter value={segments.newVsReturning.newPercentage} /></div>
       <div className={styles.details}><div className={styles.feedTop}><span>Returning Players</span><strong>{segments.newVsReturning.returning}</strong></div><Meter value={100 - segments.newVsReturning.newPercentage} /></div>

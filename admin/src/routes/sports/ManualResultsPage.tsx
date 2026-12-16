@@ -72,7 +72,7 @@ function ManualResultsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Sports Results"
+        title="Sports results"
         sub={toolbarLine(pageEyebrow, countLine)}
         actions={(
           <Button

@@ -44,7 +44,7 @@ export function MasterControlToggle({
           />
         </span>
       </Tooltip>
-      {!isActive ? <StatusPill status="blocked">Disabled by Platform</StatusPill> : null}
+      {!isActive ? <StatusPill status="blocked">Disabled by platform</StatusPill> : null}
     </div>
   )
 }

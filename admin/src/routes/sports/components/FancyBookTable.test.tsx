@@ -54,7 +54,7 @@ describe('fancy book player table', () => {
   })
   test('preserves direct-child descendant scoping and explicit zero sharing metadata', () => {
     const descendants = vi.fn((id: string) => id === 'root-agent' ? ['root-agent', 'agent-1'] : [])
-    const info = vi.fn((id: string) => ({ username: id === 'root-agent' ? 'Root Agent' : 'Unknown Agent', schemeType: 'SHARING', rate: 0 }))
+    const info = vi.fn((id: string) => ({ username: id === 'root-agent' ? 'Root Agent' : 'Unknown agent', schemeType: 'SHARING', rate: 0 }))
     render(<FancyBookTable market={{ id: 'fancy-1' }} bets={bets} isExpanded onToggle={() => {}} selectionId="runs" viewContext={{ directChildAgentIds: ['root-agent'], getDescendantsOf: descendants, getAgentInfo: info }} />)
     const table = screen.getByRole('table', { name: 'Fancy book player positions' })
     assert.ok(within(table).getAllByText('AL', { exact: true }).length > 0)

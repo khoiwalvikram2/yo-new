@@ -97,7 +97,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function roundDetailFailed(message: string) {
-  toast({ title: 'Round Detail', message, tone: 'error', duration: NOTIFICATION_DURATION_MS })
+  toast({ title: 'Round detail', message, tone: 'error', duration: NOTIFICATION_DURATION_MS })
 }
 
 /** GM-Ag's round page, opened in a new tab; a refusal, a missing URL or a failure is a Round Detail toast. */

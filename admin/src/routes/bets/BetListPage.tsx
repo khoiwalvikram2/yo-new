@@ -79,7 +79,7 @@ function SelectWhitelabelNotice() {
   const pageEyebrow = usePageEyebrow()
   return (
     <Page maxWidth="wide">
-      <PageHeader title="Bet List" sub={toolbarLine(pageEyebrow, null)} />
+      <PageHeader title="Bet list" sub={toolbarLine(pageEyebrow, null)} />
       <Notice tone="info" title={SELECT_WHITELABEL_TITLE}>{SELECT_WHITELABEL_FOR_BETS}</Notice>
     </Page>
   )
@@ -89,7 +89,7 @@ function NoProductNotice() {
   const pageEyebrow = usePageEyebrow()
   return (
     <Page maxWidth="wide">
-      <PageHeader title="Bet List" sub={toolbarLine(pageEyebrow, null)} />
+      <PageHeader title="Bet list" sub={toolbarLine(pageEyebrow, null)} />
       <EmptyState title="No betting product is on" description="Sports, Casino and Matka are all switched off for this site." />
     </Page>
   )
@@ -146,7 +146,7 @@ function BetListContent({ search }: { search: string }) {
   useEffect(() => {
     if (error) {
       toast({
-        title: 'Bet List Error',
+        title: 'Bet list error',
         message: error.message,
         tone: 'error',
         duration: NOTIFICATION_DURATION_MS,
@@ -180,7 +180,7 @@ function BetListContent({ search }: { search: string }) {
   const handleExportAll = useCallback(async () => {
     if (total === 0) {
       toast({
-        title: 'No Data',
+        title: 'No data',
         message: 'There are no bets to export for the current filters.',
         tone: 'warn',
         duration: NOTIFICATION_DURATION_MS,
@@ -216,14 +216,14 @@ function BetListContent({ search }: { search: string }) {
       const exportItems = normalizeBetPageItems(allRaw)
       await exportBetListToExcel(exportItems, reportedTotal)
       toast({
-        title: 'Export Complete',
+        title: 'Export complete',
         message: betExportCompleteMessage(exportItems.length),
         tone: 'ok',
         duration: NOTIFICATION_DURATION_MS,
       })
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong during export.'
-      toast({ title: 'Export Failed', message, tone: 'error', duration: NOTIFICATION_DURATION_MS })
+      toast({ title: 'Export failed', message, tone: 'error', duration: NOTIFICATION_DURATION_MS })
     } finally {
       setExportLoading(false)
     }
@@ -235,7 +235,7 @@ function BetListContent({ search }: { search: string }) {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Bet List"
+        title="Bet list"
         sub={toolbarLine(pageEyebrow, countLine)}
         menu={(
           <>

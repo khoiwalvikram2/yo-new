@@ -41,7 +41,7 @@ export default function SportsConfigurationPage() {
   return (
     <RBACGuard required={[{ domain: 'sports.configuration', actions: ['view'] }]}>
     <Page maxWidth="none" className={styles.stack}>
-      <PageHeader title="Sports Configuration" eyebrow={eyebrow} actions={canOpenDefaultSettings && <Button icon={<IconSettings size={16} />} onClick={() => setDrawerOpen(true)}>Default settings</Button>} />
+      <PageHeader title="Sports configuration" eyebrow={eyebrow} actions={canOpenDefaultSettings && <Button icon={<IconSettings size={16} />} onClick={() => setDrawerOpen(true)}>Default settings</Button>} />
 
       <SportsStatsCards />
 

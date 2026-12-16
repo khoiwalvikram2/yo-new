@@ -86,7 +86,7 @@ export const AlertsAndAnomaliesDashboard: React.FC<AlertsAndAnomaliesDashboardPr
           id: 'volume-spike-bets',
           type: 'volume',
           severity: 'warning',
-          title: 'Bet Volume Spike Detected',
+          title: 'Bet volume spike detected',
           description: `Bet volume increased by ${volumeChange.toFixed(1)}% (${previous.betsPerMin.toFixed(1)} → ${current.betsPerMin.toFixed(1)} bets/min)`,
           entity: 'Overall',
           value: volumeChange,
@@ -104,7 +104,7 @@ export const AlertsAndAnomaliesDashboard: React.FC<AlertsAndAnomaliesDashboardPr
           id: 'volume-spike-wagered',
           type: 'volume',
           severity: 'critical',
-          title: 'Wagered Volume Spike',
+          title: 'Wagered volume spike',
           description: `Wagered amount increased by ${wageredChange.toFixed(1)}%`,
           entity: 'Overall',
           value: wageredChange,
@@ -132,7 +132,7 @@ export const AlertsAndAnomaliesDashboard: React.FC<AlertsAndAnomaliesDashboardPr
           id: 'behavior-matka-concentration',
           type: 'behavior',
           severity: 'warning',
-          title: 'High Matka Concentration',
+          title: 'High Matka concentration',
           description: `Top matka "${topMatka.matkaName || topMatka.matkaId}" accounts for ${topMatkaShare.toFixed(1)}% of total wagered`,
           entity: topMatka.matkaName || topMatka.matkaId,
           value: topMatkaShare,
@@ -150,7 +150,7 @@ export const AlertsAndAnomaliesDashboard: React.FC<AlertsAndAnomaliesDashboardPr
           id: 'behavior-high-avg-wagered',
           type: 'behavior',
           severity: 'info',
-          title: 'High Average Wagered Per Player',
+          title: 'High average wagered per player',
           description: `Average wagered per player is ${hasFinanceView ? formatAmount(convertFromWhitelabelCurrency(avgWageredPerPlayer)) : '••••'}`,
           entity: 'Overall',
           value: avgWageredPerPlayer,
@@ -191,7 +191,7 @@ export const AlertsAndAnomaliesDashboard: React.FC<AlertsAndAnomaliesDashboardPr
     }
   }, [allAlerts])
 
-  return <Card title="Alerts & Anomalies" sub="Real-time monitoring" tools={<div className={styles.inline}>{alertCounts.critical > 0 && <StatusPill tone="neg">{alertCounts.critical} Critical</StatusPill>}{alertCounts.warning > 0 && <StatusPill tone="warn">{alertCounts.warning} Warning</StatusPill>}{alertCounts.info > 0 && <StatusPill tone="info">{alertCounts.info} Info</StatusPill>}</div>}>
+  return <Card title="Alerts & anomalies" sub="Real-time monitoring" tools={<div className={styles.inline}>{alertCounts.critical > 0 && <StatusPill tone="neg">{alertCounts.critical} Critical</StatusPill>}{alertCounts.warning > 0 && <StatusPill tone="warn">{alertCounts.warning} Warning</StatusPill>}{alertCounts.info > 0 && <StatusPill tone="info">{alertCounts.info} Info</StatusPill>}</div>}>
     <Notice title="RTP unavailable for open bets" tone="info">RTP uses final payouts from settled bets. Open entries have no final result yet; use the Matka report for settled performance.</Notice>
     {!allAlerts.length ? <Notice title={kpis ? kpis.wagered > 0 ? 'No open-bet risk alerts' : 'No open Matka bets' : 'Waiting for Matka data'} tone="info">{kpis?.wagered ? 'No volume or concentration alerts detected.' : 'Risk monitoring starts when entries are accepted.'}</Notice> : <div className={styles.stack}>
       <div className={styles.grid3}><Stat variant="bare" label="Critical" value={alertCounts.critical} hue="red" /><Stat variant="bare" label="Warnings" value={alertCounts.warning} hue="amb" /><Stat variant="bare" label="Info" value={alertCounts.info} hue="blu" /></div>

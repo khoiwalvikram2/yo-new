@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks())
 const row = (marketSession: string | null, bidType: string, exposure: number) => ({
   selection: '5', matkaId: 'm-kalyan', matkaName: 'Kalyan', marketName: 'KALYAN', marketSession, bidType, wagered: 10, payouts: 0, exposure, bets: 1,
 })
-const listed = () => within(screen.getByRole('region', { name: 'Top Risky Selections' })).getAllByRole('listitem')
+const listed = () => within(screen.getByRole('region', { name: 'Top risky selections' })).getAllByRole('listitem')
   .map((item) => `${within(item).queryByText('open') ? 'open' : within(item).queryByText('close') ? 'close' : '-'} ${item.querySelector('p')?.textContent}`)
 
 test("one matka's rows that share their numbers stay separate rows across live frames", () => {
@@ -68,5 +68,5 @@ test('the full total stays masked without the finance view', () => {
 })
 
 function listedItems() {
-  return within(screen.getByRole('region', { name: 'Top Risky Selections' })).getAllByRole('listitem')
+  return within(screen.getByRole('region', { name: 'Top risky selections' })).getAllByRole('listitem')
 }

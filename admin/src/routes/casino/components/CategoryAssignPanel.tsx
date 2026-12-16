@@ -442,7 +442,7 @@ export function CategoryAssignPanel({
               loading={saving}
               onClick={() => void save()}
             >
-              Save Changes
+              Save changes
             </Button>
           </div>
         )}
@@ -458,7 +458,7 @@ export function CategoryAssignPanel({
       {isLounge && imagesError ? <Notice tone="error" title="Lounge images unavailable" live="assertive">
         {imagesError}<Button size="xs" onClick={onRetryImages}>Retry images</Button>
       </Notice> : null}
-      {isLounge ? <p className={styles.loungeImageHint}>Select a game, then upload its Lounge image in Selected Games. Save Changes applies your images to the home page.</p> : null}
+      {isLounge ? <p className={styles.loungeImageHint}>Select a game, then upload its Lounge image in Selected games. Save changes applies your images to the home page.</p> : null}
 
       <StatStrip label="Game catalog statistics">
         <Stat variant="bare" label="Total available" value={displayTotal.toLocaleString()} />
@@ -472,7 +472,7 @@ export function CategoryAssignPanel({
       </StatStrip>
 
       <Card
-        title="Available Games"
+        title="Available games"
         body="flush"
         tools={(
           <SegmentedControl<ViewMode>
@@ -610,7 +610,7 @@ export function CategoryAssignPanel({
             <aside className={styles.selectedPanel} aria-label="Selected games panel">
               <div className={styles.selectedHeader}>
                 <div>
-                  <strong>Selected Games</strong>
+                  <strong>Selected games</strong>
                   <span>{selectedIds.size.toLocaleString()} selected</span>
                 </div>
                 <IconButton
@@ -647,7 +647,7 @@ export function CategoryAssignPanel({
             disabled={cannotSave}
             onClick={() => void save()}
           >
-            Save Changes
+            Save changes
           </Button>
         )}
       >

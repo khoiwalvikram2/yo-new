@@ -97,12 +97,12 @@ function RunningMarketsContent() {
     { key: 'wallet', header: 'Wallet / status', cell: row => <div className={styles.cell}><StatusPill tone="warn">{betStatusLabel(row.status)}</StatusPill><span>{row.walletType}</span></div> },
     { key: 'created', header: 'Placed at', minWidth: 160, cell: row => localTime(row.createdAt, selected?.timezone || 'Asia/Kolkata') },
   ]
-  if (needsWhitelabel) return <Page maxWidth="wide"><PageHeader title="Matka Running Markets" sub={runningLine(pageEyebrow, undefined)} />
+  if (needsWhitelabel) return <Page maxWidth="wide"><PageHeader title="Matka running markets" sub={runningLine(pageEyebrow, undefined)} />
     <Notice tone="info" title={SELECT_WHITELABEL_TITLE}>{SELECT_WHITELABEL_HINT}</Notice>
   </Page>
   const refresh = () => { void refetch(); if (selected) void refetchBets() }
   const tab = filters.session || 'all'
-  return <Page maxWidth="wide"><PageHeader title="Matka Running Markets" sub={runningLine(pageEyebrow, page?.total)} menu={<>
+  return <Page maxWidth="wide"><PageHeader title="Matka running markets" sub={runningLine(pageEyebrow, page?.total)} menu={<>
       <MenuItem icon={<IconHistory size={15} />} onSelect={() => navigate('/matka/results')}>Results history</MenuItem>
       <MenuItem icon={<IconRefresh size={15} />} onSelect={refresh}>Refresh</MenuItem>
       <MenuSeparator />

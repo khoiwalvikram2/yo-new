@@ -234,7 +234,7 @@ beforeEach(() => {
 describe('/casino/categories', () => {
   test('uses the exact RBAC requirement and renders the page, stats and ordered categories', async () => {
     renderPage()
-    assert.ok(await screen.findByRole('heading', { name: 'Casino Categories', level: 1 }))
+    assert.ok(await screen.findByRole('heading', { name: 'Casino categories', level: 1 }))
     assert.ok(screen.getAllByText('Casino').length >= 1)
     assert.deepEqual(guard.calls[0], [{ domain: 'casino.categories', actions: ['view'] }])
     // The table card repeats no title and carries no instruction line; the count is the toolbar's.
@@ -257,7 +257,7 @@ describe('/casino/categories', () => {
     render(<PageHeaderSlotContext.Provider value={slot}>{pageTree()}</PageHeaderSlotContext.Provider>)
     await screen.findByText('VIP Live')
     await waitFor(() => assert.equal(toolbar?.sub, 'Casino · 2 categories'))
-    assert.equal(toolbar?.title, 'Casino Categories')
+    assert.equal(toolbar?.title, 'Casino categories')
 
     const row = screen.getByRole('button', { name: 'VIP Live' }).closest('tr') as HTMLElement
     // The name over its slug; the subtitle is the edit drawer's.
@@ -363,10 +363,10 @@ describe('/casino/categories', () => {
   test('creates a category, refetches the list and shows the legacy success copy', async () => {
     renderPage()
     await screen.findByText('VIP Live')
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create category' }))
     fireEvent.change(screen.getByPlaceholderText('Category name'), { target: { value: 'New Lobby' } })
     fireEvent.change(screen.getByPlaceholderText('unique-slug'), { target: { value: 'new-lobby' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create category' }))
 
     await waitFor(() => assert.equal(calls('CreateCasinoCategory').length, 1))
     const call = calls('CreateCasinoCategory')[0]
@@ -381,7 +381,7 @@ describe('/casino/categories', () => {
     })
     assert.equal(call?.context.skipNotification, true)
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
-    assert.equal(feedback.toast.mock.calls[0]?.[0].title, 'Category Created')
+    assert.equal(feedback.toast.mock.calls[0]?.[0].title, 'Category created')
   })
 
   test('edits a category and sends the exact update patch', async () => {
@@ -391,7 +391,7 @@ describe('/casino/categories', () => {
     assert.ok(await screen.findByRole('heading', { name: 'Edit Category - VIP Live' }))
     fireEvent.change(screen.getByPlaceholderText('Category name'), { target: { value: 'VIP Elite' } })
     fireEvent.change(screen.getByPlaceholderText('unique-slug'), { target: { value: 'vip-elite' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => assert.ok(calls('UpdateCasinoCategory').some((call) => call.variables.id === 'vip')))
     const call = calls('UpdateCasinoCategory').find((entry) => entry.variables.id === 'vip')
@@ -407,17 +407,17 @@ describe('/casino/categories', () => {
       },
     })
     assert.equal(call?.context.skipNotification, true)
-    await waitFor(() => assert.equal(feedback.toast.mock.calls.at(-1)?.[0].title, 'Category Updated'))
+    await waitFor(() => assert.equal(feedback.toast.mock.calls.at(-1)?.[0].title, 'Category updated'))
   })
 
   test('clearing the subtitle sends null, so the update clears it', async () => {
-    // The emptied field used to be left out of the patch: "Category Updated", and the old subtitle stayed.
+    // The emptied field used to be left out of the patch: "Category updated", and the old subtitle stayed.
     renderPage()
     await screen.findByText('VIP Live')
     fireEvent.click(await rowMenuItem('VIP Live', 'Edit category'))
     assert.ok(await screen.findByRole('heading', { name: 'Edit Category - VIP Live' }))
     fireEvent.change(screen.getByPlaceholderText('Optional subtitle (max 200 chars)'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => assert.ok(calls('UpdateCasinoCategory').some((call) => call.variables.id === 'vip')))
     const call = calls('UpdateCasinoCategory').find((entry) => entry.variables.id === 'vip')
