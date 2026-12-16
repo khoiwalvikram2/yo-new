@@ -26,22 +26,22 @@ describe('fancy book player table', () => {
     assert.ok(within(table).getAllByText('₹350.00').length > 0)
     assert.ok(within(table).getAllByText('AL', { exact: true }).length > 0)
     assert.ok(within(table).getAllByText('EV', { exact: true }).length > 0)
-    assert.ok(within(table).getAllByLabelText('Active Flags: REVIEW, AUTOMATIC').length > 0)
+    assert.ok(within(table).getAllByLabelText('Active flags: REVIEW, AUTOMATIC').length > 0)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: '10' } })
     assert.equal(within(table).getAllByRole('row').length, 2)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: 'Bob' } })
     assert.equal(within(table).getAllByRole('row').length, 11)
     assert.ok(within(table).getAllByText('AL', { exact: true }).length > 0) // name search filters positions, not other players at that position
-    fireEvent.click(screen.getByRole('button', { name: 'Full Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full range' }))
     assert.equal(within(table).getAllByRole('row').length, 14)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: 'missing' } })
     assert.ok(screen.getByText('No positions found'))
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse Fancy Book' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse fancy book' }))
     assert.equal(toggle.mock.calls.length, 1)
     rerender(<FancyBookTable market={{ id: 'fancy-2' }} bets={bets.map(bet => ({ ...bet, marketId: 'fancy-2' }))} isExpanded onToggle={toggle} selectionId="runs" />)
     assert.equal((screen.getByLabelText('Search position or player') as HTMLInputElement).value, '')
     assert.equal(screen.getByRole('button', { name: 'Summary' }).getAttribute('aria-pressed'), 'true')
-    assert.equal(screen.getByRole('button', { name: 'Full Range' }).getAttribute('aria-pressed'), 'false')
+    assert.equal(screen.getByRole('button', { name: 'Full range' }).getAttribute('aria-pressed'), 'false')
   })
   test('retains agent-only/direct-player avatars without changing aggregate book P/L', () => {
     agentLogin()
@@ -67,7 +67,7 @@ describe('fancy book player table', () => {
     const { rerender } = render(<FancyBookTable market={{ id: 'other' }} bets={bets} isExpanded onToggle={() => {}} />)
     assert.equal(Boolean(screen.queryByRole('heading', { name: TITLE })), false)
     rerender(<FancyBookTable market={{ id: 'fancy-1' }} bets={bets} isExpanded={false} onToggle={() => {}} />)
-    assert.ok(screen.getByRole('button', { name: 'Expand Fancy Book' }))
+    assert.ok(screen.getByRole('button', { name: 'Expand fancy book' }))
     assert.equal(Boolean(screen.queryByRole('table')), false)
     assert.equal(Boolean(screen.queryByRole('list', { name: TITLE })), false)
     assert.equal(Boolean(screen.queryByLabelText('Search position or player')), false)
@@ -83,7 +83,7 @@ describe('fancy position strip', () => {
     const items = strip()
     assert.equal(items.length, rows.length)
     items.forEach((item, index) => {
-      const position = rows[index].querySelector('td')!.textContent!.replace('Break Even', '')
+      const position = rows[index].querySelector('td')!.textContent!.replace('Break even', '')
       const pnl = rows[index].querySelectorAll('td')[1].textContent!
       assert.equal(item.textContent!.endsWith(`At ${position}: ${pnl}`), true)
       const sign = pnl.startsWith('₹-') ? 'loss' : pnl === '₹0.00' ? 'flat' : 'profit'
@@ -91,15 +91,15 @@ describe('fancy position strip', () => {
       assert.equal(item.classList.contains(styles.loss), sign === 'loss')
       assert.equal(Boolean(item.querySelector(`.${styles.above} .${styles.fill}`)), sign === 'profit')
       assert.equal(Boolean(item.querySelector(`.${styles.below} .${styles.fill}`)), sign === 'loss')
-      assert.equal(item.classList.contains(styles.breakEven), rows[index].textContent!.includes('Break Even'))
+      assert.equal(item.classList.contains(styles.breakEven), rows[index].textContent!.includes('Break even'))
     })
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: '10' } })
     assert.equal(strip().length, 1)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Full Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full range' }))
     assert.equal(strip().length, within(table).getAllByRole('row').length - 1)
   })
-  test('keeps a long Full Range strip to 25 positions around the break-even', () => {
+  test('keeps a long Full range strip to 25 positions around the break-even', () => {
     // positions 5..75: the players lose below 40 and win from 40 on
     const wide = [
       { id: 'w1', userId: 'alice', userName: 'Alice', marketId: 'fancy-1', selectionId: 'runs', side: 'back', price: 40, oddsSize: 100, stake: 100, liability: 100, status: 'matched' },
@@ -108,7 +108,7 @@ describe('fancy position strip', () => {
     ]
     render(<FancyBookTable market={{ id: 'fancy-1' }} bets={wide} isExpanded onToggle={() => {}} selectionId="runs" />)
     assert.equal(strip().length, 10)
-    fireEvent.click(screen.getByRole('button', { name: 'Full Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full range' }))
     const table = screen.getByRole('table', { name: 'Fancy book player positions' })
     assert.equal(within(table).getAllByRole('row').length - 1, 71)
     const items = strip()

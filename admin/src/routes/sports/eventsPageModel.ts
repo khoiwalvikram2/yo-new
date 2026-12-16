@@ -62,7 +62,7 @@ export const EVENT_SPORT_OPTIONS: readonly EventOption[] = [
   { label: 'Football', value: 'Football' },
   { label: 'Tennis', value: 'Tennis' },
   { label: 'Basketball', value: 'Basketball' },
-  { label: 'Horse Racing', value: 'Horse Racing' },
+  { label: 'Horse racing', value: 'Horse Racing' },
 ]
 
 /* The statuses runningEvents reports: upcoming, in_play or finished (admin-backend sportsRepo). The list

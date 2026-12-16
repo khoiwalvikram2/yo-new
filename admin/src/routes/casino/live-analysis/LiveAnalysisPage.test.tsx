@@ -63,7 +63,7 @@ describe('complete casino live workspace', () => {
     useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }] })
     mount()
     await screen.findByRole('region', { name: 'Exposure & Payouts' })
-    for (const [tab, heading] of [['Analytics', 'Player Journey Mapping'], ['Performance', 'Risk Analytics'], ['Heatmap', 'Games Activity Heatmap'], ['Bet List', 'Bet List'], ['Compare', 'Comparison Controls'], ['Players', 'Player Overview'], ['Testing', 'Test Bets Panel']]) {
+    for (const [tab, heading] of [['Analytics', 'Player Journey Mapping'], ['Performance', 'Risk Analytics'], ['Heatmap', 'Games Activity Heatmap'], ['Bet list', 'Bet List'], ['Compare', 'Comparison Controls'], ['Players', 'Player Overview'], ['Testing', 'Test Bets Panel']]) {
       fireEvent.click(screen.getByRole('tab', { name: tab }))
       assert.ok(await screen.findByRole('region', { name: heading }))
       assert.equal(screen.getByRole('tab', { name: tab }).getAttribute('aria-selected'), 'true')
@@ -85,7 +85,7 @@ describe('complete casino live workspace', () => {
     await waitFor(() => assert.equal(calls.filter(call => call.name === 'CasinoLiveDashboard').length, 3))
   })
   test('preserves complete server pagination, filters, exact server status and clear/reset', async () => {
-    mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet List' }))
+    mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet list' }))
     // One card: the filters in its head, the count on its second line, the range in the pager (no "Showing").
     const region = await screen.findByRole('region', { name: 'Bet List' })
     await within(region).findByText('1–20 of 24')
@@ -102,12 +102,12 @@ describe('complete casino live workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await screen.findByText('1–20 of 24')
   })
-  test('a Super Admin with no whitelabel selected is asked to pick one on the Bet List, which queries and polls nothing', async () => {
+  test('a Super Admin with no whitelabel selected is asked to pick one on the Bet list, which queries and polls nothing', async () => {
     // Core mode read the platform's own tenant, which holds no bets: the tab showed "0 bets" every 5 seconds.
     const ui = useUIStore.getState()
     useAuthStore.setState({ roles: ['Super Admin'] }); useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
     try {
-      const core = mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet List' }))
+      const core = mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet list' }))
       const region = await screen.findByRole('region', { name: 'Bet List' })
       assert.ok(within(region).getByText('Select a whitelabel'))
       assert.equal(within(region).queryByRole('searchbox', { name: 'Search casino bets' }), null)
@@ -116,7 +116,7 @@ describe('complete casino live workspace', () => {
       core.unmount()
       // With a site selected the same admin gets the list.
       useUIStore.setState({ directorMode: 'whitelabel', selectedWhitelabelId: 'grandwinn-com' })
-      mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet List' }))
+      mount(); fireEvent.click(await screen.findByRole('tab', { name: 'Bet list' }))
       await screen.findByText('1–20 of 24')
       assert.ok(calls.some(call => call.name === 'CasinoLiveBetsPage'))
     } finally {
@@ -143,11 +143,11 @@ describe('complete casino live workspace', () => {
     assert.equal(screen.queryByRole('tab', { name: 'Testing' }), null)
     assert.equal(screen.queryByRole('region', { name: 'Test Bets Panel' }), null)
   })
-  test('Players, Bet List and Testing open before the dashboard snapshot arrives', async () => {
+  test('Players, Bet list and Testing open before the dashboard snapshot arrives', async () => {
     useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }] })
     mount({ holdDashboard: true })
     await screen.findByText('Loading live intelligence data...')
-    for (const [tab, heading] of [['Players', 'Player Overview'], ['Bet List', 'Bet List'], ['Testing', 'Test Bets Panel']]) {
+    for (const [tab, heading] of [['Players', 'Player Overview'], ['Bet list', 'Bet List'], ['Testing', 'Test Bets Panel']]) {
       fireEvent.click(screen.getByRole('tab', { name: tab }))
       assert.ok(await screen.findByRole('region', { name: heading }))
       assert.equal(screen.queryByText('Loading live intelligence data...'), null)
@@ -159,7 +159,7 @@ describe('complete casino live workspace', () => {
   test('dashboard errors leave independently queried lists available with a retry action', async () => {
     mount({ dashboardError: true })
     await screen.findByText('Dashboard stream unavailable')
-    fireEvent.click(screen.getByRole('tab', { name: 'Bet List' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Bet list' }))
     assert.ok(await screen.findByRole('table', { name: 'Live casino bets' }))
     assert.ok(screen.getByRole('button', { name: 'Retry' }))
   })

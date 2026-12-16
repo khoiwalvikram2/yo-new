@@ -66,16 +66,16 @@ describe('live workspace controls', () => {
   test('sports navigation preserves the available views and links keyboard selection to the current panel', () => {
     render(<Workspace feature="sports" />)
     assert.deepEqual(screen.getAllByRole('tab').map((tab) => tab.textContent), [
-      'Running Events', 'Overview', 'Analytics', 'Performance', 'Exposure', 'Bet List', 'Compare', 'Players', 'Markets',
+      'Running events', 'Overview', 'Analytics', 'Performance', 'Exposure', 'Bet list', 'Compare', 'Players', 'Markets',
     ])
-    const first = screen.getByRole('tab', { name: 'Running Events' })
+    const first = screen.getByRole('tab', { name: 'Running events' })
     fireEvent.keyDown(first, { key: 'End' })
     const markets = screen.getByRole('tab', { name: 'Markets' })
     assert.equal(document.activeElement, markets)
     assert.equal(markets.getAttribute('aria-controls'), screen.getByRole('tabpanel').id)
     assert.equal(screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0).length, 1)
     fireEvent.keyDown(markets, { key: 'Home' })
-    for (const name of ['Running Events', 'Overview', 'Analytics', 'Performance']) {
+    for (const name of ['Running events', 'Overview', 'Analytics', 'Performance']) {
       fireEvent.keyDown(screen.getByRole('tab', { name }), { key: 'ArrowRight' })
     }
     const exposure = screen.getByRole('tab', { name: 'Exposure' })

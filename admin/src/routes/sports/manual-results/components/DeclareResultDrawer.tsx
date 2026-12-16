@@ -20,7 +20,7 @@ export function DeclareResultDrawer({ open, onClose, onSuccess, restoreFocusTo }
 
   return (
     <Drawer
-      title="Declare Sports Result"
+      title="Declare sports result"
       size="md"
       open={open}
       onOpenChange={(next) => {

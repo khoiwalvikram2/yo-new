@@ -458,37 +458,36 @@ describe('BetListPage', () => {
     assert.equal(screen.queryByRole('heading', { level: 2 }) === null, true)
     assert.equal(screen.queryByText('3 bets') === null, true)
     assert.ok(screen.getByText('1–3 of 3'))
-    assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Event / game', 'Market / vendor', 'Type',
-      'Stake', 'Odds', 'Liability', 'P/L', 'Result', 'Details', 'Status',
-    ])
+    assert.deepEqual(headers(), ['Placed', 'Player', 'Event / game', 'Selection', 'Stake', 'Odds', 'P/L', 'Status', 'Actions'])
 
+    // The columns an operator scans; the domain, wallet, campaign, liability and result wait in the drawer.
     const [sports, casino, matka] = bodyRows()
     const sportsCells = within(sports).getAllByRole('cell').map((cell) => cell.textContent)
-    assert.equal(sportsCells[1], 'Sports')
-    const sportsPlayer = within(sports).getAllByRole('cell')[2]
+    const sportsPlayer = within(sports).getAllByRole('cell')[1]
     assert.equal(within(sportsPlayer).getByRole('link', { name: 'rk_sharma88' }).getAttribute('href'), '/players/profile/u-1')
     assert.ok(within(sportsPlayer).getByText('9876543210'), 'the phone is the player cell\'s second line')
-    assert.equal(sportsCells[3], 'Cash')
-    assert.equal(sportsCells[5], 'Cricket › Ind vs Aus')
-    assert.equal(sportsCells[6], 'Match Odds')
-    assert.equal(sportsCells[7], 'Back')
-    assert.deepEqual(sportsCells.slice(8, 12), ['INR 25000.00', '1.86', 'INR 21500.00', '+INR 120.00'])
-    assert.equal(sportsCells[14], 'Open')
+    assert.deepEqual(sportsCells.slice(2, 8), [
+      'Ind vs AusSports · Match Odds', 'IndiaBack', 'INR 25000.00', '1.86', '+INR 120.00', 'Open',
+    ])
 
     const casinoCells = within(casino).getAllByRole('cell').map((cell) => cell.textContent)
     assert.equal(within(casino).queryByRole('link') === null, true, 'no profile link without a user id')
-    assert.deepEqual([casinoCells[2], casinoCells[3]], ['meena.p', 'Bonus'])
-    assert.deepEqual(casinoCells.slice(5, 13), [
-      'Lightning Roulette', 'Evolution', '—', 'INR 500.00', '—', 'INR 17500.00', 'INR -500.00', 'Lost',
+    assert.deepEqual(casinoCells.slice(1, 8), [
+      'meena.p', 'Lightning RouletteCasino · Evolution', '—', 'INR 500.00', '—', 'INR -500.00', 'Lost',
     ])
-    assert.equal(casinoCells[14], 'Lost')
 
     const matkaCells = within(matka).getAllByRole('cell').map((cell) => cell.textContent)
-    assert.deepEqual(matkaCells.slice(5, 14), [
-      'KalyanSingle', 'Jodi', '47', 'INR 100.00', '9.0x', 'INR 900.00', 'INR 0.00', 'Void', '—',
+    assert.deepEqual(matkaCells.slice(2, 8), [
+      'KalyanMatka · Single · Open', '47Jodi', 'INR 100.00', '9.0x', 'INR 0.00', 'Void',
     ])
-    assert.equal(matkaCells[14], 'Void')
+
+    // The row opens the rest of the bet.
+    fireEvent.click(within(casino).getAllByRole('cell')[4])
+    const drawer = await screen.findByRole('dialog', { name: 'Bet details' })
+    const terms = within(drawer).getAllByRole('term').map((term) => term.textContent)
+    const values = within(drawer).getAllByRole('definition').map((value) => value.textContent)
+    assert.equal(values[terms.indexOf('Wallet')], 'Bonus')
+    assert.equal(values[terms.indexOf('Win amount')], 'INR 17500.00')
   })
 
   test('in the shell the toolbar takes the title, the section with the bet count, and Refresh and Export', async () => {
@@ -542,14 +541,10 @@ describe('BetListPage', () => {
       limit: 50,
     }))
     await waitFor(() => assert.equal(bodyRows().length, 1))
-    assert.deepEqual(headers(), [
-      'Time', 'Domain', 'Player', 'Wallet', 'Campaign', 'Event', 'Market', 'Selection', 'Type',
-      'Stake', 'Odds', 'Liability', 'P/L', 'Result', 'Status', 'Details',
-    ])
+    assert.deepEqual(headers(), ['Placed', 'Player', 'Event', 'Selection', 'Stake', 'Odds', 'P/L', 'Status', 'Actions'])
     const cells = within(bodyRows()[0]).getAllByRole('cell').map((cell) => cell.textContent)
-    assert.equal(cells[10], '120 / 1.90')
-    assert.equal(cells[13], 'India wonWon')
-    assert.equal(cells[14], 'Won')
+    assert.equal(cells[5], '120 / 1.90')
+    assert.equal(cells[7], 'Won')
     await screen.findByText('Bets in list')
     assert.ok(screen.getByText(/^Stake in list /))
     assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }) === null, true, 'no wallet filter for sports')
@@ -861,7 +856,7 @@ describe('BetListPage', () => {
     assert.equal(((await menuItem('Export Excel')) as HTMLButtonElement).disabled, true)
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     await screen.findByText('No bets found')
-    assert.equal(headers()[5], 'Event / game')
+    assert.equal(headers()[2], 'Event / game')
   })
 
   test('a failed list raises the legacy error toast and an error row with Retry', async () => {

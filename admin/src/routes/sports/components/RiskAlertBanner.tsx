@@ -17,7 +17,7 @@ export function RiskAlertBanner({ alerts, onDismiss, onViewAll }: RiskAlertBanne
     : medium ? `${medium} MEDIUM risk alert${medium > 1 ? 's' : ''} active`
     : `${alerts.length} risk alert${alerts.length > 1 ? 's' : ''} active`
   return <Notice className={styles.alert} tone={high ? 'error' : medium ? 'warn' : 'info'} title={message} icon={<IconBell size={16} />} action={<div className={styles.alertActions}>
-    {onViewAll && <Button size="sm" variant="link" onClick={onViewAll}>View All</Button>}
+    {onViewAll && <Button size="sm" variant="link" onClick={onViewAll}>View all</Button>}
     <IconButton size="sm" label="Dismiss risk alerts banner" icon={<IconX size={16} />} onClick={() => { setDismissed(true); onDismiss?.() }} />
   </div>} />
 }

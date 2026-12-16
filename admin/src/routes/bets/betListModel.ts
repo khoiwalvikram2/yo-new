@@ -172,7 +172,7 @@ export const BET_DATE_PRESETS: ReadonlyArray<{ value: BetDatePreset; label: stri
   { value: 'yesterday', label: 'Yesterday' },
   { value: 'last7days', label: 'Last 7 Days' },
   { value: 'last30days', label: 'Last 30 Days' },
-  { value: 'custom', label: 'Custom Range' },
+  { value: 'custom', label: 'Custom range' },
 ]
 
 export function isBetDatePreset(value: string): value is BetDatePreset {
@@ -287,7 +287,7 @@ export function betListStateFromSearch(params: URLSearchParams, today: string): 
 export const BET_WALLET_OPTIONS: readonly ListboxOption[] = [
   { value: 'cash', label: 'Cash' },
   { value: 'bonus', label: 'Bonus' },
-  { value: 'referralBonus', label: 'Referral Bonus' },
+  { value: 'referralBonus', label: 'Referral bonus' },
 ]
 
 /** The wallet filter exists only where a wallet other than cash can place the bet. */
@@ -495,8 +495,8 @@ export function formatDistributionType(value?: string | null): string {
   if (!value) return ''
   const labels: Record<string, string> = {
     instant_otp: 'Instant OTP',
-    instant_cash: 'Instant Cash',
-    roll_over: 'Roll Over',
+    instant_cash: 'Instant cash',
+    roll_over: 'Roll over',
   }
   return labels[value] ?? value.replace(/_/g, ' ')
 }

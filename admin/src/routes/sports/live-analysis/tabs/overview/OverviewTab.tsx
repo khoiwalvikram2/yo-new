@@ -56,7 +56,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   const money = (value: number) => formatAmount(convertFromWhitelabelCurrency(value));
   return <div className={styles.stack}>
-    {timeSeriesData.length > 0 && <Card title="Financial Trends Over Time"><TimeSeriesChart data={timeSeriesData} dataKeys={[{ key: "stake", name: "Total Stake", color: "var(--blu-ink)" }, { key: "liability", name: "Total Liability", color: "var(--red-ink)" }]} height={300} type="area" formatValue={money} xAxisKey="time" /></Card>}
+    {timeSeriesData.length > 0 && <Card title="Financial trends over time"><TimeSeriesChart data={timeSeriesData} dataKeys={[{ key: "stake", name: "Total stake", color: "var(--blu-ink)" }, { key: "liability", name: "Total liability", color: "var(--red-ink)" }]} height={300} type="area" formatValue={money} xAxisKey="time" /></Card>}
     {/* Four figures; the fifth, bets per minute, is the players' sub line. */}
     <StatStrip label="Overview figures">
       <Stat variant="bare" label="Total stake" value={money(dashboard?.kpis?.totalStake || 0)} note={stakeSparkline.length > 0 ? <SparklineChart data={stakeSparkline} color="var(--blu-ink)" /> : undefined} />
@@ -65,14 +65,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       <Stat variant="bare" label="Active players" value={dashboard?.kpis?.activePlayers || 0} note={`${dashboard?.kpis?.betsPerMin?.toFixed(1) || "0.0"} bets/min`} />
     </StatStrip>
     <div className={styles.split}>
-      <Card title="Exposure Ratio"><GaugeChart value={exposureRatio} max={100} height={250} label="Exposure %" formatValue={(value) => `${value.toFixed(1)}%`} /></Card>
-      <Card title="Market Summary"><dl className={styles.list}>{[["Active Markets", dashboard?.kpis?.activeMarkets || 0], ["Active Players", dashboard?.kpis?.activePlayers || 0], ["Bets per Minute", dashboard?.kpis?.betsPerMin?.toFixed(1) || "0.0"], ["Avg Odds", dashboard?.kpis?.avgOdds?.toFixed(2) || "0.00"]].map(([label, value]) => <div className={styles.item} key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></Card>
+      <Card title="Exposure ratio"><GaugeChart value={exposureRatio} max={100} height={250} label="Exposure %" formatValue={(value) => `${value.toFixed(1)}%`} /></Card>
+      <Card title="Market summary"><dl className={styles.list}>{[["Active markets", dashboard?.kpis?.activeMarkets || 0], ["Active players", dashboard?.kpis?.activePlayers || 0], ["Bets per minute", dashboard?.kpis?.betsPerMin?.toFixed(1) || "0.0"], ["Avg odds", dashboard?.kpis?.avgOdds?.toFixed(2) || "0.00"]].map(([label, value]) => <div className={styles.item} key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></Card>
     </div>
     <SportsRiskAlertsCard data={riskAlerts} />
     {dashboard?.breakdown && <div className={styles.triple}>
-      <Card title="Top Sports"><div className={styles.list}>{dashboard.breakdown.bySport?.slice(0, 5).map((sport) => <div key={sport.sportId} className={styles.item}><span>{sport.sportName || 'Unknown'}</span><strong>{sport.bets || 0} bets</strong></div>)}</div></Card>
-      <Card title="Top Leagues"><div className={styles.list}>{dashboard.breakdown.byLeague?.slice(0, 5).map((league) => <div key={league.leagueId} className={styles.item}><span>{league.leagueName || 'Unknown'}</span><strong>{league.bets || 0} bets</strong></div>)}</div></Card>
-      <Card title="Bet Sides"><div className={styles.list}>{dashboard.breakdown.byBetSide?.map((side) => <div key={side.side} className={styles.item}><span>{side.side}</span><strong>{side.bets || 0} bets</strong></div>)}</div></Card>
+      <Card title="Top sports"><div className={styles.list}>{dashboard.breakdown.bySport?.slice(0, 5).map((sport) => <div key={sport.sportId} className={styles.item}><span>{sport.sportName || 'Unknown'}</span><strong>{sport.bets || 0} bets</strong></div>)}</div></Card>
+      <Card title="Top leagues"><div className={styles.list}>{dashboard.breakdown.byLeague?.slice(0, 5).map((league) => <div key={league.leagueId} className={styles.item}><span>{league.leagueName || 'Unknown'}</span><strong>{league.bets || 0} bets</strong></div>)}</div></Card>
+      <Card title="Bet sides"><div className={styles.list}>{dashboard.breakdown.byBetSide?.map((side) => <div key={side.side} className={styles.item}><span>{side.side}</span><strong>{side.bets || 0} bets</strong></div>)}</div></Card>
     </div>}
   </div>;
 };

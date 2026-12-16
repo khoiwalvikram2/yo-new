@@ -64,7 +64,7 @@ async function menuItem(name: string, role: 'menuitem' | 'menuitemcheckbox' = 'm
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
   return screen.findByRole(role, { name })
 }
-test('Players and Bet List load while the dashboard is delayed, with valid open-bet statuses', async () => {
+test('Players and Bet list load while the dashboard is delayed, with valid open-bet statuses', async () => {
   workspace(<LiveAnalysisPage />, { holdDashboard: true })
   await screen.findByText('Loading live Matka intelligence...')
   fireEvent.click(screen.getByRole('tab', { name: 'Players' }))
@@ -75,7 +75,7 @@ test('Players and Bet List load while the dashboard is delayed, with valid open-
     const query = call.variables.query as { statuses: string[] }
     assert.deepEqual(query.statuses, ['pending', 'active']); return true
   }))
-  fireEvent.click(screen.getByRole('tab', { name: 'Bet List' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Bet list' }))
   await screen.findByRole('table', { name: 'Live Matka bets' })
   assert.equal(Boolean(screen.queryByText('Loading live Matka intelligence...')), false)
   assert.equal(calls.some(call => call.name === 'CreateTestMatkaBet'), false)
@@ -83,7 +83,7 @@ test('Players and Bet List load while the dashboard is delayed, with valid open-
 
 test('the bet list names each payout multiplier with a grey label badge', async () => {
   workspace()
-  fireEvent.click(await screen.findByRole('tab', { name: 'Bet List' }))
+  fireEvent.click(await screen.findByRole('tab', { name: 'Bet list' }))
   const table = await screen.findByRole('table', { name: 'Live Matka bets' })
   const multipliers = await within(table).findAllByText('9x')
   assert.ok(multipliers.every(el => el.classList.contains(badge.label)))
@@ -92,7 +92,7 @@ test('the bet list names each payout multiplier with a grey label badge', async 
 test('dashboard failure does not block lists and Retry reconnects statistics', async () => {
   const state = { fail: 'MatkaLiveDashboard' }
   workspace(<LiveAnalysisPage />, state); await screen.findByText('Live Matka data unavailable')
-  fireEvent.click(screen.getByRole('tab', { name: 'Bet List' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Bet list' }))
   await screen.findByRole('table', { name: 'Live Matka bets' })
   screen.getByText('Live Matka data unavailable')
   state.fail = ''; fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -119,7 +119,7 @@ test('main page retains all eight views and original subscription/query scopes w
   workspace(); await screen.findByRole('heading', { name: 'Top Matkas' })
   assert.equal(screen.getAllByRole('tab').length, 8)
   assert.deepEqual(calls.find(call => call.name === 'MatkaLiveDashboard')?.variables, { scope: { tenant: 'tenant-a', whitelabelId: 'tenant-a' } })
-  for (const [label, heading] of [['Analytics', 'Player Journey Mapping'], ['Performance', 'Risk Analytics'], ['Heatmap', 'Player Activity Heatmap'], ['Bet List', 'Live Bet List'], ['Compare', 'Comparison View'], ['Players', 'Player Overview']]) {
+  for (const [label, heading] of [['Analytics', 'Player Journey Mapping'], ['Performance', 'Risk Analytics'], ['Heatmap', 'Player Activity Heatmap'], ['Bet list', 'Live Bet List'], ['Compare', 'Comparison View'], ['Players', 'Player Overview']]) {
     fireEvent.click(screen.getByRole('tab', { name: label })); await screen.findByRole('heading', { name: heading })
   }
   fireEvent.click(screen.getByRole('tab', { name: 'Testing' })); await screen.findByRole('form', { name: 'Test Matka bets' })
@@ -162,7 +162,7 @@ test('view permission still gates data reads and subscription failure offers rea
   workspace(<LiveAnalysisPage />, state); await screen.findByText('Live Matka data unavailable')
   state.fail = ''; fireEvent.click(screen.getByRole('button', { name: 'Retry' })); await screen.findByRole('heading', { name: 'Top Matkas' })
 })
-test('Bet List opens on the open bets, paginates exactly once, keeps limit/status contract, saves views and exports all filtered loaded rows', async () => {
+test('Bet list opens on the open bets, paginates exactly once, keeps limit/status contract, saves views and exports all filtered loaded rows', async () => {
   workspace(<BetList />); const table = await screen.findByRole('table', { name: 'Live Matka bets' }); await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 21))
   // Placement stores open bets as active, so the default asks for pending and active (pending alone listed none).
   assert.deepEqual(JSON.parse(JSON.stringify(calls.find(call => call.name === 'MatkaLiveBetsPage')?.variables)), { filters: { status: ['pending', 'active'] }, offset: 0, limit: 20 })
@@ -175,7 +175,7 @@ test('Bet List opens on the open bets, paginates exactly once, keeps limit/statu
   fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'active' } })
   await waitFor(() => assert.ok(calls.some(call => JSON.stringify((call.variables.filters as { status?: string[] })?.status) === '["active"]')))
 })
-test('Bet List asks a Super Admin with no whitelabel selected to pick one, and queries, polls and exports nothing', async () => {
+test('Bet list asks a Super Admin with no whitelabel selected to pick one, and queries, polls and exports nothing', async () => {
   // Core mode read the platform's own tenant, which holds no bets: the list showed "0 of 0" every 5 seconds.
   const ui = useUIStore.getState()
   useAuthStore.setState({ roles: ['Super Admin'] }); useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })

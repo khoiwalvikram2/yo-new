@@ -21,15 +21,15 @@ describe('event header controls', () => {
   test('preserves event identity/live state and exact refresh/configuration callbacks', async () => {
     const values = props(); render(<EventHeaderControls {...values} />)
     assert.ok(screen.getByRole('heading', { name: /India v Australia/ }))
-    assert.ok(screen.getByRole('button', { name: 'Back to Running Events' }))
+    assert.ok(screen.getByRole('button', { name: 'Back to running events' }))
     assert.ok(screen.getByText('International')); assert.ok(screen.getByText('In play')); assert.ok(screen.getByText('Oct 10, 14:00')); assert.ok(screen.getByText('Event 34.1129'))
     assert.equal(screen.queryByRole('switch', { name: 'Auto-refresh' }), null, 'auto-refresh is a menu item now')
-    const auto = await menuItem('Auto-refresh', 'menuitemcheckbox')
+    const auto = await menuItem('Auto-refresh (10s)', 'menuitemcheckbox')
     assert.equal(auto.getAttribute('aria-checked'), 'true'); assert.equal(auto.getAttribute('aria-describedby'), 'refresh-note')
     fireEvent.click(auto); assert.equal(values.setAutoRefresh.mock.calls[0][0], false)
     fireEvent.click(await menuItem('Refresh now')); assert.equal(values.handleRefresh.mock.calls.length, 1)
-    fireEvent.click(screen.getByRole('button', { name: 'Risk Configuration' })); assert.equal(values.onRiskConfigClick.mock.calls.length, 1)
-    fireEvent.click(screen.getByRole('button', { name: 'Automation Configuration' })); assert.equal(values.onAutomationConfigClick.mock.calls.length, 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Risk configuration' })); assert.equal(values.onRiskConfigClick.mock.calls.length, 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Automation configuration' })); assert.equal(values.onAutomationConfigClick.mock.calls.length, 1)
   })
   test('shows the event status in the head pill while the event is not live', () => {
     const { rerender } = render(<EventHeaderControls {...props()} isLive={false} eventStatus="suspended" />)
@@ -40,8 +40,8 @@ describe('event header controls', () => {
   test('keeps risk and automation controls absent for agent logins', async () => {
     useAuthStore.setState({ agent: { id: 'agent-1', tenantId: 'tenant-1', username: 'agent', phone: null, schemeType: 'COMMISSION', status: 'ACTIVE', allowedDomains: ['sports'], parentAgentId: null, levelIndex: 1, tallyEnabled: false, tallyDomains: [], createdAt: '2026-10-09' } })
     render(<EventHeaderControls {...props()} />)
-    assert.equal(Boolean(screen.queryByRole('button', { name: 'Risk Configuration' })), false)
-    assert.equal(Boolean(screen.queryByRole('button', { name: 'Automation Configuration' })), false)
+    assert.equal(Boolean(screen.queryByRole('button', { name: 'Risk configuration' })), false)
+    assert.equal(Boolean(screen.queryByRole('button', { name: 'Automation configuration' })), false)
     assert.ok(await menuItem('Refresh now'))
   })
   test('markets only is a checkbox item in the menu, and the header keeps no icon buttons of its own', async () => {

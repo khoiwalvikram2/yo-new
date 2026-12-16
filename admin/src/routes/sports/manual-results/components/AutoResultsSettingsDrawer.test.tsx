@@ -92,8 +92,8 @@ beforeEach(() => {
 describe('AutoResultsSettingsDrawer', () => {
   test('renders the two-tab workflow and preserves all query options', () => {
     renderDrawer()
-    assert.ok(screen.getByRole('dialog', { name: 'Auto Results Settings' }))
-    assert.equal(screen.getByRole('tab', { name: 'Make Settings' }).getAttribute('aria-selected'), 'true')
+    assert.ok(screen.getByRole('dialog', { name: 'Auto results settings' }))
+    assert.equal(screen.getByRole('tab', { name: 'Make settings' }).getAttribute('aria-selected'), 'true')
     assert.equal(
       screen.getAllByText('Configure automatic result declaration for sports markets').length,
       2,
@@ -113,7 +113,7 @@ describe('AutoResultsSettingsDrawer', () => {
     assert.equal(screen.queryByRole('switch', { name: 'Fancy' }), null)
   })
 
-  test('saves a cricket scope with exact variables and switches to All Settings', async () => {
+  test('saves a cricket scope with exact variables and switches to All settings', async () => {
     const { onSuccess } = renderDrawer()
     await choose('Sport (Optional)', 'Cricket')
     await choose('League (Optional)', 'IPL')
@@ -133,12 +133,12 @@ describe('AutoResultsSettingsDrawer', () => {
       context: { uiToast: 'notification' },
     })
     assert.equal(onSuccess.mock.calls.length, 1)
-    assert.equal(screen.getByRole('tab', { name: 'All Settings' }).getAttribute('aria-selected'), 'true')
+    assert.equal(screen.getByRole('tab', { name: 'All settings' }).getAttribute('aria-selected'), 'true')
   })
 
   test('lists saved scopes and toggles a market through the exact mutation contract', async () => {
     renderDrawer()
-    fireEvent.click(screen.getByRole('tab', { name: 'All Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'All settings' }))
     assert.ok(screen.getByText('Cricket / IPL / Final'))
     fireEvent.click(screen.getByRole('switch', { name: 'Bookmaker for Cricket / IPL / Final' }))
     await waitFor(() => assert.equal(apollo.mutationCalls.filter((call) => call.name === 'ToggleAutoResultMarketType').length, 1))
@@ -150,11 +150,11 @@ describe('AutoResultsSettingsDrawer', () => {
 
   test('confirms and deletes saved settings', async () => {
     renderDrawer()
-    fireEvent.click(screen.getByRole('tab', { name: 'All Settings' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'All settings' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete settings for Cricket / IPL / Final' }))
     await waitFor(() => assert.equal(apollo.confirm.mock.calls.length, 1))
     const request = apollo.confirm.mock.calls[0][0]
-    assert.equal(request.title, 'Delete Settings')
+    assert.equal(request.title, 'Delete settings')
     assert.equal(request.confirmLabel, 'Yes')
     await waitFor(() => assert.equal(apollo.mutationCalls.filter((call) => call.name === 'DeleteSportsAutoResultsSettings').length, 1))
     assert.deepEqual(apollo.mutationCalls.find((call) => call.name === 'DeleteSportsAutoResultsSettings')?.options, {

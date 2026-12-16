@@ -14,15 +14,15 @@ const liquidityDistribution = [{ market: 'Match Odds', percentage: 45, volume: 1
 
 export function AnalyticsDrawer({ visible, onClose }: AnalyticsDrawerProps) {
   const [tab, setTab] = useState('overview')
-  return <Drawer open={visible} onOpenChange={next => { if (!next) onClose() }} title="Event Analytics" size="lg">
+  return <Drawer open={visible} onOpenChange={next => { if (!next) onClose() }} title="Event analytics" size="lg">
     <div className={styles.stack}>
       <Notice tone="info" title="Illustrative preview only">These are the existing sample figures, not live event analytics. No analytics data source is connected to this drawer.</Notice>
       <div className={styles.tabs}><Tabs label="Event analytics tabs" idPrefix="event-analytics" value={tab} onChange={setTab} items={[{ value: 'overview', label: 'Overview' }, { value: 'distribution', label: 'Distribution' }, { value: 'trends', label: 'Trends' }]} /></div>
       <div role="tabpanel" id={`event-analytics-panel-${tab}`} aria-labelledby={`event-analytics-tab-${tab}`} className={styles.stack}>
         {tab === 'overview' ? <>
-          <div className={styles.metrics}><Stat label="Sample Peak Volume" value="$120,000" hue="blu" /><Stat label="Sample Avg Growth Rate" value="15.8%" hue="grn" /></div>
-          <Card title="Sample Volume Over Time" body="table" headingLevel={3}><DataTable label="Sample volume over time" columns={[{ key: 'time', header: 'Time', cell: row => row.time }, { key: 'volume', header: 'Volume (USD)', align: 'right', cell: row => '$' + (row.volume / 1000).toFixed(0) + 'k' }]} rows={volumeTrend} rowKey={row => row.time} pagination={false} width="narrow" /></Card>
-        </> : tab === 'distribution' ? <Card title="Sample Liquidity Distribution by Market Type" body="table" headingLevel={3}><DataTable label="Sample liquidity distribution" columns={[{ key: 'market', header: 'Market', cell: row => row.market }, { key: 'percentage', header: 'Share', align: 'right', cell: row => row.percentage + '%' }, { key: 'volume', header: 'Volume (USD)', align: 'right', cell: row => '$' + (row.volume / 1000).toFixed(0) + 'k' }]} rows={liquidityDistribution} rowKey={row => row.market} pagination={false} width="narrow" /></Card>
+          <div className={styles.metrics}><Stat label="Sample peak volume" value="$120,000" hue="blu" /><Stat label="Sample avg growth rate" value="15.8%" hue="grn" /></div>
+          <Card title="Sample volume over time" body="table" headingLevel={3}><DataTable label="Sample volume over time" columns={[{ key: 'time', header: 'Time', cell: row => row.time }, { key: 'volume', header: 'Volume (USD)', align: 'right', cell: row => '$' + (row.volume / 1000).toFixed(0) + 'k' }]} rows={volumeTrend} rowKey={row => row.time} pagination={false} width="narrow" /></Card>
+        </> : tab === 'distribution' ? <Card title="Sample liquidity distribution by market type" body="table" headingLevel={3}><DataTable label="Sample liquidity distribution" columns={[{ key: 'market', header: 'Market', cell: row => row.market }, { key: 'percentage', header: 'Share', align: 'right', cell: row => row.percentage + '%' }, { key: 'volume', header: 'Volume (USD)', align: 'right', cell: row => '$' + (row.volume / 1000).toFixed(0) + 'k' }]} rows={liquidityDistribution} rowKey={row => row.market} pagination={false} width="narrow" /></Card>
         : <EmptyState title="Trend analysis coming soon" description="No live trend-analysis data is available in this drawer." />}
       </div>
     </div>

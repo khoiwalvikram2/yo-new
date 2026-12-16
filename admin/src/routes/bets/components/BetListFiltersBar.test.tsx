@@ -1,5 +1,5 @@
 /**
- * The Bet List filter bar on its own: each control's name and placeholder, the domain-dependent status and
+ * The Bet list filter bar on its own: each control's name and placeholder, the domain-dependent status and
  * wallet choices, the immediate search, the filter count with its Today rule, Clear all, the date field
  * (the quick ranges and a range picked on the calendar, as IST days), and the agent session without an id
  * (no agent filter).

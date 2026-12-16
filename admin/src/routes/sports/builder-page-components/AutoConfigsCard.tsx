@@ -59,7 +59,7 @@ export function AutoConfigsCard({ rows, sports, keyBySportId, leaguesOptionsBySp
       </div>
     } },
     { key: 'run', header: 'Run', minWidth: 240, cell: row => <AutoRunInfo lastRunAt={row.lastRunAt} nextRunAt={row.nextRunAt} /> },
-    { key: 'run-status', header: 'Run Status', cell: row => {
+    { key: 'run-status', header: 'Run status', cell: row => {
       const status = (row.lastRunStatus || 'never').toLowerCase()
       return <StatusPill tone={status === 'success' ? 'ok' : status === 'failure' ? 'neg' : status === 'running' ? 'info' : 'muted'}>{sentenceCase(status)}</StatusPill>
     } },
@@ -93,11 +93,11 @@ export function AutoConfigsCard({ rows, sports, keyBySportId, leaguesOptionsBySp
   const historyRows = runsData?.autoRunsPage?.items ?? []
   const currentHistoryPage = Math.min(historyPage, Math.max(1, Math.ceil((runsData?.autoRunsPage?.total ?? 0) / historyPageSize)))
   return <>
-    <Card title="Saved Auto Configurations" sub={`${sortedRows.length.toLocaleString('en-US')} ${sortedRows.length === 1 ? 'config' : 'configs'}`} body="table" tools={<div className={styles.actions}>
+    <Card title="Saved auto configurations" sub={`${sortedRows.length.toLocaleString('en-US')} ${sortedRows.length === 1 ? 'config' : 'configs'}`} body="table" tools={<div className={styles.actions}>
       <Button size="sm" disabled={pending !== null} onClick={() => { void perform('refresh', async () => { await onRefresh() }) }}>Refresh configurations</Button>
       <Button size="sm" variant="primary" loading={pending === 'all'} disabled={pending !== null || sortedRows.length === 0} onClick={() => { void perform('all', async () => {
         for (const row of sortedRows) builderRequireSuccess(await runAutoNow({ variables: { sportId: row.sportId, leagueCodes: row.leagueCodes ?? [] } }), 'runAutoSportsIngestion')
-      }) }}>Run All Now</Button>
+      }) }}>Run all now</Button>
     </div>}>
       {error && <Notice tone="error" title="Auto configuration action failed">{error}</Notice>}
       <DataTable label="Saved auto configurations" columns={columns} rows={sortedRows} rowKey={row => row.id} pagination={false} width="wide" rowActions={rowActions} />
@@ -105,14 +105,14 @@ export function AutoConfigsCard({ rows, sports, keyBySportId, leaguesOptionsBySp
     <Drawer open={Boolean(historyForSportId) && confirmation === null} onOpenChange={open => { if (!open) setHistoryForSportId(null) }} title={`Run History · ${nameFor(historyForSportId ?? '')}`} size="lg">
       <div className={styles.stack}><Button size="sm" variant="danger" onClick={() => {
         if (historyForSportId) setConfirmation({ kind: 'history', sportId: historyForSportId, name: nameFor(historyForSportId) })
-      }}>Delete History</Button>
+      }}>Delete history</Button>
       <DataTable label="Auto run history" rows={historyRows} columns={historyColumns} rowKey={row => row.id} width="wide"
         pagination={{ current: currentHistoryPage, pageSize: historyPageSize, total: runsData?.autoRunsPage?.total ?? 0, onChange: setHistoryPage, onPageSizeChange: size => { setHistoryPageSize(size); setHistoryPage(1) }, itemName: 'runs', formatSummary: rangeSummary }}
         state={runsError ? 'error' : runsLoading ? 'loading' : 'ready'} error={runsError?.message} onRetry={() => { void refetchRuns().catch(reason => setError(reason instanceof Error ? reason.message : 'Unable to refresh history')) }} />
       </div>
     </Drawer>
     <ConfirmDialog open={confirmation !== null} onOpenChange={open => { if (!open) setConfirmation(null) }} tone="danger"
-      title={confirmation?.kind === 'history' ? 'Clear Run History?' : 'Delete Configuration?'} confirmLabel="Delete"
+      title={confirmation?.kind === 'history' ? 'Clear run history?' : 'Delete configuration?'} confirmLabel="Delete"
       description={confirmation?.kind === 'history' ? `This will permanently delete all run history for ${confirmation.name}.` : `This will remove the auto-ingestion configuration for ${confirmation?.name ?? 'this sport'}.`}
       onConfirm={async () => {
         if (confirmationPromise.current) return confirmationPromise.current

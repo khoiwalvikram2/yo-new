@@ -48,20 +48,20 @@ async function menuItem(name: string, role: 'menuitem' | 'menuitemcheckbox' = 'm
 async function toggleAutoRefresh() { fireEvent.click(await menuItem('Auto-refresh', 'menuitemcheckbox')); }
 
 test('whole page preserves the RBAC view requirement and all three tenant-scoped subscriptions', async () => {
-  mount(<LiveAnalysisPage />); assert.ok(await screen.findByRole('table', { name: 'Running Events' }));
+  mount(<LiveAnalysisPage />); assert.ok(await screen.findByRole('table', { name: 'Running events' }));
   for (const name of ['SportsLiveDashboard', 'SportsPlayerEvents', 'SportsRiskAlerts']) assert.deepEqual(mock.calls.find(call => call.name === name)?.options.variables, { scope: { tenant: 'wl1', whitelabelId: 'wl1' } });
   assert.equal(mock.calls.find(call => call.name === 'SportsPlayerEvents')?.options.skip, false);
   cleanup(); mock.calls = []; useAuthStore.setState({ permissions: [] }); mount(<LiveAnalysisPage />); assert.ok(screen.getByText('Access denied')); assert.equal(mock.calls.length, 0);
 });
 test('dashboard-backed tabs retain connection states while independent lists render without a snapshot', async () => {
-  mock.dashboard = { ...dashboard(), kpis: { ...dashboard().kpis, totalStake: Number.NaN } }; mount(<LiveAnalysisPage />); assert.ok(screen.getByRole('table', { name: 'Running Events' })); fireEvent.click(screen.getByRole('tab', { name: 'Overview' })); assert.ok(screen.getByText('No dashboard data available. Please check your connection.')); assert.equal(screen.queryByText(/₹NaN/), null);
-  cleanup(); mock.dashboard = null; mock.loading = true; mount(<LiveAnalysisPage />); assert.ok(screen.getByRole('table', { name: 'Running Events' })); fireEvent.click(screen.getByRole('tab', { name: 'Overview' })); assert.ok(screen.getByText('Loading live intelligence data...'));
+  mock.dashboard = { ...dashboard(), kpis: { ...dashboard().kpis, totalStake: Number.NaN } }; mount(<LiveAnalysisPage />); assert.ok(screen.getByRole('table', { name: 'Running events' })); fireEvent.click(screen.getByRole('tab', { name: 'Overview' })); assert.ok(screen.getByText('No dashboard data available. Please check your connection.')); assert.equal(screen.queryByText(/₹NaN/), null);
+  cleanup(); mock.dashboard = null; mock.loading = true; mount(<LiveAnalysisPage />); assert.ok(screen.getByRole('table', { name: 'Running events' })); fireEvent.click(screen.getByRole('tab', { name: 'Overview' })); assert.ok(screen.getByText('Loading live intelligence data...'));
 });
 
 test('all four independent lists can load and switch before the dashboard subscription arrives', () => {
   mock.dashboard = null; mock.loading = true;
   mount(<LiveAnalysisPage />);
-  for (const [tab, table] of [['Running Events', 'Running Events'], ['Players', 'All Active Players'], ['Markets', 'All Running Markets'], ['Bet List', 'Bet List']]) {
+  for (const [tab, table] of [['Running events', 'Running events'], ['Players', 'All active players'], ['Markets', 'All running markets'], ['Bet list', 'Bet list']]) {
     fireEvent.click(screen.getByRole('tab', { name: tab }));
     assert.ok(screen.getByRole('table', { name: table }));
     assert.equal(screen.queryByText('Loading live intelligence data...'), null);
@@ -83,46 +83,55 @@ test('duplicate and sub-second subscription snapshots preserve the last good fin
 });
 test('performance retains signed exposure ratios, exact 25/50 percent risk thresholds and currency conversion', () => {
   const view = mount(<PerformanceTab dashboard={dashboard()} headerHeight={140} didAnimate />);
-  assert.ok(screen.getByText('Moderate Risk Exposure')); assert.ok(screen.getByText('-30.00%')); assert.ok(screen.getByText('80.00%')); assert.ok(screen.getByText('₹-60.00'));
-  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 50 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('Moderate Risk Exposure'));
-  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 51 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('High Risk Exposure Detected'));
+  assert.ok(screen.getByText('Moderate risk exposure')); assert.ok(screen.getByText('-30.00%')); assert.ok(screen.getByText('80.00%')); assert.ok(screen.getByText('₹-60.00'));
+  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 50 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('Moderate risk exposure'));
+  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 51 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('High risk exposure detected'));
+});
+test('performance leads with one strip of four figures; the rest wait in a closed Insights disclosure', () => {
+  mount(<PerformanceTab dashboard={dashboard()} headerHeight={140} didAnimate />);
+  const strip = screen.getByRole('group', { name: 'Performance figures' });
+  assert.deepEqual([...strip.children].map(segment => segment.firstElementChild?.firstElementChild?.textContent), ['Exposure ratio', 'Liability ratio', 'Average odds', 'Bets per minute']);
+  assert.equal(screen.queryByRole('heading', { name: 'Key Performance Metrics' }), null);
+  const insights = screen.getByRole('button', { name: /Insights/ });
+  assert.equal(insights.getAttribute('aria-expanded'), 'false');
+  for (const label of ['Back bets', 'Lay bets', 'Active markets', 'Active players', 'Avg bets per market', 'Avg bets per player', 'Gross exposure', 'Net exposure', 'Total liability']) assert.ok(screen.getByText(label), label);
 });
 test('analytics table mode preserves every financial column and view toggles on all sections', () => {
   mount(<AnalyticsTab dashboard={dashboard()} dataHistory={history()} didAnimate />); fireEvent.click(screen.getAllByRole('button', { name: 'Table view' })[0]);
   assert.ok(screen.getByText('Timeline table view is not available.'));
-  const sport = screen.getByRole('table', { name: 'Sports Analytics' }); for (const name of ['Sport', 'Bets', 'Total Stake', 'Total Liability', 'Net Exposure']) assert.ok(within(sport).getByRole('columnheader', { name: new RegExp(name) }));
-  assert.ok(within(sport).getByText('₹-60.00')); assert.ok(screen.getByRole('table', { name: 'League Analytics' })); assert.ok(screen.getByRole('table', { name: 'Market Type Analytics' }));
-  fireEvent.click(screen.getAllByRole('button', { name: 'Chart view' })[0]); assert.equal(screen.queryByRole('table', { name: 'Sports Analytics' }), null);
+  const sport = screen.getByRole('table', { name: 'Sports analytics' }); for (const name of ['Sport', 'Bets', 'Total stake', 'Total liability', 'Net exposure']) assert.ok(within(sport).getByRole('columnheader', { name: new RegExp(name) }));
+  assert.ok(within(sport).getByText('₹-60.00')); assert.ok(screen.getByRole('table', { name: 'League analytics' })); assert.ok(screen.getByRole('table', { name: 'Market type analytics' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Chart view' })[0]); assert.equal(screen.queryByRole('table', { name: 'Sports analytics' }), null);
 });
 test('comparison preserves per-bet arithmetic and exposure tab uses the loaded breakdown only', () => {
-  const view = mount(<ComparisonTab dashboard={dashboard()} dataHistory={history()} didAnimate />); const table = screen.getByRole('table', { name: 'Sport Comparison' }); assert.ok(within(table).getByText('₹40.00')); assert.ok(within(table).getByText('₹160.00')); assert.ok(within(table).getByText('₹-60.00'));
-  const calls = mock.calls.length; view.rerender(<MemoryRouter><ExposureTab dashboard={dashboard()} dataHistory={history()} didAnimate /></MemoryRouter>); assert.ok(screen.getByRole('heading', { name: 'Net Exposure by Sport' })); assert.ok(screen.getByRole('heading', { name: 'Net Exposure by League' })); assert.equal(mock.calls.length, calls);
+  const view = mount(<ComparisonTab dashboard={dashboard()} dataHistory={history()} didAnimate />); const table = screen.getByRole('table', { name: 'Sport comparison' }); assert.ok(within(table).getByText('₹40.00')); assert.ok(within(table).getByText('₹160.00')); assert.ok(within(table).getByText('₹-60.00'));
+  const calls = mock.calls.length; view.rerender(<MemoryRouter><ExposureTab dashboard={dashboard()} dataHistory={history()} didAnimate /></MemoryRouter>); assert.ok(screen.getByRole('heading', { name: 'Net exposure by sport' })); assert.ok(screen.getByRole('heading', { name: 'Net exposure by league' })); assert.equal(mock.calls.length, calls);
 });
 test('players and markets include only open bets and retain liability-based wager, zero values and average odds', () => {
-  const view = mount(<PlayersTab dashboard={dashboard()} didAnimate />); const players = screen.getByRole('table', { name: 'All Active Players' }); assert.equal(within(players).getAllByText('₹100.00').length, 2); assert.ok(within(players).getByText('3.00')); assert.ok(within(players).getByText('2'));
+  const view = mount(<PlayersTab dashboard={dashboard()} didAnimate />); const players = screen.getByRole('table', { name: 'All active players' }); assert.equal(within(players).getAllByText('₹100.00').length, 2); assert.ok(within(players).getByText('3.00')); assert.ok(within(players).getByText('2'));
   const query = mock.calls.find(call => call.name === 'SportsBets')!; assert.deepEqual(query.options.variables, { query: { statuses: ['matched', 'unmatched'], limit: 10000 } }); assert.equal(query.options.pollInterval, 5000); assert.equal(query.options.fetchPolicy, 'network-only');
-  view.rerender(<MemoryRouter><MarketsTab dashboard={dashboard()} didAnimate /></MemoryRouter>); const markets = screen.getByRole('table', { name: 'All Running Markets' }); assert.ok(within(markets).getByText('India vs England')); assert.equal(within(markets).getAllByText('₹100.00').length, 2); assert.ok(within(markets).getByText('3.00'));
+  view.rerender(<MemoryRouter><MarketsTab dashboard={dashboard()} didAnimate /></MemoryRouter>); const markets = screen.getByRole('table', { name: 'All running markets' }); assert.ok(within(markets).getByText('India vs England')); assert.equal(within(markets).getAllByText('₹100.00').length, 2); assert.ok(within(markets).getByText('3.00'));
 });
 test('bet list preserves open server filtering, statuses, side query shape and ID search', async () => {
-  mount(<BetList />); const table = screen.getByRole('table', { name: 'Bet List' }); assert.equal(within(table).queryByText('Won') === null, true);
+  mount(<BetList />); const table = screen.getByRole('table', { name: 'Bet list' }); assert.equal(within(table).queryByText('Won') === null, true);
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search by User ID or Bet ID' }), { target: { value: 'b2' } }); assert.ok(within(table).getByText('Lay')); assert.ok(within(table).getByText('Unmatched')); assert.equal(within(table).queryByText('Back') === null, true);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Filter by Side' }), { target: { value: 'lay' } }); assert.deepEqual(mock.calls.filter(call => call.name === 'SportsBets').at(-1)?.options.variables, { query: { statuses: ['matched', 'unmatched'], side: 'lay', limit: 1000 } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Filter by side' }), { target: { value: 'lay' } }); assert.deepEqual(mock.calls.filter(call => call.name === 'SportsBets').at(-1)?.options.variables, { query: { statuses: ['matched', 'unmatched'], side: 'lay', limit: 1000 } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh bets' })); }); assert.ok(mock.refetch.mock.calls.length);
 });
 test('running event filtering, empty state, sport query and refresh preserve five-second network-only polling', async () => {
   mount(<RunningEventsTab didAnimate />); assert.ok(screen.getByRole('button', { name: 'View event India vs England' })); assert.equal(mock.calls.find(call => call.name === 'RunningEvents')?.options.pollInterval, 5000);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Filter by Sport' }), { target: { value: 'Cricket' } }); assert.deepEqual(mock.calls.filter(call => call.name === 'RunningEvents').at(-1)?.options.variables, { sport: 'Cricket' });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Filter by sport' }), { target: { value: 'Cricket' } }); assert.deepEqual(mock.calls.filter(call => call.name === 'RunningEvents').at(-1)?.options.variables, { sport: 'Cricket' });
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search running events' }), { target: { value: 'missing' } }); assert.ok(screen.getByText('No events found')); assert.equal(screen.queryByText(/Try adjusting/) === null, true, 'one line');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh events' })); }); assert.ok(mock.refetch.mock.calls.length);
 });
 test('overview preserves alert entity, original threshold values and all loaded breakdown cards', () => {
   mount(<OverviewTab dashboard={dashboard()} dataHistory={history()} didAnimate riskAlerts={{ at: '2026-10-10T12:00:00Z', items: [{ id: 'risk1', entityId: 'e1', entityName: 'India vs England', entityType: 'event', severity: 'critical', metric: 'exposure', value: 80, threshold: 50, description: 'Exposure threshold exceeded', channel: 'sports', at: '2026-10-10T12:00:00Z' }] }} />);
-  assert.ok(screen.getByText('Exposure threshold exceeded')); assert.ok(screen.getByText('₹80.00')); assert.ok(screen.getByText('₹50.00')); assert.ok(screen.getByRole('heading', { name: 'Top Sports' })); assert.ok(screen.getByRole('heading', { name: 'Top Leagues' })); assert.ok(screen.getByRole('heading', { name: 'Bet Sides' }));
+  assert.ok(screen.getByText('Exposure threshold exceeded')); assert.ok(screen.getByText('₹80.00')); assert.ok(screen.getByText('₹50.00')); assert.ok(screen.getByRole('heading', { name: 'Top sports' })); assert.ok(screen.getByRole('heading', { name: 'Top leagues' })); assert.ok(screen.getByRole('heading', { name: 'Bet sides' }));
 });
 test('all nine actual page tabs retain labelled panels and the Exposure tab uses its existing view scope', async () => {
-  mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running Events' });
+  mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running events' });
   const tabs = within(screen.getByRole('tablist', { name: 'sports analysis views' })).getAllByRole('tab'); assert.equal(tabs.length, 9);
-  for (const name of ['Running Events', 'Overview', 'Analytics', 'Performance', 'Exposure', 'Bet List', 'Compare', 'Players', 'Markets']) {
+  for (const name of ['Running events', 'Overview', 'Analytics', 'Performance', 'Exposure', 'Bet list', 'Compare', 'Players', 'Markets']) {
     fireEvent.click(screen.getByRole('tab', { name })); const panel = screen.getByRole('tabpanel', { name }); assert.equal(panel.getAttribute('aria-labelledby'), screen.getByRole('tab', { name }).id);
     assert.equal(screen.getByRole('tab', { name }).getAttribute('aria-selected'), 'true');
   }
@@ -139,13 +148,13 @@ test('auto-refresh pauses all three streams without discarding the last snapshot
   assert.ok(screen.getAllByText('₹600.00').length);
 });
 test('Refresh now restarts all three active streams but resumes skipped streams before trying to restart', async () => {
-  mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running Events' }); fireEvent.click(await menuItem('Refresh now'));
+  mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running events' }); fireEvent.click(await menuItem('Refresh now'));
   assert.equal(mock.restartDashboard.mock.calls.length, 1); assert.equal(mock.restartEvents.mock.calls.length, 1); assert.equal(mock.restartRisk.mock.calls.length, 1);
   await toggleAutoRefresh(); fireEvent.click(await menuItem('Refresh now'));
   assert.equal(mock.restartDashboard.mock.calls.length, 1); assert.equal((await menuItem('Auto-refresh', 'menuitemcheckbox')).getAttribute('aria-checked'), 'true');
 });
 test('paused whitelabel changes clear old financial data and history before resuming the new scope', async () => {
-  let now = 10000; vi.spyOn(Date, 'now').mockImplementation(() => now); const view = mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running Events' });
+  let now = 10000; vi.spyOn(Date, 'now').mockImplementation(() => now); const view = mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running events' });
   now = 12000; mock.dashboard = { ...dashboard(), kpis: { ...dashboard().kpis, totalStake: 200, at: '2026-10-10T12:00:02Z' } }; view.rerender(<MemoryRouter><LiveAnalysisPage /></MemoryRouter>); assert.ok(screen.getByText(deltaText('Up 100.0%'))); // the trend sits on the tile, no Expand stats step
   await toggleAutoRefresh(); mock.wl = 'wl2'; mock.dashboard = null; view.rerender(<MemoryRouter><LiveAnalysisPage /></MemoryRouter>);
   assert.ok(screen.getByText('Live Sports dashboard paused')); assert.equal(screen.queryByText('₹200.00'), null); assert.equal(screen.queryByRole('region', { name: 'sports live statistics' }), null);
@@ -156,7 +165,7 @@ test('running event View action retains the exact selected event navigation rout
   mount(<Routes><Route path="/" element={<RunningEventsTab didAnimate />} /><Route path="/sports/event/e1" element={<h1>Selected event detail</h1>} /></Routes>); fireEvent.click(screen.getByRole('button', { name: 'View event India vs England' })); assert.ok(screen.getByRole('heading', { name: 'Selected event detail' }));
 });
 test('the head keeps only the live status: four figures in one strip, the other two in Insights', async () => {
-  mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running Events' });
+  mount(<LiveAnalysisPage />); await screen.findByRole('table', { name: 'Running events' });
   assert.equal(screen.queryByRole('switch', { name: 'Auto-refresh' }) === null, true);
   assert.equal(screen.queryByRole('button', { name: 'Refresh now' }) === null, true);
   const strip = screen.getByRole('group', { name: 'sports live figures' });
@@ -168,8 +177,8 @@ test('running events: one figure strip, one table card with no title, the name o
   mount(<RunningEventsTab didAnimate />);
   const strip = screen.getByRole('group', { name: 'Running event figures' });
   assert.deepEqual([...strip.children].map(segment => segment.firstElementChild?.firstElementChild?.textContent), ['Events', 'Markets', 'Liquidity', 'In play']);
-  assert.equal(screen.queryByRole('heading', { name: 'Running Events' }) === null, true);
-  const table = screen.getByRole('table', { name: 'Running Events' });
+  assert.equal(screen.queryByRole('heading', { name: 'Running events' }) === null, true);
+  const table = screen.getByRole('table', { name: 'Running events' });
   assert.deepEqual(within(table).getAllByRole('columnheader').map(header => header.textContent?.replace(/[↑↓⇅]/g, '').trim()).slice(0, 6), ['Event', 'Start time', 'Markets', 'Exposure', 'Status', 'Recent activity']);
   const [, row] = within(table).getAllByRole('row');
   assert.equal(within(row).getByRole('link', { name: 'India vs England' }).getAttribute('href'), '/sports/event/e1');
@@ -192,8 +201,8 @@ test('on a phone each running event is one card row that opens the event', async
   Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: (query: string) => ({ matches: query === '(max-width: 639px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }) });
   try {
     mount(<Routes><Route path="/" element={<RunningEventsTab didAnimate />} /><Route path="/sports/event/e1" element={<h1>Selected event detail</h1>} /></Routes>);
-    assert.equal(screen.queryByRole('table', { name: 'Running Events' }) === null, true);
-    const [card] = within(screen.getByRole('list', { name: 'Running Events' })).getAllByRole('button');
+    assert.equal(screen.queryByRole('table', { name: 'Running events' }) === null, true);
+    const [card] = within(screen.getByRole('list', { name: 'Running events' })).getAllByRole('button');
     assert.equal(card.textContent, 'India vs England₹2.0KIn play · Cricket · International · 2026-10-10T12:00:00Z');
     fireEvent.click(card); assert.ok(await screen.findByRole('heading', { name: 'Selected event detail' }));
   } finally { Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: real }); }

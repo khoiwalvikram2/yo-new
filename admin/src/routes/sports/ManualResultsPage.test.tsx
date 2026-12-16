@@ -86,13 +86,13 @@ vi.mock('./manual-results/components/ResultsTable', () => ({
 
 vi.mock('./manual-results/components/DeclareResultDrawer', () => ({
   DeclareResultDrawer: ({ open, onClose }: { open: boolean; onClose: () => void }) => open ? (
-    <div role="dialog" aria-label="Declare Sports Result"><button type="button" onClick={onClose}>Close declare</button></div>
+    <div role="dialog" aria-label="Declare sports result"><button type="button" onClick={onClose}>Close declare</button></div>
   ) : null,
 }))
 
 vi.mock('./manual-results/components/AutoResultsSettingsDrawer', () => ({
   AutoResultsSettingsDrawer: ({ open, onClose }: { open: boolean; onClose: () => void }) => open ? (
-    <div role="dialog" aria-label="Auto Results Settings"><button type="button" onClick={onClose}>Close settings</button></div>
+    <div role="dialog" aria-label="Auto results settings"><button type="button" onClick={onClose}>Close settings</button></div>
   ) : null,
 }))
 
@@ -169,13 +169,13 @@ describe('/sports/manual-results page orchestration', () => {
 
   test('opens and closes both page drawers: Declare result is the one ink button, the settings sit in the menu', async () => {
     renderPage()
-    assert.equal(screen.queryByRole('button', { name: 'Auto Results Settings' }) === null, true)
+    assert.equal(screen.queryByRole('button', { name: 'Auto results settings' }) === null, true)
     fireEvent.click(screen.getByRole('button', { name: 'Declare result' }))
-    assert.ok(screen.getByRole('dialog', { name: 'Declare Sports Result' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Declare sports result' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close declare' }))
-    assert.equal(screen.queryByRole('dialog', { name: 'Declare Sports Result' }) === null, true)
+    assert.equal(screen.queryByRole('dialog', { name: 'Declare sports result' }) === null, true)
     fireEvent.click(await menuItem('Auto results settings'))
-    await waitFor(() => assert.ok(screen.getByRole('dialog', { name: 'Auto Results Settings' })))
+    await waitFor(() => assert.ok(screen.getByRole('dialog', { name: 'Auto results settings' })))
   })
 
   test('Refresh in the menu reloads the list', async () => {

@@ -37,7 +37,7 @@ describe('shared live workspace status surfaces', () => {
     assert.ok(screen.getByRole('alert'))
     assert.ok(screen.getByText('Feed rendering failed'))
     broken = false
-    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     assert.ok(screen.getByText('Recovered feed'))
     assert.equal(Boolean(screen.queryByRole('alert')), false)
   })
@@ -47,6 +47,6 @@ describe('shared live workspace status surfaces', () => {
     const Child = () => { throw new Error('Broken') }
     render(<ErrorBoundary fallback={<p>Caller fallback</p>}><Child /></ErrorBoundary>)
     assert.ok(screen.getByText('Caller fallback'))
-    assert.equal(Boolean(screen.queryByRole('button', { name: 'Try Again' })), false)
+    assert.equal(Boolean(screen.queryByRole('button', { name: 'Try again' })), false)
   })
 })

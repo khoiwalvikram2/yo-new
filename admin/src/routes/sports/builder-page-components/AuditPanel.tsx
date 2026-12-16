@@ -34,7 +34,7 @@ export default function AuditPanel() {
     { key: 'resource', header: 'Resource', cell: row => `${row.resourceType} · ${['autoConfig', 'autoRun'].includes(row.resourceType) ? nameById.get(String(row.resourceId)) ?? row.resourceId : row.resourceId}` },
     { key: 'actor', header: 'Actor', cell: row => row.actorId },
   ]
-  return <Card title="Recent Changes" sub={cut ? `The newest ${limit} changes of each kind are shown; older ones are not loaded` : `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'change' : 'changes'}`} body="table" tools={<div className={styles.actions}>
+  return <Card title="Recent changes" sub={cut ? `The newest ${limit} changes of each kind are shown; older ones are not loaded` : `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'change' : 'changes'}`} body="table" tools={<div className={styles.actions}>
     <SegmentedControl label="Audit source" value={filter} options={(['All', 'Manual', 'Auto'] as const).map(value => ({ value, label: value }))} onChange={value => { setFilter(value); setPage(1) }} />
     {cut || loadingOlder ? <Button size="sm" loading={loadingOlder} onClick={() => setLimit(limit + BUILDER_AUDIT_LIMIT)}>Load older changes</Button> : null}
     <Button size="sm" onClick={() => { void refetch().catch(() => undefined) }}>Refresh audits</Button>

@@ -3,7 +3,7 @@
  * records every variable set it is sent (the document itself stays in lib/graphql/sports.ts, untouched).
  * Covers the query's variables, its 5-second poll and network-only policy; the RBAC guard with
  * bypassForAgents (and that a denied caller starts no query); search, the quick filters and the staged
- * Advanced Filters with their presets, Reset and Clear All; the header figures; the table and cards views
+ * Advanced Filters with their presets, Reset and Clear all; the header figures; the table and cards views
  * and the saved view; Refresh and auto-refresh; and the loading, empty and error states.
  */
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
@@ -271,7 +271,7 @@ describe('EventsPage', () => {
       ['1', '120', (1249).toLocaleString(), '₹1.4M'],
     )
     assert.ok(within(screen.getByRole('group', { name: 'Event statistics' })).getByText('1 active in the last hour'))
-    assert.equal(screen.queryByText('Events Management') === null, true)
+    assert.equal(screen.queryByText('Events management') === null, true)
     assert.equal(screen.queryByText('4 events') === null, true, 'the count is the toolbar\'s')
     assert.deepEqual(rowNames(), ['India vs Australia', 'Man City vs Arsenal', 'Alcaraz vs Sinner', 'Lakers vs Celtics'])
   })
@@ -541,7 +541,7 @@ describe('EventsPage', () => {
     useSportsEventsStore.setState({ viewMode: 'cards' })
     server.error = new Error('Network down')
     renderPage()
-    assert.ok(screen.getByText('Loading Events'))
+    assert.ok(screen.getByText('Loading events'))
     await waitFor(() => assert.ok(screen.getByText('Network down')))
     server.error = null
     server.events = []
