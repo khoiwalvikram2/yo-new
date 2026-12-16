@@ -280,7 +280,8 @@ const figures = (s: { activePlayers: number; activeBets: number; depositsLastHou
   withdrawalsLastHour: s.withdrawalsLastHour,
 })
 
-const DASHBOARD = [{ domain: 'overview.dashboard', actions: ['view'] }]
+// reporting:read: the dashboard money gate (dashboardGates), which agents and whitelabel admins hold.
+const DASHBOARD = [{ domain: 'overview.dashboard', actions: ['view'] }, { domain: 'reporting', actions: ['read'] }]
 const asAgent = (agentId: string) => ({
   user: { sub: agentId, type: 'agent', agentId, roles: [] },
   permissions: DASHBOARD,

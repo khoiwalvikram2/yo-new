@@ -61,6 +61,8 @@ const MUST_REFUSE: Case[] = [
   { kind: 'Query', name: 'liquidity', args: {} },
   { kind: 'Query', name: 'exposure', args: {} },
   { kind: 'Query', name: 'exposureByMarket', args: {} },
+  { kind: 'Query', name: 'dashboardPace', args: { dateRange: { dateFrom: '2026-12-01T00:00:00Z', dateTo: '2026-12-01T23:59:59Z' }, bucket: 'HOUR' } },
+  { kind: 'Query', name: 'dashboardWhitelabels', args: {} },
   { kind: 'Query', name: 'pnl', args: {} },
   { kind: 'Query', name: 'casinoKPIs', args: {} },
   { kind: 'Query', name: 'sportsKPIs', args: {} },
