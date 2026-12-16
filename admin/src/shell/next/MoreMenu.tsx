@@ -72,7 +72,7 @@ export function MoreMenu({ extra, sections, activeTo }: MoreMenuProps) {
         {roles.showGeneralBell && <MenuItem icon={<IconBell size={16} />} onSelect={() => setTool('alerts')}>Alerts</MenuItem>}
         {roles.showTaskBell && <MenuItem icon={<IconListCheck size={16} />} onSelect={() => setTool('tasks')}>Tasks</MenuItem>}
         {hasLiveTool && <MenuSeparator />}
-        {hasExportCenter && <MenuItem icon={<IconDownload size={16} />} onSelect={() => navigate(EXPORT_CENTER_PATH)}>Export Center</MenuItem>}
+        {hasExportCenter && <MenuItem icon={<IconDownload size={16} />} onSelect={() => navigate(EXPORT_CENTER_PATH)}>Export center</MenuItem>}
         <MenuItem icon={<IconStar size={16} />} onSelect={() => setTool('favourites')}>Favourites</MenuItem>
       </Menu>
       {/* kept mounted so closing keeps the conversation; the key starts a new one for another user or scope */}

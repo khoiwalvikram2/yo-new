@@ -32,7 +32,7 @@ export function ProfileMenuView({ userName, userRole, onChangePassword, onSignOu
       }
     >
       <MenuItem icon={<IconKey size={15} stroke={1.75} />} onSelect={onChangePassword}>
-        Change Password
+        Change password
       </MenuItem>
       <MenuSeparator />
       <MenuItem icon={<IconLogout size={15} stroke={1.75} />} onSelect={onSignOut}>

@@ -215,7 +215,7 @@ export function CreditBody({ credit, formatAmount }: CreditBodyProps) {
   return (
     <>
       <div className={s.section}>
-        <span className={s.heroLabel}>Available Credit</span>
+        <span className={s.heroLabel}>Available credit</span>
         <span className={clsx(s.heroValue, s.toned)}>{formatAmount(credit.creditAvailable)}</span>
       </div>
       <div className={s.section}>
@@ -256,7 +256,7 @@ export interface SharingBodyProps {
   sharing: SharingSummary | null
   loading: boolean
   formatAmount: FormatAmount
-  periodLabel: 'Period' | 'Current Period'
+  periodLabel: 'Period' | 'Current period'
   /** keep today's 256px scroll cap on the domain list */
   capped: boolean
 }
@@ -276,7 +276,7 @@ export function SharingBody({ sharing, loading, formatAmount, periodLabel, cappe
   return (
     <>
       <div className={s.section}>
-        <span className={s.heroLabel}>Current Period Total</span>
+        <span className={s.heroLabel}>Current period total</span>
         <span className={s.heroValue}>{formatAmount(sharing.currentPeriodTotal, sharing.currency)}</span>
       </div>
       {sharing.rows.length > 0 && (

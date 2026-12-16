@@ -113,8 +113,8 @@ function ExportsPanel() {
     return () => stopPolling()
   }, [pending, startPolling, stopPolling])
   if (loading && !jobs.length) return <div className={styles.loading}><Spinner size="md" /></div>
-  if (error && !jobs.length) return <EmptyState title="Exports could not be loaded" description="Open the Export Center to try again." />
-  if (!jobs.length) return <EmptyState title="No exports yet" description="Exports you start in the Export Center show here." />
+  if (error && !jobs.length) return <EmptyState title="Exports could not be loaded" description="Open the export center to try again." />
+  if (!jobs.length) return <EmptyState title="No exports yet" description="Exports you start in the export center show here." />
   return <ul className={styles.jobs}>
     {jobs.map((job) => <li key={job.id} className={styles.job}>
       <span className={clsx(styles.jobIcon, job.status === 'completed' && styles.jobOk, job.status === 'failed' && styles.jobFail)} aria-hidden="true">
@@ -232,7 +232,7 @@ export function ToolRail({ sections, activeTo }: ToolRailProps) {
     title = 'Exports'
     sub = 'Your latest report exports'
     body = <ExportsPanel />
-    foot = <Button onClick={() => { setTool(null); navigate(EXPORT_CENTER_PATH) }}>Open Export Center</Button>
+    foot = <Button onClick={() => { setTool(null); navigate(EXPORT_CENTER_PATH) }}>Open export center</Button>
   } else if (tool === 'assistant') {
     title = ASSISTANT_TITLE
     sub = ASSISTANT_SUB
@@ -269,9 +269,9 @@ export function ToolRail({ sections, activeTo }: ToolRailProps) {
       {hasExportCenter && <RailButton icon={<IconDownload size={20} stroke={1.6} />} label="Exports" expanded={tool === 'exports'}
         onClick={(button) => toggle('exports', button)} />}
       {hasLiveChat && <NavLink to={LIVE_CHAT_PATH} className={clsx(styles.button, styles.chatShortcut)}
-        aria-label="Live Chat" title="Live Chat Inbox" onClick={() => setTool(null)}>
+        aria-label="Live chat" title="Live chat" onClick={() => setTool(null)}>
         <IconMessageCircle size={20} stroke={1.6} aria-hidden="true" />
-        <span className={styles.label} aria-hidden="true">Live Chat</span>
+        <span className={styles.label} aria-hidden="true">Live chat</span>
       </NavLink>}
     </aside>
   </>

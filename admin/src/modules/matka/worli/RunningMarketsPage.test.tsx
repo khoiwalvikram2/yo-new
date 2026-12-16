@@ -231,11 +231,11 @@ describe('RunningMarketsPage', () => {
     await screen.findByRole('button', { name: 'Kalyan Worli' })
 
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Worli Running Markets' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Worli running markets' }))
     assert.ok(screen.queryByText('Monitor and manage today’s Worli sessions (Open/Close)') === null)
     assert.ok(screen.queryByText('Trading') === null)
     // The only table card repeats no title (its count is the shell toolbar's second line, sessionsLine).
-    assertAbsent(screen.queryByRole('heading', { level: 2, name: 'Worli Running Markets' }))
+    assertAbsent(screen.queryByRole('heading', { level: 2, name: 'Worli running markets' }))
     assert.deepEqual(rbac.calls[0], [{ domain: 'matka.worli', actions: ['view'] }])
 
     assert.deepEqual(lastListOptions(), {
@@ -420,7 +420,7 @@ describe('RunningMarketsPage', () => {
     await waitFor(() => assert.ok(server.requests.length > before))
   })
 
-  test('the market name and View Details open the OPEN session, else the CLOSE one', async () => {
+  test('the market name and View details open the OPEN session, else the CLOSE one', async () => {
     renderPage([
       listMock({}, [...SESSIONS, session({ id: 'c3', marketId: 'm3', marketName: 'Night Worli', side: 'CLOSE' })]),
     ])
@@ -428,10 +428,10 @@ describe('RunningMarketsPage', () => {
     await screen.findByText('Detail route c3')
   })
 
-  test('View Details on a row navigates to the session detail', async () => {
+  test('View details on a row navigates to the session detail', async () => {
     renderPage([listMock()])
     await screen.findByRole('button', { name: 'Kalyan Worli' })
-    fireEvent.click(screen.getAllByRole('button', { name: 'View Details' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'View details' })[0])
     await screen.findByText('Detail route o1')
   })
 
@@ -492,7 +492,7 @@ describe('RunningMarketsPage', () => {
     assert.ok(first.getByText('₹12000.00'))
     assertAbsent(screen.queryByRole('table'))
 
-    fireEvent.click(within(tiles[1]).getByRole('button', { name: 'View Details' }))
+    fireEvent.click(within(tiles[1]).getByRole('button', { name: 'View details' }))
     await screen.findByText('Detail route c1')
   })
 

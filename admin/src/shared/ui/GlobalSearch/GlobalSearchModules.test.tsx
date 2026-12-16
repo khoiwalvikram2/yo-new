@@ -61,10 +61,10 @@ describe('results of a switched-off module', () => {
     const shown = options()
     for (const gone of ['Rohan roulette', 'Rohan bonus', 'Rohan agent']) assert.equal(has(shown, gone), false, `${gone} listed`)
     for (const kept of ['Rohan player', 'Rohan cup', 'Rohan matka', 'ROHAN1', 'Search bets']) assert.ok(has(shown, kept), `${kept} missing`)
-    for (const name of ['See all Casino Games', 'See all Bonuses', 'See all Agents']) {
+    for (const name of ['See all Casino games', 'See all Bonuses', 'See all Agents']) {
       assert.equal(screen.queryByRole('button', { name }) === null, true, name)
     }
-    assert.equal(screen.queryByRole('button', { name: /^Casino Games \(/ }) === null, true, 'the category filter chip')
+    assert.equal(screen.queryByRole('button', { name: /^Casino games \(/ }) === null, true, 'the category filter chip')
   })
 
   test('every product off: no sports, casino, matka or bets shortcut', () => {
@@ -92,7 +92,7 @@ describe('the categories the empty search offers', () => {
     assert.equal(tile('Matka'), false)
     assert.equal(tile('Referrals'), false)
     assert.ok(tile('Players'))
-    assert.ok(tile('Casino Games'))
+    assert.ok(tile('Casino games'))
   })
 
   test('keep Bets for a casino-bets reader while sports is off', () => {

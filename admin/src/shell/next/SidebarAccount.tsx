@@ -48,7 +48,7 @@ export function SidebarAccount() {
       <Menu placement="top-start" trigger={<Who name={roles.userName} role={roles.userRole} />}>
         {/* the menu hands focus back to its trigger first; the modal then remembers the trigger */}
         <MenuItem icon={<IconKey size={15} stroke={1.75} />} onSelect={() => window.setTimeout(() => setChangingPassword(true), 0)}>
-          Change Password
+          Change password
         </MenuItem>
         <MenuSeparator />
         <MenuItem icon={<IconLogout size={15} stroke={1.75} />} onSelect={() => void logout()}>

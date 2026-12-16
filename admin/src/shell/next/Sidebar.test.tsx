@@ -139,6 +139,6 @@ describe('Sidebar search and account rows', () => {
     assert.ok(screen.getByRole('button', { name: 'theme' }))
     fireEvent.click(who)
     await waitFor(() => assert.ok(screen.getByRole('menuitem', { name: /Sign out/ })))
-    assert.ok(screen.getByRole('menuitem', { name: /Change Password/ }))
+    assert.ok(screen.getByRole('menuitem', { name: /Change password/ }))
   })
 })

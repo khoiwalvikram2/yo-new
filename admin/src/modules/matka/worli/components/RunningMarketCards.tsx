@@ -92,7 +92,7 @@ export function RunningMarketCards({ items, loading, error, onRetry, onView }: R
               icon={<IconEye size={15} stroke={strokeFor(15)} />}
               onClick={() => onView(r.id)}
             >
-              View Details
+              View details
             </Button>
           </li>
         )

@@ -40,7 +40,7 @@ function section(key: string, title: string, to: string, rowLabel: string): Shel
 // A row moved into another section's panel (as the Overview is in Trading) carries its own eyebrow.
 function sectionWithMovedRow(): ShellSection {
   const moved: ShellRow = { ...row('trading', 'Trading', '/analytics-home', 'Analytics home'), eyebrow: 'Analytics' }
-  const own = row('trading', 'Trading', '/bets', 'Bet List')
+  const own = row('trading', 'Trading', '/bets', 'Bet list')
   return {
     key: 'trading',
     title: 'Trading',
@@ -54,8 +54,8 @@ function sectionWithMovedRow(): ShellSection {
 
 const SECTIONS: readonly ShellSection[] = [
   section('overview', 'Overview', '/overview', 'Dashboard'),
-  section('payments', 'Payment Operations', '/payments/deposits', 'Deposit Requests'),
-  section('reporting', 'Reports & Insights', '/reporting/exposure', 'Exposure Report'),
+  section('payments', 'Payment Operations', '/payments/deposits', 'Deposit requests'),
+  section('reporting', 'Reports & Insights', '/reporting/exposure', 'Exposure report'),
   sectionWithMovedRow(),
 ]
 

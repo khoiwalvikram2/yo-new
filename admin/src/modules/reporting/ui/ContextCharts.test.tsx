@@ -36,9 +36,9 @@ describe('ContextCharts', () => {
     render(
       <ContextCharts level="sport" domain="sports" data={{ trends: TRENDS, breakdown: BREAKDOWN }} loading={false} formatAmount={formatAmount} />,
     )
-    assert.deepEqual(headings(), ['Performance Trends', 'Top Performers (Stakes)', 'Distribution (GGR)'])
-    assert.ok(within(screen.getByRole('region', { name: 'Performance Trends' })).getByText('3 data points'))
-    assert.ok(within(screen.getByRole('region', { name: 'Top Performers (Stakes)' })).getByText('Top 2 entries'))
+    assert.deepEqual(headings(), ['Performance trends', 'Top performers (stakes)', 'Distribution (GGR)'])
+    assert.ok(within(screen.getByRole('region', { name: 'Performance trends' })).getByText('3 data points'))
+    assert.ok(within(screen.getByRole('region', { name: 'Top performers (stakes)' })).getByText('Top 2 entries'))
     assert.ok(within(screen.getByRole('region', { name: 'Distribution (GGR)' })).getByText('Proportional breakdown'))
     assert.equal(document.querySelectorAll('.recharts-responsive-container').length, 3)
   })
@@ -53,7 +53,7 @@ describe('ContextCharts', () => {
         formatAmount={formatAmount}
       />,
     )
-    assert.deepEqual(headings(), ['Top Campaigns (Issued)', 'Distribution (Redeemed)'])
+    assert.deepEqual(headings(), ['Top campaigns (issued)', 'Distribution (Redeemed)'])
     assert.ok(screen.getByText('Top 1 entries'))
   })
 
@@ -67,7 +67,7 @@ describe('ContextCharts', () => {
     render(
       <ContextCharts level="all" domain="matka" data={{ trends: TRENDS }} loading={false} formatAmount={formatAmount} headingLevel={3} />,
     )
-    assert.ok(screen.getByRole('heading', { level: 3, name: 'Performance Trends' }))
+    assert.ok(screen.getByRole('heading', { level: 3, name: 'Performance trends' }))
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
   })
 })

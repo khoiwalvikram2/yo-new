@@ -21,8 +21,8 @@ function section(key: string, title: string, rows: ShellRow[]): ShellSection {
   return { key, title, subtitle: null, icon: IconPoint, badgeKey: null, entries: rows.map((r) => ({ kind: 'row', row: r })), rows }
 }
 const SECTIONS = [
-  section('trading', 'Trading', [row('trading', '/overview', 'Overview', { eyebrow: 'Analytics' }), row('trading', '/bets', 'Bet List')]),
-  section('finance', 'Finance', [row('finance', '/payments/deposits', 'Deposit Requests')]),
+  section('trading', 'Trading', [row('trading', '/overview', 'Overview', { eyebrow: 'Analytics' }), row('trading', '/bets', 'Bet list')]),
+  section('finance', 'Finance', [row('finance', '/payments/deposits', 'Deposit requests')]),
 ]
 
 vi.mock('@/shared/core/authStore', () => {

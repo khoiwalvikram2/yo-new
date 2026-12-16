@@ -109,9 +109,9 @@ export default function PickersSection() {
       </Row>
       <Row label="Menu and popover">
         <Menu trigger={<IconButton label="More actions" icon={<IconDots size={18} stroke={1.75} />} />}>
-          <MenuItem icon={<IconUser size={16} stroke={1.75} />}>View Player</MenuItem>
+          <MenuItem icon={<IconUser size={16} stroke={1.75} />}>View player</MenuItem>
           <MenuItem icon={<IconCopy size={16} stroke={1.75} />}>Copy UTR</MenuItem>
-          <MenuItem icon={<IconClock size={16} stroke={1.75} />}>Hold for Review</MenuItem>
+          <MenuItem icon={<IconClock size={16} stroke={1.75} />}>Hold for review</MenuItem>
           <MenuSeparator />
           <MenuItem icon={<IconX size={16} stroke={1.75} />} tone="danger">Reject…</MenuItem>
         </Menu>
@@ -122,7 +122,7 @@ export default function PickersSection() {
               <span style={{ color: 'var(--ink-3)', fontSize: 'var(--t-sec)', lineHeight: 'var(--l-sec)' }}>
                 The account name differs from KYC. Someone needs to look before money moves.
               </span>
-              <Button onClick={close}>Got It</Button>
+              <Button onClick={close}>Got it</Button>
             </div>
           )}
         </Popover>

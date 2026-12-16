@@ -30,8 +30,8 @@ function Harness({ onLevelClick }: { onLevelClick: (index: number) => void }) {
 describe('DrillDownBreadcrumbs', () => {
   test('at the root it shows the domain as the current location, with nothing to press', () => {
     render(<DrillDownBreadcrumbs levels={[]} currentLevel="all" domain="casino" onLevelClick={vi.fn()} />)
-    assert.deepEqual(crumbs(), ['All Casino'])
-    const current = screen.getByText('All Casino').closest('[aria-current]')
+    assert.deepEqual(crumbs(), ['All casino'])
+    const current = screen.getByText('All casino').closest('[aria-current]')
     assert.equal(current?.getAttribute('aria-current'), 'location')
     assert.equal(screen.queryAllByRole('button').length, 0)
   })
@@ -45,10 +45,10 @@ describe('DrillDownBreadcrumbs', () => {
         onLevelClick={vi.fn()}
       />,
     )
-    assert.deepEqual(crumbs(), ['All Sports', 'Cricket', 'IPL'])
+    assert.deepEqual(crumbs(), ['All sports', 'Cricket', 'IPL'])
     assert.deepEqual(
       screen.getAllByRole('button').map((button) => button.textContent),
-      ['All Sports', 'Cricket'],
+      ['All sports', 'Cricket'],
     )
     assert.equal(screen.getByText('IPL').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
   })
@@ -57,7 +57,7 @@ describe('DrillDownBreadcrumbs', () => {
     const onLevelClick = vi.fn()
     const levels = [level('Cricket', 'sport', 's1'), level('IPL', 'league', 'l1')]
     render(<DrillDownBreadcrumbs levels={levels} currentLevel="league" domain="sports" onLevelClick={onLevelClick} />)
-    fireEvent.click(screen.getByRole('button', { name: 'All Sports' }))
+    fireEvent.click(screen.getByRole('button', { name: 'All sports' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cricket' }))
     assert.deepEqual(onLevelClick.mock.calls, [[-1], [0]])
     assert.equal((levels[0].onClick as ReturnType<typeof vi.fn>).mock.calls.length, 0)
@@ -69,15 +69,15 @@ describe('DrillDownBreadcrumbs', () => {
     const ipl = screen.getByRole('button', { name: 'IPL' })
     ipl.focus()
     fireEvent.click(ipl)
-    assert.deepEqual(crumbs(), ['All Sports', 'Cricket', 'IPL'])
+    assert.deepEqual(crumbs(), ['All sports', 'Cricket', 'IPL'])
     const current = screen.getByText('IPL').closest('[aria-current]')
     assert.equal(document.activeElement, current)
 
-    const root = screen.getByRole('button', { name: 'All Sports' })
+    const root = screen.getByRole('button', { name: 'All sports' })
     root.focus()
     fireEvent.click(root)
-    assert.deepEqual(crumbs(), ['All Sports'])
-    assert.equal(document.activeElement, screen.getByText('All Sports').closest('[aria-current]'))
+    assert.deepEqual(crumbs(), ['All sports'])
+    assert.equal(document.activeElement, screen.getByText('All sports').closest('[aria-current]'))
     assert.deepEqual(onLevelClick.mock.calls, [[1], [-1]])
   })
 

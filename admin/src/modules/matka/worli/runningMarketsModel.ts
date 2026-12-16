@@ -37,7 +37,7 @@ export interface WorliInstanceUpdatedData {
   worliInstanceUpdated?: Partial<WorliInstance> & { id: string }
 }
 
-export const PAGE_TITLE = 'Worli Running Markets'
+export const PAGE_TITLE = 'Worli running markets'
 // The legacy subtitle, curly apostrophe included.
 export const PAGE_SUB = 'Monitor and manage today’s Worli sessions (Open/Close)'
 
@@ -249,7 +249,7 @@ export function marketRowFigures(row: MarketRow): MarketRowFigures {
 }
 
 export interface ExposureHealth {
-  text: 'High Risk' | 'Medium' | 'Low'
+  text: 'High risk' | 'Medium' | 'Low'
   /** The legacy bar's fixed fill for the band. */
   percent: 100 | 60 | 30
   /** Meter tone. The kit Meter has no ok tone, so Low (legacy green) takes the accent. */
@@ -257,7 +257,7 @@ export interface ExposureHealth {
 }
 
 export function exposureHealth(exposure: number): ExposureHealth {
-  if (exposure > 100000) return { text: 'High Risk', percent: 100, tone: 'neg' }
+  if (exposure > 100000) return { text: 'High risk', percent: 100, tone: 'neg' }
   if (exposure > 50000) return { text: 'Medium', percent: 60, tone: 'warn' }
   return { text: 'Low', percent: 30, tone: 'acc' }
 }

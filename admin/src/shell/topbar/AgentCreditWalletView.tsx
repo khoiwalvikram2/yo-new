@@ -47,12 +47,12 @@ export function AgentCreditWalletView(props: AgentCreditWalletViewProps) {
       {({ close }) => (
         <WalletPanel
           titleId={titleId}
-          title="Chips Wallet"
-          subtitle="Deposit & Withdraw"
+          title="Chips wallet"
+          subtitle="Deposit & withdraw"
           tone={null}
           statusLabel={null}
           footer={{
-            label: 'Open Chips',
+            label: 'Open chips',
             onClick: () => {
               close()
               onViewDetails()

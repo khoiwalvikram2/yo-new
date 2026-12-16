@@ -21,12 +21,12 @@ const MODEL: NavModel = {
   ],
   groups: [
     { key: 'trading', title: 'Gaming', badgeKey: null, entries: [
-      { kind: 'heading', id: 'trading|sports', label: 'Sports Exchange' },
-      { kind: 'row', row: navRow('trading|events', '/sports/events', 'Running Events') },
+      { kind: 'heading', id: 'trading|sports', label: 'Sports exchange' },
+      { kind: 'row', row: navRow('trading|events', '/sports/events', 'Running events') },
     ] },
     { key: 'finance', title: 'Finance', badgeKey: 'payments', entries: [
-      { kind: 'row', row: navRow('finance|dep', '/payments/deposits', 'Deposit Requests', 'deposits') },
-      { kind: 'row', row: navRow('finance|wd', '/payments/withdrawal-requests', 'Withdrawal Requests', 'withdrawals') },
+      { kind: 'row', row: navRow('finance|dep', '/payments/deposits', 'Deposit requests', 'deposits') },
+      { kind: 'row', row: navRow('finance|wd', '/payments/withdrawal-requests', 'Withdrawal requests', 'withdrawals') },
     ] },
   ],
 }
@@ -56,7 +56,7 @@ describe('SidebarNav', () => {
     assert.equal(expanded(/^Pinned/), 'true')
     assert.equal(expanded(/^Finance/), 'true')
     assert.equal(expanded(/^Gaming/), 'false')
-    assert.equal(screen.queryByRole('link', { name: /Running Events/ }), null)
+    assert.equal(screen.queryByRole('link', { name: /Running events/ }), null)
   })
 
   test('puts the current page on one row, the Pinned one first', () => {
@@ -69,15 +69,15 @@ describe('SidebarNav', () => {
   test('with Pinned closed, the current page is marked in its group', () => {
     renderNav('/payments/withdrawal-requests', 'finance')
     fireEvent.click(heading(/^Pinned/))
-    assert.equal(current()[0].textContent?.startsWith('Withdrawal Requests'), true)
+    assert.equal(current()[0].textContent?.startsWith('Withdrawal requests'), true)
   })
 
   test('a heading opens and closes its group; the next page reopens Pinned and its own group only', () => {
     const view = renderNav('/payments/deposits', 'finance')
     fireEvent.click(heading(/^Gaming/))
     assert.equal(expanded(/^Gaming/), 'true')
-    assert.ok(screen.getByText('Sports Exchange'))
-    assert.ok(screen.getByRole('link', { name: /Running Events/ }))
+    assert.ok(screen.getByText('Sports exchange'))
+    assert.ok(screen.getByRole('link', { name: /Running events/ }))
 
     view.rerender('/sports/events', 'trading')
     assert.equal(expanded(/^Gaming/), 'true')

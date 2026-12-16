@@ -32,12 +32,12 @@ describe('LevelKpiGrid', () => {
       />,
     )
     assert.deepEqual(labels(), [
-      'Total Stakes',
-      'Total Payouts',
-      'Gross Gaming Revenue',
-      'Hold Percentage',
-      'Total Bets',
-      'Active Players',
+      'Total stakes',
+      'Total payouts',
+      'Gross gaming revenue',
+      'Hold percentage',
+      'Total bets',
+      'Active players',
     ])
     assert.ok(screen.getByText('₹200.00'))
     assert.ok(screen.getByText('₹80.00'))
@@ -55,7 +55,7 @@ describe('LevelKpiGrid', () => {
         convertCurrency={convertCurrency}
       />,
     )
-    assert.deepEqual(labels(), ['Total Issued', 'Total Redeemed', 'Total Expired', 'Avg Amount', 'Redemption Rate', 'Awards'])
+    assert.deepEqual(labels(), ['Total issued', 'Total redeemed', 'Total expired', 'Avg amount', 'Redemption rate', 'Awards'])
     assert.ok(screen.getByText('₹10.00'))
     assert.ok(screen.getByText('25.00%'))
   })

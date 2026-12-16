@@ -132,7 +132,7 @@ export function useExport() {
       if (!ready?.fileUrl) {
         // Not a failure — a big export simply takes longer than anyone wants
         // to watch a spinner for.
-        messageService.info('Export is still running. It will appear in the Export Centre when it is ready.')
+        messageService.info('Export is still running. It will appear in the export centre when it is ready.')
         return
       }
 

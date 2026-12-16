@@ -113,7 +113,7 @@ describe('global search kit migration', () => {
     assert.equal(harness.search.mock.calls.length, 0)
     query('ab'); await act(async () => { await vi.advanceTimersByTimeAsync(300) })
     assert.deepEqual(harness.search.mock.calls[0][0], { variables: { query: 'ab', limit: 10, categories: ['players', 'agents'] } })
-    assert.equal(Boolean(screen.queryByRole('button', { name: 'Casino Games (1)' })), false)
+    assert.equal(Boolean(screen.queryByRole('button', { name: 'Casino games (1)' })), false)
   })
   test('recent search selection, explicit history clear and input clear retain their existing scope', () => {
     localStorage.setItem('gd-global-search-recent', JSON.stringify(['saved search']))

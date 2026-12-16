@@ -54,7 +54,7 @@ describe('panelRows: leaf and no-children items', () => {
       key: 'deposits',
       to: '/payments/deposits',
       icon: 'fa-solid fa-wallet',
-      label: 'Deposit Requests',
+      label: 'Deposit requests',
       badgeKey: 'payments',
       keywords: ['deposits', 'pending'],
     }
@@ -68,7 +68,7 @@ describe('panelRows: leaf and no-children items', () => {
       sectionKey: 'finance',
       sectionTitle: 'Finance',
       to: '/payments/deposits',
-      label: 'Deposit Requests',
+      label: 'Deposit requests',
       icon: IconWallet,
       keywords: ['deposits', 'pending'],
       badgeKey: 'payments',
@@ -105,8 +105,8 @@ describe('panelRows: leaf and no-children items', () => {
     assert.equal(entries[0].row.badgeKey, null)
   })
 
-  test('source key uses item.to when item.key is absent (Audit Trail shape)', () => {
-    const item: NavItem = { to: '/audit/events', icon: 'fa-solid fa-clipboard-list', label: 'Audit Trail' }
+  test('source key uses item.to when item.key is absent (Audit trail shape)', () => {
+    const item: NavItem = { to: '/audit/events', icon: 'fa-solid fa-clipboard-list', label: 'Audit trail' }
     const entries = panelRows('system', navSection('System', [item]))
     if (entries[0].kind !== 'row') throw new Error('unreachable')
     assert.equal(entries[0].row.id, 'system|/audit/events|/audit/events')
@@ -138,7 +138,7 @@ describe('panelRows: single-child item', () => {
       badgeKey: 'payments',
       keywords: ['money'],
       children: [
-        { to: '/payments/deposits', icon: 'fa-solid fa-coins', label: 'Deposit Requests', keywords: ['deposits', 'pending'] },
+        { to: '/payments/deposits', icon: 'fa-solid fa-coins', label: 'Deposit requests', keywords: ['deposits', 'pending'] },
       ],
     }
     const entries = panelRows('finance', navSection('Finance', [item]))
@@ -150,7 +150,7 @@ describe('panelRows: single-child item', () => {
       sectionKey: 'finance',
       sectionTitle: 'Finance',
       to: '/payments/deposits',
-      label: 'Deposit Requests',
+      label: 'Deposit requests',
       icon: IconCoins,
       keywords: ['deposits', 'pending', 'payments', 'money'],
       badgeKey: 'payments',
@@ -165,12 +165,12 @@ describe('panelRows: single-child item', () => {
       label: 'Matka',
       keywords: ['matka'],
       children: [
-        { to: '/matka/management', icon: 'fa-solid fa-sliders', label: 'Management', standaloneLabel: 'Matka Management', keywords: ['manage'] },
+        { to: '/matka/management', icon: 'fa-solid fa-sliders', label: 'Management', standaloneLabel: 'Matka management', keywords: ['manage'] },
       ],
     }
     const entries = panelRows('trading', navSection('Trading', [matka]))
     if (entries[0].kind !== 'row') throw new Error('unreachable')
-    assert.equal(entries[0].row.label, 'Matka Management')
+    assert.equal(entries[0].row.label, 'Matka management')
     assert.deepEqual(entries[0].row.keywords, ['manage', 'matka'])
   })
 })
@@ -185,8 +185,8 @@ describe('panelRows: group (>= 2 children)', () => {
       badgeKey: 'payments',
       keywords: ['money'],
       children: [
-        { to: '/payments/deposits', icon: 'fa-solid fa-coins', label: 'Deposit Requests', keywords: ['deposits', 'pending'] },
-        { to: '/payments/withdrawals/', icon: 'fa-solid fa-arrow-up', label: 'Withdrawal Requests', keywords: ['withdrawals'] },
+        { to: '/payments/deposits', icon: 'fa-solid fa-coins', label: 'Deposit requests', keywords: ['deposits', 'pending'] },
+        { to: '/payments/withdrawals/', icon: 'fa-solid fa-arrow-up', label: 'Withdrawal requests', keywords: ['withdrawals'] },
       ],
     }
     const entries = panelRows('finance', navSection('Finance', [item]))
@@ -203,7 +203,7 @@ describe('panelRows: group (>= 2 children)', () => {
       sectionKey: 'finance',
       sectionTitle: 'Finance',
       to: '/payments/deposits',
-      label: 'Deposit Requests',
+      label: 'Deposit requests',
       icon: IconCoins,
       keywords: ['deposits', 'pending', 'payments', 'money'],
       badgeKey: null,
@@ -213,7 +213,7 @@ describe('panelRows: group (>= 2 children)', () => {
       sectionKey: 'finance',
       sectionTitle: 'Finance',
       to: '/payments/withdrawals/',
-      label: 'Withdrawal Requests',
+      label: 'Withdrawal requests',
       icon: IconArrowUp,
       keywords: ['withdrawals'],
       badgeKey: null,
@@ -284,8 +284,8 @@ describe('panelRows: purity', () => {
           badgeKey: 'payments',
           keywords: ['money'],
           children: [
-            { to: '/payments/deposits', icon: 'fa-solid fa-coins', label: 'Deposit Requests', keywords: ['deposits', 'pending'] },
-            { to: '/payments/withdrawals', icon: 'fa-solid fa-arrow-up', label: 'Withdrawal Requests', keywords: ['withdrawals'] },
+            { to: '/payments/deposits', icon: 'fa-solid fa-coins', label: 'Deposit requests', keywords: ['deposits', 'pending'] },
+            { to: '/payments/withdrawals', icon: 'fa-solid fa-arrow-up', label: 'Withdrawal requests', keywords: ['withdrawals'] },
           ],
         },
       ],

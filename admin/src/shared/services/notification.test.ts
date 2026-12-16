@@ -61,9 +61,9 @@ describe('messageService', () => {
 
 describe('notificationService', () => {
   test('keeps the 4.5-second default and carries title and message', () => {
-    notificationService.error({ title: 'Export Failed', message: 'Disk full' })
+    notificationService.error({ title: 'Export failed', message: 'Disk full' })
     const record = only()
-    assert.equal(record.title, 'Export Failed')
+    assert.equal(record.title, 'Export failed')
     assert.equal(record.message, 'Disk full')
     assert.equal(record.tone, 'error')
     assert.equal(record.duration, 4500)

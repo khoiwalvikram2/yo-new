@@ -115,7 +115,7 @@ describe('DataTable', () => {
   })
 
   test('keeps each state inside the box pinned to the scroller\'s visible part (wide tables, phones)', () => {
-    // The state cell spans the whole table: in one wider than its scroller (/matka/live's Bet List, width
+    // The state cell spans the whole table: in one wider than its scroller (/matka/live's Bet list, width
     // "wide") the centred "No bets match your filters" ran past the scroller's edge, and off-screen on a phone.
     const pinned = (node: HTMLElement) => {
       const box = node.closest(`.${styles.stateContent}`)

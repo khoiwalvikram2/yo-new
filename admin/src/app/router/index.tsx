@@ -243,7 +243,7 @@ const NotFoundPage: React.FC = () => {
         title="Page not found"
         description="There is no page at this address. The link may be mistyped, or the page may have moved."
         icon={<IconMapSearch size={22} stroke={strokeFor(22)} />}
-        action={<Link className={buttonClassName({ variant: 'primary', size: 'sm' })} to={isAgent ? '/agent' : '/overview'}>{isAgent ? 'Go to dashboard' : 'Go to Overview'}</Link>}
+        action={<Link className={buttonClassName({ variant: 'primary', size: 'sm' })} to={isAgent ? '/agent' : '/overview'}>{isAgent ? 'Go to dashboard' : 'Go to overview'}</Link>}
       />
     </Page>
   )
@@ -279,7 +279,7 @@ const DefaultRouteError: React.FC = () => {
             Refresh
           </Button>
           <a className={buttonClassName()} href="/overview">
-            Go to Overview
+            Go to overview
           </a>
         </div>
       </div>

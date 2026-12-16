@@ -1,5 +1,5 @@
 /**
- * The Change Password rules, React-free: the minimum length per audience, the advisory checklist, the
+ * The Change password rules, React-free: the minimum length per audience, the advisory checklist, the
  * three legacy rule sets and their exact messages, the zod schema the dialog's useForm runs, the
  * mutation variables, the admin/agent payload shapes and the toast copy. Every password here is an
  * obviously fake placeholder typed for the test.
@@ -80,7 +80,7 @@ describe('changePasswordModel', () => {
     )
   })
 
-  test('the minimum length is checked only once New Password holds something, at the boundary', () => {
+  test('the minimum length is checked only once New password holds something, at the boundary', () => {
     assert.deepEqual(changePasswordIssues(values({ currentPassword: 'old-pass-1', newPassword: 'abcdefg', confirmPassword: 'abcdefg' }), 8), [
       { path: 'newPassword', message: 'Password must be at least 8 characters' },
     ])
@@ -91,14 +91,14 @@ describe('changePasswordModel', () => {
     assert.deepEqual(changePasswordIssues(values({ currentPassword: 'old-pass-1', newPassword: 'abcdef', confirmPassword: 'abcdef' }), 6), [])
   })
 
-  test('once Confirm holds anything it must equal New Password exactly', () => {
+  test('once Confirm holds anything it must equal New password exactly', () => {
     assert.deepEqual(changePasswordIssues(values({ currentPassword: 'a', newPassword: 'New-pass-22', confirmPassword: 'New-pass-23' }), 8), [
       { path: 'confirmPassword', message: 'Passwords do not match' },
     ])
     assert.deepEqual(changePasswordIssues(values({ currentPassword: 'a', newPassword: 'New-pass-22', confirmPassword: 'new-pass-22' }), 8), [
       { path: 'confirmPassword', message: 'Passwords do not match' },
     ])
-    // A confirmation typed before New Password is a mismatch, as getFieldValue('newPassword') was undefined.
+    // A confirmation typed before New password is a mismatch, as getFieldValue('newPassword') was undefined.
     assert.deepEqual(changePasswordIssues(values({ currentPassword: 'a', confirmPassword: 'New-pass-22' }), 8), [
       { path: 'newPassword', message: 'Please enter a new password' },
       { path: 'confirmPassword', message: 'Passwords do not match' },
