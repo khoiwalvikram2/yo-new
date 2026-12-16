@@ -5,7 +5,8 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useOverview } from '../overviewContext'
 import { useOpenDetail } from '../detail/DetailContext'
 import { BlockCard, EmptyBlock, Failed, glyph } from './parts'
-import s from './blocks.module.css'
+import s from './table.module.css'
+import b from './blocks.module.css'
 
 /** "All whitelabels": one row per whitelabel, sorted by NGR, money in the platform's base currency; a row opens the
  *  whitelabel, whose drawer switches into it. */
@@ -62,7 +63,7 @@ export function WhitelabelsCard() {
           ))}
         </tbody>
       </table>
-      <p className={s.note}>{`Money in ${w.currency} at today's rates. Open a whitelabel to switch into it.`}</p>
+      <p className={b.note}>{`Money in ${w.currency} at today's rates. Open a whitelabel to switch into it.`}</p>
     </BlockCard>
   )
 }

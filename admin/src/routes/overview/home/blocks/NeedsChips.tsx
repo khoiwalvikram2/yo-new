@@ -8,7 +8,7 @@ import { useOverview } from '../overviewContext'
 import { useOpenDetail } from '../detail/DetailContext'
 import { useIstNow } from '../useIstNow'
 import type { Operations } from '../useOverviewData'
-import s from './blocks.module.css'
+import s from './live.module.css'
 
 type Chip = { k: 'wd' | 'dep' | 'pa' | 'sp' | 'ca' | 'mt'; label: string; v: number; amount?: number | null; sub: string; late?: boolean }
 

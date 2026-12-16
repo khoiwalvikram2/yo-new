@@ -3,7 +3,7 @@ import dayjs from 'dayjs'
 import { DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
 import { useOverview } from '../overviewContext'
 import { NeedsChips } from './NeedsChips'
-import s from './blocks.module.css'
+import s from './live.module.css'
 
 /** The Live zone: always now, whatever the period. Its heading carries the activity line (online, open bets and,
  *  with money access, money in and out in the last hour); under it the Needs-you-now chips. */
