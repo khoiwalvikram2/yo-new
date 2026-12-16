@@ -92,7 +92,7 @@ export function EventHeaderControls({ eventName, eventSport, eventCompetition, e
       </>}
       menu={<>
         <MenuItem icon={<IconRefresh size={15} />} onSelect={handleRefresh}>Refresh now</MenuItem>
-        <MenuItem type="checkbox" checked={autoRefresh} aria-describedby={autoRefreshNoteId} onSelect={() => setAutoRefresh(!autoRefresh)}>Auto-refresh</MenuItem>
+        <MenuItem type="checkbox" checked={autoRefresh} aria-describedby={autoRefreshNoteId} onSelect={() => setAutoRefresh(!autoRefresh)}>Auto-refresh (10s)</MenuItem>
         {onToggleMarketsOnly && <MenuItem type="checkbox" checked={marketsOnly} onSelect={onToggleMarketsOnly}>Markets only</MenuItem>}
         {fullscreenAvailable && <MenuItem icon={compactMode ? <IconArrowsMinimize size={15} /> : <IconArrowsMaximize size={15} />} disabled={fullscreenBusy} onSelect={() => void handleFullscreen()}>
           {compactMode ? 'Exit fullscreen' : 'Fullscreen'}

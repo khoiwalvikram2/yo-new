@@ -24,7 +24,7 @@ describe('event header controls', () => {
     assert.ok(screen.getByRole('button', { name: 'Back to Running Events' }))
     assert.ok(screen.getByText('International')); assert.ok(screen.getByText('In play')); assert.ok(screen.getByText('Oct 10, 14:00')); assert.ok(screen.getByText('Event 34.1129'))
     assert.equal(screen.queryByRole('switch', { name: 'Auto-refresh' }), null, 'auto-refresh is a menu item now')
-    const auto = await menuItem('Auto-refresh', 'menuitemcheckbox')
+    const auto = await menuItem('Auto-refresh (10s)', 'menuitemcheckbox')
     assert.equal(auto.getAttribute('aria-checked'), 'true'); assert.equal(auto.getAttribute('aria-describedby'), 'refresh-note')
     fireEvent.click(auto); assert.equal(values.setAutoRefresh.mock.calls[0][0], false)
     fireEvent.click(await menuItem('Refresh now')); assert.equal(values.handleRefresh.mock.calls.length, 1)
