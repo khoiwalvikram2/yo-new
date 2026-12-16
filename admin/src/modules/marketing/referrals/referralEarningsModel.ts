@@ -95,10 +95,10 @@ export function hasEarningsFilters(filters: EarningsFilters): boolean {
 /** The legacy Rule Type filter options (the bar's select and the column's filter shared them). */
 export const RULE_TYPE_FILTER_OPTIONS = [
   { value: 'SIGNUP_CPA', label: 'Signup CPA' },
-  { value: 'FIRST_DEPOSIT_PCT', label: 'First Deposit %' },
-  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %' },
-  { value: 'DEPOSITS_WINDOW_PCT', label: 'Deposits Window %' },
-  { value: 'ACTIVITY_MILESTONE', label: 'Activity Milestone' },
+  { value: 'FIRST_DEPOSIT_PCT', label: 'First deposit %' },
+  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload deposits %' },
+  { value: 'DEPOSITS_WINDOW_PCT', label: 'Deposits window %' },
+  { value: 'ACTIVITY_MILESTONE', label: 'Activity milestone' },
 ] as const
 
 /** The legacy Tier column filter: Tier 1 to Tier 5. */

@@ -203,9 +203,9 @@ describe('EarningsPage', () => {
   test('sends the legacy earnings document with no filter, behind the referrals.earnings view guard', async () => {
     await renderLoaded()
     assert.deepEqual(guard.calls[0], { required: [{ domain: 'referrals.earnings', actions: ['view'] }], requireAny: undefined })
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral Earnings')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral earnings')
     assert.ok(screen.queryByText('View and track all referral earnings') === null)
-    assert.equal(screen.getByRole('link', { name: 'Back to Referrals' }).getAttribute('href'), '/referrals')
+    assert.equal(screen.getByRole('link', { name: 'Back to referrals' }).getAttribute('href'), '/referrals')
     assert.equal(calls('ReferralEarnings').length, 1)
     assert.deepEqual(lastSent('ReferralEarnings'), {})
     assert.match(
@@ -253,7 +253,7 @@ describe('EarningsPage', () => {
         'at:2026-10-01T10:00:00.000Z:MMM d, yyyy HH:mm',
       ],
     )
-    assert.match(second.textContent ?? '', /Sunita Rathi— · ID 8L2First Deposit %/)
+    assert.match(second.textContent ?? '', /Sunita Rathi— · ID 8L2First deposit %/)
     assert.deepEqual(
       within(third).getAllByRole('cell').slice(2).map((cell) => cell.textContent),
       ['—', '—', 'INR 250.50', 'INR 200.00', '—'],
@@ -350,13 +350,13 @@ describe('EarningsPage', () => {
 
   test('rule type and date range go to the server; Clear all returns to no filter', async () => {
     await renderLoaded()
-    const ruleType = combobox('Rule Type')
+    const ruleType = combobox('Rule type')
     fireEvent.keyDown(ruleType, { key: 'ArrowDown' })
-    const list = screen.getByRole('listbox', { name: 'Rule Type' })
+    const list = screen.getByRole('listbox', { name: 'Rule type' })
     assert.deepEqual(within(list).getAllByRole('option').map((option) => option.textContent), [
-      'Signup CPA', 'First Deposit %', 'Reload Deposits %', 'Deposits Window %', 'Activity Milestone',
+      'Signup CPA', 'First deposit %', 'Reload deposits %', 'Deposits window %', 'Activity milestone',
     ])
-    fireEvent.click(within(list).getByRole('option', { name: 'Reload Deposits %' }))
+    fireEvent.click(within(list).getByRole('option', { name: 'Reload deposits %' }))
     await waitFor(() => assert.deepEqual(lastSent('ReferralEarnings'), { ruleType: 'RELOAD_DEPOSITS_PCT' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Date range: All dates' }))

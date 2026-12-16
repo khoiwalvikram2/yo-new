@@ -100,11 +100,11 @@ describe('bonusesListModel', () => {
     assert.deepEqual(TYPE_FILTER_OPTIONS.map((option) => [option.value, option.label]), [
       ['', 'All types'],
       ['deposit', 'Deposit'],
-      ['daily_first_deposit', 'First Day First Time Deposit'],
+      ['daily_first_deposit', 'First day first time deposit'],
       ['signup', 'Signup'],
-      ['direct_amount', 'Direct Bonus'],
-      ['losing_bonus', 'Losing Bonus'],
-      ['special', 'Special Bonus'],
+      ['direct_amount', 'Direct bonus'],
+      ['losing_bonus', 'Losing bonus'],
+      ['special', 'Special bonus'],
     ])
     assert.deepEqual(TYPE_FILTER_OPTIONS.slice(1).map((option) => option.value), [...OFFERED_BONUS_TYPES])
   })
@@ -168,13 +168,13 @@ describe('bonusesListModel', () => {
   })
 
   test('labels types, distributions and domains as the legacy cells did', () => {
-    assert.equal(formatBonusType('direct_amount'), 'Direct Bonus')
-    assert.equal(formatBonusType('losing_bonus'), 'Losing Bonus')
-    assert.equal(formatBonusType('special'), 'Special Bonus')
-    assert.equal(formatBonusType('daily_first_deposit'), 'First Day First Time Deposit')
-    assert.equal(formatBonusType('referral_deposit'), 'Referral Deposit')
-    assert.equal(formatBonusType('deposit_match'), 'Deposit Match')
-    assert.equal(formatDistributionType('instant_otp'), 'Instant Otp')
+    assert.equal(formatBonusType('direct_amount'), 'Direct bonus')
+    assert.equal(formatBonusType('losing_bonus'), 'Losing bonus')
+    assert.equal(formatBonusType('special'), 'Special bonus')
+    assert.equal(formatBonusType('daily_first_deposit'), 'First day first time deposit')
+    assert.equal(formatBonusType('referral_deposit'), 'Referral deposit')
+    assert.equal(formatBonusType('deposit_match'), 'Deposit match')
+    assert.equal(formatDistributionType('instant_otp'), 'Instant OTP')
     assert.equal(formatDistributionType(null), '—')
     assert.equal(formatDistributionType(''), '—')
     assert.equal(bonusDomainLabel('global'), 'All')
@@ -294,11 +294,11 @@ describe('bonusesListModel', () => {
     assert.deepEqual(row({
       domain: 'global', type: 'daily_first_deposit', distributionType: null, amountType: 'percentage', percentage: null,
       numberOfPlayers: 0,
-    }).slice(1, 7), ['All', 'First Day First Time Deposit', 'Active', '', '0%', 0])
+    }).slice(1, 7), ['All', 'First day first time deposit', 'Active', '', '0%', 0])
     // A fixed amount with no figure exports a dash (the table shows 0).
     assert.equal(row({ amount: null })[5], '—')
-    assert.equal(row({ type: 'special' })[2], 'Special Bonus')
-    assert.deepEqual(row({ type: 'losing_bonus', status: 'paused' }).slice(2, 4), ['Losing Bonus', 'Paused'])
+    assert.equal(row({ type: 'special' })[2], 'Special bonus')
+    assert.deepEqual(row({ type: 'losing_bonus', status: 'paused' }).slice(2, 4), ['Losing bonus', 'Paused'])
     assert.equal(row({ endDate: '2026-10-15T18:29:59.999Z' })[3], 'Expired')
   })
 })

@@ -20,14 +20,14 @@ export interface RuleTypeMeta {
 
 export const RULE_TYPES: readonly RuleTypeMeta[] = [
   { value: 'SIGNUP_CPA', label: 'Signup CPA', hue: 'blu' },
-  { value: 'FIRST_DEPOSIT_PCT', label: 'First Deposit %', hue: 'grn' },
-  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %', hue: 'ind' },
-  { value: 'LOSS_SHARE', label: 'Loss Share', hue: 'red' },
-  { value: 'TURNOVER_MILESTONE', label: 'Turnover Milestone', hue: 'amb' },
+  { value: 'FIRST_DEPOSIT_PCT', label: 'First deposit %', hue: 'grn' },
+  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload deposits %', hue: 'ind' },
+  { value: 'LOSS_SHARE', label: 'Loss share', hue: 'red' },
+  { value: 'TURNOVER_MILESTONE', label: 'Turnover milestone', hue: 'amb' },
   // Weekly Losing (owner 2026-12-14): one percentage of the referee's weekly loss, direct referrer only.
-  { value: 'CASINO_LOSING', label: 'Casino Losing', hue: 'vio' },
-  { value: 'SPORTS_LOSING', label: 'Sports Losing', hue: 'ind' },
-  { value: 'TOTAL_LOSING', label: 'Total Losing', hue: 'red' },
+  { value: 'CASINO_LOSING', label: 'Casino losing', hue: 'vio' },
+  { value: 'SPORTS_LOSING', label: 'Sports losing', hue: 'ind' },
+  { value: 'TOTAL_LOSING', label: 'Total losing', hue: 'red' },
 ]
 
 const LOSING_TYPES: readonly string[] = ['CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING']
@@ -52,9 +52,9 @@ export const VISIBLE_RULE_TYPES = RULE_TYPES.filter(
 )
 
 export const PAYOUT_TYPES = [
-  { value: 'CASH', label: 'Cash Wallet', description: 'Directly withdrawable' },
-  { value: 'BONUS', label: 'Bonus Wallet', description: 'Subject to wagering requirements' },
-  { value: 'SPLIT', label: 'Split (Cash + Bonus)', description: '50% referral balance, 50% bonus (fixed)' },
+  { value: 'CASH', label: 'Cash wallet', description: 'Directly withdrawable' },
+  { value: 'BONUS', label: 'Bonus wallet', description: 'Subject to wagering requirements' },
+  { value: 'SPLIT', label: 'Split (cash + bonus)', description: '50% referral balance, 50% bonus (fixed)' },
 ] as const
 
 type JsonMap = Record<string, unknown> | null | undefined
@@ -301,26 +301,26 @@ export interface RuleDrawerCopy {
 export function ruleDrawerCopy(editing: boolean, ruleType: string): RuleDrawerCopy {
   if (editing) {
     return {
-      title: 'Edit Rule',
+      title: 'Edit rule',
       heading: `Editing: ${ruleTypeLabel(ruleType)}`,
       sub: 'Update rule configuration',
       mode: 'Edit',
       hint: 'Update rule configuration and settings',
-      submitLabel: 'Save Changes',
+      submitLabel: 'Save changes',
     }
   }
   return {
-    title: 'Create Rule',
-    heading: ruleType ? `New: ${ruleTypeLabel(ruleType)}` : 'New Referral Rule',
+    title: 'Create rule',
+    heading: ruleType ? `New: ${ruleTypeLabel(ruleType)}` : 'New referral rule',
     sub: ruleType ? `Configure ${ruleTypeLabel(ruleType)} rule` : 'Configure a new referral rule',
     mode: 'New',
     hint: 'Configure reward rule for your referral program',
-    submitLabel: 'Create Rule',
+    submitLabel: 'Create rule',
   }
 }
 
 export function tierRatesLabel(tiers: ProgramTiers): string {
-  return tiers.enabled ? `Tier Rates (%) - ${tiers.count} Tiers` : 'Percentage (%) - Direct Only'
+  return tiers.enabled ? `Tier rates (%) - ${tiers.count} tiers` : 'Percentage (%) - direct only'
 }
 
 export function tierRatesHelp(tiers: ProgramTiers): string {

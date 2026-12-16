@@ -528,7 +528,7 @@ export function ExclusionListTab({
       .filter(Boolean)
     if (numbers.length === 0) {
       notification.warning({
-        message: 'No Data',
+        message: 'No data',
         description: 'No excluded players with phone numbers to export.',
       })
       return
@@ -544,7 +544,7 @@ export function ExclusionListTab({
     document.body.removeChild(link)
     URL.revokeObjectURL(link.href)
     notification.success({
-      message: 'Download Successful',
+      message: 'Download successful',
       description: `${numbers.length} number(s) exported. You can re-upload this file to apply the same list.`,
     })
   }
@@ -556,7 +556,7 @@ export function ExclusionListTab({
       .filter(Boolean)
     if (usernames.length === 0) {
       notification.warning({
-        message: 'No Data',
+        message: 'No data',
         description: 'No excluded agents to export.',
       })
       return
@@ -572,7 +572,7 @@ export function ExclusionListTab({
     document.body.removeChild(link)
     URL.revokeObjectURL(link.href)
     notification.success({
-      message: 'Download Successful',
+      message: 'Download successful',
       description: `${usernames.length} username(s) exported. You can re-upload this file to apply the same list.`,
     })
   }
@@ -635,7 +635,7 @@ export function ExclusionListTab({
     const fileExtension = file.name.split('.').pop()?.toLowerCase()
     if (fileExtension !== 'csv' && fileExtension !== 'txt' && fileExtension !== 'text') {
       notification.error({
-        message: 'Unsupported Format',
+        message: 'Unsupported format',
         description: 'Please upload a .txt or .csv file with one number per line (same as downloaded).',
       })
       return false
@@ -646,7 +646,7 @@ export function ExclusionListTab({
       const numbers = parseNumbersFromFile(text, fileExtension === 'csv')
       if (numbers.length === 0) {
         notification.warning({
-          message: 'No Numbers Found',
+          message: 'No numbers found',
           description: 'File should contain one phone number per line (or a number column in CSV).',
         })
         return false
@@ -661,7 +661,7 @@ export function ExclusionListTab({
 
       if (uniqueNewIds.length === 0) {
         notification.info({
-          message: 'No New Players to Add',
+          message: 'No new players to add',
           description: resolvedIds.length === 0
             ? 'No numbers in the file matched any player in this tenant.'
             : 'All matched players are already in the exclusion list.',
@@ -688,13 +688,13 @@ export function ExclusionListTab({
           },
         },
         {
-          message: 'Upload Successful',
+          message: 'Upload successful',
           description: `${uniqueNewIds.length} player(s) added to exclusion list.${unresolvedCount > 0 ? ` ${unresolvedCount} number(s) could not be matched.` : ''}`,
         }
       )
     } catch (err: unknown) {
       notification.error({
-        message: 'Import Failed',
+        message: 'Import failed',
         description: err instanceof Error ? err.message : 'Failed to import. Use a file with one number per line (same as download).',
       })
     }
@@ -706,7 +706,7 @@ export function ExclusionListTab({
     const fileExtension = file.name.split('.').pop()?.toLowerCase()
     if (fileExtension !== 'csv' && fileExtension !== 'txt' && fileExtension !== 'text') {
       notification.error({
-        message: 'Unsupported Format',
+        message: 'Unsupported format',
         description: 'Please upload a .txt or .csv file with one username per line (same as downloaded).',
       })
       return false
@@ -717,7 +717,7 @@ export function ExclusionListTab({
       const usernames = parseUsernamesFromFile(text, fileExtension === 'csv')
       if (usernames.length === 0) {
         notification.warning({
-          message: 'No Usernames Found',
+          message: 'No usernames found',
           description: 'File should contain one agent username per line (or a username column in CSV).',
         })
         return false
@@ -731,7 +731,7 @@ export function ExclusionListTab({
 
       if (uniqueNewIds.length === 0) {
         notification.info({
-          message: 'No New Agents',
+          message: 'No new agents',
           description: 'All resolved agents from the file are already excluded.',
         })
         return false
@@ -756,13 +756,13 @@ export function ExclusionListTab({
           },
         },
         {
-          message: 'Upload Successful',
+          message: 'Upload successful',
           description: `${uniqueNewIds.length} agent(s) added to exclusion list.${unresolvedCount > 0 ? ` ${unresolvedCount} username(s) could not be matched.` : ''}`,
         }
       )
     } catch (err: unknown) {
       notification.error({
-        message: 'Import Failed',
+        message: 'Import failed',
         description: err instanceof Error ? err.message : 'Failed to import. Use a file with one username per line (same as download).',
       })
     }

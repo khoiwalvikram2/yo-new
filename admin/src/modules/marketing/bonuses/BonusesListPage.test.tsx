@@ -413,13 +413,13 @@ describe('BonusesListPage', () => {
     await renderLoaded()
     assert.deepEqual(rbac.calls[0], [{ domain: 'bonuses.list', actions: ['view'] }])
     assert.deepEqual(server.listCalls[0], {})
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Bonus Campaigns')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Bonus campaigns')
     assert.ok(screen.queryByText('Manage bonus campaigns and rewards') === null)
     assert.ok(screen.queryByText('Marketing') === null)
-    const create = screen.getByRole('link', { name: 'Create Campaign' })
+    const create = screen.getByRole('link', { name: 'Create campaign' })
     assert.equal(create.getAttribute('href'), '/bonuses/new')
     // The table card repeats no title; the count is the toolbar's second line.
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Bonus Campaigns' }) === null)
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Bonus campaigns' }) === null)
     assert.ok(countShown(3))
   })
 
@@ -453,7 +453,7 @@ describe('BonusesListPage', () => {
       'Welcome 100%Sports',
       'Deposit',
       'Active',
-      'Roll Over',
+      'Roll over',
       'INR 1000.00Fixed',
       `${(1500).toLocaleString()}(2/player)`,
       '2026-09-22 [dd MMM yyyy HH:mm]',
@@ -461,7 +461,7 @@ describe('BonusesListPage', () => {
     ])
     const launch = within(rowOf('Launch drop')).getAllByRole('cell').map((cell) => cell.textContent)
     assert.deepEqual(launch.slice(0, 8), [
-      'Launch dropAll', 'Direct Bonus', 'Paused', 'Instant Cash', 'INR 250.00Fixed', '∞', '—', '—',
+      'Launch dropAll', 'Direct bonus', 'Paused', 'Instant cash', 'INR 250.00Fixed', '∞', '—', '—',
     ])
     // A distributed direct bonus says so, with its date, under the status.
     const diwali = within(rowOf('Diwali drop')).getAllByRole('cell')
@@ -527,7 +527,7 @@ describe('BonusesListPage', () => {
     // Every type the create form offers (MAR-03).
     assert.deepEqual(
       within(screen.getByRole('combobox', { name: 'Type' })).getAllByRole('option').map((option) => option.textContent),
-      ['All types', 'Deposit', 'First Day First Time Deposit', 'Signup', 'Direct Bonus', 'Losing Bonus', 'Special Bonus'],
+      ['All types', 'Deposit', 'First day first time deposit', 'Signup', 'Direct bonus', 'Losing bonus', 'Special bonus'],
     )
     fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: 'losing_bonus' } })
     await waitFor(() => assert.deepEqual(server.listCalls.at(-1), { type: 'losing_bonus' }))
@@ -692,7 +692,7 @@ describe('BonusesListPage', () => {
   test('previews and distributes a direct bonus, then refetches and closes', async () => {
     await renderLoaded()
     fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
-    const dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
+    const dialog = await screen.findByRole('dialog', { name: 'Distribute bonus' })
     await within(dialog).findByText('Launch drop')
     assert.deepEqual(server.previewCalls, [{ campaignId: '8' }])
     assert.match(dialog.textContent ?? '', /Campaign: Launch drop/)
@@ -726,7 +726,7 @@ describe('BonusesListPage', () => {
     }
     await renderLoaded()
     fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
-    let dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
+    let dialog = await screen.findByRole('dialog', { name: 'Distribute bonus' })
     await within(dialog).findByText('This campaign has already been distributed.')
     assert.equal(within(dialog).getByRole('button', { name: 'Distribute' }).hasAttribute('disabled'), true)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -734,7 +734,7 @@ describe('BonusesListPage', () => {
 
     server.preview = { ...server.preview, alreadyDistributed: false, eligibleCount: 0, distributedAt: null }
     fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
-    dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
+    dialog = await screen.findByRole('dialog', { name: 'Distribute bonus' })
     await within(dialog).findByText('No eligible users for distribution.')
     assert.equal(within(dialog).getByRole('button', { name: 'Distribute' }).hasAttribute('disabled'), true)
     assert.equal(server.mutations.length, 0)
@@ -761,7 +761,7 @@ describe('BonusesListPage', () => {
     }
     server.replies.distribute = [{ success: false, message: 'Distribution already running' }]
     fireEvent.click(await rowMenuItem('Launch drop', 'Distribute to users'))
-    const dialog = await screen.findByRole('dialog', { name: 'Distribute Bonus' })
+    const dialog = await screen.findByRole('dialog', { name: 'Distribute bonus' })
     await within(dialog).findByText('Launch drop')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Distribute' }))
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[1][0], {

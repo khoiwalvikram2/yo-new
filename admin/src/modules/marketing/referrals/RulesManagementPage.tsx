@@ -327,7 +327,7 @@ function RulesManagementPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Referral Rules"
+        title="Referral rules"
         sub={[pageEyebrow, loading && !data ? null : rulesCountLabel(activeRules, rulesDisplay.length)].filter(Boolean).join(' · ') || undefined}
         actions={(
           <Button
@@ -335,7 +335,7 @@ function RulesManagementPageContent() {
             icon={<IconPlus size={16} stroke={strokeFor(16)} />}
             onClick={handleAdd}
           >
-            Add Rule
+            Add rule
           </Button>
         )}
       />
@@ -345,14 +345,14 @@ function RulesManagementPageContent() {
           <Notice
             tone="info"
             icon={<IconInfoCircle size={18} stroke={strokeFor(18)} />}
-            title="No Rules Configured"
+            title="No rules configured"
             action={(
               <Button
                 size="sm"
                 icon={<IconPlus size={15} stroke={strokeFor(15)} />}
                 onClick={handleAdd}
               >
-                Create Rule
+                Create rule
               </Button>
             )}
           >
@@ -378,7 +378,7 @@ function RulesManagementPageContent() {
             )}
             rowActions={(rule) => ({
               primary: (
-                <Tooltip content="Edit Rule">
+                <Tooltip content="Edit rule">
                   <IconButton
                     size="sm"
                     label={`Edit ${ruleTypeLabel(rule.ruleType)} rule`}
@@ -464,7 +464,7 @@ function RulesManagementPageContent() {
             <Select
               id={ruleTypeField.id}
               name={ruleTypeField.name}
-              label="Rule Type"
+              label="Rule type"
               layout="stacked"
               placeholder="Select rule type"
               options={ruleTypeOptions(rulesDisplay, editing, values.ruleType, modulesOff)}
@@ -483,7 +483,7 @@ function RulesManagementPageContent() {
           {values.ruleType ? (
             <div className={styles.tile}>
               <FormSection
-                title="Rule Configuration"
+                title="Rule configuration"
                 description={`Configure reward parameters for ${ruleTypeLabel(values.ruleType)}`}
                 gap={16}
               >
@@ -492,7 +492,7 @@ function RulesManagementPageContent() {
                     {...fixedAmount}
                     onChange={(value) => fixedAmount.onChange(cleanDecimal(value))}
                     className={styles.fullRow}
-                    label="Fixed Amount (CPA)"
+                    label="Fixed amount (CPA)"
                     placeholder="Enter fixed amount"
                     help="Fixed bonus amount given to referrer when referee signs up"
                     min={0}
@@ -508,7 +508,7 @@ function RulesManagementPageContent() {
                     {...firstDepositPercent}
                     onChange={(value) => firstDepositPercent.onChange(cleanDecimal(value))}
                     className={styles.fullRow}
-                    label="First Deposit Percentage (%)"
+                    label="First deposit percentage (%)"
                     placeholder="Enter percentage"
                     help="Percentage of referee's first deposit given to referrer"
                     min={0}
@@ -524,7 +524,7 @@ function RulesManagementPageContent() {
                     <NumberField
                       {...reloadDepositsPercent}
                       onChange={(value) => reloadDepositsPercent.onChange(cleanDecimal(value))}
-                      label="Reload Deposits Percentage (%)"
+                      label="Reload deposits percentage (%)"
                       placeholder="Enter percentage"
                       help="Percentage of referee's reload deposits"
                       min={0}
@@ -535,7 +535,7 @@ function RulesManagementPageContent() {
                     />
                     <NumberField
                       {...reloadDepositsCount}
-                      label="Number of Last Deposits"
+                      label="Number of last deposits"
                       placeholder="0 (unlimited)"
                       help="0 = unlimited, 1-30 = specific count"
                       min={0}
@@ -545,7 +545,7 @@ function RulesManagementPageContent() {
                     <NumberField
                       {...reloadMinDeposit}
                       className={styles.fullRow}
-                      label="Minimum Deposit Amount"
+                      label="Minimum deposit amount"
                       placeholder="0 (no minimum)"
                       help="Minimum deposit required for bonus to process (0 = no minimum)"
                       min={0}
@@ -612,7 +612,7 @@ function RulesManagementPageContent() {
                     <NumberField
                       {...turnoverPercent}
                       onChange={(value) => turnoverPercent.onChange(cleanDecimal(value))}
-                      label="Turnover Percentage (%)"
+                      label="Turnover percentage (%)"
                       placeholder="Enter percentage"
                       help="Percentage of turnover given as reward"
                       min={0}
@@ -624,7 +624,7 @@ function RulesManagementPageContent() {
                     <NumberField
                       {...turnoverTarget}
                       onChange={(value) => turnoverTarget.onChange(cleanDecimal(value))}
-                      label="Turnover Target"
+                      label="Turnover target"
                       placeholder="Enter turnover target"
                       help="Target turnover amount to trigger reward"
                       min={0}
@@ -641,7 +641,7 @@ function RulesManagementPageContent() {
                     {...losingPercent}
                     onChange={(value) => losingPercent.onChange(cleanDecimal(value))}
                     className={styles.fullRow}
-                    label="Weekly Loss Percentage (%)"
+                    label="Weekly loss percentage (%)"
                     placeholder="Enter percentage"
                     help={losingPercentHelp(values.ruleType)}
                     min={0}
@@ -658,14 +658,14 @@ function RulesManagementPageContent() {
           {/* Payout & Status Settings Card */}
           <div className={styles.tile}>
             <FormSection
-              title="Payout & Status Settings"
+              title="Payout & status settings"
               description="Configure how rewards are paid and rule status"
               gap={16}
             >
               <Select
                 id={payoutTypeField.id}
                 name={payoutTypeField.name}
-                label="Payout Type"
+                label="Payout type"
                 layout="stacked"
                 options={payoutTypeOptions(values.payoutType)}
                 value={values.payoutType}

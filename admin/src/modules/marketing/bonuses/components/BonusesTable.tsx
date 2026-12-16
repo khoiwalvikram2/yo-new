@@ -65,7 +65,7 @@ const ICON = 15
 /** The row's one visible icon: Edit. */
 function EditAction({ campaign, onEdit }: { campaign: BonusCampaignRow; onEdit: () => void }) {
   return (
-    <Tooltip content="Edit Campaign">
+    <Tooltip content="Edit campaign">
       <IconButton
         size="sm"
         label={`Edit ${campaign.name}`}

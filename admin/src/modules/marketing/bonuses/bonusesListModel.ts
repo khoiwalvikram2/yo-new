@@ -198,26 +198,25 @@ export function bonusDisplayStatusLabel(campaign: { status: string; endDate?: st
   return STATUS_LABELS[bonusDisplayStatusKey(campaign, now)]
 }
 
-function titleCaseWords(value: string): string {
-  return value
-    .split('_')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
+/** 'referral_deposit' → 'Referral deposit'. */
+function sentenceWords(value: string): string {
+  const words = value.split('_').join(' ').replace(/\botp\b/, 'OTP')
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 /** The table's Type cell. */
 export function formatBonusType(type: string): string {
-  if (type === 'direct_amount') return 'Direct Bonus'
-  if (type === 'losing_bonus') return 'Losing Bonus'
-  if (type === 'special') return 'Special Bonus'
-  if (type === 'daily_first_deposit') return 'First Day First Time Deposit'
-  return titleCaseWords(type)
+  if (type === 'direct_amount') return 'Direct bonus'
+  if (type === 'losing_bonus') return 'Losing bonus'
+  if (type === 'special') return 'Special bonus'
+  if (type === 'daily_first_deposit') return 'First day first time deposit'
+  return sentenceWords(type)
 }
 
 /** The table's Distribution cell. */
 export function formatDistributionType(type?: string | null): string {
   if (!type) return '—'
-  return titleCaseWords(type)
+  return sentenceWords(type)
 }
 
 /** The domain under the campaign name: `All` for a global campaign, otherwise upper case. */

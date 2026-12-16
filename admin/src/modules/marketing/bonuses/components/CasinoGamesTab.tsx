@@ -169,7 +169,7 @@ export function CasinoGamesTab({
   const handleAddGames = async () => {
     if (selectedGameIds.size === 0) {
       notification.warning({
-        message: 'No Games Selected',
+        message: 'No games selected',
         description: 'Please select at least one game to add.',
       })
       return
@@ -197,7 +197,7 @@ export function CasinoGamesTab({
   const handleAddBundle = async () => {
     if (!selectedBundleId) {
       notification.warning({
-        message: 'No Bundle Selected',
+        message: 'No bundle selected',
         description: 'Please select a bundle to add.',
       })
       return
@@ -262,7 +262,7 @@ export function CasinoGamesTab({
   const handleBulkRemoveGames = async () => {
     if (selectedForRemove.size === 0) {
       notification.warning({
-        message: 'No Games Selected',
+        message: 'No games selected',
         description: 'Please select at least one game to remove.',
       })
       return
@@ -304,7 +304,7 @@ export function CasinoGamesTab({
   const handleBulkSetWeight = async () => {
     if (selectedForRemove.size === 0) {
       notification.warning({
-        message: 'No Games Selected',
+        message: 'No games selected',
         description: 'Please select games for bulk weight assignment.',
       })
       return
@@ -326,7 +326,7 @@ export function CasinoGamesTab({
   }
 
   const baseColumns: DataTableColumn<BonusGameRow>[] = [
-    { key: 'game', header: 'Game', cell: (record) => <div className={styles.game}><StoredImage src={record.thumbnailUrl} alt={record.name || ''} className={styles.thumbnail} fallback={<span className={styles.noImage}>No Image</span>} /><div><div className={styles.name}>{record.name}</div><div className={styles.muted}>{record.vendorName}</div></div></div> },
+    { key: 'game', header: 'Game', cell: (record) => <div className={styles.game}><StoredImage src={record.thumbnailUrl} alt={record.name || ''} className={styles.thumbnail} fallback={<span className={styles.noImage}>No image</span>} /><div><div className={styles.name}>{record.name}</div><div className={styles.muted}>{record.vendorName}</div></div></div> },
     { key: 'vendor', header: 'Provider', cell: (row) => row.vendorName || '—' },
     { key: 'category', header: 'Category', cell: (row) => <StatusPill>{row.mainCategory || '—'}</StatusPill> },
   ]
@@ -334,7 +334,7 @@ export function CasinoGamesTab({
     baseColumns[0],
     { key: 'weight', header: 'Weight', cell: (row) => { const weight = currentGameWeights?.[String(row.id)] ?? 1; return <StatusPill tone={weight > 1 ? 'ok' : weight < 1 ? 'warn' : 'neutral'}>{weight.toFixed(2)}x</StatusPill> } },
     { key: 'actions', header: 'Actions', cell: (row) => <div className={styles.actions}>
-      <Button size="sm" disabled={saving} onClick={() => { setEditingGameId(String(row.id)); setGameWeight(currentGameWeights?.[String(row.id)] || 1); setWeightDrawerOpen(true) }}>Set Weight</Button>
+      <Button size="sm" disabled={saving} onClick={() => { setEditingGameId(String(row.id)); setGameWeight(currentGameWeights?.[String(row.id)] || 1); setWeightDrawerOpen(true) }}>Set weight</Button>
       <Button size="sm" variant="danger" disabled={saving} onClick={() => void confirm({ title: 'Remove game from campaign?', tone: 'danger', confirmLabel: 'Remove', onConfirm: () => handleRemoveGame(String(row.id)) })}>Remove</Button>
     </div> },
   ]
@@ -345,7 +345,7 @@ export function CasinoGamesTab({
     cell: row => <Checkbox label={`Select ${row.name || row.id}`} hideLabel checked={selected.has(String(row.id))} disabled={saving || gamesLoading || !!queryError} onChange={checked => { const next = new Set(selected); if (checked) next.add(String(row.id)); else next.delete(String(row.id)); updateSelected(next) }} />,
   }
   return <div className={styles.stack}>
-    <div className={styles.tabs}><Tabs value={activeTab} items={[{ value: 'all', label: 'All Casino Games' }, { value: 'added', label: `Added Games (${currentGameIds.length})` }]} onChange={(value) => { setActiveTab(value); setPage(1) }} label="Casino game tabs" idPrefix="bonus-casino" /></div>
+    <div className={styles.tabs}><Tabs value={activeTab} items={[{ value: 'all', label: 'All casino games' }, { value: 'added', label: `Added games (${currentGameIds.length})` }]} onChange={(value) => { setActiveTab(value); setPage(1) }} label="Casino game tabs" idPrefix="bonus-casino" /></div>
     {bundleMatchError && <Notice tone="error" title="Unable to load matching bundles">{bundleMatchError.message}</Notice>}
     {queryError && <Notice tone="error" title="Unable to load all casino games">{queryError.message}</Notice>}
     <div className={styles.stack} role="tabpanel" id={tabPanelId('bonus-casino', activeTab)} aria-labelledby={tabId('bonus-casino', activeTab)}>
@@ -354,20 +354,20 @@ export function CasinoGamesTab({
         {activeTab === 'all' && <Button variant="primary" disabled={selectedGameIds.size === 0} loading={saving} onClick={() => void handleAddGames().catch(() => {})}>Add Selected ({selectedGameIds.size})</Button>}
       </div>
       {activeTab === 'all' ? <div className={styles.toolbar}>
-        <Combobox className={styles.picker} label="Provider" placeholder="All Providers" clearable options={providers.map((p: { id: string; name: string }) => ({ value: String(p.id), label: p.name }))} value={providerFilter} onChange={(value) => { setProviderFilter(value); setVendorFilter(null); setSelectedBundleId(null); setPage(1) }} />
-        <Combobox className={styles.picker} label="Vendor" placeholder="All Vendors" disabled={!providerFilter} clearable options={vendors.map((v: { id: string; name: string }) => ({ value: String(v.id), label: v.name }))} value={vendorFilter} onChange={(value) => { setVendorFilter(value); setPage(1) }} />
-        {providerFilter && relevantBundles.length > 0 && <Combobox className={styles.picker} label="Bundle" placeholder="Select Bundle" clearable options={relevantBundles.map((bundle: BonusBundle) => ({ value: String(bundle.id), label: `${bundle.name} (${bundle.gameCount ?? 0} games)` }))} value={selectedBundleId} onChange={setSelectedBundleId} />}
-        {selectedBundleId && <Button loading={saving} onClick={() => void handleAddBundle().catch(() => {})}>Add Bundle</Button>}
+        <Combobox className={styles.picker} label="Provider" placeholder="All providers" clearable options={providers.map((p: { id: string; name: string }) => ({ value: String(p.id), label: p.name }))} value={providerFilter} onChange={(value) => { setProviderFilter(value); setVendorFilter(null); setSelectedBundleId(null); setPage(1) }} />
+        <Combobox className={styles.picker} label="Vendor" placeholder="All vendors" disabled={!providerFilter} clearable options={vendors.map((v: { id: string; name: string }) => ({ value: String(v.id), label: v.name }))} value={vendorFilter} onChange={(value) => { setVendorFilter(value); setPage(1) }} />
+        {providerFilter && relevantBundles.length > 0 && <Combobox className={styles.picker} label="Bundle" placeholder="Select bundle" clearable options={relevantBundles.map((bundle: BonusBundle) => ({ value: String(bundle.id), label: `${bundle.name} (${bundle.gameCount ?? 0} games)` }))} value={selectedBundleId} onChange={setSelectedBundleId} />}
+        {selectedBundleId && <Button loading={saving} onClick={() => void handleAddBundle().catch(() => {})}>Add bundle</Button>}
       </div> : selectedForRemove.size > 0 && <div className={styles.toolbar}>
         <Button variant="danger" loading={saving} onClick={() => void handleBulkRemoveGames().catch(() => {})}>Remove ({selectedForRemove.size})</Button>
         <NumberField className={styles.picker} label="Bulk weight" min={0} max={100} step={0.1} value={bulkWeight} onChange={(value) => setBulkWeight(value || 1)} />
-        <Button loading={saving} onClick={() => void handleBulkSetWeight().catch(() => {})}>Set Weight ({selectedForRemove.size})</Button>
+        <Button loading={saving} onClick={() => void handleBulkSetWeight().catch(() => {})}>Set weight ({selectedForRemove.size})</Button>
       </div>}
       <DataTable label={activeTab === 'all' ? 'Available casino games' : 'Added casino games'} rows={rows} rowKey={(row) => String(row.id)} columns={[selectionColumn, ...(activeTab === 'all' ? baseColumns : addedColumns)]}
         state={gamesLoading ? 'loading' : queryError ? 'error' : 'ready'} error={queryError?.message}
         pagination={{ current: currentPage, pageSize, total, onChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1) }, pageSizeOptions: [20, 50, 100], itemName: 'games' }} empty={activeTab === 'added' ? 'No games added to this campaign' : 'No games found'} />
     </div>
-    <Drawer title="Set Game Weight" open={weightDrawerOpen} onOpenChange={(open) => { setWeightDrawerOpen(open); if (!open) setEditingGameId(null) }} size="sm" dismissible={!saving}>
+    <Drawer title="Set game weight" open={weightDrawerOpen} onOpenChange={(open) => { setWeightDrawerOpen(open); if (!open) setEditingGameId(null) }} size="sm" dismissible={!saving}>
       <div className={styles.stack}><NumberField label="Weight (0-100)" min={0} max={100} step={0.1} value={gameWeight} onChange={(value) => setGameWeight(value || 1)} help="Weight determines the contribution of this game to bonus wagering requirements." />
         <div className={styles.actions}><Button disabled={saving} onClick={() => { setWeightDrawerOpen(false); setEditingGameId(null) }}>Cancel</Button><Button variant="primary" loading={saving} onClick={() => editingGameId && void handleSetWeight(editingGameId, gameWeight).catch(() => {})}>Save</Button></div>
       </div>

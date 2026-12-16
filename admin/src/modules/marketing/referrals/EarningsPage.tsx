@@ -455,9 +455,9 @@ function EarningsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Referral Earnings"
+        title="Referral earnings"
         sub={countLine(pageEyebrow, loading && !data ? undefined : earningsDisplay.length, 'earning', 'earnings')}
-        back={{ to: '/referrals', label: 'Back to Referrals' }}
+        back={{ to: '/referrals', label: 'Back to referrals' }}
       />
 
       <div className={styles.content}>
@@ -532,7 +532,7 @@ function EarningsPageContent() {
                 emptyText={refereeEmptyText(refereeState) ?? 'Loading…'}
               />
               <Combobox
-                label="Rule Type"
+                label="Rule type"
                 hideLabel
                 size="sm"
                 className={styles.ruleTypeField}

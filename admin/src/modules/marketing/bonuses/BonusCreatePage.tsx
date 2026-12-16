@@ -74,11 +74,11 @@ interface CreateBonusCampaignVariables {
 
 const BONUS_TYPE_LABELS: Record<(typeof OFFERED_BONUS_TYPES)[number], string> = {
   deposit: 'Deposit',
-  daily_first_deposit: 'First Day First Time Deposit',
+  daily_first_deposit: 'First day first time deposit',
   signup: 'Signup',
-  direct_amount: 'Direct Bonus',
-  losing_bonus: 'Losing Bonus',
-  special: 'Special Bonus',
+  direct_amount: 'Direct bonus',
+  losing_bonus: 'Losing bonus',
+  special: 'Special bonus',
 }
 
 const BONUS_TYPE_OPTIONS: readonly SelectOption[] = OFFERED_BONUS_TYPES.map((value) => ({
@@ -94,13 +94,13 @@ const DOMAIN_OPTIONS: readonly SelectOption[] = [
 ]
 
 const DEPOSIT_CONDITION_OPTIONS: readonly SelectOption[] = [
-  { label: 'Greater Than', value: 'greater_than' },
-  { label: 'Equal To', value: 'equal_to' },
+  { label: 'Greater than', value: 'greater_than' },
+  { label: 'Equal to', value: 'equal_to' },
 ]
 
 const RELEASE_TYPE_OPTIONS: readonly SelectOption[] = [
-  { label: 'Bonus Amount Only', value: 'bonus_amount_only' },
-  { label: 'Total Amount in Bonus Wallet', value: 'total_bonus_wallet' },
+  { label: 'Bonus amount only', value: 'bonus_amount_only' },
+  { label: 'Total amount in bonus wallet', value: 'total_bonus_wallet' },
 ]
 
 const AMOUNT_TYPE_OPTIONS = [
@@ -113,15 +113,15 @@ const DEPOSIT_REQUIRED_OPTIONS = [
   { label: 'No', value: false },
 ] as const
 
-const LOSING_DISTRIBUTION_OPTIONS: readonly SelectOption[] = [{ label: 'Roll Over', value: 'roll_over' }]
+const LOSING_DISTRIBUTION_OPTIONS: readonly SelectOption[] = [{ label: 'Roll over', value: 'roll_over' }]
 
 /** The legacy Distribution Type list: Roll Over disabled for Signup, Instant Cash dropped for Special. */
 function distributionOptions(bonusType: BonusCreateValues['bonusType']): readonly SelectOption[] {
   return [
     { label: 'Instant OTP', value: 'instant_otp' },
-    { label: 'Instant Cash', value: 'instant_cash' },
+    { label: 'Instant cash', value: 'instant_cash' },
     {
-      label: 'Roll Over',
+      label: 'Roll over',
       value: 'roll_over',
       disabled: bonusType === 'signup' || bonusType === 'referral_deposit',
     },
@@ -258,7 +258,7 @@ function BonusCreatePageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Create Bonus Campaign"
+        title="Create bonus campaign"
       />
 
       <Card body="flush" className={styles.card}>
@@ -277,10 +277,10 @@ function BonusCreatePageContent() {
             </Notice>
           ) : null}
 
-          <FormSection title="Basic Information">
+          <FormSection title="Basic information">
             <TextField
               {...campaignName}
-              label="Campaign Name"
+              label="Campaign name"
               placeholder="e.g., Welcome Bonus 2024"
               required
             />
@@ -301,7 +301,7 @@ function BonusCreatePageContent() {
               id={bonusType.id}
               name={bonusType.name}
               className={styles.rowStart}
-              label="Bonus Type"
+              label="Bonus type"
               layout="stacked"
               placeholder="Select bonus type"
               options={bonusTypeOptionsOn(BONUS_TYPE_OPTIONS, modulesOff, bonusType.value)}
@@ -333,7 +333,7 @@ function BonusCreatePageContent() {
               <RadioGroup
                 {...depositRequired}
                 className={styles.rowStart}
-                label="Deposit Required"
+                label="Deposit required"
                 options={DEPOSIT_REQUIRED_OPTIONS}
                 help="If yes, bonus card stays locked until user makes first deposit"
               />
@@ -344,7 +344,7 @@ function BonusCreatePageContent() {
                   id={depositConditionType.id}
                   name={depositConditionType.name}
                   className={styles.rowStart}
-                  label="Deposit Condition Type"
+                  label="Deposit condition type"
                   layout="stacked"
                   placeholder="Select condition type"
                   options={DEPOSIT_CONDITION_OPTIONS}
@@ -358,7 +358,7 @@ function BonusCreatePageContent() {
                     10,00,000 where the legacy formatter drew 1,000,000. Display only. */}
                 <NumberField
                   {...depositConditionAmount}
-                  label="Deposit Condition Amount"
+                  label="Deposit condition amount"
                   placeholder="Enter amount"
                   min={0}
                   grouping="en-IN"
@@ -371,11 +371,11 @@ function BonusCreatePageContent() {
           {/* The legacy card ruled off each of its three section headers. */}
           <Divider />
 
-          <FormSection title="Distribution & Amount">
+          <FormSection title="Distribution & amount">
             <Select
               id={distributionType.id}
               name={distributionType.name}
-              label="Distribution Type"
+              label="Distribution type"
               layout="stacked"
               // The legacy "Roll Over" placeholder never showed under the forced value; a native
               // select would list it as a second, disabled Roll Over.
@@ -392,7 +392,7 @@ function BonusCreatePageContent() {
               <Select
                 id={wageringWallet.id}
                 name={wageringWallet.name}
-                label="Select Wagering Wallet"
+                label="Select wagering wallet"
                 layout="stacked"
                 options={WAGERING_WALLET_OPTIONS}
                 value={walletInUse}
@@ -407,7 +407,7 @@ function BonusCreatePageContent() {
             {visibility.showWagering ? (
               <NumberField
                 {...wagering}
-                label="Wagering Requirement"
+                label="Wagering requirement"
                 placeholder="e.g., 1.0, 2.0, 5.0"
                 help={visibility.showWageringWallet && walletInUse === 'main'
                   ? MAIN_WALLET_WAGERING_HELP
@@ -421,7 +421,7 @@ function BonusCreatePageContent() {
               <Select
                 id={releaseType.id}
                 name={releaseType.name}
-                label="Bonus Amount Release Type"
+                label="Bonus amount release type"
                 layout="stacked"
                 placeholder="Select release type"
                 options={RELEASE_TYPE_OPTIONS}
@@ -437,7 +437,7 @@ function BonusCreatePageContent() {
               <RadioGroup
                 {...amountType}
                 className={styles.rowStart}
-                label="Amount Type"
+                label="Amount type"
                 options={AMOUNT_TYPE_OPTIONS}
                 required
               />
@@ -473,10 +473,10 @@ function BonusCreatePageContent() {
 
           <Divider />
 
-          <FormSection title="Limits & Schedule">
+          <FormSection title="Limits & schedule">
             <NumberField
               {...numberOfPlayers}
-              label="Number of Players"
+              label="Number of players"
               placeholder="Unlimited if empty"
               min={1}
               step={1}
@@ -484,7 +484,7 @@ function BonusCreatePageContent() {
             {!visibility.hideUsagePerPlayer ? (
               <NumberField
                 {...usagePerPlayer}
-                label="Usage Per Player"
+                label="Usage per player"
                 placeholder="Unlimited if empty"
                 help={form.values.bonusType === 'daily_first_deposit'
                   ? 'Max times each player can receive this bonus in total (leave empty for unlimited); still at most once per calendar day (whitelabel timezone).'
@@ -508,7 +508,7 @@ function BonusCreatePageContent() {
             <DateTimeField
               {...startDate}
               className={styles.rowStart}
-              label="Start Date"
+              label="Start date"
               help="Calendar time in Asia/Kolkata (IST)."
               onChange={(value) => {
                 startDate.onChange(value)
@@ -518,7 +518,7 @@ function BonusCreatePageContent() {
             />
             <DateTimeField
               {...endDate}
-              label="End Date"
+              label="End date"
               help="Calendar time in Asia/Kolkata (IST)."
             />
           </FormSection>
@@ -530,7 +530,7 @@ function BonusCreatePageContent() {
               variant="primary"
               loading={mutationState.loading || form.submitting}
             >
-              Create Campaign
+              Create campaign
             </Button>
           </FormActions>
         </Form>

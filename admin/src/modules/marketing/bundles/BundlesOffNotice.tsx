@@ -16,7 +16,7 @@ export function BundlesOffNotice() {
       <PageHeader title="Bundles" eyebrow={eyebrow} />
       <EmptyState
         title="No betting product is on"
-        description="Bundles hold the games of Sports, Casino or Matka, and all three are switched off for this site."
+        description="Bundles hold the games of sports, casino or Matka, and all three are switched off for this site."
         icon={<IconBan size={20} stroke={strokeFor(20)} />}
       />
     </Page>
