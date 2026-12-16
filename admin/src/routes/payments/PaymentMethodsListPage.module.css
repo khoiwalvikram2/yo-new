@@ -18,43 +18,6 @@
   min-width: 0;
 }
 
-/* ---------- statistics ---------- */
-
-/* Five cards: one per method type, then the totals. One column on a phone, two from a 520px page column
-   (the totals' last card takes a row of its own) and all five in a row from 1000px. The wrapper answers
-   the container query; the grid it restyles cannot answer its own. */
-.statsFrame {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  min-width: 0;
-}
-
-@container (min-width: 520px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stats > :last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-@container (min-width: 1000px) {
-  .stats {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .stats > :last-child {
-    grid-column: auto;
-  }
-}
-
 /* ---------- header actions ---------- */
 
 /* BEYOND-MOCKUP: the bank/UPI/crypto switch is the mockup's .seg in .ph-right (M:761, M:777-794) as a tab
@@ -317,12 +280,6 @@
 /* An enabled method reads in the positive ink, as the legacy green text did. */
 .statusActive {
   color: var(--pos-ink);
-}
-
-.rowActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 /* ---------- crypto settings (BEYOND-MOCKUP: the legacy rate and bonus controls) ---------- */

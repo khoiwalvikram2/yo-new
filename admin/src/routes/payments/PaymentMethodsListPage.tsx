@@ -3,7 +3,6 @@ import { useMutation, useQuery } from '@apollo/client'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   IconBuildingBank,
-  IconChartLine,
   IconCheck,
   IconCurrencyTether,
   IconInbox,
@@ -12,7 +11,6 @@ import {
   IconQrcode,
   IconStarFilled,
   IconTrash,
-  IconWallet,
 } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { WHITELABEL_PAYMENT_METHODS, UPSERT_WHITELABEL_PAYMENT_METHODS } from '@/lib/graphql/deposits'
@@ -37,6 +35,7 @@ import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
 import { Spinner } from '@/ui/components/Spinner'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { StoredImage } from '@/ui/components/StoredImage'
 import { Switch } from '@/ui/components/Switch'
@@ -44,6 +43,7 @@ import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { toast } from '@/ui/components/toast'
 import { Tooltip } from '@/ui/components/Tooltip'
+import type { MenuItemSpec } from '@/ui/components/Menu'
 import { CRYPTO_COIN, cryptoNetworkLabel, cryptoWalletTitle } from './cryptoWalletModel'
 import {
   CRYPTO_NO_RATE_NOTICE,
@@ -78,10 +78,8 @@ import {
   paymentMethodStats,
   priorityStarCount,
   statusSwitchLabel,
-  tabCountLabel,
   tabEmptyTitle,
   tabItemName,
-  tabTitle,
   upiTitle,
   type BankDetail,
   type CryptoDetail,
@@ -316,39 +314,23 @@ function StatusCell({
   )
 }
 
-function RowActions({
-  name,
-  noun = 'Account',
-  onEdit,
-  onDelete,
-}: {
+/** A row's one visible action, Edit; Delete waits in the row's "…" menu. */
+function EditAction({ name, noun = 'Account', onEdit }: {
   name: string
-  /** The tooltips' noun: "Account" for banks and UPIs, "Wallet" for crypto. */
+  /** The tooltip's noun: "Account" for banks and UPIs, "Wallet" for crypto. */
   noun?: string
   onEdit: () => void
-  onDelete: () => void
 }) {
   return (
-    <span className={styles.rowActions}>
-      <Tooltip content={`Edit ${noun}`}>
-        <IconButton
-          size="sm"
-          label={`Edit ${name}`}
-          icon={<IconPencil size={15} stroke={strokeFor(15)} />}
-          onClick={onEdit}
-        />
-      </Tooltip>
-      <Tooltip content={`Delete ${noun}`}>
-        <IconButton
-          size="sm"
-          label={`Delete ${name}`}
-          icon={<IconTrash size={15} stroke={strokeFor(15)} />}
-          onClick={onDelete}
-        />
-      </Tooltip>
-    </span>
+    <Tooltip content={`Edit ${noun}`}>
+      <IconButton size="sm" label={`Edit ${name}`} icon={<IconPencil size={15} stroke={strokeFor(15)} />} onClick={onEdit} />
+    </Tooltip>
   )
 }
+
+const deleteMenu = (onDelete: () => void): MenuItemSpec[] => [
+  { key: 'delete', label: 'Delete', tone: 'danger', icon: <IconTrash size={15} stroke={strokeFor(15)} />, onSelect: onDelete },
+]
 
 function PaymentMethodsStats({
   banks,
@@ -360,46 +342,14 @@ function PaymentMethodsStats({
   cryptos: CryptoDetail[]
 }) {
   const stats = paymentMethodStats(banks, upis, cryptos)
+  // The total of all methods is the active rate's own sub line; each kind's count is its segment.
   return (
-    <div className={styles.statsFrame}>
-      <div className={styles.stats} role="group" aria-label="Payment method statistics">
-        <Stat
-          label="Bank Accounts"
-          value={stats.banks.total}
-          note={`Active: ${stats.banks.active} · Inactive: ${stats.banks.inactive}`}
-          icon={<IconBuildingBank size={18} stroke={strokeFor(18)} />}
-          hue="blu"
-        />
-        <Stat
-          label="UPI Accounts"
-          value={stats.upis.total}
-          note={`Active: ${stats.upis.active} · Inactive: ${stats.upis.inactive}`}
-          icon={<IconQrcode size={18} stroke={strokeFor(18)} />}
-          hue="vio"
-        />
-        <Stat
-          label="Crypto Wallets"
-          value={stats.cryptos.total}
-          note={`Active: ${stats.cryptos.active} · Inactive: ${stats.cryptos.inactive}`}
-          icon={<IconCurrencyTether size={18} stroke={strokeFor(18)} />}
-          hue="amb"
-        />
-        <Stat
-          label="Total Methods"
-          value={stats.total}
-          note={`Banks: ${stats.banks.total} · UPI: ${stats.upis.total} · Crypto: ${stats.cryptos.total}`}
-          icon={<IconWallet size={18} stroke={strokeFor(18)} />}
-          hue="grn"
-        />
-        <Stat
-          label="Active Rate"
-          value={`${stats.activeRate}%`}
-          note={`Active: ${stats.active} · Total: ${stats.total}`}
-          icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-          hue="ind"
-        />
-      </div>
-    </div>
+    <StatStrip label="Payment method statistics">
+      <Stat variant="bare" label="Bank accounts" value={stats.banks.total} note={`Active: ${stats.banks.active} · Inactive: ${stats.banks.inactive}`} />
+      <Stat variant="bare" label="UPI accounts" value={stats.upis.total} note={`Active: ${stats.upis.active} · Inactive: ${stats.upis.inactive}`} />
+      <Stat variant="bare" label="Crypto wallets" value={stats.cryptos.total} note={`Active: ${stats.cryptos.active} · Inactive: ${stats.cryptos.inactive}`} />
+      <Stat variant="bare" label="Active rate" value={`${stats.activeRate}%`} note={`Active: ${stats.active} · Total: ${stats.total}`} />
+    </StatStrip>
   )
 }
 
@@ -819,7 +769,7 @@ function PaymentMethodsContent() {
               onSave={saveCryptoMethods}
             />
           ) : null}
-          <Card title={tabTitle(activeTab)} sub={tabCountLabel(activeTab, tabTotal)} body="table">
+          <Card body="table">
             {activeTab === 'banks' ? (
               <DataTable
                 key="banks"
@@ -831,13 +781,8 @@ function PaymentMethodsContent() {
                 width="wide"
                 empty={emptyState}
                 rowActions={(bank) => ({
-                  primary: (
-                    <RowActions
-                      name={methodName(bank.accountName, 'bank')}
-                      onEdit={() => navigate(editMethodPath('bank', bank.id))}
-                      onDelete={() => requestDelete('bank', bank.id)}
-                    />
-                  ),
+                  primary: <EditAction name={methodName(bank.accountName, 'bank')} onEdit={() => navigate(editMethodPath('bank', bank.id))} />,
+                  menu: deleteMenu(() => requestDelete('bank', bank.id)),
                 })}
               />
             ) : activeTab === 'upis' ? (
@@ -851,13 +796,8 @@ function PaymentMethodsContent() {
                 width="wide"
                 empty={emptyState}
                 rowActions={(upi) => ({
-                  primary: (
-                    <RowActions
-                      name={methodName(upiTitle(upi), 'upi')}
-                      onEdit={() => navigate(editMethodPath('upi', upi.id))}
-                      onDelete={() => requestDelete('upi', upi.id)}
-                    />
-                  ),
+                  primary: <EditAction name={methodName(upiTitle(upi), 'upi')} onEdit={() => navigate(editMethodPath('upi', upi.id))} />,
+                  menu: deleteMenu(() => requestDelete('upi', upi.id)),
                 })}
               />
             ) : (
@@ -871,14 +811,8 @@ function PaymentMethodsContent() {
                 width="wide"
                 empty={emptyState}
                 rowActions={(crypto) => ({
-                  primary: (
-                    <RowActions
-                      name={methodName(cryptoWalletTitle(crypto), 'crypto')}
-                      noun="Wallet"
-                      onEdit={() => navigate(editMethodPath('crypto', crypto.id))}
-                      onDelete={() => requestDelete('crypto', crypto.id)}
-                    />
-                  ),
+                  primary: <EditAction name={methodName(cryptoWalletTitle(crypto), 'crypto')} noun="Wallet" onEdit={() => navigate(editMethodPath('crypto', crypto.id))} />,
+                  menu: deleteMenu(() => requestDelete('crypto', crypto.id)),
                 })}
               />
             )}
