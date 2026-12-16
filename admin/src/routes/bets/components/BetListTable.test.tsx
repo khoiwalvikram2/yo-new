@@ -371,7 +371,7 @@ describe('BetListTable', () => {
     assert.equal(onRetry.mock.calls.length, 1)
   })
 
-  describe('QTech Detail', () => {
+  describe('QTech detail', () => {
     const qtBet = (id: string, overrides: Partial<CasinoBetItem> = {}) =>
       casino(id, { userId: 'u7', userName: 'qt_player', providerKey: 'qtechcasino', providerCode: null, ...overrides })
     const openDrawer = async (row: number) => {
@@ -394,14 +394,14 @@ describe('BetListTable', () => {
       )
 
       const other = await openDrawer(1)
-      assert.equal(within(other).queryByRole('button', { name: 'QTech Detail' }), null)
+      assert.equal(within(other).queryByRole('button', { name: 'QTech detail' }), null)
       assert.ok(within(other).getByRole('button', { name: 'Round detail' }), 'the GM-Ag link is unchanged')
       await closeDrawer(other)
 
       const drawer = await openDrawer(0)
       assert.equal(within(drawer).queryByRole('button', { name: 'Round detail' }), null, 'GM-Ag Round detail needs its own provider code')
-      fireEvent.click(within(drawer).getByRole('button', { name: 'QTech Detail' }))
-      const round = await screen.findByRole('dialog', { name: 'QTech Round' })
+      fireEvent.click(within(drawer).getByRole('button', { name: 'QTech detail' }))
+      const round = await screen.findByRole('dialog', { name: 'QTech round' })
       await within(round).findByText('Book of Riches')
       assert.ok(within(round).getByText('+INR 50.00'))
     })
@@ -410,7 +410,7 @@ describe('BetListTable', () => {
       useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }], agent: undefined })
       renderTable({ items: [sports('1'), qtBet('q1')], total: 2 })
       const drawer = await openDrawer(1)
-      assert.equal(within(drawer).getAllByRole('button', { name: 'QTech Detail' }).length, 1)
+      assert.equal(within(drawer).getAllByRole('button', { name: 'QTech detail' }).length, 1)
     })
 
     test('a QTech bet without a round id or without a player gets no link', async () => {
@@ -418,7 +418,7 @@ describe('BetListTable', () => {
       renderTable({ items: [qtBet('q1', { gameRoundId: null }), qtBet('q2', { userId: null })], total: 2 })
       for (const row of [0, 1]) {
         const drawer = await openDrawer(row)
-        assert.equal(within(drawer).queryByRole('button', { name: 'QTech Detail' }), null)
+        assert.equal(within(drawer).queryByRole('button', { name: 'QTech detail' }), null)
         await closeDrawer(drawer)
       }
     })
@@ -427,7 +427,7 @@ describe('BetListTable', () => {
       useAuthStore.setState({ permissions: [{ domain: 'sports.bets', actions: ['view'] }], agent: undefined })
       renderTable({ items: [qtBet('q1')], total: 1 })
       const drawer = await openDrawer(0)
-      assert.equal(within(drawer).queryByRole('button', { name: 'QTech Detail' }), null)
+      assert.equal(within(drawer).queryByRole('button', { name: 'QTech detail' }), null)
     })
   })
 })

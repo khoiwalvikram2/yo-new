@@ -454,7 +454,7 @@ describe('SportsOverviewReport contract', () => {
     assert.ok(within(bodyRows()[0]).getByText('₹2,000.00').classList.contains(styles.gain))
     screen.getByText('Total 3 items')
     screen.getByRole('navigation', { name: 'Drill-down path' })
-    assert.equal(screen.getByText('All Sports').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
+    assert.equal(screen.getByText('All sports').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
 
     // the contributors panel gets the same filter, with no drill-down context yet
     const contributors = drawer.calls.at(-1) as DrawerStubProps
@@ -495,7 +495,7 @@ describe('SportsOverviewReport drill-down', () => {
     assert.deepStrictEqual(headers(), ['League', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players'])
     within(bodyRows()[0]).getByText('Cricket') // the league's sport on the dim line
     const crumbs = screen.getByRole('navigation', { name: 'Drill-down path' })
-    within(crumbs).getByRole('button', { name: 'All Sports' })
+    within(crumbs).getByRole('button', { name: 'All sports' })
     assert.equal(within(crumbs).getByText('Cricket').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
     assert.deepStrictEqual(plain((drawer.calls.at(-1) as DrawerStubProps).filter), drilled)
     screen.getByRole('searchbox', { name: 'Search by league name' })
@@ -532,7 +532,7 @@ describe('SportsOverviewReport drill-down', () => {
     assert.equal(path().length, 3)
   })
 
-  test('a crumb pops back to its level and All Sports returns to the root', async () => {
+  test('a crumb pops back to its level and All sports returns to the root', async () => {
     setPath([CRICKET, IPL, MATCH])
     renderPage()
     await screen.findByText('Match Odds')
@@ -542,7 +542,7 @@ describe('SportsOverviewReport drill-down', () => {
     assert.deepStrictEqual(path(), [CRICKET, IPL])
     await screen.findByText('MI vs CSK')
 
-    fireEvent.click(within(crumbs).getByRole('button', { name: 'All Sports' }))
+    fireEvent.click(within(crumbs).getByRole('button', { name: 'All sports' }))
     assert.deepStrictEqual(path(), [])
     await screen.findByText('Football')
   })
@@ -768,12 +768,12 @@ describe('SportsOverviewReport views', () => {
 
     fireEvent.keyDown(trends, { key: 'ArrowLeft' })
     assert.equal(within(tabs).getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected'), 'true')
-    const contextTrend = await screen.findByRole('region', { name: 'Performance Trends' })
+    const contextTrend = await screen.findByRole('region', { name: 'Performance trends' })
     await waitFor(() => assert.equal(contextTrend.querySelectorAll('.recharts-line').length, 3))
     const contextChart = legendAndLines(contextTrend)
     assert.deepStrictEqual(contextChart.legend, [['Stakes', 's1'], ['Payouts', 's2'], ['GGR', 's3']])
     assert.deepStrictEqual(contextChart.lines, ['s1', 's2', 's3'])
-    screen.getByRole('region', { name: 'Top Performers (Stakes)' })
+    screen.getByRole('region', { name: 'Top performers (stakes)' })
     screen.getByRole('region', { name: 'Distribution (GGR)' })
     assert.ok(screen.queryByRole('table', { name: 'Sports breakdown' }) === null)
   })

@@ -463,18 +463,18 @@ describe('CurrencyManagementPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Currency' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Create new currency' })
-    await waitFor(() => assert.ok(document.activeElement === textbox('Currency Code', dialog), 'the code has focus'))
+    await waitFor(() => assert.ok(document.activeElement === textbox('Currency code', dialog), 'the code has focus'))
     assert.ok(within(dialog).queryByRole('switch') === null, 'expected nothing')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
     await within(dialog).findByText('Please enter currency code')
     assert.equal(sentOf('create').length, 0)
 
-    type(dialog, 'Currency Code', 'nzd')
-    type(dialog, 'Currency Name', 'New Zealand Dollar')
-    type(dialog, 'Currency Symbol', 'NZ$')
-    type(dialog, 'Exchange Rate (vs USD)', '1.65')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
+    type(dialog, 'Currency code', 'nzd')
+    type(dialog, 'Currency name', 'New Zealand Dollar')
+    type(dialog, 'Currency symbol', 'NZ$')
+    type(dialog, 'Exchange rate (vs USD)', '1.65')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'expected nothing'))
     assert.deepEqual(sentOf('create'), [{
@@ -496,11 +496,11 @@ describe('CurrencyManagementPage', () => {
     server.createReply = 'refuse'
     fireEvent.click(screen.getByRole('button', { name: 'Add Currency' }))
     const dialog = await screen.findByRole('dialog', { name: 'Create new currency' })
-    type(dialog, 'Currency Code', 'gbp')
-    type(dialog, 'Currency Name', 'Pound')
-    type(dialog, 'Currency Symbol', '£')
+    type(dialog, 'Currency code', 'gbp')
+    type(dialog, 'Currency name', 'Pound')
+    type(dialog, 'Currency symbol', '£')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
     await waitFor(() => assert.equal(feedback.closeLoading.mock.calls.length, 1))
     assert.equal(sentOf('create').length, 1)
     assert.ok(screen.getByRole('dialog', { name: 'Create new currency' }))
@@ -509,7 +509,7 @@ describe('CurrencyManagementPage', () => {
     assert.equal(feedback.notify.success.mock.calls.length, 0)
 
     server.createReply = 'throw'
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
     await waitFor(() => assert.deepEqual(feedback.notify.error.mock.calls.at(-1), ['Failed to create currency']))
     assert.ok(screen.getByRole('dialog', { name: 'Create new currency' }))
     assert.equal(feedback.closeLoading.mock.calls.length, 2)
@@ -523,15 +523,15 @@ describe('CurrencyManagementPage', () => {
     fireEvent.click(within(rowOf('Euro')).getByRole('button', { name: 'Edit EUR' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Edit currency' })
-    await waitFor(() => assert.ok(document.activeElement === textbox('Currency Name', dialog), 'the name has focus'))
-    assert.equal(textbox('Currency Code', dialog).value, 'EUR')
-    assert.equal(textbox('Currency Code', dialog).disabled, true)
-    assert.equal(textbox('Exchange Rate (vs USD)', dialog).value, '0.920000')
-    const active = within(dialog).getByRole('switch', { name: 'Active Status' })
+    await waitFor(() => assert.ok(document.activeElement === textbox('Currency name', dialog), 'the name has focus'))
+    assert.equal(textbox('Currency code', dialog).value, 'EUR')
+    assert.equal(textbox('Currency code', dialog).disabled, true)
+    assert.equal(textbox('Exchange rate (vs USD)', dialog).value, '0.920000')
+    const active = within(dialog).getByRole('switch', { name: 'Active status' })
     assert.equal(active.getAttribute('aria-checked'), 'true')
 
-    type(dialog, 'Currency Name', 'Euro (EU)')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Update Currency' }))
+    type(dialog, 'Currency name', 'Euro (EU)')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update currency' }))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'expected nothing'))
     assert.deepEqual(sentOf('update'), [{
@@ -547,9 +547,9 @@ describe('CurrencyManagementPage', () => {
     server.updateReply = 'refuse'
     fireEvent.click(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Edit JPY' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit currency' })
-    assert.equal(textbox('Decimal Places', dialog).value, '0')
+    assert.equal(textbox('Decimal places', dialog).value, '0')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Update Currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update currency' }))
     await waitFor(() => assert.equal(feedback.closeLoading.mock.calls.length, 1))
     assert.equal(feedback.notify.error.mock.calls.length, 0, '"Update refused" is toasted once, by the notification link')
     assert.deepEqual(sentOf('update')[0], {

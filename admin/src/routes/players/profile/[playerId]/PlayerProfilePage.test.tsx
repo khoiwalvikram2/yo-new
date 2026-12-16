@@ -334,12 +334,12 @@ describe('Player Profile workspace', () => {
     }
     // A campaign saved before the wallet existed reads as Bonus Wallet and keeps its release type.
     const view = workspace()
-    assert.equal((await details()).nextElementSibling?.textContent, 'Bonus Wallet')
+    assert.equal((await details()).nextElementSibling?.textContent, 'Bonus wallet')
     assert.ok(screen.getByText('Release type'))
     view.unmount()
 
     workspace({ wageringWallet: 'main' })
-    assert.equal((await details()).nextElementSibling?.textContent, 'Main Wallet')
+    assert.equal((await details()).nextElementSibling?.textContent, 'Main wallet')
     assert.ok(screen.queryByText('Release type') === null, 'no release type for the main wallet')
   })
   test("the card's own wagering wallet wins over its campaign's (the campaign can change after the card was made)", async () => {
@@ -349,12 +349,12 @@ describe('Player Profile workspace', () => {
       return screen.findByText('Wagering wallet')
     }
     const view = workspace({ wageringWallet: 'main', cardWageringWallet: 'bonus' })
-    assert.equal((await details()).nextElementSibling?.textContent, 'Bonus Wallet')
+    assert.equal((await details()).nextElementSibling?.textContent, 'Bonus wallet')
     assert.ok(screen.getByText('Release type'), 'a bonus-wallet card keeps its release type')
     view.unmount()
 
     workspace({ wageringWallet: 'bonus', cardWageringWallet: 'main' })
-    assert.equal((await details()).nextElementSibling?.textContent, 'Main Wallet')
+    assert.equal((await details()).nextElementSibling?.textContent, 'Main wallet')
     assert.ok(screen.queryByText('Release type') === null, 'no release type for a main-wallet card')
   })
   test('profile failure and denied access show the original recovery navigation', async () => {

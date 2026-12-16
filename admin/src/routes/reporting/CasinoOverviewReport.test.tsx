@@ -482,7 +482,7 @@ describe('CasinoOverviewReport — drill-down', () => {
       'RTP',
     ])
     const crumbs = screen.getByRole('navigation', { name: 'Drill-down path' })
-    assert.ok(within(crumbs).getByRole('button', { name: 'All Casino' }))
+    assert.ok(within(crumbs).getByRole('button', { name: 'All casino' }))
     assert.equal(within(crumbs).getByText('Evolution').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
 
     const drill = { dateFrom: '2000-01-01', dateTo: TODAY, tenant: 'core', vendorId: 'v1' }
@@ -583,7 +583,7 @@ describe('CasinoOverviewReport — drill-down', () => {
     renderPage()
     await screen.findByText('Crazy Time')
     fireEvent.click(within(rowWith(breakdownTable('Game breakdown'), 'Crazy Time')).getByText('70'))
-    fireEvent.click(screen.getByRole('button', { name: 'All Casino' }))
+    fireEvent.click(screen.getByRole('button', { name: 'All casino' }))
     assert.deepEqual((useReportingStore.getState() as unknown as { drillDownPath: unknown[] }).drillDownPath, [])
     assert.ok(await screen.findByRole('table', { name: 'Vendor breakdown' }))
     await waitFor(() =>
@@ -769,7 +769,7 @@ describe('CasinoOverviewReport — views and charts', () => {
     await waitFor(() =>
       assert.deepEqual(
         within(panel).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-        ['Performance Trends', 'Top Performers (Stakes)', 'Distribution (GGR)'],
+        ['Performance trends', 'Top performers (stakes)', 'Distribution (GGR)'],
       ),
     )
     assert.ok(within(panel).getByText('Top 3 entries'))
@@ -795,7 +795,7 @@ describe('CasinoOverviewReport — views and charts', () => {
     renderPage()
     await vendorsShown()
     fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
-    const card = await screen.findByRole('region', { name: 'Performance Trends' })
+    const card = await screen.findByRole('region', { name: 'Performance trends' })
     await waitFor(() => assert.equal(card.querySelectorAll('.recharts-line path.recharts-line-curve').length, 3))
     const { legend, lineY } = legendAndLines(card)
     assert.deepEqual(legend.map((item) => item.name), ['Stakes', 'Payouts', 'GGR'])

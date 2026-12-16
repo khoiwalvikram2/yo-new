@@ -473,7 +473,8 @@ export function pageRows<T>(rows: readonly T[], current: number, pageSize: numbe
 /* ============================== Breadcrumbs ============================== */
 
 export function domainRootLabel(domain: string): string {
-  return `All ${domain}`
+  // Matka is a product name and keeps its capital in a sentence-case crumb.
+  return `All ${domain.toLowerCase() === 'matka' ? 'Matka' : domain}`
 }
 
 /* ============================== Detail drawer ============================== */

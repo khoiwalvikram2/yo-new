@@ -105,21 +105,21 @@ test('every product total shows up front, and the tab opens on the first product
   await screen.findByText('No bets found')
   assert.equal(screen.getByRole('tab', { name: 'Matka (0)' }).getAttribute('aria-selected'), 'true')
 })
-test('a QTech casino bet offers QTech Detail, which opens the round drawer for this player', async () => {
+test('a QTech casino bet offers QTech detail, which opens the round drawer for this player', async () => {
   useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
   providerKey = 'qtechcasino'; productRows = { sports: 0, casino: 2, matka: 0 }
   page(); const casino = await screen.findByRole('table', { name: 'Casino player bets' })
-  const links = within(casino).getAllByRole('button', { name: 'QTech Detail' }); assert.equal(links.length, 2)
+  const links = within(casino).getAllByRole('button', { name: 'QTech detail' }); assert.equal(links.length, 2)
   assert.equal(qtechCalls.length, 0, 'nothing is asked of QTech before a click')
-  fireEvent.click(links[0]); const drawer = await screen.findByRole('dialog', { name: 'QTech Round' }); await within(drawer).findByText('Book of Riches')
+  fireEvent.click(links[0]); const drawer = await screen.findByRole('dialog', { name: 'QTech round' }); await within(drawer).findByText('Book of Riches')
   assert.deepEqual(qtechCalls, [{ playerId: 'player-1', roundId: 'round-1' }])
 })
-test('a bet of another provider, and a caller without casino.bets:view, get no QTech Detail', async () => {
+test('a bet of another provider, and a caller without casino.bets:view, get no QTech detail', async () => {
   productRows = { sports: 0, casino: 2, matka: 0 }
   useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
-  const other = page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null); other.unmount()
+  const other = page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null); other.unmount()
   providerKey = 'qtechcasino'; useAuthStore.setState({ permissions: [{ domain: 'players', actions: ['view'] }], agent: undefined })
-  page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+  page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null)
 })
 afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 // A whitelabel's switched-off modules (owner 2026-12-10): no tab, card, count, wallet option or campaign column of them.
