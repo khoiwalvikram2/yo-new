@@ -50,7 +50,7 @@ export default function PlayerActivityChart({
     skip: !agentId,
   })
 
-  if (loading && !data) return <Card title="Player Activity Over Time"><LoadingState label="Loading chart" height={height} /></Card>
+  if (loading && !data) return <Card title="Player activity over time"><LoadingState label="Loading chart" height={height} /></Card>
   if (error) return <Card><Notice tone="error" title="Chart unavailable">{error.message}</Notice></Card>
   if (!data?.reporting?.playerActivity?.length) return <Card><EmptyState title="No player activity data available for this period" /></Card>
 
@@ -64,7 +64,7 @@ export default function PlayerActivityChart({
   }))
 
   return (
-    <Card title="Player Activity Over Time">
+    <Card title="Player activity over time">
       <div className={styles.chart}><ResponsiveContainer width="100%" height={height}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />

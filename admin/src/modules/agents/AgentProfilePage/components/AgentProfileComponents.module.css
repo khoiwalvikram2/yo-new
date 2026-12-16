@@ -18,6 +18,11 @@
 .link { color: var(--acc); font: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .link:hover { text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* A name in a table opens its record: ink at 500, not the accent (the page grammar). */
+.nameLink { color: var(--ink); font: inherit; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.nameLink:hover { text-decoration: underline; }
+.nameLink:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.nameLink strong { font-weight: 500; }
 .positive { color: var(--pos-ink); }
 .negative { color: var(--neg-ink); }
 .warning { color: var(--warn); }
@@ -76,7 +81,6 @@
 .overview { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; min-width: 0; }
 .overviewMain { flex: 999 1 640px; display: grid; gap: 20px; min-width: 0; container: agent-main / inline-size; }
 .overviewSide { flex: 1 1 320px; display: grid; gap: 20px; min-width: 0; }
-.overviewKpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-width: 0; }
 .figureGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--hair); }
 .figureCell { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 16px var(--card-pad); background: var(--surf); }
 .figureValue { margin: 0; color: var(--ink); font-size: var(--t-head); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -87,9 +91,7 @@
 .inlineValue { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Four KPI cards need about 220px each; a narrower column takes them two by two, never three and one. */
-@container agent-main (max-width: 900px) { .overviewKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container agent-main (max-width: 560px) { .figureGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container agent-main (max-width: 380px) { .overviewKpis { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stripCell:nth-child(2n) { border-inline-end: 0; } .stripCell:nth-child(n + 3) { border-top: 1px solid var(--hair); } .stripValue { font-size: var(--t-head); line-height: var(--l-head); } }
 
 /* The tabs (2026-10-29): each opens with its figures (a row of KPI cards, three or four), then its lists.

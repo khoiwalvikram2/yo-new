@@ -8,9 +8,9 @@ import styles from '../AgentHome.module.css'
 
 interface PerformanceChartsProps { agentId: string; periodFrom: string; periodTo: string }
 const items = [
-  { value: 'ggr', label: 'GGR Trends', icon: <IconChartLine size={16} /> },
-  { value: 'domain', label: 'Domain Breakdown', icon: <IconChartPie size={16} /> },
-  { value: 'activity', label: 'Player Activity', icon: <IconUsers size={16} /> },
+  { value: 'ggr', label: 'GGR trends', icon: <IconChartLine size={16} /> },
+  { value: 'domain', label: 'Domain breakdown', icon: <IconChartPie size={16} /> },
+  { value: 'activity', label: 'Player activity', icon: <IconUsers size={16} /> },
 ] as const
 export default function PerformanceCharts({ agentId, periodFrom, periodTo }: PerformanceChartsProps) {
   const [activeTab, setActiveTab] = useState<'ggr' | 'domain' | 'activity'>('ggr')

@@ -41,14 +41,20 @@ export const PAGE_TITLE = 'Worli Running Markets'
 // The legacy subtitle, curly apostrophe included.
 export const PAGE_SUB = 'Monitor and manage today’s Worli sessions (Open/Close)'
 
+/** The toolbar's second line: the section, then the sessions listed. */
+export function sessionsLine(eyebrow: string | null | undefined, count: number): string {
+  const sessions = `${count} ${count === 1 ? 'session' : 'sessions'}`
+  return eyebrow ? `${eyebrow} · ${sessions}` : sessions
+}
+
 /* ---------- quick filters (client side, over the rows the server returned) ---------- */
 
 export type QuickFilter = 'live' | 'high-exposure' | 'locking-soon' | 'paused'
 
 export const QUICK_FILTERS: ReadonlyArray<{ value: QuickFilter; label: string }> = [
   { value: 'live', label: 'Live' },
-  { value: 'high-exposure', label: 'High Exposure' },
-  { value: 'locking-soon', label: 'Locking Soon' },
+  { value: 'high-exposure', label: 'High exposure' },
+  { value: 'locking-soon', label: 'Locking soon' },
   { value: 'paused', label: 'Paused' },
 ]
 
@@ -140,7 +146,14 @@ export const WORLI_STATUSES: readonly WorliStatus[] = [
   'VOIDED',
 ]
 
-export const WORLI_STATUS_OPTIONS = WORLI_STATUSES.map((s) => ({ value: s, label: s }))
+/** A session status as people read it ("OPENING_SOON" -> "Opening soon"); display only, filters send the server's value. */
+export function statusLabel(status: string | null | undefined): string {
+  if (!status) return ''
+  if (!/^[A-Za-z_]+$/.test(status)) return status
+  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase().replace(/_/g, ' ')
+}
+
+export const WORLI_STATUS_OPTIONS = WORLI_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))
 
 export function isWorliStatus(value: string): value is WorliStatus {
   return (WORLI_STATUSES as readonly string[]).includes(value)

@@ -1,10 +1,10 @@
 import clsx from 'clsx'
 import { useQuery, gql } from '@apollo/client'
-import { IconActivity, IconKey, IconLogin, IconShieldX } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
-import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import { Card } from '@/ui/components/Card'
+import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Button } from '@/ui/components/Button'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -71,18 +71,18 @@ export function AgentSecurityAuditTab({ agentId }: AgentSecurityAuditTabProps) {
   const columns: DataTableColumn<AuditEvent>[] = [
     { key: 'event', header: 'Event', cell: event => { const title = eventTitle(event.description, event.type), kind = sentence(event.type || ''); return <div className={styles.rowDetails}><strong>{title}</strong>{kind && !title.toLowerCase().startsWith(kind.toLowerCase()) && <span className={styles.muted}>{kind}</span>}</div> } },
     { key: 'status', header: 'Status', cell: event => <StatusPill tone={event.success ? 'ok' : 'neg'}>{event.success ? 'Success' : 'Failed'}</StatusPill> },
-    { key: 'ip', header: 'IP Address', hidden: isMobile, cell: event => <span className={styles.mono}>{event.ipAddress || '—'}</span> },
+    { key: 'ip', header: 'IP address', hidden: isMobile, cell: event => <span className={styles.mono}>{event.ipAddress || '—'}</span> },
     { key: 'agent', header: 'Device', hidden: isMobile, cell: event => <span className={styles.auditAgent} title={event.userAgent}>{deviceName(event.userAgent)}</span> },
     { key: 'timestamp', header: 'Time', cell: event => <div className={styles.rowDetails}><span>{event.timestamp ? formatDate(event.timestamp, 'dd MMM yyyy') : '—'}</span><span className={styles.muted}>{event.timestamp ? formatTime(event.timestamp, 'HH:mm') : '—'}</span></div> },
   ]
   return <div className={clsx(styles.stack, styles.tabPanel)}>
-    <div className={styles.tabKpis} role="group" aria-label="Activity figures">
-      <AccountListMetric label="Total Events" value={events.length} note={`The latest ${EVENT_LIMIT} at most`} icon={<IconActivity size={18} />} hue="blu" loading={pending} />
-      <AccountListMetric label="Successful Logins" value={logins.length} note={latest(logins)} icon={<IconLogin size={18} />} hue="grn" loading={pending} />
-      <AccountListMetric label="Failed Logins" value={failed.length} note={latest(failed)} icon={<IconShieldX size={18} />} hue="red" loading={pending} />
-      <AccountListMetric label="Password Changes" value={passwordChanges.length} note={latest(passwordChanges)} icon={<IconKey size={18} />} hue="vio" loading={pending} />
-    </div>
-    <Card title="Security Events" sub={`${events.length} ${events.length === 1 ? 'event' : 'events'} · sign-ins and account changes`} body="table" tools={<Button size="sm" onClick={() => void refetch()}>Refresh</Button>}>
+    <StatStrip label="Activity figures">
+      <Stat variant="bare" label="Total events" value={events.length} note={`The latest ${EVENT_LIMIT} at most`} loading={pending} />
+      <Stat variant="bare" label="Successful logins" value={logins.length} note={latest(logins)} loading={pending} />
+      <Stat variant="bare" label="Failed logins" value={failed.length} note={latest(failed)} loading={pending} />
+      <Stat variant="bare" label="Password changes" value={passwordChanges.length} note={latest(passwordChanges)} loading={pending} />
+    </StatStrip>
+    <Card title="Security events" sub={`${events.length} ${events.length === 1 ? 'event' : 'events'} · sign-ins and account changes`} body="table" tools={<Button size="sm" onClick={() => void refetch()}>Refresh</Button>}>
       <DataTable label="Agent security events" columns={columns} rows={events} rowKey={event => String(event.id)} state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message || 'Failed to load activity log'} onRetry={() => void refetch()} empty={<EmptyState title="No security events found" />} pagination="client"
         density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined} />
     </Card>

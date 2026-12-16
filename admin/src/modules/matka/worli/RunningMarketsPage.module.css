@@ -11,35 +11,6 @@
   min-width: 0;
 }
 
-/* ---------- stats ---------- */
-
-/* The four stats (.kpis/.kpi M:808-850). The mockup steps them by viewport; here the row answers to its own
-   width, because the context panel takes its share of the page (definition of done item 17). A
-   ₹99,99,99,999.00 figure at 24px/700 needs about 290px of tile, so two across from 600px and four from
-   1200px (as the agent overview totals). BEYOND-MOCKUP: the 12px gap the legacy compact stats bar kept. */
-.statsZone {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-@container (min-width: 600px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1200px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 /* ---------- filters ---------- */
 
 /* BEYOND-MOCKUP: the advanced filters keep a steady width in the FilterBar row (the .card-tools row,
@@ -84,35 +55,66 @@
   min-width: 0;
 }
 
+/* The card head on the page grammar: the quick filters with the view switch at the end, then the one search
+   with the run date in sight and the rest behind Filters (as /matka/running's head). */
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 22px 12px;
+}
+
+.viewTabs {
+  margin-left: auto;
+}
+
+.filterBar {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+.filterBar > :first-child {
+  flex-grow: 1;
+  max-width: none;
+}
+
+/* The tiles sit under the head with the card's side padding. */
+.cardsPanel {
+  padding: 0 22px 8px;
+}
+
 /* ---------- table cells ---------- */
 
-/* The market cell: a decorative tile beside the name over its tags, laid out as the .who-cell is
-   (M:1008). The tile takes the feed tile's size and the violet ramp step the legacy trophy wore
-   (.ftile.v M:1064-1068); the hue carries no meaning. */
-.marketCell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 6px 0;
-}
-
-.marketTile {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  border-radius: var(--ui-radius);
-  background: var(--h-vio-bg);
-  color: var(--h-vio);
-}
-
-.marketBody {
+/* A cell: one primary line over at most one secondary line (the page grammar). */
+.cellStack,
+.cellStackEnd {
   display: grid;
   justify-items: start;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
+  color: var(--ink);
+}
+
+.cellStackEnd {
+  justify-items: end;
+}
+
+.secondary {
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .marketLine {
@@ -149,7 +151,7 @@
   border: 0;
   border-radius: var(--ui-radius);
   background: none;
-  color: var(--link, var(--acc-ink));
+  color: var(--ink);
   font: inherit;
   font-weight: 500;
   text-align: left;
@@ -163,7 +165,6 @@
 }
 
 .marketName:hover {
-  color: var(--link, var(--acc-ink));
   text-decoration-color: currentColor;
 }
 
@@ -176,126 +177,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-}
-
-/* The run date in the key cell's type (td.k M:997). */
-.dateCell {
-  color: var(--ink);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* BEYOND-MOCKUP: the OPEN and CLOSE session times as two small tinted chips, the legacy blue and orange
-   chips on the blue and amber steps of the decorative ramp (.av.a5 M:1017 / .av.a4 M:1016). The side is
-   written out ("Open", "Close"); the legacy chips said it by colour and a hover tooltip. */
-.sessionTimes {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-}
-
-.sessionOpen,
-.sessionClose {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: var(--ui-radius);
-  font-size: var(--t-cap);
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.sessionOpen {
-  background: var(--h-blu-bg);
-  color: var(--h-blu);
-}
-
-.sessionClose {
-  background: var(--h-amb-bg);
-  color: var(--h-amb);
-}
-
-.sessionSide {
-  font-weight: 500;
-}
-
-.sessionTime {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-/* BEYOND-MOCKUP: bets per session, a caption over the count over the stake, the two sides split by a
-   hair rule. The caption takes the header's type (thead th M:984-988); the figures are tabular
-   (tbody td M:990-995). */
-.betSplit {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  padding: 6px 0;
-}
-
-.betSide {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-}
-
-.betCaption {
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
-}
-
-.betCount {
-  color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.betStake {
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-variant-numeric: tabular-nums;
-}
-
-.betDivider {
-  width: 1px;
-  height: 40px;
-  background: var(--hair);
-}
-
-/* Total stakes: the amount over its supporting lines, right-aligned figures (td.r M:996). */
-.figureStack {
-  display: inline-grid;
-  justify-items: end;
-  gap: 2px;
-  padding: 6px 0;
-}
-
-.figureMain {
-  color: var(--ink);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.figureSub {
-  color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-}
-
-.figureNote {
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
 }
 
 /* The exposure amount over its health bar (.mk M:1088-1090 draws a fixed 56px bar beside the amount;
@@ -323,12 +204,6 @@
   display: grid;
   gap: 2px;
   text-align: left;
-}
-
-.statusStack {
-  display: inline-grid;
-  justify-items: center;
-  gap: 4px;
 }
 
 /* ---------- card view ---------- */
@@ -435,9 +310,6 @@
   color: var(--ink-3);
   font-size: var(--t-cap);
   line-height: var(--l-cap);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .sessionCardFigure dd {

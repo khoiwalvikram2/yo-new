@@ -2,9 +2,10 @@ import { useState, useCallback, useRef } from 'react'
 import clsx from 'clsx'
 import { useQuery, useApolloClient, gql } from '@apollo/client'
 import { Link } from 'react-router-dom'
-import { IconChevronDown, IconChevronRight, IconHierarchy2, IconScale, IconUserCheck, IconUserOff } from '@tabler/icons-react'
+import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
-import { AccountListMetric } from '@/modules/account-lists/AccountList'
+import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { chipTone, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
 import dayjs from 'dayjs'
 import { Card } from '@/ui/components/Card'
@@ -12,7 +13,7 @@ import { Button } from '@/ui/components/Button'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
-import { profileSchemeLabels } from './agentProfileModel'
+import { profileSchemeLabels, sentenceCase } from './agentProfileModel'
 import { tallyIsOn } from '@/routes/agents/agentEditorModel'
 import styles from './AgentProfileComponents.module.css'
 
@@ -178,34 +179,34 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
   const rateList = (rates: Array<{ domain: string; rate?: number }>) => <div className={styles.rowDetails}>{rates.map(rate => <span key={rate.domain}>{domainName(rate.domain)} {rate.rate != null ? `${rate.rate.toFixed(2)}%` : '—'}</span>)}</div>
 
   const columns: DataTableColumn<SubAgent & { _depth?: number }>[] = [
-    { key: 'agent', header: 'Sub-Agent', cell: row => {
+    { key: 'agent', header: 'Sub-agent', cell: row => {
       const expanded = expandedIds.has(row.id), loading = loadingIds.has(row.id), empty = childrenMap.has(row.id) && !childrenMap.get(row.id)?.length
       const meta = [row.phone, row.levelIndex != null ? `Level ${row.levelIndex}` : null].filter(Boolean).join(' · ')
       return <div className={styles.treeLabel}>
         {Array.from({ length: row._depth || 0 }, (_, index) => <span key={index} className={styles.treeIndent} aria-hidden="true" />)}
         {empty ? <span className={styles.treeLeaf} aria-hidden="true">•</span> : <Button size="xs" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${row.username || row.id}`} loading={loading} aria-expanded={expanded} icon={expanded ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />} onClick={() => toggleExpand(row.id)} />}
         <span className={styles.rowDetails}>
-          <Link className={styles.link} to={`/agents/${row.id}`}><strong>{row.username || row.id}</strong></Link>
+          <Link className={styles.nameLink} to={`/agents/${row.id}`}><strong>{row.username || row.id}</strong></Link>
           {meta && <span className={styles.muted}>{meta}</span>}
           {isMobile && <span className={styles.muted}>{profileSchemeLabels[row.schemeType] ?? row.schemeType} · {domainsText(row)}</span>}
         </span>
       </div>
     } },
-    { key: 'scheme', header: 'Scheme', hidden: isMobile, cell: row => <StatusPill tone="info">{row.schemeType}</StatusPill> },
-    { key: 'status', header: 'Status', cell: row => <StatusPill status={row.status}>{row.status?.toUpperCase() || '—'}</StatusPill> },
+    { key: 'scheme', header: 'Scheme', hidden: isMobile, cell: row => <StatusPill tone="info">{sentenceCase(row.schemeType)}</StatusPill> },
+    { key: 'status', header: 'Status', cell: row => <StatusPill status={row.status}>{sentenceCase(row.status) || '—'}</StatusPill> },
     { key: 'domains', header: 'Domains', hidden: isMobile, cell: row => <div className={styles.rowDetails}><span>{domainsText(row)}</span>{row.schemeType === 'COMMISSION' && <span className={styles.muted}>{tallyText(row)}</span>}</div> },
-    { key: 'rates', header: 'Commission Rates', hidden: isMobile || !showRates, cell: row => row.schemeType === 'COMMISSION' && row.commissionRates?.length ? rateList(row.commissionRates) : '—' },
-    { key: 'shares', header: 'Share Rates', hidden: isMobile || !showShares, cell: row => row.schemeType === 'SHARING' && row.sharingRates?.length ? rateList(row.sharingRates) : '—' },
+    { key: 'rates', header: 'Commission rates', hidden: isMobile || !showRates, cell: row => row.schemeType === 'COMMISSION' && row.commissionRates?.length ? rateList(row.commissionRates) : '—' },
+    { key: 'shares', header: 'Share rates', hidden: isMobile || !showShares, cell: row => row.schemeType === 'SHARING' && row.sharingRates?.length ? rateList(row.sharingRates) : '—' },
     { key: 'chips', header: 'Chips', align: 'right', hidden: isMobile || !showCredit, cell: row => row.schemeType === 'CREDIT' && row.chips ? <ChipCell chips={row.chips} /> : '—' },
     { key: 'created', header: 'Joined', hidden: isMobile, cell: row => row.createdAt ? dayjs(row.createdAt).format('DD MMM YYYY') : '—' },
   ]
   return <div className={clsx(styles.stack, styles.tabPanel)}>
-    <div className={clsx(styles.tabKpis, !commissionTree && styles.tabKpis3)} role="group" aria-label="Sub-agent figures">
-      <AccountListMetric label="Direct Sub-Agents" value={directChildren.length} note="Expand a row for the agents under it" icon={<IconHierarchy2 size={18} />} hue="blu" loading={pending} />
-      <AccountListMetric label="Active" value={activeCount} note={share(activeCount)} icon={<IconUserCheck size={18} />} hue="grn" loading={pending} />
-      <AccountListMetric label="Not Active" value={directChildren.length - activeCount} note="Inactive or suspended" icon={<IconUserOff size={18} />} hue="amb" loading={pending} />
-      {commissionTree && <AccountListMetric label="Tally On" value={tallyCount} note={share(tallyCount)} icon={<IconScale size={18} />} hue="vio" loading={pending} />}
-    </div>
+    <StatStrip label="Sub-agent figures">
+      <Stat variant="bare" label="Direct sub-agents" value={directChildren.length} note="Expand a row for the agents under it" loading={pending} />
+      <Stat variant="bare" label="Active" value={activeCount} note={share(activeCount)} loading={pending} />
+      <Stat variant="bare" label="Not active" value={directChildren.length - activeCount} note="Inactive or suspended" loading={pending} />
+      {commissionTree && <Stat variant="bare" label="Tally on" value={tallyCount} note={share(tallyCount)} loading={pending} />}
+    </StatStrip>
     <Card title="Sub-Agent Hierarchy" sub={`${directChildren.length} direct sub-agent${directChildren.length === 1 ? '' : 's'} · use the arrow to open a branch`} body="table" tools={<div className={styles.actions}><Button size="sm" onClick={() => { setExpandedIds(new Set()); setChildrenMap(new Map()) }}>Collapse All</Button><Button size="sm" onClick={() => { void refetchRoot(); setChildrenMap(new Map()); setExpandedIds(new Set()) }}>Refresh</Button></div>}>
       <DataTable label="Sub-agent hierarchy" rows={flatData} rowKey={row => row.id} columns={columns} state={rootLoading ? 'loading' : rootError ? 'error' : 'ready'} error={rootError?.message} onRetry={() => void refetchRoot()} empty={<EmptyState title="No sub-agents found" />} pagination={false}
         density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined} />

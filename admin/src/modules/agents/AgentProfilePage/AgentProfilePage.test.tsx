@@ -164,7 +164,7 @@ test('wallet KPI arrays preserve conversion, counts and credit raw limits across
   assert.ok(within(screen.getByRole('region', { name: 'Downline money' })).getByText('INR 50000'))
   const wallet = within(screen.getByRole('group', { name: 'Wallet type' }))
   fireEvent.click(wallet.getByRole('button', { name: 'Bonus' })); assert.ok(kpis.getByText('-INR 400')); assert.ok(kpis.getByText('INR 1400'))
-  fireEvent.click(wallet.getByRole('button', { name: 'Referral Bonus' })); assert.ok(kpis.getByText('+INR 80')); assert.ok(kpis.getByText('INR 160'))
+  fireEvent.click(wallet.getByRole('button', { name: 'Referral bonus' })); assert.ok(kpis.getByText('+INR 80')); assert.ok(kpis.getByText('INR 160'))
   // A credit agent's chips are raw (unconverted) figures in the whitelabel currency, in the head's strip.
   const strip = within(screen.getByRole('group', { name: 'Chips and players' }))
   for (const text of ['INR 95000', 'Downline holds INR 8000', 'INR 100000', 'Reference only', '+INR 3000', 'Upline owes', '10 direct · 7 under sub-agents']) assert.ok(await strip.findByText(text), text)
@@ -418,7 +418,7 @@ test('Players downline scope, balance sorting, masks and paging preserve server 
   await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentPlayers' && call.variables.offset === 10)))
 })
 test('Sub-Agent hierarchy retains lazy-root query and no duplicate child fetch after collapse', async () => {
-  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
+  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
   fireEvent.click(screen.getByRole('button', { name: 'Expand Child Partner' })); await screen.findByText('Nested Partner')
   assert.ok(calls.some(call => call.name === 'AgentTree' && call.variables.rootId === 'child1'))
   fireEvent.click(screen.getByRole('button', { name: 'Collapse Child Partner' })); fireEvent.click(screen.getByRole('button', { name: 'Expand Child Partner' }))
@@ -426,17 +426,17 @@ test('Sub-Agent hierarchy retains lazy-root query and no duplicate child fetch a
 })
 test('a SHARING profile lists its sub-agents too, with their share rates and no tally (AGE-11)', async () => {
   // Its head counted them ("SUB-AGENTS 2") but no tab or link led to them; only COMMISSION profiles had the tab.
-  state.scheme = 'SHARING'; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
+  state.scheme = 'SHARING'; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
   assert.deepEqual(calls.find(call => call.name === 'SubAgentsCount')?.variables, { rootId: 'root1' })
   const figures = within(screen.getByRole('group', { name: 'Sub-agent figures' }))
-  assert.ok(figures.getByText('Direct Sub-Agents')); assert.equal(figures.queryByText('Tally On'), null, 'the tally is a COMMISSION setting')
-  assert.ok(screen.getByRole('columnheader', { name: 'Share Rates' })); assert.equal(screen.queryByRole('columnheader', { name: 'Commission Rates' }), null)
+  assert.ok(figures.getByText('Direct sub-agents')); assert.equal(figures.queryByText('Tally on'), null, 'the tally is a COMMISSION setting')
+  assert.ok(screen.getByRole('columnheader', { name: 'Share rates' })); assert.equal(screen.queryByRole('columnheader', { name: 'Commission rates' }), null)
   assert.ok(screen.getByText('Sports 40.00%')); assert.equal(screen.queryByText(/^Tally (on|off)/), null)
-  cleanup(); state = { scheme: 'COMMISSION' }; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
-  assert.ok(within(screen.getByRole('group', { name: 'Sub-agent figures' })).getByText('Tally On'))
+  cleanup(); state = { scheme: 'COMMISSION' }; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
+  assert.ok(within(screen.getByRole('group', { name: 'Sub-agent figures' })).getByText('Tally on'))
   // A CREDIT agent's downline stays in its Chips tab.
   cleanup(); calls = []; state = { scheme: 'CREDIT' }; mount(); await screen.findByRole('tab', { name: tabName('Chips') })
-  assert.equal(screen.queryByRole('tab', { name: tabName('Sub-Agents') }), null); assert.equal(calls.some(call => call.name === 'SubAgentsCount'), false)
+  assert.equal(screen.queryByRole('tab', { name: tabName('Sub-agents') }), null); assert.equal(calls.some(call => call.name === 'SubAgentsCount'), false)
 })
 test('an agent restricted through its upline says so under its own status (AGE-16)', async () => {
   // It read ACTIVE with no hint while its sign-in was refused because its parent was suspended.
@@ -454,9 +454,9 @@ test('an agent restricted through its upline says so under its own status (AGE-1
   assert.ok(screen.getByRole('tab', { name: tabName('Overview') })); assert.equal(screen.queryByText(/^(Blocked by|Read-only through) its/), null)
 })
 test('Activity Log queries only selected agent and keeps event counts/details; referral link generation preserves code URL shape', async () => {
-  state.scheme = 'COMMISSION'; state.referralMissing = true; mount(); await openTab('Activity Log'); await screen.findByText('Successful sign in')
+  state.scheme = 'COMMISSION'; state.referralMissing = true; mount(); await openTab('Activity log'); await screen.findByText('Successful sign in')
   assert.deepEqual(calls.find(call => call.name === 'AgentSecurityAudit')?.variables, { agentId: 'root1', limit: 100 })
-  await openTab('Referral Link'); fireEvent.click(await screen.findByRole('button', { name: 'Generate Referral Link' })); await screen.findByText('PREVIEW42')
+  await openTab('Referral link'); fireEvent.click(await screen.findByRole('button', { name: 'Generate Referral Link' })); await screen.findByText('PREVIEW42')
   assert.deepEqual(mutation('GenerateAgentReferralLink'), { agentId: 'root1' }); assert.ok((screen.getByRole('textbox', { name: 'Full URL' }) as HTMLInputElement).value.endsWith('/r?ref=PREVIEW42'))
 })
 test('profile errors and missing records keep retry/back actions without rendering unsupported tabs', async () => {
@@ -490,14 +490,14 @@ test('Players figures count the whole downline: Active comes from a status count
   for (const text of ['21', '15', '71.4% of players', '6']) assert.ok(await figures.findByText(text), text)
 })
 test('the tabs open with their figures: sub-agents, activity, settlement and chips', async () => {
-  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
+  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
   const tree = within(screen.getByRole('group', { name: 'Sub-agent figures' }))
-  assert.ok(tree.getByText('Direct Sub-Agents')); assert.equal(screen.getByRole('link', { name: 'Child Partner' }).getAttribute('href'), '/agents/child1')
-  await openTab('Activity Log'); await screen.findByText('Successful sign in')
+  assert.ok(tree.getByText('Direct sub-agents')); assert.equal(screen.getByRole('link', { name: 'Child Partner' }).getAttribute('href'), '/agents/child1')
+  await openTab('Activity log'); await screen.findByText('Successful sign in')
   const activity = within(screen.getByRole('group', { name: 'Activity figures' }))
-  for (const [label, value] of [['Total Events', '3'], ['Successful Logins', '1'], ['Failed Logins', '1'], ['Password Changes', '1']]) assert.ok(activity.getByText(label) && activity.getAllByText(value).length, label)
+  for (const [label, value] of [['Total events', '3'], ['Successful logins', '1'], ['Failed logins', '1'], ['Password changes', '1']]) assert.ok(activity.getByText(label) && activity.getAllByText(value).length, label)
   cleanup(); state = { scheme: 'SHARING' }; mount(); await openTab('Settlement'); await screen.findByText('Pending Settlement Available')
-  assert.ok(within(screen.getByRole('group', { name: 'Settlement figures' })).getByText('Collected from Agent'))
+  assert.ok(within(screen.getByRole('group', { name: 'Settlement figures' })).getByText('Collected from agent'))
   // A CREDIT agent settles with chips: a Chips tab and no Settlement tab.
   cleanup(); state = { scheme: 'CREDIT' }; mount(); await openTab('Chips')
   const chips = within(await screen.findByRole('group', { name: 'Agent chip figures' }))
