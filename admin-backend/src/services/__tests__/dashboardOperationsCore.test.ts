@@ -1,6 +1,6 @@
 /**
- * dashboardOperations in "All whitelabels" (director core mode): the whole answer is read per whitelabel, plus the
- * platform's own rows (tenant 'default'), and added. Money is taken into the platform's currency first; counts are
+ * dashboardOperations in "All whitelabels" (director core mode): the whole answer is read per whitelabel and added;
+ * the platform's own accounts (tenant 'default') are left out, as the KPIs leave them out (owner, 2026-12-16). Money is taken into the platform's currency first; counts are
  * added as they are; a whitelabel that cannot be read or has no usable rate is left out of the money AND the counts
  * and named in leftOut, so no answer mixes "with X" and "without X". Events and draws awaiting settlement are
  * counted once even when two whitelabels bet on them. The per-tenant reader is a stand-in; the last tests run the
@@ -13,7 +13,7 @@ import { buildSchema, getNamedType, type GraphQLObjectType } from 'graphql';
 import { typeDefs } from '@src/types/graphql.js';
 import { getDashboardOperations, operationsReaders, type OperationsDeps } from '../dashboardOperationsService.js';
 import { OPERATIONS_COUNTS, OPERATIONS_MONEY, OPERATIONS_DISTINCT, OPERATIONS_FIXED, type OperationsPart } from '../dashboardOperationsParts.js';
-import { PLATFORM_NAME, PLATFORM_TENANT } from '../dashboardCoreTotals.js';
+import { PLATFORM_TENANT } from '../dashboardCoreTotals.js';
 
 const range = { dateFrom: '2026-11-30T18:30:00.000Z', dateTo: '2026-12-01T18:29:59.999Z' };
 const now = new Date('2026-12-01T12:00:00.000Z');
@@ -30,7 +30,7 @@ function part(unit: number, count: number, extra: Partial<OperationsPart> = {}):
   };
 }
 
-/** a keeps rupees, b dollars; the platform row (rupees) has a little of its own. */
+/** a keeps rupees, b dollars; the platform row (rupees) has a little of its own, which core mode must not read. */
 function recording(currencies: Record<string, string> = { a: 'INR', b: 'USD' }, failing: string[] = []) {
   const reads: string[] = [];
   const parts: Record<string, OperationsPart> = { a: part(1000, 10), b: part(10, 3), [PLATFORM_TENANT]: part(1, 1) };
@@ -62,9 +62,9 @@ describe('dashboardOperations in core mode', () => {
   it('converts each tenant\'s money into the platform currency, adds counts as they are, and keeps the settings', async () => {
     const { deps, reads } = recording();
     const ops = await getDashboardOperations({}, range, now, deps);
-    assert.deepEqual(reads.sort(), ['a', 'b', PLATFORM_TENANT].sort());
-    OPERATIONS_MONEY.forEach((key, i) => assert.equal(ops[key], (i + 1) * 1000 + (i + 1) * 10 * 80 + (i + 1), key));
-    for (const key of OPERATIONS_COUNTS) assert.equal(ops[key], 10 + 3 + 1, key);
+    assert.deepEqual(reads.sort(), ['a', 'b']);
+    OPERATIONS_MONEY.forEach((key, i) => assert.equal(ops[key], (i + 1) * 1000 + (i + 1) * 10 * 80, key));
+    for (const key of OPERATIONS_COUNTS) assert.equal(ops[key], 10 + 3, key);
     assert.equal(ops.onlineWindowMins, 10);
     assert.equal(ops.staleSportsHours, 24);
     assert.deepEqual(ops.leftOut, []);
@@ -74,27 +74,30 @@ describe('dashboardOperations in core mode', () => {
     const { deps } = recording({ a: 'INR', b: 'USD' }, ['b']);
     const ops = await getDashboardOperations({}, range, now, deps);
     assert.deepEqual(ops.leftOut, ['Bravo Bet']);
-    assert.equal(ops.pendingWithdrawalRequests, 10 + 1);
-    assert.equal(ops.pendingWithdrawalAmount, part(1000, 0).money.pendingWithdrawalAmount + part(1, 0).money.pendingWithdrawalAmount);
-    assert.equal(ops.onlineNow, 11);
+    assert.equal(ops.pendingWithdrawalRequests, 10);
+    assert.equal(ops.pendingWithdrawalAmount, part(1000, 0).money.pendingWithdrawalAmount);
+    assert.equal(ops.onlineNow, 10);
   });
 
   it('leaves a whitelabel with no usable rate out of the counts too, without reading it', async () => {
     const { deps, reads } = recording({ a: 'INR', b: 'XYZ' });
     const ops = await getDashboardOperations({}, range, now, deps);
     assert.deepEqual(ops.leftOut, ['Bravo Bet']);
-    assert.equal(ops.pendingDepositRequests, 11);
+    assert.equal(ops.pendingDepositRequests, 10);
     assert.ok(!reads.includes('b'));
   });
 
-  it('includes the platform\'s own rows, as the platform-wide reads did, and names them when they fail', async () => {
-    const { deps } = recording();
+  it('leaves the platform\'s own accounts out, as the KPIs do: only whitelabels are read', async () => {
+    const { deps, reads } = recording();
+    await getDashboardOperations({}, range, now, deps);
+    assert.equal(reads.includes(PLATFORM_TENANT), false);
     deps.whitelabels = async () => [];
+    reads.length = 0;
     const ops = await getDashboardOperations({}, range, now, deps);
-    assert.equal(ops.walletBalance, part(1, 0).money.walletBalance);
-    assert.equal(ops.registeredToday, 1);
-    const failing = recording({ a: 'INR', b: 'USD' }, [PLATFORM_TENANT]);
-    assert.deepEqual((await getDashboardOperations({}, range, now, failing.deps)).leftOut, [PLATFORM_NAME]);
+    assert.deepEqual(reads, [], 'no whitelabel: nothing is read');
+    assert.equal(ops.walletBalance, 0);
+    assert.equal(ops.registeredToday, 0);
+    assert.deepEqual(ops.leftOut, []);
   });
 
   it('counts an event or draw awaiting settlement once, though two whitelabels bet on it', async () => {
@@ -120,7 +123,7 @@ describe('dashboardOperations in core mode', () => {
   });
 
   it('fails rather than show zeros when nothing could be read', async () => {
-    const { deps } = recording({ a: 'INR', b: 'USD' }, ['a', 'b', PLATFORM_TENANT]);
+    const { deps } = recording({ a: 'INR', b: 'USD' }, ['a', 'b']);
     await assert.rejects(getDashboardOperations({}, range, now, deps), /Alpha Club, Bravo Bet/);
   });
 
@@ -135,9 +138,10 @@ describe('dashboardOperations in core mode', () => {
 });
 
 describe('dashboardOperations core mode against the database (read only)', { skip: !process.env.DATABASE_URL }, () => {
-  it('with no whitelabel, the core answer is the platform tenant\'s own answer: its rows are read', async () => {
-    const core = await getDashboardOperations({}, range, now, { ...operationsReaders, whitelabels: async () => [] });
-    const own = await getDashboardOperations({ tenant: PLATFORM_TENANT }, range, now);
+  it('with one whitelabel in the platform currency, the core answer is that whitelabel\'s own: the platform\'s rows are not read', async () => {
+    const [only] = await operationsReaders.whitelabels();
+    const core = await getDashboardOperations({}, range, now, { ...operationsReaders, whitelabels: async () => [only] });
+    const own = await getDashboardOperations({ tenant: only.id }, range, now);
     assert.deepEqual(core, own);
     const { pool } = await import('@src/db/client.js');
     await pool.end().catch(() => {});

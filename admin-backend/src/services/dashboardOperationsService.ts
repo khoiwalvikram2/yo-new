@@ -14,13 +14,13 @@
  * Period figures follow the dashboard's date range; the pending counts, the online count, balances, the
  * credit pool and the head counts are what is true now. Money is raw, in the whitelabel's own currency, as
  * every other dashboard figure; the client converts and formats it. A tenant of `undefined` is director core
- * mode: every figure is platform-wide. There the whole answer is read per whitelabel, plus the platform tenant's
- * own rows, and added (dashboardOperationsParts): money taken into the platform's currency first, counts as they
- * are. A whitelabel that cannot be read or has no usable rate is left out of the money and the counts alike and
+ * mode: every figure is platform-wide. There the whole answer is read per whitelabel and added
+ * (dashboardOperationsParts): money taken into the platform's currency first, counts as they are. The platform's
+ * own accounts (tenant 'default') are left out, as the KPIs leave them out (owner, 2026-12-16). A whitelabel that cannot be read or has no usable rate is left out of the money and the counts alike and
  * named in leftOut (dashboardCoreTotals), so no answer counts a whitelabel its money leaves out.
  *
- * Player counts leave out admin users the way getPlayerStatistics does: a user holding any role whose name
- * contains "admin" is not a player.
+ * Player counts leave out staff the way getPlayerStatistics does: a user holding any role in its tenant is not a
+ * player (isPlayer).
  *
  * Credit figures are chips (CREDIT on Deposit/Withdraw, 2026-11-02): chip movements read credit_chip_ledger,
  * a credit player's chips are its cash wallet, and the settlement figure is the Ref P/L of the whitelabel's
@@ -479,6 +479,6 @@ export async function getDashboardOperations(
     now,
   }
   if (scope.tenant !== undefined) return finish(await deps.part(scope.tenant, window), [])
-  const read = await readEveryWhitelabel(deps, (tenant) => deps.part(tenant, window), { withPlatform: true })
+  const read = await readEveryWhitelabel(deps, (tenant) => deps.part(tenant, window))
   return finish(addOperationsParts(read.parts), read.leftOut)
 }
