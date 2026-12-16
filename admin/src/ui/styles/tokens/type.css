@@ -1,6 +1,6 @@
-/* Type tokens. Urbanist is loaded in index.html; the rest is the fallback chain. */
+/* Type tokens. Outfit is loaded in index.html; the rest is the fallback chain. */
 :root {
-  --font-ui: "Urbanist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-ui: "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Text sizes and line heights. Written only through these tokens. */

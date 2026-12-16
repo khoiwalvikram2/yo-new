@@ -233,12 +233,12 @@ test('dark values match the brand look', () => {
   assert.equal(t['--prog'], '#7dd3fc'); assert.equal(t['--hero'], '#1b1b1f')
 })
 
-test('the interface font is Urbanist', () => assert.match(tokensFor('light')['--font-ui'], /^"Urbanist"/))
+test('the interface font is Outfit', () => assert.match(tokensFor('light')['--font-ui'], /^"Outfit"/))
 
-test('index.html loads Urbanist 400 to 700 and no longer loads Inter', () => {
+test('index.html loads Outfit 400 to 700 and no longer loads Inter', () => {
   const html = readFileSync(resolve('index.html'), 'utf8')
   const link = html.match(/<link[^>]*fonts\.googleapis\.com\/css2[^>]*>/)?.[0] ?? ''
-  assert.ok(link.includes('family=Urbanist:wght@400;500;600;700'), link)
+  assert.ok(link.includes('family=Outfit:wght@400;500;600;700'), link)
   assert.ok(!link.includes('Inter'), link)
 })
 
