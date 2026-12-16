@@ -299,8 +299,9 @@ export default function Topbar() {
                 <ChevronDown className={`nova-wallet-chevron ${isWalletDropdownOpen ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
 
-              {/* Wallet Selection Popover: a flat Matchbook sheet (charcoal title bar, one row per wallet, the active
-                  wallet marked by a red left edge and chip, exposure as the footer row). */}
+              {/* Wallet Selection Popover (owner 2026-12-16, "thoda unique"): a light head, then a balance card on the
+                  chrome with an accent glow (Available large, Exposure under it), then one tile per wallet with the
+                  active one in the accent colour. */}
               {isWalletDropdownOpen && (
                 <div ref={walletPanelRef} id="topbar-wallet-panel" role="dialog" aria-labelledby="topbar-wallet-title" className="nova-wallet-popover">
                   <div className="nova-wallet-sheet">
@@ -313,6 +314,16 @@ export default function Topbar() {
                       <button type="button" onClick={closeWallet} aria-label={t('common.close')}>
                         <X aria-hidden="true" />
                       </button>
+                    </div>
+
+                    {/* Available = balance - exposure, the same figure the trigger shows. */}
+                    <div className="nova-wallet-card">
+                      <span className="nova-wallet-card-label">{t('financial.available')}</span>
+                      <strong className="nova-wallet-card-amount">{formatAmount(Math.max(0, mainBalance - Math.abs(exposure)))}</strong>
+                      <div className="nova-wallet-exposure-row">
+                        <span><BarChart3 aria-hidden="true" />{t('wallet.exposure')}</span>
+                        <strong className={exposure !== 0 ? 'is-out' : undefined}>{exposure < 0 ? '−' : ''}{formatAmount(Math.abs(exposure))}</strong>
+                      </div>
                     </div>
 
                     <div className="nova-wallet-options">
@@ -343,28 +354,26 @@ export default function Topbar() {
                         </button>
                       ))}
                     </div>
-
-                    <div className="nova-wallet-exposure-row">
-                      <span><BarChart3 aria-hidden="true" />{t('wallet.exposure')}</span>
-                      <strong className={exposure !== 0 ? 'is-out' : undefined}>{exposure < 0 ? '−' : ''}{formatAmount(Math.abs(exposure))}</strong>
-                    </div>
                   </div>
                 </div>
               )}
             </div>
           )}
 
-          {isAuthenticated && !hideDW && !isCreditPlayer && <>
-            <Link to="/deposit" className="nova-header-primary">
-              <ArrowDownCircle aria-hidden="true" />
-              <span>{t('nav.deposit')}</span>
-            </Link>
-            {/* Desktop only; phones reach it from the account sheet. */}
-            <Link to="/withdrawal" className="nova-header-withdraw">
-              <ArrowUpCircle aria-hidden="true" />
-              <span>{t('nav.withdrawal')}</span>
-            </Link>
-          </>}
+          {/* Deposit and Withdraw share one group: it adds no box above 800px; on phones it sits beside the wallet in
+              the lower band, Withdraw included (owner 2026-12-16). */}
+          {isAuthenticated && !hideDW && !isCreditPlayer && (
+            <div className="nova-header-funds">
+              <Link to="/deposit" className="nova-header-primary">
+                <ArrowDownCircle aria-hidden="true" />
+                <span>{t('nav.deposit')}</span>
+              </Link>
+              <Link to="/withdrawal" className="nova-header-withdraw">
+                <ArrowUpCircle aria-hidden="true" />
+                <span>{t('nav.withdrawal')}</span>
+              </Link>
+            </div>
+          )}
           {isAuthenticated && (features?.bonusesEnabled ?? true) && !isCreditPlayer && (
             <Link to="/bonus" className="nova-header-bonus" title={t('nav.bonus')}>
               <Gift aria-hidden="true" />

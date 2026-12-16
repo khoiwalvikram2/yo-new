@@ -270,8 +270,6 @@ export const en = {
       choose: "Choose wallet",
       switchHint: "Switch where funds are used",
       exposure: "Exposure",
-      creditReference: "Credit reference",
-      refPnl: "Ref P/L",
       chipsManagedByAgent: "Chips are managed by your agent",
     },
     settings: {
@@ -573,6 +571,9 @@ export const en = {
         RELOAD_DEPOSITS_PCT: "Reload deposit",
         REVSHARE: "—",
         LOSS_SHARE: "Loss share",
+        CASINO_LOSING: "Casino losing",
+        SPORTS_LOSING: "Sports losing",
+        TOTAL_LOSING: "Total losing",
         TURNOVER_MILESTONE: "Turnover milestone",
       },
     },

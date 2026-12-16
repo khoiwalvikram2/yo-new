@@ -201,6 +201,8 @@ input CasinoGamesInput {
   limit: Int
   sort: String
   liveOnly: Boolean
+  # With liveOnly: the admin's Casino tab (table, crash, instant-win, lottery, virtual games) too, live tab first.
+  includeCasinoTab: Boolean
   cursor: String
 }
 
@@ -347,6 +349,8 @@ type BonusCampaignDetails {
   depositConditionAmount: Float
   releaseType: String
   expiryBonusDays: Int
+  "Roll Over wagering wallet of the card: 'main' (main-wallet stakes count, bonus paid to the main wallet on completion) or 'bonus'."
+  wageringWallet: String
 }
 
 type BonusItem {
@@ -368,6 +372,25 @@ type BonusItem {
   distributionType: String
   domain: String
   type: String
+  """
+  The deposit that created this card: 'dr:<deposit request id>', 'wlp:<gateway order id>', 'adj:<id>' (admin manual
+  deposit) or 'legacy:<award id>' (cards made before 2026-12-12). Null for a card no deposit created. One deposit can
+  give several cards; the player keeps one: claiming one cancels the deposit's other pending cards.
+  """
+  depositRef: String
+  """
+  When the card was activated (ISO), null for a card never activated: the card of a deposit the player took. Cards
+  activated before 2026-12-12 carry their award time (an approximation). status 'expired': a pending card past
+  expiresAt, or an active card whose wagering was not complete by expiresAt (its bonus money left was removed).
+  """
+  activatedAt: String
+  """
+  Which wallet's stakes count toward the card's wagering: 'bonus' (credited to the bonus wallet on activation) or
+  'main' (nothing credited on activation; main-wallet stakes placed after activation count; wageringAmount is deposit
+  x wagering; on completion the bonus amount is paid into the main wallet). Never null: cards before 2026-12-12 are
+  'bonus'.
+  """
+  wageringWallet: String
 }
 
 type BonusResponse {
@@ -396,6 +419,12 @@ type BonusHistoryItem {
   wagering: Float
   releaseType: String
   expiryBonusDays: Int
+  "The deposit that created this card (see BonusItem.depositRef); null for a card no deposit created."
+  depositRef: String
+  "When the card was activated (see BonusItem.activatedAt); null for a card never activated."
+  activatedAt: String
+  "'main' or 'bonus' (see BonusItem.wageringWallet)."
+  wageringWallet: String
 }
 
 type BonusHistoryResponse {
@@ -634,6 +663,12 @@ type SportsEventDetailResponse {
   data: SportsEventDetailData
 }
 
+# One feed market each, as the odds socket sends it: marketId, status, inplay, runners[].ex.availableToBack/Lay.
+type MarketOddsSnapshotResponse {
+  meta: ApiMeta!
+  data: [JSON!]!
+}
+
 # VIP Types
 type VIPTier {
   id: ID!
@@ -765,7 +800,7 @@ extend type Query {
   adminDepositRequests(startDate: String, endDate: String): DepositRequestResponse!
   accountDetails: AccountDetailResponse!
   casinoGames(input: CasinoGamesInput): CasinoGameResponse!
-  casinoCategories(liveOnly: Boolean, slotsOnly: Boolean): CasinoCategoryResponse!
+  casinoCategories(liveOnly: Boolean, slotsOnly: Boolean, includeCasinoTab: Boolean): CasinoCategoryResponse!
   casinoProviders(category: String, liveOnly: Boolean): CasinoProviderResponse!
   casinoSummary(input: CasinoGamesInput): CasinoSummaryResponse!
   recentCasinoGames(limit: Int): CasinoGameResponse!
@@ -786,6 +821,8 @@ extend type Query {
   sportsBookmarks: SportsBookmarksResponse!
   recentSports: SportsBookmarksResponse!
   sportsEventDetail(eventId: ID!): SportsEventDetailResponse!
+  # Match-odds snapshots from the feed gateway (display read) for list rows the odds socket does not push. At most 60 codes.
+  marketOddsSnapshot(marketCodes: [String!]!): MarketOddsSnapshotResponse!
   vipStatus: VIPResponse!
   vipTiers: VIPTiersResponse!
   userBets(eventId: ID, marketIds: [ID!], openOnly: Boolean): UserBetsResponse!

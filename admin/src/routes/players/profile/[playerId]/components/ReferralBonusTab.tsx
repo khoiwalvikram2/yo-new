@@ -106,7 +106,7 @@ interface ReferralLink { id?: string; tenant?: string; userId?: string; agentId?
 interface RuleEarning { ruleType: string; totalEarnings?: number; count?: number }
 interface ReferralProfile { totalEarnings?: number; grossEarnings?: number; totalReferrals?: number; activeReferrals?: number; totalClicks?: number; conversionRate?: number; earningsByRuleType?: RuleEarning[]; referralLink?: ReferralLink; referredBy?: Referee; referees?: Referee[]; earnings?: Earning[]; settlements?: Settlement[] }
 type SubTab = 'referees' | 'earnings' | 'settlements'
-const RULE_LABELS: Record<string, string> = { SIGNUP_CPA: 'Signup CPA', FIRST_DEPOSIT_PCT: 'First Deposit %', RELOAD_DEPOSITS_PCT: 'Reload Deposit %', REVSHARE: 'Revenue Share', LOSS_SHARE: 'Loss Share', TURNOVER_MILESTONE: 'Turnover Milestone', DEPOSITS_WINDOW_PCT: 'Deposits Window %', ACTIVITY_MILESTONE: 'Activity Milestone' }
+const RULE_LABELS: Record<string, string> = { SIGNUP_CPA: 'Signup CPA', FIRST_DEPOSIT_PCT: 'First Deposit %', RELOAD_DEPOSITS_PCT: 'Reload Deposit %', REVSHARE: 'Revenue Share', LOSS_SHARE: 'Loss Share', TURNOVER_MILESTONE: 'Turnover Milestone', CASINO_LOSING: 'Casino Losing', SPORTS_LOSING: 'Sports Losing', TOTAL_LOSING: 'Total Losing', DEPOSITS_WINDOW_PCT: 'Deposits Window %', ACTIVITY_MILESTONE: 'Activity Milestone' }
 export function ReferralBonusTab({ playerId }: { playerId: string }) {
   return <RBACGuard required={[{ domain: 'players.referral-bonus', actions: ['view'] }]}><ReferralBonusTabContent playerId={playerId} /></RBACGuard>
 }

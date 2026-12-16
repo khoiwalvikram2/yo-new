@@ -2,6 +2,8 @@ import { FilterBar } from '@/ui/components/FilterBar'
 import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
 import { Tabs } from '@/ui/components/Tabs'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { productOptionsOn } from '../../marketingModules'
 import {
   BONUS_STATUS_TABS,
   DOMAIN_FILTER_OPTIONS,
@@ -44,6 +46,7 @@ export function FiltersBar({
 }: FiltersBarProps) {
   // The status is the tab, not a filter.
   const activeCount = activeBonusFilterCount({ search, status: '', domain, type })
+  const modulesOff = useModulesOff()
 
   // Every edit is sent as typed, one query per keystroke, as before (no debounce was ever applied).
   return (
@@ -79,7 +82,8 @@ export function FiltersBar({
           size="sm"
           className={styles.domainFilter}
           value={domain}
-          options={DOMAIN_FILTER_OPTIONS}
+          // A product switched off for the whitelabel is no choice (owner 2026-12-10); a held one stays until cleared.
+          options={productOptionsOn(DOMAIN_FILTER_OPTIONS, modulesOff, domain)}
           onChange={onDomainChange}
         />
         <Select

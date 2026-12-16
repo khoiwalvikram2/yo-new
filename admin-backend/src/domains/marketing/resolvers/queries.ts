@@ -8,6 +8,7 @@ import {
   type BonusAwardsAdminPageFilters,
 } from '@src/repos/marketing/bonusesRepo.js'
 import { resolveBonusAwardsPageScope } from '@src/domains/marketing/services/resolveBonusAwardsPageScope.js'
+import { cardWageringWallet } from '@shared/services/bonusWageringWallet.js'
 
 function mapCampaignToGraphQL(campaign: any) {
   return {
@@ -23,6 +24,7 @@ function mapCampaignToGraphQL(campaign: any) {
     startDate: campaign.startDate ? (campaign.startDate instanceof Date ? campaign.startDate.toISOString() : campaign.startDate) : null,
     endDate: campaign.endDate ? (campaign.endDate instanceof Date ? campaign.endDate.toISOString() : campaign.endDate) : null,
     expiryBonusDays: campaign.expiryBonusDays ?? null,
+    wageringWallet: cardWageringWallet(campaign.wageringWallet),
     directSubType: campaign.directSubType ? String(campaign.directSubType) : null,
     createdAt: campaign.createdAt instanceof Date ? campaign.createdAt.toISOString() : String(campaign.createdAt),
     updatedAt: campaign.updatedAt instanceof Date ? campaign.updatedAt.toISOString() : String(campaign.updatedAt),
@@ -137,6 +139,7 @@ export const marketingQueryResolvers = {
       startDate: c.startDate ? (c.startDate instanceof Date ? c.startDate.toISOString() : c.startDate) : null,
       endDate: c.endDate ? (c.endDate instanceof Date ? c.endDate.toISOString() : c.endDate) : null,
       expiryBonusDays: c.expiryBonusDays ?? null,
+      wageringWallet: cardWageringWallet(c.wageringWallet),
       directSubType: c.directSubType ? String(c.directSubType) : null,
       createdAt: (campaign.createdAt as Date).toISOString(),
       updatedAt: (campaign.updatedAt as Date).toISOString(),
@@ -225,6 +228,7 @@ export const marketingQueryResolvers = {
         firstDepositRequired: r.firstDepositRequired ?? null,
         firstDepositUnlocked: r.firstDepositUnlocked ?? null,
         distributionType: r.distributionType ?? null,
+        wageringWallet: cardWageringWallet(r.wageringWallet),
         statusUpdatedAt: r.statusUpdatedAt
           ? r.statusUpdatedAt instanceof Date
             ? r.statusUpdatedAt.toISOString()

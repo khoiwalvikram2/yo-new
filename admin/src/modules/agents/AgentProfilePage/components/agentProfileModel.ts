@@ -1,5 +1,6 @@
 import type { StatHue } from '@/ui/components/Stat'
 import { nowIST } from '@/shared/utils/date'
+import type { AdminModule } from '@/shared/core/adminModules'
 import { toast, type ToastTone } from '@/ui/components/toast'
 function report(tone: ToastTone, value: { message: string; description?: string; duration?: number }) {
   toast({ tone, title: value.description ? value.message : undefined, message: value.description || value.message, duration: value.duration === undefined ? undefined : value.duration * 1000 })
@@ -79,4 +80,28 @@ export function agentRestrictionNotice(restriction: AgentRestriction, parentAgen
 export function sentenceCase(value: string | null | undefined): string {
   const words = (value ?? '').replace(/[_-]+/g, ' ').trim().toLowerCase()
   return words ? words[0].toUpperCase() + words.slice(1) : ''
+}
+
+interface AgentDomains {
+  allowedDomains?: string[] | null
+  tallyDomains?: string[] | null
+  commissionRates?: Array<{ domain: string; rate?: number }> | null
+  sharingRates?: Array<{ domain: string; rate?: number }> | null
+}
+
+/**
+ * An agent as its whitelabel's staff see it while products are switched off (owner 2026-12-10): no domain, tally
+ * domain or rate of an off product is left, so no pill, rate or "Tally on" names it. A missing list stays missing
+ * (no allowedDomains means every domain). For display only: never send the result back in a mutation.
+ */
+export function agentWithModulesOn<T extends AgentDomains>(agent: T, modulesOff: readonly AdminModule[]): T {
+  if (modulesOff.length === 0) return agent
+  const on = (domain: string) => !modulesOff.includes(String(domain).toLowerCase() as AdminModule)
+  return {
+    ...agent,
+    ...(agent.allowedDomains ? { allowedDomains: agent.allowedDomains.filter(on) } : {}),
+    ...(agent.tallyDomains ? { tallyDomains: agent.tallyDomains.filter(on) } : {}),
+    ...(agent.commissionRates ? { commissionRates: agent.commissionRates.filter((rate) => on(rate.domain)) } : {}),
+    ...(agent.sharingRates ? { sharingRates: agent.sharingRates.filter((rate) => on(rate.domain)) } : {}),
+  } as T
 }

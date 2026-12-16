@@ -3,7 +3,7 @@ import { useQuery, gql } from '@apollo/client'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { Stat, type StatProps } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
-import { CHIP_READ_OPTIONS, chipTone, refPnlNote, roundChips, signedChips } from '@/modules/chips'
+import { CHIP_READ_OPTIONS, chipTone, roundChips, signedChips, unsettledPnlNote } from '@/modules/chips'
 import own from './AgentsSearchComponents.module.css'
 import { AGENT_OVERVIEW_QUERY, type AgentOverviewItem } from './agentOverview'
 import { AGENT_CHIP_TOTALS_QUERY, chipNetworkTotals, type AgentChipTotalsData } from './agentChips'
@@ -101,13 +101,13 @@ export function StatsCards({ schemeType, defer = false, ownNetwork = false, chip
   const deeper = agents.filter((a) => (a.levelIndex ?? 0) > LEVELS.length).length;
   if (deeper) levels.push({ name: `Level ${LEVELS.length + 1}+`, count: deeper });
 
-  // Credit: chips. An agent's downline balance, exposure and Ref P/L cover everything beneath it, so the
+  // Credit: chips. An agent's downline balance, exposure and unsettled P/L cover everything beneath it, so the
   // network adds up its top-level agents only (chipNetworkTotals).
   const chipNetwork = chipNetworkTotals(chipTotals.data?.agents?.agentsPage?.items ?? []);
   const chipFormat = (value: number) => formatAmount(roundChips(value), chipNetwork.currency ?? undefined);
   const chipsPending = (defer || chipTotals.loading) && !chipTotals.data;
   const chipsFailed = !chipsPending && !chipTotals.data && !!chipTotals.error;
-  const refTone = chipTone(chipNetwork.refPnl);
+  const pnlTone = chipTone(chipNetwork.unsettledPnl);
 
   // Commission and sharing: turnover, P/L and pending cover each agent's downline, so they are added up over
   // top-level agents; commission earned is each agent's own share after its sub-agents, so over all of them.
@@ -140,9 +140,9 @@ export function StatsCards({ schemeType, defer = false, ownNetwork = false, chip
     {creditScheme ? <>
       <AccountListMetric label="Chips" value={chipsFailed ? '—' : chipFormat(chipNetwork.chips)} note={chipNote(ownNetwork ? 'With you and your downline' : 'With agents and their players')} loading={chipsPending} />
       <AccountListMetric label="Exposure" value={chipsFailed ? '—' : chipFormat(chipNetwork.exposure)} note={chipNote('Held for open bets')} loading={chipsPending} />
-      <AccountListMetric label="Ref P/L"
-        value={chipsFailed ? '—' : <span className={refTone === 'gain' ? own.positive : refTone === 'loss' ? own.negative : undefined}>{signedChips(chipNetwork.refPnl, chipFormat)}</span>}
-        note={chipNote(`${refPnlNote(chipNetwork.refPnl)} · credit ref ${chipFormat(chipNetwork.creditReference)}`)} loading={chipsPending} />
+      <AccountListMetric label="Unsettled P/L"
+        value={chipsFailed ? '—' : <span className={pnlTone === 'gain' ? own.positive : pnlTone === 'loss' ? own.negative : undefined}>{signedChips(chipNetwork.unsettledPnl, chipFormat)}</span>}
+        note={chipNote(`${unsettledPnlNote(chipNetwork.unsettledPnl)} · since the last settlement`)} loading={chipsPending} />
     </> : schemeType === 'SHARING' ? <>
       {levelsCard}
       <AccountListMetric label="P/L" value={moneyFailed ? '—' : <span className={profitLoss > 0 ? own.positive : profitLoss < 0 ? own.negative : undefined}>{formatAmount(profitLoss)}</span>} note={moneyNote(network('sharing'))} loading={moneyPending} />

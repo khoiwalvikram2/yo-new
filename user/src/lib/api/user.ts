@@ -714,6 +714,8 @@ export type BonusApiItem = {
   completedAt?: string
   claimedAt?: string
   depositAmount?: number
+  /** The deposit that created the card ('dr:123', 'wlp:45' ...); null for a card no deposit created. */
+  depositRef?: string | null
   expiresAt?: string
   wageringAmount: number
   fulfilledAmount?: number
@@ -742,6 +744,8 @@ export type BonusApiItem = {
   } | null
 }
 
+// Not used by pages/Bonus.tsx, which sends its own bonusData query and drops depositRef when a user-backend from
+// before 2026-12-12 rejects it. This one asks for depositRef unconditionally.
 export async function getBonusData() {
   return mapResponse<BonusApiItem[]>(
     graphqlRequest(
@@ -757,8 +761,9 @@ export async function getBonusData() {
               completedAt
               claimedAt
               depositAmount
-              expiresAt 
-              wageringAmount 
+              depositRef
+              expiresAt
+              wageringAmount
               fulfilledAmount 
               status 
               firstDepositRequired
@@ -789,49 +794,6 @@ export async function getBonusData() {
       `
     ),
     'bonusData'
-  )
-}
-
-export async function getBonusHistory(filters?: { status?: string; fromDate?: string; toDate?: string }) {
-  const filterVars: any = {}
-  if (filters?.status) filterVars.status = filters.status
-  if (filters?.fromDate) filterVars.fromDate = filters.fromDate
-  if (filters?.toDate) filterVars.toDate = filters.toDate
-
-  return mapResponse<any[]>(
-    graphqlRequest(
-      `
-        query BonusHistory($status: String, $fromDate: String, $toDate: String) {
-          bonusHistory(status: $status, fromDate: $fromDate, toDate: $toDate) { 
-            meta { code message } 
-            data { 
-              id 
-              name 
-              amount 
-              status 
-              currency 
-              awardedAt 
-              completedAt 
-              claimedAt
-              domain
-              type
-              distributionType
-              depositAmount
-              wageringAmount
-              fulfilledAmount
-              expiresAt
-              amountType
-              percentage
-              wagering
-              releaseType
-              expiryBonusDays
-            } 
-          }
-        }
-      `,
-      filterVars
-    ),
-    'bonusHistory'
   )
 }
 

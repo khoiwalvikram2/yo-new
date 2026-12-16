@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { gql, useQuery } from '@apollo/client'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { allowedDomainsOn } from '@/shared/core/adminModules'
 import { useCurrentWhitelabel } from '@/shared/core/useWhitelabels'
 // The chips reads and words only, not the module's barrel: the form needs no chips component.
 import { useChipAccount, useChipPool } from '@/modules/chips/chipHooks'
@@ -91,8 +93,14 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
   const agent = useAuthStore((state) => state.agent)
   const roles = useAuthStore((state) => state.roles)
   const { whitelabel } = useCurrentWhitelabel()
-  const { schemeType, allowedDomains, parentAgentId, tallyEnabled } = form.values
+  const { schemeType, parentAgentId, tallyEnabled } = form.values
   const { setValue, getValue } = form
+  // A product switched off for the whitelabel has no rate card and no tally choice; the agent keeps its rate and its
+  // tally domain unseen, unchanged (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const allDomains = form.values.allowedDomains
+  const allowedDomains = useMemo(() => allowedDomainsOn(allDomains, modulesOff), [allDomains, modulesOff])
+  const hiddenTally = form.values.tallyDomains.filter((domain) => !allowedDomainsOn([domain], modulesOff).length)
   const isAgent = Boolean(agent && ['SHARING', 'CREDIT', 'COMMISSION'].includes(agent.schemeType))
   // A root SHARING/CREDIT agent's share is capped by the whitelabel's, for whoever creates it (the server applies
   // it to every admin): it used to be read for a role named "whitelabel" only. Where the brand has no sharing for a
@@ -181,6 +189,12 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
   }, [chipsFree, setValue, getValue])
   // An agent cannot change a sub-agent's tally (the API refuses it); it is shown read-only.
   const tallyReadOnly = isEdit && isAgent
+  // Carry Forward Loss (owner 2026-12-14): an administrator's choice. An agent, creating or editing a sub-agent, only
+  // sees it (carrying lowers what it pays that sub-agent, and the API refuses it).
+  const carryForwardLoss = form.values.carryForwardLoss
+  const carryWords = carryForwardLoss
+    ? "When last week's commission went below zero, that loss comes off this week's. One week only: what this week cannot cover is forgiven."
+    : "Every week stands alone: last week's loss is forgiven and this week's commission is paid in full."
   const rateKey = schemeType === 'COMMISSION' ? 'commissionRates' : 'sharingRates'
   // The line under a rate: its limit and whose it is, or the plain range when nothing caps it below 100.
   const capWords = caps.owner === 'parent' ? "the parent's rate" : caps.owner === 'whitelabel' ? "the whitelabel's sharing" : null
@@ -189,7 +203,7 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
     return cap != null && capWords && !caps.missingWhitelabelDomains.includes(domain) ? `Up to ${cap.toFixed(2)}%: ${capWords}.` : 'From 0 to 100%.'
   }
   return <Card title="Scheme Configuration"><div className={styles.stack}>
-    {!allowedDomains.length && (isEdit ? <Notice tone="info" title="All products disabled">Sports, Casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="info" title="Select Allowed Domains">Tick at least one Allowed Domain above: its rate is set here.</Notice>)}
+    {!allowedDomains.length && (isEdit ? !allDomains.length && <Notice tone="info" title="All products disabled">Sports, Casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="info" title="Select Allowed Domains">Tick at least one Allowed Domain above: its rate is set here.</Notice>)}
     {parentAgentError && <Notice tone="error" title="Parent rate configuration unavailable">{parentAgentError.message}</Notice>}
     {whitelabelError && !parentForRates && schemeType !== 'COMMISSION' && <Notice tone="error" title="Whitelabel sharing rates unavailable">{whitelabelError.message}. Rates cannot be checked against the whitelabel's sharing, so they cannot be saved yet.</Notice>}
     {ratesWait && !parentAgentError && <Notice tone="warn">Please wait while we fetch the parent agent's rates to determine your maximum allowed rates.</Notice>}
@@ -210,26 +224,33 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
         </div>
       </Card>
     })}</div>}
-    {offersChips && <Card title="Chips" headingLevel={3} sub={opensWithChips ? "The agent's credit reference and the chips it starts with" : "The agent's credit reference"}>
+    {offersChips && <Card title="Chips" headingLevel={3} sub={opensWithChips ? 'The chips the agent starts with' : 'Opening chips come from the upline agent'}>
       <div className={styles.stack}>
-        <NumberField label="Credit reference" {...form.field('creditLimit')} value={form.values.creditLimit} min={0} precision={2}
-          help="Optional. A reference only: it moves no chips. The agent's Ref P/L is its chips and its downline's, less this." />
         {opensWithChips ? <NumberField label="Opening chips" {...form.field('openingChips')} value={form.values.openingChips} min={0} precision={2}
           help={`Optional. Deposited from ${chipsSource}${chipsFree != null ? ` (${Math.max(0, chipsFree).toFixed(2)} free)` : ''}. Leave blank to deposit later.`} />
           : <Notice tone="info">{OPENING_CHIPS_UPLINE_HINT}</Notice>}
       </div>
     </Card>}
     {schemeType === 'COMMISSION' && tallyReadOnly && <Card title="Cross-Domain Tally" headingLevel={3} sub="Combine commissions across selected domains">
-      <p className={styles.secondary}>{tallyIsOn(tallyEnabled, form.values.tallyDomains) ? `On: ${form.values.tallyDomains.join(', ')}` : 'Off'}. Only an administrator can change the tally.</p>
+      <p className={styles.secondary}>{tallyIsOn(tallyEnabled, form.values.tallyDomains) ? `On: ${allowedDomainsOn(form.values.tallyDomains, modulesOff).join(', ')}` : 'Off'}. Only an administrator can change the tally.</p>
     </Card>}
     {schemeType === 'COMMISSION' && !tallyReadOnly && <Card title="Cross-Domain Tally" headingLevel={3} sub="Combine commissions across selected domains">
       <div className={styles.stack}>
         <Switch label="Cross-Domain Tally" checked={tallyEnabled} onChange={(value) => setValue('tallyEnabled', value)} />
         {tallyEnabled && <>
-          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains])}>Select all</Button>
-            <Button size="sm" aria-disabled={!form.values.tallyDomains.length} onClick={() => setValue('tallyDomains', [])}>Clear all</Button></div>
-          <CheckboxGroup label="Select Domains for Tally" {...form.field('tallyDomains')} options={allowedDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} orientation="horizontal" />
+          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length - hiddenTally.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains, ...hiddenTally])}>Select all</Button>
+            <Button size="sm" aria-disabled={form.values.tallyDomains.length === hiddenTally.length} onClick={() => setValue('tallyDomains', hiddenTally)}>Clear all</Button></div>
+          <CheckboxGroup label="Select Domains for Tally" {...form.field('tallyDomains')} value={allowedDomainsOn(form.values.tallyDomains, modulesOff)}
+            onChange={(next) => setValue('tallyDomains', [...next, ...hiddenTally])} options={allowedDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} orientation="horizontal" />
         </>}
+      </div>
+    </Card>}
+    {schemeType === 'COMMISSION' && <Card title="Carry Forward Loss" headingLevel={3} sub="Take last week's loss off this week's commission">
+      <div className={styles.stack}>
+        {isAgent
+          ? <p className={styles.secondary}>{carryForwardLoss ? 'On' : 'Off'}. Only an administrator can change Carry Forward Loss.</p>
+          : <Switch label="Carry Forward Loss" checked={carryForwardLoss} onChange={(value) => setValue('carryForwardLoss', value)} />}
+        <p className={styles.secondary}>{carryWords}</p>
       </div>
     </Card>}
   </div></Card>

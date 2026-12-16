@@ -10,6 +10,10 @@ export const RULE_TYPES = [
   { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %', description: 'Percentage of last N deposits (1-30, direct only)' },
   { value: 'LOSS_SHARE', label: 'Loss Share', description: 'Percentage of net losses (tiered, max 4 levels)' },
   { value: 'TURNOVER_MILESTONE', label: 'Turnover Milestone', description: 'Rewards at stake thresholds (direct only)' },
+  // Weekly Losing (owner 2026-12-14): paid each Monday-to-Monday IST week by the admin-backend job.
+  { value: 'CASINO_LOSING', label: 'Casino Losing', description: "Percentage of the referee's weekly casino loss (direct only)" },
+  { value: 'SPORTS_LOSING', label: 'Sports Losing', description: "Percentage of the referee's weekly sports loss (direct only)" },
+  { value: 'TOTAL_LOSING', label: 'Total Losing', description: "Percentage of the referee's weekly casino + sports loss, netted together (direct only)" },
 ] as const
 
 /** Reward types shown in Program Settings (Loss Share and Turnover Milestone hidden from UI). */
@@ -86,6 +90,15 @@ export const programSchema = z
       context.addIssue({ code: 'custom', path: ['maxDepth'], message: 'Enter a whole number' })
     } else if (values.maxDepth < 1 || values.maxDepth > 4) {
       context.addIssue({ code: 'custom', path: ['maxDepth'], message: 'Must be between 1 and 4' })
+    }
+    // Total Losing nets casino and sports; with Casino or Sports Losing on too, the same loss would be paid twice.
+    const modes = values.enabledModes
+    if (modes.includes('TOTAL_LOSING') && (modes.includes('CASINO_LOSING') || modes.includes('SPORTS_LOSING'))) {
+      context.addIssue({
+        code: 'custom',
+        path: ['enabledModes'],
+        message: 'Total Losing cannot be on together with Casino Losing or Sports Losing',
+      })
     }
     const minimum = values.minReferralBalanceForCashTransfer
     if (minimum !== null && minimum < 0) {

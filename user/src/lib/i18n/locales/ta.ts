@@ -270,8 +270,6 @@ export const ta = {
       choose: "பணப்பையை தேர்வுசெய்",
       switchHint: "நிதி பயன்படுத்தப்படுமிடம் மாற்றவும்",
       exposure: "எக்ஸ்போஷர்",
-      creditReference: "கிரெடிட் ரெஃபரன்ஸ்",
-      refPnl: "ரெஃப் P/L",
       chipsManagedByAgent: "சிப்ஸ் உங்கள் ஏஜென்ட்டால் நிர்வகிக்கப்படுகின்றன",
     },
     settings: {
@@ -550,6 +548,9 @@ export const ta = {
         RELOAD_DEPOSITS_PCT: "ரிலோட் டெபாசிட்",
         REVSHARE: "—",
         LOSS_SHARE: "இழப்பு பங்கு",
+        CASINO_LOSING: "கேசினோ இழப்பு",
+        SPORTS_LOSING: "விளையாட்டு இழப்பு",
+        TOTAL_LOSING: "மொத்த இழப்பு",
         TURNOVER_MILESTONE: "டர்ன்ஓவர் மைல்கல்",
       },
     },

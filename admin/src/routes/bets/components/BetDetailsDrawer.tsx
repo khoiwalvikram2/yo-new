@@ -1,8 +1,11 @@
 import { useCallback, useState, type ReactNode, type RefObject } from 'react'
 import { useMutation } from '@apollo/client'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { GMAG_ROUND_DETAIL } from '@/lib/graphql/casino'
+import { QtechDetailLink } from '@/modules/qtech/QtechRoundLink'
+import { isQtechBet } from '@/modules/qtech/qtechModel'
 import { Button } from '@/ui/components/Button'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
 import { Drawer } from '@/ui/components/Drawer'
@@ -10,6 +13,7 @@ import { toast } from '@/ui/components/toast'
 import { sentenceCase } from '@/routes/sports/pageText'
 import {
   betDomainLabel,
+  betModuleColumns,
   campaignDetailLines,
   canOpenRoundDetail,
   casinoDetailLines,
@@ -140,7 +144,9 @@ export function BetDetailsDrawer({
   const { formatDate } = useFormatDate()
   const deviceLines = row?.__typename === 'SportsBet' ? sportsDetailLines(row) : []
   const roundLines = row?.__typename === 'CasinoBet' ? casinoDetailLines(row) : []
-  const campaignLines = row?.campaign
+  // The wallet and campaign go with the bonus and referral modules (owner 2026-12-10).
+  const shown = betModuleColumns(useModulesOff())
+  const campaignLines = row?.campaign && shown.campaign
     ? campaignDetailLines(row.campaign, (value) => formatDate(value, 'dd MMM yyyy'))
     : []
 
@@ -164,7 +170,7 @@ export function BetDetailsDrawer({
                 item('Domain', betDomainLabel(row.__typename)),
                 ...domainItems(row, formatAmount),
                 item('Status', <StatusBadge status={row.status} />),
-                item('Wallet', <WalletBadge walletType={row.walletType} />),
+                ...(shown.wallet ? [item('Wallet', <WalletBadge walletType={row.walletType} />)] : []),
                 item('Bet ID', <span className={styles.mono}>{row.id}</span>),
               ]}
             />
@@ -174,10 +180,12 @@ export function BetDetailsDrawer({
               <DescriptionList items={lineItems(deviceLines)} />
             </Section>
           ) : null}
-          {row.__typename === 'CasinoBet' && (roundLines.length || canOpenRoundDetail(row)) ? (
+          {row.__typename === 'CasinoBet' && (roundLines.length || canOpenRoundDetail(row) || isQtechBet(row)) ? (
             <Section title="Round">
               {roundLines.length ? <DescriptionList items={lineItems(roundLines)} /> : null}
               {canOpenRoundDetail(row) ? <RoundDetailButton row={row} /> : null}
+              {/* QT's own record of the round; the link draws itself only on a QTech bet the caller may read. */}
+              <QtechDetailLink playerId={row.userId} bet={row} />
             </Section>
           ) : null}
           {campaignLines.length ? (

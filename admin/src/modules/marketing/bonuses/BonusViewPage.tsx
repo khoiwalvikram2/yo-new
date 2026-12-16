@@ -5,6 +5,8 @@ import { IconEdit } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { casinoBundlesOn } from '../marketingModules'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Card } from '@/ui/components/Card'
@@ -21,6 +23,7 @@ import { BundleSelector } from './components/BundleSelector'
 import { ExclusionListTab } from './components/ExclusionListTab'
 import { codeText } from '../marketingFormat'
 import { bonusDisplayStatusKey, bonusDisplayStatusLabel, bonusDomainLabel } from './bonusesListModel'
+import { wageringWalletLabel } from './bonusCreateModel'
 import styles from './BonusViewPage.module.css'
 
 const GET_BONUS_CAMPAIGN_QUERY = gql`
@@ -50,6 +53,7 @@ const GET_BONUS_CAMPAIGN_QUERY = gql`
       expiryBonusDays
       depositRequired
       releaseType
+      wageringWallet
       casinoGameIds
       matkaGameIds
       casinoGameWeights
@@ -87,13 +91,15 @@ function BonusViewPageContent() {
   const domain = (campaign?.domain as string) || 'global'
 
   // All hooks MUST be called before any conditional returns (React rules of hooks)
+  // A product switched off for the whitelabel has no games tab, and bundles need casino (owner 2026-12-10).
+  const modulesOff = useModulesOff()
   const tabOptions = useMemo(() => [
     { label: 'Campaign Details', value: 'details' },
-    ...(['casino', 'global'].includes(domain) ? [{ label: 'Casino Games', value: 'casino' }] : []),
-    ...(['matka', 'global'].includes(domain) ? [{ label: 'Matka Games', value: 'matka' }] : []),
-    ...(['casino', 'matka', 'global'].includes(domain) ? [{ label: 'Bundles', value: 'bundles' }] : []),
+    ...(['casino', 'global'].includes(domain) && !modulesOff.includes('casino') ? [{ label: 'Casino Games', value: 'casino' }] : []),
+    ...(['matka', 'global'].includes(domain) && !modulesOff.includes('matka') ? [{ label: 'Matka Games', value: 'matka' }] : []),
+    ...(['casino', 'matka', 'global'].includes(domain) && casinoBundlesOn(modulesOff) ? [{ label: 'Bundles', value: 'bundles' }] : []),
     { label: 'Exclusion List', value: 'exclusions' },
-  ], [domain])
+  ], [domain, modulesOff])
 
   const validTabValues = useMemo(() => tabOptions.map((o) => o.value), [tabOptions])
   const effectiveActiveTab = validTabValues.includes(activeTab) ? activeTab : 'details'
@@ -169,12 +175,17 @@ function BonusViewPageContent() {
           <Detail label="Distribution Type">
             {codeText(campaign.distributionType)}
           </Detail>
+          {/* A campaign saved before the wallet existed has none and reads as the bonus wallet. */}
+          {campaign.distributionType === 'roll_over' && (
+            <Detail label="Wagering Wallet">{wageringWalletLabel(campaign.wageringWallet)}</Detail>
+          )}
           {campaign.type === 'signup' && campaign.depositRequired != null && (
             <Detail label="Deposit Required">
               {campaign.depositRequired ? 'Yes' : 'No'}
             </Detail>
           )}
-          {campaign.distributionType === 'roll_over' && campaign.releaseType && (
+          {/* The main wallet pays the bonus there when wagering is done: it has no release type. */}
+          {campaign.distributionType === 'roll_over' && campaign.wageringWallet !== 'main' && campaign.releaseType && (
             <Detail label="Release Type">
               {campaign.releaseType === 'bonus_amount_only'
                 ? 'Bonus Amount Only'
@@ -197,7 +208,7 @@ function BonusViewPageContent() {
           </Detail>
           {!['signup', 'direct_amount'].includes(campaign.type) && (
             <Detail label="Usage Per Player">
-              {campaign.usagePerPlayer || 1}
+              {campaign.usagePerPlayer ? campaign.usagePerPlayer : 'Unlimited'}
             </Detail>
           )}
           {campaign.expiryBonusDays != null && Number(campaign.expiryBonusDays) >= 1 && (

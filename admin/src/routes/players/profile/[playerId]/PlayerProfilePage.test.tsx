@@ -8,17 +8,19 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { CurrencyProvider } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { usePlayerProfileStore } from '@/state/playerProfileStore'
 import { chipAccountFixture, chipPoolFixture, chipRowFixture } from '@/modules/chips/chipTestKit'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import badge from '@/ui/components/Badge.module.css'
+import { qtechRoundData } from '@/modules/qtech/qtechTestData'
 import PlayerProfilePage from './index'
 import { playerProfileResponse, type PlayerFixtureState } from '../../../../../test/playerProfilePreviewData'
 const callbacks = vi.hoisted(() => ({ close: vi.fn(), success: vi.fn() }))
 // A credit player's chips (spec 2026-11-02 §7), answered here: the profile fixture predates the chips API.
 function chipsAnswer(name: string, variables: Record<string, unknown>, state: PlayerFixtureState) {
   const agents = (payload: Record<string, unknown>) => ({ data: { agents: { __typename: 'AgentsQuery', ...payload } } })
-  if (name === 'ChipAccount') return agents({ chipAccount: chipAccountFixture({ accountType: 'PLAYER', id: String(variables.accountId), username: 'ananya-preview', parentAgentId: state.type === 'AGENT_CREDIT' ? 'a1' : null, playerType: state.type ?? null, creditReference: 100000, balance: 12345.67, exposure: 850, available: 11495.67, refPnl: -87654.33 }) })
+  if (name === 'ChipAccount') return agents({ chipAccount: chipAccountFixture({ accountType: 'PLAYER', id: String(variables.accountId), username: 'ananya-preview', parentAgentId: state.type === 'AGENT_CREDIT' ? 'a1' : null, playerType: state.type ?? null, balance: 12345.67, exposure: 850, available: 11495.67 }) })
   if (name === 'ChipStatement') return agents({ chipStatement: { __typename: 'ChipStatementPage', rows: [chipRowFixture({ id: 'chip1', amount: 5000, balanceBefore: 7345.67, balanceAfter: 12345.67, counterpartyType: 'whitelabel', counterpartyId: 'preview-tenant', counterpartyName: null, remark: 'Preview top-up' })], total: 1 } })
   if (name === 'ChipPool') return agents({ chipPool: chipPoolFixture() })
   return null
@@ -29,6 +31,11 @@ function walletAnswer(name: string, variables: Record<string, unknown>) {
   if (name === 'PlayerBetCounts') return { data: { sports: { __typename: 'PlayerBetsPage', total: 2 }, casino: { __typename: 'PlayerBetsPage', total: 1 }, matka: { __typename: 'PlayerBetsPage', total: 1 } } }
   if (name !== 'AdjustWallet') return null
   return { data: { adjustWallet: { __typename: 'Wallet', userId: String(variables.userId), balance: 12345.67 + Number(variables.amount), bonus: 2500, currency: 'INR', exposure: 850, updatedAt: '2026-10-09T10:30:00.000Z' } } }
+}
+// The QTech tab's first read (QT's game rounds), answered here: the profile fixture knows nothing of QTech.
+function qtechAnswer(name: string) {
+  if (name !== 'QtechGameRounds') return null
+  return { data: { qtechGameRounds: { __typename: 'QtechRoundsPage', items: [qtechRoundData(1)], totalCount: 1, nextCursor: null } } }
 }
 let refused: boolean
 let calls: Record<string, unknown>[]
@@ -69,7 +76,7 @@ function workspace(state: PlayerFixtureState & { holdOverview?: boolean; failOve
     const send = () => {
       try {
         if (state.failOverview && operation.operationName === 'PlayerOverview') throw new Error('Overview temporarily unavailable')
-        observer.next(chipsAnswer(operation.operationName, operation.variables, state) ?? walletAnswer(operation.operationName, operation.variables) ?? playerProfileResponse(operation, state)); observer.complete()
+        observer.next(chipsAnswer(operation.operationName, operation.variables, state) ?? walletAnswer(operation.operationName, operation.variables) ?? qtechAnswer(operation.operationName) ?? playerProfileResponse(operation, state)); observer.complete()
       } catch (error) { observer.error(error) }
     }
     queueMicrotask(() => {
@@ -94,7 +101,7 @@ async function tab(label: string, heading: string) {
 // the store until Apply. Its "today" is the IST day: 2026-10-06T18:30Z is midnight starting Wed 7 Oct 2026 there.
 const IST_7_OCT = '2026-10-06T18:30:00.000Z'
 function at(instant: string) { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(instant)) }
-afterEach(() => { vi.useRealTimers() })
+afterEach(() => { vi.useRealTimers(); useModuleAccessStore.getState().setModulesOff([]) })
 async function openPeriod() {
   fireEvent.click(screen.getByRole('button', { name: /^Date range:/ }))
   return screen.findByRole('dialog', { name: 'Date range' })
@@ -133,8 +140,11 @@ describe('Player Profile workspace', () => {
     // The actions are on the page title's row, beside "Player Profile".
     assert.ok(screen.getByRole('button', { name: 'Adjust Balance' })); assert.ok(screen.getByRole('button', { name: 'Player actions' }))
     const wallets = within(head.getByRole('group', { name: 'Wallets' }))
-    for (const label of ['Balance', 'Exposure', 'Bonus wallet', 'Referral bonus']) assert.ok(wallets.getByText(label), label)
+    for (const label of ['Balance', 'Exposure', 'Available', 'Bonus wallet', 'Referral bonus']) assert.ok(wallets.getByText(label), label)
     assert.ok(wallets.getByText(/12,345\.67/))
+    // Available = Balance − Exposure, the figure the Ledger's Balance After carries.
+    const available = wallets.getByText('Available').nextElementSibling?.textContent ?? ''
+    assert.ok(/11,495\.67/.test(available), `Available reads ${available}`)
     assert.equal(screen.queryByRole('heading', { name: 'Account summary' }), null)
   })
   test('the Overview groups the period: each product, money flow, bonus and referral, recent bets and transactions', async () => {
@@ -187,6 +197,20 @@ describe('Player Profile workspace', () => {
     for (const name of ['Product', 'Stake', 'Player P/L']) assert.ok(table.getByRole('columnheader', { name }), name)
     assert.ok(table.getByText('10 bets')); assert.ok(table.getByText('16 bets'))
   }))
+  test('the QTech tab needs casino.bets:view, keeps the period control and reads QT for this player', async () => {
+    const without = workspace(); await screen.findByRole('heading', { name: 'Performance by product' })
+    assert.equal(screen.queryByRole('tab', { name: 'QTech' }), null, 'hidden without casino.bets:view')
+    without.unmount()
+    useAuthStore.setState({ permissions: [...useAuthStore.getState().permissions, { domain: 'casino.bets', actions: ['view'] }] })
+    workspace(); fireEvent.click(await screen.findByRole('tab', { name: 'QTech' }))
+    await screen.findByRole('heading', { name: 'QTech records' })
+    assert.ok(screen.getByRole('button', { name: /^Date range:/ }), 'QTech reads the period Bets and Transactions read')
+    const table = await screen.findByRole('table', { name: 'QTech game rounds' })
+    await within(table).findByText('qt-round-1')
+    const asked = calls.find((call) => call.name === 'QtechGameRounds')?.variables as Record<string, unknown>
+    assert.equal(asked.playerId, 'p1'); assert.equal(asked.pageSize, 20); assert.equal(asked.cursor, null)
+    assert.equal(calls.some((call) => call.name === 'QtechRoundDetail' || call.name === 'QtechPlayerServiceUrl'), false, 'nothing else is asked of QT unasked')
+  })
   test('a persisted unavailable tab renders the advertised Overview fallback', async () => {
     workspace(); await screen.findByRole('region', { name: 'Player summary' })
     await act(async () => { usePlayerProfileStore.getState().setActiveTab('p1', 'credit-management') })
@@ -257,14 +281,14 @@ describe('Player Profile workspace', () => {
     const modal = within(screen.getByRole('dialog', { name: 'Add Note' })); fireEvent.change(modal.getByLabelText(/^Content/), { target: { value: 'keep draft' } }); fireEvent.click(modal.getByRole('button', { name: 'OK' })); await modal.findByText('Note refused')
     assert.equal((modal.getByLabelText(/^Content/) as HTMLTextAreaElement).value, 'keep draft')
   })
-  test('a whitelabel credit player shows its chips in the head, and its admin parent gets D / W / CR', async () => {
+  test('a whitelabel credit player shows its chips in the head (no credit reference), and its admin parent gets D / W', async () => {
     useAuthStore.setState({ permissions: [...useAuthStore.getState().permissions, { domain: 'agents.credit', actions: ['update'] }] })
     workspace({ type: 'WHITELABEL_CREDIT' })
     const head = within(await screen.findByRole('region', { name: 'Player summary' }))
     const chips = within(head.getByRole('group', { name: 'Chips' }))
-    for (const label of ['Balance', 'Exposure', 'Credit reference', 'Ref P/L']) assert.ok(chips.getByText(label), label)
-    for (const text of [/12,345\.67/, /850\.00/, /1,00,000\.00|100,000\.00/, /87,654\.33/, 'Owes upline']) assert.ok(await chips.findByText(text), String(text))
-    for (const text of ['Credit Limit', 'Credit Used']) assert.equal(chips.queryByText(text), null, text)
+    for (const label of ['Balance', 'Exposure', 'Available']) assert.ok(chips.getByText(label), label)
+    for (const text of [/12,345\.67/, /850\.00/, /11,495\.67/]) assert.ok(await chips.findByText(text), String(text))
+    for (const text of ['Credit Limit', 'Credit Used', 'Credit Reference', 'Ref P/L']) assert.equal(chips.queryByText(text), null, text)
     assert.deepEqual(calls.find((call) => call.name === 'ChipAccount')?.variables, { accountType: 'PLAYER', accountId: 'p1' })
     // The old Adjust Credit is gone; the admin is a whitelabel credit player's direct parent.
     assert.equal(screen.queryByRole('button', { name: 'Adjust Credit' }), null)
@@ -277,7 +301,9 @@ describe('Player Profile workspace', () => {
     workspace({ type: 'WHITELABEL_CREDIT' }); await screen.findByRole('region', { name: 'Player summary' })
     await tab('Chips', 'Chip statement')
     const figures = within(await screen.findByRole('group', { name: 'Player chip figures' }))
-    for (const text of [/12,345\.67/, /11,495\.67/, /87,654\.33/]) assert.ok(await figures.findByText(text), String(text))
+    // A player's three figures: Balance, Exposure, Available (owner 2026-12-13: no credit reference or P/L figure).
+    for (const text of [/12,345\.67/, /850\.00/, /11,495\.67/]) assert.ok(await figures.findByText(text), String(text))
+    assert.equal(figures.queryByText(/Credit Reference|Ref P\/L|Unsettled P\/L/), null)
     const statement = await screen.findByRole('table', { name: 'Player chip statement' })
     await within(statement).findByText('Preview top-up')
     assert.deepEqual(calls.find((call) => call.name === 'ChipStatement')?.variables, { accountType: 'PLAYER', accountId: 'p1', from: null, to: null, offset: 0, limit: 20 })
@@ -300,6 +326,37 @@ describe('Player Profile workspace', () => {
     await tab('VIP Status', 'Current VIP Tier'); assert.ok((screen.getByRole('button', { name: 'Adjust Tier' }) as HTMLButtonElement).disabled)
     await tab('Bonuses', 'Bonuses'); assert.equal(screen.queryByRole('button', { name: 'Grant Bonus' }), null)
   })
+  test("a roll-over bonus card's campaign details name its wagering wallet; Main Wallet has no release type", async () => {
+    const details = async () => {
+      await screen.findByRole('region', { name: 'Player summary' }); await tab('Bonuses', 'Bonuses')
+      fireEvent.click(await screen.findByRole('button', { name: 'Details' }))
+      return screen.findByText('Wagering wallet')
+    }
+    // A campaign saved before the wallet existed reads as Bonus Wallet and keeps its release type.
+    const view = workspace()
+    assert.equal((await details()).nextElementSibling?.textContent, 'Bonus Wallet')
+    assert.ok(screen.getByText('Release type'))
+    view.unmount()
+
+    workspace({ wageringWallet: 'main' })
+    assert.equal((await details()).nextElementSibling?.textContent, 'Main Wallet')
+    assert.ok(screen.queryByText('Release type') === null, 'no release type for the main wallet')
+  })
+  test("the card's own wagering wallet wins over its campaign's (the campaign can change after the card was made)", async () => {
+    const details = async () => {
+      await screen.findByRole('region', { name: 'Player summary' }); await tab('Bonuses', 'Bonuses')
+      fireEvent.click(await screen.findByRole('button', { name: 'Details' }))
+      return screen.findByText('Wagering wallet')
+    }
+    const view = workspace({ wageringWallet: 'main', cardWageringWallet: 'bonus' })
+    assert.equal((await details()).nextElementSibling?.textContent, 'Bonus Wallet')
+    assert.ok(screen.getByText('Release type'), 'a bonus-wallet card keeps its release type')
+    view.unmount()
+
+    workspace({ wageringWallet: 'bonus', cardWageringWallet: 'main' })
+    assert.equal((await details()).nextElementSibling?.textContent, 'Main Wallet')
+    assert.ok(screen.queryByText('Release type') === null, 'no release type for a main-wallet card')
+  })
   test('profile failure and denied access show the original recovery navigation', async () => {
     workspace({ missing: true }); await screen.findByText('Player not found'); assert.ok(screen.getByRole('button', { name: 'Retry' }))
   })
@@ -316,14 +373,14 @@ describe('Player Profile workspace', () => {
     await screen.findByRole('region', { name: 'Player summary' })
     await tab('Chips', 'Chip statement')
     assert.ok(calls.some((call) => call.name === 'ChipStatement'))
-    // An agent credit player belongs to its agent: an admin gets no D / W / CR for it.
+    // An agent credit player belongs to its agent: an admin gets no D / W for it.
     assert.equal(screen.queryByRole('button', { name: 'Deposit chips to ananya-preview' }), null)
     first.unmount(); calls = []
     useAuthStore.setState({ permissions: [{ domain: 'players.profile', actions: ['view'] }] })
     workspace({ type: 'AGENT_CREDIT' })
     const head = within(await screen.findByRole('region', { name: 'Player summary' }))
     assert.equal(screen.queryByRole('tab', { name: 'Chips' }), null)
-    assert.equal(within(head.getByRole('group', { name: 'Chips' })).getAllByText('••••').length, 4)
+    assert.equal(within(head.getByRole('group', { name: 'Chips' })).getAllByText('••••').length, 3, 'Balance, Exposure and Available are masked')
     assert.equal(calls.some((call) => call.name === 'ChipAccount'), false)
   })
   test('main view guard remains required for an admin without profile:view', async () => {
@@ -356,5 +413,48 @@ describe('Player Profile workspace', () => {
     await waitFor(() => assert.equal(Boolean(screen.queryByText('Failed to load stats.')), false))
     assert.equal(calls.filter(call => call.name === 'PlayerOverview').length, 2)
     await screen.findByRole('heading', { name: 'Performance by product' })
+  })
+})
+// A whitelabel's switched-off modules (owner 2026-12-10): its staff see no tab, wallet, fact, row or pill of them.
+describe('Player Profile with modules switched off', () => {
+  test('casino, bonuses, referrals and agents off: no QTech, Bonuses, Referral Bonus or Chips tab, no bonus or referral wallet, no agent facts', async () => {
+    useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses', 'referrals', 'agents'])
+    useAuthStore.setState({ permissions: [...useAuthStore.getState().permissions, { domain: 'casino.bets', actions: ['view'] }] })
+    workspace({ type: 'COMMISSION_AGENT_PLAYER' })
+    const head = within(await screen.findByRole('region', { name: 'Player summary' }))
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent ?? '')
+    for (const name of ['QTech', 'Bonuses', 'Referral Bonus', 'Chips']) assert.ok(!tabs.includes(name), `no ${name} tab: ${tabs.join(',')}`)
+    const wallets = within(head.getByRole('group', { name: 'Wallets' }))
+    assert.ok(wallets.getByText('Balance')); assert.ok(wallets.getByText('Exposure'))
+    for (const label of ['Bonus wallet', 'Referral bonus']) assert.ok(wallets.queryByText(label) === null, `no ${label}`)
+    for (const label of ['Referred by', 'Agent']) assert.ok(head.queryByText(label) === null, `no ${label} fact`)
+    assert.ok(head.queryByText('Commission agent player') === null, 'no agent player type')
+
+    await screen.findByRole('heading', { name: 'Performance by product' })
+    const products = within(screen.getByRole('table', { name: 'Performance by product' }))
+    assert.ok(products.getByRole('row', { name: /^Sports/ }))
+    assert.ok(products.queryByRole('row', { name: /^Casino/ }) === null, 'no casino product row')
+    assert.ok(screen.queryByRole('region', { name: 'Bonus & referral' }) === null, 'no bonus and referral card')
+    assert.ok(screen.queryByRole('group', { name: 'Wallet type' }) === null, 'no wallet switch with only cash left')
+    const details = within(screen.getByRole('complementary', { name: 'Player details' }))
+    assert.ok(details.queryByText('Casino') === null, 'no casino access pill')
+    assert.ok(details.queryByText(/^Casino /) === null, 'no casino max bet')
+    assert.ok(details.queryByText('Bonus') === null, 'no bonus eligibility pill')
+    assert.ok(details.queryByText('Player type') === null, 'no player type with agents off')
+  })
+
+  test('bonuses off, referrals on: the Overview keeps the referral half and the head the referral wallet', async () => {
+    useModuleAccessStore.getState().setModulesOff(['bonuses'])
+    workspace()
+    const head = within(await screen.findByRole('region', { name: 'Player summary' }))
+    const wallets = within(head.getByRole('group', { name: 'Wallets' }))
+    assert.ok(wallets.getByText('Referral bonus'))
+    assert.ok(wallets.queryByText('Bonus wallet') === null, 'no bonus wallet')
+    await screen.findByRole('heading', { name: 'Performance by product' })
+    const card = within(screen.getByRole('region', { name: 'Referral' }))
+    assert.ok(card.queryByText('Wagering') === null, 'no bonus half')
+    const switcher = within(screen.getByRole('group', { name: 'Wallet type' }))
+    assert.ok(switcher.queryByRole('button', { name: 'Bonus' }) === null, 'no Bonus wallet tab')
+    assert.ok(switcher.getByRole('button', { name: 'Referral Bonus' }))
   })
 })

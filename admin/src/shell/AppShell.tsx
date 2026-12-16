@@ -10,6 +10,7 @@ import { badgeService } from '@/shared/services/badgeService'
 import { ContextPanel } from './ContextPanel'
 import { NextShell } from './next/NextShell'
 import { resolveShellChoice } from './next/shellChoice'
+import { ModuleOffGuard } from './ModuleOffGuard'
 import { NavDrawer } from './NavDrawer'
 import { PageEyebrowProvider } from './PageEyebrowContext'
 import { Rail } from './Rail'
@@ -137,7 +138,8 @@ function ClassicShell({ banner, overlay, children }: AppShellProps) {
             data-ui-radius="square"
           >
             {banner}
-            {children}
+            {/* A switched-off module's address shows that it is off instead of its page (owner 2026-12-10). */}
+            <ModuleOffGuard>{children}</ModuleOffGuard>
           </main>
           {toolRailShown && <ToolRail sections={sections} activeTo={activeTo} />}
         </div>

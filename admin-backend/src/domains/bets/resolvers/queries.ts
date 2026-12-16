@@ -14,6 +14,7 @@ import { eq, and, inArray, or, ilike, desc, isNull } from 'drizzle-orm'
 import { requireReadPermission } from '@src/domains/common/auth.js'
 import { getBetPageKeys } from '@src/repos/bets/betsPageRepo.js'
 import { casinoRoundDetailProviderCode } from '@src/domains/bets/casinoRoundDetail.js'
+import { walletFilterOn } from '@src/domains/common/moduleAccess.js'
 
 async function getProviderKeyMap(providerIds: number[]): Promise<Map<number, string>> {
   if (providerIds.length === 0) return new Map()
@@ -52,6 +53,16 @@ export function allowedBetDomains(ctx: any): Record<BetTableDomain, boolean> {
   const allow = (domain: BetTableDomain) =>
     hasPermission(perms, `${domain}.bets`, 'view') && (agentDomains === null || agentDomains.includes(domain))
   return { sports: allow('sports'), casino: allow('casino'), matka: allow('matka') }
+}
+
+/**
+ * The list's filters with a wallet of a module switched off for the caller dropped (owner, 2026-12-12): the panel
+ * no longer offers that wallet and falls back to All, and so does the API, instead of answering no bets at all.
+ */
+function filtersOn(filters: BetsPageFilters | null | undefined, ctx: any): BetsPageFilters {
+  const given = filters ?? {}
+  const walletType = walletFilterOn(given.walletType, ctx)
+  return walletType === given.walletType ? given : { ...given, walletType }
 }
 
 function requireBetsAccess(ctx: any) {
@@ -434,7 +445,7 @@ async function getCampaignDetailsByBonusAwardIds(awardIds: number[]): Promise<Ma
   return map
 }
 
-function toCasinoBetItem(row: any, userName?: string | null, campaign?: BetCampaignDetailMap | null, userPhone?: string | null, fallbackCurrency?: string, providerCode?: string | null): any {
+function toCasinoBetItem(row: any, userName?: string | null, campaign?: BetCampaignDetailMap | null, userPhone?: string | null, fallbackCurrency?: string, providerCode?: string | null, providerKey?: string | null): any {
   return {
     __typename: 'CasinoBet',
     id: row.id,
@@ -465,6 +476,8 @@ function toCasinoBetItem(row: any, userName?: string | null, campaign?: BetCampa
     walletType: row.walletType ?? 'cash',
     campaign: campaign ?? null,
     providerCode: providerCode ?? null,
+    // Which provider the bet came from (casino_api_providers.key): the admin offers QTech Detail on 'qtechcasino' bets.
+    providerKey: providerKey ?? null,
   }
 }
 
@@ -502,7 +515,7 @@ function toMatkaBetItem(row: any, userName?: string | null, userPhone?: string |
 export const betsQueryResolvers = {
   betsFilterOptions: async (_: unknown, args: { domain: BetDomain; filters?: BetsPageFilters }, ctx: any) => {
     requireBetsAccess(ctx)
-    const built = await buildBetsPageFilters(ctx, { ...args.filters, search: undefined, vendorName: undefined, gameName: undefined, matkaName: undefined, marketName: undefined, bidType: undefined })
+    const built = await buildBetsPageFilters(ctx, { ...filtersOn(args.filters, ctx), search: undefined, vendorName: undefined, gameName: undefined, matkaName: undefined, marketName: undefined, bidType: undefined })
     const empty = { vendorNames: [] as string[], gameNames: [] as string[], matkaNames: [] as string[], marketNames: [] as string[], bidTypes: [] as string[] }
     if (!built) return empty
     const names = (values: (string | null)[]) => [...new Set(values.filter((x): x is string => !!x))].sort()
@@ -520,11 +533,11 @@ export const betsQueryResolvers = {
   },
   betsPage: async (_: any, args: { domain: BetDomain; filters?: BetsPageFilters | null; offset?: number; limit?: number }, ctx: any) => {
     requireBetsAccess(ctx)
-    const built = await buildBetsPageFilters(ctx, args.filters ?? {})
+    const filters = filtersOn(args.filters, ctx)
+    const built = await buildBetsPageFilters(ctx, filters)
     if (!built) return { items: [], total: 0 }
     const { sportsFilter, casinoFilter, matkaFilter, allowed } = built
     const tenant = built.sportsFilter.tenant
-    const filters = args.filters ?? {}
     // PostgreSQL now applies the offset; application memory stays bounded by page size.
     const offset = Math.max(0, args.offset ?? 0)
     const limit = Math.min(500, Math.max(1, args.limit ?? 50))
@@ -582,7 +595,7 @@ export const betsQueryResolvers = {
         const userInfo = userMap.get(Number(r.userId))
         const providerKey = r.providerId != null ? providerKeyMap.get(r.providerId) : undefined
         const providerCode = casinoRoundDetailProviderCode(providerKey, vendorSlugMap.get(r.vendorId), r.vendorName)
-        return toCasinoBetItem(r, userInfo?.name ?? null, r.bonusAwardId ? campaignMap.get(r.bonusAwardId) ?? null : null, userInfo?.phone ?? null, fallbackCurrency, providerCode)
+        return toCasinoBetItem(r, userInfo?.name ?? null, r.bonusAwardId ? campaignMap.get(r.bonusAwardId) ?? null : null, userInfo?.phone ?? null, fallbackCurrency, providerCode, providerKey)
       })
       return { items: list, total }
     }
@@ -659,7 +672,7 @@ export const betsQueryResolvers = {
       ...withTs(casinoRows as any[], 'CasinoBet', (r, info) => {
         const providerKey = r.providerId != null ? providerKeyMap.get(r.providerId) : undefined
         const providerCode = casinoRoundDetailProviderCode(providerKey, vendorSlugMap.get(r.vendorId), r.vendorName)
-        return toCasinoBetItem(r, info?.name ?? null, r.bonusAwardId ? allCampaignMap.get(r.bonusAwardId) ?? null : null, info?.phone ?? null, fallbackCurrency, providerCode)
+        return toCasinoBetItem(r, info?.name ?? null, r.bonusAwardId ? allCampaignMap.get(r.bonusAwardId) ?? null : null, info?.phone ?? null, fallbackCurrency, providerCode, providerKey)
       }),
       ...withTs(matkaRows as any[], 'MatkaBet', (r, info) => toMatkaBetItem(r, info?.name ?? null, info?.phone ?? null, fallbackCurrency)),
     ]
@@ -672,7 +685,8 @@ export const betsQueryResolvers = {
 
   betsPageTotals: async (_: any, args: { filters?: BetsPageFilters | null }, ctx: any) => {
     requireBetsAccess(ctx)
-    const built = await buildBetsPageFilters(ctx, args.filters ?? {})
+    const filters = filtersOn(args.filters, ctx)
+    const built = await buildBetsPageFilters(ctx, filters)
     if (!built) {
       return {
         totalAll: 0,
@@ -686,7 +700,7 @@ export const betsQueryResolvers = {
       }
     }
     const { sportsFilter, casinoFilter, matkaFilter, allowed } = built
-    const walletType = args.filters?.walletType?.trim() || undefined
+    const walletType = filters.walletType?.trim() || undefined
     const walletWantsCash = walletType === undefined || walletType === 'cash'
     const none = { count: 0, stakeSum: 0 }
     const [sportsRes, casinoRes, matkaRes] = await Promise.all([

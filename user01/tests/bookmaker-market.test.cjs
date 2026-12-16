@@ -52,8 +52,9 @@ test('a bookmaker market shows its live prices and sends a bookmaker leg', () =>
   }));
   const buttons = [...container.querySelectorAll('button.nova-ev-odd')];
   assert.equal(buttons.length, 2, 'South Africa back and lay are open');
-  assert.match(buttons[0].textContent, /1\.18/);
-  assert.match(buttons[1].textContent, /1\.20/);
+  // Shown as bookmaker rates, (price − 1) × 100 (owner 2026-12-16); the click below still sends 1.18
+  assert.equal(buttons[0].textContent, '18');
+  assert.equal(buttons[1].textContent, '20');
   assert.equal(container.querySelectorAll('.nova-ev-odd[data-locked="true"]').length, 2, 'the suspended runner is locked');
 
   fireEvent.click(buttons[0]);

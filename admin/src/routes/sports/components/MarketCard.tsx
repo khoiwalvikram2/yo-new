@@ -13,6 +13,7 @@ import {
   AGENT_ROOT_AGENTS_QUERY,
 } from "@/lib/graphql/agents";
 import type { BookViewContext } from "../utils/bookCalculator";
+import { useDownlineLoader } from "./hooks/useDownlineLoader";
 import type { EventMarket, EventMarketBet } from './eventMarketTypes';
 
 interface RootAgent { id: string; username: string | null; schemeType: string; rate: number | null }
@@ -58,6 +59,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
     const roles = useAuthStore((s) => s.roles) ?? [];
     const directorMode = useUIStore((s) => s.directorMode);
     const client = useApolloClient();
+    const loadDownline = useDownlineLoader();
 
     const isWhitelabelAdmin = roles.some(
       (r) =>
@@ -160,9 +162,12 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
     // Check if it's a fancy market (should use StandardMarketLayout with single odds)
     const isFancy = market.kind === "fancy" || market.type === "fancy";
 
-    // Match Odds uses 3-level depth layout, Fancy uses single odds layout
+    // Match Odds uses 3-level depth layout, Fancy uses single odds layout. A bookmaker keeps one Back and one Lay
+    // per runner (owner 2026-12-16), even with the 2-3 runners that otherwise read as match odds.
+    const isBookmaker = market.kind === "bookmaker" || market.type === "bookmaker";
     const isMatchOdds =
       !isFancy &&
+      !isBookmaker &&
       (market.kind === "match-odds" ||
         market.type === "match-odds" ||
         market.kind === "exchange" ||
@@ -195,6 +200,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
                 event={event}
                 bets={bets}
                 viewContext={viewContext}
+                loadDownline={loadDownline}
                 fancyBookExpandedMap={fancyBookExpandedMap}
                 setFancyBookExpandedMap={setFancyBookExpandedMap}
                 fancyBookModalMap={fancyBookModalMap}
@@ -226,6 +232,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
                 event={event}
                 bets={bets}
                 viewContext={viewContext}
+                loadDownline={loadDownline}
                 fancyBookExpandedMap={fancyBookExpandedMap}
                 setFancyBookExpandedMap={setFancyBookExpandedMap}
                 fancyBookModalMap={fancyBookModalMap}
@@ -241,6 +248,7 @@ export const MarketCard: React.FC<MarketCardProps> = React.memo(
                 isExpanded={isBookTableExpanded}
                 onToggle={() => setIsBookTableExpanded(!isBookTableExpanded)}
                 viewContext={viewContext}
+                loadDownline={loadDownline}
               />
             )}
           </div>

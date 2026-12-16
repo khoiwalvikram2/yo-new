@@ -69,3 +69,13 @@ test('player-owned link: user-to-user referral', async () => {
   stubLink({ code: 'USR1', tenant: TENANT, isActive: true, agentId: null, userId: 77 })
   assert.deepEqual(await resolveSignupReferral('USR1', TENANT), { kind: 'user', userReferrerId: 77 })
 })
+
+test('agents switched off: a suspended agent link is a plain signup, not a refusal', async () => {
+  stubLink(agentLink, [{ agent_id: AGENT, status: 'SUSPENDED', scheme_type: 'SHARING', tenant_id: TENANT }])
+  assert.deepEqual(await resolveSignupReferral('AGT1', TENANT, { agentsOn: false }), { kind: 'none' })
+})
+
+test('agents on: the switch changes nothing for a suspended agent link', async () => {
+  stubLink(agentLink, [{ agent_id: AGENT, status: 'SUSPENDED', scheme_type: 'SHARING', tenant_id: TENANT }])
+  await assert.rejects(resolveSignupReferral('AGT1', TENANT, { agentsOn: true }), { message: INACTIVE_AGENT_LINK_MESSAGE })
+})

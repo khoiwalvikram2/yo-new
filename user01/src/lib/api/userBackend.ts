@@ -17,7 +17,6 @@ const USER_FIELDS = `
   referralBalance
   referralBonusBalance
   playerType
-  creditLimit
   requirePasswordReset
 `
 

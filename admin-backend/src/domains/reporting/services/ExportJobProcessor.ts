@@ -506,13 +506,11 @@ export class ExportJobProcessor {
     switch (reportType) {
       case 'PLAYERS':
         // For credit agents: the players' chip figures (CREDIT on Deposit/Withdraw chips; Balance is the
-        // chips, and Ref P/L = balance - credit reference). Empty for a player that is not a credit player.
+        // chips). Empty for a player that is not a credit player. No credit reference (migration 0028).
         if (agentType === 'CREDIT') {
           enhancedColumns.push(
-            { header: 'Credit Reference', key: 'creditReference', format: (v: any) => String(v || 0) },
             { header: 'Exposure', key: 'exposure', format: (v: any) => String(v || 0) },
             { header: 'Available', key: 'available', format: (v: any) => String(v || 0) },
-            { header: 'Ref P/L', key: 'refPnl', format: (v: any) => String(v || 0) },
             { header: 'Player Type', key: 'playerType' }
           );
         }
@@ -564,7 +562,6 @@ export class ExportJobProcessor {
         // For sharing agents: add the credit and wallet columns they always had
         if (agentType === 'SHARING') {
           enhancedColumns.push(
-            { header: 'Credit Limit', key: 'creditLimit', format: (v: any) => String(v || 0) },
             { header: 'Credit Used', key: 'creditUsed', format: (v: any) => String(v || 0) },
             { header: 'Credit Alert Threshold', key: 'creditAlertThreshold', format: (v: any) => v ? `${v}%` : '80%' },
             { header: 'Wallet Balance', key: 'walletBalance', format: (v: any) => String(v || 0) },
@@ -573,14 +570,12 @@ export class ExportJobProcessor {
         }
 
         // For credit agents: the sub-agents' chip figures (CREDIT on Deposit/Withdraw chips since 2026-11-02;
-        // credit used and alert thresholds no longer mean anything)
+        // credit used and alert thresholds no longer mean anything; the credit reference went in migration 0028)
         if (agentType === 'CREDIT') {
           enhancedColumns.push(
-            { header: 'Credit Reference', key: 'creditReference', format: (v: any) => String(v || 0) },
             { header: 'Chips', key: 'chips', format: (v: any) => String(v || 0) },
             { header: 'Downline Chips', key: 'downlineChips', format: (v: any) => String(v || 0) },
-            { header: 'Exposure', key: 'exposure', format: (v: any) => String(v || 0) },
-            { header: 'Ref P/L', key: 'refPnl', format: (v: any) => String(v || 0) }
+            { header: 'Exposure', key: 'exposure', format: (v: any) => String(v || 0) }
           );
         }
         
@@ -864,7 +859,7 @@ export class ExportJobProcessor {
     // A credit agent's export carries its credit players' chip figures, from ChipService (CREDIT on
     // Deposit/Withdraw chips since 2026-11-02; agent_player_credits and users.credit_used are retired).
     // Keyed by player id as a string; players that are not credit players are left out.
-    let chipMap = new Map<string, { creditReference: number; exposure: number; available: number; refPnl: number }>();
+    let chipMap = new Map<string, { exposure: number; available: number }>();
     if (exportContext?.agentContext?.schemeType === 'CREDIT') {
       const { chipService } = await import('@/domains/agents/services/ChipService.js');
       chipMap = await chipService.chipAccountsForPlayers(context.tenant, userIds);
@@ -894,10 +889,8 @@ export class ExportJobProcessor {
           whitelabelDomain: exportContext?.whitelabelMetadata?.domain || '',
         }),
         // Credit agent specific fields (chip figures; null for a player that is not a credit player)
-        creditReference: chips?.creditReference ?? null,
         exposure: chips?.exposure ?? wallet?.exposure ?? 0,
         available: chips?.available ?? null,
-        refPnl: chips?.refPnl ?? null,
         playerType: u.playerType || 'REGULAR',
         agentId: u.agentId || '',
         vipTier: u.vipTierId || '',
@@ -950,7 +943,6 @@ export class ExportJobProcessor {
           levelIndex: agents.levelIndex,
           tallyEnabled: agents.tallyEnabled,
           tallyDomains: agents.tallyDomains,
-          creditLimit: agents.creditLimit,
           creditUsed: agents.creditUsed,
           creditAvailable: agents.creditAvailable,
           creditAlertThreshold: agents.creditAlertThreshold,
@@ -1069,17 +1061,14 @@ export class ExportJobProcessor {
         commissionRateCasino: configs?.commissionRateCasino || null,
         commissionRateMatka: configs?.commissionRateMatka || null,
         // Sharing agent specific
-        creditLimit: Number(a.creditLimit || 0),
         creditUsed: Number(a.creditUsed || 0),
         creditAlertThreshold: Number(a.creditAlertThreshold || 80),
         walletBalance: wallet?.balance || 0,
         lockedBalance: wallet?.lockedBalance || 0,
         // Credit agent specific: chip figures (null for other schemes)
-        creditReference: chips?.creditReference ?? null,
         chips: chips?.balance ?? null,
         downlineChips: chips?.downlineBalance ?? null,
         exposure: chips?.exposure ?? null,
-        refPnl: chips?.refPnl ?? null,
         // Sharing agent specific
         sharingRateSports: configs?.sharingRateSports || null,
         sharingRateCasino: configs?.sharingRateCasino || null,

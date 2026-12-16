@@ -7,19 +7,21 @@ import { FilterBar } from '@/ui/components/FilterBar'
 import { MultiSelect } from '@/ui/components/MultiSelect'
 import { SearchField } from '@/ui/components/SearchField'
 import { Tabs } from '@/ui/components/Tabs'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { BET_DOMAIN_TABS, BET_DOMAIN_TABS_ID } from '../betDomainTabs'
 import {
   ANY_DATE_LABEL,
   BET_DATE_PRESETS,
-  BET_WALLET_OPTIONS,
   betAgentEmptyText,
   betAgentFilterMode,
   betAgentOptions,
+  betDomainOptions,
   betPlayerEmptyText,
   betSearchKeyAction,
   betPlayerOptions,
   betPlayerTextAfterPick,
   betStatusOptions,
+  betWalletOptions,
   countActiveBetFilters,
   getBetRangeForPreset,
   isBetDatePreset,
@@ -121,7 +123,14 @@ export function BetListFiltersBar({
   // Shown for every scheme. COMMISSION agents have sub-agents too (createAgent
   // permits COMMISSION parents and children), and gating on SHARING/CREDIT left
   // commission parents with no way to filter their sub-agents' bets.
-  const agentMode = betAgentFilterMode(isAgent, agentId)
+  // Modules switched off for the whitelabel take their domain, wallet and agent choices with them.
+  const modulesOff = useModulesOff()
+  const domainTabs = useMemo(() => {
+    const on = new Set(betDomainOptions(modulesOff).map((option) => option.value))
+    return BET_DOMAIN_TABS.filter((tab) => on.has(tab.value))
+  }, [modulesOff])
+  const walletOptions = useMemo(() => betWalletOptions(modulesOff), [modulesOff])
+  const agentMode = betAgentFilterMode(isAgent, agentId, modulesOff)
   const showAgentFilterAsSubAgents = agentMode === 'subAgents'
   const showAgentFilterAsSearch = agentMode === 'search'
 
@@ -188,7 +197,7 @@ export function BetListFiltersBar({
     return betPlayerOptions(players)
   }, [playersData])
 
-  const showWalletFilter = showsBetWalletFilter(domain)
+  const showWalletFilter = showsBetWalletFilter(domain, modulesOff)
   const activeFiltersCount = countActiveBetFilters(filters, datePreset)
 
   // Typing searches players and, as before (antd onSearch), the typed text is itself the playerSearch
@@ -261,7 +270,7 @@ export function BetListFiltersBar({
         label="Domain"
         idPrefix={BET_DOMAIN_TABS_ID}
         value={domain}
-        items={BET_DOMAIN_TABS}
+        items={domainTabs}
         onChange={onDomainChange}
       />
       <FilterBar
@@ -310,7 +319,7 @@ export function BetListFiltersBar({
             placeholder="Wallet"
             searchable={false}
             clearable
-            options={BET_WALLET_OPTIONS}
+            options={walletOptions}
             value={filters.walletType ?? null}
             onChange={(value) => onFiltersChange({ ...filters, walletType: value ?? undefined })}
           />

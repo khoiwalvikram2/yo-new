@@ -9,6 +9,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend as RechartsLegend, Too
 import { useQuery, gql } from '@apollo/client'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { toChartNumber } from '@/lib/chartValue'
+import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore'
 
 const DOMAIN_BREAKDOWN_QUERY = gql`
   query DomainBreakdown($agentId: ID!, $periodFrom: String!, $periodTo: String!) {
@@ -38,6 +39,7 @@ export default function DomainBreakdownChart({
   height = 300,
 }: DomainBreakdownChartProps) {
   const { formatAmount, convertFromWhitelabelCurrency, getCurrencySymbol } = useCurrency()
+  const modulesOff = useModulesOff()
   const { data, loading, error } = useQuery<DomainResult>(DOMAIN_BREAKDOWN_QUERY, {
     variables: { agentId, periodFrom, periodTo },
     skip: !agentId,
@@ -48,11 +50,15 @@ export default function DomainBreakdownChart({
   if (error) return <Card><Notice tone="error" title="Domain breakdown unavailable">{error.message}</Notice></Card>
   if (!data?.reporting?.domainBreakdown?.length) return <Card><EmptyState title="No domain breakdown data available for this period" /></Card>
 
-  const breakdown = data.reporting.domainBreakdown
+  const allDomains = data.reporting.domainBreakdown
+  /* A whitelabel's switched-off product has no slice or line (owner 2026-12-10). Total GGR, and each share of
+     it, stay every product's, as the server sent them. */
+  const domainsOn = new Set(filterProductsOn(allDomains.map((d) => d.domain ?? ''), modulesOff))
+  const breakdown = allDomains.filter((d) => domainsOn.has(d.domain ?? ''))
 
   const COLORS = ['var(--h-blu)', 'var(--h-red)', 'var(--h-grn)']
 
-  const totalGGR = breakdown.reduce((sum: number, d: { ggr?: number }) => sum + (d.ggr ?? 0), 0)
+  const totalGGR = allDomains.reduce((sum: number, d: { ggr?: number }) => sum + (d.ggr ?? 0), 0)
 
   type ChartDataEntry = { domain?: string; name?: string; value?: number; valueForPie?: number; percentage?: number; totalBets?: number; color?: string }
   const chartData = breakdown.map((d: { domain?: string; ggr?: number; totalBets?: number }, index: number) => {

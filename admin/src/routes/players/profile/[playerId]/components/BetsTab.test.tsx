@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
-import { beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ApolloLink, InMemoryCache, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
+import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
+import { qtechRoundDetailData } from '@/modules/qtech/qtechTestData'
 import { BetsTab, getAllCols } from './BetsTab'
 vi.mock('@/shared/core/CurrencyContext', () => ({ useCurrency: () => ({ formatAmount: (value: number, currency = 'INR') => `${currency} ${value.toFixed(2)}` }) }))
 let calls: Array<{ playerId: string; filter: Record<string, unknown> }>
@@ -13,9 +16,14 @@ let productRows: Record<string, number>
 let networkFail: boolean
 let graphFail: boolean
 let exportBlob: Blob | undefined
+/** casino_api_providers.key on every fixture bet; 'qtechcasino' makes them QTech bets. */
+let providerKey: string | null
+/** The QtechRoundDetail requests the round drawer made. */
+let qtechCalls: Array<Record<string, unknown>>
 function page(props = { playerId: 'player-1', dateRange: 'all_time', dateFrom: null as string | null, dateTo: null as string | null }) {
-  const localCalls = calls, localCountCalls = countCalls
+  const localCalls = calls, localCountCalls = countCalls, localQtechCalls = qtechCalls
   const link = new ApolloLink(operation => new Observable(observer => {
+    if (operation.operationName === 'QtechRoundDetail') { localQtechCalls.push(structuredClone(operation.variables)); queueMicrotask(() => { observer.next({ data: { qtechRoundDetail: qtechRoundDetailData({ roundId: 'round-1' }) } }); observer.complete() }); return }
     const counting = operation.operationName === 'PlayerBetCounts'
     if (counting) localCountCalls.push(structuredClone(operation.variables))
     else localCalls.push(structuredClone(operation.variables) as { playerId: string; filter: Record<string, unknown> })
@@ -23,7 +31,7 @@ function page(props = { playerId: 'player-1', dateRange: 'all_time', dateFrom: n
       if (networkFail) { observer.error(new Error('Network offline')); return }
       if (graphFail) { observer.next({ errors: [{ message: 'GraphQL bet read refused' }] }); observer.complete(); return }
       if (counting) {
-        observer.next({ data: Object.fromEntries(['sports', 'casino', 'matka'].map(product => [product, { __typename: 'PlayerBetsPage', total: matchingRows(operation.variables[product]).length }])) }); observer.complete(); return
+        observer.next({ data: Object.fromEntries(['sports', 'casino', 'matka'].filter(product => operation.variables[product]).map(product => [product, { __typename: 'PlayerBetsPage', total: matchingRows(operation.variables[product]).length }])) }); observer.complete(); return
       }
       const filter = operation.variables.filter
       const offset = Number(filter.offset)
@@ -39,7 +47,7 @@ function matchingRows(filter: Record<string, any>) {
       const rows = Array.from({ length: productRows[product] ?? 125 }, (_, index) => ({
         __typename: 'PlayerBet', id: `${product}-${index}`, product, userId: 'player-1', status: filter.status ?? 'won', stake: 100, liability: 150, return: 200, netAmount: 25, currency: 'USD', createdAt: '2026-10-09T10:00:00Z', settledAt: '2026-10-09T11:00:00Z',
         sportId: 'sport-1', sportName: 'Cricket', leagueId: 'league-1', leagueName: 'IPL', eventId: 'event-1', eventName: index ? 'England v Australia' : 'India v Australia', marketId: 'market-1', marketName: 'Match Odds', selectionId: 'selection-1', selectionName: 'India', odds: 1.8, oddsSize: 100, side: 'back', pl: 20, result: '123', eventResult: 'India won', ipAddress: '192.0.2.1', deviceInfo: 'Preview browser', location: 'Delhi', country: 'IN',
-        gameId: 'game-1', gameName: 'Roulette', providerId: 'provider-1', providerName: 'Provider', vendorName: 'Vendor', tableId: 'table-1', winAmount: 200, sessionId: 'session-1', gameRoundId: 'round-1', transactionId: 'txn-1',
+        gameId: 'game-1', gameName: 'Roulette', providerId: 'provider-1', providerName: 'Provider', providerKey, vendorName: 'Vendor', tableId: 'table-1', winAmount: 200, sessionId: 'session-1', gameRoundId: 'round-1', transactionId: 'txn-1',
         matkaId: 'matka-1', matkaName: 'Kalyan', matkaType: 'worli', bidType: 'jodi', bidNumbers: '12', marketSession: 'open', payoutMultiplier: 9, potentialWin: 900, actualWin: 900, payout: 200,
         walletType: filter.walletType ?? 'bonus', campaign: { __typename: 'BonusCampaign', id: 'campaign-1', name: 'Welcome, VIP', type: 'deposit', distributionType: 'roll_over', wageringReq: 10, validTo: '2026-12-01T00:00:00Z', validFrom: '2026-10-01T00:00:00Z', domain: product, status: 'active', startDate: '2026-10-01T00:00:00Z', endDate: '2026-12-01T00:00:00Z', amount: 0, percentage: 0, amountType: 'fixed' },
       }))
@@ -47,6 +55,7 @@ function matchingRows(filter: Record<string, any>) {
 }
 beforeEach(() => {
   calls = []; countCalls = []; productRows = { sports: 125, casino: 125, matka: 125 }; networkFail = false; graphFail = false; exportBlob = undefined
+  providerKey = null; qtechCalls = []; useAuthStore.setState({ permissions: [], agent: undefined })
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn((blob: Blob) => { exportBlob = blob; return 'blob:preview' }) }); Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() }); vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 })
 test('query preserves player/product/date/paging filters and independent product pagination', async () => {
@@ -90,9 +99,62 @@ test('every product total shows up front, and the tab opens on the first product
   assert.equal(within(casino).getAllByRole('row').length, 8, 'the header and the 7 casino bets')
   // One request counts all three products under the page's own filters, one row each.
   const filter = { status: null, walletType: null, search: null, dateFrom: null, dateTo: null, limit: 1, offset: 0 }
-  assert.deepEqual(countCalls[0], { playerId: 'player-1', sports: { product: 'sports', ...filter }, casino: { product: 'casino', ...filter }, matka: { product: 'matka', ...filter } })
+  assert.deepEqual(countCalls[0], { playerId: 'player-1', withSports: true, withCasino: true, withMatka: true, sports: { product: 'sports', ...filter }, casino: { product: 'casino', ...filter }, matka: { product: 'matka', ...filter } })
   // A product the admin picks stays open, bets or not.
   fireEvent.click(screen.getByRole('tab', { name: 'Matka (0)' })); await screen.findByRole('table', { name: 'Matka player bets' })
   await screen.findByText('No bets found')
   assert.equal(screen.getByRole('tab', { name: 'Matka (0)' }).getAttribute('aria-selected'), 'true')
+})
+test('a QTech casino bet offers QTech Detail, which opens the round drawer for this player', async () => {
+  useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
+  providerKey = 'qtechcasino'; productRows = { sports: 0, casino: 2, matka: 0 }
+  page(); const casino = await screen.findByRole('table', { name: 'Casino player bets' })
+  const links = within(casino).getAllByRole('button', { name: 'QTech Detail' }); assert.equal(links.length, 2)
+  assert.equal(qtechCalls.length, 0, 'nothing is asked of QTech before a click')
+  fireEvent.click(links[0]); const drawer = await screen.findByRole('dialog', { name: 'QTech Round' }); await within(drawer).findByText('Book of Riches')
+  assert.deepEqual(qtechCalls, [{ playerId: 'player-1', roundId: 'round-1' }])
+})
+test('a bet of another provider, and a caller without casino.bets:view, get no QTech Detail', async () => {
+  productRows = { sports: 0, casino: 2, matka: 0 }
+  useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
+  const other = page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null); other.unmount()
+  providerKey = 'qtechcasino'; useAuthStore.setState({ permissions: [{ domain: 'players', actions: ['view'] }], agent: undefined })
+  page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
+})
+afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
+// A whitelabel's switched-off modules (owner 2026-12-10): no tab, card, count, wallet option or campaign column of them.
+test('with casino and bonuses off: no Casino tab, card or count, no Bonus wallet option and no Campaign column', async () => {
+  useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses'])
+  page(); const sports = await screen.findByRole('table', { name: 'Sports player bets' })
+  const tabs = within(screen.getByRole('tablist', { name: 'Bet product tabs' })).getAllByRole('tab').map(tab => tab.textContent ?? '')
+  assert.deepEqual(tabs.map(tab => tab.replace(/ \(.*$/, '')), ['Sports', 'Matka'])
+  assert.ok(screen.queryByText('Live & Slots') === null, 'no Casino card')
+  await waitFor(() => assert.ok(countCalls.length > 0))
+  // One static document; the off product's row is left out with @include(if: false), and no filter is sent for it.
+  assert.equal(countCalls[0].withCasino, false, 'no casino count asked')
+  assert.equal(countCalls[0].casino ?? null, null)
+  assert.equal(countCalls[0].withSports, true)
+  const wallet = screen.getByRole('combobox', { name: 'Wallet' }) as HTMLSelectElement
+  assert.deepEqual([...wallet.options].map(option => option.text), ['All wallets', 'Cash', 'Referral bonus'])
+  const headers = within(sports).getAllByRole('columnheader').map(th => th.textContent ?? '')
+  assert.ok(!headers.includes('Campaign'), headers.join(','))
+  // The export carries the table's columns: Wallet (referrals are still on), no Campaign.
+  fireEvent.click(screen.getByRole('button', { name: 'More bet actions' })); fireEvent.click(await screen.findByRole('menuitem', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob !== undefined, 'the export was made'))
+  const csv = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsText(exportBlob!) })
+  assert.equal(csv.split('\n')[0], 'Bet ID,Product,Status,Wallet,Stake,Return,Net,Currency,Created')
+  assert.ok(!csv.includes('Welcome, VIP'), 'no campaign name in the rows')
+})
+test('a wallet picked before its module was switched off falls back to All Wallet and is not sent', async () => {
+  page(); await screen.findByRole('table', { name: 'Sports player bets' })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Wallet' }), { target: { value: 'bonus' } })
+  await waitFor(() => assert.equal(calls.at(-1)?.filter.walletType, 'bonus'))
+  act(() => { useModuleAccessStore.getState().setModulesOff(['bonuses']) })
+  await waitFor(() => assert.equal(calls.at(-1)?.filter.walletType, null, 'the list still asked for the bonus wallet'))
+  assert.equal((screen.getByRole('combobox', { name: 'Wallet' }) as HTMLSelectElement).value, '')
+})
+test('with every product off the tab says so, with no product strip and no bet reads', async () => {
+  useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])
+  page(); await screen.findByText('No products are on')
+  assert.ok(screen.queryByRole('tablist', { name: 'Bet product tabs' }) === null, 'no product strip')
+  assert.equal(calls.length + countCalls.length, 0)
 })

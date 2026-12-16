@@ -5,6 +5,7 @@ import { snapshotHealthQueryResolvers } from '@src/domains/reporting/resolvers/s
 import { snapshotHealthMutationResolvers } from '@src/domains/reporting/resolvers/snapshotHealthMutations.js'
 import { reportingSubscriptionResolvers } from '@src/domains/reporting/resolvers/subscriptions.js'
 import { hasPermission, ensureAgentCanMutate } from '@src/domains/common/auth.js'
+import { guardModuleMap } from '@src/domains/common/moduleAccess.js'
 
 /**
  * The permission each reporting mutation demands.
@@ -65,5 +66,7 @@ export const reportingResolvers = {
     ...wrapSnapshotHealthMutations(snapshotHealthMutationResolvers),
   },
   Subscription: reportingSubscriptionResolvers,
-  ReportingQuery: reportingQueryGroupResolvers,
+  // Every field is an agent's subtree report (agentId: ID!) and decides by identity, so the agents switch is
+  // checked here: the namespace itself asks only reporting.pnl:view.
+  ReportingQuery: guardModuleMap(reportingQueryGroupResolvers, 'agents'),
 }

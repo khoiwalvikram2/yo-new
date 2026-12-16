@@ -40,6 +40,7 @@ import { getStartOfDay, getStartOfWeek } from '../../../shared/dateUtils.js'
 import { getClientIp, getClientUserAgent } from '../../../utils/getClientRequest.js'
 import { marketOddsRequest } from './marketOddsRequest.js'
 import { assertPlayerCanStake } from '@shared/services/rgEnforcement.js'
+import { fancyMarketCodeFor, pickFancyProviderMarketCode, recordFancyProviderMarketCode } from './fancyProviderMarketCode.js'
 
 function getIpFromRequest(request: any): string | undefined {
   return getClientIp(request)
@@ -113,6 +114,8 @@ type MarketContext = {
   marketType: 'exchange' | 'bookmaker' | 'fancy'
   marketId: string // Actual UUID from database
   marketCode?: string | null // Market code from exchange (e.g., "1.251441372")
+  /** sports_markets.provider_market_code: the gateway's fancy line id, once recorded. */
+  providerMarketCode?: string | null
   eventId: string
   /** External event code for upstream fancy odds API (matches WS `fancy-{eventCode}`). */
   eventCode: string | null
@@ -492,6 +495,22 @@ export async function placeSportsBetForUser(
         ) {
           throw new Error(`Odds size changed. Current size: ${currentSize}`)
         }
+        // The gateway's own id for this market (provider_market_code), so the result can be read back from
+        // /get-market-results. Recorded only when the line that priced the bet matched by the leg's selection id.
+        const providerMarketCode = pickFancyProviderMarketCode({
+          selectionId: leg.selectionId,
+          liveLineId: fancyLive.lineId,
+          marketCode: context.marketCode,
+          eventId: context.eventId,
+        })
+        if (providerMarketCode && providerMarketCode !== context.providerMarketCode) {
+          try {
+            await recordFancyProviderMarketCode(db, context.marketId, providerMarketCode)
+          } catch (err: any) {
+            // Never refuses the bet: a market without the code is settled by hand, as before.
+            console.warn('[sports] could not record a fancy provider_market_code', { marketId: context.marketId, error: err?.message })
+          }
+        }
       } else {
         throw new Error('Market is not available. Please try again later.')
       }
@@ -835,19 +854,8 @@ async function loadMarketContexts(tenant: string, legs: SportsBetLegInput[]): Pr
     }
   }
 
-  // Helper to generate sanitized fancy market code (must match creation format)
-  const generateFancyMarketCode = (rawCode: string, eventId: string): string => {
-    const sanitized = rawCode
-      .replace(/[^a-zA-Z0-9\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .replace(/-+/g, '-')
-      .toLowerCase()
-      .substring(0, 50)
-    if (!sanitized) return ''
-    const eventPrefix = eventId.substring(0, 8)
-    return `f-${eventPrefix}-${sanitized}`.substring(0, 64)
-  }
+  // Sanitized fancy market code (one builder for lookup and creation: fancyProviderMarketCode.ts)
+  const generateFancyMarketCode = fancyMarketCodeFor
 
   // For fancy markets, also generate sanitized codes to find existing markets
   // We need to generate sanitized codes for each event because the code includes event prefix
@@ -889,6 +897,7 @@ async function loadMarketContexts(tenant: string, legs: SportsBetLegInput[]): Pr
     .select({
       id: sportsMarketsTable.id,
       marketCode: sportsMarketsTable.marketCode,
+      providerMarketCode: sportsMarketsTable.providerMarketCode,
       eventId: sportsMarketsTable.eventId,
       status: sportsMarketsTable.status,
       type: sportsMarketsTable.type,
@@ -910,21 +919,9 @@ async function loadMarketContexts(tenant: string, legs: SportsBetLegInput[]): Pr
     // Find market by ID or marketCode
     const marketIdentifier = leg.marketId || leg.marketCode || ''
     
-    // Helper to sanitize market codes for fancy markets
-    const sanitizeFancyCode = (raw: string, eventId: string): string => {
-      const sanitized = raw
-        .replace(/[^a-zA-Z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .replace(/-+/g, '-')
-        .toLowerCase()
-        .substring(0, 50)
-      if (!sanitized) return ''
-      // Include event prefix for global uniqueness (matches creation format)
-      const eventPrefix = eventId.substring(0, 8)
-      return `f-${eventPrefix}-${sanitized}`.substring(0, 64)
-    }
-    
+    // Sanitizes market codes for fancy markets (same builder as creation, event prefix included)
+    const sanitizeFancyCode = fancyMarketCodeFor
+
     // For fancy markets, sanitize marketCode for lookup (in case it has special chars)
     let sanitizedIdentifier = marketIdentifier
     if (leg.marketType === 'fancy') {
@@ -944,36 +941,22 @@ async function loadMarketContexts(tenant: string, legs: SportsBetLegInput[]): Pr
 
     // For fancy markets, if market doesn't exist, create it on-the-fly
     if (!market && leg.marketType === 'fancy' && leg.marketCode) {
-        // Sanitize any string into a valid market code (no spaces, lowercase, alphanumeric + hyphens only)
-        const sanitizeMarketCode = (raw: string): string => {
-          return raw
-            .replace(/[^a-zA-Z0-9\s-]/g, '') // Remove special chars except spaces and hyphens
-            .replace(/\s+/g, '-') // Replace ALL spaces with hyphens
-            .replace(/^-+|-+$/g, '') // Remove leading/trailing hyphens
-            .replace(/-+/g, '-') // Collapse multiple hyphens
-            .toLowerCase()
-            .substring(0, 50) // Limit to 50 chars to leave room for event prefix
-        }
-
         // Determine raw source: prefer selectionId, fallback to marketCode
-        const rawSource = leg.selectionId 
+        const rawSource = leg.selectionId
           ? String(leg.selectionId).trim()
           : String(leg.marketCode || '').trim()
-        
-        // ALWAYS sanitize - even if it looks like a number, sanitize to be safe
-        let sanitizedName = sanitizeMarketCode(rawSource)
-        
+
+        // ALWAYS sanitize - even if it looks like a number, sanitize to be safe. f-<first 8 of event uuid>-<code>:
+        // the event prefix keeps market_code GLOBALLY unique (its unique index spans all events).
+        let sanitizedMarketCode = fancyMarketCodeFor(rawSource, event.id)
+
         // If sanitization resulted in empty string, create a fallback
-        if (!sanitizedName) {
+        if (!sanitizedMarketCode) {
           const fallbackName = String(leg.selection || leg.marketCode || 'fancy')
-          sanitizedName = fallbackName.replace(/[^a-zA-Z0-9]/g, '').toLowerCase().substring(0, 30)
+          const sanitizedName = fallbackName.replace(/[^a-zA-Z0-9]/g, '').toLowerCase().substring(0, 30)
+          sanitizedMarketCode = `f-${event.id.substring(0, 8)}-${sanitizedName}`.substring(0, 64)
         }
-        
-        // Include short event ID prefix to ensure GLOBAL uniqueness (marketCode has unique constraint across all events)
-        // Use first 8 chars of eventId (UUID) for uniqueness while keeping code readable
-        const eventPrefix = event.id.substring(0, 8)
-        const sanitizedMarketCode = `f-${eventPrefix}-${sanitizedName}`.substring(0, 64)
-        
+
 
       try {
         const [created] = await db
@@ -988,6 +971,7 @@ async function loadMarketContexts(tenant: string, legs: SportsBetLegInput[]): Pr
           .returning({
             id: sportsMarketsTable.id,
             marketCode: sportsMarketsTable.marketCode,
+            providerMarketCode: sportsMarketsTable.providerMarketCode,
             eventId: sportsMarketsTable.eventId,
             status: sportsMarketsTable.status,
       type: sportsMarketsTable.type,
@@ -1000,6 +984,7 @@ async function loadMarketContexts(tenant: string, legs: SportsBetLegInput[]): Pr
             .select({
               id: sportsMarketsTable.id,
               marketCode: sportsMarketsTable.marketCode,
+              providerMarketCode: sportsMarketsTable.providerMarketCode,
               eventId: sportsMarketsTable.eventId,
               status: sportsMarketsTable.status,
       type: sportsMarketsTable.type,
@@ -1065,6 +1050,7 @@ async function loadMarketContexts(tenant: string, legs: SportsBetLegInput[]): Pr
       marketType: normalizeMarketType(market.type),
       marketId: market.id, // Store actual UUID
       marketCode: market.marketCode, // Store market code for API calls
+      providerMarketCode: market.providerMarketCode ?? null,
       eventId: event.id,
       eventCode: event.eventCode ?? null,
       leagueId: league.id,
@@ -1370,6 +1356,8 @@ async function fetchMarketOdds(
 }
 
 type FancyLiveOdds = {
+  /** The matched line's id (the gateway's fancy marketId); '' when the line has none. */
+  lineId: string
   backOdds: number | null
   layOdds: number | null
   backSize: number | null
@@ -1442,21 +1430,23 @@ async function fetchFancyOdds(
     const selId = String(params.selectionId ?? '').trim()
     const nameNorm = params.selectionName ? normalizeFancyLabel(params.selectionName) : ''
 
-    const runner = runners.find((row: any) => {
-      const rid = String(row?.id ?? row?.selectionId ?? '').trim()
-      if (rid && selId && rid === selId) return true
-      if (nameNorm) {
-        const rn = normalizeFancyLabel(row?.name ?? row?.runnerName ?? row?.selectionName)
-        return rn.length > 0 && rn === nameNorm
-      }
-      return false
-    })
+    const rowId = (row: any) => String(row?.id ?? row?.selectionId ?? '').trim()
+    // The line with the leg's id wins over one with its name; the name is only a fallback.
+    const runner =
+      (selId ? runners.find((row: any) => rowId(row) === selId) : undefined) ??
+      (nameNorm
+        ? runners.find((row: any) => {
+            const rn = normalizeFancyLabel(row?.name ?? row?.runnerName ?? row?.selectionName)
+            return rn.length > 0 && rn === nameNorm
+          })
+        : undefined)
 
     if (!runner) {
       return null
     }
 
     return {
+      lineId: rowId(runner),
       backOdds: toNum(runner.b1 ?? runner.back),
       layOdds: toNum(runner.l1 ?? runner.lay),
       backSize: toNum(runner.bs1 ?? runner.backSize),

@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { TZDate } from '@date-fns/tz'
 import { ADMIN_TZ, isDateTimeString, istDateTimeToIso } from '@/ui/components/istDate'
 import {
+  WAGERING_WALLETS,
   bonusTypeChangePatch,
+  effectiveWageringWallet,
   getBonusCreateVisibility,
   withRetainedOption,
   type BonusCreateValues,
@@ -51,6 +53,8 @@ export interface BonusCampaignRecord {
   endDate: string | null
   wagering: number | null
   expiryBonusDays: number | null
+  /** 'bonus' | 'main'; null for a campaign saved before the wallet existed (read as the bonus wallet). */
+  wageringWallet: string | null
 }
 
 const bonusEditBaseSchema = z.object({
@@ -74,6 +78,7 @@ const bonusEditBaseSchema = z.object({
   startDate: z.string(),
   endDate: z.string(),
   budgetNumeric: z.number().nullable(),
+  wageringWallet: z.enum(WAGERING_WALLETS),
 })
 
 export type BonusEditValues = z.infer<typeof bonusEditBaseSchema>
@@ -139,27 +144,37 @@ export function editChoices(options: readonly ChoiceOption[], value: string): re
 
 /**
  * The legacy JSX conditions. They are the create form's, read through the create model, except that
- * the release type also shows for Losing Bonus itself: on this page nothing forced Roll Over first.
- * The create helper compares strings only, so a legacy BonusType simply matches none of its families.
+ * the release type (and the wagering wallet) also show for Losing Bonus itself: on this page nothing
+ * forced Roll Over first. The create helper compares strings only, so a legacy BonusType simply
+ * matches none of its families (and cannot choose its wagering wallet).
  */
 export function getBonusEditVisibility(
-  values: Pick<BonusEditValues, 'amountType' | 'bonusType' | 'distributionType'>,
+  values: Pick<BonusEditValues, 'amountType' | 'bonusType' | 'distributionType'>
+    & Partial<Pick<BonusEditValues, 'wageringWallet'>>,
 ): BonusCreateVisibility {
   const visibility = getBonusCreateVisibility(
-    values as Pick<BonusCreateValues, 'amountType' | 'bonusType' | 'distributionType'>,
+    values as Pick<BonusCreateValues, 'amountType' | 'bonusType' | 'distributionType' | 'wageringWallet'>,
   )
-  return { ...visibility, showReleaseType: visibility.showReleaseType || visibility.isLosingBonus }
+  return {
+    ...visibility,
+    showWageringWallet: visibility.showWageringWallet || visibility.isLosingBonus,
+    showReleaseType: visibility.showReleaseType || visibility.isLosingBonus,
+  }
 }
 
 /**
  * The legacy bonus-type effect as it actually ran on this page: Signup and Direct force a fixed
  * amount (the create model's patch); Losing Bonus forces nothing, because its branch required a form
- * that had not been initialised yet.
+ * that had not been initialised yet. As on the create form, a type that cannot choose its wagering
+ * wallet is put back on the bonus wallet.
  */
 export function bonusEditTypeChangePatch(bonusType: string): Partial<BonusEditValues> {
-  if (bonusType === 'losing_bonus') return { bonusType }
   const patch = bonusTypeChangePatch({ releaseType: '' }, bonusType as BonusType)
-  return patch.amountType ? { bonusType, amountType: patch.amountType } : { bonusType }
+  return {
+    bonusType,
+    ...(patch.amountType && bonusType !== 'losing_bonus' ? { amountType: patch.amountType } : {}),
+    ...(patch.wageringWallet ? { wageringWallet: patch.wageringWallet } : {}),
+  }
 }
 
 type NumberPath =
@@ -354,6 +369,8 @@ export function bonusEditInitialValues(record: BonusCampaignRecord): BonusEditVa
     startDate: istDateTimeOf(record.startDate),
     endDate: istDateTimeOf(record.endDate),
     budgetNumeric: record.budgetNumeric ?? null,
+    // A campaign saved before the wallet existed comes back on the bonus wallet.
+    wageringWallet: record.wageringWallet === 'main' ? 'main' : 'bonus',
   }
 }
 
@@ -396,6 +413,7 @@ export interface BonusCampaignUpdateInput {
   expiryBonusDays: number | null
   depositRequired?: boolean
   releaseType?: string
+  wageringWallet?: string
 }
 
 /** A hidden control contributes nothing, exactly as an unmounted antd field was absent from onFinish. */
@@ -428,6 +446,8 @@ export function serializeBonusEdit(values: BonusEditValues, baseline: BonusEditB
   const loaded = baseline.values
   const bonusType = values.bonusType
   const amount = mounted(visibility.showAmount, editedNumber(values.amount, loaded.amount))
+  const rollsOver = values.distributionType === 'roll_over' || isLosingBonus
+  const wageringWallet = effectiveWageringWallet(bonusType, values.wageringWallet)
 
   return {
     id: baseline.id,
@@ -461,8 +481,11 @@ export function serializeBonusEdit(values: BonusEditValues, baseline: BonusEditB
       ? Math.floor(values.expiryBonusDays)
       : null,
     ...(bonusType === 'signup' ? { depositRequired: values.depositRequired } : {}),
-    ...(values.distributionType === 'roll_over' || isLosingBonus
+    // The main wallet has no release type; the bonus wallet keeps the legacy default.
+    ...(rollsOver && wageringWallet === 'bonus'
       ? { releaseType: values.releaseType || 'bonus_amount_only' }
       : {}),
+    // Only a roll-over has a wagering wallet; otherwise it is hidden and left out, as on the create form.
+    ...(rollsOver ? { wageringWallet } : {}),
   }
 }

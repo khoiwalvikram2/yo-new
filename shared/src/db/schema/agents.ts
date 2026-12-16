@@ -26,8 +26,11 @@ export const agents = pgTable('agents', {
 	// Commission tally (commission-only)
 	tallyEnabled: boolean('tally_enabled').notNull().default(false),
 	tallyDomains: text('tally_domains').array(),
+	// "Carry Forward Loss" (commission-only, owner 2026-12-14): on, last week's loss comes off this week's commission
+	// (one week, the rest forgiven); off, every week stands alone. New agents start off; the agents that existed when
+	// the switch came (migration 0031) were set on, as they all carried before.
+	carryForwardLoss: boolean('carry_forward_loss').notNull().default(false),
 	// Credit management
-	creditLimit: numeric('credit_limit', { precision: 15, scale: 2 }).default('0'),
 	creditUsed: numeric('credit_used', { precision: 15, scale: 2 }).default('0'),
 	creditAvailable: numeric('credit_available', { precision: 15, scale: 2 }).default('0'),
 	creditAlertThreshold: numeric('credit_alert_threshold', { precision: 5, scale: 2 }).default('80.00'),
@@ -37,8 +40,9 @@ export const agents = pgTable('agents', {
 	settlementBalanceCasino: numeric('settlement_balance_casino', { precision: 15, scale: 2 }).default('0').notNull(),
 	settlementBalanceMatka: numeric('settlement_balance_matka', { precision: 15, scale: 2 }).default('0').notNull(),
 	// CREDIT scheme on Deposit/Withdraw chips (migration 0019): the chips this agent holds itself, not yet deposited
-	// to its downline. credit_limit is its credit reference; credit_used, credit_available and the settlement
-	// balances are no longer written for CREDIT agents.
+	// to its downline. credit_used, credit_available and the settlement balances are no longer written for CREDIT
+	// agents. The credit reference (credit_limit) was dropped in migration 0028: CREDIT P/L is settled in the
+	// Settlement Center.
 	chipBalance: numeric('chip_balance', { precision: 15, scale: 2 }).notNull().default('0'),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });

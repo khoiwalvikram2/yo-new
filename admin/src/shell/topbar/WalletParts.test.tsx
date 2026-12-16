@@ -419,34 +419,38 @@ describe('SharingBody', () => {
 })
 
 describe('ChipBody', () => {
-  const chips: ChipWalletFigures = { currency: 'INR', balance: 95000, downlineBalance: 9700.004, creditReference: 100000, refPnl: 4700 }
+  const chips: ChipWalletFigures = { currency: 'INR', balance: 95000, downlineBalance: 9700.004, unsettledPnl: 4700 }
 
-  test('balance, downline balance and credit reference in the account currency, kept to 2 decimals', () => {
+  test('balance and downline balance in the account currency, kept to 2 decimals; no credit reference', () => {
     render(<ChipBody chips={chips} formatAmount={formatAmount} />)
     assert.ok(screen.getByText('Balance'))
     assert.ok(screen.getByText('INR95000.00'))
     assert.ok(screen.getByText('Downline balance'))
     assert.ok(screen.getByText('INR9700.00'))
-    assert.ok(screen.getByText('Credit reference'))
-    assert.ok(screen.getByText('INR100000.00'))
+    assert.equal(screen.queryByText(/credit reference/i), null, 'owner 2026-12-13: no credit reference')
+    assert.equal(screen.queryByText('Ref P/L'), null)
     assert.equal(screen.queryByRole('progressbar'), null, 'no usage meter on chips')
     assert.equal(screen.queryByText(/^X/), null, 'every figure carries the account currency')
   })
 
-  test('Ref P/L is signed and coloured as text, in words to the agent: green when the upline owes, rose when the agent owes', () => {
+  test('Unsettled P/L is signed and coloured as text, in words to the agent: green when the upline owes, rose when the agent owes', () => {
     const { rerender } = render(<ChipBody chips={chips} formatAmount={formatAmount} />)
+    assert.ok(screen.getByText('Unsettled P/L'))
     const owed = screen.getByText('+INR4700.00')
     assert.ok(owed.classList.contains(s.gain))
     assert.ok(screen.getByText('Upline owes you'))
 
-    rerender(<ChipBody chips={{ ...chips, refPnl: -300.5 }} formatAmount={formatAmount} />)
+    rerender(<ChipBody chips={{ ...chips, unsettledPnl: -300.5 }} formatAmount={formatAmount} />)
     const owes = screen.getByText('−INR300.50')
     assert.ok(owes.classList.contains(s.loss))
     assert.ok(screen.getByText('You owe upline'))
 
-    rerender(<ChipBody chips={{ ...chips, refPnl: 0 }} formatAmount={formatAmount} />)
+    rerender(<ChipBody chips={{ ...chips, unsettledPnl: 0 }} formatAmount={formatAmount} />)
     const even = screen.getByText('INR0.00')
     assert.equal(even.classList.contains(s.gain) || even.classList.contains(s.loss), false)
-    assert.ok(screen.getByText('Nothing owed'))
+    assert.ok(screen.getByText('Settled'))
+
+    rerender(<ChipBody chips={{ ...chips, unsettledPnl: null }} formatAmount={formatAmount} />)
+    assert.ok(screen.getByText('—'), 'not known yet')
   })
 })

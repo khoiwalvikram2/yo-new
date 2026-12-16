@@ -3,6 +3,8 @@ import { useLazyQuery } from '@apollo/client'
 import { GLOBAL_SEARCH_QUERY } from '@/lib/graphql/globalSearch'
 import type { GlobalSearchResult, ParentChainItem } from '@/lib/graphql/globalSearch'
 import { useAuthStore } from '@/shared/core/authStore'
+import { productsOn, type AdminModule } from '@/shared/core/adminModules'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 
 export interface SearchResultParentChainItem {
   id: string
@@ -78,6 +80,29 @@ export interface CategorizedResults {
   bonuses: SearchResult[]
 }
 
+/**
+ * The module each search category belongs to (owner 2026-12-10: nothing of a switched-off module shows in the
+ * search). 'products' is the bets shortcut, shown while any betting product is on. Players, whitelabels, VIP and the
+ * pages belong to none.
+ */
+const SEARCH_CATEGORY_MODULE: Readonly<Record<string, AdminModule | 'products'>> = {
+  agents: 'agents',
+  casinoGames: 'casino',
+  sports: 'sports',
+  matkas: 'matka',
+  referralCodes: 'referrals',
+  bonuses: 'bonuses',
+  bets: 'products',
+}
+
+/** Whether a search category (a CategorizedResults key) is shown while these modules are off. */
+export function searchCategoryOn(key: string, modulesOff: readonly AdminModule[]): boolean {
+  const module = Object.hasOwn(SEARCH_CATEGORY_MODULE, key) ? SEARCH_CATEGORY_MODULE[key] : undefined
+  if (module === undefined) return true
+  if (module === 'products') return productsOn(modulesOff).length > 0
+  return !modulesOff.includes(module)
+}
+
 const IP_REGEX = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/
 
 const RECENT_SEARCHES_KEY = 'gd-global-search-recent'
@@ -115,6 +140,7 @@ export function useGlobalSearch(isOpen = false, matchPageResults?: (query: strin
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
   const [recentSearches, setRecentSearches] = useState<string[]>(loadRecentSearches)
   const isAgent = useAuthStore((s) => s.isAgent())
+  const modulesOff = useModulesOff()
 
   const [search, { data, loading, error }] = useLazyQuery<GlobalSearchResult>(GLOBAL_SEARCH_QUERY, {
     fetchPolicy: 'cache-and-network',
@@ -221,20 +247,24 @@ export function useGlobalSearch(isOpen = false, matchPageResults?: (query: strin
     }
 
     const g = data.globalSearch
+    // A switched-off module's matches are dropped whatever the server sent, here, so the groups, the flat list and
+    // its keyboard offsets all agree.
+    const on = (key: keyof CategorizedResults, items: Parameters<typeof mapItem>[0][] | null | undefined) =>
+      searchCategoryOn(key, modulesOff) ? (items || []).map(mapItem) : []
     return {
       pages,
-      players: (g.players || []).map(mapItem),
-      agents: (g.agents || []).map(mapItem),
-      whitelabels: (g.whitelabels || []).map(mapItem),
-      casinoGames: (g.casinoGames || []).map(mapItem),
-      sports: (g.sports || []).map(mapItem),
-      vipMembers: (g.vipMembers || []).map(mapItem),
-      matkas: (g.matkas || []).map(mapItem),
-      referralCodes: (g.referralCodes || []).map(mapItem),
-      bets: (g.bets || []).map(mapItem),
-      bonuses: (g.bonuses || []).map(mapItem),
+      players: on('players', g.players),
+      agents: on('agents', g.agents),
+      whitelabels: on('whitelabels', g.whitelabels),
+      casinoGames: on('casinoGames', g.casinoGames),
+      sports: on('sports', g.sports),
+      vipMembers: on('vipMembers', g.vipMembers),
+      matkas: on('matkas', g.matkas),
+      referralCodes: on('referralCodes', g.referralCodes),
+      bets: on('bets', g.bets),
+      bonuses: on('bonuses', g.bonuses),
     }
-  }, [data, query, pages])
+  }, [data, query, pages, modulesOff])
 
   // Flatten results for keyboard navigation
   // Page matches come first in both branches, so SearchResults' group offsets start after them. Bets come last

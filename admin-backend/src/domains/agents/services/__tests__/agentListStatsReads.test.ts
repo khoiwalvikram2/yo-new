@@ -85,8 +85,9 @@ describe('Agent list grouped reads', () => {
     assert.equal(queries.length, 0);
   });
 
-  it('keeps CREDIT pending as |Ref P/L| from the chips, SHARING pending signed, and POSTED settlement history separate', async () => {
+  it('leaves CREDIT pending null (no credit reference, migration 0028), SHARING pending signed, and POSTED settlement history separate', async () => {
     // settlement_balance is no longer written for CREDIT agents (spec 2026-11-02): a stale value must not show.
+    // Ref P/L went with the credit reference; CREDIT P/L is the Settlement Center's (ChipAccount.unsettledPnl).
     const roster = [
       { id: 'credit-negative', schemeType: 'CREDIT', settlementBalance: '999' },
       { id: 'credit-positive', schemeType: 'CREDIT', settlementBalance: '-999' },
@@ -98,10 +99,7 @@ describe('Agent list grouped reads', () => {
     const chipReads: unknown[][] = [];
     mock.method(ChipService.prototype, 'chipAccountsForAgents', async (tenant: string, ids: readonly string[]) => {
       chipReads.push([tenant, [...ids]]);
-      return new Map([
-        ['credit-negative', { refPnl: -120.25 }],
-        ['credit-positive', { refPnl: 45 }],
-      ]) as any;
+      return new Map() as any;
     });
     mock.method(AgentSettlementsRepo.prototype, 'listBatch', async () => [
       { agentId: 'sharing', status: 'OPEN', totalAmount: '1000', periodTo: new Date('2026-10-24') },
@@ -115,10 +113,10 @@ describe('Agent list grouped reads', () => {
     } };
     const stats = new Map<string, any>(roster.map(row => [row.id, service.getDefaultStats()]));
     await service.fetchSettlementInfo(roster.map(row => row.id), stats, 'brand-a');
-    assert.deepEqual(chipReads, [['brand-a', ['credit-negative', 'credit-positive', 'credit-zero']]], 'one chips read for the CREDIT agents of the page');
-    assert.equal(stats.get('credit-negative').pendingSettlement, 120.25);
-    assert.equal(stats.get('credit-positive').pendingSettlement, 45);
-    assert.equal(stats.get('credit-zero').pendingSettlement, 0);
+    assert.deepEqual(chipReads, [], 'no chips read: there is no Ref P/L to show');
+    assert.equal(stats.get('credit-negative').pendingSettlement, null);
+    assert.equal(stats.get('credit-positive').pendingSettlement, null);
+    assert.equal(stats.get('credit-zero').pendingSettlement, null);
     assert.equal(stats.get('sharing').pendingSettlement, -67.5);
     assert.equal(stats.get('sharing').totalSettled, 20.75);
     assert.equal(stats.get('sharing').lastSettlementDate, '2026-10-15T00:00:00.000Z');

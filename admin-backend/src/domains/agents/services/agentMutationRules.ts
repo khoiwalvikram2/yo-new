@@ -63,13 +63,14 @@ export function removedDomains(
 
 /**
  * Fields an agent may not change through updateAgent, even on its own
- * sub-agents: the hierarchy level and the commission tally settings. Returns the
+ * sub-agents: the hierarchy level, the commission tally settings and the
+ * Carry Forward Loss switch (owner 2026-12-14). Returns the
  * names of the fields the input would actually change (an echoed, unchanged
  * value is not a change, because the edit form sends every field back).
  */
 export function restrictedAgentFieldChanges(
-  current: { levelIndex?: number | null; tallyEnabled?: boolean | null; tallyDomains?: readonly string[] | null },
-  input: { levelIndex?: number | null; tallyEnabled?: boolean | null; tallyDomains?: readonly string[] | null }
+  current: { levelIndex?: number | null; tallyEnabled?: boolean | null; tallyDomains?: readonly string[] | null; carryForwardLoss?: boolean | null },
+  input: { levelIndex?: number | null; tallyEnabled?: boolean | null; tallyDomains?: readonly string[] | null; carryForwardLoss?: boolean | null }
 ): string[] {
   const changed: string[] = []
   if (input.levelIndex !== undefined && (input.levelIndex ?? null) !== (current.levelIndex ?? null)) {
@@ -83,7 +84,27 @@ export function restrictedAgentFieldChanges(
     const b = new Set(current.tallyDomains ?? [])
     if (a.size !== b.size || [...a].some((d) => !b.has(d))) changed.push('tallyDomains')
   }
+  if (input.carryForwardLoss !== undefined && Boolean(input.carryForwardLoss) !== Boolean(current.carryForwardLoss)) {
+    changed.push('carryForwardLoss')
+  }
   return changed
+}
+
+/**
+ * The Carry Forward Loss switch a new agent starts with (owner 2026-12-14): off unless asked for, and only a
+ * COMMISSION agent carries. Carrying lowers what a parent pays its sub-agent, so an agent creating a sub-agent may
+ * not switch it on; an administrator may.
+ */
+export function carryForwardLossOnCreate(input: {
+  schemeType: string
+  requested: boolean | null | undefined
+  callerIsAgent: boolean
+}): boolean {
+  if (input.schemeType !== 'COMMISSION' || !input.requested) return false
+  if (input.callerIsAgent) {
+    throw new Error('Forbidden: an agent cannot switch on Carry Forward Loss. Ask an administrator.')
+  }
+  return true
 }
 
 const TALLY_DOMAINS: ReadonlySet<string> = new Set(['sports', 'casino', 'matka'])

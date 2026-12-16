@@ -7,16 +7,21 @@ import { currencyService } from '@src/services/currencyService.js'
 import { z } from 'zod'
 import { adjustWalletDb } from '@/repos/players/walletsRepo.js'
 import { db } from '@/db/client.js'
+import { randomUUID } from 'node:crypto'
+import { and, desc, eq, sql } from 'drizzle-orm'
+import { ledgerEntries } from '@/db/schema.js'
 import { updateUserDomainBetsDb, setUserBonusAllowedDb, setUserVipTierDb, setUserStatusDb, setRequirePasswordResetDb, setWithdrawalLockDb, setPlayerRemarkDb, incrementTokenVersionDb, upsertPlayerLimitsDb, createPlayerDb, getUserDb } from '@/repos/users/usersRepo.js'
 import { hashPassword } from '@/domains/common/auth.js'
 import { requirePermission } from '@src/domains/common/auth.js'
+import { assertModuleOn, getModulesOff } from '@src/domains/common/moduleAccess.js'
 import { ensureActorMayGrantPermissions, ensureMayUseRoleName } from '@/domains/rbac/services/rbacService.js'
-import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
+import { assertCanActOnUser } from '@src/domains/common/userTarget.js'
+import { requirePlatformAdmin } from '@src/domains/common/platformAdmin.js'
 import { resolveOwningAgentForCreate, refuseAgentCallerForAdminCreate } from '@src/domains/users/resolvers/createPlayerRules.js'
-import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf, openingChipsRestrictedUplineRefusal } from '@src/domains/agents/services/openingChips.js'
+import { creatorActorOf, depositOpeningChipsInTx, lockOpeningChipsParent, openingChipsOf, openingChipsRestrictedUplineRefusal } from '@src/domains/agents/services/openingChips.js'
 import { ChipRepo } from '@src/repos/agents/ChipRepo.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
-import { bettingFlagsFromAgentDomains, bettingFlagsFromWhitelabelGames, newPlayerDomainFlags, playerCreatedMessage, type DomainFlags } from '@src/domains/players/resolvers/agentPlayerCreation.js'
+import { bettingFlagsFromAgentDomains, bettingFlagsFromWhitelabelGames, newPlayerDomainFlags, playerCreatedMessage, withinWhitelabelGames, type DomainFlags } from '@src/domains/players/resolvers/agentPlayerCreation.js'
 import { generatePlayerUsername, normalizePlayerUsername, playerUsernameProblem } from '@src/domains/users/playerUsername.js'
 import { playerNeedsPhone, playerPhoneOf } from '@src/domains/users/playerPhone.js'
 import { loadPlayerDomains, PLAYER_DOMAINS } from '@shared/access/playerDomains.js'
@@ -24,15 +29,15 @@ import { playerLimitFields, limitInputError } from '@src/domains/players/playerL
 // legacy in-memory usersStore removed
 
 /**
- * Every mutation below that names a player holds only a permission check, and
+ * Every mutation below that names a user holds only a permission check, and
  * agents hold those permissions (`users:write` / `players:manage` map onto
- * `players.profile:update`, `players.wallet:update`, …). Without this an agent
- * could suspend, re-flag or force-logout any player in the whitelabel. The
- * helper is a no-op for admins, who are scoped by the tenant filter in the repo
- * call instead; for agents it walks the closure-table subtree plus
- * referral-linked players, the same scope the players-domain mutations use.
+ * `players.profile:update`, `players.wallet:update`, …). So each one calls
+ * assertCanActOnUser (common/userTarget.ts) right after the id is parsed: an
+ * agent acts only on its own subtree's players (closure table plus referral
+ * links, the players-domain scope), another tenant's account is "User not
+ * found", a staff account needs Support Admins and never a player action, and
+ * the platform Super Admin's account is the platform's alone.
  */
-const playerAuthService = new PlayerAuthService()
 
 /**
  * A manual cash movement on a player's wallet with the whitelabel pool it comes from or returns to, on the
@@ -58,6 +63,22 @@ async function moveWalletCashWithPoolInTx(tx: any, tenant: string, playerId: num
   const wallet = await adjustWalletDb(playerId, amount, meta, tenant, tx)
   if (!wallet) throw new Error('Wallet not found')
   return wallet
+}
+
+/** The newest admin_adjustment credit in ledger_entries on this wallet, on the caller's transaction; null if none. */
+async function latestAdjustmentCreditId(tx: any, tenant: string, walletId: number): Promise<number | null> {
+  const [row] = await tx
+    .select({ id: ledgerEntries.id })
+    .from(ledgerEntries)
+    .where(and(
+      eq(ledgerEntries.tenant, tenant),
+      eq(ledgerEntries.walletId, walletId),
+      eq(ledgerEntries.type, 'credit'),
+      sql`${ledgerEntries.meta}->>'type' = 'admin_adjustment'`,
+    ))
+    .orderBy(desc(ledgerEntries.id))
+    .limit(1)
+  return row?.id ?? null
 }
 
 /**
@@ -210,6 +231,10 @@ export const usersMutationResolvers = {
         throw new Error('Invalid credentials')
       }
 
+      // A role named like Super Admin counts only in the platform tenant, the rule buildAuthContext holds every later
+      // request to (adminSessionRules.effectiveRoleNames); `tenant` is the account's own here, on either lookup.
+      const { effectiveRoleNames } = await import('@/domains/common/adminSessionRules.js')
+      user.roles = effectiveRoleNames(tenant, user.roles ?? [])
       if (!user.roles || user.roles.length === 0) {
         recordFailedLoginAttempt(ip, email)
         // No role here: typically a player's credentials typed into the admin panel.
@@ -293,11 +318,15 @@ export const usersMutationResolvers = {
           resourceId: String(user.id),
           after: { success: false, reason: 'inactive', ipAddress: auditIp, userAgent: auditUserAgent, accountKind: 'admin' },
         }).catch(() => {})
-        throw new Error('This account is not active. Contact your administrator.')
+        // The same answer as a wrong password (security port, 2026-12-13): a distinct one told whoever typed the
+        // password that it was right. The audit row above keeps the reason.
+        throw new Error('Invalid credentials')
       }
 
       clearLoginAttempts(ip, email)
-      const token = signJwt({ sub: String(user.id), name: user.name, roles: user.roles, v: session.tokenVersion })
+      // `type: 'admin'` marks an admin-panel session (adminSessionRules.classifyToken). Tokens minted before it are
+      // still honoured, and the roles inside are informational: every request reads them from the database.
+      const token = signJwt({ sub: String(user.id), name: user.name, roles: user.roles, type: 'admin', v: session.tokenVersion })
       const permsPairs = await getUserPermissions(user.id, tenant)
       const permissions = aggregatePermissionPairs(permsPairs)
       const normalizedTenant = (tenant && typeof tenant === 'string') ? tenant.trim() : 'default'
@@ -349,7 +378,7 @@ export const usersMutationResolvers = {
     const { id, sports, casino, matka } = p.data
     const idNum = Number(id)
     if (!Number.isSafeInteger(idNum) || idNum <= 0) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change betting permissions for')
+    await assertCanActOnUser(ctx, idNum, 'change betting permissions for')
     const update: any = {}
     if (typeof sports === 'boolean') update.sportsBetAllowed = sports
     if (typeof casino === 'boolean') update.casinoBetAllowed = casino
@@ -371,12 +400,14 @@ export const usersMutationResolvers = {
   },
   setUserBonusAllowed: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'players.profile', 'update')
+    // Gated on the profile permission, not a bonuses one, so the whitelabel's switch is checked here (owner, 2026-12-10).
+    assertModuleOn(ctx, 'bonuses')
     ensureAgentCanMutate(ctx)
     const p = z.object({ id: z.string().min(1), allow: z.boolean() }).safeParse(args)
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change bonus eligibility for')
+    await assertCanActOnUser(ctx, idNum, 'change bonus eligibility for')
 
     // Prevent sharing agents from changing bonus eligibility
     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
@@ -416,7 +447,7 @@ export const usersMutationResolvers = {
     // A tier decides a player's deposit methods and limits, so only whitelabel
     // staff set it. The player drawer has never offered it to agents either.
     if (ctx?.user?.type === 'agent') throw new Error('Agents cannot set player VIP tiers')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'set the VIP tier of')
+    await assertCanActOnUser(ctx, idNum, 'set the VIP tier of')
 
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     
@@ -435,7 +466,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change the status of')
+    await assertCanActOnUser(ctx, idNum, 'change the status of', 'account')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
     
@@ -496,7 +527,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'require a password reset for')
+    await assertCanActOnUser(ctx, idNum, 'require a password reset for', 'account')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
     
@@ -553,7 +584,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'change the withdrawal lock of')
+    await assertCanActOnUser(ctx, idNum, 'change the withdrawal lock of')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
 
     // Prevent sharing agents from changing withdrawal lock
@@ -621,7 +652,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.userId)
     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'update the remark of')
+    await assertCanActOnUser(ctx, idNum, 'update the remark of')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const updated = await setPlayerRemarkDb(idNum, tenant, p.data.remark ?? null)
     if (!updated) throw new Error('User not found')
@@ -641,7 +672,7 @@ export const usersMutationResolvers = {
     if (!p.success) throw new Error('Invalid input')
     const idNum = Number(p.data.id)
     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'log out')
+    await assertCanActOnUser(ctx, idNum, 'log out', 'account')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
 
@@ -672,7 +703,7 @@ export const usersMutationResolvers = {
     const { userId, dailyStakeLimit, weeklyStakeLimit, exposureCapOverride, cooldownSeconds, maxBetSports, maxBetCasino, maxBetMatka } = p.data.input
     const idNum = Number(userId)
     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'modify limits for')
+    await assertCanActOnUser(ctx, idNum, 'modify limits for')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
     // upsertPlayerLimitsDb refuses an id that is not a player of this tenant ("Player not found").
     const limits = await upsertPlayerLimitsDb(tenant, idNum, { dailyStakeLimit, weeklyStakeLimit, exposureCapOverride, cooldownSeconds, maxBetSports, maxBetCasino, maxBetMatka })
@@ -701,7 +732,7 @@ export const usersMutationResolvers = {
     }
     const idNum = Number(p.data.userId)
     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
-    await playerAuthService.validateAgentPlayerAccess(ctx, idNum, 'adjust the wallet of')
+    await assertCanActOnUser(ctx, idNum, 'adjust the wallet of')
 
     // CRITICAL: no agent adjusts a player's cash wallet here.
     // SHARING and COMMISSION agents were always refused. A CREDIT agent was not,
@@ -767,7 +798,14 @@ export const usersMutationResolvers = {
     const meta = { type: 'admin_adjustment', reason }
 
     // ENFORCE WHITELABEL CREDIT: Adjust whitelabel credit inside transaction for atomicity
-    const updated = await db.transaction((tx) => moveWalletCashWithPoolInTx(tx, tenant, idNum, p.data.amount, meta))
+    const wantsDepositBonus = isDeposit && p.data.applyBonus === true
+    const { updated, ledgerEntryId } = await db.transaction(async (tx) => {
+      const wallet = await moveWalletCashWithPoolInTx(tx, tenant, idNum, p.data.amount, meta)
+      // The deposit's bonus cards are named after the ledger entry it wrote (adj:<id>). The wallet row stays locked
+      // until the commit, so the newest admin_adjustment credit on it is this one.
+      const ledgerEntryId = wantsDepositBonus ? await latestAdjustmentCreditId(tx, tenant, wallet.id) : null
+      return { updated: wallet, ledgerEntryId }
+    })
 
     const balanceAfter = Number(updated.cash as any) || 0
     const { recordAuditDb } = await import('@/repos/audit/auditRepo.js')
@@ -782,25 +820,21 @@ export const usersMutationResolvers = {
       after: { amount: p.data.amount, reason, balance: balanceAfter, currency: updated.currency },
     }).catch(() => {})
 
-    // Process deposit bonus if admin opted in via applyBonus checkbox
-    if (isDeposit && p.data.applyBonus === true) {
+    // Process deposit bonus if admin opted in via applyBonus checkbox: one pending card per eligible deposit
+    // campaign, all named after this deposit (the player keeps one of them). awardDepositBonuses logs a deposit
+    // that gives no card, and why.
+    if (wantsDepositBonus) {
       setImmediate(async () => {
         try {
-          const { findEligibleCampaignsForDepositTriggers, awardBonus } = await import('@shared/services/bonusService.js')
-          const campaigns = await findEligibleCampaignsForDepositTriggers(tenant)
-          
-          for (const campaign of campaigns) {
-            const result = await awardBonus({
-              userId: idNum,
-              tenant,
-              campaignId: campaign.id,
-              depositAmount: p.data.amount,
-            })
-            
-            if (result.success) {
-            }
-          }
-        } catch (error: any) {
+          const { awardDepositBonuses, depositRefFor } = await import('@shared/services/bonusService.js')
+          await awardDepositBonuses({
+            tenant,
+            userId: idNum,
+            depositAmount: p.data.amount,
+            depositRef: depositRefFor.manualDeposit(ledgerEntryId ?? randomUUID()),
+          })
+        } catch (error: unknown) {
+          console.error('[bonus] deposit bonuses failed', { tenant, userId: idNum, error: error instanceof Error ? error.message : String(error) })
         }
       })
     }
@@ -853,6 +887,10 @@ export const usersMutationResolvers = {
   },
   upsertRole: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'security.roles', 'create')
+    // The flat role API (upsertRole / assignRole / removeRole) is the platform's (security-port §3.2). No screen
+    // uses it; whitelabel staff manage roles through the nested RBAC API (createRBACRole, assignRoleToAdmin, ...),
+    // which scopes the role to the tenant and refuses players and privileged roles.
+    requirePlatformAdmin(ctx, 'use the flat role API')
     const p = UpsertRoleInput.safeParse(args)
     if (!p.success) throw new Error('Invalid input')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
@@ -872,6 +910,7 @@ export const usersMutationResolvers = {
   },
   assignRole: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'security.roles', 'assign')
+    requirePlatformAdmin(ctx, 'use the flat role API')
     const p = AssignRoleInput.safeParse(args)
     if (!p.success) throw new Error('Invalid input')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
@@ -899,6 +938,7 @@ export const usersMutationResolvers = {
   },
   removeRole: async (_: any, args: any, ctx: any) => {
     requirePermission(ctx, 'security.roles', 'assign')
+    requirePlatformAdmin(ctx, 'use the flat role API')
     const p = AssignRoleInput.safeParse(args)
     if (!p.success) throw new Error('Invalid input')
     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
@@ -937,6 +977,9 @@ export const usersMutationResolvers = {
     // Extract player type (REGULAR, AGENT_CREDIT, WHITELABEL_CREDIT, SHARING_AGENT_PLAYER, COMMISSION_AGENT_PLAYER)
     // Note: This may be overridden by referral code processing below
     const playerType: 'REGULAR' | 'AGENT_CREDIT' | 'WHITELABEL_CREDIT' | 'SHARING_AGENT_PLAYER' | 'COMMISSION_AGENT_PLAYER' = input.playerType || 'REGULAR'
+    // An agent's player or a credit player (agents, credit and chips are the agents module) is refused while the
+    // whitelabel has agents switched off (owner, 2026-12-10).
+    if (playerType !== 'REGULAR') assertModuleOn(ctx, 'agents')
     // These flags are based on input playerType, but will be recalculated after referral processing
     const isCreditPlayer = playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT'
     const isAgentPlayer = playerType === 'AGENT_CREDIT' || playerType === 'SHARING_AGENT_PLAYER' || playerType === 'COMMISSION_AGENT_PLAYER'
@@ -956,9 +999,7 @@ export const usersMutationResolvers = {
 
     // ========== CREDIT PLAYER RESTRICTIONS (Backend Enforcement) ==========
     if (isCreditPlayer) {
-      // 1. The credit reference: the figure the player's Ref P/L is measured against. It gates nothing and
-      // moves no chips, so 0 (the create form's default) is as valid as any other value.
-      input.creditLimit = creditReferenceOf(input.creditLimit)
+      // 1. There is no credit reference (owner 2026-12-13, migration 0028): a credit player gets opening chips only.
 
       // 2. Agent ID validation
       if (playerType === 'AGENT_CREDIT') {
@@ -1068,6 +1109,10 @@ export const usersMutationResolvers = {
     const refCode = (input as any).refCode
     let agentIdFromReferral: string | null = null
     let playerTypeFromReferral: 'SHARING_AGENT_PLAYER' | 'COMMISSION_AGENT_PLAYER' | null = null
+    // The whitelabel's switches decide what a code does (owner, 2026-12-10), as on the player site: an agent's link
+    // is ignored while agents are off, a player's referral code while referrals are off.
+    const switchedOff = refCode ? await getModulesOff(tenant) : []
+    let agentLinkIgnored = false
 
     // Validation: Prevent referral code from overriding explicit credit player types
     if (refCode && (playerType === 'AGENT_CREDIT' || playerType === 'WHITELABEL_CREDIT')) {
@@ -1083,6 +1128,8 @@ export const usersMutationResolvers = {
           // Handle case where agent was deleted (agentId would be NULL due to ON DELETE SET NULL)
           if (!referralLink.agentId && !referralLink.userId) {
             // Don't throw - allow player creation to proceed without referral
+          } else if (referralLink.agentId && switchedOff.includes('agents')) {
+            agentLinkIgnored = true
           } else if (referralLink.agentId) {
             // Validate agent exists and is active
             const { AgentsRepo } = await import('@/repos/agents/AgentsRepo.js')
@@ -1132,10 +1179,7 @@ export const usersMutationResolvers = {
     const finalAgentId = agentIdFromReferral || ((playerType === 'AGENT_CREDIT' || playerType === 'SHARING_AGENT_PLAYER' || playerType === 'COMMISSION_AGENT_PLAYER') ? input.agentId : (playerType === 'WHITELABEL_CREDIT' ? null : null))
     const finalIsCreditPlayer = finalPlayerType === 'AGENT_CREDIT' || finalPlayerType === 'WHITELABEL_CREDIT'
 
-    // The credit reference, after referral processing (a referral never makes a credit player, but the final
-    // type is the one that counts). 0 is valid for both credit types.
-    const creditLimitValue = finalIsCreditPlayer ? creditReferenceOf(input.creditLimit) : 0
-    if (finalIsCreditPlayer) input.creditLimit = creditLimitValue
+    // After referral processing: a referral never makes a credit player, but the final type is the one that counts.
     if (openingChips > 0 && !finalIsCreditPlayer) {
       throw new Error('Opening chips can only be given to credit players')
     }
@@ -1156,7 +1200,8 @@ export const usersMutationResolvers = {
       const owningAgent = await owningAgentsRepo.findByIdScoped(String(finalAgentId), tenant)
       if (!owningAgent) throw new Error('Agent not found')
       if (owningAgent.status !== 'ACTIVE') throw new Error(`Agent is not active. Status: ${owningAgent.status}`)
-      uplineFlags = bettingFlagsFromAgentDomains(owningAgent.allowedDomains)
+      // The agent's games, less any the whitelabel has switched off (owner, 2026-12-10).
+      uplineFlags = withinWhitelabelGames(bettingFlagsFromAgentDomains(owningAgent.allowedDomains), appConfig)
       owningAgentName = owningAgent.username || owningAgent.id
     }
     const domainFlags = newPlayerDomainFlags(input, uplineFlags)
@@ -1206,9 +1251,8 @@ export const usersMutationResolvers = {
         // Use referral-based playerType and agentId if available, otherwise use input values
         playerType: finalPlayerType,
         agentId: finalAgentId,
-        // credit_limit is the credit reference; credit_used and credit_available are retired with the
-        // credit-limit model (a credit player's chips are its wallet's cash), as migration 0019 left them.
-        creditLimit: finalIsCreditPlayer ? creditLimitValue : null,
+        // credit_used and credit_available are retired with the credit-limit model (a credit player's chips are its
+        // wallet's cash), as migration 0019 left them.
         creditUsed: finalIsCreditPlayer ? 0 : null,
         creditAvailable: finalIsCreditPlayer ? 0 : null,
         limits: {
@@ -1228,8 +1272,7 @@ export const usersMutationResolvers = {
       // The owning agent is finalAgentId (same agentId passed to createPlayerDb above).
       if (finalPlayerType === 'AGENT_CREDIT' && finalAgentId) {
         const { agentPlayerCredits } = await import('@shared/db/schema.js')
-        // The agent's per-player mirror has no figures on chips: the reference is kept, the rest is 0, as
-        // migration 0019 left every existing row.
+        // The agent's per-player mirror (the retired credit-limit model) has no figures on chips: every figure is 0.
         // Cast to any: drizzle cross-package table typing produces a spurious
         // PgTable<TableConfig> mismatch here (same as the vip_members inserts in this
         // file). Runtime behavior is unaffected.
@@ -1238,7 +1281,7 @@ export const usersMutationResolvers = {
           .values({
             agentId: finalAgentId,
             playerId: row.id,
-            creditLimit: String(creditLimitValue),
+            creditLimit: '0',
             currentBalance: '0',
             openExposure: '0',
             creditUsed: '0',
@@ -1283,16 +1326,16 @@ export const usersMutationResolvers = {
         agentId: finalAgentId ?? null,
         playerType: finalPlayerType,
         ...(!finalIsCreditPlayer && initialBalance > 0 ? { initialBalance } : {}),
-        // A credit player's credit reference and opening chips, as the agent path records them, with where the
-        // chips came from (its agent, or the whitelabel pool) and the credit_chip_ledger transfer that booked them.
-        ...(finalIsCreditPlayer ? { creditLimit: creditLimitValue, openingChips: opensWithChips ? openingChips : null } : {}),
+        // A credit player's opening chips, as the agent path records them, with where the chips came from (its
+        // agent, or the whitelabel pool) and the credit_chip_ledger transfer that booked them.
+        ...(finalIsCreditPlayer ? { openingChips: opensWithChips ? openingChips : null } : {}),
         ...(opensWithChips ? { openingChipsFrom: openingParentAgentId ?? 'whitelabel', openingChipsTransferId: openingTransferId } : {}),
       },
     }).catch(() => {})
 
     // Handle referral signup (async, non-blocking)
     // Only process if it's NOT an agent referral (agent referrals are already handled above)
-    if (refCode && !agentIdFromReferral) {
+    if (refCode && !agentIdFromReferral && !agentLinkIgnored && !switchedOff.includes('referrals')) {
       const { referralIntegrationService } = await import('@src/services/referrals/referralIntegrationService.js')
       referralIntegrationService.handleSignup(tenant, Number(created.id), refCode, (currency || 'INR') as any)
         .catch(() => {})

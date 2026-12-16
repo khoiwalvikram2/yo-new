@@ -41,7 +41,7 @@
 .rateDomain { color: var(--ink-3); }
 .direction { display: inline-flex; align-items: center; min-height: 20px; padding: 0 6px; border-radius: var(--ui-radius); background: var(--surf-3); color: var(--ink-2, var(--ink)); font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 500; }
 
-/* CREDIT chips: Ref P/L's direction is coloured text (the owner's colour pass: in green, out rose), as on
+/* CREDIT chips: Unsettled P/L's direction is coloured text (the owner's colour pass: in green, out rose), as on
    every chips screen (modules/chips). */
 .gain, .loss { font-size: var(--t-body); line-height: var(--l-body); font-weight: 500; font-variant-numeric: tabular-nums; }
 .gain { color: var(--viz-green, var(--pos-ink)); }

@@ -38,8 +38,8 @@ export class HierarchyService {
 			}
 		}
 
-		// No credit check: a CREDIT sub-agent's creditLimit is a credit reference now, never drawn from its parent
-		// (spec 2026-11-02 §4.4); its opening chips are checked by the deposit that gives them.
+		// No credit check: a CREDIT sub-agent has no credit limit or reference (migration 0028); its opening chips
+		// are checked by the deposit that gives them (spec 2026-11-02 §4.4).
 
 		// Validate commission/sharing rates
 		if (subAgentData.commissionRate !== undefined || subAgentData.shareRate !== undefined) {

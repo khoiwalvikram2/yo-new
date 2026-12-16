@@ -62,6 +62,8 @@ type OverviewKPIs {
   sportsGGR: Float!
   casinoGGR: Float!
   matkaGGR: Float!
+  # GGR on bonus-wallet bets (casino bonus / referral bonus, matka bonus): ggr = the product lines + this, ngr = the product lines.
+  bonusGGR: Float!
   activePlayers: Int!
   newPlayers: Int!
   totalPlayers: Int!
@@ -437,8 +439,6 @@ type DashboardOperations {
   creditLimit: Float!
   creditUsed: Float!
   creditAvailable: Float!
-  """Σ Ref P/L of root CREDIT agents and WHITELABEL_CREDIT players; positive = the whitelabel owes them."""
-  settlementDue: Float!
   """Agent settlements posted in the period."""
   settledAmount: Float!
   """Σ (cash − exposure) of credit players' wallets."""
@@ -506,27 +506,15 @@ type DashboardTopWinner {
   bets: Int!
 }
 
-"""A CREDIT agent low on chips: own chips at or below (1 − nearLimitShare) of its credit reference."""
-type DashboardAgentNearLimit {
-  agentId: String!
-  username: String
-  creditLimit: Float!
-  creditUsed: Float!
-  creditAvailable: Float!
-  usedShare: Float!
-  settlementBalance: Float!
-}
-
-"""The Overview's insight cards: top risk events, big bets and winners, agents near their limit."""
+"""The Overview's insight cards: top risk events, big bets and winners, active credit agents."""
 type DashboardInsights {
   """Empty without reporting.exposure:view."""
   riskEvents: [DashboardRiskEvent!]!
   openExposure: Float!
   bigBets: [DashboardBigBet!]!
   topWinners: [DashboardTopWinner!]!
+  """Active CREDIT agents."""
   creditAgents: Int!
-  agentsNearLimit: [DashboardAgentNearLimit!]!
-  nearLimitShare: Float!
 }
 
 """The Players tab's retention and conversion figures; active means placed a bet."""
@@ -682,31 +670,19 @@ type DashboardAgentRow {
   commission: Float!
 }
 
-type DashboardCreditAgent {
-  agentId: String!
-  username: String
-  creditLimit: Float!
-  creditUsed: Float!
-  creditAvailable: Float!
-  usedShare: Float!
-}
-
 """The Agents tab."""
 type DashboardAgentsTab {
   network: DashboardAgentNetwork!
   commissionTotal: Float!
   commissionByDomain: [DashboardDomainAmount!]!
-  """Ref P/L of the top CREDIT agents: the sum of the positive ones, what the whitelabel owes them."""
+  """Was the top CREDIT agents' positive Ref P/L; 0 since the credit reference went (migration 0028)."""
   settlementOwed: Float!
-  """Ref P/L of the top CREDIT agents: the sum of the negative ones, kept negative, what they owe the whitelabel."""
+  """Was the top CREDIT agents' negative Ref P/L; 0 since the credit reference went (migration 0028)."""
   settlementOwing: Float!
   agentsWithBalance: Int!
   settlementsPosted: Int!
   settlementsAmount: Float!
   leaderboard: [DashboardAgentRow!]!
-  creditAgents: [DashboardCreditAgent!]!
-  creditLimit: Float!
-  creditUsed: Float!
 }
 
 type DashboardHeatCell {

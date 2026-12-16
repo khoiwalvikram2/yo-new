@@ -135,7 +135,7 @@ export default function AgentHome() {
     </section>
   </div>
   // A CREDIT agent settles nothing since 2026-11-02 (spec §6): its money is its chips, and what it owes or is
-  // owed is its Ref P/L. So its financial view is its chips account and the way to its Chips page, not the
+  // owed is its unsettled P/L. So its financial view is its chips account and the way to its Chips page, not the
   // settlement summary (no settlement due, no last settlement, no share).
   const financial = isCreditAgent ? <div className={styles.stack}><ChipSummary /></div> : <div className={styles.stack}>
     <section className={styles.stack} aria-label="Financial summary"><h2>Financial summary</h2><FinancialSummary agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} schemeType={agent.schemeType as 'COMMISSION' | 'SHARING'} /></section>

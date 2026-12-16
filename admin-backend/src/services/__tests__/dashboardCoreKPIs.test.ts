@@ -23,7 +23,7 @@ function kpis(scale: number, counts: number, id: string): DashboardKPIs {
     approvalsPending: [{ id: `${id}-w-1`, domain: 'withdrawals', action: 'review', resourceId: '1', requestedAt: '2026-12-01T00:00:00.000Z' }],
     auditSpotlight: [],
     totalDeposits: money(500), totalWithdrawals: money(200), netDeposits: money(300),
-    sportsGGR: money(120), casinoGGR: money(60), matkaGGR: money(20),
+    sportsGGR: money(120), casinoGGR: money(60), matkaGGR: money(20), bonusGGR: money(50),
     activePlayers: counts * 4, newPlayers: counts, totalPlayers: counts * 10,
     totalBets: counts * 7, sportsBets: counts * 4, casinoBets: counts * 2, matkaBets: counts,
     agentCommission: money(40), bonusPayouts: money(10),
@@ -87,10 +87,10 @@ describe('overviewKPIs in core mode (all whitelabels)', () => {
     const { deps } = recording();
     const k = await getDashboardKPIs(undefined, undefined, range, deps);
     const ggr = 200 + 2 * 83;
-    const commission = 40 + 0.4 * 83;
-    const bonus = 10 + 0.1 * 83;
-    near(k.ngr, ggr - commission - bonus, 'ngr');
-    near(k.arpu, ggr / 44, 'arpu');
+    // NGR is the cash GGR: GGR less the bonus-bet GGR (owner 2026-12-14).
+    const ngr = ggr - (50 + 0.5 * 83);
+    near(k.ngr, ngr, 'ngr');
+    near(k.arpu, ngr / 44, 'arpu');
     near(k.avgBetSize, (1000 + 10 * 83) / 77, 'avgBetSize');
     assert.deepEqual(k.approvalsPending.map(a => a.id), ['a-w-1', 'b-w-1']);
   });

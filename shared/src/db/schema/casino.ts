@@ -4,7 +4,7 @@ import { vipTiersTable } from './vip'
 
 // Main category for casino games
 export const casinoMainCategoryEnum = pgEnum('casino_main_category', ['live_casino', 'casino', 'slots'])
-export const casinoCategoryTypeEnum = pgEnum('casino_category_type', ['general', 'top', 'featured', 'lounge'])
+export const casinoCategoryTypeEnum = pgEnum('casino_category_type', ['general', 'top', 'featured', 'lounge', 'crash'])
 
 export const casinoApiProviders = pgTable('casino_api_providers', {
   id: serial('id').primaryKey(),

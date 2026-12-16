@@ -23,7 +23,6 @@ type PlayerProfile {
   access: PlayerAccess!
   playerType: PlayerType
   agentId: ID
-  creditLimit: Float
   creditUsed: Float
   creditAvailable: Float
   settlementBalance: Float
@@ -160,6 +159,8 @@ type PlayerBet {
   gameName: String
   providerId: String
   providerName: String
+  # casino_api_providers.key of the bet's provider, e.g. qtechcasino.
+  providerKey: String
   vendorName: String
   tableId: String
   winAmount: Float
@@ -231,6 +232,8 @@ type PlayerBonus {
   firstDepositRequired: Boolean!
   firstDepositUnlocked: Boolean!
   contributionRules: String
+  "The card's own Wagering Wallet (Roll Over): main or bonus; bonus for a card made before the setting existed."
+  wageringWallet: WageringWallet!
   campaign: BonusCampaign
 }
 
@@ -493,7 +496,6 @@ input CreatePlayerForAgentInput {
   # New fields for role-based player creation
   playerType: PlayerType
   agentId: ID # Target agent ID (self or sub-agent)
-  creditLimit: Float # Credit players: the credit reference (a reference figure; it gates nothing)
   openingChips: Float # Credit players created for yourself: chips deposited at creation from your own chips
   bonusAllowed: Boolean # Default false for credit players
   # Stake/limit fields (optional; applied on create via createPlayerDb limits)

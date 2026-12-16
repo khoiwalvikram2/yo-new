@@ -8,10 +8,10 @@
  *   - a credit player (AGENT_CREDIT / WHITELABEL_CREDIT) holds wallets.cash and plays on the cash-wallet path, with
  *     its open sports liability in wallets.exposure;
  *   - the whitelabel's credit pool (WhitelabelCreditService) feeds root CREDIT agents and WHITELABEL_CREDIT players.
- * credit_limit (agents and users) is each account's credit reference. It gates nothing; Ref P/L is measured
- * against it: positive means the upline owes the account, negative means the account owes the upline.
+ * There is no credit reference (owner 2026-12-13, migration 0028): a CREDIT account's game P/L is settled in the
+ * Settlement Center by its direct parent.
  *
- * Only the direct parent moves chips or sets the credit reference: an agent for its direct CREDIT sub-agents and
+ * Only the direct parent moves chips: an agent for its direct CREDIT sub-agents and
  * its own AGENT_CREDIT players, an admin (as the whitelabel) for root CREDIT agents and WHITELABEL_CREDIT players.
  *
  * Money rules, for every operation:
@@ -54,7 +54,7 @@ import {
 // ---------------------------------------------------------------------------------------------------------------
 
 export type ChipAccountType = 'AGENT' | 'PLAYER';
-export type ChipMovementKind = 'OPENING' | 'DEPOSIT' | 'WITHDRAW' | 'CREDIT_REFERENCE';
+export type ChipMovementKind = 'OPENING' | 'DEPOSIT' | 'WITHDRAW';
 export type ChipDirection = 'DEPOSIT' | 'WITHDRAW';
 
 /** A CREDIT-scheme account with its figures (GraphQL ChipAccount). */
@@ -70,12 +70,10 @@ export interface ChipAccount {
 	/** PLAYER only: AGENT_CREDIT or WHITELABEL_CREDIT. */
 	playerType: string | null;
 	currency: string;
-	creditReference: number;
 	balance: number;
 	exposure: number;
 	available: number;
 	downlineBalance: number;
-	refPnl: number;
 	/** Direct downline accounts (agents + players); 0 for a player. */
 	downlineCount: number;
 }
@@ -88,12 +86,10 @@ export interface ChipPool {
 }
 
 export interface ChipTotals {
-	creditReference: number;
 	balance: number;
 	exposure: number;
 	available: number;
 	downlineBalance: number;
-	refPnl: number;
 }
 
 export interface ChipDownline {
@@ -116,8 +112,6 @@ export interface ChipStatementRow {
 	amount: number;
 	balanceBefore: number;
 	balanceAfter: number;
-	creditReferenceBefore: number | null;
-	creditReferenceAfter: number | null;
 	/** AGENT, PLAYER or WHITELABEL (upper case, like ChipAccountType); null for OPENING rows. */
 	counterpartyType: string | null;
 	counterpartyId: string | null;
@@ -146,13 +140,6 @@ export interface ChipTransferInput {
 	accountType: ChipAccountType | string;
 	accountId: string | number;
 	amount: number;
-	remark?: string | null;
-}
-
-export interface CreditReferenceInput {
-	accountType: ChipAccountType | string;
-	accountId: string | number;
-	creditReference: number;
 	remark?: string | null;
 }
 
@@ -248,9 +235,6 @@ export const CHIP_MESSAGES = {
 	amountNotPositive: 'Amount must be greater than zero',
 	amountNotNumber: 'Amount must be a number',
 	amountTooLarge: 'Amount is too large',
-	creditReferenceNegative: 'Credit reference cannot be negative',
-	creditReferenceNotNumber: 'Credit reference must be a number',
-	creditReferenceTooLarge: 'Credit reference is too large',
 	remarkTooLong: 'Remark must be 500 characters or fewer',
 	readOnly: 'Your account is inactive. You cannot perform this action.',
 	agentNotFound: 'Agent not found',
@@ -262,7 +246,7 @@ export const CHIP_MESSAGES = {
 // Pure rules (unit-tested without a database)
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Largest amount accepted; agents.chip_balance and agents.credit_limit are numeric(15,2). */
+/** Largest amount accepted; agents.chip_balance is numeric(15,2). */
 const MAX_CHIP_AMOUNT = 1_000_000_000_000;
 const MAX_REMARK = 500;
 
@@ -303,16 +287,6 @@ export function toChipAmount(raw: unknown): number {
 	return amount;
 }
 
-/** A credit reference: finite, rounded to 2 decimals, >= 0. */
-export function toCreditReference(raw: unknown): number {
-	const n = toNumber(raw);
-	if (!Number.isFinite(n)) throw new ChipError('INVALID_INPUT', CHIP_MESSAGES.creditReferenceNotNumber);
-	const value = roundChips(n);
-	if (value < 0) throw new ChipError('INVALID_INPUT', CHIP_MESSAGES.creditReferenceNegative);
-	if (value > MAX_CHIP_AMOUNT) throw new ChipError('INVALID_INPUT', CHIP_MESSAGES.creditReferenceTooLarge);
-	return value;
-}
-
 /** Trimmed remark, null when empty. */
 export function cleanRemark(raw: unknown): string | null {
 	if (raw == null) return null;
@@ -323,64 +297,49 @@ export function cleanRemark(raw: unknown): string | null {
 }
 
 export interface ChipFigures {
-	creditReference: number;
 	balance: number;
 	exposure: number;
 	available: number;
 	downlineBalance: number;
-	refPnl: number;
 }
 
 /**
- * A CREDIT agent: available = its own balance; Ref P/L = balance + downline balance - credit reference.
+ * A CREDIT agent: available = its own balance.
  * `downlineBalance` is every descendant agent's chips plus the chips of every credit player in the subtree;
  * `exposure` is the open sports liability of those players.
  */
-export function agentChipFigures(i: {
-	creditReference: number;
-	balance: number;
-	downlineBalance: number;
-	exposure: number;
-}): ChipFigures {
+export function agentChipFigures(i: { balance: number; downlineBalance: number; exposure: number }): ChipFigures {
 	return {
-		creditReference: roundChips(i.creditReference),
 		balance: roundChips(i.balance),
 		exposure: roundChips(i.exposure),
 		available: roundChips(i.balance),
 		downlineBalance: roundChips(i.downlineBalance),
-		refPnl: roundChips(i.balance + i.downlineBalance - i.creditReference),
 	};
 }
 
-/** A credit player: balance = wallets.cash; available = balance - exposure; Ref P/L = balance - credit reference. */
-export function playerChipFigures(i: { creditReference: number; cash: number; exposure: number }): ChipFigures {
+/** A credit player: balance = wallets.cash; available = balance - exposure. */
+export function playerChipFigures(i: { cash: number; exposure: number }): ChipFigures {
 	return {
-		creditReference: roundChips(i.creditReference),
 		balance: roundChips(i.cash),
 		exposure: roundChips(i.exposure),
 		available: roundChips(i.cash - i.exposure),
 		downlineBalance: 0,
-		refPnl: roundChips(i.cash - i.creditReference),
 	};
 }
 
 export function sumChipTotals(accounts: readonly ChipFigures[]): ChipTotals {
-	const cents = { creditReference: 0, balance: 0, exposure: 0, available: 0, downlineBalance: 0, refPnl: 0 };
+	const cents = { balance: 0, exposure: 0, available: 0, downlineBalance: 0 };
 	for (const a of accounts) {
-		cents.creditReference += chipCents(a.creditReference);
 		cents.balance += chipCents(a.balance);
 		cents.exposure += chipCents(a.exposure);
 		cents.available += chipCents(a.available);
 		cents.downlineBalance += chipCents(a.downlineBalance);
-		cents.refPnl += chipCents(a.refPnl);
 	}
 	return {
-		creditReference: cents.creditReference / 100,
 		balance: cents.balance / 100,
 		exposure: cents.exposure / 100,
 		available: cents.available / 100,
 		downlineBalance: cents.downlineBalance / 100,
-		refPnl: cents.refPnl / 100,
 	};
 }
 
@@ -396,7 +355,6 @@ export type LockedChipParent =
 			status: string;
 			schemeType: string;
 			chipBalance: number;
-			creditReference: number;
 	  }
 	| { kind: 'whitelabel'; tenant: string; name: string; available: number };
 
@@ -410,7 +368,6 @@ export type LockedChipChild =
 			schemeType: string;
 			parentAgentId: string | null;
 			chipBalance: number;
-			creditReference: number;
 	  }
 	| {
 			accountType: 'PLAYER';
@@ -419,7 +376,6 @@ export type LockedChipChild =
 			status: string;
 			playerType: string;
 			agentId: string | null;
-			creditReference: number;
 			cash: number;
 			exposure: number;
 	  };
@@ -553,9 +509,7 @@ export function buildChipTransferLedger(p: {
 	const deposit = p.direction === 'DEPOSIT';
 	const parentType: ChipLedgerAccountType = p.parent.kind === 'agent' ? 'agent' : 'whitelabel';
 	const parentId = p.parent.kind === 'agent' ? p.parent.id : p.tenant;
-	const parentReference = p.parent.kind === 'agent' ? roundChips(p.parent.creditReference) : null;
 	const childType: ChipLedgerAccountType = p.child.accountType === 'AGENT' ? 'agent' : 'player';
-	const childReference = roundChips(p.child.creditReference);
 	const common = {
 		tenantId: p.tenant,
 		transferId: p.transferId,
@@ -574,8 +528,6 @@ export function buildChipTransferLedger(p: {
 			amount: deposit ? -p.amount : p.amount,
 			balanceBefore: roundChips(p.parentBefore),
 			balanceAfter: roundChips(p.parentAfter),
-			creditReferenceBefore: parentReference,
-			creditReferenceAfter: parentReference,
 		},
 		{
 			...common,
@@ -586,8 +538,6 @@ export function buildChipTransferLedger(p: {
 			amount: deposit ? p.amount : -p.amount,
 			balanceBefore: roundChips(p.childBefore),
 			balanceAfter: roundChips(p.childAfter),
-			creditReferenceBefore: childReference,
-			creditReferenceAfter: childReference,
 		},
 	];
 }
@@ -773,65 +723,6 @@ export class ChipService {
 	}
 
 	/**
-	 * Spec §4.3: sets the account's credit reference (credit_limit); moves no chips. Writes one CREDIT_REFERENCE
-	 * ledger row (amount 0, balance unchanged). Setting the value it already has writes nothing.
-	 */
-	async setCreditReference(caller: ChipCaller, input: CreditReferenceInput): Promise<ChipAccount> {
-		ensureMayMove(caller);
-		const value = toCreditReference(input.creditReference);
-		const remark = cleanRemark(input.remark);
-		const target = parseTarget(input.accountType, input.accountId);
-		const parentRef = parentOfCaller(caller);
-		const actor = chipActorOf(caller);
-		const tenant = caller.tenant;
-
-		await db.transaction(async (tx) => {
-			if (caller.kind === 'agent') await this.assertInScope(tx, caller.agentId, tenant, target);
-			// Parent first. The pool is not locked: a credit reference moves nothing out of it.
-			if (parentRef.kind === 'agent') {
-				const parentAgent = await this.repo.lockAgent(tx, parentRef.agentId);
-				if (!parentAgent || parentAgent.tenantId !== tenant) throw new ChipError('NOT_FOUND', CHIP_MESSAGES.agentNotFound);
-				if (parentAgent.schemeType !== 'CREDIT') throw new ChipError('NOT_CREDIT', CHIP_MESSAGES.parentNotCredit);
-			}
-			const { child } = await this.lockChild(tx, tenant, target);
-			const refusal = directParentError(parentRef, child);
-			if (refusal) throw refusal;
-
-			const before = roundChips(child.creditReference);
-			if (chipCents(before) === chipCents(value)) return;
-			if (child.accountType === 'AGENT') {
-				await this.repo.setAgentCreditReference(tx, child.id, value);
-			} else {
-				await this.repo.setPlayerCreditReference(tx, Number(child.id), tenant, value);
-			}
-			const balance = child.accountType === 'AGENT' ? child.chipBalance : child.cash;
-			await this.repo.insertLedgerRows(tx, [
-				{
-					tenantId: tenant,
-					transferId: randomUUID(),
-					accountType: child.accountType === 'AGENT' ? 'agent' : 'player',
-					accountId: child.id,
-					counterpartyType: parentRef.kind === 'agent' ? 'agent' : 'whitelabel',
-					counterpartyId: parentRef.kind === 'agent' ? parentRef.agentId : tenant,
-					kind: 'CREDIT_REFERENCE',
-					amount: 0,
-					balanceBefore: roundChips(balance),
-					balanceAfter: roundChips(balance),
-					creditReferenceBefore: before,
-					creditReferenceAfter: value,
-					remark,
-					createdBy: actor.createdBy,
-					createdByType: actor.createdByType,
-				},
-			]);
-		});
-
-		const account = await this.accountFor(tenant, target);
-		if (!account) throw notFound(target);
-		return account;
-	}
-
-	/**
 	 * Opening chips for a newly created CREDIT agent or credit player (spec §4.4): a DEPOSIT from the account's own
 	 * parent (its parent agent, or the whitelabel pool for a root agent / WHITELABEL_CREDIT player), with every rule
 	 * of depositChips. Pass the creation transaction so the new row is visible and the deposit commits or rolls
@@ -981,7 +872,6 @@ export class ChipService {
 		for (const b of bases) {
 			const wallets = subtreeWallets.get(b.id) ?? { cash: 0, exposure: 0 };
 			const figures = agentChipFigures({
-				creditReference: b.creditLimit,
 				balance: b.chipBalance,
 				downlineBalance: (descendantChips.get(b.id) ?? 0) + wallets.cash,
 				exposure: wallets.exposure,
@@ -1022,7 +912,7 @@ export class ChipService {
 				parentAgentId: b.playerType === 'AGENT_CREDIT' ? b.agentId : null,
 				playerType: b.playerType,
 				currency,
-				...playerChipFigures({ creditReference: b.creditLimit, cash: b.cash, exposure: b.exposure }),
+				...playerChipFigures({ cash: b.cash, exposure: b.exposure }),
 				downlineCount: 0,
 			});
 		}
@@ -1162,7 +1052,6 @@ export class ChipService {
 				status: row.status,
 				schemeType: row.schemeType,
 				chipBalance: row.chipBalance,
-				creditReference: row.creditLimit,
 			};
 		}
 		const pool = await this.repo.lockPool(tx, tenant);
@@ -1192,7 +1081,6 @@ export class ChipService {
 					schemeType: row.schemeType,
 					parentAgentId: row.parentAgentId,
 					chipBalance: row.chipBalance,
-					creditReference: row.creditLimit,
 				},
 				wallet: null,
 			};
@@ -1208,7 +1096,6 @@ export class ChipService {
 				status: player.status,
 				playerType: player.playerType,
 				agentId: player.agentId,
-				creditReference: player.creditLimit,
 				cash: wallet?.cash ?? 0,
 				exposure: wallet?.exposure ?? 0,
 			},
@@ -1312,8 +1199,6 @@ function toStatementRow(r: ChipStatementDbRow): ChipStatementRow {
 		amount: r.amount,
 		balanceBefore: r.balanceBefore,
 		balanceAfter: r.balanceAfter,
-		creditReferenceBefore: r.creditReferenceBefore,
-		creditReferenceAfter: r.creditReferenceAfter,
 		counterpartyType: r.counterpartyType ? r.counterpartyType.toUpperCase() : null,
 		counterpartyId: r.counterpartyId,
 		counterpartyName: r.counterpartyName,

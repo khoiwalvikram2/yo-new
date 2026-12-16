@@ -3,15 +3,14 @@
  * docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md §4.4). createAgent, the admin createPlayer and the
  * agent's createPlayerForAgent share these rules:
  *
- *   - `creditLimit` on the create input is the account's credit reference: the figure its Ref P/L is measured
- *     against. It gates nothing, so creating an account no longer allocates a limit, debits the parent's
- *     credit_used or debits the whitelabel pool.
+ *   - There is no credit reference (owner 2026-12-13, migration 0028): the create inputs carry no creditLimit,
+ *     and creating an account allocates no limit and debits nothing but the opening chips below.
  *   - `openingChips` > 0 is a DEPOSIT from the new account's own parent (its parent agent, or the whitelabel pool
  *     for a root CREDIT agent or a WHITELABEL_CREDIT player), made with every rule of depositChips, inside the
  *     creation transaction: a refused deposit rolls the new account back with it.
  *   - Only that parent's chips fund them (decision 3: chips move only between a direct parent and its child). The
  *     parent itself gives them, or an admin acting for it in one case: owner decision 2026-11-04 lets an admin who
- *     creates an AGENT_CREDIT player under a CREDIT agent set its credit reference and opening chips, as the agent
+ *     creates an AGENT_CREDIT player under a CREDIT agent set its opening chips, as the agent
  *     can for its own player, and the chips come out of that agent's own free chips (one level, parent to child;
  *     the admin is recorded as the actor). Any other creator, such as an admin creating a sub-agent under an agent,
  *     or an agent creating a player for its sub-agent, creates the account with 0 opening chips, and the upline
@@ -24,7 +23,6 @@ import {
 	chipService,
 	roundChips,
 	toChipAmount,
-	toCreditReference,
 	type ChipAccountType,
 	type ChipActor,
 	type ChipService,
@@ -40,12 +38,6 @@ export function openingChipsOf(raw: unknown): number {
 	// Less than a cent is no deposit at all, rather than a refusal.
 	if (roundChips(n) === 0) return 0;
 	return toChipAmount(n);
-}
-
-/** The credit reference from a create input's creditLimit: 0 when missing; refuses NaN, Infinity and negatives. */
-export function creditReferenceOf(raw: unknown): number {
-	if (raw === undefined || raw === null || raw === '') return 0;
-	return toCreditReference(raw);
 }
 
 /** Who creates the account, as the opening deposit's ledger rows record it (created_by / created_by_type). */

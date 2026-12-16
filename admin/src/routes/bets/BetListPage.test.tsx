@@ -17,6 +17,7 @@ import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import { todayISTString } from '@/shared/utils/date'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import BetListPage from './BetListPage'
 import { getBetRangeForPreset } from './betListModel'
 
@@ -342,6 +343,10 @@ async function renderLoaded(handler?: Handler) {
   return view
 }
 
+function domainTabs() {
+  return within(screen.getByRole('tablist', { name: 'Domain' })).getAllByRole('tab').map((tab) => tab.textContent)
+}
+
 function headers() {
   return within(screen.getByRole('table', { name: 'Bets' }))
     .getAllByRole('columnheader')
@@ -377,6 +382,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  useModuleAccessStore.getState().setModulesOff([])
 })
 
 describe('BetListPage', () => {
@@ -877,5 +883,61 @@ describe('BetListPage', () => {
     fireEvent.click(within(table).getByRole('button', { name: 'Retry' }))
     await waitFor(() => assert.ok(calls('BetsPage').length > before))
     await waitFor(() => assert.equal(bodyRows().length, 3))
+  })
+
+  test('modules switched off: no card, option, column or filter of theirs (owner 2026-12-10)', async () => {
+    useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses', 'referrals', 'agents'])
+    server.items = [sportsBet('1'), matkaBet('3')]
+    server.total = 2
+    await renderLoaded()
+
+    const stats = screen.getByRole('group', { name: 'Bet statistics' })
+    assert.equal(within(stats).queryByText('Casino') === null, true, 'no Casino card')
+    assert.ok(within(stats).getByText('Sports'))
+    assert.ok(within(stats).getByText('Matka'))
+    assert.equal(headers().includes('Wallet'), false)
+    assert.equal(headers().includes('Campaign'), false)
+    assert.equal(screen.queryByRole('combobox', { name: 'Agent' }) === null, true, 'no agent filter')
+    assert.equal(screen.queryByRole('combobox', { name: 'Wallet' }) === null, true, 'no wallet filter')
+
+    assert.deepEqual(domainTabs(), ['All', 'Sports', 'Matka'])
+  })
+
+  test('the chosen domain switched off while the page is open falls back to All, so the next ask is not refused', async () => {
+    await renderLoaded()
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Domain' })).getByRole('tab', { name: 'Casino' }))
+    await waitFor(() => assert.equal(lastSent('BetsPage').domain, 'CASINO'))
+
+    act(() => useModuleAccessStore.getState().setModulesOff(['casino']))
+    await waitFor(() => assert.equal(lastSent('BetsPage').domain, 'ALL', 'the list still asked for casino bets'))
+    const all = within(screen.getByRole('tablist', { name: 'Domain' })).getByRole('tab', { name: 'All' })
+    assert.equal(all.getAttribute('aria-selected'), 'true')
+    assert.deepEqual(domainTabs(), ['All', 'Sports', 'Matka'])
+  })
+
+  test('a wallet picked before its module was switched off falls back to All, so the list is not narrowed to nothing', async () => {
+    await renderLoaded()
+    const wallet = screen.getByRole('combobox', { name: 'Wallet' })
+    fireEvent.keyDown(wallet, { key: 'ArrowDown' })
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Wallet' })).getByRole('option', { name: 'Bonus' }))
+    await waitFor(() => assert.equal((lastSent('BetsPage').filters as { walletType?: string }).walletType, 'bonus'))
+    assert.equal(screen.getByText(/filters? applied/).textContent, '1 filter applied')
+
+    act(() => useModuleAccessStore.getState().setModulesOff(['bonuses']))
+    await waitFor(() => assert.equal((lastSent('BetsPage').filters as { walletType?: string }).walletType, undefined, 'the list still asked for the bonus wallet'))
+    await waitFor(() => assert.equal((lastSent('BetsPageTotals').filters as { walletType?: string }).walletType, undefined, 'the totals still asked for the bonus wallet'))
+    assert.equal(screen.getByText(/filters? applied/).textContent, '0 filters applied')
+    const options = () => {
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Wallet' }), { key: 'ArrowDown' })
+      return within(screen.getByRole('listbox', { name: 'Wallet' })).getAllByRole('option').map((option) => ({ name: option.textContent, selected: option.getAttribute('aria-selected') }))
+    }
+    assert.ok(options().every((option) => option.selected !== 'true'), 'a wallet option still reads as chosen')
+  })
+
+  test('with every product off the page says so and asks for nothing', async () => {
+    useModuleAccessStore.getState().setModulesOff(['sports', 'casino', 'matka'])
+    renderPage()
+    assert.ok(await screen.findByText('No betting product is on'))
+    assert.equal(calls('BetsPage').length + calls('BetsPageTotals').length, 0)
   })
 })

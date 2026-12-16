@@ -1,5 +1,5 @@
 /* /agent/credit: a CREDIT agent's Chips page (spec docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md
-   §8): its own figures, its direct downline with Deposit / Withdraw / Credit reference, and its chip
+   §8): its own figures, its direct downline with Deposit / Withdraw, and its chip
    statement. The credit-limit overview, adjustments and settlements went with the credit-limit model. */
 
 export type AgentChipsTab = 'downline' | 'statement'

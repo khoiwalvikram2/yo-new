@@ -54,10 +54,9 @@ export class SettlementService {
 		if (agent.schemeType === 'SHARING') {
 			throw new Error('SHARING agents are settled with the settleAgent mutation (Settlement Centre), not this legacy endpoint.');
 		}
-		// Nor is a CREDIT agent: since 2026-11-02 its chips move only by Deposit / Withdraw from its direct parent,
-		// and settling it is a D/W of its Ref P/L (spec docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md
-		// §6). The old CREDIT settle here posted its share and recomputed credit_used; both belong to the retired
-		// credit-limit model.
+		// Nor is a CREDIT agent: its P/L is settled by settlements/services/creditSettlement.ts (the top-level
+		// settleAgent, and AgentsMutation.settleAgent routes a CREDIT target there before calling this). The old
+		// CREDIT settle here posted its share and recomputed credit_used; both belong to the retired credit-limit model.
 		if (agent.schemeType === 'CREDIT') {
 			throw new Error(CREDIT_MOVES_AS_CHIPS);
 		}

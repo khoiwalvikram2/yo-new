@@ -3,7 +3,7 @@ import type { SelectionSetNode } from 'graphql'
 export const AGENT_PARENT = { id: 'parent-1', username: 'Parent partner', levelIndex: 2, schemeType: 'COMMISSION', allowedDomains: ['sports'],
   commissionRates: [{ domain: 'sports', rate: 20 }], sharingRates: [{ domain: 'sports', rate: 50 }] }
 export const AGENT_RECORD = { id: 'edit-1', username: 'existing_agent', phone: '+919999999999', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: AGENT_PARENT.id,
-  levelIndex: 3, tallyEnabled: false, tallyDomains: [], commissionRates: [{ domain: 'sports', rate: 10 }], sharingRates: [] }
+  levelIndex: 3, tallyEnabled: false, tallyDomains: [], carryForwardLoss: true, commissionRates: [{ domain: 'sports', rate: 10 }], sharingRates: [] }
 function complete(selection: SelectionSetNode, value: unknown): unknown {
   if (value == null) return null
   if (Array.isArray(value)) return value.map((item) => complete(selection, item))

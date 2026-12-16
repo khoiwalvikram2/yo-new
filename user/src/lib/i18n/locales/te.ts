@@ -270,8 +270,6 @@ export const te = {
       choose: "వాలెట్ ఎంచుకోండి",
       switchHint: "నిధులు ఎక్కడ ఉపయోగించాలో మార్చండి",
       exposure: "ఎక్స్పోజర్",
-      creditReference: "క్రెడిట్ రిఫరెన్స్",
-      refPnl: "రెఫ్ P/L",
       chipsManagedByAgent: "చిప్స్‌ను మీ ఏజెంట్ నిర్వహిస్తారు",
     },
     settings: {
@@ -550,6 +548,9 @@ export const te = {
         RELOAD_DEPOSITS_PCT: "రిలోడ్ డిపాజిట్",
         REVSHARE: "—",
         LOSS_SHARE: "లాస్ షేర్",
+        CASINO_LOSING: "క్యాసినో లాసింగ్",
+        SPORTS_LOSING: "స్పోర్ట్స్ లాసింగ్",
+        TOTAL_LOSING: "టోటల్ లాసింగ్",
         TURNOVER_MILESTONE: "టర్నోవర్ మైల్‌స్టోన్",
       },
     },

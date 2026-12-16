@@ -5,7 +5,8 @@ import { db } from '@src/db/client.js'
 import { and, eq, inArray } from 'drizzle-orm'
 import { upsertSports, setSportStatus, upsertLeague, upsertEvent, upsertMarket, upsertRunner, deleteAutoRuns } from '@src/repos/sports/sportsRepo.js'
 import { recordAuditDb } from '@src/repos/audit/auditRepo.js'
-import { scheduleAutoConfig } from '@src/services/autoSportsQueue.js'
+import { runAutoIngestion } from '@src/services/sports/autoIngestion.js'
+import { createAutoIngestionDeps } from '@src/services/sports/autoIngestionDeps.js'
 import { upsertSportSettings, sportSettingsAfterUpsert } from '@src/repos/sports/sportsSettingsRepo.js'
 import { sportsLimitsProblem } from '@src/domains/sports/settingsLimits.js'
 import { upsertLeagueSettingsRepo } from '@src/repos/sports/leagueSettingsRepo.js'
@@ -206,8 +207,7 @@ export const sportsMutationResolvers = {
       await db.update(sportsAutoConfigsTable)
         .set({ leagueCodes: (args.leagueCodes ?? null) as any, frequencyHours: Number(args.frequencyHours ?? 6), active: args.active ?? true, updatedAt: new Date() })
         .where(eq(sportsAutoConfigsTable.id, existing[0].id))
-      // re-schedule next run
-      await scheduleAutoConfig(wl, String(args.sportId))
+      // The auto-ingest worker (autoIngestionWorker.ts) picks up the saved config within 5 minutes.
       try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'upsertAutoSportsConfig', resourceType: 'autoConfig', resourceId: String(args.sportId), before: { id: existing[0].id, leagueCodes: existing[0].leagueCodes, frequencyHours: existing[0].frequencyHours, active: existing[0].active }, after: { leagueCodes: args.leagueCodes ?? null, frequencyHours: Number(args.frequencyHours ?? 6), active: args.active ?? true } }) } catch {}
       return { success: true, message: 'Auto config updated' }
     }
@@ -218,124 +218,15 @@ export const sportsMutationResolvers = {
       frequencyHours: Number(args.frequencyHours ?? 6),
       active: args.active ?? true,
     })
-    await scheduleAutoConfig(wl, String(args.sportId))
     try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'createAutoSportsConfig', resourceType: 'autoConfig', resourceId: String(args.sportId), before: null, after: { leagueCodes: args.leagueCodes ?? null, frequencyHours: Number(args.frequencyHours ?? 6), active: args.active ?? true } }) } catch {}
     return { success: true, message: 'Auto config created' }
   },
   runAutoSportsIngestion: async (_: any, args: any, ctx: any) => {
-    // Fetch events for provided leagues; ingest Match Odds and Bookmaker markets (see ingestMarketAllowlist)
+    // Adds the matches that start today or tomorrow (IST) in the chosen leagues, or in every league when none is
+    // chosen; Match Odds and Bookmaker markets only. The scheduled worker runs the same function (autoIngestion.ts).
     const wl = ctx?.whitelabel?.id as string
-    const [adapter] = getSportsAdapters('SportsProviderA')
-    let leaguesUpserted = 0
-    let eventsUpserted = 0
-    let marketsUpserted = 0
-    let runnersUpserted = 0
-    let skippedMarkets = 0
-    const skippedEvents: Array<{ leagueCode: string; leagueName: string; eventCode: string; eventName: string; reason: string }> = []
-    const inputLeagueCodes = (args.leagueCodes ?? []) as string[]
     const sportId = String(args.sportId)
-    const { getSportById, upsertLeague, upsertEvent, upsertMarket, upsertRunner, createAutoRun, completeAutoRun } = await import('@src/repos/sports/sportsRepo.js')
-    const runId = await createAutoRun({ whitelabelId: wl, sportId })
-
-    // Resolve provider sportCode to map league names
-    const sport = await getSportById(sportId)
-    const sportCode = String(sport?.sportCode ?? '')
-    let leagueNameByCode: Record<string, string> = {}
-    if (sportCode) {
-      const leagues = await adapter.listLeagues({ sportCode })
-      leagueNameByCode = Object.fromEntries((leagues || []).map((it: any) => [String(it?.competition?.id ?? ''), String(it?.competition?.name ?? '')]))
-    }
-
-    for (const leagueCode of inputLeagueCodes) {
-      const events = await adapter.listEvents({ leagueId: String(leagueCode) })
-      const leagueName = leagueNameByCode[String(leagueCode)] || String(leagueCode)
-      const leagueKey = slugify(leagueName)
-      for (const e of (events || [])) {
-        const eventCode = String(e?.event?.id ?? '')
-        const eventName = String(e?.event?.name ?? '')
-        const startTime = e?.event?.openDate ? new Date(e.event.openDate).toISOString() : null
-        const markets = await adapter.listMarkets({ eventId: eventCode })
-        if (!eventHasAnyAllowedProviderMarket(markets as any[])) {
-          skippedEvents.push({ leagueCode: String(leagueCode), leagueName, eventCode, eventName, reason: NO_ALLOWED_MARKETS_REASON })
-          continue
-        }
-
-        const dbLeagueId = await upsertLeague({
-          sportId,
-          leagueCode: String(leagueCode),
-          key: leagueKey,
-          name: leagueName,
-        })
-        leaguesUpserted++
-
-        const dbEventId = await upsertEvent({
-          leagueId: dbLeagueId,
-          eventCode,
-          key: slugify(eventName),
-          name: eventName,
-          startTime: startTime ?? null,
-        })
-        eventsUpserted++
-
-        for (const m of (markets || [])) {
-          // Match Odds and Bookmaker markets are stored (each as its own type); everything else is skipped.
-          const marketType = ingestMarketType(m)
-          if (!marketType) {
-            skippedMarkets++
-            continue
-          }
-          const marketId = await upsertMarket({
-            eventId: dbEventId,
-            marketCode: String(m?.marketId ?? ''),
-            name: String(m?.marketName ?? 'Market'),
-            type: marketType,
-          })
-          if (!marketId) {
-            skippedMarkets++
-            continue
-          }
-          marketsUpserted++
-          for (const r of (m?.runners || [])) {
-            await upsertRunner({
-              marketId,
-              selectionCode: String(r?.selectionId ?? ''),
-              name: String(r?.runnerName ?? 'Runner'),
-              sort: Number(r?.sortPriority ?? 999),
-            })
-            runnersUpserted++
-          }
-        }
-      }
-    }
-    try {
-      await db.update(sportsAutoConfigsTable)
-        .set({ lastRunAt: new Date(), lastRunStatus: 'success', updatedAt: new Date() })
-        .where(and(eq(sportsAutoConfigsTable.whitelabelId, wl), eq(sportsAutoConfigsTable.sportId, sportId)))
-      await scheduleAutoConfig(wl, sportId)
-    } catch {}
-    await completeAutoRun({
-      runId,
-      status: 'success',
-      leaguesAdded: leaguesUpserted,
-      eventsAdded: eventsUpserted,
-      marketsAdded: marketsUpserted,
-      runnersAdded: runnersUpserted,
-      skippedEventsCount: skippedEvents.length,
-      skippedEvents,
-    })
-    const runEvSkip = skippedEvents.length > 0 ? `. ${skippedEvents.length} events skipped (no Match Odds market)` : ''
-    const runMarketSkip = skippedMarkets > 0 ? `. ${skippedMarkets} markets skipped (not in allowlist)` : ''
-    const resultRun = { 
-      success: true, 
-      message: `Auto ingestion completed: ${leaguesUpserted} leagues, ${eventsUpserted} events, ${marketsUpserted} markets, and ${runnersUpserted} runners added${runEvSkip}${runMarketSkip}.`,
-      leaguesUpserted, 
-      eventsUpserted, 
-      marketsUpserted, 
-      runnersUpserted, 
-      skippedEventsCount: skippedEvents.length, 
-      skippedEvents,
-      skippedMarketsCount: skippedMarkets,
-    }
+    const resultRun = await runAutoIngestion(createAutoIngestionDeps(), { whitelabelId: wl, sportId, leagueCodes: (args.leagueCodes ?? []) as string[] })
     try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'runAutoSportsIngestion', resourceType: 'autoRun', resourceId: String(sportId), before: null, after: resultRun }) } catch {}
     return resultRun
   },
@@ -343,7 +234,7 @@ export const sportsMutationResolvers = {
     const wl = ctx?.whitelabel?.id as string
     await db.delete(sportsAutoConfigsTable)
       .where(and(eq(sportsAutoConfigsTable.whitelabelId, wl), eq(sportsAutoConfigsTable.sportId, String(args.sportId))))
-    // Note: existing scheduled job (if any) will noop since row is gone; next schedule won't happen
+    // The auto-ingest worker reads saved configs on every tick, so a deleted config simply stops running.
     try { await recordAuditDb({ tenant: wl as any, actorId: actorOf(ctx), domain: 'sports', action: 'deleteAutoSportsConfig', resourceType: 'autoConfig', resourceId: String(args.sportId), before: null, after: null }) } catch {}
     return { success: true, message: 'Auto config deleted' }
   },
@@ -609,10 +500,9 @@ export const sportsMutationResolvers = {
     if (ctx?.directorMode === 'whitelabel') {
       return { success: false, message: 'Sports result declare is not allowed in whitelabel mode.' }
     }
-    const { createSportsResult: createResult, buildSportsResultContext } = await import('@src/repos/sports/sportsResultsRepo.js')
+    const { buildSportsResultContext } = await import('@src/repos/sports/sportsResultsRepo.js')
     const { getSportById } = await import('@src/repos/sports/sportsRepo.js')
-    const { settleSportsBetsForResult, settleSportsBetsForResultAllWhitelabels } = await import('@src/services/sports/sportsSettlementService.js')
-    const { referralIntegrationService } = await import('@src/services/referrals/referralIntegrationService.js')
+    const { declareSportsResult } = await import('@src/services/sports/sportsResultDeclareService.js')
 
     const input = args.input
     const baseCtx = buildSportsResultContext(ctx)
@@ -640,133 +530,10 @@ export const sportsMutationResolvers = {
       }
     }
 
-    try {
-      let postBonus: { userId: number; tenant: string; betAmount: number }[] = []
-      let postReferral: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }[] = []
-      let settledBetTimestamps: string[] = []
-
-      await db.transaction(async (tx: any) => {
-        const result = await createResult(input, resultCtx, tx)
-        const resultData = {
-          runnerId: input.runnerId,
-          selectionName: input.selectionName,
-          result: input.result,
-        }
-        let settlementResult: { betsSettled: number; winners: number; losers: number; voids: number; totalPayout: number; errors: string[]; postBonus?: any[]; postReferral?: any[]; settledBetCreatedTimestamps?: string[] }
-        if (result.isGlobal) {
-          settlementResult = await settleSportsBetsForResultAllWhitelabels(
-            result.id,
-            input.marketId,
-            input.eventId,
-            input.marketType,
-            resultData,
-            tx
-          )
-        } else {
-          settlementResult = await settleSportsBetsForResult(
-            result.id,
-            input.marketId,
-            input.eventId,
-            input.marketType,
-            resultData,
-            resultCtx.tenant,
-            resultCtx.whitelabelId,
-            tx
-          )
-        }
-
-        if (settlementResult.errors.length > 0) {
-        }
-
-        if (settlementResult.postBonus?.length) postBonus = settlementResult.postBonus ?? []
-        if (settlementResult.postReferral?.length) postReferral = settlementResult.postReferral ?? []
-        if (settlementResult.settledBetCreatedTimestamps?.length) settledBetTimestamps = settlementResult.settledBetCreatedTimestamps
-
-        try {
-          await recordAuditDb({
-            tenant: resultCtx.whitelabelId as any,
-            actorId: resultCtx.actorId,
-            domain: 'sports',
-            action: 'createSportsResult',
-            resourceType: 'sports_result',
-            resourceId: result.id,
-            before: null,
-            after: { marketId: input.marketId, marketType: input.marketType, isGlobal: result.isGlobal }
-          })
-        } catch {}
-      })
-
-      for (const { userId, tenant: t, betAmount } of postBonus) {
-        try {
-          const { updateBonusWagering } = await import('@shared/services/bonusService.js')
-          await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash')
-        } catch (e: any) {
-          // Best-effort by design: a settled bet must not be rolled back because
-          // its wagering progress failed. But a silent failure leaves the player's
-          // bonus stuck at its old progress with nothing anywhere recording why.
-          console.error(
-            `[bonusWagering] failed to record sports stake for user ${userId} (${t}), amount ${betAmount}:`,
-            e?.message ?? e
-          )
-        }
-      }
-      for (const { tenant: t, userId, netRevenue, currency, betId } of postReferral) {
-        try {
-          await referralIntegrationService.handleBetSettlement(t, userId, netRevenue, currency as any, 'sports', betId)
-        } catch (e: any) {
-        }
-      }
-
-      // Regenerate snapshots for past dates whose bets were just settled
-      // (today's data is always live — only past-day snapshots become stale)
-      try {
-        if (settledBetTimestamps.length > 0) {
-          const { DateTime } = await import('luxon')
-          const { getWhitelabelTimezone } = await import('@src/shared/whitelabelConfig.js')
-          const tz = await getWhitelabelTimezone(resultCtx.tenant).catch(() => 'Asia/Kolkata')
-          const todayStr = DateTime.now().setZone(tz).toFormat('yyyy-MM-dd')
-
-          const pastDateSet = new Set<string>()
-          for (const iso of settledBetTimestamps) {
-            const dateStr = DateTime.fromISO(iso).setZone(tz).toFormat('yyyy-MM-dd')
-            if (dateStr < todayStr) pastDateSet.add(dateStr)
-          }
-
-          if (pastDateSet.size > 0) {
-            const { regenerateSnapshotsForDateAfterRollback } = await import('@/services/reportingSnapshotService.js')
-
-            let whitelabels: { id: string }[] | undefined
-            if (isGlobalResult) {
-              const { listWhitelabelsDb } = await import('@src/repos/common/whitelabelRepo.js')
-              whitelabels = await listWhitelabelsDb()
-            }
-
-            for (const dateStr of pastDateSet) {
-              const affectedDate = new Date(dateStr + 'T00:00:00Z')
-              if (whitelabels) {
-                for (const wl of whitelabels) {
-                  await regenerateSnapshotsForDateAfterRollback(wl.id, wl.id, affectedDate, 'sports').catch(() => {})
-                }
-              } else {
-                await regenerateSnapshotsForDateAfterRollback(resultCtx.tenant, resultCtx.whitelabelId, affectedDate, 'sports').catch(() => {})
-              }
-            }
-          }
-        }
-      } catch (_snapshotErr) {
-        // Non-critical: result was declared successfully, snapshot regen is best-effort
-      }
-
-      return {
-        success: true,
-        message: 'Sports result created successfully'
-      }
-    } catch (error: any) {
-      return {
-        success: false,
-        message: error.message || 'Failed to create sports result'
-      }
-    }
+    // The transaction (result row, settlement, audit) and the post-commit work (bonus wagering, referral,
+    // past-day snapshots) live in the service, shared with the auto-result worker.
+    const outcome = await declareSportsResult(input, resultCtx)
+    return { success: outcome.success, message: outcome.message }
   },
   rollbackSportsResult: async (_: any, args: any, ctx: any) => {
     if (ctx?.directorMode === 'whitelabel') {
@@ -801,11 +568,17 @@ export const sportsMutationResolvers = {
         }
       }
       const isGlobal = Boolean((resultBefore as any).isGlobal)
+      if ((resultBefore as any).rolledBackAt) {
+        return { success: false, message: 'Result is already rolled back' }
+      }
 
-      // Rollback the result
-      const result = await rollbackResult(input, resultCtx)
-
-      // Reverse all settlements for this result (all whitelabels when global)
+      // The settled bets are reversed first (all whitelabels when global), and the result is marked rolled back only
+      // when every one of them was. It used to be marked first and a failed reversal (a won profit no longer in the
+      // player's cash) was swallowed: the admin read "rolled back", the bets kept the old result's money, and the
+      // corrected result found no open bet to settle (owner 2026-12-16). A whitelabel whose reversal fails reverses
+      // nothing (one transaction), so the rollback can be run again once the cause is fixed; bets an earlier run
+      // reopened are no longer settled and are skipped.
+      let reversalErrors: string[]
       try {
         const reversalResult = await reverseSportsBetSettlements(
           input.id,
@@ -815,11 +588,23 @@ export const sportsMutationResolvers = {
           resultCtx.whitelabelId,
           isGlobal ? { isGlobal: true } : undefined
         )
-
-        if (reversalResult.errors.length > 0) {
-        }
+        reversalErrors = reversalResult.errors
       } catch (reversalError: any) {
+        reversalErrors = [reversalError?.message || 'The settled bets could not be reversed']
       }
+      if (reversalErrors.length > 0) {
+        return { success: false, message: `Not rolled back, the result is still active: ${reversalErrors[0]}` }
+      }
+
+      // Rollback the result
+      const result = await rollbackResult(input, resultCtx)
+
+      // Reopened bets need an active event to be declared or auto-settled again (the auto-close worker may have
+      // closed it after it finished). No-op when the event is active or no bet was reopened.
+      try {
+        const { reopenEventWithOpenBets } = await import('@src/repos/sports/sportsEventAutoCloseRepo.js')
+        await reopenEventWithOpenBets(String(resultBefore.eventId), String(resultCtx.actorId))
+      } catch {}
 
       try {
         await recordAuditDb({

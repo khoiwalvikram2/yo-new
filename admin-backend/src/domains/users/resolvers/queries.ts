@@ -347,9 +347,7 @@ export const usersQueryResolvers = {
         totalBalance: 0,
         totalBonus: 0,
         totalExposure: 0,
-        totalCreditLimit: 0,
         totalCreditUsed: 0,
-        highUtilizationCount: 0,
       }
     }
     const stats = await getPlayersListStatsDb(
@@ -632,7 +630,6 @@ export const usersQueryResolvers = {
           wallet: w ? toWalletShape(w, u.id) : null,
           parentAgent: parentAgent || null,
           referredBy: referrerUserMap.get(Number(u.id)) ?? null,
-          creditLimit: u.creditLimit ?? 0,
           creditUsed: u.creditUsed ?? 0,
           creditAvailable: u.creditAvailable ?? 0,
           remark: u.remark ?? null,

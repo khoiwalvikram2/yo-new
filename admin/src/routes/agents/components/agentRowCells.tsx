@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { IconArrowUp, IconArrowDown, IconMinus } from '@tabler/icons-react'
 import dayjs from 'dayjs'
-import { chipTone, refPnlNote, roundChips, signedChips } from '@/modules/chips'
+import { chipTone, roundChips, signedChips, unsettledPnlNote } from '@/modules/chips'
+import { filterProductsOn } from '@/shared/core/moduleAccessStore'
+import type { AdminModule } from '@/shared/core/adminModules'
 import { Avatar } from '@/ui/components/Avatar'
 import { Badge } from '@/ui/components/Badge'
 import { CopyButton } from '@/ui/components/CopyButton'
@@ -15,12 +17,15 @@ interface AgentCellsOptions {
   formatAmount: (amount: number, currency?: string) => string
   /** The CREDIT chips read failed: the chips cells say so rather than a dash. */
   chipsFailed: boolean
+  /** The whitelabel's switched-off products: no rate or exposure figure of theirs shows (owner 2026-12-10). */
+  modulesOff: readonly AdminModule[]
 }
 
 export const agentStatusLabel = (value: string) => value === 'SUSPENDED' ? 'Suspended' : value === 'ACTIVE' ? 'Active' : 'Inactive'
 
 /** The agents list's cells. Each holds one figure and at most one quiet line under it (the page grammar). */
-export function agentRowCells({ formatAmount, chipsFailed }: AgentCellsOptions) {
+export function agentRowCells({ formatAmount, chipsFailed, modulesOff }: AgentCellsOptions) {
+  const exposureOn = !(modulesOff.includes('sports') && modulesOff.includes('matka'))
   const formatCurrency = (value: number | null | undefined) => value == null ? '—' : formatAmount(Number(value))
   const formatDate = (value: string | null | undefined) => value ? dayjs(value).format('MMM DD') : '—'
   const getTimeAgo = (value: string | null | undefined) => {
@@ -64,15 +69,16 @@ export function agentRowCells({ formatAmount, chipsFailed }: AgentCellsOptions) 
   const rates = (items: Array<{ domain: string; value: string }>) => <div className={styles.rates}>
     {items.map(item => <span key={item.domain}><span className={styles.rateDomain}>{domainName(item.domain)}</span> <span className={styles.rateValue}>{item.value}</span></span>)}
   </div>
-  const sharing = (row: AgentListRow) => row.sharingRates?.length
-    ? rates(row.sharingRates.map(rate => ({ domain: rate.domain, value: typeof rate.rate === 'number' ? `${rate.rate.toFixed(2)}%` : '—' })))
+  const sharingRatesOn = (row: AgentListRow) => (row.sharingRates ?? []).filter(rate => filterProductsOn([rate.domain], modulesOff).length > 0)
+  const sharing = (row: AgentListRow) => sharingRatesOn(row).length
+    ? rates(sharingRatesOn(row).map(rate => ({ domain: rate.domain, value: typeof rate.rate === 'number' ? `${rate.rate.toFixed(2)}%` : '—' })))
     : <span className={styles.subStrong}>No rates set</span>
   const flows = (row: AgentListRow) => <div className={styles.stack}>
     <span className={styles.figureLine}><span className={styles.label}>Deposits</span> <strong>{formatCurrency(row.stats?.totalDeposits)}</strong></span>
     <span className={styles.figureLine}><span className={styles.label}>Withdrawals</span> <strong>{formatCurrency(row.stats?.totalWithdrawals)}</strong></span>
   </div>
-  // A CREDIT agent's chips (spec 2026-11-02 §2): its own balance over what its downline holds, and its Ref P/L
-  // (balance + downline − credit reference) in colour: green when the upline owes it, rose when it owes.
+  // A CREDIT agent's chips (spec 2026-11-02 §2): its own balance over what its downline holds, and its unsettled
+  // P/L (owner 2026-12-13: no credit reference) in colour: green when the upline owes it, rose when it owes.
   const chipFormat = (currency?: string | null) => (value: number) => formatAmount(roundChips(value), currency || undefined)
   const chipsUnknown = <span className={styles.subStrong}>{chipsFailed ? 'Not available' : '—'}</span>
   const chipsCell = (row: AgentListRow) => {
@@ -84,14 +90,15 @@ export function agentRowCells({ formatAmount, chipsFailed }: AgentCellsOptions) 
       <span className={styles.sub}><span>Downline <span>{fmt(chips.downlineBalance)}</span></span></span>
     </div>
   }
-  const refPnlCell = (row: AgentListRow) => {
+  const unsettledPnlCell = (row: AgentListRow) => {
     const chips = row.chips
     if (!chips) return chipsUnknown
-    const fmt = chipFormat(chips.currency)
-    const tone = chipTone(chips.refPnl)
+    const pnl = chips.unsettledPnl
+    if (pnl == null) return <span className={styles.subStrong}>—</span>
+    const tone = chipTone(pnl)
     return <div className={styles.stack}>
-      <strong className={tone === 'gain' ? styles.gain : tone === 'loss' ? styles.loss : styles.figure}>{signedChips(chips.refPnl, fmt)}</strong>
-      <span className={styles.sub}><span>{refPnlNote(chips.refPnl)}</span><span>Credit ref <span>{fmt(chips.creditReference)}</span></span></span>
+      <strong className={tone === 'gain' ? styles.gain : tone === 'loss' ? styles.loss : styles.figure}>{signedChips(pnl, chipFormat(chips.currency))}</strong>
+      <span className={styles.sub}>{unsettledPnlNote(pnl)}</span>
     </div>
   }
   const performance = (row: AgentListRow) => {
@@ -103,7 +110,7 @@ export function agentRowCells({ formatAmount, chipsFailed }: AgentCellsOptions) 
       <span className={styles.figureLine}><span className={styles.label}>P/L</span> <strong className={pl == null || pl === 0 ? undefined : pl > 0 ? styles.positive : styles.negative}>{formatCurrency(pl)}</strong>{trend(stats.plTrend, pl)}</span>
       <span className={styles.sub}>
         <span>GGR <span>{formatCurrency(stats.ggr)}</span></span>
-        <span>Exposure <span>{formatCurrency(stats.totalExposure)}</span></span>
+        {exposureOn && <span>Exposure <span>{formatCurrency(stats.totalExposure)}</span></span>}
         {stats.betCount != null && <span>{stats.betCount} open bet{stats.betCount === 1 ? '' : 's'}</span>}
       </span>
     </div>
@@ -132,8 +139,8 @@ export function agentRowCells({ formatAmount, chipsFailed }: AgentCellsOptions) 
     </div>
   }
   const commission = (row: AgentListRow) => <div className={styles.stack}>
-    {(row.allowedDomains || []).length
-      ? rates((row.allowedDomains || []).map(domain => { const rate = row.commissionRates?.find(item => item.domain === domain); return { domain, value: rate ? `${rate.rate.toFixed(1)}%` : '—' } }))
+    {filterProductsOn(row.allowedDomains || [], modulesOff).length
+      ? rates(filterProductsOn(row.allowedDomains || [], modulesOff).map(domain => { const rate = row.commissionRates?.find(item => item.domain === domain); return { domain, value: rate ? `${rate.rate.toFixed(1)}%` : '—' } }))
       : <span className={styles.subStrong}>No domains</span>}
     <span className={styles.sub}><span>Earned <span className={styles.subFigure}>{formatCurrency(row.stats?.commissionEarned)}</span></span>{trend(row.stats?.commissionTrend, row.stats?.commissionEarned)}</span>
   </div>
@@ -143,5 +150,5 @@ export function agentRowCells({ formatAmount, chipsFailed }: AgentCellsOptions) 
     <span className={styles.sub}>{row.createdAt ? `Joined ${dayjs(row.createdAt).format('MMM DD, YYYY')}` : 'Join date unknown'}</span>
   </div>
 
-  return { formatCurrency, getTimeAgo, pendingFact, identity, playersCell, sharing, flows, chipsCell, refPnlCell, performance, pendingCell, commission, turnoverCell, statusCell }
+  return { formatCurrency, getTimeAgo, pendingFact, identity, playersCell, sharing, flows, chipsCell, unsettledPnlCell, performance, pendingCell, commission, turnoverCell, statusCell }
 }

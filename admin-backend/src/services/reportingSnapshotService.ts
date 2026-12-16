@@ -11,6 +11,7 @@ import { getStartOfDayForDate, getEndOfDayForDate } from '@src/shared/dateUtils.
 import { getWhitelabelTimezone, getWhitelabelCurrency } from '@src/shared/whitelabelConfig.js';
 import { logSnapshotEvent, truncateDetailForAudit } from '@src/services/snapshotAuditLog.js';
 import { formatDateInTz } from '@src/shared/dateUtils.js';
+import { bonusSnapshotFigures } from '@src/services/bonusSnapshotFigures.js';
 
 /**
  * The domains a daily snapshot is generated for. Kept local because nothing
@@ -1079,6 +1080,8 @@ async function generateBonusesSnapshot(tenant: string, whitelabelId: string, sta
         totalIssued: sql<number>`COALESCE(SUM(CASE WHEN ${bonusAwards.status} IN ('pending', 'active') THEN ${bonusAwards.amount} ELSE 0 END), 0)`,
         totalRedeemed: sql<number>`COALESCE(SUM(CASE WHEN ${bonusAwards.status} = 'completed' THEN ${bonusAwards.amount} ELSE 0 END), 0)`,
         totalExpired: sql<number>`COALESCE(SUM(CASE WHEN ${bonusAwards.status} = 'expired' THEN ${bonusAwards.amount} ELSE 0 END), 0)`,
+        // What is still owed: the pending + active amounts (bonusSnapshotFigures.ts).
+        totalOutstanding: sql<number>`COALESCE(SUM(CASE WHEN ${bonusAwards.status} IN ('pending', 'active') THEN ${bonusAwards.amount} ELSE 0 END), 0)`,
         awardCount: sql<number>`COUNT(*)`,
         playerCount: sql<number>`COUNT(DISTINCT ${bonusAwards.userId})`,
     })
@@ -1089,13 +1092,13 @@ async function generateBonusesSnapshot(tenant: string, whitelabelId: string, sta
         totalIssued: 0,
         totalRedeemed: 0,
         totalExpired: 0,
+        totalOutstanding: 0,
         awardCount: 0,
         playerCount: 0,
     };
-    const totalIssued = Number(agg.totalIssued) || 0;
-    const totalRedeemed = Number(agg.totalRedeemed) || 0;
-    const totalExpired = Number(agg.totalExpired) || 0;
-    const outstandingLiability = Math.max(0, totalIssued - totalRedeemed - totalExpired);
+    // The liability is the pending + active amounts; it used to subtract redeemed and expired from issued, which
+    // already counts only pending + active cards (owner, 2026-12-12).
+    const { bonusIssued: totalIssued, bonusRedeemed: totalRedeemed, bonusLiability: outstandingLiability } = bonusSnapshotFigures(agg);
     await db
         .insert(reportingDailySnapshots)
         .values({

@@ -17,7 +17,7 @@ vi.mock('@/shared/core/useFormatDate', () => ({
 
 const ROWS = [
   chipRowFixture({ id: 'r3', createdAt: '2026-11-02T12:00:00.000Z', kind: 'WITHDRAW', amount: -200, balanceBefore: 1500, balanceAfter: 1300, remark: 'Cash paid', counterpartyName: 'agent1' }),
-  chipRowFixture({ id: 'r2', createdAt: '2026-11-02T11:00:00.000Z', kind: 'CREDIT_REFERENCE', amount: 0, balanceBefore: 1500, balanceAfter: 1500, creditReferenceBefore: 1000, creditReferenceAfter: 1200, counterpartyType: null, counterpartyId: null, counterpartyName: null }),
+  chipRowFixture({ id: 'r2', createdAt: '2026-11-02T11:00:00.000Z', kind: 'OPENING', amount: 1000, balanceBefore: 0, balanceAfter: 1000, counterpartyType: null, counterpartyId: null, counterpartyName: null }),
   chipRowFixture({ id: 'r1', createdAt: '2026-11-02T10:00:00.000Z', kind: 'DEPOSIT', amount: 500, balanceBefore: 1000, balanceAfter: 1500, counterpartyType: 'whitelabel', counterpartyId: 'tenant-1', counterpartyName: null }),
 ]
 
@@ -58,10 +58,10 @@ describe('ChipStatementTable', () => {
     assert.ok(within(withdraw).getByText('Agent'))
     assert.ok(within(withdraw).getByText('Cash paid'))
 
-    const reference = rowOf('at 2026-11-02T11:00:00.000Z')
-    assert.ok(within(reference).getByText('Credit reference'))
-    assert.ok(within(reference).getByText('INR 1000.00 → INR 1200.00'), 'a reference change shows before and after')
-    assert.ok(within(reference).queryByText(/INR 0\.00/) === null, 'and no amount')
+    const opening = rowOf('at 2026-11-02T11:00:00.000Z')
+    assert.ok(within(opening).getByText('Opening'))
+    assert.ok(within(opening).getByText('+INR 1000.00'))
+    assert.equal(/credit reference/i.test(table.textContent ?? ''), false, 'no credit reference anywhere (owner 2026-12-13)')
 
     const deposit = rowOf('at 2026-11-02T10:00:00.000Z')
     assert.ok(within(deposit).getByText('+INR 500.00').classList.contains(styles.gain), 'chips in are green')

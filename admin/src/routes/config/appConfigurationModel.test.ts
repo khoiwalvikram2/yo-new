@@ -40,11 +40,12 @@ describe('App configuration section contracts', () => {
   test('brand values come from the stored player theme, else Matchbook; legacy colors are only offered', () => {
     const none = brandingInitialValues({ logoUrl: 'logo', faviconUrl: null }, CONFIG_PREVIEW_DATA)
     assert.equal(none.presetId, 'matchbook'); assert.equal(none.sportsIconStyle, 'default'); assert.equal(none.action, MATCHBOOK_COLORS.action)
+    assert.equal(none.defaultMode, 'light', 'no default picked yet: light (owner 2026-12-16)')
     assert.deepEqual(none.light, MATCHBOOK_COLORS.light); assert.equal(none.logoUrl, 'logo'); assert.equal(none.faviconUrl, null)
     const blue = PLAYER_THEME_PRESETS.find((preset) => preset.id === 'royal-blue')!.colors
-    const stored = brandingInitialValues({}, { playerTheme: { presetId: 'royal-blue', sportsIconStyle: '3d', colors: blue } })
-    assert.equal(stored.presetId, 'royal-blue'); assert.equal(stored.sportsIconStyle, '3d'); assert.deepEqual(stored.dark, blue.dark)
-    assert.deepEqual(brandingThemeInput({ ...stored, action: '#1d4ed8' }), { presetId: 'royal-blue', sportsIconStyle: '3d', colors: blue })
+    const stored = brandingInitialValues({}, { playerTheme: { presetId: 'royal-blue', sportsIconStyle: '3d', colors: blue, defaultMode: 'dark' } })
+    assert.equal(stored.presetId, 'royal-blue'); assert.equal(stored.sportsIconStyle, '3d'); assert.deepEqual(stored.dark, blue.dark); assert.equal(stored.defaultMode, 'dark')
+    assert.deepEqual(brandingThemeInput({ ...stored, action: '#1d4ed8' }), { presetId: 'royal-blue', sportsIconStyle: '3d', colors: blue, defaultMode: 'dark' })
     const legacy = legacyThemeColors(CONFIG_PREVIEW_DATA.theme)!
     assert.equal(legacy.action, '#123456'); assert.equal(legacy.light.page, '#FAFAFB'); assert.equal(legacy.dark.text, '#EEEEEF')
     assert.equal(legacy.light.panel, MATCHBOOK_COLORS.light.panel); assert.equal(legacy.link, MATCHBOOK_COLORS.link)

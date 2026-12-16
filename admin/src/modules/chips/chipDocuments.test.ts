@@ -5,7 +5,8 @@
  */
 import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
-import { buildSchema, getOperationAST, validate, type DocumentNode, type FieldNode, type SelectionSetNode } from 'graphql'
+import { buildSchema, getOperationAST, print, validate, type DocumentNode, type FieldNode, type SelectionSetNode } from 'graphql'
+import * as chipDocuments from '@/lib/graphql/chips'
 import {
   CHIP_ACCOUNT_QUERY,
   CHIP_DOWNLINE_QUERY,
@@ -14,7 +15,6 @@ import {
   CHIP_STATEMENT_QUERY,
   DEPOSIT_CHIPS_MUTATION,
   MY_CHIP_ACCOUNT_QUERY,
-  SET_CREDIT_REFERENCE_MUTATION,
   WITHDRAW_CHIPS_MUTATION,
 } from '@/lib/graphql/chips'
 
@@ -23,7 +23,7 @@ const CONTRACT = buildSchema(/* GraphQL */ `
   type Mutation { agents: AgentsMutation }
 
   enum ChipAccountType { AGENT PLAYER }
-  enum ChipMovementKind { OPENING DEPOSIT WITHDRAW CREDIT_REFERENCE }
+  enum ChipMovementKind { OPENING DEPOSIT WITHDRAW }
 
   type ChipAccount {
     accountType: ChipAccountType!
@@ -34,24 +34,21 @@ const CONTRACT = buildSchema(/* GraphQL */ `
     parentAgentId: ID
     playerType: String
     currency: String!
-    creditReference: Float!
     balance: Float!
     exposure: Float!
     available: Float!
     downlineBalance: Float!
-    refPnl: Float!
+    unsettledPnl: Float
     downlineCount: Int!
   }
 
   type ChipPool { currency: String!, creditLimit: Float!, used: Float!, available: Float! }
 
   type ChipTotals {
-    creditReference: Float!
     balance: Float!
     exposure: Float!
     available: Float!
     downlineBalance: Float!
-    refPnl: Float!
   }
 
   type ChipDownline {
@@ -69,8 +66,6 @@ const CONTRACT = buildSchema(/* GraphQL */ `
     amount: Float!
     balanceBefore: Float!
     balanceAfter: Float!
-    creditReferenceBefore: Float
-    creditReferenceAfter: Float
     counterpartyType: String
     counterpartyId: ID
     counterpartyName: String
@@ -81,7 +76,6 @@ const CONTRACT = buildSchema(/* GraphQL */ `
   type ChipStatementPage { rows: [ChipStatementRow!]!, total: Int! }
 
   input ChipTransferInput { accountType: ChipAccountType!, accountId: ID!, amount: Float!, remark: String }
-  input CreditReferenceInput { accountType: ChipAccountType!, accountId: ID!, creditReference: Float!, remark: String }
 
   type ChipTransferResult {
     account: ChipAccount!
@@ -101,7 +95,6 @@ const CONTRACT = buildSchema(/* GraphQL */ `
   type AgentsMutation {
     depositChips(input: ChipTransferInput!): ChipTransferResult!
     withdrawChips(input: ChipTransferInput!): ChipTransferResult!
-    setCreditReference(input: CreditReferenceInput!): ChipAccount!
   }
 `)
 
@@ -113,12 +106,11 @@ const DOCUMENTS: Record<string, DocumentNode> = {
   ChipPool: CHIP_POOL_QUERY,
   DepositChips: DEPOSIT_CHIPS_MUTATION,
   WithdrawChips: WITHDRAW_CHIPS_MUTATION,
-  SetCreditReference: SET_CREDIT_REFERENCE_MUTATION,
 }
 
 const ACCOUNT_FIELDS = [
   'accountType', 'id', 'username', 'name', 'status', 'parentAgentId', 'playerType', 'currency',
-  'creditReference', 'balance', 'exposure', 'available', 'downlineBalance', 'refPnl', 'downlineCount',
+  'balance', 'exposure', 'available', 'downlineBalance', 'unsettledPnl', 'downlineCount',
 ]
 
 function fieldsOf(selectionSet: SelectionSetNode | undefined): string[] {
@@ -160,10 +152,17 @@ describe('chips documents follow the spec §7 contract', () => {
       ['depositChips.parent', child(child(agents(DEPOSIT_CHIPS_MUTATION), 'depositChips').selectionSet, 'parent').selectionSet],
       ['withdrawChips.account', child(child(agents(WITHDRAW_CHIPS_MUTATION), 'withdrawChips').selectionSet, 'account').selectionSet],
       ['withdrawChips.parent', child(child(agents(WITHDRAW_CHIPS_MUTATION), 'withdrawChips').selectionSet, 'parent').selectionSet],
-      ['setCreditReference', child(agents(SET_CREDIT_REFERENCE_MUTATION), 'setCreditReference').selectionSet],
     ]
     for (const [path, selectionSet] of accountSelections) {
       assert.deepEqual(fieldsOf(selectionSet).sort(), [...ACCOUNT_FIELDS].sort(), `${path} selects every ChipAccount field`)
     }
+  })
+
+  // Owner 2026-12-13: the CREDIT scheme has no credit reference; the server dropped every field of it.
+  test('no document asks for a credit reference or Ref P/L, and there is no mutation to set one', () => {
+    for (const [name, document] of Object.entries(DOCUMENTS)) {
+      assert.equal(/creditReference|refPnl|CREDIT_REFERENCE/.test(print(document)), false, `${name} names no credit reference field`)
+    }
+    assert.equal('SET_CREDIT_REFERENCE_MUTATION' in chipDocuments, false, 'the set credit reference mutation is gone')
   })
 })

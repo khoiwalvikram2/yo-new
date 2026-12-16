@@ -12,7 +12,7 @@ import { UPDATE_AGENT_STATUS_MUTATION } from '@/lib/graphql/agents'
 import { CommissionCyclePayDialog } from '@/routes/commission/components/CommissionCyclePayDialog'
 import { agentRowMoneyActions } from '@/routes/agents/components/agentsSearchModel'
 import { tallyIsOn } from '@/routes/agents/agentEditorModel'
-import { ChipActions, chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { ChipActions, chipTone, signedChips, unsettledPnlNote, useChipFormat, type ChipAccount } from '@/modules/chips'
 import { ChangeAgentPasswordModal } from './ChangeAgentPasswordModal'
 import { Avatar } from '@/ui/components/Avatar'
 import { Button } from '@/ui/components/Button'
@@ -42,7 +42,7 @@ interface AgentSummaryHeaderProps {
   agent: { id: string; username?: string; phone?: string; status?: string; schemeType?: string; levelIndex?: number; tallyEnabled?: boolean; tallyDomains?: string[]; allowedDomains?: string[]; parentAgentId?: string; createdAt?: string }
   /** The dashboard stats: the strip's player and downline figures. Absent until they load. */
   stats?: ProfileStats | null
-  /** A CREDIT agent's chips account: the strip's chip figures and the D / W / CR actions. */
+  /** A CREDIT agent's chips account: the strip's chip figures and the D / W actions. */
   chipAccount?: ChipAccount | null
   chipLoading?: boolean
   /** The ancestor whose status blocks this agent or makes it read-only, which its own status pill does not show. */
@@ -91,14 +91,16 @@ export function AgentSummaryHeader({ agent, stats, chipAccount = null, chipLoadi
   const count = (value: number | undefined) => stats ? Number(value ?? 0).toLocaleString('en-IN') : '—'
   const players = { label: 'Players', value: count(stats?.totalPlayers), note: stats ? `${count(stats.directPlayerCount)} direct · ${count(stats.subAgentPlayerCount)} under sub-agents` : 'Loading…' }
   // A CREDIT agent's chips (spec 2026-11-02 §2), in the whitelabel's currency as the server keeps them: its
-  // own balance with what its downline holds, its credit reference and the Ref P/L between them.
+  // own balance with what its downline holds, its exposure and its unsettled P/L (owner 2026-12-13: no credit
+  // reference).
   const chip = (value: number | undefined) => chipAccount ? formatChips(Number(value ?? 0)) : '—'
   const chipNote = (text: string) => chipAccount ? text : chipLoading ? 'Loading…' : 'Not available'
-  const refTone = chipAccount ? chipTone(chipAccount.refPnl) : undefined
+  const pnl = chipAccount?.unsettledPnl ?? null
+  const pnlTone = pnl !== null ? chipTone(pnl) : undefined
   const strip: Array<{ label: string; value: string; note: string; tone?: 'warn' | 'gain' | 'loss' }> = isCredit ? [
     { label: 'Balance', value: chip(chipAccount?.balance), note: chipNote(`Downline holds ${chip(chipAccount?.downlineBalance)}`) },
-    { label: 'Credit reference', value: chip(chipAccount?.creditReference), note: chipNote('Reference only') },
-    { label: 'Ref P/L', value: chipAccount ? signedChips(chipAccount.refPnl, formatChips) : '—', note: chipNote(chipAccount ? refPnlNote(chipAccount.refPnl) : ''), tone: refTone },
+    { label: 'Exposure', value: chip(chipAccount?.exposure), note: chipNote('Open bets in the downline') },
+    { label: 'Unsettled P/L', value: pnl !== null ? signedChips(pnl, formatChips) : '—', note: chipNote(pnl !== null ? unsettledPnlNote(pnl) : 'Since the last settlement'), tone: pnlTone },
     players,
   ] : [
     players,
@@ -119,7 +121,7 @@ export function AgentSummaryHeader({ agent, stats, chipAccount = null, chipLoadi
       </Menu>
       <Link to={`/agents/${agent.id}/edit`} className={buttonClassName()}>Edit Agent</Link>
     </RBACGuard>}
-    {/* Deposit / Withdraw chips and the credit reference: they render for the agent's direct parent only (an
+    {/* Deposit / Withdraw chips: they render for the agent's direct parent only (an
         admin for a root agent), behind the permission the chip moves demand. */}
     {isCredit && chipAccount ? <ChipActions account={chipAccount} variant="full" onDone={onRefetch} /> : null}
     {canPay && <Button variant="primary" icon={<IconCash size={16} stroke={strokeFor(16)} />} onClick={() => setPayOpen(true)}>Pay Commission</Button>}

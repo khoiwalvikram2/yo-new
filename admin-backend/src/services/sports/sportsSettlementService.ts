@@ -2,8 +2,9 @@ import { db } from '@src/db/client.js'
 import { eq, and, sql, inArray, gte, or } from 'drizzle-orm'
 import { wallets, ledgerEntries, users } from '@src/db/schema.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
-import { applySportsSingleBetSettlement } from '@shared/services/sportsSingleBetSettlementApply.js'
+import { applySportsSingleBetSettlement, type SportsPostBonus } from '@shared/services/sportsSingleBetSettlementApply.js'
 import { isCreditPlayer as isCreditPlayerType } from '@shared/services/credit/isCreditPlayer.js'
+import { reverseBonusWagering, sportsBetRef } from '@shared/services/bonusWageringContributions.js'
 import {
   sportsBets,
   sportsMarketsTable,
@@ -292,6 +293,48 @@ export async function recalculateUserExposure(userId: number, tenant: string, tx
   return totalExposure
 }
 
+/**
+ * Recalculates the player's exposure and writes the wallet_ledger row for what it moved. Sports rows carry the
+ * player's available balance (cash − exposure), so an open bet that leaves the book without a result (an admin void
+ * or cancel) frees exposure the ledger must show; without the row the last balance_after stayed below the wallet's
+ * cash − exposure until the player's next bet (owner 2026-12-16).
+ */
+export async function recalculateUserExposureWithLedger(
+  userId: number,
+  tenant: string,
+  tx: any,
+  row: { description: string; referenceType?: string; referenceId?: string; meta?: Record<string, unknown> }
+): Promise<number> {
+  const [before] = await tx
+    .select({ id: wallets.id, cash: wallets.cash, exposure: wallets.exposure })
+    .from(wallets)
+    .where(and(eq(wallets.userId, userId), eq(wallets.tenant, tenant)))
+    .limit(1)
+  const exposure = await recalculateUserExposure(userId, tenant, tx)
+  if (!before) return exposure
+  const cash = Number(before.cash ?? 0)
+  const oldExposure = Number(before.exposure ?? 0)
+  const freed = oldExposure - exposure
+  if (Math.abs(freed) > 0.005) {
+    await createWalletLedgerEntry(tx, {
+      tenant,
+      walletId: before.id,
+      userId,
+      walletType: 'cash',
+      category: 'sports_exposure_release',
+      direction: freed > 0 ? 'credit' : 'debit',
+      amount: Math.abs(freed),
+      balanceBefore: cash - oldExposure,
+      balanceAfter: cash - exposure,
+      description: row.description,
+      referenceType: row.referenceType,
+      referenceId: row.referenceId,
+      meta: row.meta,
+    })
+  }
+  return exposure
+}
+
 export interface SettlementResult {
   betsSettled: number
   winners: number
@@ -299,7 +342,7 @@ export interface SettlementResult {
   voids: number
   totalPayout: number
   errors: string[]
-  postBonus?: { userId: number; tenant: string; betAmount: number }[]
+  postBonus?: SportsPostBonus[]
   postReferral?: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }[]
   /** Full ISO timestamps of createdAt for each settled bet — resolver converts to TZ-aware dates for snapshot regeneration. */
   settledBetCreatedTimestamps?: string[]
@@ -461,17 +504,31 @@ export async function settleSportsBetsForResult(
     // For fancy: filter by selection only when declaring a numeric result (not VOID/CANCELLED/SUSPENDED)
     const isFancySpecialStatus = marketType === 'fancy' && resultData.selectionName && ['VOID', 'CANCELLED', 'SUSPENDED'].includes(resultData.selectionName)
     if (marketType === 'fancy' && resultData.selectionName && !isFancySpecialStatus) {
+      // A fancy market row is one line: every open bet of the declared market, or of another fancy market of the
+      // event with the same name, is on that line. The player sites store the line's id as selection_id ('3408322'),
+      // not its name, so the selection-text match alone settled none of their bets (GAMX 2026-12-13, "20 Over MLR":
+      // declared, 0 settled). The text match is kept for bets that carry the line's name.
+      const declaredName = resultData.selectionName.toLowerCase().trim()
+      const sameLine = await db
+        .select({ id: sportsMarketsTable.id })
+        .from(sportsMarketsTable)
+        .where(
+          and(
+            eq(sportsMarketsTable.eventId, eventId),
+            eq(sportsMarketsTable.type, 'fancy'),
+            sql`lower(trim(${sportsMarketsTable.name})) = ${declaredName}`
+          )
+        )
+      const sameLineMarketIds = new Set<string>([String(marketId), ...sameLine.map((m: { id: string }) => String(m.id))])
       betsToSettle = openBets.filter((bet) => {
+        if (sameLineMarketIds.has(String(bet.marketId))) return true
         const betSelection = (bet.selectionId || '').toLowerCase().trim()
-        const resultSelection = (resultData.selectionName || '').toLowerCase().trim()
         return (
-          betSelection === resultSelection ||
-          betSelection.includes(resultSelection) ||
-          resultSelection.includes(betSelection)
+          betSelection === declaredName ||
+          betSelection.includes(declaredName) ||
+          declaredName.includes(betSelection)
         )
       })
-      if (betsToSettle.length === 0) {
-      }
     }
     // For fancy VOID/CANCELLED/SUSPENDED, betsToSettle stays as openBets (all open bets in market)
     if (betsToSettle.length === 0) {
@@ -479,7 +536,7 @@ export async function settleSportsBetsForResult(
     }
 
     const lockKey = settlementLockKey(tenant, whitelabelId, marketId, eventId)
-    const postBonus: { userId: number; tenant: string; betAmount: number }[] = []
+    const postBonus: SportsPostBonus[] = []
     const postReferral: { tenant: string; userId: number; netRevenue: number; currency: string; betId: string }[] = []
     const affectedUserIds = new Set<number>() // Track users that need exposure recalculation
     const settledBetTimestamps = new Set<string>()
@@ -640,19 +697,21 @@ export async function settleSportsBetsForResult(
             })
           }
 
+          // Written whichever way the exposure moved. Only a release (> 0) used to be written, so a recalculation that
+          // held more than before left the last balance_after above cash − exposure.
           const exposureReleased = availableAfter - settleBalanceAfter
-          if (exposureReleased > 0) {
+          if (Math.abs(exposureReleased) > 0.005) {
             await createWalletLedgerEntry(tx, {
               tenant,
               walletId: info.walletId,
               userId,
               walletType: 'cash',
               category: 'sports_exposure_release',
-              direction: 'credit',
-              amount: exposureReleased,
+              direction: exposureReleased > 0 ? 'credit' : 'debit',
+              amount: Math.abs(exposureReleased),
               balanceBefore: settleBalanceAfter,
               balanceAfter: availableAfter,
-              description: 'Sports settle (exposure release)',
+              description: exposureReleased > 0 ? 'Sports settle (exposure release)' : 'Sports settle (exposure adjusted)',
               referenceType: 'sports_market',
               referenceId: marketId,
               meta: { marketId, resultId },
@@ -672,10 +731,12 @@ export async function settleSportsBetsForResult(
         } else {
           await db.transaction(async (tx) => { await run(tx) })
           settlementResult.settledBetCreatedTimestamps = [...settledBetTimestamps]
-          for (const { userId, tenant: t, betAmount } of postBonus) {
+          for (const { userId, tenant: t, betAmount, placedAt, betRef } of postBonus) {
             try {
               const { updateBonusWagering } = await import('@shared/services/bonusService.js')
-              await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash')
+              // Main (cash) wallet stakes count toward a main-wallet bonus card placed after its activation only. The
+              // bet ref makes a re-declared result count the stake once (bonus_wagering_contributions).
+              await updateBonusWagering(userId, t, betAmount, 'sports', undefined, 'cash', undefined, { placedAt, betRef })
             } catch (e: any) {
               // Best-effort by design: settlement has already committed, so this
               // must not throw. Report it — otherwise the player's wagering
@@ -772,7 +833,7 @@ async function reverseSportsBetSettlementsForWhitelabel(
   eventId: string,
   tenant: string,
   whitelabelId: string,
-  result: { marketType: string; declaredAt: Date },
+  result: { marketType: string; declaredAt: Date; selectionName?: string | null },
   errorsArr: string[],
   postReversalReferral: { tenant: string; userId: number; betId: string }[]
 ): Promise<{ betsSettled: number; winners: number; losers: number; voids: number; totalPayout: number }> {
@@ -782,11 +843,34 @@ async function reverseSportsBetSettlementsForWhitelabel(
   const fallbackCurrency = await getWhitelabelCurrency(tenant)
   const { sportsResultsTable } = await import('@shared/db/schema.js')
 
+  // A fancy result with a run line settles the open bets of every fancy market of the event with that name (the
+  // provider re-lists a line under a new market id; getOpenBetsForMarket). Its rollback reopens the same bets: it used
+  // to look at the declared market id only, so a bet under the other id kept the wrong result's money and the
+  // corrected result never reached it (owner 2026-12-16).
+  const lineMarketIds = [String(marketId)]
+  const declaredLine = result.selectionName?.trim()
+  if (marketType === 'fancy' && declaredLine && !['VOID', 'CANCELLED', 'SUSPENDED'].includes(declaredLine)) {
+    const sameLine = await db
+      .select({ id: sportsMarketsTable.id })
+      .from(sportsMarketsTable)
+      .where(
+        and(
+          eq(sportsMarketsTable.eventId, eventId),
+          eq(sportsMarketsTable.type, 'fancy'),
+          or(
+            sql`${sportsMarketsTable.name} ILIKE ${result.selectionName}`,
+            sql`lower(trim(${sportsMarketsTable.name})) = ${declaredLine.toLowerCase()}`
+          )
+        )
+      )
+    for (const m of sameLine) if (!lineMarketIds.includes(String(m.id))) lineMarketIds.push(String(m.id))
+  }
+
   const subsequentResults = await db.select()
     .from(sportsResultsTable)
     .where(
       and(
-        eq(sportsResultsTable.marketId, marketId),
+        inArray(sportsResultsTable.marketId, lineMarketIds),
         eq(sportsResultsTable.tenant, tenant),
         eq(sportsResultsTable.whitelabelId, whitelabelId),
         sql`${sportsResultsTable.declaredAt} > ${resultDeclaredAt}`,
@@ -803,7 +887,7 @@ async function reverseSportsBetSettlementsForWhitelabel(
     .from(sportsBets)
     .where(
       and(
-        eq(sportsBets.marketId, marketId),
+        inArray(sportsBets.marketId, lineMarketIds),
         eq(sportsBets.eventId, eventId),
         eq(sportsBets.tenant, tenant),
         eq(sportsBets.whitelabelId, whitelabelId),
@@ -888,6 +972,11 @@ async function reverseSportsBetSettlementsForWhitelabel(
           out.voids++
         }
 
+        // The stake this bet counted toward a bonus card comes back off it while the card is still active, so the
+        // re-declared result counts it once again; a card that already completed keeps it (its payment stays) and this
+        // never blocks the rollback (bonus_wagering_contributions, 0027).
+        await reverseBonusWagering(tx, { userId: bet.userId, tenant, betRef: sportsBetRef(bet.id) })
+
         const originalOpenStatus = bet.matchedAt ? 'matched' : 'unmatched'
         await tx.update(sportsBets).set({ status: originalOpenStatus as any, settledAt: null, result: null, pl: null, updatedAt: new Date() }).where(eq(sportsBets.id, bet.id))
         out.betsSettled++
@@ -906,7 +995,9 @@ async function reverseSportsBetSettlementsForWhitelabel(
     for (const userId of affectedUserIdsForReversal) {
       const info = userReversalInfo[userId]
       const pnl = userReversalPnl[userId] ?? 0
-      if (info && pnl !== 0) {
+      // Every reopened player gets the rows, a nil P/L included (a void, or a level book): the reopened bets hold
+      // their exposure again, and skipping the rows left the last balance_after above cash − exposure.
+      if (info) {
         const virtualBefore = info.balanceBefore - info.exposureBefore
         const [walletAfter] = await tx.select().from(wallets).where(and(eq(wallets.userId, userId), eq(wallets.tenant, tenant))).limit(1)
         const availableAfter = walletAfter
@@ -919,11 +1010,11 @@ async function reverseSportsBetSettlementsForWhitelabel(
           userId,
           walletType: 'cash',
           category: 'sports_rollback',
-          direction: pnl > 0 ? 'credit' : 'debit',
+          direction: pnl < 0 ? 'debit' : 'credit',
           amount: Math.abs(pnl),
           balanceBefore: virtualBefore,
           balanceAfter: settleBalanceAfter,
-          description: 'Sports settle rollback',
+          description: pnl === 0 ? 'Sports settle rollback (no change)' : 'Sports settle rollback',
           referenceType: 'sports_market',
           referenceId: marketId,
           meta: { marketId, resultId },

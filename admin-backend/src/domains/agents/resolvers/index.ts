@@ -70,8 +70,8 @@ export const agentsResolvers = {
 		 * one this model authorises.
 		 *
 		 * It took no `ctx` at all — measured arity 1, so it could not have been
-		 * authorising anything — and returned the upline's whole row: creditLimit,
-		 * creditUsed, creditAvailable and every settlement balance. An agent sees
+		 * authorising anything — and returned the upline's whole row: its credit
+		 * reference, creditUsed, creditAvailable and every settlement balance. An agent sees
 		 * its own subtree through `agent_hierarchy_closure`; its upline is by
 		 * definition outside that subtree, so a sub-agent was reading its master's
 		 * total credit position. `parentAgent` returns an `AgentAccount`, so the
@@ -109,7 +109,6 @@ export const agentsResolvers = {
 					// Defined-but-empty, so no nested resolver re-fetches them.
 					schemeType: null,
 					allowedDomains: [],
-					creditLimit: null,
 					creditUsed: null,
 					creditAvailable: null,
 					creditAlertThreshold: null,
@@ -147,9 +146,6 @@ export const agentsResolvers = {
 			} catch (error) {
 				return null;
 			}
-		},
-		creditLimit: (parent: any) => {
-			return parent.creditLimit != null ? Number(parent.creditLimit) : null;
 		},
 		creditUsed: (parent: any) => {
 			return parent.creditUsed != null ? Number(parent.creditUsed) : null;

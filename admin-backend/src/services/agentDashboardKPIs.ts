@@ -1,5 +1,6 @@
 import { and, eq, gte, lte, sql } from 'drizzle-orm'
 import type { DashboardDateRange, DashboardKPIs } from '@/services/dashboardService.js'
+import { splitDashboardGgr } from '@/services/dashboardGgrSplit.js'
 
 /**
  * `overviewKPIs` for an AGENT caller.
@@ -50,6 +51,8 @@ export interface AgentDashboardDeps {
   casinoKPIs(filter: Record<string, unknown>): Promise<DomainKpis>
   matkaKPIs(filter: Record<string, unknown>): Promise<DomainKpis>
   bonusKPIs(filter: Record<string, unknown>): Promise<{ totalRedeemed: number }>
+  /** GGR on the agent's players' bonus-wallet bets (bonusWalletGgrRepo). */
+  bonusWalletGgr(filter: Record<string, unknown>): Promise<{ casino: number; matka: number; total: number }>
   moneyTotals(scope: AgentDashboardScope, dateFrom: Date, dateTo: Date): Promise<MoneyTotals>
   playerTotals(scope: AgentDashboardScope, dateFrom: Date, dateTo: Date): Promise<PlayerTotals>
 }
@@ -177,6 +180,7 @@ async function loadDefaultDeps(): Promise<AgentDashboardDeps> {
   const casino = await import('@/repos/reporting/casinoReportingRepo.js')
   const matka = await import('@/repos/reporting/matkaReportingRepo.js')
   const bonus = await import('@/repos/reporting/bonusReportingRepo.js')
+  const bonusWallet = await import('@/repos/reporting/bonusWalletGgrRepo.js')
   const { getWhitelabelBaseCurrency } = await import('@/services/dashboardService.js')
   return {
     currency: (tenant) => getWhitelabelBaseCurrency(tenant),
@@ -184,6 +188,7 @@ async function loadDefaultDeps(): Promise<AgentDashboardDeps> {
     casinoKPIs: (f) => casino.getCasinoKPIs(f as any),
     matkaKPIs: (f) => matka.getMatkaKPIs(f as any),
     bonusKPIs: (f) => bonus.getBonusKPIs(f as any),
+    bonusWalletGgr: (f) => bonusWallet.getBonusWalletGgrDb(f as any),
     moneyTotals: defaultMoneyTotals,
     playerTotals: defaultPlayerTotals,
   }
@@ -213,13 +218,14 @@ export async function getAgentDashboardKPIs(
     currency,
   }
 
-  const [sportsK, casinoK, matkaK, bonusK, money, players] = await Promise.all([
+  const [sportsK, casinoK, matkaK, bonusK, money, players, bonusGgr] = await Promise.all([
     deps.sportsKPIs(filter).catch(() => ZERO_DOMAIN),
     deps.casinoKPIs(filter).catch(() => ZERO_DOMAIN),
     deps.matkaKPIs(filter).catch(() => ZERO_DOMAIN),
     deps.bonusKPIs(filter).catch(() => ({ totalRedeemed: 0 })),
     deps.moneyTotals(scope, dateFrom, dateTo).catch(() => ({ depositVolume: 0, depositCount: 0, withdrawalVolume: 0, withdrawalCount: 0 })),
     deps.playerTotals(scope, dateFrom, dateTo).catch(() => ({ totalPlayers: 0, newPlayers: 0, activePlayers: 0 })),
+    deps.bonusWalletGgr(filter).catch(() => ({ casino: 0, matka: 0, total: 0 })),
   ])
 
   const n = (v: unknown) => {
@@ -230,10 +236,11 @@ export async function getAgentDashboardKPIs(
   const casinoTurnover = n(casinoK.totalStakes)
   const matkaTurnover = n(matkaK.totalStakes)
   const turnover = sportsTurnover + casinoTurnover + matkaTurnover
-  const sportsGGR = n(sportsK.grossGamingRevenue)
-  const casinoGGR = n(casinoK.grossGamingRevenue)
-  const matkaGGR = n(matkaK.grossGamingRevenue)
-  const ggr = sportsGGR + casinoGGR + matkaGGR
+  // GGR is cash + bonus-wallet bets, NGR the cash part (owner 2026-12-14), as the whitelabel dashboard counts them.
+  const { sportsGGR, casinoGGR, matkaGGR, bonusGGR, ggr, ngr } = splitDashboardGgr(
+    { sports: n(sportsK.grossGamingRevenue), casino: n(casinoK.grossGamingRevenue), matka: n(matkaK.grossGamingRevenue) },
+    { casino: n(bonusGgr.casino), matka: n(bonusGgr.matka), total: n(bonusGgr.total) },
+  )
   const bonusPayouts = n(bonusK.totalRedeemed)
   const exposure = n(sportsK.totalExposure) + n(matkaK.totalExposure)
   const sportsBets = n(sportsK.betCount)
@@ -249,9 +256,7 @@ export async function getAgentDashboardKPIs(
     casinoTurnover,
     matkaTurnover,
     ggr,
-    // The whitelabel's commission bill is not the agent's figure; NGR here is
-    // GGR less the agent's players' redeemed bonuses.
-    ngr: ggr - bonusPayouts,
+    ngr,
     liquidity: turnover,
     exposure,
     unmatchedOrders: 0,
@@ -268,6 +273,7 @@ export async function getAgentDashboardKPIs(
     sportsGGR,
     casinoGGR,
     matkaGGR,
+    bonusGGR,
     activePlayers,
     newPlayers,
     totalPlayers,

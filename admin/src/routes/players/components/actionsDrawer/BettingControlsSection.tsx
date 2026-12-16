@@ -3,6 +3,7 @@ import { useMutation, gql } from '@apollo/client'
 import type { Player } from '@/shared/types/player'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useProductsOn } from '@/shared/core/moduleAccessStore'
 import { Switch } from '@/ui/components/Switch'
 import { Notice } from '@/ui/components/Notice'
 import styles from './PlayerDomainControls.module.css'
@@ -29,6 +30,8 @@ export function BettingControlsSection({ user, saving, setSavingFlag }: Props) {
   const agent = useAuthStore(state => state.agent)
   const readOnly = useAuthStore(state => state.isAgentReadOnly())
   const canEdit = !readOnly && (!!agent || hasPermissionWithNested(permissions, 'players.profile', 'update'))
+  // A product switched off for the whitelabel shows no switches; each switch saves alone, so its values stay (owner 2026-12-10).
+  const productsOn = useProductsOn()
   useEffect(() => {
     setFlags({ sports: { visible: !!user.sportsVisible, allowed: !!user.sportsBetAllowed }, casino: { visible: !!user.casinoVisible, allowed: !!user.casinoBetAllowed }, matka: { visible: !!user.matkaVisible, allowed: !!user.matkaBetAllowed } }); setError('')
   }, [user.id, user.sportsVisible, user.casinoVisible, user.matkaVisible, user.sportsBetAllowed, user.casinoBetAllowed, user.matkaBetAllowed])
@@ -45,7 +48,7 @@ export function BettingControlsSection({ user, saving, setSavingFlag }: Props) {
   }
   return <div className={styles.stack}>
     <p className={styles.help}>Visible controls the player menu and game access. Betting Allowed controls new bets. Agent and site restrictions also apply. Each switch saves immediately.</p>
-    {domains.map(domain => {
+    {domains.filter(domain => productsOn.includes(domain)).map(domain => {
       const ownDomain = !agent || agent.allowedDomains?.some(item => item.toLowerCase() === domain)
       const busy = !!saving[`domain-${domain}-${user.id}`]
       return <section className={styles.domain} key={domain} aria-label={`${labels[domain]} access`}>

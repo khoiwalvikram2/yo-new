@@ -1,0 +1,201 @@
+# QTech (QT Platform) reports: QT's own record of a player's play, read live from QT's reporting API.
+# Amounts are in the round's currency. Dates are ISO instants.
+
+type QtechRound {
+  roundId: String!
+  status: String
+  gameId: String
+  # The game's name in GW's catalogue; null when the catalogue does not hold the game.
+  gameName: String
+  gameProvider: String
+  gameProviderRoundId: String
+  gameCategory: String
+  gameClientType: String
+  device: String
+  bonusType: String
+  currency: String
+  totalBet: Float!
+  totalPayout: Float!
+  # The player's result for the round: payout less bet.
+  net: Float!
+  totalBonusBet: Float!
+  totalJpContribution: Float!
+  totalJpPayout: Float!
+  initiated: String
+  completed: String
+}
+
+type QtechRoundsPage {
+  items: [QtechRound!]!
+  totalCount: Int!
+  # QT pages by cursor: pass it back to read the next page. Null on the last page.
+  nextCursor: String
+}
+
+type QtechRoundTransaction {
+  id: String!
+  type: String
+  amount: Float!
+  betId: String
+  status: String
+  created: String
+  jpContribution: Float!
+  jpPayout: Float!
+}
+
+type QtechRoundDetail {
+  roundId: String!
+  status: String
+  playerId: String
+  operatorId: String
+  gameId: String
+  gameName: String
+  gameProvider: String
+  gameProviderRoundId: String
+  gameCategory: String
+  gameClientType: String
+  gameClientRoundId: String
+  tableId: String
+  device: String
+  bonusType: String
+  currency: String
+  totalBet: Float!
+  totalPayout: Float!
+  net: Float!
+  totalBonusBet: Float!
+  totalJpContribution: Float!
+  totalJpPayout: Float!
+  initiated: String
+  completed: String
+  # The result page as the game client shows it, and the same result as JSON.
+  gameResultUrl: String
+  gameResultJsonUrl: String
+  transactions: [QtechRoundTransaction!]!
+}
+
+type QtechTransaction {
+  id: String!
+  type: String
+  amount: Float!
+  # The player's balance after the transaction, as QT recorded it.
+  balance: Float
+  currency: String
+  created: String
+  roundId: String
+  gameId: String
+  gameName: String
+  gameProvider: String
+  gameCategory: String
+  gameClientType: String
+  device: String
+  betId: String
+  tableId: String
+  jpContribution: Float!
+  jpPayout: Float!
+}
+
+type QtechTransactionsPage {
+  items: [QtechTransaction!]!
+  totalCount: Int!
+  nextCursor: String
+}
+
+type QtechPlayerNgr {
+  playerId: String!
+  # False when QT holds no play for the player in the window; the figures are then zero.
+  hasActivity: Boolean!
+  totalGames: Int!
+  totalRounds: Int!
+  totalBet: Float!
+  totalPayout: Float!
+  totalNgr: Float!
+  currency: String
+  from: String!
+  to: String!
+}
+
+type QtechServiceUrl {
+  url: String!
+}
+
+# Each field needs casino.bets:view, and the player must be the caller's to see: of its own
+# whitelabel, and for an agent of its own downline. dateFrom / dateTo are days (YYYY-MM-DD) in the
+# whitelabel's time zone; without them the last 30 days are read.
+extend type Query {
+  qtechGameRounds(playerId: ID!, dateFrom: String, dateTo: String, pageSize: Int, cursor: String): QtechRoundsPage!
+  qtechRoundDetail(playerId: ID!, roundId: String!): QtechRoundDetail
+  qtechGameTransactions(playerId: ID!, dateFrom: String, dateTo: String, pageSize: Int, cursor: String): QtechTransactionsPage!
+  qtechPlayerNgr(playerId: ID!, dateFrom: String, dateTo: String): QtechPlayerNgr!
+  qtechPlayerServiceUrl(playerId: ID!): QtechServiceUrl!
+}
+
+# ── Resolving a round QT left open (owner 2026-12-14) ─────────────────────────
+# Super Admin only (all:*). A round is settled with its total payout, or voided with every open stake
+# refunded, moving the money as QT's completing deposit or rollback would. Money QT sends later for a
+# round resolved here is not paid; the admins are alerted instead.
+
+enum QtechResolveAction {
+  SETTLE
+  VOID
+}
+
+type QtechGwRoundBet {
+  id: ID!
+  stake: Float!
+  # Interim deposits QT already paid on this open bet.
+  interimPaid: Float!
+  walletType: String!
+  placedAt: String!
+}
+
+type QtechAdminResolution {
+  action: QtechResolveAction!
+  payout: Float
+  credit: Float
+  reason: String!
+  actorId: String!
+  at: String!
+}
+
+# GW's own side of a QTech round.
+type QtechGwRound {
+  roundId: String!
+  currency: String
+  openBets: [QtechGwRoundBet!]!
+  totalStake: Float!
+  interimPaid: Float!
+  # Bets of the round already won, lost or void.
+  closedBets: Int!
+  # Why the round cannot be resolved now; null when it can.
+  block: String
+  # Set when an admin already settled or voided the round by hand.
+  adminResolution: QtechAdminResolution
+}
+
+input ResolveQtechRoundInput {
+  playerId: ID!
+  roundId: String!
+  action: QtechResolveAction!
+  # SETTLE: the round's total payout (0 for a loss).
+  payout: Float
+  reason: String!
+}
+
+type QtechResolveResult {
+  roundId: String!
+  action: QtechResolveAction!
+  status: String!
+  betCount: Int!
+  # Cash put into the wallet: the payout less interim deposits, or the refunded stakes.
+  credited: Float!
+  # The player's result for the round (0 for a void).
+  net: Float!
+}
+
+extend type Query {
+  qtechGwRound(playerId: ID!, roundId: String!): QtechGwRound!
+}
+
+extend type Mutation {
+  resolveQtechRound(input: ResolveQtechRoundInput!): QtechResolveResult!
+}

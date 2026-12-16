@@ -14,7 +14,21 @@ export const appConfigQueryResolvers = {
     const tenant = getEffectiveTenantForDirector(ctx) ?? ctx?.whitelabel?.id ?? ctx?.tenant
     if (!tenant) throw new Error('Tenant context required')
     const config = await getAppConfigDb(tenant)
-    return { baseCurrency: config.baseCurrency, timeZone: config.timeZone, defaultLocale: config.defaultLocale }
+    return {
+      baseCurrency: config.baseCurrency,
+      timeZone: config.timeZone,
+      defaultLocale: config.defaultLocale,
+      // The module switches, so the panel can hide what this whitelabel has turned off (a missing switch is on).
+      features: {
+        sportsEnabled: config.sportsEnabled ?? true,
+        casinoEnabled: config.casinoEnabled ?? true,
+        matkaEnabled: config.matkaEnabled ?? true,
+        agentsEnabled: config.agentsEnabled ?? true,
+        referralsEnabled: config.referralsEnabled ?? true,
+        bonusesEnabled: config.bonusesEnabled ?? true,
+        registerEnabled: config.registerEnabled ?? true,
+      },
+    }
   },
   appConfig: async (_: any, __: any, ctx: any) => {
     requireReadPermission(ctx, 'config.app', 'view')

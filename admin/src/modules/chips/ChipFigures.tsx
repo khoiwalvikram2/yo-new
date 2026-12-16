@@ -1,56 +1,58 @@
 import type { ReactNode } from 'react'
 import { useQuery } from '@apollo/client'
-import { IconArrowsExchange, IconBuildingBank, IconCoins, IconGauge, IconLock, IconLockOpen, IconScale, IconTarget } from '@tabler/icons-react'
+import { IconArrowsExchange, IconBuildingBank, IconCoins, IconGauge, IconLock, IconLockOpen, IconScale } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { Stat, type StatHue } from '@/ui/components/Stat'
 import { strokeFor } from '@/ui/components/icons'
 import {
   CHIP_DOWNLINE_QUERY,
   type ChipAccount,
+  type ChipAccountType,
   type ChipDownlineData,
   type ChipDownlineVariables,
   type ChipPool,
 } from '@/lib/graphql/chips'
-import { CHIP_FIGURE_LABELS, CHIP_FIGURE_LOADING_NOTES, chipFigures, type ChipFigureKey } from './chipModel'
+import { CHIP_FIGURE_LABELS, CHIP_FIGURE_LOADING_NOTES, chipFigureKeys, chipFigures, type ChipFigureKey } from './chipModel'
 import { CHIP_READ_OPTIONS, useChipFormat } from './chipHooks'
 import styles from './Chips.module.css'
 
 const ICON = 18
-const FIGURE_KEYS: readonly ChipFigureKey[] = ['creditReference', 'balance', 'exposure', 'available', 'refPnl']
 // Decorative glyphs and ramp steps, as on every other stats row; neither carries the money's direction.
 const FIGURE_LOOK: Record<ChipFigureKey, { icon: ReactNode; hue: StatHue }> = {
-  creditReference: { icon: <IconTarget size={ICON} stroke={strokeFor(ICON)} />, hue: 'blu' },
   balance: { icon: <IconCoins size={ICON} stroke={strokeFor(ICON)} />, hue: 'ind' },
   exposure: { icon: <IconLock size={ICON} stroke={strokeFor(ICON)} />, hue: 'amb' },
   available: { icon: <IconLockOpen size={ICON} stroke={strokeFor(ICON)} />, hue: 'grn' },
-  refPnl: { icon: <IconScale size={ICON} stroke={strokeFor(ICON)} />, hue: 'vio' },
+  unsettledPnl: { icon: <IconScale size={ICON} stroke={strokeFor(ICON)} />, hue: 'vio' },
 }
 
 export interface ChipFiguresProps {
   account?: ChipAccount | null
+  /** Which figures hold their places before the first answer: an agent's four or a player's three. @default 'AGENT' */
+  accountType?: ChipAccountType
   /** Waiting for the first answer: the cards keep their height with placeholders (refetches keep the figures). */
   loading?: boolean
   /** Names the group for assistive tech. @default 'Chip figures' */
   label?: string
-  /** The signed-in agent's own account: Ref P/L reads "Upline owes you" / "You owe upline". */
+  /** The signed-in agent's own account: Unsettled P/L reads "Upline owes you" / "You owe upline". */
   self?: boolean
   className?: string
 }
 
 /**
- * The five figures of a chips account (spec §2): Credit Reference, Balance, Exposure, Available and Ref P/L.
- * Ref P/L is green when the upline owes the account and rose when the account owes the upline, with the
- * words under it.
+ * The figures of a chips account (owner 2026-12-13: no credit reference). An agent's four: Balance, Exposure,
+ * Available and Unsettled P/L, green when the upline owes the agent and rose when the agent owes the upline,
+ * with the words under it; a player's three: Balance, Exposure and Available.
  */
-export function ChipFigures({ account, loading = false, label = 'Chip figures', self = false, className }: ChipFiguresProps) {
+export function ChipFigures({ account, accountType = 'AGENT', loading = false, label = 'Chip figures', self = false, className }: ChipFiguresProps) {
   const format = useChipFormat(account?.currency)
   const pending = loading && !account
   const figures = account ? chipFigures(account, format, self) : []
+  const keys = chipFigureKeys(account?.accountType ?? accountType)
 
   return (
     <div className={clsx(styles.figuresWrap, className)}>
-      <div className={styles.figures} role="group" aria-label={label} aria-busy={pending || undefined}>
-        {FIGURE_KEYS.map((key) => {
+      <div className={styles.figures} data-count={keys.length} role="group" aria-label={label} aria-busy={pending || undefined}>
+        {keys.map((key) => {
           const figure = figures.find((item) => item.key === key)
           return (
             <Stat

@@ -6,10 +6,11 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
 import { Stat } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
-import { chipTone, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { useChipFormat, type ChipAccount } from '@/modules/chips'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { Card } from '@/ui/components/Card'
@@ -54,12 +55,11 @@ const AGENT_PLAYERS_QUERY = gql`
             parentAgentId
             playerType
             currency
-            creditReference
             balance
             exposure
             available
             downlineBalance
-            refPnl
+            unsettledPnl
             downlineCount
           }
           referredBy {
@@ -102,13 +102,12 @@ interface PlayersTabProps {
   agentId: string
 }
 
-/** A credit player's chips: the balance, with its Ref P/L under it (green: the upline owes it; rose: it owes). */
+/** A credit player's chips: the balance, with what is free of open bets under it (no credit reference since 2026-12-13). */
 function ChipBalance({ chips, visible, mask }: { chips: ChipAccount; visible: boolean; mask: string }) {
   const format = useChipFormat(chips.currency)
-  const tone = chipTone(chips.refPnl)
   return <div className={clsx(styles.rowDetails, styles.cellEnd)}>
     <span>{visible ? format(chips.balance) : mask}</span>
-    <span className={styles.muted}>Ref P/L <span className={tone && visible ? styles[tone] : undefined}>{visible ? signedChips(chips.refPnl, format) : mask}</span></span>
+    <span className={styles.muted}>Available <span>{visible ? format(chips.available) : mask}</span></span>
   </div>
 }
 
@@ -126,6 +125,8 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | undefined>(undefined)
   // On a phone the table keeps the player and the balance; the status, type and sub-agent go with the name.
   const { isMobile } = useBreakpoint()
+  // With referrals off no player is shown as referred by anyone (owner 2026-12-10).
+  const referralsOn = useModuleOn('referrals')
 
   const { data, loading, error, refetch } = useQuery(AGENT_PLAYERS_QUERY, {
     variables: {
@@ -188,7 +189,7 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
         <span className={styles.inlineValue}><Link className={styles.nameLink} to={`/players/profile/${player.id}`}><strong>{player.name || player.username || `Player ${player.id}`}</strong></Link>{isMobile && <StatusPill status={player.status || ''}>{player.status?.toUpperCase() || '—'}</StatusPill>}</span>
         {secondary && <span className={styles.muted}>{secondary}</span>}
         {isMobile && <span className={styles.muted}>{[getPlayerTypeLabel(player.playerType), subAgentOf(row)].filter(Boolean).join(' · ')}</span>}
-        {player.referredBy?.id && <span className={styles.positive}>Referred by: {player.referredBy.name || player.referredBy.username || player.referredBy.id}{player.referredBy.phone ? ` (${player.referredBy.phone})` : ''}</span>}
+        {referralsOn && player.referredBy?.id && <span className={styles.positive}>Referred by: {player.referredBy.name || player.referredBy.username || player.referredBy.id}{player.referredBy.phone ? ` (${player.referredBy.phone})` : ''}</span>}
       </div>
     } },
     { key: 'subAgent', header: 'Sub-agent', hidden: isMobile, cell: row => { const name = subAgentOf(row); return name === 'Direct' ? <span className={styles.muted}>Direct</span> : name || '—' } },
@@ -196,7 +197,7 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
     { key: 'balance', header: 'Balance', sort: true, align: 'right', cell: row => {
       const player = row.player
       if (!player) return '—'
-      // A credit player's balance is its chips (spec 2026-11-02 §2), with its Ref P/L under it.
+      // A credit player's balance is its chips (spec 2026-11-02 §2), with its available chips under it.
       if (isCreditPlayer(row) && player.chips) return <ChipBalance chips={player.chips} visible={canViewCredit} mask={mask} />
       return canViewWallet ? fmt(player.wallet?.balance || 0) : mask
     } },

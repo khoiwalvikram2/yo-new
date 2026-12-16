@@ -21,6 +21,14 @@ export const releaseTypeEnum = pgEnum('release_type', ['bonus_amount_only', 'tot
 export const distributionTypeEnum = pgEnum('distribution_type', ['instant_otp', 'instant_cash', 'roll_over'])
 export const amountTypeEnum = pgEnum('amount_type', ['fixed', 'percentage'])
 export const depositConditionTypeEnum = pgEnum('deposit_condition_type', ['greater_than', 'equal_to', 'less_than', 'greater_equal', 'less_equal'])
+/**
+ * Which wallet's stakes count toward a Roll Over card's wagering (migration 0026, owner 2026-12-12). 'bonus': the card
+ * is credited to the bonus wallet on activation and bonus-wallet stakes count (the behaviour before the column).
+ * 'main': nothing is credited on activation, wagering is deposit x campaign.wagering, only main (cash) wallet stakes
+ * placed after activation count, and on completion the card's bonus amount is credited to the main wallet. 'main' is
+ * allowed only for roll_over campaigns of type deposit / daily_first_deposit (bonusWageringWallet.ts).
+ */
+export const wageringWalletEnum = pgEnum('wagering_wallet', ['bonus', 'main'])
 
 export const bonusCampaigns = pgTable('bonus_campaigns', {
   id: serial('id').primaryKey(),
@@ -51,6 +59,8 @@ export const bonusCampaigns = pgTable('bonus_campaigns', {
   expiryBonusDays: integer('expiry_bonus_days'),
   depositRequired: boolean('deposit_required').default(false),
   releaseType: releaseTypeEnum('release_type'),
+  /** Roll Over wagering wallet (migration 0026): 'bonus' (default, every campaign before the column) or 'main'. */
+  wageringWallet: wageringWalletEnum('wagering_wallet').notNull().default('bonus'),
   activatedAt: timestamp('activated_at', { withTimezone: true }),
   distributedAt: timestamp('distributed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -103,6 +113,19 @@ export const bonusAwards = pgTable('bonus_awards', {
   awardedAt: timestamp('awarded_at', { withTimezone: true }).defaultNow().notNull(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
   triggerAmount: numeric('trigger_amount', { precision: 18, scale: 2 }),
+  /**
+   * The deposit that created this card (migration 0024): 'dr:<deposit_requests.id>', 'wlp:<welivepay_orders.id>',
+   * 'adj:<id>' for an admin manual deposit, 'legacy:<award id>' for cards made before the column. Null for a card no
+   * deposit created (signup, code, referral …). The player keeps one card per deposit: claiming one cancels the rest.
+   */
+  depositRef: varchar('deposit_ref', { length: 64 }),
+  /**
+   * When the card was activated (migration 0025): stamped by activateBonusAwardCore (instant cash included), by
+   * switchBonusAwardCore on the new card and by the admin manual grant. Null for a card never activated. Cards
+   * activated before the column got their awarded_at (an approximation). The player site shows which card of a
+   * deposit was activated.
+   */
+  activatedAt: timestamp('activated_at', { withTimezone: true }),
   /** Last admin/agent who changed status from admin panel (set status / activate / switch). */
   adminStatusUpdatedAt: timestamp('admin_status_updated_at', { withTimezone: true }),
   adminStatusUpdatedByName: varchar('admin_status_updated_by_name', { length: 256 }),
@@ -111,6 +134,11 @@ export const bonusAwards = pgTable('bonus_awards', {
   /** Snapshot at grant time so campaign edits don't affect in-flight awards. */
   distributionType: distributionTypeEnum('distribution_type'),
   releaseType: releaseTypeEnum('release_type'),
+  /**
+   * Snapshot of the campaign's wagering wallet at award time (migration 0026). Null or 'bonus': a bonus-wallet card.
+   * 'main': a main-wallet Roll Over card (see wageringWalletEnum).
+   */
+  wageringWallet: wageringWalletEnum('wagering_wallet'),
 }, (table) => [
   index('bonus_awards_campaign_idx').on(table.campaignId),
   // bonus_awards has no tenant column, so every tenant-scoped read arrives through the
@@ -118,6 +146,24 @@ export const bonusAwards = pgTable('bonus_awards', {
   // means re-reading every award a campaign ever made.
   index('bonus_awards_campaign_awarded_idx').on(table.campaignId, table.awardedAt),
   index('bonus_awards_user_idx').on(table.userId),
+  index('bonus_awards_user_deposit_ref_idx').on(table.userId, table.depositRef),
+])
+
+/**
+ * The stake one bet counted toward one card's wagering (migration 0027, owner 2026-12-12): one row per
+ * (award_id, bet_ref), so a re-settled result or a repeated provider callback never counts a bet twice. A rollback,
+ * re-declare or refund takes `amount` back while the card is still active and sets reversed_at; a later settlement
+ * of the same bet counts it again (clears reversed_at). bet_ref formats are in bonusWageringContributions.ts.
+ */
+export const bonusWageringContributions = pgTable('bonus_wagering_contributions', {
+  id: serial('id').primaryKey(),
+  awardId: integer('award_id').notNull().references(() => bonusAwards.id, { onDelete: 'cascade' }),
+  betRef: text('bet_ref').notNull(),
+  amount: numeric('amount', { precision: 18, scale: 2 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  reversedAt: timestamp('reversed_at', { withTimezone: true }),
+}, (table) => [
+  uniqueIndex('bonus_wagering_contributions_award_bet_ref_unique').on(table.awardId, table.betRef),
 ])
 
 export const bonusCredits = pgTable('bonus_credits', {

@@ -7,6 +7,8 @@ import { useReportChartGaps } from '../home/chartGaps'
 import { periodsComparable } from '../home/periodsComparable'
 import { useDashboardStore, type DateRangePreset } from '@/state/dashboardStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useModuleOn, useProductsOn } from '@/shared/core/moduleAccessStore'
+import type { ProductModule } from '@/shared/core/adminModules'
 import { nowIST } from '@/shared/utils/date'
 import { Stat, type StatHue } from '@/ui/components/Stat'
 import type { Accent } from '@/ui/components/accent'
@@ -26,6 +28,13 @@ const COMPARISON: Record<DateRangePreset, string> = {
   thisMonth: 'vs previous period',
   lastMonth: 'vs previous period',
   custom: 'vs previous period',
+}
+
+/** A product's tooltip line: its label and the KPI fields that hold its GGR and turnover. */
+const PRODUCT_LINES: Record<ProductModule, { label: string; ggr: 'sportsGGR' | 'casinoGGR' | 'matkaGGR'; turnover: 'sportsTurnover' | 'casinoTurnover' | 'matkaTurnover' }> = {
+  sports: { label: 'Sports', ggr: 'sportsGGR', turnover: 'sportsTurnover' },
+  casino: { label: 'Casino', ggr: 'casinoGGR', turnover: 'casinoTurnover' },
+  matka: { label: 'Matka', ggr: 'matkaGGR', turnover: 'matkaTurnover' },
 }
 
 /** The sparklines' window: the kit draws the last 14 days, whatever period the cards show. */
@@ -150,7 +159,7 @@ interface TrendPoint {
 }
 
 /** The Gross Revenue card's foot: its two parts as a bar of shares over a one-line legend, each part in
-    the colour of its own card (GGR green; commission violet, as Net GGR, which it comes out of). */
+    the colour of its own card (GGR green; commission violet). */
 function RevenueSplit({ parts, format }: { parts: ReadonlyArray<{ label: string; amount: number; accent: Accent }>; format: (value: number) => string }) {
   const shown = parts.filter((part) => part.amount > 0)
   const total = shown.reduce((sum, part) => sum + part.amount, 0)
@@ -173,17 +182,23 @@ function RevenueSplit({ parts, format }: { parts: ReadonlyArray<{ label: string;
   )
 }
 
-/* The owner's four (2026-10-29): Gross Revenue, GGR, Net GGR and Turnover. Gross Revenue is GGR plus the
-   commission paid to agents, the house's take before it pays them; Net GGR is GGR after that commission
-   and bonuses (Query.overviewKPIs' ngr). Each figure opens the rows that add up to it: Gross Revenue and
-   Net GGR list their parts (GGR by player, each top-level agent's commission, each bonus paid), not GGR
-   alone. The operations figures sit in OperationsSections below. */
+/* The owner's four (2026-10-29): Gross Revenue, GGR, NGR and Turnover. GGR is the house's take on cash and
+   bonus-wallet bets together, and NGR (was Net GGR) its cash part, GGR less the bonus bets (owner
+   2026-12-14; Query.overviewKPIs' ggr, ngr and bonusGGR). Gross Revenue is GGR plus the commission paid
+   to agents. Each figure opens the rows that add up to it: Gross Revenue its parts (GGR by player, each
+   top-level agent's commission), GGR its players, NGR each player's cash GGR. The operations figures sit
+   in OperationsSections below. */
 export function KPICards() {
   const { getDateRangeForQuery, filters } = useDashboardStore()
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency()
   const dateRange = getDateRangeForQuery()
   const preset: DateRangePreset = filters?.dateRange?.preset ?? 'custom'
   const comparison = COMPARISON[preset] ?? COMPARISON.custom
+  /* A whitelabel's switched-off modules (owner 2026-12-10): the figures stay as the server sends them, but an
+     off product has no tooltip line, and with agents or bonuses off their lines and the commission split go. */
+  const products = useProductsOn()
+  const agentsOn = useModuleOn('agents')
+  const bonusesOn = useModuleOn('bonuses')
 
   const { data, loading, error } = useQuery(DASHBOARD_KPIS_QUERY, {
     variables: { dateRange },
@@ -263,46 +278,43 @@ export function KPICards() {
   const ggr = kpis?.ggr || 0
   const ngr = kpis?.ngr || 0
   const agentCommission = kpis?.agentCommission ?? 0
-  const bonusPayouts = kpis?.bonusPayouts ?? 0
+  const bonusGGR = kpis?.bonusGGR ?? 0
   const grossRevenue = ggr + agentCommission
   const prevGrossRevenue = prev ? Number(prev.ggr ?? 0) + Number(prev.agentCommission ?? 0) : undefined
 
-  const sportsGGR = kpis?.sportsGGR ?? 0
-  const casinoGGR = kpis?.casinoGGR ?? 0
-  const matkaGGR = kpis?.matkaGGR ?? 0
-  const sportsTurnover = kpis?.sportsTurnover ?? 0
-  const casinoTurnover = kpis?.casinoTurnover ?? 0
-  const matkaTurnover = kpis?.matkaTurnover ?? 0
+  const productRows = (field: 'ggr' | 'turnover'): TooltipBreakdownRow[] =>
+    products.map((product) => ({ label: PRODUCT_LINES[product].label, value: fmt(Number(kpis?.[PRODUCT_LINES[product][field]] ?? 0)) }))
+  // The bonus-bets line shows with the bonuses module on, and with it off while bets made before still count.
+  const bonusLine = bonusesOn || bonusGGR !== 0
 
   const grossTooltip = (
     <TooltipBreakdown
       title="Gross revenue"
       rows={[
         { label: 'GGR', value: fmt(ggr) },
-        { label: '+ Agent commission', value: fmt(agentCommission) },
+        ...(agentsOn ? [{ label: '+ Agent commission', value: fmt(agentCommission) }] : []),
         { label: 'Gross revenue', value: fmt(grossRevenue), isTotal: true },
       ]}
     />
   )
+  // The product lines are cash bets; the bonus-wallet bets come in on their own line.
   const ggrTooltip = (
     <TooltipBreakdown
       title="GGR by product"
       rows={[
-        { label: 'Sports', value: fmt(sportsGGR) },
-        { label: 'Casino', value: fmt(casinoGGR) },
-        { label: 'Matka', value: fmt(matkaGGR) },
+        ...productRows('ggr'),
+        ...(bonusLine ? [{ label: '+ Bonus bets', value: fmt(bonusGGR) }] : []),
         { label: 'GGR', value: fmt(ggr), isTotal: true },
       ]}
     />
   )
   const ngrTooltip = (
     <TooltipBreakdown
-      title="Net GGR"
+      title="NGR"
       rows={[
-        { label: 'GGR', value: fmt(ggr) },
-        { label: '− Agent commission', value: fmt(agentCommission) },
-        { label: '− Bonus payouts', value: fmt(bonusPayouts) },
-        { label: 'Net GGR', value: fmt(ngr), isTotal: true },
+        { label: 'GGR (cash + bonus)', value: fmt(ggr) },
+        ...(bonusLine ? [{ label: '− Bonus bets', value: fmt(bonusGGR) }] : []),
+        { label: 'NGR', value: fmt(ngr), isTotal: true },
       ]}
     />
   )
@@ -310,9 +322,7 @@ export function KPICards() {
     <TooltipBreakdown
       title="Turnover by product"
       rows={[
-        { label: 'Sports', value: fmt(sportsTurnover) },
-        { label: 'Casino', value: fmt(casinoTurnover) },
-        { label: 'Matka', value: fmt(matkaTurnover) },
+        ...productRows('turnover'),
         { label: 'Total turnover', value: fmt(turnover), isTotal: true },
       ]}
     />
@@ -331,10 +341,14 @@ export function KPICards() {
           hue={1}
           trend={trend(grossRevenue, prevGrossRevenue)}
           trendNote={comparison}
-          note="GGR plus agent commission"
+          /* With agents off the figure is still GGR plus any commission the server counts, so the note names
+             neither: "Stakes minus winnings" is GGR alone and read wrong whenever commission is not zero. */
+          note={agentsOn ? 'GGR plus agent commission' : 'Revenue for the period'}
           tooltip={grossTooltip}
           loading={pending}
-          footer={<RevenueSplit format={fmt} parts={[{ label: 'GGR', amount: ggr, accent: 'green' }, { label: 'Commission', amount: agentCommission, accent: 'violet' }]} />}
+          /* With agents off there is no commission to split it by: the foot draws GGR's line, which it then follows. */
+          footer={agentsOn ? <RevenueSplit format={fmt} parts={[{ label: 'GGR', amount: ggr, accent: 'green' }, { label: 'Commission', amount: agentCommission, accent: 'violet' }]} /> : undefined}
+          spark={agentsOn ? undefined : series((point) => point.ggr)}
         />
         <KpiCard
           label="GGR"
@@ -344,19 +358,20 @@ export function KPICards() {
           hue={2}
           trend={trend(ggr, prev?.ggr)}
           trendNote={comparison}
-          note="Stakes minus winnings"
+          note="Cash + bonus bets"
           tooltip={ggrTooltip}
           loading={pending}
           spark={series((point) => point.ggr)}
         />
         <KpiCard
-          label="Net GGR"
+          label="NGR"
           accent="violet"
-          value={<DrillButton drill={{ kind: 'net_ggr', title: 'Net GGR' }}>{fmt(ngr)}</DrillButton>}
+          value={<DrillButton drill={{ kind: 'net_ggr', title: 'NGR' }}>{fmt(ngr)}</DrillButton>}
           icon={IconTrendingUp}
           hue={3}
           trend={trend(ngr, prev?.ngr)}
-          trendNote="after commission and bonus"
+          trendNote={comparison}
+          note="Cash bets only"
           tooltip={ngrTooltip}
           loading={pending}
           spark={series((point) => point.ngr)}

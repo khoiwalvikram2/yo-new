@@ -1,7 +1,7 @@
 /**
  * Each of the four KPI cards opens the list that adds up to its own figure (DAS-KPI-DRILL-GGR): Gross
- * Revenue and Net GGR open their parts (GGR by player, each top-level agent's commission, each bonus paid);
- * they opened the GGR-only "GGR by player" list, which stays on the GGR card.
+ * Revenue opens its parts (GGR by player, each top-level agent's commission), GGR "GGR by player", NGR each
+ * player's cash GGR. GGR is cash + bonus-wallet bets and NGR the cash part (owner 2026-12-14).
  * The comparisons hide as the Overview's pills do: when the two periods leave out different whitelabels, or
  * either could not read a part. The sparklines read dashboardTrendSeries' last 14 days and report what those
  * days leave out to the tab's line.
@@ -13,6 +13,7 @@ import { nowIST } from '@/shared/utils/date'
 import { DASHBOARD_REVENUE_SERIES_QUERY, DASHBOARD_TRENDS_QUERY } from '../graphql'
 import { ChartGapsContext, type Gaps } from '../home/chartGaps'
 import { DrilldownContext, type DrillRequest } from './drilldownContext'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { KPICards } from './KPICards'
 
 const mocks = vi.hoisted(() => ({ useQuery: vi.fn() }))
@@ -36,13 +37,19 @@ vi.mock('@/shared/core/CurrencyContext', () => ({
   }),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  useModuleAccessStore.getState().setModulesOff([])
+})
 
-/* Gross Revenue 5,000 (GGR 2,000 + commission 3,000); Net GGR -1,500 (2,000 - 3,000 - bonus 500). */
+/* GGR 2,000 = cash 1,500 + bonus bets 500; NGR 1,500 (the cash part); Gross Revenue 5,000 (GGR + commission 3,000). */
 const KPIS = {
-  ggr: 2000, agentCommission: 3000, bonusPayouts: 500, ngr: -1500, turnover: 90000,
-  sportsGGR: 2000, casinoGGR: 0, matkaGGR: 0, sportsTurnover: 90000, casinoTurnover: 0, matkaTurnover: 0,
+  ggr: 2000, ngr: 1500, bonusGGR: 500, agentCommission: 3000, bonusPayouts: 700, turnover: 90000,
+  sportsGGR: 1500, casinoGGR: 0, matkaGGR: 0, sportsTurnover: 90000, casinoTurnover: 0, matkaTurnover: 0,
 }
+
+/** A tooltip row's label and value, read from the row the label sits in. */
+const tipRow = (label: string) => screen.getAllByText(label).map((node) => node.parentElement?.textContent).filter((text) => text !== label)
 
 describe('KPI cards', () => {
   test('each figure opens the list that adds up to it (DAS-KPI-DRILL-GGR)', () => {
@@ -53,15 +60,78 @@ describe('KPI cards', () => {
         <KPICards />
       </DrilldownContext.Provider>,
     )
-    for (const figure of ['INR 5000', 'INR 2000', '-INR 1500', 'INR 90000']) {
+    for (const figure of ['INR 5000', 'INR 2000', 'INR 1500', 'INR 90000']) {
       fireEvent.click(screen.getByRole('button', { name: figure }))
     }
     assert.deepEqual(opened, [
       { kind: 'gross_revenue', title: 'Gross revenue' },
       { kind: 'ggr_players', title: 'GGR by player' },
-      { kind: 'net_ggr', title: 'Net GGR' },
+      { kind: 'net_ggr', title: 'NGR' },
       { kind: 'turnover_players', title: 'Turnover by player' },
     ])
+  })
+
+  test('with agents, bonuses and casino off: no commission split, no commission, bonus or casino tooltip lines (owner 2026-12-10)', () => {
+    useModuleAccessStore.getState().setModulesOff(['casino', 'agents', 'bonuses'])
+    mocks.useQuery.mockReturnValue({ data: { overviewKPIs: { ...KPIS, casinoGGR: 400, casinoTurnover: 1000 }, dashboardTrends: [] }, loading: false })
+    render(
+      <DrilldownContext.Provider value={() => {}}>
+        <KPICards />
+      </DrilldownContext.Provider>,
+    )
+    // The figures stay as the server sends them.
+    assert.ok(screen.getByRole('button', { name: 'INR 5000' }))
+    assert.ok(screen.queryByText(/^Commission \d+%$/) === null, 'absent: commission split')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 5000' }))
+    assert.ok(screen.queryByText('+ Agent commission') === null, 'absent: + Agent commission')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 2000' }))
+    assert.ok(screen.getAllByText('Sports').length > 0, 'the GGR tooltip opened')
+    assert.ok(screen.queryByText('Casino') === null, 'absent: Casino')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 1500' }))
+    assert.ok(screen.getAllByText('NGR').length > 1, 'the NGR tooltip opened')
+    assert.ok(screen.queryByText('− Agent commission') === null, 'absent: − Agent commission')
+    // Bonus bets already made still come off, so the rows add up to the figure.
+    assert.deepEqual(tipRow('− Bonus bets'), ['− Bonus betsINR 500'])
+  })
+
+  test('GGR is cash + bonus bets and NGR the cash part: hovering NGR takes the bonus bets off GGR (owner 2026-12-14)', () => {
+    mocks.useQuery.mockReturnValue({ data: { overviewKPIs: KPIS, dashboardTrends: [] }, loading: false })
+    render(
+      <DrilldownContext.Provider value={() => {}}>
+        <KPICards />
+      </DrilldownContext.Provider>,
+    )
+    assert.equal(screen.queryByText(/Net GGR/), null, 'the card is NGR now')
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 1500' }))
+    assert.deepEqual(tipRow('GGR (cash + bonus)'), ['GGR (cash + bonus)INR 2000'])
+    assert.deepEqual(tipRow('− Bonus bets'), ['− Bonus betsINR 500'])
+    assert.ok(tipRow('NGR').includes('NGRINR 1500'), 'the total is NGR')
+    assert.equal(screen.queryByText('− Agent commission'), null, 'NGR takes no commission off')
+    assert.equal(screen.queryByText('− Bonus payouts'), null, 'NGR takes no bonus payouts off')
+    fireEvent.blur(screen.getByRole('button', { name: 'INR 1500' }))
+    fireEvent.focus(screen.getByRole('button', { name: 'INR 2000' }))
+    assert.deepEqual(tipRow('Sports'), ['SportsINR 1500'])
+    assert.deepEqual(tipRow('+ Bonus bets'), ['+ Bonus betsINR 500'])
+  })
+
+  test('with agents off the Gross Revenue note does not claim the figure is stakes minus winnings', () => {
+    useModuleAccessStore.getState().setModulesOff(['agents'])
+    // No previous period, so no card has a trend and each shows its note in the delta's place.
+    const previousPeriod = (options?: { variables?: { dateRange?: { dateTo?: string } } }) =>
+      options?.variables?.dateRange?.dateTo === '2026-01-01T00:00:00.000Z'
+    mocks.useQuery.mockImplementation((_document: unknown, options?: { variables?: { dateRange?: { dateTo?: string } } }) =>
+      previousPeriod(options) ? { data: undefined, loading: false } : { data: { overviewKPIs: KPIS, dashboardTrends: [] }, loading: false })
+    render(
+      <DrilldownContext.Provider value={() => {}}>
+        <KPICards />
+      </DrilldownContext.Provider>,
+    )
+    // The figure stays GGR plus commission (5,000), which is not GGR (2,000): only the GGR card says what GGR counts.
+    assert.ok(screen.getByRole('button', { name: 'INR 5000' }))
+    assert.equal(screen.getAllByText('Cash + bonus bets').length, 1, 'only the GGR card says Cash + bonus bets')
+    assert.ok(screen.getByText('Cash bets only'), 'the NGR card says what it counts')
+    assert.ok(screen.getByText('Revenue for the period'))
+    assert.ok(screen.queryByText(/commission/i) === null, 'absent: any mention of commission')
   })
 })
 
@@ -77,21 +147,21 @@ function answer(current: object, previous: object, series: object = NO_GAPS) {
   })
 }
 
-/** The comparison lines shown: Gross Revenue, GGR and Turnover say "vs previous period" beside their delta. */
+/** The comparison lines shown: each of the four cards says "vs previous period" beside its delta. */
 const comparisons = () => screen.queryAllByText('vs previous period').length
 
 describe('the comparisons hide as the Overview pills do', () => {
   test('shown when both periods leave out the same whitelabels, in any order, and read every part', () => {
     answer({ ...KPIS, leftOut: ['Royal Bet', 'Demo Club'], unread: [] }, { ...KPIS, ggr: 1000, leftOut: ['Demo Club', 'Royal Bet'], unread: [] })
     render(<KPICards />)
-    assert.equal(comparisons(), 3)
+    assert.equal(comparisons(), 4)
   })
 
   test('hidden when the two periods leave out different whitelabels', () => {
     answer({ ...KPIS, leftOut: ['Royal Bet'], unread: [] }, { ...KPIS, ggr: 1000, leftOut: [], unread: [] })
     render(<KPICards />)
     assert.equal(comparisons(), 0)
-    assert.ok(screen.getByText('Stakes minus winnings'), 'the card says what it counts instead')
+    assert.ok(screen.getByText('Cash + bonus bets'), 'the card says what it counts instead')
   })
 
   test('hidden when either period could not read a part', () => {

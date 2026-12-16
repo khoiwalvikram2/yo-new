@@ -58,7 +58,8 @@ const operator = () => ({
   permissions: [
     { domain: 'players.profile', actions: ['update'] },
     { domain: 'players.sessions', actions: ['delete'] },
-    { domain: 'security.support-admins', actions: ['delete'] },
+    // update: a staff account is acted on only with Support Admins (common/userTarget.ts); every Whitelabel Admin holds it.
+    { domain: 'security.support-admins', actions: ['update', 'delete'] },
   ],
   tenant: TENANT,
   whitelabel: { id: TENANT },
@@ -156,9 +157,10 @@ describe('an admin session ends when the admin is signed out, forced out, deacti
       const ctx = await contextFor(token)
       assert.equal(ctx.user, undefined, 'a deactivated admin kept its session')
       assert.equal(ctx.authRejected?.reason, 'session_ended')
+      // The answer a wrong password gets (security port, 2026-12-13): a distinct one confirmed the password.
       await assert.rejects(
         usersMutations.login(undefined, { input: { email: EMAIL, password: PASSWORD } }, { tenant: TENANT, whitelabel: { id: TENANT }, request: { headers: {} } }),
-        /not active/
+        { message: 'Invalid credentials' }
       )
     } finally {
       await usersMutations.setUserStatus(undefined, { id: String(adminId), status: 'ACTIVE' }, operator())

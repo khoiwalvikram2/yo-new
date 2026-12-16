@@ -4,6 +4,9 @@ import type { DataTableSort } from '@/ui/components/DataTable'
 import type { StatHue } from '@/ui/components/Stat'
 import type { StatusPillTone } from '@/ui/components/StatusPill'
 import { istToday } from '@/ui/components/istDate'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { reportProducts } from './reportProducts'
 
 /* /reporting/agents/performance (page migration C, W3 Task 132): the page's rules without React. Each
    rule is the legacy AgentPerformanceReport.tsx's, moved as it was (the pre-image is in
@@ -261,12 +264,13 @@ export function agentPerfClearableFilterCount(searchQuery: string, datePreset: R
 }
 
 /** All Domains, then each domain an admin sees or the agent's allowed domains include. */
-export function agentPerfDomainOptions(isAgent: boolean, allowedDomains: readonly string[]): AgentPerfDomain[] {
-  const options: AgentPerfDomain[] = ['all']
-  if (!isAgent || allowedDomains.includes('sports')) options.push('sports')
-  if (!isAgent || allowedDomains.includes('casino')) options.push('casino')
-  if (!isAgent || allowedDomains.includes('matka')) options.push('matka')
-  return options
+export function agentPerfDomainOptions(
+  isAgent: boolean,
+  allowedDomains: readonly string[],
+  off: readonly AdminModule[] = modulesOffNow(),
+): AgentPerfDomain[] {
+  // A product switched off for the whitelabel is not offered (owner 2026-12-10).
+  return ['all', ...reportProducts(isAgent, allowedDomains, off)]
 }
 
 export type AgentPerfColumnKey =
@@ -322,6 +326,7 @@ export function agentPerfColumns(
   level: string,
   showDomainBreakdown: boolean,
   agentType: string | undefined,
+  off: readonly AdminModule[] = modulesOffNow(),
 ): AgentPerfColumnSpec[] {
   if (isAgentLevel(level)) {
     const earnings = agentPerfEarningColumns(agentType)
@@ -336,7 +341,10 @@ export function agentPerfColumns(
       baseCols.splice(
         3 + earnings.length,
         0,
-        ...AGENT_PERF_DOMAIN_CUTS.map(({ key, title }) => ({ key, title, align: 'right' as const, sortable: false })),
+        // A product switched off for the whitelabel has no cut column (owner 2026-12-10).
+        ...AGENT_PERF_DOMAIN_CUTS
+          .filter(({ domain }) => !off.includes(domain as AdminModule))
+          .map(({ key, title }) => ({ key, title, align: 'right' as const, sortable: false })),
       )
     }
     return baseCols

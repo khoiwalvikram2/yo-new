@@ -193,6 +193,8 @@ type AppDisplayConfig {
   baseCurrency: String
   timeZone: String
   defaultLocale: String
+  """The whitelabel's module switches; the panel hides what is off for the whitelabel's own staff and agents."""
+  features: AppFeatures!
 }
 
 type AppConfig {

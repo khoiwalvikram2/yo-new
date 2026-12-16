@@ -50,7 +50,7 @@ type PendingSettlement {
   agentId: ID!
   agent: AgentBasic!
   schemeType: AgentScheme!
-  "SHARING: signed like the SHARE/SETTLEMENT lines the settlement posts — positive = TO_AGENT (pay the agent), negative = FROM_AGENT (collect from the agent). CREDIT agents are never listed: they move chips by Deposit / Withdraw."
+  "SHARING: signed like the SHARE/SETTLEMENT lines the settlement posts — positive = TO_AGENT (pay the agent), negative = FROM_AGENT (collect from the agent). CREDIT (listed only to its direct parent): 100% of the subtree's game P/L since the last settlement, same sign — positive = players won (you pay the agent), negative = players lost (the agent pays you)."
   pendingAmount: Float!
   "Who pays: TO_AGENT (you pay the agent), FROM_AGENT (the agent pays you) or NONE. SHARING rows; null for COMMISSION."
   settlementDirection: String
@@ -139,7 +139,7 @@ type EnhancedPendingSettlement {
   agentId: ID!
   agent: AgentBasic!
   schemeType: AgentScheme!
-  "SHARING: signed like the SHARE/SETTLEMENT lines the settlement posts — positive = TO_AGENT (pay the agent), negative = FROM_AGENT (collect from the agent). CREDIT agents are never listed: they move chips by Deposit / Withdraw."
+  "SHARING: signed like the SHARE/SETTLEMENT lines the settlement posts — positive = TO_AGENT (pay the agent), negative = FROM_AGENT (collect from the agent). CREDIT (listed only to its direct parent): 100% of the subtree's game P/L since the last settlement, same sign — positive = players won (you pay the agent), negative = players lost (the agent pays you)."
   pendingAmount: Float!
   "Who pays: TO_AGENT (you pay the agent), FROM_AGENT (the agent pays you) or NONE. SHARING rows; null for COMMISSION."
   settlementDirection: String
@@ -238,6 +238,8 @@ input SettleAgentInput {
   amount: Float!
   direction: String! # TO_AGENT | FROM_AGENT
   notes: String!
+  # CREDIT agents (settled by their direct parent): settlementType P_L, the whole window only — amount 0, or the
+  # whole pending amount; anything else is refused. No chip or wallet move.
   # Period dates (optional). SHARING: periodFrom is ignored (derived "since last settlement");
   # periodTo may be the pending row's periodTo so exactly the displayed window is settled
   # (clamped to now; omitted = now). amount 0 = settle the whole remaining amount.

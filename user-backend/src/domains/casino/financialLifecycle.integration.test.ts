@@ -54,7 +54,7 @@ for (const provider of ['gapcasino', 'gmagcasino']) for (const type of types) fo
         assert.equal(Number(after.cash), 9931); assert.equal(Number(after.bonus), 10000); assert.equal(Number(after.referralBonus), 10000)
         assert.equal(Number(after.referralBalance), 0)
         // The old credit figures do not move, and nothing is pushed to the agent or the whitelabel.
-        for (const field of ['creditLimit', 'creditUsed', 'creditAvailable', 'settlementBalance', 'settlementBalanceCasino']) assert.equal(afterCredit[field], creditBefore[field], 'credit figure ' + field)
+        for (const field of ['creditUsed', 'creditAvailable', 'settlementBalance', 'settlementBalanceCasino']) assert.equal(afterCredit[field], creditBefore[field], 'credit figure ' + field)
         assert.deepEqual(await upline(), uplineBefore, 'agent and whitelabel rows are untouched')
         // Every chip movement is on the player's wallet statement.
         const lines = await tx.select().from(t.walletLedger).where(eq(t.walletLedger.userId, player.id))

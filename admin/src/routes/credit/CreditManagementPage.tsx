@@ -24,7 +24,7 @@ const TABS_ID_PREFIX = 'chips-page';
 /**
  * /credit, the admin's Chips page (spec 2026-11-02 §8). The whitelabel's credit pool feeds the root accounts:
  * the root CREDIT agents and the WHITELABEL_CREDIT players. The admin deposits chips to them out of the pool
- * and withdraws chips back into it (D / W), and sets their credit references (CR). The pool's statement lists
+ * and withdraws chips back into it (D / W). The pool's statement lists
  * every movement of its free chips.
  */
 export default function CreditManagementPage() {
@@ -93,7 +93,7 @@ function ChipsPageContent() {
           {activeTab === 'downline' && (
             /* The tab names the table, so the card carries no title of its own; one line says what D, W and CR do. */
             <Card aria-label="Root accounts">
-              <p className={styles.caption}>Root credit agents and whitelabel credit players. D and W move chips between the pool and the account; CR sets its credit reference.</p>
+              <p className={styles.caption}>Root credit agents and whitelabel credit players. D and W move chips between the pool and the account.</p>
               <ChipDownlineTable label="Root accounts" onChanged={() => setStatementRevision((value) => value + 1)} />
             </Card>
           )}

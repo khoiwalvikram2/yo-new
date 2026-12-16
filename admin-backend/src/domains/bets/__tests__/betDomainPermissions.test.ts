@@ -67,6 +67,12 @@ describe('allowedBetDomains', () => {
       matka: false,
     })
   })
+
+  it("a whitelabel's staff do not read the table of a product switched off, old bets included (owner, 2026-12-10)", () => {
+    // The marker buildGraphqlContext adds for a whitelabel's own staff (domains/common/moduleAccess.ts).
+    const perms = p(['sports', ['*']], ['casino', ['*']], ['matka', ['*']], ['__modules_off', ['casino']])
+    assert.deepEqual(allowedBetDomains({ user: { sub: '1' }, permissions: perms }), { sports: true, casino: false, matka: true })
+  })
 })
 
 describe('betsPage', () => {

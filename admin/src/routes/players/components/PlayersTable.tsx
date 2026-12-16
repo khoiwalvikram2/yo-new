@@ -1,10 +1,11 @@
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { StatusPill } from '@/ui/components/StatusPill'
 import type { PaginationProps } from '@/ui/components/Pagination'
-import { listColumns, type PlayerColumn, type SearchPlayer } from '../playersSearchModel'
+import { listColumns, playerListModuleView, type PlayerColumn, type SearchPlayer } from '../playersSearchModel'
 import { balanceOf, playerCell, playerStatus, usePlayerMoney, type CellContext } from './playerCells'
 import { usePlayerActions, type PlayerActionHandlers } from './usePlayerActions'
 import styles from '../PlayersSearch.module.css'
@@ -23,7 +24,7 @@ type PlayersTableProps = {
   pagination: PaginationProps
 }
 
-const NUMERIC = new Set<PlayerColumn>(['Balance', 'Deposits', 'Withdrawals', 'Credit ref', 'Ref P/L', 'P/L'])
+const NUMERIC = new Set<PlayerColumn>(['Balance', 'Deposits', 'Withdrawals', 'P/L'])
 
 /** The players list: one line a cell (a quiet second line at most), figures on the right, one "…" a row. Phone,
  *  remark, counts, exposure, commission, turnover and last activity are in the details drawer the row opens. */
@@ -36,6 +37,8 @@ export function PlayersTable({ players, fetching, parentType = 'ALL', loggedInAg
     money,
     canViewWallet: !!agent || hasPermissionWithNested(permissions, 'players.wallet', 'view'),
     canViewCredit: !!agent || hasPermissionWithNested(permissions, 'players.credit', 'view'),
+    // A module switched off for the whitelabel takes its row details with it (owner 2026-12-10).
+    modules: playerListModuleView(useModulesOff()),
     onOpen,
   }
   const columns: DataTableColumn<SearchPlayer>[] = listColumns(parentType, loggedInAgentSchemeType).map(column => ({

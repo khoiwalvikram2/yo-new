@@ -210,16 +210,13 @@ html.dark .nova-shell-matchbook .nova-panel-links > [data-tone='cyan'] { --tone:
 html.dark .nova-shell-matchbook .nova-panel-links > [data-tone='amber'] { --tone: #FBBF24; }
 .nova-shell-matchbook .nova-panel-links > .nova-panel-group { margin: 6px 0 0; color: var(--mb-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .nova-shell-matchbook .nova-panel-links > .nova-panel-divider { margin: 4px 0; border: 0; border-top: 1px solid var(--mb-line); }
-/* A credit player's wallet group (D/W chips, AccountLinks): the credit reference and Ref P/L in one box shaped like the
-   rows, then the note that their agent manages their chips. Ref P/L colours its text only: green when the upline owes
-   the player, red when the player owes the upline. */
+/* A credit player's wallet group (D/W chips, AccountLinks): Balance, Exposure and Available in one box shaped like the
+   rows, then the note that their agent manages their chips. */
 .nova-shell-matchbook .nova-panel-links > .nova-panel-chips { display: grid; margin: 0; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-drawer-row); }
 .nova-shell-matchbook .nova-panel-chips > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 14px; }
 .nova-shell-matchbook .nova-panel-chips > div + div { border-top: 1px solid var(--mb-line); }
 .nova-shell-matchbook .nova-panel-chips dt { color: var(--mb-muted); font-size: 13px; font-weight: 500; }
 .nova-shell-matchbook .nova-panel-chips dd { margin: 0; color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.nova-shell-matchbook .nova-panel-chips dd.is-up { color: var(--mb-green); }
-.nova-shell-matchbook .nova-panel-chips dd.is-down { color: var(--mb-error); }
 .nova-shell-matchbook .nova-panel-links > .nova-panel-note { margin: 0; font-size: 13px; line-height: 1.5; }
 .nova-shell-matchbook .nova-panel .nova-button { border-radius: var(--ui-radius); }
 .nova-shell-matchbook .nova-panel :is(.nova-muted, p) { color: var(--mb-muted); }
@@ -232,36 +229,63 @@ html.dark .nova-shell-matchbook .nova-panel-links > [data-tone='amber'] { --tone
 .nova-modal-layer .nova-bet-slip-dialog > div { border-radius: var(--ui-radius); }
 
 /* ------------------------------------------------------- Wallet popover */
-/* Header wallet chooser (Topbar), Design A: a white sheet with a light head, one hairline row per wallet with a quiet
-   icon tile and the balance in Plex Mono, the active wallet tinted with the action colour, exposure as the footer. */
-.nova-wallet-popover .nova-wallet-sheet { overflow: hidden; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-text); background: var(--mb-panel); box-shadow: var(--mb-shadow-lg); }
-.nova-wallet-popover .nova-wallet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--mb-line); color: var(--mb-bar-text); background: var(--mb-panel); }
-.nova-wallet-popover .nova-wallet-head h3 { color: var(--mb-ink); font-size: 16px; font-weight: 600; line-height: 1.25; }
-.nova-wallet-popover .nova-wallet-head p { margin-top: 2px; color: var(--mb-bar-muted); font-size: 12px; line-height: 1.3; }
-.nova-wallet-popover .nova-wallet-head button { display: grid; flex: none; width: 36px; height: 36px; min-height: 0; place-items: center; padding: 0; border: 0; border-radius: var(--ui-radius); color: var(--mb-muted); background: transparent; }
-.nova-wallet-popover .nova-wallet-head button:hover { color: var(--mb-ink); background: var(--mb-hover); }
-.nova-wallet-popover .nova-wallet-head button svg { width: 18px; height: 18px; }
-.nova-wallet-popover .nova-wallet-options { display: grid; gap: 6px; padding: 12px; }
-.nova-wallet-popover .nova-wallet-option { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px 8px 10px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-ink); background: var(--mb-panel); text-align: left; cursor: pointer; }
+/* Header wallet chooser (Topbar), owner 2026-12-16 "thoda unique": a rounded sheet that drops in under the trigger, a
+   light head, a balance card on the chrome with a glow of the action colour (Available large, Exposure under a
+   hairline), then one tile per wallet. The active tile carries an accent edge, a filled icon and an accent Active chip.
+   The shadow sits on the popover: it scrolls (overflow), so a shadow on the sheet inside it was clipped away. */
+.nova-wallet-popover { --ui-radius: 18px; box-shadow: var(--mb-shadow-lg); animation: nova-wallet-in .18s ease-out; }
+@keyframes nova-wallet-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .nova-wallet-popover { animation: none; } }
+.nova-wallet-popover .nova-wallet-sheet { overflow: hidden; border: 1px solid var(--mb-line); color: var(--mb-text); background: var(--mb-panel); }
+.nova-wallet-popover .nova-wallet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 12px 12px 18px; color: var(--mb-text); background: transparent; }
+.nova-wallet-popover .nova-wallet-head h3 { color: var(--mb-ink); font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+.nova-wallet-popover .nova-wallet-head p { margin-top: 2px; color: var(--mb-muted); font-size: 12px; line-height: 1.35; }
+.nova-wallet-popover .nova-wallet-head button { --ui-radius: 50%; display: grid; flex: none; width: 34px; height: 34px; min-height: 0; place-items: center; padding: 0; border: 0; color: var(--mb-muted); background: var(--mb-fill); }
+.nova-wallet-popover .nova-wallet-head button:hover { color: var(--mb-ink); background: var(--mb-fill-2); }
+.nova-wallet-popover .nova-wallet-head button svg { width: 16px; height: 16px; }
+
+/* The balance card: chrome graphite with an accent glow and a faint ring in the corner, like a bank card. */
+.nova-wallet-popover .nova-wallet-card {
+  --ui-radius: 14px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 2px;
+  margin: 0 12px;
+  padding: 14px 16px 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--mb-red) 35%, var(--mb-chrome-line));
+  color: var(--mb-chrome-text);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--mb-red) 42%, transparent) 0%, transparent 58%),
+    linear-gradient(155deg, var(--mb-chrome-2), var(--mb-chrome));
+}
+.nova-wallet-popover .nova-wallet-card::after { content: ""; position: absolute; top: -44px; right: -44px; z-index: -1; width: 132px; height: 132px; border: 1px solid color-mix(in srgb, var(--mb-red) 50%, transparent); border-radius: 50%; }
+.nova-wallet-popover .nova-wallet-card-label { color: var(--mb-chrome-muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; }
+.nova-wallet-popover .nova-wallet-card-amount { overflow: hidden; color: var(--mb-chrome-text); font-family: var(--mb-font-mono); font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.nova-wallet-popover .nova-wallet-exposure-row { --ui-radius: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 0 12px; border-top: 1px solid color-mix(in srgb, var(--mb-chrome-text) 14%, transparent); }
+.nova-wallet-popover .nova-wallet-exposure-row span { display: inline-flex; align-items: center; gap: 8px; color: var(--mb-chrome-muted); font-size: 12px; font-weight: 500; }
+.nova-wallet-popover .nova-wallet-exposure-row svg { width: 15px; height: 15px; }
+.nova-wallet-popover .nova-wallet-exposure-row strong { color: var(--mb-chrome-text); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nova-wallet-popover .nova-wallet-exposure-row strong.is-out { color: var(--mb-chrome-out); }
+
+/* One tile per wallet. */
+.nova-wallet-popover .nova-wallet-options { display: grid; gap: 8px; padding: 12px; }
+.nova-wallet-popover .nova-wallet-option { --ui-radius: 12px; position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px 10px 12px; overflow: hidden; border: 1px solid var(--mb-line); color: var(--mb-ink); background: var(--mb-panel-2); text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, transform .15s; }
 .nova-wallet-popover .nova-wallet-option:hover { border-color: var(--mb-line-2); background: var(--mb-hover); }
+.nova-wallet-popover .nova-wallet-option:active { transform: scale(.99); }
 .nova-wallet-popover .nova-wallet-option.is-active,
-.nova-wallet-popover .nova-wallet-option.is-active:hover { border-color: var(--mb-red); background: var(--mb-brand-wash); box-shadow: inset 0 0 0 1px var(--mb-red); }
-html.dark .nova-wallet-popover .nova-wallet-option.is-active,
-html.dark .nova-wallet-popover .nova-wallet-option.is-active:hover { background: color-mix(in srgb, var(--mb-red) 18%, var(--mb-panel)); }
+.nova-wallet-popover .nova-wallet-option.is-active:hover { border-color: color-mix(in srgb, var(--mb-red) 55%, var(--mb-line)); background: var(--mb-brand-wash); }
+.nova-wallet-popover .nova-wallet-option.is-active::before { content: ""; position: absolute; top: 10px; bottom: 10px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--mb-red); }
 .nova-wallet-popover .nova-wallet-option:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
-.nova-wallet-popover .nova-wallet-option-icon { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-muted); background: var(--mb-panel-2); }
-.nova-wallet-popover .nova-wallet-option.is-active .nova-wallet-option-icon { border-color: var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); }
-.nova-wallet-popover .nova-wallet-option-icon svg { width: 16px; height: 16px; }
+.nova-wallet-popover .nova-wallet-option-icon { --ui-radius: 10px; display: grid; width: 36px; height: 36px; place-items: center; color: var(--mb-muted); background: var(--mb-fill); }
+.nova-wallet-popover .nova-wallet-option.is-active .nova-wallet-option-icon { color: var(--mb-on-red); background: var(--mb-red); box-shadow: 0 4px 12px color-mix(in srgb, var(--mb-red) 35%, transparent); }
+.nova-wallet-popover .nova-wallet-option-icon svg { width: 18px; height: 18px; }
 .nova-wallet-popover .nova-wallet-option-copy { display: grid; min-width: 0; gap: 2px; }
 .nova-wallet-popover .nova-wallet-option-copy strong { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--mb-ink); font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
-.nova-wallet-popover .nova-wallet-option-copy em { --ui-radius: 999px; flex: none; padding: 0 7px; border-radius: var(--ui-radius); color: var(--mb-green-ink); background: var(--mb-green-bg); font-size: 11px; font-style: normal; font-weight: 600; letter-spacing: 0; line-height: 18px; text-transform: none; }
+.nova-wallet-popover .nova-wallet-option-copy em { --ui-radius: 999px; flex: none; padding: 0 8px; color: var(--mb-red-text); background: color-mix(in srgb, var(--mb-red) 16%, transparent); font-size: 11px; font-style: normal; font-weight: 600; letter-spacing: 0; line-height: 18px; text-transform: none; }
 .nova-wallet-popover .nova-wallet-option-copy small { color: var(--mb-muted); font-size: 12px; line-height: 1.2; }
-.nova-wallet-popover .nova-wallet-option-amount { color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.nova-wallet-popover .nova-wallet-exposure-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--mb-line); background: var(--mb-panel-2); }
-.nova-wallet-popover .nova-wallet-exposure-row span { display: inline-flex; align-items: center; gap: 8px; color: var(--mb-muted); font-size: 13px; font-weight: 500; }
-.nova-wallet-popover .nova-wallet-exposure-row svg { width: 16px; height: 16px; }
-.nova-wallet-popover .nova-wallet-exposure-row strong { color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.nova-wallet-popover .nova-wallet-exposure-row strong.is-out { color: var(--mb-error); }
+.nova-wallet-popover .nova-wallet-option-amount { color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* --------------------------------------------------- Rail drawer motion */
 /* Rail drawers slide in from the rail, right to left, and back out when closed. The rail sits above them, so a

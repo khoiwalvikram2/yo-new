@@ -2,8 +2,10 @@ import { useMemo } from 'react'
 import { useQuery } from '@apollo/client'
 import { DASHBOARD_FINANCIAL_SERIES_QUERY } from '../graphql'
 import { useDashboardStore } from '@/state/dashboardStore'
+import { useModuleOn, useProductsOn } from '@/shared/core/moduleAccessStore'
 import type { Accent } from '@/ui/components/accent'
 import { Card } from '@/ui/components/Card'
+import { EmptyState } from '@/ui/components/EmptyState'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Meter } from '@/ui/components/Meter'
 import { Table, TBody, TD, TFoot, TH, THead, TR } from '@/ui/components/Table'
@@ -14,7 +16,8 @@ import type { DrillRequest } from './drilldownContext'
 import styles from './DashboardTabs.module.css'
 
 /* The Financial tab's own cards (the owner's redesign, 2026-10-29): the period's money as a statement
-   (cash in and out, then GGR down to NGR) from the period KPIs, the daily money and GGR from
+   (cash in and out, then GGR down to NGR: GGR is cash + bonus-wallet bets, NGR the cash part, owner
+   2026-12-14; agent commission and bonus paid stand beside it) from the period KPIs, the daily money and GGR from
    Query.dashboardTrendSeries with every day of the period drawn (a quiet day is a zero, not a gap), and the
    products side by side. In "All whitelabels" mode the page names what the series and the KPIs leave out
    (useTabLeftOut). The Financial Summary, Casino Providers and Bonus Analysis follow it on the tab. */
@@ -26,6 +29,8 @@ export interface FinancialKpis {
   turnover?: number
   ggr?: number
   ngr?: number
+  /** GGR on bonus-wallet bets: GGR less NGR. */
+  bonusGGR?: number
   agentCommission?: number
   bonusPayouts?: number
   sportsGGR?: number
@@ -104,6 +109,11 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
   const period = periodLabel(filters?.dateRange?.preset)
   const money = useWholeMoney()
   const dateRange = getDateRangeForQuery()
+  /* A whitelabel's switched-off modules (owner 2026-12-10): an off product has no row, and with agents or
+     bonuses off their lines leave the statement. The totals stay as the server sends them. */
+  const productsOn = useProductsOn()
+  const agentsOn = useModuleOn('agents')
+  const bonusesOn = useModuleOn('bonuses')
   const { data, loading } = useQuery(DASHBOARD_FINANCIAL_SERIES_QUERY, {
     variables: { dateRange },
     pollInterval: 120000,
@@ -118,14 +128,15 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
   const pick = (key: keyof TrendPoint) => days.map((day) => Number(byDay.get(day)?.[key] ?? 0))
 
   const k = kpis ?? {}
-  const products = [
+  const allProducts = [
     { key: 'sports', label: 'Sports', accent: 'blue' as Accent, turnover: k.sportsTurnover ?? 0, ggr: k.sportsGGR ?? 0, bets: k.sportsBets ?? 0 },
     { key: 'casino', label: 'Casino', accent: 'violet' as Accent, turnover: k.casinoTurnover ?? 0, ggr: k.casinoGGR ?? 0, bets: k.casinoBets ?? 0 },
     { key: 'matka', label: 'Matka', accent: 'amber' as Accent, turnover: k.matkaTurnover ?? 0, ggr: k.matkaGGR ?? 0, bets: k.matkaBets ?? 0 },
   ]
-  const totalTurnover = products.reduce((sum, p) => sum + p.turnover, 0)
-  const totalGgr = products.reduce((sum, p) => sum + p.ggr, 0)
-  const totalBets = products.reduce((sum, p) => sum + p.bets, 0)
+  const totalTurnover = allProducts.reduce((sum, p) => sum + p.turnover, 0)
+  const totalGgr = allProducts.reduce((sum, p) => sum + p.ggr, 0)
+  const totalBets = allProducts.reduce((sum, p) => sum + p.bets, 0)
+  const products = allProducts.filter((p) => (productsOn as readonly string[]).includes(p.key))
   const dayLabels = days.map(shortDay)
 
   return (
@@ -143,13 +154,24 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
             <Statement money={money} lines={[
               { label: 'Turnover (settled stakes)', value: k.turnover ?? 0, accent: 'cyan', drill: { kind: 'turnover_players', title: 'Turnover by player' } },
               { label: 'GGR', value: k.ggr ?? 0, accent: (k.ggr ?? 0) < 0 ? 'rose' : 'green', drill: { kind: 'ggr_players', title: 'GGR by player' } },
-              { label: 'Agent commission', value: k.agentCommission ?? 0, accent: 'violet', minus: true, drill: { kind: 'agent_commission' } },
-              { label: 'Bonus paid', value: k.bonusPayouts ?? 0, accent: 'amber', minus: true, drill: { kind: 'bonus_paid' } },
+              // Shown with the bonuses module on, and with it off while bets made before still count.
+              ...(bonusesOn || (k.bonusGGR ?? 0) !== 0 ? [{ label: 'Bonus bets', value: k.bonusGGR ?? 0, accent: 'amber' as Accent, minus: true, drill: { kind: 'bonus_ggr' } }] : []),
               { label: 'NGR', value: k.ngr ?? 0, accent: 'blue', total: true, drill: { kind: 'net_ggr' } },
             ]} />
           </dl>
+          {(agentsOn || bonusesOn) && (
+            <dl className={styles.statement}>
+              <Statement money={money} lines={[
+                ...(agentsOn ? [{ label: 'Agent commission', value: k.agentCommission ?? 0, accent: 'violet' as Accent, drill: { kind: 'agent_commission' } }] : []),
+                ...(bonusesOn ? [{ label: 'Bonus paid', value: k.bonusPayouts ?? 0, accent: 'amber' as Accent, drill: { kind: 'bonus_paid' } }] : []),
+              ]} />
+            </dl>
+          )}
         </Card>
-        <Card title="Products" sub={`${period} · settled bets`}>
+        <Card title="Products" sub={`${period} · settled cash bets`}>
+          {products.length === 0 ? (
+            <EmptyState title="No products are on" description="Sports, casino and matka are switched off for this site." inset="none" />
+          ) : (
           <div className={styles.stack}>
             <SplitBar title="Turnover by product" format={money} segments={products.map((p) => ({ label: p.label, value: p.turnover, accent: p.accent }))} />
             <Table caption="Products by turnover" width="fill" inset>
@@ -181,6 +203,7 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
               </TFoot>
             </Table>
           </div>
+          )}
         </Card>
       </div>
 

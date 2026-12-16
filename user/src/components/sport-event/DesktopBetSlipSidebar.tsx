@@ -19,6 +19,7 @@ import { useRiskConfig } from "@/hooks/useAppSettings";
 import { useStakeLimits } from "@/hooks/useStakeLimits";
 import { formatAmount, getCurrencySymbol, getDefaultLocale } from "@/lib/currency";
 import { getFancyLiveSnapshot } from "./fancySocketOdds";
+import { formatOdds, isFixedOddsMarket } from "@/lib/oddsText";
 interface DesktopBetSlipSidebarProps {
   event?: EventDetails;
 }
@@ -644,7 +645,9 @@ export default function DesktopBetSlipSidebar({
   }
 
   const fancy = bet?.marketType === "fancy";
-  const priceText = (value: number) => (value > 0 ? (fancy ? value.toFixed(0) : value.toFixed(2)) : "–");
+  // Fancy runs and bookmaker rates come from the feed: shown as the market shows them, not editable
+  const fixed = isFixedOddsMarket(bet?.marketType);
+  const priceText = (value: number) => (value > 0 ? formatOdds(value, bet?.marketType) : "–");
   const flashFor = (side: boolean) => (oddsFlash && side ? ` is-${oddsFlash}` : "");
   const canPlace = Boolean(stake) && parseFloat(stake) > 0 && !isLoading;
 
@@ -696,22 +699,22 @@ export default function DesktopBetSlipSidebar({
             Odds{fancy && <span> @{odds.toFixed(0)}/{(bet.oddsSize ?? bet.odds_size) || 100}</span>}
           </label>
           <div className="nova-slip-input">
-            {!fancy && (
+            {!fixed && (
               <button type="button" onClick={() => handleOddsChange(Math.max(1.01, odds - 0.01))} aria-label="Lower odds"><Minus aria-hidden="true" /></button>
             )}
             <input
               id="nova-slip-odds"
               type="number"
               inputMode="decimal"
-              value={Number.isFinite(odds) ? (fancy ? odds.toFixed(0) : odds.toFixed(2)) : ""}
+              value={Number.isFinite(odds) ? formatOdds(odds, bet.marketType) : ""}
               onChange={(e) => {
-                if (fancy) return;
+                if (fixed) return;
                 const num = Number(e.target.value);
                 if (!Number.isNaN(num)) handleOddsChange(num);
               }}
-              readOnly={fancy}
+              readOnly={fixed}
             />
-            {!fancy && (
+            {!fixed && (
               <button type="button" onClick={() => handleOddsChange(odds + 0.01)} aria-label="Raise odds"><Plus aria-hidden="true" /></button>
             )}
           </div>

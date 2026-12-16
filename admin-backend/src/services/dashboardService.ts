@@ -3,6 +3,7 @@ import * as casinoReportingRepo from '@/repos/reporting/casinoReportingRepo.js';
 import * as matkaReportingRepo from '@/repos/reporting/matkaReportingRepo.js';
 import * as agentReportingRepo from '@/repos/reporting/agentReportingRepo.js';
 import * as bonusReportingRepo from '@/repos/reporting/bonusReportingRepo.js';
+import { getBonusWalletGgrDb, getBonusWalletGgrByDayDb, splitDashboardGgr, NO_BONUS_GGR, type BonusWalletGgr } from '@/repos/reporting/bonusWalletGgrRepo.js';
 import { getLedgerAggregatesByWalletDb, getManualDepositWithdrawalStatsTenantDb } from '@/repos/players/walletsRepo.js';
 import { listDepositRequests } from '@/repos/deposits/depositRequestsRepo.js';
 import { listWithdrawalRequests } from '@/repos/payments/withdrawalRequestsRepo.js';
@@ -55,6 +56,8 @@ export interface DashboardKPIs {
   sportsGGR: number;
   casinoGGR: number;
   matkaGGR: number;
+  /** GGR on bonus-wallet bets (owner 2026-12-14): ggr = the three product lines (cash) + this; ngr = the product lines. */
+  bonusGGR: number;
   activePlayers: number;
   newPlayers: number;
   totalPlayers: number;
@@ -364,6 +367,7 @@ export interface KpiSources {
   casino: (filter: KpiFilter) => Promise<GameKPIs>;
   matka: (filter: KpiFilter) => Promise<GameKPIs>;
   bonus: (filter: KpiFilter) => Promise<{ totalRedeemed: number }>;
+  bonusGgr: (filter: KpiFilter) => Promise<BonusWalletGgr>;
   commission: typeof computeWhitelabelGrossCommission;
   players: typeof getPlayerStatistics;
   agents: typeof getAgentStats;
@@ -377,6 +381,7 @@ export const kpiSources: KpiSources = {
   casino: filter => casinoReportingRepo.getCasinoKPIs(filter as any),
   matka: filter => matkaReportingRepo.getMatkaKPIs(filter as any),
   bonus: filter => bonusReportingRepo.getBonusKPIs(filter as any),
+  bonusGgr: getBonusWalletGgrDb,
   commission: computeWhitelabelGrossCommission,
   players: getPlayerStatistics,
   agents: getAgentStats,
@@ -405,17 +410,18 @@ async function readWhitelabelKPIs(
 ): Promise<DashboardKPIs> {
   const unread = new UnreadParts(wlId, warnUnread);
   const commonFilter = { tenant: wlId, whitelabelId: wlId, dateFrom, dateTo, currency: wlCurrency };
-  const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission] = await Promise.all([
+  const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission, bonusGgr] = await Promise.all([
     sources.sports(commonFilter),
     sources.casino(commonFilter),
     sources.matka(commonFilter),
     sources.bonus(commonFilter),
     sources.commission(wlId, dateFrom, dateTo, wlCurrency, unread),
+    sources.bonusGgr(commonFilter),
   ]);
 
   const turnover = sportsKPIs.totalStakes + casinoKPIs.totalStakes + matkaKPIs.totalStakes;
-  const ggr = sportsKPIs.grossGamingRevenue + casinoKPIs.grossGamingRevenue + matkaKPIs.grossGamingRevenue;
-  const ngr = ggr - grossCommission - bonusKPIs.totalRedeemed;
+  // GGR is cash + bonus bets, NGR the cash part (owner 2026-12-14).
+  const split = splitDashboardGgr({ sports: sportsKPIs.grossGamingRevenue, casino: casinoKPIs.grossGamingRevenue, matka: matkaKPIs.grossGamingRevenue }, bonusGgr);
   const exposure = (sportsKPIs.totalExposure ?? 0) + (matkaKPIs.totalExposure ?? 0);
 
   const [ledgerStats, manualStats] = await Promise.all([
@@ -427,14 +433,14 @@ async function readWhitelabelKPIs(
 
   const playerStats = await sources.players(wlId, dateFrom, dateTo, unread);
   const agentStats = await sources.agents(wlId, dateFrom, dateTo, unread);
-  const advancedMetrics = await sources.advanced(wlId, dateFrom, dateTo, playerStats, ledgerStats, turnover, ggr, exposure, undefined, unread);
+  const advancedMetrics = await sources.advanced(wlId, dateFrom, dateTo, playerStats, ledgerStats, turnover, split.cashGGR, exposure, undefined, unread);
   const { approvalsPending, alerts } = await sources.approvals(wlId, unread);
   unread.orThrow();
 
   return {
     turnover,
-    ggr,
-    ngr,
+    ggr: split.ggr,
+    ngr: split.ngr,
     liquidity: turnover,
     exposure,
     unmatchedOrders: 0,
@@ -449,9 +455,10 @@ async function readWhitelabelKPIs(
     totalDeposits: combinedDepositVolume,
     totalWithdrawals: combinedWithdrawalVolume,
     netDeposits: combinedDepositVolume - combinedWithdrawalVolume,
-    sportsGGR: sportsKPIs.grossGamingRevenue || 0,
-    casinoGGR: casinoKPIs.grossGamingRevenue || 0,
-    matkaGGR: matkaKPIs.grossGamingRevenue || 0,
+    sportsGGR: split.sportsGGR,
+    casinoGGR: split.casinoGGR,
+    matkaGGR: split.matkaGGR,
+    bonusGGR: split.bonusGGR,
     activePlayers: playerStats.activePlayers || 0,
     newPlayers: playerStats.newPlayers || 0,
     totalPlayers: playerStats.totalPlayers || 0,
@@ -555,21 +562,22 @@ export async function getDashboardKPIs(
   const effectiveDateTo = toDate(dateTo, defaultDateTo);
 
   const noGames: GameKPIs = { totalStakes: 0, grossGamingRevenue: 0, totalExposure: 0, betCount: 0 };
-  const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission] = await Promise.all([
+  const [sportsKPIs, casinoKPIs, matkaKPIs, bonusKPIs, grossCommission, bonusGgr] = await Promise.all([
     readOr(() => sources.sports(commonFilter), 'Sports', noGames, unread),
     readOr(() => sources.casino(commonFilter), 'Casino', noGames, unread),
     readOr(() => sources.matka(commonFilter), 'Matka', noGames, unread),
     readOr(() => sources.bonus(commonFilter), 'Bonus', { totalRedeemed: 0 }, unread),
     sources.commission(tenant, effectiveDateFrom, effectiveDateTo, whitelabelCurrency, unread),
+    readOr(() => sources.bonusGgr(commonFilter), 'Bonus GGR', NO_BONUS_GGR, unread),
   ]);
 
   const turnover = sportsKPIs.totalStakes + casinoKPIs.totalStakes + matkaKPIs.totalStakes;
-  const ggr = sportsKPIs.grossGamingRevenue + casinoKPIs.grossGamingRevenue + matkaKPIs.grossGamingRevenue;
-  const ngr = ggr - grossCommission - (bonusKPIs.totalRedeemed || 0);
+  // GGR is cash + bonus bets, NGR the cash part (owner 2026-12-14): each product line cash, plus a bonus line.
+  const { ggr, ngr, cashGGR, sportsGGR, casinoGGR, matkaGGR, bonusGGR } = splitDashboardGgr(
+    { sports: sportsKPIs.grossGamingRevenue, casino: casinoKPIs.grossGamingRevenue, matka: matkaKPIs.grossGamingRevenue },
+    bonusGgr,
+  );
   const exposure = (sportsKPIs.totalExposure || 0) + (matkaKPIs.totalExposure || 0);
-  const sportsGGR = sportsKPIs.grossGamingRevenue || 0;
-  const casinoGGR = casinoKPIs.grossGamingRevenue || 0;
-  const matkaGGR = matkaKPIs.grossGamingRevenue || 0;
   const agentCommission = grossCommission;
   const bonusPayouts = bonusKPIs.totalRedeemed || 0;
 
@@ -629,7 +637,7 @@ export async function getDashboardKPIs(
     playerStats, 
     convertedLedgerStats, 
     turnover, 
-    ggr, 
+    cashGGR, 
     exposure,
     undefined,
     unread,
@@ -705,6 +713,7 @@ export async function getDashboardKPIs(
     sportsGGR: safeNumber(sportsGGR),
     casinoGGR: safeNumber(casinoGGR),
     matkaGGR: safeNumber(matkaGGR),
+    bonusGGR: safeNumber(bonusGGR),
     activePlayers: Math.floor(safeNumber(playerStats.activePlayers)),
     newPlayers: Math.floor(safeNumber(playerStats.newPlayers)),
     totalPlayers: Math.floor(safeNumber(playerStats.totalPlayers)),
@@ -762,9 +771,8 @@ export interface DashboardTrendDeps extends CoreDeps {
   matka: (filter: TrendFilter) => Promise<GameTrendDay[]>;
   money: (tenant: string, dateFrom: Date, dateTo: Date, tz: string) => Promise<MoneyTrendDay[]>;
   players: (tenant: string, dateFrom: Date, dateTo: Date, tz: string) => Promise<PlayerTrendDay[]>;
-  /** Reports commission it could not work out (a root agent failing) to `unread`. */
-  commission: (tenant: string, dateFrom: Date, dateTo: Date, currency: string, unread?: UnreadParts) => Promise<number>;
-  bonus: (filter: TrendFilter) => Promise<{ totalRedeemed: number }>;
+  /** Bonus-wallet bets' GGR by day (owner 2026-12-14: GGR is cash + bonus bets, NGR the cash part). */
+  bonusGgr: (filter: TrendFilter) => Promise<Map<string, BonusWalletGgr>>;
 }
 /** The real readers behind getDashboardTrends (a test may replace some, e.g. the whitelabel list). */
 export const dashboardTrendReaders: DashboardTrendDeps = {
@@ -776,22 +784,20 @@ export const dashboardTrendReaders: DashboardTrendDeps = {
   matka: filter => matkaReportingRepo.getMatkaTrends(filter),
   money: getDepositWithdrawalTrends,
   players: getPlayerActivityTrends,
-  commission: computeWhitelabelGrossCommission,
-  bonus: filter => bonusReportingRepo.getBonusKPIs(filter),
+  bonusGgr: getBonusWalletGgrByDayDb,
 };
 
-/** One whitelabel's inputs to the trends: its days per source, and its commission and bonus for the window. */
+/** One whitelabel's inputs to the trends: its days per source, its bonus-bet GGR included. */
 interface TrendParts {
   games: Array<[GameTrendDay[], 'sportsGGR' | 'casinoGGR' | 'matkaGGR']>;
   money: MoneyTrendDay[];
   players: PlayerTrendDay[];
-  commission: number;
-  bonus: number;
+  bonusGgr: Map<string, BonusWalletGgr>;
 }
 
 /**
  * Reads one whitelabel's trend inputs: amounts in `currency`, money and player days keyed in `tz`. Every read must
- * answer, except the bonus and the commission: one that fails counts as none but is named in `unread`. In core
+ * answer, except the bonus-bet GGR: when it fails it counts as none but is named in `unread`. In core
  * mode the caller then leaves the whitelabel out (orThrow), as it does for any failed read.
  */
 async function readTrendParts(
@@ -799,18 +805,17 @@ async function readTrendParts(
   deps: DashboardTrendDeps, unread: UnreadParts,
 ): Promise<TrendParts> {
   const filter: TrendFilter = { tenant, whitelabelId, dateFrom, dateTo, currency };
-  const [sports, casino, matka, money, players, commission, bonus] = await Promise.all([
+  const [sports, casino, matka, money, players, bonusGgr] = await Promise.all([
     deps.sports(filter),
     deps.casino(filter),
     deps.matka(filter),
     deps.money(tenant, dateFrom, dateTo, tz),
     deps.players(tenant, dateFrom, dateTo, tz),
-    deps.commission(tenant, dateFrom, dateTo, currency, unread),
-    readOr(() => deps.bonus(filter), 'Bonus', { totalRedeemed: 0 }, unread),
+    readOr(() => deps.bonusGgr(filter), 'Bonus GGR', new Map<string, BonusWalletGgr>(), unread),
   ]);
   return {
     games: [[sports, 'sportsGGR'], [casino, 'casinoGGR'], [matka, 'matkaGGR']],
-    money, players, commission, bonus: bonus.totalRedeemed || 0,
+    money, players, bonusGgr,
   };
 }
 
@@ -821,15 +826,14 @@ function scaleTrendParts(part: TrendParts, factor: number): TrendParts {
     games: part.games.map(([days, field]) => [days.map(d => scaled(d, factor, ['stakes', 'ggr'])), field]),
     money: part.money.map(d => scaled(d, factor, ['deposits', 'withdrawals'])),
     players: part.players,
-    commission: part.commission * factor,
-    bonus: part.bonus * factor,
+    bonusGgr: new Map([...part.bonusGgr].map(([date, b]) => [date, scaled(b, factor, ['casino', 'matka', 'total'])])),
   };
 }
 
 /**
  * Adds the parts day by day and keeps the calendar days of [dateFrom, dateTo] in `tz`, so "Yesterday" never
- * shows an extra UTC-offset day. A day's NGR is its GGR at the window's rates: commission and bonus over GGR,
- * all parts together, so the days add up to GGR − commission − bonus as the KPIs' NGR does.
+ * shows an extra UTC-offset day. A day's GGR is its cash GGR plus its bonus-bet GGR and its NGR the cash part,
+ * as the KPIs count them.
  */
 function mergeTrendParts(parts: TrendParts[], dateFrom: Date, dateTo: Date, tz: string): DashboardTrendPoint[] {
   const days = new Map<string, DashboardTrendPoint>();
@@ -841,8 +845,7 @@ function mergeTrendParts(parts: TrendParts[], dateFrom: Date, dateTo: Date, tz: 
     }
     return point;
   };
-  let commission = 0;
-  let bonus = 0;
+  const bonusByDay = new Map<string, BonusWalletGgr>();
   for (const part of parts) {
     for (const [points, field] of part.games) {
       for (const p of points) {
@@ -862,15 +865,21 @@ function mergeTrendParts(parts: TrendParts[], dateFrom: Date, dateTo: Date, tz: 
       point.netDeposits += p.deposits - p.withdrawals;
     }
     for (const p of part.players) day(p.date).activePlayers += p.activePlayers;
-    commission += part.commission;
-    bonus += part.bonus;
+    part.bonusGgr.forEach((b, date) => {
+      const sum = bonusByDay.get(date) ?? NO_BONUS_GGR;
+      bonusByDay.set(date, { casino: sum.casino + b.casino, matka: sum.matka + b.matka, total: sum.total + b.total });
+    });
   }
 
-  let totalGGR = 0;
-  days.forEach(point => { totalGGR += point.ggr; });
-  const commissionRate = totalGGR > 0 ? commission / totalGGR : 0;
-  const bonusRate = totalGGR > 0 ? bonus / totalGGR : 0;
-  days.forEach(point => { point.ngr = point.ggr * (1 - commissionRate - bonusRate); });
+  // GGR is cash + bonus bets, NGR the cash part (owner 2026-12-14), day by day as the cards count them: the casino
+  // points are cash rounds only and the matka points every matka bet, so each day's bonus-bet GGR goes in by product.
+  bonusByDay.forEach((_bonus, date) => day(date));
+  days.forEach(point => {
+    const split = splitDashboardGgr({ sports: point.sportsGGR, casino: point.casinoGGR, matka: point.matkaGGR }, bonusByDay.get(point.date) ?? NO_BONUS_GGR);
+    point.matkaGGR = split.matkaGGR;
+    point.ggr = split.ggr;
+    point.ngr = split.ngr;
+  });
 
   const fromKey = DateTime.fromJSDate(dateFrom, { zone: tz }).toFormat('yyyy-MM-dd');
   const toKey = DateTime.fromJSDate(dateTo, { zone: tz }).toFormat('yyyy-MM-dd');

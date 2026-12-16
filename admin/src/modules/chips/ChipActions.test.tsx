@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import type { ChipAccount } from '@/lib/graphql/chips'
 import { ChipActions } from './ChipActions'
 import { agentSession, chipAccountFixture, chipPoolFixture, chipServer, renderWithChips, type ChipServer } from './chipTestKit'
@@ -39,13 +40,15 @@ const actionNames = () => screen.queryAllByRole('button').map((button) => button
 beforeEach(() => signInAgent())
 afterEach(() => {
   servers.splice(0).forEach((server) => server.client.stop())
+  useModuleAccessStore.getState().setModulesOff([])
 })
 
 describe('ChipActions: only the direct parent moves chips', () => {
-  test('an agent gets D, W and CR on its own sub-agent', () => {
+  // Owner 2026-12-13: no credit reference, so no CR button.
+  test('an agent gets D and W on its own sub-agent, and no CR', () => {
     mount(CHILD)
-    assert.deepEqual(actionNames(), ['Deposit chips to agent2', 'Withdraw chips from agent2', 'Set credit reference for agent2'])
-    assert.deepEqual(screen.getAllByRole('button').map((button) => button.textContent), ['D', 'W', 'CR'])
+    assert.deepEqual(actionNames(), ['Deposit chips to agent2', 'Withdraw chips from agent2'])
+    assert.deepEqual(screen.getAllByRole('button').map((button) => button.textContent), ['D', 'W'])
   })
 
   test('nothing on a grandchild, which is its own parent’s to move', () => {
@@ -69,7 +72,7 @@ describe('ChipActions: only the direct parent moves chips', () => {
   test('an admin with agents.credit:update acts on root accounts only', () => {
     signInAdmin([{ domain: 'agents.credit', actions: ['update'] }])
     mount(ROOT)
-    assert.equal(actionNames().length, 3)
+    assert.equal(actionNames().length, 2)
   })
 
   test('an admin does not reach below the root', () => {
@@ -83,10 +86,26 @@ describe('ChipActions: only the direct parent moves chips', () => {
     mount(ROOT)
     assert.deepEqual(actionNames(), [])
   })
+
+  // Agents switched off for the whitelabel (owner 2026-12-10) take the chips with them, the moment the switch flips.
+  test('nothing for an agent or an admin while agents are switched off, and the buttons go live with the switch', () => {
+    mount(CHILD)
+    assert.equal(actionNames().length, 2, 'the CREDIT agent moves chips with agents on')
+    act(() => useModuleAccessStore.getState().setModulesOff(['agents']))
+    assert.deepEqual(actionNames(), [], 'the agent has no chip action with agents off')
+    cleanup()
+
+    act(() => useModuleAccessStore.getState().setModulesOff([]))
+    signInAdmin([{ domain: 'agents.credit', actions: ['update'] }])
+    mount(ROOT)
+    assert.equal(actionNames().length, 2, 'the admin moves root chips with agents on')
+    act(() => useModuleAccessStore.getState().setModulesOff(['agents']))
+    assert.deepEqual(actionNames(), [], 'the admin has no chip action with agents off')
+  })
 })
 
 describe('ChipActions: the dialogs', () => {
-  test('D opens the deposit dialog, W the withdrawal, CR the credit reference', async () => {
+  test('D opens the deposit dialog, W the withdrawal', async () => {
     mount(CHILD)
     fireEvent.click(screen.getByRole('button', { name: 'Deposit chips to agent2' }))
     assert.ok(await screen.findByRole('dialog', { name: 'Deposit chips' }))
@@ -96,9 +115,7 @@ describe('ChipActions: the dialogs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw chips from agent2' }))
     assert.ok(await screen.findByRole('dialog', { name: 'Withdraw chips' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Set credit reference for agent2' }))
-    assert.ok(await screen.findByRole('dialog', { name: 'Credit reference' }))
+    assert.ok(screen.queryByRole('dialog') === null, 'Cancel closes the dialog')
   })
 
   test('a suspended account takes no deposit: D is disabled, W still opens', async () => {
@@ -120,6 +137,6 @@ describe('ChipActions: the dialogs', () => {
 
   test('the full variant words its buttons for a page head', () => {
     mount(CHILD, 'full')
-    assert.deepEqual(screen.getAllByRole('button').map((button) => button.textContent), ['Deposit chips', 'Withdraw chips', 'Credit reference'])
+    assert.deepEqual(screen.getAllByRole('button').map((button) => button.textContent), ['Deposit chips', 'Withdraw chips'])
   })
 })

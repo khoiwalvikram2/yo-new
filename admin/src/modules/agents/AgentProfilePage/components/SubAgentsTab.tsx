@@ -4,6 +4,7 @@ import { useQuery, useApolloClient, gql } from '@apollo/client'
 import { Link } from 'react-router-dom'
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { Stat } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
 import { chipTone, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
@@ -13,7 +14,7 @@ import { Button } from '@/ui/components/Button'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
-import { profileSchemeLabels, sentenceCase } from './agentProfileModel'
+import { agentWithModulesOn, profileSchemeLabels, sentenceCase } from './agentProfileModel'
 import { tallyIsOn } from '@/routes/agents/agentEditorModel'
 import styles from './AgentProfileComponents.module.css'
 
@@ -48,12 +49,11 @@ const AGENT_TREE_QUERY = gql`
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         createdAt
@@ -88,13 +88,14 @@ interface SubAgentsTabProps {
 
 const domainName = (domain: string) => domain ? domain[0].toUpperCase() + domain.slice(1) : domain
 
-/** A CREDIT sub-agent's chips: its balance, with its Ref P/L under it (green: the upline owes it; rose: it owes). */
+/** A CREDIT sub-agent's chips: its balance, with its unsettled P/L under it (green: the upline owes it; rose: it owes). */
 function ChipCell({ chips }: { chips: ChipAccount }) {
   const format = useChipFormat(chips.currency)
-  const tone = chipTone(chips.refPnl)
+  const pnl = chips.unsettledPnl ?? null
+  const tone = pnl !== null ? chipTone(pnl) : undefined
   return <div className={clsx(styles.rowDetails, styles.cellEnd)}>
     <span>{format(chips.balance)}</span>
-    <span className={styles.muted}>Ref P/L <span className={tone ? styles[tone] : undefined}>{signedChips(chips.refPnl, format)}</span></span>
+    <span className={styles.muted}>Unsettled P/L <span className={tone ? styles[tone] : undefined}>{pnl !== null ? signedChips(pnl, format) : '—'}</span></span>
   </div>
 }
 
@@ -102,6 +103,8 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
   const client = useApolloClient()
   // On a phone the table keeps the sub-agent and its status; the setup goes under the name.
   const { isMobile } = useBreakpoint()
+  // Each sub-agent is shown without a switched-off product's domains, tally domains and rates (owner 2026-12-10).
+  const modulesOff = useModulesOff()
 
   const { data: rootData, loading: rootLoading, error: rootError, refetch: refetchRoot } = useQuery(AGENT_TREE_QUERY, {
     variables: { rootId: agentId },
@@ -148,7 +151,7 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
 
   const buildTreeData = (agents: SubAgent[], depth: number = 0): (SubAgent & { _depth?: number })[] => {
     return agents.flatMap(agent => {
-      const enriched = { ...agent, _depth: depth } as SubAgent & { _depth: number }
+      const enriched = { ...agentWithModulesOn(agent, modulesOff), _depth: depth } as SubAgent & { _depth: number }
       const rows: (SubAgent & { _depth?: number })[] = [enriched]
       if (expandedIds.has(agent.id)) {
         const children = childrenMap.get(agent.id) ?? []
@@ -165,7 +168,7 @@ export function SubAgentsTab({ agentId, schemeType }: SubAgentsTabProps) {
   // The figures count the direct sub-agents (the first level of the tree).
   const pending = rootLoading && !rootData
   const activeCount = directChildren.filter(child => child.status?.toUpperCase() === 'ACTIVE').length
-  const tallyCount = directChildren.filter(child => tallyIsOn(child.tallyEnabled, child.tallyDomains)).length
+  const tallyCount = directChildren.map(child => agentWithModulesOn(child, modulesOff)).filter(child => tallyIsOn(child.tallyEnabled, child.tallyDomains)).length
   const share = (count: number) => directChildren.length > 0 ? `${((count / directChildren.length) * 100).toFixed(0)}% of them` : 'None yet'
   // The tally is a COMMISSION setting: a SHARING tree has no Tally On figure and no tally line.
   const commissionTree = schemeType === 'COMMISSION'

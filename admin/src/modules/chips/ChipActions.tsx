@@ -5,23 +5,22 @@ import { Tooltip } from '@/ui/components/Tooltip'
 import type { ChipAccount } from '@/lib/graphql/chips'
 import { depositPausedReason, isDirectParent } from './chipModel'
 import { ChipTransferModal } from './ChipTransferModal'
-import { CreditReferenceModal } from './CreditReferenceModal'
 import { useChipActor } from './useChipActor'
 import styles from './Chips.module.css'
 
-type ChipAction = 'deposit' | 'withdraw' | 'creditReference'
+type ChipAction = 'deposit' | 'withdraw'
 
 export interface ChipActionsProps {
   account: ChipAccount
-  /** compact: the D / W / CR buttons of a list row; full: worded buttons for a page or card head. @default 'compact' */
+  /** compact: the D / W buttons of a list row; full: worded buttons for a page or card head. @default 'compact' */
   variant?: 'compact' | 'full'
-  /** After a deposit, withdrawal or credit reference change went through. */
+  /** After a deposit or withdrawal went through. */
   onDone?: () => void
   className?: string
 }
 
 /**
- * Deposit (D), Withdraw (W) and Credit Reference (CR) for one account, with their dialogs. Only the direct
+ * Deposit (D) and Withdraw (W) for one account, with their dialog (owner 2026-12-13: no credit reference). Only the direct
  * parent moves chips (spec decision 3), so the buttons render only for it: an agent on its own sub-agents
  * and players, an admin on the root accounts. A deposit to an account that is not ACTIVE, or by an agent
  * that is not, is refused (spec §4.1), so D is disabled with the reason; withdrawals always work.
@@ -59,7 +58,6 @@ export function ChipActions({ account, variant = 'compact', onDone, className }:
     <div className={clsx(styles.actions, className)} data-variant={variant} role="group" aria-label={`Chips for ${name}`}>
       {action('deposit', 'D', 'Deposit chips', `Deposit chips to ${name}`, pausedReason)}
       {action('withdraw', 'W', 'Withdraw chips', `Withdraw chips from ${name}`)}
-      {action('creditReference', 'CR', 'Credit reference', `Set credit reference for ${name}`)}
       <ChipTransferModal
         open={open === 'deposit' || open === 'withdraw'}
         onOpenChange={close}
@@ -67,7 +65,6 @@ export function ChipActions({ account, variant = 'compact', onDone, className }:
         direction={open === 'withdraw' ? 'withdraw' : 'deposit'}
         onDone={() => onDone?.()}
       />
-      <CreditReferenceModal open={open === 'creditReference'} onOpenChange={close} account={account} onDone={() => onDone?.()} />
     </div>
   )
 }

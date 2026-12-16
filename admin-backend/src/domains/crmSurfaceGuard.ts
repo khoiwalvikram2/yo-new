@@ -14,9 +14,15 @@
  * principal, it is refused. The CRM reaches its data through `crm*` fields,
  * which apply book scoping and record what was read.
  *
- * The same wrapper answers three more questions about the caller that no
+ * The same wrapper answers four more questions about the caller that no
  * resolver should have to remember:
  *
+ *   - a caller with no session at all (no token, nor a CRM one) reaches the
+ *     pre-session fields and nothing else. Until the 2026-12-13 security port it
+ *     reached every resolver, each of which had to refuse it on its own, and the
+ *     audits (`audit:unprobed`, the probe's anonymous pass) existed because some
+ *     did not. The crm* fields get the same default-deny with the CRM's own
+ *     pre-session list;
  *   - a token that was presented but is no longer honoured (`ctx.authRejected`,
  *     set by `buildAuthContext`) gets one answer on every field, so the panel
  *     ends a revoked session on its first request instead of navigating on
@@ -35,10 +41,14 @@ type ResolverMap = Record<string, unknown>
 /**
  * Root fields a caller reaches before, or instead of, a working session:
  * signing in and out, liveness, and the branding the login page renders. They
+ * are the only admin-surface fields a caller with no session reaches, and they
  * run as an anonymous caller when the token sent with them was refused, which
  * is what they did before; a stale token in the browser must not stop its
  * owner signing in again. `Mutation.agents` is the namespace `agentLogin` lives
- * under; every other field in it is gated by guardAgentMutations.
+ * under; every other field in it refuses a caller without a session in
+ * guardAgentMutations. The Whitelabel the two branding fields return answers
+ * its money fields (credit, settlement balances, sharing rates) with null to a
+ * caller without a session (common/resolvers, Whitelabel field resolvers).
  */
 const PRE_SESSION_FIELDS: ReadonlySet<string> = new Set([
   'Query.health',
@@ -57,6 +67,30 @@ const PASSWORD_CHANGE_FIELDS: ReadonlySet<string> = new Set([
 
 export const PASSWORD_CHANGE_REQUIRED_MESSAGE =
   'Password change required: change your password to continue.'
+
+/**
+ * What a caller with no session is told on an admin-surface field. The words
+ * the resolvers here already used for it (requirePermission, guardAgentMutations),
+ * and ones the admin panel handles right for a caller holding no session
+ * (admin/src/shared/core/api.ts): they match its session-ending test, so a
+ * refused query is not toasted, and the sign-out that test triggers only runs
+ * when the browser holds a token — which it would have sent. The sibling fork's
+ * bare "Authentication required" matches nothing there and would be toasted.
+ */
+export const AUTHENTICATION_REQUIRED_MESSAGE = 'Unauthorized: authentication required'
+
+/**
+ * The crm* fields a caller with no session reaches: signing in, and `crmMe`,
+ * which answers such a caller null — the CRM app (crm/src/components/AppShell.tsx)
+ * signs out on that null when its stored token has stopped working.
+ */
+const CRM_PRE_SESSION_FIELDS: ReadonlySet<string> = new Set([
+  'Mutation.crmLogin',
+  'Query.crmMe',
+])
+
+/** What a caller with no session is told on a crm* field: requireCrmUser's words (domains/crm/guards.ts). */
+export const CRM_SIGN_IN_REQUIRED_MESSAGE = 'Unauthorized: CRM sign-in required'
 
 /** `Query.name` or `Mutation.name`; a field reached without its resolve info is treated as no pre-session field. */
 function rootFieldOf(name: string, info: unknown): string {
@@ -116,6 +150,10 @@ function refuseCrmCallers(name: string, fn: Resolver): Resolver {
         `Forbidden: ${name} is an admin-panel operation. CRM sessions use the crm* fields.`
       )
     }
+    // No session at all: default-deny. A refused token is answered below, in its own words.
+    if (!ctx?.user && !ctx?.authRejected && !PRE_SESSION_FIELDS.has(rootFieldOf(name, info))) {
+      throw new Error(AUTHENTICATION_REQUIRED_MESSAGE)
+    }
     if (ctx?.authRejected || ctx?.passwordChangeRequired) {
       const field = rootFieldOf(name, info)
       if (ctx.authRejected && !PRE_SESSION_FIELDS.has(field)) {
@@ -136,20 +174,38 @@ function refuseCrmCallers(name: string, fn: Resolver): Resolver {
 }
 
 /**
+ * The crm* fields' share of the default-deny: a caller that is neither a CRM
+ * session nor a signed-in admin (no token, or a refused one) reaches only the
+ * CRM's pre-session fields. Everything else is left to the field, which applies
+ * requireCrmUser / requireCrmPermission and book scoping itself.
+ */
+function refuseAnonymousCrmCallers(name: string, fn: Resolver): Resolver {
+  return function guarded(parent: unknown, args: unknown, ctx: any, info: unknown) {
+    if (!ctx?.crmUser && !ctx?.user && !CRM_PRE_SESSION_FIELDS.has(rootFieldOf(name, info))) {
+      throw new Error(CRM_SIGN_IN_REQUIRED_MESSAGE)
+    }
+    return fn(parent, args, ctx, info)
+  }
+}
+
+/**
  * Wraps every field in an admin resolver map so CRM sessions are refused, and
- * so are refused sessions, password-change-only sessions and agents where the
- * header comment says.
+ * so are callers with no session, refused sessions, password-change-only
+ * sessions and agents where the header comment says.
  *
- * Fields whose names begin with `crm` are left alone — they are the CRM's own
- * surface and carry their own guards.
+ * Fields whose names begin with `crm` are the CRM's own surface and carry their
+ * own guards; of these rules they get only the default-deny for a caller with
+ * no session (refuseAnonymousCrmCallers).
  */
 export function guardAdminSurface<T extends ResolverMap>(map: T): T {
   const out: ResolverMap = {}
   for (const [name, value] of Object.entries(map)) {
     out[name] =
-      typeof value === 'function' && !isCrmField(name)
-        ? refuseCrmCallers(name, value as Resolver)
-        : value
+      typeof value !== 'function'
+        ? value
+        : isCrmField(name)
+          ? refuseAnonymousCrmCallers(name, value as Resolver)
+          : refuseCrmCallers(name, value as Resolver)
   }
   return out as T
 }

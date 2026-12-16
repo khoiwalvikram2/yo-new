@@ -10,6 +10,7 @@ import { PageHeaderSlotContext, type PageHeaderSlot, type PageHeaderSlotValue } 
 import type { AppShellProps } from '../AppShell'
 import { PageEyebrowProvider } from '../PageEyebrowContext'
 import { MAIN_CONTENT_ID, NAV_DRAWER_ID } from '../shellIds'
+import { ModuleOffGuard } from '../ModuleOffGuard'
 import { ToolRailShownContext } from '../toolRailShown'
 import { useSearchHotkey } from '../topbar/useSearchHotkey'
 import { useNavDrawer } from '../useNavDrawer'
@@ -132,7 +133,8 @@ export function NextShell({ banner, overlay, children }: AppShellProps) {
               <Toolbar page={page} fallbackTitle={activeRow?.label} sections={sections} activeTo={activeTo}
                 controls={isSmallScreen ? NAV_DRAWER_ID : undefined} />
               {banner}
-              {children}
+              {/* A switched-off module's address shows that it is off instead of its page (owner 2026-12-10). */}
+              <ModuleOffGuard>{children}</ModuleOffGuard>
             </main>
           </PageHeaderSlotContext.Provider>
           {/* the More menu holds the Assistant at every width, so the floating launcher steps aside */}

@@ -1,0 +1,270 @@
+/* =====================================================================================================================
+   Matka, Design A "Exchange Board" (owner pick 2026-12-02; user01/DESIGN-A.md). Imported last by the Matka page and the
+   home Matka strip, so these rules win over the kit's older layers (ui-kit, compact, the *-refresh sheets) without
+   rewriting them. The kit's colour tokens already map onto --mb-* (compact.css); this layer gives the Design A form:
+   flat white panels with hairlines, IBM Plex Sans with Plex Mono for numbers and times, weights 400-700, small
+   uppercase labels, flat green actions, no gradients, glows, sheens, watermarks or flap animations.
+   ===================================================================================================================== */
+
+.m99-kit.gw-matka { --dep-cell: var(--mb-panel); --dep-cell-line: var(--mb-line-2); font-family: var(--font-inter); }
+
+
+/* the rules panel over the card */
+.m99-kit.gw-matka .m99-market-board-rules { padding: 10px 14px; background: var(--mb-panel); animation: none; }
+.m99-kit.gw-matka .m99-market-board-rules > header strong { font-size: 14px; font-weight: 600; text-transform: none; }
+.m99-kit.gw-matka .m99-market-board-rules > header span,
+.m99-kit.gw-matka .m99-market-board-rules :is(dt, caption, thead th) { color: var(--mb-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.m99-kit.gw-matka .m99-market-board-rules dd { font-size: 13px; font-weight: 500; }
+.m99-kit.gw-matka .m99-market-board-rules tbody th { font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.m99-kit.gw-matka .m99-market-board-rules tbody td { font-family: var(--mb-font-mono); font-size: 12px; font-weight: 500; }
+
+/* table view */
+.m99-kit.gw-matka .m99-market-board-table-wrap { border-color: var(--mb-line); background: var(--mb-panel); }
+.m99-kit.gw-matka .m99-market-board-table thead th { padding: 8px 16px; color: var(--mb-muted); background: var(--mb-panel-2); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; }
+.m99-kit.gw-matka .m99-market-board-table tbody > tr > :is(th, td) { padding: 10px 16px; border-color: var(--mb-line); }
+.m99-kit.gw-matka .m99-market-board-table tbody > tr:hover > :is(th, td) { background: var(--mb-hover); }
+.m99-kit.gw-matka .m99-market-board-table-name > button { font-size: 14px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-board-table-name > small { font-size: 12px; }
+.m99-kit.gw-matka .m99-market-board-table-result { font-family: var(--mb-font-mono); font-size: 15px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-board-table-session > strong { font-size: 13px; font-weight: 500; }
+.m99-kit.gw-matka .m99-market-board-table-session > small { font-size: 12px; }
+
+
+/* ------------------------------------------------------------ directory: filters, notes */
+.m99-kit.gw-matka-refresh .gw-matka-filterbar { border-color: var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-line); }
+.m99-kit.gw-matka-refresh .gw-matka-filterbar > * { min-height: 44px; background: var(--mb-panel); }
+.m99-kit.gw-matka-refresh .gw-matka-filterbar > :hover { background: var(--mb-hover); }
+.m99-kit.gw-matka-refresh .gw-matka-filterbar > :focus-within,
+.m99-kit.gw-matka-refresh .gw-matka-filter-select[data-open] { background: var(--mb-panel); box-shadow: inset 0 -3px 0 var(--mb-red); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-search input { color: var(--mb-ink); font: 400 14px/1.3 var(--font-inter); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-search input::placeholder { color: var(--mb-faint); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-select > button,
+.m99-kit.gw-matka-refresh .gw-matka-filter-action { color: var(--mb-ink); font: 500 14px/1.2 var(--font-inter); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-action svg { color: var(--mb-muted); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-info { color: var(--mb-muted); font: 400 13px/1.2 var(--font-inter); font-variant-numeric: tabular-nums; }
+.m99-kit.gw-matka-refresh .gw-matka-filter-list { border-color: var(--mb-line); background: var(--mb-panel); box-shadow: var(--mb-shadow-lg); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-list > li { color: var(--mb-ink); font: 400 14px/1.3 var(--font-inter); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-list > li[data-active] { background: var(--mb-hover); box-shadow: inset 2px 0 0 var(--mb-red); }
+.m99-kit.gw-matka-refresh .gw-matka-filter-list > li[aria-selected='true'] { font-weight: 600; }
+.m99-kit.gw-matka-refresh .gw-matka-filter-list > li > svg { color: var(--mb-red-text); }
+.m99-kit.gw-matka-refresh .gw-matka-footnote { border-color: var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-muted); background: var(--mb-panel); font-size: 12px; }
+.m99-kit.gw-matka-refresh .gw-matka-directory-more { border-color: var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.m99-kit.gw-matka-refresh .gw-matka-directory-more > span { font-family: var(--mb-font-mono); }
+.m99-kit.gw-matka .gw-matka-loading { border-color: var(--mb-line); color: var(--mb-muted); background: var(--mb-panel); font-size: 14px; }
+.m99-kit.gw-matka .gw-matka-notice { border-color: var(--mb-line); border-left-color: var(--mb-red); background: var(--mb-panel); }
+.m99-kit.gw-matka .gw-matka-notice.is-error { border-left-color: var(--mb-error); color: var(--mb-error); }
+.m99-kit.gw-matka-refresh .gw-matka-nav { border-color: var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.m99-kit.gw-matka-refresh .gw-matka-nav > a { border-radius: var(--ui-radius); color: var(--mb-muted); font-size: 14px; font-weight: 500; }
+.m99-kit.gw-matka-refresh .gw-matka-nav > a[aria-current='page'] { color: var(--mb-panel); background: var(--mb-ink); font-weight: 600; }
+.m99-kit.gw-matka-refresh .gw-matka-nav > div > strong { font-family: var(--mb-font-mono); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+
+/* My entries: the filters in one row under the panel head, each label 12px muted above its 40px field. */
+.m99-kit.gw-matka-refresh .gw-matka-toolbar { justify-content: flex-start; align-items: flex-end; gap: 12px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--mb-line); }
+.m99-kit.gw-matka-refresh .gw-matka-toolbar > label { display: grid; gap: 4px; color: var(--mb-muted); font-size: 12px; font-weight: 500; }
+.m99-kit.gw-matka .gw-matka-toolbar .m99-field { width: 170px; margin: 0; }
+.m99-kit.gw-matka .gw-matka-toolbar .m99-field label { margin-bottom: 4px; color: var(--mb-muted); font-size: 12px; font-weight: 500; }
+.m99-kit.gw-matka :is(.gw-matka-toolbar select, .gw-matka-toolbar .m99-field input, .gw-matka-nav select) { height: 40px; min-height: 40px; padding: 0 10px; border: 1px solid var(--mb-line-2); border-radius: var(--ui-radius); color: var(--mb-ink); background: var(--mb-field); font: 400 14px/1.2 var(--font-inter); }
+.m99-kit.gw-matka .gw-matka-nav select { height: 32px; min-height: 32px; font-size: 13px; }
+.m99-kit.gw-matka :is(.gw-matka-toolbar select, .gw-matka-toolbar .m99-field input, .gw-matka-nav select):focus { border-color: var(--mb-focus-border); outline: none; box-shadow: 0 0 0 3px var(--mb-focus-ring); }
+.m99-kit.gw-matka .gw-matka-pager { padding: 12px 16px; border-color: var(--mb-line); color: var(--mb-muted); font-size: 13px; }
+.m99-kit.gw-matka .gw-matka-pager > span { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------ buttons, badges, panels, empty states */
+.m99-kit.gw-matka .m99-button,
+.m99-kit.gw-matka-modal .m99-button { min-height: 36px; padding: 0 14px; border-radius: var(--ui-radius); font-family: var(--font-inter); font-size: 14px; font-weight: 600; box-shadow: none; transform: none; }
+.m99-kit.gw-matka .m99-button-primary,
+.m99-kit.gw-matka-modal .m99-button-primary { border: 1px solid var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); }
+.m99-kit.gw-matka .m99-button-primary:hover:not(:disabled),
+.m99-kit.gw-matka-modal .m99-button-primary:hover:not(:disabled) { border-color: var(--mb-red-hover); background: var(--mb-red-hover); transform: none; }
+.m99-kit.gw-matka .m99-button-secondary,
+.m99-kit.gw-matka-modal .m99-button-secondary { border: 1px solid var(--mb-line-2); color: var(--mb-ink); background: var(--mb-panel); }
+.m99-kit.gw-matka .m99-button-secondary:hover:not(:disabled),
+.m99-kit.gw-matka-modal .m99-button-secondary:hover:not(:disabled) { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.m99-kit.gw-matka .m99-button-text { min-height: 28px; padding: 0; color: var(--mb-link); font-size: 13px; font-weight: 600; }
+.m99-kit.gw-matka .m99-badge { --ui-radius: 999px; padding: 0 8px; font-size: 11px; font-weight: 600; line-height: 20px; letter-spacing: .04em; }
+.m99-kit.gw-matka .m99-badge-neutral { color: var(--mb-neutral-ink); background: var(--mb-neutral-bg); }
+.m99-kit.gw-matka .m99-badge-green { color: var(--mb-green-ink); background: var(--mb-green-bg); }
+.m99-kit.gw-matka .m99-badge-orange { color: var(--mb-amber-ink); background: var(--mb-amber-bg); }
+.m99-kit.gw-matka .m99-badge-red { color: var(--mb-red-ink); background: var(--mb-red-bg); }
+.m99-kit.gw-matka .m99-panel { border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); box-shadow: none; }
+.m99-kit.gw-matka .m99-compact-panel-title { padding: 12px 16px; border-bottom: 1px solid var(--mb-line); }
+.m99-kit.gw-matka .m99-compact-panel-title h2 { color: var(--mb-ink); font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.m99-kit.gw-matka .m99-empty { color: var(--mb-muted); }
+.m99-kit.gw-matka .m99-empty h2,
+.m99-kit.gw-matka .m99-empty h3 { color: var(--mb-ink); font-size: 16px; font-weight: 600; }
+.m99-kit.gw-matka .m99-empty p { color: var(--mb-muted); font-size: 14px; }
+.m99-kit.gw-matka .m99-empty-icon { color: var(--mb-muted); background: var(--mb-soft); box-shadow: none; }
+.m99-kit.gw-matka .m99-table thead th { color: var(--mb-muted); background: var(--mb-panel-2); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.m99-kit.gw-matka .m99-table :is(th, td) { border-color: var(--mb-line); }
+
+/* ------------------------------------------------------------ market page: header, filters, game types */
+/* The latest-result box was a dark chrome gradient: now a plain panel figure in mono. */
+.m99-kit.gw-matka .m99-market-details .m99-workspace-result,
+.m99-kit.gw-matka .m99-chart-page .m99-chart-latest-result { border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-ink); background: var(--mb-panel); box-shadow: none; }
+.m99-kit.gw-matka .m99-market-details .m99-workspace-result::after { display: none; }
+.m99-kit.gw-matka .m99-market-details .m99-workspace-result small { color: var(--mb-muted); }
+.m99-kit.gw-matka .m99-market-details .m99-workspace-result > strong,
+.m99-kit.gw-matka .m99-chart-page .m99-chart-latest-result > strong { color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 22px; font-weight: 600; letter-spacing: .02em; }
+.m99-kit.gw-matka .m99-market-hero[data-page-header='title-only'] { background: var(--mb-panel); }
+.m99-kit.gw-matka .m99-market-details .m99-market-summary > div { background: var(--mb-panel); }
+.m99-kit.gw-matka .m99-market-details .m99-market-summary strong { font-family: var(--mb-font-mono); font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.m99-kit.gw-matka .m99-market-details .m99-panel { border-radius: var(--ui-radius); }
+
+/* Game type cards: one flat white tile per game. A small square icon on the brand wash, the family as a muted label,
+   the sequence as a small mono number, the name 16px/600, the payout as a neutral mono pill, and a hairline foot with
+   the session and an outline arrow that turns green on hover. One accent: the games no longer wear their own colours. */
+.m99-kit.gw-matka .m99-market-details .m99-game-picker-grid { gap: 12px; padding: 16px; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card {
+  --ui-radius: 6px;
+  min-height: 0;
+  padding: 14px 14px 0;
+  border: 1px solid var(--mb-line);
+  background: var(--mb-panel);
+  box-shadow: none;
+  transition: border-color .15s ease;
+  animation: none;
+}
+.m99-kit.gw-matka[data-theme='dark'] .m99-market-details .m99-game-card { background: var(--mb-panel); }
+.m99-kit.gw-matka .m99-market-details .m99-game-card::before { display: none; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card:is(:hover, :focus-visible) { border-color: var(--mb-line-3); background: var(--mb-panel); box-shadow: none; transform: none; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-symbol { --ui-radius: 6px; width: 36px; height: 36px; margin-bottom: 12px; color: var(--mb-red-text); background: var(--mb-brand-wash); box-shadow: none; transform: none; }
+.m99-kit.gw-matka[data-theme='dark'] .m99-market-details .m99-game-card-symbol { background: color-mix(in srgb, var(--mb-red) 22%, var(--mb-panel)); }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-symbol > svg { width: 22px; height: 22px; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card:hover .m99-game-card-symbol { transform: none; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-family { left: 60px; top: 25px; color: var(--mb-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-family::before { display: none; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-sequence { top: 14px; right: 14px; color: var(--mb-faint); font-family: var(--mb-font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card > strong { color: var(--mb-ink); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-description { min-height: 0; margin: 4px 0 10px; color: var(--mb-muted); font-size: 12px; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card > small { --ui-radius: 4px; margin-bottom: 12px; padding: 1px 8px; color: var(--mb-text); background: var(--mb-soft); font-family: var(--font-inter); font-size: 12px; font-weight: 500; line-height: 20px; font-variant-numeric: tabular-nums; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-footer { margin-top: auto; min-height: 40px; border-top: 1px solid var(--mb-line); color: var(--mb-muted); font-size: 12px; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card-footer > i { --ui-radius: 50%; width: 26px; height: 26px; color: var(--mb-red-text); background: transparent; box-shadow: inset 0 0 0 1px var(--mb-line-2); transform: none; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card:hover .m99-game-card-footer > i { color: var(--mb-on-red); background: var(--mb-red); box-shadow: none; transform: none; }
+.m99-kit.gw-matka .m99-market-details .m99-game-card:disabled { opacity: .6; filter: none; background: var(--mb-panel-2); }
+.m99-kit.gw-matka .m99-picker-foot { color: var(--mb-muted); background: var(--mb-panel-2); font-size: 12px; }
+.m99-kit.gw-matka .gw-matka-rate-notice { color: var(--mb-text); background: var(--mb-amber-bg); }
+@media (max-width: 640px) {
+  .m99-kit.gw-matka .m99-market-details .m99-game-picker-grid { gap: 8px; padding: 10px; }
+  .m99-kit.gw-matka .m99-market-details .m99-game-card { padding: 12px 12px 0; }
+  .m99-kit.gw-matka .m99-market-details .m99-game-card-symbol { width: 32px; height: 32px; margin-bottom: 10px; }
+  .m99-kit.gw-matka .m99-market-details .m99-game-card-family { left: 52px; top: 21px; font-size: 10px; }
+  .m99-kit.gw-matka .m99-market-details .m99-game-card > strong { font-size: 15px; }
+}
+
+/* ------------------------------------------------------------ place entry: builder, slip, review */
+/* One accent: the builder, slip rows and review groups paint with the brand instead of each game's own colour. */
+.m99-kit.gw-matka .m99-market-details :is(.m99-entry-builder, .m99-draft-row),
+.m99-kit.gw-matka-review .m99-review-group,
+.m99-kit.gw-matka-review[data-theme='dark'] .m99-review-group { --g: var(--mb-red); --g-ink: var(--mb-red-text); --g-soft: var(--mb-brand-wash); --g-deep: var(--mb-red-hover); }
+.m99-kit.gw-matka[data-theme='dark'] .m99-market-details :is(.m99-entry-builder, .m99-draft-row),
+.m99-kit.gw-matka-review[data-theme='dark'] .m99-review-group { --g-soft: color-mix(in srgb, var(--mb-red) 22%, var(--mb-panel)); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-head { gap: 12px; padding: 12px 16px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-icon,
+.m99-kit.gw-matka-review .m99-review-icon { --ui-radius: 6px; width: 36px; height: 36px; color: var(--mb-red-text); background: var(--g-soft); box-shadow: none; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-icon > svg,
+.m99-kit.gw-matka-review .m99-review-icon > svg { width: 22px; height: 22px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-title h2 { font-size: 16px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-title p { font-size: 12px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-rate { --ui-radius: 4px; padding: 1px 8px; color: var(--mb-text); background: var(--mb-soft); font-size: 12px; font-weight: 500; line-height: 20px; }
+.m99-kit.gw-matka .m99-market-details :is(.m99-entry-label, .m99-entry-amount > label) { color: var(--mb-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-session { border-bottom-style: solid; border-color: var(--mb-line); }
+.m99-kit.gw-matka .m99-market-details .m99-session-cells { gap: 0; padding: 0; border-color: var(--mb-line-2); background: var(--mb-panel); }
+.m99-kit.gw-matka .m99-market-details .m99-session-cells > button { --ui-radius: 0px; min-height: 36px; padding: 0 12px; color: var(--mb-text); font-size: 13px; }
+.m99-kit.gw-matka .m99-market-details .m99-session-cells > button + button { box-shadow: inset 1px 0 0 var(--mb-line-2); }
+.m99-kit.gw-matka .m99-market-details .m99-session-cells > button b { font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.m99-kit.gw-matka .m99-market-details .m99-session-cells > button span { font-family: var(--mb-font-mono); font-weight: 500; }
+.m99-kit.gw-matka .m99-market-details .m99-session-cells > button[aria-pressed='true'] { color: var(--mb-panel); background: var(--mb-ink); box-shadow: none; }
+.m99-kit.gw-matka .m99-market-details .m99-session-cells > button[aria-pressed='true'] span { color: inherit; opacity: .8; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-status { font-size: 13px; font-weight: 500; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-status.is-open { color: var(--mb-green-ink); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-status > i { box-shadow: none; animation: none; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-session .m99-game-range { font-size: 12px; }
+/* Numbers: flat mono cells; a chosen one is filled green. */
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-number-grid { gap: 6px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-number-grid > button { --ui-radius: 4px; min-height: 44px; border: 1px solid var(--mb-line-2); color: var(--mb-ink); background: var(--mb-panel); box-shadow: none; font-family: var(--mb-font-mono); font-size: 16px; font-weight: 600; animation: none; transform: none; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-number-grid > button::after { display: none; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-number-grid > button:hover { border-color: var(--mb-red); color: var(--mb-red-text); background: var(--mb-panel); transform: none; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-number-grid > button.is-active { border-color: var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); box-shadow: none; animation: none; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-number-footer { font-size: 12px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-picked { color: var(--mb-red-text); font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-bulk-number-grid > div { border-color: var(--mb-line-2); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-bulk-number-grid > div > button { font-family: var(--mb-font-mono); font-size: 15px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-bulk-number-grid > div.is-selected .m99-bulk-checkbox { color: var(--mb-on-red); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-generated-numbers > span { font-family: var(--mb-font-mono); font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-combination-fields input { font-family: var(--mb-font-mono); font-size: 18px; font-weight: 600; letter-spacing: .12em; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-motor-preview { border-style: solid; border-color: var(--mb-line); background: var(--mb-panel-2); }
+/* Amount: a 44px mono field, outline preset chips, the total in mono and a flat green Add button. */
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-entry-amount-row { border-top-style: solid; border-color: var(--mb-line); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-amount::after { font-family: var(--mb-font-mono); font-size: 16px; font-weight: 500; line-height: 44px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-amount-row .m99-entry-amount input { min-height: 44px; border: 1px solid var(--mb-line-2); background: var(--mb-field); font-family: var(--mb-font-mono); font-size: 18px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-amount-row .m99-entry-amount input:focus { border-color: var(--mb-focus-border); box-shadow: 0 0 0 3px var(--mb-focus-ring); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-entry-presets button { --ui-radius: 999px; min-height: 34px; padding: 0 12px; border-color: var(--mb-line-2); color: var(--mb-text); font-family: var(--mb-font-mono); font-size: 13px; font-weight: 500; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-entry-presets button:hover { border-color: var(--mb-line-3); color: var(--mb-ink); background: var(--mb-hover); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder .m99-entry-presets button.is-active { border-color: var(--mb-red); color: var(--mb-red-text); background: var(--g-soft); }
+.m99-kit.gw-matka .m99-market-details .m99-entry-total { font-size: 12px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-total b { color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 14px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder :is(.m99-entry-add, .m99-bulk-summary) .m99-button[type='submit'] { min-height: 40px; padding: 0 18px; border-color: var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); box-shadow: none; font-size: 14px; }
+.m99-kit.gw-matka .m99-market-details .m99-entry-builder :is(.m99-entry-add, .m99-bulk-summary) .m99-button[type='submit']:hover:not(:disabled) { border-color: var(--mb-red-hover); background: var(--mb-red-hover); filter: none; }
+/* The slip: a hairline head with the count, rows on hairlines, a plain rule instead of the perforated tear line. */
+.m99-kit.gw-matka .m99-market-details .m99-ticket-head { padding: 12px 16px; border-color: var(--mb-line); background: var(--mb-panel); }
+.m99-kit.gw-matka .m99-market-details .m99-ticket-head h2 { font-size: 16px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-ticket-count { font-family: var(--mb-font-mono); font-size: 11px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-ticket .m99-draft-row { border-bottom-style: solid; border-color: var(--mb-line); }
+.m99-kit.gw-matka .m99-market-details .m99-ticket .m99-draft-number { --ui-radius: 4px; height: 28px; font-family: var(--mb-font-mono); font-size: 15px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-ticket-perf { height: 1px; margin: 0 16px; background: var(--mb-line); }
+.m99-kit.gw-matka .m99-market-details .m99-ticket-perf::before { display: none; }
+.m99-kit.gw-matka .m99-market-details .m99-ticket .m99-slip-total strong { font-family: var(--mb-font-mono); font-size: 20px; font-weight: 600; }
+.m99-kit.gw-matka .m99-market-details .m99-slip-sheet-panel { box-shadow: var(--mb-shadow-lg); }
+@media (max-width: 760px) {
+  .m99-kit.gw-matka .m99-market-details .m99-slip-toggle { --ui-radius: 6px; min-height: 48px; background: var(--mb-red); box-shadow: var(--mb-shadow-lg); }
+  .m99-kit.gw-matka .m99-market-details .m99-slip-toggle-title { font-size: 14px; font-weight: 600; }
+  .m99-kit.gw-matka .m99-market-details .m99-slip-toggle-total { font-family: var(--mb-font-mono); font-size: 15px; font-weight: 600; }
+  .m99-kit.gw-matka .m99-market-details .m99-slip-toggle .m99-ticket-count { animation: none; }
+}
+.m99-kit.gw-matka-review .m99-review-group { border-color: var(--mb-line); }
+.m99-kit.gw-matka-review .m99-review-group > header { border-color: var(--mb-line); background: var(--mb-panel-2); }
+.m99-kit.gw-matka-review .m99-review-group > header strong { font-size: 14px; font-weight: 600; }
+
+/* ------------------------------------------------------------ charts */
+/* The ribbon: a square icon on the brand wash, a 16px title, the latest result as flat mono cells (the jodi in green). */
+.m99-kit.gw-matka-refresh .gw-chart-ribbon { border-color: var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-name > span { --ui-radius: 6px; width: 36px; height: 36px; color: var(--mb-red-text); }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-name h2 { font-size: 16px; font-weight: 600; }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-name p { font-size: 12px; }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result > span > b { font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result > span > small { font-size: 12px; }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result em,
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result em.is-empty { --ui-radius: 3px; width: 24px; height: 30px; color: var(--mb-ink); background: var(--mb-panel); box-shadow: inset 0 0 0 1px var(--mb-line-2); font-family: var(--mb-font-mono); font-size: 16px; font-weight: 600; animation: none; }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result em::after { display: none; }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result em.is-empty { color: var(--mb-faint); font-weight: 400; }
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result .is-jodi em,
+.m99-kit.gw-matka-refresh .gw-chart-ribbon-result .is-jodi em.is-empty { color: var(--mb-red-text); background: var(--mb-panel); box-shadow: inset 0 0 0 1px var(--mb-red); }
+.m99-kit.gw-matka .m99-chart-sheet { border-color: var(--mb-line); box-shadow: none; }
+.m99-kit.gw-matka .m99-chart-history-title > span { --ui-radius: 6px; width: 36px; height: 36px; border: 0; color: var(--mb-red-text); background: var(--mb-brand-wash); }
+.m99-kit.gw-matka[data-theme='dark'] .m99-chart-history-title > span { background: color-mix(in srgb, var(--mb-red) 22%, var(--mb-panel)); }
+.m99-kit.gw-matka .m99-chart-page .m99-chart-history-title h2 { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.m99-kit.gw-matka .m99-chart-page .m99-chart-history-title p { font-size: 12px; }
+.m99-kit.gw-matka .m99-chart-sheet-meta { color: var(--mb-muted); background: var(--mb-panel-2); font-size: 12px; }
+.m99-kit.gw-matka .m99-chart-sheet-meta > span:first-child { font-family: var(--mb-font-mono); }
+.m99-kit.gw-matka .m99-chart-today-key > i { border-color: var(--mb-red); background: var(--mb-brand-wash); }
+.m99-kit.gw-matka .m99-chart-legend .m99-badge { font-size: 10px; }
+.m99-kit.gw-matka .m99-weekly-chart thead th { color: var(--mb-muted); background: var(--mb-panel-2); font-size: 12px; font-weight: 600; }
+.m99-kit.gw-matka .m99-chart-week-range,
+.m99-kit.gw-matka .m99-panel-chart thead th:first-child { box-shadow: 1px 0 0 var(--mb-line); font-family: var(--mb-font-mono); }
+.m99-kit.gw-matka .m99-chart-panel-number > strong { font-family: var(--mb-font-mono); font-size: 20px; font-weight: 600; }
+.m99-kit.gw-matka .m99-chart-panel-number { font-family: var(--mb-font-mono); }
+.m99-kit.gw-matka .m99-chart-jodi-number { font-family: var(--mb-font-mono); font-size: 20px; font-weight: 600; letter-spacing: 0; }
+.m99-kit.gw-matka .m99-weekly-chart .is-unpublished :is(.m99-chart-jodi-number, .m99-chart-panel-number > strong) { color: var(--mb-faint); font-size: 16px; }
+.m99-kit.gw-matka .m99-weekly-chart td[data-today='true'] { box-shadow: inset 0 0 0 1px var(--mb-red); }
+.m99-kit.gw-matka .m99-weekly-chart td[data-match='true'] { background: var(--mb-amber-bg) !important; box-shadow: inset 0 0 0 2px var(--mb-amber); }
+.m99-kit.gw-matka .m99-weekly-chart tbody tr > td:hover { box-shadow: inset 0 0 0 1px var(--mb-line-3); }
+
+/* ------------------------------------------------------------ dialogs */
+.m99-kit.gw-matka-modal .m99-modal-heading h2 { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.m99-kit.gw-matka-modal .gw-matka-help li::before { color: var(--mb-red-text); background: var(--mb-brand-wash); box-shadow: none; font-family: var(--mb-font-mono); font-size: 12px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m99-kit.gw-matka .m99-market-board-card,
+  .m99-kit.gw-matka .m99-market-details .m99-game-card { transition: none; }
+}

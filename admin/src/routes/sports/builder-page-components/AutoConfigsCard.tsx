@@ -53,6 +53,8 @@ export function AutoConfigsCard({ rows, sports, keyBySportId, leaguesOptionsBySp
     { key: 'sport', header: 'Sport', minWidth: 160, cell: row => <div className={styles.actions}><SportImage name={nameFor(String(row.sportId))} /><span>{nameFor(String(row.sportId))}</span></div> },
     { key: 'leagues', header: 'Leagues', minWidth: 260, cell: row => {
       const codes = row.leagueCodes ?? []; const options = leaguesOptionsBySport[keyBySportId[String(row.sportId)]] ?? []
+      // No league chosen = every league the feed lists (see autoIngestion.ts).
+      if (codes.length === 0) return <StatusPill tone="info">All leagues</StatusPill>
       const names = codes.map(code => options.find(option => String(option.value) === String(code))?.label ?? String(code))
       return <div className={styles.actions}><StatusPill tone="info">{codes.length} selected</StatusPill>{names.slice(0, 2).map((name, index) => <Badge key={`${name}-${index}`} label={name} />)}
         {names.length > 2 && <Tooltip content={names.slice(2).join(', ')}><Button size="sm" variant="ghost">+{names.length - 2} more</Button></Tooltip>}
@@ -88,7 +90,7 @@ export function AutoConfigsCard({ rows, sports, keyBySportId, leaguesOptionsBySp
     { key: 'finished', header: 'Finished', cell: row => row.finishedAt ? formatDateTime(row.finishedAt) : '—' },
     { key: 'status', header: 'Status', cell: row => <StatusPill tone={row.status === 'success' ? 'ok' : row.status === 'failure' ? 'neg' : 'muted'}>{sentenceCase(row.status)}</StatusPill> },
     { key: 'added', header: 'Added', minWidth: 240, cell: row => <div className={styles.actions}><StatusPill tone="info">{row.leaguesAdded} leagues</StatusPill><StatusPill tone="info">{row.eventsAdded} events</StatusPill><StatusPill tone="neutral">{row.marketsAdded} markets</StatusPill><StatusPill tone="neutral">{row.runnersAdded} runners</StatusPill></div> },
-    { key: 'skipped', header: 'Skipped', cell: row => <span title="Events skipped because the provider returned no Match Odds market"><StatusPill tone="warn">{row.skippedEventsCount}</StatusPill></span> },
+    { key: 'skipped', header: 'Skipped', cell: row => <span title="Matches of today or tomorrow left out: no Match Odds market, or the feed or save failed"><StatusPill tone="warn">{row.skippedEventsCount}</StatusPill></span> },
   ]
   const historyRows = runsData?.autoRunsPage?.items ?? []
   const currentHistoryPage = Math.min(historyPage, Math.max(1, Math.ceil((runsData?.autoRunsPage?.total ?? 0) / historyPageSize)))

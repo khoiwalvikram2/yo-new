@@ -1,11 +1,15 @@
 import { ROUTES } from '@/shared/core/constants'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { moduleOfPath } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 
 export type AdminHomePermission = { domain: string; actions: string[] }
 
 /**
  * First route to open after login (or when visiting `/` / `/overview`) for admins who
  * may not have `overview.dashboard:view` (e.g. support admins with only withdrawals).
+ * Never a page of a module the whitelabel switched off (owner 2026-12-10): hasPermissionWithNested refuses its
+ * permissions, and its paths are skipped as well.
  */
 export function getAdminDefaultHomePath(permissions: AdminHomePermission[] | undefined): string {
   const p = permissions ?? []
@@ -40,12 +44,18 @@ export function getAdminDefaultHomePath(permissions: AdminHomePermission[] | und
     { path: ROUTES.SPORTS_EVENTS, domain: 'sports.events', actions: ['view'] },
     { path: ROUTES.CASINO_MANAGEMENT, domain: 'casino.management', actions: ['view'] },
     { path: ROUTES.MATKA_RESULTS, domain: 'matka.results', actions: ['view'] },
+    // The Bet List admits any product's bets (BetListPage requireAny), so sports off keeps it for casino and matka.
     { path: ROUTES.BETS, domain: 'sports.bets', actions: ['view'] },
+    { path: ROUTES.BETS, domain: 'casino.bets', actions: ['view'] },
+    { path: ROUTES.BETS, domain: 'matka.bets', actions: ['view'] },
     { path: ROUTES.BONUS_AWARDS, domain: 'bonuses.list', actions: ['view'] },
     { path: ROUTES.AUDIT_EVENTS, domain: 'audit.events', actions: ['view'] },
   ]
 
+  const off = modulesOffNow()
   for (const f of fallbacks) {
+    const module = moduleOfPath(f.path)
+    if (module !== null && off.includes(module)) continue
     if (f.actions.some((a) => hasPermissionWithNested(p, f.domain, a))) {
       return f.path
     }

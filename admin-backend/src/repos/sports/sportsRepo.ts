@@ -1,11 +1,11 @@
 import { db } from '@src/db/client.js'
-import { desc, eq, and, gte, lte, sql, count, sum, or, isNull, isNotNull, inArray, max } from 'drizzle-orm'
+import { asc, desc, eq, and, gte, lte, sql, count, sum, or, isNull, isNotNull, inArray, max } from 'drizzle-orm'
 import { sportsTable } from '@shared/db/schema.js'
 import { sportsLeaguesTable, sportsEventsTable, sportsMarketsTable, sportsRunnersTable, sportsAutoRunsTable } from '@shared/db/schema.js'
 import { sportsBets } from '@shared/db/schema.js'
 import { parseDateFrom, parseDateTo } from '@src/shared/dateUtils.js'
 import { getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
-import { isAllowedIngestMarket } from '@src/repos/sports/ingestMarketAllowlist.js'
+import { isAllowedIngestMarket, storedMarketName } from '@src/repos/sports/ingestMarketAllowlist.js'
 
 export type UpsertSportInput = {
   sportCode: string
@@ -69,7 +69,7 @@ export async function getSportById(id: string) {
 /**
  * The status an upsert writes on an EXISTING catalogue row: only one the caller passes explicitly. Catalogue status is
  * platform data (SPO-GLOBAL-STATUS, Option A), and none of the upserts' callers passes one: any brand's Sports Builder
- * save (persistSportsSelections), runAutoSportsIngestion and the scheduled autoSportsQueue. Writing 'active' here
+ * save (persistSportsSelections), runAutoSportsIngestion and the scheduled auto-ingest worker. Writing 'active' here
  * re-activated every row a platform admin had suspended, and every event the declare form's "Disable event after
  * result" had switched off, on the next save or ingest that included it. New rows still start 'active'.
  */
@@ -152,6 +152,8 @@ export async function upsertMarket(input: UpsertMarketInput): Promise<string | n
   if (!isAllowedIngestMarket(input.name, type)) {
     return null
   }
+  // The provider's name is checked above; a bookmaker market is stored as "Bookmaker" (owner 2026-12-13).
+  const name = storedMarketName(input.name, type)
   // Global data - no tenant/whitelabel filtering
   const existing = await db.select({ id: sportsMarketsTable.id, type: sportsMarketsTable.type }).from(sportsMarketsTable)
     .where(eq(sportsMarketsTable.marketCode, input.marketCode))
@@ -160,14 +162,14 @@ export async function upsertMarket(input: UpsertMarketInput): Promise<string | n
     const isBookmaker = (value: string | null | undefined) => String(value ?? '').trim().toLowerCase() === 'bookmaker'
     if (isBookmaker(existing[0].type) !== isBookmaker(type)) return null
     await db.update(sportsMarketsTable)
-      .set({ name: input.name, type, eventId: input.eventId, ...statusOnUpdate(input.status), updatedAt: new Date() })
+      .set({ name, type, eventId: input.eventId, ...statusOnUpdate(input.status), updatedAt: new Date() })
       .where(eq(sportsMarketsTable.id, existing[0].id))
     return existing[0].id
   }
   const inserted = await db.insert(sportsMarketsTable).values({
     eventId: input.eventId,
     marketCode: input.marketCode,
-    name: input.name,
+    name,
     type,
     status: (input.status ?? 'active') as any,
   }).returning({ id: sportsMarketsTable.id })
@@ -706,7 +708,9 @@ export async function getEventDetail(eventId: string, whitelabelId: string): Pro
       selectionCode: sportsRunnersTable.selectionCode,
     })
     .from(sportsRunnersTable)
-    .where(inArray(sportsRunnersTable.marketId, marketIds)) : []
+    .where(inArray(sportsRunnersTable.marketId, marketIds))
+    // Provider order (1 home, 2 away, 3 draw); without it rows come back in heap order, which ingest updates shuffle.
+    .orderBy(asc(sportsRunnersTable.sort), asc(sportsRunnersTable.selectionCode)) : []
 
   const runnersByMarket = new Map<string, Array<{ id: string; name: string; sortOrder: number; selectionCode?: string }>>()
   runners.forEach(r => {

@@ -11,6 +11,7 @@ import { hasPendingAmount, sharingSettlePeriod, type PendingSettlement } from '.
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { useSearch } from '@/shared/hooks/useSearch'
 import { useSearchParamUpdates } from '@/shared/hooks/useSearchParamUpdates'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
@@ -23,7 +24,6 @@ import {
   CHIP_READ_OPTIONS,
   ChipActions,
   ChipTransferModal,
-  CreditReferenceModal,
   isDirectParent,
   useChipActor,
   type ChipAccount,
@@ -49,7 +49,7 @@ import { agentLevelNames, agentPrimaryAction, agentRowMoneyActions, type AgentsP
 import styles from './SearchPage.module.css'
 
 const AGENT_STATUSES = ['ACTIVE', 'INACTIVE', 'SUSPENDED'] as const
-type ChipDialog = { kind: 'deposit' | 'withdraw' | 'creditReference'; account: ChipAccount }
+type ChipDialog = { kind: 'deposit' | 'withdraw'; account: ChipAccount }
 
 export default function AgentsSearchPage() {
   return <RBACGuard required={[{ domain: 'agents.list', actions: ['view'] }]} bypassForAgents><AgentsSearchContent /></RBACGuard>
@@ -63,6 +63,8 @@ function AgentsSearchContent() {
   // Auth state for role-based behavior
   const agent = useAuthStore((s) => s.agent);
   const roles = useAuthStore((s) => s.roles) ?? [];
+  // A product switched off for the whitelabel shows no rate or exposure figure (owner 2026-12-10).
+  const modulesOff = useModulesOff();
   const isAgentLoggedIn = !!agent;
   const isWhitelabelAdmin = roles.some(
     (r: string) =>
@@ -158,8 +160,8 @@ function AgentsSearchContent() {
   const [breadcrumb, setBreadcrumb] = useState<Array<{ id: string; username: string; levelIndex: number | null }>>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  // A CREDIT agent's Deposit / Withdraw / Credit reference opened from its row menu (the row's D / W / CR
-  // buttons open their own dialogs). chipsVersion tells the stats cards that chips moved.
+  // A CREDIT agent's Deposit / Withdraw opened from its row menu (the row's D / W buttons open their own
+  // dialogs). chipsVersion tells the stats cards that chips moved.
   const [chipDialog, setChipDialog] = useState<ChipDialog | null>(null);
   const [chipsVersion, setChipsVersion] = useState(0);
   const chipActor = useChipActor();
@@ -282,12 +284,12 @@ function AgentsSearchContent() {
     [agentItems, statsMap, chipsMap]
   );
 
-  // After a deposit, withdrawal or credit reference change: this page's chips, and the stats cards' totals.
+  // After a deposit or withdrawal: this page's chips, and the stats cards' totals.
   const chipsChanged = () => {
     setChipsVersion(version => version + 1);
     void refetchChips().catch(() => { /* the chips cells show the read's own failure */ });
   };
-  // D / W / CR on a row belong to its direct parent only (spec decision 3): an agent's own sub-agents, an
+  // D / W on a row belong to its direct parent only (spec decision 3): an agent's own sub-agents, an
   // admin's root agents. The server checks it again.
   const chipsOwnedBy = (row: AgentListRow): ChipAccount | null =>
     row.chips && chipActor.canManage && isDirectParent(row.chips, chipActor.agentId) ? row.chips : null;
@@ -375,7 +377,7 @@ function AgentsSearchContent() {
     }
   };
 
-  const cells = agentRowCells({ formatAmount, chipsFailed })
+  const cells = agentRowCells({ formatAmount, chipsFailed, modulesOff })
   const { formatCurrency } = cells
   // Settle from the agent's pending row (fetched on open): the amount, direction and breakdown the modal shows and
   // the window (periodTo) the settle posts are the same. The list figure is the fallback when the row is missing.
@@ -426,7 +428,6 @@ function AgentsSearchContent() {
         {chips && <>
           <MenuItem onSelect={() => setChipDialog({ kind: 'deposit', account: chips })}>Deposit chips</MenuItem>
           <MenuItem onSelect={() => setChipDialog({ kind: 'withdraw', account: chips })}>Withdraw chips</MenuItem>
-          <MenuItem onSelect={() => setChipDialog({ kind: 'creditReference', account: chips })}>Set credit reference</MenuItem>
         </>}
         {money.settle && <MenuItem disabled={!due} onSelect={() => void openSettlement(row)}>{due ? 'Settle Now' : 'Settle Now (nothing pending)'}</MenuItem>}
         {money.pay && <MenuItem disabled={!earned} onSelect={() => openCommission(row)}>{earned ? 'Pay Commission' : 'Pay Commission (nothing earned)'}</MenuItem>}
@@ -441,7 +442,7 @@ function AgentsSearchContent() {
     { key: 'details', header: 'Agent', cell: cells.identity, minWidth: 240 },
     { key: 'players', header: 'Players', cell: cells.playersCell, minWidth: 150 },
     ...(schemeType === 'SHARING' ? [{ key: 'sharing', header: 'Sharing', cell: cells.sharing, minWidth: 130 }, { key: 'dw', header: 'Deposits / Withdrawals', cell: cells.flows, minWidth: 180 }] : []),
-    ...(schemeType === 'CREDIT' ? [{ key: 'chips', header: 'Chips', cell: cells.chipsCell, minWidth: 160 }, { key: 'refPnl', header: 'Ref P/L', cell: cells.refPnlCell, minWidth: 170 }] : []),
+    ...(schemeType === 'CREDIT' ? [{ key: 'chips', header: 'Chips', cell: cells.chipsCell, minWidth: 160 }, { key: 'unsettledPnl', header: 'Unsettled P/L', cell: cells.unsettledPnlCell, minWidth: 150 }] : []),
     ...(['SHARING', 'CREDIT'].includes(schemeType) ? [{ key: 'performance', header: 'Performance', cell: cells.performance, minWidth: 200 }] : []),
     ...(schemeType === 'SHARING' ? [{ key: 'settlement', header: 'Pending settlement', cell: cells.pendingCell, minWidth: 170 }] : []),
     ...(schemeType === 'COMMISSION' ? [{ key: 'commission', header: 'Commission', cell: cells.commission, minWidth: 220 }, { key: 'turnover', header: 'Turnover', cell: cells.turnoverCell, minWidth: 140, align: 'right' as const }] : []),
@@ -478,8 +479,7 @@ function AgentsSearchContent() {
         {pagination}
       </>}</div>
     </Card>
-    {chipDialog && <ChipTransferModal open={chipDialog.kind !== 'creditReference'} onOpenChange={open => { if (!open) setChipDialog(null) }} account={chipDialog.account} direction={chipDialog.kind === 'withdraw' ? 'withdraw' : 'deposit'} onDone={chipsChanged} />}
-    {chipDialog && <CreditReferenceModal open={chipDialog.kind === 'creditReference'} onOpenChange={open => { if (!open) setChipDialog(null) }} account={chipDialog.account} onDone={chipsChanged} />}
+    {chipDialog && <ChipTransferModal open onOpenChange={open => { if (!open) setChipDialog(null) }} account={chipDialog.account} direction={chipDialog.kind} onDone={chipsChanged} />}
     {selectedAgentForSettlement && <SettlementModal visible={settlementModalVisible} agent={selectedAgentForSettlement} onCancel={() => { setSettlementModalVisible(false); setSelectedAgentForSettlement(null) }} onSubmit={async (values: { amount?: number; direction?: string; notes?: string }) => {
       const notes = String(values.notes ?? '').trim()
       if (notes.length < 3) { notify.error('Notes must be at least 3 characters', 'Validation'); return }

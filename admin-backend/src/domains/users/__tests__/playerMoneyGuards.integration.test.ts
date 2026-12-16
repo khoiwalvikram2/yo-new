@@ -181,7 +181,7 @@ test('createPlayer: a username is unique per tenant, ignoring case and surroundi
     const agentPathInput = { tenant: f.tenant, name: 'vfyfix Dup Three', phone: '7419990013', email: null, username: 'VfyfixDUP', password: 'vfyfix-Passw0rd', status: 'active' as const, bonusAllowed: true, requirePasswordReset: false, sportsVisible: true, sportsBetAllowed: true, casinoVisible: true, casinoBetAllowed: true, matkaVisible: false, matkaBetAllowed: false }
     await assert.rejects(createPlayerDb(agentPathInput, tx), { message: 'Username VfyfixDUP is already taken' })
     // The credit-player writer applies the same rule.
-    await assert.rejects(createCreditPlayerDb({ tenant: f.tenant, name: 'vfyfix Dup Credit', phone: '7419990015', email: null, username: 'VFYFIXDUP', playerType: 'WHITELABEL_CREDIT', creditLimit: 0 }, tx), { message: 'Username VFYFIXDUP is already taken' })
+    await assert.rejects(createCreditPlayerDb({ tenant: f.tenant, name: 'vfyfix Dup Credit', phone: '7419990015', email: null, username: 'VFYFIXDUP', playerType: 'WHITELABEL_CREDIT' }, tx), { message: 'Username VFYFIXDUP is already taken' })
     assert.equal((await tx.select().from(t.users).where(eq(t.users.tenant, f.tenant))).filter((u: any) => String(u.username).toLowerCase() === 'vfyfixdup').length, 1)
     // Another tenant may use the same username.
     const elsewhere = await create(other.tenant, { name: 'vfyfix Dup Elsewhere', username: 'vfyfixdup', phone: '7419990014' })

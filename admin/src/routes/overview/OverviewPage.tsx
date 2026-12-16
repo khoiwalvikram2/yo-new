@@ -56,6 +56,7 @@ import { useDashboardStore } from '@/state/dashboardStore';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
+import { useModuleOn, useModulesOff } from '@/shared/core/moduleAccessStore';
 
 /** Tab keys for dashboard segments */
 const TAB_KEYS = ['overview', 'details', 'players', 'financial', 'agents', 'time'] as const;
@@ -70,7 +71,8 @@ const panelId = (tab: TabKey) => tabPanelId(TABS_ID_PREFIX, tab);
 /** Returns true if user can see the given dashboard tab (RBAC masking). */
 function canViewDashboardTab(
   permissions: { domain: string; actions: string[] }[],
-  tab: TabKey
+  tab: TabKey,
+  modulesOff: readonly string[]
 ): boolean {
   if (tab === 'overview' || tab === 'details') return true; // Page guard already ensured overview.dashboard:view
   if (tab === 'players')
@@ -85,9 +87,10 @@ function canViewDashboardTab(
     );
   if (tab === 'agents')
     return (
-      hasPermissionWithNested(permissions, 'agents.list', 'view') ||
+      !modulesOff.includes('agents') &&
+      (hasPermissionWithNested(permissions, 'agents.list', 'view') ||
       hasPermissionWithNested(permissions, 'agents', 'view') ||
-      hasPermissionWithNested(permissions, 'agents', 'read')
+      hasPermissionWithNested(permissions, 'agents', 'read'))
     );
   if (tab === 'time')
     return (
@@ -166,9 +169,14 @@ function OverviewPageContent() {
     };
   }, [refreshRelativeRange]);
 
+  /* A whitelabel's switched-off modules (owner 2026-12-10): with agents off there is no Agents tab; an off
+     product or bonuses leave no card of their own. Listed as a dependency so a change re-renders the page. */
+  const modulesOff = useModulesOff();
+  const casinoOn = useModuleOn('casino');
+  const bonusesOn = useModuleOn('bonuses');
   const visibleTabs = useMemo(
-    () => TAB_KEYS.filter(tab => canViewDashboardTab(permissions, tab)),
-    [permissions]
+    () => TAB_KEYS.filter(tab => canViewDashboardTab(permissions, tab, modulesOff)),
+    [permissions, modulesOff]
   );
   const visibleTabOptions = useMemo(
     () => TAB_OPTIONS_BASE.filter(opt => visibleTabs.includes(opt.value)).map(opt => ({ ...opt })),
@@ -262,8 +270,8 @@ function OverviewPageContent() {
         </Suspense>
       </Card>
       {/* Casino P&L per provider, and the bonus spend against GGR (from the period's KPIs). */}
-      <CasinoProvidersCard />
-      <BonusAnalysisSection ggr={kpis?.ggr} />
+      {casinoOn ? <CasinoProvidersCard /> : null}
+      {bonusesOn ? <BonusAnalysisSection ggr={kpis?.ggr} /> : null}
     </div>
   );
 

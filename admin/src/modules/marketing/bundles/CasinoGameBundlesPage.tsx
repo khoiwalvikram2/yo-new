@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom'
 import { IconChevronDown, IconChevronRight, IconDots, IconTrash } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { bundlesOfProductsOn, bundlesOn, productOptionsOn } from '../marketingModules'
+import { BundlesOffNotice } from './BundlesOffNotice'
 import { GAMES_BY_IDS } from '@/lib/graphql/casino'
 import { MATKAS_BY_IDS } from '@/lib/graphql/matka'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
@@ -94,6 +97,7 @@ interface BundleItem {
 }
 interface MutationResult { success: boolean; message?: string }
 const EMPTY_ITEMS: BundleItem[] = []
+const BUNDLE_DOMAIN_TABS = [{ value: 'casino', label: 'Casino' }, { value: 'sports', label: 'Sports' }, { value: 'matka', label: 'Matka' }]
 
 function BundleThumbnail({ item }: { item: BundleItem }) {
   const [failed, setFailed] = useState(false)
@@ -198,13 +202,20 @@ export function BundleGamesList({ gameIds, domain, isExpanded = true, bundleId, 
 }
 
 export default function CasinoGameBundlesPageWrapper() {
-  return <RBACGuard required={[{ domain: 'bonuses.bundles', actions: ['view'] }]}><CasinoGameBundlesPageContent /></RBACGuard>
+  // Bundles hold any product's games: the page stays while bonuses and one product are on (owner 2026-12-10).
+  const on = bundlesOn(useModulesOff())
+  return <RBACGuard required={[{ domain: 'bonuses.bundles', actions: ['view'] }]}>{on ? <CasinoGameBundlesPageContent /> : <BundlesOffNotice />}</RBACGuard>
 }
 function CasinoGameBundlesPageContent() {
   const eyebrow = usePageEyebrow()
   const { formatDate } = useFormatDate()
   const [search, setSearch] = useState('')
-  const [domain, setDomain] = useState('casino')
+  // Only the products still on are tabs; a tab switched off while the page is open falls back to the first one on.
+  const modulesOff = useModulesOff()
+  const tabs = productOptionsOn(BUNDLE_DOMAIN_TABS, modulesOff)
+  const firstDomain = tabs[0]?.value ?? 'casino'
+  const [pickedDomain, setDomain] = useState(firstDomain)
+  const domain = tabs.some((tab) => tab.value === pickedDomain) ? pickedDomain : firstDomain
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const { data, loading, error, refetch } = useQuery<{ casinoGameBundles: Bundle[] }>(CASINO_GAME_BUNDLES_QUERY, {
     variables: { search: search.trim().length > 0 ? search.trim() : undefined, domain },
@@ -220,7 +231,7 @@ function CasinoGameBundlesPageContent() {
     },
     onError: (error) => toast({ title: 'Error', tone: 'error', message: error.message }),
   })
-  const bundles = data?.casinoGameBundles || []
+  const bundles = bundlesOfProductsOn(data?.casinoGameBundles || [], modulesOff)
   function remove(id: string) {
     void confirm({ title: 'Delete bundle?', description: 'This action cannot be undone.', confirmLabel: 'Yes', cancelLabel: 'No', tone: 'danger',
       onConfirm: async () => {
@@ -236,7 +247,7 @@ function CasinoGameBundlesPageContent() {
       {/* The domain is a view switch, in sight; the one search beside it. */}
       <div className={styles.head}>
         <SegmentedControl label="Bundle domain" size="sm" value={domain} onChange={setDomain} stretch="phone"
-          options={[{ value: 'casino', label: 'Casino' }, { value: 'sports', label: 'Sports' }, { value: 'matka', label: 'Matka' }]} />
+          options={tabs} />
         <SearchField label="Search bundles" placeholder="Bundle name" size="sm" value={search} onChange={setSearch} className={styles.search} />
       </div>
       {error ? <Notice tone="error">{error.message}</Notice> : null}

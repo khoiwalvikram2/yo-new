@@ -15,6 +15,7 @@ export const UNREAD_PARTS = [
   'Casino',
   'Matka',
   'Bonus',
+  'Bonus GGR',
   'Commission',
   'Active players',
   'Agent settlements',

@@ -6,9 +6,9 @@
  *   Players - the player base as a funnel, how it splits by status and type, daily sign-ups and first
  *             deposits, where players play, how they bet and deposit, the biggest stakers and depositors,
  *             and the period against the one before it.
- *   Agents  - the network (schemes, levels, players under agents), commission and settlement, an agent
- *             leaderboard on each agent's own players, and the credit agents' chips (CREDIT on Deposit/
- *             Withdraw chips since 2026-11-02; figures from dashboardChipFigures).
+ *   Agents  - the network (schemes, levels, players under agents), commission and settlement, and an agent
+ *             leaderboard on each agent's own players. The credit agents' credit-reference card went with the
+ *             credit reference (migration 0028).
  *   Time    - bets by IST weekday and hour (a heatmap), the hourly and weekday profiles, and this month's
  *             run rate against last month.
  *
@@ -26,14 +26,6 @@ import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client.js'
 import { sportsPlayerProfitSql } from '@/shared/reportingSql.js'
 import { inTenant, isPlayer, istMidnight } from '@/services/dashboardOperationsService.js'
-import { chipCents } from '@/domains/agents/services/ChipService.js'
-import {
-  creditAgentsByChipUse,
-  creditShapeOf,
-  splitRefPnl,
-  topCreditAgents,
-  type CreditShape,
-} from '@/services/dashboardChipFigures.js'
 
 export interface DashboardTabsScope {
   /** undefined: director core mode, every whitelabel. */
@@ -68,26 +60,37 @@ function period(range: Range, now: Date): { from: Date; to: Date } {
 /**
  * Every bet of the window, one row per bet in one shape: the product, the player, when, the stake, the
  * house's GGR on it (0 while open) and whether it has settled.
+ *
+ * `house` and `cash` are as the product figures count them (casino: cash rounds only; matka: every bet).
+ * `house_all` is the house's GGR on every settled bet, whatever wallet paid for it, and `cash_wallet` whether
+ * the cash wallet paid for it (a bonus or referral-bonus casino round and a bonus matka bet did not): the
+ * dashboard's GGR card is every wallet, its NGR card the cash wallet (owner 2026-12-14).
  */
 export function allBets(scope: DashboardTabsScope, from: Date, to: Date): SQL {
   const profit = sql.raw(sportsPlayerProfitSql('b'))
   return sql`
     SELECT 'sports' AS product, b.user_id, b.created_at, COALESCE(b.liability::numeric, b.stake::numeric, 0) AS stake,
-      -(${profit}) AS house, (b.status::text IN ('won', 'lost', 'settled')) AS settled, TRUE AS cash
+      -(${profit}) AS house, (b.status::text IN ('won', 'lost', 'settled')) AS settled, TRUE AS cash,
+      -(${profit}) AS house_all, TRUE AS cash_wallet
     FROM sports_bets b
     WHERE ${inTenant(sql`b.tenant`, scope.tenant)} AND b.created_at >= ${from} AND b.created_at <= ${to}
     UNION ALL
     SELECT 'casino', c.user_id, c.created_at, COALESCE(c.stake::numeric, 0),
       CASE WHEN c.status::text IN ('won', 'lost') AND COALESCE(c.wallet_type, 'cash') = 'cash'
         THEN COALESCE(c.stake::numeric, 0) - COALESCE(c.payout, c.win_amount, 0)::numeric ELSE 0 END,
-      (c.status::text IN ('won', 'lost')), COALESCE(c.wallet_type, 'cash') = 'cash'
+      (c.status::text IN ('won', 'lost')), COALESCE(c.wallet_type, 'cash') = 'cash',
+      CASE WHEN c.status::text IN ('won', 'lost') THEN COALESCE(c.stake::numeric, 0) - COALESCE(c.payout, c.win_amount, 0)::numeric ELSE 0 END,
+      COALESCE(c.wallet_type, 'cash') = 'cash'
     FROM casino_bets c
     WHERE ${inTenant(sql`c.tenant`, scope.tenant)} AND c.created_at >= ${from} AND c.created_at <= ${to}
     UNION ALL
     SELECT 'matka', m.user_id, m.created_at, COALESCE(m.bet_amount::numeric, 0),
       CASE WHEN m.status::text = 'won' THEN COALESCE(m.bet_amount::numeric, 0) - COALESCE(m.actual_win::numeric, 0)
            WHEN m.status::text = 'lost' THEN COALESCE(m.bet_amount::numeric, 0) ELSE 0 END,
-      (m.status::text IN ('won', 'lost')), TRUE
+      (m.status::text IN ('won', 'lost')), TRUE,
+      CASE WHEN m.status::text = 'won' THEN COALESCE(m.bet_amount::numeric, 0) - COALESCE(m.actual_win::numeric, 0)
+           WHEN m.status::text = 'lost' THEN COALESCE(m.bet_amount::numeric, 0) ELSE 0 END,
+      COALESCE(m.wallet_type, 'cash') = 'cash'
     FROM matka_bets m
     WHERE ${inTenant(sql`m.tenant`, scope.tenant)} AND m.created_at >= ${from} AND m.created_at <= ${to}`
 }
@@ -265,11 +268,15 @@ export interface AgentsTab {
   }
   commissionTotal: number
   commissionByDomain: Array<{ domain: string; amount: number }>
-  /** Σ positive Ref P/L of the top CREDIT agents: what the whitelabel owes them. */
+  /**
+   * The unsettled CREDIT P/L of the agents the caller settles in the Settlement Center (owner 2026-12-13): the root
+   * CREDIT agents for the admin (the tab is admin-only). settlementOwed = what they owe the admin (players lost) as a
+   * positive sum, settlementOwing = what the admin owes them (players won), agentsWithBalance = those with
+   * |pending| ≥ 0.01. Not period-bound: each agent's open window. (They used to be the Ref P/L against the credit
+   * reference migration 0028 dropped.)
+   */
   settlementOwed: number
-  /** Σ negative Ref P/L of the top CREDIT agents, kept negative: what they owe the whitelabel. */
   settlementOwing: number
-  /** Top CREDIT agents whose Ref P/L is not 0. */
   agentsWithBalance: number
   settlementsPosted: number
   settlementsAmount: number
@@ -285,11 +292,31 @@ export interface AgentsTab {
     ggr: number
     commission: number
   }>
-  /** CREDIT agents (any level) whose chips sit furthest below their credit reference, in the credit shape. */
-  creditAgents: CreditShape[]
-  /** Over the top CREDIT agents: Σ credit reference, and Σ how far their chips sit below it. */
-  creditLimit: number
-  creditUsed: number
+}
+
+/**
+ * The tab's owed / owing / agents with a balance: the CREDIT pending of the root CREDIT agents in scope (the ones the
+ * admin settles), through the Settlement Center's engine. A failed read leaves the three at 0 rather than the tab.
+ */
+async function rootCreditBalance(agentsIn: SQL): Promise<{ owed: number; owing: number; withBalance: number }> {
+  try {
+    const roots = await rows(sql`
+      SELECT a.id::text AS id, a.tenant_id, a.created_at FROM agents a
+      WHERE ${agentsIn} AND a.scheme_type::text = 'CREDIT' AND a.parent_agent_id IS NULL`)
+    if (roots.length === 0) return { owed: 0, owing: 0, withBalance: 0 }
+    const { creditPendingByAgent, creditBalanceTotals } = await import('@/domains/settlements/services/creditSettlement.js')
+    const pending = await creditPendingByAgent(roots.map((r) => ({
+      id: String(r.id),
+      tenantId: String(r.tenant_id),
+      createdAt: r.created_at as Date | string,
+      parentAgentId: null,
+      schemeType: 'CREDIT',
+    })))
+    return creditBalanceTotals(pending.values())
+  } catch (err) {
+    console.error('[dashboardAgentsTab] CREDIT balance failed:', err instanceof Error ? err.message : err)
+    return { owed: 0, owing: 0, withBalance: 0 }
+  }
 }
 
 export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now: Date = new Date()): Promise<AgentsTab> {
@@ -298,7 +325,7 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
   const agentsIn = inTenant(sql`a.tenant_id`, scope.tenant)
   const usersIn = inTenant(sql`u.tenant`, scope.tenant)
 
-  const [network, commission, settlement, leaderboard, creditList, creditTops] = await Promise.all([
+  const [network, commission, settlement, leaderboard, creditBalance] = await Promise.all([
     one(sql`
       SELECT
         COUNT(*)::int AS total,
@@ -319,7 +346,7 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
       FROM agent_ledger l JOIN agents a ON a.id = l.agent_id
       WHERE ${agentsIn} AND l.line_type::text = 'COMMISSION' AND l.created_at >= ${from} AND l.created_at <= ${to}
       GROUP BY 1 ORDER BY 2 DESC`),
-    // What is owed either way is the top CREDIT agents' Ref P/L (creditTops below); the retired
+    // Settlements posted in the period. Owed / owing come from rootCreditBalance; the retired
     // agents.settlement_balance is not read.
     one(sql`
       SELECT
@@ -355,15 +382,10 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
       WHERE ${agentsIn}
       ORDER BY turnover DESC, players DESC, ac.username ASC
       LIMIT 10`),
-    creditAgentsByChipUse(scope, { limit: 8 }),
-    topCreditAgents(scope),
+    rootCreditBalance(agentsIn),
   ])
 
   const commissionByDomain = commission.map((r) => ({ domain: String(r.domain), amount: num(r.amount) }))
-  const creditAgents = creditList.map(creditShapeOf)
-  const position = splitRefPnl(creditTops)
-  const topShapes = creditTops.map(creditShapeOf)
-  const sumOf = (pick: (shape: CreditShape) => number) => topShapes.reduce((cents, shape) => cents + chipCents(pick(shape)), 0) / 100
 
   return {
     network: {
@@ -381,9 +403,9 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
     },
     commissionTotal: commissionByDomain.reduce((sum, row) => sum + row.amount, 0),
     commissionByDomain,
-    settlementOwed: position.owed,
-    settlementOwing: position.owing,
-    agentsWithBalance: position.withBalance,
+    settlementOwed: creditBalance.owed,
+    settlementOwing: creditBalance.owing,
+    agentsWithBalance: creditBalance.withBalance,
     settlementsPosted: num(settlement.posted),
     settlementsAmount: num(settlement.posted_amount),
     leaderboard: leaderboard.map((r) => ({
@@ -398,9 +420,6 @@ export async function getAgentsTab(scope: DashboardTabsScope, range: Range, now:
       ggr: num(r.ggr),
       commission: num(r.commission),
     })),
-    creditAgents,
-    creditLimit: sumOf((shape) => shape.creditLimit),
-    creditUsed: sumOf((shape) => shape.creditUsed),
   }
 }
 

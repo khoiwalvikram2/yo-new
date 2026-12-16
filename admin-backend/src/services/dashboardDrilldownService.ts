@@ -21,6 +21,8 @@
  */
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client.js'
+import type { AdminModule } from '@shared/access/adminModules.js'
+import { drilldownRefusal } from '@/services/drilldownModules.js'
 import { sportsPlayerProfitSql } from '@/shared/reportingSql.js'
 import {
   CASINO_STUCK_MINUTES,
@@ -66,6 +68,8 @@ export interface Drilldown {
 
 export interface DrillScope {
   tenant?: string
+  /** The whitelabel's modules switched off for the caller (owner, 2026-12-10); a Super Admin's is empty. */
+  modulesOff?: readonly AdminModule[]
 }
 
 interface DrillContext {
@@ -197,7 +201,8 @@ interface BetFilter {
  * to the figure it opened from.)
  */
 function labelledBets(c: DrillContext, f: BetFilter): SQL {
-  const has = (p: 'sports' | 'casino' | 'matka') => !f.products || f.products.includes(p)
+  // A product the whitelabel has switched off is left out, its old bets included (owner, 2026-12-10).
+  const has = (p: 'sports' | 'casino' | 'matka') => (!f.products || f.products.includes(p)) && !(c.scope.modulesOff ?? []).includes(p)
   const when = (alias: string) => sql.join([
     f.from ? sql`${sql.raw(alias)}.created_at >= ${f.from}` : sql`TRUE`,
     f.to ? sql`${sql.raw(alias)}.created_at <= ${f.to}` : sql`TRUE`,
@@ -559,7 +564,7 @@ const SPECS: Record<string, DrillSpec> = {
   },
   ggr_players: {
     title: 'GGR by player',
-    subtitle: (c) => `${periodText(c)} · settled cash bets, as the GGR and Turnover cards count them; the house's gain (+) or loss (−)`,
+    subtitle: (c) => `${periodText(c)} · settled bets, cash and bonus wallet, as the GGR card counts them; the house's gain (+) or loss (−)`,
     columns: [
       ...PLAYER_SHORT,
       { key: 'bets', label: 'Settled bets', kind: 'count' },
@@ -568,8 +573,8 @@ const SPECS: Record<string, DrillSpec> = {
     ],
     source: (c) => sql`
       SELECT u.id::text AS row_id, ${PLAYER}, g.bets, g.staked, g.ggr
-      FROM (SELECT x.user_id, COUNT(*)::int AS bets, SUM(x.stake) AS staked, SUM(x.house) AS ggr
-            FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled AND x.cash GROUP BY x.user_id) g
+      FROM (SELECT x.user_id, COUNT(*)::int AS bets, SUM(x.stake) AS staked, SUM(x.house_all) AS ggr
+            FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled GROUP BY x.user_id) g
       JOIN users u ON u.id = g.user_id ${AGENT_OF}`,
     order: sql`ABS(q.ggr) DESC`,
   },
@@ -653,15 +658,13 @@ const SPECS: Record<string, DrillSpec> = {
       { key: 'status', label: 'Status', kind: 'status' },
       { key: 'parent', label: 'Parent', kind: 'text' },
       { key: 'players', label: 'Own players', kind: 'count' },
-      // CREDIT agents only: the credit reference and the agent's own chips (empty for other schemes).
-      { key: 'credit_reference', label: 'Credit ref', kind: 'money' },
+      // CREDIT agents only: the agent's own chips (empty for other schemes).
       { key: 'chips', label: 'Chips', kind: 'money' },
       { key: 'created', label: 'Created', kind: 'datetime' },
     ],
     source: (c) => sql`
       SELECT a.id::text AS row_id, NULL::int AS player_id, a.id::text AS agent_id, ac.username AS agent, INITCAP(a.scheme_type::text) AS scheme,
         a.status, pc.username AS parent, (SELECT COUNT(*)::int FROM users u WHERE u.agent_id = a.id) AS players,
-        CASE WHEN a.scheme_type::text = 'CREDIT' THEN a.credit_limit END AS credit_reference,
         CASE WHEN a.scheme_type::text = 'CREDIT' THEN a.chip_balance END AS chips,
         a.created_at AS created, CONCAT_WS(' ', ac.username, a.phone) AS search_text
       FROM agents a
@@ -753,24 +756,21 @@ const SPECS: Record<string, DrillSpec> = {
     order: sql`q.at DESC`,
   },
   // The Chips with Players figure: Σ available over these rows equals it. Figures are ChipService's
-  // playerChipFigures (balance = the chip wallet's cash; available = balance - exposure; Ref P/L = balance -
-  // credit reference), in SQL so the list can page, search and sort.
+  // playerChipFigures (balance = the chip wallet's cash; available = balance - exposure), in SQL so the list can
+  // page, search and sort. There is no credit reference or Ref P/L (migration 0028).
   credit_players: {
     title: 'Credit players',
-    subtitle: () => 'Now · credit reference, chips, exposure and Ref P/L',
+    subtitle: () => 'Now · chips, exposure and available',
     columns: [
       ...PLAYER_COLUMNS,
-      { key: 'credit_reference', label: 'Credit ref', kind: 'money' },
       { key: 'balance', label: 'Balance', kind: 'money' },
       { key: 'exposure', label: 'Exposure', kind: 'money' },
       { key: 'available', label: 'Available', kind: 'money' },
-      { key: 'ref_pnl', label: 'Ref P/L', kind: 'money' },
     ],
     source: (c) => sql`
-      SELECT u.id::text AS row_id, ${PLAYER}, COALESCE(u.credit_limit, 0) AS credit_reference,
+      SELECT u.id::text AS row_id, ${PLAYER},
         COALESCE(w.cash, 0) AS balance, COALESCE(w.exposure, 0) AS exposure,
-        COALESCE(w.cash, 0) - COALESCE(w.exposure, 0) AS available,
-        COALESCE(w.cash, 0) - COALESCE(u.credit_limit, 0) AS ref_pnl
+        COALESCE(w.cash, 0) - COALESCE(w.exposure, 0) AS available
       FROM users u ${AGENT_OF} ${creditWalletOf(sql`u`, sql`w`)}
       WHERE ${inTenant(sql`u.tenant`, c.scope.tenant)} AND ${isPlayer(sql`u`)} AND u.player_type::text IN ${CREDIT_TYPES}`,
     order: sql`q.available DESC`,
@@ -789,17 +789,29 @@ const CHIP_TITLES: Record<string, string> = {
 }
 
 // The Turnover card: the same rows as GGR by player, largest stake first, so they add up to the card.
-SPECS.turnover_players = { ...SPECS.ggr_players, title: 'Turnover by player', order: sql`q.staked DESC` }
+// Turnover by player keeps the settled cash bets the Turnover card counts (GGR by player now takes every wallet).
+SPECS.turnover_players = {
+  ...SPECS.ggr_players,
+  title: 'Turnover by player',
+  subtitle: (c) => `${periodText(c)} · settled cash bets, as the Turnover card counts them; the house's gain (+) or loss (−)`,
+  source: (c) => sql`
+    SELECT u.id::text AS row_id, ${PLAYER}, g.bets, g.staked, g.ggr
+    FROM (SELECT x.user_id, COUNT(*)::int AS bets, SUM(x.stake) AS staked, SUM(x.house) AS ggr
+          FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled AND x.cash GROUP BY x.user_id) g
+    JOIN users u ON u.id = g.user_id ${AGENT_OF}`,
+  order: sql`q.staked DESC`,
+}
 
-/* ---- revenue parts: Gross Revenue = GGR + agent commission; Net GGR = GGR - commission - bonus paid ---- */
+/* ---- revenue parts: Gross Revenue = GGR + agent commission; NGR = the cash GGR (owner 2026-12-14) ---- */
 
 /*
- * The Gross Revenue and Net GGR cards opened "GGR by player", whose rows add up to GGR only
+ * The Gross Revenue and NGR cards opened "GGR by player", whose rows add up to GGR only
  * (DAS-KPI-DRILL-GGR). These kinds list every part of the card with its sign, so the Amount column adds
  * up to the figure: GGR by player (ggr_players' rows), each top-level agent's commission (the commission
  * engine's figure computeWhitelabelGrossCommission adds up), and each bonus award paid out (a completed
- * award, as getBonusKPIs' totalRedeemed counts it, in the whitelabel's base currency). A tenant of
- * undefined (director core mode) takes every whitelabel, as the core-mode KPIs do.
+ * award, as getBonusKPIs' totalRedeemed counts it, in the whitelabel's base currency). NGR is each
+ * player's cash-wallet GGR alone. A tenant of undefined (director core mode) takes every whitelabel, as
+ * the core-mode KPIs do.
  */
 const PART_COLUMNS: DrillColumn[] = [
   { key: 'part', label: 'Part', kind: 'text' },
@@ -811,11 +823,19 @@ const PART_COLUMNS: DrillColumn[] = [
 const NO_PARTS = sql`SELECT NULL::text AS row_id, NULL::int AS player_id, NULL::text AS username, NULL::text AS agent,
   NULL::text AS agent_id, NULL::text AS part, NULL::numeric AS amount, NULL::text AS search_text WHERE FALSE`
 
-function ggrPartRows(c: DrillContext): SQL {
+const WALLET_PART = { all: 'GGR', cash: 'Cash GGR', bonus: 'Bonus bets' } as const
+
+/**
+ * Each player's GGR on settled bets: every wallet (the GGR card), the cash wallet only (the NGR card), or the
+ * bonus wallets only (the Bonus bets line, GGR less NGR).
+ */
+function ggrPartRows(c: DrillContext, wallet: keyof typeof WALLET_PART = 'all'): SQL {
+  const only = wallet === 'cash' ? sql`AND x.cash_wallet` : wallet === 'bonus' ? sql`AND NOT x.cash_wallet` : sql``
   return sql`
     SELECT 'ggr:' || u.id AS row_id, u.id AS player_id, u.username, ac.username AS agent, u.agent_id::text AS agent_id,
-      'GGR' AS part, g.ggr AS amount, CONCAT_WS(' ', u.username, u.name, u.phone, ac.username) AS search_text
-    FROM (SELECT x.user_id, SUM(x.house) AS ggr FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled AND x.cash GROUP BY x.user_id) g
+      ${WALLET_PART[wallet]}::text AS part, g.ggr AS amount, CONCAT_WS(' ', u.username, u.name, u.phone, ac.username) AS search_text
+    FROM (SELECT x.user_id, SUM(x.house_all) AS ggr FROM (${allBets(c.scope, c.from, c.to)}) x
+          WHERE x.settled ${only} GROUP BY x.user_id) g
     JOIN users u ON u.id = g.user_id ${AGENT_OF}`
 }
 
@@ -863,11 +883,21 @@ SPECS.gross_revenue = {
   source: async (c) => sql`${ggrPartRows(c)} UNION ALL ${await commissionPartRows(c, 1)}`,
   order: sql`ABS(q.amount) DESC`,
 }
+// The NGR card (was Net GGR; owner 2026-12-14): the cash GGR, each player's GGR on bets the cash wallet paid for.
 SPECS.net_ggr = {
-  title: 'Net GGR',
-  subtitle: (c) => `${periodText(c)} · GGR by player, less each top-level agent's commission and each bonus paid; the amounts add up to the card`,
+  title: 'NGR',
+  subtitle: (c) => `${periodText(c)} · each player's GGR on cash-wallet bets (bonus-wallet bets left out); the amounts add up to the card`,
   columns: PART_COLUMNS,
-  source: async (c) => sql`${ggrPartRows(c)} UNION ALL ${await commissionPartRows(c, -1)} UNION ALL ${await bonusPartRows(c, -1)}`,
+  source: (c) => ggrPartRows(c, 'cash'),
+  order: sql`ABS(q.amount) DESC`,
+}
+// GGR less NGR: each player's GGR on bets a bonus wallet paid for. No module switch: bets made while the bonuses
+// module was on still count in GGR after it is switched off.
+SPECS.bonus_ggr = {
+  title: 'Bonus bets',
+  subtitle: (c) => `${periodText(c)} · each player's GGR on bonus-wallet bets (casino bonus and referral bonus, matka bonus); the amounts add up to the figure`,
+  columns: PART_COLUMNS,
+  source: (c) => ggrPartRows(c, 'bonus'),
   order: sql`ABS(q.amount) DESC`,
 }
 SPECS.agent_commission = {
@@ -879,7 +909,7 @@ SPECS.agent_commission = {
 }
 SPECS.bonus_paid = {
   title: 'Bonus paid',
-  subtitle: (c) => `${periodText(c)} · completed bonus awards, as the Net GGR card takes them off`,
+  subtitle: (c) => `${periodText(c)} · completed bonus awards`,
   columns: PART_COLUMNS,
   source: (c) => bonusPartRows(c, 1),
   order: sql`ABS(q.amount) DESC`,
@@ -910,6 +940,8 @@ export async function getDashboardDrilldown(
   if (!spec) throw new Error(`dashboardDrilldown: unknown kind "${input.kind}"`)
   const arg = (input.arg ?? '').trim()
   if (input.kind === 'agent_players' && !/^[0-9a-f-]{36}$/i.test(arg)) throw new Error('dashboardDrilldown: agent_players needs an agent id')
+  const refusal = drilldownRefusal(input.kind, arg, scope.modulesOff)
+  if (refusal) throw new Error(refusal)
 
   // The window: the dashboard's period, unless the arg names one ("mins:60", "today").
   let from = input.dateFrom && !isNaN(Date.parse(input.dateFrom)) ? new Date(input.dateFrom) : istMidnight(now)

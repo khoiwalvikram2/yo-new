@@ -59,6 +59,8 @@ const GATES = [
   /requirePermission\(/,
   /requireReadPermission\(/,
   /requireDiagnosticAccess\(/,
+  // The platform's standing (all:*), common/platformAdmin.ts: throws before anything else (security-port §3.2).
+  /requirePlatformAdmin\(/,
   // Domain helpers that throw "Forbidden" before anything else: payments.pgsettings, and the settle permission
   // (executeSettleAgent calls requireSettleAgentPermission first; settleAgent's whole body is that call).
   /requirePgPermission\(/,

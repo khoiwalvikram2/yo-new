@@ -96,9 +96,9 @@ export const AGENTS_PAGE_QUERY = gql`
             domain
             rate
           }
-          # A CREDIT agent's credit reference. Its chips are read beside the list, for the CREDIT tab only
-          # (routes/agents/components/agentChips.ts); the credit-limit and settlement-balance columns are retired.
-          creditLimit
+          # A CREDIT agent's chips are read beside the list, for the CREDIT tab only
+          # (routes/agents/components/agentChips.ts); the credit reference (owner 2026-12-13), credit-limit and
+          # settlement-balance columns are retired.
           createdAt
         }
         total
@@ -542,6 +542,27 @@ export const AGENT_TREE_FOR_VIEW_QUERY = gql`
     agents {
       agentTree(rootId: $rootId) {
         id
+      }
+    }
+  }
+`
+
+/** An agent's direct sub-agents with name, scheme and rates: the market book's downline rows (owner 2026-12-14). */
+export const AGENT_DOWNLINE_FOR_BOOK_QUERY = gql`
+  query AgentDownlineForBook($rootId: ID!) {
+    agents {
+      agentTree(rootId: $rootId) {
+        id
+        username
+        schemeType
+        sharingRates {
+          domain
+          rate
+        }
+        commissionRates {
+          domain
+          rate
+        }
       }
     }
   }

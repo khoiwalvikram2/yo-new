@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useQuery, useSubscription } from '@apollo/client'
 import { MY_AGENT_COMMISSION_QUERY, AGENT_COMMISSION_UPDATED_SUBSCRIPTION } from '@/lib/graphql/agentCommission'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { toSharingSummary } from './walletData'
 import type { SharingSummary } from './walletData'
 
@@ -78,6 +79,8 @@ export function useAgentCommission(): AgentCommissionState {
     Array.isArray(payload.allTimeTotals) &&
     Array.isArray(payload.currentPeriodTotals)
 
+  // The switches can change while the panel is open (AppConfigProvider's 60 s poll): the rows follow them at once.
+  const modulesOff = useModulesOff()
   const commission = useMemo<SharingSummary | null>(() => {
     if (payload === null || !arraysValid) return null
     return toSharingSummary({
@@ -85,8 +88,8 @@ export function useAgentCommission(): AgentCommissionState {
       allTimeTotals: payload.allTimeTotals,
       currentPeriodTotals: payload.currentPeriodTotals,
       currency: payload.currency,
-    })
-  }, [payload, arraysValid])
+    }, modulesOff)
+  }, [payload, arraysValid, modulesOff])
 
   const isLoading = loading || payload === null
   const visible = isCommissionAgent && Boolean(agentId) && !error && (isLoading || arraysValid)

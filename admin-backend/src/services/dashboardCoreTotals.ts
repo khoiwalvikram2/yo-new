@@ -123,7 +123,7 @@ export function scaled<T extends object>(value: T, factor: number, keys: Readonl
 /** The KPI figures that are money, converted; every other number is a count, a rate or a derived figure. */
 const KPI_MONEY = [
   'turnover', 'sportsTurnover', 'casinoTurnover', 'matkaTurnover', 'ggr', 'ngr', 'liquidity', 'exposure',
-  'totalDeposits', 'totalWithdrawals', 'netDeposits', 'sportsGGR', 'casinoGGR', 'matkaGGR', 'agentCommission',
+  'totalDeposits', 'totalWithdrawals', 'netDeposits', 'sportsGGR', 'casinoGGR', 'matkaGGR', 'bonusGGR', 'agentCommission',
   'bonusPayouts', 'totalSettlement', 'liveSettlement', 'liveCommission', 'totalCommission', 'ftd',
 ] as const satisfies ReadonlyArray<keyof DashboardKPIs>
 const KPI_COUNTS = [
@@ -156,16 +156,17 @@ export function sumCoreKPIs(read: CoreRead<DashboardKPIs>): DashboardKPIs {
     total.approvalsPending.push(...(value.approvalsPending || []))
     total.auditSpotlight.push(...(value.auditSpotlight || []))
   }
-  total.ngr = total.ggr - total.agentCommission - total.bonusPayouts
-  total.ltv = total.totalPlayers > 0 ? total.ggr / total.totalPlayers : 0
-  total.arpu = total.activePlayers > 0 ? total.ggr / total.activePlayers : 0
-  total.arppu = total.ftdCount > 0 ? total.ggr / total.ftdCount : 0
+  // NGR is the cash GGR (owner 2026-12-14); the per-player money metrics below read it.
+  total.ngr = total.ggr - total.bonusGGR
+  total.ltv = total.totalPlayers > 0 ? total.ngr / total.totalPlayers : 0
+  total.arpu = total.activePlayers > 0 ? total.ngr / total.activePlayers : 0
+  total.arppu = total.ftdCount > 0 ? total.ngr / total.ftdCount : 0
   total.conversionRate = total.totalPlayers > 0 ? (total.ftdCount / total.totalPlayers) * 100 : 0
   total.retentionRate = total.totalPlayers > 0 ? (total.activePlayers / total.totalPlayers) * 100 : 0
   total.churnRate = total.totalPlayers > 0 ? 100 - total.retentionRate : 0
   total.dauMauRatio = total.totalPlayers > 0 ? (total.activePlayers / total.totalPlayers) * 100 : 0
   total.avgBetSize = total.totalBets > 0 ? total.turnover / total.totalBets : 0
-  total.winRate = total.turnover > 0 ? ((total.turnover - total.ggr) / total.turnover) * 100 : 0
+  total.winRate = total.turnover > 0 ? ((total.turnover - total.ngr) / total.turnover) * 100 : 0
   total.avgSessionsPerUser = total.activePlayers > 0 ? total.totalSessions / total.activePlayers : 0
   return { ...total, leftOut: read.leftOut }
 }

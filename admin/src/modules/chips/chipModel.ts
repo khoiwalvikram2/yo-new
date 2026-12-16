@@ -33,36 +33,44 @@ export function signedChips(value: number, format: ChipFormat): string {
 }
 
 /**
- * Ref P/L in words. Positive: the upline owes this account; negative: it owes the upline. `self` words it for
- * the signed-in agent looking at its own figures (its dashboard, its Chips page, its topbar wallet).
+ * An agent's unsettled P/L in words (owner 2026-12-13). Positive: its parent owes it (the players won);
+ * negative: it owes its parent (the players lost). `self` words it for the signed-in agent looking at its own
+ * figures (its dashboard, its Chips page, its topbar wallet).
  */
-export function refPnlNote(refPnl: number, self = false): string {
-  const rounded = roundChips(refPnl)
+export function unsettledPnlNote(unsettledPnl: number, self = false): string {
+  const rounded = roundChips(unsettledPnl)
   if (rounded > 0) return self ? 'Upline owes you' : 'Upline owes'
   if (rounded < 0) return self ? 'You owe upline' : 'Owes upline'
-  return 'Nothing owed'
+  return 'Settled'
 }
 
-export type ChipFigureKey = 'creditReference' | 'balance' | 'exposure' | 'available' | 'refPnl'
+export type ChipFigureKey = 'balance' | 'exposure' | 'available' | 'unsettledPnl'
+
+/** The figures of an account, in the order every chips screen shows them: an agent's four, a player's three. */
+export const AGENT_FIGURE_KEYS: readonly ChipFigureKey[] = ['balance', 'exposure', 'available', 'unsettledPnl']
+export const PLAYER_FIGURE_KEYS: readonly ChipFigureKey[] = ['balance', 'exposure', 'available']
+
+export function chipFigureKeys(accountType: ChipAccount['accountType']): readonly ChipFigureKey[] {
+  return accountType === 'AGENT' ? AGENT_FIGURE_KEYS : PLAYER_FIGURE_KEYS
+}
 
 export interface ChipFigure {
   key: ChipFigureKey
   label: string
   value: string
   note: string
-  /** Ref P/L only. */
+  /** Unsettled P/L only. */
   tone?: ChipTone
 }
 
 /**
- * The five figures of one account, in the order every chips screen shows them. An agent's balance note
- * carries its downline balance: an agent's Ref P/L is its own balance plus the downline's, less its credit
- * reference, so the strip would not add up without it. `self`: the signed-in agent's own account (see refPnlNote).
+ * The figures of one account (owner 2026-12-13: no credit reference). An agent: Balance (its downline's
+ * under it), Exposure, Available and Unsettled P/L, its game P/L since the last settlement; a player:
+ * Balance, Exposure and Available. `self`: the signed-in agent's own account (see unsettledPnlNote).
  */
 export function chipFigures(account: ChipAccount, format: ChipFormat, self = false): ChipFigure[] {
   const agent = account.accountType === 'AGENT'
-  return [
-    { key: 'creditReference', label: 'Credit Reference', value: format(account.creditReference), note: 'Reference only' },
+  const figures: ChipFigure[] = [
     {
       key: 'balance',
       label: 'Balance',
@@ -71,29 +79,33 @@ export function chipFigures(account: ChipAccount, format: ChipFormat, self = fal
     },
     { key: 'exposure', label: 'Exposure', value: format(account.exposure), note: agent ? 'Open bets in the downline' : 'Held for open bets' },
     { key: 'available', label: 'Available', value: format(account.available), note: agent ? 'Free to deposit' : 'Balance − exposure' },
-    { key: 'refPnl', label: 'Ref P/L', value: signedChips(account.refPnl, format), note: refPnlNote(account.refPnl, self), tone: chipTone(account.refPnl) },
   ]
+  if (agent) {
+    const pnl = account.unsettledPnl
+    figures.push(pnl == null
+      ? { key: 'unsettledPnl', label: 'Unsettled P/L', value: '—', note: 'Since the last settlement' }
+      : { key: 'unsettledPnl', label: 'Unsettled P/L', value: signedChips(pnl, format), note: unsettledPnlNote(pnl, self), tone: chipTone(pnl) })
+  }
+  return figures
 }
 
 /** The notes the figures show before the first answer, so the placeholders hold the same lines. */
 export const CHIP_FIGURE_LOADING_NOTES: Record<ChipFigureKey, string> = {
-  creditReference: 'Reference only',
   balance: 'Chips in the wallet',
   exposure: 'Held for open bets',
   available: 'Balance − exposure',
-  refPnl: 'Nothing owed',
+  unsettledPnl: 'Since the last settlement',
 }
 
 export const CHIP_FIGURE_LABELS: Record<ChipFigureKey, string> = {
-  creditReference: 'Credit Reference',
   balance: 'Balance',
   exposure: 'Exposure',
   available: 'Available',
-  refPnl: 'Ref P/L',
+  unsettledPnl: 'Unsettled P/L',
 }
 
 /**
- * Only the direct parent moves chips or sets a credit reference (spec decision 3). An agent acts on the
+ * Only the direct parent moves chips (spec decision 3). An agent acts on the
  * accounts whose parent it is; an admin, acting as the whitelabel (no agent id), on the root accounts:
  * the root CREDIT agents and the WHITELABEL_CREDIT players, whose parentAgentId is null.
  */
@@ -120,17 +132,6 @@ export function statusWord(status: string | null | undefined): string {
 /** Why a deposit to this account is refused, or null when it is not. */
 export function depositPausedReason(account: Pick<ChipAccount, 'username' | 'status'>): string | null {
   return isActiveStatus(account.status) ? null : `Deposits are paused while ${account.username} is ${statusWord(account.status)}`
-}
-
-/**
- * "Settle to credit reference" (spec decision 8): move |Ref P/L| so the balance meets the credit reference
- * again. Ref P/L above zero (the downline won and is paid in cash) is withdrawn; below zero (it lost and
- * pays in cash) is deposited. Null when there is nothing to settle.
- */
-export function settlePlan(refPnl: number): { direction: ChipDirection; amount: number } | null {
-  const amount = roundChips(Math.abs(refPnl))
-  if (!Number.isFinite(amount) || amount === 0) return null
-  return { direction: refPnl > 0 ? 'withdraw' : 'deposit', amount }
 }
 
 export interface TransferCheck {
@@ -168,20 +169,6 @@ export function transferProblem(check: TransferCheck, format: ChipFormat): strin
   return null
 }
 
-/** A credit reference is any amount from 0 up (spec §4.3); null while the field is empty. */
-export function creditReferenceProblem(value: number | null): string | null {
-  if (value === null) return null
-  const rounded = roundChips(value)
-  if (!Number.isFinite(rounded)) return 'Enter a valid amount'
-  if (rounded < 0) return 'The credit reference cannot be below 0'
-  return null
-}
-
-/** Ref P/L once the credit reference changes: it moves by the same difference, the other way (spec §2). */
-export function refPnlAfterReference(account: Pick<ChipAccount, 'refPnl' | 'creditReference'>, nextReference: number): number {
-  return roundChips(account.refPnl + account.creditReference - nextReference)
-}
-
 /**
  * The words to show for a failed request: the server's own first message (the chips API words its
  * refusals for the screen, e.g. "Not enough chips: available 1,200.00"), else the error's message, else
@@ -209,7 +196,6 @@ export const CHIP_KIND_LABELS: Record<string, string> = {
   OPENING: 'Opening',
   DEPOSIT: 'Deposit',
   WITHDRAW: 'Withdraw',
-  CREDIT_REFERENCE: 'Credit reference',
 }
 
 export function chipKindLabel(kind: string): string {

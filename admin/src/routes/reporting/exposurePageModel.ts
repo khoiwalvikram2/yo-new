@@ -1,6 +1,9 @@
 import { TZDate } from '@date-fns/tz'
 import { differenceInCalendarDays, format, subDays } from 'date-fns'
 import { ADMIN_TZ, isDayString, istToday } from '@/ui/components/istDate'
+import type { AdminModule } from '@/shared/core/adminModules'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
+import { reportProducts } from './reportProducts'
 
 export interface ExposureDataPoint {
   date: string
@@ -47,8 +50,6 @@ export const EXPOSURE_DATE_PRESETS = [
 ] as const satisfies readonly { value: ExposureDatePreset; label: string }[]
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
-
-const DEFAULT_ALLOWED_DOMAINS = ['sports', 'casino', 'matka'] as const
 
 function istDateForDay(day: string): TZDate {
   if (!isDayString(day)) {
@@ -100,13 +101,13 @@ export function exposureRangeDays(dateFrom: string, dateTo: string): string {
 export function visibleExposureDomains(
   isAgent: boolean,
   allowedDomains?: readonly string[] | null,
+  off: readonly AdminModule[] = modulesOffNow(),
 ): ExposureDomain[] {
-  if (!isAgent) return ['all', 'sports', 'matka']
-
-  const allowed = allowedDomains || DEFAULT_ALLOWED_DOMAINS
+  // Sports and matka carry exposure; a product switched off for the whitelabel has no tab (owner 2026-12-10).
+  const shown = reportProducts(isAgent, allowedDomains, off)
   const domains: ExposureDomain[] = ['all']
-  if (allowed.includes('sports')) domains.push('sports')
-  if (allowed.includes('matka')) domains.push('matka')
+  if (shown.includes('sports')) domains.push('sports')
+  if (shown.includes('matka')) domains.push('matka')
   return domains
 }
 
@@ -125,11 +126,13 @@ export function exposureKpiSkips(
   domain: ExposureDomain,
   isAgent: boolean,
   allowedDomains?: readonly string[] | null,
+  off: readonly AdminModule[] = modulesOffNow(),
 ): ExposureKpiSkips {
-  const allowed = allowedDomains || DEFAULT_ALLOWED_DOMAINS
+  // Nor is a product switched off for the whitelabel asked for (owner 2026-12-10).
+  const shown = reportProducts(isAgent, allowedDomains, off)
   return {
-    sportsSkipped: domain === 'matka' || (isAgent && !allowed.includes('sports')),
-    matkaSkipped: domain === 'sports' || (isAgent && !allowed.includes('matka')),
+    sportsSkipped: domain === 'matka' || !shown.includes('sports'),
+    matkaSkipped: domain === 'sports' || !shown.includes('matka'),
   }
 }
 

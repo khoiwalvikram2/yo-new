@@ -15,7 +15,7 @@ import { StoredImage } from '@/ui/components/StoredImage'
 import { strokeFor } from '@/ui/components/icons'
 import type { FormApi } from '@/ui/form/useForm'
 import { ConfigSaveBar } from './AppConfigurationSection'
-import { SportsIconsCard, ThemeColorsCard } from './AppConfigurationTheme'
+import { DefaultThemeCard, SportsIconsCard, ThemeColorsCard } from './AppConfigurationTheme'
 import { brandingSchema, brandingThemeInput, errorMessage, legacyThemeColors, storedThemeUnreadable, text, type BrandingValues, type ConfigRecord } from './appConfigurationModel'
 import type { ThemeMode } from '../../../../shared/src/theme/playerTheme'
 import styles from './AppConfigurationPage.module.css'
@@ -161,6 +161,7 @@ export function AppConfigurationBranding({ form, whitelabel, config, targetId, u
           </div>
         </Card>
         <ThemeColorsCard form={form} mode={themeMode} onModeChange={setThemeMode} appName={text(whitelabel.name)} legacy={legacyThemeColors(config.theme)} storedUnreadable={storedThemeUnreadable(config)} />
+        <DefaultThemeCard value={form.values.defaultMode} onChange={(mode) => form.setValue('defaultMode', mode)} />
         <SportsIconsCard value={form.values.sportsIconStyle} onChange={(style) => form.setValue('sportsIconStyle', style)} />
       </fieldset>
       <ConfigSaveBar dirty={form.dirty || preLogin.changed || postLogin.changed} busy={busy} saving={saving || whitelabelLoading || appConfigLoading} saveDisabled={anyUploading} saveText="Save branding & theme" onDiscard={() => { form.reset(); resetBanners() }} />

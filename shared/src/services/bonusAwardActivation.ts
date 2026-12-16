@@ -3,6 +3,10 @@ import { and, eq, or, sql } from 'drizzle-orm'
 import { bonusAwards, bonusCampaigns, depositRequests, ledgerEntries, users, wallets } from '../db/schema.js'
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { isCreditPlayer } from './credit/isCreditPlayer.js'
+import { cancelDepositSiblingCards, lockDepositCardForClaim } from './bonusDepositCards.js'
+import { cardWageringWallet } from './bonusWageringWallet.js'
+import { findActiveBonusAward, lockPlayerWalletForBonusClaim } from './bonusActivationLock.js'
+import { completesOnActivation, releaseZeroWageringCard } from './bonusZeroWagering.js'
 
 /** Same copy as user app when another bonus is already active (switch flow). */
 export const BONUS_ACTIVATION_ALREADY_ACTIVE_MESSAGE =
@@ -58,8 +62,16 @@ export type ActivateBonusAwardCoreDeps = {
 export type ActivateBonusAwardCoreResult = { kind: 'success' } | { kind: 'not_found' }
 
 /**
- * Activates a pending bonus award (instant_cash → completed + cash credit; otherwise → active + bonus wallet).
- * Matches user-backend `activateBonusAward` behaviour.
+ * Activates a pending bonus award (instant_cash → completed + cash credit; a main-wallet card → active, no credit;
+ * otherwise → active + bonus wallet).
+ * Matches user-backend `activateBonusAward` behaviour. One card per deposit (bonusDepositCards.ts): the same
+ * transaction cancels the other pending cards of the card's deposit, and refuses a card that is no longer pending
+ * once its deposit's cards are locked (BONUS_CARD_NOT_PENDING_MESSAGE) or whose deposit already gave a card.
+ *
+ * One active card at a time, race-safe (bonusActivationLock.ts): the transaction first locks the player's wallet row
+ * and re-checks under that lock that no other card is active, so two activations at once cannot both succeed; the
+ * wallet balances it writes from are the locked row's. A Roll Over card with Wagering 0 (bonusZeroWagering.ts) is
+ * completed and released in the same transaction.
  */
 export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): Promise<ActivateBonusAwardCoreResult> {
   const { bonusId, userId, tenant, db, ensureWallet, getWhitelabelCurrency } = deps
@@ -68,12 +80,8 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
     return { kind: 'not_found' }
   }
 
-  const existingActiveBonus = await (db as any)
-    .select({ id: bonusAwards.id })
-    .from(bonusAwards)
-    .where(and(eq(bonusAwards.userId, userId), eq(bonusAwards.status, 'active')))
-    .limit(1)
-    .then((rows: { id: number }[]) => rows[0])
+  // Refused early here; checked again under the wallet lock, where it counts.
+  const existingActiveBonus = await findActiveBonusAward(db, userId)
 
   if (existingActiveBonus) {
     throw new Error(BONUS_ACTIVATION_ALREADY_ACTIVE_MESSAGE)
@@ -91,6 +99,8 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
       distributionTypeAward: bonusAwards.distributionType,
       distributionTypeCampaign: bonusCampaigns.distributionType,
       expiryBonusDays: bonusCampaigns.expiryBonusDays,
+      wageringWallet: bonusAwards.wageringWallet,
+      wageringReq: bonusAwards.wageringReq,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, and(eq(bonusCampaigns.id, bonusAwards.campaignId), eq(bonusCampaigns.tenant, tenant)))
@@ -111,6 +121,8 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
           distributionTypeAward: string | null
           distributionTypeCampaign: string | null
           expiryBonusDays: unknown
+          wageringWallet: string | null
+          wageringReq: string | null
         }[],
       ) => rows[0],
     )
@@ -171,15 +183,53 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
 
   const distributionType =
     bonusWithCampaign.distributionTypeAward ?? bonusWithCampaign.distributionTypeCampaign
+  // A Roll Over card with Wagering 0 has nothing to wager: it is completed and released as soon as it is active.
+  const releasesAtOnce = completesOnActivation(distributionType, bonusWithCampaign.wageringReq)
+
+  // The wallet row the claim's transaction locks first (bonusActivationLock.ts) must exist.
+  await ensureWallet(userId, tenant)
+
+  /**
+   * Every claim's transaction starts the same way: lock the player's wallet row (one claim per player at a time),
+   * re-check under that lock that no other card is active, then lock the deposit's cards and confirm this one is
+   * still pending (one card per deposit) before anything moves. Returns the locked wallet and the card's deposit_ref.
+   */
+  const beginClaim = async (tx: any) => {
+    const wallet = await lockPlayerWalletForBonusClaim(tx, { userId, tenant })
+    if (await findActiveBonusAward(tx, userId)) {
+      throw new Error(BONUS_ACTIVATION_ALREADY_ACTIVE_MESSAGE)
+    }
+    const { depositRef } = await lockDepositCardForClaim(tx, { awardId: bonusId, userId })
+    return { wallet, depositRef }
+  }
+
+  // A main-wallet card (Wagering Wallet 'main', bonusWageringWallet.ts) credits nothing on activation: it becomes
+  // active, stamped, and pays its bonus amount into the main wallet only once its wagering is complete.
+  if (distributionType !== 'instant_cash' && cardWageringWallet(bonusWithCampaign.wageringWallet) === 'main') {
+    await (db as any).transaction(async (tx: any) => {
+      const { depositRef } = await beginClaim(tx)
+      await tx
+        .update(bonusAwards)
+        .set({
+          status: 'active',
+          activatedAt: new Date(),
+          ...(bonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
+        })
+        .where(and(eq(bonusAwards.id, bonusId), eq(bonusAwards.userId, userId), eq(bonusAwards.status, 'pending')))
+      if (releasesAtOnce) await releaseZeroWageringCard(tx, { userId, tenant, awardId: bonusId })
+      await cancelDepositSiblingCards(tx, { awardId: bonusId, userId, depositRef })
+    })
+    return { kind: 'success' }
+  }
 
   if (distributionType === 'instant_cash') {
     const bonusAmount = Number(bonusWithCampaign.amount || 0)
-    const wallet = await ensureWallet(userId, tenant)
-    const currentCash = Number(wallet.cash || 0)
-    const currentBonus = Number(wallet.bonus || 0)
-    const exposure = Number(wallet.exposure ?? 0)
 
     await (db as any).transaction(async (tx: any) => {
+      const { wallet, depositRef } = await beginClaim(tx)
+      const currentCash = Number(wallet.cash || 0)
+      const currentBonus = Number(wallet.bonus || 0)
+      const exposure = Number(wallet.exposure ?? 0)
       if (bonusWithCampaign.firstDepositUnlocked) {
         const newBonus = Math.max(0, currentBonus - bonusAmount)
         const newCash = currentCash + Math.min(bonusAmount, currentBonus)
@@ -304,24 +354,27 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
         await deductWhitelabelCredit(tx, tenant, bonusAmount, currency, `Instant cash bonus - awardId=${bonusId} campaignId=${bonusWithCampaign.campaignId}`, { userId })
       }
 
+      const activatedAt = new Date()
       await tx
         .update(bonusAwards)
         .set({
           status: 'completed',
-          completedAt: new Date(),
+          completedAt: activatedAt,
+          activatedAt,
           ...(bonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
         })
         .where(eq(bonusAwards.id, bonusId))
+      await cancelDepositSiblingCards(tx, { awardId: bonusId, userId, depositRef })
     })
     return { kind: 'success' }
   }
 
   const bonusAmount = Number(bonusWithCampaign.amount || 0)
-  const wallet = await ensureWallet(userId, tenant)
-  const currentBonus = Number(wallet.bonus || 0)
-  const newBonus = currentBonus + bonusAmount
 
   await (db as any).transaction(async (tx: any) => {
+    const { wallet, depositRef } = await beginClaim(tx)
+    const currentBonus = Number(wallet.bonus || 0)
+    const newBonus = currentBonus + bonusAmount
     await tx
       .update(wallets)
       .set({ bonus: String(newBonus) })
@@ -361,11 +414,15 @@ export async function activateBonusAwardCore(deps: ActivateBonusAwardCoreDeps): 
       .update(bonusAwards)
       .set({
         status: 'active',
+        activatedAt: new Date(),
         ...(bonusWithCampaign.firstDepositRequired ? { firstDepositUnlocked: true } : {}),
       })
       .where(
         and(eq(bonusAwards.id, bonusId), eq(bonusAwards.userId, userId), eq(bonusAwards.status, 'pending')),
       )
+    // Wagering 0: released per its release type exactly as a completed card is, in this transaction.
+    if (releasesAtOnce) await releaseZeroWageringCard(tx, { userId, tenant, awardId: bonusId })
+    await cancelDepositSiblingCards(tx, { awardId: bonusId, userId, depositRef })
   })
 
   return { kind: 'success' }

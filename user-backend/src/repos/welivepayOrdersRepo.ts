@@ -16,6 +16,8 @@ async function awardWelivepayDepositSideEffects(p: {
   tenant: string
   amount: number
   depositRequestId: number | null
+  /** welivepay_orders.id: names the deposit's bonus cards when the order has no deposit request. */
+  orderId: number
 }): Promise<void> {
   try {
     const { vipService } = await import('../services/vipService.js')
@@ -24,14 +26,19 @@ async function awardWelivepayDepositSideEffects(p: {
     // VIP points are non-critical; ignore.
   }
   try {
-    const { findEligibleCampaignsForDepositTriggers, awardBonus } = await import('@shared/services/bonusService.js')
-    const campaigns = await findEligibleCampaignsForDepositTriggers(p.tenant, db as any)
-    for (const campaign of campaigns) {
-      // Pass our db as the executor so awardBonus does not fall back to a fragile cross-package import.
-      await awardBonus({ userId: p.userId, tenant: p.tenant, campaignId: campaign.id, depositAmount: p.amount, tx: db as any })
-    }
-  } catch {
-    // Bonus awards are non-critical; ignore.
+    // One pending card per eligible deposit campaign, all named after this deposit (the player keeps one of them).
+    // Pass our db as the executor so awardBonus does not fall back to a fragile cross-package import.
+    // awardDepositBonuses logs a deposit that gives no card, and why; it never throws.
+    const { awardDepositBonuses, depositRefFor } = await import('@shared/services/bonusService.js')
+    await awardDepositBonuses({
+      tenant: p.tenant,
+      userId: p.userId,
+      depositAmount: p.amount,
+      depositRef: p.depositRequestId != null ? depositRefFor.depositRequest(p.depositRequestId) : depositRefFor.welivepayOrder(p.orderId),
+      tx: db as any,
+    })
+  } catch (error: unknown) {
+    console.error('[bonus] deposit bonuses failed', { tenant: p.tenant, userId: p.userId, orderId: p.orderId, error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -229,6 +236,7 @@ export async function creditOrderOnSuccess(
       tenant,
       amount,
       depositRequestId: deposit.id,
+      orderId: order.id,
     }
   })
 
@@ -239,6 +247,7 @@ export async function creditOrderOnSuccess(
       tenant: result.tenant,
       amount: result.amount,
       depositRequestId: result.depositRequestId,
+      orderId: result.orderId,
     })
   }
 

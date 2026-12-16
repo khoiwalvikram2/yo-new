@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, gql } from '@apollo/client'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { useChipAccount } from '@/modules/chips'
 import { Page } from '@/ui/components/Page'
 import { Button } from '@/ui/components/Button'
@@ -20,7 +21,7 @@ import { PlayersTab } from './components/PlayersTab'
 import { SubAgentsTab } from './components/SubAgentsTab'
 import { AgentSecurityAuditTab } from './components/AgentSecurityAuditTab'
 import { ReferralLinkTab } from './components/ReferralLinkTab'
-import { profileStatsRange, type AgentRestriction, type ProfileAgent, type ProfileStats } from './components/agentProfileModel'
+import { agentWithModulesOn, profileStatsRange, type AgentRestriction, type ProfileAgent, type ProfileStats } from './components/agentProfileModel'
 import styles from './AgentProfilePage.module.css'
 
 const SUB_AGENTS_COUNT_QUERY = gql`
@@ -136,6 +137,10 @@ function AgentProfileContent() {
   // ?tab= opens a tab directly (the Pay dialog's "Review adjustments" link sends ?tab=commission); a tab the
   // agent does not have falls back to Overview through selectedTab below.
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'overview')
+  /* A whitelabel's switched-off modules (owner 2026-12-10): the agent is shown without the off products' domains,
+     tally domains and rates (agentWithModulesOn). The Referral Link tab stays with referrals off: an agent's link
+     follows the agents switch, as signup through it does (owner 2026-12-12), and this page is the agents module's. */
+  const modulesOff = useModulesOff()
 
   // The Overview's stats period. It lives here, not in the Overview, so it survives a trip to another tab.
   const [statsPeriod, setStatsPeriod] = useState<ProfileStatsPeriod>(() => ({ preset: 'today', ...profileStatsRange('today') }))
@@ -191,7 +196,7 @@ function AgentProfileContent() {
     setStatsPeriod(from && to ? { preset: 'custom', from, to } : { preset: 'all_time', from: null, to: null })
   }
 
-  const agentWithStats = agent ? { ...agent, stats: agentStats } : null
+  const agentWithStats = agent ? { ...agentWithModulesOn(agent, modulesOff), stats: agentStats } : null
 
   const reload = () => { void refetchProfile(); void refetchStats(); void refetchRestriction() }
   const back = <Button onClick={() => navigate('/agents')}>Back to Agents</Button>
@@ -200,7 +205,7 @@ function AgentProfileContent() {
   if (loading || (restrictionLoading && !restrictionData)) return (<Page><LoadingState label="Loading agent profile" /></Page>)
   if (error || !agentWithStats) return (<Page><Notice tone="error" title="Error loading agent profile" action={<div className={styles.actions}>{back}<Button onClick={reload}>Retry</Button></div>}>{error?.message || 'Agent not found'}</Notice></Page>)
   // In the order of the 2026-10-28 redesign: the money tabs of the agent's scheme, its network, then its records.
-  // A CREDIT agent settles by moving chips (D / W of its Ref P/L, spec 2026-11-02 decision 8), so it has no
+  // A CREDIT agent moves chips by D / W and its unsettled P/L is settled in the Settlement Center, so it has no
   // Settlement tab; its Chips tab carries the figures, the moves, its downline and its statement.
   const scheme = agentWithStats.schemeType
   const tabs: TabItem<string>[] = [

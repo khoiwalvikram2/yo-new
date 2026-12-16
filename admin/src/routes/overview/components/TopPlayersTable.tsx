@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
+import { useModuleOn } from '@/shared/core/moduleAccessStore';
 import { useTableExport } from '@/shared/hooks/useTableExport';
 import type { TableExportColumn } from '@/shared/utils/tableExport';
 import { useFormatDate } from '@/shared/core/useFormatDate';
@@ -101,6 +102,9 @@ export function TopPlayersTable() {
   const permissions = useAuthStore((state) => state.permissions);
   const agent = useAuthStore((state) => state.agent);
   const canViewWallet = !!agent || hasPermissionWithNested(permissions, 'players.wallet', 'view');
+  // A whitelabel's switched-off bonuses or referrals leave no wallet column behind (owner 2026-12-10).
+  const bonusesOn = useModuleOn('bonuses');
+  const referralsOn = useModuleOn('referrals');
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -177,25 +181,29 @@ export function TopPlayersTable() {
         emphasis: 'key',
         sort: (a, b) => a.balance - b.balance,
       },
-      {
-        key: 'bonus',
-        header: 'Bonus',
-        cell: (row) => (canViewWallet ? formatAmount(row.bonus) : MASKED_AMOUNT),
-        align: 'right',
-      },
-      {
-        key: 'referralBonus',
-        header: 'Referral Bonus',
-        cell: (row) => (canViewWallet ? formatAmount(row.referralBonus) : MASKED_AMOUNT),
-        align: 'right',
-      },
+      ...(bonusesOn
+        ? [{
+            key: 'bonus',
+            header: 'Bonus',
+            cell: (row: TopPlayerRow) => (canViewWallet ? formatAmount(row.bonus) : MASKED_AMOUNT),
+            align: 'right' as const,
+          }]
+        : []),
+      ...(referralsOn
+        ? [{
+            key: 'referralBonus',
+            header: 'Referral Bonus',
+            cell: (row: TopPlayerRow) => (canViewWallet ? formatAmount(row.referralBonus) : MASKED_AMOUNT),
+            align: 'right' as const,
+          }]
+        : []),
       {
         key: 'status',
         header: 'Status',
         cell: (row) => <StatusPill status={row.status}>{row.status}</StatusPill>,
       },
     ],
-    [canViewWallet, formatAmount, formatDateTime, navigate],
+    [canViewWallet, formatAmount, formatDateTime, navigate, bonusesOn, referralsOn],
   );
 
   const exportColumns = useMemo<TableExportColumn<TopPlayerRow>[]>(
@@ -210,11 +218,11 @@ export function TopPlayersTable() {
         getter: (row) => (row.registeredAt ? formatDateTime(row.registeredAt) : ''),
       },
       { header: 'Balance', key: 'balance', width: 14, getter: (row) => row.balance },
-      { header: 'Bonus', key: 'bonus', width: 14, getter: (row) => row.bonus },
-      { header: 'Referral Bonus', key: 'referralBonus', width: 14, getter: (row) => row.referralBonus },
+      ...(bonusesOn ? [{ header: 'Bonus', key: 'bonus', width: 14, getter: (row: TopPlayerRow) => row.bonus }] : []),
+      ...(referralsOn ? [{ header: 'Referral Bonus', key: 'referralBonus', width: 14, getter: (row: TopPlayerRow) => row.referralBonus }] : []),
       { header: 'Status', key: 'status', width: 10, getter: (row) => row.status },
     ],
-    [formatDateTime],
+    [formatDateTime, bonusesOn, referralsOn],
   );
 
   const { exporting, handleExport } = useTableExport({

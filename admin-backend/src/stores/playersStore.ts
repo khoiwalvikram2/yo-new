@@ -70,7 +70,6 @@ export const players = {
       createdAt: r.createdAt as any,
       agentId: (r as any).agentId || null,
       playerType: (r as any).playerType || 'REGULAR',
-      creditLimit: Number((r as any).creditLimit || 0),
       creditUsed: Number((r as any).creditUsed || 0),
       creditAvailable: Number((r as any).creditAvailable || 0),
       settlementBalance: Number((r as any).settlementBalance || 0),
@@ -143,7 +142,6 @@ export const players = {
         createdAt: r.createdAt,
         agentId: (r as any).agentId || null,
         playerType: (r as any).playerType || 'REGULAR',
-        creditLimit: Number((r as any).creditLimit || 0),
         creditUsed: Number((r as any).creditUsed || 0),
         creditAvailable: Number((r as any).creditAvailable || 0),
         settlementBalance: Number((r as any).settlementBalance || 0),
@@ -189,7 +187,6 @@ export const players = {
           // Agent and credit fields
           agentId: r.agentId ? String(r.agentId) : null,
           playerType: r.playerType || null,
-          creditLimit: r.creditLimit ? Number(r.creditLimit) : null,
           creditUsed: r.creditUsed ? Number(r.creditUsed) : null,
           creditAvailable: r.creditAvailable ? Number(r.creditAvailable) : null,
           settlementBalance: (r as any).settlementBalance ? Number((r as any).settlementBalance) : null,

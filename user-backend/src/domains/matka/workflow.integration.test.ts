@@ -22,7 +22,8 @@ const { db, pool } = await import('../../db/client.js')
 const { placeMatkaEntries } = await import('./betService.js')
 const { ownMatkaWallet, playerMatkaMarket } = await import('./readService.js')
 const resultRows = (value: any) => value?.rows ?? value ?? []
-// The credit-limit and upline figures that a credit player's Matka bet must never move.
+// The old credit-model and upline figures that a credit player's Matka bet must never move (creditLimit is
+// still on the whitelabel pool and the retired agent_player_credits mirror; users and agents have none).
 const CREDIT_FIGURES = ['creditLimit', 'creditUsed', 'creditAvailable', 'settlementBalance', 'settlementBalanceSports', 'settlementBalanceCasino', 'settlementBalanceMatka', 'chipBalance', 'currentBalance', 'openExposure']
 const creditFigures = (row: any) => Object.fromEntries(CREDIT_FIGURES.filter(key => key in row).map(key => [key, Number(row[key] ?? 0)]))
 async function cashLedgerReconciles(tx: any, tenant: string) {
@@ -47,7 +48,7 @@ async function seed(tx: any, kind = 'worli', playerType = 'REGULAR') {
   const tenant = 'matka-qa-' + randomUUID().slice(0, 12)
   await tx.insert(tables.whitelabels).values({ id: tenant, name: 'Isolated Matka QA', domain: tenant + '.invalid', creditLimit: '10000', creditAvailable: '10000' })
   await tx.insert(tables.appConfigs).values({ whitelabelId: tenant, matkaEnabled: true, maintenance: false, baseCurrency: 'INR', timeZone: 'UTC' })
-  const [player] = await tx.insert(tables.users).values({ tenant, name: 'Matka test fixture', passwordHash: 'isolated-test-not-a-real-password', status: 'active', playerType, matkaVisible: true, matkaBetAllowed: true, creditLimit: '10000', creditAvailable: '10000' }).returning()
+  const [player] = await tx.insert(tables.users).values({ tenant, name: 'Matka test fixture', passwordHash: 'isolated-test-not-a-real-password', status: 'active', playerType, matkaVisible: true, matkaBetAllowed: true, creditAvailable: '10000' }).returning()
   const [wallet] = await tx.insert(tables.wallets).values({ tenant, userId: player.id, cash: '100000', bonus: '10000', referralBonus: '10000', currency: 'INR' }).returning()
   const [market] = await tx.insert(tables.matkas).values({ tenant, name: 'Matka QA Market', code: 'qa-market', timezone: 'UTC', status: 'active', schedule: { openTime: '12:00', closeTime: '21:00', daysOfWeek: [0, 1, 2, 3, 4, 5, 6] }, limits: { minBet: 10, maxBet: 10000 }, visibility: {}, settings: { matkaType: kind, betWindowMinsBeforeOpen: 15, betWindowMinsBeforeClose: 10 } }).returning()
   await tx.insert(tables.matkaDefaultRates).values({ tenant, entries: { entries: Object.entries({ SINGLE: 9, JODI: 90, SINGLE_PANNA: 150, DOUBLE_PANNA: 300, TRIPLE_PANNA: 800, HALF_SANGAM: 1000, FULL_SANGAM: 10000, AB: 90, A: 9, B: 9 }).map(([betType, payoutMultiplier]) => ({ betType, payoutMultiplier })) } })
@@ -304,7 +305,7 @@ test('an AGENT_CREDIT player wins, loses and voids on its own chips; its agent a
   freeze(t)
   await rollback(async tx => {
     const f = await seed(tx, 'worli', 'AGENT_CREDIT')
-    const [agent] = await tx.insert(tables.agents).values({ tenantId: f.tenant, schemeType: 'CREDIT', allowedDomains: ['matka'], status: 'ACTIVE', creditLimit: '20000', chipBalance: '5000' }).returning()
+    const [agent] = await tx.insert(tables.agents).values({ tenantId: f.tenant, schemeType: 'CREDIT', allowedDomains: ['matka'], status: 'ACTIVE', chipBalance: '5000' }).returning()
     await tx.insert(tables.agentHierarchyClosure).values({ ancestorId: agent.id, descendantId: agent.id, depth: 0 })
     await tx.update(tables.users).set({ agentId: agent.id }).where(eq(tables.users.id, f.player.id))
     await tx.insert(tables.agentPlayerCredits).values({ agentId: agent.id, playerId: f.player.id, creditLimit: '10000' })
@@ -342,7 +343,10 @@ test('an AGENT_CREDIT player wins, loses and voids on its own chips; its agent a
   })
 })
 
-test('a released bonus blocks rollback without partially reversing result, wallet or wagering', async t => {
+// Owner 2026-12-12: a completed (released) card's payment stays and the result correction is not blocked. The rollback
+// goes through, takes nothing back from the bonus wallet (the bet's money went with its card) and leaves the card's
+// wagering as it is.
+test('a released bonus no longer blocks rollback: nothing is clawed back and the card keeps its wagering', async t => {
   freeze(t)
   await rollback(async tx => {
     const f = await seed(tx)
@@ -352,9 +356,11 @@ test('a released bonus blocks rollback without partially reversing result, walle
     const result = await declareAndSettleMatka(tx, { matkaId: f.market.id, date: '2026-10-25', type: 'open', result: '267' }, f.operator)
     await tx.update(tables.bonusAwards).set({ status: 'completed', completedAt: new Date() }).where(eq(tables.bonusAwards.id, award.id))
     const before = await f.balance('bonus')
-    await assert.rejects(reverseMatkaResult(tx, { id: result.id, reason: 'QA' }, f.operator), /Bonus funds were released/)
+    const wagering = Number((await tx.select().from(tables.bonusAwards).where(eq(tables.bonusAwards.id, award.id)))[0].currentWagering)
+    await reverseMatkaResult(tx, { id: result.id, reason: 'QA' }, f.operator)
     assert.equal(await f.balance('bonus'), before)
-    assert.equal((await tx.select().from(tables.matkaResults).where(eq(tables.matkaResults.id, result.id)))[0].rolledBackAt, null)
+    assert.ok((await tx.select().from(tables.matkaResults).where(eq(tables.matkaResults.id, result.id)))[0].rolledBackAt)
+    assert.equal(Number((await tx.select().from(tables.bonusAwards).where(eq(tables.bonusAwards.id, award.id)))[0].currentWagering), wagering)
   })
 })
 

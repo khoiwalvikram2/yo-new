@@ -10,7 +10,7 @@
  *
  * Moves sit under Mutation.agents (AgentsMutation). They are spread into buildAgentsMutationResolvers, so
  * guardAgentMutations demands agents.credit:update for each (AGENT_MUTATION_PERMISSIONS), and ChipService then lets
- * only the direct parent move chips or set a credit reference.
+ * only the direct parent move chips. There is no credit reference (migration 0028): setCreditReference is gone.
  *
  * The list fields AgentAccount.chips and User.chips resolve in batch, through one DataLoader per request and type,
  * so a list page costs a fixed number of queries however many rows it has.
@@ -31,7 +31,6 @@ import {
 	type ChipStatementArgs,
 	type ChipTransferInput,
 	type ChipTransferResult,
-	type CreditReferenceInput,
 } from '../services/ChipService.js';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -55,7 +54,7 @@ export function buildChipQueryResolvers(service: ChipQueryService = chipService)
 // AgentsMutation
 // ---------------------------------------------------------------------------------------------------------------
 
-export type ChipMutationService = Pick<ChipService, 'depositChips' | 'withdrawChips' | 'setCreditReference'>;
+export type ChipMutationService = Pick<ChipService, 'depositChips' | 'withdrawChips'>;
 export type ChipAuditWriter = (entry: Parameters<typeof recordAuditDb>[0]) => Promise<unknown>;
 
 export function buildChipMutationResolvers(service: ChipMutationService = chipService, audit: ChipAuditWriter = recordAuditDb) {
@@ -104,16 +103,6 @@ export function buildChipMutationResolvers(service: ChipMutationService = chipSe
 			const result = await service.withdrawChips(caller, input);
 			transferred(caller, 'withdraw_chips', input, result);
 			return result;
-		},
-		setCreditReference: async (_: unknown, { input }: { input: CreditReferenceInput }, ctx: any) => {
-			ensureAgentCanMutate(ctx);
-			const caller = chipCallerFromCtx(ctx);
-			const account = await service.setCreditReference(caller, input);
-			record(caller, 'set_credit_reference', account, {
-				creditReference: account.creditReference,
-				remark: input?.remark ?? null,
-			});
-			return account;
 		},
 	};
 }

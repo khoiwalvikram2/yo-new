@@ -12,6 +12,10 @@ import { MockedProvider, MockLink, type MockedResponse } from '@apollo/client/te
 import { ApolloLink, Observable } from '@apollo/client'
 import type { ComponentProps } from 'react'
 import { GMAG_ROUND_DETAIL } from '@/lib/graphql/casino'
+import { QTECH_ROUND_DETAIL } from '@/lib/graphql/qtech'
+import { qtechRoundDetailData } from '@/modules/qtech/qtechTestData'
+import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import type { CasinoBetItem, MatkaBetItem, SportsBetItem } from '../betListModel'
 import { BetListTable } from './BetListTable'
 
@@ -175,10 +179,12 @@ function roundMock(id: string, result: MockedResponse['result'] | undefined, ext
 
 beforeEach(() => {
   feedback.toast.mockReset()
+  useAuthStore.setState({ permissions: [], agent: undefined })
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
+  useModuleAccessStore.getState().setModulesOff([])
 })
 
 describe('BetListTable', () => {
@@ -261,6 +267,17 @@ describe('BetListTable', () => {
     assert.equal(detail['Payout type'], 'Instant cash')
     assert.equal(detail['Valid from'], '01 Oct 2026')
     assert.ok(within(drawer).getByRole('link', { name: 'rk_sharma88' }))
+  })
+
+  test('the drawer drops the wallet and campaign with their modules (owner 2026-12-10)', async () => {
+    useModuleAccessStore.getState().setModulesOff(['bonuses', 'referrals'])
+    renderTable({ items: [sports('1')] })
+    fireEvent.click(rowCells(0)[4])
+    const drawer = await screen.findByRole('dialog', { name: 'Bet details' })
+    const terms = within(drawer).getAllByRole('term').map((term) => term.textContent)
+    assert.equal(terms.includes('Wallet'), false)
+    assert.equal(terms.includes('Valid from'), false, 'no campaign section')
+    assert.ok(terms.includes('IP'), 'the device stays')
   })
 
   test('the row\'s one icon opens the drawer too; a casino bet lists payout, win and the round', async () => {
@@ -352,5 +369,65 @@ describe('BetListTable', () => {
     assert.ok(within(table).getByText('Bets service unavailable'))
     fireEvent.click(within(table).getByRole('button', { name: 'Retry' }))
     assert.equal(onRetry.mock.calls.length, 1)
+  })
+
+  describe('QTech Detail', () => {
+    const qtBet = (id: string, overrides: Partial<CasinoBetItem> = {}) =>
+      casino(id, { userId: 'u7', userName: 'qt_player', providerKey: 'qtechcasino', providerCode: null, ...overrides })
+    const openDrawer = async (row: number) => {
+      fireEvent.click(rowCells(row)[3])
+      return screen.findByRole('dialog', { name: 'Bet details' })
+    }
+    const closeDrawer = async (drawer: HTMLElement) => {
+      fireEvent.keyDown(drawer, { key: 'Escape' })
+      await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Bet details' }) === null, true))
+    }
+
+    test('a QTech bet\'s drawer offers it and it opens the round drawer for that player; other providers do not', async () => {
+      useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
+      renderTable(
+        { items: [qtBet('q1'), casino('g1', { userId: 'u8', providerKey: 'gmag' })], total: 2 },
+        [{
+          request: { query: QTECH_ROUND_DETAIL, variables: { playerId: 'u7', roundId: 'R-q1' } },
+          result: { data: { qtechRoundDetail: qtechRoundDetailData({ roundId: 'R-q1' }) } },
+        }],
+      )
+
+      const other = await openDrawer(1)
+      assert.equal(within(other).queryByRole('button', { name: 'QTech Detail' }), null)
+      assert.ok(within(other).getByRole('button', { name: 'Round detail' }), 'the GM-Ag link is unchanged')
+      await closeDrawer(other)
+
+      const drawer = await openDrawer(0)
+      assert.equal(within(drawer).queryByRole('button', { name: 'Round detail' }), null, 'GM-Ag Round detail needs its own provider code')
+      fireEvent.click(within(drawer).getByRole('button', { name: 'QTech Detail' }))
+      const round = await screen.findByRole('dialog', { name: 'QTech Round' })
+      await within(round).findByText('Book of Riches')
+      assert.ok(within(round).getByText('+INR 50.00'))
+    })
+
+    test('it also shows from the mixed list', async () => {
+      useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }], agent: undefined })
+      renderTable({ items: [sports('1'), qtBet('q1')], total: 2 })
+      const drawer = await openDrawer(1)
+      assert.equal(within(drawer).getAllByRole('button', { name: 'QTech Detail' }).length, 1)
+    })
+
+    test('a QTech bet without a round id or without a player gets no link', async () => {
+      useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
+      renderTable({ items: [qtBet('q1', { gameRoundId: null }), qtBet('q2', { userId: null })], total: 2 })
+      for (const row of [0, 1]) {
+        const drawer = await openDrawer(row)
+        assert.equal(within(drawer).queryByRole('button', { name: 'QTech Detail' }), null)
+        await closeDrawer(drawer)
+      }
+    })
+
+    test('a caller without casino.bets:view gets no link', async () => {
+      useAuthStore.setState({ permissions: [{ domain: 'sports.bets', actions: ['view'] }], agent: undefined })
+      renderTable({ items: [qtBet('q1')], total: 1 })
+      const drawer = await openDrawer(0)
+      assert.equal(within(drawer).queryByRole('button', { name: 'QTech Detail' }), null)
+    })
   })
 })

@@ -10,6 +10,7 @@ import { getFinancialForecast } from '@/services/forecastingService.js'
 import { getEffectiveTenantForDirector, shouldSkipTenantFiltering } from '@/domains/common/directorModeUtils.js'
 import { hasPermission } from '@/domains/common/auth.js'
 import { dashboardCaller, refuseAgentCaller } from '@/domains/common/dashboardCaller.js'
+import { assertModuleOn, ignoringAgentsSwitch } from '@/domains/common/moduleAccess.js'
 
 
 /**
@@ -50,10 +51,17 @@ const SETTLEMENT_STANDING: Array<[string, string]> = [['settlements.center', 'vi
  * agent, and the standing the Whitelabel type's money fields ask for (mayReadWhitelabelMoney in index.ts).
  * Agents are refused by principal first because their flat `agents:view` grants the nested permissions below.
  */
-function requireWhitelabelPoolReader(ctx: any, standing: Array<[string, string]>, what = 'the whitelabel pool'): void {
+function requireWhitelabelPoolReader(
+  ctx: any,
+  standing: Array<[string, string]>,
+  what = 'the whitelabel pool',
+  ownMoneyWithPlatform = true
+): void {
   if (!ctx?.user) throw new Error('Unauthorized: authentication required')
   if (ctx.user.type === 'agent') throw new Error(`Forbidden: ${what} is not available to agents`)
-  const perms = ctx?.permissions ?? []
+  // The brand's pool and platform terms stay readable while agents are off (ignoringAgentsSwitch); its settlement
+  // centre lists its agents, so that read keeps the switch.
+  const perms = ownMoneyWithPlatform ? ignoringAgentsSwitch(ctx?.permissions) : ctx?.permissions ?? []
   if (hasPermission(perms, 'all', '*')) return
   if (!standing.some(([domain, action]) => hasPermission(perms, domain, action))) {
     throw new Error(`Forbidden: insufficient permissions to view ${what}`)
@@ -326,7 +334,7 @@ export const commonQueryResolvers = {
     // rows came back anyway; after that, any session read them, every agent included (SCO-09). It lists the root
     // agents' settlements (usernames, amounts) and the brand's own with the platform, so it asks what its siblings
     // ask: a session, never an agent, and the settlement centre's read. No admin page calls it (measured).
-    requireWhitelabelPoolReader(ctx, SETTLEMENT_STANDING, 'the whitelabel settlements')
+    requireWhitelabelPoolReader(ctx, SETTLEMENT_STANDING, 'the whitelabel settlements', false)
     const tenant = ctx.tenant;
     if (!tenant) throw new Error('Tenant not found in context');
     
@@ -878,6 +886,7 @@ export const commonQueryResolvers = {
       throw new Error('Forbidden: insufficient permissions to view dashboard')
     }
     refuseAgentCaller(ctx)
+    assertModuleOn(ctx, 'agents')
     try {
       const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
       const dateRange: { dateFrom?: string; dateTo?: string } = {}
@@ -1060,6 +1069,7 @@ export const commonQueryResolvers = {
   },
   dashboardAgentsTab: async (_: any, args: any, ctx: any) => {
     const scope = dashboardInsightScope(ctx)
+    assertModuleOn(ctx, 'agents')
     const { getAgentsTab } = await import('@/services/dashboardTabsService.js')
     return getAgentsTab(scope, dashboardRangeArg(args))
   },
@@ -1073,7 +1083,8 @@ export const commonQueryResolvers = {
     const scope = dashboardInsightScope(ctx)
     const { getDashboardDrilldown } = await import('@/services/dashboardDrilldownService.js')
     const range = dashboardRangeArg(args)
-    return getDashboardDrilldown(scope, {
+    // The whitelabel's switched-off modules: their kinds are refused and their bets left out (owner, 2026-12-10).
+    return getDashboardDrilldown({ ...scope, modulesOff: ctx?.modulesOff ?? [] }, {
       kind: String(args?.kind ?? ''),
       arg: typeof args?.arg === 'string' ? args.arg : null,
       dateFrom: range.dateFrom,

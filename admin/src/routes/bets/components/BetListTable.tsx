@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { IconEye, IconInbox } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { QtechRoundHost } from '@/modules/qtech/QtechRoundLink'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -206,8 +207,17 @@ type BetListTableProps = {
   footer?: ReactNode
 }
 
+/** The Bet List card, inside the host of its one QTech round drawer (the bet drawer's "QTech detail" opens it). */
+export function BetListTable(props: BetListTableProps) {
+  return (
+    <QtechRoundHost>
+      <BetListTableCard {...props} />
+    </QtechRoundHost>
+  )
+}
+
 /** The page's one table card. It carries no title: the toolbar names the page and counts the bets. */
-export function BetListTable({ items, loading, error, onRetry, head: cardHead, domain, footer }: BetListTableProps) {
+function BetListTableCard({ items, loading, error, onRetry, head: cardHead, domain, footer }: BetListTableProps) {
   const { formatAmount } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
   const [openKey, setOpenKey] = useState<string | null>(null)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, gql } from '@apollo/client'
 import type { Player } from '@/shared/types/player'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { Switch } from '@/ui/components/Switch'
 import { Notice } from '@/ui/components/Notice'
 import styles from '../../PlayersSearch.module.css'
@@ -37,6 +38,8 @@ interface WalletBonusSectionProps {
 
 
 export function WalletBonusSection({ user, saving, setSavingFlag, onRefetch, withdrawalLock, setWithdrawalLock, bonusAllowed, setBonusAllowed }: WalletBonusSectionProps) {
+  // Bonuses switched off for the whitelabel: no bonus eligibility switch; the player's value stays as it is (owner 2026-12-10).
+  const bonusesOn = useModuleOn('bonuses')
   void onRefetch
   const [mutSetBonusAllowed] = useMutation(SetUserBonusAllowed)
   const [mutSetWithdrawalLock] = useMutation(SetWithdrawalLock)
@@ -53,5 +56,5 @@ export function WalletBonusSection({ user, saving, setSavingFlag, onRefetch, wit
     catch (cause) { setBonusAllowed(!value); setError(cause instanceof Error ? cause.message : 'Failed to update bonus eligibility') }
     finally { setSavingFlag('bonus-' + user.id, false) }
   }
-  return <div className={styles.stack}><div className={styles.row}><div><div className={styles.name}>Withdrawal Lock</div><p className={styles.secondary}>Prevent withdrawals temporarily</p></div><Switch label="Withdrawal Lock" hideLabel checked={withdrawalLock} disabled={!!saving['withdrawal-' + user.id]} onChange={value => void lock(value)} /></div><div className={styles.row}><div><div className={styles.name}>Bonus Eligibility</div><p className={styles.secondary}>Enable bonus features for user</p></div><Switch label="Bonus Eligibility" hideLabel checked={bonusAllowed} disabled={!!saving['bonus-' + user.id]} onChange={value => void bonus(value)} /></div>{error && <Notice tone="error" live="assertive">{error}</Notice>}</div>
+  return <div className={styles.stack}><div className={styles.row}><div><div className={styles.name}>Withdrawal Lock</div><p className={styles.secondary}>Prevent withdrawals temporarily</p></div><Switch label="Withdrawal Lock" hideLabel checked={withdrawalLock} disabled={!!saving['withdrawal-' + user.id]} onChange={value => void lock(value)} /></div>{bonusesOn && <div className={styles.row}><div><div className={styles.name}>Bonus Eligibility</div><p className={styles.secondary}>Enable bonus features for user</p></div><Switch label="Bonus Eligibility" hideLabel checked={bonusAllowed} disabled={!!saving['bonus-' + user.id]} onChange={value => void bonus(value)} /></div>}{error && <Notice tone="error" live="assertive">{error}</Notice>}</div>
 }

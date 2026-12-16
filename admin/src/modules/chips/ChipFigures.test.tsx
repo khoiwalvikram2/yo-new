@@ -19,58 +19,74 @@ function figure(name: string): HTMLElement {
   return card
 }
 
+const figureKeys = () => Array.from(screen.getByRole('group', { name: 'Chip figures' }).querySelectorAll('[data-figure]')).map((card) => card.getAttribute('data-figure'))
+
 describe('ChipFigures', () => {
-  test('an agent: the five figures in order, its downline under the balance, a positive Ref P/L in green', () => {
-    render(<ChipFigures account={chipAccountFixture({ balance: 8000, available: 8000, exposure: 300, downlineBalance: 4000, creditReference: 10000, refPnl: 2000 })} />)
+  // Owner 2026-12-13: no credit reference. An agent shows four figures, the last its unsettled P/L.
+  test('an agent: the four figures in order, its downline under the balance, a positive unsettled P/L in green', () => {
+    render(<ChipFigures account={chipAccountFixture({ balance: 8000, available: 8000, exposure: 300, downlineBalance: 4000, unsettledPnl: 2000 })} />)
+    assert.deepEqual(figureKeys(), ['balance', 'exposure', 'available', 'unsettledPnl'])
     const group = screen.getByRole('group', { name: 'Chip figures' })
-    assert.deepEqual(
-      Array.from(group.querySelectorAll('[data-figure]')).map((card) => card.getAttribute('data-figure')),
-      ['creditReference', 'balance', 'exposure', 'available', 'refPnl'],
-    )
-    assert.ok(within(figure('creditReference')).getByText('Credit Reference'))
-    assert.ok(within(figure('creditReference')).getByText('INR 10000.00'))
+    assert.equal(group.getAttribute('data-count'), '4')
+    assert.equal(/Credit Reference|Ref P\/L/.test(group.textContent ?? ''), false, 'no credit reference and no Ref P/L')
     assert.ok(within(figure('balance')).getByText('INR 8000.00'))
     assert.ok(within(figure('balance')).getByText('Downline holds INR 4000.00'))
     assert.ok(within(figure('exposure')).getByText('INR 300.00'))
     assert.ok(within(figure('available')).getByText('Free to deposit'))
-    const refPnl = within(figure('refPnl')).getByText('+INR 2000.00')
-    assert.ok(refPnl.classList.contains(styles.gain), 'a positive Ref P/L is green text')
-    assert.equal(refPnl.classList.contains(styles.loss), false)
-    assert.ok(within(figure('refPnl')).getByText('Upline owes'))
+    assert.ok(within(figure('unsettledPnl')).getByText('Unsettled P/L'))
+    const pnl = within(figure('unsettledPnl')).getByText('+INR 2000.00')
+    assert.ok(pnl.classList.contains(styles.gain), 'a positive unsettled P/L is green text')
+    assert.equal(pnl.classList.contains(styles.loss), false)
+    assert.ok(within(figure('unsettledPnl')).getByText('Upline owes'))
   })
 
-  test('a player that owes its upline: Ref P/L in rose, with the words', () => {
-    render(<ChipFigures account={chipAccountFixture({ accountType: 'PLAYER', id: 'player-1', username: 'player1', balance: 700, exposure: 200, available: 500, creditReference: 1000, refPnl: -300 })} />)
+  test('an agent that owes its upline: unsettled P/L in rose, with the words', () => {
+    render(<ChipFigures account={chipAccountFixture({ unsettledPnl: -300 })} />)
+    const pnl = within(figure('unsettledPnl')).getByText('−INR 300.00')
+    assert.ok(pnl.classList.contains(styles.loss), 'a negative unsettled P/L is rose text')
+    assert.ok(within(figure('unsettledPnl')).getByText('Owes upline'))
+  })
+
+  test('a player: three figures, no P/L', () => {
+    render(<ChipFigures account={chipAccountFixture({ accountType: 'PLAYER', id: 'player-1', username: 'player1', balance: 700, exposure: 200, available: 500 })} />)
+    assert.deepEqual(figureKeys(), ['balance', 'exposure', 'available'])
+    assert.equal(screen.getByRole('group', { name: 'Chip figures' }).getAttribute('data-count'), '3')
     assert.ok(within(figure('balance')).getByText('Chips in the wallet'))
     assert.ok(within(figure('available')).getByText('INR 500.00'))
     assert.ok(within(figure('available')).getByText('Balance − exposure'))
-    const refPnl = within(figure('refPnl')).getByText('−INR 300.00')
-    assert.ok(refPnl.classList.contains(styles.loss), 'a negative Ref P/L is rose text')
-    assert.ok(within(figure('refPnl')).getByText('Owes upline'))
+    assert.equal(screen.queryByText('Unsettled P/L'), null)
   })
 
   test('the signed-in agent\'s own figures speak to it: "Upline owes you" in green, "You owe upline" in rose', () => {
-    const { rerender } = render(<ChipFigures self account={chipAccountFixture({ refPnl: 2000 })} />)
-    assert.ok(within(figure('refPnl')).getByText('+INR 2000.00').classList.contains(styles.gain))
-    assert.ok(within(figure('refPnl')).getByText('Upline owes you'))
-    rerender(<ChipFigures self account={chipAccountFixture({ refPnl: -300 })} />)
-    assert.ok(within(figure('refPnl')).getByText('−INR 300.00').classList.contains(styles.loss))
-    assert.ok(within(figure('refPnl')).getByText('You owe upline'))
+    const { rerender } = render(<ChipFigures self account={chipAccountFixture({ unsettledPnl: 2000 })} />)
+    assert.ok(within(figure('unsettledPnl')).getByText('+INR 2000.00').classList.contains(styles.gain))
+    assert.ok(within(figure('unsettledPnl')).getByText('Upline owes you'))
+    rerender(<ChipFigures self account={chipAccountFixture({ unsettledPnl: -300 })} />)
+    assert.ok(within(figure('unsettledPnl')).getByText('−INR 300.00').classList.contains(styles.loss))
+    assert.ok(within(figure('unsettledPnl')).getByText('You owe upline'))
   })
 
-  test('nothing owed is not coloured', () => {
-    render(<ChipFigures account={chipAccountFixture({ refPnl: 0 })} />)
-    const refPnl = within(figure('refPnl')).getByText('INR 0.00')
-    assert.equal(refPnl.classList.contains(styles.gain) || refPnl.classList.contains(styles.loss), false)
-    assert.ok(within(figure('refPnl')).getByText('Nothing owed'))
+  test('settled is not coloured', () => {
+    render(<ChipFigures account={chipAccountFixture({ unsettledPnl: 0 })} />)
+    const pnl = within(figure('unsettledPnl')).getByText('INR 0.00')
+    assert.equal(pnl.classList.contains(styles.gain) || pnl.classList.contains(styles.loss), false)
+    assert.ok(within(figure('unsettledPnl')).getByText('Settled'))
   })
 
-  test('before the first answer every card keeps its label and holds its place', () => {
-    render(<ChipFigures loading />)
-    const group = screen.getByRole('group', { name: 'Chip figures' })
-    assert.equal(group.getAttribute('aria-busy'), 'true')
-    assert.equal(within(group).getAllByText('Loading').length, 5)
-    for (const label of ['Credit Reference', 'Balance', 'Exposure', 'Available', 'Ref P/L']) assert.ok(within(group).getByText(label))
+  test('an agent whose unsettled P/L is not given reads "—"', () => {
+    render(<ChipFigures account={chipAccountFixture({ unsettledPnl: null })} />)
+    assert.ok(within(figure('unsettledPnl')).getByText('—'))
+  })
+
+  test('before the first answer every card keeps its label and holds its place: an agent\'s four, a player\'s three', () => {
+    const { rerender } = render(<ChipFigures loading />)
+    const group = () => screen.getByRole('group', { name: 'Chip figures' })
+    assert.equal(group().getAttribute('aria-busy'), 'true')
+    assert.equal(within(group()).getAllByText('Loading').length, 4)
+    for (const label of ['Balance', 'Exposure', 'Available', 'Unsettled P/L']) assert.ok(within(group()).getByText(label))
+    rerender(<ChipFigures loading accountType="PLAYER" />)
+    assert.equal(within(group()).getAllByText('Loading').length, 3)
+    assert.equal(within(group()).queryByText('Unsettled P/L'), null)
   })
 
   test('a refetch keeps the figures on screen', () => {

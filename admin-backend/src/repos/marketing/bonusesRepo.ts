@@ -5,6 +5,8 @@ import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js
 import { ensurePlayerWalletDb } from '@/repos/players/walletsRepo.js'
 import { DateTime } from 'luxon'
 import { parseDateFrom, parseDateTo } from '@src/shared/dateUtils.js'
+import { cardWageringWallet, resolveCampaignWageringWallet, type WageringWallet } from '@shared/services/bonusWageringWallet.js'
+import { lockPlayerWalletForBonusClaim } from '@shared/services/bonusActivationLock.js'
 
 /** Bonus cards admin list/stats: date filters and expiry math use IST (matches admin UI presets). */
 const BONUS_AWARDS_ADMIN_TZ = 'Asia/Kolkata'
@@ -35,14 +37,18 @@ export type BonusCampaignCreateInput = {
   amountType?: 'fixed' | 'percentage'
   amount?: number
   percentage?: number
-  numberOfPlayers?: number
-  usagePerPlayer?: number
+  /** Null or absent: no cap (Unlimited). */
+  numberOfPlayers?: number | null
+  /** Null or absent: no cap (Unlimited). */
+  usagePerPlayer?: number | null
   startDate?: string
   endDate?: string
   wagering?: number
   expiryBonusDays?: number | null
   depositRequired?: boolean
   releaseType?: 'bonus_amount_only' | 'total_bonus_wallet'
+  /** Roll Over Deposit / Daily First Deposit only (migration 0026); null or absent = not sent. */
+  wageringWallet?: WageringWallet | null
 }
 
 export type BonusCampaignUpdateInput = Partial<BonusCampaignCreateInput> & {
@@ -137,6 +143,8 @@ export async function createBonusCampaignDb(input: BonusCampaignCreateInput & { 
   const validReleaseType = input.releaseType === 'bonus_amount_only' || input.releaseType === 'total_bonus_wallet' ? input.releaseType : undefined
   const validDistributionType = (input.distributionType === 'instant_otp' || input.distributionType === 'instant_cash' || input.distributionType === 'roll_over') ? input.distributionType : undefined
   const validAmountType = (input.amountType === 'fixed' || input.amountType === 'percentage') ? input.amountType : undefined
+  // Wagering Wallet (0026): 'main' only for a Roll Over Deposit / Daily First Deposit, refused elsewhere; absent = 'bonus'.
+  const wageringWallet = resolveCampaignWageringWallet({ requested: input.wageringWallet, type: input.type, distributionType: validDistributionType })
   const startDate = input.startDate ? campaignBound(input.startDate, 'start', 'Start date') : null
   const endDate = input.endDate ? campaignBound(input.endDate, 'end', 'End date') : null
   assertCampaignWindow(startDate, endDate)
@@ -167,6 +175,7 @@ export async function createBonusCampaignDb(input: BonusCampaignCreateInput & { 
     expiryBonusDays: input.expiryBonusDays ?? null,
     depositRequired: input.depositRequired ?? false,
     activatedAt: (input.status || 'draft') === 'active' ? new Date() : null,
+    wageringWallet,
   }
   if (validDistributionType) row.distributionType = validDistributionType
   if (validAmountType) row.amountType = validAmountType
@@ -209,6 +218,18 @@ export async function updateBonusCampaignDb(id: number, tenant: string, input: B
   if (input.expiryBonusDays !== undefined) updateData.expiryBonusDays = input.expiryBonusDays
   if (input.depositRequired !== undefined) updateData.depositRequired = input.depositRequired
   if (input.releaseType !== undefined) updateData.releaseType = input.releaseType as any
+
+  // Wagering Wallet (0026), decided on the campaign as it will be after this edit, on every update: an omitted value
+  // keeps the stored one only while the campaign may still have it, so an edit away from Roll Over (the admin form
+  // then omits the field) or to another type stores 'bonus'. An explicit 'main' it may not have throws its message.
+  const beforeEdit = await getBonusCampaignDb(id, tenant)
+  if (!beforeEdit) return null
+  updateData.wageringWallet = resolveCampaignWageringWallet({
+    requested: input.wageringWallet,
+    type: input.type !== undefined ? input.type : beforeEdit.type,
+    distributionType: input.distributionType !== undefined ? input.distributionType : beforeEdit.distributionType,
+    stored: beforeEdit.wageringWallet,
+  })
 
   // A window moved at one end is checked against the other end as stored.
   if (updateData.startDate !== undefined || updateData.endDate !== undefined) {
@@ -502,6 +523,8 @@ export async function createManualBonusAward(
       wageringReq: String(wageringReq),
       currentWagering: '0',
       status: 'active',
+      // Inserted active (grantBonus credits the bonus wallet at once), so it is activated when it is made (migration 0025).
+      activatedAt: new Date(),
       firstDepositRequired: false,
       distributionType: campaign.distributionType ?? null,
       releaseType: campaign.releaseType ?? null,
@@ -626,14 +649,24 @@ export type BonusAwardAdminStatusActor = {
   remark: string | null
 }
 
-/** Update bonus award status (e.g. for revoke/cancel). Returns true if updated. */
+/**
+ * Update bonus award status (e.g. for revoke/cancel). Returns true if updated.
+ *
+ * `fromStatuses`: only a card still in one of these statuses is changed, checked in the UPDATE itself, so a card that
+ * finished meanwhile (completed by a bet, expired by the expiry job) is left as it is and false is returned
+ * (owner, 2026-12-12: revoke / set-status never overwrite a finished card).
+ */
 export async function updateBonusAwardStatus(
   awardId: number,
   status: 'active' | 'completed' | 'expired' | 'cancelled' | 'pending',
   adminActor?: BonusAwardAdminStatusActor | null,
   actionRemark?: string | null,
+  opts: { fromStatuses?: ('pending' | 'active' | 'completed' | 'expired' | 'cancelled')[] } = {},
 ) {
   const setPayload: Record<string, unknown> = { status: status as any }
+  // A cancelled card's completed_at is when it was forfeited, as every other cancel path stamps it: the player's
+  // Bonus page shows that time.
+  if (status === 'cancelled') setPayload.completedAt = new Date()
   if (adminActor) {
     const note = actionRemark?.trim() || null
     setPayload.adminStatusUpdatedAt = new Date()
@@ -644,7 +677,11 @@ export async function updateBonusAwardStatus(
   const result = await db
     .update(bonusAwards)
     .set(setPayload as any)
-    .where(eq(bonusAwards.id, awardId))
+    .where(
+      opts.fromStatuses?.length
+        ? and(eq(bonusAwards.id, awardId), inArray(bonusAwards.status, opts.fromStatuses))
+        : eq(bonusAwards.id, awardId),
+    )
     .returning({ id: bonusAwards.id })
   return result.length > 0
 }
@@ -676,6 +713,8 @@ export async function getBonusAwardById(awardId: number): Promise<{
   status: string
   awardedAt: Date
   campaignTenant: string
+  /** 'main' for a main-wallet Roll Over card (its money was never in the bonus wallet); 'bonus' otherwise. */
+  wageringWallet: WageringWallet
 } | null> {
   const rows = await db
     .select({
@@ -686,6 +725,7 @@ export async function getBonusAwardById(awardId: number): Promise<{
       status: bonusAwards.status,
       awardedAt: bonusAwards.awardedAt,
       campaignTenant: bonusCampaigns.tenant,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, eq(bonusAwards.campaignId, bonusCampaigns.id))
@@ -701,11 +741,13 @@ export async function getBonusAwardById(awardId: number): Promise<{
     status: r.status,
     awardedAt: r.awardedAt,
     campaignTenant: r.campaignTenant,
+    wageringWallet: cardWageringWallet(r.wageringWallet),
   }
 }
 
 /**
  * Forfeit a single active bonus award: zero bonus wallet (with ledger lines) and mark award cancelled.
+ * A main-wallet card (wagering_wallet 'main') is only cancelled: its money was never in the bonus wallet.
  * Mirrors user-backend `forfeitBonusAward` but targets a specific award id (must be active).
  */
 export async function forfeitBonusAwardByIdAdmin(params: {
@@ -720,6 +762,7 @@ export async function forfeitBonusAwardByIdAdmin(params: {
       campaignId: bonusAwards.campaignId,
       currency: bonusAwards.currency,
       campaignTenant: bonusCampaigns.tenant,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, eq(bonusAwards.campaignId, bonusCampaigns.id))
@@ -735,51 +778,66 @@ export async function forfeitBonusAwardByIdAdmin(params: {
     return { ok: false, reason: `Only active bonus cards can be forfeited (current: ${award.status})` }
   }
 
-  const wallet = await ensurePlayerWalletDb(award.userId, params.tenant, award.currency || undefined)
-  const currentBonusBalance = Number(wallet.bonus || 0)
+  await ensurePlayerWalletDb(award.userId, params.tenant, award.currency || undefined)
+  const holdsBonusWallet = cardWageringWallet(award.wageringWallet) === 'bonus'
 
-  await db.transaction(async (tx) => {
-    if (currentBonusBalance > 0) {
-      await tx.update(wallets).set({ bonus: '0' }).where(eq(wallets.id, wallet.id))
+  // Never overwrite a finished card (owner, 2026-12-12): the card may complete (a bet settling its last wagering) or
+  // expire between the read above and this transaction. The wallet row is locked first, as the bet paths, the expiry
+  // job and the activation cores lock it, and the card is cancelled only while it is still active; otherwise the
+  // transaction is rolled back with nothing changed.
+  class NoLongerActive extends Error {}
+  try {
+    await db.transaction(async (tx) => {
+      const wallet = await lockPlayerWalletForBonusClaim(tx, { userId: award.userId, tenant: params.tenant })
+      const cancelled = await tx
+        .update(bonusAwards)
+        .set({ status: 'cancelled', completedAt: new Date() })
+        .where(and(eq(bonusAwards.id, params.awardId), eq(bonusAwards.status, 'active')))
+        .returning({ id: bonusAwards.id })
+      if (cancelled.length === 0) throw new NoLongerActive()
 
-      await tx.insert(ledgerEntries).values({
-        tenant: params.tenant,
-        walletId: wallet.id,
-        type: 'debit',
-        amount: String(currentBonusBalance),
-        balanceBefore: String(currentBonusBalance),
-        balanceAfter: '0',
-        meta: {
-          type: 'bonus_forfeit',
-          bonusAwardId: award.id,
-          campaignId: award.campaignId,
-          currency: award.currency || 'INR',
-          source: 'admin',
-        } as Record<string, unknown>,
-      })
+      const currentBonusBalance = holdsBonusWallet ? Number(wallet.bonus || 0) : 0
+      if (currentBonusBalance > 0) {
+        await tx.update(wallets).set({ bonus: '0' }).where(eq(wallets.id, wallet.id))
 
-      await createWalletLedgerEntry(tx, {
-        tenant: params.tenant,
-        walletId: wallet.id,
-        userId: award.userId,
-        walletType: 'bonus',
-        category: 'bonus_forfeit',
-        direction: 'debit',
-        amount: currentBonusBalance,
-        balanceBefore: currentBonusBalance,
-        balanceAfter: 0,
-        description: 'Bonus forfeit (admin)',
-        referenceType: 'bonus_award',
-        referenceId: String(award.id),
-        meta: { bonusAwardId: award.id, campaignId: award.campaignId, source: 'admin' },
-      })
-    }
+        await tx.insert(ledgerEntries).values({
+          tenant: params.tenant,
+          walletId: wallet.id,
+          type: 'debit',
+          amount: String(currentBonusBalance),
+          balanceBefore: String(currentBonusBalance),
+          balanceAfter: '0',
+          meta: {
+            type: 'bonus_forfeit',
+            bonusAwardId: award.id,
+            campaignId: award.campaignId,
+            currency: award.currency || 'INR',
+            source: 'admin',
+          } as Record<string, unknown>,
+        })
 
-    await tx
-      .update(bonusAwards)
-      .set({ status: 'cancelled', completedAt: new Date() })
-      .where(eq(bonusAwards.id, params.awardId))
-  })
+        await createWalletLedgerEntry(tx, {
+          tenant: params.tenant,
+          walletId: wallet.id,
+          userId: award.userId,
+          walletType: 'bonus',
+          category: 'bonus_forfeit',
+          direction: 'debit',
+          amount: currentBonusBalance,
+          balanceBefore: currentBonusBalance,
+          balanceAfter: 0,
+          description: 'Bonus forfeit (admin)',
+          referenceType: 'bonus_award',
+          referenceId: String(award.id),
+          meta: { bonusAwardId: award.id, campaignId: award.campaignId, source: 'admin' },
+        })
+      }
+    })
+  } catch (error) {
+    if (!(error instanceof NoLongerActive)) throw error
+    const [now] = await db.select({ status: bonusAwards.status }).from(bonusAwards).where(eq(bonusAwards.id, params.awardId)).limit(1)
+    return { ok: false, reason: `Only active bonus cards can be forfeited (current: ${now?.status ?? 'unknown'})` }
+  }
 
   return { ok: true }
 }
@@ -804,6 +862,8 @@ export type PlayerBonusRow = {
   firstDepositRequired: boolean
   firstDepositUnlocked: boolean
   contributionRules: string | null
+  /** The card's own Wagering Wallet: 'main' for a main-wallet Roll Over card, 'bonus' otherwise (null before 0026). */
+  wageringWallet: WageringWallet
 }
 
 export async function getActiveBonusCountForPlayer(userId: number): Promise<number> {
@@ -819,11 +879,23 @@ export async function getActiveBonusCountForPlayer(userId: number): Promise<numb
   return Number(row?.count ?? 0)
 }
 
-/** List all bonus awards for a player (campaign + manual) for profile Bonuses tab. Optionally scoped by tenant. */
-export async function listBonusAwardsByUserId(userId: number, tenant?: string): Promise<PlayerBonusRow[]> {
+/** One stored card of a player, read exactly as the Bonuses tab reads it (for the grant and revoke payloads). */
+export async function getPlayerBonusRow(userId: number, awardId: number, tenant?: string): Promise<PlayerBonusRow | null> {
+  const [row] = await listBonusAwardsByUserId(userId, tenant, { awardId })
+  return row ?? null
+}
+
+/**
+ * List all bonus awards for a player (campaign + manual) for profile Bonuses tab. Optionally scoped by tenant;
+ * `awardId` narrows it to one card.
+ */
+export async function listBonusAwardsByUserId(userId: number, tenant?: string, opts: { awardId?: number } = {}): Promise<PlayerBonusRow[]> {
   const conditions = [eq(bonusAwards.userId, userId)]
   if (tenant != null && tenant !== '') {
     conditions.push(eq(bonusCampaigns.tenant, tenant))
+  }
+  if (opts.awardId != null) {
+    conditions.push(eq(bonusAwards.id, opts.awardId))
   }
   const rows = await db
     .select({
@@ -847,6 +919,7 @@ export async function listBonusAwardsByUserId(userId: number, tenant?: string): 
       // Campaign fields (fallback)
       distributionTypeCampaign: bonusCampaigns.distributionType,
       expiryBonusDays: bonusCampaigns.expiryBonusDays,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, eq(bonusAwards.campaignId, bonusCampaigns.id))
@@ -884,6 +957,7 @@ export async function listBonusAwardsByUserId(userId: number, tenant?: string): 
       firstDepositRequired: r.firstDepositRequired ?? false,
       firstDepositUnlocked: r.firstDepositUnlocked ?? false,
       contributionRules: null,
+      wageringWallet: cardWageringWallet(r.wageringWallet),
     }
   })
 }
@@ -916,6 +990,8 @@ export type BonusAwardAdminRow = {
   firstDepositRequired: boolean | null
   firstDepositUnlocked: boolean | null
   distributionType: string | null
+  /** 'main' for a main-wallet Roll Over card; 'bonus' otherwise (null on cards made before 0026). */
+  wageringWallet: WageringWallet
   statusUpdatedAt: Date | null
   statusUpdatedByName: string | null
   statusUpdatedByPhone: string | null
@@ -1006,6 +1082,7 @@ export async function listBonusAwardsAdminPage(
       firstDepositUnlocked: bonusAwards.firstDepositUnlocked,
       awardDistributionType: bonusAwards.distributionType,
       distributionTypeCampaign: bonusCampaigns.distributionType,
+      wageringWallet: bonusAwards.wageringWallet,
       statusUpdatedAt: bonusAwards.adminStatusUpdatedAt,
       statusUpdatedByName: bonusAwards.adminStatusUpdatedByName,
       statusUpdatedByPhone: bonusAwards.adminStatusUpdatedByPhone,
@@ -1050,6 +1127,7 @@ export async function listBonusAwardsAdminPage(
       firstDepositRequired: r.firstDepositRequired ?? null,
       firstDepositUnlocked: r.firstDepositUnlocked ?? null,
       distributionType: (r.awardDistributionType ?? r.distributionTypeCampaign) ?? null,
+      wageringWallet: cardWageringWallet(r.wageringWallet),
       statusUpdatedAt: r.statusUpdatedAt
         ? r.statusUpdatedAt instanceof Date
           ? r.statusUpdatedAt
@@ -1124,10 +1202,14 @@ export async function aggregateBonusAwardsAdminPageStats(
 
   const financialPromise = db
     .select({
+      // A main-wallet card (Wagering Wallet 'main') pays its amount only when its wagering completes: while it is
+      // active nothing has been paid, so it counts once completed (owner, 2026-12-12). Bonus-wallet cards are paid
+      // into the bonus wallet on activation and count while active, as before.
       totalBonusPaid: sql<string>`
         coalesce(sum(
           case
-            when ${bonusAwards.status}::text in ('active', 'completed')
+            when ${bonusAwards.status}::text = 'completed'
+              or (${bonusAwards.status}::text = 'active' and coalesce(${bonusAwards.wageringWallet}::text, 'bonus') <> 'main')
             then coalesce(${bonusAwards.amount}, 0)::numeric
             else 0::numeric
           end

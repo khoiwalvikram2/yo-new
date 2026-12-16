@@ -12,7 +12,7 @@ export const OPERATIONS_MONEY = [
   'directDeposits', 'manualDeposits', 'directWithdrawals', 'manualWithdrawals', 'pendingDepositAmount',
   'pendingWithdrawalAmount', 'walletBalance', 'bonusGiven', 'chipsDepositedByWhitelabel', 'chipsDepositedByAgents',
   'chipsWithdrawnByWhitelabel', 'chipsWithdrawnByAgents', 'chipsGivenToAgents', 'creditLimit', 'creditUsed',
-  'creditAvailable', 'settlementDue', 'settledAmount', 'chipsWithPlayers',
+  'creditAvailable', 'settledAmount', 'chipsWithPlayers',
 ] as const satisfies ReadonlyArray<keyof DashboardOperations>
 
 /** Every count that adds up across tenants (a player, request, bet or agent belongs to one tenant). */

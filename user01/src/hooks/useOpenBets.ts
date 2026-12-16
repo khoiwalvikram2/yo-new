@@ -27,6 +27,11 @@ type UseOpenBetsParams = {
   marketType?: 'exchange' | 'bookmaker' | 'fancy'
 }
 
+// One shared empty list for "nothing to show" (signed out, or the first read not in yet). A fresh [] on every render
+// changed identity each time, so an effect keyed on the list (the event page copies it into state) re-ran forever and
+// the endless updates kept the router from ever showing the next page.
+const NO_BETS: UserBet[] = []
+
 export function useOpenBets(params: UseOpenBetsParams) {
   const { isAuthenticated, isHydrating, user } = useAuth()
   const userId = user?.id
@@ -66,7 +71,7 @@ export function useOpenBets(params: UseOpenBetsParams) {
 
   const current = read.scope === scope
   return {
-    data: canRead && current ? read.data : [],
+    data: canRead && current ? read.data : NO_BETS,
     isLoading: canRead && (!current || read.loading),
     error: canRead && current ? read.error : null,
     refresh: fetchBets,

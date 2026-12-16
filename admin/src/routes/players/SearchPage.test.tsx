@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within, cleanup } from '@testing-library/react'
 import { ApolloLink, InMemoryCache, Observable, type FetchResult } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { usePlayersUiStore } from '@/state/playersUiStore'
 import { chipAccountFixture, chipPoolFixture } from '@/modules/chips/chipTestKit'
 import { playersSearchResponse, type SearchFixtureOptions } from '../../../test/playersSearchPreviewData'
@@ -13,8 +14,8 @@ import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 // The credit players' chips (spec 2026-11-02 §7: Player.chips), added to the fixture's rows here.
 const CREDIT_CHIPS: Record<string, ReturnType<typeof chipAccountFixture>> = {
-  'wl-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'wl-credit-1', username: 'wlcredit', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', creditReference: 1000, balance: 1200, exposure: 10, available: 1190, refPnl: 200 }),
-  'agent-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'agent-credit-1', username: 'agentcredit', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', creditReference: 1000, balance: 700, exposure: 10, available: 690, refPnl: -300 }),
+  'wl-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'wl-credit-1', username: 'wlcredit', parentAgentId: null, playerType: 'WHITELABEL_CREDIT', balance: 1200, exposure: 10, available: 1190 }),
+  'agent-credit-1': chipAccountFixture({ accountType: 'PLAYER', id: 'agent-credit-1', username: 'agentcredit', parentAgentId: 'agent-1', playerType: 'AGENT_CREDIT', balance: 700, exposure: 10, available: 690 }),
 }
 // The two reads that carry Player.chips: the list's rows and the drawer's user.
 interface ChipsCarrier { id: string | number; chips?: ReturnType<typeof chipAccountFixture> | null }
@@ -94,6 +95,7 @@ beforeEach(() => {
   usePlayersUiStore.setState({ drawer: { open: false, activeUserId: null, openSection: 'account' }, selectedUser: null, profileFilters: {} })
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(() => Promise.resolve()) } })
 })
+afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 test('denied admin makes no queries; agents bypass the list guard', async () => {
   useAuthStore.setState({ permissions: [] }); const view = page(); screen.getByText('Access denied'); assert.equal(calls.length, 0); view.unmount()
   useAuthStore.setState({ agent: { ...AGENT, schemeType: 'COMMISSION' } })
@@ -127,7 +129,9 @@ test("one stat strip holds today's four figures with no icon tiles; the credit v
   page('/players/search?playerType=CREDIT'); await list()
   const credit = screen.getByRole('group', { name: 'Players summary' })
   await waitFor(() => assert.match(credit.textContent ?? '', /Credit players80/))
-  for (const text of ['Balance', 'Exposure ₹100', 'Credit ref', '₹10,000', 'Ref P/L', '−₹5,000', 'Owes upline']) assert.ok(credit.textContent?.includes(text), text)
+  for (const text of ['Balance', 'Exposure ₹100', 'Active rate', 'Attention']) assert.ok(credit.textContent?.includes(text), text)
+  // Owner 2026-12-13: no credit reference, so no Credit ref or Ref P/L figure.
+  for (const text of ['Credit ref', 'Ref P/L', 'Owes upline']) assert.equal(credit.textContent?.includes(text), false, text)
 })
 test('rows read one line a cell: name and @username, status, balance with its bonus, deposits, withdrawals and P/L', async () => {
   page(); await list()
@@ -188,9 +192,10 @@ test('sharing and credit agents map Direct/Sub-Agent views to onlyDirect; their 
     await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables, { onlyDirect: true, offset: 0, limit: 10 }))
     fireEvent.click(screen.getByRole('tab', { name: 'Sub-agent' }))
     await waitFor(() => assert.deepEqual(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables, { onlyDirect: false, offset: 0, limit: 10 }))
-    // A CREDIT agent's players are on chips: Credit ref and Ref P/L beside the Balance, no cash Deposits/Withdrawals.
-    assert.equal(headers().includes('Credit ref'), schemeType === 'CREDIT')
-    assert.equal(headers().includes('Ref P/L'), schemeType === 'CREDIT')
+    // A CREDIT agent's players are on chips: their Balance, no cash Deposits/Withdrawals, and (owner 2026-12-13) no
+    // Credit ref or Ref P/L column.
+    assert.equal(headers().includes('Credit ref'), false)
+    assert.equal(headers().includes('Ref P/L'), false)
     assert.equal(headers().includes('Deposits'), schemeType === 'SHARING')
     assert.ok(headers().includes('Balance')); assert.equal(headers().includes('Settlement'), false)
     view.unmount(); cleanup(); calls = []
@@ -308,18 +313,18 @@ test('a withdrawal above the balance keeps the typed amount, warns and is not se
   assert.equal(calls.some(c => c.name === 'AdjustWallet'), false, 'nothing is sent')
   assert.ok(Boolean(screen.queryByRole('dialog', { name: 'Adjust Balance' })), 'the dialog stays open')
 })
-test('credit rows show their chips; the reference and Ref P/L are in the credit view and the drawer; the admin moves chips for whitelabel credit players only', async () => {
+test('credit rows show their chips (no credit reference or Ref P/L); the admin moves chips for whitelabel credit players only', async () => {
   useAuthStore.setState({ permissions: [...adminPermissions, { domain: 'agents.credit', actions: ['update'] }] })
   const view = page('/players/search?playerType=CREDIT'); await list()
   // Chips are shown in the whitelabel's currency, unconverted, as the server keeps them.
   assert.equal(cell('Preview whitelabel credit', 'Balance'), '₹1,200.00Chips')
-  assert.equal(cell('Preview whitelabel credit', 'Credit ref'), '₹1,000.00')
-  assert.equal(cell('Preview whitelabel credit', 'Ref P/L'), '+₹200.00Upline owes')
-  assert.equal(cell('Preview agent credit', 'Ref P/L'), '−₹300.00Owes upline')
+  assert.equal(cell('Preview agent credit', 'Balance'), '₹700.00Chips')
+  assert.deepEqual(headers(), ['Player', 'Status', 'Balance', 'P/L', 'Actions'])
   for (const text of [/Limit:/, /Used:/, /Pending:/]) assert.equal(within(row('Preview whitelabel credit')).queryByText(text), null, String(text))
-  // A whitelabel credit player's direct parent is the admin: D / W / CR in its menu. An agent credit player's is its agent.
+  // A whitelabel credit player's direct parent is the admin: D / W in its menu. An agent credit player's is its agent.
   const wl = await rowMenu('wl-credit-1')
-  for (const name of ['Deposit chips', 'Withdraw chips', 'Set credit reference']) assert.ok(within(wl).getByRole('menuitem', { name }), name)
+  for (const name of ['Deposit chips', 'Withdraw chips']) assert.ok(within(wl).getByRole('menuitem', { name }), name)
+  assert.equal(within(wl).queryByRole('menuitem', { name: 'Set credit reference' }), null)
   fireEvent.keyDown(wl, { key: 'Escape' })
   const own = await rowMenu('agent-credit-1')
   assert.equal(within(own).queryByRole('menuitem', { name: 'Deposit chips' }), null)
@@ -331,10 +336,12 @@ test('credit rows show their chips; the reference and Ref P/L are in the credit 
   // The old credit-limit actions are gone.
   for (const name of ['Adjust Credit wl-credit-1', 'Settle Credit wl-credit-1']) assert.equal(screen.queryByRole('button', { name }), null, name)
   view.unmount(); cleanup()
-  // The mixed view keeps the cash columns; a credit row's reference, available chips and Ref P/L are in its drawer.
+  // The mixed view keeps the cash columns; a credit row's available chips are in its drawer.
   page(); await list(); const d = await drawer('Preview whitelabel credit')
-  for (const text of ['Available', '₹1190.00', 'Credit Reference', '₹1000.00', '+₹200.00 · Upline owes']) assert.ok(d.textContent?.includes(text), text)
-  for (const name of ['Deposit chips', 'Withdraw chips', 'Set credit reference']) assert.ok(within(d).getByRole('button', { name }), name)
+  for (const text of ['Available', '₹1190.00']) assert.ok(d.textContent?.includes(text), text)
+  for (const text of ['Credit Reference', 'Ref P/L']) assert.equal(d.textContent?.includes(text), false, text)
+  for (const name of ['Deposit chips', 'Withdraw chips']) assert.ok(within(d).getByRole('button', { name }), name)
+  assert.equal(within(d).queryByRole('button', { name: 'Set credit reference' }), null)
 })
 test('special bonus and remark retain validation and refused drafts before an explicit successful save', async () => {
   page(); await list()
@@ -374,7 +381,7 @@ test('a CREDIT agent moves chips for its own players only; chip figures are mask
   useAuthStore.setState({ agent: { ...AGENT, schemeType: 'CREDIT' }, permissions: [], isReadOnly: false })
   const view = page(); await list()
   const own = await rowMenu('agent-credit-1')
-  for (const name of ['Deposit chips', 'Withdraw chips', 'Set credit reference']) assert.ok(within(own).getByRole('menuitem', { name }), name)
+  for (const name of ['Deposit chips', 'Withdraw chips']) assert.ok(within(own).getByRole('menuitem', { name }), name)
   fireEvent.keyDown(own, { key: 'Escape' })
   const wl = await rowMenu('wl-credit-1')
   assert.equal((within(wl).getByRole('menuitem', { name: 'Chips managed by the whitelabel' }) as HTMLButtonElement).disabled, true)
@@ -383,7 +390,6 @@ test('a CREDIT agent moves chips for its own players only; chip figures are mask
   useAuthStore.setState({ agent: undefined, permissions: [{ domain: 'players.list', actions: ['view'] }] })
   page('/players/search?playerType=CREDIT'); await list()
   assert.equal(cell('Preview whitelabel credit', 'Balance'), '••••Chips')
-  assert.equal(cell('Preview whitelabel credit', 'Ref P/L'), '••••')
 })
 
 test('sharing agents cannot submit balance adjustments through an already-open modal', async () => {
@@ -405,4 +411,32 @@ test('an agent filters by any of its sub-agents (every level), not only itself',
   fireEvent.change(filter, { target: { value: 'Grand' } }); fireEvent.keyDown(filter, { key: 'ArrowDown' })
   fireEvent.click(await screen.findByRole('option', { name: /Grand one/ }))
   await waitFor(() => assert.equal(calls.filter(c => c.name === 'UsersPage').at(-1)?.variables.agentId, 'grand-1'))
+})
+test('modules switched off: no agent groups, agent or referral details, bonus figures or actions (owner 2026-12-10)', async () => {
+  useModuleAccessStore.getState().setModulesOff(['agents', 'bonuses', 'referrals', 'sports', 'matka'])
+  page('/players/search?playerType=SHARING'); await list()
+  // An agent group asked for by a link opens All.
+  await waitFor(() => assert.deepEqual(calls.find(c => c.name === 'UsersPage')?.variables, { offset: 0, limit: 10 }))
+  assert.deepEqual(within(screen.getByRole('tablist', { name: 'Player group' })).getAllByRole('tab').map(t => t.textContent), ['All', 'Direct'])
+  await waitFor(() => assert.equal(cell('Preview regular', 'Balance'), '₹1,000.00'))
+  assert.equal(Boolean(within(await rowMenu('regular-1')).queryByRole('menuitem', { name: 'Special bonus' })), false, 'no Special bonus action')
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  // A credit player's chips go with agents: its plain wallet as Balance, and no chip action or locked chips item.
+  assert.equal(cell('Preview whitelabel credit', 'Balance').includes('Chips'), false)
+  const wl = await rowMenu('wl-credit-1')
+  assert.equal(within(wl).queryAllByRole('menuitem', { name: /chips|credit reference/i }).length, 0, 'no chip action or locked chips item')
+  fireEvent.keyDown(wl, { key: 'Escape' })
+  // The player type filter names credit players, which go with agents.
+  assert.equal(screen.queryAllByRole('combobox', { name: 'Player type' }).length, 0, 'no Player type filter')
+  // The drawer leaves out the agent and referrer.
+  const d = await drawer('Preview commission')
+  const details = within(d).getByRole('region', { name: 'Player details' })
+  for (const term of ['Agent', 'Referred by', 'Commission', 'Turnover']) assert.equal(within(details).queryAllByText(term).length, 0, term)
+})
+test('agents switched off: a credit player\'s actions drawer shows its plain wallet, not chips (owner 2026-12-10)', async () => {
+  useModuleAccessStore.getState().setModulesOff(['agents'])
+  page(); await list(); const d = await drawer('Preview whitelabel credit')
+  assert.equal(within(d).queryAllByRole('heading', { name: 'Chips' }).length, 0, 'no Chips section')
+  assert.equal(within(d).queryAllByText('Credit Reference').length, 0, 'no Credit Reference figure')
+  assert.equal(within(d).queryAllByRole('heading', { name: 'Wallet balance' }).length, 1, 'the plain wallet shows')
 })

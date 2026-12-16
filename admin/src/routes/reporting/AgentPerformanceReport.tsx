@@ -12,6 +12,7 @@ import { ReportingPeriodFilter } from '@/modules/reporting/ui/ReportingPeriodFil
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
+import { useModulesOff } from '@/shared/core/moduleAccessStore';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingStore, type ReportingFilters } from '@/state/reportingStore';
 import { Card } from '@/ui/components/Card';
@@ -83,6 +84,7 @@ function AgentPerformanceReportContent() {
 
   const agent = useAuthStore((s) => s.agent);
   const isAgent = useAuthStore((s) => s.isAgent());
+  const modulesOff = useModulesOff();
   const allowedDomains = agentAllowedDomains(agent?.allowedDomains);
 
   const {
@@ -203,7 +205,7 @@ function AgentPerformanceReportContent() {
   const columns = useMemo<DataTableColumn<AgentPerfTableRow>[]>(() => {
     const amount = (value: number) => formatAmount(convertFromWhitelabelCurrency(value));
     const footers = totals && isAgentLevel(currentLevel) ? agentPerfTotalsCells(totals, amount) : null;
-    return agentPerfColumns(currentLevel, showDomainBreakdown, selectedAgentType).map((spec) => ({
+    return agentPerfColumns(currentLevel, showDomainBreakdown, selectedAgentType, modulesOff).map((spec) => ({
       key: spec.key,
       header: spec.title,
       align: spec.align,
@@ -211,7 +213,7 @@ function AgentPerformanceReportContent() {
       cell: (row: AgentPerfTableRow) => agentPerfCell(spec.key, row, amount),
       footer: footers ? footers[spec.key] : undefined,
     }));
-  }, [convertFromWhitelabelCurrency, currentLevel, formatAmount, selectedAgentType, showDomainBreakdown, totals]);
+  }, [convertFromWhitelabelCurrency, currentLevel, formatAmount, selectedAgentType, showDomainBreakdown, totals, modulesOff]);
 
   // A crumb that is pressed usually leaves the DOM; focus then moves to the new current crumb, or to
   // the table when the path is gone.
@@ -251,11 +253,11 @@ function AgentPerformanceReportContent() {
 
   // Domain rail: All Domains, then each domain an admin sees or the agent's allowedDomains include.
   const domainOptions = useMemo<RadioOption<string>[]>(
-    () => agentPerfDomainOptions(isAgent, allowedDomains).map((domain) => ({
+    () => agentPerfDomainOptions(isAgent, allowedDomains, modulesOff).map((domain) => ({
       value: domain,
       label: AGENT_PERF_DOMAIN_LABELS[domain],
     })),
-    [isAgent, allowedDomains],
+    [isAgent, allowedDomains, modulesOff],
   );
 
   const handleRefresh = () => {

@@ -11,6 +11,7 @@ import { ApolloLink, InMemoryCache, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import { LedgerTab } from './LedgerTab'
 
@@ -133,4 +134,16 @@ test('All dates, Reset and Clear all each remove the range and go back to the fi
   await waitFor(() => assert.deepEqual(dates(), NO_DATES))
   assert.ok(screen.getByRole('button', { name: 'Date range: All dates' }))
   assert.equal(screen.getByRole('status').textContent, '0 filters applied')
+})
+
+// A whitelabel's switched-off modules (owner 2026-12-10): no wallet or category of them to pick.
+test('with casino, bonuses and referrals off the ledger offers no wallet switch and no casino, bonus or referral category', async () => {
+  useModuleAccessStore.getState().setModulesOff(['casino', 'bonuses', 'referrals'])
+  try {
+    mount(); await waitFor(() => assert.ok(calls.length > 0))
+    assert.ok(screen.queryByRole('group', { name: 'Ledger wallet' }) === null, 'no wallet switch with only cash left')
+    const options = [...(screen.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement).options].map((option) => option.text)
+    assert.ok(options.includes('Sports Bet'), options.join(','))
+    for (const gone of ['Casino Bet', 'Bonus Activation', 'Referral Earning', 'Crypto Deposit Bonus']) assert.ok(!options.includes(gone), gone)
+  } finally { useModuleAccessStore.getState().setModulesOff([]) }
 })

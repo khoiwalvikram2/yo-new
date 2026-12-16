@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, afterEach, describe, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
-import type { DocumentNode } from 'graphql'
+import { GraphQLError, type DocumentNode } from 'graphql'
+import { ApolloError } from '@apollo/client'
 import { rememberSignOutReason } from '@/shared/core/signOutReason'
 import LoginPage from './LoginPage'
 
@@ -273,5 +274,32 @@ describe('the reason for a forced sign-out', () => {
     sessionStorage.setItem(KEY, '{not json')
     page()
     assert.equal(screen.queryByRole('status'), null)
+  })
+})
+
+/* Owner 2026-12-10: a whitelabel that switched Agents off has its agents refused at sign-in by the server. The page
+   shows the server's own words, also when the refusal arrives with an HTTP error status. */
+describe('an agent of a whitelabel that switched agents off', () => {
+  const REFUSAL = 'Agents are switched off for this site.'
+
+  test('sees the server refusal as the error, and is not signed in', () => {
+    page()
+    act(() => mocks.callbacks.get('agent')!.onError(new ApolloError({ graphQLErrors: [new GraphQLError(REFUSAL)] })))
+    assert.equal(screen.getByRole('alert').textContent?.includes(REFUSAL), true, screen.getByRole('alert').textContent ?? '')
+    assert.equal(mocks.toast.mock.calls[0][0].title, 'Agents switched off')
+    assert.equal(mocks.toast.mock.calls[0][0].message, REFUSAL)
+    assert.equal(mocks.agentLogin.mock.calls.length, 0)
+    assert.equal(mocks.navigate.mock.calls.length, 0)
+  })
+
+  test('the refusal sent with an HTTP error status is shown in the same words', () => {
+    page()
+    const networkError = Object.assign(new Error('Response not successful: Received status code 403'), {
+      statusCode: 403, response: {} as Response, result: { errors: [{ message: REFUSAL }] },
+    })
+    act(() => mocks.callbacks.get('agent')!.onError(new ApolloError({ networkError })))
+    const shown = screen.getByRole('alert').textContent ?? ''
+    assert.equal(shown.includes(REFUSAL), true, shown)
+    assert.equal(shown.includes('Response not successful'), false, shown)
   })
 })

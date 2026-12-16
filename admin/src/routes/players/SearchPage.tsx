@@ -23,7 +23,8 @@ import dayjs from "dayjs";
 import { nowIST } from "@/shared/utils/date";
 import { RBACGuard } from "@/shared/core/RBACGuard";
 import type { Player } from "@/shared/types/player";
-import { EMPTY_PLAYERS, playerQueryScope, playerTabOptions, type SearchPlayer, type SearchPlayerStats, type StatsRow } from "./playersSearchModel";
+import { EMPTY_PLAYERS, playerParentTypeFor, playerQueryScope, playerTabOptions, type SearchPlayer, type SearchPlayerStats, type StatsRow } from "./playersSearchModel";
+import { useModulesOff } from "@/shared/core/moduleAccessStore";
 import { AGENTS_FOR_SELECTOR_QUERY, PlayerStatsByIdsQuery, UsersPageQuery } from "./playersSearchQueries";
 import { useElementFullscreen } from "./useElementFullscreen";
 import { usePlayerListExport } from "./usePlayerListExport";
@@ -66,11 +67,14 @@ function PlayersListPageContent() {
   // URL params for tab persistence
   const [searchParams, setSearchParams] = useSearchParams();
   
-  const tabOptions = playerTabOptions(isAgentLoggedIn ? agentSchemeType : undefined);
+  // Agents switched off for the whitelabel take the agent-parent groups and the agent filter (owner 2026-12-10).
+  const modulesOff = useModulesOff();
+  const agentsOff = modulesOff.includes('agents');
+  const tabOptions = playerTabOptions(isAgentLoggedIn ? agentSchemeType : undefined, modulesOff);
   const defaultTab = isAgentLoggedIn && agentSchemeType === 'COMMISSION' ? null : 'ALL';
   
   // Initialize parentType from URL or default
-  const initialParentType = searchParams.get('playerType') || defaultTab || 'ALL';
+  const initialParentType = playerParentTypeFor(searchParams.get('playerType') || defaultTab || 'ALL', modulesOff);
   const [parentType, setParentType] = useState(initialParentType);
   const [agentId, setAgentId] = useState<string | undefined>(undefined);
 
@@ -126,7 +130,7 @@ function PlayersListPageContent() {
       schemeType: getAgentSchemeTypeForSelector(),
     },
     errorPolicy: 'all',
-    skip: isAgentLoggedIn || parentType === 'DIRECT' || !secondaryReady,
+    skip: agentsOff || isAgentLoggedIn || parentType === 'DIRECT' || !secondaryReady,
   });
   const agentSubtree = useAgentSubtree(agent?.id, { skip: !isAgentLoggedIn || parentType === 'DIRECT' || !secondaryReady });
   const agentsForSelector = useMemo(() => isAgentLoggedIn
@@ -181,7 +185,8 @@ function PlayersListPageContent() {
 
   // Agents use the backend's existing onlyDirect scope; admin uses parentType.
   // Only pass playerType filter when tab is ALL or DIRECT (where both types appear)
-  const effectivePlayerTypeFilter = (parentType === 'ALL' || parentType === 'DIRECT') && playerTypeFilter
+  // The player type names credit players, which go with agents: no type filter while agents are off.
+  const effectivePlayerTypeFilter = (parentType === 'ALL' || parentType === 'DIRECT') && !agentsOff && playerTypeFilter
     ? playerTypeFilter
     : undefined;
 
@@ -410,8 +415,8 @@ function PlayersListPageContent() {
                 agentId={agentId}
                 onChangeAgentId={setAgentId}
                 agentsForSelector={agentsForSelector}
-                showAgentFilter={parentType !== 'DIRECT' && parentType !== 'ALL'}
-                showPlayerTypeFilter={parentType === 'ALL' || parentType === 'DIRECT'}
+                showAgentFilter={!agentsOff && parentType !== 'DIRECT' && parentType !== 'ALL'}
+                showPlayerTypeFilter={(parentType === 'ALL' || parentType === 'DIRECT') && !agentsOff}
                 playerTypeFilter={playerTypeFilter}
                 onChangePlayerTypeFilter={setPlayerTypeFilter}
               />

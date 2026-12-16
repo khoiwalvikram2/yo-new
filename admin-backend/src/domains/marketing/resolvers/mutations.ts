@@ -17,6 +17,7 @@ import { getEffectiveTenant } from '@src/domains/common/directorModeUtils.js'
 import { hasPermission } from '@src/domains/common/auth.js'
 import { recordAuditDb } from '@src/repos/audit/auditRepo.js'
 import { currencyService } from '@src/services/currencyService.js'
+import { cardWageringWallet } from '@shared/services/bonusWageringWallet.js'
 
 const BonusCampaignCreateInputSchema = z.object({
   name: z.string().min(3).max(256),
@@ -37,14 +38,18 @@ const BonusCampaignCreateInputSchema = z.object({
   amountType: z.enum(['fixed', 'percentage']).optional(),
   amount: z.number().min(0).optional(),
   percentage: z.number().min(0).max(100).optional(),
-  numberOfPlayers: z.number().int().min(1).optional(),
-  usagePerPlayer: z.number().int().min(1).optional(),
+  // Null or absent is no cap, "Unlimited" (owner 2026-12-14: Usage Per Player starts Unlimited). Null is how the edit
+  // form takes a limit off again; it used to be refused, so a limit once set could never be cleared.
+  numberOfPlayers: z.number().int().min(1).nullable().optional(),
+  usagePerPlayer: z.number().int().min(1).nullable().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   wagering: z.number().min(0).optional(),
   expiryBonusDays: z.number().int().min(1).optional().nullable(),
   depositRequired: z.boolean().optional(),
   releaseType: z.enum(['bonus_amount_only', 'total_bonus_wallet']).optional(),
+  // Roll Over Deposit / Daily First Deposit only; the repo refuses an explicit 'main' elsewhere (migration 0026).
+  wageringWallet: z.enum(['bonus', 'main']).nullable().optional(),
 })
 
 const BonusCampaignUpdateInputSchema = BonusCampaignCreateInputSchema.partial().extend({
@@ -124,6 +129,7 @@ export const marketingMutationResolvers = {
           startDate: campaign.startDate ? campaign.startDate.toISOString() : null,
           endDate: campaign.endDate ? campaign.endDate.toISOString() : null,
           expiryBonusDays: campaign.expiryBonusDays ?? null,
+          wageringWallet: cardWageringWallet(campaign.wageringWallet),
           createdAt: campaign.createdAt.toISOString(),
           updatedAt: campaign.updatedAt.toISOString(),
           casinoGameIds: [],
@@ -190,6 +196,7 @@ export const marketingMutationResolvers = {
           startDate: campaign.startDate ? campaign.startDate.toISOString() : null,
           endDate: campaign.endDate ? campaign.endDate.toISOString() : null,
           expiryBonusDays: campaign.expiryBonusDays ?? null,
+          wageringWallet: cardWageringWallet(campaign.wageringWallet),
           createdAt: campaign.createdAt.toISOString(),
           updatedAt: campaign.updatedAt.toISOString(),
           casinoGameIds: (campaign.rulesJson as any)?.casinoGameIds || [],

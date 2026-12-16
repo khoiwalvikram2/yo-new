@@ -38,7 +38,6 @@ export const users = pgTable('users', {
   // Credit system (for AGENT_CREDIT and WHITELABEL_CREDIT players)
   playerType: playerTypeEnum('player_type').notNull().default('REGULAR'),
   agentId: uuid('agent_id'), // Reference to sharing agent (for AGENT_CREDIT players)
-  creditLimit: numeric('credit_limit', { precision: 18, scale: 2 }).default('0'),
   creditUsed: numeric('credit_used', { precision: 18, scale: 2 }).default('0'),
   creditAvailable: numeric('credit_available', { precision: 18, scale: 2 }).default('0'),
   settlementBalance: numeric('settlement_balance', { precision: 18, scale: 2 }).default('0').notNull(),

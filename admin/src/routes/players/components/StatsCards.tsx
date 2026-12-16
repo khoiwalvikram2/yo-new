@@ -3,11 +3,12 @@ import type { ReactNode } from 'react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
-import { refPnlNote } from '@/modules/chips'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { playerListModuleView } from '../playersSearchModel'
 import { Money } from '@/ui/components/Money'
 import { Stat } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
-import { MASK, signed } from './playerCells'
+import { MASK } from './playerCells'
 const PLAYER_LIST_STATS_QUERY = gql`
   query PlayerListStats($parentType: String) {
     playersListStats(parentType: $parentType) {
@@ -18,7 +19,6 @@ const PLAYER_LIST_STATS_QUERY = gql`
       totalBalance
       totalBonus
       totalExposure
-      totalCreditLimit
     }
   }
 `;
@@ -34,6 +34,7 @@ export function StatsCards({ parentType = 'ALL', defer = false }: { parentType?:
   const agent = useAuthStore(s => s.agent);
   const canViewWallet = !!agent || hasPermissionWithNested(permissions, 'players.wallet', 'view');
   const canViewCredit = !!agent || hasPermissionWithNested(permissions, 'players.credit', 'view');
+  const modules = playerListModuleView(useModulesOff());
   const { data, loading } = useQuery(PLAYER_LIST_STATS_QUERY, {
     variables: {
       parentType: parentType === 'ALL' ? undefined : parentType,
@@ -52,10 +53,6 @@ export function StatsCards({ parentType = 'ALL', defer = false }: { parentType?:
   const totalBalance = s?.totalBalance ?? 0;
   const totalBonus = s?.totalBonus ?? 0;
   const totalExposure = s?.totalExposure ?? 0;
-  // Credit players are on chips (spec 2026-11-02 §2): their wallets hold the chips, users.credit_limit is the
-  // credit reference, and Ref P/L is what the chips are above (+) or below (−) the reference.
-  const totalCreditReference = s?.totalCreditLimit ?? 0;
-  const totalRefPnl = totalBalance - totalCreditReference;
   const activeRate = totalPlayers > 0 ? Math.round((activePlayers / totalPlayers) * 100) : 0;
 
   // Until the first answer the strip holds its height with placeholders, so the page does not jump.
@@ -63,15 +60,16 @@ export function StatsCards({ parentType = 'ALL', defer = false }: { parentType?:
   // The figures as the server sends them, in the shown currency's sign, shortened (the full value is the title).
   const money = (v: number) => <Money value={v} symbol={getCurrencySymbol()} units={(selectedCurrency ?? 'INR') === 'INR' ? 'indian' : 'western'} short />
   const count: Figure = { label: COUNT_LABEL[parentType] ?? 'Sharing players', value: totalPlayers.toLocaleString(), note: parentType === 'ALL' || parentType === 'SHARING' ? `${activePlayers} active, ${suspendedPlayers + inactivePlayers} issues` : `${activePlayers} active, ${suspendedPlayers} suspended` }
-  const balance: Figure = { label: parentType === 'ALL' ? 'Total balance' : 'Balance', value: canViewWallet ? money(totalBalance) : MASK, note: canViewWallet ? <>Bonus {money(totalBonus)}</> : undefined }
+  const balance: Figure = { label: parentType === 'ALL' ? 'Total balance' : 'Balance', value: canViewWallet ? money(totalBalance) : MASK, note: canViewWallet && modules.bonus ? <>Bonus {money(totalBonus)}</> : undefined }
   const rate: Figure = { label: 'Active rate', value: activeRate + '%', note: `${activePlayers} of ${totalPlayers}` }
   const exposure: Figure = { label: 'Exposure', value: canViewWallet ? money(totalExposure) : MASK, note: suspendedPlayers + ' at risk' }
   const attention: Figure = { label: 'Attention', value: suspendedPlayers + inactivePlayers, note: `${suspendedPlayers} suspended, ${inactivePlayers} inactive` }
   const credit: Figure[] = [count,
-    { label: 'Balance', value: canViewCredit ? money(totalBalance) : MASK, note: canViewCredit ? <>Exposure {money(totalExposure)}</> : undefined },
-    { label: 'Credit ref', value: canViewCredit ? money(totalCreditReference) : MASK },
-    { label: 'Ref P/L', value: canViewCredit ? signed(totalRefPnl, money(totalRefPnl)) : MASK, note: canViewCredit ? refPnlNote(totalRefPnl) : undefined }]
-  const figures = parentType === 'CREDIT' ? credit : [count, balance, rate, parentType === 'SHARING' || parentType === 'COMMISSION' ? attention : exposure]
+    // Owner 2026-12-13: no credit reference, so no Credit ref or Ref P/L figure.
+    { label: 'Balance', value: canViewCredit ? money(totalBalance) : MASK, note: canViewCredit && modules.exposure ? <>Exposure {money(totalExposure)}</> : undefined },
+    rate, attention]
+  // Exposure is sports and matka's: with both off for the whitelabel the figure is the attention one (owner 2026-12-10).
+  const figures = parentType === 'CREDIT' ? credit : [count, balance, rate, parentType === 'SHARING' || parentType === 'COMMISSION' || !modules.exposure ? attention : exposure]
   if (!['ALL', 'DIRECT', 'CREDIT', 'SHARING', 'COMMISSION', 'SUB_AGENTS'].includes(parentType)) return null
   return <StatStrip label="Players summary">
     {figures.map(figure => <Stat key={figure.label} variant="bare" label={figure.label} value={figure.value} note={figure.note} loading={pending} />)}

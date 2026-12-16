@@ -590,3 +590,65 @@ html.dark .nova-ev-head-sub .nova-ev-sport { filter: invert(1); }
 .nova-slip-place.is-cashout { border-color: var(--mb-green-ink); color: var(--mb-on-red); background: var(--mb-green); }
 .nova-slip-hint kbd { font-family: var(--mb-font-mono); }
 .nova-slip-empty svg { color: var(--mb-muted); }
+
+/* ------------------------------------------------------------- phone row slip */
+/* Owner 2026-12-16: on phones a picked price opens the slip right under its row (RowBetSlip), laid out as the owner's
+   reference: limits and free balance, the price and the stake, eight stake buttons, Min / Max / Edit stake / Clear,
+   then Cancel and Place bet. The panel takes a wash of its side's colour (back blue, lay pink), as the price cells do. */
+.nova-ev-row-slip {
+  --row-slip-tint: var(--ev-back);
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 2px 0 8px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--row-slip-tint) 70%, var(--mb-line));
+  color: var(--mb-text);
+  background: color-mix(in srgb, var(--row-slip-tint) 26%, var(--mb-panel));
+  animation: nova-ev-row-slip-in .16s ease-out;
+}
+.nova-ev-row-slip.is-lay { --row-slip-tint: var(--ev-lay); }
+@keyframes nova-ev-row-slip-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .nova-ev-row-slip { animation: none; } }
+.nova-ev-row-slip-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; color: var(--mb-muted); font-size: 12px; font-weight: 600; }
+.nova-ev-row-slip-meta strong { color: var(--mb-green-ink); font-family: var(--mb-font-mono); font-weight: 700; }
+.nova-ev-row-slip-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.nova-ev-row-slip-odds { display: flex; align-items: center; height: 44px; overflow: hidden; border: 1px solid var(--mb-line-2); background: var(--mb-panel-2); }
+.nova-ev-row-slip-odds:focus-within { border-color: var(--mb-focus-border); }
+/* The inputs out-rank the site's input:not(.field__control):not(.otp-input) field style (bg + border). */
+.nova-ev .nova-ev-row-slip .nova-ev-row-slip-odds input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; color: var(--mb-ink); background: transparent; font: 700 16px/1 var(--mb-font-mono); text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.nova-ev-row-slip-odds input::-webkit-inner-spin-button,
+.nova-ev-row-slip-odds input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; appearance: none; }
+.nova-ev-row-slip-odds input:focus { outline: none; }
+.nova-ev-row-slip-odds small { flex: none; padding-right: 12px; color: var(--mb-muted); font: 600 12px/1 var(--mb-font-mono); }
+.nova-ev-row-slip-odds button { display: grid; flex: none; width: 38px; height: 100%; min-height: 0; place-items: center; padding: 0; border: 0; color: var(--mb-muted); background: transparent; }
+.nova-ev-row-slip-odds button:active { background: var(--mb-hover); }
+.nova-ev-row-slip-odds button svg { width: 16px; height: 16px; }
+.nova-ev .nova-ev-row-slip input.nova-ev-row-slip-stake { width: 100%; height: 44px; min-width: 0; padding: 0 12px; border: 1px solid var(--mb-line-2); color: var(--mb-ink); background: var(--mb-panel); font: 700 16px/1 var(--mb-font-mono); text-align: center; }
+.nova-ev-row-slip-stake::placeholder { color: var(--mb-faint); font-family: var(--mb-font); font-weight: 500; }
+.nova-ev .nova-ev-row-slip input.nova-ev-row-slip-stake:focus { outline: none; border-color: var(--mb-focus-border); box-shadow: 0 0 0 3px var(--mb-focus-ring); }
+.nova-ev-row-slip-chips,
+.nova-ev-row-slip-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.nova-ev-row-slip-chips > * { width: 100%; height: 40px; min-width: 0; min-height: 0; padding: 0 4px; border: 1px solid var(--mb-line); color: var(--mb-ink); background: var(--mb-panel); font: 600 14px/1 var(--mb-font-mono); text-align: center; }
+.nova-ev-row-slip-chips button:active { background: var(--mb-hover); }
+.nova-ev .nova-ev-row-slip .nova-ev-row-slip-chips.is-editing input { border: 1px dashed var(--mb-line-2); color: var(--mb-ink); background: var(--mb-panel); }
+.nova-ev .nova-ev-row-slip .nova-ev-row-slip-chips.is-editing input:focus { outline: none; border-style: solid; border-color: var(--mb-focus-border); }
+.nova-ev-row-slip-tools:has(.is-save) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.nova-ev-row-slip-tools button { height: 36px; min-height: 0; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.nova-ev-row-slip-tools .is-min { color: var(--mb-amber-ink); background: var(--mb-amber-bg); }
+.nova-ev-row-slip-tools .is-max { color: var(--mb-blue-ink); background: var(--mb-blue-bg); }
+.nova-ev-row-slip-tools .is-edit { color: var(--mb-green-ink); background: var(--mb-green-bg); }
+.nova-ev-row-slip-tools .is-clear { color: var(--mb-neutral-ink); background: var(--mb-neutral-bg); }
+.nova-ev-row-slip-tools .is-save { border-color: var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); }
+.nova-ev-row-slip-tools button:disabled { opacity: .5; cursor: not-allowed; }
+.nova-ev-row-slip-pl { display: flex; justify-content: space-between; gap: 8px; margin: 0; color: var(--mb-muted); font-size: 12px; font-weight: 600; }
+.nova-ev-row-slip-pl strong { font-family: var(--mb-font-mono); }
+.nova-ev-row-slip-pl .is-profit { color: var(--mb-green-ink); }
+.nova-ev-row-slip-pl .is-loss { color: var(--mb-error); }
+.nova-ev-row-slip-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.nova-ev-row-slip-actions button { height: 44px; min-height: 0; font-size: 14px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.nova-ev-row-slip-actions .is-cancel { border: 1px solid var(--mb-line-2); color: var(--mb-ink); background: var(--mb-panel); }
+.nova-ev-row-slip-actions .is-place { border: 1px solid var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); }
+.nova-ev-row-slip-actions .is-place:disabled { border-color: var(--mb-line); color: var(--mb-disabled-fg); background: var(--mb-disabled-bg); cursor: not-allowed; }
+.nova-ev-row-slip-veil { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--mb-ink); background: color-mix(in srgb, var(--mb-panel) 90%, transparent); font-size: 14px; }
+.nova-ev-row-slip-veil svg { width: 20px; height: 20px; color: var(--mb-red-text); }

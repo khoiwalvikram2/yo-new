@@ -142,6 +142,7 @@ describe('category add-games model', () => {
     expect(categoryLabel('LIVE_CASINO')).toBe('Live casino')
     expect(categoryLabel('FEATURED')).toBe('Featured')
     expect(categoryLabel('LOUNGE')).toBe('Casino lounge')
+    expect(categoryLabel('CRASH')).toBe('Crash zone')
   })
 
   test('detects every visible filter and the default state', () => {

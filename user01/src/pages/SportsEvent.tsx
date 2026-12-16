@@ -20,12 +20,15 @@ import { adaptIbfEventToUi, adaptSportsEventDetailToUi, findEventByDetails, useB
 import { getAllSportsData, getFancyOdds, getSportsEventDetails } from '@/lib/api/user'
 import { useOpenBets } from '@/hooks/useOpenBets'
 import { useOddsSocket } from '@/lib/hooks/useOddsSocket'
+import { useMarketSnapshotOdds } from '@/lib/hooks/useMarketSnapshotOdds'
 import { useAuth } from '@/lib/auth'
 import { usePageSEO } from '../hooks/usePageSEO'
 import ModalSurface from '../components/modals/ModalSurface'
 import BetSlipDrawer from '../components/sport-event/BetSlipDrawer'
 import SectionHeader from '../components/nova/exchange-home/SectionHeader'
 import { useRailLayout } from '../components/sport-event/useRailLayout'
+import RowBetSlip from '../components/sport-event/RowBetSlip'
+import { RowSlipContext, isInlineSlip } from '../components/sport-event/rowSlip'
 import '@/components/nova/exchange-home/nova-exchange-home.css'
 import '../components/sport-event/nova-sports-event.css'
 
@@ -590,7 +593,14 @@ export default function SportsEventPage() {
     return Array.from(new Set(codes))
   }, [marketsVisible, expandedMarkets])
 
-  const liveMapRaw = useOddsSocket(marketCodesForLive, fancyEventKey ? { eventId: fancyEventKey } : undefined)
+  const liveMapSocket = useOddsSocket(marketCodesForLive, fancyEventKey ? { eventId: fancyEventKey } : undefined)
+  // The socket only carries the relay's (cric01's) markets; exchange markets are also polled from the backend
+  // snapshot. Bookmaker and fancy stay socket-only: the snapshot path answers a bookmaker code with a SUSPENDED placeholder.
+  const snapshotCodes = useMemo(() => {
+    const socketOnly = new Set(marketsVisible.filter(m => m.type === 'bookmaker' || m.type === 'fancy').map(m => String((m as any).marketCode ?? '')))
+    return marketCodesForLive.filter(code => !socketOnly.has(code))
+  }, [marketCodesForLive, marketsVisible])
+  const liveMapRaw = useMarketSnapshotOdds(liveMapSocket, snapshotCodes, status === 'live')
 
   // Time-based throttle (100ms) and reference equality for change detection to avoid heavy JSON.stringify
   const liveMapPendingRef = useRef<Record<string, any>>({})
@@ -732,7 +742,10 @@ export default function SportsEventPage() {
               />
 
               {/* Markets */}
-              <MarketsWithBetSlip filteredMarkets={filteredMarketsToRender} expandedMarkets={expandedMarkets} event={event} toggleMarket={toggleMarket} liveMap={liveMapThrottled} myBets={myBets} onOddsClick={handleOddsClick} />
+              {/* Phones: a picked price opens the slip right under its row (RowBetSlip, owner 2026-12-16). */}
+              <RowSlipContext.Provider value={RowBetSlip}>
+                <MarketsWithBetSlip filteredMarkets={filteredMarketsToRender} expandedMarkets={expandedMarkets} event={event} toggleMarket={toggleMarket} liveMap={liveMapThrottled} myBets={myBets} onOddsClick={handleOddsClick} />
+              </RowSlipContext.Provider>
             </>
           )}
         </div>
@@ -956,8 +969,9 @@ function MobileBetSlipRenderer({ event }: { event: EventDetails }) {
   const rail = useRailLayout()
 
   // Only render when there's an active bet, and only on phones: with the rail (801px and up) the slip is a
-  // right-hand drawer (BetSlipDrawer).
-  if (!quickBet || rail) return null
+  // right-hand drawer (BetSlipDrawer). A slip opened from a price sits under its row instead (RowBetSlip); the sheet
+  // is left for the cashout slip, which starts from the market head.
+  if (!quickBet || rail || isInlineSlip(quickBet)) return null
   
   return <EnterpriseBetSlip bet={quickBet} event={event} variant="mobile" />
 }

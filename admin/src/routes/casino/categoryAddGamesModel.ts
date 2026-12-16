@@ -1,5 +1,5 @@
 export type CasinoMainCategory = 'LIVE_CASINO' | 'CASINO' | 'SLOTS'
-export type CasinoCategoryType = 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE'
+export type CasinoCategoryType = 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE' | 'CRASH'
 export type QuickFilter = 'all' | 'enabled' | 'disabled' | 'premium' | 'selected'
 export type CategoryFilter = 'all' | 'in-categories' | 'not-in-categories'
 export type GameSort = 'name' | 'vendor' | 'rtp' | 'popular'
@@ -173,6 +173,7 @@ export function shouldLoadNextPage({
 /** An enum as the page shows it, in sentence case ("Live casino"); what the server sends stays as it is. */
 export function categoryLabel(value: string) {
   if (value === 'LOUNGE') return 'Casino lounge'
+  if (value === 'CRASH') return 'Crash zone'
   const words = value.replaceAll('_', ' ').toLowerCase()
   return words.charAt(0).toUpperCase() + words.slice(1)
 }

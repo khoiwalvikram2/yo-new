@@ -133,22 +133,23 @@ test('a crypto method card shows coin + network, bonus, rate, address, the USDT 
   assert.ok(!view.container.textContent.includes('bonus'), 'no bonus badge or summary without a bonus');
 });
 
-test('the Crypto filter appears only when a crypto wallet is offered and lists only crypto wallets', () => {
+test('the payment types offer what takes the amount, Bank Account before Crypto; no account cards to choose from', () => {
   const { PaymentMethodSelector } = loader(appStubs, globals)('src/components/deposit/PaymentMethodSelector.tsx');
-  const props = { onSelect() {}, onProceed() {}, amount: 9250 };
-  const filters = view => view.container.querySelectorAll('.dep-filter');
-  const bankOnly = render(React.createElement(PaymentMethodSelector, { ...props, methods: [bankMethod] }));
-  assert.deepEqual([...filters(bankOnly)].map(button => button.textContent), ['All Methods(1)', 'Payment Gateway(0)', 'UPI(0)', 'Bank Transfer(1)']);
-  bankOnly.unmount();
-  const view = render(React.createElement(PaymentMethodSelector, { ...props, methods: [bankMethod, cryptoMethod] }));
-  const crypto = [...filters(view)].find(button => button.textContent === 'Crypto(1)');
-  assert.ok(crypto, 'Crypto filter');
-  assert.equal(view.container.querySelectorAll('.dep-method').length, 2);
-  fireEvent.click(crypto);
-  const cards = view.container.querySelectorAll('.dep-method');
-  assert.equal(cards.length, 1);
-  assert.ok(cards[0].textContent.includes('USDT (TRC20)'));
-  assert.ok(cards[0].textContent.includes('100.00 USDT'), 'the card is given the amount');
+  const selected = [];
+  const props = { onSelect: method => selected.push(method.id), amount: 9250, methods: [cryptoMethod, bankMethod] };
+  const view = render(React.createElement(PaymentMethodSelector, props));
+  assert.ok(view.getByRole('heading', { name: 'Choose a payment method' }));
+  assert.equal(Boolean(view.container.querySelector('.dep-filter')), false, 'no category filters (owner 2026-12-16)');
+  const types = [...view.container.querySelectorAll('.dep-types .dep-type')];
+  assert.deepEqual(types.map(node => node.textContent.trim()), ['Bank Account', 'Crypto']);
+  assert.equal(view.container.querySelectorAll('.dep-method').length, 0, 'no accounts until a type is open');
+  fireEvent.click(types[1]);
+  assert.deepEqual(selected, [cryptoMethod.id], 'a type picks its first account');
+  view.rerender(React.createElement(PaymentMethodSelector, { ...props, selectedMethodId: cryptoMethod.id }));
+  assert.equal(types[1].getAttribute('aria-pressed'), 'true');
+  assert.equal(view.container.querySelectorAll('.dep-accounts .dep-method').length, 0, 'no account cards (owner 2026-12-16): the Deposit page lists the wallet itself');
+  view.rerender(React.createElement(PaymentMethodSelector, { ...props, amount: 50 }));
+  assert.ok(view.container.textContent.includes('No methods for this amount'), 'an amount no account takes');
 });
 
 // ------------------------------------------------------------------ the page
@@ -182,18 +183,29 @@ function depositPage(options = {}) {
   const view = render(React.createElement(MemoryRouter, null, React.createElement(Page)));
   return { view, calls };
 }
-const card = (view, name) => view.getByText(name, { selector: 'h4' }).closest('.dep-method');
+// Two levels (owner 2026-12-16): the method type first (UPI, Bank Account, Crypto, Payment Gateway), then its account
+const TYPE_OF = { 'USDT (TRC20)': 'Crypto', 'Fixture Bank': 'Bank Account', 'Fixture UPI': 'UPI', 'UPI (Instant)': 'Payment Gateway' };
+// The account to click: a gateway card, else its pay box (no account cards for bank, UPI or crypto, owner 2026-12-16).
+// Opening its type picks its first account; with two or more listed, its "Paid to this account" mark picks it.
+const card = (view, name) => {
+  if (!view.queryByText(name, { selector: 'h4' })) {
+    const type = [...view.container.querySelectorAll('.dep-types .dep-type')].find(node => node.textContent.trim() === TYPE_OF[name]);
+    if (type) fireEvent.click(type);
+  }
+  const heading = view.getByText(name, { selector: 'h4' });
+  return heading.closest('.dep-method') ?? heading.closest('.dep-paybox')?.querySelector('input[type="radio"]') ?? heading;
+};
 async function toMethods(view, amount = '9250') {
   fireEvent.change(view.getByPlaceholderText('Enter amount'), { target: { value: amount } });
   // Enabled once the accounts have loaded and the amount fits them
   await waitFor(() => assert.equal(view.getByRole('button', { name: 'Continue' }).disabled, false));
   fireEvent.click(view.getByRole('button', { name: 'Continue' }));
-  await waitFor(() => assert.ok(view.getByRole('button', { name: 'Proceed' })));
+  await waitFor(() => assert.ok(view.getByRole('heading', { name: 'Choose a payment method' })));
 }
+// Two steps (owner 2026-12-16): a card shows its account, proof, reference and Confirm on the payment step itself
 async function toConfirm(view, name) {
   await toMethods(view);
   fireEvent.click(card(view, name));
-  fireEvent.click(view.getByRole('button', { name: 'Proceed' }));
   await waitFor(() => assert.ok(view.getByRole('button', { name: 'Confirm Deposit' })));
 }
 
@@ -240,14 +252,12 @@ test('bank stays as it was, and a hash typed for crypto does not follow the play
   const { view, calls } = depositPage();
   await toConfirm(view, 'USDT (TRC20)');
   fireEvent.change(view.getByLabelText('Transaction hash (TxID)'), { target: { value: HASH } });
-  fireEvent.click(view.getByRole('button', { name: /Change method/ }));
   fireEvent.click(card(view, 'Fixture Bank'));
-  fireEvent.click(view.getByRole('button', { name: 'Proceed' }));
-  const utr = await waitFor(() => view.getByLabelText('UTR / Reference'));
+  const utr = await waitFor(() => view.getByLabelText('Unique Transaction Reference (UTR)'));
   assert.equal(utr.value, '', 'the crypto hash was cleared');
   assert.equal(utr.required, false);
-  assert.equal(utr.placeholder, 'Transaction reference');
-  assert.ok(view.container.textContent.includes('Screenshot (or UTR)'));
+  assert.equal(utr.placeholder, 'Enter UTR number');
+  assert.ok(view.container.textContent.includes('Upload Your Payment Proof'));
   assert.ok(view.container.textContent.includes('Provide UTR or screenshot'));
   assert.ok(!view.container.textContent.includes('You send'));
   assert.equal(view.queryByRole('note'), null, 'no network warning for a bank');
@@ -268,7 +278,7 @@ test('a crypto wallet without a rate or an address is never offered', async () =
   await toMethods(view);
   assert.ok(card(view, 'Fixture Bank'));
   assert.equal(view.queryByText('USDT (TRC20)'), null);
-  assert.ok(![...view.container.querySelectorAll('.dep-filter')].some(button => button.textContent.startsWith('Crypto')));
+  assert.deepEqual([...view.container.querySelectorAll('.dep-types .dep-type')].map(node => node.textContent.trim()), ['Bank Account'], 'the bank only');
 });
 
 // ------------------------------------------------------------------ history, details, receipt

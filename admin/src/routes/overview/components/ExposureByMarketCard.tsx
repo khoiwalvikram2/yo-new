@@ -24,6 +24,7 @@ import { EXPOSURE_BY_MARKET_QUERY } from '../graphql';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useFormatDate } from '@/shared/core/useFormatDate';
 import { ROUTES } from '@/shared/core/constants';
+import { filterProductsOn, useModulesOff } from '@/shared/core/moduleAccessStore';
 import { Meter } from '@/ui/components/Meter';
 import {
   buildExposureRows,
@@ -136,7 +137,12 @@ export function ExposureByMarketCard() {
      that says the refresh failed, is more useful and more honest than blanking the card. */
   const reading = data?.exposureByMarket ?? previousData?.exposureByMarket;
   const waiting = !reading && !error;
-  const rows = reading ? buildExposureRows(reading.markets) : [];
+  /* A whitelabel's switched-off product (owner 2026-12-10) has no row: its markets are left out before the
+     card folds and shares them. */
+  const modulesOff = useModulesOff();
+  const markets = reading?.markets ?? [];
+  const productsOn = new Set(filterProductsOn(markets.map(m => m.product), modulesOff));
+  const rows = reading ? buildExposureRows(markets.filter(m => productsOn.has(m.product))) : [];
 
   /* The same conversion as the Exposure figure in "Risk & Liquidity": raw whitelabel-currency
      amounts, converted to the display currency, then formatted. But in whole units, as the

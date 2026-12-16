@@ -16,6 +16,7 @@ import { debitWalletForCasino, creditWalletForCasino, restoreCasinoStakeAndStrip
 import { ensureWalletWithExecutor } from '../repos/userRepo.js'
 import { casinoBets } from '@shared/db/schema.js'
 import { updateBonusWagering } from '@shared/services/bonusService.js'
+import { casinoBetRef } from '@shared/services/bonusWageringContributions.js'
 import { triggerReferralBetSettlement } from './referralBetSettlementTrigger.js'
 import { assertPlayerAgentAllowsBetting } from '../domains/userApp/services/agentBettingGate.js'
 
@@ -179,6 +180,8 @@ export async function toolSettleCasinoBet(input: {
 
   const stake = Number(bet.stake || 0)
   const resultTxnId = `tool-result-${randomUUID()}`
+  // The bet counts once toward a card (bonus_wagering_contributions) and only toward cards activated before it was placed.
+  const wageringOpts = { placedAt: bet.createdAt, betRef: casinoBetRef('tool', bet.id) }
 
   if (input.outcome === 'lost') {
     await db.transaction(async (tx: any) => {
@@ -198,7 +201,7 @@ export async function toolSettleCasinoBet(input: {
         ;(err as any).code = 'BET_ALREADY_SETTLED'
         throw err
       }
-      await updateBonusWagering(input.userId, input.tenant, stake, 'casino', String(bet.gameId), 'cash', tx as any)
+      await updateBonusWagering(input.userId, input.tenant, stake, 'casino', String(bet.gameId), 'cash', tx as any, wageringOpts)
     })
     await triggerReferralBetSettlement({
       tenant: input.tenant,
@@ -241,7 +244,7 @@ export async function toolSettleCasinoBet(input: {
         roundId: bet.gameRoundId ?? undefined,
       })
     }
-    await updateBonusWagering(input.userId, input.tenant, stake, 'casino', String(bet.gameId), 'cash', tx as any)
+    await updateBonusWagering(input.userId, input.tenant, stake, 'casino', String(bet.gameId), 'cash', tx as any, wageringOpts)
   })
 
   return getCasinoBetRow(input.betId)

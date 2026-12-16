@@ -16,7 +16,6 @@ import { attributedAgentId, withReferralScope } from './commissionPlayerScope';
 import { getWhitelabelCurrency } from '@src/shared/whitelabelConfig.js';
 import { createCommissionReportCalculator } from '@src/domains/settlements/services/commissionReportCalculator.js';
 import { readAgentListHierarchy, readAgentListPayments, readAgentListGgr, readAgentListTurnover } from './agentListStatsReads.js';
-import { chipService } from './ChipService.js';
 
 /**
  * The agent list's player sets (getPlayersByAgents), from rows of (the one agent
@@ -392,11 +391,16 @@ export class AgentListStatsService {
         this.settlementsRepo.listBatch(agentIds, new Date(0), new Date()),
       ]);
       const byId = new Map(agentRows.map(row => [row.id, row]));
-      // CREDIT agents settle on chips: what is pending is the size of their Ref P/L, the amount a Deposit or
-      // Withdraw would move to bring them back to their credit reference (spec 2026-11-02 decision 8). One batch
-      // read for every CREDIT agent of the page; settlement_balance is no longer written for them.
-      const creditIds = agentRows.filter(row => row.schemeType === 'CREDIT').map(row => row.id);
-      const chips = creditIds.length > 0 ? await chipService.chipAccountsForAgents(tenant, creditIds) : new Map();
+      // CREDIT pending (owner 2026-12-13): the Settlement Center's figure, read for the listed CREDIT agents only,
+      // a few at a time (each has its own window, so there is no single batched read).
+      const creditAgents = agentRows.filter(row => row.schemeType === 'CREDIT');
+      const credit = creditAgents.length ? await import('@src/domains/settlements/services/creditSettlement.js') : null;
+      const creditPending = credit
+        ? await credit.creditPendingByAgent(creditAgents as any).catch((err) => {
+            console.error('[AgentListStatsService] CREDIT pending failed:', err instanceof Error ? err.message : err);
+            return new Map<string, number>();
+          })
+        : new Map<string, number>();
       for (const agentId of agentIds) {
         const stats = statsMap.get(agentId);
         if (!stats) continue;
@@ -405,8 +409,8 @@ export class AgentListStatsService {
         const agent = byId.get(agentId);
         if (!agent) continue;
 
-        // Get all settlements for this agent
-        const settlements = allSettlements.filter(row => row.agentId === agentId);
+        // Get all settlements for this agent (a CREDIT agent's 0 opening row from migration 0028 is not a settlement)
+        const settlements = allSettlements.filter(row => row.agentId === agentId && !credit?.isCreditOpeningRow(row, agent.schemeType));
 
         if (settlements.length > 0) {
           // Total settled
@@ -425,10 +429,11 @@ export class AgentListStatsService {
           }
         }
 
-        // CREDIT: |Ref P/L| from the chip figures (see above); its sign is on AgentAccount.chips.refPnl.
+        // CREDIT: the unsettled game P/L its direct parent settles in the Settlement Center (no credit reference since
+        // migration 0028), signed like SHARING: > 0 TO_AGENT (players won), < 0 FROM_AGENT (players lost). Null when
+        // the read failed.
         if (agent.schemeType === 'CREDIT') {
-          const refPnl = chips.get(String(agentId).toLowerCase())?.refPnl ?? 0;
-          stats.pendingSettlement = Math.abs(refPnl);
+          stats.pendingSettlement = creditPending.get(agentId) ?? null;
         } else if (agent.schemeType === 'SHARING') {
           // SHARING: what is still owed for the open settlement window, from the
           // settlement engine — the same window and maths the settle mutation posts.

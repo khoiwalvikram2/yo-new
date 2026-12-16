@@ -1,5 +1,6 @@
 import { getPlayerTransactionsPage } from '@src/repos/players/playerTransactionsPageRepo.js'
 import { getBetPageKeys } from '@src/repos/bets/betsPageRepo.js'
+import { getProviderKeysByIdsDb } from '@src/repos/casino/casinoRepo.js'
 import { isRequestedField } from '@src/domains/common/requestedFields.js'
 import { parseDateFrom as _parseDateFrom, parseDateTo as _parseDateTo } from '@src/shared/dateUtils.js'
 import { getWhitelabelTimezone as _getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
@@ -33,6 +34,7 @@ import { listAuditDb } from '@/repos/audit/auditRepo.js'
 import { getFirstLedgerEntryByTypeDb, listLedgerEntriesByWalletDb } from '@/repos/players/walletsRepo.js'
 import { listWalletLedgerEntriesDb } from '@/repos/players/walletLedgerRepo.js'
 import { listBonusAwardsByUserId } from '@/repos/marketing/bonusesRepo.js'
+import { playerBonusGraphql } from '../services/playerBonusGraphql.js'
 import { isActiveEntityStatus } from '../statusNormalization.js'
 import { playerAccess } from '../services/playerAccess.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
@@ -43,6 +45,8 @@ import { bonusAwards, bonusCampaigns, sportsResultsTable, sportsRunnersTable } f
 import { eq, inArray, desc, isNull, and } from 'drizzle-orm'
 import { requireReadPermission } from '@src/domains/common/auth.js'
 import { maySeePlayer } from '@src/domains/players/services/playerVisibility.js'
+import { isModuleOff, walletFilterOn } from '@src/domains/common/moduleAccess.js'
+import type { AdminModule } from '@shared/access/adminModules.js'
 
 const playerAuthService = new PlayerAuthService()
 
@@ -157,7 +161,7 @@ function buildSportsBetRow(
   }
 }
 
-function buildCasinoBetRow(bet: any, isSettled: (s: string) => boolean, campaignMap: Map<number, any>): any {
+function buildCasinoBetRow(bet: any, isSettled: (s: string) => boolean, campaignMap: Map<number, any>, providerKeys: Map<number, string>): any {
   const stakeVal = Number(bet.stake || 0)
   const winVal = Number(bet.winAmount || bet.payout || 0)
   const netVal = isSettled(bet.status) ? Number(bet.netAmount || (winVal - stakeVal)) : 0
@@ -182,6 +186,8 @@ function buildCasinoBetRow(bet: any, isSettled: (s: string) => boolean, campaign
     gameName: bet.gameName || null,
     providerId: bet.providerId ? String(bet.providerId) : null,
     providerName: bet.vendorName || null,
+    // casino_api_providers.key: the admin offers QTech Detail on 'qtechcasino' bets.
+    providerKey: bet.providerId != null ? (providerKeys.get(bet.providerId) ?? null) : null,
     vendorName: bet.vendorName || null,
     tableId: bet.tableId || null,
     winAmount: isSettled(bet.status) ? Number(bet.winAmount || 0) : null,
@@ -418,7 +424,6 @@ export const playersQueryResolvers = {
       access: playerAccess(user),
       playerType: user.playerType || null,
       agentId: user.agentId ? String(user.agentId) : null,
-      creditLimit: user.creditLimit ? Number(user.creditLimit) : null,
       creditUsed: user.creditUsed ? Number(user.creditUsed) : null,
       creditAvailable: user.creditAvailable ? Number(user.creditAvailable) : null,
       referredBy: await (async () => {
@@ -735,7 +740,7 @@ export const playersQueryResolvers = {
     recentActivity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
     const recentActivityTrimmed = recentActivity.slice(0, 20)
 
-    // Bonus-to-cash transfer sum (ledger credits: bonus_release, bonus_instant_cash_transfer, bonus_instant_cash)
+    // Bonus-to-cash transfer sum (ledger credits: bonus_release, bonus_main_wallet_release, bonus_instant_cash_transfer, bonus_instant_cash)
     let bonusToCashTransfer = 0
     let referralToCashTransfer = 0
     if (wallet?.id) {
@@ -866,7 +871,8 @@ export const playersQueryResolvers = {
     }
     const product = String(filter.product || 'all').toLowerCase()
     if (!['all','sports','casino','matka'].includes(product)) throw new Error('Invalid bet product')
-    const wallet = String(filter.walletType || '').toLowerCase().replace(/_/g, '')
+    // A wallet of a module switched off for the caller is not filtered by: the list covers every wallet (owner, 2026-12-12).
+    const wallet = String(walletFilterOn(filter.walletType, ctx) || '').toLowerCase().replace(/_/g, '')
     const cash = !wallet || wallet === 'cash'
     const status = String(filter.status || '').toLowerCase()
     const statuses = (domain: string): string[] | undefined | null => {
@@ -875,7 +881,9 @@ export const playersQueryResolvers = {
       const valid = domain === 'sports' ? ['matched','unmatched','cancelled','settled','won','lost','void'] : ['pending','active','won','lost','cancelled','void']
       return valid.includes(status) ? [status] : null
     }
-    const include = (domain: string) => (product === 'all' || product === domain) && statuses(domain) !== null
+    // A product switched off for the caller is not shown, old bets included (owner, 2026-12-10).
+    const include = (domain: string) =>
+      (product === 'all' || product === domain) && statuses(domain) !== null && !isModuleOff(ctx, domain as AdminModule)
     const sportsFilter = cash && include('sports') ? { ...base, statuses: statuses('sports')!, sportId: filter.sportId, leagueId: filter.leagueId, omitOpenAdminToolBets: true } : undefined
     const casinoFilter = include('casino') ? { ...base, statuses: statuses('casino')!, gameId: filter.gameId ? Number(filter.gameId) : undefined, walletType: wallet === 'referralbonus' ? 'referralBonus' : wallet || undefined, omitOpenAdminToolBets: true } : undefined
     const matkaFilter = cash && include('matka') ? { ...base, statuses: statuses('matka')!, matkaId: filter.matkaId } : undefined
@@ -892,9 +900,10 @@ export const playersQueryResolvers = {
       casinoIds.length ? getCasinoBets({ ...casinoFilter!, betIds: casinoIds, limit }) : [],
       matkaIds.length ? getMatkaBets({ ...matkaFilter!, betIds: matkaIds, limit }) : [],
     ])
-    const [eventResults, campaignMap] = await Promise.all([
+    const [eventResults, campaignMap, providerKeys] = await Promise.all([
       getEventResultsByMarketIds([...new Set(sportsRows.map(row => row.marketId))]),
       getCampaignDetailsByBonusAwardIds([...new Set(casinoRows.map(row => row.bonusAwardId).filter((id): id is number => id != null))]),
+      getProviderKeysByIdsDb([...new Set(casinoRows.map(row => row.providerId).filter((id): id is number => id != null))]),
     ])
     const isSettled = (value: string) => ['settled','won','lost'].includes(value)
     const matkaNames = Object.fromEntries(matkaRows.map(row => [row.matkaId, row.matkaName || row.marketName]))
@@ -903,7 +912,7 @@ export const playersQueryResolvers = {
         const stake = Number(bet.stake || 0), win = isSettled(bet.status) ? Number(bet.result || 0) : 0
         return buildSportsBetRow(bet, stake, bet.status === 'won' ? win : bet.status === 'lost' ? 0 : null, bet.status === 'won' ? win - stake : bet.status === 'lost' ? -stake : 0, eventResults)
       }),
-      ...casinoRows.map(bet => buildCasinoBetRow(bet, isSettled, campaignMap)),
+      ...casinoRows.map(bet => buildCasinoBetRow(bet, isSettled, campaignMap, providerKeys)),
       ...matkaRows.map(bet => buildMatkaBetRow(bet, isSettled, matkaNames)),
     ]
     const byKey = new Map(rows.map(row => [`${row.product.toUpperCase()}:${row.id}`, row]))
@@ -926,7 +935,9 @@ export const playersQueryResolvers = {
       }
     }
     
-    return getPlayerTransactionsPage(tenant, userId, args.filter || {}, hasPermission(ctx.permissions, 'players.credit', 'view'))
+    // Chip moves belong to the agents module: left out while it is off for the caller (owner, 2026-12-10). The Bonus Win
+    // Forfeited notes belong to the bonuses module, the same way.
+    return getPlayerTransactionsPage(tenant, userId, args.filter || {}, hasPermission(ctx.permissions, 'players.credit', 'view'), !isModuleOff(ctx, 'agents'), !isModuleOff(ctx, 'bonuses'))
   },
 
   playerWalletLedger: async (_: any, args: any, ctx: any) => {
@@ -1016,27 +1027,8 @@ export const playersQueryResolvers = {
     }
 
     const rows = await listBonusAwardsByUserId(userId, tenant)
-    return rows.map((r) => ({
-      id: String(r.id),
-      campaignId: r.campaignId,
-      type: r.type,
-      name: r.name,
-      domain: r.domain,
-      amount: Number(r.amount),
-      currency: r.currency,
-      status: r.status,
-      distributionType: r.distributionType,
-      grantedAt: r.grantedAt?.toISOString?.() ?? new Date().toISOString(),
-      completedAt: r.completedAt?.toISOString?.() ?? null,
-      expiresAt: r.expiresAt,
-      triggerAmount: r.triggerAmount,
-      wageringRequirement: r.wageringRequirement,
-      wageringCompleted: r.wageringCompleted,
-      wageringRemaining: r.wageringRemaining,
-      firstDepositRequired: r.firstDepositRequired,
-      firstDepositUnlocked: r.firstDepositUnlocked,
-      contributionRules: r.contributionRules,
-    }))
+    // One mapping for this list and the grant/revoke payloads (playerBonusGraphql.ts).
+    return rows.map(playerBonusGraphql)
   },
 
   playerVip: async (_: any, args: any, ctx: any) => {

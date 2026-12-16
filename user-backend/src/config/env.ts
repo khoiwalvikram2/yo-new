@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { z, type ZodIssue } from 'zod'
 import { otpEnvSchema } from '@shared/validation/env.js'
 import { isCryptoAllowedForUser } from '@shared/utils/cryptoDeposit.js'
+import { pgaTraceFromEnv } from '@shared/casino/pgaLog.js'
 
 const emptyAsUnset = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
 
@@ -52,6 +53,28 @@ const userBackendEnvSchema = otpEnvSchema.extend({
   QT_PASS_KEY: z.preprocess(emptyAsUnset, z.string().optional()),
   /** QTech: game exit URL override, used only outside production (seeded domains do not resolve locally). */
   QT_REDIRECT_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
+  // PGA (Power Game Aggregator, seamless wallet). Wallet callbacks are served under /primeclub.
+  /** PGA: Operator API base URL, e.g. https://operator.example.com/v1. */
+  PGA_API_BASE_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
+  /** PGA: the site (brand) id issued at onboarding. */
+  PGA_SITE_ID: z.preprocess(emptyAsUnset, z.string().optional()),
+  /** PGA: the site key id (st_...), sent as X-Agg-Key and expected on every wallet callback. */
+  PGA_API_KEY: z.preprocess(emptyAsUnset, z.string().optional()),
+  /** PGA: the site key secret; signs our calls and verifies PGA's. Never log it. */
+  PGA_API_SECRET: z.preprocess(emptyAsUnset, z.string().optional()),
+  /** PGA: the player country sent on /launch (ISO 3166-1 alpha-2). Default IN. */
+  PGA_COUNTRY: z.preprocess(emptyAsUnset, z.string().regex(/^[A-Za-z]{2}$/).optional()),
+  /** PGA: launch language (guide §1.5). Default en. */
+  PGA_LANGUAGE: z.preprocess(emptyAsUnset, z.string().optional()),
+  /** PGA: "back to lobby" URL override, used only outside production (seeded domains do not resolve locally). */
+  PGA_LOBBY_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
+  /** PGA: "true" marks every player as a test player on their first launch (staging only; fixed per player for life). */
+  PGA_TEST_PLAYERS: z.preprocess(emptyAsUnset, z.string().optional()),
+  /**
+   * PGA: print every request and response (our calls to PGA, and its wallet callbacks) to the terminal.
+   * On unless set to 0 / off / false / no. The key secret is never printed (shared pgaLog.ts).
+   */
+  PGA_LOG: z.preprocess(emptyAsUnset, z.string().optional()),
   /** Live TV URL (only served for grandwinn-com tenant). */
   LIVE_TV_URL: z.string().url().optional(),
   /** Score Card URL (only served for grandwinn-com tenant). */
@@ -133,6 +156,44 @@ export function getQtechCasinoEnv(): QtechCasinoEnv | null {
       QT_PASSWORD: env.QT_PASSWORD,
       QT_PASS_KEY: env.QT_PASS_KEY,
       QT_REDIRECT_URL: env.QT_REDIRECT_URL ?? null,
+    }
+  }
+  return null
+}
+
+export interface PgaCasinoEnv {
+  PGA_API_BASE_URL: string
+  PGA_SITE_ID: string
+  PGA_API_KEY: string
+  PGA_API_SECRET: string
+  PGA_COUNTRY: string
+  PGA_LANGUAGE: string
+  PGA_LOBBY_URL: string | null
+  PGA_TEST_PLAYERS: boolean
+  /** Trace requests and responses in the terminal (PGA_LOG; on by default). */
+  PGA_LOG: boolean
+}
+
+/** Whether PGA traffic is traced in the terminal. Works before PGA is configured too (a callback can still arrive). */
+export function isPgaLogEnabled(): boolean {
+  // Read straight from the environment: this runs on every wallet callback, and getEnv() validates the whole schema.
+  return pgaTraceFromEnv(process.env.PGA_LOG, true)
+}
+
+/** PGA settings, or null until the four required values are all set. */
+export function getPgaCasinoEnv(): PgaCasinoEnv | null {
+  const env = getEnv()
+  if (env.PGA_API_BASE_URL && env.PGA_SITE_ID && env.PGA_API_KEY && env.PGA_API_SECRET) {
+    return {
+      PGA_API_BASE_URL: env.PGA_API_BASE_URL,
+      PGA_SITE_ID: env.PGA_SITE_ID.trim(),
+      PGA_API_KEY: env.PGA_API_KEY.trim(),
+      PGA_API_SECRET: env.PGA_API_SECRET.trim(),
+      PGA_COUNTRY: (env.PGA_COUNTRY ?? 'IN').toUpperCase(),
+      PGA_LANGUAGE: (env.PGA_LANGUAGE ?? 'en').trim().toLowerCase(),
+      PGA_LOBBY_URL: env.PGA_LOBBY_URL ?? null,
+      PGA_TEST_PLAYERS: (env.PGA_TEST_PLAYERS ?? '').trim().toLowerCase() === 'true',
+      PGA_LOG: pgaTraceFromEnv(env.PGA_LOG, true),
     }
   }
   return null

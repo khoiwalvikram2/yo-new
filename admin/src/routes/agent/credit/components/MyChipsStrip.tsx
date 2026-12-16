@@ -1,11 +1,7 @@
-import { CHIP_FIGURE_LABELS, CHIP_FIGURE_LOADING_NOTES, chipFigures, useChipFormat, type ChipAccount, type ChipFigureKey } from '@/modules/chips'
-import { Disclosure } from '@/ui/components/Disclosure'
+import { AGENT_FIGURE_KEYS, CHIP_FIGURE_LABELS, CHIP_FIGURE_LOADING_NOTES, chipFigures, useChipFormat, type ChipAccount, type ChipFigureKey } from '@/modules/chips'
 import { Stat } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
 import styles from '../CreditManagementPage.module.css'
-
-/** The four on the strip; the credit reference ("reference only") waits under Insights. */
-const STRIP_KEYS: readonly ChipFigureKey[] = ['balance', 'exposure', 'available', 'refPnl']
 
 interface MyChipsStripProps {
   account: ChipAccount | null | undefined
@@ -13,8 +9,8 @@ interface MyChipsStripProps {
   label: string
 }
 
-/** A CREDIT agent's five chip figures (the ones ChipFigures shows) on the page grammar: one strip of four segments
- *  and the fifth under an Insights disclosure, closed. The group keeps the label the figures had. */
+/** A CREDIT agent's four chip figures (Balance, Exposure, Available, Unsettled P/L) as one strip on the page
+ *  grammar. The group keeps the label the figures had. */
 export function MyChipsStrip({ account, loading, label }: MyChipsStripProps) {
   const format = useChipFormat(account?.currency)
   const pending = loading && !account
@@ -27,10 +23,7 @@ export function MyChipsStrip({ account, loading, label }: MyChipsStripProps) {
   }
   return (
     <div role="group" aria-label={label} className={styles.figures}>
-      <StatStrip label={`${label}: figures`}>{STRIP_KEYS.map(stat)}</StatStrip>
-      <Disclosure title="Insights" summary="Credit reference">
-        <StatStrip label={`${label}: credit reference`}>{stat('creditReference')}</StatStrip>
-      </Disclosure>
+      <StatStrip label={`${label}: figures`}>{AGENT_FIGURE_KEYS.map(stat)}</StatStrip>
     </div>
   )
 }

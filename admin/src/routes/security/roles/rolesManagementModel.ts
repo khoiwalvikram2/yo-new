@@ -6,6 +6,7 @@
  */
 import dayjs from 'dayjs'
 import type { TableExportColumn } from '@/shared/utils/tableExport'
+import { isDomainInModules, type AdminModule } from '@/shared/core/adminModules'
 import type { GraphQLRole } from './types'
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
@@ -207,4 +208,14 @@ export function fitOneLine<T>(visible: { shown: T[]; more: number }, text: (item
     shown.push(item)
   }
   return { shown, more: visible.more + visible.shown.length - shown.length }
+}
+
+/**
+ * The roles as the list, its search and the view show them: without the grants of a module the whitelabel switched
+ * off (owner 2026-12-10). The roles themselves are unchanged; the editor keeps those grants as they are. The same list
+ * when nothing is off (a Super Admin).
+ */
+export function withoutOffModuleGrants<R extends Pick<GraphQLRole, 'permissions'>>(roles: readonly R[], modulesOff: readonly AdminModule[]): readonly R[] {
+  if (modulesOff.length === 0) return roles
+  return roles.map((role) => ({ ...role, permissions: role.permissions.filter((p) => !isDomainInModules(p.domain, modulesOff)) }))
 }

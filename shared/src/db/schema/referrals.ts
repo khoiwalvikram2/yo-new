@@ -17,6 +17,10 @@ export const referralRuleTypeEnum = pgEnum('referral_rule_type', [
   'COUPON',
   'RAFFLE',
   'HYBRID',
+  // Weekly Losing (owner 2026-12-14, 0032): a % of the referee's weekly casino, sports, or casino + sports netted loss
+  'CASINO_LOSING',
+  'SPORTS_LOSING',
+  'TOTAL_LOSING',
 ])
 
 export const referralAttributionModelEnum = pgEnum('referral_attribution_model', [
@@ -196,6 +200,10 @@ export const referralEarnings = pgTable('referral_earnings', {
   index('referral_earnings_rule_idx').on(table.ruleId),
   index('referral_earnings_referrer_idx').on(table.referrerId),
   index('referral_earnings_referee_idx').on(table.refereeId),
+  // One Weekly Losing earning per rule, referee and week (0032): the daily job can run again, or twice, and never pays twice.
+  uniqueIndex('referral_earnings_weekly_losing_unique')
+    .on(table.tenant, table.ruleId, table.refereeId, sql`(${table.eventData}->>'periodFrom')`)
+    .where(sql`(${table.eventData}->>'eventType') = 'weekly_losing'`),
 ])
 
 // Referral Settlements (payout ledger)

@@ -8,6 +8,7 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useTableExport } from '@/shared/hooks/useTableExport'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { notify } from '@/shared/services/notification'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
@@ -38,6 +39,7 @@ import {
   roleCountLabel,
   roleEditPath,
   roleExportColumns,
+  withoutOffModuleGrants,
 } from './rolesManagementModel'
 import type { GraphQLRole } from './types'
 import styles from './RolesManagementPage.module.css'
@@ -92,7 +94,9 @@ export default function RolesManagementPage() {
     },
   )
 
-  const roles = rolesData?.roles ?? EMPTY_ROLES
+  // Nothing of a module the whitelabel switched off is listed (owner 2026-12-10); empty for a Super Admin.
+  const modulesOff = useModulesOff()
+  const roles = useMemo(() => withoutOffModuleGrants(rolesData?.roles ?? EMPTY_ROLES, modulesOff), [rolesData, modulesOff])
   const filteredRoles = useMemo(() => filterRoles(roles, searchText), [roles, searchText])
   const visiblePage = clampPage(currentPage, filteredRoles.length, pageSize)
   const paginatedRoles = useMemo(

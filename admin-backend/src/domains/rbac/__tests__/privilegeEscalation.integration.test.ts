@@ -14,6 +14,10 @@
  * authored. Two calls from `security.roles:create` — which every Whitelabel
  * Admin holds, via flat `roles:write` — to `all:*`.
  *
+ * Since security-port §3.2 (2026-12-13) the flat role API (upsertRole / assignRole / removeRole) is the
+ * platform's alone, so a role editor's call there is refused before any of this; the nested API is where a role
+ * editor's legitimate use is checked below.
+ *
  * `ensureActorMayGrantPermissions` bounds the definition by the author. These
  * tests assert both directions: the escalation is refused, and a role editor
  * granting what they *do* hold still works. The second half matters as much as
@@ -175,7 +179,7 @@ describe('a role editor cannot define a role larger than their own', () => {
   it('refuses upsertRole granting all:*', async () => {
     const r = await call('upsertRole', { input: { name: 'Escalated', permissions: ALL_STAR } }, editor())
     assert.equal(r.ok, false, 'upsertRole created an all:* role — the escalation is open')
-    assert.match(r.message, /escalation|all:\*|do not hold/i, `refused, but not on escalation: ${r.message}`)
+    assert.match(r.message, /escalation|all:\*|do not hold|platform Super Admin/i, `refused, but not on escalation: ${r.message}`)
   })
 
   it('refuses createRBACRole granting all:*', async () => {
@@ -211,7 +215,7 @@ describe('a role editor cannot define a role larger than their own', () => {
   it('refuses a single permission the editor does not hold', async () => {
     const r = await call('upsertRole', { input: { name: 'Sneaky', permissions: NOT_HELD } }, editor())
     assert.equal(r.ok, false, 'a role editor granted players.profile:update, which they do not hold')
-    assert.match(r.message, /escalation|do not hold/i, `refused, but not on escalation: ${r.message}`)
+    assert.match(r.message, /escalation|do not hold|platform Super Admin/i, `refused, but not on escalation: ${r.message}`)
   })
 
   it('leaves nothing behind when it refuses', async () => {
@@ -233,7 +237,7 @@ describe('a role editor cannot mint a name that confers platform standing', () =
     it(`refuses upsertRole naming a role ${JSON.stringify(name)}`, async () => {
       const r = await call('upsertRole', { input: { name, permissions: HELD } }, editor())
       assert.equal(r.ok, false, `a role editor created a role named ${name}`)
-      assert.match(r.message, /role name|platform administrator/i, r.message)
+      assert.match(r.message, /role name|platform administrator|platform Super Admin/i, r.message)
     })
   }
 
@@ -248,7 +252,7 @@ describe('a role editor cannot mint a name that confers platform standing', () =
   })
 
   it('allows an ordinary name', async () => {
-    const r = await call('upsertRole', { input: { name: 'Desk Supervisor', permissions: HELD } }, editor())
+    const r = await call('createRBACRole', { input: { name: 'Desk Supervisor', permissions: HELD } }, editor())
     assert.equal(r.ok, true, `an ordinary role name was refused: ${r.message}`)
   })
 
@@ -259,9 +263,12 @@ describe('a role editor cannot mint a name that confers platform standing', () =
 })
 
 describe('the check does not take away legitimate use', () => {
-  it('allows a role editor to grant exactly what they hold', async () => {
+  it('allows a role editor to grant exactly what they hold (through the nested API; the flat one is the platform\'s)', async () => {
+    const flat = await call('upsertRole', { input: { name: 'Deputy Editor Flat', permissions: [{ domain: 'security.roles', actions: ['create'] }] } }, editor())
+    assert.equal(flat.ok, false, 'a role editor used the flat role API')
+    assert.match(flat.message, /platform Super Admin/, flat.message)
     const r = await call(
-      'upsertRole',
+      'createRBACRole',
       { input: { name: 'Deputy Editor', permissions: [{ domain: 'security.roles', actions: ['create'] }] } },
       editor()
     )

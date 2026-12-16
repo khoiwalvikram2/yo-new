@@ -144,6 +144,82 @@
 .whoText { display: grid; gap: 3px; min-width: 0; }
 .whoName { color: var(--ink); font-size: var(--t-body); line-height: var(--l-body); font-weight: 500; }
 
+/* An agent's name opens its downline book (owner 2026-12-14); the trail above the table walks back up */
+.drill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.drill svg { flex: none; color: var(--acc-ink); }
+.drill:hover .whoName { color: var(--acc-ink); text-decoration: underline; text-underline-offset: 3px; }
+.drill:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+.trail li { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.trail li > svg { flex: none; color: var(--ink-3); }
+.crumb {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--acc-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crumb:hover { text-decoration: underline; text-underline-offset: 3px; }
+.crumb:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.current { padding: 2px 4px; color: var(--ink); font-weight: 600; }
+
+/* The position book's agents: each scopes the bars and the table to that agent's downline */
+.scope { display: grid; gap: 6px; min-width: 0; }
+.scopeAgents { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.agentChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 8px 3px 10px;
+  border: 1px solid var(--line);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  font-weight: 500;
+  cursor: pointer;
+}
+.agentChip svg { flex: none; color: var(--acc-ink); }
+.agentChip:hover { border-color: var(--acc-ink); color: var(--acc-ink); }
+.agentChip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.scopeStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
 /* the kit's .ava--soft over Avatar's hue ramp */
 :is(.who, .players) .avatar {
   background: var(--surf-3);
@@ -212,15 +288,42 @@
   font-weight: 600;
 }
 
-/* positioned so each column's offsetLeft is measured from the strip when it scrolls to the break-even */
+/* The position chart (owner 2026-12-13: "professional"): one diverging column per final score on a single scale,
+   a y-axis naming the top, zero and bottom values, a dashed break-even line, a tooltip per column and a legend.
+   The pair below passes the dataviz palette check on this panel in each theme (CVD ΔE 8.3 light, 10.5 dark). */
+.fancy { --fb-win: #059669; --fb-lose: #F43F5E; }
+:global([data-theme='dark']) .fancy { --fb-win: #10B981; --fb-lose: #E11D48; }
+
+.chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+
+.axis { position: relative; min-width: 34px; }
+.axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* positioned so each column's offsetLeft is measured from the strip when it scrolls to the break-even; columns touch
+   so the zero line and the gridlines run unbroken, and each bar keeps its air inside its own column */
 .strip {
   position: relative;
   display: grid;
-  grid-auto-columns: minmax(48px, 1fr);
+  grid-auto-columns: minmax(40px, 1fr);
   grid-auto-flow: column;
-  gap: 4px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 2px;
   overflow-x: auto;
   list-style: none;
 }
@@ -228,30 +331,64 @@
 .position {
   position: relative;
   display: grid;
-  grid-template-rows: 34px 34px auto auto;
+  grid-template-rows: auto auto auto auto;
   min-width: 0;
-  padding-bottom: 2px;
+  outline: none;
   text-align: center;
+  cursor: default;
+}
+
+.position:hover { background: var(--hover); }
+.position:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
+
+.flag {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
+  white-space: nowrap;
 }
 
 .above,
-.below { display: flex; padding: 0 6px; }
+.below { position: relative; display: flex; justify-content: center; }
 
-.above { align-items: flex-end; border-bottom: 1px solid var(--line-3, var(--line)); }
-.below { align-items: flex-start; }
+/* hairline gridlines at the top and bottom values; the zero line is the one solid rule */
+.above { align-items: flex-end; box-shadow: inset 0 1px 0 var(--line); border-bottom: 1px solid var(--line-3, var(--ink-3)); }
+.below { align-items: flex-start; box-shadow: inset 0 -1px 0 var(--line); }
 
-.fill { display: block; width: 100%; border-radius: var(--ui-radius); }
-.profit .fill { background: var(--ok); }
-.loss .fill { background: var(--neg-ink); }
+/* thin SVG bars (FancyBookTable's BarMark), 4px round at the data end and square at the zero line */
+.fill { display: block; flex: none; overflow: visible; transition: filter 120ms ease; }
+.profit .fill { fill: var(--fb-win); }
+.loss .fill { fill: var(--fb-lose); }
+.position:hover .fill,
+.position:focus-visible .fill { filter: brightness(1.12) saturate(1.05); }
 
-.compact { margin-top: 4px; font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 600; font-variant-numeric: tabular-nums; }
-.profit .compact { color: var(--pos-ink); }
-.loss .compact { color: var(--neg-ink); }
+.score { padding: 6px 0 2px; color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 500; font-variant-numeric: tabular-nums; }
 
-.score { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* the position where the book turns, as the table's Break Even tag marks it: a dashed reference line on its left edge,
+   named in the row above the plot */
+.breakEven .flag { position: relative; left: 0; transform: translateX(-50%); overflow: visible; }
+.breakEven .above::before,
+.breakEven .below::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 1.5px dashed var(--ink-3);
+}
 
-/* the position where the book turns, as the table's Break Even tag marks it */
-.breakEven { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line); }
+.tip { display: grid; gap: 2px; text-align: left; }
+.tip b { font-size: var(--t-sec); line-height: var(--l-sec); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.chartFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
+.legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--ink-2); font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 500; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.keyWin,
+.keyLose { display: block; flex: none; }
+.keyWin { fill: var(--fb-win); }
+.keyLose { fill: var(--fb-lose); }
 
 /* the four stake figures in two columns, without the list's row rules */
 .fancy .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
@@ -267,5 +404,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chevron { transition: none; }
+  .chevron,
+  .fill { transition: none; }
 }

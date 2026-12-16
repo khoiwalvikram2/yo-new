@@ -1,0 +1,367 @@
+/* Bonus History (/bonus) in Design A (client spec, owner 2026-12-12): one hairline filter strip over one table, a row
+   per deposit and per other bonus (Date, Bonus Type, Deposit Amount, Bonus Amount, Status, ID, View), with matchbook
+   status chips; under 640px each row is a stacked block of label / value lines, so nothing scrolls sideways. View
+   opens the row's bonuses in a modal table (stacked the same way on phones); Activate confirms the bonus's terms.
+   Behaviour lives in pages/Bonus.tsx; this file only paints it. Page rules sit under .nova-acct (MainLayout); the
+   modals render in a portal outside it, so they are scoped by the .bon-modal class passed through ModalSurface. */
+
+/* ------------------------------------------------------------------ page */
+.nova-acct .bon-page { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+.nova-acct .bon-page > .user-account-header { margin: 0; }
+.nova-acct .bon-page :is(h2, h3, h4, p, dl, dd) { margin: 0; }
+.nova-acct .bon-section { display: grid; gap: 12px; min-width: 0; }
+
+/* The logged-out Log In button: flat action colour (40px, 44px on phones). */
+.nova-acct .bon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  font-family: var(--font-inter);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.nova-acct .bon-btn-primary { color: var(--mb-on-red); background: var(--mb-red); }
+.nova-acct .bon-btn-primary:hover:not(:disabled) { background: var(--mb-red-hover); }
+@media (max-width: 767px) {
+  .nova-acct .bon-btn { min-height: 44px; }
+}
+
+/* Loading and empty states. */
+.nova-acct .bon-loading { display: grid; min-height: 220px; place-items: center; }
+.nova-acct .bon-loading-icon { width: 28px; height: 28px; color: var(--mb-faint); }
+.nova-acct .bon-empty { display: grid; justify-items: center; gap: 4px; padding: 36px 16px; text-align: center; }
+.nova-acct .bon-empty-icon { display: grid; width: 40px; height: 40px; place-items: center; margin-bottom: 6px; border-radius: var(--ui-radius); color: var(--mb-faint); background: var(--mb-soft); }
+.nova-acct .bon-empty-icon svg { width: 20px; height: 20px; }
+.nova-acct .bon-empty-icon.is-gift { color: var(--mb-muted); background: var(--mb-soft); }
+.nova-acct .bon-empty-title { color: var(--acct-ink, var(--mb-ink)); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.nova-acct .bon-empty-text { max-width: 420px; color: var(--acct-muted, var(--mb-muted)); font-size: 14px; line-height: 1.5; }
+.nova-acct .bon-empty .bon-empty-action { width: auto; min-width: 160px; margin-top: 12px; }
+.nova-acct .bon-empty.is-login .bon-empty-title { font-size: 18px; }
+
+/* Chips: icons sized for chips. */
+.nova-acct .bon-page .nova-acct-chip svg { flex: none; width: 12px; height: 12px; }
+
+/* -------------------------------------------------------- history filters */
+/* One white strip with hairline dividers (as on Statements); the custom range is its own grey row. */
+.nova-acct .bon-filters { position: relative; z-index: 2; border: 1px solid var(--acct-line, var(--mb-line)); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.nova-acct .bon-filter-row { display: flex; flex-wrap: wrap; align-items: stretch; min-width: 0; }
+.nova-acct .bon-filter-row > * { min-width: 0; }
+.nova-acct .bon-date-group { display: contents; }
+.nova-acct .bon-search { position: relative; flex: 1 1 260px; border-right: 1px solid var(--acct-line, var(--mb-line)); }
+.nova-acct .bon-date-select { position: relative; flex: 0 0 200px; border-right: 1px solid var(--acct-line, var(--mb-line)); }
+.nova-acct .bon-filter-row > select.bon-status-select { flex: 0 0 170px; border-right: 1px solid var(--acct-line, var(--mb-line)); }
+.nova-acct .bon-filter-row > :last-child { border-right: 0; }
+.nova-acct .bon-count { display: flex; align-items: center; margin-left: auto; padding: 0 16px; color: var(--acct-muted, var(--mb-muted)); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.nova-acct .bon-filters :is(input.bon-input, select.bon-select) {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  color: var(--acct-ink, var(--mb-ink));
+  background-color: transparent;
+  box-shadow: none;
+  font-family: var(--font-inter);
+  font-size: 14px;
+}
+.nova-acct .bon-filters input.bon-input { padding: 0 44px 0 42px; }
+.nova-acct .bon-filters select.bon-select {
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366656B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 14px;
+  font-weight: 500;
+  appearance: none;
+  cursor: pointer;
+}
+.nova-acct .bon-filters select.bon-select.has-icon { padding-left: 42px; }
+.nova-acct .bon-filters :is(input.bon-input, select.bon-select):hover { background-color: var(--mb-hover); }
+.nova-acct .bon-filters :is(input.bon-input, select.bon-select):focus { outline: none; background-color: var(--mb-panel); box-shadow: inset 0 -2px 0 var(--acct-red, var(--mb-red)); }
+.nova-acct .bon-filter-icon { position: absolute; top: 50%; left: 14px; z-index: 1; width: 16px; height: 16px; color: var(--mb-faint); transform: translateY(-50%); pointer-events: none; }
+.nova-acct .bon-search-clear,
+.nova-acct .bon-range-clear {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  color: var(--acct-muted, var(--mb-muted));
+  background: transparent;
+  cursor: pointer;
+}
+.nova-acct .bon-search-clear { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); }
+.nova-acct :is(.bon-search-clear, .bon-range-clear):hover { border-color: var(--acct-field, var(--mb-line-2)); color: var(--acct-ink, var(--mb-ink)); background: var(--mb-panel); }
+.nova-acct .bon-range { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; order: 99; padding: 8px 12px; border-top: 1px solid var(--acct-line, var(--mb-line)); background: var(--mb-panel-2); }
+.nova-acct .bon-range .nova-dp { flex: 0 1 210px; }
+.nova-acct .bon-range-arrow { flex: none; color: var(--mb-faint); font-size: 16px; font-weight: 500; line-height: 1; }
+
+/* ---------------------------------------------------------------- history */
+/* The site gives every corner --ui-radius: the cells keep straight hairlines, the View buttons the panel's radius. */
+.nova-acct .bon-history { overflow: hidden; }
+.nova-acct .bon-table-wrap { --bon-ctl-radius: var(--ui-radius); overflow-x: auto; }
+.nova-acct .bon-table { --ui-radius: 0px; width: 100%; border-collapse: collapse; }
+.nova-acct .bon-table th {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--acct-line, var(--mb-line));
+  color: var(--acct-muted, var(--mb-muted));
+  background: var(--mb-panel-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nova-acct .bon-table td { padding: 10px 16px; border-bottom: 1px solid var(--mb-line); color: var(--acct-text, var(--mb-text)); font-size: 14px; vertical-align: middle; }
+.nova-acct .bon-table tbody tr:last-child td { border-bottom: 0; }
+.nova-acct .bon-table tbody tr { transition: background-color .15s; }
+.nova-acct .bon-table tbody tr:hover { background: var(--mb-hover); }
+.nova-acct .bon-table :is(th, td).is-num { text-align: right; }
+.nova-acct .bon-table td.is-num { color: var(--acct-ink, var(--mb-ink)); font-family: var(--mb-font-mono); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nova-acct .bon-table :is(th, td).is-action { width: 1%; text-align: right; }
+.nova-acct .bon-table .bon-cell-date { color: var(--acct-ink, var(--mb-ink)); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nova-acct .bon-table .bon-cell-type { color: var(--acct-ink, var(--mb-ink)); font-weight: 600; }
+.nova-acct .bon-table .bon-cell-id { color: var(--acct-muted, var(--mb-muted)); font-family: var(--mb-font-mono); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nova-acct .bon-table .nova-acct-chip { vertical-align: middle; }
+
+/* View: a quiet outline button in the row's last cell. */
+.nova-acct .bon-view-btn {
+  --ui-radius: var(--bon-ctl-radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--acct-field, var(--mb-line-2));
+  border-radius: var(--ui-radius);
+  color: var(--acct-ink, var(--mb-ink));
+  background: var(--mb-panel);
+  font-family: var(--font-inter);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.nova-acct .bon-view-btn:hover { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.nova-acct .bon-view-btn:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+
+/* Tablets and laptops (the content column sits beside the rail): tighter cells and a date that may wrap, so the
+   seven columns fit without scrolling. */
+@media (min-width: 640px) and (max-width: 1279.98px) {
+  .nova-acct .bon-table th { padding: 8px 10px; letter-spacing: .03em; }
+  .nova-acct .bon-table td { padding: 10px; font-size: 13px; }
+  .nova-acct .bon-table .bon-cell-date { white-space: normal; }
+}
+
+/* ---------------------------------------------------------- stacked tables */
+/* Phones: each row (page and View modal) is a block of label / value lines, with the action full width last. An
+   empty value (a deposit's bonus amount before one is taken) drops its line. */
+@media (max-width: 639.98px) {
+  :is(.nova-acct, .bon-modal) .bon-stack,
+  :is(.nova-acct, .bon-modal) .bon-stack tbody { display: block; width: 100%; }
+  :is(.nova-acct, .bon-modal) .bon-stack thead { display: none; }
+  :is(.nova-acct, .bon-modal) .bon-stack tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--mb-line); }
+  :is(.nova-acct, .bon-modal) .bon-stack tbody tr:last-child { border-bottom: 0; }
+  :is(.nova-acct, .bon-modal) .bon-stack td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(.nova-acct, .bon-modal) .bon-stack td::before { content: attr(data-label); flex: none; color: var(--mb-muted); font-family: var(--font-inter); font-size: 12px; font-weight: 500; letter-spacing: 0; text-align: left; }
+  :is(.nova-acct, .bon-modal) .bon-stack td:empty { display: none; }
+  :is(.nova-acct, .bon-modal) .bon-stack td.is-action { display: block; width: auto; margin-top: 4px; }
+  :is(.nova-acct, .bon-modal) .bon-stack td.is-action::before { content: none; }
+  :is(.nova-acct, .bon-modal) .bon-stack td.is-action button { width: 100%; min-height: 44px; }
+  .nova-acct .bon-table tbody tr:hover { background: transparent; }
+  .nova-acct .bon-table .bon-cell-type { font-size: 15px; }
+  .nova-acct .bon-empty { padding: 32px 16px; }
+
+  .nova-acct .bon-filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nova-acct .bon-search { grid-column: 1 / -1; border-right: 0; }
+  .nova-acct .bon-date-select { border-top: 1px solid var(--acct-line, var(--mb-line)); border-right: 1px solid var(--acct-line, var(--mb-line)); }
+  .nova-acct .bon-filter-row > select.bon-status-select { border-top: 1px solid var(--acct-line, var(--mb-line)); border-right: 0; }
+  .nova-acct .bon-filters :is(input.bon-input, select.bon-select) { height: 44px; }
+  .nova-acct .bon-filters select.bon-select { padding-right: 30px; background-position: right 10px center; font-size: 14px; }
+  .nova-acct .bon-filters select.bon-select.has-icon { padding-left: 38px; }
+  .nova-acct .bon-date-select .bon-filter-icon { left: 12px; }
+  .nova-acct .bon-count { grid-column: 1 / -1; order: 100; margin-left: 0; padding: 8px 14px; border-top: 1px solid var(--acct-line, var(--mb-line)); font-size: 12px; }
+  .nova-acct .bon-range { grid-column: 1 / -1; flex-direction: column; align-items: stretch; padding: 10px 12px; }
+  .nova-acct .bon-range .nova-dp { flex: none; }
+  .nova-acct .bon-range .nova-dp-pop { right: 0; width: auto; }
+  .nova-acct .bon-range-arrow { align-self: center; transform: rotate(90deg); }
+  .nova-acct .bon-range-clear { align-self: flex-end; }
+}
+
+/* ---------------------------------------------------------------- modals */
+/* View, activate, switch and first deposit: white surface under the shared light head, flat buttons. */
+.nova-modal-surface.bon-modal {
+  border: 0;
+  border-radius: var(--ui-radius);
+  color: var(--mb-text);
+  background: var(--mb-panel);
+  box-shadow: var(--mb-shadow-lg);
+  font-family: var(--font-inter);
+}
+.nova-modal-layer:has(.bon-modal)::backdrop { background: var(--mb-backdrop); backdrop-filter: none; }
+.nova-modal-surface.bon-modal :is(h2, h3, p, dl, dd) { margin: 0; }
+.nova-modal-surface.bon-modal :is(button, a):focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+.nova-modal-surface.bon-modal .nova-modal-body { padding: 18px; }
+.nova-modal-surface.bon-modal .nova-modal-footer { gap: 8px; padding: 12px 18px 14px; border-top: 1px solid var(--mb-line); background: var(--mb-panel); }
+.nova-modal-surface.bon-modal .nova-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  color: var(--mb-on-red);
+  background: var(--mb-red);
+  font-family: var(--font-inter);
+  font-size: 15px;
+  font-weight: 600;
+  filter: none;
+  cursor: pointer;
+}
+.nova-modal-surface.bon-modal .nova-button:hover:not(:disabled) { background: var(--mb-red-hover); filter: none; }
+.nova-modal-surface.bon-modal .nova-button:disabled { color: var(--mb-disabled-fg); background: var(--mb-disabled-bg); cursor: not-allowed; }
+.nova-modal-surface.bon-modal .nova-button.nova-button-secondary { border-color: var(--mb-line-2); color: var(--mb-ink); background: var(--mb-panel); }
+.nova-modal-surface.bon-modal .nova-button.nova-button-secondary:hover:not(:disabled) { border-color: var(--mb-line-3); background: var(--mb-hover); }
+.nova-modal-surface.bon-modal .nova-button svg { width: 17px; height: 17px; }
+.nova-modal-surface.bon-modal .nova-acct-chip svg { flex: none; width: 12px; height: 12px; }
+
+/* View: the row's bonuses as a table; a choice note above when the deposit still offers more than one. */
+.nova-modal-surface.bon-view-modal .nova-modal-body { display: grid; gap: 12px; padding: 0 0 6px; }
+.nova-modal-surface.bon-view-modal .bon-view-note { margin: 14px 18px 0; padding: 9px 12px; border: 1px solid var(--mb-amber-line); border-radius: var(--ui-radius); color: var(--mb-amber-ink); background: var(--mb-amber-bg); font-size: 13px; font-weight: 500; line-height: 1.45; }
+.nova-modal-surface.bon-modal .bon-view-wrap { --bon-ctl-radius: var(--ui-radius); overflow-x: auto; }
+.nova-modal-surface.bon-modal .bon-cards { --ui-radius: 0px; width: 100%; border-collapse: collapse; }
+.nova-modal-surface.bon-modal .bon-cards td { color: var(--mb-text); font-size: 13px; }
+.nova-modal-surface.bon-modal .bon-cards td.is-num { color: var(--mb-ink); font-family: var(--mb-font-mono); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Wider screens: a plain table (these rules outweigh the stacked ones, so they stay out of phones). */
+@media (min-width: 640px) {
+  .nova-modal-surface.bon-modal .bon-cards th {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--mb-line);
+    color: var(--mb-muted);
+    background: var(--mb-panel-2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .nova-modal-surface.bon-modal .bon-cards td { padding: 10px 12px; border-bottom: 1px solid var(--mb-line); vertical-align: middle; }
+  .nova-modal-surface.bon-modal .bon-cards :is(th, td):first-child { padding-left: 18px; }
+  .nova-modal-surface.bon-modal .bon-cards :is(th, td):last-child { padding-right: 18px; }
+  .nova-modal-surface.bon-modal .bon-cards tbody tr:last-child td { border-bottom: 0; }
+  .nova-modal-surface.bon-modal .bon-cards :is(th, td).is-num { text-align: right; }
+  .nova-modal-surface.bon-modal .bon-cards :is(th, td).is-action { width: 1%; text-align: right; }
+}
+.nova-modal-surface.bon-modal .bon-cards .bon-cell-name { color: var(--mb-ink); font-weight: 600; overflow-wrap: anywhere; }
+.nova-modal-surface.bon-modal .bon-wager-cell { display: grid; gap: 5px; font-variant-numeric: tabular-nums; }
+/* A main-wallet card (owner 2026-12-12): a small muted line under its wagering. */
+.nova-modal-surface.bon-modal .bon-wager-wallet { color: var(--mb-muted); font-size: 12px; white-space: nowrap; }
+.nova-modal-surface.bon-modal .bon-progress { display: grid; gap: 4px; min-width: 120px; }
+.nova-modal-surface.bon-modal .bon-bar { --ui-radius: 999px; display: block; height: 6px; overflow: hidden; border-radius: var(--ui-radius); background: var(--mb-soft); }
+.nova-modal-surface.bon-modal .bon-bar > span { display: block; height: 100%; background: var(--mb-red); }
+.nova-modal-surface.bon-modal .bon-progress-figs { color: var(--mb-muted); font-family: var(--mb-font-mono); font-size: 12px; white-space: nowrap; }
+.nova-modal-surface.bon-modal .bon-dates { display: grid; gap: 3px; color: var(--mb-ink); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nova-modal-surface.bon-modal .bon-dates > span > span:first-child { color: var(--mb-muted); }
+.nova-modal-surface.bon-modal .bon-take-btn {
+  --ui-radius: var(--bon-ctl-radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  color: var(--mb-on-red);
+  background: var(--mb-red);
+  font-family: var(--font-inter);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nova-modal-surface.bon-modal .bon-take-btn:hover:not(:disabled) { background: var(--mb-red-hover); }
+.nova-modal-surface.bon-modal .bon-take-btn:disabled { color: var(--mb-disabled-fg); background: var(--mb-disabled-bg); cursor: not-allowed; }
+@media (max-width: 639.98px) {
+  .nova-modal-surface.bon-view-modal .bon-view-note { margin: 12px 14px 0; }
+  .nova-modal-surface.bon-modal .bon-cards .bon-cell-name { font-size: 15px; text-align: left; }
+  .nova-modal-surface.bon-modal .bon-cards td.bon-cell-name::before { content: none; }
+  .nova-modal-surface.bon-modal :is(.bon-wager-cell, .bon-dates) { justify-items: end; }
+  .nova-modal-surface.bon-modal .bon-progress { min-width: 0; justify-items: end; width: min(100%, 220px); }
+  .nova-modal-surface.bon-modal .bon-progress .bon-bar { width: 100%; }
+}
+
+/* A bonus's terms (activate and switch): label / value rows between hairlines. */
+/* The rows keep straight hairlines: the site gives every corner --ui-radius. */
+.nova-modal-surface.bon-modal .bon-terms { --ui-radius: 0px; display: grid; margin-top: 8px; border-top: 1px solid var(--mb-line); }
+.nova-modal-surface.bon-modal .bon-terms-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--mb-line); font-size: 13px; }
+.nova-modal-surface.bon-modal .bon-terms-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.nova-modal-surface.bon-modal .bon-terms-row dt { flex: none; color: var(--mb-muted); }
+.nova-modal-surface.bon-modal .bon-terms-row dd { min-width: 0; color: var(--mb-ink); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+
+/* Switch bonus: the warning, then current -> new as two flat cards. */
+.nova-modal-surface.bon-modal .bon-switch { display: grid; gap: 10px; }
+.nova-modal-surface.bon-modal .bon-switch-warn { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--mb-red-line); border-radius: var(--ui-radius); color: var(--mb-red-ink); background: var(--mb-red-bg); font-size: 14px; line-height: 1.45; }
+.nova-modal-surface.bon-modal .bon-switch-warn svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.nova-modal-surface.bon-modal .bon-switch-warn-title { margin-bottom: 2px; font-weight: 600; }
+/* One bonus per deposit: the deposit's other cards are forfeited too. */
+.nova-modal-surface.bon-modal .bon-switch-warn-extra { margin-top: 6px; font-weight: 600; }
+.nova-modal-surface.bon-modal .bon-switch-card { margin: 0; padding: 12px 16px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-text); background: var(--mb-panel-2); }
+.nova-modal-surface.bon-modal .bon-switch-kicker { display: flex; align-items: center; gap: 7px; color: var(--mb-muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.nova-modal-surface.bon-modal .bon-switch-kicker svg { flex: none; width: 15px; height: 15px; }
+.nova-modal-surface.bon-modal .is-current .bon-switch-kicker { color: var(--mb-red-ink); }
+.nova-modal-surface.bon-modal .is-new .bon-switch-kicker { color: var(--mb-green-ink); }
+.nova-modal-surface.bon-modal .bon-switch-name { margin-top: 6px; color: var(--mb-ink); font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.nova-modal-surface.bon-modal .bon-switch-amount { margin-top: 4px; color: var(--mb-ink); font-family: var(--mb-font-mono); font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nova-modal-surface.bon-modal .is-current .bon-switch-amount { color: var(--mb-error); }
+.nova-modal-surface.bon-modal .bon-switch-amount > span { margin-left: 8px; color: var(--mb-muted); font-family: var(--font-inter); font-size: 13px; font-weight: 500; }
+.nova-modal-surface.bon-modal .bon-switch-meta { --ui-radius: 0px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--mb-line); color: var(--mb-muted); font-size: 14px; }
+.nova-modal-surface.bon-modal .bon-switch-meta > span:last-child { color: var(--mb-ink); font-family: var(--mb-font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nova-modal-surface.bon-modal .bon-switch-arrow { display: grid; justify-self: center; width: 32px; height: 32px; place-items: center; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); color: var(--mb-muted); background: var(--mb-panel); }
+.nova-modal-surface.bon-modal .bon-switch-arrow svg { width: 16px; height: 16px; transform: rotate(90deg); }
+.nova-modal-surface.bon-modal .bon-switch-footer > .nova-button { flex: 1 1 0; min-width: 0; }
+
+/* First deposit required. */
+.nova-modal-surface.bon-modal .bon-firstdep { display: grid; justify-items: center; gap: 12px; padding: 24px 18px 18px; text-align: center; }
+.nova-modal-surface.bon-modal .bon-firstdep-icon { --ui-radius: 50%; display: grid; width: 48px; height: 48px; place-items: center; border-radius: var(--ui-radius); color: var(--mb-amber-ink); background: var(--mb-amber-bg); }
+.nova-modal-surface.bon-modal .bon-firstdep-icon svg { width: 24px; height: 24px; }
+.nova-modal-surface.bon-modal .bon-firstdep-text { max-width: 420px; color: var(--mb-text); font-size: 14px; line-height: 1.5; }
+.nova-modal-surface.bon-modal .bon-firstdep-actions { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; width: 100%; max-width: 420px; gap: 8px; margin-top: 6px; padding: 0; border: 0; background: transparent; }
+
+@media (max-width: 639px) {
+  .nova-modal-surface.bon-modal .nova-modal-body { padding: 14px; }
+  .nova-modal-surface.bon-view-modal .nova-modal-body { padding: 0 0 6px; }
+  .nova-modal-surface.bon-modal .nova-modal-footer { padding: 10px 14px 12px; }
+  .nova-modal-surface.bon-modal .bon-switch-amount { font-size: 18px; }
+}

@@ -5,10 +5,11 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
 import type { Player } from '@/shared/types/player'
-import { hasCashFlows, isCommissionPlayer, type SearchPlayer } from '../playersSearchModel'
+import { hasCashFlows, isCommissionPlayer, playerListModuleView, shouldShowColumnForModules, type SearchPlayer } from '../playersSearchModel'
 import { MASK, signed, usePlayerMoney } from './playerCells'
 import styles from '../PlayersSearch.module.css'
 dayjs.extend(relativeTime)
@@ -28,6 +29,10 @@ export function PlayerDetails({ row, fresh }: { row: SearchPlayer; fresh?: Playe
   const permissions = useAuthStore(s => s.permissions)
   const canViewWallet = !!agent || hasPermissionWithNested(permissions, 'players.wallet', 'view')
   const { convertFromWhitelabelCurrency } = useCurrency()
+  // A module switched off for the whitelabel takes its details with it (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const modules = playerListModuleView(modulesOff)
+  const agentFigures = shouldShowColumnForModules('Commission', modulesOff)
   const { formatDateTime } = useFormatDate()
   const money = usePlayerMoney(n => Number(convertFromWhitelabelCurrency(Number(n))))
   const cash = (value: number | null | undefined) => canViewWallet ? money.cash(value) : MASK
@@ -41,8 +46,8 @@ export function PlayerDetails({ row, fresh }: { row: SearchPlayer; fresh?: Playe
     row.phone ? { key: 'phone', term: 'Phone', value: copyable(row.phone, 'Copy phone') } : null,
     row.email ? { key: 'email', term: 'Email', value: row.email } : null,
     present(vip) ? { key: 'vip', term: 'VIP tier', value: vip } : null,
-    parent?.id && !(agent && agent.id === row.agentId) ? { key: 'agent', term: 'Agent', value: (parent.username || parent.id.substring(0, 8)) + (agent ? '' : ' · ' + (parent.schemeType || 'SHARING').toLowerCase()) } : null,
-    row.referredBy?.id ? { key: 'referrer', term: 'Referred by', value: (row.referredBy.name || row.referredBy.username || row.referredBy.id) + (row.referredBy.phone ? ' (' + row.referredBy.phone + ')' : '') } : null,
+    modules.agentInfo && parent?.id && !(agent && agent.id === row.agentId) ? { key: 'agent', term: 'Agent', value: (parent.username || parent.id.substring(0, 8)) + (agent ? '' : ' · ' + (parent.schemeType || 'SHARING').toLowerCase()) } : null,
+    modules.referredBy && row.referredBy?.id ? { key: 'referrer', term: 'Referred by', value: (row.referredBy.name || row.referredBy.username || row.referredBy.id) + (row.referredBy.phone ? ' (' + row.referredBy.phone + ')' : '') } : null,
     row.remark?.trim() ? { key: 'remark', term: 'Remark', value: row.remark, note: true } : null,
   ] as (DescriptionListItem | null)[]).filter((item): item is DescriptionListItem => item !== null)
   const last = stats?.lastActivityAt ?? stats?.lastLogin
@@ -53,8 +58,8 @@ export function PlayerDetails({ row, fresh }: { row: SearchPlayer; fresh?: Playe
     { key: 'ggr', term: 'GGR', value: cash(stats.ggr) },
     { key: 'pl', term: 'P/L', value: canViewWallet && stats.profitLoss != null ? pair(signed(stats.profitLoss, money.cash(stats.profitLoss)), trendWord(stats.plTrend)) : cash(stats.profitLoss) },
     stats.betCount != null ? { key: 'bets', term: 'Bets', value: stats.betCount.toLocaleString() } : null,
-    isCommissionPlayer(type) ? { key: 'commission', term: 'Commission', value: pair(cash(stats.commissionEarned), canViewWallet ? trendWord(stats.commissionTrend) : null) } : null,
-    isCommissionPlayer(type) ? { key: 'turnover', term: 'Turnover', value: cash(stats.turnover) } : null,
+    agentFigures && isCommissionPlayer(type) ? { key: 'commission', term: 'Commission', value: pair(cash(stats.commissionEarned), canViewWallet ? trendWord(stats.commissionTrend) : null) } : null,
+    agentFigures && isCommissionPlayer(type) ? { key: 'turnover', term: 'Turnover', value: cash(stats.turnover) } : null,
     { key: 'activity', term: 'Last activity', value: last ? `${dayjs(last).fromNow()} · ${when(last)}` : 'Never' },
     stats.lastBetAt ? { key: 'bet', term: 'Last bet', value: when(stats.lastBetAt) + (stats.daysSinceLastBet != null ? ' · ' + (stats.daysSinceLastBet === 0 ? 'today' : stats.daysSinceLastBet + 'd ago') : '') } : null,
   ] as (DescriptionListItem | null)[]).filter((item): item is DescriptionListItem => item !== null)

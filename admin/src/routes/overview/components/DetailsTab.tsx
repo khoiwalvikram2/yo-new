@@ -14,6 +14,7 @@ import { ListRow } from '@/ui/components/ListRow';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping';
+import { useModuleOn } from '@/shared/core/moduleAccessStore';
 /* The Export Center's own whitelabel-context rule, from its small module rather than from
    ExportsPage, which is a large lazy chunk. */
 import { useCanAccessExportCenterContext } from '../../reporting/exportCenterAccess';
@@ -63,6 +64,11 @@ export function DetailsTab({ kpis, loading, error }: { kpis?: DetailsKpis | null
   const exportCenterInContext = useCanAccessExportCenterContext();
   const canOpenExportCenter =
     exportCenterInContext && hasPermissionWithNested(permissions, 'reporting.exports', 'view');
+  /* A whitelabel's switched-off modules (owner 2026-12-10): the open book is sports and matka only (casino records
+     no payout), so with both off there is nothing to split; unmatched orders are sports exchange orders. */
+  const sportsOn = useModuleOn('sports');
+  const matkaOn = useModuleOn('matka');
+  const showExposureCards = canViewExposure && (sportsOn || matkaOn);
 
   return (
     <>
@@ -117,9 +123,9 @@ export function DetailsTab({ kpis, loading, error }: { kpis?: DetailsKpis | null
             <div className={dash.gcol}>
               {/* Beside the Revenue panel, as the kit pairs them (2026-10-29). Its own query and poll; hidden,
                   not replaced by a placeholder, for a user who cannot open the Exposure Report. */}
-              {canViewExposure ? <ExposureByMarketCard /> : null}
+              {showExposureCards ? <ExposureByMarketCard /> : null}
               {/* The same open book by event and draw, largest first; the same permission. */}
-              {canViewExposure ? <TopRiskEventsCard /> : null}
+              {showExposureCards ? <TopRiskEventsCard /> : null}
               {/* Then the live snapshot (M:1810). It runs its own query and poll. */}
               <RealtimeSnapshotCard />
               <Card title="Risk & Liquidity" body="flush">
@@ -140,14 +146,16 @@ export function DetailsTab({ kpis, loading, error }: { kpis?: DetailsKpis | null
                     sub="Total risk"
                     value={<DrillButton drill={{ kind: 'bets', arg: 'exposure', title: 'Open bets (exposure)' }}>{formatAmount(convertFromWhitelabelCurrency(Number(kpis.exposure ?? 0)))}</DrillButton>}
                   />
-                  <ListRow
-                    variant="stat"
-                    accent="rose"
-                    icon={<IconAlertTriangle size={16} stroke={1.75} />}
-                    label="Unmatched"
-                    sub="Orders"
-                    value={<DrillButton drill={{ kind: 'bets', arg: 'unmatched', title: 'Unmatched bets' }}>{(kpis.unmatchedOrders ?? 0).toLocaleString()}</DrillButton>}
-                  />
+                  {sportsOn ? (
+                    <ListRow
+                      variant="stat"
+                      accent="rose"
+                      icon={<IconAlertTriangle size={16} stroke={1.75} />}
+                      label="Unmatched"
+                      sub="Orders"
+                      value={<DrillButton drill={{ kind: 'bets', arg: 'unmatched', title: 'Unmatched bets' }}>{(kpis.unmatchedOrders ?? 0).toLocaleString()}</DrillButton>}
+                    />
+                  ) : null}
                   <ListRow
                     variant="stat"
                     accent="violet"

@@ -5,7 +5,6 @@
 export { ChipFigures, ChipPoolFigures, type ChipFiguresProps, type ChipPoolFiguresProps } from './ChipFigures'
 export { ChipActions, type ChipActionsProps } from './ChipActions'
 export { ChipTransferModal, type ChipTransferModalProps } from './ChipTransferModal'
-export { CreditReferenceModal, type CreditReferenceModalProps } from './CreditReferenceModal'
 export { ChipStatementTable, type ChipStatementTableProps } from './ChipStatementTable'
 export { ChipDownlineTable, type ChipDownlineTableProps } from './ChipDownlineTable'
 export { useChipActor, type ChipActor } from './useChipActor'

@@ -68,6 +68,22 @@ export function ensureMayUseRoleName(permissions: unknown, roleName: string): vo
       'administrator pattern may only be created by a platform administrator.'
   )
 }
+
+/**
+ * The other half of ensureMayUseRoleName: an existing role whose name is the
+ * platform administrator's (the `default` tenant's "Super Admin") is changed —
+ * renamed, re-permissioned or deleted — only by a platform administrator.
+ * Without it, `default`-tenant staff holding security.roles:update could strip
+ * the platform's role, or rename it to take the standing off its holders.
+ */
+export function ensureMayChangeRole(permissions: unknown, existingRoleName: string): void {
+  if (!isSuperAdminRoleName(existingRoleName)) return
+  if (callerHasPermission((permissions ?? []) as any, 'all', '*')) return
+  throw new Error(
+    `Cannot change the role "${existingRoleName}": it is a platform administrator role, ` +
+      'and only a platform administrator may change it.'
+  )
+}
 export async function ensureActorMayGrantPermissions(
   actorUserId: number,
   tenant: string,

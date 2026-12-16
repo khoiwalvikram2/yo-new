@@ -1,0 +1,25 @@
+/* The home Matka strip, Design A (user01/DESIGN-A.md): one white panel under the section head, holding the Matka page's
+   own market cards (MarketBoard's DirectoryMarketCard, owner 2026-11-02) in a row that scrolls sideways. The wrapper
+   carries .m99-kit .gw-matka and the theme, so the card is drawn exactly as on the page. */
+.nova-ex-matka { min-width: 0; overflow: hidden; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); container: matka-home / inline-size; }
+.nova-ex-matka > .nova-ex-section-head.nova-ex-nameplate { border-radius: 0; box-shadow: inset 0 -1px 0 var(--mb-line); }
+.nova-ex-matka-board { min-width: 0; }
+.nova-ex-matka-track { display: flex; gap: 12px; margin: 0; padding: 12px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 12px; scrollbar-width: none; overscroll-behavior-x: contain; list-style: none; }
+.nova-ex-matka-track::-webkit-scrollbar { display: none; }
+/* 280px and up: the card keeps the page's full layout (below 240px of content it folds into the phone layout). */
+.nova-ex-matka-track > li { display: flex; flex: 0 0 clamp(280px, 31%, 320px); min-width: 0; scroll-snap-align: start; }
+/* Outside the page's grid the card has no subgrid rows: it stacks its parts, fills its slot, the foot at the bottom. */
+.nova-ex-matka-board .m99-market-board-card { flex: 1 1 auto; display: flex; flex-direction: column; grid-row: auto; }
+.nova-ex-matka-board .dep-foot { margin-top: auto; }
+/* In the page's grid the name's align-self: center is vertical; in this column it would centre the name across. */
+.nova-ex-matka-board .m99-market-board-card > * { align-self: stretch; }
+@container matka-home (max-width: 520px) {
+  .nova-ex-matka-track { gap: 10px; padding: 10px; }
+  .nova-ex-matka-track > li { flex-basis: 84%; }
+}
+.nova-ex-matka-loading { display: flex; gap: 12px; padding: 12px; overflow: hidden; }
+.nova-ex-matka-loading i { flex: 0 0 280px; height: 232px; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-soft); }
+.nova-ex-matka-note { margin: 0; padding: 16px; color: var(--mb-muted); font-size: 14px; }
+.nova-ex-matka-note p { margin: 0 0 10px; }
+.nova-ex-matka-note button { min-height: 36px; padding: 0 16px; border: 1px solid var(--mb-line-2); border-radius: var(--ui-radius); color: var(--mb-ink); background: var(--mb-panel); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.nova-ex-matka-note button:hover { border-color: var(--mb-line-3); background: var(--mb-hover); }

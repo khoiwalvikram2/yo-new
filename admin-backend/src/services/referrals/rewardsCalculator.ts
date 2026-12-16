@@ -16,6 +16,10 @@ export type RuleType =
   | 'REVSHARE'
   | 'LOSS_SHARE'
   | 'TURNOVER_MILESTONE'
+  // Weekly Losing: paid by the weekly job (weeklyLosingService.ts), never per event (ruleAppliesToEvent maps them to nothing)
+  | 'CASINO_LOSING'
+  | 'SPORTS_LOSING'
+  | 'TOTAL_LOSING'
   // Deprecated types (kept for migration compatibility)
   | 'DEPOSITS_WINDOW_PCT'
   | 'ACTIVITY_MILESTONE'

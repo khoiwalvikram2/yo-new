@@ -19,6 +19,9 @@ export interface NavChild {
   /** Shown when the linked page's own role-or-permission rule admits the user. It also shows the child's group to
    *  a user the group's own permission leaves out, with only the children such a rule admits. */
   access?: NavAccessRule
+  /** Shown only while at least one betting product is on for the whitelabel (owner 2026-12-10), as its page is:
+   *  the Bundles row, whose pages hold any product's games (marketingModules.bundlesOn). */
+  needsProduct?: boolean
   showInCoreMode?: boolean // Show in Director Admin Core Data Management mode
   showInWhitelabelMode?: boolean // Show in Director Admin Whitelabel View mode
 }
@@ -33,7 +36,9 @@ export interface NavItem {
   badgeColor?: string
   badgeKey?: string // For dynamic badges (e.g., 'deposits', 'withdrawals')
   children?: NavChild[]
-  permissions?: PermissionRequirement
+  /** One requirement, or a list of which any one is enough (a group shared by the three products, so one of them
+   *  switched off does not take the group with it). */
+  permissions?: PermissionRequirement | readonly PermissionRequirement[]
   keywords?: string[] // For search
   description?: string // For tooltips
   hideForRoles?: string[] // Hide this item for specific roles
@@ -174,7 +179,13 @@ export const navigationData: Record<string, NavigationSection> = {
         to: "/bets",
         icon: "fa-solid fa-list-check",
         label: "Bet List",
-        permissions: { domain: "sports.bets", actions: ["view"] },
+        // Any product's bets, as the page itself admits (BetListPage requireAny): sports switched off for a
+        // whitelabel must not take the casino and matka bets with it.
+        permissions: [
+          { domain: "sports.bets", actions: ["view"] },
+          { domain: "casino.bets", actions: ["view"] },
+          { domain: "matka.bets", actions: ["view"] },
+        ],
         keywords: ["bets", "bet list", "sports", "casino", "matka", "matched", "won", "lost", "void"],
         description: "View all bets across sports, casino, and matka",
         showInCoreMode: false,
@@ -241,7 +252,7 @@ export const navigationData: Record<string, NavigationSection> = {
           // page's own rule (T068): the whitelabel admin roles, and credit.management:view (Finance Manager, Reports
           // Viewer, Super Admin in whitelabel mode). A Finance Manager without agent access sees the group with
           // this row only.
-          { to: "/credit", icon: "fa-solid fa-coins", label: "Chips", access: canOpenChipsPage, keywords: ["chips", "credit", "pool", "deposit", "withdraw", "credit reference"], showInCoreMode: false, showInWhitelabelMode: true },
+          { to: "/credit", icon: "fa-solid fa-coins", label: "Chips", access: canOpenChipsPage, keywords: ["chips", "credit", "pool", "deposit", "withdraw"], showInCoreMode: false, showInWhitelabelMode: true },
         ]
       },
     ]
@@ -274,7 +285,7 @@ export const navigationData: Record<string, NavigationSection> = {
         children: [
           { to: "/bonuses", icon: "fa-solid fa-list", label: "All Bonuses", permissions: { domain: "bonuses.list", actions: ["view"] }, keywords: ["list", "active"] },
           { to: "/bonuses/new", icon: "fa-solid fa-plus", label: "Create Bonus", permissions: { domain: "bonuses.create", actions: ["view", "create"] }, keywords: ["create", "new"] },
-          { to: "/bonuses/bundles", icon: "fa-solid fa-box", label: "Bundles", permissions: { domain: "bonuses.bundles", actions: ["view"] }, keywords: ["bundles", "games"] },
+          { to: "/bonuses/bundles", icon: "fa-solid fa-box", label: "Bundles", permissions: { domain: "bonuses.bundles", actions: ["view"] }, keywords: ["bundles", "games"], needsProduct: true },
         ]
       },
       {
@@ -350,7 +361,7 @@ export const navigationData: Record<string, NavigationSection> = {
         label: "Settlements",
         subtitle: "Agent & Commission",
         permissions: { domain: "settlements.center", actions: ["view"] },
-        // CREDIT settles nothing here since 2026-11-02 (spec §6): its Ref P/L is settled by Deposit / Withdraw chips.
+        // Since 2026-12-13 (owner) a CREDIT agent's unsettled P/L is settled here too; chips still move only by Deposit / Withdraw.
         keywords: ["settlements", "agent", "commission", "payout"],
         description: "Manage agent settlements and commission payouts",
         children: [
@@ -392,11 +403,17 @@ export const navigationData: Record<string, NavigationSection> = {
       },
       {
         key: "domain-reports",
-        to: "/reporting/domain",
+        // The first report (where /reporting/domain redirects); a product switched off moves it to the next one.
+        to: "/reporting/sports",
         icon: "fa-solid fa-chart-pie",
         label: "Domain Reports",
         subtitle: "Sports, Casino, Matka",
-        permissions: { domain: "reporting.sports", actions: ["view"] },
+        // Any of the three reports; each child keeps its own.
+        permissions: [
+          { domain: "reporting.sports", actions: ["view"] },
+          { domain: "reporting.casino", actions: ["view"] },
+          { domain: "reporting.matka", actions: ["view"] },
+        ],
         keywords: ["domain", "sports", "casino", "matka", "breakdown"],
         description: "View performance by domain",
         showInCoreMode: false,

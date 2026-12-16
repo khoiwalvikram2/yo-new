@@ -40,6 +40,8 @@ function agent(id: string, parentAgentId: string | null, extra: Record<string, u
 		allowedDomains: ['sports', 'casino', 'matka'],
 		tallyEnabled: false,
 		tallyDomains: [] as string[],
+		// Every agent that existed before the switch carries (owner 2026-12-14); the switch-OFF cases set false.
+		carryForwardLoss: true,
 		createdAt: JAN,
 		username: id,
 		...extra,
@@ -370,5 +372,72 @@ describe('readiness: open bets of the previous week hold this week (its loss car
 		const r = await readiness.getReadiness('S', week(W1).from, week(W1).to, T, 'INR');
 		assert.equal(r.previousCycleOpenBets, 0);
 		assert.equal(r.reasons.includes('MISSING_BETS'), false);
+	});
+});
+
+// The "Carry Forward Loss" switch on the agent (owner 2026-12-14): OFF means every week stands alone. Each agent's
+// switch governs its own carry only, so a parent owes a child according to the child's switch.
+describe('Carry Forward Loss OFF: last week\'s loss never comes off this week', () => {
+	const world: World = {
+		agents: { S: agent('S', null, { carryForwardLoss: false }) },
+		subtree: { S: ['S'] },
+		rates: [rate('S', 0.1)],
+		ggr: [sportsGgr(W1, 'S', -2000), sportsGgr(W2, 'S', 1000)],
+		openByCycle: { [W1]: { sports: 3, casino: 0, matka: 0 } },
+	};
+	const { calc, readiness } = fakes(world);
+
+	it('W1 lost 200, yet W2 is owed its full 100; W1 shows no loss carrying on', async () => {
+		const w2 = await calc.calculateCommissionSummary('S', week(W2).from, week(W2).to, 'INR', 'gross');
+		near(w2.effectiveCalculatedTotal, 100, 'W2');
+		assert.equal(w2.carriedLoss, 0);
+		assert.equal(w2.carryApplied, 0);
+		const w1 = await calc.calculateCommissionSummary('S', week(W1).from, week(W1).to, 'INR', 'gross');
+		assert.equal(w1.effectiveCalculatedTotal, 0);
+		assert.equal(w1.lossThisCycle, 0);
+	});
+
+	it('a week with no bets after a losing week shows nothing carried into it', async () => {
+		const quiet = fakes({ ...world, ggr: [sportsGgr(W1, 'S', -2000)] }).calc;
+		const s = await quiet.calculateCommissionSummary('S', week(W2).from, week(W2).to, 'INR', 'gross');
+		assert.equal(s.carriedLoss, 0);
+		assert.deepEqual(s.cycles, []);
+	});
+
+	it('readiness: open bets of the previous week do not hold this week (nothing carries in)', async () => {
+		const r = await readiness.getReadiness('S', week(W2).from, week(W2).to, T, 'INR');
+		assert.equal(r.previousCycleOpenBets, 0);
+		assert.equal(r.reasons.includes('MISSING_BETS'), false);
+		near(r.payableAmount, 100, 'payable');
+	});
+});
+
+describe('mixed switches, A ON -> B OFF -> C ON: C\'s players win 2000 in W1, then lose 3000 in W2', () => {
+	const world: World = {
+		agents: { A: agent('A', null), B: agent('B', 'A', { carryForwardLoss: false }), C: agent('C', 'B') },
+		subtree: { A: ['A', 'B', 'C'], B: ['B', 'C'], C: ['C'] },
+		rates: [rate('A', 0.1), rate('B', 0.08), rate('C', 0.05)],
+		ggr: [sportsGgr(W1, 'C', -2000), sportsGgr(W2, 'C', 3000)],
+	};
+	const { calc } = fakes(world);
+	const summary = (id: string, mode: 'net' | 'gross') =>
+		calc.calculateCommissionSummary(id, week(W2).from, week(W2).to, 'INR', mode);
+
+	it('W2 payables follow each payee\'s own switch: admin->A 300-200 = 100, A->B 240 in full, B->C 150-100 = 50', async () => {
+		for (const [id, gross, carried] of [['A', 100, 200], ['B', 240, 0], ['C', 50, 100]] as const) {
+			const s = await summary(id, 'gross');
+			near(s.effectiveCalculatedTotal, gross, `${id} gross after carry`);
+			near(s.carriedLoss, carried, `${id} carried`);
+		}
+	});
+
+	it('W2 My Share: A 100-240 = -140, B 240-50 = 190, C 50 (summing to the 100 the platform pays A)', async () => {
+		let sum = 0;
+		for (const [id, expected] of [['A', -140], ['B', 190], ['C', 50]] as const) {
+			const s = await summary(id, 'net');
+			near(s.effectiveCalculatedTotal, expected, `${id} net`);
+			sum += s.effectiveCalculatedTotal;
+		}
+		near(sum, 100, 'the nets add up to what the platform pays A');
 	});
 });

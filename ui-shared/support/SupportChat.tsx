@@ -14,6 +14,10 @@ function Glyph({name='chat'}:{name?:string}) {
   const paths:Record<string,string>={chat:'M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9 8.4 8.4 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z',close:'M6 6l12 12M6 18 18 6',back:'M15 5l-7 7 7 7',send:'m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13',attach:'m21 11-8 8a6 6 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',check:'m4 12 5 5L20 6'}
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]||paths.chat}/></svg>
 }
+// WhatsApp's mark, drawn in its own colour by the stylesheet (the option is a link to the tenant's WhatsApp support).
+function WhatsAppGlyph() {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.41Z"/></svg>
+}
 function ErrorNotice({error,retry}:{error:string;retry?:()=>void}) {return error?<div className="gw-chat-error" role="alert">{error}{retry&&<button type="button" onClick={retry}>Retry</button>}</div>:null}
 
 function useLiveChat(client:SupportClient,enabled:boolean,query='') {
@@ -195,8 +199,12 @@ export function SupportSettings({client,onBack,hideHeader=false}:{client:Support
   </form>:!error&&<p role="status">Loading chat settings…</p>}</div>
 }
 
-export function PlayerChatWidget({client,authenticated,onLogin}:{client:SupportClient;authenticated:boolean;onLogin:()=>void}) {
+export function PlayerChatWidget({client,authenticated,onLogin,whatsappUrl}:{client:SupportClient;authenticated:boolean;onLogin:()=>void;whatsappUrl?:string|null}) {
   const [open,setOpen]=useState(false)
+  // With a WhatsApp number the button opens two options beside it, Live Chat and WhatsApp (owner 2026-12-16).
+  const [options,setOptions]=useState(false)
+  const [optionsAt,setOptionsAt]=useState<{right:number;bottom:number;room:number}|null>(null)
+  const root=useRef<HTMLDivElement>(null)
   const [desktop,setDesktop]=useState(()=>typeof window!=='undefined'&&Boolean(window.matchMedia?.('(min-width: 801px)').matches))
   const [selected,setSelected]=useState<string|null>(null)
   const [topic,setTopic]=useState('Account')
@@ -233,13 +241,23 @@ export function PlayerChatWidget({client,authenticated,onLogin}:{client:SupportC
     setOpen(true);void refresh()
   },[authenticated,onLogin,selected,items,refresh])
   useEffect(()=>{
-    const close=()=>dismiss(false)
+    const close=()=>{setOptions(false);dismiss(false)}
     const openFrom=(event:Event)=>{opener.current=(event as CustomEvent<{opener?:HTMLElement}|null>).detail?.opener??null;show()}
     window.addEventListener('support-chat:open',openFrom)
     window.addEventListener('support-chat:close',close)
     return()=>{window.removeEventListener('support-chat:open',openFrom);window.removeEventListener('support-chat:close',close)}
   },[show,dismiss])
   useEffect(()=>{if(!authenticated){dismiss(false);setSelected(null)}},[authenticated,dismiss])
+  // The options close on Escape (focus goes back to the button), on a click elsewhere, on resize and when the chat opens.
+  useEffect(()=>{
+    if(!options)return
+    const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setOptions(false);launcher.current?.focus({preventScroll:true})}}
+    const outside=(event:Event)=>{const target=event.target as Node|null;if(target&&root.current?.contains(target))return;setOptions(false)}
+    const close=()=>setOptions(false)
+    document.addEventListener('keydown',key);document.addEventListener('pointerdown',outside);window.addEventListener('resize',close)
+    return()=>{document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',close)}
+  },[options])
+  useEffect(()=>{if(open)setOptions(false)},[open])
   useEffect(()=>{
     const element=dialog.current,modal=!desktop
     if(!element)return
@@ -275,15 +293,30 @@ export function PlayerChatWidget({client,authenticated,onLogin}:{client:SupportC
   // Outside launchers (launcherState.ts) follow whether chat is offered, its unread count and whether it is open.
   useEffect(()=>{setSupportLauncherState({available:!hidden,unread,open})},[hidden,unread,open])
   useEffect(()=>()=>setSupportLauncherState({available:false,unread:0,open:false}),[])
-  if(hidden)return null
+  const withWhatsapp=Boolean(whatsappUrl)
+  if(hidden&&!withWhatsapp)return null
+  // The options sit to the left of the button, centred on it, wherever a panel's stylesheet has put it.
+  const toggleOptions=()=>{
+    if(options){setOptions(false);return}
+    const box=launcher.current?.getBoundingClientRect()
+    const width=document.documentElement.clientWidth||window.innerWidth
+    setOptionsAt(box&&box.width?{right:Math.max(8,width-box.left+10),bottom:Math.max(8,window.innerHeight-box.bottom+(box.height-44)/2),room:Math.max(140,box.left-18)}:null)
+    setOptions(true)
+  }
 
-  return <div className="gw-support gw-support-widget">
-    <button ref={launcher} className="gw-chat-launcher" aria-label="Open live chat" aria-haspopup="dialog" aria-expanded={open} onClick={()=>{opener.current=null;show()}}>
-      {/* A filled bubble with two dots on a round brand button (owner 2026-11-02); the name stays for screen readers. */}
-      <svg className="gw-chat-launcher-glyph" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3h-5.2L8 21.2v-3.2H6.5a3 3 0 0 1-3-3V7.5a3 3 0 0 1 3-3Z"/><circle cx="9.5" cy="11.3" r="1.35"/><circle cx="14.5" cy="11.3" r="1.35"/></svg>
+  return <div ref={root} className="gw-support gw-support-widget">
+    {withWhatsapp&&options&&<div className="gw-chat-options" role="group" aria-label="Support options" style={optionsAt?{right:optionsAt.right,bottom:optionsAt.bottom,maxWidth:optionsAt.room}:undefined}>
+      {!hidden&&<button type="button" className="gw-chat-option is-chat" onClick={()=>{setOptions(false);opener.current=null;show()}}><Glyph/><span>Live Chat</span></button>}
+      <a className="gw-chat-option is-whatsapp" href={whatsappUrl!} target="_blank" rel="noopener noreferrer" onClick={()=>setOptions(false)}><WhatsAppGlyph/><span>WhatsApp</span></a>
+    </div>}
+    <button ref={launcher} className="gw-chat-launcher" aria-label={withWhatsapp?'Contact support':'Open live chat'} aria-haspopup={withWhatsapp?undefined:'dialog'} aria-expanded={withWhatsapp?options:open} data-chat-open={open?'':undefined}
+      onClick={()=>{if(withWhatsapp){toggleOptions();return}opener.current=null;show()}}>
+      {/* A filled bubble with two dots on a round brand button (owner 2026-11-02); the name stays for screen readers.
+          While the options are out it shows a cross that puts them away. */}
+      {withWhatsapp&&options?<Glyph name="close"/>:<svg className="gw-chat-launcher-glyph" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3h-5.2L8 21.2v-3.2H6.5a3 3 0 0 1-3-3V7.5a3 3 0 0 1 3-3Z"/><circle cx="9.5" cy="11.3" r="1.35"/><circle cx="14.5" cy="11.3" r="1.35"/></svg>}
       <span className="gw-chat-sr">Live Chat</span>{Boolean(boot?.unreadTotal)&&<b>{boot!.unreadTotal>99?'99+':boot!.unreadTotal}</b>}
     </button>
-    <dialog ref={dialog} className="nova-panel nova-rail-panel gw-chat-dialog gw-support" data-ui-radius="square" aria-label="Live support chat" aria-modal={!desktop}
+    {!hidden&&<dialog ref={dialog} className="nova-panel nova-rail-panel gw-chat-dialog gw-support" data-ui-radius="square" aria-label="Live support chat" aria-modal={!desktop}
       onCancel={event=>{event.preventDefault();dismiss()}}
       onClose={event=>{if(!event.currentTarget.open){setOpen(false);if(returnFocus.current)(opener.current?.isConnected?opener.current:launcher.current)?.focus({preventScroll:true})}}}
       onClick={event=>{
@@ -322,6 +355,6 @@ export function PlayerChatWidget({client,authenticated,onLogin}:{client:SupportC
         </section>
       </div>}
       <footer className="gw-widget-footer">Private support &middot; Conversation history saved</footer>
-    </dialog>
+    </dialog>}
   </div>
 }

@@ -40,12 +40,11 @@ export const AGENTS_CHIPS_QUERY = gql`
             parentAgentId
             playerType
             currency
-            creditReference
             balance
             exposure
             available
             downlineBalance
-            refPnl
+            unsettledPnl
             downlineCount
           }
         }
@@ -65,11 +64,10 @@ export const AGENT_CHIP_TOTALS_QUERY = gql`
           chips {
             id
             currency
-            creditReference
             balance
             exposure
             downlineBalance
-            refPnl
+            unsettledPnl
           }
         }
       }
@@ -90,7 +88,7 @@ export interface AgentsChipsData {
 export type AgentChipTotalsItem = {
   id: string
   parentAgentId?: string | null
-  chips?: Pick<ChipAccount, 'id' | 'currency' | 'creditReference' | 'balance' | 'exposure' | 'downlineBalance' | 'refPnl'> | null
+  chips?: Pick<ChipAccount, 'id' | 'currency' | 'balance' | 'exposure' | 'downlineBalance' | 'unsettledPnl'> | null
 }
 
 export interface AgentChipTotalsData {
@@ -108,13 +106,13 @@ export interface ChipNetworkTotals {
   /** Chips held across the network: each top-level agent's own balance plus its downline's. */
   chips: number
   exposure: number
-  creditReference: number
-  refPnl: number
+  /** The top-level agents' game P/L since their last settlement (owner 2026-12-13: no credit reference). */
+  unsettledPnl: number
   currency: string | null
 }
 
 /**
- * A CREDIT network's totals. An agent's downline balance, exposure and Ref P/L already cover everything
+ * A CREDIT network's totals. An agent's downline balance, exposure and unsettled P/L already cover everything
  * beneath it, so only the top-level agents are added up (memory gw-agent-hierarchy-model: network totals sum
  * top-level agents only); adding the sub-agents too would count their chips twice.
  */
@@ -125,8 +123,7 @@ export function chipNetworkTotals(rows: readonly AgentChipTotalsItem[]): ChipNet
   return {
     chips: sum((chips) => chips.balance + chips.downlineBalance),
     exposure: sum((chips) => chips.exposure),
-    creditReference: sum((chips) => chips.creditReference),
-    refPnl: sum((chips) => chips.refPnl),
+    unsettledPnl: sum((chips) => chips.unsettledPnl ?? 0),
     currency: roots[0]?.chips?.currency ?? null,
   }
 }

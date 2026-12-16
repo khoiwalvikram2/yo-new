@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
-import { agentEditorValues, agentEditorSchema, agentRateInputs, createAgentInput, eligibleParentAgents, givesOpeningChips, tallyIsOn, updateAgentInput, type AgentEditorValues } from './agentEditorModel'
+import { agentDomainChoices, keepHiddenDomains, agentEditorValues, agentEditorSchema, agentRateInputs, createAgentInput, eligibleParentAgents, givesOpeningChips, tallyIsOn, updateAgentInput, type AgentEditorValues } from './agentEditorModel'
 describe('agent editor contracts', () => {
   const valid = (): AgentEditorValues => ({ ...agentEditorValues(), username: 'agentone', password: 'fake-pass-1', allowedDomains: ['sports'], commissionRates: { sports: 10 } })
   test('every existing agent scheme may disable all domains; creation still requires a domain', () => {
@@ -36,9 +36,27 @@ describe('agent editor contracts', () => {
   })
   test('the create input carries no phone and no status choice: a new agent is ACTIVE, in the base currency', () => {
     const input = createAgentInput({ ...valid(), currency: 'USD' })
-    assert.deepEqual(input, { username: 'agentone', password: 'fake-pass-1', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: null, tallyEnabled: false, tallyDomains: [], currency: 'USD' })
+    assert.deepEqual(input, { username: 'agentone', password: 'fake-pass-1', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: null, tallyEnabled: false, tallyDomains: [], carryForwardLoss: false, currency: 'USD' })
     assert.equal('phone' in input, false)
     assert.equal('phone' in agentEditorValues(), false)
+  })
+  test('Carry Forward Loss: a new agent starts off; an admin sends it for COMMISSION only; an agent creator never sends it (owner 2026-12-14)', () => {
+    const fresh = valid(); assert.equal(fresh.carryForwardLoss, false); assert.equal(createAgentInput(fresh).carryForwardLoss, false)
+    fresh.carryForwardLoss = true
+    assert.equal(createAgentInput(fresh).carryForwardLoss, true)
+    assert.equal('carryForwardLoss' in createAgentInput(fresh, { id: 'creator', schemeType: 'COMMISSION', levelIndex: 1 }), false, 'only an administrator switches it')
+    assert.equal(createAgentInput({ ...fresh, schemeType: 'SHARING', levelIndex: 1 }).carryForwardLoss, false, 'only COMMISSION carries')
+  })
+  test('Carry Forward Loss on edit: shows the stored switch; an admin sends it for COMMISSION; an agent caller never does', () => {
+    const record = { id: 'edit', username: 'agentone', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1 }
+    assert.equal(agentEditorValues({ ...record, carryForwardLoss: true }).carryForwardLoss, true)
+    assert.equal(agentEditorValues({ ...record, carryForwardLoss: false }).carryForwardLoss, false)
+    assert.equal(agentEditorValues(record).carryForwardLoss, false)
+    const values = agentEditorValues({ ...record, carryForwardLoss: true })
+    assert.equal(updateAgentInput('edit', values).carryForwardLoss, true)
+    assert.equal(updateAgentInput('edit', { ...values, carryForwardLoss: false }).carryForwardLoss, false)
+    assert.equal('carryForwardLoss' in updateAgentInput('edit', values, { agentCaller: true }), false)
+    assert.equal('carryForwardLoss' in updateAgentInput('edit', { ...values, schemeType: 'SHARING' }), false)
   })
   test('update does not introduce password/phone/username changes', () => {
     const input = updateAgentInput('edit', valid())
@@ -128,13 +146,13 @@ describe('agent editor contracts', () => {
     const sharingValues = { ...agentEditorValues(sharing), allowedDomains: ['sports'] }
     assert.deepEqual(agentRateInputs('edit', sharingValues, 'now', sharing), [])
   })
-  test('the credit reference (creditLimit) at creation is sent for CREDIT only and only when set', () => {
-    const values = valid(); values.schemeType = 'CREDIT'; values.levelIndex = 1
-    assert.equal('creditLimit' in createAgentInput(values), false)
-    values.creditLimit = 0; assert.equal(createAgentInput(values).creditLimit, 0)
-    values.creditLimit = 2500; assert.equal(createAgentInput(values).creditLimit, 2500)
-    values.schemeType = 'SHARING'; assert.equal('creditLimit' in createAgentInput(values), false)
-    values.schemeType = 'CREDIT'; values.creditLimit = -1; assert.equal(agentEditorSchema(false).safeParse(values).success, false)
+  // Owner 2026-12-13: the CREDIT scheme has no credit reference, so the form holds none and the input sends none.
+  test('a CREDIT agent is created with no credit reference (no creditLimit / creditReference)', () => {
+    const values = valid(); values.schemeType = 'CREDIT'; values.levelIndex = 1; values.openingChips = 500
+    assert.equal('creditLimit' in values, false, 'the form holds no credit reference')
+    const input = createAgentInput(values)
+    assert.equal('creditLimit' in input, false); assert.equal('creditReference' in input, false)
+    assert.equal(input.openingChips, 500, 'opening chips stay')
   })
   test('opening chips are sent for CREDIT only when above 0, and cannot exceed the parent\'s free chips', () => {
     const values = valid(); values.schemeType = 'CREDIT'; values.levelIndex = 1; values.sharingRates = { sports: 5 }
@@ -170,7 +188,7 @@ describe('agent editor contracts', () => {
   test('an agent editing a sub-agent sends domains and status only (no level, parent or tally)', () => {
     const values = agentEditorValues({ id: 'child', username: 'child', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 3, parentAgentId: 'p', tallyEnabled: true, allowedDomains: ['sports'] })
     assert.deepEqual(updateAgentInput('child', values, { agentCaller: true }), { id: 'child', allowedDomains: ['sports'], status: 'ACTIVE' })
-    assert.deepEqual(Object.keys(updateAgentInput('child', values)).sort(), ['allowedDomains', 'id', 'levelIndex', 'parentAgentId', 'status', 'tallyDomains', 'tallyEnabled'])
+    assert.deepEqual(Object.keys(updateAgentInput('child', values)).sort(), ['allowedDomains', 'carryForwardLoss', 'id', 'levelIndex', 'parentAgentId', 'status', 'tallyDomains', 'tallyEnabled'])
   })
   test('parent candidates share the scheme, are ACTIVE and (SHARING/CREDIT) sit above level 4', () => {
     const options = [
@@ -179,5 +197,26 @@ describe('agent editor contracts', () => {
     ]
     assert.deepEqual(eligibleParentAgents(options, 'SHARING').map((option) => option.id), ['l1'])
     assert.deepEqual(eligibleParentAgents(options, 'COMMISSION').map((option) => option.id), ['com'])
+  })
+})
+describe('modules switched off for the whitelabel (owner 2026-12-10)', () => {
+  const editing = (): AgentEditorValues => ({
+    ...agentEditorValues({ id: 'a1', username: 'agentone', levelIndex: 1, schemeType: 'COMMISSION', status: 'ACTIVE', allowedDomains: ['sports', 'matka'],
+      commissionRates: [{ domain: 'sports', rate: 5 }, { domain: 'matka', rate: 3 }] }),
+  })
+  test('the domain choices leave the off products out; a pick keeps the hidden ones the agent already has', () => {
+    assert.deepEqual(agentDomainChoices(['sports', 'casino', 'matka'], ['matka']), ['sports', 'casino'])
+    assert.deepEqual(keepHiddenDomains(['casino'], ['sports', 'matka'], ['matka']), ['casino', 'matka'])
+    assert.deepEqual(keepHiddenDomains([], ['matka'], ['matka']), ['matka'])
+    assert.deepEqual(keepHiddenDomains(['sports'], ['sports', 'matka'], []), ['sports'])
+  })
+  test('a hidden product with no rate does not block the save, and its rate is never sent', () => {
+    const values = { ...editing(), commissionRates: { sports: 5 } }
+    assert.equal(agentEditorSchema(true, ['matka']).safeParse(values).success, true)
+    assert.equal(agentEditorSchema(true, []).safeParse(values).success, false)
+    const changed = { ...editing(), commissionRates: { sports: 6, matka: 9 } }
+    assert.deepEqual(agentRateInputs('a1', changed, '2026-12-10', undefined, ['matka']).map((row) => row.domain), ['sports'])
+    // The update still sends the hidden product back as the agent has it.
+    assert.deepEqual(updateAgentInput('a1', editing()).allowedDomains, ['sports', 'matka'])
   })
 })

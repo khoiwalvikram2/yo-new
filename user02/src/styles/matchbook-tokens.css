@@ -1,0 +1,304 @@
+/* user02 — Trader Desk (owner 2026-12-05: "D1 · Trader Desk — pro exchange, full depth, slip always open … eski trh kr
+   do user02 folder ka"; mockup https://claude.ai/artifact/YNrcD6HyuQp9eKpJRd2kuZ#artboard-Main, working rules
+   user02/DESIGN-TRADER.md). Dark is the default: navy page (#0A0F1A), navy panels (#101827), steel hairlines
+   (#22304A), cyan actions (#38D3E8 with dark ink on it, never white) and deep blue / wine odds cells with light figures.
+   Light is the "day desk": white panels on a cool grey page under the same navy chrome, light blue / rose odds cells.
+   IBM Plex Sans for text, IBM Plex Mono for every figure.
+   Every stylesheet paints with these (--mb-*). The key colours are a valid shared player theme
+   (shared/src/theme/playerTheme.ts, tests/theme-literals.test.cjs), so an admin theme still re-derives the set on top. */
+:root {
+  --mb-page: #EEF2F7;
+  --mb-panel: #FFFFFF;
+  --mb-panel-2: #F6F8FB;
+  --mb-soft: #F1F4F8;
+  --mb-hover: #EDF2F8;
+  --mb-line: #D5DDE8;
+  --mb-line-2: #C3CEDD;
+  --mb-line-3: #8C9AB0;
+  --mb-ink: #06090F;
+  --mb-text: #0E1726;
+  --mb-muted: #4D5B70;
+  --mb-faint: #56657A;
+  --mb-field: #FFFFFF;
+  --mb-disabled-bg: #E3E7EC;
+  --mb-disabled-fg: #7A8597;
+  /* Section bars inside cards: the navy desk bar with light caps text and cyan figures, in both modes. */
+  --mb-bar: #0D1422;
+  --mb-bar-2: #0A0F1A;
+  --mb-bar-text: #E8EEF7;
+  --mb-bar-muted: #38D3E8;
+  --mb-red: #38D3E8;
+  --mb-red-hover: #50D8EB;
+  /* Text and icons on the action colour (buttons, active tabs, badges): dark ink, white fails on cyan. */
+  --mb-on-red: #141518;
+  --mb-red-text: #0A6B7A;
+  --mb-link: #0A6B7A;
+  --mb-link-hover: #08525E;
+  --mb-link-hover-on-chrome: #9BEAF5;
+  --mb-green: #0E7C4A;
+  --mb-amber: #8A5A00;
+  --mb-error: #B3261E;
+  --mb-green-bg: #E3F4EB;
+  --mb-amber-bg: #FBF0DC;
+  --mb-red-bg: #FBE6E8;
+  --mb-blue-bg: #E4EFFA;
+  --mb-neutral-bg: #EEF2F7;
+  --mb-green-ink: #0B6A3F;
+  --mb-amber-ink: #7A4F00;
+  --mb-red-ink: #9B1F18;
+  --mb-blue-ink: #1B4F86;
+  --mb-neutral-ink: #2B3340;
+  --mb-focus: #0A6B7A;
+  --mb-focus-border: #0A6B7A;
+  --mb-focus-ring: rgb(56 211 232 / 35%);
+  --mb-green-line: #B5DEC7;
+  --mb-amber-line: #EBD3A4;
+  --mb-red-line: #F0C2C6;
+  --mb-shadow: 0 1px 2px rgb(13 20 34 / 6%), 0 4px 12px rgb(13 20 34 / 5%);
+  --mb-shadow-lg: 0 24px 64px rgb(13 20 34 / 22%), 0 2px 8px rgb(13 20 34 / 8%);
+  --mb-backdrop: rgb(5 9 16 / 58%);
+  /* Back / lay on the day desk: light blue and rose with dark figures; the depth steps fade away from the centre. */
+  --mb-back: #B9D8F5;
+  --mb-back-2: #D2E6F9;
+  --mb-back-soft: #EAF3FC;
+  --mb-lay: #F5CCD7;
+  --mb-lay-2: #F9DFE6;
+  --mb-lay-soft: #FCEFF3;
+  --mb-odds-ink: #0E1726;
+  --mb-odds-muted: #3C4A5E;
+  --mb-odds-empty: #EEF2F7;
+  --mb-back-text: #1B4F86;
+  --mb-lay-text: #8E2A4A;
+  --mb-fancy-ink: #5B3E8C;
+  /* LIVE badges and the in-play dot. */
+  --mb-live: #C53A44;
+  --mb-on-live: #FFFFFF;
+  /* Text on the navy chrome, the same in both themes: cyan links and the active item. */
+  --mb-chrome-link: #38D3E8;
+  --mb-chrome-red: #38D3E8;
+  --mb-chrome-text: #E8EEF7;
+  --mb-chrome-muted: #93A3BD;
+  --mb-chrome-out: #FF8A94;
+  /* Brand shades (playerThemeTokens for #38D3E8) and the navy chrome steps. */
+  --mb-brand-deep: #30B3C5;
+  --mb-brand-press: #2DABBC;
+  --mb-brand-bright: #50D8EB;
+  --mb-chrome: #0D1422;
+  --mb-chrome-2: #101827;
+  --mb-chrome-3: #16263F;
+  --mb-chrome-soft: #121C2E;
+  --mb-chrome-deep: #0A0F1A;
+  --mb-chrome-line: #1A2539;
+  --mb-chrome-line-2: #22304A;
+  --mb-brand-top: #48D7EA;
+  --mb-brand-top-acct: #46D6EA;
+  --mb-brand-top-action: #42D5E9;
+  --mb-brand-top-hot: #52D9EB;
+  --mb-brand-top-hover: #37CFE3;
+  --mb-brand-low: #32BCCE;
+  --mb-brand-edge: #33C0D3;
+  --mb-brand-accent: #56DAEB;
+  --mb-brand-lift: #52D9EB;
+  --mb-brand-lift-2: #56DAEB;
+  --mb-brand-glow: #68DEEE;
+  --mb-brand-hover-fill: #42D5E9;
+  --mb-brand-active: #30B5C8;
+  --mb-brand-night: #2EADBE;
+  --mb-brand-dusk: #2896A5;
+  --mb-brand-ember: #258B99;
+  --mb-brand-lobby: #2DA9BA;
+  --mb-brand-motion: #35C6DA;
+  --mb-brand-top-matka: #48D7EA;
+  --mb-brand-matka-edge: #34C3D7;
+  --mb-brand-shade: #258B99;
+  --mb-brand-shadow: #2896A5;
+  --mb-brand-shadow-2: #2BA0B0;
+  --mb-brand-wash: #E8F9FC;
+  /* The active item on the navy bars. */
+  --mb-nav-active: #38D3E8;
+  --mb-chrome-field: #101827;
+  --mb-chrome-field-hover: #16263F;
+  --mb-chrome-edge: #080C15;
+  --mb-chrome-foot: #0A0F1A;
+  --mb-chrome-ticker: #080C14;
+  --mb-chrome-band: #121C2E;
+  --mb-chrome-sunk: #0B101C;
+  --mb-chrome-rule: #1A2539;
+  --mb-chrome-tile: #16263F;
+  --mb-chrome-well: #090D16;
+  --mb-chrome-base: #080C15;
+  --mb-chrome-hero-top: #0C121F;
+  --mb-chrome-hero-low: #070A12;
+  --mb-chrome-hero-end: #06090F;
+  --mb-chrome-panel: #090F19;
+  --mb-chrome-line-3: #2E4366;
+  --mb-chrome-line-4: #3E5478;
+  --mb-chrome-line-5: #5D6F8C;
+  /* Drawers (rail panels, profile sheet) and their rows. */
+  --mb-drawer: #FFFFFF;
+  --mb-drawer-row: #FFFFFF;
+  --mb-drawer-row-hover: #F1F4F8;
+  /* Desk shapes: cards 8px, controls 6px, cells 4px. */
+  --mb-radius-card: 8px;
+  --mb-radius-sheet: 12px;
+  /* The selected row on the sports rail and the chosen chip: a cyan-tinted navy step (dark) or pale cyan (light). */
+  --mb-desk-select: #E3F6FA;
+  --mb-desk-chip: #E3F6FA;
+  --mb-glass: #FFFFFF;
+  --mb-glass-chrome: #0D1422;
+  --mb-glass-filter: none;
+  --mb-fill: rgb(13 20 34 / 6%);
+  --mb-fill-2: rgb(13 20 34 / 12%);
+  /* Type: IBM Plex Sans for text, IBM Plex Mono for prices, sizes, balances and clocks. */
+  --mb-font: "IBM Plex Sans", "Segoe UI", Roboto, system-ui, sans-serif;
+  --mb-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --mb-font-display: "IBM Plex Sans", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+html.dark {
+  --mb-page: #0A0F1A;
+  --mb-panel: #101827;
+  --mb-panel-2: #0D1422;
+  --mb-soft: #152038;
+  --mb-hover: #16263F;
+  --mb-line: #22304A;
+  --mb-line-2: #2E4366;
+  --mb-line-3: #5D6F8C;
+  --mb-ink: #F4F7FB;
+  --mb-text: #E8EEF7;
+  --mb-muted: #93A3BD;
+  --mb-faint: #8B9BB5;
+  --mb-field: #0A0F1A;
+  --mb-disabled-bg: #1A2539;
+  --mb-disabled-fg: #6E7F9A;
+  --mb-bar: #0D1422;
+  --mb-bar-2: #0A0F1A;
+  --mb-bar-text: #E8EEF7;
+  --mb-bar-muted: #38D3E8;
+  --mb-red: #38D3E8;
+  --mb-red-hover: var(--mb-brand-bright);
+  --mb-red-text: #5FDDEE;
+  --mb-link: #5FDDEE;
+  --mb-link-hover: #9BEAF5;
+  --mb-green: #4ADE95;
+  --mb-amber: #F5B94A;
+  --mb-error: #FF8A94;
+  --mb-green-bg: rgb(74 222 149 / 12%);
+  --mb-amber-bg: rgb(245 185 74 / 12%);
+  --mb-red-bg: rgb(255 138 148 / 12%);
+  --mb-blue-bg: rgb(140 194 245 / 12%);
+  --mb-neutral-bg: #152038;
+  --mb-green-ink: #6EE7AA;
+  --mb-amber-ink: #F7C76A;
+  --mb-red-ink: #FFA3AB;
+  --mb-blue-ink: #8CC2F5;
+  --mb-neutral-ink: #D7DDE6;
+  --mb-focus: #38D3E8;
+  --mb-focus-border: #38D3E8;
+  --mb-focus-ring: rgb(56 211 232 / 35%);
+  --mb-green-line: rgb(74 222 149 / 40%);
+  --mb-amber-line: rgb(245 185 74 / 40%);
+  --mb-red-line: rgb(255 138 148 / 40%);
+  --mb-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --mb-shadow-lg: 0 24px 64px rgb(0 0 0 / 60%);
+  --mb-backdrop: rgb(0 0 0 / 62%);
+  /* Back / lay on the night desk (mockup D1): deep blue and wine with light figures; depth steps darken outward. */
+  --mb-back: #1B4F86;
+  --mb-back-2: #16416B;
+  --mb-back-soft: #12304F;
+  --mb-lay: #6B2943;
+  --mb-lay-2: #4F2133;
+  --mb-lay-soft: #3B1A28;
+  --mb-odds-ink: #F2F6FC;
+  --mb-odds-muted: #B4C6DE;
+  --mb-odds-empty: #152038;
+  --mb-back-text: #8CC2F5;
+  --mb-lay-text: #F59AB4;
+  --mb-fancy-ink: #C3A8F0;
+  --mb-drawer: #101827;
+  --mb-drawer-row: #101827;
+  --mb-drawer-row-hover: #16263F;
+  --mb-brand-wash: rgb(56 211 232 / 12%);
+  --mb-desk-select: #16263F;
+  --mb-desk-chip: #0F2B38;
+  --mb-glass: #101827;
+  --mb-fill: rgb(232 238 247 / 6%);
+  --mb-fill-2: rgb(232 238 247 / 12%);
+  color-scheme: dark;
+}
+
+/* The shell's content palette (panel-refresh.css used literals; these replace them with tokens). The chrome
+   blocks in panel-refresh.css (topbar, sidebar, rail) still override these for the charcoal bars. */
+html .nova-shell-matchbook {
+  --background: var(--mb-page);
+  --surface: var(--mb-panel);
+  --surface-2: var(--mb-soft);
+  --surface-3: var(--mb-line);
+  --muted: var(--mb-line);
+  --border: var(--mb-line);
+  --border-2: var(--mb-line-3);
+  --border-3: var(--mb-faint);
+  --text: var(--mb-text);
+  --subtle: var(--mb-muted);
+  --subtle-2: var(--mb-muted);
+}
+/* Content and everything that renders outside the shell in a portal or the top layer: modals (ModalSurface),
+   the profile drawer, the search dialog, toasts' hosts. */
+html .nova-shell-matchbook > .nova-workspace,
+html .nova-shell-matchbook .nova-panel,
+.nova-modal-layer,
+.nova-profile-dialog,
+.nova-search-dialog {
+  --background: var(--mb-page);
+  --surface: var(--mb-panel);
+  --surface-2: var(--mb-soft);
+  --surface-3: var(--mb-line);
+  --border: var(--mb-line);
+  --text: var(--mb-text);
+  --subtle: var(--mb-muted);
+  --nova-accent: var(--mb-red);
+  --brand-primary: var(--mb-red);
+  --brand-primary-dark: var(--mb-brand-press);
+  --ds-color-slate-50: var(--mb-ink);
+  --ds-color-slate-100: var(--mb-text);
+  --ds-color-slate-150: var(--mb-muted);
+  --ds-color-slate-200: var(--mb-muted);
+  --ds-color-slate-250: var(--mb-muted);
+  --ds-color-slate-300: var(--mb-muted);
+  --ds-color-slate-350: var(--mb-muted);
+  --ds-color-slate-400: var(--mb-muted);
+  --ds-color-slate-450: var(--mb-muted);
+  --ds-color-slate-500: var(--mb-muted);
+  --ds-color-slate-550: var(--mb-muted);
+  --ds-color-slate-600: var(--mb-line);
+  --ds-color-slate-650: var(--mb-line);
+  --ds-color-slate-700: var(--mb-line);
+  --ds-color-slate-750: var(--mb-soft);
+  --ds-color-slate-800: var(--mb-panel-2);
+  --ds-color-slate-850: var(--mb-panel);
+  --ds-color-slate-900: var(--mb-panel);
+  --ds-color-slate-950: var(--mb-page);
+  --ds-color-slate-975: var(--mb-page);
+  color: var(--mb-text);
+}
+/* In light mode slate-50 was white (used for white text on tinted tiles); keep that where it is a background. */
+html:not(.dark) .nova-shell-matchbook > .nova-workspace,
+html:not(.dark) .nova-modal-layer { --ds-color-slate-50: #FFFFFF; }
+html .nova-shell-matchbook > .nova-workspace { background: var(--mb-page); }
+
+/* Status colours written as Tailwind palette classes in the older components. Most were picked for a dark page
+   (the -400 shades), a few for a light one (-600), so each reads in one theme only. These remap the TEXT utilities
+   to the theme's status tokens; backgrounds and borders keep the palette. Same for the brand red used as text. */
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-sky-300, .text-sky-400, .text-sky-500, .text-blue-400, .text-cyan-400) { color: var(--mb-link); }
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-emerald-400, .text-emerald-500, .text-green-400, .text-green-500) { color: var(--mb-green); }
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-rose-400, .text-rose-500, .text-red-400, .text-red-500) { color: var(--mb-error); }
+html:not(.dark) :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-amber-400, .text-yellow-400, .text-orange-400, .text-orange-500) { color: var(--mb-amber); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-rose-500, .text-rose-600, .text-red-500, .text-red-600, .text-red-700) { color: var(--mb-error); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-emerald-600, .text-green-600) { color: var(--mb-green); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-sky-600, .text-blue-600) { color: var(--mb-link); }
+html.dark :is(.nova-shell-matchbook > .nova-workspace, .nova-shell-matchbook .nova-panel, .nova-modal-layer, .nova-profile-dialog, .nova-search-dialog) :is(.text-\[color\:var\(--brand-primary\)\], .text-\[var\(--brand-primary\)\]) { color: var(--mb-red-text); }
+/* The focused field's label turns brand red on the pages (index.css); modals keep it ink (nova-modals.css). */
+html.dark .nova-shell-matchbook > .nova-workspace :is(.form-field:has(.field:focus-within) > label, .field:focus-within .field__label) { color: var(--mb-red-text); }
+
+/* Colourful sport icons (App Configuration → Sports Icons) keep their own colours. The single-colour set is tinted
+   with filters in several places (tab bars, section heads, the event nameplate); !important outranks all of them. */
+img.mb-sport-icon-colorful { filter: none !important; opacity: 1 !important; }

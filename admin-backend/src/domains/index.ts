@@ -22,6 +22,7 @@ import { betsResolvers } from '@src/domains/bets/resolvers/index.js'
 import { searchResolvers } from '@src/domains/search/resolvers/index.js'
 import { aiAssistantResolvers } from '@src/domains/aiAssistant/resolvers/index.js'
 import { crmResolvers } from '@src/domains/crm/resolvers/index.js'
+import { qtechResolvers } from '@src/domains/qtech/resolvers/index.js'
 import { guardAdminSurface } from '@src/domains/crmSurfaceGuard.js'
 import { guardSubscriptions } from '@src/domains/common/guardSubscriptions.js'
 
@@ -52,6 +53,7 @@ const rawResolvers = {
     ...searchResolvers.Query,
     ...aiAssistantResolvers.Query,
     ...crmResolvers.Query,
+    ...qtechResolvers.Query,
   },
   Mutation: {
     ...aiAssistantResolvers.Mutation,
@@ -76,6 +78,7 @@ const rawResolvers = {
     ...otpResolvers.Mutation,
     ...settlementsResolvers.Mutation,
     ...notificationsResolvers.Mutation,
+    ...qtechResolvers.Mutation,
   },
   // Every subscription is gated per field. `guardAdminSurface` wraps Query and
   // Mutation and structurally cannot reach these, because they are
@@ -97,6 +100,7 @@ const rawResolvers = {
   AgentsQuery: agentsResolvers.AgentsQuery,
   AgentsMutation: agentsResolvers.AgentsMutation,
   AgentAccount: agentsResolvers.AgentAccount,
+  ChipAccount: settlementsResolvers.ChipAccount,
   ReportingQuery: reportingResolvers.ReportingQuery,
   AppConfig: appConfigResolvers.AppConfig,
   Advertisement: appConfigResolvers.Advertisement,

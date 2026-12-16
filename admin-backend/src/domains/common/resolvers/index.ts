@@ -6,6 +6,8 @@ import { requirePermission } from '@src/domains/common/auth.js'
 import { requireReadPermission } from '@src/domains/common/auth.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
 import { hasPermission } from '@src/domains/common/auth.js'
+import { isPlatformAdmin, requirePlatformAdmin } from '@src/domains/common/platformAdmin.js'
+import { ignoringAgentsSwitch } from '@src/domains/common/moduleAccess.js'
 import { userChips } from '@src/domains/agents/resolvers/chipResolvers.js'
 import { userAccessField } from '@src/domains/players/services/userAccessField.js'
 import { displayableAsset } from '@shared/utils/dataUri.js'
@@ -51,7 +53,8 @@ function mayReadWhitelabelMoney(root: any, ctx: any): boolean {
   // brand's pool through whitelabelCurrent { creditLimit creditUsed creditAvailable }. The pool is not an agent's
   // to see: myWhitelabelCredit refuses agents by principal (FIN-01), and so does this.
   if (ctx.user.type === 'agent') return false
-  const perms = ctx?.permissions ?? []
+  // The brand's own money with the platform stays readable while agents are off (ignoringAgentsSwitch).
+  const perms = ignoringAgentsSwitch(ctx?.permissions)
   if (hasPermission(perms, 'all', '*')) return true
   const callerTenant =
     getEffectiveTenantForDirector(ctx) ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? null
@@ -88,7 +91,8 @@ function mayReadWhitelabelSharing(root: any, ctx: any): boolean {
   if (!ctx?.user) return false
   // As above: `agents:view` grants `agents.sharing:view`, and myWhitelabelSharing refuses agents (FIN-01).
   if (ctx.user.type === 'agent') return false
-  const perms = ctx?.permissions ?? []
+  // The brand's own money with the platform stays readable while agents are off (ignoringAgentsSwitch).
+  const perms = ignoringAgentsSwitch(ctx?.permissions)
   if (hasPermission(perms, 'all', '*')) return true
   const callerTenant =
     getEffectiveTenantForDirector(ctx) ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? null
@@ -135,6 +139,10 @@ export const commonResolvers = {
       // up a brand's own credit line, and a brand's admin granting it to
       // themselves is the self-dealing the permission exists to prevent.
       requirePermission(ctx, 'settlements.credit', 'create')
+      // And the permission alone was still the brand's to hold: a brand's own staff role carrying it (measured
+      // 2026-12-13: grandwinn-com "Reports Viewer") could raise its own line, or any other brand's, since the
+      // target is `input.whitelabelId`. Setting a brand's credit line is the platform's (security-port §3.2).
+      requirePlatformAdmin(ctx, "set a whitelabel's credit line")
       const { WhitelabelCreditService } = await import('@src/domains/common/services/WhitelabelCreditService.js')
       const { WhitelabelCreditRepo } = await import('@src/repos/common/whitelabelCreditRepo.js')
       const { getWhitelabelById } = await import('@src/repos/common/whitelabelRepo.js')
@@ -278,7 +286,8 @@ export const commonResolvers = {
         r === 'Super Admin' || String(r).toLowerCase() === 'super_admin' ||
         (String(r).toLowerCase().includes('super') && String(r).toLowerCase().includes('admin'))
       )
-      if (!isSuperAdmin) {
+      // The role name alone is a token claim; the platform's standing (all:*) is checked with it.
+      if (!isSuperAdmin || !isPlatformAdmin(ctx)) {
         throw new Error('Unauthorized: Only Super Admin can reset a whitelabel admin password')
       }
 
@@ -367,7 +376,7 @@ export const commonResolvers = {
         const result = await provisionCasinoCategoriesFromProvidersForTenant(tid)
         const message =
           result.categoriesCreated === 0 && result.gamesAssigned === 0
-            ? 'No categories created. Enable at least one casino provider (Gap, GMAG or QTech) for this whitelabel in Casino Providers, then try again.'
+            ? 'No categories created. Enable at least one casino provider (Gap, GMAG, QTech or PGA) for this whitelabel in Casino Providers, then try again.'
             : `Categories created: ${result.categoriesCreated}, games assigned: ${result.gamesAssigned}, non-Latin disabled: ${result.nonLatinDisabled}`
         return {
           success: true,
@@ -471,8 +480,11 @@ export const commonResolvers = {
     },
     async generateSettlement(_: any, { input }: any, ctx: any) {
       // Creates the settlement its sibling `markSettlementSettled` then closes,
-      // and named no permission while that one did.
+      // and named no permission while that one did. A partner settlement is the platform's account with a brand,
+      // so the brand's own staff (every Whitelabel Admin holds settlements.agent:create) neither raises nor
+      // closes one (security-port §3.2). No screen calls either mutation.
       requirePermission(ctx, 'settlements.agent', 'create')
+      requirePlatformAdmin(ctx, 'generate a partner settlement')
       const { generateSettlement } = await import('@src/repos/settlements/settlementsRepo.js')
       const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
       try {
@@ -484,6 +496,7 @@ export const commonResolvers = {
     },
     async markSettlementSettled(_: any, { id }: any, ctx: any) {
       requirePermission(ctx, 'settlements.agent', 'create')
+      requirePlatformAdmin(ctx, 'mark a partner settlement settled')
       const { markSettlementSettled } = await import('@src/repos/settlements/settlementsRepo.js')
       const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
       const s = await markSettlementSettled(Number(id), tenant)
@@ -737,6 +750,7 @@ export const commonResolvers = {
         startDate: c.startDate ? (c.startDate instanceof Date ? c.startDate.toISOString() : c.startDate) : null,
         endDate: c.endDate ? (c.endDate instanceof Date ? c.endDate.toISOString() : c.endDate) : null,
         expiryBonusDays: c.expiryBonusDays ?? null,
+        wageringWallet: c.wageringWallet === 'main' ? 'main' : 'bonus',
         directSubType: c.directSubType ? String(c.directSubType) : null,
         createdAt: (campaign.createdAt as Date).toISOString(),
         updatedAt: (campaign.updatedAt as Date).toISOString(),

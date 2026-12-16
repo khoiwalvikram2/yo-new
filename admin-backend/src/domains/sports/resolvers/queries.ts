@@ -43,6 +43,8 @@ import { sportsBets as sportsBetsTable } from "@shared/db/schema.js";
 import { inAgentPlayers, agentPlayerIdsSubquery } from "@src/repos/reporting/agentPlayerScope.js";
 
 import { sportsResultReadScope } from '@src/domains/sports/services/resultReadScope.js';
+import { nextAutoRunAt } from '@src/services/sports/autoIngestion.js';
+import { providerLeagueCodes } from '@src/repos/sports/sportsAutoConfigRepo.js';
 
 interface AgentEventTotals {
   matchedVolume: number;
@@ -649,24 +651,20 @@ export const sportsQueryResolvers = {
       .select()
       .from(sportsAutoConfigsTable)
       .where(eq(sportsAutoConfigsTable.whitelabelId, wl));
-    return rows.map((r) => ({
+    // Saved leagues as provider codes: an older config holds DB league ids (see providerLeagueCodes).
+    return Promise.all(rows.map(async (r) => ({
       id: String(r.id),
       sportId: String(r.sportId),
-      leagueCodes: (r.leagueCodes as unknown as string[]) ?? null,
+      leagueCodes: r.leagueCodes == null ? null : await providerLeagueCodes(r.leagueCodes as unknown[]),
       frequencyHours: Number(r.frequencyHours ?? 6),
       active: Boolean(r.active ?? false),
       lastRunAt: r?.lastRunAt ? r.lastRunAt.toISOString() : null,
       lastRunStatus: r?.lastRunStatus ?? "never",
-      nextRunAt:
-        r?.lastRunAt && r?.frequencyHours
-          ? new Date(
-              r.lastRunAt.getTime() + Number(r.frequencyHours) * 3600 * 1000
-            ).toISOString()
-        : null,
+      nextRunAt: nextAutoRunAt(r)?.toISOString() ?? null,
       updatedAt:
         (r.updatedAt ?? r.createdAt)?.toISOString?.() ??
         new Date().toISOString(),
-    }));
+    })));
   },
   autoSportsConfig: async (_: any, args: any, ctx: any) => {
     const wl = ctx?.whitelabel?.id as string;
@@ -684,17 +682,12 @@ export const sportsQueryResolvers = {
     return {
       id: String(r.id),
       sportId: String(r.sportId),
-      leagueCodes: (r.leagueCodes as unknown as string[]) ?? null,
+      leagueCodes: r.leagueCodes == null ? null : await providerLeagueCodes(r.leagueCodes as unknown[]),
       frequencyHours: Number(r.frequencyHours ?? 6),
       active: Boolean(r.active ?? false),
       lastRunAt: r?.lastRunAt ? r.lastRunAt.toISOString() : null,
       lastRunStatus: r?.lastRunStatus ?? "never",
-      nextRunAt:
-        r?.lastRunAt && r?.frequencyHours
-          ? new Date(
-              r.lastRunAt.getTime() + Number(r.frequencyHours) * 3600 * 1000
-            ).toISOString()
-        : null,
+      nextRunAt: nextAutoRunAt(r)?.toISOString() ?? null,
       updatedAt:
         (r.updatedAt ?? r.createdAt)?.toISOString?.() ??
         new Date().toISOString(),

@@ -2,6 +2,7 @@ import type ExcelJS from 'exceljs'
 import type { ApolloClient } from '@apollo/client'
 import { loadExcelWriter } from '@/shared/utils/lazyExcel'
 import { formatInTimeZone, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
+import { filterProductsOn } from '@/shared/core/moduleAccessStore'
 import { AGENTS_PAGE_QUERY, AGENTS_STATS_QUERY } from '@/lib/graphql/agents'
 import { AGENTS_CHIPS_QUERY, chipsById, type AgentsChipsData } from '../components/agentChips'
 import type { AgentListRow, AgentsPageData } from '../components/agentsSearchModel'
@@ -90,9 +91,11 @@ function statusLabel(status: string | undefined): string {
   return status.charAt(0) + status.slice(1).toLowerCase()
 }
 
+// A product switched off for the whitelabel is left out of the domains and rates (owner 2026-12-10).
 function getRates(rates: Array<{ domain: string; rate: number }> | null | undefined): string {
-  if (!rates || rates.length === 0) return ''
-  return rates.map((r) => `${r.domain}: ${(r.rate * 100).toFixed(1)}%`).join(', ')
+  const shown = (rates ?? []).filter((r) => filterProductsOn([r.domain]).length > 0)
+  if (shown.length === 0) return ''
+  return shown.map((r) => `${r.domain}: ${(r.rate * 100).toFixed(1)}%`).join(', ')
 }
 
 function applyBorder(cell: ExcelJS.Cell) {
@@ -116,10 +119,9 @@ const COLUMNS = [
   { header: 'Sharing Rates', key: 'sharingRates', width: 28 },
   // A CREDIT agent's chips (spec 2026-11-02 §2), from the list's chips read; empty for the other schemes. The
   // old Settlement column (the retired settlement balance) is gone: Pending Settlement below covers SHARING.
-  { header: 'Credit Reference', key: 'creditReference', width: 16 },
   { header: 'Chip Balance', key: 'chipBalance', width: 14 },
   { header: 'Downline Balance', key: 'downlineBalance', width: 16 },
-  { header: 'Ref P/L', key: 'refPnl', width: 14 },
+  { header: 'Unsettled P/L', key: 'unsettledPnl', width: 14 },
   { header: 'Active Players', key: 'activePlayers', width: 14 },
   { header: 'Total Deposits', key: 'deposits', width: 16 },
   { header: 'Total Withdrawals', key: 'withdrawals', width: 18 },
@@ -135,7 +137,7 @@ const COLUMNS = [
 ]
 
 const AMOUNT_COLS = new Set([
-  'creditReference', 'chipBalance', 'downlineBalance', 'refPnl',
+  'chipBalance', 'downlineBalance', 'unsettledPnl',
   'deposits', 'withdrawals', 'ggr', 'pl', 'turnover',
   'commissionEarned', 'pendingSettlement', 'totalSettled',
 ])
@@ -200,13 +202,12 @@ export async function exportAgentsToExcel(agents: AgentItem[], totalCount: numbe
       agent.levelIndex != null ? (levelNames[agent.levelIndex] || `Level ${agent.levelIndex}`) : '',
       agent.parentAgent?.username || '',
       statusLabel(agent.status),
-      Array.isArray(agent.allowedDomains) ? agent.allowedDomains.join(', ') : '',
+      Array.isArray(agent.allowedDomains) ? filterProductsOn(agent.allowedDomains).join(', ') : '',
       getRates(agent.commissionRates),
       getRates(agent.sharingRates),
-      chipFigure(chips?.creditReference),
       chipFigure(chips?.balance),
       chipFigure(chips?.downlineBalance),
-      chipFigure(chips?.refPnl),
+      chipFigure(chips?.unsettledPnl),
       stats.activePlayers != null ? Number(stats.activePlayers) : null,
       stats.totalDeposits != null ? Number(stats.totalDeposits) : null,
       stats.totalWithdrawals != null ? Number(stats.totalWithdrawals) : null,
@@ -261,8 +262,8 @@ export async function exportAgentsToExcel(agents: AgentItem[], totalCount: numbe
         }
       }
 
-      // P/L and Ref P/L coloring (Ref P/L > 0: the upline owes the agent; < 0: the agent owes the upline)
-      if (key === 'pl' || key === 'ggr' || key === 'refPnl') {
+      // P/L and unsettled P/L coloring (unsettled P/L > 0: the upline owes the agent; < 0: the agent owes the upline)
+      if (key === 'pl' || key === 'ggr' || key === 'unsettledPnl') {
         const val = typeof cell.value === 'number' ? cell.value : null
         if (val != null && val > 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.positiveFont } }
         else if (val != null && val < 0) cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: COLORS.negativeFont } }

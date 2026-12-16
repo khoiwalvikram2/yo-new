@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { ApolloLink, InMemoryCache, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import type { Player } from '@/shared/types/player'
 import { BalanceAdjustmentModal } from './BalanceAdjustmentModal'
 
@@ -63,4 +64,30 @@ test('a withdrawal above the available balance shows the warning and no new-bala
   fireEvent.click(within(d).getByRole('tab', { name: 'Deposit' }))
   fireEvent.change(within(d).getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '50' } })
   assert.ok(within(d).getByText('New balance will be: ₹50.30'))
+})
+
+// Bonuses switched off for the whitelabel (owner 2026-12-10): no bonus option, and a deposit asks for no bonus, even
+// one ticked before the switch flipped.
+test('with bonuses off there is no bonus option and a deposit sends applyBonus false', async () => {
+  const link = new ApolloLink((operation) => new Observable((observer) => {
+    sent.push(JSON.parse(JSON.stringify(operation.variables)) as Record<string, unknown>)
+    queueMicrotask(() => {
+      observer.next({ data: { adjustWallet: { __typename: 'Wallet', userId: 'p1', balance: 25.3, bonus: 0, currency: 'INR', exposure: 0.1, updatedAt: '2026-11-03T00:00:00Z' } } })
+      observer.complete()
+    })
+  }))
+  try {
+    render(<MockedProvider cache={new InMemoryCache()} link={link}><BalanceAdjustmentModal open player={player} onClose={() => {}} onSuccess={() => {}} /></MockedProvider>)
+    const d = await screen.findByRole('dialog', { name: 'Adjust Balance' })
+    fireEvent.click(within(d).getByRole('checkbox', { name: 'Apply bonus if eligible campaign is active' }))
+    act(() => useModuleAccessStore.getState().setModulesOff(['bonuses']))
+    assert.ok(within(d).queryByRole('checkbox', { name: 'Apply bonus if eligible campaign is active' }) === null, 'no bonus option')
+    assert.ok(within(d).queryByText(/deposit bonus campaigns/) === null, 'no bonus note')
+    fireEvent.change(within(d).getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '25' } })
+    fireEvent.change(within(d).getByRole('textbox', { name: 'Reason' }), { target: { value: 'vfyfix top-up' } })
+    await act(async () => { fireEvent.click(within(d).getByRole('button', { name: 'Deposit' })) })
+    assert.deepEqual(sent, [{ userId: 'p1', amount: 25, applyBonus: false, reason: 'vfyfix top-up' }])
+  } finally {
+    useModuleAccessStore.getState().setModulesOff([])
+  }
 })

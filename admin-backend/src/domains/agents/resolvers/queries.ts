@@ -6,6 +6,7 @@ import { HierarchyService } from '../services/HierarchyService';
 import { validateAgentUsername, validateNewAgentUsername } from '../agentUsernameValidation.js';
 import { CommissionPayoutsRepo } from '../../../repos/settlements/CommissionPayoutsRepo';
 import { settlementDateExpr } from '@src/shared/reportingSql.js';
+import { allowedDomainsOn } from '@shared/access/adminModules.js';
 
 export function buildAgentsQueryResolvers() {
 	const agentsRepo = new AgentsRepo();
@@ -147,7 +148,6 @@ export function buildAgentsQueryResolvers() {
 			// Convert createdAt to ISO string and credit fields to numbers for each item
 			const formattedItems = items.map((item: any) => ({
 				...item,
-				creditLimit: item.creditLimit != null ? Number(item.creditLimit) : null,
 				creditUsed: item.creditUsed != null ? Number(item.creditUsed) : null,
 				creditAvailable: item.creditAvailable != null ? Number(item.creditAvailable) : null,
 				settlementBalance: item.settlementBalance != null ? Number(item.settlementBalance) : null,
@@ -213,7 +213,14 @@ export function buildAgentsQueryResolvers() {
 				return null;
 			}
 			const agentId = ctx.user.agentId;
-			return agentsRepo.findById(agentId);
+			const me = await agentsRepo.findById(agentId);
+			// The agent's own products, less any its whitelabel has switched off (owner, 2026-12-10); they are kept on the
+			// row and come back when the module is switched on again.
+			const modulesOff = Array.isArray(ctx?.modulesOff) ? ctx.modulesOff : [];
+			if (me && modulesOff.length > 0 && Array.isArray((me as any).allowedDomains)) {
+				return { ...me, allowedDomains: allowedDomainsOn((me as any).allowedDomains as string[], modulesOff) };
+			}
+			return me;
 		},
 		agentProfile: async (_: any, { id }: { id: string }, ctx: any) => {
 			// If agent is logged in, ensure they can only access their own profile or their sub-agents
@@ -365,7 +372,13 @@ export function buildAgentsQueryResolvers() {
 					throw new Error('Forbidden');
 				}
 			}
-			const settlements = await settlementsRepo.list(agentId, new Date(periodFrom), new Date(periodTo));
+			// A CREDIT agent's 0 opening rows (migration 0028) are not settlements: left out of its history.
+			const { withoutCreditOpeningRows } = await import('@src/domains/settlements/services/creditSettlement.js');
+			const settlementScheme = (await agentsRepo.findById(agentId))?.schemeType;
+			const settlements = withoutCreditOpeningRows(
+				await settlementsRepo.list(agentId, new Date(periodFrom), new Date(periodTo)),
+				() => settlementScheme
+			);
 			
 			// Get notes from agent_settlement_transactions (match by settlement createdAt window, not period)
 			const { AgentSettlementTransactionsRepo: TransactionsRepo } = await import('../../../repos/settlements/AgentSettlementTransactionsRepo');
@@ -427,11 +440,13 @@ export function buildAgentsQueryResolvers() {
 			// Use end-of-day for periodTo so settlements created today (any timezone) are included
 			const to = new Date(toRaw);
 			to.setHours(23, 59, 59, 999);
-			const settlements = await settlementsRepo.listWhereSettledByAgent(parentAgentId, {
-				from,
-				to,
-				agentIds: directChildIds,
-			});
+			// The 0 opening rows migration 0028 posted for CREDIT children are not settlements: left out.
+			const { withoutCreditOpeningRows } = await import('@src/domains/settlements/services/creditSettlement.js');
+			const childScheme = new Map(children.map((c: any) => [c.id, c.schemeType]));
+			const settlements = withoutCreditOpeningRows(
+				await settlementsRepo.listWhereSettledByAgent(parentAgentId, { from, to, agentIds: directChildIds }),
+				(id) => childScheme.get(id)
+			);
 			const { getEffectiveTenantForDirector } = await import('@src/domains/common/directorModeUtils.js');
 			const tenant = getEffectiveTenantForDirector(ctx) ?? (ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default');
 			const { AgentSettlementTransactionsRepo: TransactionsRepo } = await import('../../../repos/settlements/AgentSettlementTransactionsRepo');
@@ -1453,6 +1468,12 @@ export function buildAgentsQueryResolvers() {
 			const agent = await findAgentInCallerTenant(ctx, agentId);
 			const { getWhitelabelCurrency } = await import('@src/shared/whitelabelConfig.js');
 			const currency = await getWhitelabelCurrency(agent.tenantId);
+			// CREDIT (owner 2026-12-13): its open settlement window at 100% of the subtree P/L, signed like SHARING;
+			// the last settlement skips the 0 opening rows of migration 0028.
+			if (agent.schemeType === 'CREDIT') {
+				const { creditSettlementSummary } = await import('@src/domains/settlements/services/creditSettlement.js');
+				return creditSettlementSummary(agent as any, await settlementsRepo.list(agentId, new Date(0), new Date()), currency);
+			}
 			const { SettlementCalculationService } = await import('../services/SettlementCalculationService');
 			const { AgentConfigsRepo } = await import('../../../repos/agents/AgentConfigsRepo');
 			const configsRepo = new AgentConfigsRepo();

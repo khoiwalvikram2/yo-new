@@ -1,0 +1,100 @@
+/* The home promotions banner (PromotionFolio), Design A (user01/DESIGN-A.md): one full-width artwork at a time in a
+   6px frame on the page, with flat inset arrows and a mono counter. The mirrored blur bleed, the feathered fade into
+   the page and the sweeping torch light are gone (their markup stays, hidden, for the carousel's own hooks). */
+.nova-ex-hero {
+  --promo-bleed: 0px;
+  --promo-feather: 0px;
+  position: relative;
+  min-width: 0;
+  padding-bottom: 0;
+  overflow: clip;
+  isolation: isolate;
+}
+.nova-ex-hero::before,
+.nova-ex-hero::after { content: none; display: none; }
+.nova-promo-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  aspect-ratio: var(--promo-ratio);
+  overflow: hidden;
+  border-radius: var(--ui-radius);
+  background: var(--mb-chrome);
+  touch-action: pan-y;
+  user-select: none;
+  isolation: isolate;
+}
+.nova-promo-stage:focus { outline: none; }
+.nova-promo-stage:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+.nova-ex-hero-ad { position: absolute; inset: 0; display: block; overflow: hidden; visibility: hidden; }
+.nova-ex-hero-ad img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; -webkit-user-drag: none; }
+.nova-ex-hero-ad.is-active { z-index: 2; visibility: visible; animation: nova-promo-arrive .4s ease-out both; }
+.nova-ex-hero-ad.is-leaving { z-index: 1; transition: visibility 0s linear .4s; }
+
+/* The torch light is decoration: kept in the markup, never drawn. */
+.nova-promo-lighting { display: none; }
+
+/* Inset arrows: flat dark squares over the artwork, 40px. */
+.nova-promo-previous,
+.nova-promo-next {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius);
+  color: #FFFFFF; /* theme: fixed — over banner art */
+  background: rgb(10 14 19 / 60%);
+  box-shadow: none;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background-color .15s;
+}
+.nova-promo-previous { left: 12px; }
+.nova-promo-next { right: 12px; }
+.nova-promo-previous svg,
+.nova-promo-next svg { width: 18px; height: 18px; }
+.nova-promo-previous:hover,
+.nova-promo-next:hover { background: rgb(10 14 19 / 82%); }
+.nova-promo-previous:focus-visible,
+.nova-promo-next:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+.nova-promo-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 6px;
+  --ui-radius: 3px;
+  color: rgb(255 255 255 / 75%);
+  background: rgb(10 14 19 / 65%);
+  font: 500 11px/18px var(--mb-font-mono);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.nova-promo-count strong { color: #FFFFFF; /* theme: fixed */ font-size: 11px; font-weight: 600; }
+.nova-promo-count > span { opacity: .6; }
+@keyframes nova-promo-arrive { from { opacity: 0; } to { opacity: 1; } }
+@container exmain (max-width: 639px) {
+  /* Phones: no arrows over the artwork (owner 2026-11-02); the banner autoplays and moves by swipe. */
+  .nova-promo-previous,
+  .nova-promo-next { display: none; }
+  .nova-promo-count { right: 8px; bottom: 8px; }
+}
+/* The tab strip under the banner joins it flush (the shared radius policy is !important, so it is reopened here). */
+@layer ui-radius-policy {
+  body .nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap,
+  body .nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap .nova-ex-sport-tabs { border-radius: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-ex-hero-ad.is-active { animation: none; }
+  .nova-ex-hero-ad.is-leaving,
+  .nova-promo-previous,
+  .nova-promo-next { transition: none; }
+}

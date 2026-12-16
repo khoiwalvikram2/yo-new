@@ -42,7 +42,7 @@ describe('agentPrimaryAction', () => {
     assert.equal(agentPrimaryAction(row('SHARING', 'SUSPENDED'), { settle: true, pay: false, hasPending: true }), 'settle')
     assert.equal(agentPrimaryAction(row('CREDIT'), { settle: false, pay: false, hasPending: false, chips: true }), 'chips')
     assert.equal(agentPrimaryAction(row('CREDIT', 'SUSPENDED'), { settle: false, pay: false, hasPending: false, chips: true }), 'reactivate')
-    // D / W / CR belong to the direct parent only; anyone else gets View.
+    // D / W belong to the direct parent only; anyone else gets View.
     assert.equal(agentPrimaryAction(row('CREDIT'), { settle: false, pay: false, hasPending: false, chips: false }), 'view')
     assert.equal(agentPrimaryAction(row('COMMISSION', 'ACTIVE', 1200), { settle: false, pay: true, hasPending: false }), 'pay')
     assert.equal(agentPrimaryAction(row('COMMISSION', 'ACTIVE', 1200), { settle: false, pay: false, hasPending: false }), 'view')

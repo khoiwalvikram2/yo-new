@@ -6,6 +6,8 @@ import { EmptyState } from './EmptyState'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { EmptyState as KitEmptyState } from '@/ui/components/EmptyState'
 import { ROUTES } from '@/shared/core/constants'
+import { moduleOfPath } from '@/shared/core/adminModules'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import styles from './GlobalSearch.module.css'
 
 /**
@@ -91,6 +93,15 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   const categories = isAgent
     ? ALL_CATEGORIES.filter((cat) => AGENT_CATEGORY_KEYS.has(cat.key))
     : ALL_CATEGORIES
+  // No See all into a page of a module the whitelabel switched off (owner 2026-12-10); its matches are already
+  // dropped by useGlobalSearch.
+  const modulesOff = useModulesOff()
+  const seeAllOn = (key: string) => {
+    const route = CATEGORY_SEE_ALL_ROUTES[key]
+    if (!route) return false
+    const module = moduleOfPath(route.path)
+    return module === null || !modulesOff.includes(module)
+  }
 
   const pagesCategory = categories.find((cat) => cat.key === 'pages')
   const entityCategories = categories.filter((cat) => cat.key !== 'pages')
@@ -120,7 +131,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
         <span className={styles.count}>
           {items.length}
         </span>
-        {onSeeAll && CATEGORY_SEE_ALL_ROUTES[cat.key] && (
+        {onSeeAll && seeAllOn(cat.key) && (
           <button
             type="button"
             className={styles.seeAll}

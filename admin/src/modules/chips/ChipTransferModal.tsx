@@ -21,12 +21,8 @@ import {
 import {
   accountTypeLabel,
   chipErrorMessage,
-  chipTone,
   depositPausedReason,
-  refPnlNote,
   roundChips,
-  settlePlan,
-  signedChips,
   transferProblem,
   type ChipDirection,
 } from './chipModel'
@@ -52,8 +48,7 @@ const DIRECTIONS = [
 
 /**
  * Deposit chips to, or withdraw chips from, a direct downline account (spec §4.1-4.2). It shows both sides'
- * free chips, offers "Settle to credit reference" (moves |Ref P/L| the right way, spec decision 8) and checks
- * the amount the way the server will: a deposit takes no more than the parent's free chips, a withdrawal no
+ * free chips and checks the amount the way the server will: a deposit takes no more than the parent's free chips, a withdrawal no
  * more than the account's. The server's refusals are shown as it words them.
  */
 export function ChipTransferModal(props: ChipTransferModalProps) {
@@ -91,19 +86,10 @@ function ChipTransferDialog({ onOpenChange, account: given, direction: initialDi
   const pausedReason = direction === 'deposit' ? actor.depositBlockedReason ?? depositPausedReason(account) : null
   const canSubmit = amount !== null && !problem && !pausedReason && !submitting
   const moving = amount !== null && !problem ? roundChips(amount) : null
-  const plan = settlePlan(account.refPnl)
-  const refTone = chipTone(account.refPnl)
   const verb = direction === 'deposit' ? 'Deposit chips' : 'Withdraw chips'
 
   const changeDirection = (next: ChipDirection) => {
     setDirection(next)
-    setServerError(null)
-  }
-
-  const settle = () => {
-    if (!plan) return
-    setDirection(plan.direction)
-    setAmount(plan.amount)
     setServerError(null)
   }
 
@@ -183,22 +169,6 @@ function ChipTransferDialog({ onOpenChange, account: given, direction: initialDi
             </dd>
           </div>
         </dl>
-
-        <div className={styles.settle}>
-          <span className={styles.settleText}>
-            <span>
-              Ref P/L <b className={clsx(refTone && styles[refTone])}>{signedChips(account.refPnl, format)}</b>
-            </span>
-            <span className={styles.sub}>
-              {plan
-                ? `${refPnlNote(account.refPnl)} · settling ${plan.direction === 'withdraw' ? 'withdraws' : 'deposits'} ${format(plan.amount)}`
-                : 'The balance meets the credit reference'}
-            </span>
-          </span>
-          <Button variant="link" size="sm" onClick={settle} disabled={!plan}>
-            Settle to credit reference
-          </Button>
-        </div>
 
         <NumberField
           label="Amount"

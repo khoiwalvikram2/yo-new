@@ -26,6 +26,8 @@ import {
   toggleCategory,
   toggleResource,
   totalStats,
+  offeredPermissions,
+  hiddenGrants,
 } from './permissionsSelectorModel'
 
 /** The server's list, grouped by domain, in arrival order (flat and odd domains included). */
@@ -228,3 +230,42 @@ describe('toggles', () => {
   })
 })
 
+
+/* Owner 2026-12-10: a whitelabel's staff editing a role do not see the permissions of a module the whitelabel switched
+   off; the grants the role already holds there are kept as they are. */
+describe('the permissions of switched-off modules', () => {
+  const OFFERED: Record<string, string[]> = {
+    'sports.events': ['view'],
+    'casino.management': ['view'],
+    'players.list': ['view'],
+    'players.credit': ['view'],
+    'players.bonuses': ['view'],
+    'agents.list': ['view'],
+    'credit.management': ['view'],
+    'settlements.center': ['view'],
+    'bonuses.list': ['view'],
+    'referrals.overview': ['view'],
+    'reporting.sports': ['view'],
+    'reporting.pnl': ['view'],
+  }
+
+  test('nothing is held back when every module is on (a Super Admin)', () => {
+    assert.deepEqual(offeredPermissions(OFFERED, []), OFFERED)
+    assert.deepEqual(hiddenGrants([{ domain: 'sports.events', actions: ['view'] }], []), [])
+  })
+
+  test('the categories and resources of off modules are not offered', () => {
+    const offered = offeredPermissions(OFFERED, ['sports', 'agents', 'bonuses'])
+    assert.deepEqual(Object.keys(offered), ['casino.management', 'players.list', 'referrals.overview', 'reporting.pnl'])
+    assert.deepEqual(buildCategories(offered).orderedKeys, ['casino', 'players', 'referrals', 'reporting'])
+  })
+
+  test("the role's grants in off modules are the hidden ones, in their order", () => {
+    const value = [
+      { domain: 'sports.events', actions: ['view'] },
+      { domain: 'players.list', actions: ['view'] },
+      { domain: 'credit.management', actions: ['view'] },
+    ]
+    assert.deepEqual(hiddenGrants(value, ['sports', 'agents']), [value[0], value[2]])
+  })
+})

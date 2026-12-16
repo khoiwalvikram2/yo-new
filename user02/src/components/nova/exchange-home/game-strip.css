@@ -1,0 +1,48 @@
+/* Home page Live Casino and Slots rows (GameStrip), Design A (user01/DESIGN-A.md): one white panel under the section
+   head, a drifting row of game tiles. A tile is the artwork (3:2) in a 6px frame with a hairline, then the name (600)
+   and provider (muted) with a small round play button; live tables carry the flat red LIVE badge. No dark broadcast
+   cards, running lights, level meters, shines, lifts or edge fades. */
+.gw-home-strip { overflow: hidden; border: 1px solid var(--mb-line); border-radius: var(--ui-radius); background: var(--mb-panel); }
+.gw-home-strip > .nova-ex-section-head.nova-ex-nameplate { border-radius: 0; box-shadow: inset 0 -1px 0 var(--mb-line); }
+.gw-home-strip .nova-ex-strip-track { gap: 12px; padding: 12px; }
+.gw-home-strip > .nova-ex-section-note { padding: 16px; background: transparent; }
+.gw-home-strip .nova-ex-tile {
+  position: relative; flex-basis: 200px; overflow: visible;
+  border: 0; border-radius: 0; color: var(--mb-ink); background: transparent; box-shadow: none; transition: none;
+}
+.gw-home-strip .nova-ex-tile:not(.is-skeleton):is(:hover, :focus-visible) { border-color: transparent; box-shadow: none; transform: none; }
+.gw-home-strip .nova-ex-tile:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; border-radius: var(--ui-radius); }
+.gw-home-strip .nova-ex-tile-art { border: 0; border-radius: var(--ui-radius); background: var(--mb-soft); }
+.gw-home-strip .nova-ex-tile-art::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-ink) 8%, transparent); pointer-events: none; }
+.gw-home-strip .nova-ex-tile-art img { transition: none; }
+.gw-home-strip .nova-ex-tile:hover .nova-ex-tile-art img { transform: none; }
+.gw-home-strip .nova-ex-tile-copy { gap: 8px; padding: 8px 0 0; }
+.gw-home-strip .nova-ex-tile-name strong { color: var(--mb-ink); font-size: 14px; font-weight: 600; line-height: 1.3; }
+.gw-home-strip .nova-ex-tile-name small { color: var(--mb-muted); font-size: 12px; line-height: 1.35; }
+.gw-home-strip .nova-ex-tile-play { flex-basis: 28px; width: 28px; height: 28px; border: 1px solid var(--mb-line-2); color: var(--mb-red-text); background: var(--mb-panel); --ui-radius: 50%; transition: background-color .15s, border-color .15s, color .15s; }
+.gw-home-strip .nova-ex-tile-play svg { width: 12px; height: 12px; }
+.gw-home-strip .nova-ex-tile:is(:hover, :focus-visible, :disabled) .nova-ex-tile-play { border-color: var(--mb-red); color: var(--mb-on-red); background: var(--mb-red); box-shadow: none; }
+
+/* LIVE: the flat red badge over the art's corner. */
+.gw-home-strip.is-live .nova-ex-tile-live {
+  z-index: 3; top: 6px; left: 6px; gap: 0; padding: 1px 6px; --ui-radius: 3px;
+  color: var(--mb-on-live); background: var(--mb-live); font-size: 11px; font-weight: 700; letter-spacing: .04em; line-height: 16px;
+}
+.gw-home-strip.is-live .nova-ex-tile-live i { display: none; }
+
+/* loading tiles hold the real tile height, so the row does not jump when the games arrive */
+.gw-home-strip .nova-ex-tile.is-skeleton {
+  height: auto; aspect-ratio: 200 / 177; border: 0; border-radius: 0;
+  background:
+    linear-gradient(var(--mb-soft), var(--mb-soft)) 0 0 / 100% 75% no-repeat,
+    linear-gradient(var(--mb-soft), var(--mb-soft)) 0 calc(75% + 10px) / 70% 12px no-repeat,
+    linear-gradient(var(--mb-soft), var(--mb-soft)) 0 100% / 40% 10px no-repeat;
+}
+@container exmain (max-width: 639px) {
+  .gw-home-strip .nova-ex-strip-track { gap: 10px; padding: 10px; }
+  .gw-home-strip .nova-ex-tile { flex-basis: 164px; }
+  .gw-home-strip .nova-ex-tile-name strong { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gw-home-strip .nova-ex-tile-play { transition: none; }
+}

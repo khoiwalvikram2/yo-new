@@ -62,9 +62,10 @@ describe('rule types and table copy', () => {
   test('labels, the offered list and the hue each legacy colour maps to', () => {
     assert.deepEqual(RULE_TYPES.map((type) => type.label), [
       'Signup CPA', 'First Deposit %', 'Reload Deposits %', 'Loss Share', 'Turnover Milestone',
+      'Casino Losing', 'Sports Losing', 'Total Losing',
     ])
     assert.deepEqual(VISIBLE_RULE_TYPES.map((type) => type.value), [
-      'SIGNUP_CPA', 'FIRST_DEPOSIT_PCT', 'RELOAD_DEPOSITS_PCT',
+      'SIGNUP_CPA', 'FIRST_DEPOSIT_PCT', 'RELOAD_DEPOSITS_PCT', 'CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING',
     ])
     assert.equal(ruleTypeLabel('LOSS_SHARE'), 'Loss Share')
     assert.equal(ruleTypeLabel('DEPOSITS_WINDOW_PCT'), 'DEPOSITS WINDOW PCT')
@@ -73,6 +74,7 @@ describe('rule types and table copy', () => {
         .map(ruleTypeHue),
       ['blu', 'grn', 'ind', 'red', 'amb', 'amb'],
     )
+    assert.deepEqual(['CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING'].map(ruleTypeHue), ['vio', 'ind', 'red'])
     assert.deepEqual(['CASH', 'BONUS', 'SPLIT', null].map(payoutTypeHue), ['grn', 'blu', 'vio', 'vio'])
     assert.deepEqual(PAYOUT_TYPES.map((type) => type.label), ['Cash Wallet', 'Bonus Wallet', 'Split (Cash + Bonus)'])
   })
@@ -156,6 +158,7 @@ describe('form values', () => {
       tierRates: [],
       turnoverPercent: null,
       turnoverTarget: null,
+      losingPercent: null,
     })
   })
 
@@ -170,6 +173,7 @@ describe('form values', () => {
       tierRates: [],
       turnoverPercent: null,
       turnoverTarget: null,
+      losingPercent: null,
     })
     assert.deepEqual(ruleTypeChangePatch('LOSS_SHARE', programTiers(4)).tierRates, [0, 0, 0, 0])
     assert.deepEqual(ruleTypeChangePatch('LOSS_SHARE', programTiers(1)).tierRates, [0])
@@ -207,6 +211,9 @@ describe('form values', () => {
     assert.equal(turnover.turnoverPercent, 1.5)
     assert.equal(turnover.turnoverTarget, 50000)
     assert.equal(ruleToFormValues(rule({ payoutType: null }), tiers).payoutType, 'CASH')
+    for (const ruleType of ['CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING']) {
+      assert.equal(ruleToFormValues(rule({ ruleType, fixedAmounts: { 1: '7.5' } }), tiers).losingPercent, 7.5, ruleType)
+    }
   })
 
   test('rule type choices: configured types are disabled when adding, an unoffered type is kept when editing', () => {
@@ -215,6 +222,9 @@ describe('form values', () => {
       { value: 'SIGNUP_CPA', label: 'Signup CPA (already configured)', disabled: true },
       { value: 'FIRST_DEPOSIT_PCT', label: 'First Deposit %', disabled: false },
       { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %', disabled: false },
+      { value: 'CASINO_LOSING', label: 'Casino Losing', disabled: false },
+      { value: 'SPORTS_LOSING', label: 'Sports Losing', disabled: false },
+      { value: 'TOTAL_LOSING', label: 'Total Losing', disabled: false },
     ])
     assert.deepEqual(ruleTypeOptions(list, true, 'SIGNUP_CPA')[0], {
       value: 'SIGNUP_CPA', label: 'Signup CPA', disabled: false,
@@ -409,5 +419,49 @@ describe('the UpsertReferralRule input', () => {
     assert.equal(payoutTypeText('CASH'), 'Cash')
     assert.equal(payoutTypeText('SPLIT'), 'Split')
     assert.equal(payoutTypeText(null), '—')
+  })
+})
+
+describe('Casino, Sports and Total Losing (owner 2026-12-14)', () => {
+  test('the table reads the weekly percentage', () => {
+    assert.equal(formatRuleValue(rule({ ruleType: 'TOTAL_LOSING', fixedAmounts: { 1: 10 } }), money), '10% of weekly loss')
+    assert.equal(formatRuleValue(rule({ ruleType: 'CASINO_LOSING', fixedAmounts: null }), money), '0% of weekly loss')
+  })
+
+  test('the percentage is required and stays within 0-100', async () => {
+    for (const ruleType of ['CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING']) {
+      assert.deepEqual(await errorsFor(values({ ruleType, losingPercent: null })), { losingPercent: 'Percentage is required' }, ruleType)
+      assert.deepEqual(await errorsFor(values({ ruleType, losingPercent: 101 })), { losingPercent: 'Must be between 0 and 100' }, ruleType)
+      assert.deepEqual(await errorsFor(values({ ruleType, losingPercent: 12.5 })), {}, ruleType)
+    }
+  })
+
+  test('the input sends the percentage as fixedAmounts[1] and no tiers', () => {
+    const input = buildRuleInput(values({ ruleType: 'SPORTS_LOSING', losingPercent: 5, payoutType: 'BONUS' }), null, programTiers(4))
+    assert.deepEqual(input, {
+      ruleType: 'SPORTS_LOSING',
+      payoutType: 'BONUS',
+      splitRatio: { cash: 100, bonus: 0 },
+      escrow: { untilKyc: false, untilFraudClear: false },
+      isActive: true,
+      fixedAmounts: { 1: 5 },
+    })
+  })
+
+  test('a product switched off takes its losing rule away, and Total with either; a rule that is one still shows it', () => {
+    const offered = (off: string[], editing = false, value = '') =>
+      ruleTypeOptions([], editing, value, off as never).map((option) => option.value).filter((v) => v.endsWith('_LOSING'))
+    assert.deepEqual(offered(['casino']), ['SPORTS_LOSING'])
+    assert.deepEqual(offered(['sports']), ['CASINO_LOSING'])
+    assert.deepEqual(offered(['matka']), ['CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING'])
+    assert.deepEqual(offered(['casino'], true, 'TOTAL_LOSING'), ['SPORTS_LOSING', 'TOTAL_LOSING'])
+  })
+})
+
+describe('registration switched off for the whitelabel (owner 2026-12-10)', () => {
+  test('a new rule cannot be Signup CPA; a rule that is one still shows it', () => {
+    assert.equal(ruleTypeOptions([], false, '', ['registration']).some((option) => option.value === 'SIGNUP_CPA'), false)
+    assert.equal(ruleTypeOptions([], true, 'SIGNUP_CPA', ['registration']).some((option) => option.value === 'SIGNUP_CPA'), true)
+    assert.equal(ruleTypeOptions([], false, '', []).some((option) => option.value === 'SIGNUP_CPA'), true)
   })
 })

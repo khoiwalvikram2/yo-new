@@ -5,7 +5,7 @@ import { db } from '@/db/client';
 import { eq, sql } from 'drizzle-orm';
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js';
 import { ensureAgentCanMutate, hasPermission } from '@/domains/common/auth.js';
-import { CREDIT_MOVES_AS_CHIPS } from '../schemeIsolation.js';
+import { usesSettleAgent } from '../schemeIsolation.js';
 
 const MAX_FINANCIAL_AMOUNT = 1_000_000_000;
 
@@ -211,18 +211,6 @@ async function executeSettleAgent(input: any, ctx: any) {
       };
     }
 
-    // CREDIT no longer settles here (spec §6, 2026-11-02): its chips move only by
-    // Deposit / Withdraw between direct parent and child, and settling is a D/W
-    // of the account's Ref P/L. Refused after the direct-child check above, so an
-    // agent learns nothing about a target it may not settle.
-    if (agent.schemeType === 'CREDIT') {
-      return {
-        success: false,
-        message: CREDIT_MOVES_AS_CHIPS,
-        settlement: null,
-      };
-    }
-
     // Validate settlement type matches agent scheme
     if (agent.schemeType === 'SHARING' && input.settlementType !== 'P_L') {
       return {
@@ -241,6 +229,15 @@ async function executeSettleAgent(input: any, ctx: any) {
       if (uuidRegex.test(userId)) {
         settledByUuid = userId;
       }
+    }
+
+    // CREDIT (owner 2026-12-13): its direct parent settles 100% of the subtree's game
+    // P/L since the last settlement, the whole window, with no wallet or chip move
+    // (services/creditSettlement.ts). An admin settles only ROOT CREDIT agents; an
+    // agent caller was already held to its direct children above.
+    if (agent.schemeType === 'CREDIT') {
+      const { executeCreditSettle } = await import('../services/creditSettlement.js');
+      return executeCreditSettle(input, ctx, agent as any, tenant, settledByUuid);
     }
 
     // SHARING (P_L): the whole settlement runs through SharingSettlementEngine in
@@ -337,9 +334,9 @@ async function executeSettleAgent(input: any, ctx: any) {
     }
 
     // SHARING P_L settlements are completed (and returned) above by
-    // SharingSettlementEngine; COMMISSION and CREDIT, and every other
-    // scheme/type combination, were refused earlier. Reaching this point is a
-    // programming error.
+    // SharingSettlementEngine and CREDIT ones by creditSettlement; COMMISSION, and
+    // every other scheme/type combination, were refused earlier. Reaching this
+    // point is a programming error.
     return {
       success: false,
       message: 'Unsupported settlement type for this agent.',
@@ -950,9 +947,10 @@ export const settlementsMutationResolvers = {
     for (const agentId of agentIds) {
       try {
         const agent = await agentsRepo.findById(agentId);
-        // Only SHARING settles here: COMMISSION is paid by payCommission, and
-        // CREDIT moves as chips (Deposit / Withdraw), never through a settlement.
-        if (!agent || agent.tenantId !== tenant || agent.schemeType !== 'SHARING') {
+        // SHARING and CREDIT settle here (usesSettleAgent); COMMISSION is paid by
+        // payCommission. executeSettleAgent applies each scheme's own rules (a CREDIT
+        // agent only by its direct parent: the admin for a root one).
+        if (!agent || agent.tenantId !== tenant || !usesSettleAgent(agent.schemeType as any)) {
           failedCount++;
           continue;
         }

@@ -23,9 +23,9 @@ let calls: Array<{ name: string; variables: Record<string, unknown> }>
 let state: AgentsSearchFixtureState
 // CREDIT agents' chips (spec 2026-11-02 §7 AgentAccount.chips): the root agent and its sub-agent on the list,
 // and the network totals' top-level agent and its sub-agent. The list's other reads come from the preview data.
-const ROOT_CHIPS = chipAccountFixture({ id: 'root1', username: 'Root Partner', parentAgentId: null, creditReference: 50000, balance: 42000, available: 42000, downlineBalance: 6000, refPnl: -2000, downlineCount: 1 })
-const CHILD_CHIPS = chipAccountFixture({ id: 'child1', username: 'Child Partner', parentAgentId: 'root1', creditReference: 5000, balance: 6500, available: 6500, refPnl: 1500 })
-const totalsItem = (id: string, parentAgentId: string | null, chips: Record<string, number>) => ({ __typename: 'AgentAccount', id, parentAgentId, chips: { __typename: 'ChipAccount', id, currency: 'INR', creditReference: 0, balance: 0, exposure: 0, downlineBalance: 0, refPnl: 0, ...chips } })
+const ROOT_CHIPS = chipAccountFixture({ id: 'root1', username: 'Root Partner', parentAgentId: null, balance: 42000, available: 42000, downlineBalance: 6000, unsettledPnl: -2000, downlineCount: 1 })
+const CHILD_CHIPS = chipAccountFixture({ id: 'child1', username: 'Child Partner', parentAgentId: 'root1', balance: 6500, available: 6500, unsettledPnl: 1500 })
+const totalsItem = (id: string, parentAgentId: string | null, chips: Record<string, number>) => ({ __typename: 'AgentAccount', id, parentAgentId, chips: { __typename: 'ChipAccount', id, currency: 'INR', balance: 0, exposure: 0, downlineBalance: 0, unsettledPnl: 0, ...chips } })
 function chipsResponse(operation: Operation): FetchResult | null {
   const agents = (value: Record<string, unknown>) => ({ data: { agents: { __typename: 'AgentsQuery', ...value } } })
   switch (operation.operationName) {
@@ -34,9 +34,9 @@ function chipsResponse(operation: Operation): FetchResult | null {
       return agents({ agentsPage: { __typename: 'AgentsPageResult', items: [{ __typename: 'AgentAccount', id: child ? 'child1' : 'root1', chips: child ? CHILD_CHIPS : ROOT_CHIPS }] } })
     }
     case 'AgentChipTotals': return agents({ agentsPage: { __typename: 'AgentsPageResult', items: [
-      totalsItem('creditroot', null, { balance: 30000, downlineBalance: 5000, exposure: 700, creditReference: 40000, refPnl: -5000 }),
-      // Inside its parent's downline balance and Ref P/L already: not added again.
-      totalsItem('creditchild', 'creditroot', { balance: 5000, exposure: 300, creditReference: 1000, refPnl: 4000 }),
+      totalsItem('creditroot', null, { balance: 30000, downlineBalance: 5000, exposure: 700, unsettledPnl: -5000 }),
+      // Inside its parent's downline balance and unsettled P/L already: not added again.
+      totalsItem('creditchild', 'creditroot', { balance: 5000, exposure: 300, unsettledPnl: 4000 }),
     ] } })
     case 'ChipAccount': return agents({ chipAccount: operation.variables.accountId === 'child1' ? CHILD_CHIPS : ROOT_CHIPS })
     case 'ChipPool': return agents({ chipPool: chipPoolFixture() })
@@ -126,36 +126,37 @@ test('Settle now settles from the agent\'s pending row: its amount, direction an
   fireEvent.click(screen.getByRole('button', { name: 'Confirm Settlement' }))
   await waitFor(() => assert.deepEqual(mutation('SettleAgent'), { input: { agentId: 'root1', settlementType: 'P_L', amount: 3500, direction: 'TO_AGENT', notes: 'Weekly settlement', periodTo: '2026-10-09T10:00:00.000Z' } }))
 })
-test('CREDIT rows show chips and Ref P/L instead of credit used, with D / W / CR in front and no settlement', async () => {
+// Owner 2026-12-13: no credit reference. A CREDIT row shows its chips and unsettled P/L; D / W in front, no CR.
+test('CREDIT rows show chips and unsettled P/L, no credit reference, with D / W in front and no settlement', async () => {
   signInChipsAdmin(); mount('/agents?type=CREDIT')
   const row = (await screen.findByText('INR 42000')).closest('tr')!
   const table = screen.getByRole('table', { name: 'Agents list' })
   const headers = within(table).getAllByRole('columnheader').map(cell => cell.textContent)
-  for (const header of ['Chips', 'Ref P/L', 'Performance']) assert.ok(headers.includes(header), header)
-  for (const header of ['Credit used', 'Pending settlement']) assert.equal(headers.includes(header), false, header)
+  for (const header of ['Chips', 'Unsettled P/L', 'Performance']) assert.ok(headers.includes(header), header)
+  for (const header of ['Credit used', 'Pending settlement', 'Ref P/L']) assert.equal(headers.includes(header), false, header)
   assert.ok(within(row).getByText('INR 6000'), 'downline balance')
   const refPnl = within(row).getByText('−INR 2000'); assert.ok(refPnl.className.includes('loss'))
-  assert.ok(within(row).getByText('Owes upline')); assert.ok(within(row).getByText('INR 50000'), 'credit reference')
+  assert.ok(within(row).getByText('Owes upline')); assert.equal(within(row).queryByText(/Credit ref/), null, 'no credit reference')
   for (const gone of ['INR 7000', 'INR 3000', 'No credit limit', 'High use']) assert.equal(screen.queryByText(gone), null, gone)
-  // The admin is the root agent's direct parent: D / W / CR in front; a CREDIT agent is never settled from the list.
+  // The admin is the root agent's direct parent: D / W in front; a CREDIT agent is never settled from the list.
   assert.ok(within(row).getByRole('button', { name: 'Deposit chips to Root Partner' }))
   assert.ok(within(row).getByRole('button', { name: 'Withdraw chips from Root Partner' }))
-  assert.ok(within(row).getByRole('button', { name: 'Set credit reference for Root Partner' }))
+  assert.ok(within(row).queryByRole('button', { name: /credit reference/i }) === null)
   assert.ok(screen.queryByRole('button', { name: 'Settle now' }) === null)
   // The chips read mirrors the list's filters and page.
   const page = calls.find(call => call.name === 'AgentsPage')?.variables
   assert.deepEqual(calls.find(call => call.name === 'AgentsChips')?.variables, page)
 })
-test('the row menu offers Deposit / Withdraw / Credit reference to the direct parent, never Set Credit', async () => {
+test('the row menu offers Deposit / Withdraw to the direct parent, never Set Credit or a credit reference', async () => {
   signInChipsAdmin(); mount('/agents?type=CREDIT'); await screen.findByText('INR 42000')
   fireEvent.click(screen.getByRole('button', { name: 'More actions for Root Partner' }))
   assert.ok(screen.queryByRole('menuitem', { name: 'Set Credit' }) === null)
-  assert.ok(screen.getByRole('menuitem', { name: 'Withdraw chips' })); assert.ok(screen.getByRole('menuitem', { name: 'Set credit reference' }))
+  assert.ok(screen.getByRole('menuitem', { name: 'Withdraw chips' })); assert.ok(screen.queryByRole('menuitem', { name: 'Set credit reference' }) === null)
   fireEvent.click(screen.getByRole('menuitem', { name: 'Deposit chips' }))
   assert.ok(await screen.findByRole('dialog', { name: 'Deposit chips' }))
   await waitFor(() => assert.ok(calls.some(call => call.name === 'ChipAccount' && call.variables.accountId === 'root1')))
 })
-test('without agents.credit:update an admin sees the chips but gets View, not D / W / CR', async () => {
+test('without agents.credit:update an admin sees the chips but gets View, not D / W', async () => {
   mount('/agents?type=CREDIT'); const row = (await screen.findByText('INR 42000')).closest('tr')!
   assert.ok(within(row).queryByRole('button', { name: /Deposit chips/ }) === null)
   assert.ok(within(row).getByRole('link', { name: 'View profile Root Partner' }))
@@ -244,9 +245,9 @@ test('credit stats cards add up the top-level agents\' chips and ask for no stat
   await within(stats).findByText('INR 35000')
   for (const text of [
     'Credit agents', '1 active · 0 inactive · 1 suspended', 'Chips', 'With agents and their players',
-    'Exposure', 'INR 700', 'Ref P/L', '−INR 5000', 'Owes upline · credit ref INR 40000',
+    'Exposure', 'INR 700', 'Unsettled P/L', '−INR 5000', 'Owes upline · since the last settlement',
   ]) assert.ok(within(stats).getByText(text), text)
-  for (const gone of ['Credit Used', 'Pending settlement', 'Near Credit Limit']) assert.equal(within(stats).queryByText(gone), null, gone)
+  for (const gone of ['Credit Used', 'Pending settlement', 'Near Credit Limit', 'Ref P/L']) assert.equal(within(stats).queryByText(gone), null, gone)
   assert.equal(calls.some(call => call.name === 'AgentSchemeTotals'), false)
   assert.equal(calls.filter(call => call.name === 'AgentChipTotals').length, 1)
 })
@@ -274,14 +275,14 @@ test('tree rows have no Details button, and View opens the agent profile', async
 test('the CREDIT tree shows each level\'s chips: a branch reads its own beside its page', async () => {
   signInChipsAdmin(); mount('/agents?type=CREDIT'); await screen.findByText('INR 42000')
   fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
-  // The root row: balance and Ref P/L in colour, and D / W / CR for its direct parent (the admin).
+  // The root row: balance and unsettled P/L in colour, and D / W for its direct parent (the admin).
   assert.ok(await screen.findByText('−INR 2000'))
   assert.ok(screen.getByRole('button', { name: 'Deposit chips to Root Partner' }))
   fireEvent.click(screen.getByRole('button', { name: 'Expand Root Partner' }))
   const branch = await screen.findByRole('list', { name: 'Sub-agents of Root Partner' })
   assert.ok(await within(branch).findByText('+INR 1500'))
   assert.ok(within(branch).getByText('INR 6500'))
-  // The admin is not the sub-agent's parent: no D / W / CR on it.
+  // The admin is not the sub-agent's parent: no D / W on it.
   assert.ok(within(branch).queryByRole('button', { name: /Deposit chips/ }) === null)
   assert.ok(calls.some(call => call.name === 'AgentsChips' && call.variables.parentAgentId === 'root1' && call.variables.limit === 20 && call.variables.offset === 0))
 })

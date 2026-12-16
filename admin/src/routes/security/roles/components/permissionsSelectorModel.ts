@@ -6,6 +6,7 @@
  * the payload the form sends is unchanged.
  */
 import type { Permission } from '@/state/rbacStore'
+import { isDomainInModules, type AdminModule } from '@/shared/core/adminModules'
 
 /** The decorative ramp step a category's tile takes (the legacy per-category colour, mapped to the ramp). */
 export type CategoryHue = 'ind' | 'red' | 'grn' | 'vio' | 'blu' | 'amb' | 'neutral'
@@ -117,7 +118,7 @@ export const RESOURCE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'players.bets': 'View player bet history',
   'players.responsible-gaming': 'Manage self-exclusion and limits',
   'players.devices': 'View and manage player devices',
-  'players.credit': "View credit players' chips and credit references",
+  'players.credit': "View credit players' chips",
   'players.ledger': 'View financial ledger entries',
   'players.referral-bonus': 'View referral bonus activity',
   'players.security-audit': 'View security audit trail',
@@ -126,7 +127,7 @@ export const RESOURCE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   'agents.profile': 'Manage agent profiles',
   'agents.hierarchy': 'View agent tree structure',
   'agents.performance': 'View performance metrics',
-  'agents.credit': 'Deposit / withdraw chips and set credit references',
+  'agents.credit': 'Deposit / withdraw chips',
   'agents.commission': 'Configure commission structure',
   'agents.sharing': 'Configure profit sharing rules',
   'bonuses.list': 'View all bonus templates',
@@ -398,6 +399,24 @@ export function grantAll(permissionsByDomain: Readonly<Record<string, string[]>>
 /** Revoke All: an empty list. */
 export function revokeAll(): Permission[] {
   return []
+}
+
+/**
+ * The permissions the editor offers: none a switched-off module owns (owner 2026-12-10: a whitelabel's staff see
+ * nothing of a module it switched off). The list is empty for a Super Admin, who is offered everything.
+ */
+export function offeredPermissions(
+  permissionsByDomain: Readonly<Record<string, string[]>>,
+  modulesOff: readonly AdminModule[],
+): Record<string, string[]> {
+  if (modulesOff.length === 0) return permissionsByDomain as Record<string, string[]>
+  return Object.fromEntries(Object.entries(permissionsByDomain).filter(([domain]) => !isDomainInModules(domain, modulesOff)))
+}
+
+/** The role's grants in switched-off modules: not shown, and kept as they are by Grant All and Revoke All. */
+export function hiddenGrants(value: readonly Permission[], modulesOff: readonly AdminModule[]): Permission[] {
+  if (modulesOff.length === 0) return []
+  return value.filter((p) => isDomainInModules(p.domain, modulesOff))
 }
 
 export function matchedLabel(count: number): string {

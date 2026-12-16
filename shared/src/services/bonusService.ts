@@ -1,9 +1,23 @@
-import { and, eq, gte, lte, isNull, or, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, lte, isNull, notInArray, or, sql } from 'drizzle-orm'
 import { bonusCampaigns, bonusAwards, wallets, ledgerEntries, users } from '../db/schema.js'
 import { appConfigs } from '../db/schema/appConfig.js'
 import type { InferSelectModel } from 'drizzle-orm'
 import { createWalletLedgerEntry } from './walletLedgerService.js'
 import { resolveDb } from '../db/registry.js'
+import {
+  BONUS_MAIN_WALLET_RELEASE_META_TYPE,
+  MAIN_WAGERING_WALLET_NEEDS_DEPOSIT_MESSAGE,
+  cardWageringWallet,
+  mainWageringWalletAllowed,
+  type WageringWallet,
+} from './bonusWageringWallet.js'
+import {
+  addCardWagering,
+  claimWageringContribution,
+  lockActiveCard,
+  lockPlayerWallet,
+  wageringDecimal,
+} from './bonusWageringContributions.js'
 
 type BonusCampaign = InferSelectModel<typeof bonusCampaigns>
 type BonusAward = InferSelectModel<typeof bonusAwards>
@@ -13,6 +27,8 @@ export interface AwardBonusParams {
   tenant: string
   campaignId: number
   depositAmount?: number // For deposit bonuses, the deposit amount
+  /** The deposit that triggers this card (depositRefFor); omitted for a card no deposit created. */
+  depositRef?: string | null
   tx?: any // Transaction object for atomicity
 }
 
@@ -103,6 +119,9 @@ async function getTenantTimeZoneForBonus(dbInstance: any, tenant: string): Promi
 /** Bonus types that run on the same deposit-approval / manual-deposit hooks as `deposit`. */
 export const DEPOSIT_TRIGGER_BONUS_TYPES = ['deposit', 'daily_first_deposit'] as const
 
+/** Card statuses a campaign's usagePerPlayer limit does not count (owner, 2026-12-12). */
+export const USAGE_LIMIT_IGNORED_STATUSES = ['cancelled', 'expired'] as const
+
 /**
  * Check if user is eligible for campaign
  */
@@ -144,7 +163,9 @@ export async function checkUserEligibility(
     }
   }
 
-  // Check usage per player limit (lifetime max per user for this campaign; daily_first_deposit also enforces at most once per local day below)
+  // Check usage per player limit (lifetime max per user for this campaign; daily_first_deposit also enforces at most once per local day below).
+  // Only cards still in play count (owner, 2026-12-12): a cancelled card (switched away, forfeited, or cancelled
+  // because another card of the same deposit was chosen) or an expired one no longer uses the campaign up.
   if (campaign.usagePerPlayer) {
     const userAwards = await dbInstance
       .select()
@@ -152,7 +173,8 @@ export async function checkUserEligibility(
       .where(
         and(
           eq(bonusAwards.campaignId, campaign.id),
-          eq(bonusAwards.userId, userId)
+          eq(bonusAwards.userId, userId),
+          notInArray(bonusAwards.status, [...USAGE_LIMIT_IGNORED_STATUSES])
         )
       )
 
@@ -245,8 +267,8 @@ export function isCampaignActive(campaign: BonusCampaign): boolean {
 export async function awardBonus(
   params: AwardBonusParams
 ): Promise<ProcessBonusResult> {
-  const { userId, tenant, campaignId, depositAmount, tx } = params
-  
+  const { userId, tenant, campaignId, depositAmount, depositRef, tx } = params
+
   
   const dbInstance = resolveDb(tx)
   if (!dbInstance) {
@@ -297,8 +319,18 @@ export async function awardBonus(
       return { success: false, message: 'Invalid bonus amount' }
     }
 
+    // Wagering Wallet (migration 0026): a 'main' card needs deposit x wagering of main-wallet stakes; every other card
+    // (and a campaign stored 'main' whose type or distribution cannot have it) is a bonus-wallet card, bonus x wagering.
+    const wageringWallet: WageringWallet =
+      mainWageringWalletAllowed(campaign.type, campaign.distributionType) && cardWageringWallet(campaign.wageringWallet) === 'main'
+        ? 'main'
+        : 'bonus'
+    if (wageringWallet === 'main' && !(depositAmount != null && depositAmount > 0)) {
+      return { success: false, message: MAIN_WAGERING_WALLET_NEEDS_DEPOSIT_MESSAGE }
+    }
+
     // Calculate wagering requirement
-    const wageringReq = calculateWageringRequirement(campaign, bonusAmount)
+    const wageringReq = calculateWageringRequirement(campaign, wageringWallet === 'main' ? depositAmount! : bonusAmount)
 
     // Signup with deposit required: create pending award, do NOT credit - will unlock on first deposit
     const isSignupDepositRequired = campaign.type === 'signup' && campaign.depositRequired === true
@@ -331,9 +363,13 @@ export async function awardBonus(
       firstDepositRequired: firstDepositRequired || false,
       distributionType: campaign.distributionType ?? null,
       releaseType: campaign.releaseType ?? null,
+      wageringWallet,
     }
     if (depositAmount != null) {
       insertValues.triggerAmount = String(depositAmount)
+    }
+    if (depositRef) {
+      insertValues.depositRef = depositRef
     }
     const [award] = await dbInstance
       .insert(bonusAwards)
@@ -527,6 +563,16 @@ export async function unlockSignupBonusOnFirstDeposit(
   }
 }
 
+/** The whitelabel's bonuses switch (app_configs.bonuses_enabled). A missing config row counts as on, as the switch's database default. */
+async function bonusesEnabledFor(dbInstance: any, tenant: string): Promise<boolean> {
+  const [config] = await dbInstance
+    .select({ bonusesEnabled: appConfigs.bonusesEnabled })
+    .from(appConfigs)
+    .where(eq(appConfigs.whitelabelId, tenant))
+    .limit(1)
+  return config?.bonusesEnabled !== false
+}
+
 /**
  * Find eligible campaigns for a bonus type
  */
@@ -540,6 +586,8 @@ export async function findEligibleCampaigns(
   if (!dbInstance) {
     return []
   }
+  // A whitelabel with bonuses switched off awards nothing new from any trigger (owner, 2026-12-10).
+  if (!(await bonusesEnabledFor(dbInstance, tenant))) return []
   const now = new Date()
 
   const campaigns = await dbInstance
@@ -585,6 +633,78 @@ export async function findEligibleCampaignsForDepositTriggers(
 }
 
 /**
+ * bonus_awards.deposit_ref of the cards one deposit creates (migration 0024). A deposit that has a deposit_requests
+ * row (an approved request, or a gateway order once credited) is named by it; a gateway order without one by the
+ * order; an admin manual deposit by the ledger entry it wrote (or a random id when that is unknown).
+ */
+export const depositRefFor = {
+  depositRequest: (depositRequestId: number | string) => `dr:${depositRequestId}`,
+  welivepayOrder: (welivepayOrderId: number | string) => `wlp:${welivepayOrderId}`,
+  manualDeposit: (id: number | string) => `adj:${id}`,
+}
+
+export interface AwardDepositBonusesParams {
+  tenant: string
+  userId: number
+  depositAmount: number
+  /** The deposit the cards belong to (depositRefFor). Required: a deposit card without it cannot be grouped. */
+  depositRef: string
+  tx?: any
+}
+
+export interface AwardDepositBonusesResult {
+  /** bonus_awards ids created for this deposit. */
+  awarded: number[]
+  /** Active deposit campaigns that gave this deposit no card, with awardBonus's reason. */
+  refused: { campaignId: number; reason: string }[]
+}
+
+/**
+ * The deposit-bonus step of every deposit hook (deposit approval, a manual deposit with "apply bonus", a WeLivePay
+ * order): one pending card per active deposit campaign that accepts the deposit, each carrying the deposit's ref,
+ * so the player keeps one of them (claiming one cancels the rest, bonusDepositCards.ts).
+ *
+ * A deposit that gives no card leaves a log line saying why, so a "deposited but got no bonus" complaint can be
+ * answered from the server log: `[bonus] no active deposit campaign` when no campaign was found (with the
+ * whitelabel's bonuses switch), `[bonus] deposit bonus not awarded` per campaign that refused, with the reason.
+ * The lines carry ids and amounts only, never the player's name or phone.
+ *
+ * Never throws: it runs after the deposit has been credited, which a bonus failure must not undo; a failure is
+ * logged as `[bonus] deposit bonuses failed`.
+ */
+export async function awardDepositBonuses(params: AwardDepositBonusesParams): Promise<AwardDepositBonusesResult> {
+  const { tenant, userId, depositAmount, depositRef, tx } = params
+  const result: AwardDepositBonusesResult = { awarded: [], refused: [] }
+  const where = { tenant, userId, depositRef, depositAmount }
+  try {
+    const campaigns = await findEligibleCampaignsForDepositTriggers(tenant, tx)
+    if (campaigns.length === 0) {
+      const dbInstance = resolveDb(tx)
+      const bonusesEnabled = dbInstance ? await bonusesEnabledFor(dbInstance, tenant) : null
+      console.info('[bonus] no active deposit campaign', { ...where, bonusesEnabled })
+      return result
+    }
+    for (const campaign of campaigns) {
+      const award = await awardBonus({ userId, tenant, campaignId: campaign.id, depositAmount, depositRef, tx })
+      if (award.success && award.awardId != null) {
+        result.awarded.push(award.awardId)
+        continue
+      }
+      const reason = award.message || 'Not awarded'
+      result.refused.push({ campaignId: campaign.id, reason })
+      console.warn('[bonus] deposit bonus not awarded', { ...where, campaignId: campaign.id, campaignType: campaign.type, reason })
+    }
+  } catch (error: unknown) {
+    // Drizzle wraps a driver error in "Failed query: <sql> params: <values>": log the driver's own message, not the
+    // statement and its parameters.
+    const cause = (error as { cause?: unknown })?.cause
+    const message = cause instanceof Error ? cause.message : error instanceof Error ? error.message : String(error)
+    console.error('[bonus] deposit bonuses failed', { ...where, error: message })
+  }
+  return result
+}
+
+/**
  * Release roll_over bonus to cash when wagering is complete.
  * Bonus Amount Only: credit card amount to cash, zero out bonus wallet (remaining forfeited).
  * Total bonus wallet: credit full bonus wallet to cash, zero out bonus wallet.
@@ -611,6 +731,7 @@ export async function releaseRollOverBonusToCash(
       releaseTypeAward: bonusAwards.releaseType,
       releaseTypeCampaign: bonusCampaigns.releaseType,
       currency: bonusAwards.currency,
+      wageringWallet: bonusAwards.wageringWallet,
     })
     .from(bonusAwards)
     .innerJoin(bonusCampaigns, eq(bonusCampaigns.id, bonusAwards.campaignId))
@@ -632,6 +753,18 @@ export async function releaseRollOverBonusToCash(
   const wageringReq = Number(row.wageringReq ?? 0)
   const currentWagering = Number(row.currentWagering ?? 0)
   if (wageringReq > 0 && currentWagering < wageringReq) return
+
+  // A main-wallet card never had money in the bonus wallet: pay its bonus amount into the main wallet, nothing else.
+  if (cardWageringWallet(row.wageringWallet) === 'main') {
+    await releaseMainWalletBonus(dbInstance, {
+      userId,
+      tenant,
+      awardId,
+      amount: Math.max(0, Number(row.amount ?? 0)),
+      currency: row.currency || 'INR',
+    })
+    return
+  }
 
   const wallet = await dbInstance
     .select()
@@ -778,14 +911,134 @@ export async function releaseRollOverBonusToCash(
 }
 
 /**
+ * Pays a completed main-wallet card's bonus amount into the player's main (cash) wallet (Wagering Wallet 'main',
+ * bonusWageringWallet.ts). One transaction (a savepoint when the caller is already in one): the wallet row is locked
+ * first (the order the bet paths and the expiry job take), then the card is claimed by an UPDATE that only matches
+ * while completed_at is null, the status is active or completed and the wagering is done, so a second release (the
+ * player's claim racing the automatic one, or a retried settlement) finds nothing to claim and pays nothing. The
+ * bonus wallet is never touched and the release type is ignored. Writes a ledger_entries credit of meta.type
+ * bonus_main_wallet_release and a cash wallet_ledger credit of category bonus_transfer (the bonus-to-cash category),
+ * and deducts the whitelabel credit as every bonus-to-cash release does.
+ */
+async function releaseMainWalletBonus(
+  dbInstance: any,
+  p: { userId: number; tenant: string; awardId: number; amount: number; currency: string },
+): Promise<void> {
+  await dbInstance.transaction(async (tx: any) => {
+    const [wallet]: { id: number; cash: string | null; exposure: string | null }[] = await tx
+      .select({ id: wallets.id, cash: wallets.cash, exposure: wallets.exposure })
+      .from(wallets)
+      .where(and(eq(wallets.userId, p.userId), eq(wallets.tenant, p.tenant)))
+      .limit(1)
+      .for('update')
+    if (!wallet) return
+
+    const claimed = await tx
+      .update(bonusAwards)
+      .set({ status: 'completed', completedAt: new Date() })
+      .where(
+        and(
+          eq(bonusAwards.id, p.awardId),
+          eq(bonusAwards.userId, p.userId),
+          isNull(bonusAwards.completedAt),
+          inArray(bonusAwards.status, ['active', 'completed']),
+          sql`coalesce(${bonusAwards.currentWagering}, 0) >= coalesce(${bonusAwards.wageringReq}, 0)`,
+        ),
+      )
+      .returning({ id: bonusAwards.id })
+    if (!Array.isArray(claimed) || claimed.length === 0) return
+
+    const amount = Math.max(0, p.amount)
+    if (amount <= 0) return
+    const cashBefore = Number(wallet.cash ?? 0)
+    const cashAfter = cashBefore + amount
+    const exposure = Number(wallet.exposure ?? 0)
+
+    await tx
+      .update(wallets)
+      .set({ cash: cashAfter.toFixed(2), updatedAt: new Date() })
+      .where(eq(wallets.id, wallet.id))
+    await tx.insert(ledgerEntries).values({
+      tenant: p.tenant,
+      walletId: wallet.id,
+      type: 'credit',
+      amount: amount.toFixed(2),
+      currency: p.currency,
+      balanceBefore: cashBefore.toFixed(2),
+      balanceAfter: cashAfter.toFixed(2),
+      meta: {
+        type: BONUS_MAIN_WALLET_RELEASE_META_TYPE,
+        remark: 'BONUS TO MAIN WALLET',
+        bonusAwardId: p.awardId,
+        currency: p.currency,
+        wageringWallet: 'main',
+      } as Record<string, unknown>,
+    })
+    await createWalletLedgerEntry(tx, {
+      tenant: p.tenant,
+      walletId: wallet.id,
+      userId: p.userId,
+      walletType: 'cash',
+      category: 'bonus_transfer',
+      direction: 'credit',
+      amount,
+      balanceBefore: Math.max(0, cashBefore - exposure),
+      balanceAfter: Math.max(0, cashAfter - exposure),
+      description: 'BONUS RELEASE (main wallet wagering complete)',
+      referenceType: 'bonus_award',
+      referenceId: String(p.awardId),
+      meta: { awardId: p.awardId, wageringWallet: 'main' },
+    })
+    const { deductWhitelabelCredit } = await import('./whitelabelCreditDeduct.js')
+    await deductWhitelabelCredit(tx, p.tenant, amount, p.currency, `Main wallet bonus release - awardId=${p.awardId} userId=${p.userId}`, {
+      userId: p.userId,
+    })
+  })
+}
+
+/** Optional facts about the stake that updateBonusWagering checks. */
+export interface BonusWageringOptions {
+  /**
+   * When the bet was placed (a casino round: its first stake). A card counts only bets placed at or after its
+   * activated_at, main and bonus cards alike: a bet staked before the card existed is not its bet. Every path that
+   * counts at settlement passes it (sports, Matka, casino results).
+   */
+  placedAt?: Date | string | null
+  /**
+   * The bet this stake belongs to (formats in bonusWageringContributions.ts). The stake is recorded once per card and
+   * bet: a re-settled result or a repeated provider callback with the same betRef counts nothing more, and a rollback
+   * can take exactly that amount back (reverseBonusWagering). Every settlement path passes it; a call without one
+   * counts unconditionally, as before 0027.
+   */
+  betRef?: string | null
+}
+
+function placedBeforeActivation(placedAt: Date | string | null | undefined, activatedAt: Date | string | null | undefined): boolean {
+  if (placedAt == null || activatedAt == null) return false
+  const placed = new Date(placedAt).getTime()
+  const activated = new Date(activatedAt).getTime()
+  return Number.isFinite(placed) && Number.isFinite(activated) && placed < activated
+}
+
+/**
  * Update bonus wagering when a bet is settled
  * @param userId - User ID
  * @param tenant - Tenant identifier
  * @param betAmount - Bet stake amount
  * @param domain - Domain of the bet (sports, casino, matka)
  * @param gameId - Optional game identifier for casino/matka (used for weight calculation and game restriction)
- * @param walletType - Only `bonus` wallet stakes count toward rollover wagering; cash/referral skips update
+ * @param walletType - The wallet the stake came from. `bonus` (and undefined) counts toward bonus-wallet cards only;
+ *   `cash` counts toward main-wallet cards only (Wagering Wallet 'main', bonusWageringWallet.ts); `referralBonus`
+ *   counts toward nothing. Callers pass no void, cancelled or refunded stake.
  * @param tx - Optional transaction instance
+ * @param opts - placedAt: when the bet was placed; a card ignores bets placed before its activated_at. betRef: the
+ *   bet, so it counts once per card (bonusWageringContributions.ts).
+ *
+ * The cards are read first, without a lock; when the stake counts toward any, one transaction (a savepoint inside the
+ * caller's) locks the player's wallet row, then each card, records the bet's contribution (a bet already counted for
+ * the card stops there), and adds the stake with an atomic SQL increment that also completes the card. Only the call
+ * whose increment returned the card as completed releases a roll_over bonus, in its own savepoint: a failed release
+ * leaves the card completed (claimable) and the wagering counted, as before. Never throws.
  */
 export async function updateBonusWagering(
   userId: number,
@@ -794,11 +1047,15 @@ export async function updateBonusWagering(
   domain: 'sports' | 'casino' | 'matka',
   gameId?: string,
   walletType?: 'cash' | 'bonus' | 'referralBonus',
-  tx?: any
+  tx?: any,
+  opts: BonusWageringOptions = {}
 ): Promise<void> {
-  if (walletType !== undefined && walletType !== 'bonus') {
+  if (walletType !== undefined && walletType !== 'bonus' && walletType !== 'cash') {
     return
   }
+  // The kind of card this stake can count toward: main-wallet stakes only toward 'main' cards, bonus-wallet stakes
+  // only toward 'bonus' cards (wagering_wallet null or 'bonus').
+  const stakeWallet: WageringWallet = walletType === 'cash' ? 'main' : 'bonus'
 
   const dbInstance = resolveDb(tx)
   if (!dbInstance) {
@@ -823,6 +1080,8 @@ export async function updateBonusWagering(
         rulesJson: bonusCampaigns.rulesJson,
         distributionTypeAward: bonusAwards.distributionType,
         distributionTypeCampaign: bonusCampaigns.distributionType,
+        wageringWallet: bonusAwards.wageringWallet,
+        activatedAt: bonusAwards.activatedAt,
       })
       .from(bonusAwards)
       .innerJoin(bonusCampaigns, and(
@@ -836,11 +1095,20 @@ export async function updateBonusWagering(
           or(
             eq(bonusAwards.domain, domain),
             eq(bonusAwards.domain, 'global')
-          )
+          ),
+          stakeWallet === 'main'
+            ? eq(bonusAwards.wageringWallet, 'main')
+            : or(isNull(bonusAwards.wageringWallet), eq(bonusAwards.wageringWallet, 'bonus'))
         )
       )
 
+    const counted: { bonus: (typeof activeBonuses)[number]; amount: string }[] = []
     for (const bonus of activeBonuses) {
+      if (cardWageringWallet(bonus.wageringWallet) !== stakeWallet) continue
+      // A card counts only bets placed after it was activated (they count at settlement): a bet staked before the card
+      // existed is not that card's bet, main or bonus.
+      if (placedBeforeActivation(opts.placedAt, bonus.activatedAt)) continue
+
       const rulesJson = (bonus.rulesJson as Record<string, unknown>) || {}
       
       // Get game restrictions and weights based on domain
@@ -870,39 +1138,38 @@ export async function updateBonusWagering(
       }
       
       // Skip if effective amount is 0 (weight = 0)
-      if (effectiveBetAmount <= 0) {
+      const amount = wageringDecimal(effectiveBetAmount)
+      if (!(Number(amount) > 0)) {
         continue
       }
-      
-      const currentWagering = Number(bonus.currentWagering || 0)
-      const newWagering = currentWagering + effectiveBetAmount
-      const wageringReq = Number(bonus.wageringReq || 0)
+      counted.push({ bonus, amount })
+    }
+    if (counted.length === 0) return
 
-      const wageringJustComplete = newWagering >= wageringReq && wageringReq > 0
-      const newStatus = wageringJustComplete ? 'completed' : bonus.status
-
-      // Update current wagering
-      await dbInstance
-        .update(bonusAwards)
-        .set({
-          currentWagering: String(newWagering),
-          status: newStatus,
-        })
-        .where(eq(bonusAwards.id, bonus.id))
-
-      const distributionType =
-        bonus.distributionTypeAward ?? bonus.distributionTypeCampaign
-
-      // Auto-release roll_over bonus to cash when wagering completes
-      if (wageringJustComplete && distributionType === 'roll_over') {
+    await dbInstance.transaction(async (t: any) => {
+      // Wallet row, then card row: the order every bet path and the expiry job take, so concurrent bets of one player
+      // queue here instead of losing an update.
+      await lockPlayerWallet(t, userId, tenant)
+      for (const { bonus, amount } of counted) {
+        // The expiry job, a forfeit or a switch may have ended the card since it was read: it earns nothing more.
+        if (!(await lockActiveCard(t, bonus.id))) continue
+        // A bet already counted toward this card (a re-settled result, a repeated callback) counts nothing more.
+        if (opts.betRef && !(await claimWageringContribution(t, bonus.id, opts.betRef, amount))) continue
+        const written = await addCardWagering(t, bonus.id, amount)
+        // Only the statement that moved the card from active to completed releases it, so a bonus is released once.
+        if (written?.status !== 'completed') continue
+        const distributionType = bonus.distributionTypeAward ?? bonus.distributionTypeCampaign
+        if (distributionType !== 'roll_over') continue
         try {
-          await releaseRollOverBonusToCash(userId, tenant, bonus.id, dbInstance)
+          await t.transaction((sp: any) => releaseRollOverBonusToCash(userId, tenant, bonus.id, sp))
         } catch (err: any) {
-          // Don't throw - wagering update already succeeded
+          // The card stays completed and claimable; the wagering this bet added stays counted.
+          console.error(`[bonusWagering] release of completed card ${bonus.id} (user ${userId}, ${tenant}) failed:`, err?.message ?? err)
         }
       }
-    }
+    })
   } catch (error: any) {
     // Don't throw - wagering update should not block bet settlement
+    console.error(`[bonusWagering] failed to count ${betAmount} (${opts.betRef ?? 'no bet ref'}) for user ${userId} (${tenant}):`, error?.message ?? error)
   }
 }

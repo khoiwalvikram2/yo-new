@@ -3,6 +3,7 @@ import { db } from '../db/client.js'
 import { wallets, ledgerEntries, walletLedger } from '@shared/db/schema.js'
 import { getWalletByUserIdWithExecutor, ensureWalletWithExecutor } from './userRepo.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
+import { forfeitBonusMoneyIfCardClosed } from '@shared/services/bonusLateWin.js'
 
 type Executor = typeof db
 
@@ -234,6 +235,50 @@ export async function creditWalletForCasino(
     meta: meta as Record<string, unknown>,
   })
   return balanceAfter
+}
+
+/** The bet a casino payout belongs to, for the late-bonus-money rule (bonusLateWin.ts). */
+export interface CasinoPayoutBet {
+  /** bonusWageringContributions.ts format, e.g. 'casino:gap:<casino_bets.id>'. */
+  betRef: string
+  /** The card the bet was staked on (casino_bets.bonus_award_id), when it records one. */
+  bonusAwardId?: number | null
+  /** When the bet (round) was placed: its first stake. */
+  placedAt?: Date | string | null
+  kind: 'win' | 'refund'
+  provider: string
+}
+
+/**
+ * Pay a casino win or refund into the wallet the stake came from (creditWalletForCasino), except bonus-wallet money
+ * whose bonus card (the one that funded the bet) expired or was forfeited (owner 2026-12-12): that goes to no wallet, a
+ * ledger note (meta.type 'bonus_win_forfeited') records it, and { credited: false } comes back. Cash and referral-bonus
+ * money, and bonus money of a card that is active or completed, or that no card funded, are credited exactly as before.
+ */
+export async function creditCasinoPayout(
+  executor: Executor,
+  userId: number,
+  tenant: string,
+  amount: number,
+  walletType: CasinoWalletType,
+  meta: CasinoLedgerMeta,
+  bet: CasinoPayoutBet
+): Promise<{ credited: boolean; balanceAfter: number | null }> {
+  if (walletType === 'bonus' && amount > 0) {
+    const forfeited = await forfeitBonusMoneyIfCardClosed(executor as any, {
+      userId,
+      tenant,
+      bonusAwardId: bet.bonusAwardId ?? null,
+      placedAt: bet.placedAt ?? null,
+      amount,
+      betRef: bet.betRef,
+      domain: 'casino',
+      kind: bet.kind,
+      meta: { transactionId: meta.transactionId, roundId: meta.roundId, provider: bet.provider },
+    })
+    if (forfeited) return { credited: false, balanceAfter: null }
+  }
+  return { credited: true, balanceAfter: await creditWalletForCasino(executor, userId, tenant, amount, walletType, meta) }
 }
 
 export async function creditReferralBalanceForCasino(

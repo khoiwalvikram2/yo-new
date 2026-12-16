@@ -6,7 +6,22 @@ import {
   isAllowedIngestMarket,
   isAllowedIngestMarketName,
   normalizeIngestMarketName,
+  storedMarketName,
 } from '../ingestMarketAllowlist.js'
+
+describe('storedMarketName (owner 2026-12-13: a bookmaker market is called "Bookmaker" everywhere)', () => {
+  it('stores every bookmaker market as "Bookmaker", whatever the provider calls it', () => {
+    assert.equal(storedMarketName('Bookmaker 0 Commission', 'bookmaker'), 'Bookmaker')
+    assert.equal(storedMarketName('  bookmaker  ', 'bookmaker'), 'Bookmaker')
+    assert.equal(storedMarketName('Bookmaker 0 Commission', ' Bookmaker '), 'Bookmaker')
+  })
+
+  it('keeps the provider name of every other market', () => {
+    assert.equal(storedMarketName('Match Odds', 'match_odds'), 'Match Odds')
+    assert.equal(storedMarketName('Match Odds'), 'Match Odds')
+    assert.equal(storedMarketName('20 Over MLR', 'fancy'), '20 Over MLR')
+  })
+})
 
 describe('isAllowedIngestMarketName', () => {
   it('allows Match Odds with case, trim, and internal whitespace', () => {

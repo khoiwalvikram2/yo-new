@@ -13,6 +13,7 @@ import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -50,6 +51,8 @@ import {
   ruleTypeHue,
   ruleTypeLabel,
   ruleTypeOptions,
+  isLosingRuleType,
+  losingPercentHelp,
   rulesCountLabel,
   tierCaption,
   tierRatesHelp,
@@ -145,6 +148,7 @@ export default function RulesManagementPage() {
 
 function RulesManagementPageContent() {
   const pageEyebrow = usePageEyebrow()
+  const modulesOff = useModulesOff()
   const { formatAmount, getCurrencySymbol } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
   const [drawerVisible, setDrawerVisible] = useState(false)
@@ -317,6 +321,7 @@ function RulesManagementPageContent() {
   const reloadMinDeposit = form.field('reloadMinDeposit')
   const turnoverPercent = form.field('turnoverPercent')
   const turnoverTarget = form.field('turnoverTarget')
+  const losingPercent = form.field('losingPercent')
   const tierNumbers = Array.from({ length: tiers.count }, (_, index) => index + 1)
 
   return (
@@ -462,7 +467,7 @@ function RulesManagementPageContent() {
               label="Rule Type"
               layout="stacked"
               placeholder="Select rule type"
-              options={ruleTypeOptions(rulesDisplay, editing, values.ruleType)}
+              options={ruleTypeOptions(rulesDisplay, editing, values.ruleType, modulesOff)}
               value={values.ruleType}
               // Rule-specific fields restart from their initial values, as the legacy onChange reset them.
               onChange={(ruleType) => form.setValues(ruleTypeChangePatch(ruleType, tiers))}
@@ -629,6 +634,22 @@ function RulesManagementPageContent() {
                       required
                     />
                   </>
+                ) : null}
+
+                {isLosingRuleType(values.ruleType) ? (
+                  <NumberField
+                    {...losingPercent}
+                    onChange={(value) => losingPercent.onChange(cleanDecimal(value))}
+                    className={styles.fullRow}
+                    label="Weekly Loss Percentage (%)"
+                    placeholder="Enter percentage"
+                    help={losingPercentHelp(values.ruleType)}
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    suffix="%"
+                    required
+                  />
                 ) : null}
               </FormSection>
             </div>

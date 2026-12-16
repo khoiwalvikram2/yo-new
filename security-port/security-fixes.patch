@@ -1,0 +1,3113 @@
+diff --git a/admin-backend/package.json b/admin-backend/package.json
+index 150971e1..4bb464b8 100644
+--- a/admin-backend/package.json
++++ b/admin-backend/package.json
+@@ -21,6 +21,7 @@
+     "refund-delete:credit": "tsx scripts/refundDeletedUserCredit.ts",
+     "refund-delete:jagat": "tsx scripts/refundDeletedUserCredit.ts --tenant grandwinn-com --amount 35000",
+     "purge:user-refund": "tsx scripts/purgeUserWithRefund.ts",
++    "purge:whitelabel": "tsx scripts/purgeWhitelabel.ts",
+     "repair:ledger-chain": "tsx scripts/repairLedgerChain.ts",
+     "repair:agent-cred-tenant": "tsx scripts/repairAgentCredentialTenant.ts",
+     "reset:super-admin-password": "tsx scripts/resetSuperAdminPassword.ts",
+diff --git a/admin-backend/scripts/purgeWhitelabel.ts b/admin-backend/scripts/purgeWhitelabel.ts
+new file mode 100644
+index 00000000..6ca231c8
+--- /dev/null
++++ b/admin-backend/scripts/purgeWhitelabel.ts
+@@ -0,0 +1,183 @@
++/**
++ * Permanently deletes a whitelabel and every row that belongs to it: its players, staff, agents,
++ * wallets, ledgers, bets, bonuses, VIP data, settings, roles, audit logs, and the whitelabel row.
++ * Shared catalogues (sports, casino games/vendors/providers) and other whitelabels are not touched.
++ *
++ * Which rows belong to the whitelabel is read from the database itself: every table with a
++ * tenant / tenant_id / whitelabel_id column, plus the tables listed in DEPENDENTS below that hang
++ * off those rows without a tenant column. The delete order comes from the foreign keys.
++ *
++ * Usage (DRY RUN: deletes inside a transaction, prints the counts, then ROLLBACK):
++ *   npm run purge:whitelabel -- --tenant apnacasino-com
++ * Apply (asks you to type the whitelabel id again):
++ *   npm run purge:whitelabel -- --tenant apnacasino-com --apply
++ *
++ * Safety:
++ *   - Refuses the `default` tenant and ids that do not exist in `whitelabels`.
++ *   - One transaction. It rolls back if, after deleting, any of the whitelabel's rows remain, or if
++ *     the number of rows of OTHER tenants changed in any table (e.g. through a cascade).
++ *   - Irreversible on --apply. Take a pg_dump backup first, then restart both backends.
++ */
++
++import 'dotenv/config'
++import pg from 'pg'
++import readline from 'node:readline/promises'
++import { assertPurgeableTenant, buildPurgePlan, type PurgeSchema } from '../src/domains/common/whitelabelPurgePlan.js'
++
++/** Tables with no tenant column whose rows belong to rows of a table that has one. */
++const DEPENDENTS: PurgeSchema['dependents'] = [
++  { table: 'bonus_awards', column: 'user_id', parent: 'users', parentColumn: 'id' },
++  { table: 'bonus_awards', column: 'campaign_id', parent: 'bonus_campaigns', parentColumn: 'id' },
++  { table: 'bonus_credits', column: 'user_id', parent: 'users', parentColumn: 'id' },
++  { table: 'bonus_credits', column: 'campaign_id', parent: 'bonus_campaigns', parentColumn: 'id' },
++  { table: 'bonus_codes', column: 'campaign_id', parent: 'bonus_campaigns', parentColumn: 'id' },
++  { table: 'bonus_tiers', column: 'campaign_id', parent: 'bonus_campaigns', parentColumn: 'id' },
++  { table: 'bonus_group_weights', column: 'bonus_id', parent: 'bonus_campaigns', parentColumn: 'id' },
++  { table: 'bonus_group_weights', column: 'group_id', parent: 'game_groups', parentColumn: 'id' },
++  { table: 'game_group_members', column: 'group_id', parent: 'game_groups', parentColumn: 'id' },
++  { table: 'vip_member_history', column: 'member_id', parent: 'vip_members', parentColumn: 'id' },
++  { table: 'vip_transactions', column: 'member_id', parent: 'vip_members', parentColumn: 'id' },
++  { table: 'vip_tier_benefits', column: 'tier_id', parent: 'vip_tiers', parentColumn: 'id' },
++  { table: 'vip_tier_perks', column: 'tier_id', parent: 'vip_tiers', parentColumn: 'id' },
++  { table: 'vip_tier_casino_games', column: 'tier_id', parent: 'vip_tiers', parentColumn: 'id' },
++  { table: 'vip_audit', column: 'tier_id', parent: 'vip_tiers', parentColumn: 'id' },
++  { table: 'matka_worli_instances', column: 'market_id', parent: 'matkas', parentColumn: 'id' },
++  { table: 'matka_activity_logs', column: 'instance_id', parent: 'matka_worli_instances', parentColumn: 'id' },
++  // The database would cascade these from agents anyway; listed so the counts are reported.
++  { table: 'agent_commission_config', column: 'agent_id', parent: 'agents', parentColumn: 'id' },
++  { table: 'agent_credit_alerts', column: 'agent_id', parent: 'agents', parentColumn: 'id' },
++  { table: 'agent_hierarchy_closure', column: 'descendant_id', parent: 'agents', parentColumn: 'id' },
++  { table: 'agent_ledger', column: 'agent_id', parent: 'agents', parentColumn: 'id' },
++  { table: 'agent_player_credits', column: 'agent_id', parent: 'agents', parentColumn: 'id' },
++  { table: 'agent_settlements', column: 'agent_id', parent: 'agents', parentColumn: 'id' },
++  { table: 'agent_sharing_config', column: 'agent_id', parent: 'agents', parentColumn: 'id' },
++  { table: 'agent_wallets', column: 'agent_id', parent: 'agents', parentColumn: 'id' },
++]
++
++const TENANT_COLUMNS = ['tenant', 'tenant_id', 'whitelabel_id']
++
++function arg(name: string): string | undefined {
++  const i = process.argv.indexOf(`--${name}`)
++  return i >= 0 ? process.argv[i + 1] : undefined
++}
++
++async function main(): Promise<number> {
++  let tenant: string
++  try {
++    tenant = assertPurgeableTenant(arg('tenant') ?? '')
++  } catch (err) {
++    console.error((err as Error).message)
++    console.error('Usage: npm run purge:whitelabel -- --tenant <whitelabel-id> [--apply]')
++    return 2
++  }
++  const apply = process.argv.includes('--apply')
++  if (!process.env.DATABASE_URL) { console.error('DATABASE_URL not set'); return 2 }
++
++  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
++  await client.connect()
++  try {
++    const wl = await client.query('SELECT id, name, domain FROM whitelabels WHERE id = $1', [tenant])
++    if (wl.rows.length === 0) { console.error(`Whitelabel '${tenant}' not found. Nothing done.`); return 1 }
++    console.log('Whitelabel :', wl.rows[0])
++    console.log('Mode       :', apply ? '*** APPLY: rows will be deleted permanently ***' : 'dry run (ROLLBACK at the end, nothing changes)')
++
++    if (apply) {
++      const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
++      const typed = (await rl.question(`Type the whitelabel id (${tenant}) to confirm: `)).trim()
++      rl.close()
++      if (typed !== tenant) { console.error('Did not match. Nothing done.'); return 1 }
++    }
++
++    const tenantColumns = (await client.query(
++      `SELECT c.table_name AS table, c.column_name AS column
++         FROM information_schema.columns c
++         JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
++        WHERE c.table_schema = 'public' AND t.table_type = 'BASE TABLE'
++          AND c.column_name = ANY($1) AND c.data_type IN ('text', 'character varying')
++        ORDER BY 1, 2`, [TENANT_COLUMNS])).rows
++    const foreignKeys = (await client.query(
++      `SELECT c.conrelid::regclass::text AS child, c.confrelid::regclass::text AS parent,
++              CASE c.confdeltype WHEN 'c' THEN 'CASCADE' WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT'
++                                 WHEN 'r' THEN 'RESTRICT' ELSE 'NO ACTION' END AS "onDelete"
++         FROM pg_constraint c
++        WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace`)).rows
++    const existing = new Set((await client.query(
++      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
++    )).rows.map(r => r.table_name))
++    const dependents = DEPENDENTS.filter(d => existing.has(d.table) && existing.has(d.parent))
++
++    const plan = buildPurgePlan({ tenantColumns, foreignKeys, dependents })
++    const tenantTables = [...new Set(tenantColumns.map(c => c.table as string))].filter(t => t !== 'whitelabels')
++    const whereOf = new Map(plan.map(s => [s.table, s.where]))
++
++    await client.query('BEGIN')
++    await client.query(`SET LOCAL lock_timeout = '10s'`)
++
++    // Rows of every other tenant, to prove afterwards that none of them was touched.
++    const othersBefore = new Map<string, number>()
++    for (const table of tenantTables) {
++      const r = await client.query(`SELECT count(*)::int AS n FROM "${table}" WHERE NOT COALESCE((${whereOf.get(table)}), false)`, [tenant])
++      othersBefore.set(table, r.rows[0].n)
++    }
++
++    // Users of other tenants that had this whitelabel selected in the admin panel.
++    const cleared = await client.query(
++      `UPDATE users SET director_selected_whitelabel_id = NULL WHERE director_selected_whitelabel_id = $1 AND tenant <> $1`, [tenant])
++
++    console.log('\nDeleting:')
++    let total = 0
++    for (const step of plan) {
++      const r = await client.query(`DELETE FROM "${step.table}" WHERE ${step.where}`, [tenant])
++      total += r.rowCount ?? 0
++      if (r.rowCount) console.log(`  ${step.table.padEnd(42)} ${String(r.rowCount).padStart(8)}`)
++    }
++    console.log(`  ${'(total, cascades not counted)'.padEnd(42)} ${String(total).padStart(8)}`)
++    if (cleared.rowCount) console.log(`  users of other tenants: admin-panel whitelabel selection cleared: ${cleared.rowCount}`)
++
++    // Checks: nothing of the whitelabel left, nothing of anyone else gone.
++    const problems: string[] = []
++    for (const step of plan) {
++      const r = await client.query(`SELECT count(*)::int AS n FROM "${step.table}" WHERE ${step.where}`, [tenant])
++      if (r.rows[0].n > 0) problems.push(`${step.table}: ${r.rows[0].n} rows of ${tenant} still there`)
++    }
++    for (const table of tenantTables) {
++      const r = await client.query(`SELECT count(*)::int AS n FROM "${table}" WHERE NOT COALESCE((${whereOf.get(table)}), false)`, [tenant])
++      if (r.rows[0].n !== othersBefore.get(table)) {
++        problems.push(`${table}: rows of other tenants changed from ${othersBefore.get(table)} to ${r.rows[0].n}`)
++      }
++    }
++
++    // Not deleted on purpose: history kept by other tenants that mentions this whitelabel.
++    const mentions = await client.query(
++      `SELECT count(*)::int AS n FROM agent_credit_ledger
++        WHERE (from_entity_type = 'whitelabel' AND from_entity_id = $1) OR (to_entity_type = 'whitelabel' AND to_entity_id = $1)`,
++      [tenant]).catch(() => ({ rows: [{ n: 0 }] }))
++    if (mentions.rows[0].n > 0) {
++      console.log(`\nKept: ${mentions.rows[0].n} credit-ledger rows of other tenants that name ${tenant} (platform history).`)
++    }
++
++    if (problems.length > 0) {
++      await client.query('ROLLBACK')
++      console.error('\nChecks failed, ROLLBACK (nothing changed):')
++      for (const p of problems) console.error('  - ' + p)
++      return 1
++    }
++
++    if (apply) {
++      await client.query('COMMIT')
++      console.log(`\nCOMMITTED. Whitelabel ${tenant} and all its data are deleted. Restart both backends now.`)
++    } else {
++      await client.query('ROLLBACK')
++      console.log('\nChecks passed. Dry run: ROLLBACK, nothing changed. Re-run with --apply to delete.')
++    }
++    return 0
++  } catch (err) {
++    await client.query('ROLLBACK').catch(() => {})
++    console.error('\nError, ROLLBACK (nothing changed):', (err as Error).message)
++    return 1
++  } finally {
++    await client.end()
++  }
++}
++
++process.exit(await main())
+diff --git a/admin-backend/src/domains/common/__tests__/adminSession.test.ts b/admin-backend/src/domains/common/__tests__/adminSession.test.ts
+new file mode 100644
+index 00000000..6bdd5cee
+--- /dev/null
++++ b/admin-backend/src/domains/common/__tests__/adminSession.test.ts
+@@ -0,0 +1,123 @@
++import assert from 'node:assert/strict'
++import { test } from 'node:test'
++import { classifyToken, decideAdminSession, effectiveRoleNames, isAdminAccountUsable } from '../adminSession.js'
++
++// --- which kind of token is this? -------------------------------------------------------------
++
++test('an agent token is recognised by type and agentId', () => {
++  assert.equal(classifyToken({ sub: 'agent-1', agentId: 'agent-1', type: 'agent', roles: [], v: 0 }), 'agent')
++})
++
++test('an admin token is recognised by type and a numeric user id', () => {
++  assert.equal(classifyToken({ sub: '12', name: 'Ops', roles: ['Super Admin'], type: 'admin', v: 3 }), 'admin')
++})
++
++test('a player token from the user backend is not an admin token', () => {
++  // Both backends sign with the same secret; this is the shape the player API issues.
++  assert.equal(classifyToken({ sub: '826', userId: 826, tenant: 'apnacasino-com', v: 0 }), 'unsupported')
++})
++
++test('a player token cannot become an admin token by carrying role names', () => {
++  assert.equal(classifyToken({ sub: '826', userId: 826, tenant: 'apnacasino-com', roles: ['Super Admin'] }), 'unsupported')
++})
++
++test('an admin token issued before tokens carried a type is no longer accepted', () => {
++  assert.equal(classifyToken({ sub: '12', name: 'Ops', roles: ['Super Admin'], v: 3 }), 'unsupported')
++})
++
++test('an admin token needs a numeric user id', () => {
++  assert.equal(classifyToken({ sub: 'abc', type: 'admin', roles: [] }), 'unsupported')
++  assert.equal(classifyToken({ type: 'admin', roles: [] }), 'unsupported')
++})
++
++test('an agent token needs an agentId', () => {
++  assert.equal(classifyToken({ sub: 'agent-1', type: 'agent', roles: [] }), 'unsupported')
++})
++
++test('garbage payloads are unsupported', () => {
++  assert.equal(classifyToken(null), 'unsupported')
++  assert.equal(classifyToken('token'), 'unsupported')
++  assert.equal(classifyToken({}), 'unsupported')
++})
++
++// --- may this account use the admin panel at all? ---------------------------------------------
++
++test('an active account with at least one role may use the admin panel', () => {
++  assert.equal(isAdminAccountUsable({ status: 'active', roles: ['Deposite'] }), true)
++})
++
++test('a suspended or inactive account may not use the admin panel', () => {
++  assert.equal(isAdminAccountUsable({ status: 'suspended', roles: ['Super Admin'] }), false)
++  assert.equal(isAdminAccountUsable({ status: 'inactive', roles: ['Super Admin'] }), false)
++})
++
++test('an account without any role may not use the admin panel', () => {
++  assert.equal(isAdminAccountUsable({ status: 'active', roles: [] }), false)
++})
++
++// --- is this admin session still good? --------------------------------------------------------
++
++const activeAdmin = { status: 'active', tokenVersion: 3 }
++
++test('a current token of an active admin with roles is accepted', () => {
++  assert.deepEqual(
++    decideAdminSession({ tokenVersionClaim: 3, user: activeAdmin, roles: ['Whitelabel Admin'] }),
++    { ok: true },
++  )
++})
++
++test('a token whose user no longer exists is rejected', () => {
++  assert.deepEqual(
++    decideAdminSession({ tokenVersionClaim: 0, user: null, roles: [] }),
++    { ok: false, reason: 'user_missing' },
++  )
++})
++
++test('a token with an outdated version is rejected as stale', () => {
++  assert.deepEqual(
++    decideAdminSession({ tokenVersionClaim: 2, user: activeAdmin, roles: ['Whitelabel Admin'] }),
++    { ok: false, reason: 'stale_token' },
++  )
++})
++
++test('a token without a version counts as version 0', () => {
++  assert.deepEqual(
++    decideAdminSession({ tokenVersionClaim: undefined, user: { status: 'active', tokenVersion: 0 }, roles: ['Ops'] }),
++    { ok: true },
++  )
++  assert.deepEqual(
++    decideAdminSession({ tokenVersionClaim: undefined, user: activeAdmin, roles: ['Ops'] }),
++    { ok: false, reason: 'stale_token' },
++  )
++})
++
++test('a suspended admin is rejected even with a current token', () => {
++  assert.deepEqual(
++    decideAdminSession({ tokenVersionClaim: 3, user: { status: 'suspended', tokenVersion: 3 }, roles: ['Super Admin'] }),
++    { ok: false, reason: 'not_active' },
++  )
++})
++
++test('an account whose roles were all removed is rejected even with a current token', () => {
++  assert.deepEqual(
++    decideAdminSession({ tokenVersionClaim: 3, user: activeAdmin, roles: [] }),
++    { ok: false, reason: 'no_admin_role' },
++  )
++})
++
++// --- which role names count ---------------------------------------------------------------------
++
++test('Super Admin is a platform role: it counts for accounts of the default tenant', () => {
++  assert.deepEqual(effectiveRoleNames('default', ['Super Admin', 'Viewer']), ['Super Admin', 'Viewer'])
++})
++
++test('a role merely named like Super Admin inside a whitelabel tenant does not count', () => {
++  assert.deepEqual(
++    effectiveRoleNames('cric01-com', ['Super Admin', 'superadmin', 'super_admin', 'Whitelabel Admin', 'Deposite']),
++    ['Whitelabel Admin', 'Deposite'],
++  )
++})
++
++test('an account whose only role is a look-alike Super Admin is left with no role', () => {
++  assert.deepEqual(effectiveRoleNames('apnacasino-com', ['Super Admin']), [])
++})
+diff --git a/admin-backend/src/domains/common/__tests__/operationGate.test.ts b/admin-backend/src/domains/common/__tests__/operationGate.test.ts
+new file mode 100644
+index 00000000..9355f6c4
+--- /dev/null
++++ b/admin-backend/src/domains/common/__tests__/operationGate.test.ts
+@@ -0,0 +1,119 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { parse } from 'graphql'
++import { evaluateOperation, isPublicOperation } from '../operationGate.js'
++
++const anonymous = { authenticated: false, tokenPresented: false }
++const staleToken = { authenticated: false, tokenPresented: true }
++const loggedIn = { authenticated: true, tokenPresented: true, permissions: [{ domain: 'all', actions: ['*'] }] }
++
++const decide = (query: string, who: Record<string, unknown> = anonymous, extra: Record<string, unknown> = {}) =>
++  evaluateOperation({ document: parse(query), ...(who as any), ...extra })
++
++// --- the incident: mutations that ran with no Authorization header ---
++
++test('anonymous caller cannot adjust a wallet', () => {
++  const d = decide('mutation { adjustWallet(userId: "1", amount: 100) { balance } }')
++  assert.deepEqual(d, { allowed: false, message: 'Authentication required' })
++})
++
++test('anonymous caller cannot create a player, assign a role or overwrite a role', () => {
++  assert.equal(decide('mutation { createPlayer(input: { username: "x" }) { success } }').allowed, false)
++  assert.equal(decide('mutation { assignRole(userId: "1", role: "Super Admin") { name } }').allowed, false)
++  assert.equal(decide('mutation { upsertRole(input: { name: "x", permissions: [] }) { name } }').allowed, false)
++})
++
++test('anonymous caller cannot use agent mutations', () => {
++  const d = decide('mutation { agents { setAgentCredentials(agentId: "a", username: "u", password: "p") { success } } }')
++  assert.equal(d.allowed, false)
++})
++
++test('anonymous caller cannot read player data', () => {
++  assert.equal(decide('query { users { id phone } }').allowed, false)
++  assert.equal(decide('query { agents { list { id } } }').allowed, false)
++})
++
++test('anonymous caller cannot open a subscription', () => {
++  assert.equal(decide('subscription { walletUpdated { userId balance } }').allowed, false)
++})
++
++// --- what must keep working before login ---
++
++test('admin login is allowed without a token', () => {
++  assert.deepEqual(decide('mutation Login($input: LoginInput!) { login(input: $input) { token roles } }'), { allowed: true })
++})
++
++test('agent login is allowed without a token (with __typename added by the client)', () => {
++  const d = decide('mutation AgentLogin($input: AgentLoginInput!) { agents { agentLogin(input: $input) { token } __typename } }')
++  assert.deepEqual(d, { allowed: true })
++})
++
++test('health and current whitelabel branding are allowed without a token', () => {
++  assert.equal(decide('query { health }').allowed, true)
++  assert.equal(decide('query WhitelabelCurrent { whitelabelCurrent { id name logoUrl } __typename }').allowed, true)
++})
++
++test('logout is allowed without a token', () => {
++  assert.equal(decide('mutation { logout { success } }').allowed, true)
++})
++
++// --- ways of smuggling a protected field past the public list ---
++
++test('a public field combined with a protected one is denied', () => {
++  assert.equal(decide('mutation { login(input: { email: "a@b.c", password: "x" }) { token } adjustWallet(userId: "1", amount: 1) { balance } }').allowed, false)
++  assert.equal(decide('query { health users { id } }').allowed, false)
++})
++
++test('agent login combined with another agent mutation is denied', () => {
++  const d = decide('mutation { agents { agentLogin(input: { username: "u", password: "p" }) { token } createAgent(input: {}) { id } } }')
++  assert.equal(d.allowed, false)
++})
++
++test('an alias does not disguise a protected field', () => {
++  assert.equal(decide('mutation { login: adjustWallet(userId: "1", amount: 1) { balance } }').allowed, false)
++  assert.equal(decide('query { health: users { id } }').allowed, false)
++})
++
++test('a document with a public and a protected operation is denied', () => {
++  const d = decide('query A { health } mutation B { adjustWallet(userId: "1", amount: 1) { balance } }')
++  assert.equal(d.allowed, false)
++})
++
++test('protected fields hidden in fragments are denied', () => {
++  assert.equal(decide('query { ...F } fragment F on Query { users { id } }').allowed, false)
++  assert.equal(decide('query { ... on Query { users { id } } }').allowed, false)
++  assert.equal(decide('mutation { agents { ...G } } fragment G on AgentsMutation { createAgent(input: {}) { id } }').allowed, false)
++})
++
++test('public fields reached through fragments stay allowed', () => {
++  assert.equal(decide('query { ...F } fragment F on Query { health }').allowed, true)
++})
++
++test('schema introspection is denied to anonymous callers unless explicitly enabled', () => {
++  const q = 'query { __schema { types { name } } }'
++  assert.equal(decide(q).allowed, false)
++  assert.equal(decide(q, anonymous, { allowIntrospection: true }).allowed, true)
++  assert.equal(isPublicOperation(parse(q)), false)
++})
++
++test('a document with no operation is denied', () => {
++  assert.equal(decide('fragment F on Query { health }').allowed, false)
++})
++
++// --- message contract with the admin UI ---
++
++test('a rejected token gets the session-ending message so the admin UI returns to login', () => {
++  const d = decide('query { users { id } }', staleToken)
++  assert.deepEqual(d, { allowed: false, message: 'Unauthorized: authentication required' })
++})
++
++test('a rejected token can still log in again', () => {
++  assert.equal(decide('mutation { login(input: { email: "a@b.c", password: "x" }) { token } }', staleToken).allowed, true)
++})
++
++// --- authenticated callers ---
++
++test('an authenticated caller passes the gate', () => {
++  assert.deepEqual(decide('query { users { id } }', loggedIn), { allowed: true })
++  assert.deepEqual(decide('subscription { walletUpdated { userId } }', loggedIn), { allowed: true })
++})
+diff --git a/admin-backend/src/domains/common/__tests__/operationPermissions.test.ts b/admin-backend/src/domains/common/__tests__/operationPermissions.test.ts
+new file mode 100644
+index 00000000..68e16785
+--- /dev/null
++++ b/admin-backend/src/domains/common/__tests__/operationPermissions.test.ts
+@@ -0,0 +1,258 @@
++import assert from 'node:assert/strict'
++import { test } from 'node:test'
++import { parse } from 'graphql'
++import { evaluateOperation } from '../operationGate.js'
++import { ruleForMutation } from '../operationPermissions.js'
++import { deriveAgentPermissions } from '../../agents/services/AgentPermissionsService.js'
++
++type Permissions = { domain: string; actions: string[] }[]
++
++// --- who is calling -----------------------------------------------------------------------------
++
++const superAdmin: Permissions = [{ domain: 'all', actions: ['*'] }]
++
++/** The permissions every tenant's "Whitelabel Admin" role is seeded with (rbacRepo seed). */
++const whitelabelAdmin: Permissions = [
++  { domain: 'users', actions: ['read', 'write'] },
++  { domain: 'players', actions: ['view', 'read', 'write', 'manage'] },
++  { domain: 'casino', actions: ['read', 'write'] },
++  { domain: 'sports', actions: ['read', 'write'] },
++  { domain: 'matka', actions: ['read', 'write'] },
++  { domain: 'matka.results', actions: ['submit', 'approve'] },
++  { domain: 'promotions', actions: ['read', 'write'] },
++  { domain: 'bonuses', actions: ['read', 'write'] },
++  { domain: 'jackpots', actions: ['read', 'write'] },
++  { domain: 'referrals', actions: ['read', 'write', 'manage'] },
++  { domain: 'vip', actions: ['read', 'write'] },
++  { domain: 'finance', actions: ['read', 'write'] },
++  { domain: 'reporting', actions: ['read', 'export'] },
++  { domain: 'config', actions: ['read', 'write'] },
++  { domain: 'roles', actions: ['read', 'write', 'delete', 'assign'] },
++  { domain: 'audit', actions: ['read'] },
++  { domain: 'deposits', actions: ['view', 'manage'] },
++  { domain: 'payments', actions: ['view', 'manage', 'write'] },
++  { domain: 'currency', actions: ['read'] },
++  { domain: 'agents', actions: ['view', 'read', 'write', 'manage'] },
++]
++
++/** What an agent session gets, from the real derivation. */
++const agent = deriveAgentPermissions(['sports', 'casino', 'matka'] as any) as Permissions
++
++/** A support admin who only reviews deposits. */
++const depositStaff: Permissions = [
++  { domain: 'deposits', actions: ['view', 'manage'] },
++  { domain: 'users', actions: ['read'] },
++]
++
++type Caller = { permissions: Permissions; callerType: 'admin' | 'agent'; platformAdmin?: boolean }
++const asSuperAdmin: Caller = { permissions: superAdmin, callerType: 'admin', platformAdmin: true }
++/** A role inside one whitelabel tenant that was given that tenant's all:* permission. */
++const asTenantSuperuser: Caller = { permissions: superAdmin, callerType: 'admin' }
++const asWhitelabelAdmin: Caller = { permissions: whitelabelAdmin, callerType: 'admin' }
++const asDepositStaff: Caller = { permissions: depositStaff, callerType: 'admin' }
++const asAgent: Caller = { permissions: agent, callerType: 'agent' }
++
++const ARGS = '(x: 1) { __typename }'
++const root = (name: string) => `mutation { ${name}${ARGS} }`
++const inAgents = (name: string) => `mutation { agents { ${name}${ARGS} } }`
++
++function decide(query: string, caller: Caller) {
++  return evaluateOperation({ document: parse(query), authenticated: true, tokenPresented: true, ...caller })
++}
++const allowed = (query: string, caller: Caller) => decide(query, caller).allowed
++
++// --- roles: the legacy role mutations are for the platform owner only ---------------------------
++
++for (const name of ['assignRole', 'removeRole', 'upsertRole']) {
++  test(`${name}: a support admin cannot change roles`, () => {
++    assert.deepEqual(decide(root(name), asDepositStaff), {
++      allowed: false,
++      message: `Forbidden: insufficient permissions for ${name}`,
++    })
++  })
++  test(`${name}: an agent cannot change roles`, () => {
++    assert.equal(allowed(root(name), asAgent), false)
++  })
++  test(`${name}: a Whitelabel Admin cannot use the legacy role mutation`, () => {
++    assert.equal(allowed(root(name), asWhitelabelAdmin), false)
++  })
++  test(`${name}: the Super Admin can`, () => {
++    assert.equal(allowed(root(name), asSuperAdmin), true)
++  })
++}
++
++// --- money --------------------------------------------------------------------------------------
++
++test('a support admin without wallet permission cannot adjust a wallet', () => {
++  assert.deepEqual(decide(root('adjustWallet'), asDepositStaff), {
++    allowed: false,
++    message: 'Forbidden: insufficient permissions for adjustWallet',
++  })
++})
++
++test('a Whitelabel Admin can adjust a wallet', () => {
++  assert.equal(allowed(root('adjustWallet'), asWhitelabelAdmin), true)
++})
++
++test('platform-level settlement and whitelabel mutations are Super Admin only', () => {
++  for (const name of [
++    'generateSettlement', 'markSettlementSettled', 'exportSettlementsCSV',
++    'adjustWhitelabelCredit', 'createWhitelabel', 'resetWhitelabelAdminPassword',
++  ]) {
++    assert.equal(allowed(root(name), asWhitelabelAdmin), false, name)
++    assert.equal(allowed(root(name), asAgent), false, name)
++    assert.equal(allowed(root(name), asSuperAdmin), true, name)
++  }
++})
++
++test('all:* inside a whitelabel tenant does not make a platform Super Admin', () => {
++  for (const name of ['assignRole', 'upsertRole', 'createWhitelabel', 'adjustWhitelabelCredit', 'generateSettlement']) {
++    assert.equal(allowed(root(name), asTenantSuperuser), false, name)
++  }
++  assert.equal(allowed(inAgents('setAgentCredentials'), asTenantSuperuser), false)
++  // ...but it still passes ordinary permission rules in its own tenant.
++  assert.equal(allowed(root('adjustWallet'), asTenantSuperuser), true)
++})
++
++test('setting an agent\'s login credentials directly is Super Admin only', () => {
++  assert.equal(allowed(inAgents('setAgentCredentials'), asAgent), false)
++  assert.equal(allowed(inAgents('setAgentCredentials'), asWhitelabelAdmin), false)
++  assert.equal(allowed(inAgents('setAgentCredentials'), asSuperAdmin), true)
++})
++
++// --- agents keep what the admin UI lets them do -------------------------------------------------
++
++const AGENT_ROOT_MUTATIONS = [
++  'adjustWallet', 'setUserStatus', 'forceLogoutUser', 'setRequirePasswordReset', 'setWithdrawalLock',
++  'setUserDomainBets', 'setUserBonusAllowed', 'upsertPlayerLimits', 'createPlayerForAgent',
++  'adjustPlayerCredit', 'payCommission', 'markNotificationRead', 'markAllNotificationsRead',
++]
++const AGENT_NAMESPACE_MUTATIONS = [
++  'createAgent', 'setCommissionConfig', 'setSharingConfig', 'adjustSubAgentCredit', 'adjustAgentCredit',
++  'updateAgentStatus', 'setAgentCreditAlertThreshold', 'resolveAgentCreditAlert', 'adminResetAgentPassword',
++  'changeAgentPassword',
++]
++
++test('an agent can still use the mutations the admin UI offers agents', () => {
++  for (const name of AGENT_ROOT_MUTATIONS) assert.equal(allowed(root(name), asAgent), true, name)
++  for (const name of AGENT_NAMESPACE_MUTATIONS) assert.equal(allowed(inAgents(name), asAgent), true, name)
++})
++
++test('an agent cannot use admin-only mutations', () => {
++  for (const name of [
++    'createPlayer', 'createTestMatkaBet', 'settleAgent', 'bulkSettleAgents',
++    'createCommissionAdjustment', 'applyCommissionAdjustment', 'updateWhitelabel',
++    'createAuditExportJob', 'createDraw', 'publishRates', 'postResult', 'approveResult',
++  ]) {
++    assert.equal(allowed(root(name), asAgent), false, name)
++  }
++  for (const name of [
++    'adjustWhitelabelPlayerCredit', 'depositCreditToWhitelabelPlayer', 'withdrawCreditFromWhitelabelPlayer',
++    'settleAgent', 'postSettlement', 'settleSharingAgent',
++  ]) {
++    assert.equal(allowed(inAgents(name), asAgent), false, name)
++  }
++})
++
++// --- a Whitelabel Admin keeps everything that is not platform-level ------------------------------
++
++const SUPER_ADMIN_ONLY_ROOT = new Set([
++  'assignRole', 'removeRole', 'upsertRole', 'generateSettlement', 'markSettlementSettled',
++  'exportSettlementsCSV', 'adjustWhitelabelCredit', 'createWhitelabel', 'resetWhitelabelAdminPassword',
++])
++const SUPER_ADMIN_ONLY_AGENTS = new Set(['setAgentCredentials'])
++
++/** Every mutation whose resolver has no permission check of its own (login/logout/agentLogin are public). */
++const UNGATED_ROOT_MUTATIONS = [
++  // users
++  'adjustWallet', 'assignRole', 'changeAdminPassword', 'createPlayer', 'forceLogoutUser', 'removeRole',
++  'setRequirePasswordReset', 'setUserBonusAllowed', 'setUserDomainBets', 'setUserStatus', 'setUserVipTier',
++  'setWithdrawalLock', 'updatePlayerRemark', 'upsertPlayerLimits', 'upsertRole',
++  // players
++  'addPlayerNote', 'adjustPlayerVipTier', 'blockPlayer', 'createPlayerForAgent', 'grantPlayerBonus',
++  'lockPlayerAccount', 'revokePlayerBonus', 'setPlayerLimits', 'suspendPlayer', 'terminatePlayerSessions',
++  'unblockPlayer',
++  // settlements
++  'adjustPlayerCredit', 'applyCommissionAdjustment', 'bulkSettleAgents', 'createCommissionAdjustment',
++  'payCommission', 'settleAgent',
++  // whitelabels / platform
++  'adjustWhitelabelCredit', 'createWhitelabel', 'exportSettlementsCSV', 'generateSettlement',
++  'markSettlementSettled', 'resetWhitelabelAdminPassword', 'updateAdminPreferences', 'updateWhitelabel',
++  // audit
++  'createAuditAnnotation', 'createAuditExportJob', 'deleteAuditAnnotation', 'updateAuditAnnotation',
++  // matka (legacy)
++  'approveResult', 'createDraw', 'createRateDraft', 'createSettlementBatch', 'createTestMatkaBet',
++  'postResult', 'publishRates', 'rejectResult', 'submitRatesForReview', 'submitResultForApproval', 'updateDraw',
++  // notifications, reporting
++  'markAllNotificationsRead', 'markNotificationRead',
++  'enqueueSnapshotBackfillRange', 'enqueueSnapshotForReportingDay', 'regenerateStaleSnapshot',
++]
++const UNGATED_AGENTS_MUTATIONS = [
++  'adjustAgentCredit', 'adjustSubAgentCredit', 'adjustWhitelabelPlayerCredit', 'adminResetAgentPassword',
++  'allocateCreditToPlayer', 'applyCreditReconciliation', 'blockSubAgent', 'changeAgentPassword', 'createAgent',
++  'depositCredit', 'depositCreditToWhitelabelPlayer', 'postSettlement', 'resolveAgentCreditAlert',
++  'setAgentCredentials', 'setAgentCreditAlertThreshold', 'setCommissionConfig', 'setSharingConfig',
++  'settleAgent', 'settleSharingAgent', 'suspendSubAgent', 'transferCredit', 'updateAgent', 'updateAgentStatus',
++  'withdrawCredit', 'withdrawCreditFromWhitelabelPlayer',
++]
++
++test('every mutation that has no permission check in its resolver has a rule here', () => {
++  for (const name of UNGATED_ROOT_MUTATIONS) {
++    assert.ok(ruleForMutation({ operation: 'mutation', name }), `no rule for ${name}`)
++  }
++  for (const name of UNGATED_AGENTS_MUTATIONS) {
++    assert.ok(ruleForMutation({ operation: 'mutation', name, namespace: 'agents' }), `no rule for agents.${name}`)
++  }
++})
++
++test('a Whitelabel Admin passes every rule that is not Super Admin only', () => {
++  for (const name of UNGATED_ROOT_MUTATIONS) {
++    assert.equal(allowed(root(name), asWhitelabelAdmin), !SUPER_ADMIN_ONLY_ROOT.has(name), name)
++  }
++  for (const name of UNGATED_AGENTS_MUTATIONS) {
++    assert.equal(allowed(inAgents(name), asWhitelabelAdmin), !SUPER_ADMIN_ONLY_AGENTS.has(name), `agents.${name}`)
++  }
++})
++
++test('the Super Admin passes every rule', () => {
++  for (const name of UNGATED_ROOT_MUTATIONS) assert.equal(allowed(root(name), asSuperAdmin), true, name)
++  for (const name of UNGATED_AGENTS_MUTATIONS) assert.equal(allowed(inAgents(name), asSuperAdmin), true, name)
++})
++
++test('a support admin who only reviews deposits passes only the self-service rules', () => {
++  const selfService = new Set(['changeAdminPassword', 'updateAdminPreferences', 'markAllNotificationsRead', 'markNotificationRead'])
++  for (const name of UNGATED_ROOT_MUTATIONS) {
++    assert.equal(allowed(root(name), asDepositStaff), selfService.has(name), name)
++  }
++  for (const name of UNGATED_AGENTS_MUTATIONS) {
++    assert.equal(allowed(inAgents(name), asDepositStaff), name === 'changeAgentPassword', `agents.${name}`)
++  }
++})
++
++// --- how the rules combine with the rest of the gate --------------------------------------------
++
++test('a mutation that is not in the table is left to its own resolver', () => {
++  assert.equal(allowed(root('approveDepositRequest'), asDepositStaff), true)
++})
++
++test('one forbidden field makes the whole operation forbidden', () => {
++  const query = 'mutation { markNotificationRead(id: "1") { __typename } assignRole(userId: "1", role: "Super Admin") { __typename } }'
++  assert.deepEqual(decide(query, asDepositStaff), {
++    allowed: false,
++    message: 'Forbidden: insufficient permissions for assignRole',
++  })
++})
++
++test('a forbidden field reached through a fragment is still forbidden', () => {
++  const query = 'mutation { ...F } fragment F on Mutation { assignRole(userId: "1", role: "Super Admin") { __typename } }'
++  assert.equal(allowed(query, asDepositStaff), false)
++})
++
++test('queries are not affected by the mutation rules', () => {
++  assert.equal(allowed('{ assignRole }', asDepositStaff), true)
++})
++
++test('a session with no permissions at all is refused the ruled mutations', () => {
++  const noPermissions = evaluateOperation({ document: parse(root('adjustWallet')), authenticated: true, tokenPresented: true })
++  assert.equal(noPermissions.allowed, false)
++})
+diff --git a/admin-backend/src/domains/common/__tests__/userTarget.test.ts b/admin-backend/src/domains/common/__tests__/userTarget.test.ts
+new file mode 100644
+index 00000000..2e2e0c1d
+--- /dev/null
++++ b/admin-backend/src/domains/common/__tests__/userTarget.test.ts
+@@ -0,0 +1,113 @@
++import assert from 'node:assert/strict'
++import { test } from 'node:test'
++import { callerFromContext, decideUserTarget, type TargetAccount, type TargetCaller } from '../userTarget.js'
++
++const platformAdmin: TargetCaller = { kind: 'admin', platformAdmin: true, tenant: 'default', mayManageStaff: true }
++const whitelabelAdmin: TargetCaller = { kind: 'admin', platformAdmin: false, tenant: 'cric01-com', mayManageStaff: true }
++const depositStaff: TargetCaller = { kind: 'admin', platformAdmin: false, tenant: 'cric01-com', mayManageStaff: false }
++const platformSupport: TargetCaller = { kind: 'admin', platformAdmin: false, tenant: 'default', mayManageStaff: true }
++const agent: TargetCaller = { kind: 'agent', platformAdmin: false, tenant: 'cric01-com', mayManageStaff: false }
++
++const account = (over: Partial<TargetAccount> = {}): TargetAccount => ({
++  tenant: 'cric01-com',
++  roles: [],
++  inCallerDownline: false,
++  ...over,
++})
++
++test('an account that does not exist cannot be acted on', () => {
++  assert.deepEqual(decideUserTarget(whitelabelAdmin, null), { ok: false, reason: 'not_found' })
++})
++
++test('tenant staff can act on a player of their own tenant', () => {
++  assert.deepEqual(decideUserTarget(depositStaff, account()), { ok: true })
++})
++
++test('tenant staff cannot act on a user of another tenant', () => {
++  assert.deepEqual(
++    decideUserTarget(whitelabelAdmin, account({ tenant: 'apnacasino-com' })),
++    { ok: false, reason: 'other_tenant' },
++  )
++})
++
++test('a whitelabel admin cannot act on the platform Super Admin', () => {
++  const owner = account({ tenant: 'default', roles: ['Super Admin'] })
++  assert.equal(decideUserTarget(whitelabelAdmin, owner).ok, false)
++})
++
++test('staff of the default tenant cannot act on the platform Super Admin', () => {
++  const owner = account({ tenant: 'default', roles: ['Super Admin'] })
++  assert.deepEqual(decideUserTarget(platformSupport, owner), { ok: false, reason: 'platform_admin' })
++})
++
++test('the platform Super Admin can act on anyone, in any tenant', () => {
++  assert.deepEqual(decideUserTarget(platformAdmin, account({ tenant: 'apnacasino-com' })), { ok: true })
++  assert.deepEqual(decideUserTarget(platformAdmin, account({ tenant: 'default', roles: ['Super Admin'] })), { ok: true })
++  assert.deepEqual(decideUserTarget(platformAdmin, account({ roles: ['Whitelabel Admin'] })), { ok: true })
++})
++
++test('staff who cannot manage staff cannot act on an account that holds a role', () => {
++  assert.deepEqual(
++    decideUserTarget(depositStaff, account({ roles: ['Whitelabel Admin'] })),
++    { ok: false, reason: 'staff_account' },
++  )
++})
++
++test('staff who can manage staff can act on a staff account of their own tenant', () => {
++  assert.deepEqual(decideUserTarget(whitelabelAdmin, account({ roles: ['Deposit Staff'] })), { ok: true })
++})
++
++test('a role named Super Admin inside a whitelabel tenant is an ordinary staff account', () => {
++  const lookAlike = account({ roles: ['Super Admin'] })
++  assert.deepEqual(decideUserTarget(whitelabelAdmin, lookAlike), { ok: true })
++  assert.deepEqual(decideUserTarget(depositStaff, lookAlike), { ok: false, reason: 'staff_account' })
++})
++
++test('an agent can act on a player in their own downline', () => {
++  assert.deepEqual(decideUserTarget(agent, account({ inCallerDownline: true })), { ok: true })
++})
++
++test('an agent cannot act on a player outside their downline', () => {
++  assert.deepEqual(decideUserTarget(agent, account()), { ok: false, reason: 'not_own_player' })
++})
++
++test('an agent cannot act on a staff account', () => {
++  assert.deepEqual(
++    decideUserTarget(agent, account({ roles: ['Deposit Staff'], inCallerDownline: true })),
++    { ok: false, reason: 'staff_account' },
++  )
++})
++
++test('an agent cannot act on a user of another tenant', () => {
++  assert.deepEqual(
++    decideUserTarget(agent, account({ tenant: 'apnacasino-com', inCallerDownline: true })),
++    { ok: false, reason: 'other_tenant' },
++  )
++})
++
++// --- reading the caller out of the GraphQL context ----------------------------------------------
++
++test('a staff session is read from the context with its tenant and staff-management permission', () => {
++  const ctx = {
++    user: { sub: '12', type: 'admin' },
++    tenant: 'cric01-com',
++    permissions: [{ domain: 'security.support-admins', actions: ['update'] }],
++  }
++  assert.deepEqual(callerFromContext(ctx), { kind: 'admin', platformAdmin: false, tenant: 'cric01-com', mayManageStaff: true })
++})
++
++test('player permissions alone do not let a caller manage staff', () => {
++  const ctx = { user: { sub: '12', type: 'admin' }, tenant: 'cric01-com', permissions: [{ domain: 'players', actions: ['view', 'manage'] }] }
++  assert.equal(callerFromContext(ctx).mayManageStaff, false)
++})
++
++test('only the flag set by authentication makes a caller the platform Super Admin', () => {
++  const claimed = { user: { sub: '12', type: 'admin', roles: ['Super Admin'] }, tenant: 'cric01-com', permissions: [] }
++  assert.equal(callerFromContext(claimed).platformAdmin, false)
++  assert.equal(callerFromContext({ ...claimed, isPlatformAdmin: true }).platformAdmin, true)
++})
++
++test('an agent session is read as an agent', () => {
++  const ctx = { user: { type: 'agent', agentId: 'a-1' }, tenant: 'cric01-com', permissions: [{ domain: 'players', actions: ['view', 'manage'] }] }
++  assert.deepEqual(callerFromContext(ctx), { kind: 'agent', platformAdmin: false, tenant: 'cric01-com', mayManageStaff: false })
++})
+diff --git a/admin-backend/src/domains/common/__tests__/whitelabelPurgePlan.test.ts b/admin-backend/src/domains/common/__tests__/whitelabelPurgePlan.test.ts
+new file mode 100644
+index 00000000..b86af8b9
+--- /dev/null
++++ b/admin-backend/src/domains/common/__tests__/whitelabelPurgePlan.test.ts
+@@ -0,0 +1,127 @@
++import assert from 'node:assert/strict'
++import { test } from 'node:test'
++import { assertPurgeableTenant, buildPurgePlan, type PurgeSchema } from '../whitelabelPurgePlan.js'
++
++const schema = (over: Partial<PurgeSchema> = {}): PurgeSchema => ({
++  tenantColumns: [],
++  foreignKeys: [],
++  dependents: [],
++  ...over,
++})
++
++/** Table order, without the final whitelabels step (checked on its own). */
++const tables = (plan: ReturnType<typeof buildPurgePlan>) => plan.map(step => step.table).filter(t => t !== 'whitelabels')
++
++test('the default tenant can never be purged', () => {
++  assert.throws(() => assertPurgeableTenant('default'), /default/)
++})
++
++test('an empty or blank tenant id is refused', () => {
++  assert.throws(() => assertPurgeableTenant(''))
++  assert.throws(() => assertPurgeableTenant('   '))
++})
++
++test('a whitelabel tenant id is accepted and trimmed', () => {
++  assert.equal(assertPurgeableTenant(' apnacasino-com '), 'apnacasino-com')
++})
++
++test('every table with a tenant column gets a delete step matching any of its tenant columns', () => {
++  const plan = buildPurgePlan(schema({
++    tenantColumns: [
++      { table: 'notifications', column: 'tenant' },
++      { table: 'notifications', column: 'whitelabel_id' },
++      { table: 'agents', column: 'tenant_id' },
++    ],
++  }))
++  const notifications = plan.find(step => step.table === 'notifications')
++  assert.equal(notifications?.where, '"tenant" = $1 OR "whitelabel_id" = $1')
++  assert.equal(plan.find(step => step.table === 'agents')?.where, '"tenant_id" = $1')
++})
++
++test('a table that blocks deletes of its parent is emptied before the parent', () => {
++  const plan = buildPurgePlan(schema({
++    tenantColumns: [
++      { table: 'users', column: 'tenant' },
++      { table: 'sports_bets', column: 'tenant' },
++      { table: 'wallets', column: 'tenant' },
++    ],
++    foreignKeys: [{ child: 'sports_bets', parent: 'users', onDelete: 'NO ACTION' }],
++  }))
++  const order = tables(plan)
++  assert.ok(order.indexOf('sports_bets') < order.indexOf('users'), order.join(' > '))
++})
++
++test('cascading and self-referencing foreign keys do not constrain the order', () => {
++  const plan = buildPurgePlan(schema({
++    tenantColumns: [{ table: 'agents', column: 'tenant_id' }, { table: 'agent_wallets', column: 'tenant' }],
++    foreignKeys: [
++      { child: 'agent_wallets', parent: 'agents', onDelete: 'CASCADE' },
++      { child: 'agents', parent: 'agents', onDelete: 'NO ACTION' },
++    ],
++  }))
++  assert.deepEqual(new Set(tables(plan)), new Set(['agents', 'agent_wallets']))
++})
++
++test('a table without a tenant column is deleted through the tenant rows it belongs to, before them', () => {
++  const plan = buildPurgePlan(schema({
++    tenantColumns: [{ table: 'vip_members', column: 'tenant' }],
++    dependents: [{ table: 'vip_transactions', column: 'member_id', parent: 'vip_members', parentColumn: 'id' }],
++  }))
++  const step = plan.find(s => s.table === 'vip_transactions')
++  assert.equal(step?.where, '"member_id" IN (SELECT "id" FROM "vip_members" WHERE "tenant" = $1)')
++  assert.ok(tables(plan).indexOf('vip_transactions') < tables(plan).indexOf('vip_members'))
++})
++
++test('a dependent of a dependent is reached through both and deleted first', () => {
++  const plan = buildPurgePlan(schema({
++    tenantColumns: [{ table: 'matkas', column: 'tenant' }],
++    dependents: [
++      { table: 'matka_activity_logs', column: 'instance_id', parent: 'matka_worli_instances', parentColumn: 'id' },
++      { table: 'matka_worli_instances', column: 'market_id', parent: 'matkas', parentColumn: 'id' },
++    ],
++  }))
++  assert.deepEqual(tables(plan), ['matka_activity_logs', 'matka_worli_instances', 'matkas'])
++  assert.equal(
++    plan[0].where,
++    '"instance_id" IN (SELECT "id" FROM "matka_worli_instances" WHERE "market_id" IN (SELECT "id" FROM "matkas" WHERE "tenant" = $1))',
++  )
++})
++
++test('a dependent that hangs off two tenant tables matches rows of either', () => {
++  const plan = buildPurgePlan(schema({
++    tenantColumns: [{ table: 'users', column: 'tenant' }, { table: 'bonus_campaigns', column: 'tenant' }],
++    dependents: [
++      { table: 'bonus_awards', column: 'user_id', parent: 'users', parentColumn: 'id' },
++      { table: 'bonus_awards', column: 'campaign_id', parent: 'bonus_campaigns', parentColumn: 'id' },
++    ],
++  }))
++  assert.equal(
++    plan.find(s => s.table === 'bonus_awards')?.where,
++    '"user_id" IN (SELECT "id" FROM "users" WHERE "tenant" = $1) OR "campaign_id" IN (SELECT "id" FROM "bonus_campaigns" WHERE "tenant" = $1)',
++  )
++  const order = tables(plan)
++  assert.ok(order.indexOf('bonus_awards') < order.indexOf('users'))
++  assert.ok(order.indexOf('bonus_awards') < order.indexOf('bonus_campaigns'))
++})
++
++test('the whitelabel row itself is deleted last', () => {
++  const plan = buildPurgePlan(schema({
++    tenantColumns: [{ table: 'users', column: 'tenant' }, { table: 'roles', column: 'tenant' }],
++  }))
++  assert.deepEqual(plan[plan.length - 1], { table: 'whitelabels', where: '"id" = $1' })
++})
++
++test('blocking foreign keys that form a loop are refused instead of guessed', () => {
++  assert.throws(() => buildPurgePlan(schema({
++    tenantColumns: [{ table: 'a', column: 'tenant' }, { table: 'b', column: 'tenant' }],
++    foreignKeys: [
++      { child: 'a', parent: 'b', onDelete: 'NO ACTION' },
++      { child: 'b', parent: 'a', onDelete: 'RESTRICT' },
++    ],
++  })), /loop/)
++})
++
++test('table and column names that are not plain identifiers are refused', () => {
++  assert.throws(() => buildPurgePlan(schema({ tenantColumns: [{ table: 'users; drop table x', column: 'tenant' }] })))
++  assert.throws(() => buildPurgePlan(schema({ tenantColumns: [{ table: 'users', column: 'tenant"--' }] })))
++})
+diff --git a/admin-backend/src/domains/common/adminSession.ts b/admin-backend/src/domains/common/adminSession.ts
+new file mode 100644
+index 00000000..d10e2169
+--- /dev/null
++++ b/admin-backend/src/domains/common/adminSession.ts
+@@ -0,0 +1,59 @@
++/**
++ * Rules for who counts as an admin-panel session. No database access here: callers load the rows.
++ *
++ * The player API signs its tokens with the same kind of JWT, and players live in the same `users`
++ * table as admins, so a token is only an admin token when it says so (`type: 'admin'`) and the
++ * account behind it is active and still holds a role. Role names inside the token are never trusted.
++ */
++
++export type TokenKind = 'agent' | 'admin' | 'unsupported'
++
++export type AdminSessionDecision =
++  | { ok: true }
++  | { ok: false; reason: 'user_missing' | 'stale_token' | 'not_active' | 'no_admin_role' }
++
++export function classifyToken(payload: unknown): TokenKind {
++  if (!payload || typeof payload !== 'object') return 'unsupported'
++  const p = payload as { type?: unknown; agentId?: unknown; sub?: unknown }
++  if (p.type === 'agent') {
++    return typeof p.agentId === 'string' && p.agentId !== '' ? 'agent' : 'unsupported'
++  }
++  if (p.type === 'admin') {
++    return typeof p.sub === 'string' && /^\d+$/.test(p.sub) ? 'admin' : 'unsupported'
++  }
++  return 'unsupported'
++}
++
++/** Matches "Super Admin", "super_admin", "superadmin": the names the code treats as platform owner. */
++export function isPlatformAdminRoleName(name: string): boolean {
++  const lower = name.toLowerCase()
++  return lower.includes('super') && lower.includes('admin')
++}
++
++/**
++ * The role names that count for an account. Super Admin is a platform role and only exists in the
++ * `default` tenant; a role that is merely named like it inside a whitelabel tenant (anyone who can
++ * edit roles there could create one) is ignored, so it cannot unlock platform-level powers.
++ */
++export function effectiveRoleNames(homeTenant: string, roles: string[]): string[] {
++  return homeTenant === 'default' ? roles : roles.filter(role => !isPlatformAdminRoleName(role))
++}
++
++export function isAdminAccountUsable(account: { status: string | null | undefined; roles: string[] }): boolean {
++  return account.status === 'active' && account.roles.length > 0
++}
++
++export function decideAdminSession(input: {
++  tokenVersionClaim: number | undefined
++  user: { status: string | null | undefined; tokenVersion: number | null | undefined } | null
++  roles: string[]
++}): AdminSessionDecision {
++  if (!input.user) return { ok: false, reason: 'user_missing' }
++  // Tokens issued before versioning carry no `v` and count as 0.
++  if (Number(input.tokenVersionClaim ?? 0) !== (Number(input.user.tokenVersion) || 0)) {
++    return { ok: false, reason: 'stale_token' }
++  }
++  if (input.user.status !== 'active') return { ok: false, reason: 'not_active' }
++  if (input.roles.length === 0) return { ok: false, reason: 'no_admin_role' }
++  return { ok: true }
++}
+diff --git a/admin-backend/src/domains/common/auth.ts b/admin-backend/src/domains/common/auth.ts
+index f901fb14..ffd855df 100644
+--- a/admin-backend/src/domains/common/auth.ts
++++ b/admin-backend/src/domains/common/auth.ts
+@@ -68,22 +68,29 @@ export function ensureAgentCanMutate(ctx: any): void {
+   }
+ }
+ 
+-import { getUserPermissions, aggregatePermissionPairs } from '@/repos/rbac/rbacRepo.js'
++import { getUserPermissions, getUserRoleNames, aggregatePermissionPairs } from '@/repos/rbac/rbacRepo.js'
++import { classifyToken, decideAdminSession, effectiveRoleNames, isPlatformAdminRoleName } from '@/domains/common/adminSession.js'
+ import { getClientIp, getClientUserAgent } from '@src/utils/getClientIp.js'
+-import { getFlatPermissionsThatGrantNested } from '@/config/nestedPermissions.js'
++import { hasPermission } from '@/domains/common/permissionCheck.js'
+ import { checkIpAllowed, listIpAllowlist } from '@/repos/adminSecurityRepo.js'
+ import { AgentsRepo } from '@/repos/agents/AgentsRepo.js'
+ import { deriveAgentPermissions, isAgentActive, canAgentLogin } from '@/domains/agents/services/AgentPermissionsService.js'
+ 
+-export async function buildAuthContext(req: any, tenant?: string): Promise<{ user?: JwtPayload; permissions?: { domain: string; actions: string[] }[]; directorMode?: 'core' | 'whitelabel' | null; directorWhitelabelId?: string | null; sessionInvalidated?: boolean }> {
++export async function buildAuthContext(req: any, tenant?: string): Promise<{ user?: JwtPayload; permissions?: { domain: string; actions: string[] }[]; directorMode?: 'core' | 'whitelabel' | null; directorWhitelabelId?: string | null; sessionInvalidated?: boolean; isPlatformAdmin?: boolean }> {
+   const base = getAuthFromRequest(req)
+   if (!base.user) return {}
++
++  // Only tokens this backend issued for the admin panel count. Player tokens are signed the same
++  // way and players share the users table, so a token without an explicit admin/agent type is
++  // not a session here (this also retires admin tokens issued before the type was added).
++  const tokenKind = classifyToken(base.user)
++  if (tokenKind === 'unsupported') return {}
+   
+   // Use provided tenant or default, ensure it's a valid string
+   const effectiveTenant = (tenant && typeof tenant === 'string' && tenant.trim() !== '') ? tenant.trim() : 'default'
+   
+   // Check if this is an agent token (type must be explicitly 'agent')
+-  if (base.user.type === 'agent' && base.user.agentId) {
++  if (tokenKind === 'agent' && base.user.agentId) {
+     // Load agent data and derive permissions
+     const agentsRepo = new AgentsRepo()
+     const agent = await agentsRepo.findById(base.user.agentId)
+@@ -135,28 +142,40 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
+   
+   // Admin user flow (existing logic)
+   const userIdNum = Number(base.user.sub)
+-  if (!Number.isFinite(userIdNum)) return { user: base.user }
++  if (!Number.isFinite(userIdNum)) return {}
+ 
+   const { db } = await import('@/db/client.js')
+   const { users } = await import('@/db/schema.js')
+   const { eq } = await import('drizzle-orm')
+-  const userRow = await db.select({ tenant: users.tenant, tokenVersion: users.tokenVersion })
++  const userRow = await db.select({ tenant: users.tenant, tokenVersion: users.tokenVersion, status: users.status })
+     .from(users)
+     .where(eq(users.id, userIdNum))
+     .limit(1)
+ 
+-  // Force-logout: JWT token version must match users.token_version (bumped on password reset,
+-  // force logout, suspend). Tokens issued before versioning carry no `v` and count as 0.
+-  if (userRow.length > 0 && Number(base.user.v ?? 0) !== (Number(userRow[0].tokenVersion) || 0)) {
+-    return { sessionInvalidated: true }
++  // Roles are read from the database on every request, in the user's own tenant (the same rule
++  // login uses). Role names inside the token are never trusted: a removed role stops working at
++  // once, and a token cannot name itself Super Admin.
++  const homeTenant = (userRow[0]?.tenant && typeof userRow[0].tenant === 'string' && userRow[0].tenant.trim() !== '')
++    ? userRow[0].tenant.trim()
++    : 'default'
++  // Super Admin only counts in the default tenant (see effectiveRoleNames).
++  const dbRoleNames = userRow.length > 0 ? effectiveRoleNames(homeTenant, await getUserRoleNames(userIdNum, homeTenant)) : []
++
++  // The account must exist, be active and still hold a role, and the JWT token version must match
++  // users.token_version (bumped on password reset, force logout, suspend).
++  const session = decideAdminSession({
++    tokenVersionClaim: base.user.v,
++    user: userRow[0] ?? null,
++    roles: dbRoleNames,
++  })
++  if (!session.ok) {
++    return session.reason === 'stale_token' ? { sessionInvalidated: true } : {}
+   }
++  base.user.roles = dbRoleNames
+ 
+   // CRITICAL: Check if user is Super Admin
+-  const roleNames = base.user.roles || []
+-  const isSuperAdmin = roleNames.some(r => 
+-    r === 'Super Admin' || r.toLowerCase() === 'super_admin' || 
+-    (r.toLowerCase().includes('super') && r.toLowerCase().includes('admin'))
+-  )
++  const roleNames = dbRoleNames
++  const isSuperAdmin = roleNames.some(isPlatformAdminRoleName)
+   
+   // CRITICAL: Super Admin mode detection (only process for Super Admin)
+   let directorMode: 'core' | 'whitelabel' | null = null
+@@ -348,33 +367,14 @@ export async function buildAuthContext(req: any, tenant?: string): Promise<{ use
+   if (isSuperAdmin) {
+     result.directorMode = directorMode
+     result.directorWhitelabelId = directorWhitelabelId
++    result.isPlatformAdmin = true
+   }
+   
+   return result
+ }
+ 
+-/**
+- * Check if user has permission for (domain, action).
+- * Supports: 1) all.*, 2) exact nested or flat match, 3) flat→nested backward compat (e.g. sports.read grants sports.events.view).
+- */
+-export function hasPermission(perms: { domain: string; actions: string[] }[] | undefined, domain: string, action: string): boolean {
+-  if (!perms) return false
+-  // 1. Super Admin: all.* grants everything
+-  const all = perms.find(p => p.domain === 'all')
+-  if (all && (all.actions.includes('*') || all.actions.includes(action))) return true
+-  // 2. Exact permission (nested or flat)
+-  const p = perms.find(p => p.domain === domain)
+-  if (p && (p.actions.includes(action) || p.actions.includes('*'))) return true
+-  // 3. Backward compat: if checking nested (domain contains '.'), see if any flat perm grants it
+-  if (domain.includes('.')) {
+-    const flatGrants = getFlatPermissionsThatGrantNested(domain, action)
+-    for (const flat of flatGrants) {
+-      const fp = perms.find(pp => pp.domain === flat.domain)
+-      if (fp && (fp.actions.includes(flat.action) || fp.actions.includes('*'))) return true
+-    }
+-  }
+-  return false
+-}
++// hasPermission lives in permissionCheck.ts (no database imports); re-exported for existing callers.
++export { hasPermission }
+ 
+ /** Requires auth, allows mutation for non-read-only agents, and checks permission. Call at the start of resolvers that need a specific permission. */
+ export function requirePermission(ctx: any, domain: string, action: string): void {
+diff --git a/admin-backend/src/domains/common/operationGate.ts b/admin-backend/src/domains/common/operationGate.ts
+new file mode 100644
+index 00000000..f5f0e142
+--- /dev/null
++++ b/admin-backend/src/domains/common/operationGate.ts
+@@ -0,0 +1,156 @@
++import { Kind, type DocumentNode, type FragmentDefinitionNode, type SelectionSetNode } from 'graphql'
++import { callerSatisfies, ruleForMutation } from './operationPermissions.js'
++
++/**
++ * Central authentication gate for the admin GraphQL API. Kept DB-free so it can be unit-tested
++ * without bootstrapping the DB client.
++ *
++ * Resolvers used to be responsible for their own authentication, and most were not: a request
++ * with no Authorization header still executed. The gate inverts that default. Every operation
++ * needs an authenticated admin or agent unless it only touches the fields listed below, and
++ * mutations whose resolver checks no permission get one from operationPermissions.ts.
++ */
++
++export type GateDecision = { allowed: true } | { allowed: false; message: string }
++
++export type GateInput = {
++  document: DocumentNode
++  /** True when the request resolved to an admin or agent (`ctx.user` is set). */
++  authenticated: boolean
++  /** True when the request carried an Authorization header, valid or not. */
++  tokenPresented: boolean
++  permissions?: { domain: string; actions: string[] }[]
++  /** Agent sessions are refused the admin-only mutations whatever their permissions. */
++  callerType?: 'admin' | 'agent'
++  /** True for a Super Admin of the default (platform) tenant; required by platform-level mutations. */
++  platformAdmin?: boolean
++  /** Schema introspection for anonymous callers (development tooling only). */
++  allowIntrospection?: boolean
++}
++
++export type RootField = {
++  operation: 'query' | 'mutation' | 'subscription'
++  name: string
++  /** Set for fields nested under a namespace root field, e.g. `mutation { agents { agentLogin } }`. */
++  namespace?: string
++}
++
++/** Root fields whose own selections are the real operations (`agents { ... }`). */
++const NAMESPACE_FIELDS: Record<RootField['operation'], readonly string[]> = {
++  query: [],
++  mutation: ['agents'],
++  subscription: [],
++}
++
++const PUBLIC_QUERY_FIELDS = new Set(['health', 'whitelabelCurrent'])
++const PUBLIC_MUTATION_FIELDS = new Set(['login', 'logout'])
++const PUBLIC_NAMESPACED_MUTATION_FIELDS = new Set(['agents.agentLogin'])
++const INTROSPECTION_FIELDS = new Set(['__schema', '__type'])
++
++/** Shown when no token was sent. Deliberately not a session-ending message for the admin UI. */
++export const AUTH_REQUIRED_MESSAGE = 'Authentication required'
++/** Shown when a token was sent but rejected; the admin UI treats this as session end. */
++export const SESSION_REJECTED_MESSAGE = 'Unauthorized: authentication required'
++
++/**
++ * Lists every root field an operation document can execute, following fragments.
++ * Returns null when the document cannot be fully resolved (unknown fragment, fragment cycle,
++ * no operation), so callers fail closed.
++ */
++export function collectRootFields(document: DocumentNode): RootField[] | null {
++  const fragments = new Map<string, FragmentDefinitionNode>()
++  for (const def of document.definitions) {
++    if (def.kind === Kind.FRAGMENT_DEFINITION) fragments.set(def.name.value, def)
++  }
++
++  const fieldNames = (selectionSet: SelectionSetNode, seen: Set<string>): { name: string; selectionSet?: SelectionSetNode }[] | null => {
++    const out: { name: string; selectionSet?: SelectionSetNode }[] = []
++    for (const selection of selectionSet.selections) {
++      if (selection.kind === Kind.FIELD) {
++        // `name` is the schema field; an alias cannot change it.
++        out.push({ name: selection.name.value, selectionSet: selection.selectionSet })
++        continue
++      }
++      let nested: SelectionSetNode
++      let nextSeen = seen
++      if (selection.kind === Kind.INLINE_FRAGMENT) {
++        nested = selection.selectionSet
++      } else {
++        const fragmentName = selection.name.value
++        const fragment = fragments.get(fragmentName)
++        if (!fragment || seen.has(fragmentName)) return null
++        nextSeen = new Set(seen).add(fragmentName)
++        nested = fragment.selectionSet
++      }
++      const inner = fieldNames(nested, nextSeen)
++      if (!inner) return null
++      out.push(...inner)
++    }
++    return out
++  }
++
++  const result: RootField[] = []
++  let operations = 0
++  for (const def of document.definitions) {
++    if (def.kind !== Kind.OPERATION_DEFINITION) continue
++    operations++
++    const operation = def.operation as RootField['operation']
++    const roots = fieldNames(def.selectionSet, new Set())
++    if (!roots) return null
++    for (const root of roots) {
++      if (NAMESPACE_FIELDS[operation].includes(root.name)) {
++        if (!root.selectionSet) return null
++        const children = fieldNames(root.selectionSet, new Set())
++        if (!children) return null
++        // A namespace selected with nothing but __typename executes nothing.
++        for (const child of children) {
++          result.push({ operation, name: child.name, namespace: root.name })
++        }
++        continue
++      }
++      result.push({ operation, name: root.name })
++    }
++  }
++  return operations > 0 ? result : null
++}
++
++function isPublicField(field: RootField, allowIntrospection: boolean): boolean {
++  if (field.name === '__typename') return true
++  if (field.namespace) {
++    return field.operation === 'mutation' && PUBLIC_NAMESPACED_MUTATION_FIELDS.has(`${field.namespace}.${field.name}`)
++  }
++  if (field.operation === 'query') {
++    if (INTROSPECTION_FIELDS.has(field.name)) return allowIntrospection
++    return PUBLIC_QUERY_FIELDS.has(field.name)
++  }
++  if (field.operation === 'mutation') return PUBLIC_MUTATION_FIELDS.has(field.name)
++  return false
++}
++
++/**
++ * True when every operation in the document only touches fields that are public by design
++ * (login, logout, health, current whitelabel branding). All operations in the document are
++ * checked, not just the one named by `operationName`, so a second operation cannot ride along.
++ */
++export function isPublicOperation(document: DocumentNode, opts: { allowIntrospection?: boolean } = {}): boolean {
++  const fields = collectRootFields(document)
++  if (!fields) return false
++  return fields.every((field) => isPublicField(field, opts.allowIntrospection === true))
++}
++
++/** The admin UI shows messages of this shape as a permission error (it does not end the session). */
++const forbidden = (what: string): GateDecision => ({ allowed: false, message: `Forbidden: insufficient permissions for ${what}` })
++
++export function evaluateOperation(input: GateInput): GateDecision {
++  if (!input.authenticated) {
++    if (isPublicOperation(input.document, { allowIntrospection: input.allowIntrospection })) return { allowed: true }
++    return { allowed: false, message: input.tokenPresented ? SESSION_REJECTED_MESSAGE : AUTH_REQUIRED_MESSAGE }
++  }
++  const fields = collectRootFields(input.document)
++  if (!fields) return forbidden('this operation')
++  for (const field of fields) {
++    const rule = ruleForMutation(field)
++    if (rule && !callerSatisfies(rule, input)) return forbidden(field.name)
++  }
++  return { allowed: true }
++}
+diff --git a/admin-backend/src/domains/common/operationPermissions.ts b/admin-backend/src/domains/common/operationPermissions.ts
+new file mode 100644
+index 00000000..4a025beb
+--- /dev/null
++++ b/admin-backend/src/domains/common/operationPermissions.ts
+@@ -0,0 +1,164 @@
++import { hasPermission } from './permissionCheck.js'
++import type { RootField } from './operationGate.js'
++
++/**
++ * Permission each mutation needs when its resolver does not check one itself.
++ *
++ * These resolvers used to run for anyone. The gate now requires a session; this table adds the
++ * permission, so that a signed-in support admin or agent cannot (for example) assign themselves a
++ * role or adjust a wallet. Permission names are the ones the admin UI already guards the matching
++ * screens with, so a role that can open the screen keeps the action.
++ *
++ * Mutations that are not listed here check permissions in their own resolver or domain wrapper.
++ * When you add a mutation without such a check, add it here (operationPermissions.test.ts lists them).
++ */
++
++export type OperationRule =
++  /** Needs the platform Super Admin (a Super Admin of the default tenant), not just `all:*` in one tenant. */
++  | { kind: 'superAdmin' }
++  /** Acts only on the caller's own account or notifications. */
++  | { kind: 'anySession' }
++  /** Needs at least one of the listed `domain:action` permissions; `adminsOnly` also refuses agent sessions. */
++  | { kind: 'anyOf'; permissions: string[]; adminsOnly?: boolean }
++
++export type Caller = {
++  permissions?: { domain: string; actions: string[] }[]
++  callerType?: 'admin' | 'agent'
++  /** True for a Super Admin of the default (platform) tenant. */
++  platformAdmin?: boolean
++}
++
++const superAdmin = (): OperationRule => ({ kind: 'superAdmin' })
++const anySession = (): OperationRule => ({ kind: 'anySession' })
++const needs = (...permissions: string[]): OperationRule => ({ kind: 'anyOf', permissions })
++const adminsOnly = (...permissions: string[]): OperationRule => ({ kind: 'anyOf', permissions, adminsOnly: true })
++
++/** These three serve both player screens and the Support Admins screen. */
++const PLAYER_OR_STAFF_ACCOUNT = ['players.profile:update', 'security.support-admins:update']
++
++const ROOT_MUTATION_RULES: Record<string, OperationRule> = {
++  // --- users ---
++  // Legacy role mutations (the Roles screen uses createRBACRole / assignRoleToAdmin, which check
++  // permissions and privilege escalation themselves).
++  assignRole: superAdmin(),
++  removeRole: superAdmin(),
++  upsertRole: superAdmin(),
++  adjustWallet: needs('players.wallet:update'),
++  setWithdrawalLock: needs('players.wallet:update'),
++  createPlayer: adminsOnly('players.create:create'), // agents use createPlayerForAgent
++  setUserStatus: needs(...PLAYER_OR_STAFF_ACCOUNT),
++  forceLogoutUser: needs('players.sessions:delete', ...PLAYER_OR_STAFF_ACCOUNT),
++  setRequirePasswordReset: needs('players.profile:change-password', ...PLAYER_OR_STAFF_ACCOUNT),
++  setUserDomainBets: needs('players.profile:update', 'players.responsible-gaming:update'),
++  setUserBonusAllowed: needs('players.bonuses:create', 'players.profile:update'),
++  setUserVipTier: needs('players.vip:update'),
++  updatePlayerRemark: needs('players.profile:update'),
++  upsertPlayerLimits: needs('players.limits:update'),
++  changeAdminPassword: anySession(),
++
++  // --- players ---
++  createPlayerForAgent: needs('players.create:create'),
++  addPlayerNote: needs('players.notes:create'),
++  adjustPlayerVipTier: needs('players.vip:update'),
++  grantPlayerBonus: needs('players.bonuses:create'),
++  revokePlayerBonus: needs('players.bonuses:delete'),
++  setPlayerLimits: needs('players.limits:update'),
++  terminatePlayerSessions: needs('players.sessions:delete'),
++  lockPlayerAccount: needs('players.profile:update'),
++  suspendPlayer: needs('players.profile:update'),
++  blockPlayer: needs('players.profile:update'),
++  unblockPlayer: needs('players.profile:update'),
++
++  // --- settlements ---
++  adjustPlayerCredit: needs('players.credit:update'),
++  payCommission: needs('agents.commission:update', 'settlements.commission:create'), // commission agents pay sub-agents
++  settleAgent: needs('settlements.agent:create'),
++  bulkSettleAgents: needs('settlements.agent:create'),
++  createCommissionAdjustment: needs('settlements.commission:create'),
++  applyCommissionAdjustment: needs('settlements.commission:create'),
++
++  // --- whitelabels / platform ---
++  adjustWhitelabelCredit: superAdmin(),
++  createWhitelabel: superAdmin(),
++  resetWhitelabelAdminPassword: superAdmin(),
++  generateSettlement: superAdmin(),
++  markSettlementSettled: superAdmin(),
++  exportSettlementsCSV: superAdmin(),
++  updateWhitelabel: needs('config.whitelabels:update'),
++  updateAdminPreferences: anySession(),
++
++  // --- audit ---
++  createAuditAnnotation: needs('audit.annotations:create'),
++  updateAuditAnnotation: needs('audit.annotations:update'),
++  deleteAuditAnnotation: needs('audit.annotations:delete'),
++  createAuditExportJob: needs('audit.events:export', 'audit.events:view'),
++
++  // --- matka (legacy resolvers) ---
++  createDraw: needs('matka.management:update'),
++  updateDraw: needs('matka.management:update'),
++  createTestMatkaBet: needs('matka.management:update'), // places a bet for any player: a write, not a view
++  createRateDraft: needs('matka.rates:update'),
++  submitRatesForReview: needs('matka.rates:update'),
++  publishRates: needs('matka.rates:update'),
++  postResult: needs('matka.results:create'),
++  createSettlementBatch: needs('matka.results:create'),
++  submitResultForApproval: needs('matka.results:create', 'matka.results:submit'),
++  approveResult: needs('matka.results:approve'),
++  rejectResult: needs('matka.results:approve'),
++
++  // --- notifications (own notifications) ---
++  markNotificationRead: anySession(),
++  markAllNotificationsRead: anySession(),
++
++  // --- reporting snapshots (open to whoever can see the Snapshot Health screen, as before) ---
++  enqueueSnapshotForReportingDay: needs('reporting.snapshot-health:trigger', 'reporting.snapshot-health:view'),
++  enqueueSnapshotBackfillRange: needs('reporting.snapshot-health:trigger', 'reporting.snapshot-health:view'),
++  regenerateStaleSnapshot: needs('reporting.snapshot-health:trigger', 'reporting.snapshot-health:view'),
++}
++
++/** Fields under `mutation { agents { ... } }`. `agentLogin` is public and handled by the gate. */
++const AGENTS_NAMESPACE_RULES: Record<string, OperationRule> = {
++  setAgentCredentials: superAdmin(), // sets any agent's username/password; the UI uses adminResetAgentPassword
++  changeAgentPassword: anySession(),
++  createAgent: needs('agents.create:create'),
++  updateAgent: needs('agents.profile:update'),
++  updateAgentStatus: needs('agents.profile:update'),
++  suspendSubAgent: needs('agents.profile:update'),
++  blockSubAgent: needs('agents.profile:update'),
++  adminResetAgentPassword: needs('agents.profile:update'),
++  setCommissionConfig: needs('agents.commission:update'),
++  setSharingConfig: needs('agents.sharing:update'),
++  adjustAgentCredit: needs('agents.credit:update'),
++  adjustSubAgentCredit: needs('agents.credit:update'),
++  setAgentCreditAlertThreshold: needs('agents.credit:update'),
++  resolveAgentCreditAlert: needs('agents.credit:update'),
++  allocateCreditToPlayer: needs('agents.credit:update'),
++  depositCredit: needs('agents.credit:update'),
++  withdrawCredit: needs('agents.credit:update'),
++  transferCredit: needs('agents.credit:update'),
++  applyCreditReconciliation: needs('agents.credit:update'),
++  // Whitelabel-level player credit and settlement posting are admin work.
++  adjustWhitelabelPlayerCredit: adminsOnly('players.credit:update'),
++  depositCreditToWhitelabelPlayer: adminsOnly('players.credit:update'),
++  withdrawCreditFromWhitelabelPlayer: adminsOnly('players.credit:update'),
++  settleAgent: needs('settlements.agent:create'),
++  postSettlement: needs('settlements.agent:create'),
++  settleSharingAgent: needs('settlements.agent:create'),
++}
++
++export function ruleForMutation(field: RootField): OperationRule | undefined {
++  if (field.operation !== 'mutation') return undefined
++  const table = field.namespace === 'agents' ? AGENTS_NAMESPACE_RULES : field.namespace ? undefined : ROOT_MUTATION_RULES
++  // Own properties only, so a field named like an Object.prototype member cannot match.
++  return table && Object.prototype.hasOwnProperty.call(table, field.name) ? table[field.name] : undefined
++}
++
++export function callerSatisfies(rule: OperationRule, caller: Caller): boolean {
++  if (rule.kind === 'anySession') return true
++  if (rule.kind === 'superAdmin') return caller.platformAdmin === true
++  if (rule.adminsOnly && caller.callerType === 'agent') return false
++  return rule.permissions.some((permission) => {
++    const split = permission.lastIndexOf(':')
++    return hasPermission(caller.permissions, permission.slice(0, split), permission.slice(split + 1))
++  })
++}
+diff --git a/admin-backend/src/domains/common/permissionCheck.ts b/admin-backend/src/domains/common/permissionCheck.ts
+new file mode 100644
+index 00000000..e5551e84
+--- /dev/null
++++ b/admin-backend/src/domains/common/permissionCheck.ts
+@@ -0,0 +1,26 @@
++import { getFlatPermissionsThatGrantNested } from '@/config/nestedPermissions.js'
++
++/**
++ * Check if user has permission for (domain, action).
++ * Supports: 1) all.*, 2) exact nested or flat match, 3) flat→nested backward compat (e.g. sports.read grants sports.events.view).
++ *
++ * Lives in its own module (no database imports) so the operation gate and its tests can use it.
++ */
++export function hasPermission(perms: { domain: string; actions: string[] }[] | undefined, domain: string, action: string): boolean {
++  if (!perms) return false
++  // 1. Super Admin: all.* grants everything
++  const all = perms.find(p => p.domain === 'all')
++  if (all && (all.actions.includes('*') || all.actions.includes(action))) return true
++  // 2. Exact permission (nested or flat)
++  const p = perms.find(p => p.domain === domain)
++  if (p && (p.actions.includes(action) || p.actions.includes('*'))) return true
++  // 3. Backward compat: if checking nested (domain contains '.'), see if any flat perm grants it
++  if (domain.includes('.')) {
++    const flatGrants = getFlatPermissionsThatGrantNested(domain, action)
++    for (const flat of flatGrants) {
++      const fp = perms.find(pp => pp.domain === flat.domain)
++      if (fp && (fp.actions.includes(flat.action) || fp.actions.includes('*'))) return true
++    }
++  }
++  return false
++}
+diff --git a/admin-backend/src/domains/common/resolvers/index.ts b/admin-backend/src/domains/common/resolvers/index.ts
+index 98c421ea..7379e2b6 100644
+--- a/admin-backend/src/domains/common/resolvers/index.ts
++++ b/admin-backend/src/domains/common/resolvers/index.ts
+@@ -27,6 +27,14 @@ async function convertS3KeyToUrl(key: string | null | undefined): Promise<string
+   }
+ }
+ 
++/**
++ * `whitelabelCurrent` is public (the login page needs name, logo and theme), so the money fields
++ * of a Whitelabel resolve to null unless the caller is signed in.
++ */
++function signedInOnly<R>(resolve: (root: any, args: any, ctx: any) => R) {
++  return (root: any, args: any, ctx: any): R | null => (ctx?.user ? resolve(root, args, ctx) : null)
++}
++
+ export const commonResolvers = {
+   JSON: JSONResolver,
+   Query: {
+@@ -474,34 +482,38 @@ export const commonResolvers = {
+     logoUrl: async (root: any) => convertS3KeyToUrl(root.logoUrl),
+     faviconUrl: async (root: any) => convertS3KeyToUrl(root.faviconUrl),
+     // Credit fields - fetch from database if not already loaded
+-    creditLimit: async (root: any) => {
++    creditLimit: signedInOnly(async (root: any) => {
+       if (root.creditLimit != null) return Number(root.creditLimit) || 0
+       const { WhitelabelCreditRepo } = await import('@src/repos/common/whitelabelCreditRepo.js')
+       const repo = new WhitelabelCreditRepo()
+       const credit = await repo.getCreditFields(root.id)
+       return credit ? credit.creditLimit : 0
+-    },
+-    creditUsed: async (root: any) => {
++    }),
++    creditUsed: signedInOnly(async (root: any) => {
+       if (root.creditUsed != null) return Number(root.creditUsed) || 0
+       const { WhitelabelCreditRepo } = await import('@src/repos/common/whitelabelCreditRepo.js')
+       const repo = new WhitelabelCreditRepo()
+       const credit = await repo.getCreditFields(root.id)
+       return credit ? credit.creditUsed : 0
+-    },
+-    creditAvailable: async (root: any) => {
++    }),
++    creditAvailable: signedInOnly(async (root: any) => {
+       if (root.creditAvailable != null) return Number(root.creditAvailable) || 0
+       const { WhitelabelCreditRepo } = await import('@src/repos/common/whitelabelCreditRepo.js')
+       const repo = new WhitelabelCreditRepo()
+       const credit = await repo.getCreditFields(root.id)
+       return credit ? credit.creditAvailable : 0
+-    },
+-    creditAlertThreshold: async (root: any) => {
++    }),
++    creditAlertThreshold: signedInOnly(async (root: any) => {
+       if (root.creditAlertThreshold != null) return Number(root.creditAlertThreshold) || 80
+       const { WhitelabelCreditRepo } = await import('@src/repos/common/whitelabelCreditRepo.js')
+       const repo = new WhitelabelCreditRepo()
+       const credit = await repo.getCreditFields(root.id)
+       return credit ? credit.creditAlertThreshold : 80
+-    },
++    }),
++    settlementBalance: signedInOnly((root: any) => root.settlementBalance ?? null),
++    settlementBalanceSports: signedInOnly((root: any) => root.settlementBalanceSports ?? null),
++    settlementBalanceCasino: signedInOnly((root: any) => root.settlementBalanceCasino ?? null),
++    settlementBalanceMatka: signedInOnly((root: any) => root.settlementBalanceMatka ?? null),
+     // Theme is now fetched from app_config, not whitelabel table
+     theme: async (root: any, __: any, ctx: any) => {
+       const { getAppConfigDb } = await import('@src/repos/app-config/appConfigRepo.js')
+@@ -517,7 +529,7 @@ export const commonResolvers = {
+       const { getWhitelabelTimezone } = await import('@src/shared/whitelabelConfig.js')
+       return getWhitelabelTimezone(root.id)
+     },
+-    sharingRates: async (root: any) => {
++    sharingRates: signedInOnly(async (root: any) => {
+       const { getWhitelabelSharingConfig } = await import('@src/repos/common/whitelabelRepo.js')
+       const now = new Date()
+       const rates = []
+@@ -540,7 +552,7 @@ export const commonResolvers = {
+         ]
+       }
+       return rates
+-    },
++    }),
+   },
+   Market: { tenant: (_: any, __: any, ctx: any) => ctx?.whitelabel?.id ?? null },
+   Game: { tenant: (_: any, __: any, ctx: any) => ctx?.whitelabel?.id ?? null },
+diff --git a/admin-backend/src/domains/common/userTarget.ts b/admin-backend/src/domains/common/userTarget.ts
+new file mode 100644
+index 00000000..235c3ec6
+--- /dev/null
++++ b/admin-backend/src/domains/common/userTarget.ts
+@@ -0,0 +1,97 @@
++/**
++ * Who an admin-panel caller may act on when a mutation names a target user id.
++ *
++ * Players, staff and the platform owner all live in the users table, and several mutations take a
++ * bare user id. Holding the permission for the action is not enough: the target must also be an
++ * account this caller is allowed to touch.
++ */
++import { effectiveRoleNames, isPlatformAdminRoleName } from './adminSession.js'
++import { hasPermission } from './permissionCheck.js'
++
++export type TargetCaller = {
++  kind: 'admin' | 'agent'
++  /** Super Admin of the default tenant. */
++  platformAdmin: boolean
++  tenant: string
++  /** Holds security.support-admins:update (may manage staff accounts of the tenant). */
++  mayManageStaff: boolean
++}
++
++export type TargetAccount = {
++  tenant: string
++  /** Role names the account holds in its own tenant. */
++  roles: string[]
++  /** For agent callers: the account is one of the agent's own (or their sub-agents') players. */
++  inCallerDownline: boolean
++}
++
++export type TargetDecision =
++  | { ok: true }
++  | { ok: false; reason: 'not_found' | 'other_tenant' | 'not_own_player' | 'platform_admin' | 'staff_account' }
++
++export function decideUserTarget(caller: TargetCaller, target: TargetAccount | null): TargetDecision {
++  if (!target) return { ok: false, reason: 'not_found' }
++  if (caller.platformAdmin) return { ok: true }
++  if (target.tenant !== caller.tenant) return { ok: false, reason: 'other_tenant' }
++  // Only the platform Super Admin may touch a platform Super Admin account.
++  if (effectiveRoleNames(target.tenant, target.roles).some(isPlatformAdminRoleName)) {
++    return { ok: false, reason: 'platform_admin' }
++  }
++  // An account that holds a role is staff: player permissions do not reach it.
++  if (target.roles.length > 0 && (caller.kind === 'agent' || !caller.mayManageStaff)) {
++    return { ok: false, reason: 'staff_account' }
++  }
++  if (caller.kind === 'agent' && !target.inCallerDownline) return { ok: false, reason: 'not_own_player' }
++  return { ok: true }
++}
++
++const tenantOf = (ctx: any): string => {
++  const tenant = ctx?.tenant ?? ctx?.whitelabel?.id
++  return typeof tenant === 'string' && tenant.trim() !== '' ? tenant.trim() : 'default'
++}
++
++/** Reads the caller out of the GraphQL context built by buildAuthContext. */
++export function callerFromContext(ctx: any): TargetCaller {
++  const isAgent = ctx?.user?.type === 'agent' && Boolean(ctx?.user?.agentId)
++  return {
++    kind: isAgent ? 'agent' : 'admin',
++    platformAdmin: !isAgent && ctx?.isPlatformAdmin === true,
++    tenant: tenantOf(ctx),
++    mayManageStaff: !isAgent && hasPermission(ctx?.permissions, 'security.support-admins', 'update'),
++  }
++}
++
++/**
++ * Throws unless the signed-in caller may act on the given user account. Call it in a resolver
++ * before anything is read or changed for that account. `action` completes the sentence
++ * "insufficient permissions to <action> this user".
++ */
++export async function assertCanActOnUser(ctx: any, userId: number, action: string): Promise<void> {
++  const caller = callerFromContext(ctx)
++  // The platform Super Admin may act on any account; a missing one is reported by the resolver.
++  if (caller.platformAdmin) return
++
++  const { db } = await import('@/db/client.js')
++  const { users } = await import('@/db/schema.js')
++  const { eq } = await import('drizzle-orm')
++  const rows = await db.select({ tenant: users.tenant }).from(users).where(eq(users.id, userId)).limit(1)
++
++  let target: TargetAccount | null = null
++  if (rows.length > 0) {
++    const tenant = typeof rows[0].tenant === 'string' && rows[0].tenant.trim() !== '' ? rows[0].tenant.trim() : 'default'
++    const { getUserRoleNames } = await import('@/repos/rbac/rbacRepo.js')
++    const roles = await getUserRoleNames(userId, tenant)
++    let inCallerDownline = false
++    if (caller.kind === 'agent' && tenant === caller.tenant) {
++      const { PlayerAuthService } = await import('@/domains/players/services/PlayerAuthService.js')
++      inCallerDownline = await new PlayerAuthService().canAgentAccessPlayer(String(ctx.user.agentId), userId, tenant)
++    }
++    target = { tenant, roles, inCallerDownline }
++  }
++
++  const decision = decideUserTarget(caller, target)
++  if (decision.ok) return
++  // Another tenant's account is reported exactly like one that does not exist.
++  if (decision.reason === 'not_found' || decision.reason === 'other_tenant') throw new Error('User not found')
++  throw new Error(`Forbidden: insufficient permissions to ${action} this user`)
++}
+diff --git a/admin-backend/src/domains/common/whitelabelPurgePlan.ts b/admin-backend/src/domains/common/whitelabelPurgePlan.ts
+new file mode 100644
+index 00000000..b614e40e
+--- /dev/null
++++ b/admin-backend/src/domains/common/whitelabelPurgePlan.ts
+@@ -0,0 +1,89 @@
++/**
++ * Works out which rows belong to a whitelabel and the order to delete them in, from the database
++ * schema (see scripts/purgeWhitelabel.ts). Pure: no database access, so it can be tested alone.
++ *
++ * Every step's WHERE clause uses `$1` for the whitelabel id.
++ */
++
++export type PurgeSchema = {
++  /** Columns that hold a whitelabel id (tenant, tenant_id, whitelabel_id). */
++  tenantColumns: { table: string; column: string }[]
++  /** Foreign keys of the database; onDelete as Postgres names it (CASCADE, NO ACTION, ...). */
++  foreignKeys: { child: string; parent: string; onDelete: string }[]
++  /** Tables without a tenant column whose rows belong to rows of another table. */
++  dependents: { table: string; column: string; parent: string; parentColumn: string }[]
++}
++
++export type PurgeStep = { table: string; where: string }
++
++const IDENTIFIER = /^[a-z_][a-z0-9_]*$/
++const BLOCKING = new Set(['NO ACTION', 'RESTRICT'])
++
++const quote = (name: string): string => {
++  if (!IDENTIFIER.test(name)) throw new Error(`Not a plain identifier: ${JSON.stringify(name)}`)
++  return `"${name}"`
++}
++
++/** Returns the trimmed id; refuses an empty id and the platform's own tenant. */
++export function assertPurgeableTenant(tenant: string): string {
++  const id = typeof tenant === 'string' ? tenant.trim() : ''
++  if (!id) throw new Error('A whitelabel id is required')
++  if (id === 'default') throw new Error('The default tenant is the platform itself and can never be purged')
++  return id
++}
++
++export function buildPurgePlan(schema: PurgeSchema): PurgeStep[] {
++  const tenantColumnsOf = new Map<string, string[]>()
++  for (const { table, column } of schema.tenantColumns) {
++    if (table === 'whitelabels') continue
++    quote(table); quote(column)
++    tenantColumnsOf.set(table, [...(tenantColumnsOf.get(table) ?? []), column])
++  }
++  const dependentsOf = new Map<string, PurgeSchema['dependents']>()
++  for (const dep of schema.dependents) {
++    quote(dep.table); quote(dep.column); quote(dep.parent); quote(dep.parentColumn)
++    dependentsOf.set(dep.table, [...(dependentsOf.get(dep.table) ?? []), dep])
++  }
++
++  // WHERE clause selecting a table's rows of the whitelabel.
++  const whereCache = new Map<string, string>()
++  const whereOf = (table: string, path: string[] = []): string => {
++    const cached = whereCache.get(table)
++    if (cached) return cached
++    if (path.includes(table)) throw new Error(`Dependent tables form a loop: ${[...path, table].join(' > ')}`)
++    const parts = (tenantColumnsOf.get(table) ?? []).map(column => `${quote(column)} = $1`)
++    for (const dep of dependentsOf.get(table) ?? []) {
++      parts.push(`${quote(dep.column)} IN (SELECT ${quote(dep.parentColumn)} FROM ${quote(dep.parent)} WHERE ${whereOf(dep.parent, [...path, table])})`)
++    }
++    if (parts.length === 0) throw new Error(`No way to select the whitelabel's rows of ${table}`)
++    const where = parts.join(' OR ')
++    whereCache.set(table, where)
++    return where
++  }
++
++  const nodes = [...new Set([...tenantColumnsOf.keys(), ...dependentsOf.keys()])].sort()
++  const inPlan = new Set(nodes)
++
++  // must[x] = tables whose rows must be deleted before x's (rows that would block x's delete).
++  const must = new Map<string, Set<string>>(nodes.map(n => [n, new Set<string>()]))
++  for (const fk of schema.foreignKeys) {
++    if (fk.child === fk.parent || !BLOCKING.has(fk.onDelete.toUpperCase())) continue
++    if (inPlan.has(fk.child) && inPlan.has(fk.parent)) must.get(fk.parent)!.add(fk.child)
++  }
++  for (const dep of schema.dependents) {
++    if (dep.table !== dep.parent && inPlan.has(dep.parent)) must.get(dep.parent)!.add(dep.table)
++  }
++
++  const order: string[] = []
++  const done = new Set<string>()
++  while (order.length < nodes.length) {
++    const ready = nodes.filter(n => !done.has(n) && [...must.get(n)!].every(m => done.has(m)))
++    if (ready.length === 0) {
++      const stuck = nodes.filter(n => !done.has(n))
++      throw new Error(`Foreign keys form a loop between: ${stuck.join(', ')}`)
++    }
++    for (const n of ready) { order.push(n); done.add(n) }
++  }
++
++  return [...order.map(table => ({ table, where: whereOf(table) })), { table: 'whitelabels', where: '"id" = $1' }]
++}
+diff --git a/admin-backend/src/domains/players/resolvers/mutations.ts b/admin-backend/src/domains/players/resolvers/mutations.ts
+index a75b12fb..be375a35 100644
+--- a/admin-backend/src/domains/players/resolvers/mutations.ts
++++ b/admin-backend/src/domains/players/resolvers/mutations.ts
+@@ -1,4 +1,5 @@
+ import { upsertPlayerLimitsDb, updateUserPasswordDb, getUserPasswordHashDb, getUserDb, setRequirePasswordResetDb } from '@/repos/users/usersRepo.js'
++import { assertCanActOnUser } from '@/domains/common/userTarget.js'
+ import { setUserVipTierDb } from '@/repos/users/usersRepo.js'
+ import { recordAuditDb } from '@/repos/audit/auditRepo.js'
+ import { adjustWalletDb, adjustWalletBonusDb, ensurePlayerWalletDb } from '@/repos/players/walletsRepo.js'
+@@ -64,6 +65,7 @@ export const playersMutationResolvers = {
+     if (!Number.isFinite(playerId)) throw new Error('Invalid player ID')
+ 
+     // Agent authorization check
++    await assertCanActOnUser(ctx, playerId, 'change the password of')
+     await playerAuthService.validateAgentPlayerAccess(ctx, playerId, 'change password for')
+ 
+     // Verify the admin/agent password first
+@@ -968,6 +970,7 @@ export const playersMutationResolvers = {
+     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
+     
+     // Agent authorization check
++    await assertCanActOnUser(ctx, userId, 'log out')
+     await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'terminate sessions for')
+     
+     // TODO: implement session termination
+@@ -1002,6 +1005,7 @@ export const playersMutationResolvers = {
+     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
+     
+     // Agent authorization check
++    await assertCanActOnUser(ctx, userId, 'lock')
+     await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'lock account for')
+     
+     const { setUserStatusDb } = await import('@/repos/users/usersRepo.js')
+@@ -1506,6 +1510,7 @@ export const playersMutationResolvers = {
+     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
+ 
+     // Agent authorization check
++    await assertCanActOnUser(ctx, userId, 'suspend')
+     await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'suspend')
+ 
+     const { setUserStatusDb, getUserDb } = await import('@/repos/users/usersRepo.js')
+@@ -1567,6 +1572,7 @@ export const playersMutationResolvers = {
+     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
+ 
+     // Agent authorization check
++    await assertCanActOnUser(ctx, userId, 'block')
+     await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'block')
+ 
+     const { setUserStatusDb } = await import('@/repos/users/usersRepo.js')
+@@ -1597,6 +1603,7 @@ export const playersMutationResolvers = {
+     if (!Number.isFinite(userId)) throw new Error('Invalid player ID')
+ 
+     // Agent authorization check
++    await assertCanActOnUser(ctx, userId, 'unblock')
+     await playerAuthService.validateAgentPlayerAccess(ctx, userId, 'unblock')
+ 
+     const { setUserStatusDb } = await import('@/repos/users/usersRepo.js')
+diff --git a/admin-backend/src/domains/users/resolvers/mutations.ts b/admin-backend/src/domains/users/resolvers/mutations.ts
+index 042645a2..469be147 100644
+--- a/admin-backend/src/domains/users/resolvers/mutations.ts
++++ b/admin-backend/src/domains/users/resolvers/mutations.ts
+@@ -1,6 +1,8 @@
+ import { findUserByEmailWithRoles, updateUserPasswordDb, getUserPasswordHashDb } from '@/repos/users/usersRepo.js'
+ import { getClientIp, getClientUserAgent } from '@src/utils/getClientIp.js'
+ import { signJwt, verifyPassword, ensureAgentCanMutate } from '@/domains/common/auth.js'
++import { effectiveRoleNames, isAdminAccountUsable } from '@/domains/common/adminSession.js'
++import { assertCanActOnUser } from '@/domains/common/userTarget.js'
+ import { checkLoginRateLimit, recordFailedLoginAttempt, clearLoginAttempts } from '@/middleware/loginRateLimiter.js'
+ import { getUserPermissions, aggregatePermissionPairs, setRolePermissions, assignRoleToUser, removeRoleFromUser, getUserRoleNames, listRolesWithPermissions } from '@/repos/rbac/rbacRepo.js'
+ import { currencyService } from '@src/services/currencyService.js'
+@@ -87,7 +89,8 @@ export const usersMutationResolvers = {
+           name: users.name,
+           email: users.email,
+           passwordHash: users.passwordHash,
+-          tenant: users.tenant
++          tenant: users.tenant,
++          status: users.status
+         }).from(users).where(eq(users.email, email)).limit(1)
+ 
+         if (userRows.length) {
+@@ -114,7 +117,7 @@ export const usersMutationResolvers = {
+             const rs = await db.select({ name: roles.name }).from(roles).where(and(inArray(roles.id, roleIds), eq(roles.tenant, tenant)))
+             roleNames = rs.map(r => r.name)
+           }
+-          user = { id: u.id, name: u.name, email: u.email || '', passwordHash: u.passwordHash, roles: roleNames }
++          user = { id: u.id, name: u.name, email: u.email || '', passwordHash: u.passwordHash, roles: roleNames, status: u.status }
+         }
+       }
+ 
+@@ -148,7 +151,10 @@ export const usersMutationResolvers = {
+         throw new Error('Invalid credentials')
+       }
+ 
+-      if (!user.roles || user.roles.length === 0) {
++      // Admin panel is for active accounts that hold a role (the same rule every later request
++      // is checked against); players and suspended admins get the generic failure.
++      user.roles = effectiveRoleNames(tenant, user.roles ?? [])
++      if (!isAdminAccountUsable({ status: user.status, roles: user.roles })) {
+         recordFailedLoginAttempt(ip, email)
+         const { recordAuditDb } = await import('@/repos/audit/auditRepo.js')
+         await recordAuditDb({
+@@ -215,7 +221,8 @@ export const usersMutationResolvers = {
+       clearLoginAttempts(ip, email)
+       // Include token version so a password reset / force logout invalidates this JWT
+       const tokenVersion = await getTokenVersionDb(user.id)
+-      const token = signJwt({ sub: String(user.id), name: user.name, roles: user.roles, v: tokenVersion })
++      // `type: 'admin'` marks this as an admin-panel session; tokens without it are refused.
++      const token = signJwt({ sub: String(user.id), name: user.name, roles: user.roles, type: 'admin', v: tokenVersion })
+       const permsPairs = await getUserPermissions(user.id, tenant)
+       const permissions = aggregatePermissionPairs(permsPairs)
+       const normalizedTenant = (tenant && typeof tenant === 'string') ? tenant.trim() : 'default'
+@@ -245,13 +252,14 @@ export const usersMutationResolvers = {
+     // bumped here: it is enforced for admins, so bumping would log out every other device too.
+     return { success: true, message: 'Logged out' }
+   },
+-  setUserDomainBets: async (_: any, args: any) => {
++  setUserDomainBets: async (_: any, args: any, ctx: any) => {
+     const schema = z.object({ id: z.string().min(1), sports: z.boolean().optional(), casino: z.boolean().optional(), matka: z.boolean().optional() })
+     const p = schema.safeParse(args)
+     if (!p.success) throw new Error('Invalid input')
+     const { id, sports, casino, matka } = p.data
+     const idNum = Number(id)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
++    await assertCanActOnUser(ctx, idNum, 'change betting permissions for')
+     const update: any = {}
+     if (typeof sports === 'boolean') update.sportsBetAllowed = sports
+     if (typeof casino === 'boolean') update.casinoBetAllowed = casino
+@@ -266,6 +274,7 @@ export const usersMutationResolvers = {
+     if (!p.success) throw new Error('Invalid input')
+     const idNum = Number(p.data.id)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
++    await assertCanActOnUser(ctx, idNum, 'change bonus eligibility for')
+     
+     // Prevent sharing agents from changing bonus eligibility
+     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
+@@ -287,6 +296,7 @@ export const usersMutationResolvers = {
+     if (!p.success) throw new Error('Invalid input')
+     const idNum = Number(p.data.id)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
++    await assertCanActOnUser(ctx, idNum, 'set the VIP tier of')
+     
+     // Prevent sharing agents from setting VIP tiers
+     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
+@@ -378,6 +388,7 @@ export const usersMutationResolvers = {
+     if (!p.success) throw new Error('Invalid input')
+     const idNum = Number(p.data.id)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
++    await assertCanActOnUser(ctx, idNum, 'change the status of')
+     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
+     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
+     
+@@ -435,6 +446,7 @@ export const usersMutationResolvers = {
+     if (!p.success) throw new Error('Invalid input')
+     const idNum = Number(p.data.id)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
++    await assertCanActOnUser(ctx, idNum, 'require a password reset for')
+     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
+     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
+     
+@@ -489,6 +501,7 @@ export const usersMutationResolvers = {
+     if (!p.success) throw new Error('Invalid input')
+     const idNum = Number(p.data.id)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
++    await assertCanActOnUser(ctx, idNum, 'change the withdrawal lock of')
+     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
+ 
+     // Prevent sharing agents from changing withdrawal lock
+@@ -551,6 +564,7 @@ export const usersMutationResolvers = {
+     if (!p.success) throw new Error('Invalid input')
+     const idNum = Number(p.data.userId)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
++    await assertCanActOnUser(ctx, idNum, 'edit the remark of')
+     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
+     const updated = await setPlayerRemarkDb(idNum, tenant, p.data.remark ?? null)
+     if (!updated) throw new Error('User not found')
+@@ -567,6 +581,7 @@ export const usersMutationResolvers = {
+     if (!p.success) throw new Error('Invalid input')
+     const idNum = Number(p.data.id)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid id')
++    await assertCanActOnUser(ctx, idNum, 'log out')
+     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
+     const actorId = ctx?.user?.sub ? String(ctx.user.sub) : 'system'
+     
+@@ -592,6 +607,7 @@ export const usersMutationResolvers = {
+     const { userId, dailyStakeLimit, weeklyStakeLimit, exposureCapOverride, cooldownSeconds, maxBetSports, maxBetCasino, maxBetMatka } = p.data.input
+     const idNum = Number(userId)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
++    await assertCanActOnUser(ctx, idNum, 'change the limits of')
+     const tenant = ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default'
+     const limits = await upsertPlayerLimitsDb(tenant, idNum, { dailyStakeLimit, weeklyStakeLimit, exposureCapOverride, cooldownSeconds, maxBetSports, maxBetCasino, maxBetMatka })
+     return { success: true, message: 'Limits updated', limits }
+@@ -606,6 +622,7 @@ export const usersMutationResolvers = {
+     }
+     const idNum = Number(p.data.userId)
+     if (!Number.isFinite(idNum)) throw new Error('Invalid userId')
++    await assertCanActOnUser(ctx, idNum, 'adjust the wallet of')
+     
+     // CRITICAL: Prevent sharing and commission agents from adjusting balances
+     if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
+diff --git a/admin-backend/src/graphql/__tests__/authGate.integration.test.ts b/admin-backend/src/graphql/__tests__/authGate.integration.test.ts
+new file mode 100644
+index 00000000..3183f28a
+--- /dev/null
++++ b/admin-backend/src/graphql/__tests__/authGate.integration.test.ts
+@@ -0,0 +1,271 @@
++import assert from 'node:assert/strict'
++import { after, before, test } from 'node:test'
++import jwt from 'jsonwebtoken'
++import pg from 'pg'
++import Fastify, { type FastifyInstance } from 'fastify'
++
++/**
++ * End-to-end check that the admin GraphQL API refuses callers who are not signed-in admins/agents.
++ *
++ * Runs only when AUTH_GATE_TEST_DATABASE_URL names a database on this machine (a restored copy is
++ * fine). It never uses DATABASE_URL from .env, and every request here is read-only as long as the
++ * checks under test hold.
++ *
++ *   AUTH_GATE_TEST_DATABASE_URL=postgresql://postgres@localhost/copy \
++ *     node --import tsx --test src/graphql/__tests__/authGate.integration.test.ts
++ */
++const testDatabaseUrl = process.env.AUTH_GATE_TEST_DATABASE_URL
++const address = testDatabaseUrl ? new URL(testDatabaseUrl) : null
++const local = Boolean(address && ['localhost', '127.0.0.1', '::1'].includes(address.hostname))
++const skip = local ? false : 'set AUTH_GATE_TEST_DATABASE_URL to a local database copy to run'
++
++const JWT_SECRET = 'auth-gate-integration-test-secret'
++const sign = (payload: Record<string, unknown>) => jwt.sign(payload, JWT_SECRET, { expiresIn: 600 })
++
++type Account = { id: number; tokenVersion: number; roles: string[] }
++
++let app: FastifyInstance | undefined
++let pool: pg.Pool | undefined
++let port = 0
++let superAdmin: Account | undefined
++let staffAdmin: Account | undefined
++let player: Account | undefined
++let buildRequestContext: typeof import('../register.js')['buildRequestContext']
++
++before(async () => {
++  if (!local) return
++  // Set before any app module loads: dotenv never overrides variables that already exist.
++  process.env.DATABASE_URL = testDatabaseUrl
++  process.env.JWT_SECRET = JWT_SECRET
++  process.env.NODE_ENV = 'test'
++  process.env.REDIS_URL = 'redis://127.0.0.1:6379'
++
++  pool = new pg.Pool({ connectionString: testDatabaseUrl, connectionTimeoutMillis: 5000 })
++  const one = async (sql: string): Promise<Account | undefined> => {
++    const { rows } = await pool!.query(sql)
++    return rows[0] ? { id: rows[0].id, tokenVersion: rows[0].token_version ?? 0, roles: rows[0].roles ?? [] } : undefined
++  }
++  // Roles as the login flow sees them: the ones assigned in the user's own tenant.
++  const withRoles = `
++    select u.id, u.token_version, array_agg(r.name order by r.name) as roles
++    from users u
++    join user_roles ur on ur.user_id = u.id and ur.tenant = u.tenant
++    join roles r on r.id = ur.role_id and r.tenant = u.tenant
++    where u.status = 'active'`
++  superAdmin = await one(`${withRoles} and u.tenant = 'default' group by u.id
++    having bool_or(r.name = 'Super Admin') order by u.id limit 1`)
++  staffAdmin = await one(`${withRoles} group by u.id
++    having not bool_or(r.name ilike '%admin%' or r.name ilike '%whitelabel%') order by u.id limit 1`)
++  player = await one(`
++    select u.id, u.token_version from users u
++    where u.status = 'active' and not exists (select 1 from user_roles ur where ur.user_id = u.id)
++    order by u.id limit 1`)
++
++  const register = await import('../register.js')
++  buildRequestContext = register.buildRequestContext
++  app = Fastify()
++  register.registerGraphql(app, { graphiql: false })
++  await app.listen({ port: 0, host: '127.0.0.1' })
++  port = (app.server.address() as { port: number }).port
++})
++
++after(async () => {
++  await app?.close()
++  await pool?.end()
++  if (local) {
++    const { pool: appPool } = await import('@/db/client.js')
++    await appPool.end().catch(() => {})
++  }
++})
++
++type GqlResult = { data?: Record<string, unknown> | null; errors?: { message: string }[] }
++
++async function gql(query: string, token?: string, extraHeaders: Record<string, string> = {}): Promise<GqlResult> {
++  const res = await app!.inject({
++    method: 'POST',
++    url: '/graphql',
++    headers: { 'content-type': 'application/json', ...extraHeaders, ...(token ? { authorization: `Bearer ${token}` } : {}) },
++    payload: { query },
++  })
++  return res.json() as GqlResult
++}
++
++const messages = (r: GqlResult) => (r.errors ?? []).map(e => e.message)
++
++/** Opens a WebSocket the way the admin UI does and reports the server's answer to connection_init. */
++function connectionInit(headers: Record<string, string>): Promise<string> {
++  return new Promise((resolve, reject) => {
++    const ws = new WebSocket(`ws://127.0.0.1:${port}/graphql`, 'graphql-transport-ws')
++    const timer = setTimeout(() => { ws.close(); reject(new Error('no answer to connection_init')) }, 5000)
++    ws.onopen = () => ws.send(JSON.stringify({ type: 'connection_init', payload: { headers } }))
++    ws.onmessage = (event) => {
++      clearTimeout(timer)
++      ws.close()
++      resolve(JSON.parse(String(event.data)).type)
++    }
++    ws.onerror = () => { clearTimeout(timer); reject(new Error('websocket error')) }
++  })
++}
++
++const adminToken = (a: Account) => sign({ sub: String(a.id), name: 'test', roles: a.roles, type: 'admin', v: a.tokenVersion })
++
++// --- callers without a token --------------------------------------------------------------------
++
++test('a caller without a token cannot reach the adjustWallet resolver', { skip }, async () => {
++  // A non-numeric id makes the resolver fail with "Invalid userId" if it is ever reached.
++  const r = await gql('mutation { adjustWallet(userId: "not-a-number", amount: 1) { __typename } }')
++  assert.deepEqual(messages(r), ['Authentication required'])
++})
++
++test('a caller without a token cannot read the whitelabel list', { skip }, async () => {
++  const r = await gql('{ whitelabels { id } }')
++  assert.deepEqual(messages(r), ['Authentication required'])
++  assert.equal(r.data ?? null, null)
++})
++
++test('a caller without a token can still load what the login page needs', { skip }, async () => {
++  const r = await gql('{ health whitelabelCurrent { id } }')
++  assert.deepEqual(messages(r), [])
++  assert.ok(r.data?.health)
++})
++
++test('a caller without a token gets branding but no credit, settlement or sharing figures', { skip }, async () => {
++  const r = await gql(`{ whitelabelCurrent {
++    id name creditLimit creditUsed creditAvailable creditAlertThreshold
++    settlementBalance settlementBalanceSports settlementBalanceCasino settlementBalanceMatka
++    sharingRates { domain rate }
++  } }`)
++  assert.deepEqual(messages(r), [])
++  const { id, name, ...figures } = r.data?.whitelabelCurrent as Record<string, unknown>
++  assert.ok(id && name)
++  assert.deepEqual(figures, {
++    creditLimit: null, creditUsed: null, creditAvailable: null, creditAlertThreshold: null,
++    settlementBalance: null, settlementBalanceSports: null, settlementBalanceCasino: null, settlementBalanceMatka: null,
++    sharingRates: null,
++  })
++})
++
++test('a signed-in admin still sees the credit figures of the current whitelabel', { skip }, async (t) => {
++  if (!superAdmin) return t.skip('no active Super Admin in this database')
++  const r = await gql('{ whitelabelCurrent { id creditLimit sharingRates { domain rate } } }', adminToken(superAdmin))
++  assert.deepEqual(messages(r), [])
++  const wl = r.data?.whitelabelCurrent as Record<string, unknown>
++  assert.equal(typeof wl.creditLimit, 'number')
++  assert.ok(Array.isArray(wl.sharingRates))
++})
++
++// --- callers with a token that is not an admin session ------------------------------------------
++
++test('a player token signed with the same secret is refused', { skip }, async (t) => {
++  if (!player) return t.skip('no role-less active user in this database')
++  const token = sign({ sub: String(player.id), userId: player.id, tenant: 'default', v: player.tokenVersion })
++  const r = await gql('{ whitelabels { id } }', token)
++  assert.deepEqual(messages(r), ['Unauthorized: authentication required'])
++})
++
++test('a role-less account is refused even when its token claims to be a Super Admin', { skip }, async (t) => {
++  if (!player) return t.skip('no role-less active user in this database')
++  const token = sign({ sub: String(player.id), name: 'x', roles: ['Super Admin'], type: 'admin', v: player.tokenVersion })
++  const r = await gql('{ whitelabels { id } }', token)
++  assert.deepEqual(messages(r), ['Unauthorized: authentication required'])
++})
++
++test('a token for an account that does not exist is refused', { skip }, async () => {
++  const token = sign({ sub: '2000000000', name: 'ghost', roles: ['Super Admin'], type: 'admin', v: 0 })
++  const r = await gql('{ whitelabels { id } }', token)
++  assert.deepEqual(messages(r), ['Unauthorized: authentication required'])
++})
++
++test('an admin token issued before tokens carried a type is refused', { skip }, async (t) => {
++  if (!superAdmin) return t.skip('no active Super Admin in this database')
++  const token = sign({ sub: String(superAdmin.id), name: 'test', roles: superAdmin.roles, v: superAdmin.tokenVersion })
++  const r = await gql('{ whitelabels { id } }', token)
++  assert.deepEqual(messages(r), ['Unauthorized: authentication required'])
++})
++
++// --- real admin sessions ------------------------------------------------------------------------
++
++test('a current admin token still works', { skip }, async (t) => {
++  if (!superAdmin) return t.skip('no active Super Admin in this database')
++  const r = await gql('{ whitelabels { id } }', adminToken(superAdmin))
++  assert.deepEqual(messages(r), [])
++  assert.ok(Array.isArray(r.data?.whitelabels))
++})
++
++test('roles come from the database, not from the token', { skip }, async (t) => {
++  if (!staffAdmin) return t.skip('no active staff admin in this database')
++  const token = sign({ sub: String(staffAdmin.id), name: 'test', roles: ['Super Admin'], type: 'admin', v: staffAdmin.tokenVersion })
++  const ctx = await buildRequestContext({ headers: { authorization: `Bearer ${token}` }, url: '/graphql' })
++  assert.deepEqual([...(ctx.user?.roles ?? [])].sort(), staffAdmin.roles)
++  assert.equal((ctx as { directorMode?: unknown }).directorMode, undefined)
++})
++
++test('a signed-in support admin cannot give out roles through the legacy mutation', { skip }, async (t) => {
++  if (!staffAdmin) return t.skip('no active staff admin in this database')
++  // The id is not numeric, so the resolver would answer "Invalid userId" if it were reached.
++  const r = await gql('mutation { assignRole(userId: "not-a-number", role: "Super Admin") { __typename } }', adminToken(staffAdmin))
++  assert.deepEqual(messages(r), ['Forbidden: insufficient permissions for assignRole'])
++})
++
++test('a role named Super Admin inside a whitelabel tenant is not a platform Super Admin', { skip }, async (t) => {
++  const { rows } = await pool!.query(`
++    select u.id, u.token_version, u.tenant from users u
++    join user_roles ur on ur.user_id = u.id and ur.tenant = u.tenant
++    join roles r on r.id = ur.role_id and r.tenant = u.tenant
++    where u.status = 'active' and u.tenant <> 'default' and r.name ilike '%super%admin%'
++    order by u.id limit 1`)
++  if (!rows[0]) return t.skip('no whitelabel-tenant account holds a Super Admin look-alike role in this database')
++  const token = sign({ sub: String(rows[0].id), name: 'x', roles: ['Super Admin'], type: 'admin', v: rows[0].token_version ?? 0 })
++  // Sent the way the UI does for a whitelabel account, so the request is for the account's own tenant.
++  const headers = { authorization: `Bearer ${token}`, 'x-whitelabel-id': rows[0].tenant }
++  const ctx = await buildRequestContext({ headers, url: '/graphql' })
++  const roles: string[] = ctx.user?.roles ?? []
++  assert.deepEqual(roles.filter(r => /super.*admin/i.test(r)), [])
++  assert.equal((ctx as { isPlatformAdmin?: boolean }).isPlatformAdmin, undefined)
++  assert.equal((ctx as { directorMode?: unknown }).directorMode, undefined)
++})
++
++test('the Super Admin of the default tenant is the platform Super Admin', { skip }, async (t) => {
++  if (!superAdmin) return t.skip('no active Super Admin in this database')
++  const ctx = await buildRequestContext({ headers: { authorization: `Bearer ${adminToken(superAdmin)}` }, url: '/graphql' })
++  assert.equal((ctx as { isPlatformAdmin?: boolean }).isPlatformAdmin, true)
++})
++
++// --- acting on another account ------------------------------------------------------------------
++
++test('a whitelabel admin cannot change the status of an account outside their tenant', { skip }, async (t) => {
++  if (!superAdmin) return t.skip('no active Super Admin in this database')
++  const { rows } = await pool!.query(`
++    select u.id, u.token_version, u.tenant from users u
++    join user_roles ur on ur.user_id = u.id and ur.tenant = u.tenant
++    join roles r on r.id = ur.role_id and r.tenant = u.tenant
++    where u.status = 'active' and u.tenant <> 'default' and r.name = 'Whitelabel Admin'
++    order by u.id limit 1`)
++  if (!rows[0]) return t.skip('no active whitelabel admin in this database')
++  const token = sign({ sub: String(rows[0].id), name: 'x', type: 'admin', v: rows[0].token_version ?? 0 })
++  // The target is the platform Super Admin and the status asked for is the one it already has,
++  // so the account stays as it is even if this check were missing.
++  const r = await gql(
++    `mutation { setUserStatus(id: "${superAdmin.id}", status: ACTIVE) { success } }`,
++    token,
++    { 'x-whitelabel-id': rows[0].tenant },
++  )
++  assert.deepEqual(messages(r), ['User not found'])
++})
++
++// --- subscriptions over WebSocket ---------------------------------------------------------------
++
++test('a WebSocket connection without a token is refused', { skip }, async () => {
++  assert.equal(await connectionInit({}), 'connection_error')
++})
++
++test('a WebSocket connection with a player token is refused', { skip }, async (t) => {
++  if (!player) return t.skip('no role-less active user in this database')
++  const token = sign({ sub: String(player.id), userId: player.id, tenant: 'default', v: player.tokenVersion })
++  assert.equal(await connectionInit({ authorization: `Bearer ${token}` }), 'connection_error')
++})
++
++test('a WebSocket connection with a current admin token is accepted', { skip }, async (t) => {
++  if (!superAdmin) return t.skip('no active Super Admin in this database')
++  assert.equal(await connectionInit({ authorization: `Bearer ${adminToken(superAdmin)}` }), 'connection_ack')
++})
+diff --git a/admin-backend/src/graphql/register.ts b/admin-backend/src/graphql/register.ts
+new file mode 100644
+index 00000000..46e7e0f4
+--- /dev/null
++++ b/admin-backend/src/graphql/register.ts
+@@ -0,0 +1,134 @@
++import mercurius from 'mercurius'
++import type { FastifyInstance } from 'fastify'
++import { typeDefs, resolvers } from '@src/schema.js'
++import { getCurrentWhitelabel } from '@src/stores/whitelabelStore.js'
++import { buildAuthContext } from '@src/domains/common/auth.js'
++import { isLoginOperation } from '@src/domains/common/loginOperation.js'
++import { evaluateOperation } from '@src/domains/common/operationGate.js'
++import { queryDepthLimit } from '@src/graphql/depth.js'
++import { createLoaders } from '@src/graphql/loaders.js'
++
++export type RegisterGraphqlOptions = {
++  /** MQEmitter used for subscriptions fan-out (Redis-backed in production). */
++  emitter?: unknown
++  graphiql: boolean
++}
++
++/** Builds the GraphQL context (auth, tenant, whitelabel, loaders) for one HTTP request. */
++export async function buildRequestContext(request: any, reply?: any) {
++  let wlabel = await getCurrentWhitelabel({ request })
++  let tenant = wlabel.id || 'default'
++
++  const auth = await buildAuthContext(request, tenant)
++  // SECURITY: Super Admin in core mode must see default tenant only (support admins, roles, etc.)
++  // Ignore request X-Whitelabel-ID so they cannot see another whitelabel's data in core mode
++  const isSuperAdmin = auth?.user?.roles?.some((r: string) =>
++    r === 'Super Admin' || r?.toLowerCase() === 'super_admin' ||
++    (r?.toLowerCase?.()?.includes('super') && r?.toLowerCase?.()?.includes('admin'))
++  )
++  if (isSuperAdmin && auth?.directorMode === 'core') {
++    tenant = 'default'
++    wlabel = await getCurrentWhitelabel({ request: { headers: {} } })
++  }
++
++  // Support admins / managers / WL staff: data lives under users.tenant. If the client omits
++  // X-Whitelabel-ID, header resolution falls back to "default" and withdrawals (etc.) look empty.
++  // Super Admin in whitelabel mode keeps header-selected tenant; core mode keeps default above.
++  const isAgentUser = auth?.user?.type === 'agent' && auth?.user?.agentId
++  if (auth?.user?.sub && !isAgentUser && !isSuperAdmin) {
++    const userIdNum = Number(auth.user.sub)
++    if (Number.isFinite(userIdNum)) {
++      const { getTenantByUserId } = await import('@/repos/users/usersRepo.js')
++      const ut = (await getTenantByUserId(userIdNum))?.trim() ?? ''
++      if (ut) {
++        tenant = ut
++        const { getWhitelabelById } = await import('@/repos/common/whitelabelRepo.js')
++        const wl = await getWhitelabelById(tenant)
++        if (wl) {
++          wlabel = {
++            id: wl.id,
++            name: wl.name,
++            domain: (wl as { domain?: string }).domain ?? '',
++            logoUrl: (wl as { logoUrl?: string | null }).logoUrl ?? undefined,
++            faviconUrl: (wl as { faviconUrl?: string | null }).faviconUrl ?? undefined,
++          } as typeof wlabel
++        }
++      }
++    }
++  }
++
++  const loaders = createLoaders(tenant)
++  const authorization = request?.headers?.authorization
++  // Lets the gate tell "never signed in" apart from "signed in, but the token was rejected".
++  const tokenPresented = typeof authorization === 'string' && authorization.trim() !== ''
++  return { request, reply, ...auth, whitelabel: wlabel, tenant, loaders, tokenPresented }
++}
++
++/**
++ * Builds the context for a WebSocket (subscription) connection. Browsers cannot set headers on a
++ * WebSocket, so the admin UI sends its usual headers in the connection_init payload; the upgrade
++ * request still carries Host/Origin, which tenant resolution needs.
++ */
++export async function buildSubscriptionContext(initPayload: unknown, upgradeHeaders: unknown) {
++  const headers: Record<string, string> = {}
++  const copy = (source: unknown) => {
++    if (!source || typeof source !== 'object') return
++    for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
++      if (typeof value === 'string') headers[key.toLowerCase()] = value
++    }
++  }
++  const payload = (initPayload && typeof initPayload === 'object') ? initPayload as Record<string, unknown> : {}
++  copy(upgradeHeaders)
++  delete headers.authorization // the token must come from connection_init, as the UI sends it
++  copy(payload.headers && typeof payload.headers === 'object' ? payload.headers : payload)
++  const { request: _request, reply: _reply, ...context } = await buildRequestContext({ headers, url: '/graphql' })
++  return context
++}
++
++export function registerGraphql(app: FastifyInstance, opts: RegisterGraphqlOptions) {
++  app.register(mercurius as any, {
++    schema: typeDefs,
++    resolvers: resolvers as any,
++    graphiql: opts.graphiql,
++    allowBatchedQueries: true, // Admin client uses BatchHttpLink; reduces request flood on load
++    validationRules: [queryDepthLimit],
++    // Use Redis-backed MQEmitter for horizontal pub/sub fan-out
++    emitter: opts.emitter,
++    subscription: {
++      keepAlive: 20000,
++      // Subscriptions stream wallet, deposit and audit data: only a signed-in admin or agent may
++      // open one. mercurius calls this with the connection as `this` and closes the socket with
++      // "Forbidden" when it returns false (or throws).
++      onConnect: async function (this: any, data: { payload?: unknown }) {
++        const context = await buildSubscriptionContext(data?.payload, this?.context?.request?.headers)
++        return context.user ? context : false
++      },
++    },
++    context: buildRequestContext,
++  })
++
++  // Force-logout: an admin JWT whose token version no longer matches (password reset, force logout)
++  // fails every operation with "Session invalid", which the admin UI treats as session end.
++  // Login stays exempt so a stale token left in the browser cannot block signing in again.
++  //
++  // Every operation needs a signed-in admin or agent, except the few the login page uses. Resolvers
++  // keep their own permission checks; this gate is what stops a caller with no session at all.
++  app.after(() => {
++    app.graphql.addHook('preExecution', async (_schema, document, context) => {
++      const ctx = context as any
++      if (ctx.sessionInvalidated && !isLoginOperation(document)) {
++        throw new Error('Session invalid: please log in again')
++      }
++      const decision = evaluateOperation({
++        document,
++        authenticated: Boolean(ctx.user),
++        tokenPresented: Boolean(ctx.tokenPresented),
++        permissions: ctx.permissions,
++        callerType: ctx.user?.type === 'agent' ? 'agent' : 'admin',
++        platformAdmin: ctx.isPlatformAdmin === true,
++        allowIntrospection: opts.graphiql,
++      })
++      if (!decision.allowed) throw new Error(decision.message)
++    })
++  })
++}
+diff --git a/admin-backend/src/index.ts b/admin-backend/src/index.ts
+index 56ec12a0..206de0ca 100644
+--- a/admin-backend/src/index.ts
++++ b/admin-backend/src/index.ts
+@@ -1,14 +1,10 @@
+ /// <reference types="node" />
+ import Fastify from 'fastify'
+ import 'dotenv/config'
+-import mercurius from 'mercurius'
+ import { getRedisEmitter } from '@src/realtime/redisPubsub.js'
+-import { typeDefs, resolvers } from '@src/schema.js'
++import { registerGraphql } from '@src/graphql/register.js'
+ import cors from '@fastify/cors'
+ import rateLimit from '@fastify/rate-limit'
+-import { getCurrentWhitelabel } from '@src/stores/whitelabelStore.js'
+-import { buildAuthContext } from '@src/domains/common/auth.js'
+-import { isLoginOperation } from '@src/domains/common/loginOperation.js'
+ import { getAppConfig } from '@src/config/app.js'
+ import { errorHandler } from '@src/middleware/errorHandler.js'
+ import { registerRequestLogger } from '@src/middleware/requestLogger.js'
+@@ -22,8 +18,6 @@ import helmet from '@fastify/helmet'
+ import { registerPgBridge } from '@src/realtime/pgBridge.js'
+ import { pool } from '@src/db/client.js'
+ import { getEnv } from '@src/config/env.js'
+-import { queryDepthLimit } from '@src/graphql/depth.js'
+-import { createLoaders } from '@src/graphql/loaders.js'
+ import { startAutoSportsQueue } from '@src/services/autoSportsQueue.js'
+ import { startSportsAggregator } from '@src/services/sportsAggregator.js'
+ import { ensureTodayWorliInstancesForActiveMatkas } from '@src/domains/matka-worli/services/BootstrapService.js'
+@@ -107,73 +101,10 @@ await app.register(helmet, {
+ await registerRequestLogger(app)
+ app.setErrorHandler(errorHandler)
+ 
+-app.register(mercurius as any, {
+-  schema: typeDefs,
+-  resolvers: resolvers as any,
+-  graphiql: !isProduction,
+-  allowBatchedQueries: true, // Admin client uses BatchHttpLink; reduces request flood on load
+-  validationRules: [queryDepthLimit],
++registerGraphql(app, {
+   // Use Redis-backed MQEmitter for horizontal pub/sub fan-out
+   emitter: getRedisEmitter(),
+-  subscription: {
+-    keepAlive: 20000,
+-  },
+-  context: async (request: any, reply: any) => {
+-    let wlabel = await getCurrentWhitelabel({ request })
+-    let tenant = wlabel.id || 'default'
+-
+-    const auth = await buildAuthContext(request, tenant)
+-    // SECURITY: Super Admin in core mode must see default tenant only (support admins, roles, etc.)
+-    // Ignore request X-Whitelabel-ID so they cannot see another whitelabel's data in core mode
+-    const isSuperAdmin = auth?.user?.roles?.some((r: string) =>
+-      r === 'Super Admin' || r?.toLowerCase() === 'super_admin' ||
+-      (r?.toLowerCase?.()?.includes('super') && r?.toLowerCase?.()?.includes('admin'))
+-    )
+-    if (isSuperAdmin && auth?.directorMode === 'core') {
+-      tenant = 'default'
+-      wlabel = await getCurrentWhitelabel({ request: { headers: {} } })
+-    }
+-
+-    // Support admins / managers / WL staff: data lives under users.tenant. If the client omits
+-    // X-Whitelabel-ID, header resolution falls back to "default" and withdrawals (etc.) look empty.
+-    // Super Admin in whitelabel mode keeps header-selected tenant; core mode keeps default above.
+-    const isAgentUser = auth?.user?.type === 'agent' && auth?.user?.agentId
+-    if (auth?.user?.sub && !isAgentUser && !isSuperAdmin) {
+-      const userIdNum = Number(auth.user.sub)
+-      if (Number.isFinite(userIdNum)) {
+-        const { getTenantByUserId } = await import('@/repos/users/usersRepo.js')
+-        const ut = (await getTenantByUserId(userIdNum))?.trim() ?? ''
+-        if (ut) {
+-          tenant = ut
+-          const { getWhitelabelById } = await import('@/repos/common/whitelabelRepo.js')
+-          const wl = await getWhitelabelById(tenant)
+-          if (wl) {
+-            wlabel = {
+-              id: wl.id,
+-              name: wl.name,
+-              domain: (wl as { domain?: string }).domain ?? '',
+-              logoUrl: (wl as { logoUrl?: string | null }).logoUrl ?? undefined,
+-              faviconUrl: (wl as { faviconUrl?: string | null }).faviconUrl ?? undefined,
+-            } as typeof wlabel
+-          }
+-        }
+-      }
+-    }
+-
+-    const loaders = createLoaders(tenant)
+-    return { request, reply, ...auth, whitelabel: wlabel, tenant, loaders }
+-  }
+-})
+-
+-// Force-logout: an admin JWT whose token version no longer matches (password reset, force logout)
+-// fails every operation with "Session invalid", which the admin UI treats as session end.
+-// Login stays exempt so a stale token left in the browser cannot block signing in again.
+-app.after(() => {
+-  app.graphql.addHook('preExecution', async (_schema, document, context) => {
+-    if ((context as any).sessionInvalidated && !isLoginOperation(document)) {
+-      throw new Error('Session invalid: please log in again')
+-    }
+-  })
++  graphiql: !isProduction,
+ })
+ 
+ await registerHealthRoutes(app)
+diff --git a/admin-backend/src/repos/users/usersRepo.ts b/admin-backend/src/repos/users/usersRepo.ts
+index 687011e8..a79edb08 100644
+--- a/admin-backend/src/repos/users/usersRepo.ts
++++ b/admin-backend/src/repos/users/usersRepo.ts
+@@ -7,8 +7,8 @@ import { parseDateFrom, parseDateTo } from '@src/shared/dateUtils.js'
+ import { getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
+ import { getRoleNamesByUserIds } from '@src/repos/rbac/rbacRepo.js'
+ 
+-export async function findUserByEmailWithRoles(email: string, tenant = 'default'): Promise<{ id: number; name: string; email: string; passwordHash: string; roles: string[] } | null> {
+-  const rows = await db.select({ id: users.id, name: users.name, email: users.email, passwordHash: users.passwordHash }).from(users).where(and(eq(users.email, email), eq(users.tenant, tenant)))
++export async function findUserByEmailWithRoles(email: string, tenant = 'default'): Promise<{ id: number; name: string; email: string; passwordHash: string; roles: string[]; status: string } | null> {
++  const rows = await db.select({ id: users.id, name: users.name, email: users.email, passwordHash: users.passwordHash, status: users.status }).from(users).where(and(eq(users.email, email), eq(users.tenant, tenant)))
+   if (!rows.length) return null
+   const u = rows[0]
+   const ur = await db.select({ roleId: userRoles.roleId }).from(userRoles).where(and(eq(userRoles.userId, u.id), eq(userRoles.tenant, tenant)))
+@@ -18,7 +18,7 @@ export async function findUserByEmailWithRoles(email: string, tenant = 'default'
+     const rs = await db.select({ name: roles.name }).from(roles).where(and(inArray(roles.id, roleIds), eq(roles.tenant, tenant)))
+     roleNames = rs.map(r => r.name)
+   }
+-  return { id: u.id, name: u.name, email: u.email || '', passwordHash: u.passwordHash, roles: roleNames }
++  return { id: u.id, name: u.name, email: u.email || '', passwordHash: u.passwordHash, roles: roleNames, status: u.status }
+ }
+ 
+ export async function getUsersByIdsDb(ids: number[], tenant = 'default'): Promise<Array<{ id: number; name: string }>> {
+diff --git a/user-backend/src/domains/common/attemptLimiter.test.ts b/user-backend/src/domains/common/attemptLimiter.test.ts
+new file mode 100644
+index 00000000..a9bf25c9
+--- /dev/null
++++ b/user-backend/src/domains/common/attemptLimiter.test.ts
+@@ -0,0 +1,210 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import { createAttemptLimiter, createAuthAttemptLimits } from './attemptLimiter.js'
++
++const MINUTE = 60 * 1000
++const tooMany = { message: 'Too many attempts. Please try again later.' }
++const PHONE = '9876543210'
++const SITE = 'site-a'
++
++describe('attempt limiter', () => {
++  it('counts up to max attempts per key inside the window and refuses the next', () => {
++    const limiter = createAttemptLimiter({ max: 3, windowMs: 1000, maxKeys: 10 })
++    assert.deepEqual([0, 1, 2, 3, 999].map((now) => limiter.tryConsume('a', now)), [true, true, true, false, false])
++  })
++
++  it('does not count a refused attempt; room returns as counted attempts leave the window', () => {
++    const limiter = createAttemptLimiter({ max: 2, windowMs: 1000, maxKeys: 10 })
++    assert.equal(limiter.tryConsume('a', 0), true)
++    assert.equal(limiter.tryConsume('a', 400), true)
++    assert.equal(limiter.tryConsume('a', 999), false)
++    assert.equal(limiter.tryConsume('a', 1000), true) // the attempt at 0 is a full window old
++    assert.equal(limiter.tryConsume('a', 1399), false) // 400 and 1000 are still inside
++    assert.equal(limiter.tryConsume('a', 1400), true)
++  })
++
++  it('keeps keys apart, and clear() forgets one key only', () => {
++    const limiter = createAttemptLimiter({ max: 1, windowMs: 1000, maxKeys: 10 })
++    assert.equal(limiter.tryConsume('a', 0), true)
++    assert.equal(limiter.tryConsume('b', 0), true)
++    assert.equal(limiter.tryConsume('a', 1), false)
++    limiter.clear('a')
++    assert.equal(limiter.tryConsume('a', 2), true)
++    assert.equal(limiter.tryConsume('b', 2), false)
++  })
++
++  it('drops keys once all their attempts have left the window', () => {
++    const limiter = createAttemptLimiter({ max: 5, windowMs: 1000, maxKeys: 1000 })
++    for (let i = 0; i < 100; i++) limiter.tryConsume(`k${i}`, i)
++    assert.equal(limiter.size(), 100)
++    limiter.tryConsume('late', 1500)
++    limiter.tryConsume('later', 2500)
++    assert.ok(limiter.size() <= 2, `still holds ${limiter.size()} keys`)
++  })
++
++  it('never holds more than maxKeys, forgetting first the keys not attempted recently', () => {
++    const limiter = createAttemptLimiter({ max: 1, windowMs: 1000, maxKeys: 10 })
++    assert.equal(limiter.tryConsume('quiet', 0), true)
++    for (let i = 0; i < 4; i++) limiter.tryConsume(`few${i}`, 1)
++    assert.equal(limiter.tryConsume('quiet', 2), false) // a handful of other keys does not push it out
++    for (let i = 0; i < 500; i++) {
++      limiter.tryConsume(`flood${i}`, 3)
++      assert.ok(limiter.size() <= 10, `holds ${limiter.size()} keys`)
++    }
++    assert.equal(limiter.tryConsume('quiet', 4), true) // forgotten under the flood, so it starts again
++  })
++
++  it('keeps the count of a key that is still being attempted through a flood of other keys', () => {
++    const limiter = createAttemptLimiter({ max: 200, windowMs: 1_000_000, maxKeys: 10 })
++    for (let i = 0; i < 200; i++) {
++      assert.equal(limiter.tryConsume('busy', i), true)
++      limiter.tryConsume(`flood${i}`, i)
++    }
++    assert.equal(limiter.tryConsume('busy', 200), false)
++  })
++})
++
++describe('OTP request limit', () => {
++  it('allows 5 requests per phone, tenant and purpose in 15 minutes, then refuses with a clear message', () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 5; i++) limits.countOtpRequest(PHONE, SITE, 'login', i * MINUTE)
++    assert.throws(() => limits.countOtpRequest(PHONE, SITE, 'login', 5 * MINUTE), tooMany)
++    assert.throws(() => limits.countOtpRequest(PHONE, SITE, 'login', 15 * MINUTE - 1), tooMany)
++    limits.countOtpRequest(PHONE, SITE, 'login', 15 * MINUTE) // the first request is now 15 minutes old
++    assert.throws(() => limits.countOtpRequest(PHONE, SITE, 'login', 15 * MINUTE + 1), tooMany)
++  })
++
++  it('counts another phone, tenant or purpose separately', () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 5; i++) limits.countOtpRequest(PHONE, SITE, 'login', 0)
++    limits.countOtpRequest('9876543211', SITE, 'login', 0)
++    limits.countOtpRequest(PHONE, 'site-b', 'login', 0)
++    limits.countOtpRequest(PHONE, SITE, 'reset', 0)
++    limits.countOtpRequest(PHONE, SITE, 'register', 0)
++    assert.throws(() => limits.countOtpRequest(PHONE, SITE, 'login', 0), tooMany)
++  })
++
++  it('caps one phone at 10 requests in 15 minutes however the tenant and purpose are varied', () => {
++    // The tenant is read from a request header, so a caller can name a new one on every request
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 10; i++) limits.countOtpRequest(PHONE, `made-up-site-${i}`, 'login', i * 1000)
++    assert.throws(() => limits.countOtpRequest(PHONE, 'made-up-site-10', 'login', 11 * 1000), tooMany)
++    assert.throws(() => limits.countOtpRequest('+919876543210', 'yet-another-site', 'reset', 12 * 1000), tooMany)
++    limits.countOtpRequest('9876543211', 'made-up-site-10', 'login', 12 * 1000) // another phone is not affected
++    limits.countOtpRequest(PHONE, 'made-up-site-11', 'login', 15 * MINUTE) // the first request is now 15 minutes old
++  })
++
++  it('counts one phone written in different ways as the same phone', () => {
++    const limits = createAuthAttemptLimits()
++    for (const phone of ['9876543210', '+919876543210', '919876543210', '09876543210', '+91 98765-43210']) {
++      limits.countOtpRequest(phone, SITE, 'login', 0)
++    }
++    assert.throws(() => limits.countOtpRequest('9876543210', SITE, 'login', 0), tooMany)
++    assert.throws(() => limits.countOtpRequest(' +91 9876543210 ', ' site-a ', 'login', 0), tooMany)
++  })
++})
++
++describe('OTP wrong-code limit', () => {
++  const wrongCode = async () => ({ valid: false })
++  const rightCode = async () => ({ valid: true })
++
++  it('refuses a 6th check after 5 wrong codes in 15 minutes, without running it', async () => {
++    const limits = createAuthAttemptLimits()
++    let checksRun = 0
++    const countedWrongCode = async () => {
++      checksRun++
++      return { valid: false, reason: 'INVALID' }
++    }
++    for (let i = 0; i < 5; i++) {
++      assert.deepEqual(await limits.checkOtp(PHONE, SITE, 'login', i * MINUTE, countedWrongCode), { valid: false, reason: 'INVALID' })
++    }
++    await assert.rejects(limits.checkOtp(PHONE, SITE, 'login', 5 * MINUTE, countedWrongCode), tooMany)
++    await assert.rejects(limits.checkOtp(PHONE, SITE, 'login', 6 * MINUTE, rightCode), tooMany)
++    assert.equal(checksRun, 5)
++  })
++
++  it('is not reset by requesting a new OTP', async () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 5; i++) await limits.checkOtp(PHONE, SITE, 'login', 0, wrongCode)
++    limits.countOtpRequest(PHONE, SITE, 'login', MINUTE)
++    await assert.rejects(limits.checkOtp(PHONE, SITE, 'login', 2 * MINUTE, rightCode), tooMany)
++  })
++
++  it('is cleared by a correct code', async () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 4; i++) await limits.checkOtp(PHONE, SITE, 'login', 0, wrongCode)
++    assert.deepEqual(await limits.checkOtp(PHONE, SITE, 'login', 1, rightCode), { valid: true })
++    for (let i = 0; i < 5; i++) await limits.checkOtp(PHONE, SITE, 'login', 2, wrongCode)
++    await assert.rejects(limits.checkOtp(PHONE, SITE, 'login', 3, wrongCode), tooMany)
++  })
++
++  it('counts a check before it runs, so guesses sent together cannot pass the limit', async () => {
++    const limits = createAuthAttemptLimits()
++    let checksRun = 0
++    const slowWrongCode = () => new Promise<{ valid: boolean }>((resolve) => {
++      checksRun++
++      setImmediate(() => resolve({ valid: false }))
++    })
++    const results = await Promise.allSettled(
++      Array.from({ length: 50 }, () => limits.checkOtp(PHONE, SITE, 'login', 0, slowWrongCode)),
++    )
++    assert.equal(checksRun, 5)
++    assert.equal(results.filter((result) => result.status === 'rejected').length, 45)
++  })
++
++  it('lets checks through again once 15 minutes have passed', async () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 5; i++) await limits.checkOtp(PHONE, SITE, 'login', 0, wrongCode)
++    await assert.rejects(limits.checkOtp(PHONE, SITE, 'login', 15 * MINUTE - 1, wrongCode), tooMany)
++    assert.deepEqual(await limits.checkOtp(PHONE, SITE, 'login', 15 * MINUTE, rightCode), { valid: true })
++  })
++
++  it('counts another phone, tenant or purpose separately, and one phone written differently as the same', async () => {
++    const limits = createAuthAttemptLimits()
++    for (const phone of ['9876543210', '+919876543210', '919876543210', '09876543210', '+91 98765-43210']) {
++      await limits.checkOtp(phone, SITE, 'login', 0, wrongCode)
++    }
++    await assert.rejects(limits.checkOtp(PHONE, SITE, 'login', 0, wrongCode), tooMany)
++    await limits.checkOtp('9876543211', SITE, 'login', 0, wrongCode)
++    await limits.checkOtp(PHONE, 'site-b', 'login', 0, wrongCode)
++    await limits.checkOtp(PHONE, SITE, 'reset', 0, wrongCode)
++    await limits.checkOtp(PHONE, SITE, 'register', 0, wrongCode)
++  })
++})
++
++describe('password login limit', () => {
++  it('refuses a 9th attempt after 8 in 15 minutes for an identifier and tenant', () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 8; i++) limits.countPasswordAttempt('ravi77', SITE, i * MINUTE)
++    assert.throws(() => limits.countPasswordAttempt('ravi77', SITE, 8 * MINUTE), tooMany)
++    assert.throws(() => limits.countPasswordAttempt('ravi77', SITE, 15 * MINUTE - 1), tooMany)
++    limits.countPasswordAttempt('ravi77', SITE, 15 * MINUTE) // the first attempt is now 15 minutes old
++  })
++
++  it('is cleared by a successful login', () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 8; i++) limits.countPasswordAttempt('ravi77', SITE, 0)
++    limits.clearPasswordAttempts('ravi77', SITE)
++    for (let i = 0; i < 8; i++) limits.countPasswordAttempt('ravi77', SITE, 1)
++    assert.throws(() => limits.countPasswordAttempt('ravi77', SITE, 2), tooMany)
++  })
++
++  it('counts another identifier or tenant separately; usernames are not reduced to their digits', () => {
++    const limits = createAuthAttemptLimits()
++    for (let i = 0; i < 8; i++) limits.countPasswordAttempt('ravi77', SITE, 0)
++    limits.countPasswordAttempt('kiran77', SITE, 0)
++    limits.countPasswordAttempt('ravi77', 'site-b', 0)
++    assert.throws(() => limits.countPasswordAttempt('ravi77', SITE, 0), tooMany)
++  })
++
++  it('counts a phone identifier written in different ways as the same account', () => {
++    const limits = createAuthAttemptLimits()
++    for (const phone of ['9876543210', '+919876543210', '919876543210', '09876543210']) {
++      limits.countPasswordAttempt(phone, SITE, 0)
++      limits.countPasswordAttempt(phone, SITE, 0)
++    }
++    assert.throws(() => limits.countPasswordAttempt('9876543210', SITE, 0), tooMany)
++    limits.clearPasswordAttempts('+919876543210', SITE)
++    limits.countPasswordAttempt('9876543210', SITE, 1)
++  })
++})
+diff --git a/user-backend/src/domains/common/attemptLimiter.ts b/user-backend/src/domains/common/attemptLimiter.ts
+new file mode 100644
+index 00000000..ec068984
+--- /dev/null
++++ b/user-backend/src/domains/common/attemptLimiter.ts
+@@ -0,0 +1,130 @@
++import { createHash } from 'node:crypto'
++import type { OtpPurpose } from '../../repos/otpRepo.js'
++import { normalizePhoneForStorage } from '../../utils/phoneUtils.js'
++import { isPhoneIdentifier } from './authRules.js'
++
++const TOO_MANY_ATTEMPTS_MESSAGE = 'Too many attempts. Please try again later.'
++
++const WINDOW_MS = 15 * 60 * 1000
++const OTP_REQUESTS_PER_WINDOW = 5
++/** For one phone across every tenant and purpose: the tenant is read from a request header the caller controls. */
++const OTP_REQUESTS_PER_PHONE_PER_WINDOW = 10
++const OTP_WRONG_CODES_PER_WINDOW = 5
++const PASSWORD_ATTEMPTS_PER_WINDOW = 8
++/**
++ * The most keys one limiter holds. Counts are exact while fewer than half as many keys are attempted in one window;
++ * a bigger flood of new keys pushes out the keys not attempted recently, blocked ones included.
++ */
++const MAX_KEYS = 100_000
++
++export type AttemptLimiter = {
++  /** Counts one attempt and returns true; returns false, counting nothing, when `max` are already inside the window. */
++  tryConsume(key: string, now: number): boolean
++  /** Forgets the key's attempts. */
++  clear(key: string): void
++  /** Keys currently held. */
++  size(): number
++}
++
++/**
++ * At most `max` counted attempts per key in any `windowMs` (a sliding window). The caller passes the time in ms.
++ * Memory is bounded: a key is dropped within a window of its last attempt leaving the window, and no more than
++ * `maxKeys` are held: beyond that, the keys not attempted recently are forgotten.
++ */
++export function createAttemptLimiter(options: { max: number; windowMs: number; maxKeys: number }): AttemptLimiter {
++  const { max, windowMs } = options
++  const keysPerGeneration = Math.max(1, Math.floor(options.maxKeys / 2))
++  // key -> times of its counted attempts, oldest first. A key attempted since the last rotation is in `recent`;
++  // `older` holds the keys from before it and is dropped whole at the next rotation, so no call walks the store.
++  let recent = new Map<string, number[]>()
++  let older = new Map<string, number[]>()
++  let rotatedAt = Number.NEGATIVE_INFINITY
++
++  function rotate(now: number) {
++    older = recent
++    recent = new Map()
++    rotatedAt = now
++  }
++
++  return {
++    tryConsume(key, now) {
++      // A full window after the last rotation, every attempt in `older` has left the window
++      if (now - rotatedAt >= windowMs) rotate(now)
++      const times = (recent.get(key) ?? older.get(key) ?? []).filter((time) => time > now - windowMs)
++      if (times.length >= max) return false
++      times.push(now)
++      // Too many keys: forget those not attempted since the last rotation
++      if (!recent.has(key) && recent.size >= keysPerGeneration) rotate(now)
++      older.delete(key)
++      recent.set(key, times)
++      return true
++    },
++    clear(key) {
++      recent.delete(key)
++      older.delete(key)
++    },
++    size: () => recent.size + older.size,
++  }
++}
++
++/** Hashed, because the parts are user input of any length and a stored key must stay small. */
++function keyOf(...parts: string[]): string {
++  return createHash('sha256').update(JSON.stringify(parts)).digest('base64')
++}
++
++function otpKey(phone: string, tenant: string, purpose: OtpPurpose): string {
++  return keyOf(normalizePhoneForStorage(phone), tenant.trim() || 'default', purpose)
++}
++
++function passwordKey(identifier: string, tenant: string): string {
++  return keyOf(isPhoneIdentifier(identifier) ? normalizePhoneForStorage(identifier) : identifier, tenant.trim() || 'default')
++}
++
++function refuse(): never {
++  throw new Error(TOO_MANY_ATTEMPTS_MESSAGE)
++}
++
++/** The sign-in limits, with their own counts. Every method that counts takes the current time in ms. */
++export function createAuthAttemptLimits() {
++  const otpRequests = createAttemptLimiter({ max: OTP_REQUESTS_PER_WINDOW, windowMs: WINDOW_MS, maxKeys: MAX_KEYS })
++  const otpRequestsPerPhone = createAttemptLimiter({ max: OTP_REQUESTS_PER_PHONE_PER_WINDOW, windowMs: WINDOW_MS, maxKeys: MAX_KEYS })
++  const otpWrongCodes = createAttemptLimiter({ max: OTP_WRONG_CODES_PER_WINDOW, windowMs: WINDOW_MS, maxKeys: MAX_KEYS })
++  const passwordAttempts = createAttemptLimiter({ max: PASSWORD_ATTEMPTS_PER_WINDOW, windowMs: WINDOW_MS, maxKeys: MAX_KEYS })
++
++  return {
++    /**
++     * Call before sending an OTP. Throws after 5 requests for the phone, tenant and purpose in 15 minutes, and after
++     * 10 for the phone whatever the tenant and purpose (naming a new tenant must not buy a new allowance).
++     */
++    countOtpRequest(phone: string, tenant: string, purpose: OtpPurpose, now: number): void {
++      if (!otpRequests.tryConsume(otpKey(phone, tenant, purpose), now)) refuse()
++      if (!otpRequestsPerPhone.tryConsume(keyOf(normalizePhoneForStorage(phone)), now)) refuse()
++    },
++
++    /**
++     * Runs `check` (the OTP verification), unless the phone already has 5 wrong codes for the tenant and purpose in
++     * 15 minutes: then it throws without running it. A check counts as wrong before it runs, so guesses sent
++     * together cannot pass the limit, and a valid result clears the count. Requesting a new OTP does not clear it.
++     */
++    async checkOtp<T extends { valid: boolean }>(phone: string, tenant: string, purpose: OtpPurpose, now: number, check: () => Promise<T>): Promise<T> {
++      const key = otpKey(phone, tenant, purpose)
++      if (!otpWrongCodes.tryConsume(key, now)) refuse()
++      const result = await check()
++      if (result.valid) otpWrongCodes.clear(key)
++      return result
++    },
++
++    /** Call before checking a password. Throws after 8 uncleared attempts for the identifier and tenant in 15 minutes. */
++    countPasswordAttempt(identifier: string, tenant: string, now: number): void {
++      if (!passwordAttempts.tryConsume(passwordKey(identifier, tenant), now)) refuse()
++    },
++
++    /** Call when the password was right. */
++    clearPasswordAttempts(identifier: string, tenant: string): void {
++      passwordAttempts.clear(passwordKey(identifier, tenant))
++    },
++  }
++}
++
++// Per-process and in-memory: the counts are not shared between server processes and are lost on restart.
++export const authAttemptLimits = createAuthAttemptLimits()
+diff --git a/user-backend/src/domains/common/authRules.test.ts b/user-backend/src/domains/common/authRules.test.ts
+new file mode 100644
+index 00000000..62567881
+--- /dev/null
++++ b/user-backend/src/domains/common/authRules.test.ts
+@@ -0,0 +1,52 @@
++import assert from 'node:assert/strict'
++import { describe, it } from 'node:test'
++import { generateOtpCode, inactiveAccountMessage, isPhoneIdentifier } from './authRules.js'
++
++describe('OTP code', () => {
++  it('is always four digits, 1000 to 9999, as the web and Android inputs expect', () => {
++    for (let i = 0; i < 2000; i++) assert.match(generateOtpCode(), /^[1-9][0-9]{3}$/)
++  })
++
++  it('never draws from Math.random', (t) => {
++    const mathRandom = t.mock.method(Math, 'random')
++    for (let i = 0; i < 200; i++) generateOtpCode()
++    assert.equal(mathRandom.mock.callCount(), 0)
++  })
++
++  it('asks the generator for the whole range and returns its pick unchanged', () => {
++    const asked: Array<[number, number]> = []
++    const pick = (answer: number) => (min: number, max: number) => {
++      asked.push([min, max])
++      return answer
++    }
++    assert.equal(generateOtpCode(pick(1000)), '1000')
++    assert.equal(generateOtpCode(pick(9999)), '9999')
++    // crypto.randomInt(min, max): min inclusive, max exclusive
++    assert.deepEqual(asked, [[1000, 10000], [1000, 10000]])
++  })
++})
++
++describe('account status', () => {
++  it('lets only an active account through', () => {
++    assert.equal(inactiveAccountMessage('active'), null)
++  })
++
++  it('refuses any other status with the messages login already uses', () => {
++    assert.equal(inactiveAccountMessage('suspended'), 'Account is suspended. Please contact support.')
++    assert.equal(inactiveAccountMessage('inactive'), 'Account is not active. Please contact support.')
++    for (const status of ['', 'ACTIVE', 'deleted', null, undefined]) {
++      assert.equal(inactiveAccountMessage(status), 'Account is not active. Please contact support.', String(status))
++    }
++  })
++})
++
++describe('login identifier', () => {
++  it('is a phone when it is 6 to 15 digits with an optional leading +, otherwise a username', () => {
++    for (const phone of ['9876543210', '+919876543210', '09876543210', '123456', '123456789012345']) {
++      assert.equal(isPhoneIdentifier(phone), true, phone)
++    }
++    for (const username of ['ravi77', '12345', '1234567890123456', '98765 43210', '9876543210 ', '+', '']) {
++      assert.equal(isPhoneIdentifier(username), false, username)
++    }
++  })
++})
+diff --git a/user-backend/src/domains/common/authRules.ts b/user-backend/src/domains/common/authRules.ts
+new file mode 100644
+index 00000000..bab06993
+--- /dev/null
++++ b/user-backend/src/domains/common/authRules.ts
+@@ -0,0 +1,18 @@
++import { randomInt } from 'node:crypto'
++
++/** A one-time code: four digits, 1000 to 9999 (the clients have four-digit inputs), from the OS random source. */
++export function generateOtpCode(pick: (min: number, max: number) => number = randomInt): string {
++  return String(pick(1000, 10000))
++}
++
++/** Why an account may not sign in or reset its password, in the words login uses; null when it is active. */
++export function inactiveAccountMessage(status: string | null | undefined): string | null {
++  if (status === 'active') return null
++  if (status === 'suspended') return 'Account is suspended. Please contact support.'
++  return 'Account is not active. Please contact support.'
++}
++
++/** How password login reads its identifier: 6 to 15 digits with an optional leading + is a phone, anything else a username. */
++export function isPhoneIdentifier(identifier: string): boolean {
++  return /^\+?[0-9]{6,15}$/.test(identifier)
++}
+diff --git a/user-backend/src/domains/user/services/authService.ts b/user-backend/src/domains/user/services/authService.ts
+index e77998d6..64af7924 100644
+--- a/user-backend/src/domains/user/services/authService.ts
++++ b/user-backend/src/domains/user/services/authService.ts
+@@ -6,6 +6,8 @@ import { getUnsettledReferralBalance } from '../../../repos/referralRepo.js'
+ import { getWhitelabelCurrency } from '../../../shared/whitelabelConfig.js'
+ import { upsertOtp, verifyOtp } from '../../../repos/otpRepo.js'
+ import { sendOtpMessage } from '../../../services/otpDeliveryService.js'
++import { generateOtpCode, inactiveAccountMessage, isPhoneIdentifier } from '../../common/authRules.js'
++import { authAttemptLimits } from '../../common/attemptLimiter.js'
+ import type { RegisterInput } from '@shared/types/user.js'
+ import { recordAudit } from '@shared/audit/recordAudit.js'
+ import { db } from '../../../db/client.js'
+@@ -15,15 +17,19 @@ const OTP_PURPOSE_LOGIN: 'login' = 'login'
+ const OTP_PURPOSE_REGISTER: 'register' = 'register'
+ const OTP_PURPOSE_RESET: 'reset' = 'reset'
+ 
+-function randomOtp() {
+-  return String(Math.floor(1000 + Math.random() * 9000))
+-}
+-
+ function signToken(userId: number, tenant: string, tokenVersion: number = 0) {
+   return jwt.sign({ sub: String(userId), userId, tenant, v: tokenVersion }, config.jwtSecret, { expiresIn: '7d' })
+ }
+ 
++/** verifyOtp behind the wrong-code limit: 5 per phone, tenant and purpose in 15 minutes, not reset by a new OTP. */
++function verifyOtpLimited(params: Parameters<typeof verifyOtp>[0]) {
++  return authAttemptLimits.checkOtp(params.phone, params.tenant ?? 'default', params.purpose, Date.now(), () => verifyOtp(params))
++}
++
+ export async function requestOtp(phone: string, tenant = 'default', purpose: 'login' | 'register' | 'reset' = OTP_PURPOSE_LOGIN) {
++  // At most 5 OTP requests per phone, tenant and purpose in 15 minutes; throws beyond that
++  authAttemptLimits.countOtpRequest(phone, tenant, purpose, Date.now())
++
+   // If purpose is 'register', check if phone is already registered BEFORE sending OTP
+   if (purpose === OTP_PURPOSE_REGISTER) {
+     const existingPhone = await findUserByPhone(phone, tenant)
+@@ -41,7 +47,7 @@ export async function requestOtp(phone: string, tenant = 'default', purpose: 'lo
+   }
+   
+   const expiresAt = new Date(Date.now() + config.otpExpiryMinutes * 60 * 1000)
+-  const code = randomOtp()
++  const code = generateOtpCode()
+   await upsertOtp({ phone, code, purpose, expiresAt, tenant })
+   await sendOtpMessage({ tenant, phone, code })
+   return { success: true, message: 'OTP sent' }
+@@ -73,7 +79,7 @@ export async function registerUser(input: RegisterInput, tenant = 'default') {
+   }
+ 
+   // Verify OTP with register purpose
+-  const verification = await verifyOtp({
++  const verification = await verifyOtpLimited({
+     phone: input.phone,
+     otp: input.otp,
+     purpose: OTP_PURPOSE_REGISTER,
+@@ -257,7 +263,7 @@ export async function loginWithOtp(phone: string, otp: string, tenant = 'default
+   const normalizedTenant = (typeof tenant === 'string' && tenant.trim()) ? tenant.trim() : 'default'
+   const ipAddress = requestMeta?.ip
+   const userAgent = requestMeta?.userAgent
+-  const verification = await verifyOtp({ phone, otp, purpose: OTP_PURPOSE_LOGIN, maxAttempts: config.otpMaxAttempts, tenant: normalizedTenant })
++  const verification = await verifyOtpLimited({ phone, otp, purpose: OTP_PURPOSE_LOGIN, maxAttempts: config.otpMaxAttempts, tenant: normalizedTenant })
+   if (!verification.valid) {
+     await recordAudit(db, {
+       tenant: normalizedTenant,
+@@ -329,7 +335,9 @@ export async function loginWithOtp(phone: string, otp: string, tenant = 'default
+ 
+ export async function loginWithPassword(identifier: string, password: string, tenant = 'default', requestMeta?: RequestMeta) {
+   const normalizedTenant = (typeof tenant === 'string' && tenant.trim()) ? tenant.trim() : 'default'
+-  const user = /^\+?[0-9]{6,15}$/.test(identifier)
++  // At most 8 attempts per identifier and tenant in 15 minutes; throws beyond that. A successful login clears the count.
++  authAttemptLimits.countPasswordAttempt(identifier, normalizedTenant, Date.now())
++  const user = isPhoneIdentifier(identifier)
+     ? await findUserByPhone(identifier, normalizedTenant)
+     : await findUserByUsername(identifier, normalizedTenant)
+   if (!user) {
+@@ -380,6 +388,7 @@ export async function loginWithPassword(identifier: string, password: string, te
+     }).catch(() => {})
+     throw new Error('Invalid credentials')
+   }
++  authAttemptLimits.clearPasswordAttempts(identifier, normalizedTenant)
+   const userCurrency = await getWhitelabelCurrency(userTenant)
+   const wallet = await ensureWallet(user.id, userTenant, userCurrency)
+   const referralBalance = await getUnsettledReferralBalance(user.id, userTenant)
+@@ -413,7 +422,7 @@ export async function changePassword(userId: number, currentPassword: string, ne
+ 
+ export async function resetPassword(phone: string, otp: string, newPassword: string, tenant = 'default') {
+   // Verify OTP with reset purpose
+-  const verification = await verifyOtp({
++  const verification = await verifyOtpLimited({
+     phone,
+     otp,
+     purpose: OTP_PURPOSE_RESET,
+@@ -429,9 +438,17 @@ export async function resetPassword(phone: string, otp: string, newPassword: str
+   if (!user) {
+     throw new Error('User not found')
+   }
+-  
++
++  // Only active accounts can reset, as with login
++  const inactive = inactiveAccountMessage(user.status)
++  if (inactive) {
++    throw new Error(inactive)
++  }
++
+   // Update password
+   await updatePassword(user.id, newPassword)
++  // End every existing session: their JWTs carry the old token version
++  await incrementTokenVersion(user.id, user.tenant)
+   return { success: true, message: 'Password reset successfully' }
+ }
+ 
+diff --git a/user-backend/src/index.ts b/user-backend/src/index.ts
+index 6a5dc387..6ba8485f 100644
+--- a/user-backend/src/index.ts
++++ b/user-backend/src/index.ts
+@@ -49,7 +49,7 @@ await app.register(multipart, {
+ await app.register(mercurius, {
+   schema: typeDefs,
+   resolvers: resolvers as any,
+-  graphiql: true,
++  graphiql: process.env.NODE_ENV !== 'production',
+   context: async (request, reply) => {
+     const auth = await buildAuthContext(request)
+     return { auth, request, reply } as any

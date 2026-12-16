@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
-import { AlertCircle, AlertTriangle, Banknote, ArrowLeft, ArrowRight, ImagePlus, Check, X } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 // import { useTranslation } from 'react-i18next' // i18n hook for future use
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
@@ -23,21 +23,20 @@ import {
   PaymentMethodSelector,
   DepositHistory,
   TransactionReceipt,
-  CopyableField,
-  CryptoCoinBadge,
-  CryptoBonusBadge,
-  CryptoBonusSummary,
+  DepositPayBox,
+  methodsForAmount,
   WelivepayCheckout,
   type PaymentMethod,
 } from '@/components/deposit'
-import { CRYPTO_COIN, cryptoBonusPercent, cryptoDepositInfo, cryptoNetworkWarning, formatUsdt, usdtFor } from '@/lib/cryptoDeposit'
+import { CRYPTO_COIN, cryptoBonusPercent, cryptoDepositInfo, formatUsdt, usdtFor } from '@/lib/cryptoDeposit'
 import { clearSavedCheckout, readSavedCheckout, saveCheckout, welivepayCheckoutKey } from '@/lib/welivepayCheckout'
 import { getWhitelabelId } from '@/lib/whitelabel'
 import { usePaymentConfig, useParsedSettings } from '@/hooks/useAppSettings'
 import FeeBreakdown from '@/components/payment/FeeBreakdown'
 import '../styles/account/deposit.css'
 
-type DepositStep = 'amount' | 'method' | 'confirm'
+// Two steps (owner 2026-12-16): the amount; then the method cards, the account, the proof and Confirm on one step.
+type DepositStep = 'amount' | 'pay'
 type DepositTab = 'deposit' | 'history'
 
 const optionalNumber = (value: unknown) => (value != null && value !== '' ? Number(value) : undefined)
@@ -241,11 +240,13 @@ export default function DepositPage() {
     return () => window.removeEventListener('focus', refresh)
   }, [loadPaymentMethods, processing])
 
-  // A refresh can drop the chosen account (tier changed, account disabled).
-  // Return to the method step with a reason instead of an empty confirm panel.
+  // A refresh can drop the chosen account (tier changed, account disabled): the cards stay, with a reason.
+  const hadMethod = useRef(false)
   useEffect(() => {
-    if (currentStep !== 'confirm' || selectedMethod) return
-    setCurrentStep('method')
+    if (currentStep !== 'pay') { hadMethod.current = false; return }
+    if (selectedMethod) { hadMethod.current = true; return }
+    if (!hadMethod.current) return
+    hadMethod.current = false
     setError(current => current || 'That account is no longer available for your VIP tier. Please choose another.')
   }, [currentStep, selectedMethod])
 
@@ -373,12 +374,15 @@ export default function DepositPage() {
     }
   }
 
-  // Step navigation
+  // Step navigation: the payment step opens on the account already chosen if it takes the amount, else on the first card
   const handleAmountNext = () => {
     if (isAmountValid) {
-      if (selectedMethod && !fitsAccount(selectedMethod, parsedAmount)) setSelectedMethod(null)
+      const offered = methodsForAmount(paymentMethods, parsedAmount)
+      const next = selectedMethod && offered.some(method => method.id === selectedMethod.id) ? selectedMethod : offered[0] ?? null
+      if (next) handleSelectMethod(next)
+      else setSelectedMethod(null)
       setError(null)
-      setCurrentStep('method')
+      setCurrentStep('pay')
     }
   }
 
@@ -393,31 +397,9 @@ export default function DepositPage() {
       setTxnRef('')
       clearProof()
     }
+    if (selectedMethod?.id !== method.id) setError(null)
     setSelectedMethod(method)
   }
-
-  const handleMethodNext = () => {
-    if (!selectedMethod) return
-    setError(null)
-    // A payment gateway needs no confirm step: Proceed starts its checkout card on this page
-    if (selectedMethod.type === 'gateway') {
-      void handleGatewayDeposit()
-      return
-    }
-    setCurrentStep('confirm')
-  }
-
-  const handleConfirmBack = () => {
-    setCurrentStep('method')
-  }
-
-  const handleConfirmSubmit = () => {
-    if (selectedMethod?.type === 'gateway') {
-      handleGatewayDeposit()
-    } else {
-      handleAdminDeposit()
-      }
-    }
 
   // Close receipt
   const handleCloseReceipt = () => {
@@ -433,11 +415,80 @@ export default function DepositPage() {
   // Preview of the USDT to send; the server quotes the request itself when it is submitted
   const usdtToSend = isCrypto ? usdtFor(parsedAmount, selectedMethod?.cryptoRate) : null
   // A crypto transfer can only be checked on-chain by its hash, so a screenshot alone is not enough
-  const missingProof = isCrypto ? !txnRef.trim() : !txnRef.trim() && !proofImage
+  const missingProof = isManualMethod && (isCrypto ? !txnRef.trim() : !txnRef.trim() && !proofImage)
+  // Every account of the open type, one below the other (owner 2026-12-16: no account cards to choose from first);
+  // the chosen one is the account the player marks as paid, the first until they mark another.
+  const typeAccounts = selectedMethod ? methodsForAmount(paymentMethods, parsedAmount).filter(method => method.type === selectedMethod.type) : []
+  const payAccounts = typeAccounts.some(method => method.id === selectedMethod?.id) ? typeAccounts : selectedMethod ? [selectedMethod] : []
   // One gateway checkout at a time: a new one waits until the open card is closed
   const gatewayBlockedReason = selectedMethod?.type === 'gateway' && onlineCheckout
     ? 'Complete or close your open online payment to start a new one.'
     : null
+
+  const errorAlert = error ? (
+    <div className="dep-alert">
+      <AlertCircle />
+      <p>{error}</p>
+    </div>
+  ) : null
+
+  // The payment screenshot: a file field ("Choose file" | its name) over a hidden input the label also opens
+  const proofField = (
+    <div className="dep-field">
+      <label className="dep-label" htmlFor="dep-proof">{isCrypto ? 'Screenshot (optional)' : 'Upload Your Payment Proof'}</label>
+      <input
+        id="dep-proof"
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (!file) { clearProof(); return }
+          void handleProofChosen(file)
+        }}
+        className="sr-only"
+        disabled={proofUploading}
+      />
+      <div className={`dep-filefield${proofImage ? ' is-done' : ''}`}>
+        <button type="button" className="dep-filefield-btn" onClick={() => fileInputRef.current?.click()} disabled={proofUploading}>
+          {proofImage ? 'Change' : 'Choose file'}
+        </button>
+        {proofUploading ? (
+          <span className="dep-filefield-name is-busy"><span className="dep-drop-spinner animate-spin" aria-hidden="true" /> Preparing…</span>
+        ) : proofImage ? (
+          <span className="dep-file">
+            <Check aria-hidden="true" />
+            <span className="dep-file-name">{proofFileName || 'Screenshot added'}</span>
+            <button type="button" onClick={clearProof} className="dep-file-remove" aria-label="Remove screenshot" title="Remove screenshot"><X /></button>
+          </span>
+        ) : (
+          <span className="dep-filefield-name">No file chosen</span>
+        )}
+      </div>
+      {!isCrypto && <p className="dep-field-note">A screenshot of the payment, or the UTR below.</p>}
+      {proofUploadError && <p className="dep-upload-error">{proofUploadError}</p>}
+    </div>
+  )
+
+  const referenceField = (
+    <div className="dep-field">
+      <label className="dep-label" htmlFor="dep-txn-ref">{isCrypto ? 'Transaction hash (TxID)' : 'Unique Transaction Reference (UTR)'}</label>
+      <input
+        id="dep-txn-ref"
+        type="text"
+        value={txnRef}
+        onChange={(e) => setTxnRef(e.target.value)}
+        placeholder={isCrypto ? 'Paste the transaction hash' : 'Enter UTR number'}
+        className="dep-input"
+        // A hash must reach the server exactly as the wallet app shows it
+        required={isCrypto}
+        autoComplete={isCrypto ? 'off' : undefined}
+        autoCapitalize={isCrypto ? 'off' : undefined}
+        autoCorrect={isCrypto ? 'off' : undefined}
+        spellCheck={isCrypto ? false : undefined}
+      />
+    </div>
+  )
 
   // Rendered after every hook has run: an early return above the hooks would
   // change hook order between renders (hideDW arrives asynchronously with
@@ -484,20 +535,17 @@ export default function DepositPage() {
           {/* Step bar */}
           <div className="nova-acct-panel-head">
             <div className="dep-steps">
-              {(['amount', 'method', 'confirm'] as const).map((step, index) => {
+              {(['amount', 'pay'] as const).map((step, index) => {
                 const isActive = currentStep === step
-                const isCompleted =
-                  (step === 'amount' && parsedAmount > 0 && isAmountValid) ||
-                  (step === 'method' && selectedMethod !== null) ||
-                  (step === 'confirm' && false)
-                const stepLabels = { amount: 'Amount', method: 'Method', confirm: 'Confirm' }
+                const isCompleted = step === 'amount' && parsedAmount > 0 && isAmountValid
+                const stepLabels = { amount: 'Amount', pay: 'Payment' }
                 return (
                   <div key={step} className={`dep-step${isActive ? ' is-active' : isCompleted ? ' is-done' : ''}`}>
                     <span className="dep-step-num">
                       {isCompleted && !isActive ? <Check aria-hidden="true" /> : index + 1}
                     </span>
                     <span className="dep-step-label">{stepLabels[step]}</span>
-                    {index < 2 && (
+                    {index < 1 && (
                       <span className="dep-step-line" aria-hidden="true" />
                     )}
                   </div>
@@ -543,7 +591,7 @@ export default function DepositPage() {
                 </>
               )}
 
-              {currentStep === 'method' && (
+              {currentStep === 'pay' && (
                 <>
                   <button
                     type="button"
@@ -552,202 +600,113 @@ export default function DepositPage() {
                   >
                     <ArrowLeft /> Change amount
                   </button>
-                  <div className="dep-amount-strip">
-                    <span className="dep-amount-strip-label">Amount</span>
-                    <span className="dep-amount-strip-value">{formatAmount(parsedAmount)}</span>
-                    <Banknote />
-                  </div>
-                  {error && (
-                    <div className="dep-alert">
-                      <AlertCircle />
-                      <p>{error}</p>
-                    </div>
-                  )}
+                  {/* No amount strip here (owner 2026-12-16): the amount shows in the summary above Confirm */}
                   <PaymentMethodSelector
                     methods={paymentMethods}
-                    loading={methodsLoading}
+                    // A reload keeps the cards on screen; the skeleton is for the first load only
+                    loading={methodsLoading && !paymentMethods.length}
                     error={methodsError}
                     selectedMethodId={selectedMethod?.id}
                     onSelect={handleSelectMethod}
-                    onProceed={handleMethodNext}
                     amount={parsedAmount}
                     disabled={processing}
-                    busy={processing && selectedMethod?.type === 'gateway'}
-                    proceedBlockedReason={gatewayBlockedReason}
                     prominentAccountLimits={noGlobalDepositLimits}
                   />
-                </>
-              )}
+                  {!selectedMethod && errorAlert}
 
-              {currentStep === 'confirm' && selectedMethod && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleConfirmBack}
-                    className="dep-back"
-                  >
-                    <ArrowLeft /> Change method
-                  </button>
-
-                  <div className="dep-confirm-grid">
-                  <div className="dep-confirm-summary">
-                    <div className="dep-summary">
-                      <div className="dep-summary-row">
-                        <span className="dep-summary-label">Amount</span>
-                        <span className="dep-summary-value is-amount">{formatAmount(parsedAmount)}</span>
-                      </div>
-                      <div className="dep-summary-row">
-                        <span className="dep-summary-label">Method</span>
-                        <span className="dep-summary-value">{selectedMethod.displayName || selectedMethod.name}</span>
-                      </div>
-                      {isCrypto && usdtToSend !== null && (
-                        <div className="dep-summary-row">
-                          <span className="dep-summary-label">You send</span>
-                          <span className="dep-summary-value">{formatUsdt(usdtToSend)}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {parsedAmount > 0 && <FeeBreakdown amount={parsedAmount} type="deposit" />}
-                    {selectedMethod.processingTime && (
-                      <div className="dep-meta-row">
-                        <span>Processing</span>
-                        <span>{selectedMethod.processingTime}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {isManualMethod && (
-                    <div className="dep-pay">
-                      <p className="dep-pay-head">Payment details</p>
-                      <div className="dep-pay-body">
-                      {isCrypto ? (
-                        <div className="dep-crypto-pay">
-                          <div className="dep-crypto-meta">
-                            <CryptoCoinBadge network={selectedMethod.network} />
-                            <CryptoBonusBadge percent={selectedMethod.cryptoBonusPercent} />
-                            {selectedMethod.cryptoRate != null && (
-                              <span className="dep-crypto-rate">1 {CRYPTO_COIN} = {formatAmount(selectedMethod.cryptoRate)}</span>
-                            )}
-                          </div>
-                          <div className="dep-copy-list">
-                            {selectedMethod.walletAddress && <CopyableField label="Wallet Address" value={selectedMethod.walletAddress} wrap />}
-                            {usdtToSend !== null && <CopyableField label="Amount to Send" value={formatUsdt(usdtToSend)} copyValue={usdtToSend.toFixed(2)} />}
-                          </div>
-                          {usdtToSend !== null && <CryptoBonusSummary amount={parsedAmount} percent={selectedMethod.cryptoBonusPercent} />}
-                          <p className="dep-warn" role="note">
-                            <AlertTriangle aria-hidden="true" />
-                            <span>{cryptoNetworkWarning(selectedMethod.network)}. Funds sent on another network cannot be recovered.</span>
-                          </p>
-                        </div>
-                      ) : (
-                      <div className="dep-pay-lines">
-                        {selectedMethod.type === 'upi' && selectedMethod.upiId && (
-                          <div className="dep-pay-line"><span className="dep-pay-key">UPI: </span><span className="dep-pay-val is-mono">{selectedMethod.upiId}</span></div>
-                        )}
-                        {selectedMethod.type === 'bank' && (
-                          <>
-                            {selectedMethod.bankName && <div className="dep-pay-line"><span className="dep-pay-key">Bank: </span><span className="dep-pay-val">{selectedMethod.bankName}</span></div>}
-                            {selectedMethod.accountNumber && <div className="dep-pay-line"><span className="dep-pay-key">A/C: </span><span className="dep-pay-val is-mono">{selectedMethod.accountNumber}</span></div>}
-                            {selectedMethod.ifscCode && <div className="dep-pay-line"><span className="dep-pay-key">IFSC: </span><span className="dep-pay-val is-mono">{selectedMethod.ifscCode}</span></div>}
-                          </>
-                        )}
-                      </div>
-                      )}
-
-                      {selectedMethod.qrUrl && (
-                        <div className="dep-pay-qr">
-                          {/* A wallet QR stays dark-on-white in both themes so a phone can scan it */}
-                          <img src={selectedMethod.qrUrl} alt={isCrypto ? 'Wallet QR Code' : 'Payment QR'} className={isCrypto ? 'is-scan' : undefined} />
-                        </div>
-                      )}
-                      <div>
-                        <label className="dep-label" htmlFor="dep-txn-ref">{isCrypto ? 'Transaction hash (TxID)' : 'UTR / Reference'}</label>
-                        <input
-                          id="dep-txn-ref"
-                          type="text"
-                          value={txnRef}
-                          onChange={(e) => setTxnRef(e.target.value)}
-                          placeholder={isCrypto ? 'Paste the transaction hash' : 'Transaction reference'}
-                          className="dep-input"
-                          // A hash must reach the server exactly as the wallet app shows it
-                          required={isCrypto}
-                          autoComplete={isCrypto ? 'off' : undefined}
-                          autoCapitalize={isCrypto ? 'off' : undefined}
-                          autoCorrect={isCrypto ? 'off' : undefined}
-                          spellCheck={isCrypto ? false : undefined}
-                        />
-                      </div>
-                      <div>
-                        <label className="dep-label">{isCrypto ? 'Screenshot (optional)' : 'Screenshot (or UTR)'}</label>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0]
-                            if (!file) { clearProof(); return }
-                            void handleProofChosen(file)
-                          }}
-                          className="sr-only"
-                          disabled={proofUploading}
-                        />
-                        {!proofImage && !proofUploading ? (
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="dep-drop"
-                          >
-                            <ImagePlus />
-                            <span>Browse or drop</span>
-                          </button>
-                        ) : proofUploading ? (
-                          <div className="dep-drop is-busy">
-                            <div className="dep-drop-spinner animate-spin" />
-                            <span>Preparing…</span>
-                          </div>
+                  {/* A payment gateway: Proceed starts its checkout card on this page (no proof, no reference) */}
+                  {selectedMethod?.type === 'gateway' && (
+                    <div className="dep-gateway">
+                      {/* Two or more gateways are cards above; one is named here */}
+                      {payAccounts.length === 1 && <h4 className="dep-paybox-name">{selectedMethod.displayName || selectedMethod.name}</h4>}
+                      <p className="dep-gateway-text">Pay <strong>{formatAmount(parsedAmount)}</strong> online through the secure payment gateway. Your balance updates once the gateway confirms the payment.</p>
+                      {errorAlert}
+                      {gatewayBlockedReason && <p className="dep-hint">{gatewayBlockedReason}</p>}
+                      <button
+                        type="button"
+                        onClick={() => void handleGatewayDeposit()}
+                        disabled={processing || !isSelectionValid || !!gatewayBlockedReason}
+                        className="dep-btn dep-btn-primary"
+                      >
+                        {processing ? (
+                          <><div className="dep-spinner animate-spin" /> Starting checkout…</>
                         ) : (
-                          <div className="dep-file">
-                            <Check />
-                            <span className="dep-file-name">{proofFileName || 'Screenshot added'}</span>
-                            <button type="button" onClick={clearProof} className="dep-file-remove"><X /></button>
-                            <button type="button" onClick={() => fileInputRef.current?.click()} className="dep-file-change">Change</button>
+                          <>Proceed <ArrowRight /></>
+                        )}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Bank, UPI and crypto: the account, then the proof and the reference, then Confirm (owner 2026-12-16) */}
+                  {selectedMethod && isManualMethod && (
+                    <>
+                      {payAccounts.length > 1 && <p className="dep-hint">Pay to any one of these accounts, then mark the one you paid to.</p>}
+                      <div className="dep-paybox-list" {...(payAccounts.length > 1 ? { role: 'radiogroup', 'aria-label': 'Account you paid to' } : {})}>
+                        {payAccounts.map(account => (
+                          <DepositPayBox
+                            key={account.id}
+                            method={account}
+                            amount={parsedAmount}
+                            usdtToSend={account.type === 'crypto' ? usdtFor(parsedAmount, account.cryptoRate) : null}
+                            selectable={payAccounts.length > 1}
+                            selected={account.id === selectedMethod.id}
+                            onSelect={() => handleSelectMethod(account)}
+                            group="dep-paid-account"
+                          />
+                        ))}
+                      </div>
+                      <div className="dep-proof-fields">
+                        {isCrypto ? <>{referenceField}{proofField}</> : <>{proofField}{referenceField}</>}
+                      </div>
+                      <div className="dep-confirm-summary">
+                        <div className="dep-summary">
+                          <div className="dep-summary-row">
+                            <span className="dep-summary-label">Amount</span>
+                            <span className="dep-summary-value is-amount">{formatAmount(parsedAmount)}</span>
+                          </div>
+                          <div className="dep-summary-row">
+                            <span className="dep-summary-label">Method</span>
+                            <span className="dep-summary-value">{selectedMethod.displayName || selectedMethod.name}</span>
+                          </div>
+                          {isCrypto && usdtToSend !== null && (
+                            <div className="dep-summary-row">
+                              <span className="dep-summary-label">You send</span>
+                              <span className="dep-summary-value">{formatUsdt(usdtToSend)}</span>
+                            </div>
+                          )}
+                        </div>
+                        {parsedAmount > 0 && <FeeBreakdown amount={parsedAmount} type="deposit" />}
+                        {selectedMethod.processingTime && (
+                          <div className="dep-meta-row">
+                            <span>Processing</span>
+                            <span>{selectedMethod.processingTime}</span>
                           </div>
                         )}
-                        {proofUploadError && <p className="dep-upload-error">{proofUploadError}</p>}
                       </div>
-                      </div>
-                    </div>
+                      {errorAlert}
+                      {!isSelectionValid && !error && (
+                        <div className="dep-alert">
+                          <AlertCircle />
+                          <p>{limitsChangedMessage}</p>
+                        </div>
+                      )}
+                      {missingProof && (
+                        <p className="dep-hint">{isCrypto ? 'Enter the transaction hash after sending' : 'Provide UTR or screenshot'}</p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleAdminDeposit()}
+                        disabled={processing || proofUploading || !isSelectionValid || missingProof}
+                        className="dep-btn dep-btn-primary"
+                      >
+                        {processing || proofUploading ? (
+                          <><div className="dep-spinner animate-spin" /> {processing ? 'Processing…' : 'Preparing…'}</>
+                        ) : (
+                          'Confirm Deposit'
+                        )}
+                      </button>
+                    </>
                   )}
-                  </div>
-
-                  {error && (
-                    <div className="dep-alert">
-                      <AlertCircle />
-                      <p>{error}</p>
-                    </div>
-                  )}
-                  {!isSelectionValid && !error && (
-                    <div className="dep-alert">
-                      <AlertCircle />
-                      <p>{limitsChangedMessage}</p>
-                    </div>
-                  )}
-                  {isManualMethod && missingProof && (
-                    <p className="dep-hint">{isCrypto ? 'Enter the transaction hash after sending' : 'Provide UTR or screenshot'}</p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleConfirmSubmit}
-                    disabled={processing || proofUploading || !isSelectionValid || (isManualMethod && missingProof)}
-                    className="dep-btn dep-btn-primary"
-                  >
-                    {processing || proofUploading ? (
-                      <><div className="dep-spinner animate-spin" /> {processing ? 'Processing…' : 'Preparing…'}</>
-                    ) : (
-                      'Confirm Deposit'
-                    )}
-                  </button>
                 </>
               )}
           </div>

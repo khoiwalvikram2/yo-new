@@ -3,6 +3,8 @@ import { gql, useMutation } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { bonusTypeOptionsOn, productOptionsOn } from '../marketingModules'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -19,10 +21,15 @@ import { TextField } from '@/ui/components/TextField'
 import { toast } from '@/ui/components/toast'
 import { useForm } from '@/ui/form/useForm'
 import {
+  BONUS_WALLET_WAGERING_HELP,
+  LOCKED_WAGERING_WALLET_HELP,
+  MAIN_WALLET_WAGERING_HELP,
   OFFERED_BONUS_TYPES,
+  WAGERING_WALLET_OPTIONS,
   bonusCreateSchema,
   bonusTypeChangePatch,
   createBonusInitialValues,
+  effectiveWageringWallet,
   getBonusCreateVisibility,
   serializeBonusCreate,
   withRetainedOption,
@@ -33,6 +40,7 @@ import {
   type DepositConditionType,
   type DistributionType,
   type ReleaseType,
+  type WageringWallet,
 } from './bonusCreateModel'
 import styles from './BonusCreatePage.module.css'
 
@@ -136,6 +144,9 @@ export default function BonusCreatePageWrapper() {
 
 function BonusCreatePageContent() {
   const navigate = useNavigate()
+  // A module switched off for the whitelabel takes its choices: an off product is no domain, Signup needs
+  // registration (owner 2026-12-10).
+  const modulesOff = useModulesOff()
   const pageEyebrow = usePageEyebrow()
   const { currencies, getWhitelabelBaseCurrencyCode } = useCurrency()
   const defaultCurrency = getWhitelabelBaseCurrencyCode()
@@ -217,6 +228,8 @@ function BonusCreatePageContent() {
   const distributionChoices = visibility.isLosingBonus
     ? LOSING_DISTRIBUTION_OPTIONS
     : withRetainedOption(distributionOptions(form.values.bonusType), form.values.distributionType)
+  // A type that cannot choose reads a disabled Bonus Wallet, the wallet its input always sends.
+  const walletInUse = effectiveWageringWallet(form.values.bonusType, form.values.wageringWallet)
   // Each legacy antd Row began a new line; the first visible control of the amount row does here.
   const amountStartsRow = !visibility.showAmountType && visibility.showAmount
   const percentageStartsRow = !visibility.showAmountType && !visibility.showAmount
@@ -230,6 +243,7 @@ function BonusCreatePageContent() {
   const depositConditionAmount = form.field('depositConditionAmount')
   const distributionType = form.field('distributionType')
   const wagering = form.field('wagering')
+  const wageringWallet = form.field('wageringWallet')
   const releaseType = form.field('releaseType')
   const amountType = form.field('amountType')
   const amount = form.field('amount')
@@ -290,7 +304,7 @@ function BonusCreatePageContent() {
               label="Bonus Type"
               layout="stacked"
               placeholder="Select bonus type"
-              options={BONUS_TYPE_OPTIONS}
+              options={bonusTypeOptionsOn(BONUS_TYPE_OPTIONS, modulesOff, bonusType.value)}
               value={bonusType.value}
               onChange={(value) => {
                 setValues(bonusTypeChangePatch({ releaseType: getValue('releaseType') }, value as BonusType))
@@ -307,7 +321,7 @@ function BonusCreatePageContent() {
                 label="Domain"
                 layout="stacked"
                 placeholder="Select domain (All / Sports / Casino / Matka)"
-                options={DOMAIN_OPTIONS}
+                options={productOptionsOn(DOMAIN_OPTIONS, modulesOff, domain.value)}
                 value={domain.value}
                 onChange={(value) => domain.onChange(value as BonusDomain)}
                 onBlur={domain.onBlur}
@@ -374,12 +388,30 @@ function BonusCreatePageContent() {
               disabled={visibility.isLosingBonus}
               required={form.values.bonusType === 'special'}
             />
+            {visibility.showWageringWallet ? (
+              <Select
+                id={wageringWallet.id}
+                name={wageringWallet.name}
+                label="Select Wagering Wallet"
+                layout="stacked"
+                options={WAGERING_WALLET_OPTIONS}
+                value={walletInUse}
+                onChange={(value) => wageringWallet.onChange(value as WageringWallet)}
+                onBlur={wageringWallet.onBlur}
+                error={wageringWallet.error}
+                help={visibility.wageringWalletLocked ? LOCKED_WAGERING_WALLET_HELP : undefined}
+                disabled={visibility.wageringWalletLocked}
+                required={!visibility.wageringWalletLocked}
+              />
+            ) : null}
             {visibility.showWagering ? (
               <NumberField
                 {...wagering}
                 label="Wagering Requirement"
                 placeholder="e.g., 1.0, 2.0, 5.0"
-                help="Multiplier for bonus amount. wagering_required = bonus_amount × wagering"
+                help={visibility.showWageringWallet && walletInUse === 'main'
+                  ? MAIN_WALLET_WAGERING_HELP
+                  : BONUS_WALLET_WAGERING_HELP}
                 min={0}
                 step={0.1}
                 required
@@ -453,10 +485,10 @@ function BonusCreatePageContent() {
               <NumberField
                 {...usagePerPlayer}
                 label="Usage Per Player"
-                placeholder="Enter usage limit"
+                placeholder="Unlimited if empty"
                 help={form.values.bonusType === 'daily_first_deposit'
-                  ? 'Max times each player can receive this bonus in total; still at most once per calendar day (whitelabel timezone).'
-                  : undefined}
+                  ? 'Max times each player can receive this bonus in total (leave empty for unlimited); still at most once per calendar day (whitelabel timezone).'
+                  : 'How many times each player can use this bonus (leave empty for unlimited)'}
                 min={1}
                 step={1}
               />

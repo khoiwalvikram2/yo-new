@@ -16,6 +16,7 @@ import {
   getCasinoCategoriesList,
   getCasinoProvidersList,
   getBonusAwards,
+  expireOverdueBonusesForPlayer,
   getBonusHistory,
   getAvailableBonusCampaigns,
   getReferralProgramForUser,
@@ -42,6 +43,7 @@ import {
 } from '../../../repos/userAppRepo.js'
 import { ensureWallet } from '../../../repos/userRepo.js'
 import { getOrCreateMyReferralLink } from '../../../repos/referralRepo.js'
+import { marketOddsSnapshots } from '../services/marketOddsSnapshot.js'
 import { CREDIT_PLAYER_REFERRAL_MESSAGE, isCreditPlayerUser } from '../services/playerCreditState.js'
 import { AgentBettingBlockedError } from '../services/agentBettingGate.js'
 import { CasinoGameAccessError } from '../../casino/casinoGameAccess.js'
@@ -225,7 +227,7 @@ export const userAppQueryResolvers = {
       })),
     }
   },
-  casinoGames: async (_: unknown, args: { input?: { search?: string; provider?: string; providers?: string[]; category?: string; categoryType?: string; limit?: number; page?: number; slots?: boolean; liveOnly?: boolean; cursor?: string } }, ctx: ResolverContext) => {
+  casinoGames: async (_: unknown, args: { input?: { search?: string; provider?: string; providers?: string[]; category?: string; categoryType?: string; limit?: number; page?: number; slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean; cursor?: string } }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) {
       return { meta: { code: 200, message: 'ok', total: 0, page: 1, hasMore: false }, data: [] }
@@ -241,16 +243,17 @@ export const userAppQueryResolvers = {
       page: args.input?.page,
       slots: args.input?.slots,
       liveOnly: args.input?.liveOnly,
+      includeCasinoTab: args.input?.includeCasinoTab,
     })
     const total = data.total ?? (data[0] as any)?.total ?? data.length
     const page = data.page ?? (data[0] as any)?.page ?? 1
     const hasMore = data.hasMore ?? (data[0] as any)?.hasMore ?? false
     return { meta: { code: 200, message: 'ok', total, page, hasMore }, data }
   },
-  casinoCategories: async (_: unknown, args: { liveOnly?: boolean; slotsOnly?: boolean }, ctx: ResolverContext) => {
+  casinoCategories: async (_: unknown, args: { liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) return { meta: metaOk(), data: [] }
-    const data = await getCasinoCategoriesList({ tenant: ctx.auth.requestTenant, liveOnly: args.liveOnly, slotsOnly: args.slotsOnly })
+    const data = await getCasinoCategoriesList({ tenant: ctx.auth.requestTenant, liveOnly: args.liveOnly, slotsOnly: args.slotsOnly, includeCasinoTab: args.includeCasinoTab })
     return { meta: metaOk(), data }
   },
   casinoProviders: async (_: unknown, __: unknown, ctx: ResolverContext) => {
@@ -259,7 +262,7 @@ export const userAppQueryResolvers = {
     const data = await getCasinoProvidersList(ctx.auth.requestTenant)
     return { meta: metaOk(), data }
   },
-  casinoSummary: async (_: unknown, args: { input?: { limit?: number; slots?: boolean; liveOnly?: boolean; provider?: string; providers?: string[] } }, ctx: ResolverContext) => {
+  casinoSummary: async (_: unknown, args: { input?: { limit?: number; slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean; provider?: string; providers?: string[] } }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) return { meta: metaOk(), data: [] }
     const data = await getCasinoGamesList({
@@ -267,6 +270,7 @@ export const userAppQueryResolvers = {
       limit: args.input?.limit ?? 20,
       slots: args.input?.slots,
       liveOnly: args.input?.liveOnly,
+      includeCasinoTab: args.input?.includeCasinoTab,
       provider: args.input?.provider,
       providers: args.input?.providers,
     })
@@ -527,6 +531,22 @@ export const userAppQueryResolvers = {
         })
         return { meta: metaOk(), data: { redirectUrl: result.redirectUrl } }
       }
+      if (gameRow.providerKey === 'pgacasino') {
+        const { getPgaCasinoRedirectUrl } = await import('../../casino/pgaCasinoLaunchService.js')
+        const { getClientIp, getClientUserAgent } = await import('../../../utils/getClientRequest.js')
+        const result = await getPgaCasinoRedirectUrl({
+          userId: ctx.auth.userId,
+          tenant,
+          gameId: args.gameId,
+          // No header: the launch picks bonus when a casino bonus is active and funded, else cash.
+          walletType: h === 'referralBonus' ? 'referralBonus' : h === 'bonus' ? 'bonus' : h ? 'balance' : undefined,
+          // Username only, never the real name: PGA's displayName must not be personal data.
+          username: userDetail?.username ?? null,
+          userAgent: getClientUserAgent(request),
+          clientIp: getClientIp(request),
+        })
+        return { meta: metaOk(), data: { redirectUrl: result.redirectUrl } }
+      }
       const { getGapCasinoRedirectUrl } = await import('../../casino/gapCasinoLaunchService.js')
       const result = await getGapCasinoRedirectUrl({
         userId: ctx.auth.userId,
@@ -549,6 +569,8 @@ export const userAppQueryResolvers = {
   },
   bonusData: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }
+    // Expire the player's overdue cards first so the page never lists a stale card. Never throws (logs and continues).
+    await expireOverdueBonusesForPlayer(ctx.auth.userId, ctx.auth.tenant)
     const data = await getBonusAwards(ctx.auth.userId, ctx.auth.tenant)
     return { meta: metaOk(), data }
   },
@@ -627,6 +649,12 @@ export const userAppQueryResolvers = {
     const data = await getSportsEventDetail(args.eventId, ctx.auth.requestTenant)
     if (!data) return { meta: { code: 404, message: 'Event not found' }, data: null }
     return { meta: metaOk(), data }
+  },
+  // Public like sportsList: the match lists poll it for markets the odds socket does not push (marketOddsSnapshot.ts).
+  marketOddsSnapshot: async (_: unknown, args: { marketCodes?: unknown }, ctx: ResolverContext) => {
+    const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
+    if (!flags.sportsEnabled) return { meta: metaOk(), data: [] }
+    return { meta: metaOk(), data: await marketOddsSnapshots.get(args.marketCodes) }
   },
   sportsBookmarks: async (_: unknown, __: unknown, ctx: ResolverContext) => {
     if (!ctx.auth.userId) return { meta: { code: 401, message: 'Unauthorized' }, data: [] }

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { ApolloLink, InMemoryCache, Observable, type FetchResult, type Operation } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { AGENT_PARENT, agentResponse, type AgentFixtureOptions } from '../../../test/agentPreviewData'
 import CreatePage from './CreatePage'
 import EditPage from './EditPage'
@@ -50,6 +51,7 @@ function page(edit = false) {
 }
 beforeEach(() => { calls = []; options = {}; override = undefined; held = new Map(); holding = new Set(); poolAvailable = 5000; state.allowed = true; state.agent = undefined; state.roles = []; state.guards = []; vi.clearAllMocks() })
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(new RegExp(`^${label}\\s*\\*?$`)), { target: { value } }) }
+afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 const username = () => screen.getByLabelText('Username', { exact: false }) as HTMLInputElement
 const create = () => fireEvent.click(screen.getByRole('button', { name: 'Create agent' }))
 const update = () => fireEvent.click(screen.getByRole('button', { name: 'Update agent' }))
@@ -84,19 +86,24 @@ describe('Agent Create/Edit, one page', () => {
     assert.ok(await screen.findByLabelText(/Sports commission rate/))
     assert.ok(screen.queryByLabelText(/Casino commission rate/) === null)
   })
-  test('the scheme decides what Scheme Configuration asks: hierarchy level, chips, tally', async () => {
+  test('the scheme decides what Scheme Configuration asks: hierarchy level, chips (no credit reference), tally', async () => {
     page(); fireEvent.click(screen.getByRole('checkbox', { name: 'Sports' }))
     // Commission: the cross-domain tally, no level (its hierarchy has no depth cap), no chips.
     assert.ok(screen.getByRole('switch', { name: 'Cross-Domain Tally' }))
+    // Carry Forward Loss (owner 2026-12-14): COMMISSION only, and a new agent starts off.
+    assert.equal(screen.getByRole('switch', { name: 'Carry Forward Loss' }).getAttribute('aria-checked'), 'false')
     assert.ok(screen.queryByLabelText(/^Hierarchy Level/) === null); assert.ok(screen.queryByLabelText(/^Credit reference/) === null)
     // Sharing: a level and share rates, no tally, no chips.
     fireEvent.click(screen.getByRole('radio', { name: 'Sharing' }))
     assert.ok(await screen.findByLabelText(/Sports sharing rate/)); assert.ok(screen.getByLabelText(/^Hierarchy Level/))
     assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null); assert.ok(screen.queryByLabelText(/^Credit reference/) === null)
+    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
     // Credit: a level, share rates and the chips.
     fireEvent.click(screen.getByRole('radio', { name: 'Credit' }))
-    assert.ok(await screen.findByLabelText(/^Credit reference/)); assert.ok(screen.getByLabelText(/^Opening chips/)); assert.ok(screen.getByLabelText(/^Hierarchy Level/))
+    assert.ok(await screen.findByLabelText(/^Opening chips/)); assert.ok(screen.getByLabelText(/^Hierarchy Level/))
+    assert.ok(screen.queryByLabelText(/^Credit reference/) === null, 'owner 2026-12-13: no credit reference')
     assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null)
+    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
   })
   test('the username box takes small letters and digits only: a space or an underscore does nothing, capitals become small', () => {
     page()
@@ -139,7 +146,7 @@ describe('Agent Create/Edit, one page', () => {
     create(); await screen.findByText('Agent list')
     // No phone and no status choice: a new agent is ACTIVE. The tally starts off (AGE-09): it used to be sent on
     // with no domain, which tallied nothing.
-    assert.deepEqual(inputOf('CreateAgent'), { username: 'agentone', password: 'fake-pass-1', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: 1, tallyEnabled: false, tallyDomains: [], currency: 'USD' })
+    assert.deepEqual(inputOf('CreateAgent'), { username: 'agentone', password: 'fake-pass-1', schemeType: 'COMMISSION', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: 1, tallyEnabled: false, tallyDomains: [], carryForwardLoss: false, currency: 'USD' })
     const rate = inputOf('SetCommissionConfig')
     assert.equal(rate.agentId, 'created-1'); assert.equal(rate.commissionRate, 0.1); assert.equal(rate.domain, 'sports'); assert.equal(typeof rate.effectiveFrom, 'string')
   })
@@ -291,10 +298,23 @@ describe('Agent Create/Edit, one page', () => {
     assert.equal((screen.getByLabelText(/^Account Status/) as HTMLSelectElement).value, 'ACTIVE')
     assert.equal((screen.getByLabelText('Sports commission rate', { exact: false }) as HTMLInputElement).value, '10.00')
     update(); await screen.findByText('Agent list')
-    assert.deepEqual(inputOf('UpdateAgent'), { id: 'edit-1', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: 'parent-1', levelIndex: 3, tallyEnabled: false, tallyDomains: [] })
+    assert.deepEqual(inputOf('UpdateAgent'), { id: 'edit-1', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: 'parent-1', levelIndex: 3, tallyEnabled: false, tallyDomains: [], carryForwardLoss: true })
     // The rate is unchanged (10%), so it is not sent again (AGE-18): each re-send added an identical rate row.
     assert.equal(calls.some((call) => call.name === 'SetCommissionConfig'), false)
     assert.equal(calls.some((call) => call.name === 'CheckAgentUsernameAvailable'), false, 'a name that cannot change is not looked up')
+  })
+  test('a product switched off for the whitelabel is hidden on edit and saved back unchanged (owner 2026-12-10)', async () => {
+    useModuleAccessStore.getState().setModulesOff(['matka'])
+    override = (operation) => operation.operationName === 'AgentProfile'
+      ? { data: { agents: { __typename: 'AgentsQuery', agentProfile: { __typename: 'AgentAccount', id: 'edit-1', username: 'existing_agent', phone: null, schemeType: 'COMMISSION', allowedDomains: ['sports', 'matka'], status: 'ACTIVE', parentAgentId: null, levelIndex: 1, tallyEnabled: false, tallyDomains: [], commissionRates: [{ __typename: 'AgentDomainRate', domain: 'sports', rate: 10 }], sharingRates: [] } } } }
+      : undefined
+    page(true); await screen.findByLabelText('Username', { exact: false })
+    assert.equal(screen.queryByRole('checkbox', { name: 'Matka' }) === null, true, 'no Matka choice')
+    assert.equal(screen.queryByLabelText('Matka commission rate', { exact: false }) === null, true, 'no Matka rate')
+    assert.equal((screen.getByRole('checkbox', { name: 'Sports' }) as HTMLInputElement).checked, true)
+    update(); await screen.findByText('Agent list')
+    assert.deepEqual((inputOf('UpdateAgent') as { allowedDomains: string[] }).allowedDomains, ['sports', 'matka'])
+    assert.equal(calls.some((call) => call.name === 'SetCommissionConfig'), false)
   })
   test('edit changes the account status', async () => {
     page(true); await screen.findByLabelText('Username', { exact: false })
@@ -320,6 +340,32 @@ describe('Agent Create/Edit, one page', () => {
     create(); await screen.findByText('Agent list')
     const input = inputOf('CreateAgent')
     assert.equal(input.tallyEnabled, true); assert.deepEqual(input.tallyDomains, ['sports'])
+  })
+  test('Carry Forward Loss switched on at creation is sent on (owner 2026-12-14)', async () => {
+    page(); fillBasic(); change('Sports commission rate', '10')
+    fireEvent.click(screen.getByRole('switch', { name: 'Carry Forward Loss' }))
+    assert.ok(screen.getByText(/last week's commission went below zero, that loss comes off this week's/))
+    create(); await screen.findByText('Agent list')
+    assert.equal(inputOf('CreateAgent').carryForwardLoss, true)
+  })
+  test('an admin sees the stored Carry Forward Loss on edit and can switch it off', async () => {
+    page(true); await screen.findByLabelText('Username', { exact: false })
+    const toggle = screen.getByRole('switch', { name: 'Carry Forward Loss' })
+    assert.equal(toggle.getAttribute('aria-checked'), 'true')
+    fireEvent.click(toggle)
+    assert.ok(screen.getByText(/Every week stands alone/))
+    update(); await screen.findByText('Agent list')
+    assert.equal(inputOf('UpdateAgent').carryForwardLoss, false)
+  })
+  test('an agent creating a COMMISSION sub-agent cannot switch Carry Forward Loss: it is shown off and not sent', async () => {
+    state.agent = { ...AGENT_PARENT, username: AGENT_PARENT.username, levelIndex: 2 }
+    page(); await screen.findByText('Only the selected parent\'s domains are available: sports')
+    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
+    assert.ok(screen.getByText(/Off\. Only an administrator can change Carry Forward Loss/))
+    change('Username', 'agentone'); change('Password', 'fake-pass-1'); fireEvent.click(screen.getByRole('checkbox', { name: 'Sports' }))
+    await waitFor(() => assert.equal(screen.getByLabelText('Sports commission rate', { exact: false }).getAttribute('aria-disabled'), null))
+    change('Sports commission rate', '10'); create(); await screen.findByText('Agent list')
+    assert.equal('carryForwardLoss' in inputOf('CreateAgent'), false)
   })
   test('the scheme is read-only on edit, and an edited commission rate can be lowered to 0', async () => {
     page(true); await screen.findByLabelText('Username', { exact: false })
@@ -362,16 +408,16 @@ describe('Agent Create/Edit, one page', () => {
     create(); await screen.findByText('Agent list')
     assert.equal(inputOf('CreateAgent').levelIndex, 2); assert.equal(inputOf('CreateAgent').parentAgentId, null)
   })
-  test('a CREDIT agent is created with a credit reference and opening chips from the pool', async () => {
+  test('a CREDIT agent is created with opening chips from the pool and no credit reference', async () => {
     page(); fillBasic('CREDIT')
     // A root agent an admin creates takes its opening chips from the whitelabel pool.
     await screen.findByText(/Deposited from the whitelabel pool \(5000\.00 free\)/)
-    change('Credit reference', '2500'); change('Opening chips', '6000'); change('Sports sharing rate', '5'); create()
+    change('Opening chips', '6000'); change('Sports sharing rate', '5'); create()
     await screen.findByText('Not enough chips: 5000.00 free')
     assert.equal(calls.some((call) => call.name === 'CreateAgent'), false)
     change('Opening chips', '1500'); create(); await screen.findByText('Agent list')
     const input = inputOf('CreateAgent')
-    assert.equal(input.creditLimit, 2500); assert.equal(input.openingChips, 1500)
+    assert.equal('creditLimit' in input, false); assert.equal('creditReference' in input, false); assert.equal(input.openingChips, 1500)
     assert.equal(calls.some((call) => call.name === 'ChipPool'), true)
   })
   test('an admin creating a CREDIT agent under a parent gives no opening chips: that parent deposits them', async () => {
@@ -384,9 +430,9 @@ describe('Agent Create/Edit, one page', () => {
     await screen.findByText('Only the selected parent\'s domains are available: sports')
     await screen.findByText('The upline agent deposits chips after the account is created.')
     assert.ok(screen.queryByLabelText(/^Opening chips/) === null)
-    change('Credit reference', '2500'); change('Sports sharing rate', '10'); create(); await screen.findByText('Agent list')
+    change('Sports sharing rate', '10'); create(); await screen.findByText('Agent list')
     const input = inputOf('CreateAgent')
-    assert.equal(input.parentAgentId, 'parent-1'); assert.equal(input.creditLimit, 2500); assert.equal('openingChips' in input, false)
+    assert.equal(input.parentAgentId, 'parent-1'); assert.equal('creditLimit' in input, false); assert.equal('openingChips' in input, false)
     // The parent's chips are not read for a deposit the admin cannot make.
     assert.equal(calls.some((call) => call.name === 'ChipAccount'), false)
   })
@@ -429,6 +475,8 @@ describe('Agent Create/Edit, one page', () => {
     assert.equal(state.guards.length, 0)
     assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null)
     assert.ok(screen.getByText(/Only an administrator can change the tally/))
+    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
+    assert.ok(screen.getByText(/On\. Only an administrator can change Carry Forward Loss/))
     update(); await screen.findByText('Agent list')
     assert.deepEqual(inputOf('UpdateAgent'), { id: 'edit-1', allowedDomains: ['sports'], status: 'ACTIVE' })
   })

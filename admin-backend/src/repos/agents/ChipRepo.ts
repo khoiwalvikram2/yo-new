@@ -4,9 +4,9 @@
  * The rules live in domains/agents/services/ChipService.ts; this file only reads and writes rows.
  *
  * Where each account's chips live:
- *   - CREDIT agent: agents.chip_balance; credit reference agents.credit_limit.
+ *   - CREDIT agent: agents.chip_balance.
  *   - credit player (AGENT_CREDIT / WHITELABEL_CREDIT): wallets.cash of its wallet row for the tenant, with
- *     wallets.exposure as its open sports liability; credit reference users.credit_limit.
+ *     wallets.exposure as its open sports liability.
  *   - the whitelabel pool: whitelabels.credit_available. Only WhitelabelCreditService moves it; this file locks
  *     and reads it.
  *
@@ -28,7 +28,8 @@ export interface ChipExecutor {
 }
 
 export type ChipLedgerAccountType = 'agent' | 'player' | 'whitelabel';
-export type ChipLedgerKind = 'OPENING' | 'DEPOSIT' | 'WITHDRAW' | 'CREDIT_REFERENCE';
+// The enum's retired CREDIT_REFERENCE value (migration 0028) is never written and statements leave it out.
+export type ChipLedgerKind = 'OPENING' | 'DEPOSIT' | 'WITHDRAW';
 export type ChipMemberType = 'AGENT' | 'PLAYER';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -71,10 +72,6 @@ function money(n: number): SQL {
 	return sql`${n.toFixed(2)}::numeric`;
 }
 
-function moneyOrNull(n: number | null): SQL {
-	return n == null ? sql`NULL::numeric` : money(n);
-}
-
 function escapeLike(value: string): string {
 	return value.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
@@ -88,7 +85,6 @@ export interface ChipAgentRow {
 	status: string;
 	parentAgentId: string | null;
 	chipBalance: number;
-	creditLimit: number;
 	username: string | null;
 }
 
@@ -101,7 +97,6 @@ export interface ChipPlayerRow {
 	status: string;
 	playerType: string;
 	agentId: string | null;
-	creditLimit: number;
 }
 
 export interface ChipWalletRow {
@@ -131,8 +126,6 @@ export interface ChipLedgerInsert {
 	amount: number;
 	balanceBefore: number;
 	balanceAfter: number;
-	creditReferenceBefore: number | null;
-	creditReferenceAfter: number | null;
 	remark: string | null;
 	createdBy: string | null;
 	createdByType: string | null;
@@ -162,7 +155,6 @@ export interface ChipAgentBase {
 	status: string;
 	parentAgentId: string | null;
 	chipBalance: number;
-	creditLimit: number;
 	username: string | null;
 }
 
@@ -173,7 +165,6 @@ export interface ChipPlayerBase {
 	status: string;
 	playerType: string;
 	agentId: string | null;
-	creditLimit: number;
 	cash: number;
 	exposure: number;
 }
@@ -190,8 +181,6 @@ export interface ChipStatementDbRow {
 	amount: number;
 	balanceBefore: number;
 	balanceAfter: number;
-	creditReferenceBefore: number | null;
-	creditReferenceAfter: number | null;
 	counterpartyType: ChipLedgerAccountType | null;
 	counterpartyId: string | null;
 	counterpartyName: string | null;
@@ -208,7 +197,6 @@ type RawAgentRow = {
 	status: string;
 	parent_agent_id: string | null;
 	chip_balance: string;
-	credit_limit: string;
 	username: string | null;
 };
 
@@ -221,7 +209,6 @@ type RawPlayerRow = {
 	status: string;
 	player_type: string;
 	agent_id: string | null;
-	credit_limit: string;
 };
 
 type RawWalletRow = { id: number; cash: string; exposure: string; currency: string | null };
@@ -235,7 +222,6 @@ function toAgentRow(r: RawAgentRow): ChipAgentRow {
 		status: String(r.status),
 		parentAgentId: text(r.parent_agent_id),
 		chipBalance: num(r.chip_balance),
-		creditLimit: num(r.credit_limit),
 		username: text(r.username),
 	};
 }
@@ -250,7 +236,6 @@ function toPlayerRow(r: RawPlayerRow): ChipPlayerRow {
 		status: String(r.status),
 		playerType: String(r.player_type),
 		agentId: text(r.agent_id),
-		creditLimit: num(r.credit_limit),
 	};
 }
 
@@ -269,10 +254,10 @@ function toPoolRow(r: RawPoolRow): ChipPoolRow {
 }
 
 const AGENT_COLUMNS = sql`a.id::text AS id, a.tenant_id, a.scheme_type::text AS scheme_type, a.status,
-	a.parent_agent_id::text AS parent_agent_id, a.chip_balance, COALESCE(a.credit_limit, 0) AS credit_limit, c.username`;
+	a.parent_agent_id::text AS parent_agent_id, a.chip_balance, c.username`;
 
 const PLAYER_COLUMNS = sql`u.id, u.tenant, u.username, u.name, u.email, u.status::text AS status,
-	u.player_type::text AS player_type, u.agent_id::text AS agent_id, COALESCE(u.credit_limit, 0) AS credit_limit`;
+	u.player_type::text AS player_type, u.agent_id::text AS agent_id`;
 
 export class ChipRepo {
 	// ---- Locks: call inside a transaction, parent before child, a player's users row before its wallet. ----
@@ -437,14 +422,6 @@ export class ChipRepo {
 		return row ? { cash: num(row.cash), exposure: num(row.exposure) } : null;
 	}
 
-	async setAgentCreditReference(tx: ChipExecutor, agentId: string, value: number): Promise<void> {
-		await tx.execute(sql`UPDATE agents SET credit_limit = ${money(value)} WHERE id = ${agentId}::uuid`);
-	}
-
-	async setPlayerCreditReference(tx: ChipExecutor, playerId: number, tenant: string, value: number): Promise<void> {
-		await tx.execute(sql`UPDATE users SET credit_limit = ${money(value)} WHERE id = ${playerId} AND tenant = ${tenant}`);
-	}
-
 	/** Insert credit_chip_ledger rows in one statement. Returns their ids in input order. */
 	async insertLedgerRows(tx: ChipExecutor, entries: ChipLedgerInsert[]): Promise<string[]> {
 		if (entries.length === 0) return [];
@@ -452,13 +429,11 @@ export class ChipRepo {
 			(e) => sql`(${e.tenantId}, ${e.transferId}::uuid, ${e.accountType}::credit_entity_type, ${e.accountId},
 				${e.counterpartyType}::credit_entity_type, ${e.counterpartyId}, ${e.kind}::chip_movement_kind,
 				${money(e.amount)}, ${money(e.balanceBefore)}, ${money(e.balanceAfter)},
-				${moneyOrNull(e.creditReferenceBefore)}, ${moneyOrNull(e.creditReferenceAfter)},
 				${e.remark}, ${e.createdBy}, ${e.createdByType})`
 		);
 		const inserted = await rows<{ id: string }>(tx, sql`
 			INSERT INTO credit_chip_ledger (tenant_id, transfer_id, account_type, account_id, counterparty_type,
-				counterparty_id, kind, amount, balance_before, balance_after, credit_reference_before,
-				credit_reference_after, remark, created_by, created_by_type)
+				counterparty_id, kind, amount, balance_before, balance_after, remark, created_by, created_by_type)
 			VALUES ${sql.join(values, sql`, `)}
 			RETURNING id::text AS id`);
 		return inserted.map((r) => String(r.id));
@@ -529,7 +504,6 @@ export class ChipRepo {
 				status: a.status,
 				parentAgentId: a.parentAgentId,
 				chipBalance: a.chipBalance,
-				creditLimit: a.creditLimit,
 				username: a.username,
 			};
 		});
@@ -629,7 +603,6 @@ export class ChipRepo {
 				status: p.status,
 				playerType: p.playerType,
 				agentId: p.agentId,
-				creditLimit: p.creditLimit,
 				cash: num(r.cash),
 				exposure: num(r.exposure),
 			};
@@ -696,6 +669,7 @@ export class ChipRepo {
 			sql`l.tenant_id = ${p.tenant}`,
 			sql`l.account_type = ${p.accountType}::credit_entity_type`,
 			sql`l.account_id = ${p.accountId}`,
+			sql`l.kind <> 'CREDIT_REFERENCE'`,
 		];
 		if (p.from) conditions.push(sql`l.created_at >= ${p.from.toISOString()}::timestamptz`);
 		if (p.toBefore) conditions.push(sql`l.created_at < ${p.toBefore.toISOString()}::timestamptz`);
@@ -708,8 +682,6 @@ export class ChipRepo {
 			amount: string;
 			balance_before: string;
 			balance_after: string;
-			credit_reference_before: string | null;
-			credit_reference_after: string | null;
 			counterparty_type: ChipLedgerAccountType | null;
 			counterparty_id: string | null;
 			counterparty_name: string | null;
@@ -730,7 +702,6 @@ export class ChipRepo {
 				SELECT pg.id::text AS id,
 					to_char(pg.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
 					pg.kind::text AS kind, pg.amount, pg.balance_before, pg.balance_after,
-					pg.credit_reference_before, pg.credit_reference_after,
 					pg.counterparty_type::text AS counterparty_type, pg.counterparty_id, pg.remark,
 					pg.created_by, pg.created_by_type,
 					CASE pg.counterparty_type::text
@@ -763,8 +734,6 @@ export class ChipRepo {
 				amount: num(r.amount),
 				balanceBefore: num(r.balance_before),
 				balanceAfter: num(r.balance_after),
-				creditReferenceBefore: r.credit_reference_before == null ? null : num(r.credit_reference_before),
-				creditReferenceAfter: r.credit_reference_after == null ? null : num(r.credit_reference_after),
 				counterpartyType: r.counterparty_type,
 				counterpartyId: text(r.counterparty_id),
 				counterpartyName: text(r.counterparty_name),

@@ -44,7 +44,7 @@ export function PlayerCreateForm({ creator, phoneQuery, onSave, ownerOptions, ow
   const getValue = useCallback(<P extends Path<PlayerCreateValues>,>(name: P) => formRef.current.getValue(name), [])
   const panelForm = { ...form, getValue }
   const { setValue } = form
-  // A CREDIT agent gives its own new player a credit reference and opening chips from its own free chips
+  // A CREDIT agent gives its own new player opening chips from its own free chips
   // (spec 2026-11-02 §4.4); a sub-agent's player starts at zero, because only the sub-agent moves its chips.
   const creditCreator = creator?.schemeType === 'CREDIT'
   const ownPlayer = form.values.targetAgentId === 'self'
@@ -69,7 +69,7 @@ export function PlayerCreateForm({ creator, phoneQuery, onSave, ownerOptions, ow
             {agentMode && (ownerOptions ? <Card title="Create Player For"><div className={styles.stack}>
               <Combobox label="Player owner" value={form.values.targetAgentId || 'self'} onChange={(value) => setValue('targetAgentId', value || 'self')}
                 options={ownerOptions} loading={ownersLoading} required help={`Yourself or one of your active sub-agents. Player type: ${playerTypeLabel}.`} />
-              {creditCreator && !ownPlayer && <Notice tone="info">The player starts with no chips and a credit reference of 0. {OPENING_CHIPS_UPLINE_HINT}</Notice>}
+              {creditCreator && !ownPlayer && <Notice tone="info">The player starts with no chips. {OPENING_CHIPS_UPLINE_HINT}</Notice>}
             </div></Card> :
               <Notice tone="info" title="Create Player For">Direct — Myself ({creator?.username || 'Agent'}). Player type: {playerTypeLabel}.</Notice>)}
             {agentMode && ownersError && <Notice tone="warn" title="Sub-agents unavailable">{ownersError}. The player can still be created for yourself.</Notice>}

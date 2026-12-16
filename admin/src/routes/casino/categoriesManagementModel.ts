@@ -4,7 +4,7 @@
 import { z } from 'zod'
 
 export type MainCategory = 'LIVE_CASINO' | 'CASINO' | 'SLOTS'
-export type CategoryType = 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE'
+export type CategoryType = 'GENERAL' | 'TOP' | 'FEATURED' | 'LOUNGE' | 'CRASH'
 export type TypeFilter = 'ALL' | CategoryType
 export type DrawerMode = 'create' | 'edit'
 
@@ -89,6 +89,7 @@ export const TYPE_FILTER_OPTIONS: ReadonlyArray<{ value: TypeFilter; label: stri
   { value: 'TOP', label: 'Top' },
   { value: 'FEATURED', label: 'Featured' },
   { value: 'LOUNGE', label: 'Casino lounge' },
+  { value: 'CRASH', label: 'Crash zone' },
 ]
 
 export const CATEGORY_TYPE_OPTIONS: ReadonlyArray<{ value: CategoryType; label: string }> = [
@@ -96,6 +97,8 @@ export const CATEGORY_TYPE_OPTIONS: ReadonlyArray<{ value: CategoryType; label: 
   { value: 'TOP', label: 'Top' },
   { value: 'FEATURED', label: 'Featured' },
   { value: 'LOUNGE', label: 'Casino lounge' },
+  // The player home page's Crash Zone (user02): its games, never a lobby tab.
+  { value: 'CRASH', label: 'Crash zone' },
 ]
 
 /** The legacy Popconfirm's copy; the kit confirmation is danger-toned, as the legacy OK button was. */
@@ -113,7 +116,7 @@ export function isMainCategory(value: unknown): value is MainCategory {
 }
 
 export function isCategoryType(value: unknown): value is CategoryType {
-  return value === 'GENERAL' || value === 'TOP' || value === 'FEATURED' || value === 'LOUNGE'
+  return value === 'GENERAL' || value === 'TOP' || value === 'FEATURED' || value === 'LOUNGE' || value === 'CRASH'
 }
 
 export function isTypeFilter(value: unknown): value is TypeFilter {
@@ -126,6 +129,7 @@ export function typeLabel(type: CategoryType): string {
   if (type === 'TOP') return 'Top'
   if (type === 'FEATURED') return 'Featured'
   if (type === 'LOUNGE') return 'Casino lounge'
+  if (type === 'CRASH') return 'Crash zone'
   return 'General'
 }
 

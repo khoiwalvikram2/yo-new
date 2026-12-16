@@ -8,7 +8,7 @@ export function isCreditPlayerType(playerType: string | null | undefined): boole
 }
 
 /**
- * A credit player's Chips tab (its figures, D / W / CR and its chip statement). Agents only ever reach their
+ * A credit player's Chips tab (its figures, D / W and its chip statement). Agents only ever reach their
  * own subtree's players; an admin needs players.credit:view, the permission that shows credit figures.
  */
 export function showChipsTab(input: {

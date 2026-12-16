@@ -86,7 +86,9 @@ html .nova-shell-matchbook .nova-utility-rail .nova-rail-badge { color: var(--mb
   html .nova-shell-matchbook { --nova-rail-w: 0px; grid-template-columns: var(--nova-sidebar-w) minmax(0, 1fr); }
   html .nova-shell-matchbook > .nova-utility-rail { display: none; }
   html .nova-shell-matchbook .nova-panel.nova-rail-panel { box-shadow: -10px 0 28px rgb(16 22 31 / 14%); }
-  html .nova-shell-matchbook .gw-support-widget > .gw-chat-launcher { display: inline-block; right: 24px; bottom: 24px; }
+  /* inline-flex, the shared button's own display: inline-block dropped its centring and the glyph sat at the left
+     edge (owner 2026-12-16, "icon center me hone chaiye"). */
+  html .nova-shell-matchbook .gw-support-widget > .gw-chat-launcher { display: inline-flex; right: 24px; bottom: 24px; }
 }
 
 /* ------------------------------------------------------------ footer */

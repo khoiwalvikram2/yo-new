@@ -2,7 +2,12 @@ import { gql } from '@apollo/client'
 
 export const APP_DISPLAY_CONFIG = gql`
   query AppDisplayConfig {
-    appDisplayConfig { baseCurrency timeZone defaultLocale }
+    appDisplayConfig {
+      baseCurrency
+      timeZone
+      defaultLocale
+      features { sportsEnabled casinoEnabled matkaEnabled agentsEnabled referralsEnabled bonusesEnabled registerEnabled }
+    }
   }
 `
 

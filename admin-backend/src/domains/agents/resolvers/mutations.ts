@@ -35,24 +35,24 @@ import {
 	firstRatePeriodStart,
 	clampFirstRateEffectiveFrom,
 	tallyIsOn,
+	carryForwardLossOnCreate,
 	isRedundantRateRow,
 	type RateRow,
 } from '../services/agentMutationRules.js';
 import { AgentRateHistoryRepo } from '../../../repos/agents/AgentRateHistoryRepo';
 import { ensureAgentMayChangeStatus } from '../services/agentStatusGuard';
 import { buildChipMutationResolvers } from './chipResolvers.js';
-import { creatorActorOf, creditReferenceOf, depositOpeningChipsInTx, openingChipsOf } from '../services/openingChips.js';
-import { CREDIT_MOVES_AS_CHIPS } from '@src/domains/settlements/schemeIsolation.js';
+import { creatorActorOf, depositOpeningChipsInTx, openingChipsOf } from '../services/openingChips.js';
+import { getModulesOff, moduleOffMessage, addedOffProducts, keepHeldOffProducts } from '@src/domains/common/moduleAccess.js';
+import { allowedDomainsOn } from '@shared/access/adminModules.js';
 
 /**
  * The CREDIT scheme moved from credit limits to Deposit/Withdraw chips (spec
- * docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md §6): credit moves only through depositChips,
- * withdrawChips and setCreditReference, and the credit-limit model's money mutations are gone from this map.
- * What is left to refuse is settling a CREDIT agent through the legacy settleAgent below.
+ * docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md §6): credit moves only through depositChips and
+ * withdrawChips (the credit reference and setCreditReference went in migration 0028), and the credit-limit model's
+ * money mutations are gone from this map. A CREDIT agent's P/L is settled by its direct parent (settleAgent; owner
+ * 2026-12-13), never by a chip move.
  */
-function refuseCreditLimitModel(): never {
-	throw new Error(CREDIT_MOVES_AS_CHIPS);
-}
 
 /**
  * Who an agent audit row names as its actor: the agent for an agent caller, the admin's user id for an admin. An
@@ -222,6 +222,12 @@ export function buildAgentsMutationResolvers() {
 				throw new Error('Password is required and cannot be empty');
 			}
 
+			// A product the whitelabel has switched off is not given to a new agent (owner, 2026-12-10).
+			const offProductsAdded = addedOffProducts(input.allowedDomains, [], ctx?.modulesOff ?? []);
+			if (offProductsAdded.length > 0) {
+				throw new Error(moduleOffMessage(offProductsAdded[0]));
+			}
+
 			// Validate levelIndex if provided (must be >= 1; max 4 for SHARING/CREDIT, unlimited for COMMISSION)
 			if (input.levelIndex !== null && input.levelIndex !== undefined) {
 				if (typeof input.levelIndex !== 'number' || input.levelIndex < 1) {
@@ -232,14 +238,11 @@ export function buildAgentsMutationResolvers() {
 				}
 			}
 
-			// CREDIT agents only (spec 2026-11-02 §4.4): creditLimit is the credit reference, a figure the agent's
-			// Ref P/L is measured against that gates nothing, and openingChips is a deposit from the new agent's
-			// parent. Both are checked before anything is written.
-			const creditReference = creditReferenceOf(input.creditLimit);
+			// CREDIT agents only (spec 2026-11-02 §4.4): openingChips is a deposit from the new agent's parent, checked
+			// before anything is written. There is no credit reference (owner 2026-12-13, migration 0028).
 			const openingChips = openingChipsOf(input.openingChips);
-			if (input.schemeType !== 'CREDIT') {
-				if (creditReference > 0) throw new Error('A credit limit can only be set for CREDIT agents');
-				if (openingChips > 0) throw new Error('Opening chips can only be given to CREDIT agents');
+			if (input.schemeType !== 'CREDIT' && openingChips > 0) {
+				throw new Error('Opening chips can only be given to CREDIT agents');
 			}
 
 			// If parentAgentId is provided, validate hierarchy level and scheme type matching
@@ -325,7 +328,7 @@ export function buildAgentsMutationResolvers() {
 				const validation = await hierarchyService.validateSubAgentCreation(
 					parentAgentId,
 					{
-						// No creditLimit: it is a credit reference now and is not drawn from the parent.
+						// No credit limit: a CREDIT sub-agent draws only its opening chips from the parent.
 						allowedDomains: input.allowedDomains,
 						commissionRate: input.commissionRate,
 						shareRate: input.shareRate,
@@ -375,6 +378,12 @@ export function buildAgentsMutationResolvers() {
 			// that is not ACTIVE, a tenant with no pool) leaves no agent behind.
 			const isCreditAgent = input.schemeType === 'CREDIT';
 			const actor = creatorActorOf(ctx);
+			// Carry Forward Loss (owner 2026-12-14): off unless an administrator switches it on for a COMMISSION agent.
+			const carryForwardLoss = carryForwardLossOnCreate({
+				schemeType: input.schemeType,
+				requested: input.carryForwardLoss,
+				callerIsAgent: ctx?.user?.type === 'agent',
+			});
 
 			const passwordHash = await hashPassword(input.password);
 			const row = await agentsRepo.createAgent({
@@ -388,10 +397,10 @@ export function buildAgentsMutationResolvers() {
 				// On only with a domain to tally (tallyIsOn); the flag alone is how commission is paid as off.
 				tallyEnabled: tallyIsOn(input.tallyEnabled, input.tallyDomains),
 				tallyDomains: input.tallyDomains ?? [],
+				carryForwardLoss,
 				username: usernameValidation.normalized!,
 				passwordHash,
 				currency: input.currency || whitelabelBaseCurrency,
-				creditLimit: isCreditAgent ? creditReference : null,
 				// The new agent's closure rows hold a foreign-key share lock on every ancestor, and the deposit then
 				// locks the parent FOR UPDATE. Two sub-agents created under one parent at the very same moment can
 				// therefore make Postgres abort one of the two with a deadlock error: nothing of it is kept, and it
@@ -426,7 +435,8 @@ export function buildAgentsMutationResolvers() {
 					allowedDomains: row.allowedDomains,
 					tallyEnabled: row.tallyEnabled,
 					tallyDomains: row.tallyDomains,
-					...(isCreditAgent ? { creditReference, openingChips } : {}),
+					carryForwardLoss: row.carryForwardLoss,
+					...(isCreditAgent ? { openingChips } : {}),
 				},
 			});
 
@@ -494,6 +504,17 @@ export function buildAgentsMutationResolvers() {
 				assertLevelAllowed(agent.schemeType, childLevel);
 			}
 
+			// Products the whitelabel has switched off (owner, 2026-12-10): none may be added, and the ones the agent
+			// already holds stay (the panel hides them), so switching the module on again gives them back.
+			if (Array.isArray(input.allowedDomains)) {
+				const modulesOff = ctx?.modulesOff ?? [];
+				const offProductsAdded = addedOffProducts(input.allowedDomains, agent.allowedDomains as string[], modulesOff);
+				if (offProductsAdded.length > 0) {
+					throw new Error(moduleOffMessage(offProductsAdded[0]));
+				}
+				input.allowedDomains = keepHeldOffProducts(input.allowedDomains, agent.allowedDomains as string[], modulesOff);
+			}
+
 			// Domains stay within the parent's. (Re-parenting is refused by the repo,
 			// so the parent is always the current one.)
 			if (input.allowedDomains !== undefined && input.allowedDomains !== null && agent.parentAgentId) {
@@ -537,6 +558,10 @@ export function buildAgentsMutationResolvers() {
 			if (input.tallyDomains !== undefined) {
 				updateInput.tallyDomains = input.tallyDomains;
 			}
+			// Only a COMMISSION agent carries; the switch means nothing on the other schemes and is left as it is.
+			if (input.carryForwardLoss !== undefined && input.carryForwardLoss !== null && agent.schemeType === 'COMMISSION') {
+				updateInput.carryForwardLoss = Boolean(input.carryForwardLoss);
+			}
 
 			// Update the agent; a narrowing also strips the removed domains from every
 			// descendant (allowed and tally domains) in the same transaction.
@@ -572,6 +597,7 @@ export function buildAgentsMutationResolvers() {
 					levelIndex: agent.levelIndex,
 					tallyEnabled: agent.tallyEnabled,
 					tallyDomains: agent.tallyDomains,
+					carryForwardLoss: agent.carryForwardLoss,
 				},
 				after: {
 					allowedDomains: updatedAgent.allowedDomains,
@@ -580,6 +606,7 @@ export function buildAgentsMutationResolvers() {
 					levelIndex: updatedAgent.levelIndex,
 					tallyEnabled: updatedAgent.tallyEnabled,
 					tallyDomains: updatedAgent.tallyDomains,
+					carryForwardLoss: updatedAgent.carryForwardLoss,
 				},
 			});
 
@@ -707,6 +734,10 @@ export function buildAgentsMutationResolvers() {
 			if (!agent.allowedDomains?.includes(input.domain)) {
 				throw new Error(`Domain '${input.domain}' is not in agent's allowed domains`);
 			}
+			// No rate for a product the whitelabel has switched off (owner, 2026-12-10).
+			if ((ctx?.modulesOff ?? []).includes(input.domain)) {
+				throw new Error(moduleOffMessage(input.domain));
+			}
 
 			// Child <= parent over the window the row governs, parent >= every direct
 			// child, and the first row back-dated to the creation cycle. See resolveRateRow.
@@ -771,6 +802,10 @@ export function buildAgentsMutationResolvers() {
 			if (!agent.allowedDomains?.includes(input.domain)) {
 				throw new Error(`Domain '${input.domain}' is not in agent's allowed domains`);
 			}
+			// No rate for a product the whitelabel has switched off (owner, 2026-12-10).
+			if ((ctx?.modulesOff ?? []).includes(input.domain)) {
+				throw new Error(moduleOffMessage(input.domain));
+			}
 
 			// The parent's rate caps the child (the whitelabel's where the parent has
 			// none, or for a root agent), checked over the window the new row governs;
@@ -809,9 +844,13 @@ export function buildAgentsMutationResolvers() {
 				throw new Error('Agent not found');
 			}
 			ensureDirectChildForAgent(ctx, settleTarget, 'settle');
-			// A CREDIT agent settles by a Deposit or Withdraw of its Ref P/L now (spec 2026-11-02 §6); SHARING
-			// keeps this path.
-			if (settleTarget.schemeType === 'CREDIT') refuseCreditLimitModel();
+			// A CREDIT agent is settled by its direct parent (the admin for a root one): 100% of its subtree's P/L
+			// since its last settlement, the whole window, no chip or wallet move (owner 2026-12-13). Same engine
+			// as the top-level settleAgent (settlements/services/creditSettlement.ts).
+			if (settleTarget.schemeType === 'CREDIT') {
+				const { executeLegacyCreditSettle } = await import('@src/domains/settlements/services/creditSettlement.js');
+				return executeLegacyCreditSettle(input, ctx, settleTarget as any);
+			}
 			// Block commission agents from accessing settlement operations
 			// Settlements for commission agents should be handled via commission payouts
 			if (ctx?.user?.type === 'agent' && ctx?.user?.agentId) {
@@ -977,6 +1016,22 @@ export function buildAgentsMutationResolvers() {
 					throw new Error('Agent account is suspended because a parent agent is suspended');
 				}
 
+				// The whitelabel has switched agents off (owner, 2026-12-10): no agent signs in, and buildGraphqlContext
+				// ends any session still open. Checked after the password, so it tells nothing to a stranger.
+				const modulesOff = await getModulesOff(tenant)
+				if (modulesOff.includes('agents')) {
+					await recordAuditDb({
+						tenant,
+						actorId: String(agentWithCreds.id),
+						domain: 'agents',
+						action: 'login_failed',
+						resourceType: 'agent',
+						resourceId: String(agentWithCreds.id),
+						after: { success: false, reason: 'agents_switched_off', ipAddress: auditIp, userAgent: auditUserAgent },
+					}).catch(() => {});
+					throw new Error(moduleOffMessage('agents'));
+				}
+
 				clearLoginAttempts(ip, trimmedUsername || 'unknown')
 				const isReadOnly = access.isReadOnly;
 
@@ -999,7 +1054,8 @@ export function buildAgentsMutationResolvers() {
 				const allowedDomains = Array.isArray(agentWithCreds.allowedDomains)
 					? agentWithCreds.allowedDomains
 					: []
-				const permissions = deriveAgentPermissions(allowedDomains as any[], agentWithCreds.schemeType);
+				// Products the whitelabel has switched off are not the agent's while they are off.
+				const permissions = deriveAgentPermissions(allowedDomainsOn(allowedDomains as string[], modulesOff) as any[], agentWithCreds.schemeType);
 
 				// Audit: successful agent login
 				await recordAuditDb({
@@ -1346,7 +1402,7 @@ export function buildAgentsMutationResolvers() {
 			return { success: true, message: 'Agent password reset successfully' };
 		},
 
-		// Chips (spec 2026-11-02 §7): depositChips, withdrawChips, setCreditReference.
+		// Chips (spec 2026-11-02 §7): depositChips, withdrawChips.
 		...buildChipMutationResolvers(),
 	};
 }

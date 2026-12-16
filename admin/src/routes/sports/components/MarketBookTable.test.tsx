@@ -83,6 +83,59 @@ describe('market book financial and hierarchy contracts', () => {
   })
 })
 
+// An agent's row opens its downline (owner 2026-12-14): the agent's own players one by one and each sub-agent rolled
+// up, at the cut of the row that was opened, so the downline's totals are that row's figures.
+describe('market book downline', () => {
+  const downlineBets: EventMarketBet[] = [
+    { id: 'c', userId: 'carol', userName: 'Carol', marketId: 'market-1', selectionId: 'runner-a', side: 'back', price: 2, stake: 100, liability: 100, status: 'matched', agentInfo: { agentId: 'master', agentName: 'Master', schemeType: 'SHARING', rate: 20 } },
+    { id: 'd', userId: 'dave', userName: 'Dave', marketId: 'market-1', selectionId: 'runner-b', side: 'back', price: 3, stake: 50, liability: 50, status: 'matched', agentInfo: { agentId: 'sub', agentName: 'Sub', schemeType: 'SHARING', rate: 10 } },
+  ]
+  const rootView = { directChildAgentIds: ['master'], getDescendantsOf: () => ['master', 'sub'], getAgentInfo: () => ({ username: 'Master', schemeType: 'SHARING', rate: 20 }) }
+  const subView = { directChildAgentIds: ['sub'], getDescendantsOf: () => ['sub'], getAgentInfo: () => ({ username: 'Sub', schemeType: 'SHARING', rate: 10 }) }
+  function mountDownline(loadDownline = vi.fn(async (agentId: string) => { if (agentId !== 'master') throw new Error('unexpected agent'); return subView })) {
+    useAuthStore.setState({ roles: ['Whitelabel Admin'] })
+    harness.data = { myWhitelabelSharing: { sharingRates: [{ domain: 'sports', rate: 60 }] } }
+    render(<MarketBookTable market={market} bets={downlineBets} isExpanded onToggle={() => {}} viewContext={rootView} loadDownline={loadDownline} />)
+    return loadDownline
+  }
+
+  test('an agent row opens its own players and its sub-agents, adding up to the row', async () => {
+    const loadDownline = mountDownline()
+    // Master: Carol +100 / -100 and Dave -50 / +100, net at the whitelabel's 60% less Master's 20%
+    assert.deepEqual(pairs('Master'), [['₹50.00', '₹20.00'], ['₹0.00', '₹0.00']])
+    fireEvent.click(screen.getByRole('button', { name: 'Master, open downline' }))
+    assert.ok(await screen.findByText('Carol', { exact: true }))
+    assert.deepEqual(loadDownline.mock.calls.map(call => call[0]), ['master'])
+    assert.deepEqual(pairs('Carol'), [['₹100.00', '₹40.00'], ['₹-100.00', '₹-40.00']])
+    assert.deepEqual(pairs('Sub'), [['₹-50.00', '₹-20.00'], ['₹100.00', '₹40.00']])
+    assert.deepEqual(pairs('Total'), [['₹50.00', '₹20.00'], ['₹0.00', '₹0.00']])
+    assert.ok(screen.getByText('Share 10%'))
+    const trail = screen.getByRole('navigation', { name: 'Book level' })
+    assert.equal(within(trail).getByText('Master').getAttribute('aria-current'), 'page')
+    fireEvent.click(within(trail).getByRole('button', { name: 'Whole book' }))
+    assert.ok(screen.getByText('Master', { exact: true }))
+    assert.equal(Boolean(screen.queryByText('Carol', { exact: true })), false)
+  })
+
+  test('a downline that cannot load says so and can be tried again', async () => {
+    let fail = true
+    const loadDownline = vi.fn(async () => { if (fail) throw new Error('Forbidden'); return subView })
+    mountDownline(loadDownline)
+    fireEvent.click(screen.getByRole('button', { name: 'Master, open downline' }))
+    assert.ok(await screen.findByText('This agent’s downline could not load.'))
+    fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    assert.ok(await screen.findByText('Carol', { exact: true }))
+  })
+
+  test('without a downline loader an agent row is plain text', () => {
+    useAuthStore.setState({ roles: ['Whitelabel Admin'] })
+    render(<MarketBookTable market={market} bets={downlineBets} isExpanded onToggle={() => {}} viewContext={rootView} />)
+    assert.ok(screen.getByText('Master', { exact: true }))
+    assert.equal(Boolean(screen.queryByRole('button', { name: /open downline/ })), false)
+  })
+})
+
 describe('market book kit controls', () => {
   test('names the worst total for the house in each sign convention', () => {
     // Super Admin in core mode: house-side figures, the house loses ₹150.00 if Alpha wins

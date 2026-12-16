@@ -43,7 +43,7 @@
 .branch[data-level='3'] .connector { left: 48px; }
 .branch[data-level='4'] .connector { left: 72px; }
 
-/* The row's main button, then D / W / CR when the viewer is the agent's direct parent, then the menu. */
+/* The row's main button, then D / W when the viewer is the agent's direct parent, then the menu. */
 .row {
   position: relative;
   display: grid;
@@ -139,7 +139,7 @@
   gap: 6px;
 }
 
-/* A CREDIT agent's chips: balance and Ref P/L, the direction as coloured text (in green, out rose). */
+/* A CREDIT agent's chips: balance and unsettled P/L, the direction as coloured text (in green, out rose). */
 .chips { display: grid; gap: 4px; min-width: 0; }
 
 .chipLine {

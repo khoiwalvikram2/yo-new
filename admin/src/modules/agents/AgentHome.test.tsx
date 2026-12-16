@@ -5,6 +5,7 @@ import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } f
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { format } from 'date-fns'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { useReportingStore } from '@/state/reportingStore'
 import { getDateRangeISOForAgentDashboardPreset } from '@/shared/utils/agentDashboardDateRange'
 import { istDayOf, istToday } from '@/ui/components/istDate'
@@ -21,7 +22,7 @@ let calls: Array<{ name: string; variables: Record<string, unknown> }>
 const clients: ApolloClient<unknown>[] = []
 function Destination() { const value = useLocation(); return <output aria-label="Destination">{value.pathname}{value.search}</output> }
 // A CREDIT agent's own chips (spec 2026-11-02 §7 myChipAccount); every other read comes from the dashboard preview data.
-const MY_CHIPS = chipAccountFixture({ id: 'preview-agent', username: 'preview', creditReference: 100000, balance: 95000, available: 95000, exposure: 1200, downlineBalance: 9700, refPnl: 4700, downlineCount: 3 })
+const MY_CHIPS = chipAccountFixture({ id: 'preview-agent', username: 'preview', balance: 95000, available: 95000, exposure: 1200, downlineBalance: 9700, unsettledPnl: 4700, downlineCount: 3 })
 let myChips = MY_CHIPS
 function respond(operation: Operation): FetchResult {
   if (operation.operationName === 'MyChipAccount') return { data: { agents: { __typename: 'AgentsQuery', myChipAccount: myChips } } }
@@ -44,10 +45,10 @@ function mount(scheme: AgentScheme = 'CREDIT', authenticated = true) {
   return render(<ApolloProvider client={client}><MemoryRouter initialEntries={['/agent']}><AgentHome /><Destination /></MemoryRouter></ApolloProvider>)
 }
 beforeEach(() => { state = {}; calls = []; myChips = MY_CHIPS; useAuthStore.setState({ agent: undefined, user: undefined, roles: [], permissions: [], agentPermissions: [] }); useReportingStore.setState({ filters: { agentId: 'preview-agent', whitelabelId: 'preview-tenant' } }) })
-afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop()) })
+afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop()); useModuleAccessStore.getState().setModulesOff([]) })
 test('two actual tabs, all overview metrics and exact agent/report query scopes remain unchanged', async () => {
   mount(); await screen.findByText('INR 77500')
-  const chips = screen.getByRole('group', { name: 'My chip figures' }); await within(chips).findByText('INR 100000')
+  const chips = screen.getByRole('group', { name: 'My chip figures' }); await within(chips).findByText('+INR 4700')
   assert.deepEqual(within(screen.getByRole('tablist', { name: 'Agent Dashboard' })).getAllByRole('tab').map(tab => tab.textContent), ['Overview', 'Financial'])
   assert.equal(Boolean(screen.queryByRole('tab', { name: 'Players' })), false)
   assert.ok(screen.getByText('INR 249000')); assert.ok(screen.getByText('1,240'))
@@ -60,7 +61,8 @@ test('two actual tabs, all overview metrics and exact agent/report query scopes 
   assert.deepEqual(calls.find(call => call.name === 'AgentDashboardStats')?.variables, { agentId: 'preview-agent', dateFrom: istDayOf(today.dateFrom), dateTo: istDayOf(today.dateTo) })
   assert.deepEqual(calls.find(call => call.name === 'AgentKPIs')?.variables, { filter: { agentId: 'preview-agent', whitelabelId: 'preview-tenant', dateFrom: istDayOf(today.dateFrom), dateTo: istDayOf(today.dateTo) } })
   // A CREDIT agent's chips replace the credit-limit meter and its alerts: its figures and the way to its Chips page.
-  for (const text of ['Credit Reference', 'Downline holds INR 9700', 'Ref P/L', '+INR 4700', 'Upline owes you']) assert.ok(within(chips).getByText(text), text)
+  for (const text of ['Downline holds INR 9700', 'Unsettled P/L', '+INR 4700', 'Upline owes you']) assert.ok(within(chips).getByText(text), text)
+  for (const gone of ['Credit Reference', 'Ref P/L']) assert.equal(within(chips).queryByText(gone), null, gone)
   assert.equal(within(chips).getAllByText('INR 95000').length, 2, 'an agent’s available is its balance')
   assert.equal(screen.getByRole('link', { name: 'Open chips' }).getAttribute('href'), '/agent/credit')
   for (const gone of ['Credit Status', 'Credit Usage', 'Credit Limit Exceeded', 'Credit Usage High']) assert.equal(screen.queryByText(gone), null, gone)
@@ -150,18 +152,18 @@ test('SHARING finance preserves settlement signs, conversion, zero fallbacks and
   assert.equal(screen.getByLabelText('Destination').textContent, '/settlement/overview')
 })
 test('CREDIT finance is its chips: no settlement summary, due or share, and the way to its Chips page', async () => {
-  // A CREDIT agent settles nothing since 2026-11-02 (spec §6): what it owes or is owed is its Ref P/L.
+  // A CREDIT agent's money is its chips: what it owes or is owed is its unsettled P/L (owner 2026-12-13).
   mount('CREDIT'); await screen.findByText('INR 77500')
   fireEvent.click(screen.getByRole('tab', { name: 'Financial' }))
-  const chips = await screen.findByRole('group', { name: 'My chip figures' }); await within(chips).findByText('INR 100000')
-  for (const text of ['Ref P/L', '+INR 4700', 'Upline owes you']) assert.ok(within(chips).getByText(text), text)
+  const chips = await screen.findByRole('group', { name: 'My chip figures' }); await within(chips).findByText('+INR 4700')
+  for (const text of ['Unsettled P/L', '+INR 4700', 'Upline owes you']) assert.ok(within(chips).getByText(text), text)
   assert.equal(screen.getByRole('link', { name: 'Open chips' }).getAttribute('href'), '/agent/credit')
   for (const gone of ['Settlement due', 'Last settlement', 'Share %']) assert.equal(screen.queryByText(gone), null, gone)
   assert.equal(screen.queryByRole('button', { name: 'View Detailed Settlement Report' }), null)
   assert.equal(calls.some(call => call.name === 'SettlementSummary'), false)
 })
-test('a CREDIT agent that owes its upline reads it on the Financial tab: Ref P/L below zero, "You owe upline"', async () => {
-  myChips = chipAccountFixture({ ...MY_CHIPS, balance: 80000, available: 80000, downlineBalance: 5000, refPnl: -15000 })
+test('a CREDIT agent that owes its upline reads it on the Financial tab: unsettled P/L below zero, "You owe upline"', async () => {
+  myChips = chipAccountFixture({ ...MY_CHIPS, balance: 80000, available: 80000, downlineBalance: 5000, unsettledPnl: -15000 })
   mount('CREDIT'); await screen.findByText('INR 77500')
   fireEvent.click(screen.getByRole('tab', { name: 'Financial' }))
   const chips = await screen.findByRole('group', { name: 'My chip figures' }); await within(chips).findByText('−INR 15000')
@@ -172,4 +174,19 @@ test('unauthenticated page is denied and an actual stats failure is not reported
   const first = mount('CREDIT', false); assert.ok(screen.getByText('Not authenticated')); assert.equal(calls.some(call => call.name === 'AgentDashboardStats'), false)
   first.unmount(); state.fail = 'AgentDashboardStats'; mount()
   await screen.findByText('Error loading data'); assert.ok(screen.getByText('Preview data unavailable'))
+})
+test('with casino off the domain breakdown and the commission split leave casino out; the totals stay (owner 2026-12-10)', async () => {
+  useModuleAccessStore.getState().setModulesOff(['casino'])
+  mount('COMMISSION'); await screen.findByRole('heading', { name: 'GGR trends over time' })
+  fireEvent.click(screen.getByRole('tab', { name: 'Domain breakdown' })); await screen.findByRole('heading', { name: 'GGR by domain' })
+  const slices = screen.getByRole('list', { name: 'Pie slice values' })
+  assert.ok(within(slices).queryByText(/^Casino/) === null, 'no casino slice')
+  assert.ok(within(slices).getByText(/^Sports: /))
+  assert.ok(screen.queryByText('INR -600') === null, 'no casino figure')
+  // Total GGR is every product's, as the server sent it.
+  assert.ok(screen.getByText('₹1,000.00'))
+  fireEvent.click(screen.getByRole('tab', { name: 'Financial' }))
+  await screen.findByText('INR 14000')
+  assert.ok(screen.getAllByText('Sports').length > 0)
+  assert.ok(screen.queryByText('Casino') === null, 'no casino commission line')
 })

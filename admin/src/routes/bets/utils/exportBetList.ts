@@ -1,6 +1,7 @@
 import type ExcelJS from 'exceljs'
 import { loadExcelWriter } from '@/shared/utils/lazyExcel'
 import { formatInTimeZone, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
+import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 
 type BetItemAny = Record<string, any>
 
@@ -152,7 +153,7 @@ function getResult(row: BetItemAny): string {
   return ''
 }
 
-const EXPORT_COLUMNS: ExportColumn[] = [
+const ALL_EXPORT_COLUMNS: ExportColumn[] = [
   { header: 'Date & Time', key: 'time', width: 22, getter: (r) => fmtDate(r.createdAt) },
   { header: 'Domain', key: 'domain', width: 10, getter: (r) => domainLabel(r.__typename) },
   { header: 'Player Name', key: 'name', width: 18, getter: (r) => r.userName || r.userId || '' },
@@ -187,6 +188,11 @@ function domainBgColor(typename: string): string {
 }
 
 export async function exportBetListToExcel(items: BetItemAny[], totalCount: number) {
+  // Bonus campaigns are not shown while the bonuses module is off (owner 2026-12-10); Campaign is the last column,
+  // so the column numbers styled below stay the same.
+  const EXPORT_COLUMNS = modulesOffNow().includes('bonuses')
+    ? ALL_EXPORT_COLUMNS.filter((col) => col.key !== 'campaign')
+    : ALL_EXPORT_COLUMNS
   if (!items || items.length === 0) return
 
   const { Workbook, saveAs } = await loadExcelWriter()

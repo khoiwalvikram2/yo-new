@@ -15,6 +15,7 @@ import { pool } from '@src/db/client.js'
 import { AgentsRepo } from '@/repos/agents/AgentsRepo.js'
 import { ChipRepo } from '@/repos/agents/ChipRepo.js'
 import { PlayerAuthService } from '@src/domains/players/services/PlayerAuthService.js'
+import { UserTargetReader } from '@src/domains/common/userTarget.js'
 import { deriveAgentPermissions } from '@src/domains/agents/services/AgentPermissionsService.js'
 import { usersMutationResolvers } from '../resolvers/mutations.js'
 
@@ -62,12 +63,15 @@ beforeEach(() => {
 		reads.push([id, tenant])
 		const playerType = PLAYERS[id]
 		return playerType
-			? { id, tenant, username: `p${id}`, name: `p${id}`, email: null, status: 'active', playerType, agentId: null, creditLimit: 0 }
+			? { id, tenant, username: `p${id}`, name: `p${id}`, email: null, status: 'active', playerType, agentId: null }
 			: null
 	})
 	// The credit agent's scope holds every test player; the agent is a CREDIT agent, not a SHARING one.
 	mock.method(PlayerAuthService.prototype, 'getAgentPlayerIds', async () => Object.keys(PLAYERS).map(Number))
 	mock.method(AgentsRepo.prototype, 'findById', async (id: string) => ({ id, tenantId: TENANT, schemeType: 'CREDIT', status: 'ACTIVE' }) as any)
+	// The target check (common/userTarget.ts) reads the account after the agent's scope: each test player is a
+	// player of this tenant, holding no staff role.
+	mock.method(UserTargetReader.prototype, 'read', async (id: number) => (PLAYERS[id] ? { tenant: TENANT, roles: [], platformAccount: false } : null))
 })
 
 afterEach(() => {
@@ -100,5 +104,22 @@ describe('setUserBonusAllowed: no bonuses for credit players', () => {
 
 	it('an unknown player is left to the write, which answers "User not found" as before', async () => {
 		await assert.rejects(() => call(999, true, adminCtx()), reachedWrite)
+	})
+})
+
+describe('the whitelabel has switched a module off (owner, 2026-12-10)', () => {
+	it('setUserBonusAllowed refuses while bonuses are off, before anything is read or written', async () => {
+		await assert.rejects(() => call(203, true, { ...adminCtx(), modulesOff: ['bonuses'] }), { message: 'Bonuses are switched off for this site.' })
+		assert.deepEqual(reads, [])
+		assert.equal(dbTouches, 0)
+	})
+
+	it("createPlayer refuses an agent's player or a credit player while agents are off, before anything is written", async () => {
+		const create = (playerType: string) =>
+			(usersMutationResolvers as any).createPlayer(null, { input: { playerType, username: 'offagentplayer1', name: 'x', phone: '9000000001', password: 'pw-123456', agentId: CREDIT_AGENT } }, { ...adminCtx(), modulesOff: ['agents'] })
+		for (const type of ['AGENT_CREDIT', 'WHITELABEL_CREDIT', 'SHARING_AGENT_PLAYER', 'COMMISSION_AGENT_PLAYER']) {
+			await assert.rejects(() => create(type), { message: 'Agents are switched off for this site.' }, type)
+		}
+		assert.equal(dbTouches, 0)
 	})
 })

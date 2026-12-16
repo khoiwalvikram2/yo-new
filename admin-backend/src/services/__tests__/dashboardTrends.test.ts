@@ -23,8 +23,8 @@ interface Brand {
   matka?: Game[];
   money?: Array<{ date: string; deposits: number; withdrawals: number }>;
   players?: Array<{ date: string; activePlayers: number }>;
-  commission?: number;
-  bonus?: number;
+  /** Bonus-wallet bets' GGR by day. */
+  bonusGgr?: Record<string, { casino: number; matka: number; total: number }>;
 }
 type Call = { read: string; tenant?: string; whitelabelId?: string; currency?: string; tz?: string };
 
@@ -40,8 +40,6 @@ const BRANDS = (): Record<string, Brand> => ({
     casino: [{ date: '2026-12-02', stakes: 500, ggr: 300, betCount: 5 }],
     money: [{ date: '2026-12-01', deposits: 5000, withdrawals: 2000 }],
     players: [{ date: '2026-12-01', activePlayers: 7 }],
-    commission: 40,
-    bonus: 10,
   },
   b: {
     currency: 'USD',
@@ -50,8 +48,6 @@ const BRANDS = (): Record<string, Brand> => ({
     matka: [{ date: '2026-12-02', stakes: 50, ggr: 0, betCount: 1 }],
     money: [{ date: '2026-12-01', deposits: 100, withdrawals: 0 }, { date: '2026-12-02', deposits: 0, withdrawals: 30 }],
     players: [{ date: '2026-12-01', activePlayers: 3 }, { date: '2026-12-02', activePlayers: 1 }],
-    commission: 20,
-    bonus: 30,
   },
 });
 
@@ -76,8 +72,10 @@ function recording(brands: Record<string, Brand> = BRANDS(), platform = 'INR') {
     matka: game('matka'),
     money: async (tenant, _from, _to, tz) => { calls.push({ read: 'money', tenant, tz }); return brand(tenant).money ?? []; },
     players: async (tenant, _from, _to, tz) => { calls.push({ read: 'players', tenant, tz }); return brand(tenant).players ?? []; },
-    commission: async (tenant, _from, _to, currency) => { calls.push({ read: 'commission', tenant, currency }); return brand(tenant).commission ?? 0; },
-    bonus: async f => { calls.push({ read: 'bonus', tenant: f.tenant, whitelabelId: f.whitelabelId, currency: f.currency }); return { totalRedeemed: brand(f.tenant).bonus ?? 0 }; },
+    bonusGgr: async f => {
+      calls.push({ read: 'bonusGgr', tenant: f.tenant, whitelabelId: f.whitelabelId, currency: f.currency });
+      return new Map(Object.entries(brand(f.tenant).bonusGgr ?? {}));
+    },
   };
   return { deps, calls };
 }
@@ -96,13 +94,12 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
       { date: '2026-12-02', turnover: 4500, ggr: 300, deposits: 0, withdrawals: 2400, netDeposits: -2400, sportsGGR: 0, casinoGGR: 300, matkaGGR: 0, activePlayers: 1, betCount: 6 },
     ]);
     for (const [id, currency] of [['a', 'INR'], ['b', 'USD']]) {
-      for (const read of ['sports', 'casino', 'matka', 'bonus']) {
+      for (const read of ['sports', 'casino', 'matka', 'bonusGgr']) {
         const mine = calls.filter(c => c.read === read && c.tenant === id);
         assert.equal(mine.length, 1, `${read} read once for ${id}`);
         assert.equal(mine[0].whitelabelId, id, `${read} scoped to whitelabel ${id}`);
         assert.equal(mine[0].currency, currency, `${read} in ${id}'s base currency`);
       }
-      assert.equal(calls.find(c => c.read === 'commission' && c.tenant === id)?.currency, currency);
     }
   });
 
@@ -121,22 +118,26 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
     assert.equal(first.deposits, 5000 / 80 + 100);
   });
 
-  it('spreads net revenue so the days add up to GGR minus commission minus bonus, the headline\'s NGR', async () => {
+  it('a day\'s GGR adds its bonus-bet GGR and its NGR is the cash part, as the headline counts them', async () => {
     const brands = BRANDS();
     brands.b.currency = 'INR';
+    brands.a.bonusGgr = { '2026-12-02': { casino: 50, matka: 0, total: 50 } };
     const { deps } = recording(brands);
     const points = await getDashboardTrends(undefined, undefined, range, deps);
-    // GGR 600, commission 40 + 20, bonus 10 + 30: NGR 500, and each day keeps its share of GGR.
-    near(points.reduce((sum, p) => sum + p.ngr, 0), 500, 'NGR over the days');
-    near(points[0].ngr, 250, '1 Dec');
-    near(points[1].ngr, 250, '2 Dec');
+    near(points[0].ggr, 300, '1 Dec GGR');
+    near(points[0].ngr, 300, '1 Dec NGR');
+    near(points[1].ggr, 350, '2 Dec GGR: cash 300 + bonus 50');
+    near(points[1].ngr, 300, '2 Dec NGR: the cash part');
   });
 
-  it('converts commission and bonus too, so NGR is the converted GGR less the converted costs', async () => {
-    const { deps } = recording();
+  it('converts the bonus-bet GGR too', async () => {
+    const brands = BRANDS();
+    brands.b.bonusGgr = { '2026-12-02': { casino: 0, matka: 0, total: 2 } };
+    const { deps } = recording(brands);
     const points = await getDashboardTrends(undefined, undefined, range, deps);
-    // GGR 16,400; commission 40 + 20 x 80; bonus 10 + 30 x 80.
-    near(points.reduce((sum, p) => sum + p.ngr, 0), 16400 - 1640 - 2410, 'NGR over the days');
+    // b's 2 USD of bonus-bet GGR is 160 INR.
+    near(points[1].ggr, 300 + 160, '2 Dec GGR');
+    near(points[1].ngr, 300, '2 Dec NGR');
   });
 
   it('keys days in IST, whatever zone a whitelabel keeps', async () => {
@@ -183,30 +184,17 @@ describe('dashboardTrends in core mode (all whitelabels)', () => {
     await assert.rejects(getDashboardTrends('b', 'b', range, deps), /Unavailable/);
   });
 
-  it('leaves a whitelabel out when its bonus read fails; for one whitelabel Bonus is named, never a silent 0', async () => {
+  it('leaves a whitelabel out when its bonus-bet GGR read fails; for one whitelabel Bonus GGR is named, never a silent 0', async () => {
     const { deps } = recording();
     deps.warnUnread = () => {};
-    deps.bonus = async f => (f.tenant === 'b' ? Promise.reject(new Error('Unavailable')) : { totalRedeemed: 10 });
+    deps.bonusGgr = async f => (f.tenant === 'b' ? Promise.reject(new Error('Unavailable')) : new Map());
     const core = await getDashboardTrendSeries(undefined, undefined, range, deps);
     assert.deepEqual([core.leftOut, core.unread], [['Brand B'], []]);
     const series = await getDashboardTrendSeries('b', 'b', range, deps);
-    assert.deepEqual(series.unread, ['Bonus']);
-    near(series.days.reduce((sum, p) => sum + p.ngr, 0), 200 - 20, 'NGR without the bonus it could not read');
+    assert.deepEqual(series.unread, ['Bonus GGR']);
+    near(series.days.reduce((sum, p) => sum + p.ngr, 0), 200, 'NGR without the bonus-bet GGR it could not read');
     // The bare days cannot say what they miss, so they refuse.
-    await assert.rejects(getDashboardTrends('b', 'b', range, deps), /Bonus could not be read/);
-  });
-
-  it('commission it could not work out (a root agent failing) is named for one whitelabel and leaves it out in core mode', async () => {
-    const { deps } = recording();
-    deps.warnUnread = () => {};
-    const commission = deps.commission;
-    deps.commission = async (tenant, from, to, currency, unread) => {
-      if (tenant === 'b') unread?.add('Commission', new Error('root agent r1 failed'));
-      return commission(tenant, from, to, currency);
-    };
-    const core = await getDashboardTrendSeries(undefined, undefined, range, deps);
-    assert.deepEqual([core.leftOut, core.unread], [['Brand B'], []]);
-    assert.deepEqual((await getDashboardTrendSeries('b', 'b', range, deps)).unread, ['Commission']);
+    await assert.rejects(getDashboardTrends('b', 'b', range, deps), /Bonus GGR could not be read/);
   });
 
   it('fails rather than show no days when no whitelabel could be read', async () => {
@@ -230,6 +218,7 @@ describe('dashboardTrends for one whitelabel', () => {
   it('reads only that whitelabel, in its own currency and its own zone (not IST: review nit 13)', async () => {
     const brands = BRANDS();
     brands.b.money = [{ date: '2026-11-30', deposits: 999, withdrawals: 0 }, ...(brands.b.money ?? [])];
+    brands.b.bonusGgr = { '2026-12-01': { casino: 0, matka: 0, total: 30 } };
     const { deps, calls } = recording(brands);
     const points = await getDashboardTrends('b', 'b', range, deps);
     assert.ok(!calls.some(c => c.read === 'whitelabels'), 'no other whitelabel is listed');
@@ -238,8 +227,9 @@ describe('dashboardTrends for one whitelabel', () => {
     assert.deepEqual(calls.filter(c => c.read === 'money').map(c => c.tz), ['America/New_York']);
     // The range starts on 30 Nov in New York, so that day stays.
     assert.deepEqual(points.map(p => p.date), ['2026-11-30', '2026-12-01', '2026-12-02']);
-    // Commission 20 and bonus 30 on GGR 200: NGR 150.
-    near(points.reduce((sum, p) => sum + p.ngr, 0), 150, 'NGR over the days');
+    // Cash GGR 200 and bonus-bet GGR 30: GGR 230, NGR 200.
+    near(points.reduce((sum, p) => sum + p.ggr, 0), 230, 'GGR over the days');
+    near(points.reduce((sum, p) => sum + p.ngr, 0), 200, 'NGR over the days');
   });
 
   it('keeps its own currency, needs no rate and leaves nothing out', async () => {

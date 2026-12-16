@@ -4,6 +4,7 @@ import { IconEye, IconRefresh } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useAuthStore } from '@/shared/core/authStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
+import { useModulesOff } from '@/shared/core/moduleAccessStore';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter';
 import { ReportingPeriodFilter } from '@/modules/reporting/ui/ReportingPeriodFilter';
@@ -97,7 +98,9 @@ function PlayerActivityReportPageContent() {
   const filter = useMemo(() => ({ dateFrom, dateTo }), [dateFrom, dateTo]);
 
   // Agent login: only request domains the agent has access to (allowedDomains)
-  const { skipSports, skipCasino, skipMatka } = playerActivitySkips(activeTab, isAgent, allowedDomains);
+  // Nor a product switched off for the whitelabel (owner 2026-12-10).
+  const modulesOff = useModulesOff();
+  const { skipSports, skipCasino, skipMatka } = playerActivitySkips(activeTab, isAgent, allowedDomains, modulesOff);
 
   const { data: sportsData, loading: sportsLoading, error: sportsError, refetch: refetchSports } = useQuery(
     SPORTS_PLAYER_BREAKDOWN_QUERY,
@@ -304,11 +307,11 @@ function PlayerActivityReportPageContent() {
   // Filter domain tabs based on agent's allowedDomains
   const tabItems = useMemo(
     (): TabItem<PlayerActivityDomain>[] =>
-      visiblePlayerActivityDomains(isAgent, allowedDomains).map((domain) => ({
+      visiblePlayerActivityDomains(isAgent, allowedDomains, modulesOff).map((domain) => ({
         value: domain,
         label: PLAYER_ACTIVITY_DOMAIN_LABELS[domain],
       })),
-    [isAgent, allowedDomains],
+    [isAgent, allowedDomains, modulesOff],
   );
 
   const handleClearFilters = () => {

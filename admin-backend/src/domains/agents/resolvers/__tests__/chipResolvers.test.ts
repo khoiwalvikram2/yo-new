@@ -19,7 +19,6 @@ import {
 import { ChipError, type ChipAccount, type ChipCaller } from '../../services/ChipService.js'
 import {
 	creatorActorOf,
-	creditReferenceOf,
 	depositOpeningChipsInTx,
 	lockOpeningChipsParent,
 	openingChipsOf,
@@ -45,12 +44,10 @@ const account = (over: Partial<ChipAccount> = {}): ChipAccount => ({
 	parentAgentId: null,
 	playerType: null,
 	currency: 'INR',
-	creditReference: 0,
 	balance: 0,
 	exposure: 0,
 	available: 0,
 	downlineBalance: 0,
-	refPnl: 0,
 	downlineCount: 0,
 	...over,
 })
@@ -130,7 +127,6 @@ describe('AgentsMutation chip moves', () => {
 				calls.push(['withdrawChips', caller, input]),
 				result({ account: account({ accountType: 'PLAYER', id: '42', playerType: 'WHITELABEL_CREDIT', balance: 10 }), parent: null, pool: { currency: 'INR', creditLimit: 1, used: 0, available: 1 } })
 			),
-			setCreditReference: async (caller: unknown, input: unknown) => (calls.push(['setCreditReference', caller, input]), account({ id: B, creditReference: 3000 })),
 		}
 		const m = buildChipMutationResolvers(service as any, async (e) => {
 			audits.push(e)
@@ -159,19 +155,19 @@ describe('AgentsMutation chip moves', () => {
 		])
 	})
 
-	it('records a withdrawal from a player and a credit-reference change by an admin', async () => {
+	it('records a withdrawal from a player by an admin', async () => {
 		const { audits, m } = fake()
 		await m.withdrawChips(null, { input: { accountType: 'PLAYER', accountId: '42', amount: 5 } } as any, adminCtx())
-		await m.setCreditReference(null, { input: { accountType: 'AGENT', accountId: B, creditReference: 3000, remark: null } } as any, adminCtx())
 		await tick()
 		assert.deepEqual(
 			audits.map((a) => [a.action, a.actorId, a.resourceType, a.resourceId]),
-			[
-				['withdraw_chips', '7', 'player', '42'],
-				['set_credit_reference', '7', 'agent', B],
-			]
+			[['withdraw_chips', '7', 'player', '42']]
 		)
-		assert.deepEqual(audits[1].after, { creditReference: 3000, remark: null, actorType: 'admin' })
+	})
+
+	it('there is no setCreditReference mutation any more (migration 0028)', () => {
+		const { m } = fake()
+		assert.deepEqual(Object.keys(m).sort(), ['depositChips', 'withdrawChips'])
 	})
 
 	it('a failed audit write never fails a move that has committed', async () => {
@@ -188,7 +184,6 @@ describe('AgentsMutation chip moves', () => {
 		const input = { accountType: 'AGENT', accountId: B, amount: 1 }
 		await assert.rejects(m.depositChips(null, { input } as any, agentCtx(A, { isReadOnly: true })), /Your account is inactive/)
 		await assert.rejects(m.withdrawChips(null, { input } as any, { tenant: 't1' }), /Unauthorized: authentication required/)
-		await assert.rejects(m.setCreditReference(null, { input: { ...input, creditReference: 1 } } as any, {}), /Unauthorized/)
 		assert.deepEqual(calls, [])
 		await tick()
 		assert.deepEqual(audits, [])
@@ -300,13 +295,9 @@ describe('opening chips and the credit reference at creation (spec §4.4)', () =
 		}
 	})
 
-	it('creditReferenceOf: missing is 0; a reference is >= 0 and rounded', () => {
-		assert.equal(creditReferenceOf(undefined), 0)
-		assert.equal(creditReferenceOf(''), 0)
-		assert.equal(creditReferenceOf(1000.004), 1000)
-		assert.equal(creditReferenceOf('250.5'), 250.5)
-		assert.throws(() => creditReferenceOf(-1), /Credit reference cannot be negative/)
-		assert.throws(() => creditReferenceOf('x'), /Credit reference must be a number/)
+	it('there is no credit reference parser any more (migration 0028)', async () => {
+		const mod = await import('../../services/openingChips.js')
+		assert.equal('creditReferenceOf' in mod, false)
 	})
 
 	it('creatorActorOf: the agent id for an agent, the admin user id for an admin', () => {
@@ -336,7 +327,7 @@ describe('opening chips and the credit reference at creation (spec §4.4)', () =
 		// upline (the refusals of other creators are in services/__tests__/openingChips.test.ts).
 		const place = {
 			readAgent: async () => null,
-			readPlayer: async () => ({ id: 42, tenant: 't1', username: 'p', name: 'p', email: null, status: 'active', playerType: 'AGENT_CREDIT', agentId: A, creditLimit: 0 }),
+			readPlayer: async () => ({ id: 42, tenant: 't1', username: 'p', name: 'p', email: null, status: 'active', playerType: 'AGENT_CREDIT', agentId: A }),
 		}
 		await depositOpeningChipsInTx(p, tx, { depositOpeningChips: async (input: any, t: any) => (seen.push([input, t]), { transferId: 't' }) } as any, place as any)
 		assert.deepEqual(seen, [[{ ...p, remark: 'Opening chips' }, tx]])

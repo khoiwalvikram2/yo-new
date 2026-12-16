@@ -9,7 +9,8 @@ import { SHELL_CHOICE_KEY } from './next/shellChoice'
 vi.mock('./next/NextShell', () => ({ NextShell: ({ children }: { children: ReactNode }) => <div data-testid="next-shell">{children}</div> }))
 
 // the classic shell's parts, stubbed as in AppShell.pageEyebrow.test.tsx
-vi.mock('@/shared/core/authStore', () => ({ useAuthStore: (select: (s: { isAgent: () => boolean }) => unknown) => select({ isAgent: () => true }) }))
+// api.ts subscribes to the store at load (it empties the Apollo cache on sign-out).
+vi.mock('@/shared/core/authStore', () => ({ useAuthStore: Object.assign((select: (s: { isAgent: () => boolean }) => unknown) => select({ isAgent: () => true }), { subscribe: () => () => {} }) }))
 vi.mock('@/shared/core/useSupportPermissionSync', () => ({ useSupportPermissionSync: () => {} }))
 vi.mock('@/shared/core/uiStore', () => ({ useUIStore: (select: (s: object) => unknown) => select({ panelCollapsed: false, setPanelCollapsed: () => {} }) }))
 vi.mock('@/shared/core/useWhitelabels', () => ({ useCurrentWhitelabel: () => ({ whitelabel: null }) }))

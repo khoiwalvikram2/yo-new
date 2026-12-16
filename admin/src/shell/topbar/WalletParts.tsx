@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { IconAlertTriangle, IconArrowRight, IconChevronDown, IconWallet } from '@tabler/icons-react'
 import { Spinner } from '@/ui/components/Spinner'
 // The pure chips rules only: the module's index would pull its dialogs and tables into the shell.
-import { chipTone, refPnlNote, roundChips, signedChips } from '@/modules/chips/chipModel'
+import { chipTone, roundChips, signedChips, unsettledPnlNote } from '@/modules/chips/chipModel'
 import { creditAlertText } from './walletData'
 import type { ChipWalletFigures, CreditFigures, CreditStatus, DomainKey, SharingSummary } from './walletData'
 import type { FormatAmount } from './formatAmount'
@@ -312,13 +312,14 @@ export interface ChipBodyProps {
 
 /**
  * The CREDIT agent's wallet content (spec 2026-11-02 §8): its balance, what its downline holds, its
- * credit reference and Ref P/L, in the account's currency. Ref P/L is green when the upline owes the
- * agent and rose when the agent owes the upline, with the words beside it, spoken to the agent: the
+ * unsettled P/L, in the account's currency (no credit reference, owner 2026-12-13). Unsettled P/L is green
+ * when the upline owes the agent and rose when the agent owes the upline, with the words beside it, spoken to the agent: the
  * topbar wallet is always the signed-in agent's own.
  */
 export function ChipBody({ chips, formatAmount }: ChipBodyProps) {
   const format = (value: number) => formatAmount(roundChips(value), chips.currency)
-  const tone = chipTone(chips.refPnl)
+  const pnl = chips.unsettledPnl
+  const tone = pnl == null ? undefined : chipTone(pnl)
 
   return (
     <div className={s.section}>
@@ -327,13 +328,11 @@ export function ChipBody({ chips, formatAmount }: ChipBodyProps) {
       <dl className={s.stats}>
         <dt className={s.statLabel}>Downline balance</dt>
         <dd className={s.statValue}>{format(chips.downlineBalance)}</dd>
-        <dt className={s.statLabel}>Credit reference</dt>
-        <dd className={s.statValue}>{format(chips.creditReference)}</dd>
         <dt className={s.statLabel}>
-          Ref P/L
-          <span className={s.statNote}>{refPnlNote(chips.refPnl, true)}</span>
+          Unsettled P/L
+          <span className={s.statNote}>{pnl == null ? 'Since the last settlement' : unsettledPnlNote(pnl, true)}</span>
         </dt>
-        <dd className={clsx(s.statValue, tone === 'gain' && s.gain, tone === 'loss' && s.loss)}>{signedChips(chips.refPnl, format)}</dd>
+        <dd className={clsx(s.statValue, tone === 'gain' && s.gain, tone === 'loss' && s.loss)}>{pnl == null ? '—' : signedChips(pnl, format)}</dd>
       </dl>
     </div>
   )

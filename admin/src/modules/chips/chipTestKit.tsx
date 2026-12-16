@@ -84,12 +84,11 @@ export function chipAccountFixture(overrides: Partial<ChipAccount> = {}): Typed<
     parentAgentId: null,
     playerType: null,
     currency: 'INR',
-    creditReference: 100000,
     balance: 95000,
     exposure: 0,
     available: 95000,
     downlineBalance: 0,
-    refPnl: -5000,
+    unsettledPnl: overrides.accountType === 'PLAYER' ? null : -5000,
     downlineCount: 0,
     ...overrides,
   }
@@ -100,7 +99,7 @@ export function chipPoolFixture(overrides: Partial<ChipPool> = {}): Typed<ChipPo
 }
 
 export function chipTotalsFixture(overrides: Partial<ChipTotals> = {}): Typed<ChipTotals, 'ChipTotals'> {
-  return { __typename: 'ChipTotals', creditReference: 0, balance: 0, exposure: 0, available: 0, downlineBalance: 0, refPnl: 0, ...overrides }
+  return { __typename: 'ChipTotals', balance: 0, exposure: 0, available: 0, downlineBalance: 0, ...overrides }
 }
 
 export function chipRowFixture(overrides: Partial<ChipStatementRow> = {}): Typed<ChipStatementRow, 'ChipStatementRow'> {
@@ -112,8 +111,6 @@ export function chipRowFixture(overrides: Partial<ChipStatementRow> = {}): Typed
     amount: 500,
     balanceBefore: 1000,
     balanceAfter: 1500,
-    creditReferenceBefore: null,
-    creditReferenceAfter: null,
     counterpartyType: 'agent',
     counterpartyId: 'agent-1',
     counterpartyName: 'agent1',

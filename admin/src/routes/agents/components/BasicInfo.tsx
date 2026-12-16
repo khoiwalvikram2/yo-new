@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { gql, useQuery, useLazyQuery } from '@apollo/client'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { allowedDomainsOn, productsOn } from '@/shared/core/adminModules'
 import { useCurrentWhitelabel } from '@/shared/core/useWhitelabels'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { APP_CONFIG } from '@/lib/graphql/appConfig'
@@ -15,7 +17,7 @@ import { Notice } from '@/ui/components/Notice'
 import type { FormApi } from '@/ui/form/useForm'
 import { useUsernameBox } from '@/shared/hooks/useUsernameBox'
 import { USERNAME_HELP } from '@/shared/utils/usernameRules'
-import { eligibleParentAgents, type AgentEditorValues, type AgentParentOption } from '../agentEditorModel'
+import { agentDomainChoices, eligibleParentAgents, keepHiddenDomains, type AgentEditorValues, type AgentParentOption } from '../agentEditorModel'
 import { PARENT_AGENT_QUERY } from './agentEditorQueries'
 import styles from '../AgentEditor.module.css'
 
@@ -133,6 +135,11 @@ export default function BasicInfo({ form, isEdit = false }: { form: FormApi<Agen
   }
   const availableDomains = useMemo(() => selectedParent ? selectedParent.allowedDomains || [] :
     isAgent && agent ? agent.allowedDomains : ['sports', 'casino', 'matka'], [selectedParent, isAgent, agent])
+  // A product switched off for the whitelabel is not offered; one the agent already has stays in its list, unseen,
+  // so the save sends it back unchanged and turning the module on again restores it (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const shownDomains = useMemo(() => agentDomainChoices(availableDomains, modulesOff), [availableDomains, modulesOff])
+  const domainsField = form.field('allowedDomains')
   const { data: appConfigData } = useQuery<{ appConfig: { baseCurrency?: string } }>(APP_CONFIG, { errorPolicy: 'all', skip: !isWhitelabelAdmin })
   const baseCurrency = isWhitelabelAdmin ? appConfigData?.appConfig.baseCurrency || 'INR' : whitelabel?.id ? getWhitelabelBaseCurrencyCode() : 'INR'
   useEffect(() => {
@@ -154,9 +161,10 @@ export default function BasicInfo({ form, isEdit = false }: { form: FormApi<Agen
   useEffect(() => {
     if (getValue('_parentLevel') !== parentLevel) setValue('_parentLevel', parentLevel)
     const current = getValue('allowedDomains')
-    const valid = current.filter((domain) => availableDomains.includes(domain))
+    // A hidden (switched-off) product is left as it is: the editor never takes it away.
+    const valid = current.filter((domain) => availableDomains.includes(domain) || !allowedDomainsOn([domain], modulesOff).length)
     if (valid.length !== current.length) setValue('allowedDomains', valid)
-  }, [parentLevel, availableDomains, getValue, setValue])
+  }, [parentLevel, availableDomains, modulesOff, getValue, setValue])
   // The username box (useUsernameBox; owner, 2026-11-18): as a player's. Only small letters and digits get in,
   // and the name is looked up when the box is left. The lookup is a courtesy, so one that cannot be made raises
   // no toast (skipNotification); the server checks again when the agent is created.
@@ -196,8 +204,9 @@ export default function BasicInfo({ form, isEdit = false }: { form: FormApi<Agen
         help={parentLevel > 0 ? `Parent is L${parentLevel}, select L${parentLevel + 1} or higher (auto-filled)` : 'Root — typically L1 (Super Master)'}
         options={['Super Master', 'Master', 'Agent', 'Sub Agent'].map((label, index) => ({ value: String(index + 1), label: `L${index + 1} ${label}`, disabled: parentLevel > 0 && index + 1 <= parentLevel }))} />}
     </div>}
-    {availableDomains.length < 3 && <Notice tone="info" title="Domain restriction">Only the selected parent's domains are available: {availableDomains.join(', ')}</Notice>}
-    <CheckboxGroup label="Allowed Domains" variant="cards" {...form.field('allowedDomains')} orientation="horizontal" required={!isEdit}
-      help="Controls product visibility and new bets for this agent's players and sub-agents." options={availableDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} />
+    {shownDomains.length < productsOn(modulesOff).length && <Notice tone="info" title="Domain restriction">Only the selected parent's domains are available: {shownDomains.join(', ')}</Notice>}
+    <CheckboxGroup label="Allowed Domains" variant="cards" {...domainsField} value={allowedDomainsOn(domainsField.value, modulesOff)}
+      onChange={(next) => setValue('allowedDomains', keepHiddenDomains(next, getValue('allowedDomains'), modulesOff))} orientation="horizontal" required={!isEdit}
+      help="Controls product visibility and new bets for this agent's players and sub-agents." options={shownDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} />
   </div></Card>
 }

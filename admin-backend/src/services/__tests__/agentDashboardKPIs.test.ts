@@ -26,6 +26,7 @@ function recordingDeps() {
     casinoKPIs: domain('casino', 500, 40, 20),
     matkaKPIs: domain('matka', 0, 0, 0, 7),
     bonusKPIs: async (f) => { calls.push({ source: 'bonus', arg: f }); return { totalRedeemed: 15 } },
+    bonusWalletGgr: async (f) => { calls.push({ source: 'bonusGgr', arg: f }); return { casino: 10, matka: 0, total: 10 } },
     moneyTotals: async (scope) => { calls.push({ source: 'money', arg: scope }); return { depositVolume: 900, depositCount: 3, withdrawalVolume: 400, withdrawalCount: 1 } },
     playerTotals: async (scope) => { calls.push({ source: 'players', arg: scope }); return { totalPlayers: 4, newPlayers: 1, activePlayers: 2 } },
   }
@@ -37,7 +38,7 @@ describe('getAgentDashboardKPIs', () => {
     const { deps, calls } = recordingDeps()
     await getAgentDashboardKPIs({ tenant: 'brand-a', whitelabelId: 'brand-a', agentId: 'agent-1' }, { dateFrom: '2026-10-01', dateTo: '2026-10-20' }, deps)
     const sources = calls.map((c) => c.source).sort()
-    assert.deepEqual(sources, ['bonus', 'casino', 'matka', 'money', 'players', 'sports'])
+    assert.deepEqual(sources, ['bonus', 'bonusGgr', 'casino', 'matka', 'money', 'players', 'sports'])
     for (const c of calls) {
       assert.equal(c.arg.agentId, 'agent-1', `${c.source} was not given the agent`)
       assert.equal(c.arg.tenant, 'brand-a', `${c.source} was not given the tenant`)
@@ -48,8 +49,10 @@ describe('getAgentDashboardKPIs', () => {
     const { deps } = recordingDeps()
     const k = await getAgentDashboardKPIs({ tenant: 'brand-a', agentId: 'agent-1' }, undefined, deps)
     assert.equal(k.turnover, 1500)
-    assert.equal(k.ggr, 140)
-    assert.equal(k.ngr, 125, 'GGR less the agent players’ redeemed bonuses')
+    // GGR is cash + bonus-wallet bets, NGR the cash part (owner 2026-12-14).
+    assert.equal(k.ggr, 150, 'cash 140 + bonus bets 10')
+    assert.equal(k.ngr, 140, 'the cash GGR')
+    assert.equal(k.bonusGGR, 10)
     assert.equal(k.exposure, 57)
     assert.equal(k.totalBets, 30)
     assert.equal(k.totalDeposits, 900)

@@ -270,8 +270,6 @@ export const hi = {
       choose: "वॉलेट चुनें",
       switchHint: "जहां फंड उपयोग हों वहां स्विच करें",
       exposure: "एक्सपोज़र",
-      creditReference: "क्रेडिट रेफरेंस",
-      refPnl: "रेफ P/L",
       chipsManagedByAgent: "चिप्स आपके एजेंट द्वारा मैनेज किए जाते हैं",
     },
     settings: {
@@ -570,6 +568,9 @@ export const hi = {
         RELOAD_DEPOSITS_PCT: "रिलोड जमा",
         REVSHARE: "—",
         LOSS_SHARE: "लॉस शेयर",
+        CASINO_LOSING: "कैसीनो लॉसिंग",
+        SPORTS_LOSING: "स्पोर्ट्स लॉसिंग",
+        TOTAL_LOSING: "टोटल लॉसिंग",
         TURNOVER_MILESTONE: "टर्नओवर माइलस्टोन",
       },
     },

@@ -9,6 +9,7 @@ import {
   countAwardsByCampaignAndUserSince,
   createLosingBonusAward,
 } from '@src/repos/marketing/bonusesRepo.js'
+import { usageLimitReached } from './bonusUsageLimit.js'
 
 const IST = 'Asia/Kolkata'
 
@@ -67,7 +68,8 @@ export async function runLosingBonusWeekly(): Promise<LosingBonusRunResult[]> {
     const wageringMultiplier = Number(campaign.wagering ?? 0)
     const currency = campaign.currency ?? 'INR'
     const numberOfPlayers = campaign.numberOfPlayers ?? 0
-    const usagePerPlayer = campaign.usagePerPlayer ?? 1
+    // No Usage Per Player is no cap (Unlimited), as everywhere else; it used to be read here as once ever.
+    const usagePerPlayer = campaign.usagePerPlayer
 
     try {
       const lossRows = await getUserLossesByDomain(
@@ -83,7 +85,7 @@ export async function runLosingBonusWeekly(): Promise<LosingBonusRunResult[]> {
         if (numberOfPlayers > 0 && toCreate.length >= numberOfPlayers) break
 
         const existingCount = await countAwardsByCampaignAndUser(campaign.id, row.userId)
-        if (existingCount >= usagePerPlayer) continue
+        if (usageLimitReached(existingCount, usagePerPlayer)) continue
 
         const alreadyAwardedToday = await countAwardsByCampaignAndUserSince(
           campaign.id,

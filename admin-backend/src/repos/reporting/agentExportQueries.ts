@@ -126,9 +126,8 @@ const AGENT_PLAYER_EXPORT_COLUMNS = {
   vipTierId: users.vipTierId,
   playerType: users.playerType,
   agentId: users.agentId,
-  // The credit reference. A credit player's chips are its wallet (ExportJobProcessor reads them through
-  // ChipService); the retired credit_used / credit_available are not exported.
-  creditLimit: users.creditLimit,
+  // A credit player's chips are its wallet (ExportJobProcessor reads them through ChipService); the retired
+  // credit_used / credit_available and the dropped credit reference (migration 0028) are not exported.
 }
 
 export function agentPlayersQuery(scope: AgentExportQueryScope, status?: unknown) {

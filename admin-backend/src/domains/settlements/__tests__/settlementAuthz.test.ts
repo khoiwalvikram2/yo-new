@@ -18,11 +18,11 @@ import {
   requireSettleAgentPermission,
 } from '../resolvers/mutations.js'
 import { settlementsQueryResolvers, requireSettlementRead } from '../resolvers/queries.js'
-import { CREDIT_MOVES_AS_CHIPS } from '../schemeIsolation.js'
+import { creditSettlementDeps, CREDIT_DIRECT_PARENT_ONLY, CREDIT_NOTHING_TO_SETTLE } from '../services/creditSettlement.js'
 
 const T = 't1'
-// Credit hierarchy: P → C → G, plus an unrelated root O. CREDIT moves chips by Deposit / Withdraw since
-// 2026-11-02, so settling any of them is refused once the caller is past every gate.
+// Credit hierarchy: P → C → G, plus an unrelated root O. Since 2026-12-13 a CREDIT agent's P/L is settled by its
+// direct parent (the admin for a root): the CREDIT settlement itself is stubbed (creditSettlementDeps.settle).
 const P = '11111111-1111-4111-8111-111111111111'
 const C = '22222222-2222-4222-8222-222222222222'
 const G = '33333333-3333-4333-8333-333333333333'
@@ -88,6 +88,7 @@ const anonymousCtx = { tenant: T, whitelabel: { id: T } }
 const originals: Record<string, any> = {}
 let creditFieldCalls: string[] = []
 let payoutLookups = 0
+let creditSettleCalls: any[] = []
 
 before(() => {
   originals.findById = AgentsRepo.prototype.findById
@@ -97,12 +98,17 @@ before(() => {
   originals.getPayoutForCycle = CommissionPayoutsRepo.prototype.getPayoutForCycle
   originals.listCyclesForAgent = CommissionCycleService.prototype.listCyclesForAgent
 
+  originals.creditSettle = creditSettlementDeps.settle
+  creditSettlementDeps.settle = async (params: any) => {
+    creditSettleCalls.push(params)
+    return { ok: false, message: CREDIT_NOTHING_TO_SETTLE }
+  }
   ;(AgentsRepo.prototype as any).findById = async (id: string) => AGENTS.get(id) ?? null
   ;(AgentsRepo.prototype as any).getCreditFields = async (id: string) => {
     // The retired CREDIT settlement balance: nothing may read it any more.
     creditFieldCalls.push(id)
     return {
-      creditLimit: 1000, creditUsed: 0, creditAvailable: 1000, creditAlertThreshold: 80,
+      creditUsed: 0, creditAvailable: 1000, creditAlertThreshold: 80,
       settlementBalance: 0, settlementBalanceSports: 0, settlementBalanceCasino: 0, settlementBalanceMatka: 0,
     }
   }
@@ -125,11 +131,13 @@ after(() => {
   AgentsRepo.prototype.listChildren = originals.listChildren
   CommissionPayoutsRepo.prototype.getPayoutForCycle = originals.getPayoutForCycle
   CommissionCycleService.prototype.listCyclesForAgent = originals.listCyclesForAgent
+  creditSettlementDeps.settle = originals.creditSettle
 })
 
 beforeEach(() => {
   creditFieldCalls = []
   payoutLookups = 0
+  creditSettleCalls = []
 })
 
 const settle = (agentId: string, ctx: any) =>
@@ -161,11 +169,14 @@ describe('settleAgent: agents settle direct children only', () => {
     assert.throws(() => requireSettleAgentPermission(anonymousCtx), /Unauthorized/)
   })
 
-  it('agent settles its direct child: passes every gate, then a CREDIT child is refused as chips', async () => {
+  it('agent settles its direct CREDIT child: passes every gate and reaches the CREDIT settlement as the settler', async () => {
     const result = await settle(C, agentCtx(P))
     assert.equal(result.success, false)
-    assert.equal(result.message, CREDIT_MOVES_AS_CHIPS)
+    assert.equal(result.message, CREDIT_NOTHING_TO_SETTLE)
     assert.equal(result.settlement, null)
+    assert.equal(creditSettleCalls.length, 1)
+    assert.equal(creditSettleCalls[0].agent.id, C)
+    assert.equal(creditSettleCalls[0].settledByAgentId, P)
     assert.deepEqual(creditFieldCalls, [], 'the retired settlement balance is never read')
   })
 
@@ -174,6 +185,7 @@ describe('settleAgent: agents settle direct children only', () => {
     assert.equal(result.success, false)
     assert.equal(result.message, 'You can only settle your direct sub-agents.')
     assert.deepEqual(creditFieldCalls, [])
+    assert.equal(creditSettleCalls.length, 0)
   })
 
   it('agent settling a grandchild is refused before any balance is read', async () => {
@@ -181,26 +193,41 @@ describe('settleAgent: agents settle direct children only', () => {
     assert.equal(result.success, false)
     assert.equal(result.message, 'You can only settle your direct sub-agents.')
     assert.deepEqual(creditFieldCalls, [])
+    assert.equal(creditSettleCalls.length, 0)
   })
 
   it('agent settling an unrelated agent is refused', async () => {
     const result = await settle(O, agentCtx(P))
     assert.equal(result.message, 'You can only settle your direct sub-agents.')
     assert.deepEqual(creditFieldCalls, [])
+    assert.equal(creditSettleCalls.length, 0)
   })
 
-  it('bulkSettleAgents settles no CREDIT agent and reads no balance', async () => {
+  it('bulkSettleAgents reaches the CREDIT settlement only for the direct child, and reads no balance', async () => {
     const result = await (settlementsMutationResolvers as any).bulkSettleAgents(null, { agentIds: [P, C, G, O] }, agentCtx(P))
     assert.equal(result.settledCount, 0)
     assert.equal(result.failedCount, 4)
+    assert.deepEqual(creditSettleCalls.map((c) => c.agent.id), [C])
     assert.deepEqual(creditFieldCalls, [])
   })
 
-  it('an admin with finance write gets past the gate, and a CREDIT agent is refused as chips', async () => {
-    const result = await settle(G, adminCtx([{ domain: 'finance', actions: ['write'] }]))
-    assert.equal(result.success, false)
-    assert.equal(result.message, CREDIT_MOVES_AS_CHIPS)
+  it('an admin with finance write settles a ROOT CREDIT agent only; a sub-agent is its parent\'s', async () => {
+    const admin = adminCtx([{ domain: 'finance', actions: ['write'] }])
+    const sub = await settle(G, admin)
+    assert.equal(sub.success, false)
+    assert.equal(sub.message, CREDIT_DIRECT_PARENT_ONLY)
+    assert.equal(creditSettleCalls.length, 0)
+    const root = await settle(P, admin)
+    assert.equal(root.message, CREDIT_NOTHING_TO_SETTLE)
+    assert.deepEqual(creditSettleCalls.map((c) => [c.agent.id, c.settledByAgentId]), [[P, null]])
     assert.deepEqual(creditFieldCalls, [])
+  })
+
+  it('another tenant\'s admin never reaches a CREDIT settlement', async () => {
+    const result = await settle(P, { ...adminCtx([{ domain: 'finance', actions: ['write'] }]), tenant: 't2', whitelabel: { id: 't2' } })
+    assert.equal(result.success, false)
+    assert.match(result.message, /does not belong to this tenant/)
+    assert.equal(creditSettleCalls.length, 0)
   })
 })
 
@@ -261,15 +288,15 @@ describe("the credit-limit model's player credit operations are gone (spec 2026-
   })
 })
 
-describe('the settlement centre leaves CREDIT out', () => {
-  it('a CREDIT agent gets empty pending lists, with no further read', async () => {
+describe('a CREDIT agent never sees its own pending row (its direct parent settles it)', () => {
+  it('pendingSettlements / enhancedPendingSettlements give a CREDIT agent caller no row of its own, with no further read', async () => {
     const originalList = AgentsRepo.prototype.list
     ;(AgentsRepo.prototype as any).list = async (tenant: string) => [...AGENTS.values()].filter((a) => a.tenantId === tenant)
     try {
       const ctx = agentCtx(P)
       assert.deepEqual(await (settlementsQueryResolvers as any).pendingSettlements(null, {}, ctx), [])
       assert.deepEqual(await (settlementsQueryResolvers as any).enhancedPendingSettlements(null, {}, ctx), [])
-      assert.deepEqual(await (settlementsQueryResolvers as any).subAgentsPendingSettlements(null, {}, ctx), [])
+      // Its direct CREDIT children come from subAgentsPendingSettlements (integration test creditSettlement.integration).
       assert.deepEqual(creditFieldCalls, [])
     } finally {
       AgentsRepo.prototype.list = originalList

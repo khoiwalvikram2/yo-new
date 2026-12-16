@@ -22,10 +22,13 @@ import { WalletBonusSection } from './actionsDrawer/WalletBonusSection'
 import { CommissionInfoSection } from './actionsDrawer/CommissionInfoSection'
 import { SharingInfoSection } from './actionsDrawer/SharingInfoSection'
 import { useCurrency } from '@/shared/core/CurrencyContext'
-import { chipTone, refPnlNote, signedChips, useChipFormat, type ChipAccount } from '@/modules/chips'
+import { useChipFormat, type ChipAccount } from '@/modules/chips'
 import { usePlayersUiStore } from '@/state/playersUiStore'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { playerListModuleView } from '../playersSearchModel'
+import { productsOn } from '@/shared/core/adminModules'
 
 // Helper function to check if player is a credit player
 const isCreditPlayer = (playerType: string | undefined | null): boolean => {
@@ -68,6 +71,11 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
   const canViewCredit = !!agent || hasPermissionWithNested(permissions, 'players.credit', 'view')
   const mask = '••••'
   const isSharingAgent = agent?.schemeType === 'SHARING'
+  // A module switched off for the whitelabel takes its figures and sections with it (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const modules = playerListModuleView(modulesOff)
+  const anyProductOn = productsOn(modulesOff).length > 0
+  const agentsOn = !modulesOff.includes('agents')
 
   // UI-only scaffold state
   const [dailyStakeLimit, setDailyStakeLimit] = useState<number | null>(null)
@@ -127,7 +135,6 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
         bonusAllowed
         withdrawalLock
         playerType
-        creditLimit
         agentId
         chips {
           accountType
@@ -138,12 +145,11 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
           parentAgentId
           playerType
           currency
-          creditReference
           balance
           exposure
           available
           downlineBalance
-          refPnl
+          unsettledPnl
           downlineCount
         }
         parentAgent {
@@ -213,7 +219,6 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
         ...drawerUserData.user, 
         wallet: drawerUserData.wallet,
         // Ensure ALL fields are from query
-        creditLimit: drawerUserData.user.creditLimit,
         playerType: drawerUserData.user.playerType,
         vipTierId: drawerUserData.user.vipDepositAccess?.tierId ?? drawerUserData.user.vipTierId,
         vipTierName: drawerUserData.user.vipDepositAccess?.tierName ?? drawerUserData.user.vipTierName,
@@ -263,22 +268,22 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
   }, [limitsData, user?.id])
 
   function close() { closeDrawer(); onClose(); setSelectedUser(null) }
-  // A credit player's chips (spec 2026-11-02 §2): balance, exposure, credit reference and Ref P/L, masked like
-  // every credit figure without players.credit:view.
+  // A credit player's chips (spec 2026-11-02 §2): balance, exposure and available (owner 2026-12-13: no credit
+  // reference), masked like every credit figure without players.credit:view.
   const chipFigure = (value: number | undefined) => !canViewCredit ? mask : chips && value != null ? formatChips(value) : '—'
   const chipItems = [
     { term: 'Balance', value: chipFigure(chips?.balance) },
     { term: 'Available', value: chipFigure(chips?.available) },
     { term: 'Exposure', value: chipFigure(chips?.exposure) },
-    { term: 'Credit Reference', value: chipFigure(chips?.creditReference) },
-    { term: 'Ref P/L', value: !canViewCredit || !chips ? chipFigure(undefined) : <span className={chipTone(chips.refPnl) === 'gain' ? styles.positive : chipTone(chips.refPnl) === 'loss' ? styles.negative : undefined}>{`${signedChips(chips.refPnl, formatChips)} · ${refPnlNote(chips.refPnl)}`}</span> },
   ]
+  // Chips go with agents: while agents are off a credit player's drawer shows its plain wallet, as its profile head does.
+  const showChips = !!effectiveUser && isCreditPlayer(effectiveUser.playerType) && modules.chips
   return <>
     <Drawer title="Player Actions" open={open && !moveOpen} onOpenChange={next => { if (!next) close() }} size="lg" footer={<div className={styles.footActions}><Button size="sm" onClick={close}>Close</Button></div>}>
       {drawerLoading && !effectiveUser ? <LoadingState label="Loading player data" /> : effectiveUser ? <div className={styles.stack}>
         <div className={styles.row}><div className={styles.person}><Avatar name={effectiveUser.name} hue="auto" /><div><div className={styles.name}>{effectiveUser.name || effectiveUser.username || 'Player'}</div><p className={styles.secondary}>{effectiveUser.email || effectiveUser.phone || (effectiveUser.username ? '@' + effectiveUser.username : 'No contact info')}</p></div></div><StatusPill tone={effectiveUser.status === 'ACTIVE' ? 'ok' : effectiveUser.status === 'SUSPENDED' ? 'neg' : 'neutral'}>{effectiveUser.status === 'ACTIVE' ? 'Active' : effectiveUser.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill></div>
         {actions ? <div className={styles.quickActions}>{actions}</div> : null}
-        {!isSharingAgent && <div><h3 className={styles.name}>{isCreditPlayer(effectiveUser.playerType) ? 'Chips' : 'Wallet balance'}</h3><DescriptionList items={isCreditPlayer(effectiveUser.playerType) ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }, { term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }]} /></div>}
+        {!isSharingAgent && <div><h3 className={styles.name}>{showChips ? 'Chips' : 'Wallet balance'}</h3><DescriptionList items={showChips ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, ...(modules.exposure ? [{ term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }] : []), ...(modules.bonus ? [{ term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }] : [])]} /></div>}
         {user ? <PlayerDetails row={user as SearchPlayer} fresh={effectiveUser} /> : null}
         {drawerLoading && <Notice tone="info">Refreshing player data…</Notice>}
           {/* Content Area */}
@@ -323,8 +328,8 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
               </div>
             )}
 
-            {/* Betting Controls */}
-            <div className={styles.stack}>
+            {/* Betting Controls: none while every product is off for the whitelabel */}
+            {anyProductOn && <div className={styles.stack}>
               <Section
                 id="betting-controls"
                 title="Betting Controls"
@@ -339,7 +344,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
                   setSavingFlag={setSavingFlag}
                 />
               </Section>
-            </div>
+            </div>}
 
             {/* Limits */}
             <div className={styles.stack}>
@@ -378,8 +383,8 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
               <div className={styles.stack}>
                 <Section
                   id="wallet"
-                  title="Wallet & Bonus"
-                  subtitle="Financial controls and bonus management"
+                  title={modules.bonus ? 'Wallet & Bonus' : 'Wallet'}
+                  subtitle={modules.bonus ? 'Financial controls and bonus management' : 'Financial controls'}
                   icon={<IconWallet className={styles.stack} />}
                   openSection={drawerUi.openSection}
                   setOpenSection={setOpenSection}
@@ -399,7 +404,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
             )}
 
             {/* Commission Info - Only for commission agent players */}
-            {isCommissionPlayer(effectiveUser?.playerType) && (
+            {agentsOn && isCommissionPlayer(effectiveUser?.playerType) && (
               <div className={styles.stack}>
                 <Section
                   id="commission"
@@ -415,7 +420,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
             )}
 
             {/* Sharing Info - Only for sharing agent players, hidden when sharing agent is logged in */}
-            {!isSharingAgent && isSharingAgentPlayer(effectiveUser?.playerType) && (
+            {agentsOn && !isSharingAgent && isSharingAgentPlayer(effectiveUser?.playerType) && (
               <div className={styles.stack}>
                 <Section
                   id="sharing"

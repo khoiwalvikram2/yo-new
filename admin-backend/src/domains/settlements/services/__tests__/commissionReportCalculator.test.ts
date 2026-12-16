@@ -40,7 +40,7 @@ describe('request-local commission report reads', () => {
     await assert.rejects(reader.getGGRByCycleAndAgent({ tenantId: 't', agentIds: ['b'], from, to }), /scope/)
   })
   it('keeps closure membership and direct children within the loaded tenant', async () => {
-    const agent = (id: string, parentAgentId: string | null): CommissionReportAgent => ({ id, parentAgentId, tenantId: 't', schemeType: 'COMMISSION', tallyEnabled: false, tallyDomains: null, createdAt: from, username: id })
+    const agent = (id: string, parentAgentId: string | null): CommissionReportAgent => ({ id, parentAgentId, tenantId: 't', schemeType: 'COMMISSION', tallyEnabled: false, tallyDomains: null, carryForwardLoss: true, createdAt: from, username: id })
     const reader = commissionReportAgents([agent('a', null), agent('b', 'a'), agent('c', 'b')], [
       { ancestorId: 'a', descendantId: 'b' }, { ancestorId: 'a', descendantId: 'c' },
       { ancestorId: 'a', descendantId: 'outside' },

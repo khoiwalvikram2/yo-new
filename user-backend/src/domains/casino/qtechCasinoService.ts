@@ -1,9 +1,11 @@
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { loadPlayerDomains } from '@shared/access/playerDomains.js'
-import { bonusAwards, bonusCampaigns, casinoBets, sportsBets, users } from '@shared/db/schema.js'
+import { bonusAwards, bonusCampaigns, casinoBets, notifications, sportsBets, users, whitelabels } from '@shared/db/schema.js'
+import { isAdminResolvedQtechBet } from '@shared/casino/qtechAdminResolve.js'
 import { isCreditPlayer } from '@shared/services/credit/isCreditPlayer.js'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
 import { updateBonusWagering } from '@shared/services/bonusService.js'
+import { casinoBetRef, reverseBonusWagering, roundPlacedAt } from '@shared/services/bonusWageringContributions.js'
 import { db } from '../../db/client.js'
 import { createCasinoBet, findBetsByTransactionIdAnyStatus, updateBetResult } from '../../repos/casinoBetsRepo.js'
 import type { CasinoBetRow } from '../../repos/casinoBetsRepo.js'
@@ -11,6 +13,7 @@ import { getCasinoBetSettings, getCasinoGameByExternalIdAndProviderKey } from '.
 import {
   creditReferralBalanceForCasino,
   creditWalletForCasino,
+  creditCasinoPayout,
   debitWalletForCasino,
   type CasinoWalletType,
 } from '../../repos/casinoWalletRepo.js'
@@ -237,8 +240,8 @@ async function newStakeRefusal(tx: Tx, user: QtechUser): Promise<QtechErrorRespo
   return null
 }
 
-/** The bonus award's campaign when it is an instant-OTP one (profit-only payouts to cash). */
-async function instantOtpCampaign(tx: Tx, tenant: string, bonusAwardId: number | null): Promise<{ campaignId: number } | null> {
+/** The bonus award's campaign when it is an instant-OTP one (profit-only payouts to cash). Also used by PGA. */
+export async function instantOtpCampaign(tx: Tx, tenant: string, bonusAwardId: number | null): Promise<{ campaignId: number } | null> {
   if (bonusAwardId == null) return null
   const [row] = await tx
     .select({ distributionType: bonusCampaigns.distributionType, campaignId: bonusAwards.campaignId })
@@ -270,6 +273,59 @@ function queueReferralSettlement(
   })
 }
 
+const LATE_MONEY_ALERT = 'qtech_money_after_admin_resolve'
+
+/**
+ * Owner 2026-12-14: a round a Super Admin settled or voided by hand is closed for QT's money. A
+ * deposit or rollback QT sends for it afterwards is acknowledged but moves nothing, and the admins
+ * get one alert per QT transaction so they can decide by hand. Written after the commit, best effort:
+ * a failed alert never fails QT's callback.
+ */
+function queueLateMoneyAlert(
+  afterCommit: Array<() => Promise<void>>,
+  args: { tenant: string; userId: number; roundId: string; txnId: string; operation: 'deposit' | 'rollback'; amount: number; currency: string; betIds: string[] }
+): void {
+  afterCommit.push(async () => {
+    try {
+      const alertKey = `${LATE_MONEY_ALERT}:${args.operation}:${args.txnId}`
+      const [seen] = await db
+        .select({ id: notifications.id })
+        .from(notifications)
+        .where(and(eq(notifications.tenant, args.tenant), sql`${notifications.metadata}->>'alertKey' = ${alertKey}`))
+        .limit(1)
+      if (seen) return
+      // whitelabel_id is a foreign key; without it whitelabel admins do not see the alert.
+      const [whitelabel] = await db.select({ id: whitelabels.id }).from(whitelabels).where(eq(whitelabels.id, args.tenant)).limit(1)
+      const amount = args.amount.toFixed(2)
+      await db.insert(notifications).values({
+        tenant: args.tenant,
+        whitelabelId: whitelabel ? args.tenant : null,
+        userId: args.userId,
+        type: 'SYSTEM',
+        category: 'general',
+        title: args.operation === 'deposit' ? 'QTech sent a win for a round settled by hand' : 'QTech rolled back a bet settled by hand',
+        message: args.operation === 'deposit'
+          ? `QTech sent a deposit of ${amount} ${args.currency} for round ${args.roundId} (player ${args.userId}) after an admin had settled or voided that round. It was NOT paid. Compare QTech's round with what was booked and adjust the wallet by hand if needed.`
+          : `QTech rolled back a ${amount} ${args.currency} bet of round ${args.roundId} (player ${args.userId}) after an admin had settled that round. Nothing was refunded. Compare QTech's round with what was booked and adjust the wallet by hand if needed.`,
+        actionUrl: `/players/profile/${args.userId}`,
+        metadata: {
+          alertKey,
+          alertKind: LATE_MONEY_ALERT,
+          severity: 'critical',
+          operation: args.operation,
+          roundId: args.roundId,
+          txnId: args.txnId,
+          amount: Number(amount),
+          currency: args.currency,
+          betIds: args.betIds,
+        },
+      })
+    } catch (err) {
+      console.error(`${LOG_PREFIX} late-money alert failed`, { roundId: args.roundId, txnId: args.txnId, error: err instanceof Error ? err.message : String(err) })
+    }
+  })
+}
+
 function queueReferralReversal(afterCommit: Array<() => Promise<void>>, args: { tenant: string; userId: number; betId: string }): void {
   afterCommit.push(async () => {
     const { triggerReferralBetSettlementReversal } = await import('../../services/referralBetSettlementTrigger.js')
@@ -283,9 +339,9 @@ function queueReferralReversal(afterCommit: Array<() => Promise<void>>, args: { 
  * Stake limits, as GMAG applies them: max bet, daily / weekly totals (casino and sports together),
  * the exposure cap and the cooldown. The cooldown runs between rounds: QT sends several
  * withdrawals for one round back to back (manual 2.5, examples 3 and 8), so bets of this round
- * do not start it. Returns the refusal message, or null.
+ * do not start it. Returns the refusal message, or null. Also used by PGA.
  */
-async function stakeLimitRefusal(
+export async function stakeLimitRefusal(
   tx: Tx,
   args: { userId: number; tenant: string; amount: number; roundId: string; exposure: number }
 ): Promise<string | null> {
@@ -360,6 +416,8 @@ async function payQtechWin(
     txnId: string
     roundId: string
     betId: string
+    /** When the round was placed (its first stake), for the late-bonus-money rule. */
+    placedAt: Date | string | null
   }
 ): Promise<{ instantOtp: boolean }> {
   const { userId, tenant, walletType, amount, profit, txnId, roundId } = args
@@ -399,7 +457,10 @@ async function payQtechWin(
       await deductWhitelabelCredit(tx, tenant, profit, currency, `Instant OTP bonus profit to cash - userId=${userId} betId=${args.betId}`, { userId })
     }
   } else if (amount > 0) {
-    await creditWalletForCasino(tx, userId, tenant, amount, walletType, { type: 'casino_win', transactionId: txnId, roundId })
+    // A bonus-wallet win whose card expired or was forfeited goes to no wallet, with a ledger note (bonusLateWin.ts).
+    await creditCasinoPayout(tx, userId, tenant, amount, walletType, { type: 'casino_win', transactionId: txnId, roundId }, {
+      betRef: casinoBetRef('qtech', args.betId), bonusAwardId: args.bonusAwardId, placedAt: args.placedAt, kind: 'win', provider: 'qtechcasino',
+    })
   }
   return { instantOtp: !!otp }
 }
@@ -583,7 +644,10 @@ export async function handleQtechDebit(body: QtechTransactionBody, walletSession
       }, tx)
       if (amount > 0 && !creditPlayer) {
         if (walletType !== 'referralBonus' && !otp) {
-          await updateBonusWagering(userId, tenant, amount, 'casino', String(game.id), walletType, tx)
+          await updateBonusWagering(userId, tenant, amount, 'casino', String(game.id), walletType, tx, {
+            placedAt: bet.createdAt,
+            betRef: casinoBetRef('qtech', bet.id),
+          })
         }
         queueReferralSettlement(afterCommit, { tenant, userId, currency, items: [{ betId: bet.id, netRevenue: -amount }] })
       }
@@ -650,6 +714,16 @@ export async function handleQtechCredit(body: QtechTransactionBody, walletSessio
     const active = roundBets.filter((b) => b.status === 'active')
 
     if (!active.length) {
+      if (roundBets.some(isAdminResolvedQtechBet)) {
+        // An admin closed this round by hand (owner 2026-12-14): QT's late money is not paid; the admins decide.
+        console.warn(`${LOG_PREFIX} deposit on a round an admin resolved NOT paid`, { userId, txnId: body.txnId, roundId: body.roundId, amount })
+        if (amount > 0) {
+          queueLateMoneyAlert(afterCommit, {
+            tenant, userId, roundId: body.roundId, txnId: body.txnId, operation: 'deposit', amount, currency, betIds: roundBets.map((b) => b.id),
+          })
+        }
+        return ok(201, await readBalance(tx, userId, tenant, currency, walletType), currency, refBet.id)
+      }
       if (roundBets.every((b) => b.status === 'void')) {
         // Every stake of the round was rolled back and refunded; paying on it would mint money.
         console.warn(`${LOG_PREFIX} deposit on a fully rolled-back round NOT paid`, { userId, txnId: body.txnId, roundId: body.roundId, amount })
@@ -660,7 +734,7 @@ export async function handleQtechCredit(body: QtechTransactionBody, walletSessio
       if (amount > 0) {
         await payQtechWin(tx, {
           userId, tenant, walletType, amount, profit: amount, bonusAwardId: refBet.bonusAwardId,
-          txnId: body.txnId, roundId: body.roundId, betId: refBet.id,
+          txnId: body.txnId, roundId: body.roundId, betId: refBet.id, placedAt: roundPlacedAt(roundBets),
         })
         console.warn(`${LOG_PREFIX} deposit on a settled round paid as an additional win`, { userId, txnId: body.txnId, roundId: body.roundId, amount })
       }
@@ -706,13 +780,18 @@ export async function handleQtechCredit(body: QtechTransactionBody, walletSessio
     const bonusAwardId = active[0].bonusAwardId
     const { instantOtp } = await payQtechWin(tx, {
       userId, tenant, walletType, amount, profit, bonusAwardId, txnId: body.txnId, roundId: body.roundId, betId: refBet.id,
+      placedAt: roundPlacedAt(active),
     })
 
     if (isRoundComplete && !creditPlayer) {
-      // Wagering counts the round's stake once, when it settles.
+      // Wagering counts the round's stake once, when it settles (bet ref of its first open bet row), and only toward
+      // cards activated before it was staked.
       if (walletType !== 'referralBonus' && !instantOtp) {
         const gameId = active[0].gameId ? String(active[0].gameId) : undefined
-        await updateBonusWagering(userId, tenant, totalStake, 'casino', gameId, walletType, tx)
+        await updateBonusWagering(userId, tenant, totalStake, 'casino', gameId, walletType, tx, {
+          placedAt: roundPlacedAt(active),
+          betRef: casinoBetRef('qtech', active[0].id),
+        })
       }
       if (roundPayout - totalStake < 0) {
         queueReferralSettlement(afterCommit, {
@@ -767,6 +846,14 @@ export async function handleQtechRollback(body: QtechRollbackBody, walletSession
     // (completed="true"), which QT rolls back when it timed out waiting for our answer.
     const settledByOwnDebit = bet.status === 'lost' && bet.resultTransactionId === bet.transactionId
     const refundable = (bet.status === 'active' && qtechInterimPayout(bet) <= 0) || settledByOwnDebit
+    if (!refundable && isAdminResolvedQtechBet(bet)) {
+      // An admin settled this bet by hand (owner 2026-12-14): nothing moves; the admins decide.
+      console.warn(`${LOG_PREFIX} rollback of a bet an admin settled acknowledged WITHOUT reversal`, { userId, betId: body.betId, txnId: body.txnId, status: bet.status })
+      queueLateMoneyAlert(afterCommit, {
+        tenant, userId, roundId: bet.gameRoundId ?? body.roundId, txnId: body.txnId, operation: 'rollback', amount: Number(bet.stake ?? 0), currency, betIds: [bet.id],
+      })
+      return ok(200, await readBalance(tx, userId, tenant, currency, walletType), currency, bet.id)
+    }
     if (!refundable) {
       // Reversing a paid win needs a claw-back the manual does not define (rollbacks come before
       // deposits, manual 2.5). Acknowledge, move no money, and make it loud (as GMAG does).
@@ -784,14 +871,18 @@ export async function handleQtechRollback(body: QtechRollbackBody, walletSession
       const otp = walletType === 'bonus' ? await instantOtpCampaign(tx, tenant, bet.bonusAwardId) : null
       if (stake > 0 && !otp) {
         await ensureWalletWithExecutor(tx, userId, tenant, currency)
-        await creditWalletForCasino(tx, userId, tenant, stake, walletType, {
+        // A bonus stake whose card expired or was forfeited goes back into no wallet, with a ledger note (bonusLateWin.ts).
+        await creditCasinoPayout(tx, userId, tenant, stake, walletType, {
           type: 'casino_rollback',
           // The ORIGINAL bet's id, the one its debit ledger rows carry, so GW's cleanup tools can
           // correlate the refund with the placement.
           transactionId: bet.transactionId ?? body.betId,
           roundId: bet.gameRoundId ?? body.roundId,
-        })
+        }, { betRef: casinoBetRef('qtech', bet.id), bonusAwardId: bet.bonusAwardId, placedAt: bet.createdAt, kind: 'refund', provider: 'qtechcasino' })
       }
+      // A withdrawal that settled itself (completed="true") counted its stake then: it comes back off a card that is
+      // still active. An open bet never counted, so there is nothing to reverse (no row).
+      if (settledByOwnDebit && !creditPlayer) await reverseBonusWagering(tx, { userId, tenant, betRef: casinoBetRef('qtech', bet.id) })
       if (!creditPlayer) queueReferralReversal(afterCommit, { tenant, userId, betId: bet.id })
       console.log(`${LOG_PREFIX} rollback ok`, { userId, betId: body.betId, txnId: body.txnId, stake, walletType })
     }

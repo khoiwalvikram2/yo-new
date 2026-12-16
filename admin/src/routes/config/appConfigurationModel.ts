@@ -3,7 +3,7 @@ import defaults from './appConfigurationDefaults.json'
 import { normalizeHex } from '../../../../shared/src/theme/color'
 import {
   CUSTOM_PRESET_ID, MATCHBOOK_COLORS, MATCHBOOK_PRESET_ID, normalizePlayerThemeColors, playerThemeErrors, playerThemeSchema,
-  resolvePlayerTheme, type ModeColors, type PlayerTheme, type PlayerThemeColors,
+  resolvePlayerTheme, THEME_MODES, type ModeColors, type PlayerTheme, type PlayerThemeColors, type ThemeMode,
 } from '../../../../shared/src/theme/playerTheme'
 import { SPORTS_ICON_STYLES, type SportsIconStyle } from '../../../../shared/src/theme/sportsIcons'
 
@@ -205,6 +205,8 @@ export interface BrandingValues {
   chrome: string
   light: ModeColors
   dark: ModeColors
+  /** The mode players get until they switch with the theme button. */
+  defaultMode: ThemeMode
 }
 type BrandingColorValues = Pick<BrandingValues, 'action' | 'link' | 'chrome' | 'light' | 'dark'>
 
@@ -224,12 +226,14 @@ export function brandingInitialValues(whitelabel: ConfigRecord, config: ConfigRe
     presetId: theme?.colors ? theme.presetId ?? CUSTOM_PRESET_ID : MATCHBOOK_PRESET_ID,
     sportsIconStyle: theme?.sportsIconStyle ?? 'default',
     ...brandingColorValues(theme?.colors ?? MATCHBOOK_COLORS),
+    // Not picked yet: light, which is also what players get without one (owner 2026-12-16).
+    defaultMode: theme?.defaultMode ?? 'light',
   }
 }
 
 /** What Save sends as `playerTheme`. */
 export function brandingThemeInput(values: BrandingValues): PlayerTheme {
-  return { presetId: values.presetId, sportsIconStyle: values.sportsIconStyle, colors: normalizePlayerThemeColors(brandingColors(values)) }
+  return { presetId: values.presetId, sportsIconStyle: values.sportsIconStyle, colors: normalizePlayerThemeColors(brandingColors(values)), defaultMode: values.defaultMode }
 }
 
 /** A stored `playerTheme` the schema refuses: players get Matchbook, and saving replaces it. */
@@ -264,6 +268,7 @@ export const brandingSchema = z.object({
   sportsIconStyle: z.enum(SPORTS_ICON_STYLES),
   action: brandColor, link: brandColor, chrome: brandColor,
   light: modeColorFields, dark: modeColorFields,
+  defaultMode: z.enum(THEME_MODES),
 }).superRefine((values, context) => {
   const colors = normalizePlayerThemeColors(brandingColors(values))
   const all = [colors.action, colors.link, colors.chrome, ...Object.values(colors.light), ...Object.values(colors.dark)]

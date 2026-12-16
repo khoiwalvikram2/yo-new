@@ -23,6 +23,7 @@ function sources(over: Partial<KpiSources> = {}): KpiSources {
     casino: async () => ({ totalStakes: 500, grossGamingRevenue: 60, betCount: 5 }),
     matka: async () => ({ totalStakes: 200, grossGamingRevenue: 40, totalExposure: 5, betCount: 2 }),
     bonus: async () => ({ totalRedeemed: 10 }),
+    bonusGgr: async () => ({ casino: 0, matka: 0, total: 0 }),
     commission: async () => 30,
     players: async () => ({ totalPlayers: 100, newPlayers: 5, activePlayers: 20 }),
     agents: async () => ({ totalSettlement: 1, liveSettlement: 2, totalCommission: 3 }),
@@ -83,8 +84,8 @@ describe('overviewKPIs for one whitelabel: a part it could not read is named, ne
   });
 
   it('casino, matka and bonus alike, named in a fixed order', async () => {
-    const { deps: d } = deps(sources({ bonus: failing, matka: failing, casino: failing }));
-    assert.deepEqual((await getDashboardKPIs('a', 'a', range, d)).unread, ['Casino', 'Matka', 'Bonus']);
+    const { deps: d } = deps(sources({ bonusGgr: failing, bonus: failing, matka: failing, casino: failing }));
+    assert.deepEqual((await getDashboardKPIs('a', 'a', range, d)).unread, ['Casino', 'Matka', 'Bonus', 'Bonus GGR']);
   });
 
   it('the readers that used to hide a failure report it: commission, active players, agents, player metrics, approvals', async () => {

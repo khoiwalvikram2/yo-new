@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChipTransferModal, CreditReferenceModal, type ChipAccount } from '@/modules/chips'
+import { ChipTransferModal, type ChipAccount } from '@/modules/chips'
 import type { Player } from '@/shared/types/player'
 import { BalanceAdjustmentModal } from './BalanceAdjustmentModal'
 import { RemarkDialog } from './RemarkDialog'
@@ -21,8 +21,7 @@ export function usePlayerDialogs(onDone: () => void) {
     <BalanceAdjustmentModal open={open?.kind === 'balance'} player={open?.kind === 'balance' ? player : null} onClose={close} onSuccess={onDone} />
     <SpecialBonusModal open={open?.kind === 'bonus'} player={open?.kind === 'bonus' ? player : null} onClose={close} onSuccess={onDone} />
     <RemarkDialog key={open?.kind === 'remark' ? player?.id : 'closed'} player={open?.kind === 'remark' ? player : null} onClose={close} onSaved={onDone} />
-    {account && (open?.kind === 'deposit' || open?.kind === 'withdraw') ? <ChipTransferModal open onOpenChange={next => { if (!next) close() }} account={account} direction={open.kind} onDone={() => onDone()} /> : null}
-    {account && open?.kind === 'creditReference' ? <CreditReferenceModal open onOpenChange={next => { if (!next) close() }} account={account} onDone={() => onDone()} /> : null}
+    {account && open && 'account' in open ? <ChipTransferModal open onOpenChange={next => { if (!next) close() }} account={account} direction={open.kind} onDone={() => onDone()} /> : null}
   </>
   return {
     open: {

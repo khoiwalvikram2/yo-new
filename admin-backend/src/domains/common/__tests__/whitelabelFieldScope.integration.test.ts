@@ -34,8 +34,14 @@ const ctxOf = (tenant: string, permissions: unknown, signedIn = true) => ({
   request: { headers: {} },
 })
 
+/**
+ * The resolve info a real request carries. The surface guard serves a caller with no session only the pre-session
+ * root fields, and a call that does not say which root it is on is refused (domains/crmSurfaceGuard.ts).
+ */
+const WHITELABEL_INFO = { parentType: { name: 'Query' }, fieldName: 'whitelabel' }
+
 async function read(target: string, ctx: unknown) {
-  const row = await Query.whitelabel(undefined, { id: target }, ctx, undefined)
+  const row = await Query.whitelabel(undefined, { id: target }, ctx, WHITELABEL_INFO)
   if (!row) return null
   const out: Record<string, unknown> = {}
   for (const f of MONEY) out[f] = await Whitelabel[f](row, {}, ctx, undefined)
@@ -91,7 +97,7 @@ describe('Whitelabel money is not branding', () => {
     let brand: string | undefined
     for (const b of brands) if (await stillExists(b)) { brand = b; break }
     assert.ok(brand, 'no whitelabel left to read')
-    const row = await Query.whitelabel(undefined, { id: brand }, ctxOf('default', [], false), undefined)
+    const row = await Query.whitelabel(undefined, { id: brand }, ctxOf('default', [], false), WHITELABEL_INFO)
     assert.ok(row, 'the branding query stopped returning anything')
     assert.ok(row.name, 'the brand name is gone')
   })

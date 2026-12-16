@@ -3,12 +3,14 @@ import { useLocation } from 'react-router-dom'
 import { useQuery, useApolloClient } from '@apollo/client'
 import { IconDownload, IconRefresh } from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { todayISTString } from '@/shared/utils/date'
 import { BETS_PAGE_QUERY } from '@/lib/graphql/bets'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { usePaymentWhitelabelScope } from '@/routes/payments/usePaymentWhitelabelScope'
 import { SELECT_WHITELABEL_TITLE } from '@/routes/payments/paymentWhitelabelScope'
+import { EmptyState } from '@/ui/components/EmptyState'
 import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
@@ -25,8 +27,11 @@ import {
   BETS_EXPORT_BATCH,
   BET_PAGE_SIZE_OPTIONS,
   betCountLabel,
+  betDomainOptions,
   betExportCompleteMessage,
+  betFiltersOn,
   betListStateFromSearch,
+  betProductStats,
   betsPageNumber,
   buildBetsFiltersPayload,
   clampBetsOffset,
@@ -59,9 +64,13 @@ export default function BetListPage() {
   // Bets belong to one whitelabel; a Super Admin with none selected read the platform's own tenant, which
   // holds no bets, and saw every count at 0 as if the platform had none. No list query starts then.
   const { selectionRequired } = usePaymentWhitelabelScope()
+  // Owner 2026-12-10: with every betting product off for the whitelabel there are no bets to list.
+  const noProduct = betProductStats(useModulesOff()).length === 0
   return (
     <RBACGuard required={BET_LIST_ACCESS} requireAny bypassForAgents>
-      {selectionRequired ? <SelectWhitelabelNotice /> : <BetListContent key={search} search={search} />}
+      {noProduct ? <NoProductNotice />
+        : selectionRequired ? <SelectWhitelabelNotice />
+        : <BetListContent key={search} search={search} />}
     </RBACGuard>
   )
 }
@@ -76,13 +85,30 @@ function SelectWhitelabelNotice() {
   )
 }
 
+function NoProductNotice() {
+  const pageEyebrow = usePageEyebrow()
+  return (
+    <Page maxWidth="wide">
+      <PageHeader title="Bet List" sub={toolbarLine(pageEyebrow, null)} />
+      <EmptyState title="No betting product is on" description="Sports, Casino and Matka are all switched off for this site." />
+    </Page>
+  )
+}
+
 function BetListContent({ search }: { search: string }) {
   const agent = useAuthStore((s) => s.agent)
   const pageEyebrow = usePageEyebrow()
+  const modulesOff = useModulesOff()
   // The URL sets the opening filters; a plain /bets opens on Today across every domain, as before.
   const [initial] = useState(() => betListStateFromSearch(new URLSearchParams(search), todayISTString()))
-  const [domain, setDomain] = useState<BetDomain>(initial.domain)
-  const [filters, setFilters] = useState<BetsPageFilters>(initial.filters)
+  const [pickedDomain, setDomain] = useState<BetDomain>(initial.domain)
+  // A domain switched off while the page is open (the switches are polled) falls back to All, so the list, the
+  // totals and the export never ask for a product the API now refuses (owner 2026-12-10).
+  const domain: BetDomain = betDomainOptions(modulesOff).some((option) => option.value === pickedDomain) ? pickedDomain : 'ALL'
+  const [pickedFilters, setFilters] = useState<BetsPageFilters>(initial.filters)
+  // Likewise a wallet whose module is switched off while it is chosen falls back to All (owner 2026-12-12), so the
+  // list is not left narrowed to a wallet nobody can pick and showing nothing.
+  const filters = useMemo(() => betFiltersOn(pickedFilters, modulesOff), [pickedFilters, modulesOff])
   const [offset, setOffset] = useState(0)
   const [limit, setLimit] = useState(50)
   const [exportLoading, setExportLoading] = useState(false)

@@ -113,5 +113,6 @@ test('REGULAR keeps the bonus lookup and both hooks', async () => {
   assert.equal(log.filter((s) => s.flat.includes('bonus_awards')).length, 1)
   assert.equal(walletWrites(log).length, 1)
   assert.deepEqual(res.postReferral, { tenant: 'dwtest', userId: 77, netRevenue: 200, currency: 'INR', betId: bet().id })
-  assert.deepEqual(res.postBonus, { userId: 77, tenant: 'dwtest', betAmount: 100 })
+  // The stake carries its bet ref, so a re-declared result counts it once (bonus_wagering_contributions, 0027).
+  assert.deepEqual(res.postBonus, { userId: 77, tenant: 'dwtest', betAmount: 100, betRef: `sports:${bet().id}` })
 })

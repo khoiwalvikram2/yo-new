@@ -1,9 +1,10 @@
-import { beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ApolloLink, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import type { Player } from '@/shared/types/player'
 import { BettingControlsSection } from './BettingControlsSection'
 const domains = ['Sports', 'Casino', 'Matka']
@@ -28,6 +29,7 @@ function view(user = player()) {
   }))
   return render(<MockedProvider link={link}><BettingControlsSection user={user} saving={{}} setSavingFlag={vi.fn()} /></MockedProvider>)
 }
+afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 beforeEach(() => { calls = []; reject = false; useAuthStore.setState({ agent: undefined, isReadOnly: false, permissions: [{ domain: 'players.profile', actions: ['update'] }] }) })
 for (const type of ['REGULAR','WHITELABEL_CREDIT','AGENT_CREDIT','SHARING_AGENT_PLAYER','COMMISSION_AGENT_PLAYER']) {
   test(`all six access switches save independently for ${type}`, async () => {
@@ -58,4 +60,13 @@ test('a rejected server update leaves the saved switch value unchanged', async (
   reject = true; view(); fireEvent.click(screen.getByRole('switch', { name: 'Matka Visible' }))
   await screen.findByRole('alert')
   assert.equal(screen.getByRole('switch', { name: 'Matka Visible' }).getAttribute('aria-checked'), 'false')
+})
+test('a product switched off for the whitelabel has no switches, and saving another leaves it untouched (owner 2026-12-10)', async () => {
+  useModuleAccessStore.getState().setModulesOff(['matka'])
+  view({ ...player(), matkaVisible: true, matkaBetAllowed: true })
+  assert.equal(screen.getAllByRole('switch').length, 4)
+  assert.equal(screen.queryByRole('switch', { name: 'Matka Visible' }) === null, true, 'no Matka switch')
+  fireEvent.click(screen.getByRole('switch', { name: 'Sports Visible' }))
+  await waitFor(() => assert.equal(calls.length, 1))
+  assert.equal('matka' in calls[0] || 'matkaVisible' in calls[0], false, 'matka is never sent')
 })

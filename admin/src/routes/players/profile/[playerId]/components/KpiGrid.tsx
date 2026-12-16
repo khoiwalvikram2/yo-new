@@ -5,6 +5,7 @@ import { usePlayerProfileStore, defaultProfileFilters } from '@/state/playerProf
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
+import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { Stat } from '@/ui/components/Stat'
 import { StatStrip } from '@/ui/components/StatStrip'
 import { DateRangeField } from '@/ui/components/DateRangeField'
@@ -60,7 +61,17 @@ export function ProfilePeriod({ playerId }: { playerId: string }) {
 
 /** The Overview's head: which wallet and period, then that wallet's four headline figures. */
 export function KpiGrid({ playerId, kpis: kpisProp, wallet, loading = false }: KpiGridProps) {
-  const [walletTab, setWalletTab] = useState<WalletTab>('cash')
+  const [chosenWallet, setWalletTab] = useState<WalletTab>('cash')
+  /* A whitelabel's switched-off bonuses or referrals leave no wallet behind (owner 2026-12-10); with only cash
+     left there is nothing to switch between, so the control goes. */
+  const bonusesOn = useModuleOn('bonuses')
+  const referralsOn = useModuleOn('referrals')
+  const walletOptions = [
+    { value: 'cash' as const, label: 'Cash', icon: <IconWallet size={16} /> },
+    ...(bonusesOn ? [{ value: 'bonus' as const, label: 'Bonus', icon: <IconGift size={16} /> }] : []),
+    ...(referralsOn ? [{ value: 'referralBonus' as const, label: 'Referral Bonus', icon: <IconUsers size={16} /> }] : []),
+  ]
+  const walletTab: WalletTab = walletOptions.some((option) => option.value === chosenWallet) ? chosenWallet : 'cash'
   const { formatAmount } = useCurrency()
   const permissions = useAuthStore(s => s.permissions)
   const agent = useAuthStore(s => s.agent)
@@ -121,11 +132,7 @@ export function KpiGrid({ playerId, kpis: kpisProp, wallet, loading = false }: K
   const value = (item: KpiItem) => <span className={clsx(styles.moneyValue, item.tone && styles[item.tone])}>{item.value}</span>
   return <div className={styles.stack}>
     <div className={styles.controls}>
-      <SegmentedControl label="Wallet type" value={walletTab} onChange={(next) => setWalletTab(next as WalletTab)} options={[
-        { value: 'cash', label: 'Cash', icon: <IconWallet size={16} /> },
-        { value: 'bonus', label: 'Bonus', icon: <IconGift size={16} /> },
-        { value: 'referralBonus', label: 'Referral Bonus', icon: <IconUsers size={16} /> },
-      ]} />
+      {walletOptions.length > 1 ? <SegmentedControl label="Wallet type" value={walletTab} onChange={(next) => setWalletTab(next as WalletTab)} options={walletOptions} /> : null}
       <ProfilePeriod playerId={playerId} />
     </div>
     {/* The wallet's four figures in one strip, as on every list page. */}

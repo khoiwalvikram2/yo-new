@@ -5,11 +5,12 @@
  * reads that mode synchronously from uiStore. And it must return the same array while its inputs are
  * unchanged, so the rail, panel and Pages-search memos do not rerun on every render.
  */
-import { test, describe, beforeEach, vi } from 'vitest'
+import { test, describe, beforeEach, afterEach, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { renderHook, act } from '@testing-library/react'
 import { navigationData } from '@/components/sidebar/navigationData'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { getAgentNavigation, getNavigationForUser } from '@/shared/core/navigationUtils'
 import { toShellSections } from './panelRows'
 import type { ShellSection } from './shellTypes'
@@ -156,6 +157,38 @@ describe('useShellNavigation', () => {
 
     act(() => useUIStore.setState({ directorMode: 'core' }))
     assert.equal(sectionKeys(result.current).includes('userManagement'), false)
+  })
+
+  /* Owner 2026-12-10: a module switched off (or on again) reaches the open menu without a reload. */
+  describe('follows the modules the whitelabel switches off and on', () => {
+    afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
+    const destinations = (sections: readonly ShellSection[]) => sections.flatMap((section) => section.rows.map((row) => row.to))
+
+    test('an agent loses and regains a product', () => {
+      signInAgent()
+      const { result } = renderHook(() => useShellNavigation())
+      assert.ok(destinations(result.current).includes('/sports/events'))
+
+      act(() => useModuleAccessStore.getState().setModulesOff(['sports']))
+      assert.equal(destinations(result.current).includes('/sports/events'), false)
+      assert.deepStrictEqual(result.current, toShellSections(getAgentNavigation(AGENT, AGENT.allowedDomains, ['sports'])))
+
+      act(() => useModuleAccessStore.getState().setModulesOff([]))
+      assert.ok(destinations(result.current).includes('/sports/events'))
+    })
+
+    test('an admin loses and regains the agent pages', () => {
+      signInAdmin(['Whitelabel Admin'])
+      const { result } = renderHook(() => useShellNavigation())
+      assert.ok(destinations(result.current).includes('/agents'))
+
+      act(() => useModuleAccessStore.getState().setModulesOff(['agents']))
+      assert.equal(destinations(result.current).includes('/agents'), false)
+      assert.equal(destinations(result.current).includes('/credit'), false)
+
+      act(() => useModuleAccessStore.getState().setModulesOff([]))
+      assert.ok(destinations(result.current).includes('/agents'))
+    })
   })
 
   test('an admin who is not a Super Admin gets the same sections in both modes', async () => {

@@ -25,7 +25,9 @@ import { TextField } from '@/ui/components/TextField'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, playerBetTotals, playerBetsCsv, resolveDateRange, type BetCampaign, type BetRow, type ProductTab } from './playerBetsModel'
+import { useModuleOn, useModulesOff, useProductsOn } from '@/shared/core/moduleAccessStore'
+import { QtechDetailLink, QtechRoundHost } from '@/modules/qtech/QtechRoundLink'
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PLAYER_BET_COUNTS_QUERY, playerBetCountsVariables, playerBetModuleColumns, playerBetTotals, playerBetWalletOn, playerBetsCsv, resolveDateRange, type BetCampaign, type BetRow, type ProductTab } from './playerBetsModel'
 import styles from './PlayerBets.module.css'
 interface BetsTabProps { playerId: string; dateRange: string; dateFrom: string | null; dateTo: string | null }
 const PLAYER_BETS_QUERY = gql`
@@ -69,6 +71,7 @@ const PLAYER_BETS_QUERY = gql`
         gameName
         providerId
         providerName
+        providerKey
         vendorName
         tableId
         winAmount
@@ -110,19 +113,9 @@ const PLAYER_BETS_QUERY = gql`
     }
   }
 `
-/**
- * Every product's total under the current filters, in one request (one row per product), so the headline and the
- * product tabs count all three up front. They used to fill in only as each tab was opened: a casino-only player
- * showed "Total Bets 0" and "Casino (0)" on the Sports tab the page opens on.
- */
-const PLAYER_BET_COUNTS_QUERY = gql`
-  query PlayerBetCounts($playerId: ID!, $sports: PlayerBetsFilter, $casino: PlayerBetsFilter, $matka: PlayerBetsFilter) {
-    sports: playerBets(playerId: $playerId, filter: $sports) { total }
-    casino: playerBets(playerId: $playerId, filter: $casino) { total }
-    matka: playerBets(playerId: $playerId, filter: $matka) { total }
-  }
-`
-const PRODUCT_TABS: readonly ProductTab[] = ['sports', 'casino', 'matka']
+/* Every product's total under the current filters comes in one request (PLAYER_BET_COUNTS_QUERY, one row per product
+   still on), so the headline and the product tabs count every product up front. They used to fill in only as each
+   tab was opened: a casino-only player showed "Total Bets 0" and "Casino (0)" on the Sports tab the page opens on. */
 
 function StatusBadge({ status }: { status: string }) {
   const value = status.toLowerCase()
@@ -399,7 +392,8 @@ const getCasinoCols = (formatDate: (d: string, f?: string) => string, formatTime
     header: 'Details',
     minW: '60px',
     align: 'center',
-    render: (row) => <CasinoDetailsPopover row={row} />,
+    // Beside the bet's own identifiers, QT's record of the round: the link draws itself only on a QTech bet.
+    render: (row) => <span className={styles.detailsCell}><CasinoDetailsPopover row={row} /><QtechDetailLink playerId={row.userId} bet={row} /></span>,
   },
 ]
 
@@ -683,16 +677,35 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
     render: (row) => <StatusBadge status={row.status} />,
   },
 ]
-export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps) {
+/** A product's name, as its tab and the total's note read it. */
+const PRODUCT_LABEL: Record<ProductTab, string> = { sports: 'Sports', casino: 'Casino', matka: 'Matka' }
+/** The Bets tab, inside the host of its one QTech round drawer (a casino row's "QTech Detail" opens it). */
+export function BetsTab(props: BetsTabProps) {
+  return <QtechRoundHost><BetsTabContent {...props} /></QtechRoundHost>
+}
+function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps) {
   const { formatAmount } = useCurrency()
   const { formatDate, formatTime } = useFormatDate()
   const [statusFilter, setStatusFilter] = useState<string>('')
-  const [walletTypeFilter, setWalletTypeFilter] = useState<string>('')
+  const [chosenWallet, setWalletTypeFilter] = useState<string>('')
   const [searchText, setSearchText] = useState<string>('')
   const [networkErrorSkip, setNetworkErrorSkip] = useState(false)
   const [lastNetworkError, setLastNetworkError] = useState<string | null>(null)
   const handledNetworkFailure = useRef<Error | null>(null)
-  const [activeProductTab, setActiveProductTab] = useState<ProductTab>('sports')
+  const [chosenProductTab, setActiveProductTab] = useState<ProductTab>('sports')
+  /* A whitelabel's switched-off modules (owner 2026-12-10): an off product has no tab, card, count or read (its old
+     bets included); with bonuses off no Bonus wallet option or Campaign column, with referrals off no Referral one.
+     With no product on there is nothing to list. */
+  const productsOn = useProductsOn()
+  const bonusesOn = useModuleOn('bonuses')
+  const referralsOn = useModuleOn('referrals')
+  // The Wallet and Campaign columns the table shows; the CSV export carries the same.
+  const modulesOff = useModulesOff()
+  const moduleColumns = playerBetModuleColumns(modulesOff)
+  // A wallet chosen before its module was switched off reads All Wallet (owner 2026-12-12), not an empty list.
+  const walletTypeFilter = playerBetWalletOn(chosenWallet, modulesOff)
+  const noProducts = productsOn.length === 0
+  const activeProductTab: ProductTab = productsOn.includes(chosenProductTab) ? chosenProductTab : (productsOn[0] ?? 'sports')
   // Per-tab pagination state: { sports: [page, pageSize], casino: [...], matka: [...] }
   const [tabPages, setTabPages] = useState<Record<ProductTab, { page: number; pageSize: number }>>({
     sports: { page: 1, pageSize: DEFAULT_PAGE_SIZE },
@@ -738,7 +751,7 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
         offset,
       },
     },
-    skip: networkErrorSkip,
+    skip: networkErrorSkip || noProducts,
     errorPolicy: 'all',
     fetchPolicy: 'cache-and-network',
     notifyOnNetworkStatusChange: true,
@@ -754,9 +767,9 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
     product, status: statusFilter || null, walletType: walletTypeFilter || null, search: searchText.trim() || null,
     dateFrom: resolvedDates.from || null, dateTo: resolvedDates.to || null, limit: 1, offset: 0,
   })
-  const counts = useQuery<Record<ProductTab, { total: number } | null>>(PLAYER_BET_COUNTS_QUERY, {
-    variables: { playerId, sports: countFilter('sports'), casino: countFilter('casino'), matka: countFilter('matka') },
-    skip: networkErrorSkip,
+  const counts = useQuery<Partial<Record<ProductTab, { total: number } | null>>>(PLAYER_BET_COUNTS_QUERY, {
+    variables: playerBetCountsVariables(playerId, productsOn, countFilter),
+    skip: networkErrorSkip || noProducts,
     errorPolicy: 'all',
     fetchPolicy: 'cache-and-network',
   })
@@ -770,10 +783,10 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
     const countOf = (product: ProductTab) => loaded[product]?.total
     setTabTotals((prev) => ({ sports: countOf('sports') ?? prev.sports, casino: countOf('casino') ?? prev.casino, matka: countOf('matka') ?? prev.matka }))
     if (!productPicked.current && !countOf(activeProductTab)) {
-      const first = PRODUCT_TABS.find((product) => (countOf(product) ?? 0) > 0)
+      const first = productsOn.find((product) => (countOf(product) ?? 0) > 0)
       if (first) setActiveProductTab(first)
     }
-  }, [counts.loading, counts.data, activeProductTab])
+  }, [counts.loading, counts.data, activeProductTab, productsOn])
 
   // Commit stable total once data has loaded (not mid-flight)
   useEffect(() => {
@@ -841,7 +854,7 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
       all.push(...batch)
       if (!batch.length || all.length >= (result.data?.playerBets?.total ?? 0)) break
     }
-    const csv = playerBetsCsv(all)
+    const csv = playerBetsCsv(all, moduleColumns)
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -856,13 +869,15 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
 
 
   const handleRetry = () => { setLastNetworkError(null); if (networkErrorSkip) setNetworkErrorSkip(false); else { void refetch().catch(() => undefined); void refetchCounts().catch(() => undefined) } }
-  const columns = activeProductTab === 'sports' ? getSportsCols(formatDate, formatTime) : activeProductTab === 'casino' ? getCasinoCols(formatDate, formatTime) : getMatkaCols(formatDate, formatTime)
+  const columns = (activeProductTab === 'sports' ? getSportsCols(formatDate, formatTime) : activeProductTab === 'casino' ? getCasinoCols(formatDate, formatTime) : getMatkaCols(formatDate, formatTime))
+    .filter((column) => (column.key !== 'campaign' || moduleColumns.campaign) && (column.key !== 'wallet' || moduleColumns.wallet))
   const tableColumns: DataTableColumn<BetRow>[] = columns.map(column => ({ key: column.key, header: column.header, align: column.align, minWidth: Number.parseInt(column.minW ?? '') || undefined, cell: row => column.render(row, formatBetAmount) }))
   const errorState = Boolean(error || networkErrorSkip)
+  if (noProducts) return <EmptyState title="No products are on" description="Sports, casino and matka are switched off for this site." />
   return <div className={styles.stack}>
     {/* The product counts are the tabs' own; the strip carries the total and the page's money. */}
     {!errorState && <StatStrip label="Bet figures">
-      <Stat variant="bare" label="Total bets" value={(tabTotals.sports + tabTotals.casino + tabTotals.matka).toLocaleString()} note={`Sports ${tabTotals.sports.toLocaleString()} · Casino ${tabTotals.casino.toLocaleString()} · Matka ${tabTotals.matka.toLocaleString()}`} tooltip="Bet counts cover every product under the current filters; monetary totals are the currently filtered page." />
+      <Stat variant="bare" label="Total bets" value={productsOn.reduce((sum, product) => sum + tabTotals[product], 0).toLocaleString()} note={productsOn.map((product) => `${PRODUCT_LABEL[product]} ${tabTotals[product].toLocaleString()}`).join(' · ')} tooltip="Bet counts cover every product under the current filters; monetary totals are the currently filtered page." />
       <Stat variant="bare" label="Stake" value={formatBetAmount(totalStake, defaultCurrency)} note="Current page" />
       <Stat variant="bare" label="Profit / loss" value={(totalPL >= 0 ? '+' : '-') + formatBetAmount(Math.abs(totalPL), defaultCurrency)} note={`Current page · ${totalPL >= 0 ? 'Player winning' : 'House winning'}`} />
     </StatStrip>}
@@ -870,7 +885,7 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
       <div className={styles.head}>
         <div className={styles.headRow}>
           <Tabs label="Bet product tabs" idPrefix="player-profile-bets" variant="segmented" size="sm" value={activeProductTab} onChange={pickProduct}
-            items={(['sports','casino','matka'] as const).map(value=>({value,label:`${value.charAt(0).toUpperCase()+value.slice(1)} (${tabTotals[value] > 99999 ? '99999+' : tabTotals[value]})`}))} />
+            items={productsOn.map(value=>({value,label:`${value.charAt(0).toUpperCase()+value.slice(1)} (${tabTotals[value] > 99999 ? '99999+' : tabTotals[value]})`}))} />
           <Menu trigger={<IconButton size="sm" label="More bet actions" icon={<IconDots size={16} stroke={strokeFor(16)} />} />}>
             <MenuItem disabled={loading} onSelect={handleRefresh}>Refresh bets</MenuItem>
             <MenuItem disabled={exporting} onSelect={() => void handleExport()}>{exporting ? 'Exporting…' : 'Export'}</MenuItem>
@@ -878,7 +893,7 @@ export function BetsTab({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
         </div>
         <FilterBar className={styles.filterBar} label="Bet filters" activeCount={activeFilterCount} onClearAll={handleClearAll} search={<TextField label="Search bets" hideLabel size="sm" placeholder="Search event, game, market or selection" value={searchText} onChange={setSearchText} clearable />}>
           <Select label="Status" size="sm" value={statusFilter} onChange={setStatusFilter} options={[{value:'',label:'All statuses'},...['pending','active','matched','won','lost','settled','void','cancelled'].map(value=>({value,label:value.charAt(0).toUpperCase()+value.slice(1)}))]} />
-          <Select label="Wallet" size="sm" value={walletTypeFilter} onChange={setWalletTypeFilter} options={[{value:'',label:'All wallets'},{value:'cash',label:'Cash'},{value:'bonus',label:'Bonus'},{value:'referralBonus',label:'Referral bonus'}]} />
+          <Select label="Wallet" size="sm" value={walletTypeFilter} onChange={setWalletTypeFilter} options={[{value:'',label:'All wallets'},{value:'cash',label:'Cash'},...(bonusesOn ? [{value:'bonus',label:'Bonus'}] : []),...(referralsOn ? [{value:'referralBonus',label:'Referral bonus'}] : [])]} />
         </FilterBar>
       </div>
       {errorState ? <Notice tone="error" title="Error loading bets" action={<Button onClick={handleRetry}>Retry</Button>}>{error?.message ?? lastNetworkError ?? 'A network error stopped automatic requests. Retry to reconnect.'}</Notice>

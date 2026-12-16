@@ -8,6 +8,8 @@ import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
 import { getCurrentWhitelabel } from '@src/stores/whitelabelStore.js'
 import { buildAuthContext } from '@src/domains/common/auth.js'
+import { getModulesOff, isExemptFromModuleSwitches, applyModuleSwitches } from '@src/domains/common/moduleAccess.js'
+import type { AdminModule } from '@shared/access/adminModules.js'
 import { connectionInitHeaders } from '@src/domains/common/guardSubscriptions.js'
 import { buildCrmAuthContext } from '@src/domains/crm/services/CrmAuthService.js'
 import { getAppConfig } from '@src/config/app.js'
@@ -25,7 +27,7 @@ import { pool } from '@src/db/client.js'
 import { getEnv } from '@src/config/env.js'
 import { queryDepthLimit } from '@src/graphql/depth.js'
 import { createLoaders } from '@src/graphql/loaders.js'
-import { startAutoSportsQueue } from '@src/services/autoSportsQueue.js'
+import { startSportsAutoIngestWorker, stopSportsAutoIngestWorker } from '@src/services/sports/autoIngestionWorker.js'
 import { startSportsAggregator } from '@src/services/sportsAggregator.js'
 import { ensureTodayWorliInstancesForActiveMatkas } from '@src/domains/matka-worli/services/BootstrapService.js'
 import { initializeSchedulers } from '@src/services/resultSchedulerService.js'
@@ -35,6 +37,9 @@ import { startSnapshotScheduler } from '@src/services/snapshotScheduler.js'
 import { startCommissionScheduler } from '@src/services/commissionScheduler.js'
 import { startLosingBonusScheduler } from '@src/services/losingBonusScheduler.js'
 import { startCasinoStuckRoundScheduler } from '@src/services/casinoStuckRoundScheduler.js'
+import { startBonusExpiryScheduler } from '@src/services/bonusExpiryScheduler.js'
+import { startSportsAutoResultsWorker } from '@src/services/sports/sportsAutoResultsWorker.js'
+import { startSportsEventAutoCloseWorker, stopSportsEventAutoCloseWorker } from '@src/services/sports/sportsEventAutoCloseWorker.js'
 import { startCrmSlaScheduler } from '@src/services/crmSlaScheduler.js'
 import { startVipTierRefreshScheduler } from '@src/services/vipTierRefreshScheduler.js'
 import { registerAdminSupportChat } from '@src/routes/supportChat.js'
@@ -188,11 +193,10 @@ async function buildGraphqlContext(request: any, reply?: any) {
 
     const auth = await buildAuthContext(request, tenant)
     // SECURITY: Super Admin in core mode must see default tenant only (support admins, roles, etc.)
-    // Ignore request X-Whitelabel-ID so they cannot see another whitelabel's data in core mode
-    const isSuperAdmin = auth?.user?.roles?.some((r: string) =>
-      r === 'Super Admin' || r?.toLowerCase() === 'super_admin' ||
-      (r?.toLowerCase?.()?.includes('super') && r?.toLowerCase?.()?.includes('admin'))
-    )
+    // Ignore request X-Whitelabel-ID so they cannot see another whitelabel's data in core mode.
+    // Decided by buildAuthContext from the account's roles in the database (never the token's), and only for an
+    // account of the platform tenant: a whitelabel's role merely named "Super Admin" is not one.
+    const isSuperAdmin = auth?.isPlatformAdmin === true
     if (isSuperAdmin && auth?.directorMode === 'core') {
       tenant = 'default'
       wlabel = await getCurrentWhitelabel({ request: { headers: {} } })
@@ -231,7 +235,7 @@ async function buildGraphqlContext(request: any, reply?: any) {
     const crmAuth = await buildCrmAuthContext(request, tenant)
 
     const loaders = createLoaders(tenant)
-    return {
+    const ctx = {
       request,
       reply,
       ...auth,
@@ -243,6 +247,11 @@ async function buildGraphqlContext(request: any, reply?: any) {
       tenant,
       loaders,
     }
+    // The whitelabel's module switches bind its own staff and agents (owner, 2026-12-10): an off module's
+    // permission domains are refused, an agent loses its off products, and agents' sessions end while agents
+    // are off. A Super Admin, a CRM user and an anonymous caller are left alone (domains/common/moduleAccess.ts).
+    const modulesOff = isExemptFromModuleSwitches(ctx as any) ? [] : await getModulesOff(tenant)
+    return applyModuleSwitches(ctx as any, modulesOff) as typeof ctx & { modulesOff: AdminModule[] }
 }
 
 await registerHealthRoutes(app)
@@ -287,8 +296,14 @@ const start = async () => {
     return
   }
 
-  // start background queue for auto sports ingestion (pg-boss)
-  await startAutoSportsQueue()
+  try {
+    // Every 5 min (advisory lock): due Sports Builder → Auto configs add the matches that start today or tomorrow (IST).
+    // SPORTS_AUTO_INGEST_ENABLED=false keeps it from starting.
+    startSportsAutoIngestWorker((data, message) => app.log.info(data, message))
+    app.log.info(process.env.SPORTS_AUTO_INGEST_ENABLED === 'false' ? 'Sports auto-ingest worker off (SPORTS_AUTO_INGEST_ENABLED=false)' : 'Sports auto-ingest worker started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start sports auto-ingest worker')
+  }
   // start snapshot generation queue and scheduler (queue must start first so scheduler can reuse it)
   try {
     await startSnapshotQueue()
@@ -331,10 +346,37 @@ const start = async () => {
     app.log.error({ err }, 'Failed to start losing bonus scheduler')
   }
   try {
+    const { startReferralWeeklyLosingScheduler } = await import('@src/services/referrals/weeklyLosingScheduler.js')
+    await startReferralWeeklyLosingScheduler()
+    app.log.info('Referral weekly losing scheduler started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start referral weekly losing scheduler')
+  }
+  try {
     await startCasinoStuckRoundScheduler()
     app.log.info('Casino stuck-round detector started')
   } catch (err) {
     app.log.error({ err }, 'Failed to start casino stuck-round detector')
+  }
+  try {
+    await startBonusExpiryScheduler()
+    app.log.info('Bonus expiry scheduler started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start bonus expiry scheduler')
+  }
+  try {
+    // Every 60 s, one process at a time (advisory lock); SPORTS_AUTO_RESULTS_WORKER=off keeps it from starting.
+    await startSportsAutoResultsWorker()
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start sports auto-result worker')
+  }
+  try {
+    // Every 2 min (advisory lock): a finished match with no open bets is set inactive, so the player sites drop it.
+    // SPORTS_EVENT_AUTO_CLOSE_ENABLED=false keeps it from starting.
+    startSportsEventAutoCloseWorker((data, message) => app.log.info(data, message))
+    app.log.info(process.env.SPORTS_EVENT_AUTO_CLOSE_ENABLED === 'false' ? 'Sports event auto-close worker off (SPORTS_EVENT_AUTO_CLOSE_ENABLED=false)' : 'Sports event auto-close worker started')
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start sports event auto-close worker')
   }
   // start demo sports aggregator publishing to Redis topics
   if (String(process.env.SPORTS_AGGREGATOR_DEMO || 'false') === 'true') {
@@ -360,6 +402,10 @@ start().catch((err) => {
 
 process.on('SIGINT', async () => {
   try {
+    const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
+    stopSportsAutoResultsWorker();
+    stopSportsEventAutoCloseWorker();
+    stopSportsAutoIngestWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();
@@ -367,8 +413,12 @@ process.on('SIGINT', async () => {
     stopCommissionScheduler();
     const { stopLosingBonusScheduler } = await import('@src/services/losingBonusScheduler.js');
     stopLosingBonusScheduler();
+    const { stopReferralWeeklyLosingScheduler } = await import('@src/services/referrals/weeklyLosingScheduler.js');
+    stopReferralWeeklyLosingScheduler();
     const { stopCasinoStuckRoundScheduler } = await import('@src/services/casinoStuckRoundScheduler.js');
     stopCasinoStuckRoundScheduler();
+    const { stopBonusExpiryScheduler } = await import('@src/services/bonusExpiryScheduler.js');
+    stopBonusExpiryScheduler();
     const { stopCrmSlaScheduler } = await import('@src/services/crmSlaScheduler.js');
     await stopCrmSlaScheduler();
     const { stopVipTierRefreshScheduler } = await import('@src/services/vipTierRefreshScheduler.js');
@@ -384,6 +434,10 @@ process.on('SIGINT', async () => {
 })
 process.on('SIGTERM', async () => {
   try {
+    const { stopSportsAutoResultsWorker } = await import('@src/services/sports/sportsAutoResultsWorker.js');
+    stopSportsAutoResultsWorker();
+    stopSportsEventAutoCloseWorker();
+    stopSportsAutoIngestWorker();
     await pool.end();
     const { stopSnapshotScheduler } = await import('@src/services/snapshotScheduler.js');
     stopSnapshotScheduler();
@@ -391,8 +445,12 @@ process.on('SIGTERM', async () => {
     stopCommissionScheduler();
     const { stopLosingBonusScheduler } = await import('@src/services/losingBonusScheduler.js');
     stopLosingBonusScheduler();
+    const { stopReferralWeeklyLosingScheduler } = await import('@src/services/referrals/weeklyLosingScheduler.js');
+    stopReferralWeeklyLosingScheduler();
     const { stopCasinoStuckRoundScheduler } = await import('@src/services/casinoStuckRoundScheduler.js');
     stopCasinoStuckRoundScheduler();
+    const { stopBonusExpiryScheduler } = await import('@src/services/bonusExpiryScheduler.js');
+    stopBonusExpiryScheduler();
     const { stopCrmSlaScheduler } = await import('@src/services/crmSlaScheduler.js');
     await stopCrmSlaScheduler();
     const { stopVipTierRefreshScheduler } = await import('@src/services/vipTierRefreshScheduler.js');

@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } from '@apollo/client'
 import { useAuthStore } from '@/shared/core/authStore'
+import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { DrillButton, DrilldownProvider } from './DrilldownDialog'
 
@@ -141,6 +142,29 @@ describe('DrilldownDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '42' }))
     const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
     assert.ok(await within(dialog).findByText('-INR 750'))
+  })
+
+  test('with agents switched off there is no agent column or agent search, and the other cells still line up', async () => {
+    // The server sends its agent column whatever the whitelabel's switches (owner 2026-12-10: an off module shows nowhere).
+    useModuleAccessStore.getState().setModulesOff(['agents'])
+    try {
+      mount()
+      fireEvent.click(screen.getByRole('button', { name: '42' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+      await within(dialog).findByRole('link', { name: 'player0' })
+      const headers = within(dialog).getAllByRole('columnheader').map((th) => th.textContent ?? '')
+      assert.deepEqual(headers, ['Player', 'Staked', 'Status'])
+      assert.ok(within(dialog).queryByText('neha') === null, 'no agent name')
+      assert.ok(within(dialog).queryByRole('link', { name: 'neha' }) === null, 'no agent link')
+      // The cells after the dropped column keep their own values.
+      assert.ok(within(dialog).getByText('-INR 250'), 'Staked keeps its value')
+      assert.ok(within(dialog).getByText('active'), 'Status keeps its value')
+      const search = within(dialog).getByRole('searchbox')
+      assert.ok(!/agent/i.test(search.getAttribute('placeholder') ?? ''), `placeholder: ${search.getAttribute('placeholder')}`)
+      assert.ok(within(dialog).queryByRole('searchbox', { name: /agent/i }) === null, 'the search label does not offer agents')
+    } finally {
+      useModuleAccessStore.getState().setModulesOff([])
+    }
   })
 
   test('outside a provider the figure stays plain text', () => {

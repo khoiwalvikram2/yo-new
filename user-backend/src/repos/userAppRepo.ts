@@ -9,7 +9,7 @@ import { settledSportsBetProfit } from '../domains/userApp/services/sportsBetDis
 import { sportsEventIdentifier } from '../domains/userApp/services/sportsEventIdentifier.js'
 import { DEPOSIT_PROOF_INLINE } from '../domains/userApp/services/depositProof.js'
 import { displayableAsset } from '@shared/utils/dataUri.js'
-import { and, asc, desc, eq, ne, gte, lte, ilike, inArray, or, isNull, isNotNull, sql, sum, getTableColumns } from 'drizzle-orm'
+import { and, asc, desc, eq, ne, gte, lte, ilike, inArray, notInArray, or, isNull, isNotNull, sql, sum, getTableColumns } from 'drizzle-orm'
 import { db } from '../db/client.js'
 import {
   ledgerEntries,
@@ -21,6 +21,7 @@ import {
   casinoGames,
   casinoVendors,
   casinoCategoryTypeEnum,
+  casinoMainCategoryEnum,
   casinoCategories,
   casinoCategoryGames,
   whitelabelCasinoVendorSettings,
@@ -72,11 +73,16 @@ import type { InferModel } from 'drizzle-orm'
 import { ensureWallet, findUserById } from './userRepo.js'
 import { activateBonusAwardCore } from '@shared/services/bonusAwardActivation.js'
 import { switchBonusAwardCore } from '@shared/services/bonusAwardSwitch.js'
+import { findActiveBonusAward, lockPlayerWalletForBonusClaim } from '@shared/services/bonusActivationLock.js'
+import { BONUS_EXPIRED_MESSAGE, bonusAwardExpiresAt, expireOverdueBonusAwards } from '@shared/services/bonusExpiry.js'
+import { cardWageringWallet } from '@shared/services/bonusWageringWallet.js'
+import { USAGE_LIMIT_IGNORED_STATUSES } from '@shared/services/bonusService.js'
 import { nanoid } from 'nanoid'
 import { createWalletLedgerEntry } from '@shared/services/walletLedgerService.js'
 import { getWhitelabelCurrency, getCurrencySymbol, getWhitelabelTimezone } from '../shared/whitelabelConfig.js'
 import { formatInTimeZone } from '../shared/dateUtils.js'
 import { assertPlayerCanFund } from '@shared/services/rgEnforcement.js'
+import { BonusClaimRefusal, bonusAwardFailure } from '../domains/userApp/services/bonusClaimErrors.js'
 
 type DepositRequestRow = InferModel<typeof depositRequests>
 type PayoutAccountRow = InferModel<typeof userPayoutAccounts>
@@ -132,11 +138,17 @@ export function getTransactionTypeFromMeta(metaType: string | undefined, ledgerT
     withdrawal_refund: 'Withdrawal Refund',
     bonus: 'Bonus Credit',
     bonus_release: 'Bonus Release to Cash',
+    // A main-wallet Roll Over card's bonus amount paid into the main wallet when its wagering completed (bonusService.ts).
+    bonus_main_wallet_release: 'Bonus Release to Cash',
     bonus_instant_cash: 'Instant Cash',
     bonus_instant_cash_transfer: 'Bonus to Cash Transfer',
     bonus_to_cash: 'Bonus to Cash',
     bonus_forfeit: 'Bonus Forfeit',
     bonus_switch_debit: 'Bonus Switch',
+    // An active card that expired before its wagering was done loses the bonus money left (bonusExpiry.ts).
+    bonus_expired: 'Bonus Expired',
+    // A bonus-wallet win / refund whose card had closed: paid into no wallet, a 0-amount note (bonusLateWin.ts).
+    bonus_win_forfeited: 'Bonus Win Forfeited',
     crypto_deposit_bonus: 'Crypto Deposit Bonus',
     referral_earning: 'Referral Earning',
     referral_balance_to_cash: 'Referral to Cash',
@@ -1972,6 +1984,23 @@ export function generateFancyOdds(eventId: string, marketCode: string) {
   ]
 }
 
+type LobbyMainCategory = 'slots' | 'live_casino' | 'casino'
+
+/**
+ * The admin tabs (casino_categories / casino_games main_category) one player lobby reads, or null for no lobby filter.
+ * `slots` is the Slots lobby; `liveOnly` the Live Casino lobby. `includeCasinoTab` adds the admin's Casino tab (table,
+ * crash, instant-win, lottery and virtual games) to the Live Casino lobby, live tab first (user02, owner 2026-12-05):
+ * without it those games had no lobby at all. Clients that do not send it read exactly what they read before.
+ */
+function lobbyMainCategories(params: { slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean }): LobbyMainCategory[] | null {
+  if (params.slots) return ['slots']
+  if (params.liveOnly) return params.includeCasinoTab ? ['live_casino', 'casino'] : ['live_casino']
+  return null
+}
+
+/** Category types the home page shows in their own sections (Lounge, the Crash Zone); never casino/slots lobby tabs. */
+const HOME_ONLY_CATEGORY_TYPES: Array<'lounge' | 'crash'> = ['lounge', 'crash']
+
 export async function getCasinoGamesList(params: {
   tenant: string
   search?: string
@@ -1983,6 +2012,8 @@ export async function getCasinoGamesList(params: {
   page?: number
   slots?: boolean
   liveOnly?: boolean
+  /** With liveOnly: the admin's Casino tab too (see lobbyMainCategories). */
+  includeCasinoTab?: boolean
 }): Promise<
   Array<{ id: string; title: string; provider: string; category?: string | null; imageUrl?: string | null; gameId: string }> & { total?: number; page?: number; hasMore?: boolean }
 > {
@@ -2027,17 +2058,16 @@ export async function getCasinoGamesList(params: {
   // we must check if the whitelabel has ANY categories for that mainCategory.
   // If the whitelabel hasn't created any categories, return empty results.
   // This ensures games only show when whitelabel has explicitly set up categories.
-  if ((params.slots || params.liveOnly) && !categoryType) {
-    const mainCategoryToCheck = params.slots ? 'slots' : 'live_casino'
-    
+  const lobbyMains = lobbyMainCategories(params)
+  if (lobbyMains && !categoryType) {
     // Check if whitelabel has any categories for this mainCategory
     const tenantCategories = await db
       .select({ id: casinoCategories.id })
       .from(casinoCategories)
       .where(and(
         eq(casinoCategories.tenantId, params.tenant),
-        eq(casinoCategories.mainCategory, mainCategoryToCheck),
-        ne(casinoCategories.type, 'lounge'),
+        inArray(casinoCategories.mainCategory, lobbyMains),
+        notInArray(casinoCategories.type, HOME_ONLY_CATEGORY_TYPES),
         eq(casinoCategories.isActive, true)
       ))
       .limit(1)
@@ -2049,9 +2079,9 @@ export async function getCasinoGamesList(params: {
     }
     
     // Add mainCategory filter
-    filters.push(eq(casinoGames.mainCategory, mainCategoryToCheck))
-  } else if (params.slots || params.liveOnly) {
-    filters.push(eq(casinoGames.mainCategory, params.slots ? 'slots' : 'live_casino'))
+    filters.push(inArray(casinoGames.mainCategory, lobbyMains))
+  } else if (lobbyMains) {
+    filters.push(inArray(casinoGames.mainCategory, lobbyMains))
   }
   let matchedCategoryId: number | null = null
   if (params.category && !categoryType) {
@@ -2069,15 +2099,11 @@ export async function getCasinoGamesList(params: {
     
     // Also filter by mainCategory if slots/liveOnly is specified
     // This ensures that when on Slots page, only slot categories are matched
-    // and when on Casino page, only live_casino categories are matched
-    if (params.slots) {
-      categoryConditions.push(eq(casinoCategories.mainCategory, 'slots'))
-    } else if (params.liveOnly) {
-      categoryConditions.push(eq(casinoCategories.mainCategory, 'live_casino'))
-    }
+    // and when on Casino page, only live_casino categories are matched (plus the Casino tab with includeCasinoTab)
+    if (lobbyMains) categoryConditions.push(inArray(casinoCategories.mainCategory, lobbyMains))
     
     // Try exact match first, then case-insensitive match
-    const catRow = await db
+    const catQuery = db
       .select({
         id: casinoCategories.id,
         mainCategory: casinoCategories.mainCategory,
@@ -2085,13 +2111,20 @@ export async function getCasinoGamesList(params: {
       })
       .from(casinoCategories)
       .where(and(...categoryConditions))
-      .limit(1)
+    // Two tabs can hold the same name: the live tab's category wins, as in the category list.
+    const catRow = await (lobbyMains && lobbyMains.length > 1
+      ? catQuery.orderBy(sql`${casinoCategories.mainCategory} = 'live_casino' desc`, asc(casinoCategories.id))
+      : catQuery).limit(1)
 
     if (catRow[0]) {
       matchedCategoryId = catRow[0].id
     } else {
-      // Fallback to mainCategory match when custom category not found
-      filters.push(eq(casinoGames.mainCategory, params.category as any))
+      // Fallback to mainCategory match when custom category not found. A name that is no main category
+      // (e.g. the Crash Zone's 'crash-games' on a tenant without that category) matches nothing; casting it
+      // to the enum would fail the whole query.
+      const mainCategory = casinoMainCategoryEnum.enumValues.find(value => value === params.category)
+      if (!mainCategory) return []
+      filters.push(eq(casinoGames.mainCategory, mainCategory))
     }
   }
   
@@ -2186,19 +2219,17 @@ export async function getCasinoGamesList(params: {
   })), { total, page, hasMore: offset + limit < total })
 }
 
-export async function getCasinoCategoriesList(params: { tenant: string; liveOnly?: boolean; slotsOnly?: boolean }): Promise<Array<{ name: string; type: string | null; slug: string | null; subtitle: string | null; order: number | null; iconData: string | null }>> {
-  // Lounge is a homepage collection, rather than a casino/slots navigation tab.
-  const conditions = [eq(casinoCategories.tenantId, params.tenant), eq(casinoCategories.isActive, true), ne(casinoCategories.type, 'lounge')]
-  if (params.liveOnly) {
-    conditions.push(eq(casinoCategories.mainCategory, 'live_casino'))
-  } else if (params.slotsOnly) {
-    conditions.push(eq(casinoCategories.mainCategory, 'slots'))
-  }
+export async function getCasinoCategoriesList(params: { tenant: string; liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }): Promise<Array<{ name: string; type: string | null; slug: string | null; subtitle: string | null; order: number | null; iconData: string | null }>> {
+  // Lounge and Crash are homepage collections, rather than casino/slots navigation tabs.
+  const conditions = [eq(casinoCategories.tenantId, params.tenant), eq(casinoCategories.isActive, true), notInArray(casinoCategories.type, HOME_ONLY_CATEGORY_TYPES)]
+  const mains = lobbyMainCategories({ slots: !params.liveOnly && params.slotsOnly, liveOnly: params.liveOnly, includeCasinoTab: params.includeCasinoTab })
+  if (mains) conditions.push(inArray(casinoCategories.mainCategory, mains))
   const rows = await db
     .select({ name: casinoCategories.name, type: casinoCategories.type, slug: casinoCategories.slug, subtitle: casinoCategories.subtitle, order: casinoCategories.order, iconData: casinoCategories.iconData })
     .from(casinoCategories)
     .where(and(...conditions))
-    .orderBy(casinoCategories.order, casinoCategories.id)
+    // Live Casino plus the Casino tab: every live category first, each tab in its own admin order.
+    .orderBy(...(mains && mains.length > 1 ? [sql`${casinoCategories.mainCategory} = 'live_casino' desc`] : []), casinoCategories.order, casinoCategories.id)
   
   // Icons are data URIs (or external URLs); a legacy S3 key reads as null and the tab shows no icon
   return rows
@@ -2269,9 +2300,13 @@ export async function getBonusAwards(userId: number, tenant: string) {
       firstDepositUnlocked: bonusAwards.firstDepositUnlocked,
       awardedAt: bonusAwards.awardedAt,
       completedAt: bonusAwards.completedAt,
+      adminStatusUpdatedAt: bonusAwards.adminStatusUpdatedAt,
       triggerAmount: bonusAwards.triggerAmount,
+      depositRef: bonusAwards.depositRef,
+      activatedAt: bonusAwards.activatedAt,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
+      awardWageringWallet: bonusAwards.wageringWallet,
       // Campaign details
       campaignName: bonusCampaigns.name,
       campaignType: bonusCampaigns.type,
@@ -2332,27 +2367,20 @@ export async function getBonusAwards(userId: number, tenant: string) {
   }
 
   return rows.map((row) => {
-    // Bonus expiry = awardedAt + expiryBonusDays (or rulesJson.expiryDays). Campaign validTo/endDate do NOT affect awarded bonus expiry.
-    let expiresAt: string | null = null
-    const raw = row.campaignExpiryBonusDays ?? (row.campaignRulesJson && typeof row.campaignRulesJson === 'object' ? (row.campaignRulesJson as any).expiryDays : null)
-    const expiryDays = typeof raw === 'number' ? raw : Number(raw)
-    if (Number.isFinite(expiryDays) && expiryDays >= 1 && row.awardedAt) {
-      try {
-        const awarded = DateTime.fromJSDate(new Date(row.awardedAt), { zone: 'Asia/Kolkata' })
-        if (awarded.isValid) {
-          expiresAt = awarded.plus({ days: Math.floor(expiryDays) }).toJSDate().toISOString()
-        }
-      } catch {
-        // invalid awardedAt or date math; leave expiresAt null
-      }
-    }
+    // The date the card really expires on (bonusExpiry.ts): awardedAt + campaign.expiryBonusDays in IST days; null for
+    // a campaign without expiry days, which never expires. Campaign validTo/endDate do NOT affect awarded bonus expiry.
+    // rulesJson.expiryDays no longer counts: nothing writes it, and neither activation nor the expiry run reads it.
+    const expiresAt = bonusAwardExpiresAt(row.awardedAt, row.campaignExpiryBonusDays)?.toISOString() ?? null
 
     // firstDepositMade: true if already unlocked (activated) OR user has a deposit (approved request or admin manual)
     const firstDepositMade =
       (row.firstDepositUnlocked ?? false) ||
       (Boolean(row.firstDepositRequired) && hasDeposit)
 
-    const completedAtIso = row.completedAt?.toISOString?.() ?? null
+    // A cancelled card's completedAt is when it was forfeited (the player's Bonus page shows it). Every cancel path
+    // stamps completed_at; a card an admin cancelled before that path did falls back to the admin's update time.
+    const endedAt = row.completedAt ?? (row.status === 'cancelled' ? row.adminStatusUpdatedAt : null)
+    const completedAtIso = endedAt?.toISOString?.() ?? null
     const claimedAt =
       row.status === 'completed'
         ? completedAtIso
@@ -2360,6 +2388,9 @@ export async function getBonusAwards(userId: number, tenant: string) {
 
     const depositAmount =
       row.triggerAmount != null ? Number(row.triggerAmount) : null
+    // The card's own snapshot (migration 0026): null = 'bonus'. A main card's wageringAmount is its wagering_req
+    // (deposit x wagering), read as stored like every card's.
+    const wageringWallet = cardWageringWallet(row.awardWageringWallet)
 
     return {
       id: String(row.id),
@@ -2391,10 +2422,17 @@ export async function getBonusAwards(userId: number, tenant: string) {
         depositConditionAmount: row.campaignDepositConditionAmount != null ? Number(row.campaignDepositConditionAmount) : undefined,
         releaseType: (row.awardReleaseType ?? row.campaignReleaseType) ?? undefined,
         expiryBonusDays: row.campaignExpiryBonusDays ?? undefined,
+        wageringWallet,
       } : null,
       distributionType: (row.awardDistributionType ?? row.campaignDistributionType) ?? undefined,
       domain: row.domain,
       type: row.type,
+      // The deposit that created the card (one card per deposit: the player site groups cards by it); null if none.
+      depositRef: row.depositRef ?? null,
+      // When the card was activated (the player site shows which card of a deposit was taken); null if never.
+      activatedAt: row.activatedAt?.toISOString?.() ?? null,
+      // Which wallet's stakes count toward the card: 'main' or 'bonus' (Wagering Wallet, bonusWageringWallet.ts).
+      wageringWallet,
     }
   })
 }
@@ -2413,7 +2451,9 @@ export async function getActiveCasinoBonusAwardId(
         eq(bonusAwards.userId, userId),
         eq(bonusCampaigns.tenant, tenant),
         eq(bonusAwards.status, 'active'),
-        or(eq(bonusAwards.domain, 'casino'), eq(bonusAwards.domain, 'global'))
+        or(eq(bonusAwards.domain, 'casino'), eq(bonusAwards.domain, 'global')),
+        // A main-wallet card has no money in the bonus wallet: a bonus-wallet game session never belongs to it.
+        or(isNull(bonusAwards.wageringWallet), eq(bonusAwards.wageringWallet, 'bonus'))
       )
     )
     .limit(1)
@@ -2457,8 +2497,11 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       wageringReq: bonusAwards.wageringReq,
       currentWagering: bonusAwards.currentWagering,
       triggerAmount: bonusAwards.triggerAmount,
+      depositRef: bonusAwards.depositRef,
+      activatedAt: bonusAwards.activatedAt,
       awardDistributionType: bonusAwards.distributionType,
       awardReleaseType: bonusAwards.releaseType,
+      awardWageringWallet: bonusAwards.wageringWallet,
       campaignName: bonusCampaigns.name,
       campaignDistributionType: bonusCampaigns.distributionType,
       campaignAmountType: bonusCampaigns.amountType,
@@ -2477,20 +2520,8 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
     .orderBy(desc(bonusAwards.awardedAt))
 
   return rows.map((row) => {
-    // Compute expiry date
-    let expiresAt: string | undefined
-    const rawExpiry = row.campaignExpiryBonusDays ?? (row.campaignRulesJson && typeof row.campaignRulesJson === 'object' ? (row.campaignRulesJson as any).expiryDays : null)
-    const expiryDays = typeof rawExpiry === 'number' ? rawExpiry : Number(rawExpiry)
-    if (Number.isFinite(expiryDays) && expiryDays >= 1 && row.awardedAt) {
-      try {
-        const awarded = DateTime.fromJSDate(new Date(row.awardedAt), { zone: 'Asia/Kolkata' })
-        if (awarded.isValid) {
-          expiresAt = awarded.plus({ days: Math.floor(expiryDays) }).toJSDate().toISOString()
-        }
-      } catch {
-        // leave expiresAt undefined
-      }
-    }
+    // The date the card really expires on (bonusExpiry.ts, same rule as bonusData); undefined when it never expires.
+    const expiresAt = bonusAwardExpiresAt(row.awardedAt, row.campaignExpiryBonusDays)?.toISOString() ?? undefined
 
     return {
       id: String(row.id),
@@ -2513,6 +2544,9 @@ export async function getBonusHistory(userId: number, tenant: string, filters?: 
       wagering: row.campaignWagering != null ? Number(row.campaignWagering) : undefined,
       releaseType: (row.awardReleaseType ?? row.campaignReleaseType) ?? undefined,
       expiryBonusDays: row.campaignExpiryBonusDays ?? undefined,
+      depositRef: row.depositRef ?? null,
+      activatedAt: row.activatedAt?.toISOString?.() ?? null,
+      wageringWallet: cardWageringWallet(row.awardWageringWallet),
     }
   })
 }
@@ -2587,7 +2621,8 @@ export async function getAvailableBonusCampaigns(userId: number, tenant: string)
       }
     }
 
-    // Check usage per player limit
+    // Check usage per player limit: only cards still in play count (cancelled / expired do not), as in the award
+    // path (checkUserEligibility), so the list shows what a deposit or a claim would still give.
     const usagePerPlayer = row.usagePerPlayer
     if (usagePerPlayer) {
       const userAwards = await db
@@ -2596,7 +2631,8 @@ export async function getAvailableBonusCampaigns(userId: number, tenant: string)
         .where(
           and(
             eq(bonusAwards.campaignId, row.id),
-            eq(bonusAwards.userId, userId)
+            eq(bonusAwards.userId, userId),
+            notInArray(bonusAwards.status, [...USAGE_LIMIT_IGNORED_STATUSES])
           )
         )
       if (userAwards.length >= usagePerPlayer) {
@@ -2906,6 +2942,8 @@ export async function getSportsEventDetail(eventId: string, tenant: string) {
               eq(sportsRunnersTable.status, 'active')
             )
           )
+          // Provider order (1 home, 2 away, 3 draw); without it rows come back in heap order, which ingest updates shuffle.
+          .orderBy(asc(sportsRunnersTable.sort), asc(sportsRunnersTable.selectionCode))
 
   const runnersByMarket = new Map<string, typeof runners>()
   for (const r of runners) {
@@ -3212,7 +3250,34 @@ async function stampBonusAwardPlayerStatusMetaDb(awardId: number, userId: number
     .where(and(eq(bonusAwards.id, awardId), eq(bonusAwards.userId, userId)))
 }
 
+/**
+ * Lazily expires the player's overdue bonus cards (bonusExpiry.ts) so the bonus page and the activate / switch
+ * mutations never act on a stale card; the 15-minute run in admin-backend does the same for every player. Never
+ * throws: a failure is logged and the caller carries on (the cores still refuse a card past its expiry).
+ */
+export async function expireOverdueBonusesForPlayer(userId: number, tenant: string): Promise<void> {
+  try {
+    await expireOverdueBonusAwards({ userId, tenant, tx: db })
+  } catch (err) {
+    console.error(`[bonusExpiry] lazy expiry failed for user ${userId}:`, err instanceof Error ? err.message : String(err))
+  }
+}
+
+/** A card the expiry has expired is refused with the cores' own 'Bonus has expired', not as a card not found. */
+async function refuseExpiredBonusAward(awardId: number, userId: number): Promise<void> {
+  const [row] = await db
+    .select({ status: bonusAwards.status })
+    .from(bonusAwards)
+    .where(and(eq(bonusAwards.id, awardId), eq(bonusAwards.userId, userId)))
+    .limit(1)
+  if (row?.status === 'expired') throw new Error(BONUS_EXPIRED_MESSAGE)
+}
+
 export async function activateBonusAward(bonusId: number, userId: number, tenant: string) {
+  // An overdue active card would otherwise block this activation ("already active"), and an overdue pending one
+  // would be activated by nobody: expire them first.
+  await expireOverdueBonusesForPlayer(userId, tenant)
+  await refuseExpiredBonusAward(bonusId, userId)
   const r = await activateBonusAwardCore({
     bonusId,
     userId,
@@ -3298,33 +3363,41 @@ export async function claimBonusAward(userId: number, tenant: string) {
   return getBonusAwards(userId, tenant)
 }
 
-export async function forfeitBonusAward(userId: number, tenant: string) {
-  // Forfeit only the active bonus and set bonus wallet to 0
-  const activeAward = await db
-    .select({
-      id: bonusAwards.id,
-      amount: bonusAwards.amount,
-      currency: bonusAwards.currency,
-      campaignId: bonusAwards.campaignId,
-    })
-    .from(bonusAwards)
-    .where(
-      and(
-        eq(bonusAwards.userId, userId),
-        eq(bonusAwards.status, 'active')
-      )
-    )
-    .limit(1)
-    .then((rows) => rows[0])
-
-  if (!activeAward) {
-    return getBonusAwards(userId, tenant)
+/** A forfeit the player is told about in plain words (no active card, or the card finished meanwhile). */
+export class BonusForfeitRefusal extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'BonusForfeitRefusal'
   }
+}
+export const NO_ACTIVE_BONUS_TO_FORFEIT = 'You have no active bonus to forfeit'
 
-  const wallet = await ensureWallet(userId, tenant)
-  const currentBonusBalance = Number(wallet.bonus || 0)
-
+/**
+ * Forfeit the player's active card (owner, 2026-12-12). The wallet row is locked first, in the same order as
+ * activation and the release paths (bonusActivationLock.ts), and the active card is read under that lock; the card is
+ * cancelled only while it is still 'active' (guarded UPDATE), so a card a settlement just completed is never
+ * overwritten and two forfeits at once forfeit once. A bonus-wallet card empties the bonus wallet from the locked
+ * balance; a main-wallet card's money was never in the bonus wallet, so forfeiting it changes no wallet.
+ */
+export async function forfeitBonusAward(userId: number, tenant: string) {
+  await ensureWallet(userId, tenant)
   await db.transaction(async (tx) => {
+    const wallet = await lockPlayerWalletForBonusClaim(tx, { userId, tenant })
+    const activeAward = await findActiveBonusAward(tx, userId)
+    if (!activeAward) throw new BonusForfeitRefusal(NO_ACTIVE_BONUS_TO_FORFEIT)
+
+    const cancelled = await tx
+      .update(bonusAwards)
+      .set({ status: 'cancelled', completedAt: new Date() })
+      .where(and(eq(bonusAwards.id, activeAward.id), eq(bonusAwards.status, 'active')))
+      .returning({ id: bonusAwards.id })
+    if (cancelled.length === 0) {
+      const [now] = await tx.select({ status: bonusAwards.status }).from(bonusAwards).where(eq(bonusAwards.id, activeAward.id))
+      throw new BonusForfeitRefusal(`This bonus can no longer be forfeited (it is ${now?.status ?? 'gone'})`)
+    }
+
+    const holdsBonusWallet = cardWageringWallet(activeAward.wageringWallet) === 'bonus'
+    const currentBonusBalance = holdsBonusWallet ? Number(wallet.bonus || 0) : 0
     if (currentBonusBalance > 0) {
       await tx
         .update(wallets)
@@ -3361,17 +3434,15 @@ export async function forfeitBonusAward(userId: number, tenant: string) {
         meta: { bonusAwardId: activeAward.id, campaignId: activeAward.campaignId },
       })
     }
-
-    await tx
-      .update(bonusAwards)
-      .set({ status: 'cancelled', completedAt: new Date() })
-      .where(eq(bonusAwards.id, activeAward.id))
   })
 
   return getBonusAwards(userId, tenant)
 }
 
 export async function switchBonusAward(newBonusId: number, userId: number, tenant: string) {
+  // An overdue active card loses its bonus money as an expiry, not as a switch forfeit: expire overdue cards first.
+  await expireOverdueBonusesForPlayer(userId, tenant)
+  await refuseExpiredBonusAward(newBonusId, userId)
   await switchBonusAwardCore({
     newBonusId,
     userId,
@@ -3782,8 +3853,8 @@ export async function redeemBonusCode(code: string, userId: number, tenant: stri
     .where(and(eq(users.id, userId), eq(users.tenant, tenant)))
     .limit(1)
     .then((rows) => rows[0])
-  if (!userRow) throw new Error('User not found')
-  if (!userRow.bonusAllowed) throw new Error('Bonuses are not available for your account')
+  if (!userRow) throw new BonusClaimRefusal('User not found')
+  if (!userRow.bonusAllowed) throw new BonusClaimRefusal('Bonuses are not available for your account')
 
   // Get bonus code scoped to this tenant (code must belong to a campaign of this tenant)
   const bonusCodeRow = await db
@@ -3809,22 +3880,22 @@ export async function redeemBonusCode(code: string, userId: number, tenant: stri
 
   const bonusCode = bonusCodeRow ?? null
   if (!bonusCode) {
-    throw new Error('Invalid bonus code')
+    throw new BonusClaimRefusal('Invalid bonus code')
   }
 
   if (bonusCode.status !== 'active') {
-    throw new Error('Bonus code is not active')
+    throw new BonusClaimRefusal('Bonus code is not active')
   }
 
   const expiresAt = bonusCode.expiresAt ? new Date(bonusCode.expiresAt) : null
   if (expiresAt && expiresAt < new Date()) {
-    throw new Error('Bonus code has expired')
+    throw new BonusClaimRefusal('Bonus code has expired')
   }
 
   const maxUses = bonusCode.maxUses != null ? Number(bonusCode.maxUses) : null
   const usedCount = Number(bonusCode.usedCount ?? 0)
   if (maxUses != null && maxUses > 0 && usedCount >= maxUses) {
-    throw new Error('Bonus code usage limit reached')
+    throw new BonusClaimRefusal('Bonus code usage limit reached')
   }
 
   // Check per-user limit
@@ -3841,7 +3912,7 @@ export async function redeemBonusCode(code: string, userId: number, tenant: stri
 
   const perUserLimit = Number(bonusCode.perUserLimit ?? 1)
   if (userAwards.length >= perUserLimit) {
-    throw new Error('You have already used this bonus code')
+    throw new BonusClaimRefusal('You have already used this bonus code')
   }
 
   // Get campaign
@@ -3859,7 +3930,7 @@ export async function redeemBonusCode(code: string, userId: number, tenant: stri
     .then((rows) => rows[0])
 
   if (!campaign) {
-    throw new Error('Bonus campaign not found or inactive')
+    throw new BonusClaimRefusal('Bonus campaign not found or inactive')
   }
 
   // Check date validity (use startDate/endDate if available, otherwise validFrom/validTo)
@@ -3868,30 +3939,42 @@ export async function redeemBonusCode(code: string, userId: number, tenant: stri
   const endDate = campaign.endDate || campaign.validTo
   
   if (startDate && new Date(startDate) > now) {
-    throw new Error('Bonus campaign has not started yet')
+    throw new BonusClaimRefusal('Bonus campaign has not started yet')
   }
   if (endDate && new Date(endDate) < now) {
-    throw new Error('Bonus campaign has expired')
+    throw new BonusClaimRefusal('Bonus campaign has expired')
   }
 
-  // Increment usage count
+  // Count the use and make the card in one transaction (owner, 2026-12-12): a refused or failed award throws, and the
+  // rollback takes the use back with it, so the code is never used up by a card that was not made. The increment is
+  // guarded on the limit (no limit, or 0, is unlimited, as above): two redemptions of the last use queue on the code
+  // row, and the second finds no use left, so the count never passes max_uses.
   const bonusCodeId = Number(bonusCode.id)
-  await db
-    .update(bonusCodes)
-    .set({ usedCount: sql`${bonusCodes.usedCount} + 1` })
-    .where(eq(bonusCodes.id, bonusCodeId))
-
-  // Use bonus service to award bonus (handles distribution types properly)
   const { awardBonus } = await import('@shared/services/bonusService.js')
-  const result = await awardBonus({
-    userId,
-    tenant,
-    campaignId: campaign.id,
-  })
+  await db.transaction(async (tx) => {
+    const counted = await tx
+      .update(bonusCodes)
+      .set({ usedCount: sql`${bonusCodes.usedCount} + 1` })
+      .where(and(
+        eq(bonusCodes.id, bonusCodeId),
+        sql`(${bonusCodes.maxUses} IS NULL OR ${bonusCodes.maxUses} <= 0 OR coalesce(${bonusCodes.usedCount}, 0) < ${bonusCodes.maxUses})`,
+      ))
+      .returning({ id: bonusCodes.id })
+    if (counted.length === 0) throw new BonusClaimRefusal('Bonus code usage limit reached')
 
-  if (!result.success) {
-    throw new Error(result.message || 'Failed to award bonus')
-  }
+    // The bonus service makes the card (handles distribution types properly), on this transaction.
+    const result = await awardBonus({
+      userId,
+      tenant,
+      campaignId: campaign.id,
+      tx,
+    })
+
+    if (!result.success) {
+      // A refusal in the player's words; anything else (a database error's text) is logged, never shown.
+      throw bonusAwardFailure(result.message)
+    }
+  })
 
   return getBonusAwards(userId, tenant)
 }
@@ -3904,8 +3987,8 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
     .where(and(eq(users.id, userId), eq(users.tenant, tenant)))
     .limit(1)
     .then((rows) => rows[0])
-  if (!bonusUser) throw new Error('User not found')
-  if (!bonusUser.bonusAllowed) throw new Error('Bonuses are not available for your account')
+  if (!bonusUser) throw new BonusClaimRefusal('User not found')
+  if (!bonusUser.bonusAllowed) throw new BonusClaimRefusal('Bonuses are not available for your account')
 
   // Get campaign - allow 'claim' mode OR 'auto' mode for signup type (for users who missed auto-award)
   const campaign = await db
@@ -3927,7 +4010,7 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
     .then((rows) => rows[0])
 
   if (!campaign) {
-    throw new Error('Campaign not found or not claimable')
+    throw new BonusClaimRefusal('Campaign not found or not claimable')
   }
 
   // Check date validity (use startDate/endDate if available, otherwise validFrom/validTo)
@@ -3936,13 +4019,13 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
   const endDate = campaign.endDate || campaign.validTo
   
   if (startDate && new Date(startDate) > now) {
-    throw new Error('Campaign has not started yet')
+    throw new BonusClaimRefusal('Campaign has not started yet')
   }
   if (endDate && new Date(endDate) < now) {
-    throw new Error('Campaign has expired')
+    throw new BonusClaimRefusal('Campaign has expired')
   }
 
-  // Check usage per player limit
+  // Check usage per player limit: only cards still in play count (cancelled / expired do not), as in the award path
   if (campaign.usagePerPlayer) {
     const userAwards = await db
       .select()
@@ -3950,11 +4033,12 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
       .where(
         and(
           eq(bonusAwards.campaignId, campaignId),
-          eq(bonusAwards.userId, userId)
+          eq(bonusAwards.userId, userId),
+          notInArray(bonusAwards.status, [...USAGE_LIMIT_IGNORED_STATUSES])
         )
       )
     if (userAwards.length >= campaign.usagePerPlayer) {
-      throw new Error('You have reached the usage limit for this bonus')
+      throw new BonusClaimRefusal('You have reached the usage limit for this bonus')
     }
   }
 
@@ -3973,7 +4057,7 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
       .then((rows) => rows[0])
 
     if (existingAward) {
-      throw new Error('You have already claimed this bonus')
+      throw new BonusClaimRefusal('You have already claimed this bonus')
     }
   }
 
@@ -3985,9 +4069,9 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
       .where(and(eq(users.id, userId), eq(users.tenant, tenant)))
       .limit(1)
       .then((rows) => rows[0])
-    if (!userRow) throw new Error('User not found')
+    if (!userRow) throw new BonusClaimRefusal('User not found')
     if (new Date(userRow.createdAt) < new Date(campaign.activatedAt)) {
-      throw new Error('This sign-up bonus is only for users who registered after the campaign was activated.')
+      throw new BonusClaimRefusal('This sign-up bonus is only for users who registered after the campaign was activated.')
     }
   }
 
@@ -4000,7 +4084,8 @@ export async function claimBonusCampaign(campaignId: number, userId: number, ten
   })
 
   if (!result.success) {
-    throw new Error(result.message || 'Failed to award bonus')
+    // A refusal in the player's words; anything else (a database error's text) is logged, never shown.
+    throw bonusAwardFailure(result.message)
   }
 
   return getBonusAwards(userId, tenant)

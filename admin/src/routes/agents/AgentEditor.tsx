@@ -9,6 +9,7 @@ import { useForm } from '@/ui/form/useForm'
 import type { Path } from '@/ui/form/paths'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { agentEditorSchema, agentEditorValues, type AgentRecord, type AgentEditorValues } from './agentEditorModel'
+import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import BasicInfo from './components/BasicInfo'
 import SchemeConfig from './components/SchemeConfig'
 import styles from './AgentEditor.module.css'
@@ -17,8 +18,7 @@ import styles from './AgentEditor.module.css'
  * Create Agent and Edit Agent: one page, one button (owner, 2026-11-18). No steps and no review.
  *
  * Creating asks for the username, the password, the scheme type, the parent agent, the hierarchy level, the
- * allowed domains and the scheme configuration: a rate per allowed domain, a CREDIT agent's credit reference and
- * opening chips, a COMMISSION agent's cross-domain tally. Nothing else: the agent is created ACTIVE in the
+ * allowed domains and the scheme configuration: a rate per allowed domain, a CREDIT agent's opening chips, a COMMISSION agent's cross-domain tally. Nothing else: the agent is created ACTIVE in the
  * whitelabel's base currency, with no phone. Editing shows the same page for what can still change (domains,
  * rates, tally) and is the one place this form sets the account status.
  */
@@ -26,7 +26,9 @@ export function AgentEditor({ record, onSave }: { record?: AgentRecord; onSave: 
   const navigate = useNavigate()
   const eyebrow = usePageEyebrow()
   const isEdit = Boolean(record)
-  const schema = useMemo(() => agentEditorSchema(isEdit), [isEdit])
+  // The rate checks skip a product switched off for the whitelabel: its field is not on screen (owner 2026-12-10).
+  const modulesOff = useModulesOff()
+  const schema = useMemo(() => agentEditorSchema(isEdit, modulesOff), [isEdit, modulesOff])
   const form = useForm({ schema, initialValues: agentEditorValues(record), onSubmit: onSave })
   const formRef = useRef(form)
   formRef.current = form

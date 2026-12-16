@@ -2,7 +2,7 @@
  * A catalogue upsert never re-activates a suspended row (SPO-GLOBAL-STATUS, Option A: catalogue status is platform
  * data). upsertLeague, upsertEvent and upsertMarket set status = 'active' on every EXISTING row they touched, and none
  * of their callers passes a status: any brand's Sports Builder save (persistSportsSelections), runAutoSportsIngestion
- * and the scheduled autoSportsQueue. So a league, event or market the platform had suspended, or an event the
+ * and the scheduled auto-ingest worker. So a league, event or market the platform had suspended, or an event the
  * declare form's "Disable event after result" had switched off, came back on with the next save or ingest.
  *
  * Requires DATABASE_URL. Builds a vfyog sport with an inactive league > event > market, upserts them the way those
@@ -114,6 +114,13 @@ describe('bookmaker markets (owner 2026-12-04: bookmaker must show)', () => {
     assert.equal(await typeOf(id!), 'bookmaker')
     // A re-import of the same bookmaker market updates it in place.
     assert.equal(await repo.upsertMarket(market({ marketCode: BM, name: 'Bookmaker 0 Commission', type: 'bookmaker' })), id)
+  })
+
+  it('a bookmaker market is stored as "Bookmaker", not the provider name (owner 2026-12-13)', async () => {
+    const nameOf = async (id: string) => String((await rows(sql`SELECT name FROM sports_markets WHERE id = ${id}`))[0]?.name)
+    const id = await repo.upsertMarket(market({ marketCode: BM, name: 'Bookmaker 0 Commission', type: 'bookmaker' }))
+    assert.ok(id)
+    assert.equal(await nameOf(id!), 'Bookmaker')
   })
 
   it('a re-import never changes a market between bookmaker and another type', async () => {

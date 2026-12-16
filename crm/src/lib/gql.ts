@@ -95,8 +95,6 @@ export const PLAYER = gql`
       sportsBetAllowed
       casinoBetAllowed
       matkaBetAllowed
-      creditLimit
-      creditUsed
       totalDeposits
       depositCount
       totalWithdrawals

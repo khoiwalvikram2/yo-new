@@ -489,7 +489,7 @@ const buildLedgerWhere = ({ tenant, walletId, type, dateFrom, dateTo }: LedgerFi
       clauses.push(sql`((${ledgerEntries.type} = 'debit' AND ${ledgerEntries.meta}->>'type' = 'withdrawal') OR ${ledgerEntries.type} = 'withdrawal_pending' OR (${ledgerEntries.type} = 'debit' AND ${ledgerEntries.meta}->>'type' = 'admin_adjustment'))`)
     } else if (normalized === 'transfer') {
       clauses.push(
-        sql`(${ledgerEntries.type} = 'credit' AND ${ledgerEntries.meta}->>'type' IN ('bonus_release', 'bonus_instant_cash', 'bonus_instant_cash_transfer', 'bonus_to_cash', 'referral_balance_to_cash'))`
+        sql`(${ledgerEntries.type} = 'credit' AND ${ledgerEntries.meta}->>'type' IN ('bonus_release', 'bonus_main_wallet_release', 'bonus_instant_cash', 'bonus_instant_cash_transfer', 'bonus_to_cash', 'referral_balance_to_cash'))`
       )
     } else if (normalized === 'manual_deposit') {
       clauses.push(
@@ -571,7 +571,7 @@ export type BonusToCashTransferParams = {
   dateTo?: Date
 }
 
-/** Sum of credit amounts where meta.type is bonus_release, bonus_instant_cash_transfer, bonus_instant_cash, or bonus_to_cash (bonus-to-cash transfers). */
+/** Sum of credit amounts where meta.type is bonus_release, bonus_main_wallet_release, bonus_instant_cash_transfer, bonus_instant_cash, or bonus_to_cash (bonus-to-cash transfers). */
 export async function getBonusToCashTransferStatsDb(
   params: BonusToCashTransferParams
 ): Promise<{ amount: number }> {
@@ -581,7 +581,7 @@ export async function getBonusToCashTransferStatsDb(
     eq(ledgerEntries.walletId, walletId),
     eq(ledgerEntries.type, 'credit'),
     sql`${ledgerEntries.meta} IS NOT NULL`,
-    sql`(${ledgerEntries.meta}->>'type' IN ('bonus_release', 'bonus_instant_cash_transfer', 'bonus_instant_cash', 'bonus_to_cash'))`,
+    sql`(${ledgerEntries.meta}->>'type' IN ('bonus_release', 'bonus_main_wallet_release', 'bonus_instant_cash_transfer', 'bonus_instant_cash', 'bonus_to_cash'))`,
   ]
   if (dateFrom) clauses.push(gte(ledgerEntries.createdAt, dateFrom))
   if (dateTo) clauses.push(lte(ledgerEntries.createdAt, dateTo))

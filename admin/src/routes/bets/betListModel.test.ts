@@ -8,6 +8,12 @@ import {
   betAgentFilterMode,
   betAgentOptions,
   betColumnSet,
+  betDomainOptions,
+  betListSubtitle,
+  betModuleColumns,
+  betProductStats,
+  betWalletOptions,
+  betFiltersOn,
   betCountLabel,
   betDomainLabel,
   betExportCompleteMessage,
@@ -475,5 +481,52 @@ describe('betListModel — table rules', () => {
     ])
     assert.equal(betOutcome('void', false), null)
     assert.deepEqual((['Won', 'Lost', 'Void', 'Cancelled'] as const).map(outcomeTone), ['pos', 'neg', 'dim', 'dim'])
+  })
+})
+
+describe('modules switched off for the whitelabel (owner 2026-12-10)', () => {
+  test('the domain choice, product stats and subtitle keep only the products that are on', () => {
+    assert.deepEqual(betDomainOptions([]).map((o) => o.value), ['ALL', 'SPORTS', 'CASINO', 'MATKA'])
+    assert.deepEqual(betDomainOptions(['casino', 'bonuses']).map((o) => o.value), ['ALL', 'SPORTS', 'MATKA'])
+    assert.deepEqual(betProductStats(['matka']), ['sports', 'casino'])
+    assert.equal(betListSubtitle([]), 'View and filter all bets across Sports, Casino, Matka')
+    assert.equal(betListSubtitle(['sports', 'matka']), 'View and filter all bets across Casino')
+  })
+
+  test('a link to an off product opens the whole list instead', () => {
+    const at = (query: string) => betListStateFromSearch(new URLSearchParams(query), '2026-11-03', ['casino'])
+    assert.equal(at('domain=casino&status=active').domain, 'ALL')
+    assert.equal(at('domain=matka').domain, 'MATKA')
+  })
+
+  test('the wallet filter offers only the wallets whose module is on, and goes when only cash is left', () => {
+    assert.deepEqual(betWalletOptions([]).map((o) => o.value), ['cash', 'bonus', 'referralBonus'])
+    assert.deepEqual(betWalletOptions(['bonuses']).map((o) => o.value), ['cash', 'referralBonus'])
+    assert.deepEqual(betWalletOptions(['referrals']).map((o) => o.value), ['cash', 'bonus'])
+    assert.equal(showsBetWalletFilter('ALL', ['bonuses']), true)
+    assert.equal(showsBetWalletFilter('ALL', ['bonuses', 'referrals']), false)
+    assert.equal(showsBetWalletFilter('CASINO', ['referrals', 'bonuses']), false)
+  })
+
+  test('a wallet filter the switches no longer offer reads All; any other filter is left as it is', () => {
+    const picked = { walletType: 'bonus', search: 'LR-01', status: ['won'] }
+    assert.deepEqual(betFiltersOn(picked, ['bonuses']), { walletType: undefined, search: 'LR-01', status: ['won'] })
+    assert.deepEqual(betFiltersOn({ walletType: 'referralBonus' }, ['referrals']), { walletType: undefined })
+    assert.equal(betFiltersOn(picked, ['referrals']), picked, 'the bonus wallet is still on')
+    assert.equal(betFiltersOn(picked, []), picked)
+    // With both off only cash is left and the filter is not offered at all: nothing to hold.
+    assert.deepEqual(betFiltersOn({ walletType: 'cash' }, ['bonuses', 'referrals']), { walletType: undefined })
+    assert.deepEqual(betFiltersOn({ walletType: 'cash' }, ['bonuses']), { walletType: 'cash' })
+    const none = { search: 'x' }
+    assert.equal(betFiltersOn(none, ['bonuses', 'referrals']), none)
+  })
+
+  test('the table drops the wallet and campaign columns with their modules; agents off drops the agent filter', () => {
+    assert.deepEqual(betModuleColumns([]), { wallet: true, campaign: true })
+    assert.deepEqual(betModuleColumns(['bonuses']), { wallet: true, campaign: false })
+    assert.deepEqual(betModuleColumns(['bonuses', 'referrals']), { wallet: false, campaign: false })
+    assert.equal(betAgentFilterMode(false, undefined, ['agents']), 'none')
+    assert.equal(betAgentFilterMode(true, '42', ['agents']), 'none')
+    assert.equal(betAgentFilterMode(false, undefined, ['casino']), 'search')
   })
 })

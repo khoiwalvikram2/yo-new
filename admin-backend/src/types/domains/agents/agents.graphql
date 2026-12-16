@@ -56,9 +56,10 @@ type AgentAccount {
   levelIndex: Int
   tallyEnabled: Boolean
   tallyDomains: [AgentDomain!]
+  # COMMISSION only: last week's loss comes off this week's commission when on; off, each week stands alone.
+  carryForwardLoss: Boolean
   commissionRates: [AgentDomainRate!]
   sharingRates: [AgentDomainRate!]
-  creditLimit: Float
   creditUsed: Float
   creditAvailable: Float
   creditAlertThreshold: Float
@@ -146,12 +147,12 @@ input CreateAgentInput {
   levelIndex: Int
   tallyEnabled: Boolean
   tallyDomains: [AgentDomain!]
+  # COMMISSION only, off when omitted. Only an administrator may switch it on (an agent creating a sub-agent may not).
+  carryForwardLoss: Boolean
   username: String!
   password: String!
   phone: String
   currency: String!
-  # CREDIT agents only: the credit reference (a reference figure; it gates nothing and moves no chips).
-  creditLimit: Float
   # CREDIT agents only: chips deposited at creation from the new agent's parent (root: the whitelabel pool).
   openingChips: Float
 }
@@ -164,6 +165,8 @@ input UpdateAgentInput {
   levelIndex: Int
   tallyEnabled: Boolean
   tallyDomains: [AgentDomain!]
+  # COMMISSION only. Only an administrator may change it.
+  carryForwardLoss: Boolean
 }
 
 input SetCredentialsInput {
@@ -482,9 +485,9 @@ type AgentCommissionInfo {
 # ---- CREDIT scheme on Deposit/Withdraw chips (spec docs/superpowers/specs/2026-11-02-credit-dw-chips-design.md §7) ----
 
 enum ChipAccountType { AGENT PLAYER }
-enum ChipMovementKind { OPENING DEPOSIT WITHDRAW CREDIT_REFERENCE }
+enum ChipMovementKind { OPENING DEPOSIT WITHDRAW }
 
-"""A CREDIT-scheme account on Deposit/Withdraw chips. Ref P/L > 0: the upline owes this account; < 0: it owes the upline."""
+"""A CREDIT-scheme account on Deposit/Withdraw chips. Its game P/L is settled in the Settlement Center."""
 type ChipAccount {
   accountType: ChipAccountType!
   id: ID!
@@ -496,25 +499,23 @@ type ChipAccount {
   """PLAYER only: AGENT_CREDIT or WHITELABEL_CREDIT."""
   playerType: String
   currency: String!
-  creditReference: Float!
   balance: Float!
   exposure: Float!
   available: Float!
   downlineBalance: Float!
-  refPnl: Float!
   """Direct downline accounts (agents + players); 0 for a player."""
   downlineCount: Int!
+  """AGENT only: the game P/L not yet settled with its direct parent (Settlement Center, owner 2026-12-13): > 0 the parent owes this agent (players won), < 0 this agent owes its parent (players lost). Null for a PLAYER."""
+  unsettledPnl: Float
 }
 
 type ChipPool { currency: String!, creditLimit: Float!, used: Float!, available: Float! }
 
 type ChipTotals {
-  creditReference: Float!
   balance: Float!
   exposure: Float!
   available: Float!
   downlineBalance: Float!
-  refPnl: Float!
 }
 
 type ChipDownline {
@@ -535,8 +536,6 @@ type ChipStatementRow {
   amount: Float!
   balanceBefore: Float!
   balanceAfter: Float!
-  creditReferenceBefore: Float
-  creditReferenceAfter: Float
   counterpartyType: String
   counterpartyId: ID
   counterpartyName: String
@@ -547,7 +546,6 @@ type ChipStatementRow {
 type ChipStatementPage { rows: [ChipStatementRow!]!, total: Int! }
 
 input ChipTransferInput { accountType: ChipAccountType!, accountId: ID!, amount: Float!, remark: String }
-input CreditReferenceInput { accountType: ChipAccountType!, accountId: ID!, creditReference: Float!, remark: String }
 
 type ChipTransferResult {
   account: ChipAccount!
@@ -634,11 +632,11 @@ type AgentsMutation {
   blockSubAgent(agentId: ID!, reason: String): AgentAccount!
   changeAgentPassword(currentPassword: String!, newPassword: String!): MessageResponse!
   adminResetAgentPassword(agentId: ID!, newPassword: String!, adminPassword: String!): MessageResponse!
-  # Chips (spec 2026-11-02 §7): only the account's direct parent may move its chips or set its credit reference.
-  # They replace the credit-limit model's money mutations, which spec §6 retired and which are gone from the API.
+  # Chips (spec 2026-11-02 §7): only the account's direct parent may move its chips. They replace the credit-limit
+  # model's money mutations, which spec §6 retired and which are gone from the API. There is no credit reference
+  # (migration 0028): setCreditReference is gone; CREDIT P/L is settled in the Settlement Center.
   depositChips(input: ChipTransferInput!): ChipTransferResult!
   withdrawChips(input: ChipTransferInput!): ChipTransferResult!
-  setCreditReference(input: CreditReferenceInput!): ChipAccount!
 }
 
 extend type Query {

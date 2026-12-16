@@ -747,12 +747,12 @@ test('theme button labels the next action and reflects the applied mode, even wi
   assert.match(html, /aria-pressed="true"/);
 });
 
-test('startup is dark (owner 2026-12-04) and final refresh uses semantic surfaces, accessible controls and reduced motion', () => {
+test('startup is light (owner 2026-12-16) and final refresh uses semantic surfaces, accessible controls and reduced motion', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'src/styles/nova.css'), 'utf8');
   const refresh = fs.readFileSync(path.join(root, 'src/styles/panel-refresh.css'), 'utf8');
   const main = fs.readFileSync(path.join(root, 'src/main.tsx'), 'utf8');
-  assert.match(html, /<html[^>]+class="dark"/);
+  assert.match(html, /<html[^>]+class="light"/);
   assert.match(html, /href="\/nova\/favicon\.svg"/);
   assert.match(html, /<title>%VITE_API_APP_NAME%<\/title>/);
   for (const selector of [':root:not(.dark)', ':root.dark', '.nova-navigation-panel', '(max-width: 639px)', '(prefers-reduced-motion: reduce)']) assert.ok(css.includes(selector), selector);
@@ -1092,13 +1092,13 @@ test('actual theme-button click synchronizes multiple toggles through its mode e
   }
   const first = mount();
   mount();
-  assert.equal(environment.rootElement.classList.contains('dark'), true, 'startup is dark');
+  assert.equal(environment.rootElement.classList.contains('light'), true, 'startup is light (owner 2026-12-16)');
   first.props.onClick();
-  assert.equal(environment.rootElement.classList.contains('light'), true);
-  for (const mounted of mounts) assert.equal(mounted.state.value, 'light');
+  assert.equal(environment.rootElement.classList.contains('dark'), true);
+  for (const mounted of mounts) assert.equal(mounted.state.value, 'dark');
   const current = mount();
   current.props.onClick();
-  for (const mounted of mounts) assert.equal(mounted.state.value, 'dark');
+  for (const mounted of mounts) assert.equal(mounted.state.value, 'light');
   for (const mounted of mounts) mounted.cleanup.forEach(close => close?.());
 });
 
@@ -2332,29 +2332,27 @@ test('sports-disabled wallet card shows credit players their chips and exposure,
   }
 });
 
-test('the account drawer shows a credit player the credit reference and a signed, coloured Ref P/L with the agent note', () => {
-  for (const [balance, creditLimit, expected, tone] of [
-    [12500.5, 10000, `+${inr(2500.5)}`, 'is-up'],
-    [7250, 10000, `−${inr(2750)}`, 'is-down'],
-    [10000, 10000, inr(0), null],
-    [0.3, 0.1 + 0.2, inr(0), null], // a float -0 must not print as "-₹0.00"
+test('the account drawer shows a credit player Balance, Exposure and Available with the agent note, and no credit reference or Ref P/L', () => {
+  for (const [balance, exposure, available] of [
+    [12500.5, 300, 12200.5],
+    [7250, -250, 7000], // exposure shows unsigned
+    [100, 150, 0], // available never goes below 0
   ]) {
-    const view = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'credit', playerType: 'WHITELABEL_CREDIT', balance, creditLimit, exposure: 300, creditAvailable: 99999 } } });
+    // A stale creditLimit / creditAvailable left on a cached profile must never show.
+    const view = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'credit', playerType: 'WHITELABEL_CREDIT', balance, exposure, creditLimit: 10000, creditAvailable: 99999 } } });
     try {
       const { window } = view.dom;
       view.act(() => { window.dispatchEvent(new window.CustomEvent('nova:toggle-panel', { detail: { panel: 'account' } })); });
       const dialog = window.document.querySelector('dialog.nova-rail-panel');
-      const rows = [...dialog.querySelectorAll('dl.nova-panel-chips > div')].map(row => [row.querySelector('dt').textContent, row.querySelector('dd')]);
-      assert.deepEqual(rows.map(([label]) => label), [translate('wallet.creditReference'), translate('wallet.refPnl')]);
-      assert.equal(rows[0][1].textContent, inr(creditLimit));
-      assert.equal(rows[1][1].textContent, expected, `Ref P/L = ${balance} - ${creditLimit}`);
-      assert.equal(rows[1][1].getAttribute('class'), tone, 'green when the upline owes the player, red when the player owes the upline');
+      const rows = [...dialog.querySelectorAll('dl.nova-panel-chips > div')].map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent]);
+      assert.deepEqual(rows, [[translate('financial.balance'), inr(balance)], [translate('wallet.exposure'), inr(Math.abs(exposure))], [translate('financial.available'), inr(available)]], `balance ${balance}, exposure ${exposure}`);
+      assert.equal(dialog.querySelector('dl.nova-panel-chips dd[class]'), null, 'plain figures: no signed or coloured P/L');
       assert.equal(dialog.querySelector('.nova-panel-note').textContent, translate('wallet.chipsManagedByAgent'));
       assert.deepEqual([...dialog.querySelectorAll('a')].map(link => link.getAttribute('href')), ['/my-bets', '/statements', '/settings'], 'still no funding, bonus or referral routes');
-      assert.doesNotMatch(dialog.textContent, /99,999|Available credit/);
+      assert.doesNotMatch(dialog.textContent, /Credit reference|Ref P\/L|Upline owes|Owes upline|10,000\.00|99,999|Available credit/);
     } finally { view.close(); }
   }
-  const cash = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'cash', balance: 500, creditLimit: 0 } } });
+  const cash = chromeHarness('NovaUtilityRail', { auth: { isAuthenticated: true, user: { username: 'cash', balance: 500 } } });
   try {
     const { window } = cash.dom;
     cash.act(() => { window.dispatchEvent(new window.CustomEvent('nova:toggle-panel', { detail: { panel: 'account' } })); });
@@ -2362,14 +2360,14 @@ test('the account drawer shows a credit player the credit reference and a signed
   } finally { cash.close(); }
 });
 
-test('no player-panel source reads the retired credit-limit figures (credit players play on chips)', () => {
+test('no player-panel source reads the retired credit-limit figures or the credit reference (credit players play on chips)', () => {
   const hits = [];
   const walk = dir => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
       else if (/\.(tsx?|jsx?)$/.test(entry.name)) fs.readFileSync(full, 'utf8').split(/\r?\n/).forEach((line, index) => {
-        if (/creditAvailable|creditUsed|availableCredit/.test(line)) hits.push(`${path.relative(root, full)}:${index + 1}`);
+        if (/creditAvailable|creditUsed|availableCredit|creditLimit|creditReference|refPnl/.test(line)) hits.push(`${path.relative(root, full)}:${index + 1}`);
       });
     }
   };
@@ -2392,4 +2390,34 @@ test('header news ticker shows the admin News Ticker text one item per line, and
     const empty = chromeHarness('Topbar', { settings: { newsTicker } });
     try { assert.equal(empty.container.querySelector('.nova-news-ticker'), null, `no ticker for ${JSON.stringify(newsTicker)}`); } finally { empty.close(); }
   }
+});
+
+// Owner 2026-12-16: phones show Withdraw beside Deposit in the header's lower band. The two links share one group
+// (nova-header-funds), which is display: contents above 800px, so the desktop header is unchanged.
+const phoneMediaBlocks = css => {
+  const blocks = [];
+  const opener = /@media \(max-width: 800px\) \{/g;
+  let match;
+  while ((match = opener.exec(css))) {
+    let depth = 1;
+    let index = opener.lastIndex;
+    for (; index < css.length && depth; index++) { if (css[index] === '{') depth++; else if (css[index] === '}') depth--; }
+    blocks.push(css.slice(opener.lastIndex, index - 1));
+  }
+  return blocks.join('\n');
+};
+
+test('phone header shows Withdraw beside Deposit, both in the funds group of the lower band (owner 2026-12-16)', () => {
+  const view = chromeHarness('Topbar', { phone: true, auth: { isAuthenticated: true, user: { username: 'tenant-player', balance: 1000 } } });
+  try {
+    const funds = view.container.querySelector('.nova-header-funds');
+    assert.ok(funds, 'Deposit and Withdraw sit in one group');
+    assert.deepEqual([...funds.querySelectorAll('a')].map(link => link.getAttribute('href')), ['/deposit', '/withdrawal'], 'Deposit first, Withdraw beside it');
+  } finally { view.close(); }
+  const css = fs.readFileSync(path.join(root, 'src/components/topbar-controls.css'), 'utf8').replace(/\r/g, '');
+  const phone = phoneMediaBlocks(css);
+  assert.doesNotMatch(phone, /\.nova-header-withdraw(?:,[^{)]*)?\)?\s*\{[^}]*display:\s*none/, 'phones no longer hide Withdraw');
+  assert.match(phone, /"wallet wallet funds funds funds funds"/, 'the lower band: the wallet, then the funds group');
+  assert.match(phone, /\.nova-header-funds \{[^}]*grid-area: funds/);
+  assert.match(css, /\.nova-header-funds \{ display: contents; \}/, 'above 800px the group adds no box');
 });

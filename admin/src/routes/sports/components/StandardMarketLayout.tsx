@@ -9,6 +9,7 @@ import { IconClock, IconLock, IconPlayerPause, IconTrendingUp, IconTrendingDown 
 import type { EventMarket, EventMarketBet, SportsSharingData } from "./eventMarketTypes";
 import { fancyRunnerHasBets, formatOddsVolume, standardOddsData, totalWithCutForEntries } from "./marketOddsModel";
 import styles from "./MarketOdds.module.css";
+import { formatBookmakerRate } from "@/lib/formatOdds";
 import { useQuery } from "@apollo/client";
 import { useCurrency } from "@/shared/core/CurrencyContext";
 import { useAuthStore } from "@/shared/core/authStore";
@@ -19,6 +20,7 @@ import { MY_WHITELABEL_SHARING_QUERY } from "@/lib/graphql/whitelabel";
 import { FancyBookTable } from "./FancyBookTable";
 import { FancyBookModal } from "./FancyBookModal";
 import { calculateFancyBook } from "../utils/fancyBookCalculator";
+import type { DownlineLoader } from "./hooks/useDownlineLoader";
 
 interface StandardMarketLayoutProps {
   market: EventMarket;
@@ -29,12 +31,15 @@ interface StandardMarketLayoutProps {
   setFancyBookExpandedMap?: Dispatch<SetStateAction<Map<string, boolean>>>;
   fancyBookModalMap?: Map<string, boolean>;
   setFancyBookModalMap?: Dispatch<SetStateAction<Map<string, boolean>>>;
+  /** Lets the fancy position book open an agent's downline (owner 2026-12-14). */
+  loadDownline?: DownlineLoader;
 }
 
 export const StandardMarketLayout = ({
   market,
   bets = [],
   viewContext,
+  loadDownline,
   fancyBookExpandedMap: externalFancyBookExpandedMap,
   setFancyBookExpandedMap: externalSetFancyBookExpandedMap,
   fancyBookModalMap: externalFancyBookModalMap,
@@ -180,17 +185,20 @@ export const StandardMarketLayout = ({
           : <div className={styles.prices} role="group" aria-label={`${displayName} read-only odds`}>{isFancyMarket ? <>
             <MarketOddsTile side="lay" price={data.lay} integer volume={fancyData?.ls1 || (data.laySize > 0 ? formatOddsVolume(data.laySize) : '100')} />
             <MarketOddsTile side="back" price={data.back} integer volume={fancyData?.bs1 || (data.backSize > 0 ? formatOddsVolume(data.backSize) : '100')} />
+          </> : isBookmaker ? <>
+            {/* Bookmaker: one Back and one Lay rate, (price - 1) x 100 as the player sites show it, no size (owner 2026-12-16) */}
+            <MarketOddsTile side="back" price={data.back} rate /><MarketOddsTile side="lay" price={data.lay} rate />
           </> : <><MarketOddsTile side="back" price={data.back} volume={data.backSize > 0 ? formatOddsVolume(data.backSize) : undefined} /><MarketOddsTile side="lay" price={data.lay} volume={data.laySize > 0 ? formatOddsVolume(data.laySize) : undefined} /></>}</div>}
         {isFancyMarket && <span className={styles.limits}>{!!fancyData?.minBet && <>Min: {fancyData.minBet}</>}</span>}
-      </div>{isFancyMarket && expanded && <div className={styles.analytics}>{hasBets ? <FancyBookTable market={{ ...market, id: market._dbMarketIds ? market._dbMarketIds.join(',') : market.id }} bets={bets} isExpanded onToggle={() => setFancyBookExpandedMap(previous => { const next = new Map(previous); next.set(runnerKey, false); return next; })} selectionId={runnerId} selectionName={runnerName} viewContext={viewContext} /> : <span className={styles.empty}>No bets placed on this selection</span>}</div>}</article>
+      </div>{isFancyMarket && expanded && <div className={styles.analytics}>{hasBets ? <FancyBookTable market={{ ...market, id: market._dbMarketIds ? market._dbMarketIds.join(',') : market.id }} bets={bets} isExpanded onToggle={() => setFancyBookExpandedMap(previous => { const next = new Map(previous); next.set(runnerKey, false); return next; })} selectionId={runnerId} selectionName={runnerName} viewContext={viewContext} loadDownline={loadDownline} /> : <span className={styles.empty}>No bets placed on this selection</span>}</div>}</article>
       {isFancyMarket && <FancyBookModal open={modalOpen} onClose={() => setFancyBookModalMap(previous => { const next = new Map(previous); next.set(runnerKey, false); return next; })} market={{ ...market, id: market._dbMarketIds ? market._dbMarketIds.join(',') : market.id }} bets={bets} fancySelection={runnerName} />}</Fragment>;
     })}
   </div>;
 };
 
-/** A read-only price cell (kit .odds). `extra` marks a depth cell, hidden in a narrow layout; `depth` is its distance from the best price, which shades it lighter. */
-export function MarketOddsTile({ side, price, volume, extra, depth, loading, integer }: { side: 'back' | 'lay'; price: number; volume?: ReactNode; extra?: boolean; depth?: 2 | 3; loading?: boolean; integer?: boolean }) {
-  const printed = integer ? String(Math.round(price)) : price.toFixed(2);
+/** A read-only price cell (kit .odds). `extra` marks a depth cell, hidden in a narrow layout; `depth` is its distance from the best price, which shades it lighter; `rate` prints a bookmaker rate. */
+export function MarketOddsTile({ side, price, volume, extra, depth, loading, integer, rate }: { side: 'back' | 'lay'; price: number; volume?: ReactNode; extra?: boolean; depth?: 2 | 3; loading?: boolean; integer?: boolean; rate?: boolean }) {
+  const printed = rate ? formatBookmakerRate(price) : integer ? String(Math.round(price)) : price.toFixed(2);
   return <div className={clsx(styles.oddsTile, styles[side], extra && styles.extraDepth, depth === 2 && styles.depth2, depth === 3 && styles.depth3, price > 0 && styles.filled)} aria-busy={loading || undefined} aria-label={`${side === 'back' ? 'Back' : 'Lay'} price ${loading ? 'loading' : price > 0 ? printed : 'unavailable'}`}>
     {loading ? <><Skeleton width={36} height={12} /><Skeleton width={28} height={8} /></> : price > 0 ? <><span className={styles.priceValue}>{printed}</span>{volume !== undefined && <span className={styles.priceVolume}>{volume}</span>}</> : <span>—</span>}
   </div>;

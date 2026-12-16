@@ -45,8 +45,8 @@ const AGENT_ID = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1'
 const FORBIDDEN = 'Forbidden: insufficient permissions to access agents'
 const admin = (permissions: unknown[]) => ({ tenant: TENANT, whitelabel: { id: TENANT }, user: { sub: '914206', type: 'admin', roles: ['Finance Manager'] }, permissions })
 const financeManager = admin([{ domain: 'credit.management', actions: ['view'] }])
-const account = { accountType: 'AGENT', id: AGENT_ID, username: 'vfyog2root', currency: 'INR', creditReference: 500, balance: 300, exposure: 0, available: 300, downlineBalance: 0, refPnl: 200, downlineCount: 0 }
-const totals = { creditReference: 500, balance: 300, exposure: 0, available: 300, downlineBalance: 0, refPnl: 200 }
+const account = { accountType: 'AGENT', id: AGENT_ID, username: 'vfyog2root', currency: 'INR', balance: 300, exposure: 0, available: 300, downlineBalance: 0, downlineCount: 0 }
+const totals = { balance: 300, exposure: 0, available: 300, downlineBalance: 0 }
 const pool = { currency: 'INR', creditLimit: 100000, used: 300, available: 99700 }
 
 /** Stubs the chip reads; returns the callers each one saw. */
@@ -119,7 +119,7 @@ describe('the Chips page reads for credit.management:view', () => {
 		assert.deepEqual(callers.getDownline.map((c) => [c.kind, c.agentId]), [['agent', AGENT_ID]])
 	})
 
-	it('the moves are unchanged: D/W and CR still demand agents.credit:update', async () => {
+	it('the moves are unchanged: D/W still demand agents.credit:update (CR is gone, migration 0028)', async () => {
 		const moved = mock.fn()
 		mock.method(chipService, 'depositChips', moved)
 		mock.method(chipService, 'withdrawChips', moved)
@@ -128,7 +128,7 @@ describe('the Chips page reads for credit.management:view', () => {
 			const result = await run(`mutation { agents { ${field}(input: { accountType: AGENT, accountId: "${AGENT_ID}", amount: 10 }) { transferId } } }`, financeManager)
 			assert.deepEqual(result.errors?.map((e: any) => e.message), ['Forbidden: insufficient permissions for agents.credit:update'])
 		}
-		assert.deepEqual(AGENT_MUTATION_PERMISSIONS.setCreditReference, [['agents.credit', 'update']])
+		assert.equal(AGENT_MUTATION_PERMISSIONS.setCreditReference, undefined)
 		assert.equal(moved.mock.callCount(), 0)
 	})
 })

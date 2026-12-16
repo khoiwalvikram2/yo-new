@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" class="light" style="color-scheme: light">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- First paint in the right light/dark mode, before any script loads: the visitor's own pick, else the default
+         admin picked, else light. src/lib/theme.ts owns these keys and applies the same rule. -->
+    <script>
+      (function () {
+        try {
+          var store = window.localStorage
+          var picked = store.getItem('stakex_theme_mode_version') === '4' ? store.getItem('stakex_theme_mode') : null
+          var mode = picked === 'light' || picked === 'dark' ? picked : store.getItem('stakex_theme_site_default')
+          if (mode === 'dark') { document.documentElement.className = 'dark'; document.documentElement.style.colorScheme = 'dark' }
+        } catch (error) { /* Blocked storage: light. */ }
+      })()
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/nova/asia-sport247-favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>%VITE_API_APP_NAME%</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Trader Desk (owner 2026-12-05, mockup D1): IBM Plex Sans for text, IBM Plex Mono for every figure. -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="root" data-ui-radius="square"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

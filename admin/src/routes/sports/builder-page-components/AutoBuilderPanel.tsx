@@ -26,6 +26,8 @@ export default function AutoBuilderPanel(props: Props) {
   const [upsertAutoConfig, { loading: saving }] = useMutation(UPSERT_AUTO_CONFIG)
   const [runAutoNow, { loading: running }] = useMutation(RUN_AUTO_NOW)
   const [error, setError] = useState<string | null>(null)
+  // A sport with no league chosen reads every league the feed lists (owner 2026-12-15); the switch says so out loud.
+  const [allLeaguesBySport, setAllLeaguesBySport] = useState<Record<string, boolean>>({})
   const busy = useRef(false)
   const perform = async (action: () => Promise<unknown>) => {
     if (busy.current) return
@@ -37,7 +39,7 @@ export default function AutoBuilderPanel(props: Props) {
   }
   return <div className={styles.stack}>
     {error && <Notice tone="error" title="Auto ingestion action failed">{error}</Notice>}
-    <Card title="Configure auto ingestion" tools={<StatusPill tone="info">{props.autoSportKeys.length} selected</StatusPill>}>
+    <Card title="Configure auto ingestion" sub="Every run adds the matches that start today or tomorrow (IST). All leagues also takes in new tournaments." tools={<StatusPill tone="info">{props.autoSportKeys.length} selected</StatusPill>}>
       <div className={styles.stack}><AutoSportSelector sports={props.sports} selectedKeys={props.autoSportKeys} onToggle={async key => {
         if (props.autoSportKeys.includes(key)) props.setAutoSportKeys(props.autoSportKeys.filter(item => item !== key))
         else { props.setAutoSportKeys([...props.autoSportKeys, key]); await ensureOptions(key) }
@@ -46,17 +48,25 @@ export default function AutoBuilderPanel(props: Props) {
         const sport = props.sports.find(item => item.key === key); const name = sport?.name ?? key
         const leagueCodes = props.autoLeagueCodesBySport[key] ?? []; const frequencyHours = props.autoFrequencyBySport[key] ?? 6; const active = props.autoActiveBySport[key] ?? true
         const sportId = props.sportIdByKey[key]
+        const allLeagues = allLeaguesBySport[key] ?? leagueCodes.length === 0
+        const needsLeague = !allLeagues && leagueCodes.length === 0
+        const savedLeagueCodes = allLeagues ? [] : leagueCodes
         return <Card key={key} title={name} headingLevel={3} tools={<SportImage name={name} />}>
           <div className={styles.stack}>
-            <MultiSelect label={`Leagues for ${name}`} options={props.leaguesOptionsBySport[key] ?? []} value={leagueCodes} loading={Boolean(props.leaguesLoadingBySportAuto[key])} maxTagCount={3}
+            <Switch label={`All leagues for ${name}`} checked={allLeagues} onChange={value => {
+              setAllLeaguesBySport(previous => ({ ...previous, [key]: value }))
+              if (value) props.setAutoLeagueCodesBySport(previous => ({ ...previous, [key]: [] }))
+            }} />
+            {!allLeagues && <MultiSelect label={`Leagues for ${name}`} options={props.leaguesOptionsBySport[key] ?? []} value={leagueCodes} loading={Boolean(props.leaguesLoadingBySportAuto[key])} maxTagCount={3}
               placeholder="Choose leagues to auto-ingest…" emptyText="No leagues available" onFocus={() => { void ensureOptions(key) }}
-              onChange={values => props.setAutoLeagueCodesBySport(previous => ({ ...previous, [key]: values }))} />
+              onChange={values => props.setAutoLeagueCodesBySport(previous => ({ ...previous, [key]: values }))} />}
+            {needsLeague && <p className={styles.muted}>Choose at least one league, or turn on All leagues</p>}
             <Select label={`Frequency for ${name}`} layout="stacked" options={props.availableFrequencies.map(hours => ({ value: String(hours), label: `Every ${hours} hour${hours > 1 ? 's' : ''}` }))} value={String(frequencyHours)}
               onChange={value => props.setAutoFrequencyBySport(previous => ({ ...previous, [key]: Number(value) }))} />
             <Switch label={`Active auto ingestion for ${name}`} checked={active} onChange={value => props.setAutoActiveBySport(previous => ({ ...previous, [key]: value }))} />
             <div className={styles.actions}><StatusPill tone={active ? 'ok' : 'muted'}>{active ? 'Active' : 'Inactive'}</StatusPill>
-              <Button loading={saving} disabled={running || !sportId} onClick={() => { void perform(async () => { builderRequireSuccess(await upsertAutoConfig({ variables: { sportId, leagueCodes, frequencyHours, active } }), 'upsertAutoSportsConfig') }) }}>Save</Button>
-              <Button loading={running} disabled={saving || !sportId} onClick={() => { void perform(async () => { builderRequireSuccess(await runAutoNow({ variables: { sportId, leagueCodes } }), 'runAutoSportsIngestion') }) }}>Run now</Button>
+              <Button loading={saving} disabled={running || !sportId || needsLeague} onClick={() => { void perform(async () => { builderRequireSuccess(await upsertAutoConfig({ variables: { sportId, leagueCodes: savedLeagueCodes, frequencyHours, active } }), 'upsertAutoSportsConfig') }) }}>Save</Button>
+              <Button loading={running} disabled={saving || !sportId || needsLeague} onClick={() => { void perform(async () => { builderRequireSuccess(await runAutoNow({ variables: { sportId, leagueCodes: savedLeagueCodes } }), 'runAutoSportsIngestion') }) }}>Run now</Button>
             </div>
           </div>
         </Card>

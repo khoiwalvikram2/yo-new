@@ -8,17 +8,15 @@ import {
   chipKindLabel,
   chipProfilePath,
   chipTone,
-  creditReferenceProblem,
   depositPausedReason,
   isDirectParent,
-  refPnlAfterReference,
-  refPnlNote,
   roundChips,
-  settlePlan,
   signedChips,
   transferProblem,
+  unsettledPnlNote,
   type TransferCheck,
 } from './chipModel'
+import * as chipModel from './chipModel'
 
 const format = (value: number) => `INR ${value.toFixed(2)}`
 
@@ -32,12 +30,11 @@ function account(overrides: Partial<ChipAccount> = {}): ChipAccount {
     parentAgentId: 'agent-1',
     playerType: null,
     currency: 'INR',
-    creditReference: 10000,
     balance: 8000,
     exposure: 300,
     available: 8000,
     downlineBalance: 4000,
-    refPnl: 2000,
+    unsettledPnl: 2000,
     downlineCount: 3,
     ...overrides,
   }
@@ -62,31 +59,37 @@ describe('chip arithmetic and words', () => {
     assert.equal(signedChips(-0.001, format), 'INR 0.00')
   })
 
-  test('Ref P/L reads as who owes whom (spec §2)', () => {
-    assert.equal(refPnlNote(10), 'Upline owes')
-    assert.equal(refPnlNote(-10), 'Owes upline')
-    assert.equal(refPnlNote(0), 'Nothing owed')
+  test('an agent\'s unsettled P/L reads as who owes whom (owner 2026-12-13)', () => {
+    assert.equal(unsettledPnlNote(10), 'Upline owes')
+    assert.equal(unsettledPnlNote(-10), 'Owes upline')
+    assert.equal(unsettledPnlNote(0), 'Settled')
   })
 
-  test('on the signed-in agent\'s own figures, Ref P/L speaks to it', () => {
-    assert.equal(refPnlNote(10, true), 'Upline owes you')
-    assert.equal(refPnlNote(-10, true), 'You owe upline')
-    assert.equal(refPnlNote(0.001, true), 'Nothing owed')
-    assert.equal(chipFigures(account(), format, true)[4].note, 'Upline owes you')
-    assert.equal(chipFigures(account({ refPnl: -1500 }), format, true)[4].note, 'You owe upline')
+  test('on the signed-in agent\'s own figures, the unsettled P/L speaks to it', () => {
+    assert.equal(unsettledPnlNote(10, true), 'Upline owes you')
+    assert.equal(unsettledPnlNote(-10, true), 'You owe upline')
+    assert.equal(unsettledPnlNote(0.001, true), 'Settled')
+    assert.equal(chipFigures(account(), format, true)[3].note, 'Upline owes you')
+    assert.equal(chipFigures(account({ unsettledPnl: -1500 }), format, true)[3].note, 'You owe upline')
   })
 
-  test('an agent shows its downline under the balance; a player its wallet', () => {
+  test('an agent: four figures, its downline under the balance; a player: three, its wallet; no credit reference', () => {
     const agentFigures = chipFigures(account(), format)
-    assert.deepEqual(agentFigures.map((figure) => figure.label), ['Credit Reference', 'Balance', 'Exposure', 'Available', 'Ref P/L'])
-    assert.deepEqual(agentFigures.map((figure) => figure.value), ['INR 10000.00', 'INR 8000.00', 'INR 300.00', 'INR 8000.00', '+INR 2000.00'])
-    assert.equal(agentFigures[1].note, 'Downline holds INR 4000.00')
-    assert.equal(agentFigures[4].note, 'Upline owes')
-    assert.equal(agentFigures[4].tone, 'gain')
+    assert.deepEqual(agentFigures.map((figure) => figure.key), ['balance', 'exposure', 'available', 'unsettledPnl'])
+    assert.deepEqual(agentFigures.map((figure) => figure.label), ['Balance', 'Exposure', 'Available', 'Unsettled P/L'])
+    assert.deepEqual(agentFigures.map((figure) => figure.value), ['INR 8000.00', 'INR 300.00', 'INR 8000.00', '+INR 2000.00'])
+    assert.equal(agentFigures[0].note, 'Downline holds INR 4000.00')
+    assert.equal(agentFigures[3].note, 'Upline owes')
+    assert.equal(agentFigures[3].tone, 'gain')
+    assert.equal(chipFigures(account({ unsettledPnl: -1500 }), format)[3].tone, 'loss')
+    assert.equal(chipFigures(account({ unsettledPnl: null }), format)[3].value, '—', 'an agent without the figure reads "—"')
 
-    const playerFigures = chipFigures(account({ accountType: 'PLAYER', refPnl: -1500, downlineBalance: 0 }), format)
-    assert.deepEqual(playerFigures.map((figure) => figure.note), ['Reference only', 'Chips in the wallet', 'Held for open bets', 'Balance − exposure', 'Owes upline'])
-    assert.equal(playerFigures[4].tone, 'loss')
+    const playerFigures = chipFigures(account({ accountType: 'PLAYER', unsettledPnl: null, downlineBalance: 0 }), format)
+    assert.deepEqual(playerFigures.map((figure) => figure.key), ['balance', 'exposure', 'available'])
+    assert.deepEqual(playerFigures.map((figure) => figure.note), ['Chips in the wallet', 'Held for open bets', 'Balance − exposure'])
+    for (const retired of ['refPnlNote', 'settlePlan', 'creditReferenceProblem', 'refPnlAfterReference']) {
+      assert.equal(retired in chipModel, false, `${retired} is gone`)
+    }
   })
 
   test('only the direct parent acts: an agent on its children, an admin on the root accounts (decision 3)', () => {
@@ -102,13 +105,6 @@ describe('chip arithmetic and words', () => {
     assert.equal(depositPausedReason(account({ status: null })), null)
     assert.equal(depositPausedReason(account({ status: 'SUSPENDED' })), 'Deposits are paused while agent2 is suspended')
     assert.equal(depositPausedReason(account({ status: 'BLOCKED' })), 'Deposits are paused while agent2 is blocked')
-  })
-
-  test('"Settle to credit reference" withdraws a positive Ref P/L and deposits a negative one (decision 8)', () => {
-    assert.deepEqual(settlePlan(500), { direction: 'withdraw', amount: 500 })
-    assert.deepEqual(settlePlan(-250.555), { direction: 'deposit', amount: 250.56 })
-    assert.equal(settlePlan(0), null)
-    assert.equal(settlePlan(0.004), null)
   })
 
   test('a deposit is capped by the parent’s free chips, a withdrawal by the account’s (decision 4)', () => {
@@ -133,17 +129,9 @@ describe('chip arithmetic and words', () => {
     assert.equal(transferProblem(check({ direction: 'withdraw', amount: 99999 }), format), 'Not enough free chips: player1 has INR 50.00 free', 'a withdrawal ignores the parent')
   })
 
-  test('a credit reference is 0 or more, and moves Ref P/L by the difference', () => {
-    assert.equal(creditReferenceProblem(null), null)
-    assert.equal(creditReferenceProblem(0), null)
-    assert.equal(creditReferenceProblem(-1), 'The credit reference cannot be below 0')
-    assert.equal(refPnlAfterReference({ refPnl: -5000, creditReference: 100000 }, 90000), 5000)
-    assert.equal(refPnlAfterReference({ refPnl: 2000, creditReference: 10000 }, 12000.5), -0.5)
-  })
-
   test('statement words: kinds, the other side, profile links', () => {
-    assert.equal(chipKindLabel('CREDIT_REFERENCE'), 'Credit reference')
     assert.equal(chipKindLabel('OPENING'), 'Opening')
+    assert.equal(chipKindLabel('DEPOSIT'), 'Deposit')
     assert.equal(chipKindLabel('SOMETHING_NEW'), 'something new')
     assert.deepEqual(chipCounterparty({ counterpartyType: 'whitelabel', counterpartyId: 'tenant-1', counterpartyName: null }), { name: 'Whitelabel pool', type: 'Whitelabel' })
     assert.deepEqual(chipCounterparty({ counterpartyType: 'agent', counterpartyId: 'agent-1', counterpartyName: 'agent1' }), { name: 'agent1', type: 'Agent' })

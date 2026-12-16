@@ -202,7 +202,7 @@ describe('complete Player Create workflow', () => {
     fireEvent.change(screen.getByLabelText(/^Password\s*\*?$/), { target: { value: 'fake-pass-1' } })
     await choose('Credit Agent', /Root partner/)
     create(); await created()
-    assert.deepEqual(inputOf('CreatePlayer'), { name: 'Alice Example', username: 'alice99', password: 'fake-pass-1', playerType: 'AGENT_CREDIT', agentId: 'root-1', creditLimit: 0 })
+    assert.deepEqual(inputOf('CreatePlayer'), { name: 'Alice Example', username: 'alice99', password: 'fake-pass-1', playerType: 'AGENT_CREDIT', agentId: 'root-1' })
     assert.equal(calls.some((call) => call.name === 'CheckPhoneAvailable'), false, 'no phone, no phone lookup')
   })
   test('every other player type still asks for the phone and requires it', async () => {
@@ -307,18 +307,17 @@ describe('complete Player Create workflow', () => {
     create(); await screen.findByText('Player list')
     // The API client's notification link shows the server's success message; the page adds no second toast.
     assert.equal(state.success.mock.calls.length, 0)
-    assert.deepEqual(inputOf('CreatePlayerForAgent'), { username: 'playera', password: 'fake-pass-1', name: 'Alice Example', agentId: 'agent-1', ...(scheme === 'CREDIT' ? { creditLimit: 0 } : { phone: '9876543210' }) })
+    assert.deepEqual(inputOf('CreatePlayerForAgent'), { username: 'playera', password: 'fake-pass-1', name: 'Alice Example', agentId: 'agent-1', ...(scheme === 'CREDIT' ? {} : { phone: '9876543210' }) })
     assert.ok(calls.some((call) => call.name === 'AgentSubtreeChildren' && call.variables.parentAgentId === 'agent-1'))
     assert.equal(state.guard.length, 0)
   })
-  test("an admin gives an agent credit player a credit reference and opening chips out of its chosen agent's chips", async () => {
+  test("an admin gives an agent credit player opening chips out of its chosen agent's chips, and no credit reference", async () => {
     page(); basic(); fireEvent.change(screen.getByLabelText(/^Player Type/), { target: { value: 'WHITELABEL_CREDIT' } })
     // An amount typed for a whitelabel credit player (from the pool) is dropped once the type changes.
     await screen.findByText(/Deposited from the whitelabel pool/)
     change('Opening Chips', '400')
     fireEvent.change(screen.getByLabelText(/^Player Type/), { target: { value: 'AGENT_CREDIT' } })
     // The fields wait for the CREDIT agent whose chips fund them (owner decision 2026-11-04).
-    assert.ok(screen.queryByRole('textbox', { name: 'Credit Reference' }) === null)
     assert.ok(screen.queryByRole('textbox', { name: 'Opening Chips' }) === null)
     await choose('Credit Agent', /Child partner/)
     await screen.findByText(/^Optional\. Deposited from Child partner's chips \(600\.00 free\)\./)
@@ -326,17 +325,18 @@ describe('complete Player Create workflow', () => {
     assert.ok(agentRead >= 0, "the chosen agent's chips are read")
     assert.equal(calls.slice(agentRead).some((call) => call.name === 'ChipPool'), false, 'the pool is not read for an agent credit player')
     assert.equal((screen.getByRole('textbox', { name: 'Opening Chips' }) as HTMLInputElement).value, '')
-    change('Credit Reference', '750'); change('Opening Chips', '900')
+    assert.ok(screen.queryByRole('textbox', { name: 'Credit Reference' }) === null, 'owner 2026-12-13: no credit reference')
+    change('Opening Chips', '900')
     create(); await screen.findByText('Not enough chips: 600.00 free')
     assert.equal(calls.some((call) => call.name === 'CreatePlayer'), false)
     change('Opening Chips', '500')
     create(); await created()
     const input = inputOf('CreatePlayer')
-    assert.equal(input.agentId, 'child-1'); assert.equal(input.creditLimit, 750); assert.equal(input.playerType, 'AGENT_CREDIT'); assert.equal(input.openingChips, 500)
+    assert.equal(input.agentId, 'child-1'); assert.equal('creditLimit' in input, false); assert.equal(input.playerType, 'AGENT_CREDIT'); assert.equal(input.openingChips, 500)
     // The phone typed while the type was still Regular is not sent for a CREDIT agent's player.
     assert.equal('phone' in input, false)
   })
-  test('the credit reference and opening chips come only with a CREDIT parent: none for a sharing or commission agent player', async () => {
+  test('opening chips come only with a CREDIT parent: none for a sharing or commission agent player', async () => {
     page(); basic()
     for (const [type, label] of [['SHARING_AGENT_PLAYER', 'Sharing Agent'], ['COMMISSION_AGENT_PLAYER', 'Commission Agent']] as const) {
       fireEvent.change(screen.getByLabelText(/^Player Type/), { target: { value: type } })
@@ -352,19 +352,20 @@ describe('complete Player Create workflow', () => {
     change('Opening Chips', '1000')
     create(); await created()
     const input = inputOf('CreatePlayer')
-    assert.equal(input.playerType, 'WHITELABEL_CREDIT'); assert.equal(input.openingChips, 1000); assert.equal(input.creditLimit, 0)
+    assert.equal(input.playerType, 'WHITELABEL_CREDIT'); assert.equal(input.openingChips, 1000); assert.equal('creditLimit' in input, false)
   })
-  test('a CREDIT agent gives its own new player a credit reference and opening chips from its own chips', async () => {
+  test('a CREDIT agent gives its own new player opening chips from its own chips, and no credit reference', async () => {
     state.agent = { id: 'agent-1', username: 'Partner', schemeType: 'CREDIT' }; page()
     agentBasic()
     await screen.findByText(/Deposited from your chips \(800\.00 free\)/)
-    change('Credit Reference', '2000'); change('Opening Chips', '900')
+    assert.ok(screen.queryByRole('textbox', { name: 'Credit Reference' }) === null)
+    change('Opening Chips', '900')
     create(); await screen.findByText('Not enough chips: 800.00 free')
     assert.equal(calls.some((call) => call.name === 'CreatePlayerForAgent'), false)
     change('Opening Chips', '500')
     create(); await screen.findByText('Player list')
     const input = inputOf('CreatePlayerForAgent')
-    assert.equal(input.agentId, 'agent-1'); assert.equal(input.creditLimit, 2000); assert.equal(input.openingChips, 500)
+    assert.equal(input.agentId, 'agent-1'); assert.equal('creditLimit' in input, false); assert.equal(input.openingChips, 500)
   })
   test('an agent can create a player for an active sub-agent at any depth; suspended branches are not offered', async () => {
     subtree = {
@@ -378,11 +379,11 @@ describe('complete Player Create workflow', () => {
     assert.ok(await screen.findByRole('option', { name: /Grand one/ }))
     assert.ok(screen.queryByRole('option', { name: /Sub suspended/ }) === null); assert.ok(screen.queryByRole('option', { name: /Grand blocked/ }) === null)
     fireEvent.click(screen.getByRole('option', { name: /Grand one/ }))
-    assert.ok(screen.getByText('The player starts with no chips and a credit reference of 0. The upline agent deposits chips after the account is created.'))
-    // Only the sub-agent moves its player's chips: no opening chips or credit reference from here.
+    assert.ok(screen.getByText('The player starts with no chips. The upline agent deposits chips after the account is created.'))
+    // Only the sub-agent moves its player's chips: no opening chips from here.
     assert.ok(screen.queryByRole('textbox', { name: 'Opening Chips' }) === null)
     create(); await screen.findByText('Player list')
     const input = inputOf('CreatePlayerForAgent')
-    assert.equal(input.agentId, 'grand-1'); assert.equal(input.creditLimit, 0); assert.equal('playerType' in input, false); assert.equal('openingChips' in input, false)
+    assert.equal(input.agentId, 'grand-1'); assert.equal('creditLimit' in input, false); assert.equal('playerType' in input, false); assert.equal('openingChips' in input, false)
   })
 })

@@ -13,8 +13,8 @@ import { remainingAfterSettlement, settlementModalDirection } from './settlement
 
 /**
  * A SHARING agent's P/L settlement. SHARING is the only scheme settled here: COMMISSION is paid by payCommission,
- * and since 2026-11-02 a CREDIT agent settles by moving chips (Deposit / Withdraw of its Ref P/L), so the old
- * fixed-amount CREDIT settle with a free direction is gone.
+ * and a CREDIT agent's unsettled P/L is settled in the Settlement Center (owner 2026-12-13), so the old
+ * fixed-amount CREDIT settle with a free direction is gone here.
  */
 interface SettlementAgent {
   /** Signed, positive = TO_AGENT (you pay the agent), negative = FROM_AGENT. */

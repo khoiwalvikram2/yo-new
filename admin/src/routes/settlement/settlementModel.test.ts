@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { agentDirectionLabel, agentSettlementDomains, aggregateSettlementDomains, hasPendingAmount, settlementDirectionOf, settlerDirectionLabel, sharingDashboardSplit, sharingSettlePeriod } from './settlementModel';
+import { agentDirectionLabel, agentSettlementDomains, aggregateSettlementDomains, creditDirectionLabel, creditSettleInput, hasPendingAmount, pendingSchemeOf, settlementDirectionOf, settlerDirectionLabel, sharingDashboardSplit, sharingSettlePeriod } from './settlementModel';
 test('API domain breakdown keeps the players\' P/L, derives the agent share from the rate (positive = the agent earns) and passes the platform cut through', () => {
   assert.deepEqual(agentSettlementDomains({ settlementBreakdownByDomain: [{ domain: 'sports', amount: -100, percentage: 100, cutAmount: 25, cutPercentage: 25 }] }), [{ key: 'sports', domain: 'Sports', pl: -100, share: 75, shareRate: 75, cutAmount: 25, cutPercentage: 25 }]);
   // The backend's agentShare and shareRate win over the derived figures; players winning makes the agent pay.
@@ -41,4 +41,15 @@ test('a SHARING settle carries the pending row\'s periodTo; CREDIT and rows with
   assert.deepEqual(sharingSettlePeriod({ schemeType: 'CREDIT', periodTo: '2026-10-09T10:00:00.000Z' }), {});
   assert.deepEqual(sharingSettlePeriod({ schemeType: 'SHARING', periodTo: null }), {});
   assert.deepEqual(sharingSettlePeriod(null), {});
+});
+test('CREDIT (back on 2026-12-13): plain-word direction, the row\'s own scheme, and a full settle of the shown window', () => {
+  // CREDIT pending: positive = TO_AGENT (players won, you pay the agent), negative = FROM_AGENT (players lost, the agent pays you).
+  assert.deepEqual((['TO_AGENT', 'FROM_AGENT', 'NONE'] as const).map(creditDirectionLabel), ['You pay agent', 'Agent pays you', 'Settled']);
+  assert.equal(pendingSchemeOf({ schemeType: 'credit' }), 'CREDIT');
+  assert.equal(pendingSchemeOf({ agent: { schemeType: 'CREDIT' } }), 'CREDIT');
+  assert.equal(pendingSchemeOf(null), '');
+  const row = { agentId: 'c1', schemeType: 'CREDIT', settlementType: 'CREDIT', pendingAmount: -1250.5, settlementDirection: 'FROM_AGENT', periodFrom: '2026-12-01T00:00:00.000Z', periodTo: '2026-12-13T09:30:00.000Z' };
+  // Always the whole amount (never a typed one), the derived direction, the trimmed notes and the window's end.
+  assert.deepEqual(creditSettleInput(row, '  paid in cash  '), { agentId: 'c1', settlementType: 'CREDIT', amount: 1250.5, direction: 'FROM_AGENT', notes: 'paid in cash', periodTo: '2026-12-13T09:30:00.000Z' });
+  assert.deepEqual(creditSettleInput({ ...row, pendingAmount: 300, settlementDirection: null, periodTo: null }, 'ok!'), { agentId: 'c1', settlementType: 'CREDIT', amount: 300, direction: 'TO_AGENT', notes: 'ok!' });
 });
