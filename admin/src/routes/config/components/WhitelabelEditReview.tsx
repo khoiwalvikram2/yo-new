@@ -41,8 +41,8 @@ export default function WhitelabelEditReview({ values }: WhitelabelEditReviewPro
   const sharePercent = values.sharePercent ?? 0
 
   const basic: DescriptionListItem[] = [
-    { term: 'Whitelabel Name', value: <strong>{values.name || 'Not specified'}</strong> },
-    { term: 'Primary Domain', value: <code className={styles.code}>{values.domain || 'Not specified'}</code> },
+    { term: 'Whitelabel name', value: <strong>{values.name || 'Not specified'}</strong> },
+    { term: 'Primary domain', value: <code className={styles.code}>{values.domain || 'Not specified'}</code> },
   ]
   const branding: DescriptionListItem[] = [
     { term: 'Logo', value: assetValue(values.logoUrl, 'Logo preview') },
@@ -61,21 +61,21 @@ export default function WhitelabelEditReview({ values }: WhitelabelEditReviewPro
       }))
     : [
         {
-          term: 'GGR Share Percentage',
+          term: 'GGR share percentage',
           value: (
             <span className={styles.rateReview}>
               <strong>{sharePercent}%</strong>
               <StatusPill tone={sharePercent > 25 ? 'neg' : sharePercent < 5 ? 'ok' : 'info'}>
-                {sharePercent > 25 ? 'High Share' : sharePercent < 5 ? 'Low Share' : 'Standard Share'}
+                {sharePercent > 25 ? 'High share' : sharePercent < 5 ? 'Low share' : 'Standard share'}
               </StatusPill>
             </span>
           ),
         },
-        { term: 'Platform Retains', value: <strong>{100 - sharePercent}% of GGR</strong> },
+        { term: 'Platform retains', value: <strong>{100 - sharePercent}% of GGR</strong> },
       ]
   const account: DescriptionListItem[] = [
     {
-      term: 'Account Status',
+      term: 'Account status',
       value: (
         <span className={styles.statusReview}>
           <StatusPill tone={status.tone}>{status.label}</StatusPill>
@@ -83,9 +83,9 @@ export default function WhitelabelEditReview({ values }: WhitelabelEditReviewPro
         </span>
       ),
     },
-    { term: 'Admin Name', value: <strong>{values.adminName || 'Not specified'}</strong> },
-    { term: 'Admin Email', value: <code className={styles.code}>{values.adminEmail || 'Not specified'}</code> },
-    { term: 'Contact Phone', value: <code className={styles.code}>{values.adminPhone || 'Not specified'}</code> },
+    { term: 'Admin name', value: <strong>{values.adminName || 'Not specified'}</strong> },
+    { term: 'Admin email', value: <code className={styles.code}>{values.adminEmail || 'Not specified'}</code> },
+    { term: 'Contact phone', value: <code className={styles.code}>{values.adminPhone || 'Not specified'}</code> },
   ]
 
   return (
@@ -93,22 +93,22 @@ export default function WhitelabelEditReview({ values }: WhitelabelEditReviewPro
       <Notice
         tone="ok"
         icon={<IconCircleCheck size={18} stroke={strokeFor(18)} />}
-        title="Review Whitelabel Changes"
+        title="Review whitelabel changes"
       >
         Please review all the changes below before updating the whitelabel. The changes will be applied immediately.
       </Notice>
 
       <div className={styles.reviewGrid}>
-        <Card title="Basic Information" headingLevel={3}>
+        <Card title="Basic information" headingLevel={3}>
           <DescriptionList items={basic} />
         </Card>
-        <Card title="Branding Assets" headingLevel={3}>
+        <Card title="Branding assets" headingLevel={3}>
           <DescriptionList items={branding} />
         </Card>
-        <Card title="Revenue Share Configuration" headingLevel={3}>
+        <Card title="Revenue share configuration" headingLevel={3}>
           <DescriptionList items={sharing} />
         </Card>
-        <Card title="Account Information" headingLevel={3}>
+        <Card title="Account information" headingLevel={3}>
           <DescriptionList items={account} />
         </Card>
       </div>

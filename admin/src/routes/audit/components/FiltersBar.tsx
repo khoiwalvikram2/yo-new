@@ -42,7 +42,7 @@ export function FiltersBar({ filters, onFiltersChange, onReset, options = FALLBA
     return () => clearTimeout(timer)
   }, [search, filters.search, onFiltersChange])
   const suggestions = useMemo(() => [
-    ...recentSearches.map((value) => ({ value, label: value, group: 'Recent Searches' })),
+    ...recentSearches.map((value) => ({ value, label: value, group: 'Recent searches' })),
     ...options.domains.filter((value) => search && value.toLowerCase().includes(search.toLowerCase())).map((value) => ({ value, label: value, group: 'Domains' })),
     ...options.actions.filter((value) => search && value.toLowerCase().includes(search.toLowerCase())).map((value) => ({ value, label: value, group: 'Actions' })),
   ], [search, recentSearches, options])
@@ -59,8 +59,8 @@ export function FiltersBar({ filters, onFiltersChange, onReset, options = FALLBA
       <MultiSelect label="Domain" size="sm" options={choices(options.domains, filters.domain)} value={filters.domain ?? []} onChange={(value) => onFiltersChange({ domain: value, page: 1 })} />
       <MultiSelect label="Action" size="sm" options={choices(options.actions, filters.action)} value={filters.action ?? []} onChange={(value) => onFiltersChange({ action: value, page: 1 })} />
       <TextField label="Actor ID" size="sm" value={filters.actorId ?? ''} maxLength={100} clearable onChange={(value) => onFiltersChange({ actorId: value.trim() || undefined, page: 1 })} />
-      <MultiSelect label="Resource Type" size="sm" options={choices(options.resourceTypes, filters.resourceType)} value={filters.resourceType ?? []} onChange={(value) => onFiltersChange({ resourceType: value, page: 1 })} />
-      <DateRangeField label="Time Range" presets={TIME_RANGE_PRESETS} appliedPreset={dates.from && dates.to ? 'custom' : 'all'} appliedFrom={dates.from} appliedTo={dates.to} valueLabel={oneBound}
+      <MultiSelect label="Resource type" size="sm" options={choices(options.resourceTypes, filters.resourceType)} value={filters.resourceType ?? []} onChange={(value) => onFiltersChange({ resourceType: value, page: 1 })} />
+      <DateRangeField label="Time range" presets={TIME_RANGE_PRESETS} appliedPreset={dates.from && dates.to ? 'custom' : 'all'} appliedFrom={dates.from} appliedTo={dates.to} valueLabel={oneBound}
         onApply={(payload) => onFiltersChange(payload.kind === 'custom' ? auditCalendarRange(payload.from, payload.to) : { from: undefined, to: undefined, page: 1 })}
         onReset={() => onFiltersChange({ from: undefined, to: undefined, page: 1 })} />
       <Menu trigger={<Button size="sm" icon={<IconFolder size={16} />}>Presets {savedPresets.length ? `(${savedPresets.length})` : ''}</Button>}>

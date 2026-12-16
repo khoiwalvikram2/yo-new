@@ -25,15 +25,15 @@ export type AgentOverviewPreset =
 export type AgentOverviewTab = 'ggr' | 'activity' | 'top-players'
 export type AgentOverviewDomain = 'all' | 'sports' | 'casino' | 'matka'
 
-/** The legacy Date Range options, in order and wording. */
+/** The legacy Date range options, in order and wording. */
 export const AGENT_OVERVIEW_PRESETS = [
   { value: 'today', label: 'Today' },
   { value: 'yesterday', label: 'Yesterday' },
   { value: 'last7days', label: 'Last 7 Days' },
   { value: 'last30days', label: 'Last 30 Days' },
-  { value: 'thisMonth', label: 'This Month' },
-  { value: 'lastMonth', label: 'Last Month' },
-  { value: 'custom', label: 'Custom Range' },
+  { value: 'thisMonth', label: 'This month' },
+  { value: 'lastMonth', label: 'Last month' },
+  { value: 'custom', label: 'Custom range' },
 ] as const satisfies readonly { value: AgentOverviewPreset; label: string }[]
 
 /** The preset the page opens on and Clear All / Reset returns to. */

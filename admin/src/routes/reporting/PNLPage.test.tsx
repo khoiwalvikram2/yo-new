@@ -134,7 +134,7 @@ vi.mock('@/modules/reporting/ui/ReportingPeriodFilter', () => ({
         Apply Today
       </button>
       <button type="button" onClick={() => onChange('2026-01-02', '2026-01-04', 'custom')}>
-        Apply Custom Range
+        Apply Custom range
       </button>
     </div>
   ),
@@ -276,7 +276,7 @@ function normalised(document: unknown): string {
   return body.replace(/\s+/g, ' ').trim()
 }
 
-function table(name = 'Profit & Loss Data'): HTMLElement {
+function table(name = 'Profit & loss data'): HTMLElement {
   return screen.getByRole('table', { name })
 }
 
@@ -328,11 +328,11 @@ describe('PNLPage contract', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Profit & Loss Report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Profit & loss report')
     assert.ok(screen.queryByText('Analyze profit and loss performance across all domains') === null)
     // The page grammar: the table card repeats no title; the count rides the toolbar's second line.
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    screen.getByRole('table', { name: 'Profit & Loss Data' })
+    screen.getByRole('table', { name: 'Profit & loss data' })
 
     const pnl = latest('PNL')
     assert.equal(pnl.document, PNL_QUERY)
@@ -440,9 +440,9 @@ describe('PNLPage contract', () => {
     ])
     await screen.findByText('+₹200.00')
 
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Commission Earned Report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Commission earned report')
     assert.ok(screen.queryByText('Track your commission earnings from player turnover') === null)
-    screen.getByRole('table', { name: 'Commission Earned Data' })
+    screen.getByRole('table', { name: 'Commission earned data' })
     const stats = screen.getByRole('group', { name: 'Commission statistics' })
     for (const label of ['Total commission', 'Avg commission', 'Earning rate', 'Best earning']) {
       within(stats).getByText(label)
@@ -453,10 +453,10 @@ describe('PNLPage contract', () => {
     assert.deepStrictEqual(latest('AgentCommissionDays').options.variables, { filter: { ...ALL_TIME } })
     assert.equal(counts.pnl + counts.sports + counts.matka + counts.casino, 0)
 
-    const commissionTable = table('Commission Earned Data')
+    const commissionTable = table('Commission earned data')
     within(commissionTable).getByRole('columnheader', { name: /Commission/ })
     assert.deepStrictEqual(
-      bodyRows('Commission Earned Data').map((tr) => Array.from(tr.querySelectorAll('td')).slice(1).map((cell) => cell.textContent)),
+      bodyRows('Commission earned data').map((tr) => Array.from(tr.querySelectorAll('td')).slice(1).map((cell) => cell.textContent)),
       [['All', '+₹200.00', 'Earned'], ['All', '+₹80.00', 'Earned']],
     )
     screen.getByRole('searchbox', { name: 'Search commission' })
@@ -464,7 +464,7 @@ describe('PNLPage contract', () => {
     const options = lastExport()
     assert.equal(options.filename, 'Commission-Earned-Report')
     assert.equal(options.sheetName, 'Commission')
-    assert.equal(options.title, 'Commission Earned — 2 record(s)')
+    assert.equal(options.title, 'Commission earned — 2 record(s)')
     assert.deepStrictEqual(options.columns.map((column) => column.header), ['Date', 'Domain', 'Commission', 'Status'])
 
     // A domain tab asks for that domain's posted commission.
@@ -556,7 +556,7 @@ describe('PNLPage filters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search P&L' }), { target: { value: '2026' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
 
     await screen.findByText('+₹200.00')
     assert.equal(currentPage(), '1')
@@ -686,10 +686,10 @@ describe('PNLPage table', () => {
 describe('PNLPage states', () => {
   test('loading, then rows', async () => {
     renderPage(mocksFor({ delay: 30 }))
-    screen.getByText('Loading Profit & Loss Data')
+    screen.getByText('Loading Profit & loss data')
     assert.equal(table().getAttribute('aria-busy'), 'true')
     await loaded()
-    assert.ok(screen.queryByText('Loading Profit & Loss Data') === null)
+    assert.ok(screen.queryByText('Loading Profit & loss data') === null)
   })
 
   test('empty: the empty state, zero figures and a disabled export', async () => {

@@ -189,7 +189,7 @@ function renderAt(path: string, mocks: MockedResponse[] = [permissionsMock(), ro
 }
 
 function nameField(): HTMLInputElement {
-  return screen.getByRole('textbox', { name: /^Role Name/ }) as HTMLInputElement
+  return screen.getByRole('textbox', { name: /^Role name/ }) as HTMLInputElement
 }
 
 function submitForm() {
@@ -231,7 +231,7 @@ describe('CreateEditRolePage guards', () => {
   test('a view-only caller passes the route guard but gets the legacy denial, before any request', async () => {
     auth.permissions = [{ domain: 'security.roles', actions: ['view'] }]
     renderAt('/security/roles/r7/edit')
-    assert.ok(screen.getByText('Access Denied'))
+    assert.ok(screen.getByText('Access denied'))
     assert.ok(screen.getByText("You don't have permission to create or edit roles. Please contact your administrator."))
     await settle()
     assert.equal(server.permissionQueries, 0)
@@ -242,12 +242,12 @@ describe('CreateEditRolePage guards', () => {
   test('update alone, or the flat roles:write grant, may open the editor', async () => {
     auth.permissions = [{ domain: 'security.roles', actions: ['update'] }]
     const first = renderAt('/security/roles/new')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Create Role' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Create role' }))
     first.unmount()
 
     auth.permissions = [{ domain: 'roles', actions: ['read', 'write'] }]
     renderAt('/security/roles/new')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Create Role' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Create role' }))
   })
 })
 
@@ -255,11 +255,11 @@ describe('creating a role', () => {
   test('shows the legacy header, fields and footer, and the permission list once it loads', async () => {
     renderAt('/security/roles/new')
     assert.ok(screen.queryByText('System') === null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Create Role' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Create role' }))
     assert.ok(screen.queryByText('Set up a new role with comprehensive permissions') === null)
-    assert.equal(screen.getByRole('link', { name: 'Back to Roles' }).getAttribute('href'), '/security/roles')
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Basic Information' }))
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Role Permissions' }))
+    assert.equal(screen.getByRole('link', { name: 'Back to roles' }).getAttribute('href'), '/security/roles')
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Basic information' }))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Role permissions' }))
     assert.ok(screen.queryByText('Configure granular access for each module') === null, 'no filler line under the card title')
     assert.equal(nameField().value, '')
     assert.equal(nameField().getAttribute('placeholder'), 'e.g., Support Admin, Content Manager, Marketing Viewer')
@@ -329,7 +329,7 @@ describe('creating a role', () => {
     fireEvent.change(nameField(), { target: { value: 'Ops' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create role' }))
     await waitFor(() => assert.deepEqual(feedback.error.mock.calls, [['Failed to create role']]))
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Create Role' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Create role' }))
     assert.ok(screen.queryByTestId('location') === null)
     first.unmount()
 
@@ -353,10 +353,10 @@ describe('editing a role', () => {
   test('loads the role first, and the form first appears already holding it', async () => {
     renderAt('/security/roles/r7/edit')
     assert.ok(screen.getByText('Loading role'))
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Edit Role' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Edit role' }))
     assert.ok(screen.queryByRole('textbox') === null)
 
-    const field = (await screen.findByRole('textbox', { name: /^Role Name/ })) as HTMLInputElement
+    const field = (await screen.findByRole('textbox', { name: /^Role name/ })) as HTMLInputElement
     assert.equal(field.value, 'Support Admin')
     assert.ok(screen.queryByText('Update role permissions and settings') === null)
     assert.equal(server.roleQueries, 1)
@@ -405,9 +405,9 @@ describe('editing a role', () => {
     server.roleError = 'Role not found'
     server.role = null
     renderAt('/security/roles/r7/edit')
-    assert.ok(await screen.findByText('Error Loading Role'))
+    assert.ok(await screen.findByText('Error loading role'))
     assert.ok(screen.getByText('Role not found'))
-    assert.equal(screen.getByRole('link', { name: 'Back to Roles' }).getAttribute('href'), '/security/roles')
+    assert.equal(screen.getByRole('link', { name: 'Back to roles' }).getAttribute('href'), '/security/roles')
     assert.ok(screen.queryByRole('textbox') === null)
   })
 
@@ -416,7 +416,7 @@ describe('editing a role', () => {
     renderAt('/security/roles/r7/edit')
     assert.ok(await screen.findByText('Role not found'))
     assert.ok(screen.getByText('There is no such role in this whitelabel. It may have been deleted.'))
-    assert.equal(screen.getByRole('link', { name: 'Back to Roles' }).getAttribute('href'), '/security/roles')
+    assert.equal(screen.getByRole('link', { name: 'Back to roles' }).getAttribute('href'), '/security/roles')
     assert.ok(screen.queryByRole('textbox') === null)
     assert.ok(screen.queryByRole('button', { name: 'Update role' }) === null)
   })

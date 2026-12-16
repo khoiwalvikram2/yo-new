@@ -213,7 +213,7 @@ function AgentOverviewReportContent() {
     },
     {
       key: 'totalStakes',
-      header: 'Total Stakes',
+      header: 'Total stakes',
       align: 'right',
       cell: (record) => formatAmount(convertFromWhitelabelCurrency(record.totalStakes)),
     },
@@ -231,7 +231,7 @@ function AgentOverviewReportContent() {
     },
     {
       key: 'avgStake',
-      header: 'Avg Stake',
+      header: 'Avg stake',
       align: 'right',
       cell: (record) => formatAmount(convertFromWhitelabelCurrency(record.avgStake)),
     },
@@ -310,7 +310,7 @@ function AgentOverviewReportContent() {
   // The period stays in view in the toolbar; Refresh and the export are the page's menu (no ink button).
   const periodField = (
     <DateRangeField
-      label="Date Range"
+      label="Date range"
       size="md"
       presets={AGENT_OVERVIEW_PRESETS}
       appliedPreset={period.preset}
@@ -340,7 +340,7 @@ function AgentOverviewReportContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Agent Overview Report"
+        title="Agent overview report"
         sub={pageEyebrow}
         actions={periodField}
         menu={pageMenu}
@@ -351,7 +351,7 @@ function AgentOverviewReportContent() {
           <Tabs
             className={styles.rail}
             variant="segmented"
-            label="Agent Overview Report tabs selector"
+            label="Agent overview report tabs selector"
             idPrefix={TAB_ID_PREFIX}
             items={TAB_ITEMS}
             value={activeTab}
@@ -372,7 +372,7 @@ function AgentOverviewReportContent() {
         </div>
 
         {errorLines.length > 0 ? (
-          <Notice tone="error" title="Error Loading Data" live="assertive">
+          <Notice tone="error" title="Error loading data" live="assertive">
             {errorLines.map((line) => (
               <span key={line} className={styles.errorLine}>{line}</span>
             ))}
@@ -428,7 +428,7 @@ function AgentOverviewReportContent() {
                 </div>
 
                 {kpis && performance.length > 0 ? (
-                  <Card aria-label="Agent Performance" body="table">
+                  <Card aria-label="Agent performance" body="table">
                     <DataTable
                       label="Agent performance"
                       columns={performanceColumns}
@@ -456,7 +456,7 @@ function AgentOverviewReportContent() {
           ) : null}
 
           {activeTab === 'activity' ? (
-            <Card aria-label="Activity Trends" body="table">
+            <Card aria-label="Activity trends" body="table">
               <DataTable
                 label="Activity trends"
                 columns={trendColumns}
@@ -479,7 +479,7 @@ function AgentOverviewReportContent() {
           ) : null}
 
           {activeTab === 'top-players' ? (
-            <Card aria-label="Top Players" body="table">
+            <Card aria-label="Top players" body="table">
               <DataTable
                 label="Top players"
                 columns={playerColumns}

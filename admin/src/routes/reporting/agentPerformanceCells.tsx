@@ -14,7 +14,7 @@ import {
 } from './agentPerformanceReportModel';
 import styles from './AgentPerformanceReport.module.css';
 
-/* The Agent Performance table's cells, out of the page so the page stays under 500 lines. The scheme badge
+/* The Agent performance table's cells, out of the page so the page stays under 500 lines. The scheme badge
    reads in sentence case (the page grammar); every other cell is as the legacy column drew it. */
 
 /** A name in the key cell's weight over an optional caption line. */

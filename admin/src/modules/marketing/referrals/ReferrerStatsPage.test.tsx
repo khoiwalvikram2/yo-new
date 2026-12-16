@@ -180,7 +180,7 @@ describe('ReferrerStatsPage', () => {
   test('both documents unchanged, for the route id over every date; the header stays while they load', async () => {
     renderPage()
     assert.ok(screen.getByText('Loading referrer statistics'))
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer Statistics')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer statistics')
     assert.ok(screen.getByText('Referrer #42'))
     assert.ok(screen.queryByText('Detailed performance metrics for referrer #42') === null)
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/referrals/top-referrers')
@@ -215,12 +215,12 @@ describe('ReferrerStatsPage', () => {
     assert.ok(figures.includes('Conversion rate9.05%38 / 420 signups/clicks'))
     assert.ok(figures.includes('Total transactions180420 clicks'))
 
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Earnings by Rule Type')
+    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Earnings by rule type')
     assert.ok(screen.getByText('2 rules'))
     const rows = within(screen.getByRole('table', { name: 'Earnings by rule type' })).getAllByRole('row').slice(1)
     assert.deepEqual(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)), [
       ['Signup CPA', 'INR 6300.00', (21).toLocaleString()],
-      ['First Deposit %', 'INR 3000.00', (1250).toLocaleString()],
+      ['First deposit %', 'INR 3000.00', (1250).toLocaleString()],
     ])
   })
 
@@ -274,7 +274,7 @@ describe('ReferrerStatsPage', () => {
     server.user = null
     renderPage()
     await screen.findByText('Referrer not found')
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer Statistics')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer statistics')
     // The untitled card's body is flush: the EmptyState's own card inset is the only padding.
     const body = screen.getByText('Referrer not found').closest('section')?.firstElementChild
     assert.ok(body)

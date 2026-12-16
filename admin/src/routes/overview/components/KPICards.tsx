@@ -334,7 +334,7 @@ export function KPICards() {
     <div className={styles.kpiRow}>
       <div className={styles.kpis} aria-busy={pending || undefined}>
         <KpiCard
-          label="Gross Revenue"
+          label="Gross revenue"
           accent="blue"
           value={<DrillButton drill={{ kind: 'gross_revenue', title: 'Gross revenue' }}>{fmt(grossRevenue)}</DrillButton>}
           icon={IconCoins}

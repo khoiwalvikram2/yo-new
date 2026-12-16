@@ -105,7 +105,7 @@ function AuditEventsContent() {
     return () => window.removeEventListener('keydown', key)
   }, [exportCSV, canExport])
   const denied = events.error?.message.includes('Insufficient permissions') || stats.error?.message.includes('Insufficient permissions')
-  if (denied) return <Page><Notice tone="warn" title="Access Denied">You don't have permission to view audit trail. The audit.events (view) permission is required. Please contact your administrator.</Notice></Page>
+  if (denied) return <Page><Notice tone="warn" title="Access denied">You don't have permission to view audit trail. The audit.events (view) permission is required. Please contact your administrator.</Notice></Page>
   const count = auditActiveFilters(filters)
   const total = events.data?.auditEvents?.total
   const eventsOnScreen = events.data?.auditEvents?.items ?? []
@@ -121,7 +121,7 @@ function AuditEventsContent() {
     <AuditTableMenuItems onOpenColumnSettings={() => setSettingsOpen(true)} onRefresh={refresh}
       onPrint={() => printAuditEvents(eventsOnScreen, total ?? 0, filters, formatDateTime, formatDate)} />
   </>
-  return <Page maxWidth="wide"><PageHeader title="Audit Trail" sub={countLine ?? undefined} menu={menu} />
+  return <Page maxWidth="wide"><PageHeader title="Audit trail" sub={countLine ?? undefined} menu={menu} />
     <div className={styles.stack}>
       <AuditSectionBoundary><AuditStatsCards data={stats.data?.auditStats} loading={stats.loading || !ready} error={stats.error} activeFilterCount={count} /></AuditSectionBoundary>
       <AuditSectionBoundary><Card aria-label="Audit events">

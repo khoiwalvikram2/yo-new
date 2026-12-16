@@ -207,7 +207,7 @@ function ReferrerStatsPageContent() {
           <Stat variant="bare" label="Total transactions" value={stats.totalTransactions} note={clicksNote(stats.totalClicks)} />
         </StatStrip>
 
-        <Card title="Earnings by Rule Type" sub={ruleCountText(earningsByRuleType.length)} body="table">
+        <Card title="Earnings by rule type" sub={ruleCountText(earningsByRuleType.length)} body="table">
           <DataTable
             label="Earnings by rule type"
             columns={ruleColumns}
@@ -230,7 +230,7 @@ function ReferrerStatsPageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Referrer Statistics"
+        title="Referrer statistics"
         meta={referrerId ? `Referrer #${referrerId}` : undefined}
         back={{ to: TOP_REFERRERS_PATH, label: 'Back' }}
         menu={(

@@ -113,10 +113,10 @@ function figure(section: string, label: string): HTMLElement {
 describe('Dashboard tabs', () => {
   test('Players: funnel rates, period comparison, links to the players', async () => {
     mount(<PlayersTab />)
-    const funnel = await screen.findByRole('region', { name: 'Player Funnel' })
+    const funnel = await screen.findByRole('region', { name: 'Player funnel' })
     assert.ok(within(funnel).getByText('40.0% of all · 40.0% of the step above'))
     assert.ok(within(funnel).getByText('25'))
-    assert.equal(figure('This Period vs the One Before', 'New Players').textContent, '10')
+    assert.equal(figure('This period vs the one before', 'New players').textContent, '10')
     assert.ok(screen.getByText('▲ 25.0% vs 8'))
     assert.ok(screen.getByText('▼ 20.0% vs 50'))
     assert.equal(screen.getByRole('link', { name: 'bigbet' }).getAttribute('href'), '/players/profile/7')
@@ -128,7 +128,7 @@ describe('Dashboard tabs', () => {
     useAuthStore.setState({ roles: ['Super Admin'] }); useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
     try {
       mount(<PlayersTab />)
-      const top = await screen.findByRole('region', { name: 'Top Players' })
+      const top = await screen.findByRole('region', { name: 'Top players' })
       assert.ok(within(top).getByText('bigbet'))
       assert.ok(within(top).getByText('payer'))
       assert.equal(within(top).queryAllByRole('link').length, 0)
@@ -140,7 +140,7 @@ describe('Dashboard tabs', () => {
   test('Financial: the statement from the KPIs, and every day of the period in the daily charts', async () => {
     useDashboardStore.setState({ getDateRangeForQuery: () => ({ dateFrom: '2026-10-22T18:30:00.000Z', dateTo: '2026-10-29T18:29:59.999Z' }) } as never)
     mount(<FinancialTab kpis={{ totalDeposits: 82000, totalWithdrawals: 5000, netDeposits: 77000, turnover: 1100, ggr: -100900, ngr: -100900, matkaGGR: -100900, matkaTurnover: 1100, matkaBets: 11 }} />)
-    const flow = screen.getByRole('region', { name: 'Money Flow' })
+    const flow = screen.getByRole('region', { name: 'Money flow' })
     assert.ok(within(flow).getByText('INR 82000'))
     assert.ok(within(flow).getByText('− INR 5000'))
     assert.ok(within(flow).getByText('INR 77000'))
@@ -159,7 +159,7 @@ describe('Dashboard tabs', () => {
         <FinancialTab kpis={{ ggr: 2000, agentCommission: 3000, bonusPayouts: 500, ngr: -1500 }} />
       </DrilldownContext.Provider>,
     )
-    const flow = screen.getByRole('region', { name: 'Money Flow' })
+    const flow = screen.getByRole('region', { name: 'Money flow' })
     for (const label of ['Agent commission', 'Bonus paid', 'NGR']) fireEvent.click(within(flow).getByRole('button', { name: label }))
     assert.deepEqual(opened, [
       { title: 'Agent commission', kind: 'agent_commission' },
@@ -176,7 +176,7 @@ describe('Dashboard tabs', () => {
         <FinancialTab kpis={{ turnover: 9000, ggr: 2000, bonusGGR: 500, ngr: 1500, agentCommission: 3000, bonusPayouts: 700 }} />
       </DrilldownContext.Provider>,
     )
-    const flow = screen.getByRole('region', { name: 'Money Flow' })
+    const flow = screen.getByRole('region', { name: 'Money flow' })
     const lines = (list: Element) => [...list.querySelectorAll(':scope > div')].map((line) => [line.querySelector('dt')?.textContent, line.querySelector('dd:last-child')?.textContent])
     const [, revenue, beside] = [...flow.querySelectorAll('dl')]
     assert.deepEqual(lines(revenue), [['Turnover (settled stakes)', 'INR 9000'], ['GGR', 'INR 2000'], ['Bonus bets', '− INR 500'], ['NGR', 'INR 1500']])
@@ -188,8 +188,8 @@ describe('Dashboard tabs', () => {
   test('Agents: network, commission by domain, leaderboard and the root credit agents on chips', async () => {
     chipDownlineAsks = []
     mount(<AgentsTab />)
-    await screen.findByRole('region', { name: 'Agent Network' })
-    assert.equal(figure('Agent Network', 'Total Agents').textContent, '12')
+    await screen.findByRole('region', { name: 'Agent network' })
+    assert.equal(figure('Agent network', 'Total agents').textContent, '12')
     assert.ok(screen.getByText('Casino INR 4500 · agent ledgers'))
     const board = screen.getByRole('table', { name: "Agents by their players' stakes" })
     assert.equal(within(board).getByRole('link', { name: 'neha' }).getAttribute('href'), '/agents/agent-1')
@@ -210,7 +210,7 @@ describe('Dashboard tabs', () => {
     AGENTS.network = { ...original, active: 9, suspended: 1 }
     try {
       mount(<AgentsTab />)
-      await screen.findByRole('region', { name: 'Agent Network' })
+      await screen.findByRole('region', { name: 'Agent network' })
       assert.ok(screen.getByText('9 active · 1 suspended · 2 inactive'))
     } finally { AGENTS.network = original }
     mount(<AgentsTab />)
@@ -220,7 +220,7 @@ describe('Dashboard tabs', () => {
     // The counts include suspended and inactive agents; the bare scheme arg lists active agents only (Operations).
     const opened: DrillRequest[] = []
     mount(<DrilldownContext.Provider value={(request) => { opened.push(request) }}><AgentsTab /></DrilldownContext.Provider>)
-    await screen.findByRole('region', { name: 'Agent Network' })
+    await screen.findByRole('region', { name: 'Agent network' })
     for (const scheme of ['commission', 'sharing', 'credit']) fireEvent.click(screen.getByTitle(`Show the ${scheme} agents in detail`))
     assert.deepEqual(opened, [
       { kind: 'agents', arg: 'COMMISSION:all', title: 'Commission agents' },
@@ -235,22 +235,22 @@ describe('Dashboard tabs', () => {
     AGENTS.network = network
     try {
       mount(<AgentsTab />)
-      await screen.findByRole('region', { name: 'Agent Network' })
-      assert.equal(screen.queryByRole('region', { name: 'Credit Agents' }), null)
+      await screen.findByRole('region', { name: 'Agent network' })
+      assert.equal(screen.queryByRole('region', { name: 'Credit agents' }), null)
       assert.equal(chipDownlineAsks.length, 0)
     } finally { AGENTS.network = original }
   })
 
   test('Time: the widened window is named, peaks found, and the month projected', async () => {
     mount(<TimeTab />)
-    await screen.findByRole('region', { name: 'Peak Times' })
+    await screen.findByRole('region', { name: 'Peak times' })
     assert.ok(screen.getAllByText(/Last 30 days \(the period is under a week\)/).length > 0)
-    assert.equal(figure('Peak Times', 'Busiest Hour').textContent, '17:00')
-    assert.equal(figure('Peak Times', 'Quietest Hour').textContent, '03:00')
-    assert.equal(figure('Peak Times', 'Best GGR Hour').textContent, '20:00')
+    assert.equal(figure('Peak times', 'Busiest hour').textContent, '17:00')
+    assert.equal(figure('Peak times', 'Quietest hour').textContent, '03:00')
+    assert.equal(figure('Peak times', 'Best GGR hour').textContent, '20:00')
     assert.ok(screen.getByRole('img', { name: /busiest Sun 17:00 with 10 bets/ }))
     // 1,000 over 10 days, times 31.
-    assert.equal(figure("This Month's Run Rate", 'GGR at This Pace').textContent, 'INR 3100')
+    assert.equal(figure("This month's run rate", 'GGR at this pace').textContent, 'INR 3100')
     assert.ok(screen.getByText('▲ 100.0% vs INR 500 last month'))
   })
 })

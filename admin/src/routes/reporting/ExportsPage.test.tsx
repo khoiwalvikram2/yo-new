@@ -321,7 +321,7 @@ describe('guards', () => {
   test('outside a whitelabel context it says so, links to the dashboard and starts nothing', () => {
     guard.contextAllowed = false
     renderPage()
-    screen.getByText('Export Center is only available in Whitelabel view')
+    screen.getByText('Export center is only available in Whitelabel view')
     screen.getByText('Switch to a whitelabel context to create and download exports.')
     assert.equal(screen.getByRole('link', { name: 'Go to dashboard' }).getAttribute('href'), '/')
     assert.ok(screen.queryByRole('heading', { level: 1 }) === null)
@@ -333,7 +333,7 @@ describe('page frame and data', () => {
   test('one h1, the eyebrow, the legacy sub, the totals and the exact queries', async () => {
     renderPage()
     await loaded()
-    assert.deepEqual(headingNames(1), ['Export Center'])
+    assert.deepEqual(headingNames(1), ['Export center'])
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
     assert.ok(screen.queryByText('Professional data export management with advanced filtering, scheduling, and analytics') === null)
 
@@ -368,7 +368,7 @@ describe('page frame and data', () => {
     assert.deepEqual(remove?.options.refetchQueries, [{ query: SAVED_REPORTS_QUERY }])
     assert.equal(apollo.mutations.some((call) => call.name === 'CreateSavedReport'), false)
 
-    const tablist = screen.getByRole('tablist', { name: 'Export Center tabs selector' })
+    const tablist = screen.getByRole('tablist', { name: 'Export center tabs selector' })
     assert.equal(tablist.querySelectorAll('svg').length, 0, 'segmented tabs carry no icons')
     // The page grammar: the history's count is on its tab (exportJobsPage.total), not a card sub line.
     within(tablist).getByRole('tab', { name: 'History, 4' })
@@ -402,20 +402,20 @@ describe('Create export', () => {
     renderPage()
     await loaded()
     const offered = headingNames(3)
-    assert.equal(offered.includes('Audit Logs'), false, 'audit.events:export is not held')
-    for (const name of ['Players Data', 'GGR Reports', 'Sports Bets', 'Matka Bets']) assert.ok(offered.includes(name), name)
-    assert.ok(screen.queryByRole('button', { name: 'Export Audit Logs as CSV' }) === null)
+    assert.equal(offered.includes('Audit logs'), false, 'audit.events:export is not held')
+    for (const name of ['Players data', 'GGR reports', 'Sports bets', 'Matka bets']) assert.ok(offered.includes(name), name)
+    assert.ok(screen.queryByRole('button', { name: 'Export Audit logs as CSV' }) === null)
   })
 
   test('the catalogue: a card per category, a tile per type, the export-limit notice', async () => {
     renderPage()
     await loaded()
     assert.deepEqual(headingNames(2), [
-      'My templates', 'Core Data', 'Financial Reports', 'Betting Data', 'Analytics & KPIs', 'System Data', 'Payment Requests',
+      'My templates', 'Core data', 'Financial reports', 'Betting data', 'Analytics & KPIs', 'System data', 'Payment requests',
     ])
     assert.deepEqual(headingNames(3), [
-      'Players Data', 'Transactions', 'Agents Data', 'GGR Reports', 'Sports Bets', 'Casino Bets', 'Matka Bets',
-      'Bonus Campaigns Report', 'Audit Logs', 'Deposit Requests', 'Withdrawal Requests',
+      'Players data', 'Transactions', 'Agents data', 'GGR reports', 'Sports bets', 'Casino bets', 'Matka bets',
+      'Bonus campaigns report', 'Audit logs', 'Deposit requests', 'Withdrawal requests',
     ])
     screen.getByText('Export limit')
     screen.getByText('Exports are limited to 10,000 rows. Use filters and date range to narrow results.', { exact: false })
@@ -423,11 +423,11 @@ describe('Create export', () => {
     assert.equal(screen.getAllByText('3 export types').length, 2)
     assert.equal(screen.getAllByText('1 export type').length, 3)
     screen.getByText('2 export types')
-    const players = screen.getByRole('heading', { level: 3, name: 'Players Data' }).closest('li') as HTMLElement
+    const players = screen.getByRole('heading', { level: 3, name: 'Players data' }).closest('li') as HTMLElement
     within(players).getByText('Comprehensive player list with balances, stats, activity, and profile information')
-    within(players).getByRole('combobox', { name: 'Player Status' })
-    within(players).getByRole('button', { name: 'Export Players Data as CSV' })
-    within(players).getByRole('button', { name: 'Export Players Data as XLSX' })
+    within(players).getByRole('combobox', { name: 'Player status' })
+    within(players).getByRole('button', { name: 'Export Players data as CSV' })
+    within(players).getByRole('button', { name: 'Export Players data as XLSX' })
   })
 
   test('search, category, period and Clear all', async () => {
@@ -436,7 +436,7 @@ describe('Create export', () => {
     const filters = screen.getByRole('search', { name: 'Filters' })
 
     fireEvent.change(within(filters).getByRole('searchbox', { name: 'Search export types' }), { target: { value: 'MATKA' } })
-    assert.deepEqual(headingNames(3), ['Matka Bets'])
+    assert.deepEqual(headingNames(3), ['Matka bets'])
     within(filters).getByText('1 filter applied')
 
     fireEvent.change(within(filters).getByRole('searchbox', { name: 'Search export types' }), { target: { value: 'nothing like it' } })
@@ -444,7 +444,7 @@ describe('Create export', () => {
 
     fireEvent.change(within(filters).getByRole('searchbox', { name: 'Search export types' }), { target: { value: '' } })
     fireEvent.change(within(filters).getByRole('combobox', { name: 'Category' }), { target: { value: 'payments' } })
-    assert.deepEqual(headingNames(3), ['Deposit Requests', 'Withdrawal Requests'])
+    assert.deepEqual(headingNames(3), ['Deposit requests', 'Withdrawal requests'])
 
     applyQuickRange('Period', 'Today')
     within(filters).getByText('2 filters applied')
@@ -459,9 +459,9 @@ describe('Create export', () => {
   test('exporting sends the legacy job input, then thanks the user and opens History', async () => {
     renderPage()
     await loaded()
-    const players = screen.getByRole('heading', { level: 3, name: 'Players Data' }).closest('li') as HTMLElement
-    fireEvent.change(within(players).getByRole('combobox', { name: 'Player Status' }), { target: { value: 'active' } })
-    fireEvent.click(within(players).getByRole('button', { name: 'Export Players Data as CSV' }))
+    const players = screen.getByRole('heading', { level: 3, name: 'Players data' }).closest('li') as HTMLElement
+    fireEvent.change(within(players).getByRole('combobox', { name: 'Player status' }), { target: { value: 'active' } })
+    fireEvent.click(within(players).getByRole('button', { name: 'Export Players data as CSV' }))
 
     await waitFor(() => assert.equal(sent('CreateExportJob').length, 1))
     assert.deepEqual(sent('CreateExportJob')[0].variables, {
@@ -469,7 +469,7 @@ describe('Create export', () => {
     })
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepEqual(feedback.toast.mock.calls[0][0], {
-      title: 'Export Job Created Successfully',
+      title: 'Export job created successfully',
       message: 'Your export has been queued and will be processed shortly. Check the History tab for real-time updates.',
       tone: 'ok',
       duration: 4000,
@@ -481,19 +481,19 @@ describe('Create export', () => {
 
     // back on Create, the type filters were reset
     fireEvent.click(screen.getByRole('tab', { name: 'Create export' }))
-    const again = screen.getByRole('heading', { level: 3, name: 'Players Data' }).closest('li') as HTMLElement
-    assert.equal((within(again).getByRole('combobox', { name: 'Player Status' }) as HTMLSelectElement).value, '')
+    const again = screen.getByRole('heading', { level: 3, name: 'Players data' }).closest('li') as HTMLElement
+    assert.equal((within(again).getByRole('combobox', { name: 'Player status' }) as HTMLSelectElement).value, '')
   })
 
   test("Today's period and an XLSX export; All stores no choice", async () => {
     renderPage()
     await loaded()
     applyQuickRange('Period', 'Today')
-    const agents = screen.getByRole('heading', { level: 3, name: 'Agents Data' }).closest('li') as HTMLElement
-    fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent Level' }), { target: { value: '4+' } })
-    fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent Status' }), { target: { value: 'inactive' } })
-    fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent Status' }), { target: { value: '' } })
-    fireEvent.click(within(agents).getByRole('button', { name: 'Export Agents Data as XLSX' }))
+    const agents = screen.getByRole('heading', { level: 3, name: 'Agents data' }).closest('li') as HTMLElement
+    fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent level' }), { target: { value: '4+' } })
+    fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent status' }), { target: { value: 'inactive' } })
+    fireEvent.change(within(agents).getByRole('combobox', { name: 'Agent status' }), { target: { value: '' } })
+    fireEvent.click(within(agents).getByRole('button', { name: 'Export Agents data as XLSX' }))
     await waitFor(() => assert.equal(sent('CreateExportJob').length, 1))
     assert.deepEqual(sent('CreateExportJob')[0].variables, {
       input: { reportType: 'agents', filtersJson: { level: '4+', ...TODAY }, exportFormat: 'XLSX' },
@@ -504,12 +504,12 @@ describe('Create export', () => {
     server.createMode = 'pending'
     renderPage()
     await loaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Export GGR Reports as XLSX' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Export GGR reports as XLSX' }))
     await waitFor(() =>
-      assert.equal(screen.getByRole('button', { name: 'Export GGR Reports as XLSX' }).getAttribute('aria-busy'), 'true'))
-    assert.equal(screen.getByRole('button', { name: 'Export GGR Reports as CSV' }).getAttribute('aria-busy'), 'true')
-    assert.equal(screen.getByRole('button', { name: 'Export Players Data as CSV' }).getAttribute('aria-disabled'), 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Export Players Data as CSV' }))
+      assert.equal(screen.getByRole('button', { name: 'Export GGR reports as XLSX' }).getAttribute('aria-busy'), 'true'))
+    assert.equal(screen.getByRole('button', { name: 'Export GGR reports as CSV' }).getAttribute('aria-busy'), 'true')
+    assert.equal(screen.getByRole('button', { name: 'Export Players data as CSV' }).getAttribute('aria-disabled'), 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Export Players data as CSV' }))
     assert.equal(sent('CreateExportJob').length, 1)
   })
 
@@ -517,10 +517,10 @@ describe('Create export', () => {
     server.createMode = 'error'
     renderPage()
     await loaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Export Deposit Requests as CSV' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Export Deposit requests as CSV' }))
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepEqual(feedback.toast.mock.calls[0][0], {
-      title: 'Export Creation Failed',
+      title: 'Export creation failed',
       message: 'Unsupported report type',
       tone: 'error',
       duration: 5000,
@@ -534,16 +534,16 @@ describe('Create export', () => {
     renderPage()
     await loaded()
     const names = headingNames(3)
-    for (const name of ['Players Data', 'Settlement Reports', 'Sub-Agents Data', 'Deposit Requests', 'Withdrawal Requests']) {
+    for (const name of ['Players data', 'Settlement reports', 'Sub-agents data', 'Deposit requests', 'Withdrawal requests']) {
       assert.ok(names.includes(name), `${name} is not offered to a SHARING agent`)
     }
-    for (const name of ['Audit Logs', 'GGR Reports', 'Bonus Campaigns Report', 'Transactions', 'Agents Data', 'Commission Reports']) {
+    for (const name of ['Audit logs', 'GGR reports', 'Bonus campaigns report', 'Transactions', 'Agents data', 'Commission reports']) {
       assert.equal(names.includes(name), false, `${name} is offered to a SHARING agent`)
     }
-    assert.equal(names.includes('Sports Bets'), false)
-    assert.equal(names.includes('Matka Bets'), false)
-    assert.equal(names.includes('Casino Bets'), true)
-    fireEvent.click(screen.getByRole('button', { name: 'Export Casino Bets as CSV' }))
+    assert.equal(names.includes('Sports bets'), false)
+    assert.equal(names.includes('Matka bets'), false)
+    assert.equal(names.includes('Casino bets'), true)
+    fireEvent.click(screen.getByRole('button', { name: 'Export Casino bets as CSV' }))
     await waitFor(() => assert.equal(sent('CreateExportJob').length, 1))
     assert.deepEqual(sent('CreateExportJob')[0].variables, {
       input: {
@@ -559,7 +559,7 @@ describe('Create export', () => {
     feedback.estimate.mockImplementation(() => new Promise((done) => { resolve = done }))
     renderPage()
     await loaded()
-    const players = screen.getByRole('heading', { level: 3, name: 'Players Data' }).closest('li') as HTMLElement
+    const players = screen.getByRole('heading', { level: 3, name: 'Players data' }).closest('li') as HTMLElement
     fireEvent.mouseEnter(players)
     assert.equal(feedback.estimate.mock.calls.length, 1)
     const [client, typeId, request] = feedback.estimate.mock.calls[0]
@@ -571,7 +571,7 @@ describe('Create export', () => {
       isAgent: false,
       agentId: undefined,
     })
-    within(players).getByRole('img', { name: 'Estimating Players Data' })
+    within(players).getByRole('img', { name: 'Estimating Players data' })
     fireEvent.mouseEnter(players)
     assert.equal(feedback.estimate.mock.calls.length, 1, 'no second request while one is loading')
 
@@ -584,12 +584,12 @@ describe('Create export', () => {
 
     const transactions = screen.getByRole('heading', { level: 3, name: 'Transactions' }).closest('li') as HTMLElement
     act(() => {
-      within(transactions).getByRole('combobox', { name: 'Transaction Type' }).focus()
+      within(transactions).getByRole('combobox', { name: 'Transaction type' }).focus()
     })
     assert.equal(feedback.estimate.mock.calls.at(-1)?.[1], 'transactions')
 
     // a new choice clears the estimates
-    fireEvent.change(within(players).getByRole('combobox', { name: 'Player Status' }), { target: { value: 'suspended' } })
+    fireEvent.change(within(players).getByRole('combobox', { name: 'Player status' }), { target: { value: 'suspended' } })
     assert.ok(within(players).queryByText('50 rows • ~9.8 KB') === null)
   })
 
@@ -597,14 +597,14 @@ describe('Create export', () => {
     renderPage()
     await loaded()
     fireEvent.click(screen.getByRole('radio', { name: 'List' }))
-    const payments = screen.getByRole('table', { name: 'Payment Requests export types' })
+    const payments = screen.getByRole('table', { name: 'Payment requests export types' })
     assert.deepEqual(
       within(payments).getAllByRole('columnheader').map((header) => header.textContent),
-      ['Export Type', 'Formats', 'Actions'],
+      ['Export type', 'Formats', 'Actions'],
     )
-    const row = within(payments).getByText('Withdrawal Requests').closest('tr') as HTMLElement
+    const row = within(payments).getByText('Withdrawal requests').closest('tr') as HTMLElement
     within(row).getByText('Export CSV')
-    fireEvent.click(within(row).getByRole('button', { name: 'Export Withdrawal Requests as XLSX' }))
+    fireEvent.click(within(row).getByRole('button', { name: 'Export Withdrawal requests as XLSX' }))
     await waitFor(() => assert.equal(sent('CreateExportJob').length, 1))
     assert.equal((sent('CreateExportJob')[0].variables.input as { exportFormat: string }).exportFormat, 'XLSX')
     assert.equal(screen.queryAllByRole('heading', { level: 3 }).length, 0)
@@ -616,15 +616,15 @@ describe('templates', () => {
     renderPage()
     await loaded()
     const card = screen.getByRole('heading', { level: 2, name: 'My templates' }).closest('section') as HTMLElement
-    within(card).getByText('Players Data')
+    within(card).getByText('Players data')
     fireEvent.click(within(card).getByRole('button', { name: 'Load' }))
 
     screen.getByRole('button', { name: 'Period: 07 Sep 2026 – 07 Oct 2026, Custom' })
-    const players = screen.getByRole('heading', { level: 3, name: 'Players Data' }).closest('li') as HTMLElement
-    assert.equal((within(players).getByRole('combobox', { name: 'Player Status' }) as HTMLSelectElement).value, 'active')
+    const players = screen.getByRole('heading', { level: 3, name: 'Players data' }).closest('li') as HTMLElement
+    assert.equal((within(players).getByRole('combobox', { name: 'Player status' }) as HTMLSelectElement).value, 'active')
     within(screen.getByRole('search', { name: 'Filters' })).getByText('1 filter applied')
 
-    fireEvent.click(within(players).getByRole('button', { name: 'Export Players Data as CSV' }))
+    fireEvent.click(within(players).getByRole('button', { name: 'Export Players data as CSV' }))
     await waitFor(() => assert.equal(sent('CreateExportJob').length, 1))
     assert.deepEqual(sent('CreateExportJob')[0].variables, {
       input: {
@@ -655,7 +655,7 @@ describe('templates', () => {
     assert.deepEqual(sent('DeleteSavedReport')[0].variables, { id: 'tpl-1' })
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepEqual(feedback.toast.mock.calls[0][0], {
-      title: 'Template Deleted',
+      title: 'Template deleted',
       message: 'Removed Monthly Players Report',
       tone: 'ok',
       duration: 4500,
@@ -679,7 +679,7 @@ describe('templates', () => {
   test('no templates, no templates card', async () => {
     server.templates = []
     renderPage()
-    await screen.findByRole('heading', { level: 2, name: 'Core Data' })
+    await screen.findByRole('heading', { level: 2, name: 'Core data' })
     assert.ok(screen.queryByRole('heading', { level: 2, name: 'My templates' }) === null)
   })
 })
@@ -692,9 +692,9 @@ describe('History', () => {
     assert.equal(queriesNamed('ExportJobs').at(-1)?.options.pollInterval, 3000)
     assert.deepEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
-      ['Expand', 'Export Type', 'Format', 'Status', 'Created', 'Completed', 'Actions'],
+      ['Expand', 'Export type', 'Format', 'Status', 'Created', 'Completed', 'Actions'],
     )
-    const completed = within(table).getByText('Players Data').closest('tr') as HTMLElement
+    const completed = within(table).getByText('Players data').closest('tr') as HTMLElement
     within(completed).getByText('Comprehensive player list with balances, stats, ac...')
     within(completed).getByText('CSV')
     within(completed).getByText('Completed')
@@ -705,7 +705,7 @@ describe('History', () => {
     within(pending).getByText('Pending')
     within(pending).getByText('-')
     // the status pill only: the waiting pseudo-button repeated it
-    assert.equal(within(within(table).getByText('Deposit Requests').closest('tr') as HTMLElement).getAllByText('Processing').length, 1)
+    assert.equal(within(within(table).getByText('Deposit requests').closest('tr') as HTMLElement).getAllByText('Processing').length, 1)
 
     assert.ok(screen.queryByRole('heading', { level: 2, name: 'Export History' }) === null, 'the tab names the card')
     screen.getByRole('tab', { name: 'History, 4' })
@@ -741,26 +741,26 @@ describe('History', () => {
     renderPage()
     await loaded()
     const table = await openHistory()
-    const completed = within(table).getByText('Players Data').closest('tr') as HTMLElement
+    const completed = within(table).getByText('Players data').closest('tr') as HTMLElement
     fireEvent.click(within(completed).getByRole('button', { name: 'Download' }))
     assert.equal(feedback.download.mock.calls.length, 1)
     const [, jobId, filename] = feedback.download.mock.calls[0]
     assert.equal(jobId, 'job-completed-0001')
-    assert.match(String(filename), /^Players Data-2026-10-0[67]-job-comp\.csv$/)
+    assert.match(String(filename), /^Players data-2026-10-0[67]-job-comp\.csv$/)
 
-    const processing = within(table).getByText('Deposit Requests').closest('tr') as HTMLElement
+    const processing = within(table).getByText('Deposit requests').closest('tr') as HTMLElement
     assert.ok(within(processing).queryByRole('button', { name: 'Processing' }) === null, 'the status pill says it')
-    const failed = within(table).getByText('Audit Logs').closest('tr') as HTMLElement
+    const failed = within(table).getByText('Audit logs').closest('tr') as HTMLElement
     assert.ok(within(failed).queryByRole('button', { name: 'Failed' }) === null, 'the status pill says it; the error is in the row and the drawer')
 
     fireEvent.click(within(failed).getByRole('button', { name: 'Expand job-failed-0003' }))
-    screen.getByText('Export Error Details')
+    screen.getByText('Export error details')
     screen.getByText('Unsupported filter')
     fireEvent.click(within(processing).getByRole('button', { name: 'Expand job-processing-0002' }))
     screen.getByText('Your export is being processed. This page will auto-refresh every 3 seconds.')
     fireEvent.click(within(completed).getByRole('button', { name: 'Expand job-completed-0001' }))
-    screen.getByText('Export Created')
-    screen.getByText('Export Completed')
+    screen.getByText('Export created')
+    screen.getByText('Export completed')
     screen.getByText('yyyy-MM-dd HH:mm:ss@2026-10-07T05:03:00.000Z')
   })
 
@@ -768,32 +768,32 @@ describe('History', () => {
     renderPage()
     await loaded()
     const table = await openHistory()
-    const completed = within(table).getByText('Players Data').closest('tr') as HTMLElement
+    const completed = within(table).getByText('Players data').closest('tr') as HTMLElement
     assert.ok(within(completed).queryByRole('button', { name: 'Details' }) === null, 'the name opens the details')
-    fireEvent.click(within(completed).getByRole('button', { name: 'Players Data' }))
-    const drawer = screen.getByRole('dialog', { name: 'Export Details' })
+    fireEvent.click(within(completed).getByRole('button', { name: 'Players data' }))
+    const drawer = screen.getByRole('dialog', { name: 'Export details' })
     assert.deepEqual(
       Array.from(drawer.querySelectorAll('dt')).map((term) => term.textContent),
-      ['Export Type', 'Format', 'Status', 'Created', 'Completed'],
+      ['Export type', 'Format', 'Status', 'Created', 'Completed'],
     )
     within(drawer).getByText('yyyy-MM-dd HH:mm:ss@2026-10-07T05:00:00.000Z')
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Download File (CSV)' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Download file (CSV)' }))
     assert.equal(feedback.download.mock.calls[0]?.[1], 'job-completed-0001')
     fireEvent.click(within(drawer).getByRole('button', { name: 'Close dialog' }))
     assert.ok(screen.queryByRole('dialog') === null)
 
-    const failed = within(table).getByText('Audit Logs').closest('tr') as HTMLElement
-    fireEvent.click(within(failed).getByRole('button', { name: 'Audit Logs' }))
-    const failedDrawer = screen.getByRole('dialog', { name: 'Export Details' })
+    const failed = within(table).getByText('Audit logs').closest('tr') as HTMLElement
+    fireEvent.click(within(failed).getByRole('button', { name: 'Audit logs' }))
+    const failedDrawer = screen.getByRole('dialog', { name: 'Export details' })
     within(failedDrawer).getByText('Error')
-    within(failedDrawer).getByText('Export Failed')
+    within(failedDrawer).getByText('Export failed')
     assert.equal(within(failedDrawer).getAllByText('Unsupported filter').length, 2)
-    assert.ok(within(failedDrawer).queryByRole('button', { name: /Download File/ }) === null)
+    assert.ok(within(failedDrawer).queryByRole('button', { name: /Download file/ }) === null)
     fireEvent.click(within(failedDrawer).getByRole('button', { name: 'Close dialog' }))
 
     const pending = within(table).getByText('mystery-report').closest('tr') as HTMLElement
     fireEvent.click(within(pending).getByRole('button', { name: 'mystery-report' }))
-    within(screen.getByRole('dialog', { name: 'Export Details' })).getByText('Export in Progress')
+    within(screen.getByRole('dialog', { name: 'Export details' })).getByText('Export in progress')
   })
 
   test('loading, empty and failed history', async () => {

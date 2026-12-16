@@ -148,16 +148,16 @@ export function AppConfigurationBranding({ form, whitelabel, config, targetId, u
     <Form ref={formRef} onSubmit={(event) => { event.preventDefault(); void save() }} errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision} className={styles.sectionForm}>
       {saveError ? <Notice title="Branding not saved" tone="error">{saveError}</Notice> : null}
       <fieldset className={styles.fieldset} disabled={busy}>
-        <Card title="Logo & Favicon" sub="The brand marks players see in the header and on the browser tab." headingLevel={3}>
+        <Card title="Logo & favicon" sub="The brand marks players see in the header and on the browser tab." headingLevel={3}>
           <div className={styles.assetGrid}>
-            <AssetTile kind="logo" label="Logo" hint="Header and sign-in screen" action="Upload Logo" alt="Logo" removeLabel="Remove Logo" preview={form.values.logoUrl} unsaved={form.values.logoUrl !== storedLogo} uploading={uploading.logo} onUpload={(file) => upload('logo', file)} onRemove={() => form.setValue('logoUrl', null)} />
-            <AssetTile kind="favicon" label="Favicon" hint="Browser tab icon" action="Upload Favicon" alt="Favicon" removeLabel="Remove Favicon" tabName={text(whitelabel.name)} preview={form.values.faviconUrl} unsaved={form.values.faviconUrl !== storedFavicon} uploading={uploading.favicon} onUpload={(file) => upload('favicon', file)} onRemove={() => form.setValue('faviconUrl', null)} />
+            <AssetTile kind="logo" label="Logo" hint="Header and sign-in screen" action="Upload logo" alt="Logo" removeLabel="Remove logo" preview={form.values.logoUrl} unsaved={form.values.logoUrl !== storedLogo} uploading={uploading.logo} onUpload={(file) => upload('logo', file)} onRemove={() => form.setValue('logoUrl', null)} />
+            <AssetTile kind="favicon" label="Favicon" hint="Browser tab icon" action="Upload favicon" alt="Favicon" removeLabel="Remove favicon" tabName={text(whitelabel.name)} preview={form.values.faviconUrl} unsaved={form.values.faviconUrl !== storedFavicon} uploading={uploading.favicon} onUpload={(file) => upload('favicon', file)} onRemove={() => form.setValue('faviconUrl', null)} />
           </div>
         </Card>
-        <Card title="User Panel Banners" sub="Shown as a popup on the user panel: one to visitors before they sign in, one right after a player signs in." headingLevel={3}>
+        <Card title="User panel banners" sub="Shown as a popup on the user panel: one to visitors before they sign in, one right after a player signs in." headingLevel={3}>
           <div className={styles.assetGrid}>
-            <AssetTile kind="banner" label="Pre-Login Banner" hint="Popup before sign-in" action="Upload Pre-Login Banner" alt="Pre-Login Banner preview" removeLabel="Remove Banner" preview={preLogin.preview} unsaved={preLogin.changed} uploading={uploading.preLoginBanner} onUpload={(file) => upload('preLoginBanner', file)} onRemove={() => setPreLogin({ preview: null, value: null, changed: true })} />
-            <AssetTile kind="banner" label="Post-Login Banner" hint="Popup after sign-in" action="Upload Post-Login Banner" alt="Post-Login Banner preview" removeLabel="Remove Banner" preview={postLogin.preview} unsaved={postLogin.changed} uploading={uploading.postLoginBanner} onUpload={(file) => upload('postLoginBanner', file)} onRemove={() => setPostLogin({ preview: null, value: null, changed: true })} />
+            <AssetTile kind="banner" label="Pre-login banner" hint="Popup before sign-in" action="Upload pre-login banner" alt="Pre-login banner preview" removeLabel="Remove banner" preview={preLogin.preview} unsaved={preLogin.changed} uploading={uploading.preLoginBanner} onUpload={(file) => upload('preLoginBanner', file)} onRemove={() => setPreLogin({ preview: null, value: null, changed: true })} />
+            <AssetTile kind="banner" label="Post-login banner" hint="Popup after sign-in" action="Upload post-login banner" alt="Post-login banner preview" removeLabel="Remove banner" preview={postLogin.preview} unsaved={postLogin.changed} uploading={uploading.postLoginBanner} onUpload={(file) => upload('postLoginBanner', file)} onRemove={() => setPostLogin({ preview: null, value: null, changed: true })} />
           </div>
         </Card>
         <ThemeColorsCard form={form} mode={themeMode} onModeChange={setThemeMode} appName={text(whitelabel.name)} legacy={legacyThemeColors(config.theme)} storedUnreadable={storedThemeUnreadable(config)} />

@@ -89,7 +89,7 @@ export function BundleSelector({
     onCompleted: (data) => {
       if (data.saveBonusCampaignGames.success) {
         notification.success({
-          message: 'Bundle Applied',
+          message: 'Bundle applied',
           description: data.saveBonusCampaignGames.message,
         })
         onUpdate()
@@ -169,6 +169,6 @@ export function BundleSelector({
         })}
       </>}
     </div>
-    {selectedDomain === 'sports' && <Notice tone="warn" title="Sports Bundles">Sports bundle support is coming soon. Currently, only Casino and Matka bundles are available.</Notice>}
+    {selectedDomain === 'sports' && <Notice tone="warn" title="Sports bundles">Sports bundle support is coming soon. Currently, only casino and Matka bundles are available.</Notice>}
   </div>
 }

@@ -142,7 +142,7 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
   return (
     <div className={styles.tab}>
       <div className={`${styles.pair} ${styles.wideFirst}`}>
-        <Card title="Money Flow" sub={`${period} · cash in and out, then GGR down to NGR`} body="flush">
+        <Card title="Money flow" sub={`${period} · cash in and out, then GGR down to NGR`} body="flush">
           <dl className={styles.statement}>
             <Statement money={money} lines={[
               { label: 'Deposits', value: k.totalDeposits ?? 0, accent: 'green', drill: { kind: 'deposits' } },
@@ -208,7 +208,7 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
       </div>
 
       <div className={styles.pair}>
-        <Card title="Money In & Out" sub={`Per IST day · ${days.length} days`}>
+        <Card title="Money in & out" sub={`Per IST day · ${days.length} days`}>
           {loading && !data ? <LoadingState height={220} label="Loading daily money" /> : (
             <ColumnChart
               label="Daily deposits and withdrawals"

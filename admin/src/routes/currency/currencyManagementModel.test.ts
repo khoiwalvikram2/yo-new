@@ -78,7 +78,7 @@ describe('currency list', () => {
     assert.equal(countActiveFilters('', ''), 0)
     assert.equal(countActiveFilters('eu', ''), 1)
     assert.equal(countActiveFilters('eu', 'active'), 2)
-    assert.deepEqual(CURRENCY_VIEWS.map((v) => v.label), ['Currencies', 'Currency Converter', 'Settings'])
+    assert.deepEqual(CURRENCY_VIEWS.map((v) => v.label), ['Currencies', 'Currency converter', 'Settings'])
   })
 
   test('the status switch is three tabs with their counts; the toolbar line carries the group and the total', () => {

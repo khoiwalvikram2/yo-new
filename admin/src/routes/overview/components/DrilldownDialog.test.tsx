@@ -57,7 +57,7 @@ function mount(withProvider = true) {
     const timer = setTimeout(() => { observer.next({ data: { dashboardDrilldown: reply(Number(operation.variables.offset ?? 0)) } }); observer.complete() }, 1)
     return () => clearTimeout(timer)
   }))
-  const button = <DrillButton drill={{ kind: 'bettors', title: 'Players Who Bet' }}>42</DrillButton>
+  const button = <DrillButton drill={{ kind: 'bettors', title: 'Players who bet' }}>42</DrillButton>
   return render(
     <MemoryRouter>
       <ApolloProvider client={new ApolloClient({ link, cache: new InMemoryCache() })}>
@@ -71,7 +71,7 @@ describe('DrilldownDialog', () => {
   test('opens with the figure title, links players and agents, and pages 25 at a time', async () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: '42' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+    const dialog = await screen.findByRole('dialog', { name: 'Players who bet' })
     assert.equal((await within(dialog).findByRole('link', { name: 'player0' })).getAttribute('href'), '/players/profile/10')
     assert.equal(within(dialog).getByRole('link', { name: 'neha' }).getAttribute('href'), '/agents/agent-9')
     assert.ok(within(dialog).getByText('-INR 250'))
@@ -88,7 +88,7 @@ describe('DrilldownDialog', () => {
   test('a search goes to the server and starts again from the first page', async () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: '42' }))
-    await screen.findByRole('dialog', { name: 'Players Who Bet' })
+    await screen.findByRole('dialog', { name: 'Players who bet' })
     const search = screen.getByRole('searchbox')
     fireEvent.change(search, { target: { value: 'rakesh' } })
     fireEvent.keyDown(search, { key: 'Enter' })
@@ -103,7 +103,7 @@ describe('DrilldownDialog', () => {
     try {
       const core = mount()
       fireEvent.click(screen.getByRole('button', { name: '42' }))
-      const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+      const dialog = await screen.findByRole('dialog', { name: 'Players who bet' })
       assert.ok(await within(dialog).findByText('player0'))
       assert.ok(!within(dialog).queryByRole('link', { name: 'player0' }), 'no profile link in core mode')
       core.unmount()
@@ -111,7 +111,7 @@ describe('DrilldownDialog', () => {
       useUIStore.setState({ directorMode: 'whitelabel', selectedWhitelabelId: 'grandwinn-com' })
       mount()
       fireEvent.click(screen.getByRole('button', { name: '42' }))
-      const linked = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+      const linked = await screen.findByRole('dialog', { name: 'Players who bet' })
       assert.equal((await within(linked).findByRole('link', { name: 'player0' })).getAttribute('href'), '/players/profile/10')
     } finally {
       useAuthStore.setState({ roles }); useUIStore.setState({ directorMode: ui.directorMode, selectedWhitelabelId: ui.selectedWhitelabelId })
@@ -126,7 +126,7 @@ describe('DrilldownDialog', () => {
     try {
       mount()
       fireEvent.click(screen.getByRole('button', { name: '42' }))
-      const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+      const dialog = await screen.findByRole('dialog', { name: 'Players who bet' })
       const amounts = (await within(dialog).findAllByRole('row')).slice(1).map((row) => within(row).getAllByRole('cell')[2].textContent)
       // Not converted (the rate is 3); a row that cannot tell its currency shows the bare amount, no guessed symbol.
       assert.deepEqual(amounts, ['-USD 250', '-INR 250', '-250'])
@@ -140,7 +140,7 @@ describe('DrilldownDialog', () => {
     currency.rate = 3
     mount()
     fireEvent.click(screen.getByRole('button', { name: '42' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+    const dialog = await screen.findByRole('dialog', { name: 'Players who bet' })
     assert.ok(await within(dialog).findByText('-INR 750'))
   })
 
@@ -150,7 +150,7 @@ describe('DrilldownDialog', () => {
     try {
       mount()
       fireEvent.click(screen.getByRole('button', { name: '42' }))
-      const dialog = await screen.findByRole('dialog', { name: 'Players Who Bet' })
+      const dialog = await screen.findByRole('dialog', { name: 'Players who bet' })
       await within(dialog).findByRole('link', { name: 'player0' })
       const headers = within(dialog).getAllByRole('columnheader').map((th) => th.textContent ?? '')
       assert.deepEqual(headers, ['Player', 'Staked', 'Status'])

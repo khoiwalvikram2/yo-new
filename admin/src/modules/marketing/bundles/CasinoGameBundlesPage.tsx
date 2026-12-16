@@ -102,7 +102,7 @@ const BUNDLE_DOMAIN_TABS = [{ value: 'casino', label: 'Casino' }, { value: 'spor
 function BundleThumbnail({ item }: { item: BundleItem }) {
   const [failed, setFailed] = useState(false)
   return item.thumbnailUrl && !failed ? <img src={item.thumbnailUrl} alt="" className={styles.thumbnail} onError={() => setFailed(true)} /> :
-    <span className={styles.thumbnailFallback}>{failed ? 'Failed' : 'No Image'}</span>
+    <span className={styles.thumbnailFallback}>{failed ? 'Failed' : 'No image'}</span>
 }
 
 export function BundleGamesList({ gameIds, domain, isExpanded = true, bundleId, gameWeights, onWeightsUpdate }: {
@@ -188,7 +188,7 @@ export function BundleGamesList({ gameIds, domain, isExpanded = true, bundleId, 
       <h3 className={styles.listTitle}>{domain === 'matka' ? 'Markets' : 'Games'} <span className={styles.count}>{items.length}</span></h3>
       {/* Not ink: the screen's one ink button is Create Bundle. */}
       {bundleId ? <Button size="sm" loading={saving} aria-disabled={!changed}
-        onClick={() => { void updateWeights({ variables: { id: String(bundleId), input: { gameWeights: bundleWeightRecord(weights, []) } } }).catch(() => undefined) }}>Save Weights</Button> : null}
+        onClick={() => { void updateWeights({ variables: { id: String(bundleId), input: { gameWeights: bundleWeightRecord(weights, []) } } }).catch(() => undefined) }}>Save weights</Button> : null}
     </div>
     <DataTable columns={columns} rows={items.slice((page - 1) * pageSize, page * pageSize)}
       rowKey={(item) => String(item.id)} label={domain === 'matka' ? 'Bundle markets' : 'Bundle games'} width="wide" pagination={false} />
@@ -242,7 +242,7 @@ function CasinoGameBundlesPageContent() {
   return <Page maxWidth="wide">
     {/* The bundle count is the toolbar's second line. */}
     <PageHeader title="Bundles" sub={countLine(eyebrow, domain === 'sports' || (loading && !data) ? undefined : bundles.length, 'bundle', 'bundles')}
-      actions={<Link to="/bonuses/bundles/new" className={buttonClassName({ variant: 'primary' })}>Create Bundle</Link>} />
+      actions={<Link to="/bonuses/bundles/new" className={buttonClassName({ variant: 'primary' })}>Create bundle</Link>} />
     <div className={styles.workspace}>
       {/* The domain is a view switch, in sight; the one search beside it. */}
       <div className={styles.head}>

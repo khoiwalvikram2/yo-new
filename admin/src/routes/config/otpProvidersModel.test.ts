@@ -77,7 +77,7 @@ describe('provider field tables', () => {
   test('keep the legacy labels, placeholders, variable names and types per provider', () => {
     assert.deepStrictEqual(
       PROVIDER_META_FIELDS.TWILIO.map((field) => [field.name, field.label, field.placeholder, field.description]),
-      [['senderId', 'Sender ID / From Number', '+1XXXXXXXXXX', undefined]],
+      [['senderId', 'Sender ID / from number', '+1XXXXXXXXXX', undefined]],
     )
     assert.deepStrictEqual(
       PROVIDER_META_FIELDS.AWS_SNS.map((field) => [field.name, field.label, field.placeholder, field.description]),
@@ -96,13 +96,13 @@ describe('provider field tables', () => {
         ]),
       ),
       {
-        TWILIO: ['accountSid:Account SID:password:TWILIO_ACCOUNT_SID', 'authToken:Auth Token:password:TWILIO_AUTH_TOKEN'],
+        TWILIO: ['accountSid:Account SID:password:TWILIO_ACCOUNT_SID', 'authToken:Auth token:password:TWILIO_AUTH_TOKEN'],
         AWS_SNS: [
-          'accessKey:Access Key ID:password:AWS_SNS_ACCESS_KEY',
-          'secretKey:Secret Access Key:password:AWS_SNS_SECRET_KEY',
+          'accessKey:Access key ID:password:AWS_SNS_ACCESS_KEY',
+          'secretKey:Secret access key:password:AWS_SNS_SECRET_KEY',
         ],
-        MSG91: ['apiKey:API Key:password:MSG91_API_KEY'],
-        TWO_FACTOR: ['apiKey:2Factor API Key:password:FACTOR_API_KEY', 'apiSecret:2Factor Number:text:FACTOR_NUMBER'],
+        MSG91: ['apiKey:API key:password:MSG91_API_KEY'],
+        TWO_FACTOR: ['apiKey:2Factor API key:password:FACTOR_API_KEY', 'apiSecret:2Factor Number:text:FACTOR_NUMBER'],
       },
     )
     assert.deepStrictEqual(META_FIELD_NAMES, ['senderId', 'templateId', 'region', 'baseUrl'])
@@ -191,20 +191,20 @@ describe('drawer values', () => {
 describe('drawer rules', () => {
   test('create requires every delivery field and credential of the chosen provider, as antd judged it', () => {
     assert.deepStrictEqual(issues('create', createFormValues([])), {
-      senderId: 'Enter Sender ID / From Number',
+      senderId: 'Enter Sender ID / from number',
       accountSid: 'Enter Account SID',
-      authToken: 'Enter Auth Token',
+      authToken: 'Enter Auth token',
     })
     assert.deepStrictEqual(issues('create', withProvider(createFormValues([]), 'TWO_FACTOR')), {
       senderId: 'Enter Sender ID',
       templateId: 'Enter Template ID',
-      apiKey: 'Enter 2Factor API Key',
+      apiKey: 'Enter 2Factor API key',
       apiSecret: 'Enter 2Factor Number',
     })
     // An empty string fails; spaces pass (antd's `required` without `whitespace`).
     assert.deepStrictEqual(
       issues('create', { ...createFormValues([]), senderId: '', accountSid: ' ', authToken: 'placeholder-token' }),
-      { senderId: 'Enter Sender ID / From Number' },
+      { senderId: 'Enter Sender ID / from number' },
     )
   })
 
@@ -297,9 +297,9 @@ describe('copy', () => {
   })
 
   test('drawer copy follows the mode and the chosen provider', () => {
-    assert.equal(drawerTitle('create', 'MSG91'), 'Add OTP Provider: MSG91')
-    assert.equal(drawerTitle('create', ''), 'Add OTP Provider')
-    assert.equal(drawerTitle('edit', 'AWS_SNS'), 'Edit OTP Provider: AWS SNS')
+    assert.equal(drawerTitle('create', 'MSG91'), 'Add OTP provider: MSG91')
+    assert.equal(drawerTitle('create', ''), 'Add OTP provider')
+    assert.equal(drawerTitle('edit', 'AWS_SNS'), 'Edit OTP provider: AWS SNS')
     assert.equal(drawerSub('create', 'TWO_FACTOR'), 'Configure 2Factor provider')
     assert.equal(drawerSub('create', ''), 'Configure a new OTP provider')
     assert.equal(drawerSub('edit', 'TWILIO'), 'Update provider configuration')
@@ -311,7 +311,7 @@ describe('copy', () => {
     assert.equal(metaPlaceholder(PROVIDER_META_FIELDS.TWILIO[0]), '+1XXXXXXXXXX')
     const [apiKey, apiSecret] = PROVIDER_SECRET_FIELDS.TWO_FACTOR
     assert.equal(credentialPlaceholder(apiKey, '98••••10'), '••••••••')
-    assert.equal(credentialPlaceholder(apiKey, null), 'Enter 2Factor API Key')
+    assert.equal(credentialPlaceholder(apiKey, null), 'Enter 2Factor API key')
     // The 2Factor Number is a plain text field: it never shows the dots.
     assert.equal(credentialPlaceholder(apiSecret, '98••••10'), 'Enter 2Factor Number')
   })

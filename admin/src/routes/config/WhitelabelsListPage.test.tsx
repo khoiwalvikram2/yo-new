@@ -256,23 +256,23 @@ describe('WhitelabelsListPage', () => {
     assert.ok(within(await openMore()).getByRole('menuitem', { name: 'View details' }))
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: 'Partner 01' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Whitelabel Details' })
-    assert.ok(within(drawer).getByText('Basic Information'))
-    assert.ok(within(drawer).getByText('Branding Assets'))
-    assert.ok(within(drawer).getByText('Revenue Share Configuration'))
-    assert.ok(within(drawer).getByText('Theme Configuration'))
+    const drawer = await screen.findByRole('dialog', { name: 'Whitelabel details' })
+    assert.ok(within(drawer).getByText('Basic information'))
+    assert.ok(within(drawer).getByText('Branding assets'))
+    assert.ok(within(drawer).getByText('Revenue share configuration'))
+    assert.ok(within(drawer).getByText('Theme configuration'))
     assert.ok(within(drawer).getByText('12.50%'))
     assert.ok(within(drawer).getAllByText('Not uploaded').length >= 2)
     fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }))
-    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Whitelabel Details' }), null))
+    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Whitelabel details' }), null))
   })
 
   test('submits exact adjust-credit variables, default reason, success copy and refetch', async () => {
     renderPage()
     const menu = await openMore()
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Adjust credit' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Adjust Whitelabel Credit' })
-    const limit = within(dialog).getByRole('textbox', { name: /Credit Limit/ })
+    const dialog = await screen.findByRole('dialog', { name: 'Adjust whitelabel credit' })
+    const limit = within(dialog).getByRole('textbox', { name: /Credit limit/ })
     fireEvent.focus(limit)
     fireEvent.change(limit, { target: { value: '2500' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adjust credit' }))
@@ -286,7 +286,7 @@ describe('WhitelabelsListPage', () => {
         },
       },
     })
-    assert.deepEqual(mocks.notifySuccess.mock.calls.at(-1), ['Adjusted', 'Credit Adjusted'])
+    assert.deepEqual(mocks.notifySuccess.mock.calls.at(-1), ['Adjusted', 'Credit adjusted'])
     assert.equal(mocks.refetch.mock.calls.length, 1)
   })
 
@@ -303,11 +303,11 @@ describe('WhitelabelsListPage', () => {
 
     menu = await openMore()
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Reset admin password' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Reset Whitelabel Admin Password' })
-    fireEvent.change(within(dialog).getByLabelText('Admin Email (optional)'), { target: { value: '  ' } })
-    fireEvent.change(within(dialog).getByLabelText(/^New Password/), { target: { value: 'secret1' } })
-    fireEvent.change(within(dialog).getByLabelText(/^Confirm Password/), { target: { value: 'secret1' } })
-    fireEvent.change(within(dialog).getByLabelText(/^Your Password/), { target: { value: 'owner-password' } })
+    const dialog = await screen.findByRole('dialog', { name: 'Reset whitelabel admin password' })
+    fireEvent.change(within(dialog).getByLabelText('Admin email (optional)'), { target: { value: '  ' } })
+    fireEvent.change(within(dialog).getByLabelText(/^New password/), { target: { value: 'secret1' } })
+    fireEvent.change(within(dialog).getByLabelText(/^Confirm password/), { target: { value: 'secret1' } })
+    fireEvent.change(within(dialog).getByLabelText(/^Your password/), { target: { value: 'owner-password' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }))
     await waitFor(() => assert.equal(calls('ResetWhitelabelAdminPassword').length, 1))
     assert.deepEqual(calls('ResetWhitelabelAdminPassword')[0], {
@@ -318,12 +318,12 @@ describe('WhitelabelsListPage', () => {
         adminPassword: 'owner-password',
       },
     })
-    assert.deepEqual(mocks.notifySuccess.mock.calls.at(-1), ['Reset', 'Admin Password Reset'])
+    assert.deepEqual(mocks.notifySuccess.mock.calls.at(-1), ['Reset', 'Admin password reset'])
   })
 
   test('routes create/configuration actions, hides reset for non-super admins, and renders loading/empty', async () => {
     const view = renderPage()
-    fireEvent.click(screen.getByRole('link', { name: 'Add Whitelabel' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Add whitelabel' }))
     assert.ok(await screen.findByText('Create whitelabel route'))
 
     view.unmount()

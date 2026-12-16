@@ -199,8 +199,8 @@ export const EMPTY_CREATE_USER: CreateUserValues = { name: '', username: '', pas
 /** The legacy rules, in field order; antd's English `required` template is `Please enter ${label}`. */
 export function createUserIssues(values: CreateUserValues): Issue<keyof CreateUserValues>[] {
   const issues: Issue<keyof CreateUserValues>[] = []
-  if (!values.name) issues.push({ path: 'name', message: 'Please enter Name' })
-  if (!values.username) issues.push({ path: 'username', message: 'Please enter Username' })
+  if (!values.name) issues.push({ path: 'name', message: 'Please enter name' })
+  if (!values.username) issues.push({ path: 'username', message: 'Please enter username' })
   const password = passwordIssue(values.password)
   if (password) issues.push({ path: 'password', message: password })
   return issues
@@ -246,7 +246,7 @@ export function editUserInitialValues(user: CrmUserRow): EditUserValues {
 }
 
 export function editUserIssues(values: EditUserValues): Issue<keyof EditUserValues>[] {
-  return values.name ? [] : [{ path: 'name', message: 'Please enter Name' }]
+  return values.name ? [] : [{ path: 'name', message: 'Please enter name' }]
 }
 
 export const editUserSchema = z

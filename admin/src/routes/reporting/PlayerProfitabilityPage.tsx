@@ -56,7 +56,7 @@ import styles from './PlayerProfitabilityPage.module.css';
 /* /reporting/players/profitability on the kit (page migration C, W3 Task 124; mockup M:2513-2521).
    The seven documents live in playerProfitabilityQueries.ts and the row, filter, sort and total rules in
    playerProfitabilityModel.ts, both unchanged in substance; the queries below keep their legacy
-   variables, skips and policies. The layout follows its sibling Player Activity report (Task 123):
+   variables, skips and policies. The layout follows its sibling Player activity report (Task 123):
    search and period in the FilterBar, the domain switch as a tab strip over the table. */
 
 const DOMAIN_TABS_ID = 'player-profitability-domain';
@@ -68,7 +68,7 @@ export default function PlayerProfitabilityPage() {
   const noProduct = productsOn(useModulesOff()).length === 0;
   return (
     <RBACGuard required={[{ domain: 'reporting.players-profitability', actions: ['view'] }]} bypassForAgents>
-      {noProduct ? <NoProductReport title="Player Profitability Report" /> : <PlayerProfitabilityPageContent />}
+      {noProduct ? <NoProductReport title="Player profitability report" /> : <PlayerProfitabilityPageContent />}
     </RBACGuard>
   );
 }
@@ -185,19 +185,19 @@ function PlayerProfitabilityPageContent() {
     },
     {
       key: 'agentChain',
-      header: 'Agent Chain',
+      header: 'Agent chain',
       cell: (r) => <span className={styles.agentChain}>{agentChainLabel(r)}</span>,
     },
     {
       key: 'totalStakes',
-      header: 'Total Stakes',
+      header: 'Total stakes',
       align: 'right',
       sort: true,
       cell: (r) => formatAmount(convertFromWhitelabelCurrency(r.totalStakes)),
     },
     {
       key: 'totalPayouts',
-      header: 'Total Payouts',
+      header: 'Total payouts',
       align: 'right',
       sort: true,
       cell: (r) => formatAmount(convertFromWhitelabelCurrency(r.totalPayouts)),
@@ -222,14 +222,14 @@ function PlayerProfitabilityPageContent() {
     },
     {
       key: 'avgStake',
-      header: 'Avg Stake',
+      header: 'Avg stake',
       align: 'right',
       sort: true,
       cell: (r) => formatAmount(convertFromWhitelabelCurrency(r.avgStake)),
     },
     {
       key: 'winRate',
-      header: 'Win Rate',
+      header: 'Win rate',
       align: 'right',
       sort: true,
       cell: (r) => <StatusPill tone={winRateTone(r.winRate)}>{winRateLabel(r.winRate)}</StatusPill>,
@@ -262,7 +262,7 @@ function PlayerProfitabilityPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Player Profitability Report"
+        title="Player profitability report"
         sub={pageEyebrow ? `${pageEyebrow} · ${playerCountLabel(filteredPlayers.length)}` : playerCountLabel(filteredPlayers.length)}
         menu={(
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
@@ -301,7 +301,7 @@ function PlayerProfitabilityPageContent() {
 
         {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the search,
             the period and the domain tabs sit in its head. */}
-        <Card className={styles.tableCard} body="table" aria-label="Player Profitability">
+        <Card className={styles.tableCard} body="table" aria-label="Player profitability">
           <div className={styles.cardHead}>
             <FilterBar
               activeCount={activeFiltersCount}

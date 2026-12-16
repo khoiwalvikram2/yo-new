@@ -38,16 +38,16 @@ export function AuditDetailsDrawer({ open, onClose, event }: { open: boolean; on
   const related = tab === 'relatedResource' ? relatedResource : relatedActor
   const relatedQuery = tab === 'relatedResource' ? resource : actor
   const raw = tab === 'before' ? event.before : tab === 'after' ? event.after : event
-  return <Drawer title="Audit Event Details" open={open} onOpenChange={(next) => { if (!next) onClose() }} size="lg">
+  return <Drawer title="Audit event details" open={open} onOpenChange={(next) => { if (!next) onClose() }} size="lg">
     <div className={styles.stack}>
       <DescriptionList className={styles.description} items={[
         { term: 'Domain', value: <Badge label={event.domain} /> }, { term: 'Action', value: <Badge label={event.action} /> },
         { term: 'Actor', value: <div className={styles.actions}>{event.actor?.name || event.actorId}{actorNav?.available && <Button variant="link" size="xs" onClick={() => navigate(actorNav.path)}>View profile</Button>}</div> },
         { term: 'Timestamp', value: <div>{event.timestamp ? formatDate(event.timestamp, 'MMM d, yyyy') : '—'}<div className={styles.secondary}>{event.timestamp ? formatTime(event.timestamp, 'hh:mm:ss a') : '—'}</div><div className={styles.secondary}>{formatEvent(event).relativeTime}</div></div> },
-        { term: 'Resource Type', value: event.resourceType }, { term: 'Resource ID', value: <div className={styles.actions}><code className={styles.code}>{event.resourceId}</code>{resourceNav.available && <Button size="xs" variant="link" onClick={() => navigate(resourceNav.path)}>View resource</Button>}</div> },
+        { term: 'Resource type', value: event.resourceType }, { term: 'Resource ID', value: <div className={styles.actions}><code className={styles.code}>{event.resourceId}</code>{resourceNav.available && <Button size="xs" variant="link" onClick={() => navigate(resourceNav.path)}>View resource</Button>}</div> },
       ]} />
       <div className={styles.tabs}><Tabs value={tab} onChange={setTab} label="Audit detail sections" idPrefix={prefix} items={[
-        { value: 'diff', label: `Unified Diff (${changes.added + changes.removed + changes.modified})` }, { value: 'before', label: 'Before' }, { value: 'after', label: 'After' },
+        { value: 'diff', label: `Unified diff (${changes.added + changes.removed + changes.modified})` }, { value: 'before', label: 'Before' }, { value: 'after', label: 'After' },
         { value: 'relatedResource', label: `Related by resource (${relatedResource.length})` }, { value: 'relatedActor', label: `Related by actor (${relatedActor.length})` }, { value: 'notes', label: 'Notes' }, { value: 'raw', label: 'Raw JSON' },
       ]} /></div>
       <div role="tabpanel" id={tabPanelId(prefix, tab)} aria-labelledby={tabId(prefix, tab)} className={styles.stack}>

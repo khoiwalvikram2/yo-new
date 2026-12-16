@@ -75,7 +75,7 @@ describe('referralsOverviewModel — rows and labels', () => {
 
   test('labels print as the legacy tags did', () => {
     // Named as the Rules page names them, not the raw code in capitals; an unknown code in sentence case.
-    assert.equal(ruleTypeLabel('FIRST_DEPOSIT_PCT'), 'First Deposit %')
+    assert.equal(ruleTypeLabel('FIRST_DEPOSIT_PCT'), 'First deposit %')
     assert.equal(ruleTypeLabel('SIGNUP_CPA'), 'Signup CPA')
     assert.equal(ruleTypeLabel('NEW_KIND'), 'New kind')
     assert.equal(ruleTypeLabel(undefined), '')

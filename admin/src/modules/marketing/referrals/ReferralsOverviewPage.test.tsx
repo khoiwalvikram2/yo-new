@@ -202,7 +202,7 @@ beforeEach(() => {
     program: {
       __typename: 'ReferralProgram',
       id: 'p1',
-      name: 'Default Referral Program',
+      name: 'Default referral program',
       enabledModes: ['REVSHARE', 'SIGNUP_CPA', 'FIRST_DEPOSIT_PCT'],
       maxDepth: 4,
     },
@@ -240,7 +240,7 @@ describe('ReferralsOverviewPage', () => {
 
   test('sends the three documents unchanged, unfiltered, with errorPolicy all', async () => {
     renderPage()
-    await screen.findByText('Default Referral Program')
+    await screen.findByText('Default referral program')
 
     const [program] = recordedFor('ReferralProgram')
     const [earnings] = recordedFor('ReferralEarnings')
@@ -260,46 +260,46 @@ describe('ReferralsOverviewPage', () => {
 
   test('the header: one h1, the eyebrow, the period, and real links to the settings', async () => {
     renderPage()
-    await screen.findByText('Default Referral Program')
+    await screen.findByText('Default referral program')
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral Program')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral program')
     assert.ok(screen.queryByText('Manage referral programs, track performance, and configure rewards') === null)
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing')
     assert.equal(screen.getByTestId('period-state').textContent, 'all|||All dates,Custom range')
-    assert.equal(screen.getByRole('link', { name: 'Program Settings' }).getAttribute('href'), '/referrals/program')
-    assert.equal(screen.getByRole('link', { name: 'Edit Settings' }).getAttribute('href'), '/referrals/program')
-    assert.equal(screen.getByRole('link', { name: 'View All' }).getAttribute('href'), '/referrals/earnings')
+    assert.equal(screen.getByRole('link', { name: 'Program settings' }).getAttribute('href'), '/referrals/program')
+    assert.equal(screen.getByRole('link', { name: 'Edit settings' }).getAttribute('href'), '/referrals/program')
+    assert.equal(screen.getByRole('link', { name: 'View all' }).getAttribute('href'), '/referrals/earnings')
     assert.deepEqual(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-      ['Program Configuration', 'Recent Earnings'],
+      ['Program configuration', 'Recent earnings'],
     )
   })
 
   test('the configuration card lists the program without revenue share; no notice while it loads or exists', async () => {
     renderPage()
-    assert.ok(screen.queryByText('No Program Configured') === null)
-    await screen.findByText('Default Referral Program')
-    const card = within(screen.getByRole('region', { name: 'Program Configuration' }))
+    assert.ok(screen.queryByText('No program configured') === null)
+    await screen.findByText('Default referral program')
+    const card = within(screen.getByRole('region', { name: 'Program configuration' }))
     assert.deepEqual(
       card.getAllByRole('term').map((term) => term.textContent),
-      ['Program Name', 'Max Tier Depth', 'Reward Types'],
+      ['Program name', 'Max tier depth', 'Reward types'],
     )
     assert.deepEqual(
       card.getAllByRole('definition').map((value) => value.textContent),
-      ['Default Referral Program', '4 tiers', 'Signup CPAFirst Deposit %'],
+      ['Default referral program', '4 tiers', 'Signup CPAFirst deposit %'],
     )
     assert.ok(screen.queryByText('Current referral program settings') === null, 'no filler sub line')
     assert.ok(screen.queryByText('REVSHARE') === null)
-    assert.ok(screen.queryByText('No Program Configured') === null)
+    assert.ok(screen.queryByText('No program configured') === null)
   })
 
   test('with no program the warning offers Configure Now, and the configuration card is gone', async () => {
     server.program = null
     renderPage()
-    await screen.findByText('No Program Configured')
+    await screen.findByText('No program configured')
     assert.ok(screen.getByText('Please configure your referral program settings to start using referrals.'))
-    assert.equal(screen.getByRole('link', { name: 'Configure Now' }).getAttribute('href'), '/referrals/program')
-    assert.ok(screen.queryByText('Program Configuration') === null)
+    assert.equal(screen.getByRole('link', { name: 'Configure now' }).getAttribute('href'), '/referrals/program')
+    assert.ok(screen.queryByText('Program configuration') === null)
   })
 
   test('a program with only revenue share reads None enabled', async () => {
@@ -371,7 +371,7 @@ describe('ReferralsOverviewPage', () => {
 
   test('Refresh refetches the program and the earnings, not the figures', async () => {
     renderPage()
-    await screen.findByText('Default Referral Program')
+    await screen.findByText('Default referral program')
     await waitFor(() => assert.equal(server.earningsCalls.length, 1))
     const before = { program: server.programCalls, earnings: server.earningsCalls.length, stats: server.statsCalls.length }
 

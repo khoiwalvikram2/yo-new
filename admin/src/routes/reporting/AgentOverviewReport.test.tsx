@@ -457,21 +457,21 @@ describe('AgentOverviewReport', () => {
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     assert.equal(headings.length, 1)
-    assert.equal(headings[0].textContent, 'Agent Overview Report')
+    assert.equal(headings[0].textContent, 'Agent overview report')
     assert.ok(screen.queryByText('View comprehensive reports and analytics for your agent performance') === null)
     // the section is the toolbar's second line, and nowhere in the page
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting')
     assert.equal(screen.getAllByText('Reporting').length, 1)
     // the views are segmented tabs without glyphs, the domains a segmented switch without glyphs
-    assert.equal(screen.getByRole('tablist', { name: 'Agent Overview Report tabs selector' }).querySelectorAll('svg').length, 0)
+    assert.equal(screen.getByRole('tablist', { name: 'Agent overview report tabs selector' }).querySelectorAll('svg').length, 0)
     assert.equal(screen.getByRole('group', { name: 'Domain' }).querySelectorAll('svg').length, 0)
 
     assert.equal(screen.getByTestId('period-state').textContent, 'last30days|2026-09-07|2026-10-07|custom')
     assert.equal(
       screen.getByTestId('period-presets').textContent,
-      'today:Today,yesterday:Yesterday,last7days:Last 7 Days,last30days:Last 30 Days,thisMonth:This Month,lastMonth:Last Month,custom:Custom Range',
+      'today:Today,yesterday:Yesterday,last7days:Last 7 Days,last30days:Last 30 Days,thisMonth:This month,lastMonth:Last month,custom:Custom range',
     )
-    assert.ok(screen.getByRole('group', { name: 'Date Range' }))
+    assert.ok(screen.getByRole('group', { name: 'Date range' }))
 
     // one figure strip, no icons; "All commissions" and "All shares" said nothing the label does not
     const totals = screen.getByRole('group', { name: 'Agent overview totals' })
@@ -507,7 +507,7 @@ describe('AgentOverviewReport', () => {
 
     // the table card repeats no title; its name stays for assistive tech
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    screen.getByRole('region', { name: 'Agent Performance' })
+    screen.getByRole('region', { name: 'Agent performance' })
     const table = screen.getByRole('table', { name: 'Agent performance' })
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
     assert.deepEqual(headers, ['Agent', 'Turnover', 'GGR', 'Commission', 'Players'])
@@ -536,7 +536,7 @@ describe('AgentOverviewReport', () => {
     renderPage(allMocks(INITIAL))
     await loaded()
 
-    const tablist = screen.getByRole('tablist', { name: 'Agent Overview Report tabs selector' })
+    const tablist = screen.getByRole('tablist', { name: 'Agent overview report tabs selector' })
     const tabs = within(tablist).getAllByRole('tab')
     // F-REP-08: the Top Events/Games placeholder (no query behind it) is gone
     assert.deepEqual(tabs.map((tab) => tab.textContent), [
@@ -553,7 +553,7 @@ describe('AgentOverviewReport', () => {
     assert.equal(activityTab.getAttribute('aria-selected'), 'true')
     assert.equal(document.activeElement, activityTab)
     assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'), activityTab.id)
-    screen.getByRole('region', { name: 'Activity Trends' })
+    screen.getByRole('region', { name: 'Activity trends' })
     assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
     const trends = screen.getByRole('table', { name: 'Activity trends' })
     assert.deepEqual(within(trends).getAllByRole('columnheader').map((cell) => cell.textContent), [
@@ -573,10 +573,10 @@ describe('AgentOverviewReport', () => {
     const players = screen.getByRole('table', { name: 'Top players' })
     assert.deepEqual(within(players).getAllByRole('columnheader').map((cell) => cell.textContent), [
       'Player',
-      'Total Stakes',
+      'Total stakes',
       'GGR',
       'Bets',
-      'Avg Stake',
+      'Avg stake',
     ])
     const playerRows = bodyRows(players)
     assert.equal(playerRows.length, 20)
@@ -671,7 +671,7 @@ describe('AgentOverviewReport', () => {
     assert.equal(bodyRows(screen.getByRole('table', { name: 'Agent performance' })).length, 10)
 
     assert.deepEqual(counts, { kpis: 4, trends: 4, performance: 4, players: 4 })
-    assert.ok(screen.queryByText('Error Loading Data') === null)
+    assert.ok(screen.queryByText('Error loading data') === null)
   })
 
   test('an agent sees only the domains it is allowed', async () => {
@@ -801,14 +801,14 @@ describe('AgentOverviewReport', () => {
     await screen.findByText('No activity data available for the selected date range')
     fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
     await screen.findByText('No player data available for the selected date range')
-    assert.ok(screen.queryByText('Error Loading Data') === null)
+    assert.ok(screen.queryByText('Error loading data') === null)
   })
 
   test('totals without performance rows leave the performance card out', async () => {
     renderPage([kpisMock(INITIAL), trendsMock(INITIAL), performanceMock(INITIAL, []), playersMock(INITIAL)])
     await loaded()
     await waitFor(() => assert.equal(counts.performance, 1))
-    assert.ok(screen.queryByRole('region', { name: 'Agent Performance' }) === null)
+    assert.ok(screen.queryByRole('region', { name: 'Agent performance' }) === null)
   })
 
   test('lists every failed query in one error notice', async () => {
@@ -821,7 +821,7 @@ describe('AgentOverviewReport', () => {
 
     const alert = await screen.findByRole('alert')
     await waitFor(() => assert.ok(within(alert).getByText('Players: Players boom')))
-    assert.ok(within(alert).getByText('Error Loading Data'))
+    assert.ok(within(alert).getByText('Error loading data'))
     assert.ok(within(alert).getByText('KPIs: KPI boom'))
     assert.ok(within(alert).queryByText(/^Trends:/) === null)
     assert.ok(screen.getByText('No data available for the selected date range'))

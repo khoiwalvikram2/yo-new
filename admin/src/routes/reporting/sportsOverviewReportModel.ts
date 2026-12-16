@@ -305,8 +305,8 @@ const metric = (
 ): SportsColumn => (plain ? { key, title, kind, field, sortable: false } : { key, title, kind, field, sortable: true, align: 'right' })
 
 const SPORT_METRICS: readonly SportsColumn[] = [
-  metric('totalStakes', 'Total Stakes', 'amount', 'totalStakes'),
-  metric('totalPayouts', 'Total Payouts', 'amount', 'totalPayouts'),
+  metric('totalStakes', 'Total stakes', 'amount', 'totalStakes'),
+  metric('totalPayouts', 'Total payouts', 'amount', 'totalPayouts'),
   metric('ggr', 'GGR', 'ggr', 'grossGamingRevenue'),
   metric('betCount', 'Bets', 'count', 'betCount'),
   metric('playerCount', 'Players', 'count', 'playerCount'),
@@ -338,7 +338,7 @@ export function sportsColumns(level: string): SportsColumn[] {
   if (level === 'agent') {
     return [
       { key: 'agentName', title: 'Agent', kind: 'text', nameField: 'agentName', sortable: false },
-      metric('totalStakes', 'Total Stakes', 'amount', 'totalStakes', true),
+      metric('totalStakes', 'Total stakes', 'amount', 'totalStakes', true),
       metric('ggr', 'GGR', 'amount', 'grossGamingRevenue', true),
       metric('commission', 'Commission', 'amount', 'commission', true),
       metric('playerCount', 'Players', 'count', 'playerCount', true),
@@ -355,10 +355,10 @@ export function sportsColumns(level: string): SportsColumn[] {
         subPrefix: 'ID: ',
         sortable: false,
       },
-      metric('totalStakes', 'Total Stakes', 'amount', 'totalStakes'),
-      metric('totalPayouts', 'Total Payouts', 'amount', 'totalPayouts'),
-      metric('avgStake', 'Avg Stake', 'amount', 'avgStake'),
-      metric('winRate', 'Win Rate', 'winRate', 'winRate'),
+      metric('totalStakes', 'Total stakes', 'amount', 'totalStakes'),
+      metric('totalPayouts', 'Total payouts', 'amount', 'totalPayouts'),
+      metric('avgStake', 'Avg stake', 'amount', 'avgStake'),
+      metric('winRate', 'Win rate', 'winRate', 'winRate'),
       metric('betCount', 'Bets', 'count', 'betCount'),
     ]
   }
@@ -540,8 +540,8 @@ export const SPORTS_TREND_LINES = [
 /* ============================== Page copy ============================== */
 
 export const SPORTS_REPORT_COPY = {
-  title: 'Sports Overview Report',
-  trendsTitle: 'Performance Trends',
+  title: 'Sports overview report',
+  trendsTitle: 'Performance trends',
 } as const
 
 export type SportsViewTab = 'breakdown' | 'overview' | 'trends'

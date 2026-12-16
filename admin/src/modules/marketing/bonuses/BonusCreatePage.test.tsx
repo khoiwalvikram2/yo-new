@@ -124,12 +124,12 @@ function enterDate(label: RegExp, value: string) {
 }
 
 function submit() {
-  fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create campaign' }))
 }
 
 function fillDirectCampaign() {
-  type(/^Campaign Name/, 'Launch reward')
-  choose(/^Bonus Type/, 'direct_amount')
+  type(/^Campaign name/, 'Launch reward')
+  choose(/^Bonus type/, 'direct_amount')
   type(/^Amount/, '500')
 }
 
@@ -164,7 +164,7 @@ describe('BonusCreatePage', () => {
   test('keeps the exact mutation, RBAC requirement and active base-currency default', async () => {
     renderPage()
 
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Create Bonus Campaign')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Create bonus campaign')
     assert.ok(screen.queryByText('MARKETING') === null)
     assert.deepEqual(guard.calls[0], {
       required: [{ domain: 'bonuses.create', actions: ['view', 'create'] }],
@@ -200,7 +200,7 @@ describe('BonusCreatePage', () => {
       ],
     )
 
-    const bonusType = screen.getByRole('combobox', { name: /Bonus Type/i })
+    const bonusType = screen.getByRole('combobox', { name: /Bonus type/i })
     assert.ok(within(bonusType).queryByRole('option', { name: /referral/i }) === null, 'no referral option')
   })
 
@@ -208,7 +208,7 @@ describe('BonusCreatePage', () => {
     guard.allowed = false
     renderPage()
     assert.ok(screen.getByRole('alert'))
-    assert.ok(screen.queryByRole('heading', { name: 'Create Bonus Campaign' }) === null, 'no page heading')
+    assert.ok(screen.queryByRole('heading', { name: 'Create bonus campaign' }) === null, 'no page heading')
     assert.equal(apollo.document, undefined, 'the guarded page hooks must not run when access is denied')
   })
 
@@ -244,16 +244,16 @@ describe('BonusCreatePage', () => {
   test('mounts exactly the legacy controls for each offered bonus family', () => {
     const controls = {
       domain: () => screen.queryByRole('combobox', { name: /^Domain/ }),
-      depositRequired: () => screen.queryByRole('group', { name: /^Deposit Required/ }),
-      conditionType: () => screen.queryByRole('combobox', { name: /^Deposit Condition Type/ }),
-      conditionAmount: () => screen.queryByRole('textbox', { name: /^Deposit Condition Amount/ }),
-      wagering: () => screen.queryByRole('textbox', { name: /^Wagering Requirement/ }),
-      wageringWallet: () => screen.queryByRole('combobox', { name: /^Select Wagering Wallet/ }),
-      releaseType: () => screen.queryByRole('combobox', { name: /^Bonus Amount Release Type/ }),
-      amountType: () => screen.queryByRole('group', { name: /^Amount Type/ }),
+      depositRequired: () => screen.queryByRole('group', { name: /^Deposit required/ }),
+      conditionType: () => screen.queryByRole('combobox', { name: /^Deposit condition type/ }),
+      conditionAmount: () => screen.queryByRole('textbox', { name: /^Deposit condition amount/ }),
+      wagering: () => screen.queryByRole('textbox', { name: /^Wagering requirement/ }),
+      wageringWallet: () => screen.queryByRole('combobox', { name: /^Select wagering wallet/ }),
+      releaseType: () => screen.queryByRole('combobox', { name: /^Bonus amount release type/ }),
+      amountType: () => screen.queryByRole('group', { name: /^Amount type/ }),
       amount: () => screen.queryByRole('textbox', { name: /^Amount/ }),
       percentage: () => screen.queryByRole('textbox', { name: /^Percentage/ }),
-      usagePerPlayer: () => screen.queryByRole('textbox', { name: /^Usage Per Player/ }),
+      usagePerPlayer: () => screen.queryByRole('textbox', { name: /^Usage per player/ }),
     }
     type Control = keyof typeof controls
     const depositFamily: Control[] = ['conditionType', 'conditionAmount', 'amountType', 'amount', 'usagePerPlayer']
@@ -268,12 +268,12 @@ describe('BonusCreatePage', () => {
 
     for (const [bonusType, shown] of families) {
       const view = renderPage()
-      choose(/^Bonus Type/, bonusType)
+      choose(/^Bonus type/, bonusType)
       for (const control of Object.keys(controls) as Control[]) {
         assert.equal(controls[control]() !== null, shown.includes(control), `${bonusType}: ${control}`)
       }
 
-      const distribution = combobox(/^Distribution Type/)
+      const distribution = combobox(/^Distribution type/)
       assert.equal(distribution.required, bonusType === 'special', `${bonusType}: distribution required`)
       if (shown.includes('amount')) {
         assert.equal(textbox(/^Amount/).required, bonusType !== 'special', `${bonusType}: amount required`)
@@ -281,20 +281,20 @@ describe('BonusCreatePage', () => {
       if (bonusType === 'losing_bonus') {
         assert.equal(distribution.value, 'roll_over')
         assert.equal(distribution.disabled, true)
-        assert.equal(combobox(/^Bonus Amount Release Type/).value, 'bonus_amount_only')
-        // Losing Bonus cannot choose: its wallet reads a disabled Bonus Wallet, as its distribution does.
-        const wallet = combobox(/^Select Wagering Wallet/)
+        assert.equal(combobox(/^Bonus amount release type/).value, 'bonus_amount_only')
+        // Losing bonus cannot choose: its wallet reads a disabled Bonus wallet, as its distribution does.
+        const wallet = combobox(/^Select wagering wallet/)
         assert.equal(wallet.value, 'bonus')
         assert.equal(wallet.disabled, true)
       } else {
         assert.equal(distribution.disabled, false)
       }
-      const rollOver = within(distribution).getByRole('option', { name: 'Roll Over' }) as HTMLOptionElement
-      assert.equal(rollOver.disabled, bonusType === 'signup', `${bonusType}: Roll Over disabled`)
+      const rollOver = within(distribution).getByRole('option', { name: 'Roll over' }) as HTMLOptionElement
+      assert.equal(rollOver.disabled, bonusType === 'signup', `${bonusType}: Roll over disabled`)
       assert.equal(
-        within(distribution).queryByRole('option', { name: 'Instant Cash' }) === null,
+        within(distribution).queryByRole('option', { name: 'Instant cash' }) === null,
         bonusType === 'special' || bonusType === 'losing_bonus',
-        `${bonusType}: Instant Cash offered`,
+        `${bonusType}: Instant cash offered`,
       )
       if (bonusType === 'daily_first_deposit') {
         assert.match(
@@ -312,51 +312,51 @@ describe('BonusCreatePage', () => {
     }
   })
 
-  test('Usage Per Player starts empty, read as Unlimited (owner 2026-12-14)', () => {
+  test('Usage per player starts empty, read as Unlimited (owner 2026-12-14)', () => {
     renderPage()
-    choose(/^Bonus Type/, 'deposit')
-    const usage = screen.getByRole('textbox', { name: /^Usage Per Player/ }) as HTMLInputElement
+    choose(/^Bonus type/, 'deposit')
+    const usage = screen.getByRole('textbox', { name: /^Usage per player/ }) as HTMLInputElement
     assert.equal(usage.value, '')
     assert.equal(usage.placeholder, 'Unlimited if empty')
     assert.ok(screen.getByText(/^How many times each player can use this bonus \(leave empty for unlimited\)/))
   })
   test('brings retained values back when a hidden control returns, as the legacy form did', () => {
     renderPage()
-    choose(/^Bonus Type/, 'losing_bonus')
+    choose(/^Bonus type/, 'losing_bonus')
     choose(/^Domain/, 'sports')
     type(/^Percentage/, '12.5')
-    type(/^Wagering Requirement/, '3')
+    type(/^Wagering requirement/, '3')
 
-    choose(/^Bonus Type/, 'deposit')
+    choose(/^Bonus type/, 'deposit')
     assert.ok(screen.queryByRole('combobox', { name: /^Domain/ }) === null, 'Domain hidden')
-    // The forced Roll Over and percentage stay, so their controls and values remain.
-    assert.equal(combobox(/^Distribution Type/).value, 'roll_over')
+    // The forced Roll over and percentage stay, so their controls and values remain.
+    assert.equal(combobox(/^Distribution type/).value, 'roll_over')
     assert.equal((screen.getByRole('radio', { name: 'Percentage' }) as HTMLInputElement).checked, true)
     assert.equal(textbox(/^Percentage/).value, '12.5')
-    assert.equal(textbox(/^Wagering Requirement/).value, '3')
+    assert.equal(textbox(/^Wagering requirement/).value, '3')
     assert.ok(screen.queryByRole('textbox', { name: /^Amount/ }) === null, 'Amount hidden')
 
-    choose(/^Bonus Type/, 'losing_bonus')
+    choose(/^Bonus type/, 'losing_bonus')
     assert.equal(combobox(/^Domain/).value, 'sports')
   })
 
-  test('hides a retained percentage for Special Bonus and leaves every hidden value out of the input', async () => {
+  test('hides a retained percentage for Special bonus and leaves every hidden value out of the input', async () => {
     renderPage()
-    type(/^Campaign Name/, 'Festive special')
-    choose(/^Bonus Type/, 'deposit')
-    choose(/^Deposit Condition Type/, 'greater_than')
-    type(/^Deposit Condition Amount/, '1000')
-    choose(/^Distribution Type/, 'instant_otp')
+    type(/^Campaign name/, 'Festive special')
+    choose(/^Bonus type/, 'deposit')
+    choose(/^Deposit condition type/, 'greater_than')
+    type(/^Deposit condition amount/, '1000')
+    choose(/^Distribution type/, 'instant_otp')
     fireEvent.click(screen.getByRole('radio', { name: 'Percentage' }))
     type(/^Percentage/, '12.5')
 
-    choose(/^Bonus Type/, 'special')
+    choose(/^Bonus type/, 'special')
     assert.ok(screen.queryByRole('textbox', { name: /^Percentage/ }) === null, 'Percentage hidden')
     assert.ok(
-      screen.queryByRole('textbox', { name: /^Deposit Condition Amount/ }) === null,
-      'Deposit Condition Amount hidden',
+      screen.queryByRole('textbox', { name: /^Deposit condition amount/ }) === null,
+      'Deposit condition amount hidden',
     )
-    type(/^Wagering Requirement/, '2')
+    type(/^Wagering requirement/, '2')
     submit()
 
     await waitFor(() => assert.equal(apollo.mutate.mock.calls.length, 1))
@@ -395,11 +395,11 @@ describe('BonusCreatePage', () => {
 
       // Elements are compared by identity: a failing node:assert diff of a jsdom element inspects
       // the whole document graph and exhausts the worker.
-      const campaignName = textbox(/^Campaign Name/)
-      await waitFor(() => assert.ok(document.activeElement === campaignName, 'Campaign Name has focus'))
+      const campaignName = textbox(/^Campaign name/)
+      await waitFor(() => assert.ok(document.activeElement === campaignName, 'Campaign name has focus'))
       await waitFor(() => assert.ok(
         scrolled.length === 1 && scrolled[0].element === campaignName,
-        `Campaign Name scrolled into view once (${scrolled.length} calls)`,
+        `Campaign name scrolled into view once (${scrolled.length} calls)`,
       ))
       assert.deepEqual(scrolled[0].options, { block: 'nearest' })
       assert.ok(screen.getByText('Campaign not created'))
@@ -412,7 +412,7 @@ describe('BonusCreatePage', () => {
       assert.equal(apollo.mutate.mock.calls.length, 0)
 
       // The count follows the remaining errors as they are fixed.
-      type(/^Campaign Name/, 'Launch reward')
+      type(/^Campaign name/, 'Launch reward')
       await waitFor(() => assert.ok(screen.getByText('Fix 2 highlighted fields and submit again.')))
     } finally {
       scrollSpy.mockRestore()
@@ -458,23 +458,23 @@ describe('BonusCreatePage', () => {
 
   test('submits the exact deposit input and groups amounts the Indian way', async () => {
     renderPage()
-    type(/^Campaign Name/, 'Weekend reload')
-    choose(/^Bonus Type/, 'deposit')
-    choose(/^Deposit Condition Type/, 'greater_than')
-    const conditionAmount = textbox(/^Deposit Condition Amount/)
+    type(/^Campaign name/, 'Weekend reload')
+    choose(/^Bonus type/, 'deposit')
+    choose(/^Deposit condition type/, 'greater_than')
+    const conditionAmount = textbox(/^Deposit condition amount/)
     fireEvent.change(conditionAmount, { target: { value: '1000000' } })
     fireEvent.blur(conditionAmount)
     assert.equal(conditionAmount.value, '10,00,000')
-    choose(/^Distribution Type/, 'roll_over')
-    // Roll Over asks for the wagering wallet; a deposit bonus starts on, and here keeps, the bonus wallet.
-    const wallet = combobox(/^Select Wagering Wallet/)
+    choose(/^Distribution type/, 'roll_over')
+    // Roll over asks for the wagering wallet; a deposit bonus starts on, and here keeps, the bonus wallet.
+    const wallet = combobox(/^Select wagering wallet/)
     assert.equal(wallet.value, 'bonus')
     assert.equal(wallet.disabled, false)
-    type(/^Wagering Requirement/, '2.5')
-    choose(/^Bonus Amount Release Type/, 'total_bonus_wallet')
+    type(/^Wagering requirement/, '2.5')
+    choose(/^Bonus amount release type/, 'total_bonus_wallet')
     type(/^Amount/, '2500')
-    type(/^Number of Players/, '100')
-    type(/^Usage Per Player/, '3')
+    type(/^Number of players/, '100')
+    type(/^Usage per player/, '3')
     type(/^Expiry bonus/, '7.9')
     submit()
 
@@ -503,33 +503,33 @@ describe('BonusCreatePage', () => {
     })
   })
 
-  test('offers Select Wagering Wallet under Roll Over; Main Wallet drops the release type and keeps wagering', async () => {
+  test('offers Select wagering wallet under Roll Over; Main wallet drops the release type and keeps wagering', async () => {
     renderPage()
-    type(/^Campaign Name/, 'Main wallet reload')
-    choose(/^Bonus Type/, 'deposit')
-    choose(/^Deposit Condition Type/, 'greater_than')
-    type(/^Deposit Condition Amount/, '500')
-    choose(/^Distribution Type/, 'instant_otp')
-    assert.ok(screen.queryByRole('combobox', { name: /^Select Wagering Wallet/ }) === null, 'no wallet without Roll Over')
-    choose(/^Distribution Type/, 'roll_over')
+    type(/^Campaign name/, 'Main wallet reload')
+    choose(/^Bonus type/, 'deposit')
+    choose(/^Deposit condition type/, 'greater_than')
+    type(/^Deposit condition amount/, '500')
+    choose(/^Distribution type/, 'instant_otp')
+    assert.ok(screen.queryByRole('combobox', { name: /^Select wagering wallet/ }) === null, 'no wallet without Roll over')
+    choose(/^Distribution type/, 'roll_over')
 
-    const wallet = combobox(/^Select Wagering Wallet/)
+    const wallet = combobox(/^Select wagering wallet/)
     assert.deepEqual(
       within(wallet).getAllByRole('option').map((option) => [(option as HTMLOptionElement).value, option.textContent]),
-      [['main', 'Main Wallet'], ['bonus', 'Bonus Wallet']],
+      [['main', 'Main wallet'], ['bonus', 'Bonus wallet']],
     )
-    assert.ok(combobox(/^Bonus Amount Release Type/))
+    assert.ok(combobox(/^Bonus amount release type/))
     // NumberField follows the help with its range hint, so the help is matched from its start.
     const bonusHelp = /^Multiplier for bonus amount\. wagering_required = bonus_amount × wagering/
     const mainHelp = /^Player wagers deposit amount × this from the main wallet; the bonus is paid to the main wallet when done\./
     assert.ok(screen.getByText(bonusHelp))
     assert.ok(screen.queryByText(mainHelp) === null)
 
-    choose(/^Select Wagering Wallet/, 'main')
-    assert.equal(combobox(/^Select Wagering Wallet/).value, 'main')
-    assert.ok(screen.queryByRole('combobox', { name: /^Bonus Amount Release Type/ }) === null, 'release type hidden')
+    choose(/^Select wagering wallet/, 'main')
+    assert.equal(combobox(/^Select wagering wallet/).value, 'main')
+    assert.ok(screen.queryByRole('combobox', { name: /^Bonus amount release type/ }) === null, 'release type hidden')
     // Wagering stays, required: it is the multiplier for deposit amount × wagering.
-    assert.equal(textbox(/^Wagering Requirement/).required, true)
+    assert.equal(textbox(/^Wagering requirement/).required, true)
     assert.ok(screen.getByText(mainHelp))
     assert.ok(screen.queryByText(bonusHelp) === null)
 
@@ -538,7 +538,7 @@ describe('BonusCreatePage', () => {
     await waitFor(() => assert.ok(screen.getByText('Wagering requirement is required')))
     assert.equal(apollo.mutate.mock.calls.length, 0)
 
-    type(/^Wagering Requirement/, '3')
+    type(/^Wagering requirement/, '3')
     submit()
     await waitFor(() => assert.equal(apollo.mutate.mock.calls.length, 1))
     assert.deepEqual(apollo.mutate.mock.calls[0][0].variables.input, {
@@ -563,34 +563,34 @@ describe('BonusCreatePage', () => {
     })
   })
 
-  test('holds every other roll-over type on a disabled Bonus Wallet and puts a Main Wallet choice back', () => {
+  test('holds every other roll-over type on a disabled Bonus wallet and puts a Main wallet choice back', () => {
     renderPage()
-    choose(/^Bonus Type/, 'daily_first_deposit')
-    choose(/^Distribution Type/, 'roll_over')
-    choose(/^Select Wagering Wallet/, 'main')
+    choose(/^Bonus type/, 'daily_first_deposit')
+    choose(/^Distribution type/, 'roll_over')
+    choose(/^Select wagering wallet/, 'main')
 
     for (const bonusType of ['direct_amount', 'special', 'losing_bonus']) {
-      choose(/^Bonus Type/, bonusType)
-      const wallet = combobox(/^Select Wagering Wallet/)
-      assert.equal(wallet.value, 'bonus', `${bonusType}: Bonus Wallet`)
+      choose(/^Bonus type/, bonusType)
+      const wallet = combobox(/^Select wagering wallet/)
+      assert.equal(wallet.value, 'bonus', `${bonusType}: Bonus wallet`)
       assert.equal(wallet.disabled, true, `${bonusType}: disabled`)
-      assert.ok(combobox(/^Bonus Amount Release Type/), `${bonusType}: the release type is back`)
-      assert.ok(screen.getByText('Main Wallet is only for Deposit and First Day First Time Deposit bonuses.'))
+      assert.ok(combobox(/^Bonus amount release type/), `${bonusType}: the release type is back`)
+      assert.ok(screen.getByText('Main wallet is only for deposit and first day first time deposit bonuses.'))
     }
 
     // The type change put the choice back on the bonus wallet; a deposit family may choose again.
-    choose(/^Bonus Type/, 'deposit')
-    const wallet = combobox(/^Select Wagering Wallet/)
+    choose(/^Bonus type/, 'deposit')
+    const wallet = combobox(/^Select wagering wallet/)
     assert.equal(wallet.value, 'bonus')
     assert.equal(wallet.disabled, false)
-    assert.ok(screen.queryByText('Main Wallet is only for Deposit and First Day First Time Deposit bonuses.') === null)
+    assert.ok(screen.queryByText('Main wallet is only for deposit and first day first time deposit bonuses.') === null)
   })
 
   test('converts scheduled IST values in the page mutation input', async () => {
     renderPage()
     fillDirectCampaign()
-    enterDate(/^Start Date/, '2026-09-22T14:30')
-    enterDate(/^End Date/, '2026-09-22T15:30')
+    enterDate(/^Start date/, '2026-09-22T14:30')
+    enterDate(/^End date/, '2026-09-22T15:30')
     submit()
 
     await waitFor(() => assert.equal(apollo.mutate.mock.calls.length, 1))
@@ -599,29 +599,29 @@ describe('BonusCreatePage', () => {
     assert.equal(input.endDate, '2026-09-22T10:00:00.000Z')
   })
 
-  test('blocks an end before the start and re-checks End Date whenever Start Date moves', async () => {
+  test('blocks an end before the start and re-checks End date whenever Start date moves', async () => {
     renderPage()
     fillDirectCampaign()
-    enterDate(/^Start Date/, '2026-09-22T14:30')
-    enterDate(/^End Date/, '2026-09-22T14:00')
+    enterDate(/^Start date/, '2026-09-22T14:30')
+    enterDate(/^End date/, '2026-09-22T14:00')
     submit()
 
     await waitFor(() => assert.ok(screen.getByText('End date must be after start date')))
-    assert.ok(document.activeElement === screen.getByLabelText(/^End Date/), 'End Date has focus')
+    assert.ok(document.activeElement === screen.getByLabelText(/^End date/), 'End date has focus')
     assert.equal(apollo.mutate.mock.calls.length, 0)
 
-    enterDate(/^Start Date/, '2026-09-22T13:00')
+    enterDate(/^Start date/, '2026-09-22T13:00')
     await waitFor(() => assert.ok(
       screen.queryByText('End date must be after start date') === null,
       'the end-date error has cleared',
     ))
 
-    // End Date has no error now and is not touched: moving the start past it still flags it.
-    enterDate(/^Start Date/, '2026-09-22T15:00')
+    // End date has no error now and is not touched: moving the start past it still flags it.
+    enterDate(/^Start date/, '2026-09-22T15:00')
     await waitFor(() => assert.ok(screen.getByText('End date must be after start date')))
 
     // An equal start and end was allowed by the legacy rule.
-    enterDate(/^Start Date/, '2026-09-22T14:00')
+    enterDate(/^Start date/, '2026-09-22T14:00')
     await waitFor(() => assert.ok(
       screen.queryByText('End date must be after start date') === null,
       'the end-date error has cleared',
@@ -636,7 +636,7 @@ describe('BonusCreatePage', () => {
     renderPage()
     fillDirectCampaign()
 
-    const submitButton = screen.getByRole('button', { name: 'Create Campaign' })
+    const submitButton = screen.getByRole('button', { name: 'Create campaign' })
     const form = submitButton.closest('form')
     assert.ok(form)
     fireEvent.submit(form)
@@ -718,8 +718,8 @@ describe('BonusCreatePage', () => {
 
   test('walks the controls in the legacy order with one stop per radio group', () => {
     renderPage()
-    choose(/^Bonus Type/, 'deposit')
-    const form = screen.getByRole('button', { name: 'Create Campaign' }).closest('form')
+    choose(/^Bonus type/, 'deposit')
+    const form = screen.getByRole('button', { name: 'Create campaign' }).closest('form')
     assert.ok(form)
     assert.equal(form.querySelectorAll('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])').length, 0)
 
@@ -749,7 +749,7 @@ describe('BonusCreatePage', () => {
       'startDate',
       'endDate',
       'Cancel',
-      'Create Campaign',
+      'Create campaign',
     ])
   })
 })

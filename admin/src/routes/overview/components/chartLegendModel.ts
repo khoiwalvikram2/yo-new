@@ -52,7 +52,7 @@ export const PRODUCT_REVENUE_SERIES: readonly ChartSeries[] = [
  * Matka). Its one legend entry keeps the swatch it has always shown, the ramp's first step.
  */
 export const PRODUCT_DISTRIBUTION_SERIES: readonly ChartSeries[] = [
-  { key: 'bets', name: 'Bet Count', slot: 'hInd' },
+  { key: 'bets', name: 'Bet count', slot: 'hInd' },
 ];
 
 /** The decorative hue ramp in the mockup's order (M:938-941). */

@@ -22,12 +22,12 @@ test('column visibility, order, density and reset retain the existing callbacks'
     return <ColumnSettings open onClose={close} visibleColumns={columns} columnOrder={order} tableDensity={density}
       onVisibleColumnsChange={(next) => { values.columns = next; setColumns(next) }} onColumnOrderChange={(next) => { values.order = next; setOrder(next) }} onTableDensityChange={(next) => { values.density = next; setDensity(next) }} />
   }
-  render(<Settings />); await screen.findByRole('dialog', { name: 'Column Settings' })
+  render(<Settings />); await screen.findByRole('dialog', { name: 'Column settings' })
   assert.equal((screen.getByRole('button', { name: 'Move ID up' }) as HTMLButtonElement).disabled, true)
   fireEvent.click(screen.getByRole('button', { name: 'Move Actor up' })); assert.deepEqual(values.order, ['actor', 'id'])
   fireEvent.click(screen.getByRole('checkbox', { name: 'Actor' })); assert.deepEqual(values.columns, ['id']); assert.deepEqual(values.order, ['id'])
   fireEvent.click(screen.getByRole('checkbox', { name: 'Action' })); assert.deepEqual(values.columns, ['id', 'action']); assert.deepEqual(values.order, ['id', 'action'])
-  fireEvent.change(screen.getByRole('combobox', { name: 'Table Density' }), { target: { value: 'small' } }); assert.equal(values.density, 'small')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Table density' }), { target: { value: 'small' } }); assert.equal(values.density, 'small')
   fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' })); assert.deepEqual(values.columns, ['expand', 'id', 'timestamp', 'actor', 'domain', 'action', 'resource', 'details']); assert.deepEqual(values.order, values.columns); assert.equal(values.density, 'middle')
   fireEvent.click(screen.getByRole('button', { name: 'Close dialog' })); assert.equal(close.mock.calls.length, 1)
 })
@@ -62,7 +62,7 @@ test('statistics retain totals, distributions and the explicit sample-only chart
   fireEvent.click(screen.getByRole('button', { name: /^Insights/ }))
   within(screen.getByRole('list', { name: 'Domain event counts' })).getByText('sports: 40')
   within(screen.getByRole('list', { name: 'Action event counts' })).getByText('update: 31')
-  screen.getByRole('heading', { name: 'Events Timeline (sample: 5 most recent)' }); screen.getByRole('heading', { name: 'Events by Hour (sample: 5 most recent)' })
+  screen.getByRole('heading', { name: 'Events timeline (sample: 5 most recent)' }); screen.getByRole('heading', { name: 'Events by hour (sample: 5 most recent)' })
 })
 test('loading, failure, empty distributions and stale-data warning remain distinct', () => {
   const view = render(<AuditStatsCards loading />); assert.equal(screen.getByRole('group', { name: 'Audit figures' }).querySelectorAll('[aria-busy="true"]').length, 4)

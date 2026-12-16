@@ -68,7 +68,7 @@ function DateCell({ date, formatDateTime, empty }: { date?: string | null; forma
 function JobExpansion({ job, formatDateTime }: { job: ExportJob; formatDateTime: FormatDateTime }) {
   if (job.errorMessage) {
     return (
-      <Notice tone="error" title="Export Error Details">
+      <Notice tone="error" title="Export error details">
         {job.errorMessage}
       </Notice>
     )
@@ -86,7 +86,7 @@ function JobExpansion({ job, formatDateTime }: { job: ExportJob; formatDateTime:
       <li className={styles.timelineItem}>
         <span className={styles.timelineDot} aria-hidden="true" />
         <span className={styles.timelineText}>
-          <span className={styles.timelineTitle}>Export Created</span>
+          <span className={styles.timelineTitle}>Export created</span>
           <span className={styles.dim}>
             {job.createdAt ? formatDateTime(job.createdAt, 'yyyy-MM-dd HH:mm:ss') : '—'}
           </span>
@@ -96,7 +96,7 @@ function JobExpansion({ job, formatDateTime }: { job: ExportJob; formatDateTime:
         <li className={styles.timelineItem}>
           <span className={clsx(styles.timelineDot, styles.timelineDone)} aria-hidden="true" />
           <span className={styles.timelineText}>
-            <span className={styles.timelineTitle}>Export Completed</span>
+            <span className={styles.timelineTitle}>Export completed</span>
             <span className={styles.dim}>{formatDateTime(job.completedAt, 'yyyy-MM-dd HH:mm:ss')}</span>
           </span>
         </li>
@@ -132,7 +132,7 @@ export function ExportsHistoryPanel({
   const columns: DataTableColumn<ExportJob>[] = [
     {
       key: 'reportType',
-      header: 'Export Type',
+      header: 'Export type',
       cell: (job) => (
         <span className={styles.typeCell}>
           <span className={styles.typeIcon} aria-hidden="true">

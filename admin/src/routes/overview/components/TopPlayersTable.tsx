@@ -170,7 +170,7 @@ export function TopPlayersTable() {
       },
       {
         key: 'registeredAt',
-        header: 'Registered Date',
+        header: 'Registered date',
         cell: (row) => (row.registeredAt ? formatDateTime(row.registeredAt) : '—'),
       },
       {
@@ -192,7 +192,7 @@ export function TopPlayersTable() {
       ...(referralsOn
         ? [{
             key: 'referralBonus',
-            header: 'Referral Bonus',
+            header: 'Referral bonus',
             cell: (row: TopPlayerRow) => (canViewWallet ? formatAmount(row.referralBonus) : MASKED_AMOUNT),
             align: 'right' as const,
           }]

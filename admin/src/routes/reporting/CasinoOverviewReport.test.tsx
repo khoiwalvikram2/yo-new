@@ -404,7 +404,7 @@ describe('CasinoOverviewReport — page and figures', () => {
     await vendorsShown()
     const headings = screen.getAllByRole('heading', { level: 1 })
     assert.equal(headings.length, 1)
-    assert.equal(headings[0].textContent, 'Casino Overview Report')
+    assert.equal(headings[0].textContent, 'Casino overview report')
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
     assert.ok(screen.queryByText('Analyze casino gaming performance and revenue across all vendors') === null)
     // the page grammar: Refresh in the toolbar menu, segmented view tabs without icons, the Breakdown tab names the table card
@@ -412,7 +412,7 @@ describe('CasinoOverviewReport — page and figures', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
     assert.ok(await screen.findByRole('menuitem', { name: 'Refresh' }))
     assert.equal(screen.getByRole('tablist', { name: 'View mode' }).querySelectorAll('svg').length, 0)
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Casino Overview Report' }) === null)
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Casino overview report' }) === null)
   })
 
   test('the four totals keep the legacy figures and lines', async () => {
@@ -443,7 +443,7 @@ describe('CasinoOverviewReport — page and figures', () => {
     await vendorsShown()
     const table = breakdownTable('Vendor breakdown')
     const headers = within(table).getAllByRole('columnheader').map((th) => th.textContent)
-    assert.deepEqual(headers, ['Vendor', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players', 'Games'])
+    assert.deepEqual(headers, ['Vendor', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players', 'Games'])
     assert.deepEqual(cellTexts(rowWith(table, 'Evolution')), [
       'Evolution',
       '₹68,42,000.00',
@@ -474,8 +474,8 @@ describe('CasinoOverviewReport — drill-down', () => {
     const table = await screen.findByRole('table', { name: 'Game breakdown' })
     assert.deepEqual(within(table).getAllByRole('columnheader').map((th) => th.textContent), [
       'Game',
-      'Total Stakes',
-      'Total Payouts',
+      'Total stakes',
+      'Total payouts',
       'GGR',
       'Bets',
       'Players',
@@ -686,8 +686,8 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     renderPage()
     await vendorsShown()
     assert.deepEqual(sortableHeaders(breakdownTable('Vendor breakdown')), [
-      'Total Stakes',
-      'Total Payouts',
+      'Total stakes',
+      'Total payouts',
       'GGR',
       'Bets',
       'Players',
@@ -696,8 +696,8 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     fireEvent.click(within(rowWith(breakdownTable('Vendor breakdown'), 'Evolution')).getByText('48'))
     await screen.findByText('Crazy Time')
     assert.deepEqual(sortableHeaders(breakdownTable('Game breakdown')), [
-      'Total Stakes',
-      'Total Payouts',
+      'Total stakes',
+      'Total payouts',
       'GGR',
       'Bets',
       'Players',
@@ -779,7 +779,7 @@ describe('CasinoOverviewReport — views and charts', () => {
     renderPage()
     await vendorsShown()
     fireEvent.click(screen.getByRole('tab', { name: 'Trends' }))
-    const card = await screen.findByRole('region', { name: 'Performance Trends' })
+    const card = await screen.findByRole('region', { name: 'Performance trends' })
     assert.ok(within(card).getByText('3 data points'))
     await waitFor(() => assert.equal(card.querySelectorAll(`.${charts.legend} li`).length, 3))
     await waitFor(() => assert.equal(card.querySelectorAll('.recharts-line path.recharts-line-curve').length, 3))

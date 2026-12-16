@@ -179,7 +179,7 @@ function ReferralsOverviewPageContent() {
   return (
     <Page>
       <PageHeader
-        title="Referral Program"
+        title="Referral program"
         sub={pageEyebrow ?? undefined}
         menu={(
           <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={handleRefresh}>
@@ -195,7 +195,7 @@ function ReferralsOverviewPageContent() {
             />
             <Link to={PROGRAM_SETTINGS_PATH} className={SETTINGS_LINK_CLASS}>
               <IconSettings size={16} stroke={strokeFor(16)} aria-hidden="true" />
-              <span>Program Settings</span>
+              <span>Program settings</span>
             </Link>
           </>
         )}
@@ -207,10 +207,10 @@ function ReferralsOverviewPageContent() {
           <Notice
             tone="warn"
             icon={<IconAlertTriangle size={18} stroke={strokeFor(18)} />}
-            title="No Program Configured"
+            title="No program configured"
             action={(
               <Link to={PROGRAM_SETTINGS_PATH} className={CONFIGURE_LINK_CLASS}>
-                Configure Now
+                Configure now
               </Link>
             )}
           >
@@ -225,25 +225,25 @@ function ReferralsOverviewPageContent() {
 
         {program ? (
           <Card
-            title="Program Configuration"
+            title="Program configuration"
             tools={(
               <Link to={PROGRAM_SETTINGS_PATH} className={CARD_LINK_CLASS}>
                 <IconSettings size={14} stroke={strokeFor(14)} aria-hidden="true" />
-                <span>Edit Settings</span>
+                <span>Edit settings</span>
               </Link>
             )}
           >
             <DescriptionList
               items={[
-                { key: 'name', term: 'Program Name', value: program.name },
+                { key: 'name', term: 'Program name', value: program.name },
                 {
                   key: 'depth',
-                  term: 'Max Tier Depth',
+                  term: 'Max tier depth',
                   value: <StatusPill tone="neutral">{maxDepthLabel(program.maxDepth)}</StatusPill>,
                 },
                 {
                   key: 'modes',
-                  term: 'Reward Types',
+                  term: 'Reward types',
                   note: rewardModes.length === 0,
                   value: rewardModes.length > 0 ? (
                     <span className={styles.modes}>
@@ -259,11 +259,11 @@ function ReferralsOverviewPageContent() {
         ) : null}
 
         <Card
-          title="Recent Earnings"
+          title="Recent earnings"
           body="table"
           tools={(
             <Link to={EARNINGS_PATH} className={CARD_LINK_CLASS}>
-              View All
+              View all
             </Link>
           )}
         >

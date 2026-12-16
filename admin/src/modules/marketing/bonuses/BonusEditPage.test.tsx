@@ -205,14 +205,14 @@ function type(name: RegExp, value: string) {
 }
 
 function submit() {
-  fireEvent.click(screen.getByRole('button', { name: 'Update Campaign' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Update campaign' }))
 }
 
 async function renderLoaded(path?: string) {
   const view = renderPage(path)
-  await screen.findByRole('textbox', { name: /^Campaign Name/ })
+  await screen.findByRole('textbox', { name: /^Campaign name/ })
   // NumberField fills its text from the value in an effect of its own.
-  await waitFor(() => assert.equal(textbox(/^Number of Players/).value, '500'))
+  await waitFor(() => assert.equal(textbox(/^Number of players/).value, '500'))
   return view
 }
 
@@ -240,10 +240,10 @@ describe('BonusEditPage', () => {
     try {
       renderPage()
       assert.deepEqual(rbac.calls[0], [{ domain: 'bonuses.detail', actions: ['view', 'update'] }])
-      assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Edit Bonus Campaign')
+      assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Edit bonus campaign')
       assert.ok(screen.queryByText('Update bonus campaign settings') === null)
       assert.ok(screen.getByText('Loading bonus campaign'))
-      await screen.findByRole('textbox', { name: /^Campaign Name/ })
+      await screen.findByRole('textbox', { name: /^Campaign name/ })
     } finally {
       observer.disconnect()
     }
@@ -264,40 +264,40 @@ describe('BonusEditPage', () => {
     server.campaign = null
     renderPage()
     await screen.findByText('Campaign not found')
-    assert.ok(screen.queryByRole('textbox', { name: /^Campaign Name/ }) === null, 'no form')
-    fireEvent.click(screen.getByRole('button', { name: 'Back to List' }))
+    assert.ok(screen.queryByRole('textbox', { name: /^Campaign name/ }) === null, 'no form')
+    fireEvent.click(screen.getByRole('button', { name: 'Back to list' }))
     assert.equal(screen.getByTestId('location').textContent, '/bonuses')
   })
 
   test('loads every legacy control with the campaign values', async () => {
     await renderLoaded()
-    assert.equal(textbox(/^Campaign Name/).value, 'Weekend reload')
+    assert.equal(textbox(/^Campaign name/).value, 'Weekend reload')
     assert.deepEqual(
       within(combobox(/^Currency/)).getAllByRole('option').map((option) => option.textContent),
       ['Select currency', '₹ INR - Indian Rupee', 'د.إ AED - UAE Dirham'],
     )
     assert.deepEqual(
-      within(combobox(/^Bonus Type/)).getAllByRole('option').map((option) => (option as HTMLOptionElement).value),
+      within(combobox(/^Bonus type/)).getAllByRole('option').map((option) => (option as HTMLOptionElement).value),
       ['', 'deposit', 'daily_first_deposit', 'signup', 'direct_amount', 'referral_deposit', 'losing_bonus', 'special'],
     )
     assert.equal(combobox(/^Status/).value, 'active')
-    assert.equal(combobox(/^Deposit Condition Type/).value, 'greater_than')
-    await waitFor(() => assert.equal(textbox(/^Deposit Condition Amount/).value, '1,000'))
-    assert.equal(combobox(/^Distribution Type/).value, 'roll_over')
-    assert.equal(textbox(/^Wagering Requirement/).value, '3')
-    const wallet = combobox(/^Select Wagering Wallet/)
+    assert.equal(combobox(/^Deposit condition type/).value, 'greater_than')
+    await waitFor(() => assert.equal(textbox(/^Deposit condition amount/).value, '1,000'))
+    assert.equal(combobox(/^Distribution type/).value, 'roll_over')
+    assert.equal(textbox(/^Wagering requirement/).value, '3')
+    const wallet = combobox(/^Select wagering wallet/)
     assert.equal(wallet.value, 'bonus')
     assert.equal(wallet.disabled, false)
-    assert.equal(combobox(/^Bonus Amount Release Type/).value, 'total_bonus_wallet')
+    assert.equal(combobox(/^Bonus amount release type/).value, 'total_bonus_wallet')
     assert.equal((screen.getByRole('radio', { name: 'Percentage' }) as HTMLInputElement).checked, true)
     assert.equal(textbox(/^Percentage/).value, '25')
     assert.ok(screen.queryByRole('textbox', { name: /^Amount$/ }) === null, 'Amount hidden for a percentage')
-    assert.equal(textbox(/^Usage Per Player/).value, '2')
+    assert.equal(textbox(/^Usage per player/).value, '2')
     assert.equal(textbox(/^Expiry bonus/).value, '7')
-    assert.equal((screen.getByLabelText(/^Start Date/) as HTMLInputElement).value, '2026-09-22T14:30')
-    assert.equal((screen.getByLabelText(/^End Date/) as HTMLInputElement).value, '2026-10-22T23:59')
+    assert.equal((screen.getByLabelText(/^Start date/) as HTMLInputElement).value, '2026-09-22T14:30')
+    assert.equal((screen.getByLabelText(/^End date/) as HTMLInputElement).value, '2026-10-22T23:59')
     assert.equal(textbox(/^Budget/).value, '2,50,000')
-    assert.ok(screen.queryByRole('combobox', { name: /^Domain/ }) === null, 'Domain only for Losing Bonus')
+    assert.ok(screen.queryByRole('combobox', { name: /^Domain/ }) === null, 'Domain only for Losing bonus')
   })
 
   test('saves the loaded campaign as the legacy input, toasts and opens the campaign', async () => {
@@ -337,20 +337,20 @@ describe('BonusEditPage', () => {
     await waitFor(() => assert.equal(screen.getByTestId('location').textContent, '/bonuses/42'))
   })
 
-  test('sends edits: a new status and date, a cleared limit as null, Losing Bonus forced values', async () => {
+  test('sends edits: a new status and date, a cleared limit as null, Losing bonus forced values', async () => {
     await renderLoaded()
     choose(/^Status/, 'paused')
-    fireEvent.change(screen.getByLabelText(/^Start Date/), { target: { value: '2026-09-23T10:00' } })
-    type(/^Usage Per Player/, '')
-    choose(/^Bonus Type/, 'losing_bonus')
-    // Losing Bonus: Domain appears, Distribution reads a disabled Roll Over, the release type stays.
+    fireEvent.change(screen.getByLabelText(/^Start date/), { target: { value: '2026-09-23T10:00' } })
+    type(/^Usage per player/, '')
+    choose(/^Bonus type/, 'losing_bonus')
+    // Losing bonus: Domain appears, Distribution reads a disabled Roll over, the release type stays.
     choose(/^Domain/, 'sports')
-    const distribution = combobox(/^Distribution Type/)
+    const distribution = combobox(/^Distribution type/)
     assert.equal(distribution.disabled, true)
     assert.equal(distribution.value, 'roll_over')
-    assert.ok(screen.queryByRole('group', { name: /^Amount Type/ }) === null, 'Amount Type hidden')
+    assert.ok(screen.queryByRole('group', { name: /^Amount type/ }) === null, 'Amount type hidden')
     assert.equal(textbox(/^Percentage/).value, '25')
-    const wallet = combobox(/^Select Wagering Wallet/)
+    const wallet = combobox(/^Select wagering wallet/)
     assert.equal(wallet.value, 'bonus')
     assert.equal(wallet.disabled, true)
     submit()
@@ -370,17 +370,17 @@ describe('BonusEditPage', () => {
     assert.equal('depositConditionType' in input, false)
   })
 
-  test('loads a Main Wallet campaign without its release type, saves it, and locks it again for other types', async () => {
+  test('loads a Main wallet campaign without its release type, saves it, and locks it again for other types', async () => {
     server.campaign = { ...DEPOSIT, wageringWallet: 'main' }
     // The save is refused so the form stays for the type change below.
     server.replies = [{ success: false, message: 'Not saved' }]
     await renderLoaded()
-    const wallet = combobox(/^Select Wagering Wallet/)
+    const wallet = combobox(/^Select wagering wallet/)
     assert.equal(wallet.value, 'main')
     assert.equal(wallet.disabled, false)
-    assert.ok(screen.queryByRole('combobox', { name: /^Bonus Amount Release Type/ }) === null, 'no release type')
-    assert.equal(textbox(/^Wagering Requirement/).value, '3')
-    assert.equal(textbox(/^Wagering Requirement/).required, true)
+    assert.ok(screen.queryByRole('combobox', { name: /^Bonus amount release type/ }) === null, 'no release type')
+    assert.equal(textbox(/^Wagering requirement/).value, '3')
+    assert.equal(textbox(/^Wagering requirement/).required, true)
     assert.ok(screen.getByText(
       /^Player wagers deposit amount × this from the main wallet; the bonus is paid to the main wallet when done\./,
     ))
@@ -391,27 +391,27 @@ describe('BonusEditPage', () => {
     assert.equal(input.wagering, 3)
     assert.equal('releaseType' in input, false)
 
-    // Special cannot choose: Bonus Wallet, disabled, and the release type is back.
-    choose(/^Bonus Type/, 'special')
-    assert.equal(combobox(/^Select Wagering Wallet/).value, 'bonus')
-    assert.equal(combobox(/^Select Wagering Wallet/).disabled, true)
-    assert.equal(combobox(/^Bonus Amount Release Type/).value, 'total_bonus_wallet')
+    // Special cannot choose: Bonus wallet, disabled, and the release type is back.
+    choose(/^Bonus type/, 'special')
+    assert.equal(combobox(/^Select wagering wallet/).value, 'bonus')
+    assert.equal(combobox(/^Select wagering wallet/).disabled, true)
+    assert.equal(combobox(/^Bonus amount release type/).value, 'total_bonus_wallet')
   })
 
-  test('loads a campaign saved before the wallet existed on Bonus Wallet', async () => {
+  test('loads a campaign saved before the wallet existed on Bonus wallet', async () => {
     server.campaign = { ...DEPOSIT, wageringWallet: null }
     await renderLoaded()
-    assert.equal(combobox(/^Select Wagering Wallet/).value, 'bonus')
-    assert.equal(combobox(/^Bonus Amount Release Type/).value, 'total_bonus_wallet')
+    assert.equal(combobox(/^Select wagering wallet/).value, 'bonus')
+    assert.equal(combobox(/^Bonus amount release type/).value, 'total_bonus_wallet')
   })
 
-  test('switches to Signup with its forced Fixed amount and Deposit Required', async () => {
+  test('switches to Signup with its forced Fixed amount and Deposit required', async () => {
     await renderLoaded()
-    choose(/^Bonus Type/, 'signup')
-    assert.ok(screen.getByRole('group', { name: /^Deposit Required/ }))
-    assert.ok(screen.queryByRole('textbox', { name: /^Usage Per Player/ }) === null, 'Usage hidden for Signup')
+    choose(/^Bonus type/, 'signup')
+    assert.ok(screen.getByRole('group', { name: /^Deposit required/ }))
+    assert.ok(screen.queryByRole('textbox', { name: /^Usage per player/ }) === null, 'Usage hidden for Signup')
     assert.equal(
-      within(combobox(/^Distribution Type/)).getByRole('option', { name: 'Roll Over' }).hasAttribute('disabled'),
+      within(combobox(/^Distribution type/)).getByRole('option', { name: 'Roll over' }).hasAttribute('disabled'),
       true,
     )
     type(/^Amount/, '150')
@@ -428,25 +428,25 @@ describe('BonusEditPage', () => {
 
   test('blocks an invalid form, focuses the first field and says why', async () => {
     await renderLoaded()
-    type(/^Campaign Name/, 'ab')
+    type(/^Campaign name/, 'ab')
     type(/^Percentage/, '')
     submit()
     await waitFor(() => assert.ok(screen.getByText('Campaign name must be at least 3 characters')))
     assert.ok(screen.getByText('Percentage is required'))
     assert.ok(screen.getByText('Campaign not updated'))
     assert.ok(screen.getByText('Fix 2 highlighted fields and submit again.'))
-    const name = textbox(/^Campaign Name/)
-    await waitFor(() => assert.ok(document.activeElement === name, 'Campaign Name has focus'))
+    const name = textbox(/^Campaign name/)
+    await waitFor(() => assert.ok(document.activeElement === name, 'Campaign name has focus'))
     assert.equal(server.updates.length, 0)
   })
 
   test('keeps a legacy bonus type as loaded and saves it', async () => {
     server.campaign = { ...DEPOSIT, type: 'deposit_match', depositConditionType: 'less_than' }
     await renderLoaded()
-    const bonusType = combobox(/^Bonus Type/)
+    const bonusType = combobox(/^Bonus type/)
     assert.equal(bonusType.value, 'deposit_match')
     assert.equal(within(bonusType).getByRole('option', { name: 'deposit_match' }).hasAttribute('disabled'), true)
-    assert.ok(screen.queryByRole('combobox', { name: /^Deposit Condition Type/ }) === null, 'not a deposit family')
+    assert.ok(screen.queryByRole('combobox', { name: /^Deposit condition type/ }) === null, 'not a deposit family')
     submit()
     await waitFor(() => assert.equal(server.updates.length, 1))
     const input = server.updates[0].input as Record<string, unknown>
@@ -461,7 +461,7 @@ describe('BonusEditPage', () => {
       new Error('Network unavailable'),
     ]
     await renderLoaded()
-    type(/^Campaign Name/, 'Weekend reload v2')
+    type(/^Campaign name/, 'Weekend reload v2')
     submit()
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[0]?.[0], {
       title: 'Error',
@@ -471,7 +471,7 @@ describe('BonusEditPage', () => {
     }))
     // The update refetched the campaign; the form keeps the admin's edit (it loads only once).
     await waitFor(() => assert.ok(server.queryCalls.length >= 2, 'the campaign was refetched'))
-    assert.equal(textbox(/^Campaign Name/).value, 'Weekend reload v2')
+    assert.equal(textbox(/^Campaign name/).value, 'Weekend reload v2')
 
     submit()
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls[1]?.[0], {

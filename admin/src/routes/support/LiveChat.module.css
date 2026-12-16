@@ -380,3 +380,22 @@
     padding-inline: 12px;
   }
 }
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a phone: the open conversation takes the whole screen so the reply box is always in view; its back button returns */
+@media (max-width: 760px) {
+  :global(html) .chat :global(.gw-support .gw-chat-workspace[data-has-thread=true]) {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-drawer);
+    height: 100dvh;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

@@ -173,7 +173,7 @@ export function MatkaGamesTab({
   const handleAddMatkas = async () => {
     if (selectedMatkaIds.size === 0) {
       notification.warning({
-        message: 'No Markets Selected',
+        message: 'No markets selected',
         description: 'Please select at least one Matka market to add.',
       })
       return
@@ -252,7 +252,7 @@ export function MatkaGamesTab({
   const handleAddBundle = async () => {
     if (!selectedBundleId) {
       notification.warning({
-        message: 'No Bundle Selected',
+        message: 'No bundle selected',
         description: 'Please select a bundle to add.',
       })
       return
@@ -309,15 +309,15 @@ export function MatkaGamesTab({
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const baseColumns: DataTableColumn<BonusMatkaRow>[] = [
-    { key: 'code', header: 'Market Code', cell: (row) => row.code || '—' },
+    { key: 'code', header: 'Market code', cell: (row) => row.code || '—' },
     { key: 'name', header: 'Name', cell: (row) => row.name || '—' },
     { key: 'status', header: 'Status', cell: (row) => <StatusPill status={row.status || ''}>{row.status}</StatusPill> },
     { key: 'timezone', header: 'Timezone', cell: (row) => row.timezone || '—' },
   ]
   const addedColumns: DataTableColumn<BonusMatkaRow>[] = [
     ...baseColumns.slice(0, 2),
-    { key: 'weights', header: 'Bid Type Weights', cell: (row) => { const count = Object.keys(getMatkaBidTypeWeights(String(row.id))).length; return <StatusPill tone={count ? 'info' : 'neutral'}>{count ? `${count} bid types configured` : 'Default weights (1.0x)'}</StatusPill> } },
-    { key: 'actions', header: 'Actions', cell: (row) => <div className={styles.actions}><Button size="sm" disabled={saving} onClick={() => handleOpenWeightDrawer(String(row.id))}>Configure Weights</Button><Button variant="danger" size="sm" disabled={saving} onClick={() => void confirm({ title: 'Remove market from campaign?', tone: 'danger', confirmLabel: 'Remove', onConfirm: () => handleRemoveMatka(String(row.id)) })}>Remove</Button></div> },
+    { key: 'weights', header: 'Bid type weights', cell: (row) => { const count = Object.keys(getMatkaBidTypeWeights(String(row.id))).length; return <StatusPill tone={count ? 'info' : 'neutral'}>{count ? `${count} bid types configured` : 'Default weights (1.0x)'}</StatusPill> } },
+    { key: 'actions', header: 'Actions', cell: (row) => <div className={styles.actions}><Button size="sm" disabled={saving} onClick={() => handleOpenWeightDrawer(String(row.id))}>Configure weights</Button><Button variant="danger" size="sm" disabled={saving} onClick={() => void confirm({ title: 'Remove market from campaign?', tone: 'danger', confirmLabel: 'Remove', onConfirm: () => handleRemoveMatka(String(row.id)) })}>Remove</Button></div> },
   ]
   const rows = activeTab === 'all' ? filteredMatkas : addedMatkas
   const currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)))
@@ -326,21 +326,21 @@ export function MatkaGamesTab({
     cell: row => <Checkbox label={`Select ${row.name || row.id}`} hideLabel checked={selectedMatkaIds.has(String(row.id))} disabled={saving} onChange={checked => { const next = new Set(selectedMatkaIds); if (checked) next.add(String(row.id)); else next.delete(String(row.id)); setSelectedMatkaIds(next) }} />,
   }
   return <div className={styles.stack}>
-    <div className={styles.tabs}><Tabs value={activeTab} items={[{ value: 'all', label: 'All Matka Markets' }, { value: 'added', label: `Added Markets (${addedMatkas.length})` }]} onChange={(value) => { setActiveTab(value); setPage(1) }} label="Matka market tabs" idPrefix="bonus-matka" /></div>
+    <div className={styles.tabs}><Tabs value={activeTab} items={[{ value: 'all', label: 'All Matka markets' }, { value: 'added', label: `Added markets (${addedMatkas.length})` }]} onChange={(value) => { setActiveTab(value); setPage(1) }} label="Matka market tabs" idPrefix="bonus-matka" /></div>
     {matkasError && <Notice tone="error" title="Unable to load Matka markets">{matkasError.message}</Notice>}
     <div className={styles.stack} role="tabpanel" id={tabPanelId('bonus-matka', activeTab)} aria-labelledby={tabId('bonus-matka', activeTab)}>
       <div className={styles.toolbar}><SearchField className={styles.search} label={activeTab === 'all' ? 'Search markets' : 'Search added markets'} placeholder={activeTab === 'all' ? 'Search markets...' : 'Search added markets...'} value={activeTab === 'all' ? search : addedMatkasSearch} onChange={(value) => { if (activeTab === 'all') setSearch(value); else setAddedMatkasSearch(value); setPage(1) }} />
         {activeTab === 'all' && <Button variant="primary" disabled={selectedMatkaIds.size === 0} loading={saving} onClick={() => void handleAddMatkas().catch(() => {})}>Add Selected ({selectedMatkaIds.size})</Button>}</div>
-      {activeTab === 'all' && allBundles.length > 0 && <div className={styles.toolbar}><Combobox className={styles.picker} label="Matka bundle" placeholder="Select Bundle" clearable options={allBundles.map((bundle) => ({ value: String(bundle.id), label: `${bundle.name} (${bundle.gameCount ?? 0} markets)` }))} value={selectedBundleId} onChange={setSelectedBundleId} />{selectedBundleId && <Button loading={saving} onClick={() => void handleAddBundle().catch(() => {})}>Add Bundle</Button>}</div>}
+      {activeTab === 'all' && allBundles.length > 0 && <div className={styles.toolbar}><Combobox className={styles.picker} label="Matka bundle" placeholder="Select bundle" clearable options={allBundles.map((bundle) => ({ value: String(bundle.id), label: `${bundle.name} (${bundle.gameCount ?? 0} markets)` }))} value={selectedBundleId} onChange={setSelectedBundleId} />{selectedBundleId && <Button loading={saving} onClick={() => void handleAddBundle().catch(() => {})}>Add bundle</Button>}</div>}
       <DataTable label={activeTab === 'all' ? 'Available Matka markets' : 'Added Matka markets'} rows={rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)} columns={activeTab === 'all' ? [selectionColumn, ...baseColumns] : addedColumns} rowKey={(row) => String(row.id)} state={matkasLoading ? 'loading' : 'ready'}
         empty={activeTab === 'added' ? 'No Matka markets added to this campaign' : 'No markets found'}
         pagination={{ current: currentPage, pageSize, total: rows.length, onChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1) }, pageSizeOptions: [20, 50, 100], itemName: 'markets' }} />
     </div>
     <Drawer open={weightDrawerOpen} onOpenChange={(open) => { setWeightDrawerOpen(open); if (!open) setEditingMatkaId(null) }} size="md" dismissible={!saving}
-      title={`Configure Bid Type Weights - ${editingMatkaId ? allMatkas.find((row) => String(row.id) === editingMatkaId)?.name || '' : ''}`}>
+      title={`Configure bid type weights - ${editingMatkaId ? allMatkas.find((row) => String(row.id) === editingMatkaId)?.name || '' : ''}`}>
       <div className={styles.stack}><p className={styles.muted}>Set weight for each bid type. Weight determines the contribution of each bid type to bonus wagering requirements.</p>
         <div className={styles.weights}>{BID_TYPES.map((type) => <NumberField key={type} label={type.replace(/_/g, ' ')} min={0} max={100} step={0.1} value={bidTypeWeights[type] || 1} onChange={(value) => setBidTypeWeights({ ...bidTypeWeights, [type]: value || 1 })} />)}</div>
-        <div className={styles.actions}><Button disabled={saving} onClick={() => { setWeightDrawerOpen(false); setEditingMatkaId(null) }}>Cancel</Button><Button variant="primary" loading={saving} onClick={() => void handleSaveBidTypeWeights().catch(() => {})}>Save Weights</Button></div>
+        <div className={styles.actions}><Button disabled={saving} onClick={() => { setWeightDrawerOpen(false); setEditingMatkaId(null) }}>Cancel</Button><Button variant="primary" loading={saving} onClick={() => void handleSaveBidTypeWeights().catch(() => {})}>Save weights</Button></div>
       </div>
     </Drawer>
   </div>

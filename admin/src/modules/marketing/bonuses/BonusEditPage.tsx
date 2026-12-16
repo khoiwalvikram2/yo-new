@@ -180,7 +180,7 @@ function BonusEditPageContent() {
         <EmptyState
           title="Campaign not found"
           icon={<IconAlertCircle size={20} stroke={strokeFor(20)} />}
-          action={<Button onClick={() => navigate('/bonuses')}>Back to List</Button>}
+          action={<Button onClick={() => navigate('/bonuses')}>Back to list</Button>}
         />
       </Card>
     )
@@ -202,7 +202,7 @@ function BonusEditPageContent() {
 
   return (
     <Page>
-      <PageHeader eyebrow={pageEyebrow} title="Edit Bonus Campaign" />
+      <PageHeader eyebrow={pageEyebrow} title="Edit bonus campaign" />
       {body}
     </Page>
   )
@@ -338,10 +338,10 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
           </Notice>
         ) : null}
 
-        <FormSection title="Basic Information">
+        <FormSection title="Basic information">
           <TextField
             {...campaignName}
-            label="Campaign Name"
+            label="Campaign name"
             placeholder="e.g., Welcome Bonus 2024"
             required
           />
@@ -361,7 +361,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
           <Select
             id={bonusType.id}
             name={bonusType.name}
-            label="Bonus Type"
+            label="Bonus type"
             layout="stacked"
             placeholder="Select bonus type"
             options={bonusTypeOptions}
@@ -404,7 +404,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
             <RadioGroup
               {...depositRequired}
               className={styles.rowStart}
-              label="Deposit Required"
+              label="Deposit required"
               options={DEPOSIT_REQUIRED_OPTIONS}
               help="If yes, bonus card stays locked until user makes first deposit"
             />
@@ -415,7 +415,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
                 id={depositConditionType.id}
                 name={depositConditionType.name}
                 className={styles.rowStart}
-                label="Deposit Condition Type"
+                label="Deposit condition type"
                 layout="stacked"
                 placeholder="Select condition type"
                 options={conditionOptions}
@@ -429,7 +429,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
                   10,00,000 where the legacy formatter drew 1,000,000. Display only. */}
               <NumberField
                 {...depositConditionAmount}
-                label="Deposit Condition Amount"
+                label="Deposit condition amount"
                 placeholder="Enter amount"
                 min={0}
                 grouping="en-IN"
@@ -442,11 +442,11 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
         {/* The legacy card ruled off each of its three section headers. */}
         <Divider />
 
-        <FormSection title="Distribution & Amount">
+        <FormSection title="Distribution & amount">
           <Select
             id={distributionType.id}
             name={distributionType.name}
-            label="Distribution Type"
+            label="Distribution type"
             layout="stacked"
             // The legacy "Roll Over" placeholder never showed under the forced value; a native select
             // would list it as a second, disabled Roll Over.
@@ -463,7 +463,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
             <Select
               id={wageringWallet.id}
               name={wageringWallet.name}
-              label="Select Wagering Wallet"
+              label="Select wagering wallet"
               layout="stacked"
               options={WAGERING_WALLET_OPTIONS}
               value={walletInUse}
@@ -478,7 +478,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
           {visibility.showWagering ? (
             <NumberField
               {...wagering}
-              label="Wagering Requirement"
+              label="Wagering requirement"
               placeholder="e.g., 1.0, 2.0, 5.0"
               help={visibility.showWageringWallet && walletInUse === 'main'
                 ? MAIN_WALLET_WAGERING_HELP
@@ -492,7 +492,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
             <Select
               id={releaseType.id}
               name={releaseType.name}
-              label="Bonus Amount Release Type"
+              label="Bonus amount release type"
               layout="stacked"
               placeholder="Select release type"
               options={releaseOptions}
@@ -508,7 +508,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
             <RadioGroup
               {...amountType}
               className={styles.rowStart}
-              label="Amount Type"
+              label="Amount type"
               options={AMOUNT_TYPE_OPTIONS}
               required
             />
@@ -544,10 +544,10 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
 
         <Divider />
 
-        <FormSection title="Limits & Schedule">
+        <FormSection title="Limits & schedule">
           <NumberField
             {...numberOfPlayers}
-            label="Number of Players"
+            label="Number of players"
             placeholder="Unlimited if empty"
             min={1}
             step={1}
@@ -555,7 +555,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
           {!visibility.hideUsagePerPlayer ? (
             <NumberField
               {...usagePerPlayer}
-              label="Usage Per Player"
+              label="Usage per player"
               placeholder="Unlimited if empty"
               help={form.values.bonusType === 'daily_first_deposit'
                 ? 'Max times each player can receive this bonus in total (leave empty for unlimited); still at most once per calendar day (whitelabel timezone).'
@@ -578,7 +578,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
           <DateTimeField
             {...startDate}
             className={styles.rowStart}
-            label="Start Date"
+            label="Start date"
             help="Calendar time in Asia/Kolkata (IST)."
             onChange={(value) => {
               startDate.onChange(value)
@@ -588,7 +588,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
           />
           <DateTimeField
             {...endDate}
-            label="End Date"
+            label="End date"
             help="Calendar time in Asia/Kolkata (IST)."
           />
           {/* Grouping as the amounts above (mockup grp(), M:1943-1948). */}
@@ -608,7 +608,7 @@ function BonusEditForm({ id, record, updateCampaign, updating }: BonusEditFormPr
             variant="primary"
             loading={updating || form.submitting}
           >
-            Update Campaign
+            Update campaign
           </Button>
         </FormActions>
       </Form>

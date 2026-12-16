@@ -214,7 +214,7 @@ describe('the table', () => {
   test('cell text and the empty title', () => {
     assert.equal(tierText(3), 'L3')
     assert.equal(tierText(null), '—')
-    assert.equal(ruleTypeText('FIRST_DEPOSIT_PCT'), 'First Deposit %')
+    assert.equal(ruleTypeText('FIRST_DEPOSIT_PCT'), 'First deposit %')
     assert.equal(ruleTypeText(null), '—')
     assert.equal(earningsEmptyTitle(true), 'No earnings match your filters')
     assert.equal(earningsEmptyTitle(false), 'No earnings data available')

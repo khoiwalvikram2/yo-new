@@ -46,12 +46,12 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
 
   return (
     <div className={styles.stepStack}>
-      <Card title="Account Status">
+      <Card title="Account status">
         <div className={styles.statusLayout}>
           <Select
             id={status.id}
             name={status.name}
-            label="Whitelabel Status"
+            label="Whitelabel status"
             layout="stacked"
             value={status.value}
             onChange={(value) => status.onChange(value as WhitelabelWizardValues['status'])}
@@ -64,7 +64,7 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
           <Notice
             tone="info"
             icon={<IconInfoCircle size={18} stroke={strokeFor(18)} />}
-            title="Status Information"
+            title="Status information"
           >
             <span className={styles.noticeLines}>
               <span><strong>Active:</strong> Full access to admin panel and all features</span>
@@ -75,13 +75,13 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
         </div>
       </Card>
 
-      <Card title="Login Credentials">
+      <Card title="Login credentials">
         <div className={styles.twoColumnGrid}>
           <TextField
             id={adminEmail.id}
             name={adminEmail.name}
             type="email"
-            label="Admin Email"
+            label="Admin email"
             value={adminEmail.value}
             onChange={adminEmail.onChange}
             onBlur={adminEmail.onBlur}
@@ -95,7 +95,7 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
           <TextField
             id={adminName.id}
             name={adminName.name}
-            label="Admin Name"
+            label="Admin name"
             value={adminName.value}
             onChange={adminName.onChange}
             onBlur={adminName.onBlur}
@@ -109,7 +109,7 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
           <PasswordField
             id={adminPassword.id}
             name={adminPassword.name}
-            label="Login Password"
+            label="Login password"
             value={adminPassword.value}
             onChange={adminPassword.onChange}
             onBlur={adminPassword.onBlur}
@@ -123,7 +123,7 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
           <PasswordField
             id={confirmPassword.id}
             name={confirmPassword.name}
-            label="Confirm Password"
+            label="Confirm password"
             value={confirmPassword.value}
             onChange={confirmPassword.onChange}
             onBlur={confirmPassword.onBlur}
@@ -138,7 +138,7 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
             id={adminPhone.id}
             name={adminPhone.name}
             type="tel"
-            label="Contact Phone"
+            label="Contact phone"
             value={adminPhone.value}
             onChange={adminPhone.onChange}
             onBlur={adminPhone.onBlur}
@@ -152,7 +152,7 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
             className={styles.loginInformation}
             tone="neutral"
             icon={<IconInfoCircle size={18} stroke={strokeFor(18)} />}
-            title="Login Information"
+            title="Login information"
           >
             <span className={styles.noticeLines}>
               <span>• Admin can login at: <code>https://domain.com/admin</code></span>
@@ -164,14 +164,14 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
       </Card>
 
       <Card
-        title="Revenue Share (Per Domain)"
+        title="Revenue share (per domain)"
         sub="Set the percentage of gross gaming revenue shared with this partner."
       >
         <div className={styles.threeColumnGrid}>
           <NumberField
             id={sports.id}
             name={sports.name}
-            label="Sports Share (%)"
+            label="Sports share (%)"
             value={sports.value}
             onChange={sports.onChange}
             onBlur={sports.onBlur}
@@ -183,12 +183,12 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
             placeholder="e.g., 15"
             prefix={<IconPercentage size={iconSize} stroke={iconStroke} aria-hidden="true" />}
             suffix="%"
-            help="Percentage of Sports GGR to share with this partner."
+            help="Percentage of sports GGR to share with this partner."
           />
           <NumberField
             id={casino.id}
             name={casino.name}
-            label="Casino Share (%)"
+            label="Casino share (%)"
             value={casino.value}
             onChange={casino.onChange}
             onBlur={casino.onBlur}
@@ -200,12 +200,12 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
             placeholder="e.g., 15"
             prefix={<IconPercentage size={iconSize} stroke={iconStroke} aria-hidden="true" />}
             suffix="%"
-            help="Percentage of Casino GGR to share with this partner."
+            help="Percentage of casino GGR to share with this partner."
           />
           <NumberField
             id={matka.id}
             name={matka.name}
-            label="Matka Share (%)"
+            label="Matka share (%)"
             value={matka.value}
             onChange={matka.onChange}
             onBlur={matka.onBlur}
@@ -222,12 +222,12 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
         </div>
       </Card>
 
-      <Card title="Initial Credit">
+      <Card title="Initial credit">
         <div className={styles.creditLayout}>
           <NumberField
             id={creditLimit.id}
             name={creditLimit.name}
-            label={`Credit Limit (${getCurrencySymbol()})`}
+            label={`Credit limit (${getCurrencySymbol()})`}
             value={creditLimit.value}
             onChange={creditLimit.onChange}
             onBlur={creditLimit.onBlur}
@@ -244,7 +244,7 @@ export default function WhitelabelEditAccount({ form }: WhitelabelEditAccountPro
           <Notice
             tone="info"
             icon={<IconInfoCircle size={18} stroke={strokeFor(18)} />}
-            title="Credit System"
+            title="Credit system"
           >
             This credit will be used for player deposits and credit allocations. Withdrawals will add credit back.
           </Notice>

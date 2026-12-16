@@ -179,7 +179,7 @@ export default function CrmAccessPage() {
   return (
     <Page>
       <PageHeader
-        title="CRM Access"
+        title="CRM access"
         sub={pageEyebrow ? `${pageEyebrow} · ${countText}` : countText}
       />
 
@@ -205,7 +205,7 @@ export default function CrmAccessPage() {
         ) : null}
 
         {/* One table card: it does not repeat the page's title (the page grammar). */}
-        <Card aria-label="CRM Access" body="table">
+        <Card aria-label="CRM access" body="table">
           <span id={seatRangeId} className={styles.visuallyHidden}>
             {`Seats can be set from ${SEAT_LIMIT_MIN} to ${SEAT_LIMIT_MAX}.`}
           </span>

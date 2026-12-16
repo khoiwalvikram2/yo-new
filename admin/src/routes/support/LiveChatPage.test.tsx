@@ -11,9 +11,9 @@ import type { ReactNode } from 'react'
 
 const inbox = vi.hoisted(() => ({ mounted: 0 }))
 vi.mock('../../../../ui-shared/support/SupportChat', () => ({
-  SupportInbox: ({ renderHeader }: { renderHeader?: (h: unknown) => ReactNode }) => {
+  SupportInbox: ({ renderHeader, renderThreadMeta }: { renderHeader?: (h: unknown) => ReactNode; renderThreadMeta?: (c: unknown) => ReactNode }) => {
     inbox.mounted += 1
-    return <>{renderHeader?.({ status: 'Connected', unreadTotal: 3, available: true, toggleAvailability: () => {}, openSettings: () => {}, refresh: () => {} })}Support inbox</>
+    return <>{renderHeader?.({ status: 'Connected', unreadTotal: 3, available: true, toggleAvailability: () => {}, openSettings: () => {}, refresh: () => {} })}Support inbox<p data-testid="meta">{renderThreadMeta?.({ topic: 'Account', status: 'waiting', playerType: 'WHITELABEL_CREDIT' })}</p></>
   },
   SupportSettings: () => 'Support settings',
 }))
@@ -58,6 +58,14 @@ describe('Live Chat needs a whitelabel for a Super Admin', () => {
     assert.equal(value?.sub, 'Support · 3 unread')
     render(<>{value?.actions}</>)
     assert.equal(screen.getByRole('switch', { name: 'Available' }).getAttribute('aria-checked'), 'true')
+  })
+
+  test('the open conversation line is the topic and the player type in sentence case, with no repeated status', () => {
+    useAuthStore.setState({ roles: ['Whitelabel Admin'] })
+    render(<LiveChatPage />)
+    const meta = screen.getByTestId('meta')
+    assert.equal(meta.textContent, 'AccountWhitelabel credit')
+    assert.equal(screen.getByText('Whitelabel credit').closest('[data-testid=meta]') !== null, true)
   })
 
   test('a Whitelabel Admin always has its own inbox', () => {

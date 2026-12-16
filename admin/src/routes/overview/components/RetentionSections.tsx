@@ -40,19 +40,19 @@ export function RetentionSections() {
   }
   return (
     <>
-      <FigureSection title="Active Players" sub="Placed a bet · trailing windows from now" icon={IconUsers} accent="violet" pending={pending} figures={[
-        { label: 'Daily Active', value: count(r.dailyActive), note: 'Since midnight IST', accent: 'violet', drill: { kind: 'bettors', arg: 'today' } },
-        { label: 'Weekly Active', value: count(r.weeklyActive), note: 'Last 7 days', drill: { kind: 'bettors', arg: 'mins:10080' } },
-        { label: 'Monthly Active', value: count(r.monthlyActive), note: 'Last 30 days', drill: { kind: 'bettors', arg: 'mins:43200' } },
+      <FigureSection title="Active players" sub="Placed a bet · trailing windows from now" icon={IconUsers} accent="violet" pending={pending} figures={[
+        { label: 'Daily active', value: count(r.dailyActive), note: 'Since midnight IST', accent: 'violet', drill: { kind: 'bettors', arg: 'today' } },
+        { label: 'Weekly active', value: count(r.weeklyActive), note: 'Last 7 days', drill: { kind: 'bettors', arg: 'mins:10080' } },
+        { label: 'Monthly active', value: count(r.monthlyActive), note: 'Last 30 days', drill: { kind: 'bettors', arg: 'mins:43200' } },
         { label: 'Stickiness', value: formatShare(ratio(r.dailyActive, r.monthlyActive)), note: 'Daily ÷ monthly active' },
       ]} />
-      <FigureSection title="Retention & Conversion" sub={period} icon={IconRepeat} accent="green" pending={pending} figures={[
-        { label: 'Active in Period', value: count(r.activeInPeriod), note: `${count(r.activePrevious)} in the period before`, drill: { kind: 'bettors' } },
-        { label: 'Returning Players', value: count(r.returning), note: `${formatShare(ratio(r.returning, r.activePrevious))} of last period's players came back`, accent: 'green' },
-        { label: 'Lapsing Players', value: count(r.lapsing), note: 'Bet in the month before, not in the last 7 days', accent: r.lapsing > 0 ? 'amber' : undefined },
-        { label: 'New Players', value: count(r.newPlayers), note: 'Registered in the period', drill: { kind: 'players', arg: 'registered:period' } },
-        { label: 'First-Deposit Conversion', value: formatShare(ratio(r.newDepositors, r.newPlayers)), note: `${count(r.newDepositors)} of the new players deposited`, accent: 'blue' },
-        { label: 'Repeat Depositors', value: count(r.repeatDepositors), note: `${formatShare(ratio(r.repeatDepositors, r.depositors))} of ${plural(r.depositors, 'depositor')} deposited twice or more` },
+      <FigureSection title="Retention & conversion" sub={period} icon={IconRepeat} accent="green" pending={pending} figures={[
+        { label: 'Active in period', value: count(r.activeInPeriod), note: `${count(r.activePrevious)} in the period before`, drill: { kind: 'bettors' } },
+        { label: 'Returning players', value: count(r.returning), note: `${formatShare(ratio(r.returning, r.activePrevious))} of last period's players came back`, accent: 'green' },
+        { label: 'Lapsing players', value: count(r.lapsing), note: 'Bet in the month before, not in the last 7 days', accent: r.lapsing > 0 ? 'amber' : undefined },
+        { label: 'New players', value: count(r.newPlayers), note: 'Registered in the period', drill: { kind: 'players', arg: 'registered:period' } },
+        { label: 'First-deposit conversion', value: formatShare(ratio(r.newDepositors, r.newPlayers)), note: `${count(r.newDepositors)} of the new players deposited`, accent: 'blue' },
+        { label: 'Repeat depositors', value: count(r.repeatDepositors), note: `${formatShare(ratio(r.repeatDepositors, r.depositors))} of ${plural(r.depositors, 'depositor')} deposited twice or more` },
       ]} />
     </>
   )

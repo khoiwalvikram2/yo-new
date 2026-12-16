@@ -186,9 +186,9 @@ describe('TopReferrersPage', () => {
   test('the header, the totals and the card head', async () => {
     renderPage()
     await screen.findByText('Referrer 1')
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Top Referrers')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Top referrers')
     assert.ok(screen.queryByText('Track top performing referrers and their statistics') === null)
-    assert.equal(screen.getByRole('link', { name: 'Back to Referrals' }).getAttribute('href'), '/referrals')
+    assert.equal(screen.getByRole('link', { name: 'Back to referrals' }).getAttribute('href'), '/referrals')
     // The count is the toolbar's second line; the card repeats neither the title nor the total.
     assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 25 referrers')
     assert.equal(screen.queryByRole('heading', { level: 2 }), null)
@@ -234,10 +234,10 @@ describe('TopReferrersPage', () => {
     assert.equal(cellTexts(bodyRows()[0])[4], 'INR 7500.00')
   })
 
-  test('Sort By and Limit send their values, count as filters, and Clear all restores the defaults', async () => {
+  test('Sort by and Limit send their values, count as filters, and Clear all restores the defaults', async () => {
     renderPage()
     await screen.findByText('Referrer 1')
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort By' }), { target: { value: 'conversion' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), { target: { value: 'conversion' } })
     await waitFor(() => assert.deepEqual(server.calls.at(-1), { limit: 50, sortBy: 'conversion' }))
     fireEvent.change(screen.getByRole('combobox', { name: 'Limit' }), { target: { value: '100' } })
     await waitFor(() => assert.deepEqual(server.calls.at(-1), { limit: 100, sortBy: 'conversion' }))
@@ -245,7 +245,7 @@ describe('TopReferrersPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => assert.ok(screen.getByText('0 filters applied')))
-    assert.equal((screen.getByRole('combobox', { name: 'Sort By' }) as HTMLSelectElement).value, 'earnings')
+    assert.equal((screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement).value, 'earnings')
     assert.equal((screen.getByRole('combobox', { name: 'Limit' }) as HTMLSelectElement).value, '50')
   })
 

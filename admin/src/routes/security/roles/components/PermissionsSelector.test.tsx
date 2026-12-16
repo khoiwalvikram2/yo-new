@@ -95,7 +95,7 @@ describe('PermissionsSelector', () => {
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), overview.id)
     assert.ok(within(panel).getByRole('heading', { level: 3, name: 'Overview' }))
-    assert.match(within(panel).getByText(/Dashboard & Analytics/).textContent ?? '', /Dashboard & Analytics•1 resources/)
+    assert.match(within(panel).getByText(/Dashboard & analytics/).textContent ?? '', /Dashboard & analytics•1 resources/)
     assert.ok(within(panel).getByText('Access the main analytics dashboard'))
 
     assert.ok(screen.getByText('0%'))
@@ -210,7 +210,7 @@ describe('PermissionsSelector', () => {
     assert.deepEqual(tabNames(), ['Security, 0 of 6 selected'])
     assert.ok(screen.getByRole('heading', { level: 3, name: 'Security' }))
     assert.equal(screen.queryByRole('group', { name: 'Roles' }), null)
-    assert.ok(within(group('Support Admins')).getByRole('checkbox', { name: 'view secret' }))
+    assert.ok(within(group('Support admins')).getByRole('checkbox', { name: 'view secret' }))
 
     fireEvent.change(search, { target: { value: '' } })
     assert.equal(screen.queryByText(/matched$/), null)

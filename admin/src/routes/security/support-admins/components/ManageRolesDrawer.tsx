@@ -75,14 +75,14 @@ export function ManageRolesDrawer({
   }
 
   const assignedColumns: DataTableColumn<Role>[] = [
-    { key: 'name', header: 'Role Name', cell: (role) => role.name, emphasis: 'key' },
+    { key: 'name', header: 'Role name', cell: (role) => role.name, emphasis: 'key' },
     { key: 'permissions', header: 'Permissions', cell: (role) => <StatusPill tone="info">{permissionCountLabel(role)}</StatusPill> },
   ]
   const availableColumns: DataTableColumn<Role>[] = [...assignedColumns]
 
   return (
     <Drawer
-      title="Manage Roles - Administrator"
+      title="Manage roles - administrator"
       size="md"
       open={open}
       onOpenChange={onOpenChange}
@@ -99,11 +99,11 @@ export function ManageRolesDrawer({
           icon={<IconUserShield size={17} stroke={strokeFor(17)} />}
           title={admin.name}
           sub="Role management and permissions"
-          tag="Manage Roles"
+          tag="Manage roles"
         />
         {permissions.length > 0 ? (
           <section className={styles.permissions} aria-label="Effective permissions">
-            <h3 className={styles.sectionTitle}>Effective Permissions</h3>
+            <h3 className={styles.sectionTitle}>Effective permissions</h3>
             <div className={styles.tagList}>
               {permissions.map((permission) => (
                 <Badge key={permission.domain} label={permission.label} />
@@ -120,7 +120,7 @@ export function ManageRolesDrawer({
         >
           {tab === 'roles' ? (
             <>
-              <DrawerSection title="Assigned Roles">
+              <DrawerSection title="Assigned roles">
                 <div className={styles.tableBox}>
                   <DataTable
                     columns={assignedColumns}
@@ -146,7 +146,7 @@ export function ManageRolesDrawer({
                   />
                 </div>
               </DrawerSection>
-              <DrawerSection title="Available Roles">
+              <DrawerSection title="Available roles">
                 <div className={styles.tableBox}>
                   <DataTable
                     columns={availableColumns}

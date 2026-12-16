@@ -233,10 +233,10 @@ describe('RolesManagementPage', () => {
   test('renders the kit page, statistics, legacy cells and the export', async () => {
     await renderLoaded()
 
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Roles & Permissions')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Roles & permissions')
     assert.ok(screen.queryByText('Manage roles and permissions for admin users') === null)
     assert.equal(toolbarSub(), 'Security · 3 roles')
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Roles List' }) === null, 'the one table card repeats no title')
+    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Roles list' }) === null, 'the one table card repeats no title')
 
     const stats = screen.getByRole('group', { name: 'Role statistics' })
     assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
@@ -265,8 +265,8 @@ describe('RolesManagementPage', () => {
     allow([])
     renderPage()
 
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Roles & Permissions' }))
-    assert.ok(screen.getByText('Access Denied'))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Roles & permissions' }))
+    assert.ok(screen.getByText('Access denied'))
     assert.ok(screen.getByText("You don't have permission to view roles. Please contact your administrator."))
     assert.ok(screen.getByText('roles:read'))
     await new Promise((resolve) => setTimeout(resolve, 30))
@@ -354,7 +354,7 @@ describe('RolesManagementPage', () => {
 
     await screen.findByText('Error loading data')
     assert.ok(screen.getByText('Roles service unavailable'))
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Roles & Permissions' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Roles & permissions' }))
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     assert.ok(screen.queryByText('Error loading data') === null)
   })
@@ -365,7 +365,7 @@ describe('RolesManagementPage', () => {
     fireEvent.click(rowMenu('Operations Admin').getByRole('menuitem', { name: 'Delete role' }))
 
     const rowConfirm = confirmAt(0)
-    assert.equal(rowConfirm.title, 'Delete Role')
+    assert.equal(rowConfirm.title, 'Delete role')
     assert.equal(rowConfirm.confirmLabel, 'Delete')
     assert.equal(rowConfirm.cancelLabel, 'Cancel')
     assert.equal(rowConfirm.tone, 'danger')

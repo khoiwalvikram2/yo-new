@@ -41,7 +41,7 @@ export function AuditStatsCards({ data, loading, error, activeFilterCount = 0 }:
     {/* The table reads first: the four charts wait under Insights, closed until asked for. */}
     <Disclosure title="Insights" summary="Events by domain, action and hour, and the timeline">
     <div className={styles.charts}>
-      <Card title="Events by Domain">
+      <Card title="Events by domain">
         {pending ? <LoadingState label="Loading domain chart" height={250} /> : domains.length ? <>
           <div className={styles.plot}><ResponsiveContainer width="100%" height={250}><PieChart>
             <Pie data={domains} dataKey="value" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={(props: PieLabelRenderProps) => `${props.name ?? ''}: ${(Number(props.percent ?? 0) * 100).toFixed(0)}%`}>
@@ -51,7 +51,7 @@ export function AuditStatsCards({ data, loading, error, activeFilterCount = 0 }:
           <ul className={styles.summary} aria-label="Domain event counts">{domains.map((entry, index) => <li key={index}>{entry.name}: {entry.value.toLocaleString()}</li>)}</ul>
         </> : <EmptyState title="No data" />}
       </Card>
-      <Card title="Events by Action">
+      <Card title="Events by action">
         {pending ? <LoadingState label="Loading action chart" height={250} /> : actions.length ? <>
           <div className={styles.plot}><ResponsiveContainer width="100%" height={250}><BarChart data={actions}>
             <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis allowDecimals={false} /><Tooltip content={(props) => <ReportChartTip {...props} slotOf={() => slots[auditChartHue(String(props.label ?? ''))]} format={(value) => value.toLocaleString()} />} />
@@ -60,14 +60,14 @@ export function AuditStatsCards({ data, loading, error, activeFilterCount = 0 }:
           <ul className={styles.summary} aria-label="Action event counts">{actions.map((entry, index) => <li key={index}>{entry.name}: {entry.count.toLocaleString()}</li>)}</ul>
         </> : <EmptyState title="No data" />}
       </Card>
-      <Card title="Events Timeline (sample: 5 most recent)" sub="Rolling 24-hour buckets from the recent-event sample, not complete activity totals.">
+      <Card title="Events timeline (sample: 5 most recent)" sub="Rolling 24-hour buckets from the recent-event sample, not complete activity totals.">
         {pending ? <LoadingState label="Loading timeline chart" height={250} /> : <div className={styles.plot}><ResponsiveContainer width="100%" height={250}><LineChart data={timeline}>
           <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="time" /><YAxis allowDecimals={false} />
           <Tooltip content={<ReportChartTip slotOf={() => 'hBlu'} format={(value) => value.toLocaleString()} />} />
           <Line type="monotone" dataKey="count" className={styles.line} strokeWidth={2} dot={{ r: 4 }} activeDot={{ className: styles.dot }} />
         </LineChart></ResponsiveContainer></div>}
       </Card>
-      <Card title="Events by Hour (sample: 5 most recent)" sub="Recent-event sample grouped by local hour, not complete activity totals.">
+      <Card title="Events by hour (sample: 5 most recent)" sub="Recent-event sample grouped by local hour, not complete activity totals.">
         {pending ? <LoadingState label="Loading hourly chart" height={250} /> : <div className={styles.plot}><ResponsiveContainer width="100%" height={250}><BarChart data={buckets.hourly}>
           <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="hour" /><YAxis allowDecimals={false} />
           <Tooltip content={<ReportChartTip slotOf={() => 'hGrn'} format={(value) => value.toLocaleString()} />} />

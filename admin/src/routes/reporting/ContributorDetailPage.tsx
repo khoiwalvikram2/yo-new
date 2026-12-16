@@ -69,7 +69,7 @@ interface CasinoBetRow extends CasinoBet {
   createdAt?: string | null
 }
 
-const REPORT_NAME: Record<ContributorDomain, string> = { sports: 'Sports Report', casino: 'Casino Report' }
+const REPORT_NAME: Record<ContributorDomain, string> = { sports: 'Sports report', casino: 'Casino report' }
 
 /**
  * A contributor of a drilled sports or casino report, on its own page (it was the Contributors card's

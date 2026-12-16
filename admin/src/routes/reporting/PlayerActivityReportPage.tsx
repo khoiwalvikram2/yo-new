@@ -323,7 +323,7 @@ function PlayerActivityReportPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Player Activity Report"
+        title="Player activity report"
         sub={pageEyebrow ? `${pageEyebrow} · ${playerCountLabel(filteredPlayers.length)}` : playerCountLabel(filteredPlayers.length)}
         menu={(
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
@@ -358,7 +358,7 @@ function PlayerActivityReportPageContent() {
 
         {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the search,
             the period and the domain tabs sit in its head. */}
-        <Card className={styles.tableCard} body="table" aria-label="Player Activity">
+        <Card className={styles.tableCard} body="table" aria-label="Player activity">
           <div className={styles.cardHead}>
             <FilterBar
               activeCount={activeFiltersCount}

@@ -231,8 +231,8 @@ describe('matkaRiskReportModel', () => {
   test('each level draws the legacy columns, titles, alignment and sorters', () => {
     const shape = (level: string) => matkaColumns(level).map((c) => `${c.key}:${c.title}:${c.align ?? 'left'}:${c.sortable}`)
     assert.deepStrictEqual(shape('all'), [
-      'matkaType:Matka Type:left:false',
-      'totalStakes:Total Stakes:right:true',
+      'matkaType:Matka type:left:false',
+      'totalStakes:Total stakes:right:true',
       'ggr:GGR:right:true',
       'betCount:Bets:right:true',
       'marketCount:Markets:right:true',
@@ -240,27 +240,27 @@ describe('matkaRiskReportModel', () => {
     assert.deepStrictEqual(shape('matkaType'), shape('all'))
     assert.deepStrictEqual(shape('market'), [
       'market:Market:left:false',
-      'totalStakes:Total Stakes:right:true',
+      'totalStakes:Total stakes:right:true',
       'ggr:GGR:right:true',
       'sessionCount:Sessions:right:true',
     ])
     assert.deepStrictEqual(shape('session'), [
       'session:Session:left:false',
-      'totalStakes:Total Stakes:right:true',
+      'totalStakes:Total stakes:right:true',
       'ggr:GGR:right:true',
       'betCount:Bets:right:true',
     ])
     assert.deepStrictEqual(shape('agent'), [
       'agent:Agent:left:false',
-      'totalStakes:Total Stakes:right:true',
+      'totalStakes:Total stakes:right:true',
       'ggr:GGR:right:true',
       'commission:Commission:right:true',
     ])
     assert.deepStrictEqual(shape('player'), [
       'player:Player:left:false',
-      'totalStakes:Total Stakes:right:true',
-      'avgStake:Avg Stake:right:true',
-      'winRate:Win Rate:right:true',
+      'totalStakes:Total stakes:right:true',
+      'avgStake:Avg stake:right:true',
+      'winRate:Win rate:right:true',
       'betCount:Bets:right:true',
     ])
     assert.deepStrictEqual(matkaColumns('sport'), [])

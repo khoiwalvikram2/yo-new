@@ -5,24 +5,24 @@ import { errorMessageOf } from './exportsPageModel'
 import { EXPORT_JOB_DOWNLOAD_URL } from './exportsPageQueries'
 
 /* Downloading a finished export (page migration C, W3 Task 128). The antd notifications are kit toasts with
- * the same titles, texts and timings (antd's 4.5 s default); "Preparing Download..." is a busy toast until the
+ * the same titles, texts and timings (antd's 4.5 s default); "Preparing download..." is a busy toast until the
  * outcome.
  * Owner decision 2026-11-04: no external file store remains. The export is kept in its job row and
  * exportJobDownloadUrl answers the file itself as a base64 data URI, which is decoded into a Blob and saved
  * under the page's file name. A refusal (another tenant's job, an export made before files moved into the
- * database) is the server's own message on "Download Failed". */
+ * database) is the server's own message on "Download failed". */
 
 type DownloadClient = Pick<ApolloClient<unknown>, 'query'>
 
 const NOTIFICATION_MS = 4500
 
 function started(message: string) {
-  toast({ title: 'Download Started', message, tone: 'ok', duration: NOTIFICATION_MS })
+  toast({ title: 'Download started', message, tone: 'ok', duration: NOTIFICATION_MS })
 }
 
 export async function downloadExportFile(client: DownloadClient, jobId: string, filename: string): Promise<void> {
   const preparing = toast({
-    title: 'Preparing Download...',
+    title: 'Preparing download...',
     message: 'Please wait while we prepare your file.',
     tone: 'info',
     busy: true,
@@ -47,7 +47,7 @@ export async function downloadExportFile(client: DownloadClient, jobId: string, 
   } catch (error: unknown) {
     toast.dismiss(preparing)
     toast({
-      title: 'Download Failed',
+      title: 'Download failed',
       message: errorMessageOf(error) || 'Failed to download file. Please try again or contact support.',
       tone: 'error',
       duration: NOTIFICATION_MS,

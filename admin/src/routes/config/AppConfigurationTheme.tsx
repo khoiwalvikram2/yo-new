@@ -90,7 +90,7 @@ export function ThemeColorsCard({ form, mode, onModeChange, appName, legacy, sto
   const modeColors = values[mode]
   return (
     <Card
-      title="Theme Colors"
+      title="Theme colors"
       sub="The user panel's colors. Pick a preset, then adjust the key colors; the rest of the palette follows them."
       headingLevel={3}
       tools={<Button size="sm" onClick={() => { choosePreset(MATCHBOOK_PRESET_ID); notify.success('Theme colors reset to default values') }}>Reset to default</Button>}
@@ -138,7 +138,7 @@ const DEFAULT_MODE_OPTIONS = [
 /** Which mode players get until they switch with the theme button; a player's own pick is kept over it. */
 export function DefaultThemeCard({ value, onChange }: { value: ThemeMode; onChange: (mode: ThemeMode) => void }) {
   return (
-    <Card title="Default Theme" sub="The theme players see when they open the site. A player can still switch with the theme button, and their own pick is kept." headingLevel={3}>
+    <Card title="Default theme" sub="The theme players see when they open the site. A player can still switch with the theme button, and their own pick is kept." headingLevel={3}>
       <RadioGroup label="Default theme" hideLabel options={DEFAULT_MODE_OPTIONS} value={value} onChange={onChange} />
     </Card>
   )
@@ -158,7 +158,7 @@ export function SportsIconsCard({ value, onChange }: { value: SportsIconStyle; o
     ),
   }))
   return (
-    <Card title="Sports Icons" sub="The sport icons players see on desktop and mobile." headingLevel={3}>
+    <Card title="Sports icons" sub="The sport icons players see on desktop and mobile." headingLevel={3}>
       <RadioGroup label="Sports icon style" hideLabel options={options} value={value} onChange={onChange} />
     </Card>
   )

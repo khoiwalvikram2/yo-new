@@ -15,7 +15,7 @@ export type CurrencyView = 'currencies' | 'converter' | 'settings'
 /** The legacy Segmented options, in order, with their labels. */
 export const CURRENCY_VIEWS: ReadonlyArray<{ value: CurrencyView; label: string }> = [
   { value: 'currencies', label: 'Currencies' },
-  { value: 'converter', label: 'Currency Converter' },
+  { value: 'converter', label: 'Currency converter' },
   { value: 'settings', label: 'Settings' },
 ]
 

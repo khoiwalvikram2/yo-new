@@ -246,7 +246,7 @@ function TopReferrersPageContent() {
         <span className={styles.rate}>
           <span className={RATE_CLASS[conversionLevel(row.conversionRate)]}>{conversionText(row.conversionRate)}</span>
           {/* The legacy hover hint; the glyph is decorative and the figure is the value. */}
-          <Tooltip content="Signups / Clicks × 100">
+          <Tooltip content="Signups / clicks × 100">
             <span className={styles.rateHint} aria-hidden="true">
               <IconInfoCircle size={13} stroke={strokeFor(13)} />
             </span>
@@ -265,9 +265,9 @@ function TopReferrersPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Top Referrers"
+        title="Top referrers"
         sub={countLine(pageEyebrow, loading && !data ? undefined : topReferrers.length, 'referrer', 'referrers')}
-        back={{ to: REFERRALS_PATH, label: 'Back to Referrals' }}
+        back={{ to: REFERRALS_PATH, label: 'Back to referrals' }}
         menu={(
           <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
             Refresh
@@ -309,7 +309,7 @@ function TopReferrersPageContent() {
           <div className={styles.head}>
             <FilterBar className={styles.filterBar} label="Filters" activeCount={filterCount} onClearAll={handleClear}>
               <Select
-                label="Sort By"
+                label="Sort by"
                 hideLabel
                 size="sm"
                 value={sortBy}

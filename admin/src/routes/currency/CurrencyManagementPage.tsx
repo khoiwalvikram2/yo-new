@@ -57,7 +57,7 @@ import {
 import { ALL_CURRENCIES } from './currencyQueries'
 import styles from './CurrencyManagementPage.module.css'
 
-const PAGE_TITLE = 'Currency Management'
+const PAGE_TITLE = 'Currency management'
 const VIEWS_ID = 'currency-management'
 const STATUS_TABS_ID = 'currency-status'
 /* The tabs need a non-empty value for their ids; '' (every status) is the "all" tab. */
@@ -101,17 +101,17 @@ function CurrencySettings({
   const symbol = defaultCurrencySymbol(activeCurrencies, defaultCurrency)
 
   return (
-    <Card title="Currency Settings">
+    <Card title="Currency settings">
       <div className={styles.settings}>
         <section className={styles.settingSection} aria-labelledby={defaultTitleId}>
-          <h3 id={defaultTitleId} className={styles.settingTitle}>Default Display Currency</h3>
+          <h3 id={defaultTitleId} className={styles.settingTitle}>Default display currency</h3>
           <p className={styles.settingText}>
             This currency will be used to display all financial data across the admin panel.
             When switching whitelabels, data will be converted from the whitelabel&apos;s base currency to this
             default currency.
           </p>
           <Select
-            label="Default Display Currency"
+            label="Default display currency"
             hideLabel
             value={defaultCurrency}
             onChange={onChange}
@@ -122,7 +122,7 @@ function CurrencySettings({
         </section>
 
         <section className={styles.settingSection} aria-labelledby={currentTitleId}>
-          <h3 id={currentTitleId} className={styles.settingTitle}>Current Settings</h3>
+          <h3 id={currentTitleId} className={styles.settingTitle}>Current settings</h3>
           <Grid cols={{ base: 1, md: 2 }} gap={12}>
             <div className={styles.settingTile}>
               <Stat
@@ -354,7 +354,7 @@ function CurrencyManagementPageContent() {
         )
       case 'converter':
         return renderSwitchedView(
-          <Card title="Currency Converter">
+          <Card title="Currency converter">
             <CurrencyConverter currencies={activeCurrencies} />
           </Card>,
         )
@@ -380,7 +380,7 @@ function CurrencyManagementPageContent() {
           tone="error"
           live="assertive"
           icon={<IconAlertCircle size={18} stroke={strokeFor(18)} />}
-          title="Error Loading Currencies"
+          title="Error loading currencies"
           action={(
             <Button size="sm" variant="danger" onClick={handleRefresh}>
               Retry
@@ -435,7 +435,7 @@ function CurrencyManagementPageContent() {
 
       {/* Create / Edit Currency dialog. Closed, it renders nothing, so the form mounts with its record. */}
       <Dialog
-        title={editingCurrency ? 'Edit Currency' : 'Create New Currency'}
+        title={editingCurrency ? 'Edit currency' : 'Create new currency'}
         open={showForm}
         onOpenChange={(open) => {
           if (!open) handleCancelForm()

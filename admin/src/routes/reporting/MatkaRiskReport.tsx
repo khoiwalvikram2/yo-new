@@ -304,7 +304,7 @@ function MatkaRiskReportContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Matka Risk Report"
+        title="Matka risk report"
         sub="Analyze matka betting performance and risk exposure across all markets"
         menu={(
           <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
@@ -334,7 +334,7 @@ function MatkaRiskReportContent() {
         ) : null}
 
         {/* The one table card repeats no title (the page grammar); the search, the period and the chips sit in its head. */}
-        <Card body="table" aria-label="Matka Risk Report">
+        <Card body="table" aria-label="Matka risk report">
           <div className={styles.cardHead}>
             <FilterBar
               activeCount={matkaClearableFilterCount(searchQuery, datePreset)}

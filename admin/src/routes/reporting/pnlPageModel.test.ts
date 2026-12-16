@@ -71,13 +71,13 @@ describe('personas', () => {
 
   test('keeps every legacy string for both personas', () => {
     assert.deepStrictEqual(pnlCopy(false), {
-      title: 'Profit & Loss Report',
+      title: 'Profit & loss report',
       sub: 'Analyze profit and loss performance across all domains',
       totalLabel: 'Total P&L',
       avgLabel: 'Average P&L',
       rateLabel: 'Win rate',
       bestLabel: 'Profitable days',
-      tableTitle: 'Profit & Loss Data',
+      tableTitle: 'Profit & loss data',
       valueHeader: 'P&L',
       exportFilename: 'PNL-Report',
       sheetName: 'P&L',
@@ -87,23 +87,23 @@ describe('personas', () => {
       statsLabel: 'P&L statistics',
     })
     assert.deepStrictEqual(pnlCopy(true), {
-      title: 'Commission Earned Report',
+      title: 'Commission earned report',
       sub: 'Track your commission earnings from player turnover',
       totalLabel: 'Total commission',
       avgLabel: 'Avg commission',
       rateLabel: 'Earning rate',
       bestLabel: 'Best earning',
-      tableTitle: 'Commission Earned Data',
+      tableTitle: 'Commission earned data',
       valueHeader: 'Commission',
       exportFilename: 'Commission-Earned-Report',
       sheetName: 'Commission',
-      exportTitleLead: 'Commission Earned',
+      exportTitleLead: 'Commission earned',
       searchLabel: 'Search commission',
       emptyTitle: 'No commission data',
       statsLabel: 'Commission statistics',
     })
     assert.equal(pnlExportTitle(pnlCopy(false), 12), 'P&L — 12 record(s)')
-    assert.equal(pnlExportTitle(pnlCopy(true), 1), 'Commission Earned — 1 record(s)')
+    assert.equal(pnlExportTitle(pnlCopy(true), 1), 'Commission earned — 1 record(s)')
   })
 
   test('shows every domain to an admin and only the allowed ones to an agent', () => {

@@ -319,7 +319,7 @@ function BonusesListPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Bonus Campaigns"
+        title="Bonus campaigns"
         sub={countLine(pageEyebrow, loading && !data ? undefined : campaigns.length, 'campaign', 'campaigns')}
         menu={(
           <MenuItem
@@ -333,7 +333,7 @@ function BonusesListPageContent() {
         actions={(
           <Link to="/bonuses/new" className={createLinkClass}>
             <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
-            <span>Create Campaign</span>
+            <span>Create campaign</span>
           </Link>
         )}
       />
@@ -383,7 +383,7 @@ function BonusesListPageContent() {
         onOpenChange={(open) => {
           if (!open) closeDistribute()
         }}
-        title="Distribute Bonus"
+        title="Distribute bonus"
         size="md"
         footer={(
           <>

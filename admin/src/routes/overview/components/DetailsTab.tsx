@@ -128,7 +128,7 @@ export function DetailsTab({ kpis, loading, error }: { kpis?: DetailsKpis | null
               {showExposureCards ? <TopRiskEventsCard /> : null}
               {/* Then the live snapshot (M:1810). It runs its own query and poll. */}
               <RealtimeSnapshotCard />
-              <Card title="Risk & Liquidity" body="flush">
+              <Card title="Risk & liquidity" body="flush">
                 <ul className={styles.rowListInset}>
                   <ListRow
                     variant="stat"
@@ -166,27 +166,27 @@ export function DetailsTab({ kpis, loading, error }: { kpis?: DetailsKpis | null
                   />
                 </ul>
               </Card>
-              <Card title="Player Overview" body="flush">
+              <Card title="Player overview" body="flush">
                 <ul className={styles.rowListInset}>
                   <ListRow
                     variant="stat"
                     accent="blue"
                     icon={<IconUsers size={16} stroke={1.75} />}
-                    label="Total Players"
+                    label="Total players"
                     value={<DrillButton drill={{ kind: 'players', title: 'All players' }}>{(kpis.totalPlayers ?? 0).toLocaleString()}</DrillButton>}
                   />
                   <ListRow
                     variant="stat"
                     accent="green"
                     icon={<IconUserCheck size={16} stroke={1.75} />}
-                    label="Active Players"
+                    label="Active players"
                     value={(kpis.activePlayers ?? 0).toLocaleString()}
                   />
                   <ListRow
                     variant="stat"
                     accent="violet"
                     icon={<IconUserPlus size={16} stroke={1.75} />}
-                    label="New Players"
+                    label="New players"
                     value={<DrillButton drill={{ kind: 'players', arg: 'registered:period', title: 'New players' }}>{(kpis.newPlayers ?? 0).toLocaleString()}</DrillButton>}
                   />
                 </ul>

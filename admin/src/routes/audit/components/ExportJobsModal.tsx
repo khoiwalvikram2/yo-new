@@ -40,8 +40,8 @@ export function ExportJobsModal({ open, onClose, currentFiltersJson }: { open: b
       const fileData = file?.auditExportJobDownload
       if (!fileData) throw new Error(errors?.[0]?.message || 'Could not get the file')
       saveDataUri(fileData, auditExportFilename(job, dataUriMime(fileData)))
-      notify.success('Your file download has started.', 'Download Started')
-    } catch (cause) { notify.error(cause instanceof Error && cause.message ? cause.message : 'Failed to download file. Please try again or contact support.', 'Download Failed') }
+      notify.success('Your file download has started.', 'Download started')
+    } catch (cause) { notify.error(cause instanceof Error && cause.message ? cause.message : 'Failed to download file. Please try again or contact support.', 'Download failed') }
     finally { setDownloading(null) }
   }
   async function save() {
@@ -64,7 +64,7 @@ export function ExportJobsModal({ open, onClose, currentFiltersJson }: { open: b
     { key: 'error', header: 'Error', cell: (row) => row.errorMessage ? <span className={styles.error} title={row.errorMessage}>{exportJobError(row.errorMessage)}</span> : '-' },
     { key: 'actions', header: 'Actions', cell: (row) => row.status === 'completed' && row.fileUrl ? <Button size="xs" variant="link" loading={downloading === row.id} disabled={downloading !== null && downloading !== row.id} onClick={() => void download(row)}>Download</Button> : null },
   ]
-  return <><Dialog title="Export Jobs" open={open && !createOpen} onOpenChange={(next) => { if (!next && !busy.current) onClose() }} size="xl" dismissible={!creating}>
+  return <><Dialog title="Export jobs" open={open && !createOpen} onOpenChange={(next) => { if (!next && !busy.current) onClose() }} size="xl" dismissible={!creating}>
     <div className={styles.stack}>
       <div className={styles.actions}><Button variant="primary" onClick={() => setCreateOpen(true)}>New export job</Button></div>
       {error && <Notice tone="error">{error.message}</Notice>}

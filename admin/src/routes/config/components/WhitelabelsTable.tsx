@@ -132,7 +132,7 @@ export function WhitelabelsTable({
     },
     {
       key: 'creditLimit',
-      header: 'Credit Limit',
+      header: 'Credit limit',
       align: 'right',
       minWidth: 132,
       // Credit Used is the limit's quiet line (it was its own column).
@@ -145,7 +145,7 @@ export function WhitelabelsTable({
     },
     {
       key: 'creditAvailable',
-      header: 'Credit Available',
+      header: 'Credit available',
       align: 'right',
       minWidth: 148,
       cell: (whitelabel) => {

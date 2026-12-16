@@ -42,7 +42,7 @@ afterEach(() => {
   useModuleAccessStore.getState().setModulesOff([])
 })
 
-/* GGR 2,000 = cash 1,500 + bonus bets 500; NGR 1,500 (the cash part); Gross Revenue 5,000 (GGR + commission 3,000). */
+/* GGR 2,000 = cash 1,500 + bonus bets 500; NGR 1,500 (the cash part); Gross revenue 5,000 (GGR + commission 3,000). */
 const KPIS = {
   ggr: 2000, ngr: 1500, bonusGGR: 500, agentCommission: 3000, bonusPayouts: 700, turnover: 90000,
   sportsGGR: 1500, casinoGGR: 0, matkaGGR: 0, sportsTurnover: 90000, casinoTurnover: 0, matkaTurnover: 0,
@@ -114,7 +114,7 @@ describe('KPI cards', () => {
     assert.deepEqual(tipRow('+ Bonus bets'), ['+ Bonus betsINR 500'])
   })
 
-  test('with agents off the Gross Revenue note does not claim the figure is stakes minus winnings', () => {
+  test('with agents off the Gross revenue note does not claim the figure is stakes minus winnings', () => {
     useModuleAccessStore.getState().setModulesOff(['agents'])
     // No previous period, so no card has a trend and each shows its note in the delta's place.
     const previousPeriod = (options?: { variables?: { dateRange?: { dateTo?: string } } }) =>

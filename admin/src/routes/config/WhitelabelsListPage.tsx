@@ -196,17 +196,17 @@ function WhitelabelsListPageContent() {
     onCompleted: (result) => {
       const response = result?.adjustWhitelabelCredit
       if (response?.success) {
-        notify.success(response.message || '', 'Credit Adjusted')
+        notify.success(response.message || '', 'Credit adjusted')
         setCreditModalOpen(false)
         creditForm.reset()
         setSelectedWhitelabel(null)
         void refetch()
       } else {
-        notify.error(response?.message || 'Unknown error occurred', 'Failed to Adjust Credit')
+        notify.error(response?.message || 'Unknown error occurred', 'Failed to adjust credit')
       }
     },
     onError: (error) => {
-      notify.error(error.message || 'An error occurred while adjusting credit', 'Failed to Adjust Credit')
+      notify.error(error.message || 'An error occurred while adjusting credit', 'Failed to adjust credit')
     },
   })
 
@@ -216,18 +216,18 @@ function WhitelabelsListPageContent() {
       onCompleted: (result) => {
         const response = result?.resetWhitelabelAdminPassword
         if (response?.success) {
-          notify.success(response.message || '', 'Admin Password Reset')
+          notify.success(response.message || '', 'Admin password reset')
           setResetPasswordModalOpen(false)
           resetPasswordForm.reset()
           setSelectedWhitelabel(null)
         } else {
-          notify.error(response?.message || 'Unknown error occurred', 'Failed to Reset Admin Password')
+          notify.error(response?.message || 'Unknown error occurred', 'Failed to reset admin password')
         }
       },
       onError: (error) => {
         notify.error(
           error.message || 'An error occurred while resetting the admin password',
-          'Failed to Reset Admin Password',
+          'Failed to reset admin password',
         )
       },
     },
@@ -287,7 +287,7 @@ function WhitelabelsListPageContent() {
     const validationMessage = firstValidationError(creditFormSchema, creditForm.values, CREDIT_FIELD_ORDER)
     const valid = await creditForm.validate()
     if (!valid) {
-      notify.error(validationMessage || 'Please check the form fields', 'Validation Error')
+      notify.error(validationMessage || 'Please check the form fields', 'Validation error')
       return
     }
     if (!selectedWhitelabel) {
@@ -310,7 +310,7 @@ function WhitelabelsListPageContent() {
     )
     const valid = await resetPasswordForm.validate()
     if (!valid) {
-      notify.error(validationMessage || 'Please check the form fields', 'Validation Error')
+      notify.error(validationMessage || 'Please check the form fields', 'Validation error')
       return
     }
     if (!selectedWhitelabel) {
@@ -339,7 +339,7 @@ function WhitelabelsListPageContent() {
         actions={(
           <Link to={CREATE_WHITELABEL_PATH} className={buttonClassName({ variant: 'primary' })}>
             <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
-            <span>Add Whitelabel</span>
+            <span>Add whitelabel</span>
           </Link>
         )}
       />
@@ -385,7 +385,7 @@ function WhitelabelsListPageContent() {
 
       {selectedWhitelabel && creditModalOpen ? (
         <Dialog
-          title="Adjust Whitelabel Credit"
+          title="Adjust whitelabel credit"
           open
           onOpenChange={(open) => { if (!open) closeSelectedOverlay() }}
           size="md"
@@ -411,7 +411,7 @@ function WhitelabelsListPageContent() {
             <NumberField
               {...creditForm.field('creditLimit')}
               ref={creditFirstFieldRef}
-              label={`Credit Limit (${getCurrencySymbol()})`}
+              label={`Credit limit (${getCurrencySymbol()})`}
               min={0}
               step={1000}
               grouping="en-IN"
@@ -424,7 +424,7 @@ function WhitelabelsListPageContent() {
               placeholder="Enter reason for credit adjustment"
             />
             <dl className={styles.creditSummary}>
-              <div><dt>Current Limit</dt><dd>{formatAmount(Number(selectedWhitelabel.creditLimit || 0))}</dd></div>
+              <div><dt>Current limit</dt><dd>{formatAmount(Number(selectedWhitelabel.creditLimit || 0))}</dd></div>
               <div><dt>Available</dt><dd>{formatAmount(Number(selectedWhitelabel.creditAvailable || 0))}</dd></div>
               <div><dt>Used</dt><dd>{formatAmount(Number(selectedWhitelabel.creditUsed || 0))}</dd></div>
             </dl>
@@ -434,7 +434,7 @@ function WhitelabelsListPageContent() {
 
       {selectedWhitelabel && resetPasswordModalOpen ? (
         <Dialog
-          title="Reset Whitelabel Admin Password"
+          title="Reset whitelabel admin password"
           open
           onOpenChange={(open) => { if (!open) closeSelectedOverlay() }}
           size="md"
@@ -463,7 +463,7 @@ function WhitelabelsListPageContent() {
             <TextField
               {...resetPasswordForm.field('adminEmail')}
               ref={resetFirstFieldRef}
-              label="Admin Email (optional)"
+              label="Admin email (optional)"
               type="email"
               placeholder="admin@partner.com"
               autoComplete="off"
@@ -471,21 +471,21 @@ function WhitelabelsListPageContent() {
             />
             <PasswordField
               {...resetPasswordForm.field('newPassword')}
-              label="New Password"
+              label="New password"
               placeholder="New admin password"
               autoComplete="new-password"
               required
             />
             <PasswordField
               {...resetPasswordForm.field('confirmPassword')}
-              label="Confirm Password"
+              label="Confirm password"
               placeholder="Re-enter new password"
               autoComplete="new-password"
               required
             />
             <PasswordField
               {...resetPasswordForm.field('adminPassword')}
-              label="Your Password"
+              label="Your password"
               placeholder="Your login password"
               autoComplete="current-password"
               help="Enter your own login password to confirm this action."

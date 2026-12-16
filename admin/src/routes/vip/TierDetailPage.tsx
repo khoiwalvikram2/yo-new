@@ -35,8 +35,8 @@ function VIPTierDetailPageContent() {
   const navigate = useNavigate()
   const tierActions = useVipTierActions({ onDeleted: () => navigate('/vip/tiers') })
   if (loading) return <Page><LoadingState label="Loading VIP tier" /></Page>
-  if (!tier) return <Page><PageHeader title="VIP Tier" eyebrow={eyebrow} back={{ to: '/vip/tiers', label: 'Back to VIP Tiers' }} />
-    <EmptyState title="VIP Tier not found" /></Page>
+  if (!tier) return <Page><PageHeader title="VIP tier" eyebrow={eyebrow} back={{ to: '/vip/tiers', label: 'Back to VIP tiers' }} />
+    <EmptyState title="VIP tier not found" /></Page>
   const members = membersData?.vipMembers || []
   const reportFailure = (error: unknown) => toast({ tone: 'error', message: error instanceof Error ? error.message : 'Unable to update VIP member' })
   const statusChange = tierStatusChange(tier)
@@ -45,7 +45,7 @@ function VIPTierDetailPageContent() {
       <PageHeader title={tier.name} eyebrow={eyebrow}
         meta={<span className={styles.inline}><span>Level {tier.level}</span>
           <StatusPill status={tier.status}>{tier.status === 'active' ? 'Active' : 'Inactive'}</StatusPill></span>}
-        back={{ to: '/vip/tiers', label: 'Back to VIP Tiers' }}
+        back={{ to: '/vip/tiers', label: 'Back to VIP tiers' }}
         actions={<Link to={`/vip/tiers/${tier.id}/edit`} className={buttonClassName()}>Edit</Link>}
         menu={tierActions.canChangeStatus || tierActions.canDelete ? <>
           {tierActions.canChangeStatus ? <MenuItem onSelect={() => tierActions.requestStatusChange(tier)}>{statusChange.label}</MenuItem> : null}

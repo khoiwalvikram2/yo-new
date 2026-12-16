@@ -79,7 +79,7 @@ interface AuditData { audit: AuditEvent[]; auditEvents?: { items: AuditEvent[]; 
 interface IpAllowlistData { ipAllowlist: IpAllowlistEntry[] }
 interface CreateResult { createSupportAdmin: { success: boolean; message?: string | null } }
 
-const PAGE_TITLE = 'Support Admins'
+const PAGE_TITLE = 'Support admins'
 
 export default function SupportAdminsPage() {
   return (
@@ -278,7 +278,7 @@ function SupportAdminsPageContent() {
     return (
       <Page maxWidth="wide">
         <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} />
-        <Notice tone="error" icon={<IconShieldLock size={18} stroke={strokeFor(18)} />} title="Access Denied">
+        <Notice tone="error" icon={<IconShieldLock size={18} stroke={strokeFor(18)} />} title="Access denied">
           <span className={styles.line}>You don&apos;t have permission to view support admins. Please contact your administrator.</span>
           <span className={styles.line}>Required permission: <code className={styles.code}>roles:read</code></span>
         </Notice>

@@ -45,13 +45,13 @@ export type WageringWallet = (typeof WAGERING_WALLETS)[number]
  * there and the bonus is paid to the main wallet when that is done, so no release type applies. Only
  * the deposit families can choose; every other type that rolls over is held on the bonus wallet. */
 export const WAGERING_WALLET_OPTIONS: ReadonlyArray<{ value: WageringWallet; label: string }> = [
-  { label: 'Main Wallet', value: 'main' },
-  { label: 'Bonus Wallet', value: 'bonus' },
+  { label: 'Main wallet', value: 'main' },
+  { label: 'Bonus wallet', value: 'bonus' },
 ]
 
 /** Main Wallet or Bonus Wallet; anything else (an older campaign's null) reads as the bonus wallet. */
 export function wageringWalletLabel(wallet: string | null | undefined): string {
-  return wallet === 'main' ? 'Main Wallet' : 'Bonus Wallet'
+  return wallet === 'main' ? 'Main wallet' : 'Bonus wallet'
 }
 
 /** Whether a bonus type may choose its wagering wallet (Deposit and First Day First Time Deposit only). */
@@ -67,7 +67,7 @@ export function effectiveWageringWallet(bonusType: string, wallet: string | unde
 export const BONUS_WALLET_WAGERING_HELP = 'Multiplier for bonus amount. wagering_required = bonus_amount × wagering'
 export const MAIN_WALLET_WAGERING_HELP =
   'Player wagers deposit amount × this from the main wallet; the bonus is paid to the main wallet when done.'
-export const LOCKED_WAGERING_WALLET_HELP = 'Main Wallet is only for Deposit and First Day First Time Deposit bonuses.'
+export const LOCKED_WAGERING_WALLET_HELP = 'Main wallet is only for deposit and first day first time deposit bonuses.'
 
 /* The legacy form seeded `status: 'draft'` but rendered no status or budget control, so its
  * serializer's `values.status || 'draft'` and `values.budgetNumeric || 0` always produced these.
@@ -251,7 +251,7 @@ export const bonusCreateSchema = bonusCreateBaseSchema.superRefine((values, cont
     context.addIssue({
       code: 'custom',
       path: ['domain'],
-      message: 'Domain is required for Losing Bonus',
+      message: 'Domain is required for losing bonus',
     })
   }
 
@@ -275,14 +275,14 @@ export const bonusCreateSchema = bonusCreateBaseSchema.superRefine((values, cont
     context.addIssue({
       code: 'custom',
       path: ['distributionType'],
-      message: 'Distribution type is required for Special Bonus',
+      message: 'Distribution type is required for special bonus',
     })
   }
   if (visibility.showWagering) {
     validateNumber(values.wagering, 'wagering', context, {
       required: true,
       requiredMessage: visibility.isLosingBonus
-        ? 'Wagering requirement is required for Losing Bonus'
+        ? 'Wagering requirement is required for losing bonus'
         : 'Wagering requirement is required',
       min: 0,
       rangeMessage: 'Wagering requirement must be zero or greater',
@@ -307,7 +307,7 @@ export const bonusCreateSchema = bonusCreateBaseSchema.superRefine((values, cont
     validateNumber(values.percentage, 'percentage', context, {
       required: true,
       requiredMessage: visibility.isLosingBonus
-        ? 'Percentage is required for Losing Bonus'
+        ? 'Percentage is required for losing bonus'
         : 'Percentage is required',
       min: 0,
       max: 100,

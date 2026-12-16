@@ -191,7 +191,7 @@ function RowActions({
   const name = providerLabel(row.provider)
   return (
     <span className={styles.rowActions}>
-      <Tooltip content="Edit Provider">
+      <Tooltip content="Edit provider">
         <IconButton
           size="sm"
           label={`Edit ${name}`}
@@ -257,7 +257,7 @@ function OtpProvidersContent() {
     data: providers,
     columns: exportColumns,
     filename: 'OTP-Providers',
-    sheetName: 'OTP Providers',
+    sheetName: 'OTP providers',
     title: exportTitle(providers.length),
   })
 
@@ -318,7 +318,7 @@ function OtpProvidersContent() {
   const columns: DataTableColumn<OtpProviderRow>[] = [
     {
       key: 'details',
-      header: 'Provider Details',
+      header: 'Provider details',
       cell: (row) => <ProviderDetails row={row} formatDateTime={formatDateTime} />,
     },
     { key: 'configuration', header: 'Configuration', cell: (row) => <ConfigurationCell row={row} /> },
@@ -338,7 +338,7 @@ function OtpProvidersContent() {
     <Page maxWidth="wide">
       {/* The count is the toolbar's second line; Add Provider is the one ink button, Refresh and Export the menu. */}
       <PageHeader
-        title="OTP Providers"
+        title="OTP providers"
         sub={loading ? pageEyebrow : [pageEyebrow, providerCountLabel(providers.length)].filter(Boolean).join(' · ')}
         actions={
           <Button

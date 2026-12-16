@@ -100,7 +100,7 @@ describe('Contributor page', () => {
     assert.ok(screen.getByRole('heading', { level: 1, name: 'asha' }))
     assert.ok(screen.getByText('Cricket › IPL'))
     assert.ok(screen.getByText('Agent Raj Agency'))
-    assert.equal(screen.getByRole('link', { name: 'Back to Sports Report' }).getAttribute('href'), '/reporting/sports')
+    assert.equal(screen.getByRole('link', { name: 'Back to Sports report' }).getAttribute('href'), '/reporting/sports')
 
     // one figure strip without icons; its own name already says "in this selection"
     const figures = screen.getByRole('group', { name: 'Figures in this selection' })

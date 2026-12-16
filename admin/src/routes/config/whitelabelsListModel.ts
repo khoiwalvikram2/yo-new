@@ -181,8 +181,8 @@ export function themeSwatches(theme: WhitelabelTheme): ThemeSwatch[] {
     { label: 'Warning', value: theme.warning },
     { label: 'Danger', value: theme.danger },
     { label: 'Background', value: theme.bgPage },
-    { label: 'Text Primary', value: theme.textPrimary },
-    { label: 'Text Secondary', value: theme.textSecondary },
+    { label: 'Text primary', value: theme.textPrimary },
+    { label: 'Text secondary', value: theme.textSecondary },
     { label: 'Border', value: theme.border },
   ]
 }

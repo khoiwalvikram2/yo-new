@@ -259,7 +259,7 @@ export interface MatkaColumnSpec {
   sortable: boolean
 }
 
-const STAKES: MatkaColumnSpec = { key: 'totalStakes', title: 'Total Stakes', align: 'right', sortable: true }
+const STAKES: MatkaColumnSpec = { key: 'totalStakes', title: 'Total stakes', align: 'right', sortable: true }
 const GGR: MatkaColumnSpec = { key: 'ggr', title: 'GGR', align: 'right', sortable: true }
 const BETS: MatkaColumnSpec = { key: 'betCount', title: 'Bets', align: 'right', sortable: true }
 
@@ -267,7 +267,7 @@ const BETS: MatkaColumnSpec = { key: 'betCount', title: 'Bets', align: 'right', 
 export function matkaColumns(level: string): MatkaColumnSpec[] {
   if (level === 'matkaType' || level === 'all') {
     return [
-      { key: 'matkaType', title: 'Matka Type', sortable: false },
+      { key: 'matkaType', title: 'Matka type', sortable: false },
       STAKES,
       GGR,
       BETS,
@@ -293,8 +293,8 @@ export function matkaColumns(level: string): MatkaColumnSpec[] {
     return [
       { key: 'player', title: 'Player', sortable: false },
       STAKES,
-      { key: 'avgStake', title: 'Avg Stake', align: 'right', sortable: true },
-      { key: 'winRate', title: 'Win Rate', align: 'right', sortable: true },
+      { key: 'avgStake', title: 'Avg stake', align: 'right', sortable: true },
+      { key: 'winRate', title: 'Win rate', align: 'right', sortable: true },
       BETS,
     ]
   }
