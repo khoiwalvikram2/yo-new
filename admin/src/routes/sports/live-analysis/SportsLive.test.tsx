@@ -83,9 +83,18 @@ test('duplicate and sub-second subscription snapshots preserve the last good fin
 });
 test('performance retains signed exposure ratios, exact 25/50 percent risk thresholds and currency conversion', () => {
   const view = mount(<PerformanceTab dashboard={dashboard()} headerHeight={140} didAnimate />);
-  assert.ok(screen.getByText('Moderate Risk Exposure')); assert.ok(screen.getByText('-30.00%')); assert.ok(screen.getByText('80.00%')); assert.ok(screen.getByText('₹-60.00'));
-  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 50 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('Moderate Risk Exposure'));
-  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 51 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('High Risk Exposure Detected'));
+  assert.ok(screen.getByText('Moderate risk exposure')); assert.ok(screen.getByText('-30.00%')); assert.ok(screen.getByText('80.00%')); assert.ok(screen.getByText('₹-60.00'));
+  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 50 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('Moderate risk exposure'));
+  view.rerender(<MemoryRouter><PerformanceTab dashboard={{ ...dashboard(), kpis: { ...dashboard().kpis, netExposure: 51 } }} headerHeight={140} didAnimate /></MemoryRouter>); assert.ok(screen.getByText('High risk exposure detected'));
+});
+test('performance leads with one strip of four figures; the rest wait in a closed Insights disclosure', () => {
+  mount(<PerformanceTab dashboard={dashboard()} headerHeight={140} didAnimate />);
+  const strip = screen.getByRole('group', { name: 'Performance figures' });
+  assert.deepEqual([...strip.children].map(segment => segment.firstElementChild?.firstElementChild?.textContent), ['Exposure ratio', 'Liability ratio', 'Average odds', 'Bets per minute']);
+  assert.equal(screen.queryByRole('heading', { name: 'Key Performance Metrics' }), null);
+  const insights = screen.getByRole('button', { name: /Insights/ });
+  assert.equal(insights.getAttribute('aria-expanded'), 'false');
+  for (const label of ['Back bets', 'Lay bets', 'Active markets', 'Active players', 'Avg bets per market', 'Avg bets per player', 'Gross exposure', 'Net exposure', 'Total liability']) assert.ok(screen.getByText(label), label);
 });
 test('analytics table mode preserves every financial column and view toggles on all sections', () => {
   mount(<AnalyticsTab dashboard={dashboard()} dataHistory={history()} didAnimate />); fireEvent.click(screen.getAllByRole('button', { name: 'Table view' })[0]);
