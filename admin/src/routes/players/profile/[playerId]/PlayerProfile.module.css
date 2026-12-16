@@ -74,7 +74,7 @@
 .nameRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; color: var(--ink-2); font-size: var(--t-sec); line-height: var(--l-sec); min-width: 0; }
 .metaItem { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
-.metaLabel { color: var(--ink-3); }
+.metaLabel { flex: none; color: var(--ink-3); }
 .metaValue { display: inline-flex; align-items: center; gap: 2px; min-width: 0; color: var(--ink); }
 .menuLabel { display: inline-flex; align-items: center; gap: 6px; }
 .summaryNotice { padding: 0 var(--card-pad) 16px; }
