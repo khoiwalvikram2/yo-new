@@ -158,6 +158,22 @@
   line-height: var(--l-cap);
 }
 
+/* A phone's strip column is ~150px: the figure scales to its column, between the head and title sizes, and
+   wraps rather than hiding digits behind an ellipsis. */
+@media (max-width: 639px) {
+  .segment {
+    container-type: inline-size;
+  }
+
+  .segment .value {
+    font-size: clamp(var(--t-head), 14cqi, var(--t-title));
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+}
+
 /* the containing block of .srOnly, so the hidden text never positions against a scroller outside the card */
 .pending {
   position: relative;

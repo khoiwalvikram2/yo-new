@@ -174,7 +174,7 @@ export function FilterBar({
             // Every folded bar reads "Filters" on screen; its name stays the bar's own label (it contains the word).
             aria-label={label}
           >
-            Filters
+            <span className={styles.filterWord}>Filters</span>
             {count > 0 ? <Badge count={count} tone="solid" aria-hidden="true" /> : null}
           </Button>
         }

@@ -66,7 +66,7 @@
 }
 
 /* the count badge (the only element in the button's label, after the word) keeps clear of the word */
-.filterTrigger > :last-child > * {
+.filterTrigger > :last-child > :not(.filterWord) {
   margin-left: 8px;
 }
 
@@ -191,6 +191,25 @@
   .pinned {
     order: 5;
     flex: 1 1 100%;
+  }
+}
+
+/* A phone's bar gives the search the room: the Filters button keeps its icon and count, and the word stays
+   for assistive tech only (the button is named by aria-label either way). */
+@container filter-bar (width < 480px) {
+  .filterWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .filterTrigger {
+    gap: 0;
+    min-width: var(--ctl);
+    justify-content: center;
   }
 }
 
