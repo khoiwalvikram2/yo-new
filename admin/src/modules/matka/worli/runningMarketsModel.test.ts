@@ -224,6 +224,7 @@ describe('paging, cards and copy', () => {
   test('a status reads in sentence case, a missing one as N/A stays', () => {
     assert.equal(statusLabel('OPENING_SOON'), 'Opening soon')
     assert.equal(statusLabel('N/A'), 'N/A')
+    assert.equal(statusLabel('critical'), 'Critical')
     assert.equal(statusLabel(null), '')
   })
 

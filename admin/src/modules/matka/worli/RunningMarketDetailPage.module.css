@@ -60,68 +60,6 @@
 
 /* ---------- stats ---------- */
 
-/* The four stat tiles (.kpis/.kpi M:808-850). The mockup steps them by viewport; here the row answers to its
-   own width, because the context panel takes its share of the page (definition of done item 17). A
-   ₹999,999,999.00 figure at 24px/700 needs about 290px of tile, so two across from 600px and four from
-   1200px (as the agent overview totals). BEYOND-MOCKUP: the 12px gap the legacy stat row kept. */
-.statsZone {
-  container-type: inline-size;
-  min-width: 0;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-@container (min-width: 600px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 1200px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* The stat tile is the kit Stat card's surface (Stat.module.css .card, after .kpi M:811-816), drawn by the
-   page around a bare Stat so the exposure bar can sit inside the tile, under the figure. */
-.statTile {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  overflow: hidden;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius);
-  background: var(--card-bg, var(--surf));
-  box-shadow: var(--sh);
-}
-
-.statNote {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-
-.activeBetting {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--pos-ink);
-  font-weight: 600;
-}
-
-/* The exposure level reads in capitals, as the legacy tag did; its text stays the lower-case word. */
-.level {
-  text-transform: uppercase;
-}
-
 /* The bar runs the tile's width under the figure (.bar M:1085, full width under a label). */
 .statMeter {
   width: 100%;

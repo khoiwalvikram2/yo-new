@@ -149,8 +149,8 @@ export const WORLI_STATUSES: readonly WorliStatus[] = [
 /** A session status as people read it ("OPENING_SOON" -> "Opening soon"); display only, filters send the server's value. */
 export function statusLabel(status: string | null | undefined): string {
   if (!status) return ''
-  if (!/^[A-Z_]+$/.test(status)) return status
-  return status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ')
+  if (!/^[A-Za-z_]+$/.test(status)) return status
+  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase().replace(/_/g, ' ')
 }
 
 export const WORLI_STATUS_OPTIONS = WORLI_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))

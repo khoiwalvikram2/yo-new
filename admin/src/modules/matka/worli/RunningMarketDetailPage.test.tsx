@@ -354,7 +354,7 @@ describe('RunningMarketDetailPage', () => {
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.ok(screen.queryByText('Trading') === null)
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/matka/worli')
-    assert.ok(screen.getByText('OPEN SESSION'))
+    assert.ok(screen.getByText('Open session'))
     // The run date shows in the header and in the Market Summary.
     assert.equal(screen.getAllByText('dd MMM yyyy|2026-10-07').length, 2)
     assert.ok(screen.getByText('3f2b8c1e...'))
@@ -363,22 +363,22 @@ describe('RunningMarketDetailPage', () => {
       /^\d{2,}:\d{2}:\d{2}$/,
     )
 
-    assert.equal(statValue('Total Bets'), '1,234')
-    assert.equal(statNote('Total Bets'), 'LiveActive betting')
-    assert.equal(statValue('Total Stakes'), '₹12,345.60')
-    assert.equal(statNote('Total Stakes'), 'Avg: ₹10.00')
-    assert.equal(statValue('Exposure Risk'), '₹120,000.00')
-    assert.equal(statNote('Exposure Risk'), 'critical')
-    assert.equal(statValue('Worst Outcome'), '128')
-    assert.equal(statNote('Worst Outcome'), '-₹2500.50')
+    assert.equal(statValue('Total bets'), '1,234')
+    assert.equal(statNote('Total bets'), 'Live · Active betting')
+    assert.equal(statValue('Total stakes'), '₹12,345.60')
+    assert.equal(statNote('Total stakes'), 'Avg: ₹10.00')
+    assert.equal(statValue('Exposure risk'), '₹120,000.00')
+    assert.equal(statNote('Exposure risk'), 'Critical')
+    assert.equal(statValue('Worst outcome'), '128')
+    assert.equal(statNote('Worst outcome'), '-₹2500.50')
 
-    const timesCard = screen.getByRole('heading', { level: 2, name: 'Session Times' }).closest('section') as HTMLElement
+    const timesCard = screen.getByRole('heading', { level: 2, name: 'Session times' }).closest('section') as HTMLElement
     const times = within(within(timesCard).getByRole('list'))
     assert.ok(times.getByText('h:mm a@2026-10-07T04:00:00.000Z'))
     assert.ok(times.getByText('h:mm a@2099-10-07T05:30:00.000Z'))
     assert.ok(times.getByText('h:mm a@2099-10-07T06:00:00.000Z'))
 
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Operator Controls' }))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Operator controls' }))
     for (const name of ['Pause', 'Resume', 'Lock Now', 'Close Now', 'Set Message', 'Adjust Suspend Minutes']) {
       assert.ok(screen.getByRole('button', { name }))
     }
@@ -386,11 +386,11 @@ describe('RunningMarketDetailPage', () => {
     assertAbsent(screen.queryByRole('button', { name: 'Unlock' }), 'Unlock')
 
     // The overview tab's book-backed cards.
-    await screen.findByRole('heading', { level: 2, name: 'Bid Type Distribution' })
-    const summary = within(screen.getByRole('heading', { level: 2, name: 'Market Summary' }).closest('section') as HTMLElement)
+    await screen.findByRole('heading', { level: 2, name: 'Bid type distribution' })
+    const summary = within(screen.getByRole('heading', { level: 2, name: 'Market summary' }).closest('section') as HTMLElement)
     assert.ok(summary.getByText('mkt-kalyan-0001'))
     assert.ok(summary.getByText('rules-v2'))
-    const risks = within(screen.getByRole('heading', { level: 2, name: 'Top Risk Selections' }).closest('section') as HTMLElement)
+    const risks = within(screen.getByRole('heading', { level: 2, name: 'Top risk selections' }).closest('section') as HTMLElement)
     const riskRows = risks.getAllByRole('listitem')
     assert.equal(riskRows.length, 3)
     assert.ok(within(riskRows[0]).getByText('-₹900.00'))
@@ -421,7 +421,7 @@ describe('RunningMarketDetailPage', () => {
     rbac.denied = new Set(['matka.worli:update'])
     renderPage(BASE_MOCKS())
     await ready()
-    const controls = screen.getByRole('heading', { level: 2, name: 'Operator Controls' }).closest('section') as HTMLElement
+    const controls = screen.getByRole('heading', { level: 2, name: 'Operator controls' }).closest('section') as HTMLElement
     assert.equal(within(controls).getByRole('alert').textContent, 'Access denied')
     assertAbsent(within(controls).queryByRole('button', { name: 'Pause' }))
   })
@@ -498,7 +498,7 @@ describe('RunningMarketDetailPage', () => {
       assert.equal(apollo.queries.length, 0, 'no WorliInstance lookup')
       assert.equal(server.lookups, 0)
       assert.equal(apollo.subscriptions.length, 0, 'no live feed')
-      assertAbsent(screen.queryByRole('heading', { level: 2, name: 'Operator Controls' }), 'the operator controls')
+      assertAbsent(screen.queryByRole('heading', { level: 2, name: 'Operator controls' }), 'the operator controls')
       assertAbsent(screen.queryByText(/Failed to load market details/), 'a failed-load notice')
       assertAbsent(screen.queryByText('Worli list route'), 'the list route')
       core.unmount()
@@ -522,12 +522,16 @@ describe('RunningMarketDetailPage', () => {
     })
     await waitFor(() => assert.ok(server.lookups > before))
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }))
+    // Auto-refresh and Refresh live in the toolbar's "…" menu.
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Auto-refresh' }))
     assert.equal(optionsFor(WORLI_INSTANCE)?.pollInterval, 0)
 
     const again = server.lookups
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const refresh = await screen.findByRole('menuitem', { name: 'Refresh' })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      fireEvent.click(refresh)
     })
     await waitFor(() => assert.ok(server.lookups > again))
   })
@@ -535,7 +539,7 @@ describe('RunningMarketDetailPage', () => {
   test('new bets fill the live feed, newest first, ten at most, with one replacing toast', async () => {
     renderPage(BASE_MOCKS())
     await ready()
-    assertAbsent(screen.queryByRole('heading', { name: 'Live Bets Feed' }))
+    assertAbsent(screen.queryByRole('heading', { name: 'Live bets feed' }))
     const betSub = apollo.subscriptions.find((call) => call.query === WORLI_BET_CREATED)
 
     act(() => {
@@ -545,7 +549,7 @@ describe('RunningMarketDetailPage', () => {
       betSub?.observer?.next({ data: { worliBetCreated: null } })
     })
 
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Live Bets Feed' }))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Live bets feed' }))
     assert.ok(screen.getByText('10 recent'))
     const rows = within(screen.getByRole('region', { name: 'Live bets' })).getAllByRole('listitem')
     assert.equal(rows.length, 10)
@@ -670,8 +674,8 @@ describe('RunningMarketDetailPage', () => {
   test('the book tab filters and sorts the selections and keeps its filters across tab switches', async () => {
     renderPage(BASE_MOCKS())
     await ready()
-    fireEvent.click(screen.getByRole('tab', { name: 'Book Analysis' }))
-    await screen.findByText('Total Book Stake')
+    fireEvent.click(screen.getByRole('tab', { name: 'Book analysis' }))
+    await screen.findByText('Total book stake')
     assert.ok(screen.getByText('₹5000.00'))
     const single = () => screen.getByRole('region', { name: 'SINGLE selections' })
     assert.ok(screen.getByText('(3 selections)'))
@@ -695,7 +699,7 @@ describe('RunningMarketDetailPage', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
     assertAbsent(screen.queryByRole('searchbox', { name: 'Search selection' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Book Analysis' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Book analysis' }))
     assert.equal((screen.getByRole('searchbox', { name: 'Search selection' }) as HTMLInputElement).value, '6')
   })
 
@@ -716,11 +720,11 @@ describe('RunningMarketDetailPage', () => {
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
     assert.equal(rows.length, 2)
     const first = within(rows[0])
-    for (const text of ['SP', '128', '₹100.00', '9.50x', '₹950.00', 'ACTIVE', 'HH:mm:ss@2026-10-07T05:00:00.000Z']) {
+    for (const text of ['SP', '128', '₹100.00', '9.50x', '₹950.00', 'Active', 'HH:mm:ss@2026-10-07T05:00:00.000Z']) {
       assert.ok(first.getByText(text))
     }
     assert.equal((within(rows[1]).getByRole('button', { name: 'Void' }) as HTMLButtonElement).disabled, true)
-    assert.ok(screen.getByText('Total 2 bets'))
+    assert.ok(screen.getByText('1–2 of 2'))
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search bets' }), { target: { value: 'zzz' } })
     assert.equal(within(screen.getByRole('table')).getAllByRole('row').length, 2)
@@ -836,7 +840,7 @@ describe('RunningMarketDetailPage', () => {
   test('a locked session says betting is closed and offers only the controls that still apply', async () => {
     renderPage([instanceMock({ status: 'LOCKED' }), bookMock, betsMock(), activityMock])
     await ready()
-    assert.equal(statNote('Total Bets'), 'ClosedBetting closed')
+    assert.equal(statNote('Total bets'), 'Closed · Betting closed')
     const enabled = (name: string) => !(screen.getByRole('button', { name }) as HTMLButtonElement).disabled
     assert.deepEqual(['Pause', 'Resume', 'Lock Now', 'Close Now', 'Set Message', 'Adjust Suspend Minutes'].map(enabled), [false, false, false, true, true, true])
     // Locked by the clock (or past the result or the close), the server says it cannot be unlocked: no button.
@@ -873,7 +877,7 @@ describe('RunningMarketDetailPage', () => {
     rbac.denied = new Set(['matka.worli:update'])
     renderPage([instanceMock({ status: 'LOCKED', canUnlock: true }), bookMock, betsMock(), activityMock])
     await ready()
-    const controls = screen.getByRole('heading', { level: 2, name: 'Operator Controls' }).closest('section') as HTMLElement
+    const controls = screen.getByRole('heading', { level: 2, name: 'Operator controls' }).closest('section') as HTMLElement
     assert.equal(within(controls).getByRole('alert').textContent, 'Access denied')
     assertAbsent(screen.queryByRole('button', { name: 'Unlock' }), 'Unlock')
   })
@@ -881,17 +885,17 @@ describe('RunningMarketDetailPage', () => {
   test('the activity log lists entries newest first with their reason and actor', async () => {
     renderPage(BASE_MOCKS())
     await ready()
-    fireEvent.click(screen.getByRole('tab', { name: 'Activity Log' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity log' }))
     await screen.findByText('Exposure too high')
     assert.deepEqual(optionsFor(WORLI_ACTIVITY), { variables: { instanceId: ID }, pollInterval: 10000 })
-    const entries = within(screen.getByRole('heading', { level: 2, name: 'Activity Log' }).closest('section') as HTMLElement)
+    const entries = within(screen.getByRole('heading', { level: 2, name: 'Activity log' }).closest('section') as HTMLElement)
       .getAllByRole('listitem')
     assert.equal(entries.length, 2)
-    assert.ok(within(entries[0]).getByText('LOCK'))
+    assert.ok(within(entries[0]).getByText('Lock'))
     assert.ok(within(entries[0]).getByText('dd MMM yyyy, HH:mm:ss#2026-10-07T05:10:00.000Z'))
     assert.ok(within(entries[0]).getByText('admin-7'))
     assert.ok(within(entries[0]).getByText('2'))
-    assert.ok(within(entries[1]).getByText('MESSAGE'))
+    assert.ok(within(entries[1]).getByText('Message'))
     assert.ok(entries[0].querySelector('blockquote') !== null)
     assert.ok(entries[1].querySelector('blockquote') === null)
   })
@@ -905,12 +909,12 @@ describe('RunningMarketDetailPage', () => {
     ])
     await ready()
     await screen.findByText('No risk data available')
-    assertAbsent(screen.queryByRole('heading', { name: 'Bid Type Distribution' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Book Analysis' }))
+    assertAbsent(screen.queryByRole('heading', { name: 'Bid type distribution' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Book analysis' }))
     await screen.findByText('No book data available')
     fireEvent.click(screen.getByRole('tab', { name: 'Bets' }))
     await screen.findByText('No data')
-    fireEvent.click(screen.getByRole('tab', { name: 'Activity Log' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity log' }))
     await screen.findByText('No activity recorded yet')
   })
 })

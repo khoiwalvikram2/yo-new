@@ -3,20 +3,16 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useApolloClient, useLazyQuery, useMutation } from '@apollo/client'
 import clsx from 'clsx'
 import {
-  IconAlertTriangle,
   IconBan,
   IconBook,
   IconCalendar,
-  IconChartLine,
   IconChartPie,
   IconCircle,
   IconClock,
-  IconCoins,
   IconDoorEnter,
   IconDoorExit,
   IconDownload,
   IconFingerprint,
-  IconFlag,
   IconHistory,
   IconListCheck,
   IconLock,
@@ -27,7 +23,6 @@ import {
   IconRefresh,
   IconSpeakerphone,
   IconTicket,
-  IconTrendingUp,
   IconUser,
   IconX,
 } from '@tabler/icons-react'
@@ -59,9 +54,10 @@ import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
+import { MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { Stat } from '@/ui/components/Stat'
+import { StatStrip } from '@/ui/components/StatStrip'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { Switch } from '@/ui/components/Switch'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
@@ -110,6 +106,7 @@ import {
   type WorliLiveBet,
   type WorliSession,
 } from './runningMarketDetailModel'
+import { statusLabel } from './runningMarketsModel'
 import styles from './RunningMarketDetailPage.module.css'
 
 type DetailTab = 'overview' | 'book' | 'bets' | 'activity'
@@ -118,9 +115,9 @@ const TABS_ID = 'worli-detail'
 // The legacy tabs and their glyphs: chart-pie, book, list-check and clock-rotate-left.
 const TAB_ITEMS: readonly TabItem<DetailTab>[] = [
   { value: 'overview', label: 'Overview', icon: <IconChartPie size={15} stroke={strokeFor(15)} /> },
-  { value: 'book', label: 'Book Analysis', icon: <IconBook size={15} stroke={strokeFor(15)} /> },
+  { value: 'book', label: 'Book analysis', icon: <IconBook size={15} stroke={strokeFor(15)} /> },
   { value: 'bets', label: 'Bets', icon: <IconListCheck size={15} stroke={strokeFor(15)} /> },
-  { value: 'activity', label: 'Activity Log', icon: <IconHistory size={15} stroke={strokeFor(15)} /> },
+  { value: 'activity', label: 'Activity log', icon: <IconHistory size={15} stroke={strokeFor(15)} /> },
 ]
 
 const ACTION_ICONS: Record<string, ReactNode> = {
@@ -319,9 +316,16 @@ function RunningMarketDetailPageContent() {
         eyebrow={pageEyebrow}
         back={{ to: LIST_PATH, label: 'Back' }}
         title={inst.marketName || 'Worli Market'}
+        menu={(
+          <>
+            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>Refresh</MenuItem>
+            <MenuSeparator />
+            <MenuItem type="checkbox" checked={autoRefresh} onSelect={() => setAutoRefresh((on) => !on)}>Auto-refresh</MenuItem>
+          </>
+        )}
         meta={(
           <span className={styles.headMeta}>
-            <StatusPill tone="info">{`${inst.side} SESSION`}</StatusPill>
+            <StatusPill tone="info">{`${statusLabel(inst.side)} session`}</StatusPill>
             <span className={styles.metaItem}>
               <IconCalendar size={14} stroke={strokeFor(14)} aria-hidden="true" />
               {inst.runDate ? formatDate(inst.runDate, 'dd MMM yyyy') : '—'}
@@ -332,86 +336,50 @@ function RunningMarketDetailPageContent() {
             </span>
           </span>
         )}
-        actions={(
-          <>
-            <Tooltip content={autoRefresh ? 'Auto-refresh ON' : 'Auto-refresh OFF'}>
-              <Switch label="Auto-refresh" checked={autoRefresh} onChange={setAutoRefresh} />
-            </Tooltip>
-            <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={() => void refetch()}>
-              Refresh
-            </Button>
-            <StatusChip status={inst.status} lockAt={inst.scheduledLockAt} closeAt={inst.scheduledCloseAt} />
-          </>
-        )}
+        actions={<StatusChip status={inst.status} lockAt={inst.scheduledLockAt} closeAt={inst.scheduledCloseAt} />}
       />
 
       <div className={styles.content}>
         {inst.operatorMessage ? <OperatorMessage message={inst.operatorMessage} /> : null}
 
-        {/* The four stat tiles; their columns follow the row's own width, not the viewport. */}
-        <div className={styles.statsZone}>
-          <div className={styles.stats} role="group" aria-label="Session statistics">
-            <div className={styles.statTile}>
-              <Stat
-                variant="bare"
-                label="Total Bets"
-                value={formatStatisticValue(figures.betCount)}
-                icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
-                hue="blu"
-                note={(
-                  <span className={styles.statNote}>
-                    <StatusPill tone={betting.tone}>{betting.label}</StatusPill>
-                    <span className={styles.activeBetting}>
-                      {betting.open ? <IconTrendingUp size={13} stroke={strokeFor(13)} aria-hidden="true" /> : null}
-                      {betting.text}
-                    </span>
-                  </span>
-                )}
-              />
-            </div>
-            <div className={styles.statTile}>
-              <Stat
-                variant="bare"
-                label="Total Stakes"
-                value={`${symbol}${formatStatisticValue(figures.totalStake, 2)}`}
-                icon={<IconCoins size={18} stroke={strokeFor(18)} />}
-                hue="grn"
-                note={`Avg: ${formatAmount(figures.averageStake)}`}
-              />
-            </div>
-            <div className={styles.statTile}>
-              <Stat
-                variant="bare"
-                label="Exposure Risk"
-                value={`${symbol}${formatStatisticValue(figures.exposure, 2)}`}
-                icon={<IconAlertTriangle size={18} stroke={strokeFor(18)} />}
-                hue="red"
-                note={<StatusPill tone={levelTone.pill} className={styles.level}>{figures.level}</StatusPill>}
-              />
-              <Meter className={styles.statMeter} value={figures.exposurePercent} tone={levelTone.meter} />
-            </div>
-            <div className={styles.statTile}>
-              <Stat
-                variant="bare"
-                label="Worst Outcome"
-                value={figures.worstOutcome}
-                icon={<IconFlag size={18} stroke={strokeFor(18)} />}
-                hue="vio"
-                tooltip="Worst case profit/loss scenario"
-                note={(
-                  <span className={figures.worstPL < 0 ? styles.negative : styles.positive}>
-                    {plSign(figures.worstPL)}
-                    {formatAmount(convertFromWhitelabelCurrency(Math.abs(figures.worstPL)))}
-                  </span>
-                )}
-              />
-            </div>
-          </div>
-        </div>
+        {/* One strip, four segments, the same figures and notes as the legacy tiles. */}
+        <StatStrip label="Session statistics">
+          <Stat
+            variant="bare"
+            label="Total bets"
+            value={formatStatisticValue(figures.betCount)}
+            note={`${betting.label} · ${betting.text}`}
+          />
+          <Stat
+            variant="bare"
+            label="Total stakes"
+            value={`${symbol}${formatStatisticValue(figures.totalStake, 2)}`}
+            note={`Avg: ${formatAmount(figures.averageStake)}`}
+          />
+          <Stat
+            variant="bare"
+            label="Exposure risk"
+            value={`${symbol}${formatStatisticValue(figures.exposure, 2)}`}
+            note={statusLabel(figures.level)}
+            footer={<Meter className={styles.statMeter} value={figures.exposurePercent} tone={levelTone.meter} />}
+          />
+          <Stat
+            variant="bare"
+            label="Worst outcome"
+            value={figures.worstOutcome}
+            tooltip="Worst case profit/loss scenario"
+            note={(
+              <span className={figures.worstPL < 0 ? styles.negative : styles.positive}>
+                {plSign(figures.worstPL)}
+                {formatAmount(convertFromWhitelabelCurrency(Math.abs(figures.worstPL)))}
+              </span>
+            )}
+          />
+        </StatStrip>
 
         {/* The session's three times. The legacy card had no heading; this one is titled so the outline keeps
             an h2 per card (BEYOND-MOCKUP copy, named in the record). */}
-        <Card title="Session Times">
+        <Card title="Session times">
           <ul className={styles.schedule}>
             <li className={styles.scheduleItem}>
               <span className={clsx(styles.scheduleTile, styles.hueBlu)} aria-hidden="true">
@@ -449,13 +417,13 @@ function RunningMarketDetailPageContent() {
           </ul>
         </Card>
 
-        <Card title="Operator Controls">
+        <Card title="Operator controls">
           <OperatorControls id={id} status={inst.status} canUnlock={inst.canUnlock} onDone={() => refetch()} />
         </Card>
 
         {liveBets.length > 0 ? (
           <Card
-            title="Live Bets Feed"
+            title="Live bets feed"
             live
             tools={<StatusPill tone="ok">{`${liveBets.length} recent`}</StatusPill>}
             body="flush"
@@ -519,16 +487,16 @@ function OverviewTab({ instanceId, inst }: { instanceId: string; inst: WorliSess
 
   const summary: DescriptionListItem[] = [
     { key: 'market', term: 'Market ID', value: <code className={styles.mono}>{inst.marketId}</code> },
-    { key: 'date', term: 'Run Date', value: inst.runDate ? formatDate(inst.runDate, 'dd MMM yyyy') : '—' },
-    { key: 'session', term: 'Session', value: <StatusPill tone="info">{inst.side}</StatusPill> },
+    { key: 'date', term: 'Run date', value: inst.runDate ? formatDate(inst.runDate, 'dd MMM yyyy') : '—' },
+    { key: 'session', term: 'Session', value: <StatusPill tone="info">{statusLabel(inst.side)}</StatusPill> },
     {
       key: 'status',
       term: 'Status',
-      value: <StatusPill tone={summaryStatusTone(inst.status)}>{inst.status}</StatusPill>,
+      value: <StatusPill tone={summaryStatusTone(inst.status)}>{statusLabel(inst.status)}</StatusPill>,
     },
     {
       key: 'rules',
-      term: 'Bid Rules Version',
+      term: 'Bid rules version',
       value: <code className={styles.mono}>{inst.bidRulesVersionId?.slice(0, 8) || '-'}</code>,
     },
   ]
@@ -536,11 +504,11 @@ function OverviewTab({ instanceId, inst }: { instanceId: string; inst: WorliSess
   return (
     <>
       <Grid cols={{ base: 1, md: 2 }} gap={16}>
-        <Card title="Market Summary">
+        <Card title="Market summary">
           <DescriptionList items={summary} />
         </Card>
 
-        <Card title="Top Risk Selections">
+        <Card title="Top risk selections">
           {topRisks.length === 0 ? (
             <EmptyState inset="none" title="No risk data available" />
           ) : (
@@ -570,7 +538,7 @@ function OverviewTab({ instanceId, inst }: { instanceId: string; inst: WorliSess
       </Grid>
 
       {book?.groups ? (
-        <Card title="Bid Type Distribution">
+        <Card title="Bid type distribution">
           <ul className={styles.distribution}>
             {book.groups.map((g) => (
               <li key={g.bidType} className={styles.distributionTile}>
@@ -603,7 +571,7 @@ function BookView({ instanceId, side }: { instanceId: string; side: 'OPEN'|'CLOS
 
   if (loading) {
     return (
-      <Card title="Book Analysis">
+      <Card title="Book analysis">
         <LoadingState label="Loading book data" minHeight={192} />
       </Card>
     )
@@ -611,7 +579,7 @@ function BookView({ instanceId, side }: { instanceId: string; side: 'OPEN'|'CLOS
 
   if (!book) {
     return (
-      <Card title="Book Analysis">
+      <Card title="Book analysis">
         <EmptyState inset="none" title="No book data available" />
       </Card>
     )
@@ -621,7 +589,7 @@ function BookView({ instanceId, side }: { instanceId: string; side: 'OPEN'|'CLOS
 
   return (
     <>
-      <Card title="Book Analysis">
+      <Card title="Book analysis">
         {/* The sort orders the selections rather than narrowing them, so it is not counted or cleared. */}
         <FilterBar
           label="Book filters"
@@ -633,7 +601,7 @@ function BookView({ instanceId, side }: { instanceId: string; side: 'OPEN'|'CLOS
           search={(
             <SearchField
               label="Search selection"
-              placeholder="Search selection..."
+              placeholder="Search selection"
               size="sm"
               value={query}
               onChange={setQuery}
@@ -641,7 +609,7 @@ function BookView({ instanceId, side }: { instanceId: string; side: 'OPEN'|'CLOS
           )}
           summary={(
             <>
-              <span>Total Book Stake</span> <b>{formatAmount(convertFromWhitelabelCurrency(totalStake))}</b>
+              <span>Total book stake</span> <b>{formatAmount(convertFromWhitelabelCurrency(totalStake))}</b>
             </>
           )}
         >
@@ -651,7 +619,7 @@ function BookView({ instanceId, side }: { instanceId: string; side: 'OPEN'|'CLOS
             size="sm"
             value={selectedType}
             options={[
-              { label: 'All Types', value: 'all' },
+              { label: 'All types', value: 'all' },
               ...bidTypes.map((t) => ({ label: t, value: t })),
             ]}
             onChange={setSelectedType}
@@ -712,7 +680,7 @@ function ActivityTimeline({ instanceId }: { instanceId: string }) {
 
   if (loading) {
     return (
-      <Card title="Activity Log">
+      <Card title="Activity log">
         <LoadingState label="Loading activity" minHeight={192} />
       </Card>
     )
@@ -720,14 +688,14 @@ function ActivityTimeline({ instanceId }: { instanceId: string }) {
 
   if (items.length === 0) {
     return (
-      <Card title="Activity Log">
+      <Card title="Activity log">
         <EmptyState inset="none" title="No activity recorded yet" />
       </Card>
     )
   }
 
   return (
-    <Card title="Activity Log">
+    <Card title="Activity log">
       <ol className={styles.activityList}>
         {items.map((a, idx) => {
           const look = activityStyle(a.action)
@@ -738,7 +706,7 @@ function ActivityTimeline({ instanceId }: { instanceId: string }) {
               </span>
               <div className={styles.activityBody}>
                 <div className={styles.activityHead}>
-                  <StatusPill tone={look.tone}>{a.action}</StatusPill>
+                  <StatusPill tone={look.tone}>{statusLabel(a.action)}</StatusPill>
                   <span className={styles.activityTime}>
                     {a.createdAt ? formatDateTime(a.createdAt, 'dd MMM yyyy, HH:mm:ss') : '—'}
                   </span>
@@ -822,7 +790,7 @@ function BetsTable({ instanceId, onRefetch }: { instanceId: string; onRefetch?: 
         </Tooltip>
       ),
     },
-    { key: 'bidType', header: 'Bid Type', cell: (bet) => <StatusPill tone="info">{bet.bidType}</StatusPill> },
+    { key: 'bidType', header: 'Bid type', cell: (bet) => <StatusPill tone="info">{bet.bidType}</StatusPill> },
     { key: 'betNumbers', header: 'Selection', cell: (bet) => <span className={styles.selection}>{bet.betNumbers}</span> },
     {
       key: 'betAmount',
@@ -833,14 +801,14 @@ function BetsTable({ instanceId, onRefetch }: { instanceId: string; onRefetch?: 
     { key: 'payoutMultiplier', header: 'Rate', align: 'right', cell: (bet) => formatRate(bet.payoutMultiplier) },
     {
       key: 'potentialWin',
-      header: 'Potential Win',
+      header: 'Potential win',
       align: 'right',
       cell: (bet) => <span className={styles.amount}>{money(Number(bet.potentialWin))}</span>,
     },
     {
       key: 'status',
       header: 'Status',
-      cell: (bet) => <StatusPill tone={betStatusTone(bet.status)}>{bet.status}</StatusPill>,
+      cell: (bet) => <StatusPill tone={betStatusTone(bet.status)}>{statusLabel(bet.status)}</StatusPill>,
     },
     {
       key: 'createdAt',
@@ -902,7 +870,7 @@ function BetsTable({ instanceId, onRefetch }: { instanceId: string; onRefetch?: 
         search={(
           <SearchField
             label="Search bets"
-            placeholder="Search by user ID, selection, or type..."
+            placeholder="User ID, selection or type"
             size="sm"
             value={searchQuery}
             onChange={setSearchQuery}
@@ -910,7 +878,7 @@ function BetsTable({ instanceId, onRefetch }: { instanceId: string; onRefetch?: 
         )}
         summary={(
           <>
-            <span>Total Bets</span> <b>{formatStatisticValue(total)}</b>
+            <span>Total bets</span> <b>{formatStatisticValue(total)}</b>
           </>
         )}
       >
@@ -944,7 +912,6 @@ function BetsTable({ instanceId, onRefetch }: { instanceId: string; onRefetch?: 
               },
               itemName: 'bets',
               pageSizeOptions: BET_PAGE_SIZES,
-              formatSummary: ({ total }) => `Total ${total} bets`,
               variant: 'embedded',
             }
           : false}
