@@ -29,22 +29,22 @@ const typeOptions = () => [...(screen.getByRole('combobox', { name: 'Type' }) as
 test('with agents on the Type filter offers chip deposits and withdrawals', () => {
   page()
   const options = typeOptions()
-  for (const label of ['Chip Deposit', 'Chip Withdrawal']) assert.ok(options.includes(label), `${label} offered: ${options.join(', ')}`)
+  for (const label of ['Chip deposit', 'Chip withdrawal']) assert.ok(options.includes(label), `${label} offered: ${options.join(', ')}`)
 })
 
 test('with agents off the Type filter has no chip options, and every other type stays', () => {
   useModuleAccessStore.getState().setModulesOff(['agents'])
   page()
   assert.deepEqual(typeOptions(), [
-    'All types', 'All Deposits', 'All Withdrawals', 'Deposit', 'Manual Deposit', 'Withdrawal', 'Manual Withdrawal', 'Transfer', 'Adjustment',
-    'Bonus Win Forfeited',
+    'All types', 'All deposits', 'All withdrawals', 'Deposit', 'Manual deposit', 'Withdrawal', 'Manual withdrawal', 'Transfer', 'Adjustment',
+    'Bonus win forfeited',
   ])
 })
 
 test('with bonuses off the Type filter has no Bonus Win Forfeited option', () => {
   useModuleAccessStore.getState().setModulesOff(['bonuses'])
   page()
-  assert.ok(!typeOptions().includes('Bonus Win Forfeited'), typeOptions().join(', '))
+  assert.ok(!typeOptions().includes('Bonus win forfeited'), typeOptions().join(', '))
 })
 
 test('a forfeited bonus win (meta.type bonus_win_forfeited) shows as Bonus Win Forfeited', async () => {
@@ -56,7 +56,7 @@ test('a forfeited bonus win (meta.type bonus_win_forfeited) shows as Bonus Win F
   }))
   render(<MockedProvider cache={new InMemoryCache()} link={link}><TransactionsTab playerId="p1" dateRange="all_time" dateFrom={null} dateTo={null} /></MockedProvider>)
   await screen.findByText('matka:bet-1')
-  assert.ok(screen.queryByText('Bonus Win Forfeited', { selector: 'td *, td' }) !== null, 'the row is not labelled Bonus Win Forfeited')
+  assert.ok(screen.queryByText('Bonus win forfeited', { selector: 'td *, td' }) !== null, 'the row is not labelled Bonus Win Forfeited')
 })
 
 /* Old data of an off module is hidden (owner 2026-12-10): with agents off no chip row shows, even one an older
@@ -65,7 +65,7 @@ const row = (id: string, type: string, method: string) => ({
   __typename: 'PlayerTransaction', id, type, method, amount: 100, fees: 0, netAmount: 100, status: 'completed', reference: `ref-${id}`,
   provider: null, currency: 'INR', createdAt: '2026-12-01T10:00:00.000Z', metadata: null, balanceBefore: 0, balanceAfter: 100,
 })
-const ROWS = [row('ledger_1', 'chip_deposit', 'Chip deposit'), row('ledger_2', 'chip_withdrawal', 'Chip withdrawal'), row('deposit_3', 'deposit', 'UPI')]
+const ROWS = [row('ledger_1', 'chip_deposit', 'Chip Deposit'), row('ledger_2', 'chip_withdrawal', 'Chip Withdrawal'), row('deposit_3', 'deposit', 'UPI')]
 let sentTypes: (string | undefined)[] = []
 
 function pageWithRows() {
@@ -86,7 +86,7 @@ function pageWithRows() {
 test('with agents on chip rows show with their labels', async () => {
   pageWithRows()
   await screen.findByText('ref-deposit_3')
-  assert.ok(screen.queryByText('Chip Deposit', { selector: 'td *, td' }) !== null, 'a chip deposit row')
+  assert.ok(screen.queryByText('Chip deposit', { selector: 'td *, td' }) !== null, 'a chip deposit row')
   assert.ok(screen.queryByText('ref-ledger_2') !== null, 'a chip withdrawal row')
 })
 
@@ -96,7 +96,7 @@ test('with agents off no chip row shows, and the other rows stay', async () => {
   await screen.findByText('ref-deposit_3')
   assert.ok(screen.queryByText('ref-ledger_1') === null, 'a chip deposit row is shown while agents are off')
   assert.ok(screen.queryByText('ref-ledger_2') === null, 'a chip withdrawal row is shown while agents are off')
-  assert.ok(screen.queryByText('Chip Deposit', { selector: 'td *, td' }) === null, 'a chip label is shown while agents are off')
+  assert.ok(screen.queryByText('Chip deposit', { selector: 'td *, td' }) === null, 'a chip label is shown while agents are off')
 })
 
 test('a chip type picked before agents went off reads All Types and is not sent', async () => {

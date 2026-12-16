@@ -95,7 +95,7 @@ export function NotesCommsTab({ playerId }: { playerId: string }) {
     { key: 'opened', header: 'Opened', cell: (row) => timeCell(row.openedAt) },
   ]
   return <div className={styles.stack}>
-    <Card title="Internal Notes" sub={`${notes.length} note${notes.length !== 1 ? 's' : ''} • ${pinned.length} pinned`} tools={<RBACGuard required={[{ domain: 'players.notes', actions: ['create'] }]}><Button variant="primary" icon={<IconPlus size={16} stroke={strokeFor(16)} />} onClick={() => setNoteModalVisible(true)}>Add Note</Button></RBACGuard>}>
+    <Card title="Internal notes" sub={`${notes.length} note${notes.length !== 1 ? 's' : ''} • ${pinned.length} pinned`} tools={<RBACGuard required={[{ domain: 'players.notes', actions: ['create'] }]}><Button variant="primary" icon={<IconPlus size={16} stroke={strokeFor(16)} />} onClick={() => setNoteModalVisible(true)}>Add note</Button></RBACGuard>}>
       {notesQuery.loading ? <div className={styles.loading} role="status"><Spinner /> Loading notes…</div> : null}
       {notesQuery.error ? <Notice tone="error" title="Notes could not be loaded" action={<Button onClick={() => void notesQuery.refetch()}>Retry</Button>}>{notesQuery.error.message}</Notice> : null}
       {!notesQuery.loading && !notes.length && !notesQuery.error ? <EmptyState title="No notes found" /> : null}
@@ -105,11 +105,11 @@ export function NotesCommsTab({ playerId }: { playerId: string }) {
         <div className={styles.row}>{note.tags?.map((tag, index) => <Badge key={`${tag}-${index}`} label={tag} />)}<span className={styles.subtle}>By {note.createdBy} • {note.createdAt ? formatDateTime(note.createdAt) : '—'}</span></div>
       </article>) : null}
     </Card>
-    <Card title="Communication Log" sub={`${communications.length} ${communications.length === 1 ? 'communication' : 'communications'}`} body="table">
+    <Card title="Communication log" sub={`${communications.length} ${communications.length === 1 ? 'communication' : 'communications'}`} body="table">
       {commQuery.error && commQuery.data ? <Notice tone="error" title="Some communication data could not be loaded">{commQuery.error.message}</Notice> : null}
-      <DataTable rows={communications} columns={columns} rowKey={(row) => row.id} label="Communication Log" pagination={false} state={commQuery.loading ? 'loading' : commQuery.error && !commQuery.data ? 'error' : 'ready'} error={commQuery.error?.message} onRetry={() => void commQuery.refetch()} empty={<EmptyState title="No communication log entries" />} />
+      <DataTable rows={communications} columns={columns} rowKey={(row) => row.id} label="Communication log" pagination={false} state={commQuery.loading ? 'loading' : commQuery.error && !commQuery.data ? 'error' : 'ready'} error={commQuery.error?.message} onRetry={() => void commQuery.refetch()} empty={<EmptyState title="No communication log entries" />} />
     </Card>
-    <Dialog open={noteModalVisible} onOpenChange={(next) => { if (!next && !busy) close() }} title="Add Note" size="md" dismissible={!busy}>
+    <Dialog open={noteModalVisible} onOpenChange={(next) => { if (!next && !busy) close() }} title="Add note" size="md" dismissible={!busy}>
       <Form onSubmit={form.handleSubmit} errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision} className={styles.stack}>
         {form.formError ? <Notice tone="error" title="Note not saved" live="assertive">{form.formError}</Notice> : null}
         <Textarea label="Content" {...form.field('content')} required rows={4} disabled={busy} />

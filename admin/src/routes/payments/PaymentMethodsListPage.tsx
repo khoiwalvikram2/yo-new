@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@apollo/client'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   IconBuildingBank,
   IconCheck,
   IconCurrencyTether,
+  IconEye,
   IconInbox,
   IconPencil,
   IconPlus,
@@ -23,7 +24,9 @@ import { Card } from '@/ui/components/Card'
 import { confirm } from '@/ui/components/confirm'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
 import { Dialog } from '@/ui/components/Dialog'
+import { Drawer } from '@/ui/components/Drawer'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
@@ -52,6 +55,7 @@ import {
   addMethodLabel,
   addMethodPath,
   bankDetailLines,
+  bankSummary,
   buildCryptoBonusInput,
   buildCryptoRateInput,
   buildDeleteBankInput,
@@ -80,6 +84,7 @@ import {
   statusSwitchLabel,
   tabEmptyTitle,
   tabItemName,
+  upiSummary,
   upiTitle,
   type BankDetail,
   type CryptoDetail,
@@ -96,6 +101,8 @@ import styles from './PaymentMethodsListPage.module.css'
 const METHODS_ACCESS_REQUIREMENT = [{ domain: 'payments.methods', actions: ['view'] }]
 const TABS_ID = 'payment-methods'
 const STAR_NUMBERS = [1, 2, 3, 4, 5] as const
+const METHOD_KIND_LABELS = { bank: 'Bank account', upi: 'UPI account', crypto: 'Crypto wallet' } as const
+const METHOD_ICONS = { bank: IconBuildingBank, upi: IconQrcode, crypto: IconCurrencyTether } as const
 
 type FormatAmount = (amount: number) => string
 
@@ -110,10 +117,10 @@ interface QrView {
 }
 
 /** A detail value with its copy action. An empty value shows a dash and offers nothing to copy. */
-function DetailValue({ label, value, mono }: { label: string; value: string; mono: boolean }) {
-  if (!value) return <dd className={styles.detailValue}>—</dd>
+function DetailValue({ label, value, mono }: { label: string; value: string | null | undefined; mono: boolean }) {
+  if (!value) return <>—</>
   return (
-    <dd className={styles.detailValue}>
+    <span className={styles.detailValue}>
       {mono ? (
         <code className={styles.detailText} title={value}>{value}</code>
       ) : (
@@ -126,7 +133,7 @@ function DetailValue({ label, value, mono }: { label: string; value: string; mon
         copiedLabel={`${label} copied`}
         errorLabel="Failed to copy"
       />
-    </dd>
+    </span>
   )
 }
 
@@ -138,115 +145,96 @@ function VerifiedPill() {
   )
 }
 
-function BankDetailsCell({ bank }: { bank: BankDetail }) {
+/** A method row's details cell: the title on one line, one summary line under it; the rest is in the drawer. */
+function MethodCell({ type, title, enabled, summary }: {
+  type: PaymentMethodType
+  title: string
+  enabled: boolean | undefined
+  summary: string
+}) {
+  const Icon = METHOD_ICONS[type]
   return (
     <div className={styles.methodCell}>
-      <span className={clsx(styles.methodIcon, styles.bankIcon)} aria-hidden="true">
-        <IconBuildingBank size={18} stroke={strokeFor(18)} />
+      <span className={clsx(styles.methodIcon, styles[`${type}Icon`])} aria-hidden="true">
+        <Icon size={18} stroke={strokeFor(18)} />
       </span>
       <div className={styles.methodBody}>
         <div className={styles.methodTitleRow}>
-          <span className={styles.methodTitle} title={bank.accountName}>{bank.accountName}</span>
-          {bank.enabled ? <VerifiedPill /> : null}
+          <span className={styles.methodTitle} title={title}>{title}</span>
+          {enabled ? <VerifiedPill /> : null}
         </div>
-        <dl className={styles.detailList}>
-          {bankDetailLines(bank).map((line) => (
-            <div key={line.key} className={styles.detailRow}>
-              <dt className={styles.detailTerm}>{line.label}</dt>
-              <DetailValue label={line.label} value={line.value} mono={line.mono} />
-            </div>
-          ))}
-        </dl>
-        {bank.notes ? <p className={styles.notes} title={bank.notes}>{bank.notes}</p> : null}
+        <span className={styles.methodSummary} title={summary}>{summary}</span>
       </div>
     </div>
   )
 }
 
-/** A UPI account's or wallet's QR state: a button that opens the preview, or "No QR Code". */
+/** A UPI account's or wallet's QR state: a button that opens the preview, or "No QR code". */
 function QrStatus({ uploaded, name, onView }: { uploaded: boolean; name: string; onView: () => void }) {
-  return (
-    <div className={styles.qrRow}>
-      {uploaded ? (
-        <button
-          type="button"
-          className={styles.qrButton}
-          aria-haspopup="dialog"
-          aria-label={`QR Code Uploaded, view the QR code for ${name}`}
-          onClick={onView}
-        >
-          <IconCheck size={11} stroke={strokeFor(11)} aria-hidden="true" />
-          QR Code Uploaded
-        </button>
-      ) : (
-        <StatusPill tone="neutral">No QR Code</StatusPill>
-      )}
-    </div>
+  return uploaded ? (
+    <button
+      type="button"
+      className={styles.qrButton}
+      aria-haspopup="dialog"
+      aria-label={`QR code uploaded, view the QR code for ${name}`}
+      onClick={onView}
+    >
+      <IconCheck size={11} stroke={strokeFor(11)} aria-hidden="true" />
+      QR code uploaded
+    </button>
+  ) : (
+    <StatusPill tone="neutral">No QR code</StatusPill>
   )
 }
 
-function UpiDetailsCell({ upi, onViewQr }: { upi: UpiDetail; onViewQr: (upi: UpiDetail) => void }) {
-  const title = upiTitle(upi)
-  return (
-    <div className={styles.methodCell}>
-      <span className={clsx(styles.methodIcon, styles.upiIcon)} aria-hidden="true">
-        <IconQrcode size={18} stroke={strokeFor(18)} />
-      </span>
-      <div className={styles.methodBody}>
-        <div className={styles.methodTitleRow}>
-          <span className={styles.methodTitle} title={title}>{title}</span>
-          {upi.enabled ? <VerifiedPill /> : null}
-        </div>
-        <dl className={styles.detailList}>
-          <div className={styles.detailRow}>
-            <dt className={styles.detailTerm}>UPI ID</dt>
-            <DetailValue label="UPI ID" value={upi.upiId || ''} mono />
-          </div>
-          {upi.displayName ? (
-            <div className={styles.detailRow}>
-              <dt className={styles.detailTerm}>Name</dt>
-              <dd className={styles.detailValue}>
-                <span className={styles.detailText} title={upi.displayName}>{upi.displayName}</span>
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-        <QrStatus uploaded={hasQrCode(upi)} name={methodName(title, 'upi')} onView={() => onViewQr(upi)} />
-      </div>
-    </div>
-  )
+/** The method the details drawer shows. */
+type MethodRecord =
+  | { type: 'bank'; record: BankDetail }
+  | { type: 'upi'; record: UpiDetail }
+  | { type: 'crypto'; record: CryptoDetail }
+
+/** Every account detail the row no longer shows: copyable numbers and addresses, notes and the QR state. */
+function methodDetailItems(method: MethodRecord, onViewQr: (method: MethodRecord) => void): DescriptionListItem[] {
+  if (method.type === 'bank') {
+    const bank = method.record
+    return [
+      { key: 'accountName', term: 'Holder', value: bank.accountName || '—' },
+      ...bankDetailLines(bank).map((line) => ({
+        key: line.key,
+        term: line.label,
+        value: <DetailValue label={line.label} value={line.value} mono={line.mono} />,
+      })),
+      ...(bank.notes ? [{ key: 'notes', term: 'Notes', value: bank.notes }] : []),
+    ]
+  }
+  if (method.type === 'upi') {
+    const upi = method.record
+    return [
+      { key: 'upiId', term: 'UPI ID', value: <DetailValue label="UPI ID" value={upi.upiId} mono /> },
+      ...(upi.displayName ? [{ key: 'name', term: 'Name', value: upi.displayName }] : []),
+      {
+        key: 'qr',
+        term: 'QR code',
+        value: <QrStatus uploaded={hasQrCode(upi)} name={methodName(upiTitle(upi), 'upi')} onView={() => onViewQr(method)} />,
+      },
+    ]
+  }
+  const crypto = method.record
+  return [
+    { key: 'network', term: 'Network', value: `${CRYPTO_COIN} · ${cryptoNetworkLabel(crypto.network)}` },
+    { key: 'address', term: 'Address', value: <DetailValue label="Address" value={crypto.walletAddress} mono /> },
+    {
+      key: 'qr',
+      term: 'QR code',
+      value: <QrStatus uploaded={hasQrCode(crypto)} name={methodName(cryptoWalletTitle(crypto), 'crypto')} onView={() => onViewQr(method)} />,
+    },
+  ]
 }
 
-/** A USDT wallet: its name, the network players must send on, and the address with its copy action. */
-function CryptoDetailsCell({ crypto, onViewQr }: { crypto: CryptoDetail; onViewQr: (crypto: CryptoDetail) => void }) {
-  const title = cryptoWalletTitle(crypto)
-  const network = `${CRYPTO_COIN} · ${cryptoNetworkLabel(crypto.network)}`
-  return (
-    <div className={styles.methodCell}>
-      <span className={clsx(styles.methodIcon, styles.cryptoIcon)} aria-hidden="true">
-        <IconCurrencyTether size={18} stroke={strokeFor(18)} />
-      </span>
-      <div className={styles.methodBody}>
-        <div className={styles.methodTitleRow}>
-          <span className={styles.methodTitle} title={title}>{title}</span>
-          {crypto.enabled ? <VerifiedPill /> : null}
-        </div>
-        <dl className={styles.detailList}>
-          <div className={styles.detailRow}>
-            <dt className={styles.detailTerm}>Network</dt>
-            <dd className={styles.detailValue}>
-              <span className={styles.detailText} title={network}>{network}</span>
-            </dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt className={styles.detailTerm}>Address</dt>
-            <DetailValue label="Address" value={crypto.walletAddress || ''} mono />
-          </div>
-        </dl>
-        <QrStatus uploaded={hasQrCode(crypto)} name={methodName(title, 'crypto')} onView={() => onViewQr(crypto)} />
-      </div>
-    </div>
-  )
+function methodTitle(method: MethodRecord): string {
+  if (method.type === 'bank') return methodName(method.record.accountName, 'bank')
+  if (method.type === 'upi') return methodName(upiTitle(method.record), 'upi')
+  return methodName(cryptoWalletTitle(method.record), 'crypto')
 }
 
 function LimitRange({
@@ -315,7 +303,7 @@ function StatusCell({
 }
 
 /** A row's one visible action, Edit; Delete waits in the row's "…" menu. */
-function EditAction({ name, noun = 'Account', onEdit }: {
+function EditAction({ name, noun = 'account', onEdit }: {
   name: string
   /** The tooltip's noun: "Account" for banks and UPIs, "Wallet" for crypto. */
   noun?: string
@@ -328,7 +316,8 @@ function EditAction({ name, noun = 'Account', onEdit }: {
   )
 }
 
-const deleteMenu = (onDelete: () => void): MenuItemSpec[] => [
+const rowMenu = (onView: () => void, onDelete: () => void): MenuItemSpec[] => [
+  { key: 'view', label: 'View details', icon: <IconEye size={15} stroke={strokeFor(15)} />, onSelect: onView },
   { key: 'delete', label: 'Delete', tone: 'danger', icon: <IconTrash size={15} stroke={strokeFor(15)} />, onSelect: onDelete },
 ]
 
@@ -476,7 +465,7 @@ function CryptoSettingsCard({
             placeholder="Set rate"
             example={cryptoRateExample(cryptoRatePreview(rateDraft, rate), formatAmount)}
             error={cryptoRateDraftError(rateDraft)}
-            saveLabel="Save Rate"
+            saveLabel="Save rate"
             canSave={canSaveCryptoRate(rateDraft, rate) && saving === null}
             saving={saving === 'rate'}
             disabled={loading}
@@ -490,7 +479,7 @@ function CryptoSettingsCard({
             placeholder="0"
             example={cryptoBonusExample(cryptoBonusPreview(bonusDraft, bonusPercent), formatAmount)}
             error={cryptoBonusDraftError(bonusDraft)}
-            saveLabel="Save Bonus"
+            saveLabel="Save bonus"
             canSave={canSaveCryptoBonus(bonusDraft, bonusPercent) && saving === null}
             saving={saving === 'bonus'}
             disabled={loading}
@@ -521,6 +510,8 @@ function PaymentMethodsContent() {
   const [qrImageLoading, setQrImageLoading] = useState(true)
   const [qrImageError, setQrImageError] = useState(false)
   const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [openMethod, setOpenMethod] = useState<{ type: PaymentMethodType; id: string } | null>(null)
+  const drawerTriggerRef = useRef<HTMLElement | null>(null)
   const { formatAmount, getCurrencySymbol } = useCurrency()
   const formatDepositAmount: FormatDepositAmount = (amount, wholeUnits) =>
     formatAmount(amount, undefined, wholeUnits ? { fractionDigits: 0 } : undefined)
@@ -609,16 +600,28 @@ function PaymentMethodsContent() {
     setQrModalVisible(true)
   }
 
-  const openUpiQrCode = (upi: UpiDetail) =>
-    openQrCode({ title: 'UPI QR Code', name: upiTitle(upi), qrUrl: upi.qrUrl, qrKey: upi.qrKey })
+  const openMethodQrCode = (method: MethodRecord) => {
+    if (method.type === 'bank') return
+    const { qrUrl, qrKey } = method.record
+    openQrCode(method.type === 'upi'
+      ? { title: 'UPI QR code', name: upiTitle(method.record), qrUrl, qrKey }
+      : { title: 'Wallet QR code', name: cryptoWalletTitle(method.record), qrUrl, qrKey })
+  }
 
-  const openCryptoQrCode = (crypto: CryptoDetail) =>
-    openQrCode({
-      title: 'Wallet QR Code',
-      name: cryptoWalletTitle(crypto),
-      qrUrl: crypto.qrUrl,
-      qrKey: crypto.qrKey,
-    })
+  // The drawer reads its method from the current list, so a refetch shows the saved values and a deleted
+  // method closes it.
+  const viewDetails = (type: PaymentMethodType, id: string) => {
+    if (document.activeElement instanceof HTMLElement) drawerTriggerRef.current = document.activeElement
+    setOpenMethod({ type, id })
+  }
+  const shownMethod: MethodRecord | null = (() => {
+    if (!openMethod) return null
+    const { type, id } = openMethod
+    if (type === 'bank') { const record = banks.find((bank) => bank.id === id); return record ? { type, record } : null }
+    if (type === 'upi') { const record = upis.find((upi) => upi.id === id); return record ? { type, record } : null }
+    const record = cryptos.find((crypto) => crypto.id === id)
+    return record ? { type, record } : null
+  })()
 
   const closeQrCode = () => {
     setQrModalVisible(false)
@@ -628,10 +631,10 @@ function PaymentMethodsContent() {
   }
 
   const bankColumns: DataTableColumn<BankDetail>[] = [
-    { key: 'details', header: 'Bank Details', cell: (bank) => <BankDetailsCell bank={bank} /> },
+    { key: 'details', header: 'Bank details', cell: (bank) => <MethodCell type="bank" title={bank.accountName} enabled={bank.enabled} summary={bankSummary(bank)} /> },
     {
       key: 'limits',
-      header: 'Limit Range',
+      header: 'Limit range',
       cell: (bank) => <LimitRange min={bank.minAmount} max={bank.maxAmount} formatAmount={formatAmount} />,
     },
     { key: 'priority', header: 'Priority', cell: (bank) => <Priority weight={bank.weight} /> },
@@ -651,10 +654,10 @@ function PaymentMethodsContent() {
   ]
 
   const upiColumns: DataTableColumn<UpiDetail>[] = [
-    { key: 'details', header: 'UPI Details', cell: (upi) => <UpiDetailsCell upi={upi} onViewQr={openUpiQrCode} /> },
+    { key: 'details', header: 'UPI details', cell: (upi) => <MethodCell type="upi" title={upiTitle(upi)} enabled={upi.enabled} summary={upiSummary(upi)} /> },
     {
       key: 'limits',
-      header: 'Limit Range',
+      header: 'Limit range',
       cell: (upi) => <LimitRange min={upi.minAmount} max={upi.maxAmount} formatAmount={formatAmount} />,
     },
     { key: 'priority', header: 'Priority', cell: (upi) => <Priority weight={upi.weight} /> },
@@ -676,12 +679,19 @@ function PaymentMethodsContent() {
   const cryptoColumns: DataTableColumn<CryptoDetail>[] = [
     {
       key: 'details',
-      header: 'Wallet Details',
-      cell: (crypto) => <CryptoDetailsCell crypto={crypto} onViewQr={openCryptoQrCode} />,
+      header: 'Wallet details',
+      cell: (crypto) => (
+        <MethodCell
+          type="crypto"
+          title={cryptoWalletTitle(crypto)}
+          enabled={crypto.enabled}
+          summary={`${CRYPTO_COIN} · ${cryptoNetworkLabel(crypto.network)}`}
+        />
+      ),
     },
     {
       key: 'limits',
-      header: 'Limit Range',
+      header: 'Limit range',
       cell: (crypto) => <LimitRange min={crypto.minAmount} max={crypto.maxAmount} formatAmount={formatAmount} />,
     },
     { key: 'priority', header: 'Priority', cell: (crypto) => <Priority weight={crypto.weight} /> },
@@ -703,17 +713,17 @@ function PaymentMethodsContent() {
   const tabItems: TabItem<PaymentMethodsTab>[] = [
     {
       value: 'banks',
-      label: `Bank Accounts (${banks.length})`,
+      label: `Bank accounts (${banks.length})`,
       icon: <IconBuildingBank size={15} stroke={strokeFor(15)} />,
     },
     {
       value: 'upis',
-      label: `UPI Accounts (${upis.length})`,
+      label: `UPI accounts (${upis.length})`,
       icon: <IconQrcode size={15} stroke={strokeFor(15)} />,
     },
     {
       value: 'cryptos',
-      label: `Crypto Wallets (${cryptos.length})`,
+      label: `Crypto wallets (${cryptos.length})`,
       icon: <IconCurrencyTether size={15} stroke={strokeFor(15)} />,
     },
   ]
@@ -730,7 +740,7 @@ function PaymentMethodsContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Payment Methods"
+        title="Payment methods"
         sub="Manage bank accounts, UPI IDs and crypto wallets organized by amount tiers"
         actions={(
           <>
@@ -776,13 +786,15 @@ function PaymentMethodsContent() {
                 columns={bankColumns}
                 rows={pageSlice(banks, currentPage, pageSize)}
                 rowKey={(bank) => bank.id}
+                onRowActivate={(bank) => viewDetails('bank', bank.id)}
+                openRowKey={openMethod?.type === 'bank' ? openMethod.id : undefined}
                 label="Bank accounts"
                 state={tableState}
                 width="wide"
                 empty={emptyState}
                 rowActions={(bank) => ({
                   primary: <EditAction name={methodName(bank.accountName, 'bank')} onEdit={() => navigate(editMethodPath('bank', bank.id))} />,
-                  menu: deleteMenu(() => requestDelete('bank', bank.id)),
+                  menu: rowMenu(() => viewDetails('bank', bank.id), () => requestDelete('bank', bank.id)),
                 })}
               />
             ) : activeTab === 'upis' ? (
@@ -791,13 +803,15 @@ function PaymentMethodsContent() {
                 columns={upiColumns}
                 rows={pageSlice(upis, currentPage, pageSize)}
                 rowKey={(upi) => upi.id}
+                onRowActivate={(upi) => viewDetails('upi', upi.id)}
+                openRowKey={openMethod?.type === 'upi' ? openMethod.id : undefined}
                 label="UPI accounts"
                 state={tableState}
                 width="wide"
                 empty={emptyState}
                 rowActions={(upi) => ({
                   primary: <EditAction name={methodName(upiTitle(upi), 'upi')} onEdit={() => navigate(editMethodPath('upi', upi.id))} />,
-                  menu: deleteMenu(() => requestDelete('upi', upi.id)),
+                  menu: rowMenu(() => viewDetails('upi', upi.id), () => requestDelete('upi', upi.id)),
                 })}
               />
             ) : (
@@ -806,13 +820,15 @@ function PaymentMethodsContent() {
                 columns={cryptoColumns}
                 rows={pageSlice(cryptos, currentPage, pageSize)}
                 rowKey={(crypto) => crypto.id}
+                onRowActivate={(crypto) => viewDetails('crypto', crypto.id)}
+                openRowKey={openMethod?.type === 'crypto' ? openMethod.id : undefined}
                 label="Crypto wallets"
                 state={tableState}
                 width="wide"
                 empty={emptyState}
                 rowActions={(crypto) => ({
-                  primary: <EditAction name={methodName(cryptoWalletTitle(crypto), 'crypto')} noun="Wallet" onEdit={() => navigate(editMethodPath('crypto', crypto.id))} />,
-                  menu: deleteMenu(() => requestDelete('crypto', crypto.id)),
+                  primary: <EditAction name={methodName(cryptoWalletTitle(crypto), 'crypto')} noun="wallet" onEdit={() => navigate(editMethodPath('crypto', crypto.id))} />,
+                  menu: rowMenu(() => viewDetails('crypto', crypto.id), () => requestDelete('crypto', crypto.id)),
                 })}
               />
             )}
@@ -832,6 +848,29 @@ function PaymentMethodsContent() {
         </div>
       </div>
 
+      <Drawer
+        title={shownMethod ? methodTitle(shownMethod) : ''}
+        sub={shownMethod ? METHOD_KIND_LABELS[shownMethod.type] : undefined}
+        size="sm"
+        open={Boolean(shownMethod)}
+        onOpenChange={(open) => {
+          if (!open) setOpenMethod(null)
+        }}
+        themeFrom={drawerTriggerRef}
+        restoreFocusTo={drawerTriggerRef}
+        footer={shownMethod ? (
+          <div className={styles.drawerFooter}>
+            <Button size="sm" onClick={() => setOpenMethod(null)}>Close</Button>
+            <Link to={editMethodPath(shownMethod.type, shownMethod.record.id)} className={buttonClassName({ variant: 'primary', size: 'sm' })}>
+              <IconPencil size={15} stroke={strokeFor(15)} aria-hidden="true" />
+              <span>Edit</span>
+            </Link>
+          </div>
+        ) : undefined}
+      >
+        {shownMethod ? <DescriptionList items={methodDetailItems(shownMethod, openMethodQrCode)} /> : null}
+      </Drawer>
+
       <Dialog
         open={qrModalVisible}
         onOpenChange={(open) => {
@@ -840,7 +879,7 @@ function PaymentMethodsContent() {
         size="sm"
         title={(
           <>
-            {qrView?.title ?? 'QR Code'}
+            {qrView?.title ?? 'QR code'}
             {qrView ? (
               <>
                 {' '}

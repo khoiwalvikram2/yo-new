@@ -28,7 +28,7 @@ function page() {
 beforeEach(() => { state.agent = { id: 'agent-1', schemeType: 'COMMISSION' }; vi.clearAllMocks(); calls = []; options = {} })
 async function payDialog() {
   await screen.findAllByText('Partner with a descriptive account name')
-  fireEvent.click(within(screen.getByRole('tablist', { name: 'Sub-agent cycle' })).getByRole('tab', { name: /Last Week/ }))
+  fireEvent.click(within(screen.getByRole('tablist', { name: 'Sub-agent cycle' })).getByRole('tab', { name: /Last week/ }))
   // the row's actions are one "…" menu (the page grammar)
   fireEvent.click(await screen.findByRole('button', { name: 'More actions for Partner with a descriptive account name' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Pay' }))

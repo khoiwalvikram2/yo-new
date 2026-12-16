@@ -30,10 +30,10 @@ test('the whole available balance, cash less exposure to the cent, can be withdr
     })
   }))
   render(<MockedProvider cache={new InMemoryCache()} link={link}><BalanceAdjustmentModal open player={player} onClose={() => {}} onSuccess={() => {}} /></MockedProvider>)
-  const d = await screen.findByRole('dialog', { name: 'Adjust Balance' })
+  const d = await screen.findByRole('dialog', { name: 'Adjust balance' })
   fireEvent.click(within(d).getByRole('tab', { name: 'Withdrawal' }))
   assert.ok(within(d).getByText('Available balance: ₹0.20'))
-  fireEvent.change(within(d).getByRole('textbox', { name: 'Withdrawal Amount' }), { target: { value: '0.20' } })
+  fireEvent.change(within(d).getByRole('textbox', { name: 'Withdrawal amount' }), { target: { value: '0.20' } })
   fireEvent.change(within(d).getByRole('textbox', { name: 'Reason' }), { target: { value: 'vfyfix full withdrawal' } })
   assert.equal(within(d).queryAllByText('Withdrawal amount exceeds available balance').length, 0, 'no warning at exactly the available balance')
   await act(async () => { fireEvent.click(within(d).getByRole('button', { name: 'Withdraw' })) })
@@ -44,9 +44,9 @@ test('the whole available balance, cash less exposure to the cent, can be withdr
 // will be: ₹0.00", as if the withdrawal would go through. The warning now stands alone.
 test('a withdrawal above the available balance shows the warning and no new-balance figure', async () => {
   render(<MockedProvider cache={new InMemoryCache()}><BalanceAdjustmentModal open player={player} onClose={() => {}} onSuccess={() => {}} /></MockedProvider>)
-  const d = await screen.findByRole('dialog', { name: 'Adjust Balance' })
+  const d = await screen.findByRole('dialog', { name: 'Adjust balance' })
   fireEvent.click(within(d).getByRole('tab', { name: 'Withdrawal' }))
-  const amount = within(d).getByRole('textbox', { name: 'Withdrawal Amount' })
+  const amount = within(d).getByRole('textbox', { name: 'Withdrawal amount' })
 
   // Above the cash itself (the old preview clamped this to ₹0.00) and between the available 0.20 and the cash 0.30.
   for (const typed of ['50', '0.25']) {
@@ -62,7 +62,7 @@ test('a withdrawal above the available balance shows the warning and no new-bala
 
   // A deposit is never held back by the balance.
   fireEvent.click(within(d).getByRole('tab', { name: 'Deposit' }))
-  fireEvent.change(within(d).getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '50' } })
+  fireEvent.change(within(d).getByRole('textbox', { name: 'Deposit amount' }), { target: { value: '50' } })
   assert.ok(within(d).getByText('New balance will be: ₹50.30'))
 })
 
@@ -78,12 +78,12 @@ test('with bonuses off there is no bonus option and a deposit sends applyBonus f
   }))
   try {
     render(<MockedProvider cache={new InMemoryCache()} link={link}><BalanceAdjustmentModal open player={player} onClose={() => {}} onSuccess={() => {}} /></MockedProvider>)
-    const d = await screen.findByRole('dialog', { name: 'Adjust Balance' })
+    const d = await screen.findByRole('dialog', { name: 'Adjust balance' })
     fireEvent.click(within(d).getByRole('checkbox', { name: 'Apply bonus if eligible campaign is active' }))
     act(() => useModuleAccessStore.getState().setModulesOff(['bonuses']))
     assert.ok(within(d).queryByRole('checkbox', { name: 'Apply bonus if eligible campaign is active' }) === null, 'no bonus option')
     assert.ok(within(d).queryByText(/deposit bonus campaigns/) === null, 'no bonus note')
-    fireEvent.change(within(d).getByRole('textbox', { name: 'Deposit Amount' }), { target: { value: '25' } })
+    fireEvent.change(within(d).getByRole('textbox', { name: 'Deposit amount' }), { target: { value: '25' } })
     fireEvent.change(within(d).getByRole('textbox', { name: 'Reason' }), { target: { value: 'vfyfix top-up' } })
     await act(async () => { fireEvent.click(within(d).getByRole('button', { name: 'Deposit' })) })
     assert.deepEqual(sent, [{ userId: 'p1', amount: 25, applyBonus: false, reason: 'vfyfix top-up' }])

@@ -143,7 +143,7 @@ test('with casino, bonuses and referrals off the ledger offers no wallet switch 
     mount(); await waitFor(() => assert.ok(calls.length > 0))
     assert.ok(screen.queryByRole('group', { name: 'Ledger wallet' }) === null, 'no wallet switch with only cash left')
     const options = [...(screen.getByRole('combobox', { name: 'Category' }) as HTMLSelectElement).options].map((option) => option.text)
-    assert.ok(options.includes('Sports Bet'), options.join(','))
-    for (const gone of ['Casino Bet', 'Bonus Activation', 'Referral Earning', 'Crypto Deposit Bonus']) assert.ok(!options.includes(gone), gone)
+    assert.ok(options.includes('Sports bet'), options.join(','))
+    for (const gone of ['Casino bet', 'Bonus activation', 'Referral earning', 'Crypto deposit bonus']) assert.ok(!options.includes(gone), gone)
   } finally { useModuleAccessStore.getState().setModulesOff([]) }
 })

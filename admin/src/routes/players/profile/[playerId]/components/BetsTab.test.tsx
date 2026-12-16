@@ -72,15 +72,15 @@ test('status/wallet filters retain exact values, reset pages and Clear All resto
 })
 test('all original product columns, currency forwarding and public all-product columns remain', async () => {
   page(); const sports = await screen.findByRole('table', { name: 'Sports player bets' }); assert.equal(within(sports).getAllByRole('columnheader').length, 14); within(sports).getByRole('columnheader', { name: 'Liability' }); assert.ok(within(sports).getAllByText('USD 150.00').length > 0)
-  fireEvent.click(screen.getByRole('tab', { name: /^Casino/ })); const casino = await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(within(casino).getAllByRole('columnheader').length, 13); within(casino).getByRole('columnheader', { name: 'Win Amt' })
-  fireEvent.click(screen.getByRole('tab', { name: /^Matka/ })); const matka = await screen.findByRole('table', { name: 'Matka player bets' }); assert.equal(within(matka).getAllByRole('columnheader').length, 13); within(matka).getByRole('columnheader', { name: 'Potential Win' }); assert.ok(within(matka).getAllByText('+USD 800.00').length > 0)
+  fireEvent.click(screen.getByRole('tab', { name: /^Casino/ })); const casino = await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(within(casino).getAllByRole('columnheader').length, 13); within(casino).getByRole('columnheader', { name: 'Win amt' })
+  fireEvent.click(screen.getByRole('tab', { name: /^Matka/ })); const matka = await screen.findByRole('table', { name: 'Matka player bets' }); assert.equal(within(matka).getAllByRole('columnheader').length, 13); within(matka).getByRole('columnheader', { name: 'Potential win' }); assert.ok(within(matka).getAllByText('+USD 800.00').length > 0)
   assert.equal(getAllCols(value => value, value => value).length, 13)
 })
 test('campaign and bet detail popovers preserve metadata including explicit zero campaign values', async () => {
   page(); const table = await screen.findByRole('table', { name: 'Sports player bets' }); fireEvent.click(within(table).getAllByRole('button', { name: 'Campaign details: Welcome, VIP' })[0]); const campaign = await screen.findByRole('dialog', { name: 'Campaign details' })
-  within(campaign).getByText('Roll Over'); assert.equal(within(campaign).getAllByText('0').length, 1); within(campaign).getByText('0%'); within(campaign).getByText('10x')
+  within(campaign).getByText('Roll over'); assert.equal(within(campaign).getAllByText('0').length, 1); within(campaign).getByText('0%'); within(campaign).getByText('10x')
   fireEvent.keyDown(campaign, { key: 'Escape' }); await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Campaign details' })), false))
-  fireEvent.click(screen.getByRole('button', { name: 'View details for bet sports-0' })); const details = await screen.findByRole('dialog', { name: 'Bet Details' }); within(details).getByText('192.0.2.1'); within(details).getByText('Preview browser')
+  fireEvent.click(screen.getByRole('button', { name: 'View details for bet sports-0' })); const details = await screen.findByRole('dialog', { name: 'Bet details' }); within(details).getByText('192.0.2.1'); within(details).getByText('Preview browser')
 })
 test('search queries all bets before pagination and export requests the complete filtered result', async () => {
   page(); await screen.findByRole('table', { name: 'Sports player bets' }); const before = calls.length; fireEvent.change(screen.getByRole('textbox', { name: 'Search bets' }), { target: { value: 'India v' } }); await waitFor(() => assert.equal(calls.at(-1)?.filter.search, 'India v')); const table = await screen.findByRole('table', { name: 'Sports player bets' }); await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 2)); assert.ok(calls.length > before)

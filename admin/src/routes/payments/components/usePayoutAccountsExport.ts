@@ -8,15 +8,15 @@ export function usePayoutAccountsExport(items: PayoutAccountItem[], total: numbe
   const [exporting, setExporting] = useState(false)
   const exportExcel = async () => {
     if (!items.length) {
-      toast({ title: 'No Data', message: 'There are no payout accounts to export.', tone: 'warn' })
+      toast({ title: 'No data', message: 'There are no payout accounts to export.', tone: 'warn' })
       return
     }
     setExporting(true)
     try {
       await exportPayoutAccountsToExcel(items, total)
-      toast({ title: 'Export Complete', message: 'Payout accounts exported to Excel successfully.', tone: 'ok' })
+      toast({ title: 'Export complete', message: 'Payout accounts exported to Excel successfully.', tone: 'ok' })
     } catch (error: unknown) {
-      toast({ title: 'Export Failed', message: exportFailureMessage(error), tone: 'error' })
+      toast({ title: 'Export failed', message: exportFailureMessage(error), tone: 'error' })
     } finally {
       setExporting(false)
     }

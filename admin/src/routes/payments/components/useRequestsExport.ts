@@ -44,7 +44,7 @@ function useRequestsExport<Row>(source: ExportSource<Row>, total: number, filter
 
   const run = async () => {
     if (total <= 0) {
-      toast({ title: 'No Data', message: `There are no ${source.noun}s to export for the current filters.`, tone: 'warn' })
+      toast({ title: 'No data', message: `There are no ${source.noun}s to export for the current filters.`, tone: 'warn' })
       return
     }
     setExporting(true)
@@ -68,19 +68,19 @@ function useRequestsExport<Row>(source: ExportSource<Row>, total: number, filter
       }
 
       if (!allRows.length) {
-        toast({ title: 'No Data', message: `There are no ${source.noun}s to export.`, tone: 'warn' })
+        toast({ title: 'No data', message: `There are no ${source.noun}s to export.`, tone: 'warn' })
         return
       }
 
       await source.write(allRows, allRows.length)
       toast({
-        title: 'Export Complete',
+        title: 'Export complete',
         message: `${allRows.length.toLocaleString()} ${source.noun}${allRows.length === 1 ? '' : 's'} exported to Excel.`,
         tone: 'ok',
       })
     } catch (err: unknown) {
       const messageText = err instanceof Error ? err.message : 'Something went wrong during export.'
-      toast({ title: 'Export Failed', message: messageText, tone: 'error' })
+      toast({ title: 'Export failed', message: messageText, tone: 'error' })
     } finally {
       setExporting(false)
     }

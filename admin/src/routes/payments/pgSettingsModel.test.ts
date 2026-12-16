@@ -51,7 +51,7 @@ const SETTINGS: PgSettings = {
 }
 
 describe('rules', () => {
-  test('Display Name is required as entered, as antd required it', () => {
+  test('Display name is required as entered, as antd required it', () => {
     assert.deepStrictEqual(issues(values({ displayName: '' })), { displayName: 'Required' })
     assert.deepStrictEqual(issues(values({ displayName: '  ' })), {})
   })

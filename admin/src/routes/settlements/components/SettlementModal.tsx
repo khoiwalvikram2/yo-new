@@ -73,7 +73,7 @@ export function SettlementModal({ visible, agent, onCancel, onSubmit, formatCurr
       input.direction = derivedDirection
       input.notes ??= ''
       await onSubmit({ ...input, amount: Number(input.amount) })
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'An error occurred while processing the settlement', 'Settlement Failed') }
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'An error occurred while processing the settlement', 'Settlement failed') }
     finally { setLoading(false) }
   }
   const refresh = async () => { if (!onRefresh) return; setRefreshing(true); try { await onRefresh() } finally { setRefreshing(false) } }
@@ -86,8 +86,8 @@ export function SettlementModal({ visible, agent, onCancel, onSubmit, formatCurr
   const remaining = remainingAfterSettlement(pending, derivedDirection, direction, amount)
   const remainingLabel = Math.abs(remaining) < 0.005 ? 'Settled' : remaining > 0 ? 'You still owe agent' : 'Agent still owes you'
   const username = agent.agent?.username || agent.username || 'Agent'
-  return <Dialog open={visible} onOpenChange={open => { if (!open && !loading) cancel() }} title={step === 1 ? `Settle with: ${username}` : 'Confirm Settlement'} size="lg" dismissible={!loading}
-    footer={<div className={styles.actions}>{step === 1 ? <><Button onClick={cancel}>Cancel</Button><Button variant="primary" onClick={() => { if (validate()) { setReview({ ...values }); setStep(2) } }}>Review Details</Button></> : <><Button disabled={loading} onClick={() => { setReview(null); setStep(1) }}>Go Back</Button><Button variant={collecting ? 'dangerSolid' : 'primary'} loading={loading} onClick={() => void submit()}>Confirm Settlement</Button></>}</div>}>
+  return <Dialog open={visible} onOpenChange={open => { if (!open && !loading) cancel() }} title={step === 1 ? `Settle with: ${username}` : 'Confirm settlement'} size="lg" dismissible={!loading}
+    footer={<div className={styles.actions}>{step === 1 ? <><Button onClick={cancel}>Cancel</Button><Button variant="primary" onClick={() => { if (validate()) { setReview({ ...values }); setStep(2) } }}>Review details</Button></> : <><Button disabled={loading} onClick={() => { setReview(null); setStep(1) }}>Go back</Button><Button variant={collecting ? 'dangerSolid' : 'primary'} loading={loading} onClick={() => void submit()}>Confirm settlement</Button></>}</div>}>
     <div className={styles.stack}>
       {step === 1 ? <>
         <div className={styles.head}><Badge label={agent.agent?.schemeType || agent.schemeType || 'N/A'} />{onRefresh && <Button size="sm" loading={refreshing} onClick={() => void refresh().catch(() => undefined)}>Refresh amount</Button>}</div>
@@ -97,12 +97,12 @@ export function SettlementModal({ visible, agent, onCancel, onSubmit, formatCurr
           return <div key={item.domain} className={styles.domain}><span>{item.domain[0].toUpperCase() + item.domain.slice(1)}</span><strong>{playersPl >= 0 ? '+' : '-'}{formatCurrency(Math.abs(playersPl))}</strong><span className={styles.note}>Players' P/L · {item.percentage}% of total</span>{share != null && <span className={share > 0 ? styles.positive : share < 0 ? styles.negative : styles.note}>Agent share {share >= 0 ? '+' : '-'}{formatCurrency(Math.abs(share))}</span>}<span className={styles.note}>Platform cut {formatCurrency(Number(item.cutAmount ?? 0))} ({Number(item.cutPercentage ?? 0)}%)</span></div>
         })}</div></section>}
         <Notice title="Pending balance"><strong className={derivedDirection === 'FROM_AGENT' ? styles.positive : styles.negative}>{formatCurrency(Math.abs(pending))}</strong><span className={styles.note}>{owedLabel}</span><span className={styles.note}>Direction is auto-calculated from this balance. You may settle a partial amount below.</span></Notice>
-        <div className={styles.stack}><NumberField label="Settlement Amount" min={.01} step={100} grouping="en-US" prefix={getCurrencySymbol()} value={values.amount} onChange={amount => setValues(previous => ({ ...previous, amount }))} disabled={loading} error={errors.amount} /><Button variant="link" onClick={() => setValues(previous => ({ ...previous, amount: Math.abs(pending) }))}>Full Amount</Button></div>
-        <Notice title="Direction">{collecting ? 'Collect FROM Agent (Agent pays you)' : 'Pay TO Agent (You pay agent)'}<span className={styles.note}>{owedLabel} — derived from P/L; not editable for sharing agents.</span></Notice>
+        <div className={styles.stack}><NumberField label="Settlement amount" min={.01} step={100} grouping="en-US" prefix={getCurrencySymbol()} value={values.amount} onChange={amount => setValues(previous => ({ ...previous, amount }))} disabled={loading} error={errors.amount} /><Button variant="link" onClick={() => setValues(previous => ({ ...previous, amount: Math.abs(pending) }))}>Full amount</Button></div>
+        <Notice title="Direction">{collecting ? 'Collect from agent (agent pays you)' : 'Pay to agent (you pay agent)'}<span className={styles.note}>{owedLabel} — derived from P/L; not editable for sharing agents.</span></Notice>
         <Textarea label="Notes" required rows={3} placeholder="Enter settlement reason/notes (required for audit trail)" maxLength={500} showCount value={values.notes} onChange={notes => setValues(previous => ({ ...previous, notes }))} error={errors.notes} disabled={loading} />
       </> : <>
         <Notice tone="warn" title="This action CANNOT be undone">You are about to: <strong>{collecting ? 'COLLECT' : 'PAY'} {formatCurrency(amount)} {collecting ? 'FROM' : 'TO'} {agent.agent?.username || 'Agent'}</strong></Notice>
-        <DescriptionList items={[{ term: 'Before Settlement', value: `${formatCurrency(Math.abs(pending))} (${owedLabel})` }, { term: 'After Settlement', value: `${formatCurrency(Math.abs(remaining))} (${remainingLabel})` }, { term: 'Notes', value: displayed.notes }]} />
+        <DescriptionList items={[{ term: 'Before settlement', value: `${formatCurrency(Math.abs(pending))} (${owedLabel})` }, { term: 'After settlement', value: `${formatCurrency(Math.abs(remaining))} (${remainingLabel})` }, { term: 'Notes', value: displayed.notes }]} />
       </>}
     </div>
   </Dialog>

@@ -86,8 +86,8 @@ const MAIN_TAB_OPTIONS: ReadonlyArray<{ label: string; value: string; module?: A
 ]
 
 const REFERRAL_SUB_OPTIONS = [
-  { label: 'Referral Balance', value: 'referralBalance' },
-  { label: 'Referral Bonus', value: 'referralBonus' },
+  { label: 'Referral balance', value: 'referralBalance' },
+  { label: 'Referral bonus', value: 'referralBonus' },
 ] as const
 
 /** The category filter's groups; a group or option that names a module goes while that module is off. */
@@ -95,70 +95,70 @@ const CATEGORY_SELECT_OPTIONS: ReadonlyArray<{ label: string; module?: AdminModu
   {
     label: 'Groups',
     options: [
-      { label: 'All Deposits', value: 'deposit_group' },
-      { label: 'All Withdrawals', value: 'withdrawal_group' },
+      { label: 'All deposits', value: 'deposit_group' },
+      { label: 'All withdrawals', value: 'withdrawal_group' },
     ],
   },
   {
     label: 'Deposit',
     options: [
       { label: 'Deposit', value: 'deposit' },
-      { label: 'Deposit Pending', value: 'deposit_pending' },
-      { label: 'Manual Deposit', value: 'manual_deposit' },
-      { label: 'Crypto Deposit Bonus', value: 'crypto_deposit_bonus', module: 'bonuses' },
+      { label: 'Deposit pending', value: 'deposit_pending' },
+      { label: 'Manual deposit', value: 'manual_deposit' },
+      { label: 'Crypto deposit bonus', value: 'crypto_deposit_bonus', module: 'bonuses' },
     ],
   },
   {
     label: 'Withdrawal',
     options: [
       { label: 'Withdrawal', value: 'withdrawal' },
-      { label: 'Withdrawal Pending', value: 'withdrawal_pending' },
-      { label: 'Withdrawal Completed', value: 'withdrawal_completed' },
-      { label: 'Withdrawal Refund', value: 'withdrawal_refund' },
-      { label: 'Manual Withdrawal', value: 'manual_withdrawal' },
+      { label: 'Withdrawal pending', value: 'withdrawal_pending' },
+      { label: 'Withdrawal completed', value: 'withdrawal_completed' },
+      { label: 'Withdrawal refund', value: 'withdrawal_refund' },
+      { label: 'Manual withdrawal', value: 'manual_withdrawal' },
     ],
   },
   {
     label: 'Casino',
     module: 'casino',
     options: [
-      { label: 'Casino Bet', value: 'casino_bet' },
-      { label: 'Casino Win', value: 'casino_win' },
-      { label: 'Casino Rollback', value: 'casino_rollback' },
+      { label: 'Casino bet', value: 'casino_bet' },
+      { label: 'Casino win', value: 'casino_win' },
+      { label: 'Casino rollback', value: 'casino_rollback' },
     ],
   },
   {
     label: 'Sports',
     module: 'sports',
     options: [
-      { label: 'Sports Bet', value: 'sports_bet' },
-      { label: 'Sports Settle', value: 'sports_settle' },
-      { label: 'Exposure Release', value: 'sports_exposure_release' },
-      { label: 'Sports Rollback', value: 'sports_rollback' },
+      { label: 'Sports bet', value: 'sports_bet' },
+      { label: 'Sports settle', value: 'sports_settle' },
+      { label: 'Exposure release', value: 'sports_exposure_release' },
+      { label: 'Sports rollback', value: 'sports_rollback' },
     ],
   },
   {
     label: 'Bonus',
     module: 'bonuses',
     options: [
-      { label: 'Bonus Activation', value: 'bonus_activation' },
-      { label: 'Bonus Transfer', value: 'bonus_transfer' },
-      { label: 'Bonus Forfeit', value: 'bonus_forfeit' },
-      { label: 'Bonus Consolidated', value: 'bonus_consolidated' },
+      { label: 'Bonus activation', value: 'bonus_activation' },
+      { label: 'Bonus transfer', value: 'bonus_transfer' },
+      { label: 'Bonus forfeit', value: 'bonus_forfeit' },
+      { label: 'Bonus consolidated', value: 'bonus_consolidated' },
     ],
   },
   {
     label: 'Referral',
     module: 'referrals',
     options: [
-      { label: 'Referral Earning', value: 'referral_earning' },
-      { label: 'Referral Transfer', value: 'referral_transfer' },
+      { label: 'Referral earning', value: 'referral_earning' },
+      { label: 'Referral transfer', value: 'referral_transfer' },
     ],
   },
   {
     label: 'Other',
     options: [
-      { label: 'Admin Adjustment', value: 'admin_adjustment' },
+      { label: 'Admin adjustment', value: 'admin_adjustment' },
     ],
   },
 ]
@@ -188,12 +188,12 @@ const REF_TYPE_CONFIG: Record<string, RefTypeConfigItem> = {
   deposit_request: { label: 'Deposit', icon: <IconWallet size={14} />, idPrefix: '#', tooltipTitle: 'Deposit request', linkPath: () => ROUTES.PAYMENTS_DEPOSITS },
   withdrawal_request: { label: 'Withdrawal', icon: <IconBuildingBank size={14} />, idPrefix: '#', tooltipTitle: 'Withdrawal request', linkPath: () => ROUTES.PAYMENTS_WITHDRAWALS },
   bonus_award: { label: 'Bonus', icon: <IconGift size={14} />, idPrefix: '#', tooltipTitle: 'Bonus award', linkPath: (id) => (id ? ROUTES.BONUSES_VIEW.replace(':id', id) : ROUTES.BONUSES_LIST) },
-  casino_bet: { label: 'Casino Bet', icon: <IconBolt size={14} />, idPrefix: '', tooltipTitle: 'Casino bet' },
-  casino_win: { label: 'Casino Win', icon: <IconTrophy size={14} />, idPrefix: '', tooltipTitle: 'Casino win' },
+  casino_bet: { label: 'Casino bet', icon: <IconBolt size={14} />, idPrefix: '', tooltipTitle: 'Casino bet' },
+  casino_win: { label: 'Casino win', icon: <IconTrophy size={14} />, idPrefix: '', tooltipTitle: 'Casino win' },
   casino_rollback: { label: 'Rollback', icon: <IconArrowBackUp size={14} />, idPrefix: '', tooltipTitle: 'Casino rollback' },
-  bonus_to_cash: { label: 'Bonus Transfer', icon: <IconArrowsExchange size={14} />, idPrefix: '', tooltipTitle: 'Bonus to cash' },
+  bonus_to_cash: { label: 'Bonus transfer', icon: <IconArrowsExchange size={14} />, idPrefix: '', tooltipTitle: 'Bonus to cash' },
   referral_settlement: { label: 'Referral', icon: <IconUsers size={14} />, idPrefix: '#', tooltipTitle: 'Referral settlement' },
-  referral_transfer: { label: 'Referral Transfer', icon: <IconArrowsExchange size={14} />, idPrefix: '', tooltipTitle: 'Referral transfer' },
+  referral_transfer: { label: 'Referral transfer', icon: <IconArrowsExchange size={14} />, idPrefix: '', tooltipTitle: 'Referral transfer' },
 }
 
 
@@ -408,23 +408,23 @@ function LedgerTabContent({ playerId }: LedgerTabProps) {
   const activeFiltersCount = [category, dateRange].filter(Boolean).length
   const handleClearFilters = () => { setCategory(undefined); setDateRange(null); setPage(1) }
   const columns: DataTableColumn<WalletLedgerItem>[] = [
-    { key: 'createdAt', header: 'Date / Time', minWidth: 160, cell: (row) => row.createdAt ? <span>{formatDate(row.createdAt, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.createdAt)}</span></span> : '—' },
+    { key: 'createdAt', header: 'Date / time', minWidth: 160, cell: (row) => row.createdAt ? <span>{formatDate(row.createdAt, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.createdAt)}</span></span> : '—' },
     { key: 'category', header: 'Category', minWidth: 150, cell: (row) => row.category ? <Badge label={CATEGORY_LABEL_MAP[resolveCategory(row.category, row.direction)] ?? resolveCategory(row.category, row.direction).replace(/_/g, ' ')} /> : '—' },
     { key: 'description', header: 'Description', minWidth: 180, cell: (row) => row.description || '—' },
-    { key: 'balanceBefore', header: 'Balance Before', align: 'right', minWidth: 140, cell: (row) => row.balanceBefore != null ? formatAmount(Number(row.balanceBefore)) : '—' },
+    { key: 'balanceBefore', header: 'Balance before', align: 'right', minWidth: 140, cell: (row) => row.balanceBefore != null ? formatAmount(Number(row.balanceBefore)) : '—' },
     { key: 'credit', header: 'Credit', align: 'right', minWidth: 120, cell: (row) => row.amount === 0 || row.amount === '0' ? formatAmount(0) : row.direction === 'credit' && row.amount != null ? <span className={styles.positive}>{formatAmount(Number(row.amount))}</span> : '—' },
     { key: 'debit', header: 'Debit', align: 'right', minWidth: 120, cell: (row) => row.amount === 0 || row.amount === '0' ? formatAmount(0) : row.direction === 'debit' && row.amount != null ? <span className={styles.negative}>{formatAmount(Number(row.amount))}</span> : '—' },
-    { key: 'balanceAfter', header: 'Balance After', align: 'right', minWidth: 140, cell: (row) => row.balanceAfter != null ? formatAmount(Number(row.balanceAfter)) : '—' },
+    { key: 'balanceAfter', header: 'Balance after', align: 'right', minWidth: 140, cell: (row) => row.balanceAfter != null ? formatAmount(Number(row.balanceAfter)) : '—' },
     { key: 'reference', header: 'Reference', minWidth: 230, cell: (row) => <ReferenceCell row={row} /> },
   ]
-  const walletLabel = mainTab === 'referral' ? referralSubTab === 'referralBalance' ? 'Referral Balance' : 'Referral Bonus' : mainTab.charAt(0).toUpperCase() + mainTab.slice(1)
+  const walletLabel = mainTab === 'referral' ? referralSubTab === 'referralBalance' ? 'Referral balance' : 'Referral bonus' : mainTab.charAt(0).toUpperCase() + mainTab.slice(1)
   return <div className={styles.stack}>
     <div className={styles.row}>{walletOptions.length > 1 ? <SegmentedControl label="Ledger wallet" value={mainTab} options={walletOptions} onChange={(next) => { setMainTab(next); setPage(1) }} /> : null}
       {mainTab === 'referral' ? <SegmentedControl label="Referral wallet" value={referralSubTab} options={REFERRAL_SUB_OPTIONS} size="sm" onChange={(next) => { setReferralSubTab(next); setPage(1) }} /> : null}
     </div>
     {error ? <Notice title="Failed to load ledger" tone="error">{error.message || 'Please try again or check your connection.'}</Notice> : null}
-    <Card title={`Ledger — ${walletLabel}`} body="table" tools={<Button size="sm" icon={<IconDownload size={16} />} onClick={handleExport}>Export</Button>}>
-      <FilterBar label="Ledger filters" activeCount={activeFiltersCount} onClearAll={handleClearFilters}>
+    <Card aria-label={`Ledger — ${walletLabel}`} body="table">
+      <FilterBar label="Ledger filters" summary={<Button size="sm" icon={<IconDownload size={16} />} onClick={handleExport}>Export</Button>} activeCount={activeFiltersCount} onClearAll={handleClearFilters}>
         <Select label="Category" value={category || ''} options={[{ label: 'All categories', value: '' }, ...categoryOptions]} onChange={(next) => { setCategory(next || undefined); setPage(1) }} />
         <DateRangeField label="Date range" presets={LEDGER_DATE_PRESETS} appliedPreset={dateRange ? 'custom' : 'all'} appliedFrom={dateRange?.from} appliedTo={dateRange?.to}
           onApply={(next) => { setDateRange(next.kind === 'custom' ? { from: next.from, to: next.to } : null); setPage(1) }}

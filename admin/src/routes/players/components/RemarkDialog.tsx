@@ -34,7 +34,7 @@ export function RemarkDialog({ player, onClose, onSaved }: { player: Player | nu
       onClose(); onSaved()
     } catch (cause) { const message = cause instanceof Error ? cause.message : 'Could not update remark'; setError(message); notify.error(message, 'Update failed') }
   }
-  return <Dialog title="Update Remark" open={!!player} onOpenChange={next => { if (!next && !loading) onClose() }} dismissible={!loading}
+  return <Dialog title="Update remark" open={!!player} onOpenChange={next => { if (!next && !loading) onClose() }} dismissible={!loading}
     footer={<><Button disabled={loading} onClick={onClose}>Cancel</Button><Button variant="primary" loading={loading} onClick={() => void save()}>Save</Button></>}>
     <div className={styles.stack}>
       <p className={styles.secondary}>Player: <strong>{player?.name || player?.username || player?.id}</strong></p>

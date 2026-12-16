@@ -100,8 +100,8 @@ describe('labels and tones', () => {
     assert.equal(payoutMethodLabel('BANK'), 'Bank')
     assert.equal(payoutMethodLabel('WALLET'), 'Bank')
     assert.equal(payoutAccountNumberLabel('UPI'), 'UPI ID')
-    assert.equal(payoutAccountNumberLabel('BANK'), 'Account Number')
-    assert.equal(payoutAccountNumberLabel(undefined), 'Account Number')
+    assert.equal(payoutAccountNumberLabel('BANK'), 'Account number')
+    assert.equal(payoutAccountNumberLabel(undefined), 'Account number')
   })
 
   test('reads the three approval states and keeps any other server value', () => {
@@ -133,7 +133,7 @@ describe('account lines', () => {
   test('a BANK account summarises holder, number, IFSC and bank; any other method holder and UPI ID', () => {
     assert.deepStrictEqual(payoutAccountSummaryLines(BANK), [
       { key: 'holder', label: 'Holder', value: 'Vijay Kumar', mono: false },
-      { key: 'number', label: 'Account No', value: '50100234567812', mono: true },
+      { key: 'number', label: 'Account no', value: '50100234567812', mono: true },
       { key: 'ifsc', label: 'IFSC', value: 'HDFC0001204', mono: true },
       { key: 'bank', label: 'Bank', value: 'HDFC Bank', mono: false },
     ])
@@ -158,13 +158,13 @@ describe('account lines', () => {
 
   test('the drawer names every row in full, labels the number by method and drops empty rows', () => {
     assert.deepStrictEqual(payoutAccountDetailLines(BANK).map((line) => [line.label, line.mono]), [
-      ['Account Holder Name', false],
-      ['Account Number', true],
+      ['Account holder name', false],
+      ['Account number', true],
       ['IFSC', true],
-      ['Bank Name', false],
+      ['Bank name', false],
     ])
     assert.deepStrictEqual(payoutAccountDetailLines(UPI).map((line) => [line.label, line.value]), [
-      ['Account Holder Name', 'Arif Khan'],
+      ['Account holder name', 'Arif Khan'],
       ['UPI ID', 'arif@okaxis'],
     ])
   })

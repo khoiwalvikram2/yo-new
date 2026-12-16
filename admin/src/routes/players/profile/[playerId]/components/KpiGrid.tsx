@@ -69,7 +69,7 @@ export function KpiGrid({ playerId, kpis: kpisProp, wallet, loading = false }: K
   const walletOptions = [
     { value: 'cash' as const, label: 'Cash', icon: <IconWallet size={16} /> },
     ...(bonusesOn ? [{ value: 'bonus' as const, label: 'Bonus', icon: <IconGift size={16} /> }] : []),
-    ...(referralsOn ? [{ value: 'referralBonus' as const, label: 'Referral Bonus', icon: <IconUsers size={16} /> }] : []),
+    ...(referralsOn ? [{ value: 'referralBonus' as const, label: 'Referral bonus', icon: <IconUsers size={16} /> }] : []),
   ]
   const walletTab: WalletTab = walletOptions.some((option) => option.value === chosenWallet) ? chosenWallet : 'cash'
   const { formatAmount } = useCurrency()

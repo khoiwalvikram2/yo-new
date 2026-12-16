@@ -135,7 +135,7 @@ function WalletBadge({ walletType }: { walletType?: string | null }) {
 function CampaignCell({ campaign }: { campaign?: BetCampaign | null }) {
   const { formatDate } = useFormatDate()
   if (!campaign) return <span className={styles.secondary}>—</span>
-  const distribution: Record<string, string> = { instant_otp: 'Instant OTP', instant_cash: 'Instant Cash', roll_over: 'Roll Over' }
+  const distribution: Record<string, string> = { instant_otp: 'Instant OTP', instant_cash: 'Instant cash', roll_over: 'Roll over' }
   const details: Array<{ term: string; value: string }> = []
   const add = (term: string, value: unknown) => { if (value !== null && value !== undefined && value !== '') details.push({ term, value: String(value) }) }
   add('Name', campaign.name); add('Type', campaign.type); add('Payout type', campaign.distributionType ? distribution[campaign.distributionType] ?? campaign.distributionType.replace(/_/g, ' ') : null)
@@ -158,7 +158,7 @@ function AmountCell({ value, currency, formatAmount, bold }: { value: number | n
 function BetDetails({ row, casino }: { row: BetRow; casino?: boolean }) {
   const values = casino ? [['Session', row.sessionId], ['Round', row.gameRoundId], ['Txn', row.transactionId]] : [['IP', row.ipAddress], ['Location', row.location], ['Country', row.country], ['Device', row.deviceInfo]]
   const items = values.filter(([, value]) => Boolean(value)).map(([term, value]) => ({ term, value }))
-  return items.length ? <Popover label="Bet Details" placement="left-start" trigger={<Button variant="link" size="sm" aria-label={`View details for bet ${row.id}`}>View</Button>}><div className={styles.details}><strong>Bet Details</strong><DescriptionList items={items} /></div></Popover> : <span className={styles.secondary}>—</span>
+  return items.length ? <Popover label="Bet details" placement="left-start" trigger={<Button variant="link" size="sm" aria-label={`View details for bet ${row.id}`}>View</Button>}><div className={styles.details}><strong>Bet details</strong><DescriptionList items={items} /></div></Popover> : <span className={styles.secondary}>—</span>
 }
 function SportsDetailsPopover({ row }: { row: BetRow }) { return <BetDetails row={row} /> }
 function CasinoDetailsPopover({ row }: { row: BetRow }) { return <BetDetails row={row} casino /> }
@@ -358,7 +358,7 @@ const getCasinoCols = (formatDate: (d: string, f?: string) => string, formatTime
   },
   {
     key: 'winAmount',
-    header: 'Win Amt',
+    header: 'Win amt',
     align: 'right',
     minW: '90px',
     render: (row, fmt) => <AmountCell value={row.winAmount} currency={row.currency} formatAmount={fmt} />,
@@ -424,7 +424,7 @@ const getMatkaCols = (formatDate: (d: string, f?: string) => string, formatTime:
   },
   {
     key: 'bidType',
-    header: 'Bid Type',
+    header: 'Bid type',
     minW: '80px',
     render: (row) => (
       <Badge label={row.bidType || '—'} />
@@ -458,7 +458,7 @@ const getMatkaCols = (formatDate: (d: string, f?: string) => string, formatTime:
   },
   {
     key: 'potentialWin',
-    header: 'Potential Win',
+    header: 'Potential win',
     align: 'right',
     minW: '100px',
     render: (row, fmt) => <AmountCell value={row.potentialWin} currency={row.currency} formatAmount={fmt} />,
@@ -533,7 +533,7 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
   },
   {
     key: 'event_game',
-    header: 'Event / Game',
+    header: 'Event / game',
     minW: '180px',
     render: (row) => {
       if (row.product === 'sports') {
@@ -563,7 +563,7 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
   },
   {
     key: 'market_vendor',
-    header: 'Market / Vendor',
+    header: 'Market / vendor',
     minW: '120px',
     render: (row) => {
       if (row.product === 'sports') {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import { playerPasswordSchema, playerNoteSchema, playerNoteInput, profileForModal, profilePlayerType, relativeProfileTime, type PlayerProfile } from './profileModel'
 
-describe('Player Profile retained contracts', () => {
+describe('Player profile retained contracts', () => {
   test('notes preserve untrimmed content, nullable category, duplicate tags and explicit pin value', () => {
     assert.equal(playerNoteSchema.safeParse({ content: '', category: '', tags: '', isPinned: false }).success, false)
     const input = playerNoteInput('p1', { content: '  reviewed  ', category: '', tags: ' risk, risk, ,vip ', isPinned: true })
@@ -17,7 +17,7 @@ describe('Player Profile retained contracts', () => {
   })
   test('all existing player-type labels and relative time units remain unchanged', () => {
     assert.equal(profilePlayerType('REGULAR'), 'Normal'); assert.equal(profilePlayerType('AGENT_CREDIT'), 'Credit')
-    assert.equal(profilePlayerType('WHITELABEL_CREDIT'), 'Whitelabel Credit'); assert.equal(profilePlayerType('SHARING_AGENT_PLAYER'), 'Sharing Player'); assert.equal(profilePlayerType('COMMISSION_AGENT_PLAYER'), 'Commission Player')
+    assert.equal(profilePlayerType('WHITELABEL_CREDIT'), 'Whitelabel credit'); assert.equal(profilePlayerType('SHARING_AGENT_PLAYER'), 'Sharing player'); assert.equal(profilePlayerType('COMMISSION_AGENT_PLAYER'), 'Commission player')
     const now = Date.parse('2026-10-09T12:00:00Z')
     assert.equal(relativeProfileTime(undefined, now), 'Never'); assert.equal(relativeProfileTime('2026-10-09T12:00:00Z', now), 'Just now')
     assert.equal(relativeProfileTime('2026-10-09T11:45:00Z', now), '15m ago'); assert.equal(relativeProfileTime('2026-10-09T10:00:00Z', now), '2h ago')

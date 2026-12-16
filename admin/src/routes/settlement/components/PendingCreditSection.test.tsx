@@ -43,7 +43,7 @@ function mount(rows: PendingSettlement[], onSettled = vi.fn(async () => undefine
 test('a CREDIT row shows its unsettled P/L as a size with who pays in plain words, its window and its last settlement', () => {
   mount([owes, owed, settled]);
   const table = screen.getByRole('table', { name: 'Pending credit settlements' });
-  for (const name of ['Agent', 'Unsettled P/L', 'Window', 'Last Settlement', 'Actions']) assert.ok(within(table).getByRole('columnheader', { name }), name);
+  for (const name of ['Agent', 'Unsettled P/L', 'Window', 'Last settlement', 'Actions']) assert.ok(within(table).getByRole('columnheader', { name }), name);
   // −625 converted ×2 by the mocked currency: the size, the direction, and why.
   assert.ok(within(rowOf('Credit Partner')).getByText('₹1250.00'));
   assert.ok(within(rowOf('Credit Partner')).getByText('Agent pays you'));
@@ -73,11 +73,11 @@ test('Settle confirms the full amount (no amount field) and calls settleAgent wi
   assert.ok(within(dialog).getByText(/No chips move/));
   assert.equal(within(dialog).queryByLabelText(/Amount/) === null, true, 'CREDIT settles the whole window: no amount to type');
   // Notes are required for the audit trail, as for SHARING.
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm Settlement' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm settlement' }));
   assert.ok(await within(dialog).findByText('Notes must be at least 3 characters'));
   assert.equal(mock.mutate.mock.calls.length, 0);
   fireEvent.change(within(dialog).getByRole('textbox', { name: /Notes/ }), { target: { value: '  cash received  ' } });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm Settlement' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm settlement' }));
   await waitFor(() => assert.equal(mock.mutate.mock.calls.length, 1));
   assert.deepEqual(mock.mutate.mock.calls[0][0], { variables: { input: { agentId: 'c1', settlementType: 'CREDIT', amount: 625, direction: 'FROM_AGENT', notes: 'cash received', periodTo: '2026-12-13T09:30:00.000Z' } } });
   assert.deepEqual(mock.mutations, mock.mutations.map(() => 'SettleAgent'));
@@ -93,7 +93,7 @@ test('a refused settle keeps the dialog open with the server\'s reason and does 
   const dialog = screen.getByRole('dialog', { name: 'Settle with Winner Partner' });
   assert.ok(within(dialog).getByText('You pay agent · players won'));
   fireEvent.change(within(dialog).getByRole('textbox', { name: /Notes/ }), { target: { value: 'paid by bank' } });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm Settlement' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm settlement' }));
   assert.ok(await within(dialog).findByText('Nothing to settle'));
   assert.equal(mock.mutate.mock.calls[0][0].variables.input.direction, 'TO_AGENT');
   assert.equal(mock.mutate.mock.calls[0][0].variables.input.amount, 200);
@@ -112,13 +112,13 @@ test('settlement history lists CREDIT settlements as Credit with who paid in pla
     { ...base, id: 'h2', agentId: 's1', agent: { username: 'Sharing Partner', schemeType: 'SHARING' }, totalAmount: 100, direction: 'TO_AGENT' },
   ];
   render(<MemoryRouter><SettlementHistorySection isAgent={false} settlements={history} /></MemoryRouter>);
-  const table = screen.getByRole('table', { name: 'Settlement History' });
+  const table = screen.getByRole('table', { name: 'Settlement history' });
   // Two Credit badges: the agent's scheme and the settlement's type.
   assert.equal(within(rowOf('Credit Partner')).getAllByText('Credit').length, 2); assert.ok(within(rowOf('Credit Partner')).getByText('Agent pays you'));
   // SHARING rows read as before.
   assert.ok(within(rowOf('Sharing Partner')).getByText('P&L')); assert.ok(within(rowOf('Sharing Partner')).getByText('Pay to agent'));
-  fireEvent.change(screen.getByRole('combobox', { name: 'Settlement Type' }), { target: { value: 'CREDIT' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Settlement type' }), { target: { value: 'CREDIT' } });
   assert.ok(within(table).getByText('Credit Partner')); assert.ok(within(table).queryByText('Sharing Partner') === null, 'only CREDIT rows');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Settlement Type' }), { target: { value: 'P_L' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Settlement type' }), { target: { value: 'P_L' } });
   assert.ok(within(table).getByText('Sharing Partner')); assert.ok(within(table).queryByText('Credit Partner') === null, 'P&L is SHARING');
 });

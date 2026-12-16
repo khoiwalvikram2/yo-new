@@ -32,11 +32,11 @@ export function usePlayerListExport(variables: Record<string, unknown>, shownRow
     return rows.map(row => ({ ...row, stats: stats.get(String(row.id)) }))
   }
   async function run() {
-    if (!shownRows) { notify.warning('There are no players to export.', 'No Data'); return }
+    if (!shownRows) { notify.warning('There are no players to export.', 'No data'); return }
     setExporting(true)
     // The file's title counts the rows it holds: it used to claim the whole list over the current page's rows.
-    try { const rows = await loadAll(); await exportPlayerListToExcel(rows, rows.length); notify.success('Player list exported to Excel successfully.', 'Export Complete') }
-    catch (cause) { notify.error(cause instanceof Error ? cause.message : 'Something went wrong during export.', 'Export Failed') }
+    try { const rows = await loadAll(); await exportPlayerListToExcel(rows, rows.length); notify.success('Player list exported to Excel successfully.', 'Export complete') }
+    catch (cause) { notify.error(cause instanceof Error ? cause.message : 'Something went wrong during export.', 'Export failed') }
     finally { setExporting(false) }
   }
   return { exporting, run }

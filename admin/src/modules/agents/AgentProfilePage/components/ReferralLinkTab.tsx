@@ -44,14 +44,14 @@ export function ReferralLinkTab({ agentId, agentUsername }: ReferralLinkTabProps
     onCompleted: (res) => {
       if (res?.generateReferralLink?.success) {
         notification.success({
-          message: 'Referral Link Generated',
+          message: 'Referral link generated',
           description: res.generateReferralLink.message ?? 'Referral link has been created successfully.',
           duration: 3,
         })
         refetch()
       } else {
         notification.error({
-          message: 'Failed to Generate Link',
+          message: 'Failed to generate link',
           description: res?.generateReferralLink?.message ?? 'Could not generate referral link.',
           duration: 5,
         })
@@ -115,9 +115,9 @@ export function ReferralLinkTab({ agentId, agentUsername }: ReferralLinkTabProps
 
   if (!agentId) return <Notice>Agent ID is required</Notice>
   if (loading) return <LoadingState label="Loading referral link" />
-  if (error && !error.message?.includes('not found')) return <Notice tone="error" title="Error Loading Referral Link">{error.message || 'Failed to load referral link.'}<Button size="sm" onClick={() => void refetch()}>Retry</Button></Notice>
+  if (error && !error.message?.includes('not found')) return <Notice tone="error" title="Error loading referral link">{error.message || 'Failed to load referral link.'}<Button size="sm" onClick={() => void refetch()}>Retry</Button></Notice>
   if (!referralLink) return <Card title="Referral link" sub="Players who sign up through it join this agent">
-    <EmptyState title="No referral link yet" icon={<IconLink size={20} />} description={agentUsername ? `Generate a referral link for agent "${agentUsername}" so they can share it with players.` : 'Generate a referral link for this commission agent.'} action={<Button variant="primary" onClick={handleGenerate} loading={generating}>Generate Referral Link</Button>} />
+    <EmptyState title="No referral link yet" icon={<IconLink size={20} />} description={agentUsername ? `Generate a referral link for agent "${agentUsername}" so they can share it with players.` : 'Generate a referral link for this commission agent.'} action={<Button variant="primary" onClick={handleGenerate} loading={generating}>Generate referral link</Button>} />
   </Card>
   // One card: the link and its code to share, then how the link is doing.
   const clicks = referralLink.totalClicks, signups = referralLink.totalSignups

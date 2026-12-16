@@ -107,7 +107,7 @@ function SecurityAuditTabContent({ playerId }: { playerId: string }) {
     { key: 'device', header: 'Device', minWidth: 150, cell: (row) => <span className={styles.row}><DeviceIcon type={row.deviceType} /><span>{row.device}<span className={styles.subtle}> · {row.deviceType}</span></span></span> },
     { key: 'browser', header: 'Browser', minWidth: 130, cell: (row) => row.browser },
     { key: 'os', header: 'OS', minWidth: 130, cell: (row) => row.os },
-    { key: 'ipAddress', header: 'IP Address', minWidth: 130, emphasis: 'id', cell: (row) => row.ipAddress || '—' },
+    { key: 'ipAddress', header: 'IP address', minWidth: 130, emphasis: 'id', cell: (row) => row.ipAddress || '—' },
     { key: 'location', header: 'Location', minWidth: 160, cell: (row) => row.location || '—' },
     { key: 'timestamp', header: 'Timestamp', minWidth: 150, sort: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(), cell: (row) => <span>{formatDate(row.timestamp, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.timestamp, 'HH:mm:ss')}</span></span> },
     { key: 'extra', header: 'Extra', align: 'center', minWidth: 80, cell: (row) => {
@@ -135,9 +135,9 @@ function SecurityAuditTabContent({ playerId }: { playerId: string }) {
       </StatStrip>
     </Disclosure>
     {error && data ? <Notice tone="warn">{error.message}</Notice> : null}
-    <Card title="Security Events" body="table" tools={<Button size="sm" icon={<IconRefresh size={16} />} loading={loading} onClick={() => void refetch()}>Refresh</Button>}>
-      <FilterBar label="Security event filters" activeCount={Number(Boolean(type)) + Number(Boolean(status))} onClearAll={() => { setType(''); setStatus(''); setPage(1) }}>
-        <Select label="Type" value={type} options={[{ value: '', label: 'All types' }, { value: 'login', label: 'Login' }, { value: 'change_password', label: 'Password Change' }]} onChange={(value) => { setType(value); setPage(1) }} />
+    <Card aria-label="Security events" body="table">
+      <FilterBar label="Security event filters" summary={<Button size="sm" icon={<IconRefresh size={16} />} loading={loading} onClick={() => void refetch()}>Refresh</Button>} activeCount={Number(Boolean(type)) + Number(Boolean(status))} onClearAll={() => { setType(''); setStatus(''); setPage(1) }}>
+        <Select label="Type" value={type} options={[{ value: '', label: 'All types' }, { value: 'login', label: 'Login' }, { value: 'change_password', label: 'Password change' }]} onChange={(value) => { setType(value); setPage(1) }} />
         <Select label="Status" value={status} options={[{ value: '', label: 'All statuses' }, { value: 'true', label: 'Success' }, { value: 'false', label: 'Failed' }]} onChange={(value) => { setStatus(value); setPage(1) }} />
       </FilterBar>
       <DataTable columns={columns} rows={events} rowKey={(row) => row.id} label="Player security events" width="wide" state={loading ? 'loading' : error && !data ? 'error' : 'ready'} error={error?.message} onRetry={() => void refetch()} sort={sort} onSortChange={(next) => { setSort(next); setPage(1) }} pagination={{ current: page, pageSize, total: data?.playerSecurityAuditPage?.total ?? 0, onChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1) }, pageSizeOptions: [10, 20, 50, 100], itemName: 'events' }} />

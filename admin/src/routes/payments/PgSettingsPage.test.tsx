@@ -202,7 +202,7 @@ function textbox(name: RegExp) {
 }
 
 function secretInput() {
-  return screen.getByLabelText('Merchant API Key') as HTMLInputElement
+  return screen.getByLabelText('Merchant API key') as HTMLInputElement
 }
 
 function payinSwitch() {
@@ -214,7 +214,7 @@ async function loaded() {
 }
 
 function save() {
-  fireEvent.click(screen.getByRole('button', { name: 'Save PG Settings' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save PG settings' }))
 }
 
 /** What the DOM shows in the pay-in switch and the three inputs the stored settings fill; null before the form mounts. */
@@ -301,20 +301,20 @@ describe('PgSettingsPage', () => {
       required: [{ domain: 'payments.pgsettings', actions: ['view'] }],
       requireAny: undefined,
     })
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Payment Gateway (PG) Settings' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Payment gateway (PG) settings' }))
     assert.ok(screen.getByText('Whitelabel: floxi'))
     assert.ok(screen.queryByText('Payment operations') === null)
     assert.equal(payinSwitch().getAttribute('aria-checked'), 'true')
     assert.equal(screen.getByRole('switch', { name: 'Enable WeLivePay payouts' }).getAttribute('aria-checked'), 'false')
-    assert.equal(textbox(/^Display Name/).value, 'UPI (Instant)')
+    assert.equal(textbox(/^Display name/).value, 'UPI (Instant)')
     assert.equal(secretInput().value, '')
     assert.equal(secretInput().type, 'password')
     assert.equal(secretInput().getAttribute('placeholder'), '•••• (unchanged)')
     assert.equal(secretInput().getAttribute('autocomplete'), 'new-password')
     assert.ok(screen.getByText('Current: ab••••yz. Leave blank to keep unchanged.'))
-    assert.equal(textbox(/^Min Deposit/).value, '100')
-    assert.equal(textbox(/^Max Deposit/).value, '1,00,000')
-    assert.equal(textbox(/^Checkout Return URL/).value, 'https://floxi.example.test/deposit')
+    assert.equal(textbox(/^Min deposit/).value, '100')
+    assert.equal(textbox(/^Max deposit/).value, '1,00,000')
+    assert.equal(textbox(/^Checkout return URL/).value, 'https://floxi.example.test/deposit')
     assert.ok(screen.getByRole('heading', { level: 2, name: 'Webhook URLs' }))
     assert.equal(textbox(/^Pay-in webhook URL/).value, 'https://api.example.test/wlp/abc123')
     assert.equal(textbox(/^Payout webhook URL/).value, 'https://api.example.test/wlp/abc123/payout')
@@ -322,10 +322,10 @@ describe('PgSettingsPage', () => {
     assert.equal(screen.getByRole('link', { name: 'Merchant API guide (opens in a new tab)' }).getAttribute('href'), 'https://welivepay.in/docs/')
 
     await waitFor(() => assert.ok(screen.getByText('WeLivePay lists 2 pay-in and 1 payout gateway(s) as assigned and active for this project.')))
-    const payin = screen.getByRole('combobox', { name: /^Pay-in Gateway/ }) as HTMLSelectElement
+    const payin = screen.getByRole('combobox', { name: /^Pay-in gateway/ }) as HTMLSelectElement
     assert.equal(payin.value, 'IRISPAY')
     assert.deepStrictEqual([...payin.options].map((option) => option.textContent), ['Iris Pay (Payin)', 'QuickPayCash (Payin)'])
-    const payout = screen.getByRole('combobox', { name: /^Payout Gateway/ }) as HTMLSelectElement
+    const payout = screen.getByRole('combobox', { name: /^Payout gateway/ }) as HTMLSelectElement
     assert.deepStrictEqual([...payout.options].map((option) => option.value), ['AUTO', 'QPC'])
   })
 
@@ -333,7 +333,7 @@ describe('PgSettingsPage', () => {
     scopeState.selectionRequired = true
     renderPage()
     assert.ok(screen.getByText('Select a whitelabel'))
-    assert.ok(screen.getByText('Switch to Whitelabel mode and select the site whose payment gateway you want to configure.'))
+    assert.ok(screen.getByText('Switch to whitelabel mode and select the site whose payment gateway you want to configure.'))
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
     assert.equal(server.queries, 0)
     assert.equal(screen.queryByRole('switch', { name: 'Enable WeLivePay pay-in' }), null)
@@ -396,13 +396,13 @@ describe('PgSettingsPage', () => {
     await loaded()
     await waitFor(() => assert.equal(server.gatewayQueries, 1))
     fireEvent.click(payinSwitch())
-    fireEvent.change(textbox(/^Display Name/), { target: { value: 'UPI Fast' } })
-    fireEvent.change(screen.getByRole('combobox', { name: /^Pay-in Gateway/ }), { target: { value: 'QPC' } })
+    fireEvent.change(textbox(/^Display name/), { target: { value: 'UPI Fast' } })
+    fireEvent.change(screen.getByRole('combobox', { name: /^Pay-in gateway/ }), { target: { value: 'QPC' } })
     fireEvent.click(screen.getByRole('switch', { name: 'Enable WeLivePay payouts' }))
-    fireEvent.change(textbox(/^Max Payout/), { target: { value: '50000' } })
+    fireEvent.change(textbox(/^Max payout/), { target: { value: '50000' } })
     fireEvent.change(secretInput(), { target: { value: '  sk_live_123  ' } })
-    fireEvent.change(textbox(/^Min Deposit/), { target: { value: '' } })
-    fireEvent.change(textbox(/^Checkout Return URL/), { target: { value: '' } })
+    fireEvent.change(textbox(/^Min deposit/), { target: { value: '' } })
+    fireEvent.change(textbox(/^Checkout return URL/), { target: { value: '' } })
     save()
 
     await waitFor(() => assert.equal(server.saves.length, 1))
@@ -427,20 +427,20 @@ describe('PgSettingsPage', () => {
     await waitFor(() => assert.equal(secretInput().value, ''))
     await waitFor(() => assert.ok(screen.getByText('Current: sk••••23. Leave blank to keep unchanged.')))
     await waitFor(() => assert.equal(server.gatewayQueries, 2, 'a replaced key reloads the gateways'))
-    assert.equal(textbox(/^Display Name/).value, 'UPI Fast')
+    assert.equal(textbox(/^Display name/).value, 'UPI Fast')
     assert.equal(payinSwitch().getAttribute('aria-checked'), 'false')
   })
 
   test('requires a display name and omits a blank key', async () => {
     renderPage()
     await loaded()
-    fireEvent.change(textbox(/^Display Name/), { target: { value: '' } })
+    fireEvent.change(textbox(/^Display name/), { target: { value: '' } })
     save()
     assert.ok(await screen.findByText('Required'))
-    await waitFor(() => assert.ok(document.activeElement === textbox(/^Display Name/), 'the name is focused'))
+    await waitFor(() => assert.ok(document.activeElement === textbox(/^Display name/), 'the name is focused'))
     assert.equal(server.saves.length, 0)
 
-    fireEvent.change(textbox(/^Display Name/), { target: { value: 'UPI' } })
+    fireEvent.change(textbox(/^Display name/), { target: { value: 'UPI' } })
     fireEvent.change(secretInput(), { target: { value: '   ' } })
     save()
     await waitFor(() => assert.equal(server.saves.length, 1))
@@ -450,10 +450,10 @@ describe('PgSettingsPage', () => {
   test('names a deposit limit left below 10 and a payout minimum above the maximum instead of sending them', async () => {
     renderPage()
     await loaded()
-    fireEvent.change(textbox(/^Min Deposit/), { target: { value: '5' } })
-    fireEvent.change(textbox(/^Min Payout/), { target: { value: '900' } })
-    fireEvent.change(textbox(/^Max Payout/), { target: { value: '100' } })
-    fireEvent.submit(screen.getByRole('button', { name: 'Save PG Settings' }).closest('form') as HTMLFormElement)
+    fireEvent.change(textbox(/^Min deposit/), { target: { value: '5' } })
+    fireEvent.change(textbox(/^Min payout/), { target: { value: '900' } })
+    fireEvent.change(textbox(/^Max payout/), { target: { value: '100' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Save PG settings' }).closest('form') as HTMLFormElement)
     assert.ok(await screen.findByText('Value must be at least 10'))
     assert.ok(await screen.findByText('Min payout must not exceed max payout'))
     assert.equal(server.saves.length, 0)
@@ -483,14 +483,14 @@ describe('PgSettingsPage', () => {
     await waitFor(() => assert.ok(screen.getByText('Pay-in webhook URL copied')))
     assert.deepStrictEqual(writeText.mock.calls, [['https://api.example.test/wlp/abc123']])
 
-    fireEvent.change(textbox(/^Display Name/), { target: { value: 'Unsaved name' } })
+    fireEvent.change(textbox(/^Display name/), { target: { value: 'Unsaved name' } })
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate webhook URLs' }))
     const asked = feedback.confirm.mock.calls[0]?.[0] as { title: string; tone: string; confirmLabel: string }
     assert.deepStrictEqual([asked.title, asked.tone, asked.confirmLabel], ['Regenerate the webhook URLs?', 'danger', 'Regenerate'])
     await waitFor(() => assert.deepStrictEqual(feedback.toast.mock.calls[0]?.[0], { message: 'Webhook token regenerated', tone: 'ok' }))
     await waitFor(() => assert.equal(textbox(/^Pay-in webhook URL/).value, 'https://api.example.test/wlp/new1'))
     await waitFor(() => assert.equal(textbox(/^Payout webhook URL/).value, 'https://api.example.test/wlp/new1/payout'))
-    assert.equal(textbox(/^Display Name/).value, 'Unsaved name')
+    assert.equal(textbox(/^Display name/).value, 'Unsaved name')
   })
 
   test('a failed regenerate shows its message', async () => {
@@ -523,12 +523,12 @@ describe('PgSettingsPage', () => {
     const discard = screen.getByRole('button', { name: 'Discard' }) as HTMLButtonElement
     assert.equal(discard.disabled, true)
     assert.ok(screen.getByText('Settings are up to date'))
-    fireEvent.change(textbox(/^Display Name/), { target: { value: 'Changed' } })
+    fireEvent.change(textbox(/^Display name/), { target: { value: 'Changed' } })
     fireEvent.click(payinSwitch())
     assert.ok(screen.getByText('Unsaved changes'))
     assert.ok(within(live).getByText('On'), 'the summary is the saved state, not the draft')
     fireEvent.click(discard)
-    assert.equal(textbox(/^Display Name/).value, 'UPI (Instant)')
+    assert.equal(textbox(/^Display name/).value, 'UPI (Instant)')
     assert.equal(payinSwitch().getAttribute('aria-checked'), 'true')
   })
 

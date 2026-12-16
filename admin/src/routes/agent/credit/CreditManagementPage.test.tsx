@@ -86,7 +86,7 @@ describe('/agent/credit (the agent Chips page)', () => {
     useAuthStore.setState({ agent: undefined })
     const server = renderPage()
     assert.ok(screen.getByRole('heading', { level: 1, name: 'Chips' }))
-    assert.ok(screen.getByText('Not Authenticated'))
+    assert.ok(screen.getByText('Not authenticated'))
     await new Promise((resolve) => setTimeout(resolve, 5))
     assert.deepEqual(server.calls, [])
   })
@@ -94,7 +94,7 @@ describe('/agent/credit (the agent Chips page)', () => {
   test('keeps the CREDIT-only gate and the overview destination', async () => {
     useAuthStore.setState({ agent: agentSession({ schemeType: 'SHARING' }) })
     const server = renderPage()
-    assert.ok(screen.getByText('Access Denied'))
+    assert.ok(screen.getByText('Access denied'))
     assert.ok(screen.getByText(/only available for CREDIT scheme agents/))
     fireEvent.click(screen.getByRole('button', { name: 'Go to overview' }))
     assert.ok(await screen.findByText('Agent overview'))

@@ -215,7 +215,7 @@ function PayoutAccountApprovalsContent() {
     if (!selectedAccount) return
     const input = buildApprovePayoutAccountInput(selectedAccount.id)
     await confirm({
-      title: 'Approve Account',
+      title: 'Approve account',
       description: 'Allow this user to use this account for withdrawals?',
       confirmLabel: 'Yes, Approve',
       cancelLabel: 'Cancel',
@@ -232,7 +232,7 @@ function PayoutAccountApprovalsContent() {
     if (!selectedAccount) return
     const input = buildRejectPayoutAccountInput(selectedAccount.id, rejectReason)
     await confirm({
-      title: 'Reject Account',
+      title: 'Reject account',
       description: 'Are you sure you want to reject this account?',
       confirmLabel: 'Yes, Reject',
       cancelLabel: 'Cancel',
@@ -278,7 +278,7 @@ function PayoutAccountApprovalsContent() {
         },
         {
           key: 'created-at',
-          term: 'Created At',
+          term: 'Created at',
           value: selectedAccount.createdAt ? (
             <time dateTime={selectedAccount.createdAt}>
               {formatDateTime(selectedAccount.createdAt, DATE_TIME_FORMAT)}
@@ -288,7 +288,7 @@ function PayoutAccountApprovalsContent() {
         ...(selectedAccount.approvedAt
           ? [{
               key: 'reviewed-at',
-              term: 'Reviewed At',
+              term: 'Reviewed at',
               value: (
                 <time dateTime={selectedAccount.approvedAt}>
                   {formatDateTime(selectedAccount.approvedAt, DATE_TIME_FORMAT)}
@@ -310,7 +310,7 @@ function PayoutAccountApprovalsContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Payout Account Approvals"
+        title="Payout account approvals"
         sub={`Payments · ${total.toLocaleString('en-US')} ${total === 1 ? 'account' : 'accounts'}`}
         menu={(
           <>
@@ -364,7 +364,7 @@ function PayoutAccountApprovalsContent() {
       </div>
 
       <Drawer
-        title={`Payout Account${selectedAccount?.id ? ` - #${selectedAccount.id}` : ''}`}
+        title={`Payout account${selectedAccount?.id ? ` - #${selectedAccount.id}` : ''}`}
         size="md"
         open={drawerOpen}
         onOpenChange={(open) => {
@@ -422,21 +422,21 @@ function PayoutAccountApprovalsContent() {
               </div>
               {selectedAccount.user?.id ? (
                 <Link className={styles.profileLink} to={`/players/profile/${selectedAccount.user.id}`}>
-                  View Profile
+                  View profile
                 </Link>
               ) : null}
             </section>
 
             <DrawerSection
               icon={<IconBuildingBank size={17} stroke={strokeFor(17)} />}
-              title="Account Details"
+              title="Account details"
             >
               <DescriptionList items={accountItems} />
             </DrawerSection>
 
             <DrawerSection
               icon={<IconShieldCheck size={17} stroke={strokeFor(17)} />}
-              title="Approval Status"
+              title="Approval status"
             >
               <DescriptionList items={statusItems} />
             </DrawerSection>
@@ -445,7 +445,7 @@ function PayoutAccountApprovalsContent() {
               <aside className={styles.rejection} aria-label="Rejection reason">
                 <IconBan size={17} stroke={strokeFor(17)} aria-hidden="true" />
                 <div>
-                  <strong>Rejection Reason</strong>
+                  <strong>Rejection reason</strong>
                   <p>{selectedAccount.rejectionReason}</p>
                 </div>
               </aside>
@@ -454,7 +454,7 @@ function PayoutAccountApprovalsContent() {
             {isPending ? (
               <DrawerSection
                 icon={<IconNote size={17} stroke={strokeFor(17)} />}
-                title="Rejection Reason"
+                title="Rejection reason"
                 sub="Optional note if rejecting this account"
               >
                 <Textarea

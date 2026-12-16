@@ -269,7 +269,7 @@ function UnifiedSettlementPageContent() {
   const selectedContribution = isAgent ? settlement : selectedAgentIdForContributions ? allPendingSettlements.find(row => row.agentId === selectedAgentIdForContributions) : undefined;
   return <Page maxWidth="wide" className={styles.page}>
     {/* Refresh is a secondary action: the toolbar's "…" menu. */}
-    <PageHeader title={isAgent ? 'Settlement Center' : 'Settlement Management'} sub={eyebrow ?? undefined}
+    <PageHeader title={isAgent ? 'Settlement center' : 'Settlement management'} sub={eyebrow ?? undefined}
       actions={isAgent && settlement && settlement.settlementDue !== 0 ? <Button onClick={() => { setActiveTab('pending'); navigate('/settlement?tab=pending', { replace: true }); }}>Request settlement</Button> : null}
       menu={<MenuItem icon={<IconRefresh size={16} />} disabled={refreshing} onSelect={() => { void handleRefresh().catch(() => undefined); }}>Refresh</MenuItem>} />
     {isAgent && settlement && <LastSettlementCard settlement={settlement} />}

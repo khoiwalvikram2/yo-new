@@ -21,16 +21,16 @@ export function PayoutAccountTab({ playerId }: { playerId: string }) {
   const total = data?.adminPayoutAccounts?.total || 0
   const columns: DataTableColumn<PayoutAccount>[] = [
     { key: 'type', header: 'Type', cell: (row) => <Badge label={row.method === 'UPI' ? 'UPI' : 'Bank'} /> },
-    { key: 'details', header: 'Account Details', cell: (row) => <div className={styles.stack}>
+    { key: 'details', header: 'Account details', cell: (row) => <div className={styles.stack}>
       <AccountValue label="Holder" value={row.accountHolderName} />
-      {row.method === 'BANK' ? <><AccountValue label="Acc No" value={row.accountNumber} /><AccountValue label="IFSC" value={row.ifscCode} /><AccountValue label="Bank" value={row.bankName} /></> : <AccountValue label="UPI" value={row.accountNumber} />}
+      {row.method === 'BANK' ? <><AccountValue label="Acc no" value={row.accountNumber} /><AccountValue label="IFSC" value={row.ifscCode} /><AccountValue label="Bank" value={row.bankName} /></> : <AccountValue label="UPI" value={row.accountNumber} />}
       {row.rejectionReason && row.approvalStatus === 'REJECTED' ? <p className={styles.text}>Reason: {row.rejectionReason}</p> : null}
     </div> },
     { key: 'status', header: 'Status', cell: (row) => <StatusPill tone={row.approvalStatus === 'PENDING' ? 'warn' : row.approvalStatus === 'APPROVED' ? 'ok' : 'neg'}>{row.approvalStatus === 'PENDING' ? 'Pending' : row.approvalStatus === 'APPROVED' ? 'Approved' : 'Rejected'}</StatusPill> },
     { key: 'created', header: 'Created', cell: (row) => <div>{formatDate(row.createdAt, 'dd MMM yyyy')}<p className={styles.subtle}>{formatTime(row.createdAt, 'HH:mm')}</p></div> },
   ]
-  return <Card title="Payout Accounts" sub="Accounts added by the player for withdrawals" body="table" tools={<Button size="sm" loading={loading} onClick={() => void refetch()}>Refresh</Button>}>
-    <DataTable rows={items} columns={columns} rowKey={(row) => row.id} label="Payout Accounts" pagination={false} state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message || 'Failed to load payout accounts'} onRetry={() => void refetch()} empty={<EmptyState title="No payout accounts added by this player yet" />} />
+  return <Card title="Payout accounts" sub="Accounts added by the player for withdrawals" body="table" tools={<Button size="sm" loading={loading} onClick={() => void refetch()}>Refresh</Button>}>
+    <DataTable rows={items} columns={columns} rowKey={(row) => row.id} label="Payout accounts" pagination={false} state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message || 'Failed to load payout accounts'} onRetry={() => void refetch()} empty={<EmptyState title="No payout accounts added by this player yet" />} />
     {!loading && !error && total > 0 ? <div className={styles.tableFooter}><span>{total} {total === 1 ? 'account' : 'accounts'}</span><Link className={styles.link} to="/payments/payout-approvals">Manage payout approvals →</Link></div> : null}
   </Card>
 }

@@ -349,6 +349,18 @@ function rowOf(title: string): HTMLElement {
   return row as HTMLElement
 }
 
+/** A row click opens the method's details drawer, named by the row's title. */
+async function openDetails(title: string): Promise<HTMLElement> {
+  fireEvent.click(rowOf(title))
+  return screen.findByRole('dialog', { name: title })
+}
+
+/** The QR control in an open details drawer. */
+async function openQrFromDetails(title: string): Promise<HTMLElement> {
+  const drawer = await openDetails(title)
+  return within(drawer).getByRole('button', { name: /^QR code uploaded/ })
+}
+
 function bodyRowCount(tableName: string): number {
   const table = screen.getByRole('table', { name: tableName })
   return within(table).getAllByRole('row').length - 1
@@ -366,7 +378,7 @@ function confirmCopy(index = 0) {
 }
 
 async function showUpis() {
-  fireEvent.click(screen.getByRole('tab', { name: /^UPI Accounts/ }))
+  fireEvent.click(screen.getByRole('tab', { name: /^UPI accounts/ }))
   await screen.findByRole('table', { name: 'UPI accounts' })
 }
 
@@ -401,7 +413,7 @@ describe('PaymentMethodsListPage contracts', () => {
       requireAny: undefined,
     })
     assert.ok(screen.queryByText('Payment operations') === null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Payment Methods' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Payment methods' }))
     assert.ok(screen.queryByText('Manage bank accounts and UPI IDs organized by amount tiers') === null)
     assert.equal(server.queries, 1)
 
@@ -413,10 +425,10 @@ describe('PaymentMethodsListPage contracts', () => {
       assert.ok(within(stats).getByText(text), text)
     }
 
-    const bankTab = screen.getByRole('tab', { name: 'Bank Accounts (2)' })
+    const bankTab = screen.getByRole('tab', { name: 'Bank accounts (2)' })
     assert.equal(bankTab.getAttribute('aria-selected'), 'true')
-    assert.equal(screen.getByRole('tab', { name: 'UPI Accounts (3)' }).getAttribute('aria-selected'), 'false')
-    assert.equal(screen.getByRole('tab', { name: 'Crypto Wallets (0)' }).getAttribute('aria-selected'), 'false')
+    assert.equal(screen.getByRole('tab', { name: 'UPI accounts (3)' }).getAttribute('aria-selected'), 'false')
+    assert.equal(screen.getByRole('tab', { name: 'Crypto wallets (0)' }).getAttribute('aria-selected'), 'false')
     assert.equal(screen.queryByRole('heading', { name: 'Crypto settings' }), null, 'crypto settings show on their tab only')
     assert.equal(screen.getByRole('link', { name: 'Add Bank' }).getAttribute('href'), '/payments/methods/create?type=bank')
 
@@ -428,19 +440,14 @@ describe('PaymentMethodsListPage contracts', () => {
     const table = screen.getByRole('table', { name: 'Bank accounts' })
     assert.deepStrictEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
-      ['Bank Details', 'Limit Range', 'Priority', 'Status', 'Actions'],
+      ['Bank details', 'Limit range', 'Priority', 'Status', 'Actions'],
     )
 
     const vijay = rowOf('Vijay Kumar')
     assert.ok(within(vijay).getByText('Verified'))
-    for (const [term, value] of [
-      ['A/C No', '50100234567812'], ['IFSC', 'HDFC0001204'], ['Bank', 'HDFC Bank'], ['Branch', 'Andheri East'],
-    ]) {
-      assert.ok(within(vijay).getByText(term), term)
-      assert.ok(within(vijay).getByText(value), value)
-      assert.ok(within(vijay).getByRole('button', { name: `Copy ${term}` }), `Copy ${term}`)
-    }
-    assert.ok(within(vijay).getByText('Use IMPS for amounts above 2,00,000'))
+    assert.ok(within(vijay).getByText('HDFC Bank · 50100234567812'), 'one secondary line under the title')
+    assert.equal(within(vijay).queryByRole('button', { name: /^Copy / }), null, 'the account details wait in the drawer')
+    assert.equal(within(vijay).queryByText('Use IMPS for amounts above 2,00,000'), null)
     assert.ok(within(vijay).getByText('INR 100.00'))
     assert.ok(within(vijay).getByText('INR 200000.00'))
     assert.ok(within(vijay).getByText('Weight: 3'))
@@ -449,8 +456,7 @@ describe('PaymentMethodsListPage contracts', () => {
 
     const sunita = rowOf('Sunita Rathi')
     assert.equal(within(sunita).queryByText('Verified'), null)
-    assert.equal(within(sunita).queryByRole('button', { name: 'Copy Branch' }), null, 'nothing to copy')
-    assert.ok(within(sunita).getAllByText('—').length >= 2, 'empty branch and no minimum read as a dash')
+    assert.ok(within(sunita).getByText('—'), 'no minimum reads as a dash')
     assert.ok(within(sunita).getByText('∞'))
     assert.ok(within(sunita).getByText('Weight: 0'))
     assert.equal(within(sunita).getByRole('switch', { name: 'Sunita Rathi active' }).getAttribute('aria-checked'), 'false')
@@ -465,7 +471,7 @@ describe('PaymentMethodsListPage contracts', () => {
     renderPage()
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
-    assert.equal(screen.queryByRole('heading', { name: 'Payment Methods' }), null)
+    assert.equal(screen.queryByRole('heading', { name: 'Payment methods' }), null)
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20))
     })
@@ -477,47 +483,91 @@ describe('PaymentMethodsListPage contracts', () => {
     renderPage()
 
     assert.ok(await screen.findByText('No bank accounts found'))
-    assert.ok(screen.getByRole('tab', { name: 'Bank Accounts (0)' }))
+    assert.ok(screen.getByRole('tab', { name: 'Bank accounts (0)' }))
     assert.equal(screen.queryByRole('navigation', { name: 'Pagination' }), null)
+  })
+})
+
+describe('PaymentMethodsListPage details drawer', () => {
+  test('a row opens its account details with copy actions, notes and an edit link, and Close returns focus', async () => {
+    await renderLoaded()
+    const row = rowOf('Vijay Kumar')
+    row.focus()
+    const drawer = await openDetails('Vijay Kumar')
+    assert.equal(rowOf('Vijay Kumar').getAttribute('data-state'), 'open', 'the row shows its drawer is open')
+    assert.ok(within(drawer).getByText('Bank account'), 'the kind is the drawer sub')
+    for (const [term, value] of [
+      ['A/C No', '50100234567812'], ['IFSC', 'HDFC0001204'], ['Bank', 'HDFC Bank'], ['Branch', 'Andheri East'],
+    ]) {
+      assert.ok(within(drawer).getByText(term), term)
+      assert.ok(within(drawer).getByText(value), value)
+      assert.ok(within(drawer).getByRole('button', { name: `Copy ${term}` }), `Copy ${term}`)
+    }
+    assert.ok(within(drawer).getByText('Holder'))
+    assert.ok(within(drawer).getByText('Use IMPS for amounts above 2,00,000'))
+    assert.equal(within(drawer).getByRole('link', { name: 'Edit' }).getAttribute('href'), '/payments/methods/edit/bank/b1')
+
+    const close = within(drawer).getAllByRole('button').find((button) => button.textContent === 'Close')
+    fireEvent.click(close as HTMLElement)
+    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+  })
+
+  test('an empty detail reads as a dash with nothing to copy, and the row menu opens the drawer too', async () => {
+    await renderLoaded()
+    fireEvent.click(within(rowOf('Sunita Rathi')).getByRole('button', { name: /^More actions for / }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'View details' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Sunita Rathi' })
+    assert.equal(within(drawer).queryByRole('button', { name: 'Copy Branch' }), null, 'nothing to copy')
+    assert.ok(within(drawer).getAllByText('—').length >= 1, 'the empty branch reads as a dash')
+    assert.equal(within(drawer).queryByText('Notes'), null)
+  })
+
+  test('a UPI drawer shows the UPI ID, the name and the QR state', async () => {
+    await renderLoaded()
+    await showUpis()
+    const drawer = await openDetails('Floxi Collections')
+    assert.ok(within(drawer).getByText('UPI account'))
+    assert.ok(within(drawer).getByText('floxi@okaxis'))
+    assert.ok(within(drawer).getByRole('button', { name: 'Copy UPI ID' }))
+    assert.ok(within(drawer).getByText('Name'))
+    assert.ok(within(drawer).getByRole('button', { name: 'QR code uploaded, view the QR code for Floxi Collections' }))
+    assert.equal(within(drawer).getByRole('link', { name: 'Edit' }).getAttribute('href'), '/payments/methods/edit/upi/u1')
   })
 })
 
 describe('PaymentMethodsListPage tabs and paging', () => {
   test('arrow keys switch to the UPI tab, which keeps the legacy UPI cells', async () => {
     await renderLoaded()
-    const bankTab = screen.getByRole('tab', { name: 'Bank Accounts (2)' })
+    const bankTab = screen.getByRole('tab', { name: 'Bank accounts (2)' })
     bankTab.focus()
     fireEvent.keyDown(bankTab, { key: 'ArrowRight' })
 
-    const upiTab = screen.getByRole('tab', { name: 'UPI Accounts (3)' })
+    const upiTab = screen.getByRole('tab', { name: 'UPI accounts (3)' })
     await waitFor(() => assert.equal(upiTab.getAttribute('aria-selected'), 'true'))
     assert.ok(document.activeElement === upiTab, 'focus follows the selected tab')
     assert.equal(screen.getByRole('link', { name: 'Add UPI' }).getAttribute('href'), '/payments/methods/create?type=upi')
 
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), upiTab.id)
-    assert.ok(screen.getByRole('tab', { name: 'UPI Accounts (3)' }))
+    assert.ok(screen.getByRole('tab', { name: 'UPI accounts (3)' }))
     const table = screen.getByRole('table', { name: 'UPI accounts' })
     assert.deepStrictEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
-      ['UPI Details', 'Limit Range', 'Priority', 'Status', 'Actions'],
+      ['UPI details', 'Limit range', 'Priority', 'Status', 'Actions'],
     )
 
     const floxi = rowOf('Floxi Collections')
-    assert.equal(within(floxi).getAllByText('Floxi Collections').length, 2, 'title and the Name line')
-    assert.ok(within(floxi).getByText('floxi@okaxis'))
-    assert.ok(within(floxi).getByRole('button', { name: 'Copy UPI ID' }))
+    assert.equal(within(floxi).getAllByText('Floxi Collections').length, 1, 'the title only; the Name line is in the drawer')
+    assert.ok(within(floxi).getByText('floxi@okaxis · QR code'), 'one secondary line')
+    assert.equal(within(floxi).queryByRole('button', { name: 'Copy UPI ID' }), null)
     assert.ok(within(floxi).getByText('Verified'))
-    assert.ok(within(floxi).getByRole('button', { name: 'QR Code Uploaded, view the QR code for Floxi Collections' }))
     assert.ok(within(floxi).getByText('Weight: 5'))
 
     const desk = rowOf('payout.desk@ybl')
-    assert.equal(within(desk).queryByText('Name'), null)
-    assert.ok(within(desk).getByRole('button', { name: /^QR Code Uploaded/ }), 'a stored key alone counts as uploaded')
+    assert.ok(within(desk).getByText('QR code'), 'a stored key alone counts as uploaded')
 
     const ops = rowOf('ops@paytm')
-    assert.ok(within(ops).getByText('No QR Code'))
-    assert.equal(within(ops).queryByRole('button', { name: /^QR Code Uploaded/ }), null)
+    assert.ok(within(ops).getByText('No QR code'))
     assert.ok(within(ops).getByText('Inactive'))
     assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', / of 3(?!\d)/)
   })
@@ -536,7 +586,7 @@ describe('PaymentMethodsListPage tabs and paging', () => {
     assert.ok(screen.getByText('Holder 12'))
 
     await showUpis()
-    fireEvent.click(screen.getByRole('tab', { name: /^Bank Accounts/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /^Bank accounts/ }))
     await waitFor(() => assert.equal(bodyRowCount('Bank accounts'), 10))
     assert.ok(screen.getByText('Holder 01'))
 
@@ -625,7 +675,7 @@ describe('PaymentMethodsListPage changes', () => {
 
     await waitFor(() => assert.equal(server.upserts.length, 1))
     assert.deepStrictEqual(confirmCopy(), {
-      title: 'Delete Bank Account',
+      title: 'Delete bank account',
       description: 'This action cannot be undone. Continue?',
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',
@@ -635,7 +685,7 @@ describe('PaymentMethodsListPage changes', () => {
     assert.deepStrictEqual(server.upserts[0]?.input.upis.map((upi) => upi.id), ['u1', 'u2', 'u3'])
     await waitFor(() => assert.equal(server.queries, 2))
     await waitFor(() => assert.ok(screen.queryByText('Vijay Kumar') === null))
-    assert.ok(screen.getByRole('tab', { name: 'Bank Accounts (1)' }))
+    assert.ok(screen.getByRole('tab', { name: 'Bank accounts (1)' }))
   })
 
   test('a cancelled delete sends nothing, and a UPI delete names the UPI account', async () => {
@@ -646,7 +696,7 @@ describe('PaymentMethodsListPage changes', () => {
     await showUpis()
     await deleteRow('ops@paytm')
     await waitFor(() => assert.equal(feedback.confirm.mock.calls.length, 2))
-    assert.equal(confirmCopy(1).title, 'Delete UPI Account')
+    assert.equal(confirmCopy(1).title, 'Delete UPI account')
     assert.equal(server.upserts.length, 0)
   })
 
@@ -668,9 +718,9 @@ describe('PaymentMethodsListPage changes', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     await renderLoaded()
 
-    const vijay = rowOf('Vijay Kumar')
-    fireEvent.click(within(vijay).getByRole('button', { name: 'Copy A/C No' }))
-    await waitFor(() => assert.ok(within(vijay).getByText('A/C No copied')))
+    const drawer = await openDetails('Vijay Kumar')
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Copy A/C No' }))
+    await waitFor(() => assert.ok(within(drawer).getByText('A/C No copied')))
     assert.deepStrictEqual(writeText.mock.calls, [['50100234567812']])
   })
 })
@@ -679,13 +729,13 @@ describe('PaymentMethodsListPage QR code dialog', () => {
   test('loads the image, then shows the legacy captions, and returns focus on Close', async () => {
     await renderLoaded()
     await showUpis()
-    const trigger = within(rowOf('Floxi Collections')).getByRole('button', { name: /^QR Code Uploaded/ })
+    const trigger = await openQrFromDetails('Floxi Collections')
     trigger.focus()
     fireEvent.click(trigger)
 
-    const dialog = await screen.findByRole('dialog', { name: 'UPI QR Code (Floxi Collections)' })
+    const dialog = await screen.findByRole('dialog', { name: 'UPI QR code (Floxi Collections)' })
     assert.ok(within(dialog).getByText('Loading QR code...'))
-    const image = within(dialog).getByAltText('UPI QR Code') as HTMLImageElement
+    const image = within(dialog).getByAltText('UPI QR code') as HTMLImageElement
     assert.equal(image.getAttribute('src'), QR_URL)
     assert.equal(within(dialog).queryByText('Scan this QR code to make a payment'), null)
 
@@ -698,29 +748,30 @@ describe('PaymentMethodsListPage QR code dialog', () => {
     const close = within(dialog).getAllByRole('button').find((button) => button.textContent === 'Close')
     assert.ok(close)
     fireEvent.click(close as HTMLElement)
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
-    await waitFor(() => assert.ok(document.activeElement === trigger, 'focus returns to the QR control'))
+    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: /QR code/ }), null))
+    await waitFor(() => assert.ok(document.activeElement === trigger, 'focus returns to the QR control in the drawer'))
   })
 
   test('a failed image becomes a placeholder naming it with how to replace it, and starts fresh when reopened (SYS-18)', async () => {
     await renderLoaded()
     await showUpis()
-    fireEvent.click(within(rowOf('Floxi Collections')).getByRole('button', { name: /^QR Code Uploaded/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'UPI QR Code (Floxi Collections)' })
+    fireEvent.click(await openQrFromDetails('Floxi Collections'))
+    const dialog = await screen.findByRole('dialog', { name: 'UPI QR code (Floxi Collections)' })
 
-    fireEvent.error(within(dialog).getByAltText('UPI QR Code'))
+    fireEvent.error(within(dialog).getByAltText('UPI QR code'))
     const problem = await within(dialog).findByRole('alert')
-    assert.equal(within(dialog).queryByAltText('UPI QR Code'), null, 'no broken image is left')
-    assert.ok(within(problem).getByRole('img', { name: 'UPI QR Code' }).hasAttribute('data-image-placeholder'))
+    assert.equal(within(dialog).queryByAltText('UPI QR code'), null, 'no broken image is left')
+    assert.ok(within(problem).getByRole('img', { name: 'UPI QR code' }).hasAttribute('data-image-placeholder'))
     assert.ok(within(problem).getByText('This QR code cannot be shown'))
     assert.ok(within(problem).getByText("Upload it again on the payment method's edit page."))
     assert.equal(within(problem).queryByText(/expired|refresh/i), null)
     assert.equal(within(dialog).queryByText('Loading QR code...'), null)
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
-    fireEvent.click(within(rowOf('Floxi Collections')).getByRole('button', { name: /^QR Code Uploaded/ }))
-    const reopened = await screen.findByRole('dialog', { name: 'UPI QR Code (Floxi Collections)' })
+    await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: /QR code/ }), null))
+    const drawer = screen.getByRole('dialog', { name: 'Floxi Collections' })
+    fireEvent.click(within(drawer).getByRole('button', { name: /^QR code uploaded/ }))
+    const reopened = await screen.findByRole('dialog', { name: 'UPI QR code (Floxi Collections)' })
     assert.ok(within(reopened).getByText('Loading QR code...'))
     assert.equal(within(reopened).queryByRole('alert'), null)
   })
@@ -728,20 +779,20 @@ describe('PaymentMethodsListPage QR code dialog', () => {
   test('a legacy stored QR the server can no longer serve (no qrUrl) is the same placeholder, not a storage key', async () => {
     await renderLoaded()
     await showUpis()
-    fireEvent.click(within(rowOf('payout.desk@ybl')).getByRole('button', { name: /^QR Code Uploaded/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'UPI QR Code (payout.desk@ybl)' })
+    fireEvent.click(await openQrFromDetails('payout.desk@ybl'))
+    const dialog = await screen.findByRole('dialog', { name: 'UPI QR code (payout.desk@ybl)' })
 
-    assert.ok(within(dialog).getByRole('img', { name: 'UPI QR Code' }).hasAttribute('data-image-placeholder'))
+    assert.ok(within(dialog).getByRole('img', { name: 'UPI QR code' }).hasAttribute('data-image-placeholder'))
     assert.ok(within(dialog).getByText('This QR code cannot be shown'))
     assert.ok(within(dialog).getByText("Upload it again on the payment method's edit page."))
     assert.equal(within(dialog).queryByText(/Presigned|Key: qr/), null)
-    assert.equal(within(dialog).queryByAltText('UPI QR Code'), null)
+    assert.equal(within(dialog).queryByAltText('UPI QR code'), null)
     assert.equal(within(dialog).queryByRole('alert'), null, 'nothing failed while the admin watched')
   })
 })
 
 async function showCryptos() {
-  fireEvent.click(screen.getByRole('tab', { name: /^Crypto Wallets/ }))
+  fireEvent.click(screen.getByRole('tab', { name: /^Crypto wallets/ }))
   await screen.findByRole('table', { name: 'Crypto wallets' })
 }
 
@@ -778,37 +829,44 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     }
 
     await showCryptos()
-    const tab = screen.getByRole('tab', { name: 'Crypto Wallets (2)' })
+    const tab = screen.getByRole('tab', { name: 'Crypto wallets (2)' })
     assert.equal(tab.getAttribute('aria-selected'), 'true')
     assert.equal(screen.getByRole('link', { name: 'Add Crypto' }).getAttribute('href'), '/payments/methods/create?type=crypto')
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), tab.id)
-    assert.ok(screen.getByRole('tab', { name: 'Crypto Wallets (2)' }))
+    assert.ok(screen.getByRole('tab', { name: 'Crypto wallets (2)' }))
     const table = screen.getByRole('table', { name: 'Crypto wallets' })
     assert.deepStrictEqual(
       within(table).getAllByRole('columnheader').map((header) => header.textContent),
-      ['Wallet Details', 'Limit Range', 'Priority', 'Status', 'Actions'],
+      ['Wallet details', 'Limit range', 'Priority', 'Status', 'Actions'],
     )
 
     const main = rowOf('Main Tron')
     assert.ok(within(main).getByText('Verified'))
     assert.ok(within(main).getByText('USDT · TRC20 (Tron)'))
-    assert.ok(within(main).getByText(TRON))
-    assert.ok(within(main).getByRole('button', { name: 'QR Code Uploaded, view the QR code for Main Tron' }))
+    assert.equal(within(main).queryByText(TRON), null, 'the address waits in the drawer')
     assert.ok(within(main).getByText('INR 1000.00'))
     assert.ok(within(main).getByText('INR 500000.00'))
     assert.ok(within(main).getByText('Weight: 4'))
     assert.equal(within(main).getByRole('switch', { name: 'Main Tron active' }).getAttribute('aria-checked'), 'true')
-    fireEvent.click(within(main).getByRole('button', { name: 'Copy Address' }))
-    await waitFor(() => assert.deepStrictEqual(writeText.mock.calls, [[TRON]]))
-
     const bsc = rowOf('USDT (BEP20)')
     assert.ok(within(bsc).getByText('USDT · BEP20 (BNB Smart Chain)'))
-    assert.ok(within(bsc).getByText(EVM))
-    assert.ok(within(bsc).getByText('No QR Code'))
     assert.ok(within(bsc).getByText('∞'))
     assert.ok(within(bsc).getByText('Inactive'))
     assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', / of 2(?!\d)/)
+
+    const mainDrawer = await openDetails('Main Tron')
+    assert.ok(within(mainDrawer).getByText('Crypto wallet'))
+    assert.ok(within(mainDrawer).getByText(TRON))
+    assert.ok(within(mainDrawer).getByRole('button', { name: 'QR code uploaded, view the QR code for Main Tron' }))
+    fireEvent.click(within(mainDrawer).getByRole('button', { name: 'Copy Address' }))
+    await waitFor(() => assert.deepStrictEqual(writeText.mock.calls, [[TRON]]))
+    fireEvent.keyDown(mainDrawer, { key: 'Escape' })
+    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
+
+    const bscDrawer = await openDetails('USDT (BEP20)')
+    assert.ok(within(bscDrawer).getByText(EVM))
+    assert.ok(within(bscDrawer).getByText('No QR code'))
   })
 
   test('the rate saves alone, and its example follows what is typed', async () => {
@@ -822,7 +880,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     ))
     assert.ok(within(settings).getByText('No rate saved yet'))
     const rate = within(settings).getByRole('textbox', { name: 'USDT rate' }) as HTMLInputElement
-    const saveRate = within(settings).getByRole('button', { name: 'Save Rate' }) as HTMLButtonElement
+    const saveRate = within(settings).getByRole('button', { name: 'Save rate' }) as HTMLButtonElement
     assert.equal(saveRate.disabled, true, 'nothing typed')
 
     fireEvent.change(rate, { target: { value: '0' } })
@@ -840,7 +898,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     assert.deepStrictEqual(server.upserts[0], { input: { cryptoRate: 92.5 } }, 'banks, UPIs and wallets are not sent')
     await waitFor(() => assert.equal(server.queries, 2))
     await waitFor(() => assert.ok(within(cryptoSettings()).queryByText(/^Set the USDT rate/) === null, 'the rate prompt clears'))
-    assert.equal((within(cryptoSettings()).getByRole('button', { name: 'Save Rate' }) as HTMLButtonElement).disabled, true)
+    assert.equal((within(cryptoSettings()).getByRole('button', { name: 'Save rate' }) as HTMLButtonElement).disabled, true)
     assert.equal(feedback.toast.mock.calls.length, 0)
     assert.equal(server.banks.length, 2)
     assert.equal(server.cryptos.length, 2)
@@ -858,7 +916,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     assert.ok(within(settings).getByText(
       'On approval a INR 10000.00 crypto deposit also gets INR 500.00 bonus in the cash wallet (INR 10500.00 in all)',
     ))
-    const saveBonus = within(settings).getByRole('button', { name: 'Save Bonus' }) as HTMLButtonElement
+    const saveBonus = within(settings).getByRole('button', { name: 'Save bonus' }) as HTMLButtonElement
     assert.equal(saveBonus.disabled, true, 'unchanged')
 
     fireEvent.change(bonus, { target: { value: '60' } })
@@ -881,7 +939,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     await showCryptos()
     const rate = within(cryptoSettings()).getByRole('textbox', { name: 'USDT rate' }) as HTMLInputElement
     fireEvent.change(rate, { target: { value: '90' } })
-    fireEvent.click(within(cryptoSettings()).getByRole('button', { name: 'Save Rate' }))
+    fireEvent.click(within(cryptoSettings()).getByRole('button', { name: 'Save rate' }))
 
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepStrictEqual(feedback.toast.mock.calls[0]?.[0], {
@@ -943,7 +1001,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
 
     await waitFor(() => assert.equal(server.upserts.length, 1))
     assert.deepStrictEqual(confirmCopy(), {
-      title: 'Delete Crypto Wallet',
+      title: 'Delete crypto wallet',
       description: 'This action cannot be undone. Continue?',
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',
@@ -952,7 +1010,7 @@ describe('PaymentMethodsListPage crypto wallets', () => {
     assert.deepStrictEqual(Object.keys(server.upserts[0]?.input ?? {}), ['cryptos'])
     assert.deepStrictEqual(server.upserts[0]?.input.cryptos?.map((crypto) => crypto.id), ['c2'])
     await waitFor(() => assert.ok(screen.queryByText('Main Tron') === null))
-    assert.ok(screen.getByRole('tab', { name: 'Crypto Wallets (1)' }))
+    assert.ok(screen.getByRole('tab', { name: 'Crypto wallets (1)' }))
   })
 
   test('edit opens the wallet form', async () => {
@@ -965,10 +1023,10 @@ describe('PaymentMethodsListPage crypto wallets', () => {
   test('a wallet QR opens in the preview dialog under its own title', async () => {
     await renderLoaded()
     await showCryptos()
-    fireEvent.click(within(rowOf('Main Tron')).getByRole('button', { name: /^QR Code Uploaded/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'Wallet QR Code (Main Tron)' })
+    fireEvent.click(await openQrFromDetails('Main Tron'))
+    const dialog = await screen.findByRole('dialog', { name: 'Wallet QR code (Main Tron)' })
 
-    const image = within(dialog).getByAltText('Wallet QR Code') as HTMLImageElement
+    const image = within(dialog).getByAltText('Wallet QR code') as HTMLImageElement
     assert.equal(image.getAttribute('src'), WALLET_QR)
     fireEvent.load(image)
     assert.ok(await within(dialog).findByText('Scan this QR code to make a payment'))

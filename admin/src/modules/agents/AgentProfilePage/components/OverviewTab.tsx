@@ -139,7 +139,7 @@ export function OverviewTab({ agent, stats, statsLoading, statsFailed, period, o
   </Card> : null
 
   // A CREDIT agent's downline money is in its Chips card, as chips (sub-agents' and players').
-  const network = <Card title="Network" tools={<span className={styles.inlineValue}>{link('Players', 'players')}{hasSubAgents ? link('Sub-Agents', 'sub-agents') : null}</span>}>
+  const network = <Card title="Network" tools={<span className={styles.inlineValue}>{link('Players', 'players')}{hasSubAgents ? link('Sub-agents', 'sub-agents') : null}</span>}>
     {pending ? <LoadingState height={CARD_HEIGHT} label="Loading network" /> : <DescriptionList items={[
       { term: 'Players', value: stats ? count(stats.totalPlayers) : '—' },
       { term: 'Direct', value: stats ? count(stats.directPlayerCount) : '—' },

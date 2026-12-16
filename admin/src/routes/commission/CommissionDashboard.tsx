@@ -346,8 +346,8 @@ export default function CommissionDashboard() {
   const modulesOff = useModulesOff()
   const domains = filterProductsOn(['sports', 'casino', 'matka'] as const, modulesOff)
   const cycleItems = [
-    { value: 'lastWeek' as const, label: `Last Week${lastWeekFrom && lastWeekDisplayEnd ? ` (${dayjs(lastWeekFrom).format('DD MMM')} - ${lastWeekDisplayEnd.format('DD MMM')})` : ''}` },
-    { value: 'currentWeek' as const, label: `Current Week${currentCycleFrom && currentWeekDisplayEnd ? ` (${dayjs(currentCycleFrom).format('DD MMM')} - ${currentWeekDisplayEnd.format('DD MMM')})` : ''}` },
+    { value: 'lastWeek' as const, label: `Last week${lastWeekFrom && lastWeekDisplayEnd ? ` (${dayjs(lastWeekFrom).format('DD MMM')} - ${lastWeekDisplayEnd.format('DD MMM')})` : ''}` },
+    { value: 'currentWeek' as const, label: `Current week${currentCycleFrom && currentWeekDisplayEnd ? ` (${dayjs(currentCycleFrom).format('DD MMM')} - ${currentWeekDisplayEnd.format('DD MMM')})` : ''}` },
   ]
   const money = (value: number) => <span className={value > 0 ? styles.positive : value < 0 ? styles.negative : styles.secondary}>{fmt(value)}</span>
   const breakdown = (record: SubAgentSummary | PlayerCommissionSummary, domain: typeof domains[number], rate = false) =>
@@ -355,13 +355,13 @@ export default function CommissionDashboard() {
       <span>Comm {money(Number(record[`${domain}Commission`] ?? 0))}</span>
       {rate && <span className={styles.secondary}>{commissionRateLabel(Number((record as SubAgentSummary)[`${domain}CommissionRate`] ?? 0))}</span>}</div>
   const subColumns: DataTableColumn<SubAgentSummary>[] = [
-    { key: 'agent', header: 'Sub-Agent', emphasis: 'key', cell: (record) => record.username || '—' },
+    { key: 'agent', header: 'Sub-agent', emphasis: 'key', cell: (record) => record.username || '—' },
     { key: 'tally', header: 'Tally', cell: (record) => <StatusPill tone={record.tallyEnabled && record.tallyDomains?.length ? 'info' : 'muted'}>
       {record.tallyEnabled && record.tallyDomains?.length ? `Tally on: ${record.tallyDomains.map((domain) => domain[0].toUpperCase() + domain.slice(1)).join(', ')}` : 'Tally off'}</StatusPill> },
-    { key: 'pending', header: 'Total Pending', align: 'right', cell: (record) => <span className={styles.figure}>{fmt(Number(record.pendingCommission || 0))}</span> },
+    { key: 'pending', header: 'Total pending', align: 'right', cell: (record) => <span className={styles.figure}>{fmt(Number(record.pendingCommission || 0))}</span> },
     ...domains.map((domain): DataTableColumn<SubAgentSummary> => ({ key: domain, header: domain[0].toUpperCase() + domain.slice(1), align: 'right', cell: (record) => breakdown(record, domain, true) })),
-    { key: 'paid', header: 'Total Paid', align: 'right', cell: (record) => fmt(Number(record.totalPaid || 0)) },
-    { key: 'lastPaid', header: 'Last Paid', cell: (record) => record.lastPaidAt ? dayjs(record.lastPaidAt).format('DD MMM YYYY') : '—' },
+    { key: 'paid', header: 'Total paid', align: 'right', cell: (record) => fmt(Number(record.totalPaid || 0)) },
+    { key: 'lastPaid', header: 'Last paid', cell: (record) => record.lastPaidAt ? dayjs(record.lastPaidAt).format('DD MMM YYYY') : '—' },
     // One "…" menu per row (the page grammar). Any closed, unpaid week can be paid from either tab: the dialog lists them.
     { key: 'actions', header: '', align: 'right', sticky: 'end', cell: (record) => <Menu trigger={<IconButton size="sm" label={`More actions for ${record.username || 'sub-agent'}`} icon={<IconDots size={16} stroke={strokeFor(16)} />} />}>
       <MenuItem onSelect={() => {
@@ -375,11 +375,11 @@ export default function CommissionDashboard() {
   ]
   const playerColumns: DataTableColumn<PlayerCommissionSummary>[] = [
     { key: 'player', header: 'Player', emphasis: 'key', cell: (record) => record.playerName || '—' },
-    { key: 'agent', header: 'Sub-Agent', cell: (record) => !record.subAgentUsername ? '—' : <div className={styles.breakdown}>
+    { key: 'agent', header: 'Sub-agent', cell: (record) => !record.subAgentUsername ? '—' : <div className={styles.breakdown}>
       <span className={styles.figure}>{record.subAgentUsername}</span><span className={styles.secondary}>{domains.filter((domain) => record[`subAgent${domain[0].toUpperCase() + domain.slice(1)}Rate` as 'subAgentSportsRate'] != null)
         .map((domain) => `${domain[0].toUpperCase()}: ${commissionRateLabel(Number(record[`subAgent${domain[0].toUpperCase() + domain.slice(1)}Rate` as 'subAgentSportsRate']), 1)}`).join(' · ')}</span></div> },
     ...domains.map((domain): DataTableColumn<PlayerCommissionSummary> => ({ key: domain, header: domain[0].toUpperCase() + domain.slice(1), align: 'right', cell: (record) => breakdown(record, domain) })),
-    { key: 'total', header: 'Total Commission', align: 'right', cell: (record) => <span className={styles.figure}>{Number(record.totalCommission ?? 0) > 0 ? '+' : ''}{money(Number(record.totalCommission ?? 0))}</span> },
+    { key: 'total', header: 'Total commission', align: 'right', cell: (record) => <span className={styles.figure}>{Number(record.totalCommission ?? 0) > 0 ? '+' : ''}{money(Number(record.totalCommission ?? 0))}</span> },
     { key: 'actions', header: 'Actions', sticky: 'end', cell: (record) => <Button size="sm" onClick={() => {
       setViewBetsParams({ agentId: record.subAgentId || agent?.id || '', username: record.playerName,
         cycleFrom: playerPeriodFrom ?? undefined, cycleTo: playerPeriodTo ?? undefined, playerId: record.playerId }); setViewBetsOpen(true)
@@ -387,11 +387,11 @@ export default function CommissionDashboard() {
   ]
   const actualSubPage = Math.min(subPage, Math.max(1, Math.ceil(subAgentSummariesSorted.length / subSize)))
   const actualPlayerPage = Math.min(playerPage, Math.max(1, Math.ceil(playerSummaries.length / playerSize)))
-  const header = <PageHeader title="Commission Dashboard" sub={eyebrow} />
+  const header = <PageHeader title="Commission dashboard" sub={eyebrow} />
   if (!agent?.id || agent.schemeType !== 'COMMISSION') return <Page>{header}<EmptyState title="Commission agent account required" /></Page>
   return <Page maxWidth="wide">{header}<div className={styles.workspace}>
     {currentCycle && <Notice tone="info">Settlement cycle: <strong>Monday–Monday IST</strong>. Current week (data): {currentCycleFrom ? dayjs.tz(currentCycleFrom, IST).format('DD MMM YYYY') : ''} – {currentWeekDisplayEnd?.format('DD MMM YYYY') ?? ''} (IST). Numbers for the current week are provisional.</Notice>}
-    {commissionSummaryError && <Notice tone="error" title="Error Loading Commission Data">{commissionSummaryError.message}</Notice>}
+    {commissionSummaryError && <Notice tone="error" title="Error loading commission data">{commissionSummaryError.message}</Notice>}
     <FilterBar label="Commission period filters" activeCount={topStatsPeriod !== 'currentWeek' || customStatsRange ? 1 : 0}
       onClearAll={() => { setTopStatsPeriod('currentWeek'); setCustomStatsRange(null) }}>
       <Select label="Commission period" size="sm" value={topStatsPeriod} onChange={(value) => {
@@ -417,7 +417,7 @@ export default function CommissionDashboard() {
             <dd>{topStatsPending ? <Skeleton width={72} height={10} /> : fmt(topStatsSegments[key][domain].commission)}</dd></div>)}</dl>{key === 'lena' && !topStatsPending && <CommissionCarryLines figures={topStatsOwnSummary} format={fmt} multiWeek={topStatsPeriod === 'allTime' || topStatsPeriod === 'custom'} />}
         </div></Card>)}
     </div>
-    <Card title="Sub-Agent Commission" body="table">
+    <Card title="Sub-agent commission" body="table">
       <div className={styles.tableControls} title={subAgentCycleTab === 'lastWeek' ? lastWeekTooltip ?? undefined : currentWeekTooltip ?? undefined}>
         <Tabs variant="segmented" label="Sub-agent cycle" idPrefix="sub-cycle" value={subAgentCycleTab} items={cycleItems} onChange={(value) => { setSubAgentCycleTab(value); setSubPage(1) }} size="sm" />
         <div className={styles.totalStrip}><span className={styles.totalLabel}>Total commission (filter):</span>{domains.map((domain) => <span key={domain}>{domain[0].toUpperCase() + domain.slice(1)} {money(subAgentCommissionTotals[domain])}</span>)}</div>
@@ -427,7 +427,7 @@ export default function CommissionDashboard() {
           pagination={{ current: actualSubPage, pageSize: subSize, total: subAgentSummariesSorted.length, onChange: setSubPage, pageSizeOptions: [5, 10, 20, 50], onPageSizeChange: (size) => { setSubSize(size); setSubPage(1) }, itemName: 'sub-agents' }} />
       </div>
     </Card>
-    <Card title="Player Commission" body="table">
+    <Card title="Player commission" body="table">
       <div className={styles.tableControls} title={playerCycleTab === 'lastWeek' ? lastWeekTooltip ?? undefined : currentWeekTooltip ?? undefined}>
         <Tabs variant="segmented" label="Player cycle" idPrefix="player-cycle" value={playerCycleTab} items={cycleItems} onChange={(value) => { setPlayerCycleTab(value); setPlayerPage(1) }} size="sm" />
         {playerSummaries.length > 0 && <div className={styles.totalStrip}><span className={styles.totalLabel}>Total commission (filter):</span>{domains.map((domain) => <span key={domain}>{domain[0].toUpperCase() + domain.slice(1)} {money(playerCommissionTotals[domain])}</span>)}</div>}

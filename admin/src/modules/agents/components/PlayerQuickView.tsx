@@ -54,8 +54,8 @@ export default function PlayerQuickView({ agentId }: PlayerQuickViewProps) {
     { key: 'player', header: 'Player', cell: p => p.playerName || p.username || `Player ${p.playerId}` },
     { key: 'status', header: 'Status', cell: p => <StatusPill tone={p.status === 'ACTIVE' ? 'ok' : p.status === 'SUSPENDED' ? 'warn' : 'neg'}>{p.status ?? 'Unknown'}</StatusPill> },
     { key: 'ggr', header: 'Total GGR', align: 'right', cell: p => formatAmount(convertFromWhitelabelCurrency(p.totalGGR ?? 0)) },
-    { key: 'bets', header: 'Total Bets', align: 'right', cell: p => p.totalBets },
-    { key: 'last', header: 'Last Bet', cell: p => p.lastBetAt && Number.isFinite(Date.parse(p.lastBetAt)) ? formatDistanceToNow(new Date(p.lastBetAt), { addSuffix: true }) : 'N/A' },
+    { key: 'bets', header: 'Total bets', align: 'right', cell: p => p.totalBets },
+    { key: 'last', header: 'Last bet', cell: p => p.lastBetAt && Number.isFinite(Date.parse(p.lastBetAt)) ? formatDistanceToNow(new Date(p.lastBetAt), { addSuffix: true }) : 'N/A' },
     { key: 'actions', header: 'Actions', cell: p => <Button variant="link" size="xs" onClick={() => navigate(`/players/profile/${p.playerId}`)}>View</Button> },
   ]
   const totalGGR = topPlayers.reduce((sum, p) => sum + (p.totalGGR ?? 0), 0)

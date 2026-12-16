@@ -60,18 +60,18 @@ export function PlayerCreateForm({ creator, phoneQuery, onSave, ownerOptions, ow
   }, [focusFirstField])
   // The player type in words ("Agent Credit Player"), not its code.
   const playerTypeLabel = PLAYER_TYPES.find((type) => type.value === form.values.playerType)?.label ?? form.values.playerType
-  return <Page maxWidth="wide"><PageHeader title={agentMode ? 'Create New Player' : 'Create Player'} eyebrow={eyebrow}
-    sub={agentMode ? 'Create a player account under your agency' : 'Set up a new player account'} back={{ to: '/players', label: 'Back to Players' }} />
+  return <Page maxWidth="wide"><PageHeader title={agentMode ? 'Create new player' : 'Create player'} eyebrow={eyebrow}
+    sub={agentMode ? 'Create a player account under your agency' : 'Set up a new player account'} back={{ to: '/players', label: 'Back to players' }} />
     <div className={styles.workspace} ref={workspaceRef}>
       <Form onSubmit={form.handleSubmit} errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision}>
         <fieldset className={styles.fieldset} disabled={form.submitting}>
           <div className={styles.stack}>
-            {agentMode && (ownerOptions ? <Card title="Create Player For"><div className={styles.stack}>
+            {agentMode && (ownerOptions ? <Card title="Create player for"><div className={styles.stack}>
               <Combobox label="Player owner" value={form.values.targetAgentId || 'self'} onChange={(value) => setValue('targetAgentId', value || 'self')}
                 options={ownerOptions} loading={ownersLoading} required help={`Yourself or one of your active sub-agents. Player type: ${playerTypeLabel}.`} />
               {creditCreator && !ownPlayer && <Notice tone="info">The player starts with no chips. {OPENING_CHIPS_UPLINE_HINT}</Notice>}
             </div></Card> :
-              <Notice tone="info" title="Create Player For">Direct — Myself ({creator?.username || 'Agent'}). Player type: {playerTypeLabel}.</Notice>)}
+              <Notice tone="info" title="Create player for">Direct — Myself ({creator?.username || 'Agent'}). Player type: {playerTypeLabel}.</Notice>)}
             {agentMode && ownersError && <Notice tone="warn" title="Sub-agents unavailable">{ownersError}. The player can still be created for yourself.</Notice>}
             <BasicInfo form={panelForm} agentMode={agentMode} phoneQuery={phoneQuery} />
           </div>
@@ -79,7 +79,7 @@ export function PlayerCreateForm({ creator, phoneQuery, onSave, ownerOptions, ow
         {form.formError && <Notice tone="error">{form.formError}</Notice>}
         <div className={styles.footer}>
           <div className={styles.actions}>
-            <Button variant="primary" type="submit" loading={form.submitting}>Create Player</Button>
+            <Button variant="primary" type="submit" loading={form.submitting}>Create player</Button>
           </div>
         </div>
       </Form>

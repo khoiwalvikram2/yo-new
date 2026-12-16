@@ -48,7 +48,7 @@ export default function AgentCreditManagementPage() {
     return (
       <Page>
         {header}
-        <Notice className={styles.notice} tone="error" icon={<IconCircleX size={18} stroke={strokeFor(18)} />} title="Not Authenticated">
+        <Notice className={styles.notice} tone="error" icon={<IconCircleX size={18} stroke={strokeFor(18)} />} title="Not authenticated">
           Please log in as an agent to view this page.
         </Notice>
       </Page>
@@ -63,7 +63,7 @@ export default function AgentCreditManagementPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Access Denied"
+          title="Access denied"
           action={<Button variant="primary" onClick={() => navigate('/agent')}>Go to overview</Button>}
         >
           This page is only available for CREDIT scheme agents. Sharing and Commission agents have different management pages.

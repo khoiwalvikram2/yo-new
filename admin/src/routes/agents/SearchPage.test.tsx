@@ -54,7 +54,7 @@ function mount(path = '/agents', extra?: ReactNode) {
     }, 1)
     return () => clearTimeout(timer)
   })) })
-  render(<ApolloProvider client={client}><MemoryRouter initialEntries={[path]}><Routes><Route path="/agents" element={<><AgentsSearchPage /><LocationProbe />{extra}</>} /><Route path="/agents/create" element={<div>Create Agent</div>} /><Route path="/agents/:id/edit" element={<div>Edit agent page</div>} /><Route path="/agents/:id" element={<div>Agent profile page</div>} /></Routes></MemoryRouter></ApolloProvider>)
+  render(<ApolloProvider client={client}><MemoryRouter initialEntries={[path]}><Routes><Route path="/agents" element={<><AgentsSearchPage /><LocationProbe />{extra}</>} /><Route path="/agents/create" element={<div>Create agent</div>} /><Route path="/agents/:id/edit" element={<div>Edit agent page</div>} /><Route path="/agents/:id" element={<div>Agent profile page</div>} /></Routes></MemoryRouter></ApolloProvider>)
 }
 beforeEach(() => { calls = []; state = {}; guard.allowed = true; feedback.toast.mockClear(); feedback.success.mockClear(); feedback.error.mockClear(); feedback.exporting.mockClear(); window.sessionStorage.clear(); useAuthStore.setState({ agent: undefined, user: undefined, roles: [], permissions: [] }) })
 afterEach(() => cleanup())
@@ -74,7 +74,7 @@ test('an agent with tally on carries a grey Tally label beside its name', async 
   mount(); await screen.findByText('Root Partner')
   assert.ok(screen.getByText('Tally').classList.contains(badge.label))
 })
-test('a link with ?search= (the global search "See all Agents") opens the list already filtered by the term', async () => {
+test('a link with ?search= (the global search "See all agents") opens the list already filtered by the term', async () => {
   mount('/agents?search=Root'); await screen.findByText('Root Partner')
   assert.equal((screen.getByRole('searchbox', { name: 'Search agents' }) as HTMLInputElement).value, 'Root')
   // The first list request already carries it (a search spans every level, so not direct-only).
@@ -121,9 +121,9 @@ test('Settle now settles from the agent\'s pending row: its amount, direction an
   fireEvent.click(screen.getByRole('button', { name: 'Settle now' }))
   const dialog = await screen.findByRole('dialog', { name: 'Settle with: Root Partner' })
   await waitFor(() => assert.deepEqual(calls.find(call => call.name === 'PendingSettlements')?.variables, { schemeType: 'SHARING' }))
-  assert.equal((within(dialog).getByRole('textbox', { name: 'Settlement Amount' }) as HTMLInputElement).value, '3,500'); assert.ok(within(dialog).getByText('Pay TO Agent (You pay agent)')); assert.ok(within(dialog).getByText('Agent share +INR 3500'))
-  fireEvent.change(within(dialog).getByRole('textbox', { name: /Notes/ }), { target: { value: '  Weekly settlement  ' } }); fireEvent.click(within(dialog).getByRole('button', { name: 'Review Details' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm Settlement' }))
+  assert.equal((within(dialog).getByRole('textbox', { name: 'Settlement amount' }) as HTMLInputElement).value, '3,500'); assert.ok(within(dialog).getByText('Pay to agent (you pay agent)')); assert.ok(within(dialog).getByText('Agent share +INR 3500'))
+  fireEvent.change(within(dialog).getByRole('textbox', { name: /Notes/ }), { target: { value: '  Weekly settlement  ' } }); fireEvent.click(within(dialog).getByRole('button', { name: 'Review details' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm settlement' }))
   await waitFor(() => assert.deepEqual(mutation('SettleAgent'), { input: { agentId: 'root1', settlementType: 'P_L', amount: 3500, direction: 'TO_AGENT', notes: 'Weekly settlement', periodTo: '2026-10-09T10:00:00.000Z' } }))
 })
 // Owner 2026-12-13: no credit reference. A CREDIT row shows its chips and unsettled P/L; D / W in front, no CR.

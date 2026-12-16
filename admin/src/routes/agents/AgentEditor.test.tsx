@@ -65,13 +65,13 @@ function fillBasic(scheme = 'COMMISSION') {
 describe('Agent Create/Edit, one page', () => {
   test('one page: no steps, no review, and only what the owner asked for', async () => {
     page()
-    assert.ok(screen.getByRole('heading', { name: 'Agent Details' })); assert.ok(screen.getByRole('heading', { name: 'Scheme Configuration' }))
+    assert.ok(screen.getByRole('heading', { name: 'Agent details' })); assert.ok(screen.getByRole('heading', { name: 'Scheme configuration' }))
     assert.ok(screen.getByRole('button', { name: 'Create agent' })); assert.ok(screen.getByRole('button', { name: 'Cancel' }))
     for (const name of ['Next step', 'Previous']) assert.ok(screen.queryByRole('button', { name }) === null, name)
     assert.ok(screen.queryByRole('list', { name: 'Agent setup steps' }) === null, 'no steps')
     assert.ok(screen.queryByText(/^Step \d of \d$/) === null, 'no step counter')
     assert.ok(screen.queryByRole('heading', { name: 'Review Agent Details' }) === null)
-    for (const label of [/Phone/, /Base Currency/, /Account Status/]) assert.ok(screen.queryByLabelText(label) === null, String(label))
+    for (const label of [/Phone/, /Base Currency/, /Account status/]) assert.ok(screen.queryByLabelText(label) === null, String(label))
     // What it asks for.
     assert.equal(username().required, true); assert.ok(screen.getByLabelText(/^Password\s*\*?$/))
     assert.deepEqual(screen.getAllByRole('radio').map((radio) => (radio as HTMLInputElement).value), ['SHARING', 'CREDIT', 'COMMISSION'])
@@ -80,7 +80,7 @@ describe('Agent Create/Edit, one page', () => {
     // The username box is not marked wrong before anything is typed.
     assert.equal(username().getAttribute('aria-invalid'), null)
     // A rate per allowed domain appears in Scheme Configuration as the domain is ticked.
-    assert.ok(screen.getByText('Tick at least one Allowed Domain above: its rate is set here.'))
+    assert.ok(screen.getByText('Tick at least one allowed domain above: its rate is set here.'))
     assert.ok(screen.queryByLabelText(/Sports commission rate/) === null)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sports' }))
     assert.ok(await screen.findByLabelText(/Sports commission rate/))
@@ -89,21 +89,21 @@ describe('Agent Create/Edit, one page', () => {
   test('the scheme decides what Scheme Configuration asks: hierarchy level, chips (no credit reference), tally', async () => {
     page(); fireEvent.click(screen.getByRole('checkbox', { name: 'Sports' }))
     // Commission: the cross-domain tally, no level (its hierarchy has no depth cap), no chips.
-    assert.ok(screen.getByRole('switch', { name: 'Cross-Domain Tally' }))
+    assert.ok(screen.getByRole('switch', { name: 'Cross-domain tally' }))
     // Carry Forward Loss (owner 2026-12-14): COMMISSION only, and a new agent starts off.
-    assert.equal(screen.getByRole('switch', { name: 'Carry Forward Loss' }).getAttribute('aria-checked'), 'false')
-    assert.ok(screen.queryByLabelText(/^Hierarchy Level/) === null); assert.ok(screen.queryByLabelText(/^Credit reference/) === null)
+    assert.equal(screen.getByRole('switch', { name: 'Carry forward loss' }).getAttribute('aria-checked'), 'false')
+    assert.ok(screen.queryByLabelText(/^Hierarchy level/) === null); assert.ok(screen.queryByLabelText(/^Credit reference/) === null)
     // Sharing: a level and share rates, no tally, no chips.
     fireEvent.click(screen.getByRole('radio', { name: 'Sharing' }))
-    assert.ok(await screen.findByLabelText(/Sports sharing rate/)); assert.ok(screen.getByLabelText(/^Hierarchy Level/))
-    assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null); assert.ok(screen.queryByLabelText(/^Credit reference/) === null)
-    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
+    assert.ok(await screen.findByLabelText(/Sports sharing rate/)); assert.ok(screen.getByLabelText(/^Hierarchy level/))
+    assert.ok(screen.queryByRole('switch', { name: 'Cross-domain tally' }) === null); assert.ok(screen.queryByLabelText(/^Credit reference/) === null)
+    assert.ok(screen.queryByRole('switch', { name: 'Carry forward loss' }) === null)
     // Credit: a level, share rates and the chips.
     fireEvent.click(screen.getByRole('radio', { name: 'Credit' }))
-    assert.ok(await screen.findByLabelText(/^Opening chips/)); assert.ok(screen.getByLabelText(/^Hierarchy Level/))
+    assert.ok(await screen.findByLabelText(/^Opening chips/)); assert.ok(screen.getByLabelText(/^Hierarchy level/))
     assert.ok(screen.queryByLabelText(/^Credit reference/) === null, 'owner 2026-12-13: no credit reference')
-    assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null)
-    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
+    assert.ok(screen.queryByRole('switch', { name: 'Cross-domain tally' }) === null)
+    assert.ok(screen.queryByRole('switch', { name: 'Carry forward loss' }) === null)
   })
   test('the username box takes small letters and digits only: a space or an underscore does nothing, capitals become small', () => {
     page()
@@ -279,7 +279,7 @@ describe('Agent Create/Edit, one page', () => {
       ? { data: { agents: { __typename: 'AgentsQuery', agentProfile: { __typename: 'AgentAccount', id: 'edit-1', username: 'existing_agent', phone: null, schemeType: 'SHARING', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: null, tallyEnabled: false, tallyDomains: [], commissionRates: [], sharingRates: [{ __typename: 'AgentDomainRate', domain: 'sports', rate: 10 }] } } } }
       : undefined
     page(true); await screen.findByLabelText('Username', { exact: false })
-    assert.ok(screen.queryByLabelText(/^Hierarchy Level/) === null)
+    assert.ok(screen.queryByLabelText(/^Hierarchy level/) === null)
     update(); await screen.findByText('Agent list')
     assert.equal(inputOf('UpdateAgent').id, 'edit-1')
   })
@@ -290,12 +290,12 @@ describe('Agent Create/Edit, one page', () => {
   })
   test('edit is one page too: it seeds percentage units and sends existing supported settings only', async () => {
     page(true); await screen.findByLabelText('Username', { exact: false })
-    assert.ok(screen.getByRole('heading', { name: 'Agent Details' })); assert.ok(screen.getByRole('heading', { name: 'Scheme Configuration' }))
+    assert.ok(screen.getByRole('heading', { name: 'Agent details' })); assert.ok(screen.getByRole('heading', { name: 'Scheme configuration' }))
     for (const name of ['Next step', 'Previous']) assert.ok(screen.queryByRole('button', { name }) === null, name)
     assert.equal(username().disabled, true); assert.equal(username().value, 'existing_agent', 'an older name with an underscore is shown as it is')
     assert.ok(screen.queryByLabelText(/^Password/) === null); assert.ok(screen.queryByLabelText(/Phone/) === null)
     // The account status is set on this page only.
-    assert.equal((screen.getByLabelText(/^Account Status/) as HTMLSelectElement).value, 'ACTIVE')
+    assert.equal((screen.getByLabelText(/^Account status/) as HTMLSelectElement).value, 'ACTIVE')
     assert.equal((screen.getByLabelText('Sports commission rate', { exact: false }) as HTMLInputElement).value, '10.00')
     update(); await screen.findByText('Agent list')
     assert.deepEqual(inputOf('UpdateAgent'), { id: 'edit-1', allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: 'parent-1', levelIndex: 3, tallyEnabled: false, tallyDomains: [], carryForwardLoss: true })
@@ -318,7 +318,7 @@ describe('Agent Create/Edit, one page', () => {
   })
   test('edit changes the account status', async () => {
     page(true); await screen.findByLabelText('Username', { exact: false })
-    fireEvent.change(screen.getByLabelText(/^Account Status/), { target: { value: 'SUSPENDED' } })
+    fireEvent.change(screen.getByLabelText(/^Account status/), { target: { value: 'SUSPENDED' } })
     update(); await screen.findByText('Agent list')
     assert.equal(inputOf('UpdateAgent').status, 'SUSPENDED')
   })
@@ -332,8 +332,8 @@ describe('Agent Create/Edit, one page', () => {
   })
   test('a tally switched on with no domain stops Create until a domain is chosen (AGE-09)', async () => {
     page(); fillBasic(); change('Sports commission rate', '10')
-    assert.equal(screen.getByRole('switch', { name: 'Cross-Domain Tally' }).getAttribute('aria-checked'), 'false', 'a new agent starts with the tally off')
-    fireEvent.click(screen.getByRole('switch', { name: 'Cross-Domain Tally' }))
+    assert.equal(screen.getByRole('switch', { name: 'Cross-domain tally' }).getAttribute('aria-checked'), 'false', 'a new agent starts with the tally off')
+    fireEvent.click(screen.getByRole('switch', { name: 'Cross-domain tally' }))
     create(); await screen.findByText('Select at least one domain to tally, or turn the tally off')
     assert.equal(calls.some((call) => call.name === 'CreateAgent'), false)
     fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
@@ -341,16 +341,16 @@ describe('Agent Create/Edit, one page', () => {
     const input = inputOf('CreateAgent')
     assert.equal(input.tallyEnabled, true); assert.deepEqual(input.tallyDomains, ['sports'])
   })
-  test('Carry Forward Loss switched on at creation is sent on (owner 2026-12-14)', async () => {
+  test('Carry forward loss switched on at creation is sent on (owner 2026-12-14)', async () => {
     page(); fillBasic(); change('Sports commission rate', '10')
-    fireEvent.click(screen.getByRole('switch', { name: 'Carry Forward Loss' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Carry forward loss' }))
     assert.ok(screen.getByText(/last week's commission went below zero, that loss comes off this week's/))
     create(); await screen.findByText('Agent list')
     assert.equal(inputOf('CreateAgent').carryForwardLoss, true)
   })
   test('an admin sees the stored Carry Forward Loss on edit and can switch it off', async () => {
     page(true); await screen.findByLabelText('Username', { exact: false })
-    const toggle = screen.getByRole('switch', { name: 'Carry Forward Loss' })
+    const toggle = screen.getByRole('switch', { name: 'Carry forward loss' })
     assert.equal(toggle.getAttribute('aria-checked'), 'true')
     fireEvent.click(toggle)
     assert.ok(screen.getByText(/Every week stands alone/))
@@ -360,8 +360,8 @@ describe('Agent Create/Edit, one page', () => {
   test('an agent creating a COMMISSION sub-agent cannot switch Carry Forward Loss: it is shown off and not sent', async () => {
     state.agent = { ...AGENT_PARENT, username: AGENT_PARENT.username, levelIndex: 2 }
     page(); await screen.findByText('Only the selected parent\'s domains are available: sports')
-    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
-    assert.ok(screen.getByText(/Off\. Only an administrator can change Carry Forward Loss/))
+    assert.ok(screen.queryByRole('switch', { name: 'Carry forward loss' }) === null)
+    assert.ok(screen.getByText(/Off\. Only an administrator can change carry forward loss/))
     change('Username', 'agentone'); change('Password', 'fake-pass-1'); fireEvent.click(screen.getByRole('checkbox', { name: 'Sports' }))
     await waitFor(() => assert.equal(screen.getByLabelText('Sports commission rate', { exact: false }).getAttribute('aria-disabled'), null))
     change('Sports commission rate', '10'); create(); await screen.findByText('Agent list')
@@ -371,7 +371,7 @@ describe('Agent Create/Edit, one page', () => {
     page(true); await screen.findByLabelText('Username', { exact: false })
     for (const radio of screen.getAllByRole('radio')) assert.equal((radio as HTMLInputElement).disabled, true)
     assert.equal((screen.getByRole('radio', { name: 'Commission' }) as HTMLInputElement).checked, true)
-    assert.equal(screen.getByRole('switch', { name: 'Cross-Domain Tally' }).getAttribute('aria-checked'), 'false')
+    assert.equal(screen.getByRole('switch', { name: 'Cross-domain tally' }).getAttribute('aria-checked'), 'false')
     change('Sports commission rate', '0'); update(); await screen.findByText('Agent list')
     assert.equal(inputOf('SetCommissionConfig').commissionRate, 0)
   })
@@ -392,11 +392,11 @@ describe('Agent Create/Edit, one page', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Sharing' }))
     await waitFor(() => assert.ok(calls.some((call) => call.name === 'GetSharingAgentsForBasicInfo' && call.variables.schemeType === 'SHARING' && call.variables.status === 'ACTIVE')))
     // A top-level agent starts at L1; the level is still the admin's to pick.
-    assert.equal((screen.getByLabelText(/^Hierarchy Level/) as HTMLSelectElement).value, '1')
+    assert.equal((screen.getByLabelText(/^Hierarchy level/) as HTMLSelectElement).value, '1')
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Parent agent' }), { key: 'ArrowDown' })
     fireEvent.click(await screen.findByRole('option', { name: /Parent partner/ }))
     await screen.findByText('Only the selected parent\'s domains are available: sports')
-    assert.equal((screen.getByLabelText(/^Hierarchy Level/) as HTMLSelectElement).value, '3', 'one below its L2 parent')
+    assert.equal((screen.getByLabelText(/^Hierarchy level/) as HTMLSelectElement).value, '3', 'one below its L2 parent')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sports' }))
     change('Sports sharing rate', '10'); create(); await screen.findByText('Agent list')
     const input = inputOf('CreateAgent')
@@ -404,7 +404,7 @@ describe('Agent Create/Edit, one page', () => {
   })
   test('the hierarchy level can be set by hand, below the parent only', async () => {
     page(); fillBasic('SHARING'); change('Sports sharing rate', '10')
-    fireEvent.change(screen.getByLabelText(/^Hierarchy Level/), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText(/^Hierarchy level/), { target: { value: '2' } })
     create(); await screen.findByText('Agent list')
     assert.equal(inputOf('CreateAgent').levelIndex, 2); assert.equal(inputOf('CreateAgent').parentAgentId, null)
   })
@@ -452,7 +452,7 @@ describe('Agent Create/Edit, one page', () => {
     let refuse = true
     override = (operation) => operation.operationName === 'SetCommissionConfig' && refuse ? { errors: [{ message: 'Rate above parent' }] } : undefined
     page(); fillBasic(); change('Sports commission rate', '10'); create()
-    await screen.findByRole('heading', { name: 'Finish Agent Setup' })
+    await screen.findByRole('heading', { name: 'Finish agent setup' })
     assert.ok(screen.getByText(/The sports rate could not be saved: Rate above parent/))
     assert.equal(screen.getByRole('link', { name: 'Edit agent' }).getAttribute('href'), '/agents/created-1/edit')
     refuse = false; fireEvent.click(screen.getByRole('button', { name: 'Retry saving rates' })); await screen.findByText('Agent list')
@@ -473,10 +473,10 @@ describe('Agent Create/Edit, one page', () => {
     state.agent = { ...AGENT_PARENT, username: AGENT_PARENT.username, levelIndex: 2 }
     page(true); await screen.findByLabelText('Username', { exact: false })
     assert.equal(state.guards.length, 0)
-    assert.ok(screen.queryByRole('switch', { name: 'Cross-Domain Tally' }) === null)
+    assert.ok(screen.queryByRole('switch', { name: 'Cross-domain tally' }) === null)
     assert.ok(screen.getByText(/Only an administrator can change the tally/))
-    assert.ok(screen.queryByRole('switch', { name: 'Carry Forward Loss' }) === null)
-    assert.ok(screen.getByText(/On\. Only an administrator can change Carry Forward Loss/))
+    assert.ok(screen.queryByRole('switch', { name: 'Carry forward loss' }) === null)
+    assert.ok(screen.getByText(/On\. Only an administrator can change carry forward loss/))
     update(); await screen.findByText('Agent list')
     assert.deepEqual(inputOf('UpdateAgent'), { id: 'edit-1', allowedDomains: ['sports'], status: 'ACTIVE' })
   })

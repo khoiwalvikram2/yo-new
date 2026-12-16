@@ -115,20 +115,20 @@ export function AgentSummaryHeader({ agent, stats, chipAccount = null, chipLoadi
   const actions = <>
     {isOwnProfile ? null : <RBACGuard required={[{ domain: 'agents.profile', actions: ['update'] }]} bypassForAgents={Boolean(loggedInAgent)} fallback={null}>
       <Menu trigger={<Button><span className={styles.menuLabel}>Agent actions<IconChevronDown size={16} stroke={strokeFor(16)} aria-hidden /></span></Button>}>
-        <MenuItem onSelect={() => setPasswordModalVisible(true)}>Reset Password</MenuItem>
+        <MenuItem onSelect={() => setPasswordModalVisible(true)}>Reset password</MenuItem>
         <MenuSeparator />
-        {['ACTIVE', 'INACTIVE', 'SUSPENDED'].map(status => <MenuItem key={status} disabled={agent.status === status || statusLoading} tone={status === 'SUSPENDED' ? 'danger' : 'default'} onSelect={() => void handleStatusChange(status)}>{status === 'ACTIVE' ? 'Set Active' : status === 'INACTIVE' ? 'Set Inactive' : 'Suspend'}</MenuItem>)}
+        {['ACTIVE', 'INACTIVE', 'SUSPENDED'].map(status => <MenuItem key={status} disabled={agent.status === status || statusLoading} tone={status === 'SUSPENDED' ? 'danger' : 'default'} onSelect={() => void handleStatusChange(status)}>{status === 'ACTIVE' ? 'Set active' : status === 'INACTIVE' ? 'Set inactive' : 'Suspend'}</MenuItem>)}
       </Menu>
-      <Link to={`/agents/${agent.id}/edit`} className={buttonClassName()}>Edit Agent</Link>
+      <Link to={`/agents/${agent.id}/edit`} className={buttonClassName()}>Edit agent</Link>
     </RBACGuard>}
     {/* Deposit / Withdraw chips: they render for the agent's direct parent only (an
         admin for a root agent), behind the permission the chip moves demand. */}
     {isCredit && chipAccount ? <ChipActions account={chipAccount} variant="full" onDone={onRefetch} /> : null}
-    {canPay && <Button variant="primary" icon={<IconCash size={16} stroke={strokeFor(16)} />} onClick={() => setPayOpen(true)}>Pay Commission</Button>}
+    {canPay && <Button variant="primary" icon={<IconCash size={16} stroke={strokeFor(16)} />} onClick={() => setPayOpen(true)}>Pay commission</Button>}
   </>
 
   return <>
-  <PageHeader title="Agent Profile" back={{ to: '/agents', label: 'Back to Agents' }} className={styles.pageHeader} actions={actions} />
+  <PageHeader title="Agent profile" back={{ to: '/agents', label: 'Back to agents' }} className={styles.pageHeader} actions={actions} />
   <section className={styles.summary} aria-label="Agent summary">
     <div className={styles.summaryTop}>
       <div className={styles.identity}>

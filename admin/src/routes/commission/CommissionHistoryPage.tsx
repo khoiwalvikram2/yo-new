@@ -125,15 +125,15 @@ export default function CommissionHistoryPage() {
   const myColumns = useMemo<DataTableColumn<CommissionPayoutItem>[]>(() => [
     { key: 'week', header: 'Week (IST)', cell: (row) => weekLabel(row.periodFrom, row.periodTo) },
     { key: 'amount', header: 'Amount', align: 'right', cell: (row) => <span className={styles.amount}>{fmt(row.amount)}</span> },
-    { key: 'createdAt', header: 'Paid At', cell: (row) => <time className={styles.date} dateTime={row.createdAt}>{paidAtLabel(row.createdAt)}</time> },
+    { key: 'createdAt', header: 'Paid at', cell: (row) => <time className={styles.date} dateTime={row.createdAt}>{paidAtLabel(row.createdAt)}</time> },
     { key: 'notes', header: 'Notes', emphasis: 'dim', cell: (row) => <span className={styles.notes}>{row.notes || '—'}</span> },
   ], [fmt])
 
   const downlineColumns = useMemo<DataTableColumn<CommissionPayoutItem>[]>(() => [
     { key: 'agent', header: 'Sub-agent', emphasis: 'key', cell: subAgentLabel },
     { key: 'week', header: 'Week (IST)', cell: (row) => weekLabel(row.periodFrom, row.periodTo) },
-    { key: 'amount', header: 'Paid Amount', align: 'right', cell: (row) => <span className={styles.amount}>{fmt(row.amount)}</span> },
-    { key: 'createdAt', header: 'Paid At', cell: (row) => <time className={styles.date} dateTime={row.createdAt}>{paidAtLabel(row.createdAt)}</time> },
+    { key: 'amount', header: 'Paid amount', align: 'right', cell: (row) => <span className={styles.amount}>{fmt(row.amount)}</span> },
+    { key: 'createdAt', header: 'Paid at', cell: (row) => <time className={styles.date} dateTime={row.createdAt}>{paidAtLabel(row.createdAt)}</time> },
     { key: 'notes', header: 'Notes', emphasis: 'dim', cell: (row) => <span className={styles.notes}>{row.notes || '—'}</span> },
   ], [fmt])
 
@@ -189,7 +189,7 @@ export default function CommissionHistoryPage() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Commission History"
+        title="Commission history"
         sub={countText ? (pageEyebrow ? `${pageEyebrow} · ${countText}` : countText) : pageEyebrow}
         menu={(
           <MenuItem

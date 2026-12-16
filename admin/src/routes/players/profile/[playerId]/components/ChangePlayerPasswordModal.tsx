@@ -35,14 +35,14 @@ export function ChangePlayerPasswordModal({ open, playerId, playerName, onClose,
   useEffect(() => { if (!open) { reset(); setError(null) } }, [open, reset])
   const close = () => { form.reset(); setError(null); onClose() }
   const busy = loading || form.submitting
-  return <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) close() }} title="Change Player Password" description={playerName} size="sm" dismissible={!busy}>
+  return <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) close() }} title="Change player password" description={playerName} size="sm" dismissible={!busy}>
     <Form onSubmit={form.handleSubmit} errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision} className={styles.stack}>
       {error ? <Notice tone="error" title={error} live="assertive" /> : null}
-      <PasswordField label="New Password" {...form.field('newPassword')} placeholder="Enter new password" required autoComplete="new-password" disabled={busy} />
-      <PasswordField label="Confirm New Password" {...form.field('confirmPassword')} placeholder="Confirm new password" required autoComplete="new-password" disabled={busy} />
-      <Notice title="Authorization Required" tone="warn">Enter your own login password to confirm this action.</Notice>
-      <PasswordField label="Your Login Password" {...form.field('adminPassword')} placeholder="Enter your login password" required autoComplete="current-password" disabled={busy} />
-      <div className={styles.actions}><Button onClick={close} disabled={busy}>Cancel</Button><Button variant="primary" type="submit" loading={busy}>Change Password</Button></div>
+      <PasswordField label="New password" {...form.field('newPassword')} placeholder="Enter new password" required autoComplete="new-password" disabled={busy} />
+      <PasswordField label="Confirm new password" {...form.field('confirmPassword')} placeholder="Confirm new password" required autoComplete="new-password" disabled={busy} />
+      <Notice title="Authorization required" tone="warn">Enter your own login password to confirm this action.</Notice>
+      <PasswordField label="Your login password" {...form.field('adminPassword')} placeholder="Enter your login password" required autoComplete="current-password" disabled={busy} />
+      <div className={styles.actions}><Button onClick={close} disabled={busy}>Cancel</Button><Button variant="primary" type="submit" loading={busy}>Change password</Button></div>
     </Form>
   </Dialog>
 }

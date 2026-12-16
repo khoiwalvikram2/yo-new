@@ -241,7 +241,7 @@ export function CommissionViewBetsModal({ open, onClose, params }: CommissionVie
   const detailColumns: DataTableColumn<CommissionHistoryEntry>[] = [
     { ...basicColumns[0], header: 'Time' }, basicColumns[1],
     { key: 'player', header: 'Player', emphasis: 'key', cell: (entry) => entry.playerName },
-    { key: 'detail', header: 'Event / Game / Market', cell: (entry) => <div className={styles.detail}>
+    { key: 'detail', header: 'Event / game / market', cell: (entry) => <div className={styles.detail}>
       <strong>{entry.domain === 'sports' ? entry.eventName || '—' : entry.domain === 'casino' ? entry.gameName || '—' : entry.marketName || '—'}</strong>
       <span className={styles.secondary}>{entry.domain === 'sports' ? `${entry.marketName || ''}${entry.selectionName ? ` › ${entry.selectionName}` : ''}` :
         entry.domain === 'casino' ? entry.vendorName || '' : [entry.matkaType, entry.bidType, entry.betNumbers].filter(Boolean).join(' · ')}</span>
@@ -256,7 +256,7 @@ export function CommissionViewBetsModal({ open, onClose, params }: CommissionVie
     basicColumns[4], { ...basicColumns[5], header: 'Comm' },
   ]
   const detailPage = Math.min(viewBetsFullDetailPage, Math.max(1, Math.ceil(viewBetsTotal / detailSize)))
-  return <Dialog title={params ? `Commission bets — ${params.username ?? 'Agent'}` : 'View Bets'}
+  return <Dialog title={params ? `Commission bets — ${params.username ?? 'Agent'}` : 'View bets'}
     open={open} onOpenChange={(value) => { if (!value) handleClose() }} size={viewBetsFullDetail ? 'xl' : 'lg'}>
     <div className={styles.stack}>
       {cyclesError && <Notice tone="error">{cyclesError.message}</Notice>}

@@ -324,16 +324,16 @@ function AgentsSearchContent() {
   const [settleAgent] = useMutation(SETTLE_AGENT_MUTATION, {
     onCompleted: (data) => {
       if (data.settleAgent.success) {
-        notify.success(data.settleAgent.message, 'Settlement Successful');
+        notify.success(data.settleAgent.message, 'Settlement successful');
         setSettlementModalVisible(false);
         setSelectedAgentForSettlement(null);
         refetch();
       } else {
-        notify.error(data.settleAgent.message, 'Settlement Failed');
+        notify.error(data.settleAgent.message, 'Settlement failed');
       }
     },
     onError: (error) => {
-      notify.error(error.message, 'Settlement Error');
+      notify.error(error.message, 'Settlement error');
     },
   });
   // The pending row of the agent being settled: its exact window (periodTo), direction and breakdown.
@@ -364,7 +364,7 @@ function AgentsSearchContent() {
       if (result.data?.agents?.updateAgentStatus) {
         notify.success(
           `Agent status updated to ${newStatus}`,
-          'Status Updated'
+          'Status updated'
         );
         // A CREDIT agent's chips carry its status: D is paused while it is not ACTIVE.
         if (schemeType === 'CREDIT') void refetchChips().catch(() => { /* the chips cells show the read's own failure */ });
@@ -372,7 +372,7 @@ function AgentsSearchContent() {
     } catch (error: unknown) {
       notify.error(
         (error instanceof Error ? error.message : '') || 'Failed to update agent status',
-        'Update Failed'
+        'Update failed'
       );
     }
   };
@@ -396,11 +396,11 @@ function AgentsSearchContent() {
   }
   const openCommission = (row: AgentListRow) => { setPayTarget({ agentId: row.id, username: row.username ?? null }) }
   const handleExportAgents = async () => {
-    if (!agents.length) { toast({ tone: 'warn', title: 'No Data', message: 'There are no agents to export.' }); return }
+    if (!agents.length) { toast({ tone: 'warn', title: 'No data', message: 'There are no agents to export.' }); return }
     setExportingAgents(true)
     // Every agent the filters match, not only the page on screen: the sheet's title states the filter's total.
-    try { const all = await loadAgentsForExport(apolloClient, queryVariables, { total: totalAgents, withChips: creditList }); await exportAgentsToExcel(all, totalAgents); toast({ tone: 'ok', title: 'Export Complete', message: `${all.length.toLocaleString()} ${all.length === 1 ? 'agent' : 'agents'} exported to Excel.` }) }
-    catch (error) { toast({ tone: 'error', title: 'Export Failed', message: error instanceof Error ? error.message : 'Something went wrong during export.' }) }
+    try { const all = await loadAgentsForExport(apolloClient, queryVariables, { total: totalAgents, withChips: creditList }); await exportAgentsToExcel(all, totalAgents); toast({ tone: 'ok', title: 'Export complete', message: `${all.length.toLocaleString()} ${all.length === 1 ? 'agent' : 'agents'} exported to Excel.` }) }
+    catch (error) { toast({ tone: 'error', title: 'Export failed', message: error instanceof Error ? error.message : 'Something went wrong during export.' }) }
     finally { setExportingAgents(false) }
   }
   // Settle / Pay follow the hierarchy rules in agentRowMoneyActions (agents: direct children only).
@@ -429,8 +429,8 @@ function AgentsSearchContent() {
           <MenuItem onSelect={() => setChipDialog({ kind: 'deposit', account: chips })}>Deposit chips</MenuItem>
           <MenuItem onSelect={() => setChipDialog({ kind: 'withdraw', account: chips })}>Withdraw chips</MenuItem>
         </>}
-        {money.settle && <MenuItem disabled={!due} onSelect={() => void openSettlement(row)}>{due ? 'Settle Now' : 'Settle Now (nothing pending)'}</MenuItem>}
-        {money.pay && <MenuItem disabled={!earned} onSelect={() => openCommission(row)}>{earned ? 'Pay Commission' : 'Pay Commission (nothing earned)'}</MenuItem>}
+        {money.settle && <MenuItem disabled={!due} onSelect={() => void openSettlement(row)}>{due ? 'Settle now' : 'Settle now (nothing pending)'}</MenuItem>}
+        {money.pay && <MenuItem disabled={!earned} onSelect={() => openCommission(row)}>{earned ? 'Pay commission' : 'Pay commission (nothing earned)'}</MenuItem>}
         <MenuSeparator />
         <MenuLabel>Status</MenuLabel>
         {AGENT_STATUSES.map(value => <MenuItem key={value} type="radio" checked={row.status === value} tone={value === 'SUSPENDED' ? 'danger' : 'default'}
@@ -441,7 +441,7 @@ function AgentsSearchContent() {
   const columns: DataTableColumn<AgentListRow>[] = [
     { key: 'details', header: 'Agent', cell: cells.identity, minWidth: 240 },
     { key: 'players', header: 'Players', cell: cells.playersCell, minWidth: 150 },
-    ...(schemeType === 'SHARING' ? [{ key: 'sharing', header: 'Sharing', cell: cells.sharing, minWidth: 130 }, { key: 'dw', header: 'Deposits / Withdrawals', cell: cells.flows, minWidth: 180 }] : []),
+    ...(schemeType === 'SHARING' ? [{ key: 'sharing', header: 'Sharing', cell: cells.sharing, minWidth: 130 }, { key: 'dw', header: 'Deposits / withdrawals', cell: cells.flows, minWidth: 180 }] : []),
     ...(schemeType === 'CREDIT' ? [{ key: 'chips', header: 'Chips', cell: cells.chipsCell, minWidth: 160 }, { key: 'unsettledPnl', header: 'Unsettled P/L', cell: cells.unsettledPnlCell, minWidth: 150 }] : []),
     ...(['SHARING', 'CREDIT'].includes(schemeType) ? [{ key: 'performance', header: 'Performance', cell: cells.performance, minWidth: 200 }] : []),
     ...(schemeType === 'SHARING' ? [{ key: 'settlement', header: 'Pending settlement', cell: cells.pendingCell, minWidth: 170 }] : []),
@@ -455,7 +455,7 @@ function AgentsSearchContent() {
   const pagination = <Pagination loading={fetching} current={currentPage} pageSize={pageSize} total={totalAgents} onChange={setCurrentPage} onPageSizeChange={size => { setPageSize(size); setCurrentPage(1) }} itemName="agents" pageSizeOptions={[10, 20, 50, 100]} />
   return <Page maxWidth="none" className={styles.page}>
     {/* One ink button (Add Agent); Export goes to the toolbar's "…" menu. The count is the toolbar's second line. */}
-    <PageHeader title={isAgentLoggedIn ? 'Sub Agents' : 'Agents'} sub={eyebrow ? `${eyebrow} · ${agentCount}` : agentCount}
+    <PageHeader title={isAgentLoggedIn ? 'Sub agents' : 'Agents'} sub={eyebrow ? `${eyebrow} · ${agentCount}` : agentCount}
       actions={canCreateSubAgent ? <Link to={isAgentLoggedIn ? '/agent/create' : '/agents/create'} className={buttonClassName({ variant: 'primary' })}><IconPlus size={16} aria-hidden />Add agent</Link> : null}
       menu={<MenuItem icon={<IconDownload size={16} />} disabled={!agents.length || fetching || exportingAgents} onSelect={() => void handleExportAgents()}>Export Excel</MenuItem>} />
     <StatsCards schemeType={schemeType} defer={!mainLoaded} ownNetwork={isAgentLoggedIn} chipsVersion={chipsVersion} />

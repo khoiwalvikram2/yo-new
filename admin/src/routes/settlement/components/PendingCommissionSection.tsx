@@ -71,20 +71,20 @@ export function PendingCommissionSection() {
     { key: 'agent', header: 'Agent', cell: row => <div className={styles.cellStack}><Link to={`/agents/${row.agentId}`} className={clsx(styles.emphasis, styles.profileLink)}>{row.username || row.agentId || '—'}</Link><Badge label="COMMISSION" /></div> },
     { key: 'cycle', header: 'Cycle', cell: () => <span className={styles.inline}><IconCalendar size={14} aria-hidden="true" />{cycleLabel}</span> },
     { key: 'pendingCommission', header: 'Pending', cell: row => <strong className={Number(row.pendingCommission ?? 0) > 0 ? styles.positive : styles.muted}>{formatCurrency(Number(row.pendingCommission ?? 0))}</strong> },
-    { key: 'totalPaid', header: 'Total Paid', cell: row => formatCurrency(Number(row.totalPaid ?? 0)) },
-    { key: 'lastPaidAt', header: 'Last Paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
+    { key: 'totalPaid', header: 'Total paid', cell: row => formatCurrency(Number(row.totalPaid ?? 0)) },
+    { key: 'lastPaidAt', header: 'Last paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
     { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => handlePayClick(row)} disabled={!(row.pendingCommission > 0.01)}>Pay commission</Button> },
   ];
   const table = useSettlementTable(summaries, columns, 10);
   const toggle = (key: string) => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   return <div className={styles.stack}>
     <div className={styles.periodScroll}><SegmentedControl label="Period tabs" value={periodTab} onChange={value => setPeriodTab(value || 'currentWeek')} options={[
-      { value: 'currentWeek', label: `Current Week${currentWeekLabel ? ` (${currentWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
-      { value: 'lastWeek', label: `Last Week${lastWeekLabel ? ` (${lastWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
+      { value: 'currentWeek', label: `Current week${currentWeekLabel ? ` (${currentWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
+      { value: 'lastWeek', label: `Last week${lastWeekLabel ? ` (${lastWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
       { value: 'allTime', label: 'All time', icon: <IconCalendar size={15} /> },
     ]} /></div>
-    <Card title="Commission Agents" sub={cycleLabel} body={initialSummariesLoading || summariesError || summaries.length === 0 ? 'padded' : 'table'} tools={<div className={styles.tools}>{summaries.length > 0 && <StatusPill>{summaries.length} agent{summaries.length !== 1 ? 's' : ''}</StatusPill>}<Button size="sm" icon={<IconDownload size={16} />} loading={exporting} onClick={() => void handleExport()} disabled={!summaries.length || summariesLoading}>Export</Button></div>}>
-      {initialSummariesLoading ? <LoadingState label="Loading commission summaries…" /> : summariesError ? <EmptyState title={summariesError.message || 'Failed to load commission summaries'} /> : summaries.length === 0 ? <EmptyState title="No commission agents with pending amount for this period" /> : <DataTable label="Commission Agents" columns={columns} {...table} rowKey={row => row.agentId} expandable={{ expanded, onToggle: toggle, render: row => periodDates.from && periodDates.to ? <ExpandedDetail agentId={row.agentId} periodFrom={periodDates.from} periodTo={periodDates.to} formatCurrency={formatCurrency} /> : null }} />}
+    <Card title="Commission agents" sub={cycleLabel} body={initialSummariesLoading || summariesError || summaries.length === 0 ? 'padded' : 'table'} tools={<div className={styles.tools}>{summaries.length > 0 && <StatusPill>{summaries.length} agent{summaries.length !== 1 ? 's' : ''}</StatusPill>}<Button size="sm" icon={<IconDownload size={16} />} loading={exporting} onClick={() => void handleExport()} disabled={!summaries.length || summariesLoading}>Export</Button></div>}>
+      {initialSummariesLoading ? <LoadingState label="Loading commission summaries…" /> : summariesError ? <EmptyState title={summariesError.message || 'Failed to load commission summaries'} /> : summaries.length === 0 ? <EmptyState title="No commission agents with pending amount for this period" /> : <DataTable label="Commission agents" columns={columns} {...table} rowKey={row => row.agentId} expandable={{ expanded, onToggle: toggle, render: row => periodDates.from && periodDates.to ? <ExpandedDetail agentId={row.agentId} periodFrom={periodDates.from} periodTo={periodDates.to} formatCurrency={formatCurrency} /> : null }} />}
     </Card>
     <CommissionCyclePayDialog open={payTarget != null} agentId={payTarget?.agentId} username={payTarget?.username ?? null} onClose={() => setPayTarget(null)}
       refetchQueries={[{ query: WHITELABEL_COMMISSION_SUMMARIES_QUERY, variables: { periodFrom: periodDates.from, periodTo: periodDates.to } }]}

@@ -1114,7 +1114,7 @@ describe('WithdrawalRequestsPage WeLivePay payouts', () => {
     queryData = { adminWithdrawalRequests: { items: [bankRequest()], total: 1 } }
     renderPage()
     const drawer = await openRequest()
-    assert.ok(within(drawer).queryByText('WeLivePay Payout') === null)
+    assert.ok(within(drawer).queryByText('WeLivePay payout') === null)
     assert.ok(within(drawer).getByRole('group', { name: 'New status' }), 'manual status update stays')
   })
 
