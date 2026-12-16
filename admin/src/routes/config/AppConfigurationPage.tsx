@@ -77,23 +77,23 @@ const GET_WHITELABEL_BY_ID = gql`
 
 
 const UPDATE_GUARDED_TABS: readonly ConfigTab[] = ['analytics', 'payments', 'webhooks', 'observability']
-/** Each section's icon in the section panel and the line under its title. */
-const SECTION_META: Record<ConfigTab, { icon: Icon; description: string }> = {
-  branding: { icon: IconPalette, description: 'Logo, favicon, home-page banners and the colors of the user panel.' },
-  general: { icon: IconSettings, description: 'The language, time zone and currency the platform starts from.' },
-  contact: { icon: IconAddressBook, description: 'The support email and phone numbers players are shown.' },
-  features: { icon: IconToggleRight, description: 'Turn whole product modules on or off for players.' },
-  seo: { icon: IconWorldWww, description: 'The app name, search-engine text and social media links.' },
-  news: { icon: IconSpeakerphone, description: 'The News messages that scroll under the user panel header.' },
-  analytics: { icon: IconChartBar, description: 'Tag Manager, Analytics and pixel IDs used for tracking.' },
-  webhooks: { icon: IconWebhook, description: 'Where platform events are sent and how they are signed.' },
-  observability: { icon: IconActivityHeartbeat, description: 'Error reporting, the log level and metrics.' },
-  payments: { icon: IconCreditCard, description: 'Deposit and withdrawal limits, fees, KYC and payout methods.' },
-  risk: { icon: IconShieldHalfFilled, description: 'Default exposure and stake limits, and cash-out.' },
-  notify: { icon: IconMail, description: 'The SMTP server for outgoing email and who gets alerts.' },
-  'admin-notify': { icon: IconBell, description: 'Where admin notifications appear and which kinds show.' },
-  maintenance: { icon: IconTool, description: 'Put the user site into maintenance and set what players read.' },
-  pwa: { icon: IconDeviceMobile, description: 'The name and colors used when players install the app.' },
+/** Each section's icon in the section panel. */
+const SECTION_ICON: Record<ConfigTab, Icon> = {
+  branding: IconPalette,
+  general: IconSettings,
+  contact: IconAddressBook,
+  features: IconToggleRight,
+  seo: IconWorldWww,
+  news: IconSpeakerphone,
+  analytics: IconChartBar,
+  webhooks: IconWebhook,
+  observability: IconActivityHeartbeat,
+  payments: IconCreditCard,
+  risk: IconShieldHalfFilled,
+  notify: IconMail,
+  'admin-notify': IconBell,
+  maintenance: IconTool,
+  pwa: IconDeviceMobile,
 }
 const EMPTY_RECORD: ConfigRecord = {}
 interface LegacyFullscreenElement extends HTMLDivElement { webkitRequestFullscreen?: () => void; mozRequestFullScreen?: () => void; msRequestFullscreen?: () => void }
@@ -224,7 +224,7 @@ export default function AppConfigurationPage() {
                   <p className={styles.groupLabel}>{group.group}</p>
                   <ul className={styles.menuList}>
                     {group.items.map((item) => {
-                      const ItemIcon = SECTION_META[item.key].icon
+                      const ItemIcon = SECTION_ICON[item.key]
                       const current = activeKey === item.key
                       return (
                         <li key={item.key}>
@@ -244,7 +244,6 @@ export default function AppConfigurationPage() {
             <header className={styles.sectionHead} ref={sectionHeadRef}>
               {activeGroup ? <p className={styles.sectionEyebrow}>{activeGroup.group}</p> : null}
               <h2 className={styles.sectionTitle}>{activeItem?.label}</h2>
-              <p className={styles.sectionSub}>{SECTION_META[activeKey].description}</p>
             </header>
             {UPDATE_GUARDED_TABS.includes(activeKey) ? <RBACGuard required={[{ domain: 'config.app', actions: ['update'] }]} fallback={<Notice tone="warn" title="You can't change these settings">Changing {activeItem?.label} needs the Update permission on application settings. Ask a Super Admin to add it to your role.</Notice>}>{content}</RBACGuard> : content}
           </div>

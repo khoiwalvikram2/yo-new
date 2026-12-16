@@ -186,7 +186,10 @@ describe('App Configuration full working UI', () => {
     section('Risk & Limits')
     assert.equal(within(nav).getByRole('button', { name: 'Risk & Limits' }).getAttribute('aria-current'), 'true')
     assert.equal(within(nav).getByRole('button', { name: 'Branding & Theme' }).getAttribute('aria-current'), null)
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Risk & Limits' }))
+    const title = screen.getByRole('heading', { level: 2, name: 'Risk & Limits' })
+    // the head is the eyebrow and the title, no description line
+    assert.deepEqual([...title.closest('header')!.children].map((el) => el.tagName), ['P', 'H2'])
+    assert.ok(screen.queryByText('Default exposure and stake limits, and cash-out.') === null)
     assert.ok(screen.getByRole('switch', { name: 'Enable Cashout' }))
   })
   test('Discard is off on a clean form and undoes both the theme draft and a removed banner', async () => {
