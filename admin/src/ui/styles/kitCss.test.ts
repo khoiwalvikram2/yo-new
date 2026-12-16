@@ -107,6 +107,7 @@ const KIT_SEMIBOLD = [
   'ChartTip.module.css .tip', // the number under the pointer
   'CountUp.module.css .bump', // the "+₹…" rising from a figure
   'FieldShell.module.css .count.over', // a count past its limit
+  'FlowBars.module.css .row b', // the tooltip's numbers
   'FilterBar.module.css .summary :is(b, strong)', // emphasis inside "5 of 86 requests"
   'FilterBar.module.css .popoverCount', // count badge
   'FormBar.module.css .count', // count badge
