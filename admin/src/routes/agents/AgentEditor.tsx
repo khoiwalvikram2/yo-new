@@ -46,7 +46,7 @@ export function AgentEditor({ record, onSave }: { record?: AgentRecord; onSave: 
         {form.formError && <Notice tone="error">{form.formError}</Notice>}
         <div className={styles.footer}><div className={styles.actions}>
           <Button aria-disabled={form.submitting} onClick={() => navigate('/agents')}>Cancel</Button>
-          <Button type="submit" variant="primary" loading={form.submitting}>{isEdit ? 'Update Agent' : 'Create Agent'}</Button>
+          <Button type="submit" variant="primary" loading={form.submitting}>{isEdit ? 'Update agent' : 'Create agent'}</Button>
         </div></div>
       </Form>
     </div>

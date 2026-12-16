@@ -104,7 +104,7 @@ describe('audit detail and annotations contracts', () => {
   test('note create/update/delete trim inputs and refetch with original mutation shapes', async () => {
     page()
     fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), { target: { value: ' Follow up ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Note' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await waitFor(() => assert.equal(mocks.mutation.mock.calls.length, 1))
     assert.deepEqual(mocks.mutation.mock.calls[0][1], { variables: { input: { auditEventId: 'event-1', note: 'Follow up' } } })
     await waitFor(() => assert.equal((screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement).value, ''))
@@ -119,12 +119,12 @@ describe('audit detail and annotations contracts', () => {
     assert.equal(mocks.refetch.mock.calls.length, 3)
   })
   test('empty-note validation suppresses mutation; failed note save retains the typed value', async () => {
-    page(); fireEvent.click(screen.getByRole('button', { name: 'Add Note' }))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await waitFor(() => assert.ok(screen.getByText('Note is required')))
     assert.equal(mocks.mutation.mock.calls.length, 0)
     mocks.failNote = true
     fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), { target: { value: 'Retain me' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Note' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await waitFor(() => assert.ok(screen.getByText('Note save refused')))
     assert.equal((screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement).value, 'Retain me')
     assert.equal(mocks.refetch.mock.calls.length, 0)

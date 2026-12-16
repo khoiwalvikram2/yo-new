@@ -188,7 +188,7 @@ test('agent scope is fixed to own scheme and ID, and level-four credit agents ca
   useAuthStore.setState({ agent: { id: 'logged', username: 'Logged partner', tenantId: 'preview', phone: null, schemeType: 'CREDIT', allowedDomains: [], status: 'ACTIVE', parentAgentId: null, levelIndex: 4, tallyEnabled: false, tallyDomains: [], createdAt: '2026-09-22' } })
   mount('/agents?type=COMMISSION'); await screen.findByText('Child Partner')
   assert.ok(screen.queryByRole('tablist', { name: 'Agent scheme' }) === null)
-  assert.ok(screen.queryByRole('link', { name: 'Add Agent' }) === null)
+  assert.ok(screen.queryByRole('link', { name: 'Add agent' }) === null)
   assert.ok(screen.queryByRole('button', { name: 'Settle now' }) === null)
   assert.deepEqual(calls.find(call => call.name === 'AgentsPage')?.variables, { schemeType: 'CREDIT', parentAgentId: 'logged', offset: 0, limit: 10 })
 })

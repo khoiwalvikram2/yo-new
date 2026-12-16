@@ -51,8 +51,8 @@ function page(edit = false) {
 beforeEach(() => { calls = []; options = {}; override = undefined; held = new Map(); holding = new Set(); poolAvailable = 5000; state.allowed = true; state.agent = undefined; state.roles = []; state.guards = []; vi.clearAllMocks() })
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(new RegExp(`^${label}\\s*\\*?$`)), { target: { value } }) }
 const username = () => screen.getByLabelText('Username', { exact: false }) as HTMLInputElement
-const create = () => fireEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
-const update = () => fireEvent.click(screen.getByRole('button', { name: 'Update Agent' }))
+const create = () => fireEvent.click(screen.getByRole('button', { name: 'Create agent' }))
+const update = () => fireEvent.click(screen.getByRole('button', { name: 'Update agent' }))
 const inputOf = (name: string) => calls.find((call) => call.name === name)?.variables.input as Record<string, unknown>
 /** Everything above the rates: the account, the scheme and one domain. Both cards are on the one page. */
 function fillBasic(scheme = 'COMMISSION') {
@@ -64,7 +64,7 @@ describe('Agent Create/Edit, one page', () => {
   test('one page: no steps, no review, and only what the owner asked for', async () => {
     page()
     assert.ok(screen.getByRole('heading', { name: 'Agent Details' })); assert.ok(screen.getByRole('heading', { name: 'Scheme Configuration' }))
-    assert.ok(screen.getByRole('button', { name: 'Create Agent' })); assert.ok(screen.getByRole('button', { name: 'Cancel' }))
+    assert.ok(screen.getByRole('button', { name: 'Create agent' })); assert.ok(screen.getByRole('button', { name: 'Cancel' }))
     for (const name of ['Next step', 'Previous']) assert.ok(screen.queryByRole('button', { name }) === null, name)
     assert.ok(screen.queryByRole('list', { name: 'Agent setup steps' }) === null, 'no steps')
     assert.ok(screen.queryByText(/^Step \d of \d$/) === null, 'no step counter')

@@ -455,7 +455,7 @@ function AgentsSearchContent() {
   return <Page maxWidth="none" className={styles.page}>
     {/* One ink button (Add Agent); Export goes to the toolbar's "…" menu. The count is the toolbar's second line. */}
     <PageHeader title={isAgentLoggedIn ? 'Sub Agents' : 'Agents'} sub={eyebrow ? `${eyebrow} · ${agentCount}` : agentCount}
-      actions={canCreateSubAgent ? <Link to={isAgentLoggedIn ? '/agent/create' : '/agents/create'} className={buttonClassName({ variant: 'primary' })}><IconPlus size={16} aria-hidden />Add Agent</Link> : null}
+      actions={canCreateSubAgent ? <Link to={isAgentLoggedIn ? '/agent/create' : '/agents/create'} className={buttonClassName({ variant: 'primary' })}><IconPlus size={16} aria-hidden />Add agent</Link> : null}
       menu={<MenuItem icon={<IconDownload size={16} />} disabled={!agents.length || fetching || exportingAgents} onSelect={() => void handleExportAgents()}>Export Excel</MenuItem>} />
     <StatsCards schemeType={schemeType} defer={!mainLoaded} ownNetwork={isAgentLoggedIn} chipsVersion={chipsVersion} />
     <Card body="table" aria-label={isAgentLoggedIn ? 'Sub agents' : 'Agents'}>
