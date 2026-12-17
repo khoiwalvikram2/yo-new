@@ -6,15 +6,20 @@ import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
-import { isRunning } from '../../home/homeModel'
-import { bucketFor, periodWords, type Pace } from '../../home/paceModel'
+import { LineChart } from '@/ui/charts/LineChart'
+import { Legend, sparse, useSlots } from '../../home/blocks/parts'
+import { isRunning, yTicks } from '../../home/homeModel'
+import { bucketFor, periodWords, quiet, type Pace } from '../../home/paceModel'
 import { useIstNow } from '../../home/useIstNow'
 import { DashboardPlayerName } from '../DashboardPlayerName'
 import { DrillButton } from '../DrilldownDialog'
 import type { DrillRequest } from '../drilldownContext'
 import { count, periodLabel, plural, useWholeMoney } from '../insightFormat'
 import { countChange, hourSpan, peaks, shareText } from './bentoModel'
-import { Big, Fill, MiniHeat, RankRow, Spark, Stack, Tile, type Part, type Tone } from './parts'
+import { DuoIcon } from '@/ui/duotone/DuoIcon'
+import { DASH_ICON, type DashIconKey } from '@/ui/duotone/meanings'
+import { Heat } from './Heat'
+import { Big, Fill, RankRow, Stack, Tile, type Part, type Tone } from './parts'
 import s from './bento.module.css'
 
 /* The Players tab as Bento tiles (the owner's mockup of 2026-12-16, vers.js v3Players). Each tile reads one answer:
@@ -41,9 +46,9 @@ interface Retention {
 interface TimeData {
   windowDays: number
   widened: boolean
-  heatmap: Array<{ weekday: number; hour: number; bets: number }>
-  hourly: Array<{ hour: number; bets: number }>
-  weekdays: Array<{ weekday: number; bets: number }>
+  heatmap: Array<{ weekday: number; hour: number; bets: number; stake: number }>
+  hourly: Array<{ hour: number; bets: number; stake: number; ggr: number }>
+  weekdays: Array<{ weekday: number; bets: number; stake: number }>
 }
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
@@ -122,8 +127,6 @@ export function PlayersBento() {
         </ol>
       </Tile>
 
-      {t ? <WhenTile data={t} /> : null}
-
       {r || retBusy ? (
         <>
           <Tile size="w3" icon="pulse" label="Stickiness" busy={retBusy} drill={{ kind: 'bettors', arg: 'today', title: 'Bet today' }}>
@@ -141,6 +144,8 @@ export function PlayersBento() {
         </>
       ) : null}
 
+      {t ? <WhenTile data={t} money={money} /> : null}
+
       <TopStakers rows={d.topStakers} money={money} agentsOn={agentsOn} />
 
       <Tile size="w6" icon="mix" label="Player mix" right={<span className={s.quiet}>Now</span>} className={s.mix}>
@@ -157,44 +162,78 @@ export function PlayersBento() {
   )
 }
 
-/** Players who bet in the period, against the same point of the one before, with their run per hour or day. */
+/** Players who bet in the period, against the same point of the one before, with their run per hour or day on the
+ *  kit's line chart (pointer, touch or arrow keys read each slot). The figure opens who they are. */
 function ActivePlayers({ pace, busy }: { pace?: Pace; busy: boolean }) {
   const range = useDashboardStore((st) => st.filters.dateRange)
   const now = useIstNow()
-  const words = periodWords(range.preset, isRunning(range, now.valueOf()), now.format('HH:mm'))
+  const running = isRunning(range, now.valueOf())
+  const words = periodWords(range.preset, running, now.format('HH:mm'))
+  const slots = useSlots(pace)
   const cur = pace?.current.totals.activePlayers ?? 0
   const change = pace ? countChange(cur, pace.previousSameTime.activePlayers) : null
+  if (!pace || !slots) return <Tile size="w3h2" icon="players" label="Active players" busy={busy} />
+  const hushed = running && quiet(pace.current.totals, ['activePlayers'])
+  const nowRun = pace.current.points.map((pt) => pt.activePlayers)
+  const then = pace.previous.points.map((pt) => pt.activePlayers)
+  const names = then.length >= nowRun.length ? slots.prev : slots.cur
+  const unit = pace.bucket === 'HOUR' ? 'hour' : 'day'
   return (
-    <Tile size="w3h2" icon="players" label="Active players" busy={busy} drill={{ kind: 'bettors', title: 'Active players' }}>
-      {pace ? (
-        <>
-          <Big
-            value={count(cur)}
-            sub={change ? <><span className={change.up ? s.pos : s.neg}>{change.text}</span>{` ${words.vs}`}</> : `No change ${words.vs}`}
-          />
-          <Spark now={pace.current.points.map((pt) => pt.activePlayers)} before={pace.previous.points.map((pt) => pt.activePlayers)} />
-          <span className={s.sub}>{`Players who bet, per ${pace.bucket === 'HOUR' ? 'hour' : 'day'} · dashed = before`}</span>
-        </>
-      ) : null}
+    <Tile size="w3h2" icon="players" label="Active players" className={s.active}>
+      <Big
+        value={<DrillButton drill={{ kind: 'bettors', title: 'Active players' }}>{count(cur)}</DrillButton>}
+        sub={change ? <><span className={change.up ? s.pos : s.neg}>{change.text}</span>{` ${words.vs}`}</> : `No change ${words.vs}`}
+      />
+      <div className={s.chart}>
+        <LineChart
+          tone="compare"
+          label={`Players who bet per ${unit}, ${words.cur.toLowerCase()} against ${words.prevName.toLowerCase()}. Left and right arrow keys read each ${unit}.`}
+          categories={sparse(names.axis, Math.max(1, Math.ceil(names.axis.length / 4)))}
+          series={[{ name: words.prevName, values: then }, { name: words.cur, values: nowRun }]}
+          yTicks={yTicks([0, ...nowRun, ...then], count)}
+          initial={Math.max(0, nowRun.length - 1)}
+          nowIndex={running ? nowRun.length - 1 : undefined}
+          flatNote={hushed ? (range.preset === 'today' ? 'Nobody has played yet today' : 'Nobody has played yet') : undefined}
+          format={count}
+          title={(i) => names.names[i] ?? ''}
+        />
+        <Legend a={words.cur} b={words.prevName} />
+      </div>
     </Tile>
   )
 }
 
-/** The busiest hour and weekday, and bets by IST weekday × hour. */
-function WhenTile({ data }: { data: TimeData }) {
+/** The whole row: the busiest and quietest hours, the busiest weekday and the best GGR hour, over bets by IST weekday ×
+ *  hour with each hour's bets on all days and each weekday's total. */
+function WhenTile({ data, money: showMoney }: { data: TimeData; money: boolean }) {
   const preset = useDashboardStore((st) => st.filters.dateRange.preset)
+  const money = useWholeMoney()
   const peak = peaks(data.hourly, data.weekdays)
   const span = data.widened ? `Last ${data.windowDays} days` : periodLabel(preset)
+  const all = data.weekdays.reduce((sum, d) => sum + d.bets, 0)
+  const callouts: [DashIconKey, string, string, string][] = peak ? [
+    ['clock', 'Busiest hour', hourSpan(peak.hour), `${shareText(peak.hourBets, all)} of all bets`],
+    ['calendar', 'Busiest day', DAYS[peak.weekday - 1], `${shareText(peak.weekdayShare, 1)} of all bets`],
+    ['pulse', 'Quietest hour', hourSpan(peak.quietHour), plural(peak.quietBets, 'bet')],
+    ...(showMoney && peak.ggrHour !== null ? [['ggr', 'Best GGR hour', hourSpan(peak.ggrHour), `${money(peak.ggr)} kept`] as [DashIconKey, string, string, string]] : []),
+  ] : []
   return (
-    <Tile size="w6h2" icon="clock" label="When players bet" right={<span className={s.quiet}>{span}</span>}>
-      <div className={s.when}>
-        <div>
-          <div className={s.peakLabel}>Busiest</div>
-          <div className={s.peak}>{peak ? hourSpan(peak.hour) : '—'}</div>
-          <span className={s.sub}>{peak ? `${DAYS[peak.weekday - 1]} · ${shareText(peak.weekdayShare, 1)} of bets` : 'No bets in this window'}</span>
-        </div>
-        <MiniHeat cells={data.heatmap} format={count} />
-      </div>
+    <Tile size="w12" icon="clock" label="When players bet" right={<span className={s.quiet}>{`${span} · IST`}</span>}>
+      {peak ? (
+        <dl className={s.peaks}>
+          {callouts.map(([icon, label, value, sub]) => (
+            <div key={label} className={s.peakItem}>
+              <DuoIcon name={DASH_ICON[icon]} size={20} className={s.peakIcon} />
+              <div>
+                <dt className={s.peakLabel}>{label}</dt>
+                <dd className={s.peak}>{value}</dd>
+                <dd className={s.sub}>{sub}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      ) : <span className={s.sub}>No bets in this window.</span>}
+      <Heat cells={data.heatmap} hourly={data.hourly} weekdays={data.weekdays} count={count} money={showMoney ? money : undefined} />
     </Tile>
   )
 }

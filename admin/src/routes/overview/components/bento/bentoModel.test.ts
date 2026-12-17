@@ -1,6 +1,6 @@
 import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
-import { countChange, fillOf, heatGrid, hourSpan, peaks, shareText, sparkPoints } from './bentoModel'
+import { countChange, fillOf, heatGrid, heatMove, hourSpan, peaks, shareText } from './bentoModel'
 
 describe('bentoModel', () => {
   test('a share is a whole percent, and "—" when its base is 0 (never 0% of nothing)', () => {
@@ -17,10 +17,16 @@ describe('bentoModel', () => {
     assert.equal(fillOf(3, 0), 0)
   })
 
-  test('peaks: the busiest hour and weekday by bets, and that weekday\'s share of every bet', () => {
-    const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, bets: hour === 21 ? 50 : 2 }))
+  test('peaks: the busiest and quietest hour, the busiest weekday with its share, and the best GGR hour', () => {
+    const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, bets: hour === 21 ? 50 : hour === 4 ? 1 : 2, ggr: hour === 22 ? 900 : -10 }))
     const weekdays = Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, bets: i === 6 ? 40 : 10 }))
-    assert.deepEqual(peaks(hourly, weekdays), { hour: 21, weekday: 7, weekdayShare: 0.4 })
+    assert.deepEqual(peaks(hourly, weekdays), { hour: 21, hourBets: 50, weekday: 7, weekdayShare: 0.4, quietHour: 4, quietBets: 1, ggrHour: 22, ggr: 900 })
+  })
+
+  test('peaks: no best GGR hour when no hour kept anything, or GGR is not given', () => {
+    const weekdays = [{ weekday: 1, bets: 5 }]
+    assert.equal(peaks([{ hour: 0, bets: 5, ggr: -3 }, { hour: 1, bets: 0, ggr: 0 }], weekdays)?.ggrHour, null)
+    assert.equal(peaks([{ hour: 0, bets: 5 }], weekdays)?.ggrHour, null)
   })
 
   test('peaks: a window without bets has none', () => {
@@ -34,8 +40,8 @@ describe('bentoModel', () => {
   })
 
   test('heatGrid: weekday rows × 24 hours, odd cells dropped, the busiest cell as the scale', () => {
-    const { grid, max } = heatGrid([
-      { weekday: 7, hour: 17, bets: 10 },
+    const { grid, stake, max } = heatGrid([
+      { weekday: 7, hour: 17, bets: 10, stake: 2500 },
       { weekday: 1, hour: 0, bets: 3 },
       { weekday: 8, hour: 1, bets: 99 },
       { weekday: 2, hour: 24, bets: 99 },
@@ -45,6 +51,8 @@ describe('bentoModel', () => {
     assert.equal(grid[6][17], 10)
     assert.equal(grid[0][0], 3)
     assert.equal(max, 10)
+    assert.equal(stake[6][17], 2500)
+    assert.equal(stake[0][0], 0)
   })
 
   test('countChange: the sign, the count and a percent only when the earlier count was not 0', () => {
@@ -54,9 +62,18 @@ describe('bentoModel', () => {
     assert.equal(countChange(7, 7), null)
   })
 
-  test('sparkPoints: x over the slots of the longer series, y on one shared scale', () => {
-    // 3 slots wide; the current window has 2 so far.
-    assert.equal(sparkPoints([0, 10], 3, 10, 44), '0.00,42.00 50.00,2.00')
-    assert.equal(sparkPoints([5], 1, 10, 44), '0.00,22.00')
+  test('heatMove: arrows step a day or an hour and stop at the edges; the first press starts at the given cell', () => {
+    assert.deepEqual(heatMove(null, 'ArrowRight', [2, 21]), [2, 21])
+    assert.deepEqual(heatMove([2, 21], 'ArrowRight', [0, 0]), [2, 22])
+    assert.deepEqual(heatMove([2, 21], 'ArrowUp', [0, 0]), [1, 21])
+    assert.deepEqual(heatMove([6, 24], 'ArrowRight', [0, 0]), [6, 24])
+    assert.deepEqual(heatMove([6, 0], 'ArrowLeft', [0, 0]), [6, 0])
+    assert.equal(heatMove([1, 1], 'Enter', [0, 0]), null)
+    // the all-days hour bars above row 0 and the weekday totals after hour 23; the empty corner between them holds still
+    assert.deepEqual(heatMove([0, 5], 'ArrowUp', [0, 0]), [-1, 5])
+    assert.deepEqual(heatMove([-1, 5], 'ArrowUp', [0, 0]), [-1, 5])
+    assert.deepEqual(heatMove([3, 23], 'ArrowRight', [0, 0]), [3, 24])
+    assert.deepEqual(heatMove([-1, 23], 'ArrowRight', [0, 0]), [-1, 23])
+    assert.deepEqual(heatMove([0, 24], 'ArrowUp', [0, 0]), [0, 24])
   })
 })
