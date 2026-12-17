@@ -386,7 +386,7 @@ describe('BetListTable', () => {
     test('a QTech bet\'s drawer offers it and it opens the round drawer for that player; other providers do not', async () => {
       useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
       renderTable(
-        { items: [qtBet('q1'), casino('g1', { userId: 'u8', providerKey: 'gmag' })], total: 2 },
+        { items: [qtBet('q1'), casino('g1', { userId: 'u8', providerKey: 'gmag' })] },
         [{
           request: { query: QTECH_ROUND_DETAIL, variables: { playerId: 'u7', roundId: 'R-q1' } },
           result: { data: { qtechRoundDetail: qtechRoundDetailData({ roundId: 'R-q1' }) } },
@@ -408,14 +408,14 @@ describe('BetListTable', () => {
 
     test('it also shows from the mixed list', async () => {
       useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }], agent: undefined })
-      renderTable({ items: [sports('1'), qtBet('q1')], total: 2 })
+      renderTable({ items: [sports('1'), qtBet('q1')] })
       const drawer = await openDrawer(1)
       assert.equal(within(drawer).getAllByRole('button', { name: 'QTech detail' }).length, 1)
     })
 
     test('a QTech bet without a round id or without a player gets no link', async () => {
       useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
-      renderTable({ items: [qtBet('q1', { gameRoundId: null }), qtBet('q2', { userId: null })], total: 2 })
+      renderTable({ items: [qtBet('q1', { gameRoundId: null }), qtBet('q2', { userId: null })] })
       for (const row of [0, 1]) {
         const drawer = await openDrawer(row)
         assert.equal(within(drawer).queryByRole('button', { name: 'QTech detail' }), null)
@@ -425,7 +425,7 @@ describe('BetListTable', () => {
 
     test('a caller without casino.bets:view gets no link', async () => {
       useAuthStore.setState({ permissions: [{ domain: 'sports.bets', actions: ['view'] }], agent: undefined })
-      renderTable({ items: [qtBet('q1')], total: 1 })
+      renderTable({ items: [qtBet('q1')] })
       const drawer = await openDrawer(0)
       assert.equal(within(drawer).queryByRole('button', { name: 'QTech detail' }), null)
     })
