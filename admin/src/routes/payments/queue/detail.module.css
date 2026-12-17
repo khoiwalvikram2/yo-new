@@ -286,5 +286,10 @@ a.who:hover { background: var(--fill); }
   .body { padding: 6px 0 20px; }
   .foot { padding: 14px 0 0; }
   .kv { grid-template-columns: 104px minmax(0, 1fr) 32px; }
-  .check { grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+  /* one column: the UTR, reference and method first, the screenshot under them at full width */
+  .check { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .check > :first-child { order: 1; }
+  .proof { display: flex; flex-direction: column; align-items: center; }
+  .noProof { min-height: 0; flex-flow: row wrap; justify-content: flex-start; gap: 2px 8px; padding: 12px 14px; text-align: left; }
+  .noProof b { font-size: var(--t-sec); }
 }

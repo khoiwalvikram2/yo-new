@@ -146,10 +146,10 @@
   line-height: var(--l-cap);
 }
 
-.range { margin-right: auto; font-variant-numeric: tabular-nums; }
-.pageSize { width: 112px; }
+.range { margin-right: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pageSize { width: auto; flex: none; }
 .nav { display: inline-flex; align-items: center; gap: 6px; }
-.nav b { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.nav b { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .more {
   margin-top: 6px;
