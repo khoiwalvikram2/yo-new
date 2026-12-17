@@ -6,16 +6,8 @@
  */
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
-import {
-  IconChartBar,
-  IconCube,
-  IconGift,
-  IconPoint,
-  IconSettings,
-  IconStack2,
-  IconUsers,
-  IconWallet,
-} from '@tabler/icons-react'
+import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { DASH_ICON } from '@/ui/duotone/meanings'
 import { SECTION_META, sectionMetaFor } from './sectionMeta'
 
 describe('SECTION_META', () => {
@@ -32,37 +24,37 @@ describe('SECTION_META', () => {
     assert.deepEqual(SECTION_META.overview, {
       title: 'Analytics',
       subtitle: 'Understand your business',
-      icon: IconChartBar,
+      icon: solarIcon(DASH_ICON.chart),
     })
     assert.deepEqual(SECTION_META.trading, {
       title: 'Trading',
       subtitle: 'Overview, markets and bets',
-      icon: IconCube,
+      icon: solarIcon(DASH_ICON.game),
     })
     assert.deepEqual(SECTION_META.userManagement, {
       title: 'Users',
       subtitle: 'Players and agents',
-      icon: IconUsers,
+      icon: solarIcon(DASH_ICON.user),
     })
     assert.deepEqual(SECTION_META.marketing, {
       title: 'Marketing',
       subtitle: 'Bonuses, referrals and VIP',
-      icon: IconGift,
+      icon: solarIcon(DASH_ICON.growth),
     })
     assert.deepEqual(SECTION_META.finance, {
       title: 'Finance',
       subtitle: 'Money in and money out',
-      icon: IconWallet,
+      icon: solarIcon(DASH_ICON.wallet),
     })
     assert.deepEqual(SECTION_META.reporting, {
       title: 'Reporting',
       subtitle: 'Numbers you can export',
-      icon: IconStack2,
+      icon: solarIcon(DASH_ICON.report),
     })
     assert.deepEqual(SECTION_META.system, {
       title: 'System',
       subtitle: 'Access and configuration',
-      icon: IconSettings,
+      icon: solarIcon(DASH_ICON.gear),
     })
   })
 })
@@ -72,15 +64,15 @@ describe('sectionMetaFor', () => {
     assert.deepEqual(sectionMetaFor('finance', 'ignored'), SECTION_META.finance)
   })
 
-  test('falls back to the section label, no subtitle and IconPoint for a key not in the table', () => {
+  test('falls back to the section label, no subtitle and solarIcon(DASH_ICON.point) for a key not in the table', () => {
     assert.deepEqual(sectionMetaFor('promotions', 'Promotions'), {
       title: 'Promotions',
       subtitle: null,
-      icon: IconPoint,
+      icon: solarIcon(DASH_ICON.point),
     })
   })
 
   test('ignores inherited Object.prototype keys such as toString (I3)', () => {
-    assert.deepEqual(sectionMetaFor('toString', 'X'), { title: 'X', subtitle: null, icon: IconPoint })
+    assert.deepEqual(sectionMetaFor('toString', 'X'), { title: 'X', subtitle: null, icon: solarIcon(DASH_ICON.point) })
   })
 })

@@ -1,8 +1,8 @@
-import type { TablerIcon } from '@tabler/icons-react'
-import { IconBallFootball, IconCircleArrowDown, IconCircleArrowUp, IconLayoutGrid, IconUsers } from '@tabler/icons-react'
+import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { DASH_ICON } from '@/ui/duotone/meanings'
 import { normalizePath } from '../paths'
 import { resolveSavedViews } from '../savedViews'
-import type { ShellBadgeKey, ShellRow, ShellSection } from '../shellTypes'
+import type { NavIcon, ShellBadgeKey, ShellRow, ShellSection } from '../shellTypes'
 
 /** Spec 5.7: "Pinned", then at most six section groups. */
 export const NAV_GROUP_LIMIT = 6
@@ -13,7 +13,7 @@ export interface NavRow {
   id: string
   to: string
   label: string
-  icon: TablerIcon
+  icon: NavIcon
   badgeKey: ShellBadgeKey | null
 }
 
@@ -23,6 +23,7 @@ export interface NavGroup {
   /** the section key it comes from */
   key: string
   title: string
+  icon: NavIcon
   /** shown on the heading while the group is closed */
   badgeKey: ShellBadgeKey | null
   entries: NavEntry[]
@@ -50,11 +51,11 @@ const ROW_BADGES: Readonly<Record<string, ShellBadgeKey>> = {
 }
 
 /** The default Pinned pages after the dashboard, with the short names the mockup gives them. */
-const PINNED_DEFAULTS: ReadonlyArray<{ to: string; label: string; icon: TablerIcon }> = [
-  { to: '/payments/withdrawal-requests', label: 'Withdrawals', icon: IconCircleArrowUp },
-  { to: '/payments/deposits', label: 'Deposits', icon: IconCircleArrowDown },
-  { to: '/players', label: 'Players', icon: IconUsers },
-  { to: '/sports/events', label: 'Sports', icon: IconBallFootball },
+const PINNED_DEFAULTS: ReadonlyArray<{ to: string; label: string; icon: NavIcon }> = [
+  { to: '/payments/withdrawal-requests', label: 'Withdrawals', icon: solarIcon(DASH_ICON.wd) },
+  { to: '/payments/deposits', label: 'Deposits', icon: solarIcon(DASH_ICON.dep) },
+  { to: '/players', label: 'Players', icon: solarIcon(DASH_ICON.players) },
+  { to: '/sports/events', label: 'Sports', icon: solarIcon(DASH_ICON.sp) },
 ]
 
 const DASHBOARD_SECTION = 'overview'
@@ -95,7 +96,7 @@ function pinnedRows(sections: readonly ShellSection[], favourites: readonly stri
 
   const pinned: NavRow[] = []
   const dashboard = all.find(isDashboardRow)
-  if (dashboard) pinned.push(navRow(dashboard, PINNED_KEY, { label: 'Dashboard', icon: IconLayoutGrid }))
+  if (dashboard) pinned.push(navRow(dashboard, PINNED_KEY, { label: 'Dashboard', icon: solarIcon(DASH_ICON.dash) }))
   for (const page of PINNED_DEFAULTS) {
     const found = byPath.get(page.to)
     if (found) pinned.push(navRow(found, PINNED_KEY, { label: page.label, icon: page.icon }))
@@ -122,7 +123,7 @@ export function buildNavModel(sections: readonly ShellSection[], favourites: rea
     if (entries.length === 0) continue
     const title = GROUP_TITLES[section.key] ?? section.title
     if (groups.length < NAV_GROUP_LIMIT) {
-      groups.push({ key: section.key, title, badgeKey: section.badgeKey, entries })
+      groups.push({ key: section.key, title, icon: section.icon, badgeKey: section.badgeKey, entries })
       continue
     }
     const last = groups[NAV_GROUP_LIMIT - 1]
