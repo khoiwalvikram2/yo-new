@@ -1,4 +1,5 @@
-/* The tile watermark of the dashboard mockup (.wm.tile): neutral ink, barely there, behind the tile's content. */
+/* The tile watermark of the dashboard mockup (.wm.tile): neutral ink, barely there, behind the tile's content; the
+   same faintness on dark, where white ink shows more. */
 .wm {
   position: absolute;
   right: -20px;
@@ -10,10 +11,6 @@
   color: var(--ink);
   opacity: 0.045;
   pointer-events: none;
-}
-
-[data-theme='dark'] .wm {
-  opacity: 0.07;
 }
 
 @media (max-width: 639px) {
