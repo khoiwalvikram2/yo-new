@@ -65,9 +65,6 @@ export interface DashboardOperations {
   pendingDepositAmount: number
   pendingWithdrawalRequests: number
   pendingWithdrawalAmount: number
-  /** ISO time the oldest PENDING request was made (core mode: across whitelabels); null when none waits. */
-  oldestPendingDepositAt: string | null
-  oldestPendingWithdrawalAt: string | null
   pendingPayoutAccounts: number
   // Player Activity
   onlineNow: number
@@ -235,10 +232,8 @@ function pendingAggregate(scope: DashboardOperationsScope): SQL {
     SELECT
       (SELECT COUNT(*)::int FROM deposit_requests d WHERE ${inTenant(sql`d.tenant`, scope.tenant)} AND d.status::text = 'PENDING') AS deposits,
       (SELECT COALESCE(SUM(d.amount), 0) FROM deposit_requests d WHERE ${inTenant(sql`d.tenant`, scope.tenant)} AND d.status::text = 'PENDING') AS deposit_amount,
-      (SELECT MIN(d.created_at) FROM deposit_requests d WHERE ${inTenant(sql`d.tenant`, scope.tenant)} AND d.status::text = 'PENDING') AS deposit_oldest,
       (SELECT COUNT(*)::int FROM withdrawal_requests w WHERE ${inTenant(sql`w.tenant`, scope.tenant)} AND w.status::text = 'PENDING') AS withdrawals,
       (SELECT COALESCE(SUM(w.amount), 0) FROM withdrawal_requests w WHERE ${inTenant(sql`w.tenant`, scope.tenant)} AND w.status::text = 'PENDING') AS withdrawal_amount,
-      (SELECT MIN(w.created_at) FROM withdrawal_requests w WHERE ${inTenant(sql`w.tenant`, scope.tenant)} AND w.status::text = 'PENDING') AS withdrawal_oldest,
       (SELECT COUNT(*)::int FROM user_payout_accounts p WHERE ${inTenant(sql`p.tenant`, scope.tenant)} AND p.approval_status::text = 'PENDING' AND p.deleted_at IS NULL) AS payout_accounts,
       (SELECT EXISTS (SELECT 1 FROM whitelabel_pg_settings g WHERE ${inTenant(sql`g.tenant`, scope.tenant)} AND g.enabled)) AS pg_enabled,
       (SELECT EXISTS (SELECT 1 FROM whitelabel_payment_methods pm WHERE ${inTenant(sql`pm.tenant`, scope.tenant)}
@@ -365,7 +360,6 @@ export interface OperationsWindow {
 }
 
 const ids = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : [])
-const instant = (value: unknown): Date | null => (value === null || value === undefined ? null : new Date(value as string))
 
 /** One tenant's operations reads, in its own currency; rejects when any read fails. */
 export async function readOperationsPart(tenant: string, w: OperationsWindow): Promise<OperationsPart> {
@@ -429,8 +423,6 @@ export async function readOperationsPart(tenant: string, w: OperationsWindow): P
     },
     staleEvents: ids(awaiting.sports_events),
     overdueMarkets: ids(awaiting.matka_markets),
-    oldestPendingDepositAt: instant(pending.deposit_oldest),
-    oldestPendingWithdrawalAt: instant(pending.withdrawal_oldest),
   }
 }
 
@@ -451,8 +443,6 @@ function finish(part: OperationsPart, leftOut: string[]): DashboardOperations {
     ...part.counts,
     staleSportsEvents: part.staleEvents.length,
     overdueMatkaMarkets: part.overdueMarkets.length,
-    oldestPendingDepositAt: part.oldestPendingDepositAt?.toISOString() ?? null,
-    oldestPendingWithdrawalAt: part.oldestPendingWithdrawalAt?.toISOString() ?? null,
     onlineWindowMins: ONLINE_WINDOW_MINS,
     staleSportsHours: STALE_SPORTS_HOURS,
     casinoStuckMinutes: CASINO_STUCK_MINUTES,

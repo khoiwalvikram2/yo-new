@@ -43,7 +43,6 @@ type AdminWithdrawalRequest {
   currency: String
   status: WithdrawalStatus!
   reviewerId: ID
-  reviewerName: String # the reviewing admin's display name; null if none
   reviewedAt: String
   note: String
   createdAt: String!
@@ -172,25 +171,6 @@ type WithdrawalRequestStats {
   totalAmount: Float!
   completionRate: Int!
   failureRate: Int!
-  pendingAmount: Float! # sum of PENDING amounts, same unit as totalAmount
-  today: PaymentDayStats! # reviewed today: done = COMPLETED, failed = FAILED
-}
-
-# Requests reviewed during the whitelabel's current day (its time zone; IST when it has none).
-type PaymentDayStats {
-  done: Int!
-  doneAmount: Float!
-  failed: Int!
-}
-
-# The player behind a withdrawal or deposit, read once a reviewer opens it.
-type PaymentPlayerContext {
-  userId: ID!
-  balance: Float # main (cash) wallet balance; null when the player has no wallet
-  deposited30d: Float! # approved deposits, last 30 days
-  withdrawn30d: Float! # completed withdrawals, last 30 days
-  openBets: Int! # unsettled sports, casino and matka bets
-  joinedAt: String # ISO date-time
 }
 type PayoutAccountStats {
   total: Int!
@@ -203,5 +183,4 @@ type PayoutAccountStats {
 extend type Query {
   adminWithdrawalRequestStats: WithdrawalRequestStats!
   adminPayoutAccountStats: PayoutAccountStats!
-  adminPaymentPlayerContext(userId: ID!): PaymentPlayerContext # null when the player is not in the whitelabel
 }

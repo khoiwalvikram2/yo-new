@@ -3,18 +3,18 @@ import assert from 'node:assert/strict'
 import {
   buildSetWithdrawalStatusInput,
   buildWithdrawalRequestFilter,
+  calculateWithdrawalStats,
   canUpdateWithdrawalStatus,
   getWithdrawalPresetFromRange,
   getWithdrawalRangeForPreset,
   withdrawalDefaultRange,
   withdrawalRangeOnTabChange,
   WITHDRAWAL_STATUS_TABS,
+  withdrawalAccountTitle,
   withdrawalMethodLine,
+  WITHDRAWAL_UPDATE_STATUSES,
+  withdrawalAccountNumberLabel,
   withdrawalStatusLabel,
-  payToText,
-  rejectStatusFor,
-  withdrawalActionMode,
-  withdrawalFlags,
 } from './withdrawalRequestsModel'
 
 const NOW = new Date('2026-01-02T20:00:00.000Z') // 03 Jan in IST
@@ -122,6 +122,10 @@ describe('status update rules', () => {
     }
   })
 
+  test('offers the four legacy target statuses in their legacy order', () => {
+    assert.deepStrictEqual([...WITHDRAWAL_UPDATE_STATUSES], ['PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED'])
+  })
+
   test('trims the optional note and omits it when blank', () => {
     assert.deepStrictEqual(buildSetWithdrawalStatusInput('wd-1', 'COMPLETED', '  paid out  '), {
       id: 'wd-1',
@@ -133,6 +137,50 @@ describe('status update rules', () => {
     assert.deepStrictEqual(Object.keys(blank), ['id', 'status', 'note'])
   })
 
+  test('names the account number by method', () => {
+    assert.equal(withdrawalAccountNumberLabel('UPI'), 'UPI ID')
+    assert.equal(withdrawalAccountNumberLabel('BANK'), 'Account number')
+    assert.equal(withdrawalAccountNumberLabel(undefined), 'Account number')
+  })
+})
+
+describe('calculateWithdrawalStats', () => {
+  test('returns stable zero values for an empty result', () => {
+    assert.deepStrictEqual(calculateWithdrawalStats([]), {
+      totalRequests: 0,
+      pending: 0,
+      processing: 0,
+      completed: 0,
+      failed: 0,
+      totalAmount: 0,
+      completionRate: 0,
+      failureRate: 0,
+    })
+  })
+
+  test('counts statuses, rounds rates and sums only finite completed amounts', () => {
+    assert.deepStrictEqual(
+      calculateWithdrawalStats([
+        { status: 'PENDING', amount: 500 },
+        { status: 'PROCESSING', amount: 250 },
+        { status: 'COMPLETED', amount: '100.25' },
+        { status: 'COMPLETED', amount: 'not-a-number' },
+        { status: 'FAILED', amount: 900 },
+        { status: 'CANCELLED', amount: 700 },
+        { status: null, amount: null },
+      ]),
+      {
+        totalRequests: 7,
+        pending: 1,
+        processing: 1,
+        completed: 2,
+        failed: 1,
+        totalAmount: 100.25,
+        completionRate: 29,
+        failureRate: 14,
+      },
+    )
+  })
 })
 
 test('withdrawalStatusLabel uses readable known labels and preserves unknown server values', () => {
@@ -166,26 +214,13 @@ describe('withdrawal queue', () => {
     assert.equal(withdrawalMethodLine(null), '—')
   })
 
-})
-
-describe('the Split queue', () => {
-  test('Reject asks what happened: Payout failed is FAILED, Cancel request is CANCELLED', () => {
-    assert.equal(rejectStatusFor('failed'), 'FAILED')
-    assert.equal(rejectStatusFor('cancelled'), 'CANCELLED')
-  })
-
-  test('the bar: nothing once settled; WeLivePay once sent; Pay via WeLivePay when it can be sent; else by hand', () => {
-    const payout = { orderId: 'o', status: 'processing', amount: 1, utr: null, failureReason: null, merchantTransactionId: null, canReject: false }
-    assert.equal(withdrawalActionMode({ status: 'COMPLETED', gatewayPayout: null }, null), 'none')
-    assert.equal(withdrawalActionMode({ status: 'PROCESSING', gatewayPayout: payout }, { pay: false }), 'gateway')
-    assert.equal(withdrawalActionMode({ status: 'PENDING', gatewayPayout: null }, { pay: true }), 'send')
-    assert.equal(withdrawalActionMode({ status: 'PENDING', gatewayPayout: null }, { pay: false }), 'manual')
-  })
-
-  test('flags a deleted account and a pending note; Copy all reads the account a line a detail', () => {
-    const account = { id: 'a', method: 'BANK', accountHolderName: 'Neha', accountNumber: '501', ifscCode: 'HDFC0001', bankName: 'HDFC Bank', deletedAt: '2026-12-01' }
-    assert.deepEqual(withdrawalFlags({ account, note: 'today please', status: 'PENDING' }), [{ label: 'Account deleted', warn: true }, { label: 'Note' }])
-    assert.deepEqual(withdrawalFlags({ account: null, note: 'paid', status: 'COMPLETED' }), [])
-    assert.equal(payToText(account), 'Neha\n501\nHDFC0001\nHDFC Bank')
+  test('titles the short line with the holder, number and IFSC, and nothing when there are none', () => {
+    assert.equal(
+      withdrawalAccountTitle({ id: 'a', method: 'BANK', accountNumber: '90000770000077', ifscCode: 'DEMO0001', accountHolderName: 'Asha Rao' }),
+      'Asha Rao · 90000770000077 · DEMO0001',
+    )
+    assert.equal(withdrawalAccountTitle({ id: 'a', method: 'UPI', accountNumber: 'asha@okbank' }), 'asha@okbank')
+    assert.equal(withdrawalAccountTitle({ id: 'a', method: 'BANK', accountNumber: ' ' }), undefined)
+    assert.equal(withdrawalAccountTitle(null), undefined)
   })
 })

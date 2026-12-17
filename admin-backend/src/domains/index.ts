@@ -115,8 +115,6 @@ const rawResolvers = {
   PlayerBonus: commonResolvers.PlayerBonus,
   CasinoCategory: casinoResolvers.CasinoCategory,
   BetItem: betsResolvers.BetItem,
-  AdminWithdrawalRequest: paymentsResolvers.AdminWithdrawalRequest,
-  DepositRequest: paymentsResolvers.DepositRequest,
 }
 
 /**

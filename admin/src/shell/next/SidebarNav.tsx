@@ -4,7 +4,7 @@ import { IconChevronRight } from '@tabler/icons-react'
 import { useOptionalBadgeCount } from '@/shared/services/badgeService'
 import { formatBadgeCount } from '@/ui/components/badgeCount'
 import { hardNavigateIfLeavingSportsEvent } from '../navClick'
-import type { NavIcon, ShellBadgeKey } from '../shellTypes'
+import type { ShellBadgeKey } from '../shellTypes'
 import { PINNED_KEY, currentRowId, type NavModel, type NavRow } from './navModel'
 import styles from './Sidebar.module.css'
 
@@ -31,7 +31,7 @@ function RowLink({ row, current, onNavigate }: { row: NavRow; current: boolean; 
   }
   return (
     <Link to={row.to} className={styles.row} aria-current={current ? 'page' : undefined} data-row="" onClick={onClick}>
-      <Icon aria-hidden="true" />
+      <Icon stroke={1.7} aria-hidden="true" />
       <span className={styles.label}>{row.label}</span>
       <Count badgeKey={row.badgeKey} />
     </Link>
@@ -41,21 +41,18 @@ function RowLink({ row, current, onNavigate }: { row: NavRow; current: boolean; 
 interface GroupProps {
   id: string
   title: string
-  /** Pinned has none */
-  Icon?: NavIcon
   open: boolean
   badgeKey: ShellBadgeKey | null
   onToggle: () => void
   children: ReactNode
 }
 
-function Group({ id, title, Icon, open, badgeKey, onToggle, children }: GroupProps) {
+function Group({ id, title, open, badgeKey, onToggle, children }: GroupProps) {
   const rowsId = `sidebar-group-${id}`
   return (
     <div>
       <button type="button" className={styles.heading} aria-expanded={open} aria-controls={rowsId} onClick={onToggle}>
-        {Icon ? <Icon aria-hidden="true" /> : null}
-        <span className={styles.title}>{title}</span>
+        <span>{title}</span>
         {open ? null : <Count badgeKey={badgeKey} />}
         <span className={styles.chevron} aria-hidden="true">
           <IconChevronRight stroke={2} />
@@ -174,7 +171,7 @@ export function SidebarNav({ model, activeTo, currentGroupKey, onNavigate }: Sid
           </Group>
         ) : null}
         {model.groups.map((group) => (
-          <Group key={group.key} id={group.key} title={group.title} Icon={group.icon} open={open.has(group.key)} badgeKey={group.badgeKey}
+          <Group key={group.key} id={group.key} title={group.title} open={open.has(group.key)} badgeKey={group.badgeKey}
             onToggle={() => toggle(group.key)}>
             {group.entries.map((entry) =>
               entry.kind === 'heading' ? (

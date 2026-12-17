@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { buildSchema, getNamedType, type GraphQLObjectType } from 'graphql';
 import { typeDefs } from '@src/types/graphql.js';
 import { getDashboardOperations, operationsReaders, type OperationsDeps } from '../dashboardOperationsService.js';
-import { OPERATIONS_COUNTS, OPERATIONS_MONEY, OPERATIONS_DISTINCT, OPERATIONS_FIXED, addOperationsParts, type OperationsPart } from '../dashboardOperationsParts.js';
+import { OPERATIONS_COUNTS, OPERATIONS_MONEY, OPERATIONS_DISTINCT, OPERATIONS_FIXED, type OperationsPart } from '../dashboardOperationsParts.js';
 import { PLATFORM_TENANT } from '../dashboardCoreTotals.js';
 
 const range = { dateFrom: '2026-11-30T18:30:00.000Z', dateTo: '2026-12-01T18:29:59.999Z' };
@@ -26,8 +26,6 @@ function part(unit: number, count: number, extra: Partial<OperationsPart> = {}):
     flags: { creditPlayers: 0, cashPlayers: count, creditAgents: 0, gatewayEnabled: false, methodsEnabled: false },
     staleEvents: [],
     overdueMarkets: [],
-    oldestPendingDepositAt: null,
-    oldestPendingWithdrawalAt: null,
     ...extra,
   };
 }
@@ -122,32 +120,6 @@ describe('dashboardOperations in core mode', () => {
     parts.b = part(10, 0, { flags: { creditPlayers: 0, cashPlayers: 0, creditAgents: 0, gatewayEnabled: true, methodsEnabled: false } });
     ops = await getDashboardOperations({}, range, now, deps);
     assert.deepEqual([ops.showCredit, ops.showB2C], [true, true]);
-  });
-
-  it('keeps the oldest pending request across whitelabels and ignores one with none', () => {
-    const early = new Date('2026-12-01T03:00:00.000Z');
-    const late = new Date('2026-12-01T09:00:00.000Z');
-    const sum = addOperationsParts([
-      { value: part(1, 1, { oldestPendingDepositAt: late, oldestPendingWithdrawalAt: null }), factor: 1 },
-      { value: part(1, 1, { oldestPendingDepositAt: early, oldestPendingWithdrawalAt: late }), factor: 1 },
-      { value: part(1, 1), factor: 1 },
-    ]);
-    assert.equal(sum.oldestPendingDepositAt?.toISOString(), early.toISOString());
-    assert.equal(sum.oldestPendingWithdrawalAt?.toISOString(), late.toISOString());
-    const none = addOperationsParts([{ value: part(1, 1), factor: 1 }]);
-    assert.equal(none.oldestPendingDepositAt, null);
-    assert.equal(none.oldestPendingWithdrawalAt, null);
-  });
-
-  it('answers the oldest pending times as ISO strings, null when nothing waits', async () => {
-    const { deps, parts } = recording();
-    parts.a = part(1000, 10, { oldestPendingWithdrawalAt: new Date('2026-12-01T05:30:00.000Z') });
-    parts.b = part(10, 3, { oldestPendingWithdrawalAt: new Date('2026-12-01T04:00:00.000Z') });
-    const ops = await getDashboardOperations({}, range, now, deps);
-    assert.equal(ops.oldestPendingWithdrawalAt, '2026-12-01T04:00:00.000Z');
-    assert.equal(ops.oldestPendingDepositAt, null);
-    const own = await getDashboardOperations({ tenant: 'a' }, range, now, deps);
-    assert.equal(own.oldestPendingWithdrawalAt, '2026-12-01T05:30:00.000Z');
   });
 
   it('fails rather than show zeros when nothing could be read', async () => {

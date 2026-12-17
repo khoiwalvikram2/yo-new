@@ -1,8 +1,4 @@
-import type { ReactNode } from 'react'
-import type { DuoIconProps } from '@/ui/duotone/DuoIcon'
-
-/** An icon component for a nav row or section: the Solar ones from solarIcon, and Tabler's, take these props. */
-export type NavIcon = (props: Omit<DuoIconProps, 'name'>) => ReactNode
+import type { TablerIcon } from '@tabler/icons-react'
 import type { BadgeCounts } from '@/shared/services/badgeService'
 
 export type ShellBadgeKey = keyof BadgeCounts
@@ -16,7 +12,7 @@ export interface ShellRow {
   sectionTitle: string
   to: string
   label: string
-  icon: NavIcon
+  icon: TablerIcon
   /** lower-cased, de-duplicated, never the row's own label */
   keywords: readonly string[]
   /** set only where the item's badge sits (decision 5) */
@@ -38,7 +34,7 @@ export interface ShellSection {
   key: string
   title: string
   subtitle: string | null
-  icon: NavIcon
+  icon: TablerIcon
   /** rail badge: first non-null badgeKey among its entries */
   badgeKey: ShellBadgeKey | null
   entries: readonly ShellEntry[]

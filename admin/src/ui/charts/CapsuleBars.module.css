@@ -31,7 +31,7 @@
   background: var(--track);
   transform-origin: bottom;
   transition: background-color var(--t-1);
-  animation: grow var(--t-chart) var(--ease-chart) both;
+  animation: grow var(--t-3) var(--ease) both;
 }
 
 .on { background: var(--acc); }

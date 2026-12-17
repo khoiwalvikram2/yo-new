@@ -9,8 +9,19 @@
  */
 import { test, describe, beforeEach, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { solarIcon } from '@/ui/duotone/solarIcon'
-import { DASH_ICON, NAV_SOLAR } from '@/ui/duotone/meanings'
+import {
+  IconChartBar,
+  IconCube,
+  IconGift,
+  IconHeartHandshake,
+  IconHistory,
+  IconLink,
+  IconPoint,
+  IconSettings,
+  IconStack2,
+  IconUsers,
+  IconWallet,
+} from '@tabler/icons-react'
 import { navigationData, type NavSection, type NavigationSection } from '@/components/sidebar/navigationData'
 import { getAgentNavigation, type AgentAccount } from '@/shared/core/navigationUtils'
 import { mergeOverviewIntoTrading, toShellSections } from './panelRows'
@@ -75,7 +86,7 @@ describe('toShellSections — admin navigationData', () => {
       ],
     )
     const icons = sections.map((section) => section.icon)
-    const expected = [solarIcon(DASH_ICON.game), solarIcon(DASH_ICON.user), solarIcon(DASH_ICON.growth), solarIcon(DASH_ICON.wallet), solarIcon(DASH_ICON.report), solarIcon(DASH_ICON.gear)]
+    const expected = [IconCube, IconUsers, IconGift, IconWallet, IconStack2, IconSettings]
     assert.equal(icons.length, expected.length)
     icons.forEach((icon, i) => assert.equal(icon, expected[i]))
   })
@@ -130,7 +141,7 @@ describe('toShellSections — admin navigationData', () => {
     const sections = rawSections(withoutTrading)
     assert.equal(sections[0].key, 'overview')
     assert.equal(sections[0].title, 'Analytics')
-    assert.equal(sections[0].icon, solarIcon(DASH_ICON.chart))
+    assert.equal(sections[0].icon, IconChartBar)
     assert.deepEqual(tos(sections[0]), ['/overview'])
   })
 
@@ -158,7 +169,7 @@ describe('toShellSections — shapes built from real entries', () => {
     )
   })
 
-  test('falls back to the section label, no subtitle and solarIcon(DASH_ICON.point) for an unknown key', () => {
+  test('falls back to the section label, no subtitle and IconPoint for an unknown key', () => {
     const sections = rawSections({
       promotions: {
         label: 'Promotions',
@@ -172,7 +183,7 @@ describe('toShellSections — shapes built from real entries', () => {
     assert.equal(sections[0].key, 'promotions')
     assert.equal(sections[0].title, 'Promotions')
     assert.equal(sections[0].subtitle, null)
-    assert.equal(sections[0].icon, solarIcon(DASH_ICON.point))
+    assert.equal(sections[0].icon, IconPoint)
     assert.deepEqual(tos(sections[0]), ['/promotions/campaigns', '/promotions/content'])
     assert.equal(sections[0].rows[0].sectionTitle, 'Promotions')
   })
@@ -233,7 +244,7 @@ describe('toShellSections — getAgentNavigation output', () => {
     }
     const trading = sectionByKey(sections, 'trading')
     assert.equal(trading.title, 'Trading')
-    assert.equal(trading.icon, solarIcon(DASH_ICON.game))
+    assert.equal(trading.icon, IconCube)
     assert.deepEqual([trading.rows[0].label, trading.rows[0].to], ['Dashboard', '/agent'])
   })
 
@@ -250,10 +261,10 @@ describe('toShellSections — getAgentNavigation output', () => {
     const referral = sectionByKey(sections, 'marketing').rows[0]
     assert.equal(referral.label, 'My referral link')
     assert.equal(referral.to, '/agent/referral')
-    assert.equal(referral.icon, solarIcon(NAV_SOLAR.link))
+    assert.equal(referral.icon, IconLink)
     const settlement = sectionByKey(sections, 'finance').rows[0]
     assert.equal(settlement.label, 'Settlement center')
-    assert.equal(settlement.icon, solarIcon(NAV_SOLAR.handshake))
+    assert.equal(settlement.icon, IconHeartHandshake)
     assert.equal(sectionByKey(sections, 'reporting').entries[1].kind, 'row')
     assert.deepEqual(tos(sectionByKey(sections, 'userManagement')), ['/players', '/players/create', '/agents', '/agent/create'])
   })
@@ -272,7 +283,7 @@ describe('toShellSections — getAgentNavigation output', () => {
         ['Commission history', '/commission/history'],
       ],
     )
-    assert.equal(finance.rows[1].icon, solarIcon(NAV_SOLAR['clock-rotate-left']))
+    assert.equal(finance.rows[1].icon, IconHistory)
     assert.deepEqual(tos(sectionByKey(sections, 'reporting')), [
       '/reporting/pnl',
       '/reporting/exposure',

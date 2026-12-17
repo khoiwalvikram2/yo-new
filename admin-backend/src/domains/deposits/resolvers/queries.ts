@@ -25,7 +25,6 @@ import { parseDateFrom, parseDateTo } from '@src/shared/dateUtils.js'
 import { getWhitelabelTimezone } from '@src/shared/whitelabelConfig.js'
 
 import { readDepositRequestStats } from '@src/repos/payments/paymentReadStats.js'
-import { paymentDayWindow, readReviewerNames, readUtrMatches } from '@src/repos/payments/paymentQueueReads.js'
 import { getUsersByIdsForExclusion } from '@src/repos/users/usersRepo.js'
 
 async function requireDepositRequestsRead(ctx: any) {
@@ -76,7 +75,7 @@ export const depositsQueryResolvers = {
     if (!ctx?.user) throw new Error('Unauthorized: authentication required')
     await requireDepositRequestsRead(ctx)
     const tenant = getEffectiveTenantForDirector(ctx) ?? (ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default')
-    return readDepositRequestStats(tenant, paymentDayWindow(new Date(), await getWhitelabelTimezone(tenant)))
+    return readDepositRequestStats(tenant)
   },
   myDepositMethods: async (_: any, __: any, ctx: any) => {
     await requirePaymentMethodsRead(ctx)
@@ -225,17 +224,8 @@ export const depositsQueryResolvers = {
       }
     }))
 
-    // One query each for the page's repeated UTRs and its reviewers' names.
-    const [utrMatches, reviewerNames] = await Promise.all([
-      readUtrMatches(tenant, enriched.map(row => ({ id: row.id, utr: row.utr }))),
-      readReviewerNames(items.map(item => item.reviewerId)),
-    ])
     return {
-      items: enriched.map(row => ({
-        ...row,
-        utrMatches: utrMatches.get(row.id) ?? [],
-        reviewerName: row.reviewerId ? (reviewerNames.get(Number(row.reviewerId)) ?? null) : null,
-      })),
+      items: enriched,
       total,
     }
   },

@@ -1,0 +1,296 @@
+/* Deposits. The page is the brand mockup's queue (page=queue, 2026-12-05): the stat strip, then the table card
+   (components/RequestQueue.module.css). The drawer follows the approved Deposit Requests drawer (M:1136-1167).
+   Type follows the page grammar: the five size tokens, weights 400/500/600. */
+.content {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.drawerContent {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.userSummary,
+.amountSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  background: var(--card-bg, var(--surf));
+}
+
+.heroIcon,
+.sectionIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--blue);
+  background: var(--blue-bg);
+}
+
+.heroIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ui-radius);
+}
+
+.amountSummary .heroIcon {
+  color: var(--pos-ink);
+  background: var(--ok-bg);
+}
+
+.summaryCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.summaryCopy strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: var(--l-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryCopy > span,
+.method > span {
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+.summaryCopy .amount {
+  color: var(--pos-ink);
+  font-size: var(--t-head);
+  font-weight: 600;
+  line-height: var(--l-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.profileLink {
+  flex: none;
+  border-radius: var(--ui-radius);
+  color: var(--link, var(--acc-ink));
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: color var(--t-1) ease, text-decoration-color var(--t-1) ease;
+}
+
+.profileLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.profileLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.method {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  flex: none;
+}
+
+.drawerSection {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  background: var(--card-bg, var(--surf));
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+
+.sectionIcon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ui-radius);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
+}
+
+.code {
+  color: var(--ink-2);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Crypto Payment: the USDT to look for on the chain is the figure the admin checks first. */
+.usdt {
+  color: var(--ink);
+  font-size: var(--t-sec);
+  font-weight: 600;
+  line-height: var(--l-sec);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A TxID with its copy action. The CopyButton's visually hidden announcement is absolutely positioned;
+   this is its containing block, so it cannot escape the drawer's scroller. */
+.hashValue {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* An outbound link to the block explorer, in the link blue every clickable text uses. */
+.explorerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--ui-radius);
+  color: var(--link, var(--acc-ink));
+  font-size: var(--t-sec);
+  font-weight: 500;
+  line-height: var(--l-sec);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--t-1) ease;
+}
+
+.explorerLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.explorerLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--warn);
+  border-radius: var(--ui-radius);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.note > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.note strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--t-cap);
+  font-weight: 500;
+  line-height: var(--l-cap);
+}
+
+.note p {
+  color: var(--ink-2);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+  overflow-wrap: anywhere;
+}
+
+.remarkGrid {
+  display: grid;
+  gap: 14px;
+}
+
+.drawerFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.footerHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+}
+
+.footerHint svg {
+  flex: none;
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+@media (max-width: 767px) {
+  .userSummary,
+  .amountSummary {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .profileLink {
+    width: calc(100% - 52px);
+    margin-left: 52px;
+  }
+
+  .method {
+    width: calc(100% - 52px);
+    margin-left: 52px;
+    justify-items: start;
+  }
+
+  .drawerFooter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .footerActions {
+    flex-wrap: wrap;
+  }
+
+  .footerActions > * {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profileLink,
+  .explorerLink {
+    transition: none;
+  }
+}

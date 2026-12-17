@@ -42,7 +42,7 @@ export function CapsuleProgress({ label, value, total, capsules, format = indian
     >
       <div className={styles.bar} role="img" aria-label={`${Math.round(share * 100)} percent: ${label}, ${ofTotal}`} style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {Array.from({ length: count }, (_, i) => (
-          <span key={`${i}:${filled}`} className={i < filled ? styles.on : undefined} style={{ animationDelay: `${200 + i * 22}ms` }} />
+          <span key={i} className={i < filled ? styles.on : undefined} style={{ animationDelay: `${200 + i * 22}ms` }} />
         ))}
       </div>
       <ChartTip x={x} y={0}>{pointed && filled > 0 ? ofTotal : null}</ChartTip>

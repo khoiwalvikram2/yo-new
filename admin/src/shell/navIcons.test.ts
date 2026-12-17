@@ -2,12 +2,11 @@
  * NAV_ICONS must cover every Font Awesome name that navigationData.ts and the agent navigation
  * builder (navigationUtils.ts) can actually emit, verified by walking the
  * real data and both agent schemes, not by trusting the literal count in the map. A gap here
- * means some row would silently render solarIcon(DASH_ICON.point) in the rail or panel.
+ * means some row would silently render IconPoint in the rail or panel.
  */
 import { test, describe, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { solarIcon } from '@/ui/duotone/solarIcon'
-import { DASH_ICON, NAV_SOLAR } from '@/ui/duotone/meanings'
+import { IconClock, IconHeartHandshake, IconPoint } from '@tabler/icons-react'
 
 // navigationUtils.ts imports ./uiStore, which imports @/shared/core/api and starts a
 // useAuthStore.subscribe() at module load (contracts §14 "Standard mocks").
@@ -49,16 +48,16 @@ describe('NAV_ICONS', () => {
       [],
     )
     assert.deepEqual(Object.keys(NAV_ICONS).sort(), [...names].sort())
-    assert.equal(navIcon('fa-solid fa-clock'), solarIcon(NAV_SOLAR.clock))
+    assert.equal(navIcon('fa-solid fa-clock'), IconClock)
   })
 })
 
 describe('navIcon', () => {
-  test('strips the fa-solid/fa- prefixes and falls back to solarIcon(DASH_ICON.point) when unmapped or missing (I2)', () => {
-    assert.equal(navIcon('fa-solid fa-handshake'), solarIcon(NAV_SOLAR.handshake))
-    assert.equal(navIcon('fa-handshake'), solarIcon(NAV_SOLAR.handshake))
-    assert.equal(navIcon('fa-solid fa-rocket'), solarIcon(DASH_ICON.point))
-    assert.equal(navIcon(''), solarIcon(DASH_ICON.point))
-    assert.equal(navIcon(undefined), solarIcon(DASH_ICON.point))
+  test('strips the fa-solid/fa- prefixes and falls back to IconPoint when unmapped or missing (I2)', () => {
+    assert.equal(navIcon('fa-solid fa-handshake'), IconHeartHandshake)
+    assert.equal(navIcon('fa-handshake'), IconHeartHandshake)
+    assert.equal(navIcon('fa-solid fa-rocket'), IconPoint)
+    assert.equal(navIcon(''), IconPoint)
+    assert.equal(navIcon(undefined), IconPoint)
   })
 })

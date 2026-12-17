@@ -232,13 +232,6 @@
       "when": 1793404800016,
       "tag": "0032_referral_weekly_losing",
       "breakpoints": true
-    },
-    {
-      "idx": 33,
-      "version": "7",
-      "when": 1793404800017,
-      "tag": "0033_dashboard_view_for_staff_roles",
-      "breakpoints": true
     }
   ]
 }

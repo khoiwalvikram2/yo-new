@@ -118,6 +118,7 @@ export function NextShell({ banner, overlay, children }: AppShellProps) {
       <NextShellContext.Provider value={api}>
         {/* data-shell-root: presses inside the shell are told apart from presses in a portaled layer */}
         <div className={styles.app} data-shell-root="" data-shell="next">
+          <div className={styles.ambient} aria-hidden="true" />
           <a href={`#${MAIN_CONTENT_ID}`} className={styles.skip} onClick={skipToContent}>Skip to content</a>
           <Sidebar
             model={model}

@@ -4,7 +4,6 @@
    Colours are the app's tokens; the rim and the ink capsule's shadow are the mockup's own artwork. */
 .sidebar {
   --nx-ic: 16px;
-  --nx-nav-ic: 19px;
   --nx-row: max(38px, var(--ctl));
   --nx-rim-a: rgba(255, 255, 255, .98);
   --nx-rim-b: rgba(255, 255, 255, .5);
@@ -123,16 +122,10 @@
 }
 
 /* ── Search ⌘K ── */
-.search svg {
+.search svg,
+.row svg {
   width: var(--nx-ic);
   height: var(--nx-ic);
-  flex: none;
-}
-
-.row svg,
-.heading > svg {
-  width: var(--nx-nav-ic);
-  height: var(--nx-nav-ic);
   flex: none;
 }
 
@@ -197,12 +190,12 @@
 .heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
   height: var(--ctl);
   box-sizing: border-box;
   margin: 10px 0 0;
-  padding: 0 6px 0 12px;
+  padding: 0 6px 0 8px;
   border: 0;
   border-radius: var(--r-row);
   background: none;
@@ -219,7 +212,7 @@
   background: var(--hover);
 }
 
-.heading > .title {
+.heading > span:first-child {
   flex: 1;
 }
 
@@ -273,9 +266,8 @@
   transition: color var(--t-2) ease;
 }
 
-.row svg,
-.heading > svg {
-  color: var(--ink-3);
+.row svg {
+  color: var(--ink-4);
   transition: color var(--t-2) ease, transform var(--t-2) var(--ease);
 }
 
@@ -284,7 +276,7 @@
 }
 
 .row:hover svg {
-  color: var(--ink-2);
+  color: var(--ink-3);
   transform: translateX(1px);
 }
 

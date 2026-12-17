@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IconCheck, IconCopy, IconExclamationCircle } from '@tabler/icons-react'
 import type { IconButtonProps } from './IconButton'
 import { IconButton } from './IconButton'
@@ -10,8 +10,6 @@ type CopyFeedback = 'idle' | 'copied' | 'error'
 
 export interface CopyButtonProps
   extends Omit<IconButtonProps, 'children' | 'icon' | 'label' | 'onClick'> {
-  /** The resting glyph, e.g. a Solar icon on a Brand page; copied and failed keep their own. */
-  icon?: ReactNode
   /** Copied byte-for-byte; never trimmed or reformatted. */
   value: string
   /** Stable accessible action name. @default 'Copy to clipboard' */
@@ -32,7 +30,6 @@ export function CopyButton({
   errorLabel = 'Copy failed',
   onCopied,
   onCopyError,
-  icon: idleIcon,
   ...rest
 }: CopyButtonProps) {
   const [feedback, setFeedback] = useState<CopyFeedback>('idle')
@@ -59,7 +56,7 @@ export function CopyButton({
     ? <IconCheck size={16} stroke={strokeFor(16)} />
     : feedback === 'error'
       ? <IconExclamationCircle size={16} stroke={strokeFor(16)} />
-      : idleIcon ?? <IconCopy size={16} stroke={strokeFor(16)} />
+      : <IconCopy size={16} stroke={strokeFor(16)} />
 
   const scheduleReset = (id: number) => {
     window.clearTimeout(resetTimer.current)

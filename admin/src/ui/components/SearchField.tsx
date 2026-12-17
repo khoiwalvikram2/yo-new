@@ -6,7 +6,6 @@ import {
   type ChangeEvent,
   type InputHTMLAttributes,
   type KeyboardEvent,
-  type ReactNode,
 } from 'react'
 import { IconSearch, IconX } from '@tabler/icons-react'
 import clsx from 'clsx'
@@ -26,8 +25,6 @@ export interface SearchFieldProps
   size?: 'sm' | 'md'
   /** The real label remains in the DOM. @default true */
   hideLabel?: boolean
-  /** Replaces the magnifier, e.g. a Solar icon on a Brand page. Decorative. */
-  icon?: ReactNode
   className?: string
 }
 
@@ -40,7 +37,6 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
     debounceMs = 300,
     size = 'md',
     hideLabel = true,
-    icon,
     className,
     id,
     disabled,
@@ -117,7 +113,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
       </label>
       <span className={clsx(styles.field, styles[size])}>
         <span className={styles.searchIcon} aria-hidden="true">
-          {icon ?? <IconSearch size={size === 'sm' ? 14 : 16} stroke={1.75} />}
+          <IconSearch size={size === 'sm' ? 14 : 16} stroke={1.75} />
         </span>
         <input
           {...rest}

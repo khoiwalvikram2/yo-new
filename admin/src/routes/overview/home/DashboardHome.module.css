@@ -1,21 +1,57 @@
-/* The dashboard's tab row (the owner's Underline pick of 2026-12-16): the kit's line tabs with an icon each, one
-   hairline under the whole row, and on the Players and Agents tabs the period control at its right end. On a phone
-   the period goes full width under the tabs. */
-.controls {
+/* The Overview dashboard in the mockup's brand look: a greeting block, a row of three small cards and a row of two.
+   Cards are the kit's solid white (radius 26, no edge, soft shadow); the one dark card has a still mint glow in its
+   top right corner and nothing on it reacts but its chart. */
+.head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   min-width: 0;
   margin-bottom: 20px;
-  border-bottom: 1px solid var(--line);
 }
 
-.tabs { flex: 1 1 auto; min-width: 0; }
+.greet { min-width: 0; }
 
-/* the row draws the hairline, so the strip's own is dropped */
-.tabs > [role='tablist'] { border-bottom: 0; }
+.date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  color: var(--ink-3);
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
 
-/* a period the control has no button for (a custom range kept from before) is named beside it */
+.title {
+  margin: 0;
+  font-size: var(--t-title);
+  line-height: var(--l-title);
+  font-weight: 500;
+  letter-spacing: -.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* the page tabs sit quietly over the period control, inside the greeting's own height */
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tabs {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  opacity: .8;
+}
+.tabs:hover, .tabs:focus-within { opacity: 1; }
+
+/* a period the control has no button for (picked on another tab) is named beside it */
 .period {
   display: flex;
   flex-wrap: wrap;
@@ -23,7 +59,6 @@
   justify-content: flex-end;
   gap: 6px 10px;
   min-width: 0;
-  padding-bottom: 6px;
 }
 
 .applied {
@@ -31,6 +66,9 @@
   font-size: var(--t-sec);
   line-height: var(--l-sec);
 }
+
+/* the scope joins the date line on phones only, where the toolbar hides its second line */
+.scope { display: none; }
 
 .page {
   display: grid;
@@ -268,6 +306,9 @@
 }
 
 @media (max-width: 1023px) {
+  /* the head wraps under the greeting here: the tabs take its left and the period control its right, one row */
+  .controls { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .period { margin-left: auto; } /* stays on the right even when it has to wrap under the tabs */
   .top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .top > .hero { grid-column: 1 / -1; }
   .bottom { grid-template-columns: minmax(0, 1fr); }
@@ -275,9 +316,9 @@
 
 @media (max-width: 639px) {
   .top { grid-template-columns: minmax(0, 1fr); }
-  .controls { flex-direction: column; align-items: stretch; gap: 12px; border-bottom: 0; }
-  .tabs > [role='tablist'] { border-bottom: 1px solid var(--line); }
-  .period { justify-content: flex-start; padding-bottom: 0; }
+  .controls { flex-direction: column; align-items: stretch; width: 100%; }
+  .period { justify-content: flex-start; margin-left: 0; }
+  .scope { display: inline; }
   .card { gap: 14px; padding: 16px; }
   .cardHead { flex-wrap: wrap; }
   .cardTitle { flex: 1 1 auto; }

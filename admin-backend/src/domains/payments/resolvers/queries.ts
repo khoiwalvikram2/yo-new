@@ -23,7 +23,6 @@ function canAccessWithdrawalAdminData(perms: { domain: string; actions: string[]
 }
 
 import { readWithdrawalRequestStats, readPayoutAccountStats } from '@src/repos/payments/paymentReadStats.js'
-import { paymentDayWindow, readReviewerNames } from '@src/repos/payments/paymentQueueReads.js'
 import { getUsersByIdsForExclusion } from '@src/repos/users/usersRepo.js'
 import { getPayoutAccountsByIds } from '@src/repos/payments/withdrawalRequestsRepo.js'
 
@@ -48,7 +47,7 @@ export const paymentsQueryResolvers = {
     if (!ctx?.user) throw new Error('Unauthorized: authentication required')
     await requireWithdrawalRequestsRead(ctx)
     const tenant = getEffectiveTenantForDirector(ctx) ?? (ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default')
-    return readWithdrawalRequestStats(tenant, paymentDayWindow(new Date(), await getWhitelabelTimezone(tenant)))
+    return readWithdrawalRequestStats(tenant)
   },
   adminPayoutAccountStats: async (_: any, __: any, ctx: any) => {
     if (!ctx?.user) throw new Error('Unauthorized: authentication required')
@@ -88,13 +87,12 @@ export const paymentsQueryResolvers = {
       limit: input.limit ?? 100,
     })
 
-    const [people, accounts, gatewayPayouts, reviewerNames] = await Promise.all([
+    const [people, accounts, gatewayPayouts] = await Promise.all([
       getUsersByIdsForExclusion([...new Set(items.map(item => item.userId))], tenant).catch(() => []),
       getPayoutAccountsByIds([...new Set(items.flatMap(item => item.payoutAccountId ? [item.payoutAccountId] : []))], tenant),
       items.length
         ? db.select().from(welivepayPayouts).where(and(eq(welivepayPayouts.tenant, tenant), inArray(welivepayPayouts.withdrawalRequestId, items.map(item => item.id))))
         : Promise.resolve([]),
-      readReviewerNames(items.map(item => item.reviewerId)),
     ])
     const peopleById = new Map(people.map(person => [person.id, person]))
     const accountsById = new Map(accounts.map(account => [account.id, account]))
@@ -112,7 +110,6 @@ export const paymentsQueryResolvers = {
           currency: item.currency,
           status: item.status,
           reviewerId: item.reviewerId ? String(item.reviewerId) : null,
-          reviewerName: item.reviewerId ? (reviewerNames.get(item.reviewerId) ?? null) : null,
           reviewedAt: item.reviewedAt ? item.reviewedAt.toISOString() : null,
           note: item.note,
           createdAt: item.createdAt.toISOString(),

@@ -73,7 +73,7 @@
   border-radius: 12px;
   background: var(--c);
   transition: opacity var(--t-2);
-  animation: grow var(--t-chart) var(--ease-chart) .1s both;
+  animation: grow var(--t-3) var(--ease) .2s both;
 }
 
 .part::before,

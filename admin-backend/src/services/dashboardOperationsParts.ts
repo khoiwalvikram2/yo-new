@@ -48,13 +48,7 @@ export interface OperationsPart {
   staleEvents: string[]
   /** Draws with an overdue open matka bet. */
   overdueMarkets: string[]
-  /** When the oldest PENDING deposit / withdrawal request was made; null when none waits. */
-  oldestPendingDepositAt: Date | null
-  oldestPendingWithdrawalAt: Date | null
 }
-
-/** The earlier of two instants, either of which may be missing. */
-const earlier = (a: Date | null, b: Date | null) => (a && b ? (a <= b ? a : b) : a ?? b)
 
 /** Adds the parts: money times its factor, counts as they are, ids once, flags as one. */
 export function addOperationsParts(parts: ReadonlyArray<{ value: OperationsPart; factor: number }>): OperationsPart {
@@ -63,8 +57,6 @@ export function addOperationsParts(parts: ReadonlyArray<{ value: OperationsPart;
   const flags: OperationsFlags = { creditPlayers: 0, cashPlayers: 0, creditAgents: 0, gatewayEnabled: false, methodsEnabled: false }
   const staleEvents = new Set<string>()
   const overdueMarkets = new Set<string>()
-  let oldestPendingDepositAt: Date | null = null
-  let oldestPendingWithdrawalAt: Date | null = null
   for (const { value, factor } of parts) {
     for (const key of OPERATIONS_MONEY) money[key] += value.money[key] * factor
     for (const key of OPERATIONS_COUNTS) counts[key] += value.counts[key]
@@ -75,11 +67,6 @@ export function addOperationsParts(parts: ReadonlyArray<{ value: OperationsPart;
     flags.methodsEnabled ||= value.flags.methodsEnabled
     value.staleEvents.forEach((id) => staleEvents.add(id))
     value.overdueMarkets.forEach((id) => overdueMarkets.add(id))
-    oldestPendingDepositAt = earlier(oldestPendingDepositAt, value.oldestPendingDepositAt)
-    oldestPendingWithdrawalAt = earlier(oldestPendingWithdrawalAt, value.oldestPendingWithdrawalAt)
   }
-  return {
-    money, counts, flags, staleEvents: [...staleEvents], overdueMarkets: [...overdueMarkets],
-    oldestPendingDepositAt, oldestPendingWithdrawalAt,
-  }
+  return { money, counts, flags, staleEvents: [...staleEvents], overdueMarkets: [...overdueMarkets] }
 }

@@ -25,8 +25,6 @@ type DepositRequest {
   hasProof: Boolean! # The request has a screenshot or a link to show (Query.depositRequestProof answers it); false when a sentinel or a legacy S3 key is all it holds
   status: DepositStatus!
   reviewerId: ID
-  reviewerName: String # the reviewing admin's display name; null if none
-  utrMatches: [DepositUtrMatch!]! # other deposit requests of the whitelabel with the same UTR (trimmed, any case), newest first
   reviewedAt: String
   note: String
   walletTxnId: ID
@@ -223,12 +221,6 @@ type WhitelabelPaymentMethodsPayload {
   paymentMethods: WhitelabelPaymentMethods
 }
 
-type DepositUtrMatch {
-  id: ID!
-  status: String!
-  createdAt: String! # ISO date-time
-}
-
 type DepositRequestStats {
   totalRequests: Int!
   pending: Int!
@@ -237,7 +229,5 @@ type DepositRequestStats {
   totalAmount: Float!
   approvalRate: Int!
   rejectionRate: Int!
-  pendingAmount: Float! # sum of PENDING amounts, same unit as totalAmount
-  today: PaymentDayStats! # reviewed today: done = APPROVED, failed = REJECTED
 }
 extend type Query { adminDepositRequestStats: DepositRequestStats! }

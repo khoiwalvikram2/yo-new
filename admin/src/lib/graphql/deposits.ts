@@ -16,10 +16,8 @@ export const ADMIN_DEPOSIT_REQUESTS = gql`
         hasProof
         status
         reviewerId
-        reviewerName
         reviewedAt
         note
-        utrMatches { id status createdAt }
         walletTxnId
         cryptoAmount
         cryptoRate
@@ -310,6 +308,6 @@ export const DEPOSIT_REQUEST_PROOF = gql`
 
 export const ADMIN_DEPOSIT_REQUEST_STATS = gql`
   query AdminDepositRequestStats {
-    adminDepositRequestStats { totalRequests pending approved rejected totalAmount approvalRate rejectionRate pendingAmount today { done doneAmount failed } }
+    adminDepositRequestStats { totalRequests pending approved rejected totalAmount approvalRate rejectionRate }
   }
 `

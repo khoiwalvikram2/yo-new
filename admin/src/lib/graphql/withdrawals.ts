@@ -18,7 +18,6 @@ export const ADMIN_WITHDRAWAL_REQUESTS = gql`
         currency
         status
         reviewerId
-        reviewerName
         reviewedAt
         note
         createdAt
@@ -103,6 +102,6 @@ export const REJECT_WELIVEPAY_PAYOUT = gql`
 
 export const ADMIN_WITHDRAWAL_REQUEST_STATS = gql`
   query AdminWithdrawalRequestStats {
-    adminWithdrawalRequestStats { totalRequests pending processing completed failed totalAmount completionRate failureRate pendingAmount today { done doneAmount failed } }
+    adminWithdrawalRequestStats { totalRequests pending processing completed failed totalAmount completionRate failureRate }
   }
 `

@@ -5,8 +5,16 @@
  */
 import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
-import { solarIcon } from '@/ui/duotone/solarIcon'
-import { DASH_ICON, NAV_SOLAR } from '@/ui/duotone/meanings'
+import {
+  IconArrowUp,
+  IconBuilding,
+  IconChartLine,
+  IconClipboardList,
+  IconCoins,
+  IconPoint,
+  IconTicket,
+  IconWallet,
+} from '@tabler/icons-react'
 import type { NavItem, NavSection, NavigationSection } from '@/components/sidebar/navigationData'
 import { isShellBadgeKey, panelRows, SHELL_BADGE_KEYS } from './panelRows'
 
@@ -61,7 +69,7 @@ describe('panelRows: leaf and no-children items', () => {
       sectionTitle: 'Finance',
       to: '/payments/deposits',
       label: 'Deposit requests',
-      icon: solarIcon(NAV_SOLAR['wallet']),
+      icon: IconWallet,
       keywords: ['deposits', 'pending'],
       badgeKey: 'payments',
     })
@@ -84,7 +92,7 @@ describe('panelRows: leaf and no-children items', () => {
       sectionTitle: 'Trading',
       to: '/matka/results',
       label: 'Matka',
-      icon: solarIcon(NAV_SOLAR['ticket']),
+      icon: IconTicket,
       keywords: [],
       badgeKey: null,
     })
@@ -102,14 +110,14 @@ describe('panelRows: leaf and no-children items', () => {
     const entries = panelRows('system', navSection('System', [item]))
     if (entries[0].kind !== 'row') throw new Error('unreachable')
     assert.equal(entries[0].row.id, 'system|/audit/events|/audit/events')
-    assert.equal(entries[0].row.icon, solarIcon(NAV_SOLAR['clipboard-list']))
+    assert.equal(entries[0].row.icon, IconClipboardList)
   })
 
-  test('an FA name outside NAV_ICONS falls back to solarIcon(DASH_ICON.point)', () => {
+  test('an FA name outside NAV_ICONS falls back to IconPoint', () => {
     const item: NavItem = { key: 'promo', to: '/promotions', icon: 'fa-solid fa-rocket', label: 'Promotions' }
     const entries = panelRows('marketing', navSection('Marketing', [item]))
     if (entries[0].kind !== 'row') throw new Error('unreachable')
-    assert.equal(entries[0].row.icon, solarIcon(DASH_ICON.point))
+    assert.equal(entries[0].row.icon, IconPoint)
   })
 
   test('a section key outside SECTION_META falls back to the section label for sectionTitle', () => {
@@ -143,7 +151,7 @@ describe('panelRows: single-child item', () => {
       sectionTitle: 'Finance',
       to: '/payments/deposits',
       label: 'Deposit requests',
-      icon: solarIcon(NAV_SOLAR['coins']),
+      icon: IconCoins,
       keywords: ['deposits', 'pending', 'payments', 'money'],
       badgeKey: 'payments',
     })
@@ -196,7 +204,7 @@ describe('panelRows: group (>= 2 children)', () => {
       sectionTitle: 'Finance',
       to: '/payments/deposits',
       label: 'Deposit requests',
-      icon: solarIcon(NAV_SOLAR['coins']),
+      icon: IconCoins,
       keywords: ['deposits', 'pending', 'payments', 'money'],
       badgeKey: null,
     })
@@ -206,7 +214,7 @@ describe('panelRows: group (>= 2 children)', () => {
       sectionTitle: 'Finance',
       to: '/payments/withdrawals/',
       label: 'Withdrawal requests',
-      icon: solarIcon(NAV_SOLAR['arrow-up']),
+      icon: IconArrowUp,
       keywords: ['withdrawals'],
       badgeKey: null,
     })
@@ -232,7 +240,7 @@ describe('panelRows: special sections', () => {
       sectionTitle: 'Analytics',
       to: '/overview',
       label: 'Overview',
-      icon: solarIcon(NAV_SOLAR['chart-line']),
+      icon: IconChartLine,
       keywords: ['dashboard'],
       badgeKey: null,
     })
@@ -256,7 +264,7 @@ describe('panelRows: special sections', () => {
       sectionTitle: 'Analytics',
       to: '/agent',
       label: 'Dashboard',
-      icon: solarIcon(NAV_SOLAR['building']),
+      icon: IconBuilding,
       keywords: [],
       badgeKey: null,
     })

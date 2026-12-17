@@ -1,13 +1,17 @@
 import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import {
+  APPROVE_CONFIRM_DESCRIPTION,
+  approveConfirmDescription,
   buildDepositRequestFilter,
+  calculateDepositStats,
   canReviewDeposit,
   cryptoDepositSummary,
   depositMethodLabel,
   depositRowMethodLabel,
   depositRowStatusLabel,
   depositStatusLabel,
+  gatewayDepositNotice,
   gatewayStatusLabel,
   getDepositPresetFromRange,
   isGatewayDeposit,
@@ -16,12 +20,11 @@ import {
   depositRangeOnTabChange,
   depositProofImageSource,
   DEPOSIT_STATUS_TABS,
+  depositRowsMixStatuses,
+  depositUtrLine,
   hasDepositProof,
   shortTxHash,
   type DepositRequest,
-  depositFlags,
-  depositMethodLine,
-  utrMatchText,
 } from './depositRequestsModel'
 
 const NOW = new Date('2026-01-02T20:00:00.000Z') // 03 Jan in IST
@@ -140,6 +143,7 @@ describe('gateway deposits', () => {
     assert.equal(depositRowStatusLabel({ status: 'REJECTED', gateway: { ...pending, status: 'expired' } }), 'Expired')
     assert.equal(depositRowStatusLabel({ status: 'APPROVED', gateway: { ...pending, status: 'success' } }), 'Approved')
     assert.equal(gatewayStatusLabel('invalid'), 'Not started')
+    assert.match(gatewayDepositNotice({ status: 'pending' }), /cannot be approved or rejected by hand/)
   })
 })
 
@@ -191,6 +195,42 @@ describe('depositProofImageSource', () => {
     for (const [answer, expected] of matrix) {
       assert.equal(depositProofImageSource(answer), expected, JSON.stringify(answer))
     }
+  })
+})
+
+describe('calculateDepositStats', () => {
+  test('returns stable zero values for an empty result', () => {
+    assert.deepStrictEqual(calculateDepositStats([]), {
+      totalRequests: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      totalAmount: 0,
+      approvalRate: 0,
+      rejectionRate: 0,
+    })
+  })
+
+  test('counts statuses, rounds rates and sums only finite approved amounts', () => {
+    assert.deepStrictEqual(
+      calculateDepositStats([
+        { status: 'PENDING', amount: 500 },
+        { status: 'APPROVED', amount: '100.25' },
+        { status: 'APPROVED', amount: 'not-a-number' },
+        { status: 'REJECTED', amount: 900 },
+        { status: 'CANCELLED', amount: 700 },
+        { status: null, amount: null },
+      ]),
+      {
+        totalRequests: 6,
+        pending: 1,
+        approved: 2,
+        rejected: 1,
+        totalAmount: 100.25,
+        approvalRate: 33,
+        rejectionRate: 17,
+      },
+    )
   })
 })
 
@@ -262,6 +302,15 @@ describe('crypto deposits', () => {
     assert.equal(cryptoDepositSummary(cryptoRequest({ cryptoNetwork: 'SOLANA' }), format).explorerUrl, `https://solscan.io/tx/${HASH}`)
   })
 
+  test('the approval question names the crypto bonus approving pays; otherwise it is unchanged', () => {
+    assert.equal(
+      approveConfirmDescription(cryptoRequest(), format),
+      "This will credit the player's wallet with the deposit and a INR 500.00 crypto bonus. Are you sure?",
+    )
+    assert.equal(approveConfirmDescription(cryptoRequest({ cryptoBonusAmount: 0 }), format), APPROVE_CONFIRM_DESCRIPTION)
+    assert.equal(approveConfirmDescription({ method: 'UPI', currency: 'INR', cryptoBonusAmount: 500 }, format), APPROVE_CONFIRM_DESCRIPTION)
+    assert.equal(APPROVE_CONFIRM_DESCRIPTION, "This will credit the player's wallet. Are you sure?")
+  })
 })
 
 describe('deposit queue', () => {
@@ -275,25 +324,22 @@ describe('deposit queue', () => {
     ])
   })
 
-})
-
-describe('the Split queue', () => {
-  test('a UTR used on another deposit flags the row and names that deposit', () => {
-    const match = { id: '2219', status: 'APPROVED', createdAt: '2026-12-10T00:00:00.000Z' }
-    assert.deepEqual(depositFlags({ utrMatches: [match] }), [{ label: 'UTR used before', warn: true }])
-    assert.deepEqual(depositFlags({ utrMatches: [] }), [])
-    assert.equal(utrMatchText([match]), 'on deposit #2219 (approved).')
-    assert.equal(utrMatchText([match, { ...match, id: '2220' }]), 'on deposit #2219 (approved) and 1 more.')
-    assert.equal(utrMatchText([]), null)
+  test('puts the UTR under the method, and a crypto TxID cut to its ends', () => {
+    const hash = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
+    assert.deepStrictEqual(depositUtrLine({ method: 'UPI', utr: ' 412345678901 ' }), { text: 'UTR 412345678901', title: undefined })
+    assert.deepStrictEqual(depositUtrLine({ method: 'CRYPTO', utr: hash }), { text: 'TxID a1b2c3d4e5…7e8f90', title: hash })
+    assert.equal(depositUtrLine({ method: 'BANK_TRANSFER', utr: null }), null)
+    assert.equal(depositUtrLine({ method: 'BANK_TRANSFER', utr: '  ' }), null)
   })
 
-  test('the row reads the method with its UTR, a crypto network, or a gateway and its state', () => {
-    assert.equal(depositMethodLine({ method: 'UPI', utr: ' 4352 ', cryptoNetwork: null, gateway: null }), 'UPI · UTR 4352')
-    assert.equal(depositMethodLine({ method: 'BANK_TRANSFER', utr: null, cryptoNetwork: null, gateway: null }), 'Bank')
-    assert.equal(depositMethodLine({
-      method: 'UPI', utr: null, cryptoNetwork: null,
-      gateway: { provider: 'WELIVEPAY', gateway: 'QPC', gatewayName: 'WeLivePay UPI', orderId: 'o', status: 'pending', txnRef: null, expiresAt: null },
-    }), 'WeLivePay · awaiting payment')
-    assert.match(depositMethodLine({ method: 'CRYPTO', utr: 'x', cryptoNetwork: 'TRC20', gateway: null }), /^USDT · /)
+  test('mixes statuses on the All tab, or where a gateway pay-in reads other than its tab', () => {
+    const pending = { status: 'PENDING' as const, gateway: null }
+    const awaiting = { status: 'PENDING' as const, gateway: { provider: 'welivepay', gateway: 'QPC', gatewayName: 'QPC', orderId: 'o', status: 'pending', txnRef: null, expiresAt: null } }
+    const paid = { status: 'APPROVED' as const, gateway: { ...awaiting.gateway, status: 'success' } }
+    assert.equal(depositRowsMixStatuses('', [pending]), true)
+    assert.equal(depositRowsMixStatuses('PENDING', [pending, pending]), false)
+    assert.equal(depositRowsMixStatuses('PENDING', [pending, awaiting]), true, 'an unpaid checkout reads Awaiting payment')
+    assert.equal(depositRowsMixStatuses('APPROVED', [paid]), false, 'a paid pay-in reads Approved')
+    assert.equal(depositRowsMixStatuses('PENDING', []), false)
   })
 })

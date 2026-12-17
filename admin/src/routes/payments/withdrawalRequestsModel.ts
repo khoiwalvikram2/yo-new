@@ -34,8 +34,6 @@ export interface WithdrawalRequest {
   currency: string
   status: WithdrawalStatus
   reviewerId: string | null
-  /** The reviewing admin's display name; null while pending. */
-  reviewerName?: string | null
   reviewedAt: string | null
   note: string | null
   createdAt: string
@@ -88,6 +86,26 @@ export interface WithdrawalRequestsFilter {
   fromDate?: string
   toDate?: string
 }
+
+export interface WithdrawalStats {
+  totalRequests: number
+  pending: number
+  processing: number
+  completed: number
+  failed: number
+  totalAmount: number
+  completionRate: number
+  failureRate: number
+}
+
+export interface WithdrawalStatsItem {
+  status?: string | null
+  amount?: string | number | null
+}
+
+/** The statuses an operator may move an open request to, in the legacy button order. */
+export const WITHDRAWAL_UPDATE_STATUSES = ['PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED'] as const
+export type WithdrawalUpdateStatus = (typeof WITHDRAWAL_UPDATE_STATUSES)[number]
 
 function calendarDate(date: Date): string {
   return formatInTimeZone(date, 'yyyy-MM-dd', DEFAULT_ADMIN_TZ)
@@ -179,6 +197,47 @@ export function buildSetWithdrawalStatusInput(id: string, status: string, note: 
   }
 }
 
+/** A UPI account carries its VPA in accountNumber; every other method carries a bank account number. */
+export function withdrawalAccountNumberLabel(method: string | null | undefined): string {
+  return method === 'UPI' ? 'UPI ID' : 'Account number'
+}
+
+/** The pill beside an account the player has since deleted (only the player deletes one, and never while a
+ *  Pending or Processing request uses it). The list and the drawer both show it. */
+export const DELETED_ACCOUNT_LABEL = 'Deleted'
+export const DELETED_ACCOUNT_HINT = 'The player deleted this payout account'
+
+export function calculateWithdrawalStats(items: readonly WithdrawalStatsItem[]): WithdrawalStats {
+  let pending = 0
+  let processing = 0
+  let completed = 0
+  let failed = 0
+  let totalAmount = 0
+
+  for (const item of items) {
+    if (item.status === 'PENDING') pending += 1
+    if (item.status === 'PROCESSING') processing += 1
+    if (item.status === 'FAILED') failed += 1
+    if (item.status !== 'COMPLETED') continue
+
+    completed += 1
+    const amount = Number(item.amount ?? 0)
+    if (Number.isFinite(amount)) totalAmount += amount
+  }
+
+  const totalRequests = items.length
+  return {
+    totalRequests,
+    pending,
+    processing,
+    completed,
+    failed,
+    totalAmount,
+    completionRate: totalRequests > 0 ? Math.round((completed / totalRequests) * 100) : 0,
+    failureRate: totalRequests > 0 ? Math.round((failed / totalRequests) * 100) : 0,
+  }
+}
+
 const WITHDRAWAL_STATUS_LABELS: Readonly<Record<string, string>> = {
   PENDING: 'Pending',
   PROCESSING: 'Processing',
@@ -190,6 +249,9 @@ const WITHDRAWAL_STATUS_LABELS: Readonly<Record<string, string>> = {
 export function withdrawalStatusLabel(status: string): string {
   return WITHDRAWAL_STATUS_LABELS[status] ?? status
 }
+
+/** The status tabs' id prefix, which the table's panel shares. */
+export const WITHDRAWAL_STATUS_TABS_ID = 'withdrawal-status'
 
 /** The queue's status tabs: the statuses the list query takes, Pending (the queue) first, every request last. */
 export const WITHDRAWAL_STATUS_TABS: readonly QueueStatusTab[] = [
@@ -206,6 +268,13 @@ export function withdrawalMethodLine(account: WithdrawalRequest['account']): str
   const name = account.method === 'BANK' ? (account.bankName?.trim() || 'Bank') : account.method
   const tail = accountTail(number)
   return tail ? `${name} ·· ${tail}` : name
+}
+
+/** The account's holder, number and IFSC, for the short line's hover title. */
+export function withdrawalAccountTitle(account: WithdrawalRequest['account']): string | undefined {
+  if (!account) return undefined
+  const parts = [account.accountHolderName, account.accountNumber, account.ifscCode].map((part) => part?.trim()).filter(Boolean)
+  return parts.length ? parts.join(' · ') : undefined
 }
 
 /* ---- WeLivePay IMPS payouts ------------------------------------------------------------------ */
@@ -291,6 +360,18 @@ export function gatewayPayoutActions(
   }
 }
 
+/** The drawer footer's line. */
+export function withdrawalFooterHint(
+  request: Pick<WithdrawalRequest, 'status' | 'gatewayPayout'>,
+  selectedStatus: string,
+): string {
+  if (canSetWithdrawalStatusByHand(request)) {
+    return selectedStatus ? `Update to ${withdrawalStatusLabel(selectedStatus)}` : 'Select status to update'
+  }
+  if (request.gatewayPayout && canUpdateWithdrawalStatus(request.status)) return 'Managed by WeLivePay'
+  return `This request has been ${request.status.toLowerCase()}`
+}
+
 /**
  * The open request after a gateway answer, for when the refetched list no longer holds it (another status
  * filter): it settles as the server does (success COMPLETED, an admin rejection CANCELLED, a failure
@@ -345,58 +426,4 @@ export function rejectReasonError(note: string): string | null {
 /** A thrown value's own message, else the fallback. */
 export function errorMessageOr(error: unknown, fallback: string): string {
   return error instanceof Error && error.message.trim() ? error.message : fallback
-}
-
-/* ---- the Split queue (owner's pick of 2026-12-17) --------------------------------------------- */
-
-/** Reject in the queue asks what happened: the payout failed, or the request is called off. */
-export const WITHDRAWAL_REJECT_KINDS = [
-  { value: 'failed', label: 'Payout failed' },
-  { value: 'cancelled', label: 'Cancel request' },
-] as const
-
-export const WITHDRAWAL_REJECT_REASONS = ['Account details wrong', 'Name does not match', 'Player asked to cancel', 'Bank returned it'] as const
-
-export function rejectStatusFor(kind: string): 'FAILED' | 'CANCELLED' {
-  return kind === 'cancelled' ? 'CANCELLED' : 'FAILED'
-}
-
-/**
- * Which actions the request's bar offers (pay.js foot()):
- * - none: settled, nothing to do;
- * - manual: Reject · Processing (while Pending) · Mark as paid;
- * - send: Reject · Pay via WeLivePay (payouts on, a Pending bank request not sent yet);
- * - gateway: sent to WeLivePay, which settles it: Reject and refund · Refresh status (· Retry same payout).
- */
-export type WithdrawalActionMode = 'none' | 'manual' | 'send' | 'gateway'
-
-export function withdrawalActionMode(
-  request: Pick<WithdrawalRequest, 'status' | 'gatewayPayout'>,
-  payout: Pick<GatewayPayoutActions, 'pay'> | null,
-): WithdrawalActionMode {
-  if (!canUpdateWithdrawalStatus(request.status)) return 'none'
-  if (request.gatewayPayout) return 'gateway'
-  return payout?.pay ? 'send' : 'manual'
-}
-
-/** The queue still waits on it: Pending or Processing. */
-export function isOpenWithdrawal(request: Pick<WithdrawalRequest, 'status'>): boolean {
-  return canUpdateWithdrawalStatus(request.status)
-}
-
-/** The list's flags: an account the player deleted, a note from the player. */
-export function withdrawalFlags(request: Pick<WithdrawalRequest, 'account' | 'note' | 'status'>): { label: string; warn?: boolean }[] {
-  const flags: { label: string; warn?: boolean }[] = []
-  if (request.account?.deletedAt) flags.push({ label: 'Account deleted', warn: true })
-  if (request.note && request.status === 'PENDING') flags.push({ label: 'Note' })
-  return flags
-}
-
-/** "Copy all": the payout account one detail per line, in the order the slip shows them. */
-export function payToText(account: WithdrawalRequest['account']): string {
-  if (!account) return ''
-  return [account.accountHolderName, account.accountNumber, account.ifscCode, account.bankName]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join('\n')
 }

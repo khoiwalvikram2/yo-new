@@ -170,12 +170,10 @@ type RealtimeSnapshot {
   activityWindowMins: Int!
   """Bets open right now across sports (matched/unmatched), casino and matka (pending/active)."""
   activeBets: Int!
-  """Approved deposit-request money settled in the trailing 60 minutes. Manual admin credits are not included. Null when money is false."""
-  depositsLastHour: Float
-  """Completed withdrawal-request money settled in the trailing 60 minutes. Manual admin debits are not included. Null when money is false."""
-  withdrawalsLastHour: Float
-  """False when the caller lacks finance:read, reporting:read and reporting.pnl:view: the money figures are then null."""
-  money: Boolean!
+  """Approved deposit-request money settled in the trailing 60 minutes. Manual admin credits are not included."""
+  depositsLastHour: Float!
+  """Completed withdrawal-request money settled in the trailing 60 minutes. Manual admin debits are not included."""
+  withdrawalsLastHour: Float!
 }
 
 """
@@ -400,25 +398,16 @@ showB2C / showCredit say which sections apply: credit players or CREDIT agents m
 type DashboardOperations {
   showB2C: Boolean!
   showCredit: Boolean!
-  """
-  False when the caller lacks finance:read, reporting:read and reporting.pnl:view: every money figure (each Float
-  here) is then null; the counts are still given.
-  """
-  money: Boolean!
   """Approved deposit requests in the period (gateway and manual-proof requests)."""
-  directDeposits: Float
+  directDeposits: Float!
   """Admin wallet credits in the period that came with no deposit request."""
-  manualDeposits: Float
-  directWithdrawals: Float
-  manualWithdrawals: Float
+  manualDeposits: Float!
+  directWithdrawals: Float!
+  manualWithdrawals: Float!
   pendingDepositRequests: Int!
-  pendingDepositAmount: Float
+  pendingDepositAmount: Float!
   pendingWithdrawalRequests: Int!
-  pendingWithdrawalAmount: Float
-  """ISO time the oldest PENDING deposit request was made; null when none waits. All whitelabels: the oldest of them."""
-  oldestPendingDepositAt: String
-  """ISO time the oldest PENDING withdrawal request was made; null when none waits. All whitelabels: the oldest of them."""
-  oldestPendingWithdrawalAt: String
+  pendingWithdrawalAmount: Float!
   """Bank/UPI payout accounts waiting for approval."""
   pendingPayoutAccounts: Int!
   """Players who signed in or placed a bet in the last onlineWindowMins (there is no heartbeat)."""
@@ -437,23 +426,23 @@ type DashboardOperations {
   inactivePlayers: Int!
   suspendedPlayers: Int!
   """Players' cash wallet balance now."""
-  walletBalance: Float
+  walletBalance: Float!
   """Bonus awarded in the period (cancelled awards left out)."""
-  bonusGiven: Float
+  bonusGiven: Float!
   sharingAgentsActive: Int!
   commissionAgentsActive: Int!
-  chipsDepositedByWhitelabel: Float
-  chipsDepositedByAgents: Float
-  chipsWithdrawnByWhitelabel: Float
-  chipsWithdrawnByAgents: Float
-  chipsGivenToAgents: Float
-  creditLimit: Float
-  creditUsed: Float
-  creditAvailable: Float
+  chipsDepositedByWhitelabel: Float!
+  chipsDepositedByAgents: Float!
+  chipsWithdrawnByWhitelabel: Float!
+  chipsWithdrawnByAgents: Float!
+  chipsGivenToAgents: Float!
+  creditLimit: Float!
+  creditUsed: Float!
+  creditAvailable: Float!
   """Agent settlements posted in the period."""
-  settledAmount: Float
+  settledAmount: Float!
   """Σ (cash − exposure) of credit players' wallets."""
-  chipsWithPlayers: Float
+  chipsWithPlayers: Float!
   directPlayers: Int!
   agentPlayers: Int!
   creditAgentsActive: Int!

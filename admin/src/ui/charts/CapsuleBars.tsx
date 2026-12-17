@@ -37,7 +37,7 @@ export function CapsuleBars({ label, values, tip }: CapsuleBarsProps) {
     <div ref={ref} className={styles.wrap} role="group" aria-label={label} {...handlers}>
       <div className={styles.bars} style={{ height: HEIGHT }} aria-hidden="true">
         {values.map((v, i) => (
-          <span key={`${i}:${v}`} className={styles.slot}>
+          <span key={i} className={styles.slot}>
             <span
               className={clsx(styles.bar, i === n - 1 && styles.on, i === sel && styles.sel)}
               style={{ height: `${share(v) * 100}%`, minHeight: MIN_BAR, animationDelay: `${200 + i * 30}ms` }}

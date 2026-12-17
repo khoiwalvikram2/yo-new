@@ -20,11 +20,11 @@ const MODEL: NavModel = {
     navRow('pinned|wd', '/payments/withdrawal-requests', 'Withdrawals', 'withdrawals'),
   ],
   groups: [
-    { key: 'trading', title: 'Gaming', icon: IconPoint, badgeKey: null, entries: [
+    { key: 'trading', title: 'Gaming', badgeKey: null, entries: [
       { kind: 'heading', id: 'trading|sports', label: 'Sports exchange' },
       { kind: 'row', row: navRow('trading|events', '/sports/events', 'Running events') },
     ] },
-    { key: 'finance', title: 'Finance', icon: IconPoint, badgeKey: 'payments', entries: [
+    { key: 'finance', title: 'Finance', badgeKey: 'payments', entries: [
       { kind: 'row', row: navRow('finance|dep', '/payments/deposits', 'Deposit requests', 'deposits') },
       { kind: 'row', row: navRow('finance|wd', '/payments/withdrawal-requests', 'Withdrawal requests', 'withdrawals') },
     ] },
