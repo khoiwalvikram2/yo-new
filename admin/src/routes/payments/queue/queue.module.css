@@ -60,7 +60,7 @@
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px 16px;
   margin-bottom: 14px;
   border-bottom: 1px solid var(--hair);
@@ -75,11 +75,23 @@
   align-items: center;
   gap: 8px;
   margin-left: auto;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
 }
 
-.search { width: 280px; }
+.search { width: 320px; }
+.search input { padding-inline-start: 40px; }
 .search svg { color: var(--ink-3); }
+
+/* The row sits on the page, not in a card, so the kit's grey field and pill faces would vanish into the
+   page grey: give the three controls the card surface instead. Focus rings stay the kit's own. */
+.filters input[type='search']:not(:focus-visible),
+.filters select:not(:focus-visible),
+.filters button[aria-haspopup]:not(:focus-visible) {
+  background: var(--surf);
+  box-shadow: var(--sh);
+}
+
+.filters button[aria-haspopup]:hover:not(:focus-visible) { background: var(--surf-3); }
 
 .clear {
   border: 0;

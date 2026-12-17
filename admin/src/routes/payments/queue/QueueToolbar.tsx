@@ -50,6 +50,7 @@ export function QueueDateField({ status, range, onChange, rangeFor, presetOf, de
   return (
     <DateRangeField
       label="Date"
+      size="md"
       presets={DATE_PRESETS}
       appliedPreset={applied}
       valueLabel={applied === 'custom' ? undefined : DATE_PRESETS.find((preset) => preset.value === applied)?.label}
@@ -90,7 +91,7 @@ export function QueueToolbar({ label, idPrefix, tabs, status, pendingCount, onSt
         <Tabs label={label} idPrefix={idPrefix} value={statusTab(status)} items={items} onChange={(tab) => onStatus(statusFromTab(tab))} />
       </div>
       <div className={styles.filters}>
-        <SearchField className={styles.search} label={searchLabel} placeholder={placeholder} size="sm" value={query} onChange={onQuery}
+        <SearchField className={styles.search} label={searchLabel} placeholder={placeholder} value={query} onChange={onQuery}
           icon={<DuoIcon name={DASH_ICON.search} size={16} />} />
         {filters}
         {onClearAll ? <button type="button" className={styles.clear} onClick={onClearAll}>Clear all</button> : null}
