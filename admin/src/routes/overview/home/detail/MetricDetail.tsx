@@ -71,12 +71,15 @@ export function MetricDetail({ ctx, id }: { ctx: DetailCtx; id: MetricId }) {
   const totals = pace.current.totals
   const cur = metricOf(totals, id)
   const prev = metricOf(previousPoint(ctx), id)
+  // The month's pace shows on a quiet day too: the month has days in it even when today has none yet.
+  const runRate = id === 'ggr' || id === 'turnover' ? <RunRate ctx={ctx} id={id} /> : null
 
   if (quietToday(ctx, [totals.turnover, totals.ggr, totals.ngr])) {
     return (
       <>
         <Hero value={isHold ? '—' : money(0)} muted>{`${ctx.words.prev}: ${prev === null ? '—' : fmt(prev)}`}</Hero>
         <EmptyState inset="none" icon={glyph('chart')} title="Nothing settled yet today" description="This fills in as bets settle." />
+        {runRate}
         <Note>{DEFINITIONS[id]}</Note>
       </>
     )
@@ -118,7 +121,7 @@ export function MetricDetail({ ctx, id }: { ctx: DetailCtx; id: MetricId }) {
           />
         </Section>
       ) : null}
-      {id === 'ggr' || id === 'turnover' ? <RunRate ctx={ctx} id={id} /> : null}
+      {runRate}
       <Note>{DEFINITIONS[id]}</Note>
     </>
   )

@@ -1,19 +1,21 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { ChartTip } from '@/ui/charts/ChartTip'
+import { clamp } from '@/ui/charts/useWidth'
 import { Skeleton } from '@/ui/components/Skeleton'
 import { DuoIcon } from '@/ui/duotone/DuoIcon'
 import { Watermark } from '@/ui/duotone/Watermark'
 import { DASH_ICON, type DashIconKey } from '@/ui/duotone/meanings'
 import { DrillButton } from '../DrilldownDialog'
 import { useDrilldown, type DrillRequest } from '../drilldownContext'
-import { WEEKDAYS } from '../insightFormat'
-import { fillOf, heatGrid, shareText, sparkPoints } from './bentoModel'
+import { fillOf, shareText } from './bentoModel'
 import s from './bento.module.css'
 
 /* The pieces every Bento tile is made of (the owner's mockup of 2026-12-16, vers.js v3): the tile, its big figure,
-   a fill bar, a stacked share bar with its legend, a sparkline and the weekday × hour heatmap. */
+   a fill bar, a stacked share bar with its legend, and a ranked row. The heatmap is in Heat.tsx. */
 
-export type TileSize = 'w3' | 'w6' | 'w3h2' | 'w6h2'
+/** Columns of 12 (w3, w6, w12 a whole row) and h2 for two rows tall. */
+export type TileSize = 'w3' | 'w6' | 'w12' | 'w3h2' | 'w6h2'
 
 /** One tile: a neutral icon and label over its body. With a drill (and a drill-down to open) the whole tile is one
  *  button; otherwise a plain region. Small tiles (w3) carry their icon as a watermark. */
@@ -77,61 +79,85 @@ export interface Part {
   drill?: DrillRequest
 }
 
-/** One bar split into its parts; `legend` lists each part's count and share, so no part rests on colour alone. */
+/** One bar split into its parts; `legend` lists each part's count and share, so no part rests on colour alone.
+ *  With a legend the bar reads out: pointer, touch or the arrow keys pick a part (its legend row too), the others dim
+ *  and a label gives its count and share. Without one it is a picture inside a tile that opens as a whole. */
 export function Stack({ label, parts, small, legend }: { label: string; parts: readonly Part[]; small?: boolean; legend?: boolean }) {
+  const box = useRef<HTMLSpanElement>(null)
+  const [hot, setHot] = useState<{ i: number; x: number | null; byKey: boolean } | null>(null)
   const total = parts.reduce((sum, p) => sum + Math.max(0, p.value), 0)
   const named = parts.map((p) => `${p.label} ${p.value.toLocaleString('en-IN')}`).join(', ')
-  return (
-    <>
+  const shown = parts.flatMap((p, i) => (p.value > 0 ? [i] : []))
+
+  if (!legend) {
+    return (
       <span className={clsx(s.stack, small && s.small)} role="img" aria-label={`${label}: ${named}`}>
-        {parts.filter((p) => p.value > 0).map((p) => (
-          <i key={p.label} className={s[p.tone]} style={{ flexGrow: p.value }} title={`${p.label}: ${p.value.toLocaleString('en-IN')}`} />
+        {shown.map((i) => (
+          <i key={parts[i].label} className={s[parts[i].tone]} style={{ flexGrow: parts[i].value }} title={`${parts[i].label}: ${parts[i].value.toLocaleString('en-IN')}`} />
         ))}
       </span>
-      {legend ? (
-        <ul className={s.legend}>
-          {parts.map((p) => (
-            <li key={p.label}>
-              <i className={clsx(s.swatch, s[p.tone])} aria-hidden="true" />
-              {p.drill ? <DrillButton drill={{ title: p.label, ...p.drill }}>{p.label}</DrillButton> : p.label}
-              <b>{p.value.toLocaleString('en-IN')}</b>
-              <em>{shareText(Math.max(0, p.value), total)}</em>
-            </li>
+    )
+  }
+
+  const pick = (i: number, byKey: boolean) => {
+    const wrap = box.current
+    const seg = wrap?.querySelector<HTMLElement>(`[data-i="${i}"]`)
+    if (!wrap || !seg) return setHot({ i, x: null, byKey })
+    const a = wrap.getBoundingClientRect()
+    const b = seg.getBoundingClientRect()
+    // shortcut: keeps a ~150px label inside the tile by its usual width; measure it if labels grow long.
+    setHot({ i, byKey, x: clamp(b.left - a.left + b.width / 2, 75, Math.max(75, a.width - 75)) })
+  }
+  const onPointer = (e: PointerEvent<HTMLSpanElement>) => {
+    const i = Number((e.target as HTMLElement).dataset.i)
+    if (Number.isInteger(i) && hot?.i !== i) pick(i, false)
+  }
+  const p = hot ? parts[hot.i] : null
+  const line = p ? `${p.value.toLocaleString('en-IN')} · ${shareText(Math.max(0, p.value), total)}` : ''
+
+  return (
+    <>
+      <span className={s.stackWrap}>
+        <span
+          ref={box}
+          className={clsx(s.stack, small && s.small, hot && s.dimming)}
+          role="group"
+          aria-label={`${label}: ${named}. Left and right arrow keys read each part.`}
+          tabIndex={0}
+          onPointerMove={onPointer}
+          onPointerDown={onPointer}
+          onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null) }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') return setHot(null)
+            const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+            if (!step || !shown.length) return
+            e.preventDefault()
+            const at = hot ? shown.indexOf(hot.i) : -1
+            pick(shown[at < 0 ? 0 : clamp(at + step, 0, shown.length - 1)], true)
+          }}
+          onBlur={() => setHot(null)}
+        >
+          {shown.map((i) => (
+            <i key={parts[i].label} data-i={i} className={clsx(s[parts[i].tone], hot?.i === i && s.lit)} style={{ flexGrow: parts[i].value }} />
           ))}
-        </ul>
-      ) : null}
+        </span>
+        {p && hot?.x != null ? (
+          <ChartTip x={hot.x} y={0} say={hot.byKey ? `${p.label}: ${line}` : undefined}>
+            <span className={s.tipBody}><b>{p.label}</b><span>{line}</span></span>
+          </ChartTip>
+        ) : null}
+      </span>
+      <ul className={s.legend}>
+        {parts.map((part, i) => (
+          <li key={part.label} className={clsx(hot?.i === i && s.lit)} onPointerEnter={() => pick(i, false)} onPointerLeave={() => setHot(null)}>
+            <i className={clsx(s.swatch, s[part.tone])} aria-hidden="true" />
+            {part.drill ? <DrillButton drill={{ title: part.label, ...part.drill }}>{part.label}</DrillButton> : part.label}
+            <b>{part.value.toLocaleString('en-IN')}</b>
+            <em>{shareText(Math.max(0, part.value), total)}</em>
+          </li>
+        ))}
+      </ul>
     </>
-  )
-}
-
-/** The window so far (solid) over the one before (dashed), no axes. */
-export function Spark({ now, before }: { now: readonly number[]; before: readonly number[] }) {
-  const h = 44
-  const slots = Math.max(now.length, before.length)
-  const max = Math.max(1, ...now, ...before)
-  return (
-    <svg className={s.spark} viewBox={`0 0 100 ${h}`} preserveAspectRatio="none" aria-hidden="true">
-      {before.length ? <polyline className={s.prev} points={sparkPoints(before, slots, max, h)} /> : null}
-      <polyline className={s.cur} points={sparkPoints(now, slots, max, h)} />
-    </svg>
-  )
-}
-
-/** Bets by IST weekday and hour, each cell shaded by its share of the busiest one. */
-export function MiniHeat({ cells, format }: { cells: readonly { weekday: number; hour: number; bets: number }[]; format: (v: number) => string }) {
-  const { grid, max } = heatGrid(cells)
-  return (
-    <div className={s.heat} role="img" aria-label={`Bets by IST weekday and hour; busiest cell ${format(max)} bets`}>
-      {grid.map((row, d) => (
-        <div key={WEEKDAYS[d]} className={s.heatRow}>
-          <span>{WEEKDAYS[d][0]}</span>
-          {row.map((v, hour) => (
-            <i key={hour} style={{ '--a': (0.07 + 0.93 * (max > 0 ? v / max : 0)).toFixed(3) } as CSSProperties} title={`${WEEKDAYS[d]} ${String(hour).padStart(2, '0')}:00 · ${format(v)} bets`} />
-          ))}
-        </div>
-      ))}
-      <div className={s.heatAxis} aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
-    </div>
   )
 }
 
