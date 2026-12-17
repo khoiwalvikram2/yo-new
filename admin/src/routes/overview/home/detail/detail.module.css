@@ -21,8 +21,31 @@
   font-weight: 600;
 }
 
+/* room at the head's left for the icon tile, and for the back arrow before it */
+.panel > header {
+  padding-left: 72px;
+}
+
 .withBack > header {
-  padding-left: 60px;
+  padding-left: 112px;
+}
+
+/* the head's icon tile (mockup .dico, neutral), beside the kicker and title */
+.dico {
+  position: absolute;
+  top: 24px;
+  left: 20px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--ink-2);
+}
+
+.withBack .dico {
+  left: 60px;
 }
 
 .back {
@@ -282,4 +305,20 @@
   .row.opens {
     transition: none;
   }
+}
+
+/* The run rate's days gone (mockup .mtrack) */
+.mtrack {
+  height: 6px;
+  margin: 12px 0 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.mtrack i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--acc);
 }

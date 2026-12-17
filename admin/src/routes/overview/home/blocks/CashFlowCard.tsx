@@ -16,7 +16,7 @@ export function CashFlowCard() {
   const { data: pace, loading } = data.pace
   const slots = useSlots(pace)
   const link = <CardLink to={ROUTES.PAYMENTS_DEPOSITS}>Deposits and withdrawals</CardLink>
-  if (!pace || !slots) return <BlockCard title="Cash flow" busy={loading} link={link}>{loading ? null : <Failed />}</BlockCard>
+  if (!pace || !slots) return <BlockCard title="Cash flow" icon="cash" busy={loading} link={link}>{loading ? null : <Failed />}</BlockCard>
   const cur = pace.current.totals
   const same = pace.previousSameTime
   const hushed = running && quiet(cur, ['deposits', 'withdrawals'])
@@ -28,7 +28,7 @@ export function CashFlowCard() {
   const axis = hushed ? slots.prev.axis : slots.cur.axis
 
   return (
-    <BlockCard title="Cash flow" link={link} split>
+    <BlockCard title="Cash flow" icon="cash" link={link} split>
       <div className={s.figs}>
         <div className={s.figrow}>
           <Fig label="Deposits" value={money(hushed ? 0 : dep)} muted={hushed} open="cash:dep"

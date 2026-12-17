@@ -62,6 +62,8 @@
 
 .need {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -93,6 +95,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.need .l > svg { flex: none; color: var(--ink-3); }
 
 .need .v {
   font-size: var(--t-title);

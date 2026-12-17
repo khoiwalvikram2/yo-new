@@ -1,9 +1,8 @@
-import type { TablerIcon } from '@tabler/icons-react'
 import type { NavItem, NavigationSection } from '@/components/sidebar/navigationData'
 import { navIcon } from './navIcons'
 import { normalizePath } from './paths'
 import { sectionMetaFor } from './sectionMeta'
-import type { ShellBadgeKey, ShellEntry, ShellRow, ShellRowEntry, ShellSection } from './shellTypes'
+import type { NavIcon, ShellBadgeKey, ShellEntry, ShellRow, ShellRowEntry, ShellSection } from './shellTypes'
 
 /** Same list NavItem.badgeKey is guarded against (keyof BadgeCounts, badgeService.ts). */
 export const SHELL_BADGE_KEYS: readonly ShellBadgeKey[] = [
@@ -39,7 +38,7 @@ function buildRow(
   sourceKey: string,
   to: string,
   label: string,
-  icon: TablerIcon,
+  icon: NavIcon,
   keywords: readonly string[],
   badgeKey: ShellBadgeKey | null,
 ): ShellRow {

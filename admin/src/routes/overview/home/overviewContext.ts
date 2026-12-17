@@ -4,7 +4,7 @@ import type { OverviewGates } from './overviewGates'
 import type { Bucket, PeriodWords } from './paceModel'
 import type { OverviewData } from './useOverviewData'
 
-export type DashboardTab = 'players' | 'financial' | 'agents'
+export type DashboardTab = 'players' | 'agents'
 
 /** What every block and drawer of the Overview reads: the answers, the viewer's gates, the period's words and the
  *  page's formats (money converted into the display currency). */

@@ -1,8 +1,8 @@
-import { IconShieldCheck } from '@tabler/icons-react'
 import { BarList } from '@/ui/charts/BarList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { count, plural } from '../../components/insightFormat'
 import { Figures, Hero, ListState, Row, Rows, Section } from './detailShared'
+import { glyph } from '../blocks/parts'
 import { pct, timeOf, useDrill, useMoneyWords, type DetailCtx } from './detailModel'
 
 const SHOWN = 8
@@ -17,7 +17,7 @@ export function RiskDetail({ ctx }: { ctx: DetailCtx }) {
     return <ListState loading={insights.loading || exposure.loading} error={insights.error ?? exposure.error ?? true} empty={false} emptyTitle="" />
   }
   const total = ins?.openExposure ?? markets.reduce((s, m) => s + m.amount, 0)
-  if (!total) return <EmptyState inset="none" tone="ok" icon={<IconShieldCheck size={20} stroke={1.75} />} title="No open bets" description="Nothing is at risk right now." />
+  if (!total) return <EmptyState inset="none" tone="ok" icon={glyph('check')} title="No open bets" description="Nothing is at risk right now." />
   const events = ins?.riskEvents ?? []
 
   return (

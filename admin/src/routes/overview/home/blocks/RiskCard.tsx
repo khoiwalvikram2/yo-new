@@ -1,4 +1,3 @@
-import { IconShieldCheck } from '@tabler/icons-react'
 import { BarList } from '@/ui/charts/BarList'
 import { ROUTES } from '@/shared/core/constants'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
@@ -17,20 +16,20 @@ export function RiskCard() {
   const insights = data.insights.data
   const markets = data.exposure.data?.markets ?? []
   const link = <CardLink to={ROUTES.REPORTING_EXPOSURE}>Exposure report</CardLink>
-  if (!insights) return <BlockCard title="Live risk" live busy={data.insights.loading} link={link}>{data.insights.loading ? null : <Failed />}</BlockCard>
+  if (!insights) return <BlockCard title="Live risk" icon="risk" live busy={data.insights.loading} link={link}>{data.insights.loading ? null : <Failed />}</BlockCard>
   // A product the whitelabel switched off leaves no event behind (owner, 2026-12-10).
   const events = insights.riskEvents.filter((e) => !off.includes(e.product as AdminModule)).slice(0, 3)
   if (!insights.openExposure && events.length === 0) {
     return (
-      <BlockCard title="Live risk" live link={link}>
-        <EmptyBlock icon={glyph(IconShieldCheck)} title="No open bets" sub="Nothing is at risk right now." />
+      <BlockCard title="Live risk" icon="risk" live link={link}>
+        <EmptyBlock icon={glyph('risk')} title="No open bets" sub="Nothing is at risk right now." />
       </BlockCard>
     )
   }
   const total = markets.reduce((a, m) => a + m.amount, 0)
   const split = total > 0 ? markets.slice(0, 3).map((m) => `${m.label} ${Math.round((m.amount / total) * 100)}%`).join(' · ') : undefined
   return (
-    <BlockCard title="Live risk" live link={link} split>
+    <BlockCard title="Live risk" icon="risk" live link={link} split>
       <div className={s.figs}>
         <Fig label="Open liability" value={money(insights.openExposure)} open="risk:all" sub={split ? <span className={s.ss}>{split}</span> : undefined} />
       </div>

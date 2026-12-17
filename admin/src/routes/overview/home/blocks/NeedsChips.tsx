@@ -1,8 +1,11 @@
 import type { CSSProperties } from 'react'
 import clsx from 'clsx'
-import { IconCheck, IconChevronRight } from '@tabler/icons-react'
+import { IconChevronRight } from '@tabler/icons-react'
 import { Skeleton } from '@/ui/components/Skeleton'
 import { strokeFor } from '@/ui/components/icons'
+import { DuoIcon } from '@/ui/duotone/DuoIcon'
+import { DASH_ICON } from '@/ui/duotone/meanings'
+import { Watermark } from '@/ui/duotone/Watermark'
 import { formatDuration, plural } from '../../components/insightFormat'
 import { useOverview } from '../overviewContext'
 import { useOpenDetail } from '../detail/DetailContext'
@@ -44,7 +47,7 @@ export function NeedsChips() {
   if (items.length === 0) {
     return (
       <div className={s.clear}>
-        <span className={s.okTile} aria-hidden="true"><IconCheck size={20} stroke={strokeFor(20)} /></span>
+        <span className={s.okTile} aria-hidden="true"><DuoIcon name={DASH_ICON.check} size={22} /></span>
         <div>
           <div className={s.et}>All clear</div>
           <div className={s.es}>Nothing waits on you. Queues are empty.</div>
@@ -58,9 +61,11 @@ export function NeedsChips() {
       {items.map((c) => (
         <li key={c.k}>
           <button type="button" className={clsx(s.need, c.late && s.late)} onClick={() => openDetail(`queue:${c.k}`)}>
+            <Watermark name={DASH_ICON[c.k]} />
             <span className={s.l}>
-              {c.late ? <span className={s.wdot} title="Waiting longer than usual" /> : null}
+              <DuoIcon name={DASH_ICON[c.k]} size={16} />
               {c.label}
+              {c.late ? <span className={s.wdot} title="Waiting longer than usual" /> : null}
             </span>
             <span className={s.v}>
               {count(c.v)}

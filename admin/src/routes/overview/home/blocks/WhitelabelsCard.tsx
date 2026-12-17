@@ -1,5 +1,4 @@
 import clsx from 'clsx'
-import { IconChartBar } from '@tabler/icons-react'
 import { formatMoney } from '@/ui/components/Money'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useOverview } from '../overviewContext'
@@ -15,7 +14,7 @@ export function WhitelabelsCard() {
   const { getCurrencySymbol } = useCurrency()
   const openDetail = useOpenDetail()
   const w = data.whitelabels.data
-  if (!w) return <BlockCard title="Whitelabels" busy={data.whitelabels.loading}>{data.whitelabels.loading ? null : <Failed />}</BlockCard>
+  if (!w) return <BlockCard title="Whitelabels" icon="wls" busy={data.whitelabels.loading}>{data.whitelabels.loading ? null : <Failed />}</BlockCard>
   const symbol = getCurrencySymbol?.(w.currency) || w.currency
   // The base currency's own amounts: these are already converted by the server, so no second conversion here.
   const base = (v: number) => {
@@ -24,15 +23,15 @@ export function WhitelabelsCard() {
   }
   if (w.rows.length === 0 || w.rows.every((r) => r.turnover === 0 && r.ngr === 0)) {
     return (
-      <BlockCard title="Whitelabels" meta={words.head}>
-        <EmptyBlock icon={glyph(IconChartBar)} title={preset === 'today' ? 'No activity in any whitelabel yet today' : 'No activity in any whitelabel in this period'} />
+      <BlockCard title="Whitelabels" icon="wls" meta={words.head}>
+        <EmptyBlock icon={glyph('chart')} title={preset === 'today' ? 'No activity in any whitelabel yet today' : 'No activity in any whitelabel in this period'} />
       </BlockCard>
     )
   }
   const rows = [...w.rows].sort((a, b) => b.ngr - a.ngr)
   const max = Math.max(1e-9, ...rows.map((r) => Math.abs(r.ngr)))
   return (
-    <BlockCard title="Whitelabels" meta={words.head}>
+    <BlockCard title="Whitelabels" icon="wls" meta={words.head}>
       <table className={s.tbl}>
         <thead>
           <tr>
