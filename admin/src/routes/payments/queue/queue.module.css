@@ -80,6 +80,7 @@
 
 .search { width: 320px; }
 .search input { padding-inline-start: 40px; }
+.filters select[class] { border-radius: var(--r-pill); padding-inline-start: 14px; } /* [class]: outweighs the kit's .sm .select */
 .search svg { color: var(--ink-3); }
 
 /* The row sits on the page, not in a card, so the kit's grey field and pill faces would vanish into the
