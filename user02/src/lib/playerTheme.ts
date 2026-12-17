@@ -1,6 +1,7 @@
-// The whitelabel's player theme (App Configuration → Branding & Theme): one <style> that overrides the Matchbook
-// tokens in matchbook-tokens.css. Derivation and validation live in shared/src/theme/playerTheme.ts.
-import { playerThemeCss, resolvePlayerTheme, type PlayerTheme } from '../../../shared/src/theme/playerTheme'
+// The whitelabel's player theme (App Configuration → Branding & Theme). user02 is Cinema Night (owner 2026-12-17: pink,
+// not the gold an admin theme painted over it), so its colours are fixed in matchbook-tokens.css and the theme's colours
+// are not applied here; the setting still gives the sports icon set. The default light/dark mode is a separate setting.
+import { resolvePlayerTheme, type PlayerTheme } from '../../../shared/src/theme/playerTheme'
 import { resolveSportsIconStyle, type SportsIconStyle } from '../../../shared/src/theme/sportsIcons'
 
 export const PLAYER_THEME_STYLE_ID = 'mb-player-theme'
@@ -15,18 +16,10 @@ export function parsePlayerThemeSetting(value: unknown): PlayerTheme | null {
   }
 }
 
-/** Writes the theme's overrides into one <style> kept last in <head>; removes it for Matchbook (nothing to override). */
-export function applyPlayerTheme(theme: PlayerTheme | null | undefined, doc: Document = document): void {
-  const css = playerThemeCss(theme?.colors)
-  const existing = doc.getElementById(PLAYER_THEME_STYLE_ID)
-  if (!css) {
-    existing?.remove()
-    return
-  }
-  const style = existing ?? doc.createElement('style')
-  style.id = PLAYER_THEME_STYLE_ID
-  if (style.textContent !== css) style.textContent = css
-  if (doc.head.lastElementChild !== style) doc.head.appendChild(style)
+/** Cinema Night keeps its own colours: an admin theme's colour block is never written, and one left from before
+ *  (an older build) is removed. The parameter stays so every caller keeps working. */
+export function applyPlayerTheme(_theme: PlayerTheme | null | undefined, doc: Document = document): void {
+  doc.getElementById(PLAYER_THEME_STYLE_ID)?.remove()
 }
 
 export function playerSportsIconStyle(theme: PlayerTheme | null | undefined): SportsIconStyle {

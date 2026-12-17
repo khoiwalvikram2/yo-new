@@ -43,15 +43,15 @@ test('brand red and chrome charcoal come from tokens, not literals', () => {
   assert.deepEqual(hits, []);
 });
 
-// user02 is the Trader Desk (owner 2026-12-05, mockup D1): navy chrome and page, cyan actions with dark ink. Its CSS
+// user02 is Cinema Night (owner 2026-12-17, canvas 345FqoeTwmK6Mw5Q17k69B, board D): black chrome and page, pink actions with dark ink. Its CSS
 // defaults are these key colours, not MATCHBOOK_COLORS. A whitelabel on the Matchbook preset injects nothing (playerThemeOverrides
 // compares with MATCHBOOK_COLORS), so these defaults are what such a site shows; any other preset still re-derives.
 const DESIGN_A_COLORS = {
-  action: '#38D3E8', link: '#0A6B7A', chrome: '#0D1422',
-  light: { page: '#EEF2F7', panel: '#FFFFFF', text: '#0E1726', line: '#D5DDE8' },
-  dark: { page: '#0A0F1A', panel: '#101827', text: '#E8EEF7', line: '#22304A' },
+  action: '#FF375F', link: '#D70040', chrome: '#000000',
+  light: { page: '#F5F5F7', panel: '#FFFFFF', text: '#1D1D1F', line: '#D2D2D7' },
+  dark: { page: '#000000', panel: '#1C1C1E', text: '#F5F5F7', line: '#38383A' },
 };
-test('matchbook-tokens.css carries the user02 Trader Desk key colours', () => {
+test('matchbook-tokens.css carries the user02 Cinema Night key colours', () => {
   const css = fs.readFileSync(path.join(SRC, 'styles', 'matchbook-tokens.css'), 'utf8');
   const block = selector => { const start = css.indexOf(`${selector} {`); return css.slice(start, css.indexOf('}', start)); };
   const value = (text, token) => (new RegExp(`${token}:\\s*(#[0-9A-Fa-f]{6})`).exec(text) || [])[1]?.toUpperCase();
@@ -68,7 +68,7 @@ test('matchbook-tokens.css carries the user02 Trader Desk key colours', () => {
 });
 
 // The Design A colours pass the shared theme's own checks (contrast of the action colour, text on panels, ...).
-test('the Trader Desk key colours are a valid player theme', () => {
+test('the Cinema Night key colours are a valid player theme', () => {
   const { loader } = require('./load-source.cjs');
   const { playerThemeErrors } = loader()('../shared/src/theme/playerTheme.ts');
   assert.equal(JSON.stringify(playerThemeErrors(DESIGN_A_COLORS)), '{}');

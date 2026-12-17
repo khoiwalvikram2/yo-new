@@ -2,10 +2,11 @@ import { Tv, BarChart3, History, ChevronDown } from 'lucide-react'
 import type { EventDetails, Bet } from './types'
 import BetHistoryTimeline from './BetHistoryTimeline'
 import { betsForEvent } from './eventBets'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth'
-import { getScoreboardUrl, getLiveTvUrl } from '@/lib/sportsStreamUrls'
+import { getScoreboardUrl, getLiveTvUrl, buildLiveTvUrl } from '@/lib/sportsStreamUrls'
 import { useAppSettings } from '@/lib/app-settings'
+import LiveScoreCard from './LiveScoreCard'
 
 interface EventSidebarProps {
   event: EventDetails
@@ -34,8 +35,18 @@ export default function EventSidebar({
     event.eventId ||
     event.id
   ).trim()
+  // Live score from the server's scorecard proxy (owner 2026-12-17) in place of the grandwinn-com iframe.
+  const scorecardEnabled = parsedSettings.features.liveScorecardEnabled === true && Boolean(eventId)
   const scoreboardUrl = urlEnabled ? getScoreboardUrl(eventId) : ''
-  const liveTvUrl = urlEnabled ? getLiveTvUrl(eventId) : ''
+  // Live TV: the server's LIVE_TV_URL when set (owner 2026-12-17), else the grandwinn-com stream.
+  const liveTvTemplate = parsedSettings.features.liveTvUrl
+  const liveTvUrl = liveTvTemplate ? buildLiveTvUrl(liveTvTemplate, eventId) : urlEnabled ? getLiveTvUrl(eventId) : ''
+  // TV but no scorecard: open on TV, not on "Not available". Once per setting, so Score can still be picked.
+  const tvOnly = Boolean(liveTvUrl) && !scoreboardUrl && !scorecardEnabled
+  useEffect(() => {
+    if (tvOnly && sidebarMode === 'score') onSidebarModeChange('tv')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tvOnly])
   
   return (
     <div className="w-full space-y-4">
@@ -58,7 +69,7 @@ export default function EventSidebar({
         
         <div 
           className={`transition-all duration-300 ease-in-out ${
-            isScoreExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+            isScoreExpanded ? 'max-h-[900px] opacity-100' : 'max-h-0 opacity-0'
           } overflow-hidden`}
         >
           <div className="pt-3 pb-4">
@@ -99,7 +110,9 @@ export default function EventSidebar({
 
         {sidebarMode === 'score' ? (
           <div className="space-y-3">
-            {eventId && scoreboardUrl ? (
+            {scorecardEnabled ? (
+              <LiveScoreCard eventCode={eventId} />
+            ) : eventId && scoreboardUrl ? (
               <div className="rounded-[5px] overflow-hidden border border-[color:var(--ds-color-slate-600)] bg-[color:var(--ds-color-slate-750)]">
                 <iframe
                   title="Live Score"
@@ -128,7 +141,7 @@ export default function EventSidebar({
                   src={liveTvUrl}
                   className="w-full h-full min-h-[200px]"
                   allowFullScreen
-                  allow="fullscreen; encrypted-media"
+                  allow="autoplay; fullscreen; encrypted-media"
                 />
               </div>
             ) : (

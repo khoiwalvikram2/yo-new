@@ -811,14 +811,15 @@ test('theme button labels the next action and reflects the applied mode, even wi
   assert.match(html, /aria-pressed="true"/);
 });
 
-test('startup is light (owner 2026-12-16) and final refresh uses semantic surfaces, accessible controls and reduced motion', () => {
+test('startup is dark (owner 2026-12-17, Cinema Night) and final refresh uses semantic surfaces, accessible controls and reduced motion', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'src/styles/nova.css'), 'utf8');
   const refresh = fs.readFileSync(path.join(root, 'src/styles/panel-refresh.css'), 'utf8');
   const main = fs.readFileSync(path.join(root, 'src/main.tsx'), 'utf8');
-  assert.match(html, /<html[^>]+class="light"/);
-  assert.ok(html.includes('family=IBM+Plex+Mono'), 'IBM Plex Mono for figures');
-  assert.ok(html.includes('family=IBM+Plex+Sans'), 'IBM Plex Sans for text');
+  assert.match(html, /<html[^>]+class="dark"/);
+  assert.ok(html.includes('family=Inter'), 'Inter for text (SF Pro first where the system has it)');
+  assert.ok(html.includes('family=JetBrains+Mono'), 'JetBrains Mono for figures');
+  assert.ok(!html.includes('IBM+Plex'), 'the Trader Desk fonts are gone');
   assert.match(html, /href="\/nova\/favicon\.svg"/);
   assert.match(html, /<title>%VITE_API_APP_NAME%<\/title>/);
   for (const selector of [':root:not(.dark)', ':root.dark', '.nova-navigation-panel', '(max-width: 639px)', '(prefers-reduced-motion: reduce)']) assert.ok(css.includes(selector), selector);
@@ -1163,13 +1164,13 @@ test('actual theme-button click synchronizes multiple toggles through its mode e
   }
   const first = mount();
   mount();
-  assert.equal(environment.rootElement.classList.contains('light'), true, 'startup is light (owner 2026-12-16)');
+  assert.equal(environment.rootElement.classList.contains('dark'), true, 'startup is dark (owner 2026-12-17)');
   first.props.onClick();
-  assert.equal(environment.rootElement.classList.contains('dark'), true);
-  for (const mounted of mounts) assert.equal(mounted.state.value, 'dark');
+  assert.equal(environment.rootElement.classList.contains('light'), true);
+  for (const mounted of mounts) assert.equal(mounted.state.value, 'light');
   const current = mount();
   current.props.onClick();
-  for (const mounted of mounts) assert.equal(mounted.state.value, 'light');
+  for (const mounted of mounts) assert.equal(mounted.state.value, 'dark');
   for (const mounted of mounts) mounted.cleanup.forEach(close => close?.());
 });
 

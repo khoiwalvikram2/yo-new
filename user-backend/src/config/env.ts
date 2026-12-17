@@ -80,10 +80,20 @@ const userBackendEnvSchema = otpEnvSchema.extend({
    * On unless set to 0 / off / false / no. The key secret is never printed (shared pgaLog.ts).
    */
   PGA_LOG: z.preprocess(emptyAsUnset, z.string().optional()),
-  /** Live TV URL (only served for grandwinn-com tenant). */
-  LIVE_TV_URL: z.string().url().optional(),
+  /**
+   * Live TV for the event page, with {eventId} for the event code (owner 2026-12-17), e.g.
+   * https://livetv.diamondcricketid.com/tvtest?eventid={eventId}. Set = TV on for every site on this server
+   * (app setting liveTvUrl, see domains/userApp/services/liveTvUrl.ts); unset or empty = no TV.
+   */
+  LIVE_TV_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
   /** Score Card URL (only served for grandwinn-com tenant). */
   SCORE_CARD_URL: z.string().url().optional(),
+  /**
+   * Live scorecard provider (JSON, proxied by sportsScorecard; owner 2026-12-17), e.g.
+   * https://card.hr08bets.in/ap/getScoreClean (event_id is appended). The provider must whitelist this server's
+   * outbound IP. Set = scorecard on for every site on this server (app setting liveScorecardEnabled); unset = off.
+   */
+  SCORECARD_API_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
 })
 
 export type UserBackendEnv = z.infer<typeof userBackendEnvSchema>

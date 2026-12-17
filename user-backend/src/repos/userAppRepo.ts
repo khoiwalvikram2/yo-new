@@ -8,6 +8,8 @@ import { DateTime } from 'luxon'
 import { settledSportsBetProfit } from '../domains/userApp/services/sportsBetDisplay.js'
 import { sportsEventIdentifier } from '../domains/userApp/services/sportsEventIdentifier.js'
 import { DEPOSIT_PROOF_INLINE } from '../domains/userApp/services/depositProof.js'
+import { liveTvUrlSetting } from '../domains/userApp/services/liveTvUrl.js'
+import { scorecardApiUrlSetting } from '../domains/userApp/services/sportsScorecard.js'
 import { displayableAsset } from '@shared/utils/dataUri.js'
 import { and, asc, desc, eq, ne, gte, lte, ilike, inArray, notInArray, or, isNull, isNotNull, sql, sum, getTableColumns } from 'drizzle-orm'
 import { db } from '../db/client.js'
@@ -568,7 +570,13 @@ export async function getAppSettings(tenant: string, userId?: number) {
       { key: 'faviconUrl', value: faviconUrl },
     )
     }
-    
+
+    // Live TV from this server's LIVE_TV_URL (owner 2026-12-17), also for a site with no app config row.
+    const liveTvUrl = liveTvUrlSetting()
+    if (liveTvUrl) entries.push({ key: 'liveTvUrl', value: liveTvUrl })
+    // Live scorecard when this server has SCORECARD_API_URL (owner 2026-12-17).
+    if (scorecardApiUrlSetting()) entries.push({ key: 'liveScorecardEnabled', value: 'true' })
+
     return withPlayerVisibility(entries.filter((e) => e.value !== null && e.value !== undefined))
   }
 
@@ -734,6 +742,12 @@ export async function getAppSettings(tenant: string, userId?: number) {
     key: 'liveTvAndScoreCardEnabled',
     value: isLiveTvScoreCardEnabledForTenant(tenant) ? 'true' : 'false',
   })
+
+  // Live TV from this server's LIVE_TV_URL (owner 2026-12-17); absent = no TV on the event page.
+  const liveTvUrl = liveTvUrlSetting()
+  if (liveTvUrl) entries.push({ key: 'liveTvUrl', value: liveTvUrl })
+  // Live scorecard when this server has SCORECARD_API_URL (owner 2026-12-17).
+  if (scorecardApiUrlSetting()) entries.push({ key: 'liveScorecardEnabled', value: 'true' })
 
   return withPlayerVisibility(entries.filter((e) => e.value !== null && e.value !== undefined))
 }

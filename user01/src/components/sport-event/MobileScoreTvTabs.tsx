@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { BarChart3, Tv, ChevronDown } from 'lucide-react'
-import { getScoreboardUrl, getLiveTvUrl } from '@/lib/sportsStreamUrls'
+import { getScoreboardUrl, getLiveTvUrl, buildLiveTvUrl } from '@/lib/sportsStreamUrls'
 import { useAppSettings } from '@/lib/app-settings'
+import LiveScoreCard from './LiveScoreCard'
 
 interface MobileScoreTvTabsProps {
   eventId: string
@@ -13,8 +14,12 @@ export default function MobileScoreTvTabs({ eventId }: MobileScoreTvTabsProps) {
 
   // Tabs always visible; real URLs only for grandwinn-com — others get blank/placeholder
   const urlEnabled = parsedSettings.features.liveTvAndScoreCardEnabled === true
+  // Live score from the server's scorecard proxy (owner 2026-12-17) in place of the grandwinn-com iframe.
+  const scorecardEnabled = parsedSettings.features.liveScorecardEnabled === true
   const scoreboardUrl = urlEnabled ? getScoreboardUrl(eventId) : ''
-  const liveTvUrl = urlEnabled ? getLiveTvUrl(eventId) : ''
+  // Live TV: the server's LIVE_TV_URL when set (owner 2026-12-17), else the grandwinn-com stream.
+  const liveTvTemplate = parsedSettings.features.liveTvUrl
+  const liveTvUrl = liveTvTemplate ? buildLiveTvUrl(liveTvTemplate, eventId) : urlEnabled ? getLiveTvUrl(eventId) : ''
 
   if (!eventId) return null
 
@@ -71,11 +76,12 @@ export default function MobileScoreTvTabs({ eventId }: MobileScoreTvTabsProps) {
         {/* Expandable Content */}
         <div
           className={`transition-all duration-300 ease-in-out overflow-hidden ${
-            isExpanded ? 'max-h-[300px] opacity-100' : 'max-h-0 opacity-0'
+            isExpanded ? (activeMode === 'score' && scorecardEnabled ? 'max-h-[900px] opacity-100' : 'max-h-[300px] opacity-100') : 'max-h-0 opacity-0'
           }`}
         >
           <div className="p-2">
-            {activeMode === 'score' && scoreboardUrl && (
+            {activeMode === 'score' && scorecardEnabled && <LiveScoreCard eventCode={eventId} />}
+            {activeMode === 'score' && !scorecardEnabled && scoreboardUrl && (
               <div className="aspect-video rounded-[5px] overflow-hidden border border-[color:var(--ds-color-slate-600)] bg-[color:var(--ds-color-slate-750)]">
                 <iframe
                   title="Live Score"
@@ -93,7 +99,7 @@ export default function MobileScoreTvTabs({ eventId }: MobileScoreTvTabsProps) {
                   src={liveTvUrl}
                   className="w-full h-full min-h-[180px]"
                   allowFullScreen
-                  allow="fullscreen; encrypted-media"
+                  allow="autoplay; fullscreen; encrypted-media"
                 />
               </div>
             )}
@@ -105,7 +111,7 @@ export default function MobileScoreTvTabs({ eventId }: MobileScoreTvTabsProps) {
                 </div>
               </div>
             )}
-            {activeMode === 'score' && !scoreboardUrl && (
+            {activeMode === 'score' && !scorecardEnabled && !scoreboardUrl && (
               <div className="aspect-video rounded-[5px] bg-[color:var(--ds-color-slate-750)] border border-[color:var(--ds-color-slate-600)] flex items-center justify-center">
                 <div className="text-center p-4">
                   <BarChart3 className="h-8 w-8 mx-auto mb-2 text-[color:var(--ds-color-slate-450)]" />

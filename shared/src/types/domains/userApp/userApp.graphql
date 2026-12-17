@@ -783,6 +783,12 @@ type SportsExtraUrlsResponse {
   data: SportsExtraUrls
 }
 
+type SportsScorecardResponse {
+  meta: ApiMeta!
+  "Provider scorecard JSON for the event; null when unavailable or when this server has no SCORECARD_API_URL"
+  data: JSON
+}
+
 extend type Query {
   cashoutConfig(eventId: ID!): Boolean!
   welivepayConfig: WelivepayConfig!
@@ -830,6 +836,8 @@ extend type Query {
   myStakeLimits: StakeLimitsResponse!
   """Live TV and Score Card URLs. Only works for grandwinn-com; returns null for kondareddi-com and other tenants."""
   sportsExtraUrls: SportsExtraUrlsResponse!
+  "Live scorecard by Betfair event id (sports_events.event_code), proxied by the server; null data without SCORECARD_API_URL"
+  sportsScorecard(eventCode: String!): SportsScorecardResponse!
 }
 
 type WelivepayDepositData {

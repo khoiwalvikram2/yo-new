@@ -27,6 +27,10 @@ import i18n from './lib/i18n'
 // Trader Desk (owner 2026-12-05, mockup D1): imported after App, the layout and Home so it follows their component
 // sheets too.
 import './styles/trader.css'
+// Cinema Night (owner 2026-12-17, canvas board D): repaints the Trader Desk chrome.
+import './styles/cinema.css'
+// Casino card label (owner 2026-12-17, without the gold border): the provider pill and the name under the art, last.
+import './styles/casino-card-label.css'
 
 // Route-level code splitting: each page ships as its own chunk so a visitor
 // downloads only the route they open, not all 21 pages up front.

@@ -1,0 +1,517 @@
+/* user02 — the Cinema Night layer (owner 2026-12-17: "D · Cinema Night — Apple TV style, black, full-bleed hero, pink
+   wala kr do"; canvas https://claude.ai/artifact/345FqoeTwmK6Mw5Q17k69B board D; rules in user02/DESIGN-CINEMA.md).
+   Loaded after trader.css (main.tsx), so it repaints the Trader Desk chrome without editing it: trader.css keeps the
+   layout rules the tests pin (header heights, the lobby rail column, the no-sports grid). Lazy page sheets load later
+   than this one, so rules for page parts start with `html body` to outrank them.
+   Colours are the --mb-* tokens (matchbook-tokens.css): black chrome, pink accents. The neutral capsule for primary
+   calls to action is --cin-cta: on the black chrome it is always white with black text. */
+
+:root {
+  /* The capsule on black (header): white with black text, in both modes. */
+  --cin-cta: #FFFFFF; /* theme: fixed */
+  --cin-on-cta: #000000; /* theme: fixed */
+  --cin-cta-hover: #E5E5EA; /* theme: fixed */
+  /* Glass on black: the search capsule, Withdraw / Login. */
+  --cin-glass: rgb(255 255 255 / 14%);
+  --cin-glass-hover: rgb(255 255 255 / 22%);
+  --cin-blur: saturate(180%) blur(20px);
+  /* The capsule on the page (lobby Play / Join): near-black with white text on light pages, white on black ones. */
+  --cin-page-cta: #1D1D1F; /* theme: fixed */
+  --cin-on-page-cta: #FFFFFF; /* theme: fixed */
+  --cin-page-cta-hover: #000000; /* theme: fixed */
+}
+html.dark {
+  --cin-page-cta: #FFFFFF; /* theme: fixed */
+  --cin-on-page-cta: #000000; /* theme: fixed */
+  --cin-page-cta-hover: #E5E5EA; /* theme: fixed */
+}
+
+/* ------------------------------------------------------------ type */
+html .nova-shell-matchbook :is([data-page-header='title-only'] h1, .nova-sx-head h1, .nova-acct h1, .nova-legal h1),
+.nova-modal-layer :is(h1, h2).nova-modal-title,
+.nova-modal-layer .nova-auth-title { font-weight: 700; letter-spacing: -.02em; }
+
+/* ------------------------------------------------------------ wordmark */
+/* No tenant logo: the first letter on a pink tile and the name, no EXCHANGE tag. A tenant logo always replaces both. */
+html .nova-shell-matchbook .nova-wordmark { font-weight: 700; letter-spacing: -.01em; }
+html .nova-shell-matchbook .nova-wordmark .nova-brand-symbol { --ui-radius: 8px; border: 0; color: var(--mb-on-red); background: var(--mb-red); font-family: var(--mb-font-display); font-weight: 800; }
+html .nova-shell-matchbook .nova-wordmark small { display: none; }
+
+/* ------------------------------------------------------------ header */
+/* Black glass: the row is translucent black with a blur, so the page scrolls away under it. */
+html .nova-shell-matchbook .nova-topbar-row,
+html .nova-shell-matchbook .nova-topbar .nova-topbar-row {
+  background: color-mix(in srgb, var(--mb-chrome) 82%, transparent);
+  -webkit-backdrop-filter: var(--cin-blur);
+  backdrop-filter: var(--cin-blur);
+}
+/* Light pages: the black glass over white turns grey, so the row is solid black there. */
+html:not(.dark) .nova-shell-matchbook .nova-topbar-row,
+html:not(.dark) .nova-shell-matchbook .nova-topbar .nova-topbar-row { background: var(--mb-chrome); }
+html .nova-shell-matchbook > .nova-topbar { border-bottom: 1px solid rgb(255 255 255 / 8%); }
+/* Deposit and Register: the white capsule. */
+html .nova-shell-matchbook .nova-topbar :is(.nova-header-primary, .nova-auth-register) {
+  --ui-radius: 999px;
+  padding-inline: 18px;
+  border-color: var(--cin-cta);
+  color: var(--cin-on-cta);
+  background: var(--cin-cta);
+  font-weight: 600;
+}
+html .nova-shell-matchbook .nova-topbar :is(.nova-header-primary, .nova-auth-register):hover { border-color: var(--cin-cta-hover); background: var(--cin-cta-hover); }
+html .nova-shell-matchbook .nova-topbar :is(.nova-header-primary, .nova-auth-register) svg { color: currentColor; }
+/* Phones: the guest band (Login | Register) and the signed-in band's Deposit carry their own, more specific rules in
+   topbar-controls.css; these match them. */
+html .nova-shell-matchbook .nova-topbar .nova-auth-actions .nova-auth-register,
+html .nova-shell-matchbook .nova-header-right .nova-header-primary { border-color: var(--cin-cta); color: var(--cin-on-cta); background: var(--cin-cta); }
+html .nova-shell-matchbook .nova-topbar .nova-auth-actions .nova-auth-register:hover,
+html .nova-shell-matchbook .nova-header-right .nova-header-primary:hover { border-color: var(--cin-cta-hover); background: var(--cin-cta-hover); }
+html .nova-shell-matchbook .nova-topbar .nova-auth-actions .nova-auth-login { border: 0; color: var(--mb-chrome-text); background: var(--cin-glass); }
+/* Withdraw and Login: glass capsules. */
+html .nova-shell-matchbook .nova-header-right :is(.nova-header-withdraw, .nova-auth-login) { --ui-radius: 999px; padding-inline: 16px; border: 0; color: var(--mb-chrome-text); background: var(--cin-glass); }
+html .nova-shell-matchbook .nova-header-right :is(.nova-header-withdraw, .nova-auth-login):hover { border: 0; background: var(--cin-glass-hover); }
+/* Round search, theme and avatar buttons. */
+html .nova-shell-matchbook .nova-topbar :is(.nova-mobile-search, .nova-header-theme .nova-theme-icon, .nova-header-theme > button) { --ui-radius: 50%; }
+html .nova-shell-matchbook .nova-header-right .nova-profile-initials { --ui-radius: 50%; border: 0; color: var(--mb-chrome-text); background: var(--cin-glass); }
+html .nova-shell-matchbook .nova-header-right .nova-profile-initials:hover { background: var(--cin-glass-hover); }
+html .nova-shell-matchbook .nova-header-right .nova-wallet-summary { --ui-radius: 999px; }
+@media (min-width: 801px) {
+  /* The product links: plain text, the current page in a frosted pill (canvas D). */
+  html .nova-shell-matchbook .nova-topbar-row > .nova-a-nav { align-items: center; gap: 4px; }
+  html .nova-shell-matchbook .nova-a-nav-link {
+    --ui-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 14px;
+    color: var(--mb-chrome-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  html .nova-shell-matchbook .nova-a-nav-link:hover { color: var(--mb-chrome-text); background: var(--cin-glass); }
+  html .nova-shell-matchbook .nova-a-nav-link.is-active { color: var(--mb-chrome-text); background: rgb(255 255 255 / 18%); box-shadow: none; font-weight: 600; }
+  html .nova-shell-matchbook .nova-a-nav-link:focus-visible { outline: 2px solid var(--mb-red); outline-offset: 2px; }
+  /* Search: a glass capsule; folded (signed in, up to 1600px) a round button. */
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search { --ui-radius: 999px; border: 0; color: var(--mb-chrome-muted); background: var(--cin-glass); }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search:hover { border: 0; background: var(--cin-glass-hover); }
+  html .nova-shell-matchbook .nova-topbar-row > .nova-desktop-search kbd { --ui-radius: 6px; border-color: rgb(255 255 255 / 16%); }
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary:hover,
+  html .nova-shell-matchbook .nova-header-right .nova-wallet-summary[aria-expanded='true'] { border-color: transparent; background: var(--cin-glass); }
+}
+@media (min-width: 801px) and (max-width: 1600px) {
+  html .nova-shell-matchbook .nova-topbar-row:has(.nova-header-wallet) > .nova-desktop-search { --ui-radius: 50%; }
+}
+
+/* ------------------------------------------------------------ phone tab bar */
+/* Black glass; the current tab pink, the rest Apple grey. */
+html .nova-shell-matchbook .nova-mobile-nav {
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  background: color-mix(in srgb, var(--mb-chrome-2) 92%, transparent);
+  -webkit-backdrop-filter: var(--cin-blur);
+  backdrop-filter: var(--cin-blur);
+}
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item { color: var(--mb-chrome-muted); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-item.is-active { color: var(--mb-red); }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-label { font-size: 10px; font-weight: 500; }
+html .nova-shell-matchbook .nova-mobile-nav .nova-dock-badge { color: var(--mb-on-red); background: var(--mb-red); }
+
+/* ------------------------------------------------------------ home rows */
+/* The home's rows sit on the page itself, not in panels (canvas D): no fill, no border, the heading and the track
+   flush with the banner's edges. The side column's featured rail and the FAQ keep their panels. */
+html body .nova-ex-home > .nova-ex-main > :is(.lg, .cz, .nova-ex-strip, .pv, .nova-ex-matka) { border: 0; background: transparent; box-shadow: none; }
+/* Flush on desktops, where the workspace has its own margin; phones keep the rows' 12px from the screen edge. */
+@media (min-width: 801px) {
+  html body .nova-ex-home > .nova-ex-main > :is(.lg, .cz, .nova-ex-strip, .pv, .nova-ex-matka) > .nova-ex-nameplate { padding-inline: 0; }
+  html body .nova-ex-home > .nova-ex-main > :is(.lg, .nova-ex-strip, .pv) > :is(.lg-grid, .nova-ex-strip-track, .pv-grid) { padding-inline: 0; }
+}
+html body .nova-ex-grid.nova-ex-home { row-gap: 24px; }
+html body .nova-ex-home > .nova-ex-main { gap: 24px; }
+/* The promotions and the Popular links still meet without a seam (nova-exchange-home.css used -10px for its 10px gap). */
+html body .nova-ex-home > .nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap { margin-top: -24px; }
+/* Row headings on the home are plain page headings (22px bold, pink "See all"), not desk bars (canvas D). */
+html body .nova-ex-home .nova-ex-nameplate,
+html.dark body .nova-ex-home .nova-ex-nameplate {
+  --sh-paper: transparent;
+  --sh-ink: var(--mb-ink);
+  --sh-muted: var(--mb-muted);
+  --sh-line: transparent;
+  --sh-hover: var(--mb-hover);
+  --sh-accent: var(--mb-link);
+  --sh-icon-bg: transparent;
+  --sh-icon-ink: var(--mb-ink);
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-label h2 {
+  color: var(--mb-ink);
+  font-family: var(--mb-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  text-transform: none;
+}
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools :is(.nova-ex-section-all, .nova-ex-games-all) { color: var(--mb-link); font-size: 14px; font-weight: 600; }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools :is(.nova-ex-section-all, .nova-ex-games-all):hover { color: var(--mb-link-hover); }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-section-count { color: var(--mb-muted); }
+html body .nova-ex-home .nova-ex-nameplate :is(.nova-sx-cols, .nova-ex-cards-cols) span,
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-cards-col { color: var(--mb-muted); }
+html:not(.dark) body .nova-ex-home .nova-ex-nameplate .nova-ex-head-icon > img { filter: none; opacity: 1; }
+@media (max-width: 639px) {
+  html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-label h2 { font-size: 19px; }
+}
+/* See All and the arrows are capsule buttons beside the heading, not bare links (owner 2026-12-17, "profectional"). */
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools { gap: 8px; }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-all {
+  --ui-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 12px 0 15px;
+  border: 1px solid var(--mb-line);
+  color: var(--mb-ink);
+  background: var(--mb-panel);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-all::after { color: var(--mb-link); font-size: 18px; }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-all:hover { border-color: var(--mb-line-3); color: var(--mb-ink); background: var(--mb-hover); text-decoration: none; }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-arrows { gap: 6px; padding: 0; border: 0; }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-arrows button {
+  --ui-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--mb-line);
+  color: var(--mb-ink);
+  background: var(--mb-panel);
+}
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-arrows button:hover:not(:disabled) { border-color: var(--mb-line-3); color: var(--mb-ink); background: var(--mb-hover); }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-arrows svg { width: 16px; height: 16px; }
+/* The LIVE badge stays whole at every width (nova-exchange-home.css shrank it to a dot under 439px, and a later rule
+   repainted that dot as a cut-off "IVE"). */
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-label > .nova-ex-live-badge { width: auto; height: auto; gap: 4px; padding: 3px 6px; color: var(--mb-on-live); background: var(--mb-live); font-size: 10px; }
+html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-label > .nova-ex-live-badge i { width: 5px; height: 5px; background: var(--mb-on-live); }
+/* Phones swipe the rows, so the arrows give their room to the title; See All is a little smaller. */
+@media (max-width: 639px) {
+  html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-arrows { display: none; }
+  html body .nova-ex-home .nova-ex-nameplate .nova-ex-head-tools .nova-ex-section-all { height: 30px; padding: 0 10px 0 12px; font-size: 12px; }
+}
+
+/* ------------------------------------------------------------ home game rows (GameStrip: Live Casino, Slots) */
+/* The tiles wear the casino card's label (casino-card-label.css): a dark rounded tile, the art flush at its top, the
+   provider pill (green dot) on the art's bottom edge and the name centred under it. One white play button over the
+   art on hover replaces the small round ones; the drifting row fades at its edges instead of chopping a tile. The
+   colours are fixed, the same dark tile in both modes, like the casino cards. */
+html body .nova-ex-home .gw-home-strip {
+  --strip-card: #0E0F12; /* theme: fixed */
+  --strip-ink: #FFFFFF; /* theme: fixed */
+  --strip-pill: #1B1D22; /* theme: fixed */
+  --strip-pill-ink: #E5E7EB; /* theme: fixed */
+  --strip-edge: rgb(255 255 255 / 16%);
+  --strip-dot: #22C55E; /* theme: fixed */
+}
+html body .nova-ex-home .gw-home-strip > .nova-ex-section-head.nova-ex-nameplate { border-bottom: 0; box-shadow: none; }
+html body .nova-ex-home .gw-home-strip .nova-ex-strip-track {
+  gap: 16px;
+  /* Room above for the hover lift and below for its shadow: the scrolling row clips both sides. */
+  padding-block: 6px 18px;
+  margin-bottom: -8px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}
+html body .nova-ex-home .gw-home-strip .nova-ex-tile {
+  --ui-radius: 12px;
+  position: relative;
+  display: flex;
+  flex: 0 0 210px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  color: var(--strip-ink);
+  background: var(--strip-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+html body .nova-ex-home .gw-home-strip .nova-ex-tile:not(.is-skeleton):is(:hover, :focus-visible) { transform: translateY(-3px); box-shadow: 0 8px 16px rgb(0 0 0 / 22%); }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-art { --ui-radius: 0px; border: 0; background: var(--strip-pill); }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-art::after { display: none; }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-art img { transition: transform .4s ease; }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile:hover .nova-ex-tile-art img { transform: scale(1.04); }
+html body .nova-ex-home .gw-home-strip.is-live .nova-ex-tile-live { --ui-radius: 6px; top: 8px; left: 8px; padding: 2px 7px; }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-copy { position: static; display: block; padding: 0 10px 12px; }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-name {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+}
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-name small {
+  --ui-radius: 999px;
+  display: block;
+  max-width: calc(100% - 10px);
+  margin: -12px 0 0;
+  padding: 2px 10px 2px 8px;
+  overflow: hidden;
+  border: 1px solid var(--strip-edge);
+  color: var(--strip-pill-ink);
+  background: var(--strip-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A pseudo-element is outside the shared radius policy, so the dot sets its own border-radius. */
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-name small::before {
+  --ui-radius: 50%;
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 1px 0;
+  border-radius: var(--ui-radius);
+  background: var(--strip-dot);
+  box-shadow: 0 0 6px var(--strip-dot);
+  vertical-align: middle;
+}
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-name strong {
+  width: 100%;
+  margin: 7px 0 0;
+  overflow: hidden;
+  color: var(--strip-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Play: a layer the size of the art (3:2), dimming it, with one white round button in its centre. */
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-play {
+  --ui-radius: 0px;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border: 0;
+  background: rgb(0 0 0 / 38%);
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+html body .nova-ex-home .gw-home-strip .nova-ex-tile:is(:hover, :focus-visible, :disabled) .nova-ex-tile-play { border: 0; background: rgb(0 0 0 / 38%); opacity: 1; }
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-play svg {
+  --ui-radius: 50%;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  padding: 14px 13px 14px 15px;
+  border-radius: var(--ui-radius);
+  color: #000000; /* theme: fixed */
+  background: #FFFFFF; /* theme: fixed */
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  fill: currentColor;
+}
+html body .nova-ex-home .gw-home-strip .nova-ex-tile-play svg.is-spinning { padding: 12px; fill: none; }
+/* Loading tiles hold the real tile's size, so the row does not jump when the games arrive. */
+html body .nova-ex-home .gw-home-strip .nova-ex-tile.is-skeleton { height: auto; aspect-ratio: 210 / 190; background: var(--mb-soft); box-shadow: none; }
+@container exmain (max-width: 639px) {
+  html body .nova-ex-home .gw-home-strip .nova-ex-strip-track { gap: 12px; }
+  html body .nova-ex-home .gw-home-strip .nova-ex-tile { flex-basis: 168px; }
+  html body .nova-ex-home .gw-home-strip .nova-ex-tile-name strong { font-size: 13px; }
+  html body .nova-ex-home .gw-home-strip .nova-ex-tile-name small { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .nova-ex-home .gw-home-strip :is(.nova-ex-tile, .nova-ex-tile-play, .nova-ex-tile-art img) { transition: none; }
+  html body .nova-ex-home .gw-home-strip .nova-ex-tile:not(.is-skeleton):hover { transform: none; }
+}
+
+/* ------------------------------------------------------------ home Casino lounge (CasinoLounge) */
+/* The admin's curated mosaic stays (casino-lounge.css keeps the grid). On top: no hairline under the head, 14px tiles
+   with a soft lift on hover, the provider as the cards' glass pill with a green dot, the title bold over a deeper
+   scrim, a white Play capsule on the feature tile, and one white round button in the centre of the other tiles on
+   hover instead of the dark corner squares. Phones have no hover, so their tiles keep a small glass corner button. */
+html body .nova-ex-home .lg {
+  --lg-pill: rgb(14 15 18 / 62%);
+  --lg-dot: #22C55E; /* theme: fixed */
+}
+html body .nova-ex-home .lg > .nova-ex-section-head.nova-ex-nameplate { border-bottom: 0; box-shadow: none; }
+html body .nova-ex-home .lg .lg-grid { grid-auto-rows: 180px; gap: 12px; padding-block: 4px 8px; }
+html body .nova-ex-home .lg .lg-portal {
+  --ui-radius: 14px;
+  background: var(--strip-card, #0E0F12); /* theme: fixed */
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+html body .nova-ex-home .lg .lg-portal:is(:hover, :focus-visible) { transform: translateY(-3px); box-shadow: 0 10px 24px rgb(0 0 0 / 24%); }
+html body .nova-ex-home .lg .lg-portal::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); }
+html body .nova-ex-home .lg .lg-game-image { transition: transform .5s ease; }
+html body .nova-ex-home .lg .lg-portal:is(:hover, :focus-visible) .lg-game-image { transform: scale(1.04); }
+html body .nova-ex-home .lg .lg-game-shade { background: linear-gradient(180deg, rgb(0 0 0 / 0%) 38%, rgb(0 0 0 / 84%) 100%); }
+html body .nova-ex-home .lg .lg-portal:is(:hover, :focus-visible) .lg-game-shade { background-color: rgb(0 0 0 / 22%); }
+/* Caption: the provider pill over the title, bottom left. */
+html body .nova-ex-home .lg .lg-copy { right: 14px; bottom: 14px; left: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+html body .nova-ex-home .lg .lg-kicker {
+  --ui-radius: 999px;
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  color: #E5E7EB; /* theme: fixed */
+  background: var(--lg-pill);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 18px;
+  text-transform: none;
+}
+/* A pseudo-element is outside the shared radius policy, so the dot sets its own border-radius. */
+html body .nova-ex-home .lg .lg-kicker::before {
+  --ui-radius: 50%;
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: var(--ui-radius);
+  background: var(--lg-dot);
+  box-shadow: 0 0 6px var(--lg-dot);
+  vertical-align: middle;
+}
+html body .nova-ex-home .lg .lg-copy strong { max-width: 100%; margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; text-shadow: 0 1px 12px rgb(0 0 0 / 45%); }
+html body .nova-ex-home .lg .is-wide .lg-copy strong { font-size: 20px; }
+html body .nova-ex-home .lg .is-feature .lg-copy { right: 150px; bottom: 20px; left: 20px; gap: 8px; }
+html body .nova-ex-home .lg .is-feature .lg-copy strong { font-family: var(--mb-font-display); font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -.025em; white-space: normal; }
+/* The play button: a white circle in the centre, shown on hover or focus. */
+html body .nova-ex-home .lg .lg-enter {
+  --ui-radius: 50%;
+  top: 50%;
+  right: auto;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  color: var(--cin-on-cta);
+  background: var(--cin-cta);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  opacity: 0;
+  transform: translate(-50%, -62%) scale(.92);
+  transition: opacity .18s ease, transform .18s ease;
+}
+html body .nova-ex-home .lg .lg-portal:is(:hover, :focus-visible, :disabled) .lg-enter { color: var(--cin-on-cta); background: var(--cin-cta); opacity: 1; transform: translate(-50%, -62%) scale(1); }
+html body .nova-ex-home .lg .lg-enter svg { width: 20px; height: 20px; }
+/* The feature tile: a white Play capsule, always shown, bottom right. */
+html body .nova-ex-home .lg .lg-cell.is-feature .lg-enter {
+  --ui-radius: 999px;
+  top: auto;
+  right: 20px;
+  bottom: 20px;
+  left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 42px;
+  padding: 0 16px 0 20px;
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 1;
+  transform: none;
+}
+html body .nova-ex-home .lg .lg-cell.is-feature .lg-portal:is(:hover, :focus-visible) .lg-enter { background: var(--cin-cta-hover); transform: none; }
+html body .nova-ex-home .lg .lg-cell.is-feature .lg-enter-label { display: inline; }
+html body .nova-ex-home .lg .lg-cell.is-feature .lg-enter svg { width: 17px; height: 17px; }
+/* Load more, retry and the loading blocks in the same shapes. */
+html body .nova-ex-home .lg .lg-more { --ui-radius: 999px; min-height: 38px; padding: 0 20px; font-weight: 600; }
+html body .nova-ex-home .lg .lg-feedback button { --ui-radius: 999px; }
+html body .nova-ex-home .lg .lg-loading i { --ui-radius: 14px; }
+@container casino-lounge (max-width: 639px) {
+  html body .nova-ex-home .lg .lg-grid { gap: 8px; }
+  html body .nova-ex-home .lg .lg-grid .lg-portal { --ui-radius: 12px; }
+  html body .nova-ex-home .lg .lg-grid .lg-enter {
+    --ui-radius: 50%;
+    top: 8px;
+    right: 8px;
+    left: auto;
+    width: 28px;
+    height: 28px;
+    color: #FFFFFF; /* theme: fixed */
+    background: rgb(0 0 0 / 45%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: none;
+    opacity: 1;
+    transform: none;
+  }
+  html body .nova-ex-home .lg .lg-grid .lg-enter svg { width: 14px; height: 14px; }
+  /* A tap leaves :hover on a phone: the corner button stays where it is, in its glass. */
+  html body .nova-ex-home .lg .lg-grid .lg-portal:is(:hover, :focus-visible, :disabled) .lg-enter { color: #FFFFFF; background: rgb(0 0 0 / 55%); transform: none; } /* theme: fixed */
+  html body .nova-ex-home .lg .lg-grid .lg-portal:is(:hover, :focus-visible) { transform: none; }
+  html body .nova-ex-home .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-enter {
+    --ui-radius: 999px;
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    height: 34px;
+    padding: 0 12px 0 14px;
+    color: var(--cin-on-cta);
+    background: var(--cin-cta);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  html body .nova-ex-home .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-portal:is(:hover, :focus-visible, :disabled) .lg-enter { color: var(--cin-on-cta); background: var(--cin-cta-hover); }
+  html body .nova-ex-home .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-copy { right: 96px; bottom: 14px; left: 12px; }
+  html body .nova-ex-home .lg .lg-grid .lg-cell:nth-child(7n+1) .lg-copy strong { font-size: 20px; }
+  html body .nova-ex-home .lg .lg-grid .lg-copy { right: 8px; bottom: 8px; left: 8px; gap: 4px; }
+  html body .nova-ex-home .lg .lg-grid .lg-kicker { max-width: 100%; padding: 1px 7px 1px 6px; font-size: 9px; line-height: 15px; }
+  html body .nova-ex-home .lg .lg-grid .lg-index { --ui-radius: 999px; padding: 0 7px; background: rgb(0 0 0 / 45%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .nova-ex-home .lg :is(.lg-portal, .lg-game-image, .lg-enter) { transition: none; }
+  html body .nova-ex-home .lg .lg-portal:is(:hover, :focus-visible) { transform: none; }
+  html body .nova-ex-home .lg .lg-portal:is(:hover, :focus-visible) .lg-game-image { transform: none; }
+}
+
+/* ------------------------------------------------------------ casino and slots tiles (canvas D) */
+/* The art on a 12px tile, the name (15px semibold) and the provider in grey under it; hover dims the art and shows a
+   white "Play Now" capsule. */
+html body .nova-lobby .nova-game-art { --ui-radius: 12px; }
+html body .nova-lobby .nova-game-art img,
+html body .nova-lobby .nova-game-placeholder { --ui-radius: 12px; }
+html body .nova-lobby .nova-game-card { --ui-radius: 12px; }
+html body .nova-lobby .nova-game-name { color: var(--mb-ink); font-family: var(--mb-font); font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+html body .nova-lobby .nova-game-copy p { color: var(--mb-muted); font-size: 13px; }
+html body .nova-lobby .nova-game-art::before { background: rgb(0 0 0 / 40%); }
+html body .nova-lobby .nova-game-art::after {
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--cin-on-cta);
+  background: var(--cin-cta);
+  font-family: var(--mb-font);
+  font-weight: 700;
+}
+/* The lounge's Play Now / Join table: the neutral page capsule, not the accent. */
+html body .nova-lobby .nova-lobby-btn.is-primary { --ui-radius: 999px; border-color: var(--cin-page-cta); color: var(--cin-on-page-cta); background: var(--cin-page-cta); font-weight: 700; }
+html body .nova-lobby .nova-lobby-btn.is-primary:hover:not(:disabled) { border-color: var(--cin-page-cta-hover); color: var(--cin-on-page-cta); background: var(--cin-page-cta-hover); }
+html body .nova-lobby .nova-lobby-btn.is-primary small { color: var(--cin-page-cta); background: var(--cin-on-page-cta); }
+html body .nova-lobby-section > .nova-ex-section-head h2 { font-family: var(--mb-font-display); font-size: 22px; letter-spacing: -.015em; }
+@media (max-width: 639px) {
+  html body .nova-lobby-section > .nova-ex-section-head h2 { font-size: 19px; }
+}
+

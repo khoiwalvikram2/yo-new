@@ -44,6 +44,7 @@ import {
 import { ensureWallet } from '../../../repos/userRepo.js'
 import { getOrCreateMyReferralLink } from '../../../repos/referralRepo.js'
 import { marketOddsSnapshots } from '../services/marketOddsSnapshot.js'
+import { createScorecardFetcher, scorecardApiUrlSetting } from '../services/sportsScorecard.js'
 import { CREDIT_PLAYER_REFERRAL_MESSAGE, isCreditPlayerUser } from '../services/playerCreditState.js'
 import { AgentBettingBlockedError } from '../services/agentBettingGate.js'
 import { CasinoGameAccessError } from '../../casino/casinoGameAccess.js'
@@ -59,6 +60,7 @@ import {
   whitelabelCasinoGameSuperAdminOverride,
   appConfigs,
   whitelabelPgSettings,
+  sportsEventsTable,
 } from '@shared/db/schema.js'
 import { eq, and } from 'drizzle-orm'
 import { isWelivepayAllowedForUser } from '../../../config/env.js'
@@ -67,6 +69,21 @@ import { reconcileWelivepayPayin } from '../../../services/welivepayPayinStatusS
 
 function metaOk(message = 'ok') {
   return { code: 200, message }
+}
+
+/** Live scorecard fetchers by provider URL, so all viewers share one 3 s cache (services/sportsScorecard.ts). */
+const scorecardFetchers = new Map<string, ReturnType<typeof createScorecardFetcher>>()
+function scorecardFetcher(baseUrl: string) {
+  let fetcher = scorecardFetchers.get(baseUrl)
+  if (!fetcher) {
+    fetcher = createScorecardFetcher({
+      baseUrl,
+      eventExists: async (eventCode) => (await db.select({ id: sportsEventsTable.id }).from(sportsEventsTable)
+        .where(eq(sportsEventsTable.eventCode, eventCode)).limit(1)).length > 0,
+    })
+    scorecardFetchers.set(baseUrl, fetcher)
+  }
+  return fetcher
 }
 
 function parseDate(input?: string | null) {
@@ -780,6 +797,15 @@ export const userAppQueryResolvers = {
         }
       : { liveTvUrl: null, scoreCardUrl: null }
     return { meta: metaOk(), data }
+  },
+  /**
+   * Live scorecard (owner 2026-12-17). Proxied because the provider answers only whitelisted server IPs; open to
+   * guests like the event page. Without SCORECARD_API_URL on this server the provider is never asked.
+   */
+  sportsScorecard: async (_: unknown, args: { eventCode: string }) => {
+    const baseUrl = scorecardApiUrlSetting()
+    if (!baseUrl) return { meta: metaOk(), data: null }
+    return { meta: metaOk(), data: await scorecardFetcher(baseUrl)(args.eventCode) }
   },
 }
 

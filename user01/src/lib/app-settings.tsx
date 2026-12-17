@@ -105,6 +105,10 @@ const appFeaturesSchema = z.object({
   registerEnabled: z.boolean(),
   /** Live TV & Score Card URLs: only for grandwinn-com; kondareddi-com and others get false (server-controlled). */
   liveTvAndScoreCardEnabled: z.boolean().optional(),
+  /** Live TV URL from the server's LIVE_TV_URL, with {eventId} for the event code; null = no TV on this site. */
+  liveTvUrl: z.string().nullable().optional(),
+  /** Live scorecard (server SCORECARD_API_URL set): the Score tab draws the provider's JSON through the server. */
+  liveScorecardEnabled: z.boolean().optional(),
 })
 
 const paymentsConfigSchema = z.object({
@@ -180,7 +184,7 @@ const parsedAppSettingsSchema = z.object({
 })
 
 // Convert key-value array to structured settings object
-const parseSettingsArray = (settingsArray: Array<{ key: string; value: string | null }> | null | undefined): ParsedAppSettings => {
+export const parseSettingsArray = (settingsArray: Array<{ key: string; value: string | null }> | null | undefined): ParsedAppSettings => {
   if (!settingsArray || !Array.isArray(settingsArray)) {
     return getDefaultSettings()
   }
@@ -249,6 +253,8 @@ const parseSettingsArray = (settingsArray: Array<{ key: string; value: string | 
       // Default true: register works unless the whitelabel explicitly disables it.
       registerEnabled: get('registerEnabled') == null ? true : parseBoolean(get('registerEnabled')),
       liveTvAndScoreCardEnabled: parseBoolean(get('liveTvAndScoreCardEnabled')) ?? false,
+      liveTvUrl: get('liveTvUrl'),
+      liveScorecardEnabled: parseBoolean(get('liveScorecardEnabled')) ?? false,
     },
     
     // Payment configuration
@@ -401,6 +407,10 @@ export type AppFeatures = {
   registerEnabled: boolean
   /** true only for grandwinn-com; kondareddi-com and others get false (server). */
   liveTvAndScoreCardEnabled?: boolean
+  /** Server LIVE_TV_URL with {eventId}; null when the site has no Live TV. */
+  liveTvUrl?: string | null
+  /** Server SCORECARD_API_URL set: the Score tab shows the live score card. */
+  liveScorecardEnabled?: boolean
 }
 
 export type PaymentsConfig = {

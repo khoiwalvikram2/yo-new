@@ -5,77 +5,77 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { loader, themeEnvironment, settingsTheme, root } = require('./load-source.cjs');
 
-test('first visit starts light before React renders, without saving it as a choice (owner 2026-12-16)', () => {
+test('first visit starts dark before React renders, without saving it as a choice (owner 2026-12-17, Cinema Night)', () => {
   const { theme, rootElement, styles, values } = themeEnvironment();
   theme.applyThemeAtStartup();
-  assert.equal(theme.getThemeMode(), 'light');
-  assert.equal(rootElement.classList.contains('light'), true);
-  assert.equal(rootElement.classList.contains('dark'), false);
-  assert.equal(rootElement.style.colorScheme, 'light');
-  assert.equal(styles.get('--background'), 'var(--background-light)');
+  assert.equal(theme.getThemeMode(), 'dark');
+  assert.equal(rootElement.classList.contains('dark'), true);
+  assert.equal(rootElement.classList.contains('light'), false);
+  assert.equal(rootElement.style.colorScheme, 'dark');
+  assert.equal(styles.get('--background'), 'var(--background-dark)');
   assert.equal(values.has('stakex_theme_mode'), false);
   assert.equal(styles.get('--brand-primary'), '#2460EB');
 });
 
-test('saved dark mode is applied and survives a new session', () => {
+test('saved light mode is applied and survives a new session', () => {
   const first = themeEnvironment();
-  first.theme.setThemeMode('dark');
-  assert.equal(first.values.get('stakex_theme_mode_version'), '4');
+  first.theme.setThemeMode('light');
+  assert.equal(first.values.get('stakex_theme_mode_version'), '5');
   const second = themeEnvironment(Object.fromEntries(first.values));
   second.theme.applyThemeAtStartup();
-  assert.equal(second.rootElement.classList.contains('dark'), true);
-  assert.equal(second.rootElement.style.colorScheme, 'dark');
-  assert.equal(second.styles.get('--text'), 'var(--text-dark)');
+  assert.equal(second.rootElement.classList.contains('light'), true);
+  assert.equal(second.rootElement.style.colorScheme, 'light');
+  assert.equal(second.styles.get('--text'), 'var(--text-light)');
 });
 
-test('a value saved under an older version (v2 was saved on every startup; v3 was picked on the Emerald Salon) is ignored and the visitor starts light', () => {
-  for (const version of ['2', '3']) {
-    const { theme, rootElement } = themeEnvironment({ stakex_theme_mode: 'dark', stakex_theme_mode_version: version });
+test('a value saved under an older version (v2 every startup, v3 Emerald Salon, v4 the light Trader Desk) is ignored and the visitor starts dark', () => {
+  for (const version of ['2', '3', '4']) {
+    const { theme, rootElement } = themeEnvironment({ stakex_theme_mode: 'light', stakex_theme_mode_version: version });
     theme.applyThemeAtStartup();
-    assert.equal(rootElement.classList.contains('light'), true, version);
-    assert.equal(rootElement.classList.contains('dark'), false, version);
+    assert.equal(rootElement.classList.contains('dark'), true, version);
+    assert.equal(rootElement.classList.contains('light'), false, version);
   }
 });
 
-test('invalid stored mode safely falls back to light', () => {
-  const { theme } = themeEnvironment({ stakex_theme_mode: 'automatic', stakex_theme_mode_version: '4' });
-  assert.equal(theme.getThemeMode(), 'light');
+test('invalid stored mode safely falls back to dark', () => {
+  const { theme } = themeEnvironment({ stakex_theme_mode: 'automatic', stakex_theme_mode_version: '5' });
+  assert.equal(theme.getThemeMode(), 'dark');
 });
 
 test('the default admin picks reaches a visitor who has not picked, now and on the next visit, without becoming their choice', () => {
   const first = themeEnvironment();
   first.theme.applyThemeAtStartup();
-  first.theme.setSiteDefaultThemeMode('dark');
-  assert.equal(first.rootElement.classList.contains('dark'), true);
-  assert.equal(first.rootElement.classList.contains('light'), false);
-  assert.equal(first.theme.getThemeMode(), 'dark');
+  first.theme.setSiteDefaultThemeMode('light');
+  assert.equal(first.rootElement.classList.contains('light'), true);
+  assert.equal(first.rootElement.classList.contains('dark'), false);
+  assert.equal(first.theme.getThemeMode(), 'light');
   assert.equal(first.values.has('stakex_theme_mode'), false);
   const second = themeEnvironment(Object.fromEntries(first.values));
   second.theme.applyThemeAtStartup();
-  assert.equal(second.rootElement.classList.contains('dark'), true, 'the next visit paints dark before the settings arrive');
+  assert.equal(second.rootElement.classList.contains('light'), true, 'the next visit paints light before the settings arrive');
 });
 
 test("the visitor's own pick beats the default admin picks", () => {
   const first = themeEnvironment();
-  first.theme.setThemeMode('light');
-  first.theme.setSiteDefaultThemeMode('dark');
-  assert.equal(first.rootElement.classList.contains('light'), true);
+  first.theme.setThemeMode('dark');
+  first.theme.setSiteDefaultThemeMode('light');
+  assert.equal(first.rootElement.classList.contains('dark'), true);
   const second = themeEnvironment(Object.fromEntries(first.values));
   second.theme.applyThemeAtStartup();
-  assert.equal(second.rootElement.classList.contains('light'), true);
-  assert.equal(second.theme.getThemeMode(), 'light');
+  assert.equal(second.rootElement.classList.contains('dark'), true);
+  assert.equal(second.theme.getThemeMode(), 'dark');
 });
 
-test('admin clearing the default, or a mode that is not light or dark, brings visitors back to light', () => {
+test('admin clearing the default, or a mode that is not light or dark, brings visitors back to dark', () => {
   const { theme, rootElement, values } = themeEnvironment();
-  theme.setSiteDefaultThemeMode('dark');
+  theme.setSiteDefaultThemeMode('light');
   theme.setSiteDefaultThemeMode(undefined);
-  assert.equal(rootElement.classList.contains('light'), true);
+  assert.equal(rootElement.classList.contains('dark'), true);
   assert.equal(values.has('stakex_theme_site_default'), false);
-  theme.setSiteDefaultThemeMode('dark');
+  theme.setSiteDefaultThemeMode('light');
   theme.setSiteDefaultThemeMode('system');
-  assert.equal(rootElement.classList.contains('light'), true);
-  assert.equal(theme.getThemeMode(), 'light');
+  assert.equal(rootElement.classList.contains('dark'), true);
+  assert.equal(theme.getThemeMode(), 'dark');
 });
 
 test('reading the same admin default again does not switch the mode again', () => {
@@ -83,8 +83,8 @@ test('reading the same admin default again does not switch the mode again', () =
   theme.applyThemeAtStartup();
   let switches = 0;
   globals.window.addEventListener('theme-mode-change', () => { switches++; });
-  theme.setSiteDefaultThemeMode('dark');
-  theme.setSiteDefaultThemeMode('dark');
+  theme.setSiteDefaultThemeMode('light');
+  theme.setSiteDefaultThemeMode('light');
   theme.setSiteDefaultThemeMode(null);
   theme.setSiteDefaultThemeMode(null);
   assert.equal(switches, 2);
@@ -115,7 +115,7 @@ test('mode event is emitted after styles, classes and preference are updated', (
     count++;
     assert.equal(event.detail.mode, 'dark');
     assert.equal(values.get('stakex_theme_mode'), 'dark');
-    assert.equal(values.get('stakex_theme_mode_version'), '4');
+    assert.equal(values.get('stakex_theme_mode_version'), '5');
     assert.equal(rootElement.classList.contains('dark'), true);
     assert.equal(styles.get('--surface'), 'var(--surface-dark)');
   });
@@ -126,11 +126,11 @@ test('mode event is emitted after styles, classes and preference are updated', (
 test('blocked browser storage still allows repeated light/dark switching', () => {
   const { theme, rootElement } = themeEnvironment({}, true);
   assert.doesNotThrow(() => theme.applyThemeAtStartup());
-  assert.equal(rootElement.classList.contains('light'), true);
-  theme.toggleThemeMode();
   assert.equal(rootElement.classList.contains('dark'), true);
   theme.toggleThemeMode();
   assert.equal(rootElement.classList.contains('light'), true);
+  theme.toggleThemeMode();
+  assert.equal(rootElement.classList.contains('dark'), true);
 });
 
 test('mode switches preserve configured whitelabel brand', () => {
@@ -149,7 +149,7 @@ test('malformed saved brand falls back without blocking startup', () => {
 
 test('server-side theme lookup and initialization do not require a DOM', () => {
   const theme = loader()('src/lib/theme.ts');
-  assert.equal(theme.getThemeMode(), 'light');
+  assert.equal(theme.getThemeMode(), 'dark');
   assert.doesNotThrow(() => theme.applyThemeAtStartup());
   assert.doesNotThrow(() => theme.toggleThemeMode());
 });
@@ -199,7 +199,7 @@ test('applyTheme hands the player theme to applyPlayerTheme, even without a lega
 
 test('index.html paints the mode theme.ts will apply, before any script loads', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(html, /<html[^>]+class="light"/);
+  assert.match(html, /<html[^>]+class="dark"/);
   const inline = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(inline, 'index.html has the first-paint script');
   const version = fs.readFileSync(path.join(root, 'src/lib/theme.ts'), 'utf8').match(/THEME_MODE_VERSION = '(\d+)'/)[1];
@@ -209,7 +209,7 @@ test('index.html paints the mode theme.ts will apply, before any script loads', 
     { ...picked('dark'), ...site('light') }, picked('dark', '2'), { ...picked('dark', '2'), ...site('dark') }, { ...picked('automatic'), ...site('dark') }];
   for (const blocked of [false, true]) {
     for (const saved of cases) {
-      const documentElement = { className: 'light', style: { colorScheme: 'light' } };
+      const documentElement = { className: 'dark', style: { colorScheme: 'dark' } };
       const localStorage = { getItem(key) { if (blocked) throw new Error('Storage unavailable'); return saved[key] ?? null; } };
       vm.runInNewContext(inline, { window: { localStorage }, document: { documentElement } });
       const expected = themeEnvironment(saved, blocked).theme.getThemeMode();

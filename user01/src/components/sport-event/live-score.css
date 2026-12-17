@@ -1,0 +1,82 @@
+/*
+ * Live score card (owner 2026-12-17, asiasport247): user01's own look, not gw's. Stacked team rows with the score on
+ * the right (the batting side on a gold wash), run-rate cells, this over as tiles, batters and bowler as a list.
+ * Tokens only, so light and dark both work; every radius is the site's --ui-radius, round marks set their own.
+ */
+.ls-card { display: grid; gap: 10px; padding: 12px; color: var(--mb-ink); background: var(--mb-panel); border: 1px solid var(--mb-line); font-variant-numeric: tabular-nums; }
+
+.ls-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.ls-live { display: inline-flex; align-items: center; gap: 6px; color: var(--mb-live); font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 1; text-transform: uppercase; }
+.ls-live::before { content: ""; width: 7px; height: 7px; --ui-radius: 50%; background: var(--mb-live); animation: ls-pulse 1.6s ease-in-out infinite; }
+.ls-head-meta { color: var(--mb-muted); font-size: 12px; font-weight: 600; }
+.ls-clock { padding: 3px 8px; color: var(--mb-ink); background: var(--mb-fill); font-size: 12px; font-weight: 700; }
+.ls-last { padding: 3px 8px; color: var(--mb-muted); background: var(--mb-fill); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+
+/* What a ball was: four green, six gold, wicket red, extra amber. */
+.ls-last[data-kind="four"], .ls-ball[data-kind="four"] { color: var(--mb-green-ink); background: var(--mb-green-bg); }
+.ls-last[data-kind="six"], .ls-ball[data-kind="six"] { color: var(--mb-on-red); background: var(--mb-red); }
+.ls-last[data-kind="wicket"], .ls-ball[data-kind="wicket"] { color: var(--mb-red-ink); background: var(--mb-red-bg); }
+.ls-last[data-kind="extra"], .ls-ball[data-kind="extra"] { color: var(--mb-amber-ink); background: var(--mb-amber-bg); }
+
+.ls-teams { display: grid; gap: 2px; }
+.ls-team { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 8px; padding: 8px 10px; background: var(--mb-panel-2); }
+.ls-team[data-batting="true"] { background: var(--mb-brand-wash); }
+.ls-team[data-batting="true"]::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 0; width: 3px; background: var(--mb-red); }
+.ls-team-name { overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.ls-team-overs { color: var(--mb-muted); font-size: 12px; }
+.ls-team-score { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.ls-team-wait { grid-column: 2 / -1; color: var(--mb-muted); font-size: 12px; }
+
+.ls-status { margin: 0; color: var(--mb-link); font-size: 13px; font-weight: 600; }
+
+.ls-stats { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; margin: 0; }
+.ls-stat { display: grid; gap: 2px; padding: 6px 8px; text-align: center; background: var(--mb-soft); }
+.ls-stat dt { color: var(--mb-muted); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.ls-stat dd { margin: 0; font-size: 15px; font-weight: 700; }
+
+.ls-over { display: flex; align-items: center; gap: 8px; }
+.ls-over-label { color: var(--mb-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ls-balls { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ls-ball { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; color: var(--mb-ink); background: var(--mb-fill); font-size: 12px; font-weight: 700; }
+.ls-ball[data-kind="dot"] { color: var(--mb-muted); }
+.ls-ball[data-kind="next"] { background: transparent; border: 1px dashed var(--mb-line-2); }
+.ls-over-runs { margin-left: auto; color: var(--mb-muted); font-size: 12px; white-space: nowrap; }
+
+.ls-list { display: grid; }
+.ls-list-head, .ls-player { display: grid; grid-template-columns: minmax(0, 1fr) 62px 44px 48px; align-items: center; gap: 6px; }
+.ls-list-head { padding: 0 2px 4px; color: var(--mb-muted); border-bottom: 1px solid var(--mb-line); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.ls-list-head span:not(:first-child), .ls-player span:not(:first-child) { text-align: right; }
+.ls-player { padding: 6px 2px; border-bottom: 1px solid var(--mb-line); font-size: 13px; }
+.ls-player:last-child { border-bottom: 0; }
+.ls-player-name { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.ls-player[data-strike="true"] .ls-player-name::after { content: " *"; color: var(--mb-link); }
+.ls-player-main { font-weight: 700; }
+.ls-player-sub { color: var(--mb-muted); }
+
+.ls-notes { display: grid; gap: 4px; margin: 0; font-size: 12px; }
+.ls-notes div { display: flex; justify-content: space-between; gap: 12px; }
+.ls-notes dt { color: var(--mb-muted); }
+.ls-notes dd { margin: 0; font-weight: 600; text-align: right; }
+
+/* Tennis: serve mark, name, games per set, points. */
+.ls-tennis-head, .ls-team.is-tennis { grid-template-columns: 8px minmax(0, 1fr) auto 38px; align-items: center; }
+.ls-tennis-head { display: grid; gap: 8px; padding: 0 10px; }
+.ls-tennis-head > span:first-child { grid-column: 1 / 3; }
+.ls-sets { display: flex; gap: 4px; }
+.ls-set, .ls-set-label { min-width: 20px; text-align: center; }
+.ls-set-label { color: var(--mb-muted); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.ls-set { color: var(--mb-muted); font-size: 15px; font-weight: 600; }
+.ls-set[data-won="true"] { color: var(--mb-ink); font-weight: 700; }
+.ls-serve { width: 7px; height: 7px; --ui-radius: 50%; }
+.ls-team[data-serving="true"] .ls-serve { background: var(--mb-green); }
+.ls-points { padding: 3px 0; color: var(--mb-on-red); background: var(--mb-red); font-size: 13px; font-weight: 700; text-align: center; }
+
+/* Football: two teams, goals on the right. */
+.ls-team.is-football { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.ls-goals { font-size: 22px; font-weight: 700; }
+
+.ls-empty { margin: 0; padding: 28px 12px; color: var(--mb-muted); font-size: 12px; text-align: center; }
+.ls-skeleton { display: block; height: 44px; background: var(--mb-fill); animation: ls-pulse 1.4s ease-in-out infinite; }
+
+@keyframes ls-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ls-live::before, .ls-skeleton { animation: none; } }

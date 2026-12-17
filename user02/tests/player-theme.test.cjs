@@ -9,22 +9,19 @@ const lib = loader()('src/lib/playerTheme.ts');
 const shared = loader()('../shared/src/theme/playerTheme.ts');
 const preset = id => plain(shared.PLAYER_THEME_PRESETS.find(item => item.id === id).colors);
 
-test('applyPlayerTheme writes one style block for a custom theme, keeps it last, updates and removes it', () => {
+// Cinema Night (owner 2026-12-17: pink, not the gold the admin theme painted): user02 keeps its own colours. An admin
+// Player Theme's colours are never written, and a block left by an older build or the cached settings is removed.
+test('Cinema Night keeps its own colours: an admin Player Theme writes no style, and an old block is removed', () => {
   const doc = new JSDOM('<!doctype html><html><head><link rel="stylesheet" href="app.css"></head><body></body></html>').window.document;
+  for (const id of ['royal-blue', ...shared.PLAYER_THEME_PRESETS.map(item => item.id)]) {
+    lib.applyPlayerTheme({ colors: preset(id) }, doc);
+    assert.equal(doc.getElementById('mb-player-theme'), null, id);
+  }
+  lib.applyPlayerTheme({ colors: { ...preset('royal-blue'), action: '#B45309' } }, doc);
+  assert.equal(doc.getElementById('mb-player-theme'), null, 'a custom gold action is not applied');
+  const old = doc.createElement('style'); old.id = 'mb-player-theme'; old.textContent = 'html:root{--mb-red:#B45309}'; doc.head.appendChild(old);
   lib.applyPlayerTheme({ colors: preset('royal-blue') }, doc);
-  const style = doc.getElementById('mb-player-theme');
-  assert.ok(style);
-  assert.equal(doc.head.lastElementChild, style);
-  assert.match(style.textContent, /^html:root:not\(\.dark\)\{--mb-red:#1D4ED8;/);
-
-  doc.head.appendChild(doc.createElement('style')); // a stylesheet injected later (Vite does this in dev)
-  lib.applyPlayerTheme({ colors: { ...preset('royal-blue'), action: '#047857' } }, doc);
-  assert.equal(doc.querySelectorAll('#mb-player-theme').length, 1);
-  assert.equal(doc.head.lastElementChild.id, 'mb-player-theme');
-  assert.match(doc.getElementById('mb-player-theme').textContent, /--mb-red:#047857/);
-
-  lib.applyPlayerTheme({ colors: plain(shared.MATCHBOOK_COLORS) }, doc);
-  assert.equal(doc.getElementById('mb-player-theme'), null, 'Matchbook needs no style');
+  assert.equal(doc.getElementById('mb-player-theme'), null, 'a block from before is removed');
   lib.applyPlayerTheme(null, doc);
   assert.equal(doc.getElementById('mb-player-theme'), null);
 });
@@ -36,18 +33,6 @@ test('the app setting is read from its JSON string, leniently, and gives the ico
   assert.equal(lib.parsePlayerThemeSetting(null), null);
   assert.equal(lib.playerSportsIconStyle(null), 'default');
   assert.equal(lib.playerSportsIconStyle({ sportsIconStyle: '3d' }), '3d');
-});
-
-test('a dark-affecting change writes the html.dark block, and an invalid colour removes the style', () => {
-  const doc = new JSDOM('<!doctype html><html><head></head><body></body></html>').window.document;
-  const base = preset('royal-blue');
-  lib.applyPlayerTheme({ colors: { ...base, dark: { ...base.dark, panel: '#101820' } } }, doc);
-  const css = doc.getElementById('mb-player-theme').textContent;
-  assert.match(css, /\nhtml\.dark:root\{[^}]*--mb-panel:#101820/);
-  assert.match(css, /^html:root:not\(\.dark\)\{/);
-
-  lib.applyPlayerTheme({ colors: { ...base, action: 'not-a-colour' } }, doc);
-  assert.equal(doc.getElementById('mb-player-theme'), null, 'an invalid colour injects nothing');
 });
 
 test('a chrome or action change reaches the brand and charcoal tokens the CSS uses', () => {

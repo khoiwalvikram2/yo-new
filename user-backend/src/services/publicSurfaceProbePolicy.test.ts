@@ -55,6 +55,9 @@ test("the allowlist excludes known lazy-write and provider-launch queries", () =
     "myReferralLink",
     "casinoUrl",
     "gapCasinoUrl",
+    // Public, but each call can reach an outside provider (gateway odds, the scorecard provider), so never probed.
+    "marketOddsSnapshot",
+    "sportsScorecard",
   ]) {
     assert.equal(allowed.has(riskyName), false, `${riskyName} must remain excluded`);
   }

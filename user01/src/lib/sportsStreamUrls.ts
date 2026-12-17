@@ -17,6 +17,20 @@ export function getScoreboardUrl(eventId: string): string {
   return `${SCOREBOARD_BASE_URL}?eventid=${encodeURIComponent(id)}`
 }
 
+/**
+ * Live TV from the server's LIVE_TV_URL (app setting `liveTvUrl`, owner 2026-12-17): the event code goes in place of
+ * {eventId}, or is sent as `eventid` when the URL has none. Example:
+ * https://livetv.diamondcricketid.com/tvtest?eventid={eventId}
+ */
+export function buildLiveTvUrl(template: string | null | undefined, eventId: string): string {
+  const base = typeof template === 'string' ? template.trim() : ''
+  const id = typeof eventId === 'string' ? eventId.trim() : ''
+  if (!base || !id) return ''
+  const value = encodeURIComponent(id)
+  if (base.includes('{eventId}')) return base.split('{eventId}').join(value)
+  return `${base}${base.includes('?') ? '&' : '?'}eventid=${value}`
+}
+
 /** Live TV iframe URL – query param: id (exact API spec). Use only when liveTvAndScoreCardEnabled is true. */
 export function getLiveTvUrl(eventId: string): string {
   const id = typeof eventId === 'string' ? eventId.trim() : ''

@@ -1,0 +1,72 @@
+# user02 — Cinema Night
+
+The owner chose this look on 2026-12-17: "D · Cinema Night — Apple TV style, black, full-bleed hero, pink wala kr do".
+The mockup is board D on the canvas https://claude.ai/artifact/345FqoeTwmK6Mw5Q17k69B, with a Mac and an iPhone screen.
+Cinema Night replaces the Trader Desk (DESIGN-TRADER.md). A backup of the Trader Desk is in tmp/user02-trader-backup-2026-12-17/.
+
+## Decisions the owner made
+
+- **Opens dark ("Dono, kaale se shuru").** Light stays as the second mode.
+  - The default mode in theme.ts is `DEFAULT_THEME_MODE = 'dark'`.
+  - `THEME_MODE_VERSION` is '5', so picks saved under the light Trader Desk are dropped.
+  - index.html paints dark before any script runs.
+  - The admin's Default Theme (App Configuration → Branding & Theme) still wins over the built-in default, and a visitor's own pick wins over both.
+- **Game cards: the earlier label, without the gold ("golden border ko chodekr baki ... waise hi kr do phle wala").** The card is a rounded dark tile with no border. Under the art the provider pill (green dot, a faint white edge) straddles the art's bottom edge, and the game name sits centred in the dark strip below it. On hover the art dims and a white "Play Now" capsule appears. This is `src/styles/casino-card-label.css`, the last stylesheet in main.tsx. It replaced the plain D tile ("D wala card") the owner had first picked.
+- **Nothing is borrowed from user01's look.** That means no graphite bar and no dark gold.
+- **Pink always, never the admin's colours (owner 2026-12-17: "color gold hi rkha hai").** An admin Player Theme had painted the site gold (#B45309) over the pink. user02 now applies no Player Theme colours: `applyPlayerTheme` only removes the old style block. The Default Theme (light/dark) and the sports icon set still come from the admin.
+- **The banner stays where it was ("jha banner section tha vha banner section hi rhega").** The home opens with the adverts (PromotionFolio), as before. The game hero that was briefly built above them was removed.
+
+## Colours
+
+The key colours below are a valid shared player theme; tests/theme-literals.test.cjs checks this.
+
+| | Light | Dark |
+|---|---|---|
+| Page | #F5F5F7 | #000000 |
+| Panel | #FFFFFF | #1C1C1E |
+| Text | #1D1D1F | #F5F5F7 |
+| Line | #D2D2D7 | #38383A |
+
+- **Chrome:** #000000 in both modes. It covers the header, the phone tab bar and the footer.
+- **Action (pink):** #FF375F, with dark ink (#141518) on it, never white. It is used for the LIVE tags, the active tab, focus rings and the wordmark tile.
+- **Links:** #D70040 in light mode and #FF6482 in dark mode.
+- **Primary buttons are a neutral capsule, not the pink:**
+  - Deposit and Register (they sit on black): white with black text in both modes (`--cin-cta`).
+  - The lobby's Play Now and Join table (they sit on the page): near-black with white text on light pages, white with black text on dark ones (`--cin-page-cta`).
+- **Admin themes:** none apply to the colours (see above). The brand and chrome shades in matchbook-tokens.css are playerThemeTokens' own output for these key colours, so a future change back would stay consistent.
+
+## Type
+
+- **Text:** SF Pro, where the device has it, or Inter.
+- **Figures:** SF Mono or JetBrains Mono, with tabular figures.
+- **Weights:** titles are 700.
+
+## Layers
+
+- **matchbook-tokens.css:** every `--mb-*` token.
+- **trader.css:** still loaded. It keeps the layout rules the tests pin: header heights, the 88px lobby rail, the no-sports grid and the guest phone band.
+- **cinema.css:** loaded last (main.tsx). It repaints the following:
+  - **Header:** black glass with a blur. It is solid black on light pages, where translucent black would look grey.
+  - **Nav:** the current page sits in a frosted pill.
+  - **Search:** a glass capsule, folded to a round button when space is short.
+  - **Buttons:** Withdraw and Login are glass capsules; the avatar and the icon buttons are round.
+  - **Phone tab bar:** black glass with the active tab in pink.
+  - **Home rows:** they sit on the page with no panel, under the banner. Their headings are 22px bold.
+  - **Home row heads:** See All is a capsule button with a pink chevron. The arrows are round buttons; phones hide them, because rows are swiped. The LIVE badge stays whole at every width.
+  - **Home Live Casino and Slots rows (owner 2026-12-17: "es section ko bhi thoda profectional redesing kro"):**
+    - The tiles wear the casino card's label: a dark rounded tile (210px, 168px on phones), the provider pill with a green dot on the art's bottom edge, and the name centred under it.
+    - One white play button over the art on hover replaces the small round play buttons.
+    - Hover lifts the tile 3px with a soft shadow.
+    - The drifting row fades at both edges instead of chopping a tile.
+  - **Home Casino lounge (owner 2026-12-17: "es wale section ko bho profectional bnao"):**
+    - The admin's mosaic layout stays, from casino-lounge.css.
+    - Tiles are 14px, with no hairline under the head and a soft 3px lift and art zoom on hover.
+    - The provider is a glass pill with a green dot, set over a bold title.
+    - The feature tile carries a white Play capsule.
+    - The other tiles show one white round button in the centre on hover, in place of the dark corner squares.
+    - Phones have no hover, so tiles keep a small glass corner button, and it stays put after a tap. The numbered chips are glass pills.
+  - **Lobby:** the neutral buttons described above. The tiles' label is casino-card-label.css, loaded after cinema.css.
+
+## Not built
+
+- The mockup's full-bleed game hero. The owner kept the banner section in its place instead.

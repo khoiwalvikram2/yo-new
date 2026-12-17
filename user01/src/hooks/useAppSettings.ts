@@ -29,7 +29,8 @@ export function useFeatureFlags() {
  */
 export function useFeatureEnabled(feature: keyof AppFeatures): boolean {
   const features = useFeatureFlags()
-  return features[feature] ?? false
+  // === true: liveTvUrl is a URL, not a switch (owner 2026-12-17)
+  return features[feature] === true
 }
 
 /**

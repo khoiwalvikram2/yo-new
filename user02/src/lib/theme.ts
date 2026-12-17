@@ -3,16 +3,16 @@ import type { BrandTheme, ThemeName, ThemeMode } from '@/types'
 
 const THEME_MODE_STORAGE_KEY = 'stakex_theme_mode'
 const THEME_MODE_VERSION_KEY = 'stakex_theme_mode_version'
-// Version 4: only the visitor's own pick is stored. Version 2 saved the mode on every startup, so a stored v2 value was
-// mostly the old default rather than a choice. Version 3 picks were made on the Emerald Salon (light by default), which
-// Trader Desk replaced on 2026-12-05; they are ignored too, and the visitor starts at the default.
-const THEME_MODE_VERSION = '4'
+// Version 5: only the visitor's own pick is stored. Version 2 saved the mode on every startup, so a stored v2 value was
+// mostly the old default rather than a choice. Version 3 picks were made on the Emerald Salon and version 4 picks on the
+// light Trader Desk; Cinema Night (owner 2026-12-17) replaced both, so they are ignored and the visitor starts dark.
+const THEME_MODE_VERSION = '5'
 // The default mode admin picked (App Configuration → Branding & Theme → Default theme), kept for the next visit's
 // first paint. index.html reads the same keys before any script loads.
 const SITE_DEFAULT_STORAGE_KEY = 'stakex_theme_site_default'
 /** The mode a visitor gets until they pick one with the theme button, when admin has not picked a default
- *  (owner 2026-12-16: light). */
-export const DEFAULT_THEME_MODE: ThemeMode = 'light'
+ *  (owner 2026-12-17, Cinema Night: "kaale se shuru", dark; light stays as the second mode). */
+export const DEFAULT_THEME_MODE: ThemeMode = 'dark'
 // Admin's default as this page load last read it from the settings; undefined until the settings arrive (storage then
 // holds the last visit's), null when admin has not picked one.
 let siteDefaultMode: ThemeMode | null | undefined
@@ -306,7 +306,7 @@ export function getThemeMode(): ThemeMode {
 /** The mode the visitor picked with the theme button, or null when they have not picked one. */
 function visitorThemeMode(): ThemeMode | null {
   try {
-    // Only a v4 value is the visitor's own pick (see THEME_MODE_VERSION); anything older starts at the default.
+    // Only a v5 value is the visitor's own pick (see THEME_MODE_VERSION); anything older starts at the default.
     if (localStorage.getItem(THEME_MODE_VERSION_KEY) !== THEME_MODE_VERSION) return null;
     const saved = localStorage.getItem(THEME_MODE_STORAGE_KEY);
     return isThemeMode(saved) ? saved : null;
@@ -316,7 +316,7 @@ function visitorThemeMode(): ThemeMode | null {
   }
 }
 
-/** The site's default: admin's pick, else light. */
+/** The site's default: admin's pick, else dark. */
 function siteThemeMode(): ThemeMode {
   if (siteDefaultMode !== undefined) return siteDefaultMode ?? DEFAULT_THEME_MODE;
   try {

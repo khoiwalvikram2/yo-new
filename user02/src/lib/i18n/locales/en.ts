@@ -188,7 +188,7 @@ export const en = {
       simulatedQuestion: "Are the scores and odds in this design simulated?",
       simulatedAnswer: "The NOVA demo's sample matches and credits are not used here. Available events and odds come from the existing platform. If data is unavailable, an empty or error state is shown.",
       appearanceQuestion: "Can I change the appearance?",
-      appearanceAnswer: "Light is the default. Use the moon/sun button in the header to switch themes. Your selection is saved on this device when browser storage is available.",
+      appearanceAnswer: "Dark is the default. Use the moon/sun button in the header to switch themes. Your selection is saved on this device when browser storage is available.",
       inPlay: "In-play",
       accountControls: "Account & controls",
       exploreHomeGround: "Explore your home ground",

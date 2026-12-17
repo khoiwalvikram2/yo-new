@@ -1,0 +1,139 @@
+/* Casino card (owner 2026-12-17, the "3 Card Brag" picture, with the label at the bottom; then on Cinema Night
+   "golden border ko chodekr baki ... waise hi kr do phle wala"): a rounded dark tile with no gold anywhere, the art
+   flush at its top. Under the art, the provider pill (green dot) straddles the art's bottom edge, centred, and the
+   game name sits centred on one line in the dark strip below it.
+
+   The card's markup is unchanged: this sheet restyles the shared CasinoCard in the /casino and /slots lobby, where
+   every card the player panel renders comes through LobbyTile. There the art button covers the whole tile (z-index 3,
+   so pressing anywhere launches the game); the label is drawn above it but lets clicks through to it. This sheet loads
+   after every other one, and its selectors outrank the lobby's (casino-lobby.css is lazy and loads later still).
+   The colours are fixed: the same dark card in light and dark mode, as in the picture. */
+
+html body .nova-lobby .nova-game-card {
+  --card-label-bg: #0E0F12; /* theme: fixed */
+  --card-label-edge: rgb(255 255 255 / 16%); /* theme: fixed */
+  --card-label-ink: #FFFFFF; /* theme: fixed */
+  --card-label-pill: #1B1D22; /* theme: fixed */
+  --card-label-muted: #E5E7EB; /* theme: fixed */
+  --card-label-dot: #22C55E; /* theme: fixed */
+  --ui-radius: 12px;
+  overflow: hidden;
+  border: 0;
+  background: var(--card-label-bg);
+}
+html body .nova-lobby .nova-game-card:hover { border: 0; }
+
+/* The art: square cornered, the card's rounded corners clip it. */
+html body .nova-lobby .nova-game-card .nova-game-art { --ui-radius: 0px; }
+html body .nova-lobby .nova-game-card .nova-game-art img { --ui-radius: 0px; }
+html body .nova-lobby .nova-game-card .nova-game-placeholder { --ui-radius: 0px; }
+html body .nova-lobby .nova-game-card .nova-game-art:focus-visible { outline-offset: -3px; }
+
+/* The label: starts at the art's bottom edge (the art is 3:2, two thirds of the card's width tall). */
+html body .nova-lobby .nova-game-card .nova-game-copy {
+  --ui-radius: 0px;
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: calc(200% / 3) 0 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The name: centred on one line, cut with an ellipsis, in every row shape. */
+html body .nova-lobby .nova-game-card .nova-game-copy .nova-game-name {
+  --ui-radius: 0px;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 6px 0 0;
+  padding: 0 12px 10px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--card-label-ink);
+  font-family: var(--mb-font, var(--font-inter));
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+}
+html body .nova-lobby .nova-game-card .nova-game-copy .nova-game-name:hover { color: var(--card-label-ink); }
+html body .nova-lobby .nova-game-card .nova-game-copy .nova-game-name:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: -2px; }
+
+/* The provider: a pill as wide as its text, shown before the name and pulled up by half its 24px height, so it sits
+   on the art's bottom edge. */
+html body .nova-lobby .nova-game-card .nova-game-copy > p {
+  --ui-radius: 999px;
+  order: -1;
+  display: block;
+  max-width: calc(100% - 20px);
+  margin: -12px 0 0;
+  padding: 2px 10px 2px 8px;
+  overflow: hidden;
+  border: 1px solid var(--card-label-edge);
+  background: var(--card-label-pill);
+  color: var(--card-label-muted);
+  font-family: var(--mb-font, var(--font-inter));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A pseudo-element is outside the shared radius policy, so the dot sets its own border-radius. */
+html body .nova-lobby .nova-game-card .nova-game-copy > p::before {
+  --ui-radius: 50%;
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 1px 0;
+  border-radius: var(--ui-radius);
+  background: var(--card-label-dot);
+  box-shadow: 0 0 6px var(--card-label-dot);
+  vertical-align: middle;
+}
+html body .nova-lobby .nova-game-card .nova-game-copy .nova-game-error { padding: 0 10px 8px; text-align: center; }
+
+/* Poster and wide rows framed the tile in its own blurred art, with padding and a border: the card's corners replace
+   that frame, so the tile now only clips the blur to them. */
+html body .nova-lobby :is(.nova-lobby-track, .nova-lobby-grid):is(.is-poster, .is-wide) > .nova-lobby-tile {
+  --ui-radius: 12px;
+  padding: 0;
+  border: 0;
+}
+
+/* Poster: the square art stays contained on its blurred copy (the card is see-through there); the strip under it is
+   dark. */
+html body .nova-lobby .is-poster .nova-game-card { background: transparent; }
+html body .nova-lobby .is-poster .nova-game-card .nova-game-copy {
+  padding-top: 100%;
+  background: var(--card-label-bg) content-box;
+}
+
+/* Wide: the art on the left 48%, the pill and the name centred beside it, clear of the Play label in the corner. */
+html body .nova-lobby .is-wide .nova-game-card .nova-game-copy {
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px 30px calc(48% + 12px);
+}
+html body .nova-lobby .is-wide .nova-game-card .nova-game-copy > p { margin: 0; }
+html body .nova-lobby .is-wide .nova-game-card .nova-game-copy .nova-game-name { margin: 0; padding: 0; font-size: 15px; }
+
+@media (max-width: 639px) {
+  html body .nova-lobby .nova-game-card .nova-game-copy .nova-game-name { padding: 0 10px 9px; font-size: 13px; }
+  html body .nova-lobby .nova-game-card .nova-game-copy > p { font-size: 11px; }
+  html body .nova-lobby .is-wide .nova-game-card .nova-game-copy .nova-game-name { padding: 0; font-size: 14px; }
+}
