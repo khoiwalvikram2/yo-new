@@ -4,7 +4,7 @@ import BetHistoryTimeline from './BetHistoryTimeline'
 import { betsForEvent } from './eventBets'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth'
-import { getScoreboardUrl, getLiveTvUrl, buildLiveTvUrl } from '@/lib/sportsStreamUrls'
+import { getScoreboardUrl, buildLiveTvUrl } from '@/lib/sportsStreamUrls'
 import { useAppSettings } from '@/lib/app-settings'
 import LiveScoreCard from './LiveScoreCard'
 
@@ -38,9 +38,8 @@ export default function EventSidebar({
   // Live score from the server's scorecard proxy (owner 2026-12-17) in place of the grandwinn-com iframe.
   const scorecardEnabled = parsedSettings.features.liveScorecardEnabled === true && Boolean(eventId)
   const scoreboardUrl = urlEnabled ? getScoreboardUrl(eventId) : ''
-  // Live TV: the server's LIVE_TV_URL when set (owner 2026-12-17), else the grandwinn-com stream.
-  const liveTvTemplate = parsedSettings.features.liveTvUrl
-  const liveTvUrl = liveTvTemplate ? buildLiveTvUrl(liveTvTemplate, eventId) : urlEnabled ? getLiveTvUrl(eventId) : ''
+  // Live TV only from the server's LIVE_TV_URL (owner 2026-12-17: d3.ullu7.com; the old TV links were removed).
+  const liveTvUrl = buildLiveTvUrl(parsedSettings.features.liveTvUrl, eventId)
   // TV but no scorecard: open on TV, not on "Not available". Once per setting, so Score can still be picked.
   const tvOnly = Boolean(liveTvUrl) && !scoreboardUrl && !scorecardEnabled
   useEffect(() => {

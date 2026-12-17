@@ -1,7 +1,7 @@
 /**
  * Live TV for the event page (owner 2026-12-17, asiasport247). LIVE_TV_URL in this server's .env turns it on for its
  * sites; the player panel puts the event code in place of {eventId}, e.g.
- * LIVE_TV_URL=https://livetv.diamondcricketid.com/tvtest?eventid={eventId}
+ * LIVE_TV_URL=https://d3.ullu7.com/embed/{eventId}
  * Unset, or not an http(s) URL, means no TV (null).
  */
 export function liveTvUrlSetting(env: { LIVE_TV_URL?: string } = process.env): string | null {

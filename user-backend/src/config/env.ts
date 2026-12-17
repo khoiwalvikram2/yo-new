@@ -82,7 +82,7 @@ const userBackendEnvSchema = otpEnvSchema.extend({
   PGA_LOG: z.preprocess(emptyAsUnset, z.string().optional()),
   /**
    * Live TV for the event page, with {eventId} for the event code (owner 2026-12-17), e.g.
-   * https://livetv.diamondcricketid.com/tvtest?eventid={eventId}. Set = TV on for every site on this server
+   * https://d3.ullu7.com/embed/{eventId}. Set = TV on for every site on this server
    * (app setting liveTvUrl, see domains/userApp/services/liveTvUrl.ts); unset or empty = no TV.
    */
   LIVE_TV_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),

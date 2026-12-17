@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { liveTvUrlSetting } from './liveTvUrl.js'
 
-const TEMPLATE = 'https://livetv.diamondcricketid.com/tvtest?eventid={eventId}'
+const TEMPLATE = 'https://d3.ullu7.com/embed/{eventId}'
 
 test('an https or http LIVE_TV_URL is passed on, trimmed', () => {
   assert.equal(liveTvUrlSetting({ LIVE_TV_URL: TEMPLATE }), TEMPLATE)

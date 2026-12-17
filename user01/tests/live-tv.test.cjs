@@ -1,5 +1,5 @@
 // Live TV on the event page (owner 2026-12-17, asiasport247): the stream URL comes from the server's LIVE_TV_URL
-// (app setting `liveTvUrl`, a template such as https://livetv.diamondcricketid.com/tvtest?eventid={eventId}); the
+// (app setting `liveTvUrl`, a template such as https://d3.ullu7.com/embed/{eventId}, owner's provider since 2026-12-17); the
 // event's provider code (eventCode, e.g. 35826600) goes in place of {eventId}. A site whose server has no LIVE_TV_URL
 // shows no stream, as before.
 const test = require('node:test');
@@ -16,8 +16,8 @@ const h = React.createElement;
 test.afterEach(() => cleanup());
 
 const globals = { window, document, navigator, localStorage, Node, setTimeout, clearTimeout };
-const TEMPLATE = 'https://livetv.diamondcricketid.com/tvtest?eventid={eventId}';
-const STREAM = 'https://livetv.diamondcricketid.com/tvtest?eventid=35826600';
+const TEMPLATE = 'https://d3.ullu7.com/embed/{eventId}';
+const STREAM = 'https://d3.ullu7.com/embed/35826600';
 
 const withSettings = features => loader({
   '@/lib/app-settings': { useAppSettings: () => ({ parsedSettings: { features } }) },
@@ -28,8 +28,9 @@ test('the event code goes into the server URL in place of {eventId}', () => {
   const { buildLiveTvUrl } = loader({}, globals)('src/lib/sportsStreamUrls.ts');
   assert.equal(buildLiveTvUrl(TEMPLATE, '35826600'), STREAM);
   assert.equal(buildLiveTvUrl(TEMPLATE, ' 35826600 '), STREAM, 'the id is trimmed');
-  assert.equal(buildLiveTvUrl('https://livetv.diamondcricketid.com/tvtest', '35826600'), STREAM, 'no placeholder: sent as eventid');
-  assert.equal(buildLiveTvUrl(TEMPLATE, 'a b&c'), 'https://livetv.diamondcricketid.com/tvtest?eventid=a%20b%26c');
+  assert.equal(buildLiveTvUrl('https://d3.ullu7.com/embed', '35826600'), STREAM, 'no placeholder: the id is the last path segment');
+  assert.equal(buildLiveTvUrl('https://d3.ullu7.com/embed/', '35826600'), STREAM, 'no double slash');
+  assert.equal(buildLiveTvUrl(TEMPLATE, 'a b&c'), 'https://d3.ullu7.com/embed/a%20b%26c');
   assert.equal(buildLiveTvUrl(TEMPLATE, ''), '');
   assert.equal(buildLiveTvUrl('', '35826600'), '');
   assert.equal(buildLiveTvUrl(null, '35826600'), '');
@@ -75,4 +76,11 @@ test('phone: tapping Live TV opens the stream for the event code', () => {
   const frame = container.querySelector('iframe[title="Live TV"]');
   assert.ok(Boolean(frame), 'a Live TV iframe is shown');
   assert.equal(frame.getAttribute('src'), STREAM);
+});
+
+test('the old grandwinn-com TV (e765432 dtv.php) is gone: without liveTvUrl there is no stream', () => {
+  const EventSidebar = withSettings({ liveTvAndScoreCardEnabled: true })('src/components/sport-event/EventSidebar.tsx').default;
+  const { container } = render(h(EventSidebar, { event, myBets: [], sidebarMode: 'tv', onSidebarModeChange: () => {} }));
+  assert.equal(Boolean(container.querySelector('iframe[title="Live TV"]')), false, 'no Live TV iframe');
+  assert.equal(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/lib/sportsStreamUrls.ts'), 'utf8').includes('diamondcricketid'), false, 'no old TV host left');
 });

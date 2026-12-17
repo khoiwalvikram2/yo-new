@@ -114,7 +114,7 @@ test('no score from the server: a quiet note, not an empty card', async () => {
 });
 
 // ---------------------------------------------------------------- on the event page
-const TV = 'https://livetv.diamondcricketid.com/tvtest?eventid={eventId}';
+const TV = 'https://d3.ullu7.com/embed/{eventId}';
 const pageLoader = (features, reply = t20) => loader({
   '@/lib/app-settings': { useAppSettings: () => ({ parsedSettings: { features } }) },
   '@/lib/auth': { useAuth: () => ({ isAuthenticated: false }) },
