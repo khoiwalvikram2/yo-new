@@ -13,11 +13,9 @@ export default function Logo({
   showText = true, 
   size = 'md' 
 }: LogoProps) {
-  const { siteTitle } = useLogo()
-  // Use the checked-in AsiaSport247 wordmark so the header always displays the
-  // tightly-cropped two-line brand artwork instead of an older padded upload.
-  // Typed as string: as a literal, the checks below on upload values fail `tsc -b` (TS2367) and with it `npm run build`.
-  const logoSrc: string = '/nova/asia-sport247-logo.svg'
+  // The site's own logo, uploaded in the admin's Branding; without one, the wordmark names the site. Never a checked-in
+  // brand (owner 2026-12-17): the AsiaSport247 artwork hard-coded here showed on asiaclub, which user02 serves.
+  const { logoSrc, siteTitle } = useLogo()
   const [imageError, setImageError] = useState(false)
   
   
