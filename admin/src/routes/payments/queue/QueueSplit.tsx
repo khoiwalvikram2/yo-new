@@ -30,7 +30,7 @@ export function QueueSplit({ list, detail, waiting, phoneOpen, onPhoneClose }: {
       {list}
       {phone ? (
         <Drawer open={phoneOpen && Boolean(detail)} onOpenChange={(open) => { if (!open) onPhoneClose() }} title={detail?.title ?? 'Request'}
-          footer={detail?.foot ? <div className={detailStyles.foot}>{detail.foot}</div> : undefined}>
+          footer={detail?.foot ? <div className={clsx(detailStyles.foot, detailStyles.inSheet)}>{detail.foot}</div> : undefined}>
           {detail ? <>{detail.head}<div className={detailStyles.body}>{detail.body}</div></> : null}
         </Drawer>
       ) : (

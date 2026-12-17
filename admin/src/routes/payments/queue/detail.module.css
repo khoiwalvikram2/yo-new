@@ -204,6 +204,9 @@ a.who:hover { background: var(--fill); }
   background: var(--surf);
 }
 
+/* in the phone sheet the Drawer's own footer already pads and rules it off */
+.inSheet { padding: 0; border-top: 0; background: none; }
+
 .footNote { color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
 
 .btn {
