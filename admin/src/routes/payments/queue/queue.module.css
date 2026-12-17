@@ -285,5 +285,11 @@
   .sv { font-size: var(--t-head); line-height: var(--l-head); }
   .toolbar { flex-direction: column; align-items: stretch; border-bottom: 0; }
   .tabs > [role='tablist'] { border-bottom: 1px solid var(--hair); }
+  /* the tab row keeps to the screen and scrolls sideways; search gets its own line, the selects share the next */
+  .tabs { width: 100%; }
+  .tabs > [role='tablist'] { max-width: 100%; }
+  .filters > * { flex: 1 1 0; min-width: 0; }
+  .filters > .search { flex-basis: 100%; }
+  .filters > .clear { flex: none; }
   .split { grid-template-columns: 1fr; }
 }
