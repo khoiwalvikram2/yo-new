@@ -22,8 +22,12 @@ export interface DepositRequest {
   hasProof: boolean
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
   reviewerId: string | null
+  /** The reviewing admin's display name; null while pending. */
+  reviewerName?: string | null
   reviewedAt: string | null
   note: string | null
+  /** Other deposit requests of the whitelabel with the same UTR (trimmed, any case); empty when none. */
+  utrMatches?: readonly DepositUtrMatch[]
   walletTxnId: string | null
   /** CRYPTO only: the USDT the player was asked to send. */
   cryptoAmount?: number | null
@@ -47,6 +51,13 @@ export interface DepositRequest {
   } | null
   /** Payment-gateway deposits only (WeLivePay): credited when the gateway confirms, never approved by hand. */
   gateway?: DepositGatewayInfo | null
+}
+
+export interface DepositUtrMatch {
+  id: string
+  status: string
+  /** ISO date. */
+  createdAt: string
 }
 
 /** The gateway pay-in behind a deposit (`DepositGatewayInfo`). */
@@ -101,12 +112,6 @@ export function depositRowMethodLabel(request: Pick<DepositRequest, 'method' | '
   return request.gateway ? `Gateway · ${request.gateway.gatewayName}` : depositMethodLabel(request.method)
 }
 
-/** Why a gateway deposit has no review actions. */
-export function gatewayDepositNotice(gateway: Pick<DepositGatewayInfo, 'status'>): string {
-  if (gateway.status === 'success') return 'Credited automatically when WeLivePay confirmed the payment.'
-  return 'Credited automatically once WeLivePay confirms the payment, including a late payment. It cannot be approved or rejected by hand.'
-}
-
 export interface DepositDateRange {
   from?: string
   to?: string
@@ -130,21 +135,6 @@ export interface DepositRequestsFilter {
   toDate?: string
   /** Also list gateway pay-ins not yet credited (awaiting payment, expired), as the player's history does. */
   includeGatewayOrders: true
-}
-
-export interface DepositStats {
-  totalRequests: number
-  pending: number
-  approved: number
-  rejected: number
-  totalAmount: number
-  approvalRate: number
-  rejectionRate: number
-}
-
-export interface DepositStatsItem {
-  status?: string | null
-  amount?: string | number | null
 }
 
 function calendarDate(date: Date): string {
@@ -247,34 +237,6 @@ export function depositProofImageSource(value: unknown): string | null {
   return /^data:image\//i.test(source) || /^https?:\/\/\S/i.test(source) ? source : null
 }
 
-export function calculateDepositStats(items: readonly DepositStatsItem[]): DepositStats {
-  let pending = 0
-  let approved = 0
-  let rejected = 0
-  let totalAmount = 0
-
-  for (const item of items) {
-    if (item.status === 'PENDING') pending += 1
-    if (item.status === 'REJECTED') rejected += 1
-    if (item.status !== 'APPROVED') continue
-
-    approved += 1
-    const amount = Number(item.amount ?? 0)
-    if (Number.isFinite(amount)) totalAmount += amount
-  }
-
-  const totalRequests = items.length
-  return {
-    totalRequests,
-    pending,
-    approved,
-    rejected,
-    totalAmount,
-    approvalRate: totalRequests > 0 ? Math.round((approved / totalRequests) * 100) : 0,
-    rejectionRate: totalRequests > 0 ? Math.round((rejected / totalRequests) * 100) : 0,
-  }
-}
-
 const DEPOSIT_STATUS_LABELS: Readonly<Record<string, string>> = {
   PENDING: 'Pending',
   APPROVED: 'Approved',
@@ -286,31 +248,11 @@ export function depositStatusLabel(status: string): string {
   return DEPOSIT_STATUS_LABELS[status] ?? status
 }
 
-/** The status tabs' id prefix, which the table's panel shares. */
-export const DEPOSIT_STATUS_TABS_ID = 'deposit-status'
-
 /** The queue's status tabs: the statuses the list query takes, Pending (the queue) first, every request last. */
 export const DEPOSIT_STATUS_TABS: readonly QueueStatusTab[] = [
   ...(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const).map((value) => ({ value, label: depositStatusLabel(value) })),
   { value: ALL_STATUSES_TAB, label: 'All' },
 ]
-
-/** The status column is needed where the rows do not all read as their tab: the All tab, or a tab where a gateway
- *  pay-in shows its own state ("Awaiting payment", "Expired"). */
-export function depositRowsMixStatuses(status: string, rows: readonly Pick<DepositRequest, 'status' | 'gateway'>[]): boolean {
-  if (!status) return true
-  const tabLabel = depositStatusLabel(status)
-  return rows.some((row) => depositRowStatusLabel(row) !== tabLabel)
-}
-
-/** The UTR as the method cell's second line; for a crypto deposit the TxID, cut to its ends with the whole hash
- *  for its title. None when the player gave none. */
-export function depositUtrLine(request: Pick<DepositRequest, 'method' | 'utr'>): { text: string; title?: string } | null {
-  const value = request.utr?.trim()
-  if (!value) return null
-  if (request.method === 'CRYPTO') return { text: `TxID ${shortTxHash(value)}`, title: value }
-  return { text: `UTR ${value}`, title: undefined }
-}
 
 const DEPOSIT_METHOD_LABELS: Readonly<Record<string, string>> = {
   BANK_TRANSFER: 'Bank transfer',
@@ -373,14 +315,37 @@ export function cryptoDepositSummary(
   }
 }
 
-export const APPROVE_CONFIRM_DESCRIPTION = "This will credit the player's wallet. Are you sure?"
+/* ---- the Split queue (owner's pick of 2026-12-17) --------------------------------------------- */
 
-/** The approval question; a crypto deposit with a bonus also names the bonus that approving pays out. */
-export function approveConfirmDescription(
-  request: Pick<DepositRequest, 'method' | 'currency' | 'cryptoBonusAmount'>,
-  formatAmount: (amount: number, currency?: string) => string,
-): string {
-  const bonusAmount = Number(request.cryptoBonusAmount ?? 0)
-  if (request.method !== 'CRYPTO' || !(bonusAmount > 0)) return APPROVE_CONFIRM_DESCRIPTION
-  return `This will credit the player's wallet with the deposit and a ${formatAmount(bonusAmount, request.currency)} crypto bonus. Are you sure?`
+export const DEPOSIT_REJECT_REASONS = ['UTR not found', 'Amount does not match', 'UTR already used', 'Proof unclear'] as const
+export const DEPOSIT_APPROVE_REASONS = ['UTR matched', 'Seen in bank statement', 'Amount matches'] as const
+
+/** The queue waits on it: a pending request (a gateway pay-in included, which WeLivePay settles). */
+export function isOpenDeposit(request: Pick<DepositRequest, 'status'>): boolean {
+  return request.status === 'PENDING'
+}
+
+/** The list's second line: "UPI · UTR 4352…", "Bank · UTR …", "USDT · TRC20", "WeLivePay · awaiting payment". */
+export function depositMethodLine(request: Pick<DepositRequest, 'method' | 'utr' | 'cryptoNetwork' | 'gateway'>): string {
+  if (request.gateway) {
+    const provider = request.gateway.provider === 'WELIVEPAY' ? 'WeLivePay' : request.gateway.gatewayName || request.gateway.provider
+    return `${provider} · ${gatewayStatusLabel(request.gateway.status).toLowerCase()}`
+  }
+  if (request.method === 'CRYPTO') return `${CRYPTO_COIN} · ${cryptoNetworkLabel(request.cryptoNetwork)}`
+  const name = request.method === 'UPI' ? 'UPI' : request.method === 'BANK_TRANSFER' ? 'Bank' : depositMethodLabel(request.method)
+  const utr = request.utr?.trim()
+  return utr ? `${name} · UTR ${utr}` : name
+}
+
+/** The list's flag: the UTR was used on another deposit. */
+export function depositFlags(request: Pick<DepositRequest, 'utrMatches'>): { label: string; warn?: boolean }[] {
+  return request.utrMatches?.length ? [{ label: 'UTR used before', warn: true }] : []
+}
+
+/** The UTR check under the UTR: the first other deposit that used it, or null when none did. */
+export function utrMatchText(matches: readonly DepositUtrMatch[] | undefined): string | null {
+  const first = matches?.[0]
+  if (!first) return null
+  const more = matches.length > 1 ? ` and ${matches.length - 1} more` : ''
+  return `on deposit #${first.id} (${depositStatusLabel(first.status).toLowerCase()})${more}.`
 }
