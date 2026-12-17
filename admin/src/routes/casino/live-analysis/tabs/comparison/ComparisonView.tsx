@@ -6,7 +6,6 @@ import { MultiSelect } from '@/ui/components/MultiSelect'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { Stat } from '@/ui/components/Stat'
 import { Meter } from '@/ui/components/Meter'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import styles from '../../CasinoLive.module.css'
@@ -153,24 +152,24 @@ export function ComparisonView({ breakdown }: ComparisonViewProps) {
   const fmt = (value: number) => formatAmount(convertFromWhitelabelCurrency(value))
   const columns: DataTableColumn<Row>[] = [
     { key: 'name', header: 'Name', cell: row => row.name, emphasis: 'key' },
-    { key: 'wagered', header: 'Total wagered', align: 'right', cell: row => <div className={styles.tableDetails}><strong>{fmt(row.wagered)}</strong><Meter value={maxValues.wagered > 0 ? row.wagered / maxValues.wagered * 100 : 0} /></div>, sort: (a, b) => a.wagered - b.wagered },
+    { key: 'wagered', header: 'Total Wagered', align: 'right', cell: row => <div className={styles.tableDetails}><strong>{fmt(row.wagered)}</strong><Meter value={maxValues.wagered > 0 ? row.wagered / maxValues.wagered * 100 : 0} /></div>, sort: (a, b) => a.wagered - b.wagered },
     { key: 'ggr', header: 'GGR', align: 'right', cell: row => <div className={styles.tableDetails}><strong className={row.ggr >= 0 ? styles.positive : styles.negative}>{fmt(row.ggr)}</strong><Meter value={row.ggr / Math.max(maxValues.ggr, 1) * 100} tone={row.ggr >= 0 ? 'acc' : 'neg'} /></div>, sort: (a, b) => a.ggr - b.ggr },
     { key: 'rtp', header: 'RTP', align: 'right', cell: row => <div className={styles.tableDetails}><StatusPill tone={row.rtp < 95 ? 'ok' : row.rtp < 105 ? 'info' : 'neg'}>{row.rtp.toFixed(2)}%</StatusPill><Meter value={Math.min(row.rtp, 150)} tone={row.rtp >= 105 ? 'neg' : 'acc'} /></div>, sort: (a, b) => a.rtp - b.rtp },
     { key: 'bets', header: 'Bets', align: 'right', cell: row => <div className={styles.tableDetails}><strong>{row.bets}</strong><Meter value={maxValues.bets ? row.bets / maxValues.bets * 100 : 0} /></div>, sort: (a, b) => a.bets - b.bets },
-    { key: 'avgBet', header: 'Avg bet', align: 'right', cell: row => fmt(row.avgBet), sort: (a, b) => a.avgBet - b.avgBet },
-    { key: 'profitMargin', header: 'Profit margin', align: 'right', cell: row => <StatusPill tone={row.profitMargin >= 10 ? 'ok' : row.profitMargin >= 5 ? 'info' : row.profitMargin >= 0 ? 'warn' : 'neg'}>{row.profitMargin >= 0 ? '+' : ''}{row.profitMargin.toFixed(2)}%</StatusPill>, sort: (a, b) => a.profitMargin - b.profitMargin },
+    { key: 'avgBet', header: 'Avg Bet', align: 'right', cell: row => fmt(row.avgBet), sort: (a, b) => a.avgBet - b.avgBet },
+    { key: 'profitMargin', header: 'Profit Margin', align: 'right', cell: row => <StatusPill tone={row.profitMargin >= 10 ? 'ok' : row.profitMargin >= 5 ? 'info' : row.profitMargin >= 0 ? 'warn' : 'neg'}>{row.profitMargin >= 0 ? '+' : ''}{row.profitMargin.toFixed(2)}%</StatusPill>, sort: (a, b) => a.profitMargin - b.profitMargin },
   ]
   if (!breakdown) return <EmptyState title="Waiting for data..." />
   return <div className={styles.stack}>
-    <Card title="Comparison controls"><div className={styles.toolbar}><Select className={styles.field} layout="stacked" label="Comparison type" value={comparisonType} options={[{ label: 'Compare games', value: 'games' }, ...(hasMultipleProviders ? [{ label: 'Compare providers', value: 'providers' }] : []), ...(hasMultipleVendors ? [{ label: 'Compare vendors', value: 'vendors' }] : [])]} onChange={value => { setComparisonType(value as typeof comparisonType); setSelectedItems([]) }} />
-      <MultiSelect className={styles.search} label="Select items to compare" help="(up to 5)" value={selectedItems} onChange={values => setSelectedItems(values.slice(0, 5))} placeholder={`Select ${comparisonType}...`} options={comparisonType === 'games' ? gameOptions : comparisonType === 'providers' ? providerOptions : comparisonType === 'vendors' ? vendorOptions : []} maxTagCount={3} />
+    <Card title="Comparison Controls"><div className={styles.toolbar}><Select className={styles.field} layout="stacked" label="Comparison Type" value={comparisonType} options={[{ label: 'Compare Games', value: 'games' }, ...(hasMultipleProviders ? [{ label: 'Compare Providers', value: 'providers' }] : []), ...(hasMultipleVendors ? [{ label: 'Compare Vendors', value: 'vendors' }] : [])]} onChange={value => { setComparisonType(value as typeof comparisonType); setSelectedItems([]) }} />
+      <MultiSelect className={styles.search} label="Select Items to Compare" help="(up to 5)" value={selectedItems} onChange={values => setSelectedItems(values.slice(0, 5))} placeholder={`Select ${comparisonType}...`} options={comparisonType === 'games' ? gameOptions : comparisonType === 'providers' ? providerOptions : comparisonType === 'vendors' ? vendorOptions : []} maxTagCount={3} />
     </div></Card>
-    {!selectedItems.length ? <Card title="Comparison results"><EmptyState title="Select items to compare" description={`Choose up to 5 ${comparisonType} to see detailed comparative analysis`} /></Card> : <>
-      <Card title="Visual comparison"><div className={comparisonData.length > 2 ? styles.grid3 : styles.grid2}>{comparisonData.map((item, index) => <article key={item.id} className={styles.comparison}><div className={styles.actions}><h3 className={styles.heading}>{item.name}</h3><Badge label={`#${index + 1}`} /></div>
-        <div className={styles.grid2}><Stat variant="bare" size="compact" label="Total wagered" value={fmt(item.wagered)} /><Stat variant="bare" size="compact" label="GGR" value={fmt(item.ggr)} hue={item.ggr >= 0 ? 'grn' : 'red'} /><Stat variant="bare" size="compact" label="RTP" value={`${item.rtp.toFixed(2)}%`} /><Stat variant="bare" size="compact" label="Bets" value={item.bets} /></div>
-        <div className={styles.feedBottom}><span className={styles.muted}>Profit margin</span><StatusPill tone={item.profitMargin >= 10 ? 'ok' : item.profitMargin >= 0 ? 'info' : 'neg'}>{item.profitMargin >= 0 ? '+' : ''}{item.profitMargin.toFixed(2)}%</StatusPill></div>
+    {!selectedItems.length ? <Card title="Comparison Results"><EmptyState title="Select items to compare" description={`Choose up to 5 ${comparisonType} to see detailed comparative analysis`} /></Card> : <>
+      <Card title="Visual Comparison"><div className={comparisonData.length > 2 ? styles.grid3 : styles.grid2}>{comparisonData.map((item, index) => <article key={item.id} className={styles.comparison}><div className={styles.actions}><h3 className={styles.heading}>{item.name}</h3><StatusPill tone="info">#{index + 1}</StatusPill></div>
+        <div className={styles.grid2}><Stat variant="bare" size="compact" label="Total Wagered" value={fmt(item.wagered)} /><Stat variant="bare" size="compact" label="GGR" value={fmt(item.ggr)} hue={item.ggr >= 0 ? 'grn' : 'red'} /><Stat variant="bare" size="compact" label="RTP" value={`${item.rtp.toFixed(2)}%`} /><Stat variant="bare" size="compact" label="Bets" value={item.bets} /></div>
+        <div className={styles.feedBottom}><span className={styles.muted}>Profit Margin</span><StatusPill tone={item.profitMargin >= 10 ? 'ok' : item.profitMargin >= 0 ? 'info' : 'neg'}>{item.profitMargin >= 0 ? '+' : ''}{item.profitMargin.toFixed(2)}%</StatusPill></div>
       </article>)}</div></Card>
-      <Card title="Detailed comparison matrix" body="table"><DataTable label="Detailed casino comparison" columns={columns} rows={comparisonData} rowKey={row => row.id} pagination={false} sort={sort} onSortChange={setSort} /></Card>
+      <Card title="Detailed Comparison Matrix" body="table"><DataTable label="Detailed casino comparison" columns={columns} rows={comparisonData} rowKey={row => row.id} pagination={false} sort={sort} onSortChange={setSort} /></Card>
     </>}
   </div>
 }

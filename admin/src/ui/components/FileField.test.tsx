@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { FileField } from './FileField'
 import { acceptsFile, formatFileSize } from './fileFieldUtils'
@@ -245,9 +243,4 @@ describe('FileField helpers', () => {
     assert.equal(acceptsFile(png(), 'image/jpeg'), false)
     assert.equal(acceptsFile(csv, undefined), true)
   })
-})
-
-test('the progress bar fills sky blue (in progress), not the accent', () => {
-  const css = readFileSync(join(__dirname, 'FileField.module.css'), 'utf8')
-  assert.match(css, /\.barFill\s*{[^}]*background:\s*var\(--prog-fill\)/)
 })

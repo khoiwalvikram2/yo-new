@@ -37,11 +37,8 @@ export interface SidebarBet {
 export interface SidebarCut { cutAmount: number; cutPercentage: number; grossPayout: number; netPayout: number }
 export interface ProcessedSidebarBet extends SidebarBet { cutInfo: SidebarCut; displayPayout: number; patterns: SidebarPattern[] }
 export interface SidebarUserSummary { userId: string; bets: number; totalStake: number; totalPotentialPayout: number; totalCut: number }
-export function liveChartTone(color?: string, index = 0): 'chartBack' | 'chartLay' | 'chartBlue' | 'chartPositive' | 'chartNegative' | 'chartWarning' | 'chartViolet' | 'chartIndigo' {
+export function liveChartTone(color?: string, index = 0): 'chartBlue' | 'chartPositive' | 'chartNegative' | 'chartWarning' | 'chartViolet' | 'chartIndigo' {
   const marker = color?.toLowerCase() || '';
-  // the back / lay odds tokens, the colours of the Back and Lay tags
-  if (marker === 'var(--back)') return 'chartBack';
-  if (marker === 'var(--lay)') return 'chartLay';
   if (marker.includes('red') || marker.includes('neg')) return 'chartNegative';
   if (marker.includes('grn') || marker.includes('green') || marker.includes('pos')) return 'chartPositive';
   if (marker.includes('blu') || marker.includes('blue')) return 'chartBlue';

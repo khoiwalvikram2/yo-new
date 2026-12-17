@@ -132,8 +132,8 @@ describe('whitelabel list model', () => {
       { label: 'Warning', value: 'warning-value' },
       { label: 'Danger', value: 'danger-value' },
       { label: 'Background', value: 'background-value' },
-      { label: 'Text primary', value: 'text-primary-value' },
-      { label: 'Text secondary', value: 'text-secondary-value' },
+      { label: 'Text Primary', value: 'text-primary-value' },
+      { label: 'Text Secondary', value: 'text-secondary-value' },
       { label: 'Border', value: 'border-value' },
     ])
   })

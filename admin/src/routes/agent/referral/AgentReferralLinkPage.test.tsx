@@ -115,8 +115,8 @@ describe('/agent/referral', () => {
   test('shows the unauthenticated state and skips the query', async () => {
     auth.agent = undefined
     renderPage()
-    expect(screen.getByRole('heading', { level: 1, name: 'Invite players' })).toBeTruthy()
-    expect(screen.getByText('Not authenticated')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Invite Players' })).toBeTruthy()
+    expect(screen.getByText('Not Authenticated')).toBeTruthy()
     await Promise.resolve()
     expect(calls).toHaveLength(0)
   })
@@ -124,9 +124,9 @@ describe('/agent/referral', () => {
   test('keeps the exact scheme gate and dashboard action', async () => {
     auth.agent = { id: 'agent-1', schemeType: 'CREDIT' }
     renderPage()
-    expect(screen.getByText('Access denied')).toBeTruthy()
+    expect(screen.getByText('Access Denied')).toBeTruthy()
     expect(screen.getByText('Referral links are only available for SHARING and COMMISSION agents.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Go to dashboard' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Dashboard' }))
     expect(await screen.findByText('Agent dashboard')).toBeTruthy()
   })
 
@@ -139,17 +139,17 @@ describe('/agent/referral', () => {
       agentId: 'agent-1',
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Link' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://play.example.com/r?ref=JOIN-2026'))
-    fireEvent.click(screen.getByRole('button', { name: 'Copy code' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Code' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('JOIN-2026'))
   })
 
   test('opens an accessible QR dialog with the encoded public link', async () => {
     renderPage()
-    await screen.findByText('Your referral link')
-    fireEvent.click(screen.getByRole('button', { name: 'View QR code' }))
-    expect(screen.getByRole('dialog', { name: 'QR code' })).toBeTruthy()
+    await screen.findByText('Your Referral Link')
+    fireEvent.click(screen.getByRole('button', { name: 'View QR Code' }))
+    expect(screen.getByRole('dialog', { name: 'QR Code' })).toBeTruthy()
     const image = screen.getByRole('img', { name: 'Referral QR code for JOIN-2026' })
     expect(image.getAttribute('src')).toContain('data=https%3A%2F%2Fplay.example.com%2Fr%3Fref%3DJOIN-2026')
     fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
@@ -159,21 +159,21 @@ describe('/agent/referral', () => {
   test('generates a missing link with the exact mutation variables and refetches', async () => {
     queryMode = 'missing'
     renderPage()
-    expect(await screen.findByText('Referral link not found')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Generate referral link' }))
+    expect(await screen.findByText('Referral Link Not Found')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Referral Link' }))
     await waitFor(() => {
       expect(calls.find((call) => call.operationName === 'GenerateAgentReferralLink')?.variables).toEqual({
         agentId: 'agent-1',
       })
     })
     expect(await screen.findByDisplayValue('JOIN-2026')).toBeTruthy()
-    expect(toast.peek().some((item) => item.title === 'Referral link generated')).toBe(true)
+    expect(toast.peek().some((item) => item.title === 'Referral Link Generated')).toBe(true)
   })
 
   test('keeps non-not-found query failures distinct and retries', async () => {
     queryMode = 'error'
     renderPage()
-    expect(await screen.findByText('Error loading referral link')).toBeTruthy()
+    expect(await screen.findByText('Error Loading Referral Link')).toBeTruthy()
     expect(screen.getByText('Referral service unavailable')).toBeTruthy()
     const before = calls.filter((call) => call.operationName === 'AgentReferralLink').length
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -184,15 +184,13 @@ describe('/agent/referral', () => {
 
   test('refreshes and returns to the agent dashboard from the header', async () => {
     renderPage()
-    await screen.findByText('Your referral link')
+    await screen.findByText('Your Referral Link')
     const before = calls.filter((call) => call.operationName === 'AgentReferralLink').length
-    // Refresh is in the page's "…" menu (the toolbar's, in the shell).
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => {
       expect(calls.filter((call) => call.operationName === 'AgentReferralLink').length).toBeGreaterThan(before)
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Dashboard' }))
     expect(await screen.findByText('Agent dashboard')).toBeTruthy()
   })
 })

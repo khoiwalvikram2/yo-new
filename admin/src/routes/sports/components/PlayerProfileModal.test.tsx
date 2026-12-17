@@ -47,7 +47,7 @@ describe('event player intelligence dialog', () => {
     assert.equal(screen.getAllByRole('tab').length, 6)
     assert.ok(screen.getByText('••••'))
     assert.equal(Boolean(screen.queryByText('₹987.65')), false)
-    tab(/Agent hierarchy/)
+    tab(/Agent Hierarchy/)
     // Owner 2026-12-13: a CREDIT agent has no credit reference, and its retired "credit used" is not shown.
     assert.ok(screen.getByText('Commission: 5%'))
     assert.equal(screen.queryByText(/^Credit ref/), null)
@@ -58,7 +58,7 @@ describe('event player intelligence dialog', () => {
   })
   test('preserves statistics/patterns, zero metrics, read-only notes, device details and relationships', () => {
     mount()
-    tab('Statistics & patterns')
+    tab('Statistics & Patterns')
     assert.ok(screen.getByText('0.0 minutes'))
     assert.ok(screen.getByText('0, 18'))
     assert.ok(screen.getByText('₹0.00 – ₹100.00'))
@@ -73,24 +73,24 @@ describe('event player intelligence dialog', () => {
   })
   test('keeps rejected flag drafts and exact mutation variables, then closes only on success', async () => {
     mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Flag player' }))
-    const form = screen.getByRole('dialog', { name: 'Flag player' })
-    fireEvent.change(within(form).getByLabelText(/Flag name/), { target: { value: 'CUSTOM_FLAG' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Flag Player' }))
+    const form = screen.getByRole('dialog', { name: 'Flag Player' })
+    fireEvent.change(within(form).getByLabelText(/Flag Name/), { target: { value: 'CUSTOM_FLAG' } })
     fireEvent.change(within(form).getByLabelText(/Reason/), { target: { value: 'Operator review' } })
     harness.next = async () => ({ data: { flagPlayer: { success: false, message: 'Permission rejected' } } })
     await act(async () => fireEvent.submit(form.querySelector('form')!))
     assert.ok(screen.getByText('Permission rejected'))
-    assert.equal((within(form).getByLabelText(/Flag name/) as HTMLInputElement).value, 'CUSTOM_FLAG')
+    assert.equal((within(form).getByLabelText(/Flag Name/) as HTMLInputElement).value, 'CUSTOM_FLAG')
     assert.deepEqual(harness.calls[0], { operation: 'FlagPlayer', variables: { userId: 'player-1', flag: 'CUSTOM_FLAG', reason: 'Operator review' }, context: { uiToast: 'notification' } })
     harness.next = undefined
     await act(async () => fireEvent.submit(form.querySelector('form')!))
-    assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Flag player' })), false)
+    assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Flag Player' })), false)
     assert.equal(harness.refetch.mock.calls.length, 1)
   })
   test('suspends through existing status-only API and retains a failed reason draft', async () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Suspend' }))
-    const form = screen.getByRole('dialog', { name: 'Suspend player' })
+    const form = screen.getByRole('dialog', { name: 'Suspend Player' })
     fireEvent.change(within(form).getByLabelText(/Reason/), { target: { value: 'Requested review' } })
     harness.next = async () => { throw new Error('Service unavailable') }
     await act(async () => fireEvent.submit(form.querySelector('form')!))
@@ -104,7 +104,7 @@ describe('event player intelligence dialog', () => {
     mount()
     assert.equal(Boolean(screen.queryByRole('button', { name: /Remove AUTOMATIC/ })), false)
     fireEvent.click(screen.getByRole('button', { name: 'Remove REVIEW flag' }))
-    const confirmation = screen.getByRole('dialog', { name: 'Remove flag' })
+    const confirmation = screen.getByRole('dialog', { name: 'Remove Flag' })
     assert.equal(harness.calls.length, 0)
     await act(async () => fireEvent.click(within(confirmation).getByRole('button', { name: 'Yes, Remove' })))
     assert.deepEqual(harness.calls[0].variables, { userId: 'player-1', flag: 'REVIEW' })
@@ -122,14 +122,6 @@ describe('event player intelligence dialog', () => {
     assert.deepEqual(harness.calls[0].variables, { betId: 'bet-1', reason: 'Manual void from player profile' })
     await act(async () => resolve({ data: { voidBet: { success: true } } }))
     await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Void bet bet-1' })), false))
-  })
-  test('status, side and risk words read in sentence case; what the server sent is unchanged', () => {
-    mount()
-    assert.ok(screen.getByText('Active')); assert.ok(screen.getByText('High'))
-    assert.equal(harness.profile?.user?.status, 'ACTIVE')
-    tab(/Betting History/)
-    const row = within(screen.getByRole('table', { name: 'Recent player bets' })).getAllByRole('row')[1]
-    assert.ok(within(row).getByText('Back')); assert.ok(within(row).getByText('Won'))
   })
   test('filters and paginates only loaded recent bets, exporting the filtered snapshot without another query', async () => {
     mount(); tab(/Betting History/)

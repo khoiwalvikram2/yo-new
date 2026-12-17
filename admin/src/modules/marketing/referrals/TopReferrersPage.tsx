@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import { useQuery, gql } from '@apollo/client'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   IconAlertCircle,
+  IconCash,
   IconInbox,
   IconInfoCircle,
   IconRefresh,
   IconTrophy,
+  IconUsers,
   IconX,
 } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
+import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { DateRangeField } from '@/ui/components/DateRangeField'
@@ -25,9 +28,8 @@ import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Select } from '@/ui/components/Select'
-import { MenuItem } from '@/ui/components/Menu'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import {
   DEFAULT_LIMIT,
@@ -62,7 +64,6 @@ import {
   type TopReferrersDateRange,
   type TopReferrersSortBy,
 } from './topReferrersModel'
-import { countLine } from '../marketingFormat'
 import styles from './TopReferrersPage.module.css'
 
 const REFERRALS_PATH = '/referrals'
@@ -105,7 +106,6 @@ export default function TopReferrersPage() {
 
 function TopReferrersPageContent() {
   const pageEyebrow = usePageEyebrow()
-  const navigate = useNavigate()
   const { formatAmount } = useCurrency()
   const [sortBy, setSortBy] = useState<TopReferrersSortBy>(DEFAULT_SORT_BY)
   const [limit, setLimit] = useState(DEFAULT_LIMIT)
@@ -198,15 +198,17 @@ function TopReferrersPageContent() {
       sort: true,
       cell: (row) => (
         <span className={styles.referrer}>
-          {/* The name opens the referrer's stats (it was a separate "ID · View stats" line); the row does too. */}
-          <Link className={styles.referrerName} to={referrerStatsPath(row.referrerId)}>{referrerNameText(row.referrerName)}</Link>
-          <span className={styles.secondary}>{referrerPhoneText(row.referrerPhone)} · ID {row.referrerId}</span>
+          <span className={styles.referrerName}>{referrerNameText(row.referrerName)}</span>
+          <span className={styles.secondary}>{referrerPhoneText(row.referrerPhone)}</span>
+          <Link className={styles.statsLink} to={referrerStatsPath(row.referrerId)}>
+            ID: {row.referrerId} · View stats
+          </Link>
         </span>
       ),
     },
     {
       key: 'totalReferrals',
-      header: 'Total referrals',
+      header: 'Total Referrals',
       align: 'right',
       emphasis: 'key',
       sort: true,
@@ -214,18 +216,18 @@ function TopReferrersPageContent() {
     },
     {
       key: 'activeReferrals',
-      header: 'Active referrals',
+      header: 'Active Referrals',
       align: 'right',
       cell: (row) => (
         <span className={styles.active}>
-          <span>{row.activeReferrals}</span>
+          <StatusPill tone="ok">{row.activeReferrals}</StatusPill>
           <span className={styles.secondary}>/ {row.totalReferrals}</span>
         </span>
       ),
     },
     {
       key: 'totalEarnings',
-      header: 'Total earnings',
+      header: 'Total Earnings',
       align: 'right',
       emphasis: 'key',
       sort: true,
@@ -246,7 +248,7 @@ function TopReferrersPageContent() {
         <span className={styles.rate}>
           <span className={RATE_CLASS[conversionLevel(row.conversionRate)]}>{conversionText(row.conversionRate)}</span>
           {/* The legacy hover hint; the glyph is decorative and the figure is the value. */}
-          <Tooltip content="Signups / clicks × 100">
+          <Tooltip content="Signups / Clicks × 100">
             <span className={styles.rateHint} aria-hidden="true">
               <IconInfoCircle size={13} stroke={strokeFor(13)} />
             </span>
@@ -265,17 +267,47 @@ function TopReferrersPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Top referrers"
-        sub={countLine(pageEyebrow, loading && !data ? undefined : topReferrers.length, 'referrer', 'referrers')}
-        back={{ to: REFERRALS_PATH, label: 'Back to referrals' }}
-        menu={(
-          <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
+        eyebrow={pageEyebrow}
+        title="Top Referrers"
+        sub="Track top performing referrers and their statistics"
+        back={{ to: REFERRALS_PATH, label: 'Back to Referrals' }}
+        actions={(
+          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={() => refetch()}>
             Refresh
-          </MenuItem>
+          </Button>
         )}
       />
 
       <div className={styles.content}>
+        {/* The legacy order: filters, the error, the totals, then the table. */}
+        <FilterBar label="Filters" activeCount={filterCount} onClearAll={handleClear}>
+          <Select
+            label="Sort By"
+            hideLabel
+            size="sm"
+            value={sortBy}
+            options={SORT_BY_OPTIONS}
+            onChange={handleSortByChange}
+          />
+          <Select
+            label="Limit"
+            hideLabel
+            size="sm"
+            value={String(limit)}
+            options={LIMIT_OPTIONS}
+            onChange={handleLimitChange}
+          />
+          <DateRangeField
+            label="Date range"
+            presets={TOP_REFERRERS_DATE_PRESETS}
+            appliedPreset={topReferrersDatePreset(appliedRange)}
+            appliedFrom={appliedRange.from}
+            appliedTo={appliedRange.to}
+            onApply={handleDateChange}
+            onReset={() => handleDateChange({ kind: 'preset', preset: 'all' })}
+          />
+        </FilterBar>
+
         {showError && queryError ? (
           <Notice
             tone="error"
@@ -295,46 +327,39 @@ function TopReferrersPageContent() {
           </Notice>
         ) : null}
 
-        {/* The totals, only while there are referrers. */}
+        {/* The legacy summary cards: shown only while there are referrers. Hues green, blue, violet. */}
         {topReferrers.length > 0 ? (
-          <StatStrip label="Top referrer totals">
-            <Stat variant="bare" label="Total earnings" value={formatAmount(totals.earnings, 'INR')} />
-            <Stat variant="bare" label="Total referrals" value={totals.referrals} />
-            <Stat variant="bare" label="Referrers" value={totals.referrers} />
-          </StatStrip>
+          <div className={styles.statsRegion}>
+            <div className={styles.stats} role="group" aria-label="Top referrer totals">
+              <Stat
+                label="Total Earnings"
+                value={formatAmount(totals.earnings, 'INR')}
+                icon={<IconCash size={18} stroke={strokeFor(18)} />}
+                hue="grn"
+              />
+              <Stat
+                label="Total Referrals"
+                value={totals.referrals}
+                icon={<IconUsers size={18} stroke={strokeFor(18)} />}
+                hue="blu"
+              />
+              <Stat
+                label="Referrers"
+                value={totals.referrers}
+                icon={<IconTrophy size={18} stroke={strokeFor(18)} />}
+                hue="vio"
+              />
+            </div>
+          </div>
         ) : null}
 
-        {/* No title or total: the toolbar counts the referrers, the strip carries the earnings. The filters are the head. */}
-        <Card body="table">
-          <div className={styles.head}>
-            <FilterBar className={styles.filterBar} label="Filters" activeCount={filterCount} onClearAll={handleClear}>
-              <Select
-                label="Sort by"
-                hideLabel
-                size="sm"
-                value={sortBy}
-                options={SORT_BY_OPTIONS}
-                onChange={handleSortByChange}
-              />
-              <Select
-                label="Limit"
-                hideLabel
-                size="sm"
-                value={String(limit)}
-                options={LIMIT_OPTIONS}
-                onChange={handleLimitChange}
-              />
-              <DateRangeField
-                label="Date range"
-                presets={TOP_REFERRERS_DATE_PRESETS}
-                appliedPreset={topReferrersDatePreset(appliedRange)}
-                appliedFrom={appliedRange.from}
-                appliedTo={appliedRange.to}
-                onApply={handleDateChange}
-                onReset={() => handleDateChange({ kind: 'preset', preset: 'all' })}
-              />
-            </FilterBar>
-          </div>
+        <Card
+          title={`Top Referrers (${topReferrers.length})`}
+          body="table"
+          tools={topReferrers.length > 0 ? (
+            <span className={styles.total}>Total earnings: {formatAmount(totals.earnings, 'INR')}</span>
+          ) : null}
+        >
           <DataTable
             label="top referrers"
             columns={columns}
@@ -342,12 +367,6 @@ function TopReferrersPageContent() {
             rowKey={topReferrerRowKey}
             width="wide"
             state={loading ? 'loading' : 'ready'}
-            onRowActivate={(row) => navigate(referrerStatsPath(row.referrerId))}
-            card={(row) => ({
-              title: `#${row.rank} ${referrerNameText(row.referrerName)}`,
-              value: formatAmount(Number(row.totalEarnings) || 0, 'INR'),
-              meta: `${row.totalReferrals} referrals · ${conversionText(row.conversionRate)}`,
-            })}
             sort={sort}
             onSortChange={setSort}
             empty={(
@@ -367,6 +386,7 @@ function TopReferrersPageContent() {
               },
               itemName: 'referrers',
               pageSizeOptions: TOP_REFERRERS_PAGE_SIZES,
+              formatSummary: ({ total }) => `Total ${total} referrers`,
               variant: 'embedded',
             } : false}
           />

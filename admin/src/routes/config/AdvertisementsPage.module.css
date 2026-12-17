@@ -1,18 +1,15 @@
 /* BEYOND-MOCKUP: advertisement management follows the approved kit table/drawer recipe. */
-.workspace { display: grid; gap: 24px; min-width: 0; }
-/* The figure strip and its Insights disclosure. */
-.statsZone { display: grid; gap: 12px; min-width: 0; }
-/* The table card's head holds the search and the filters (the page grammar). */
-.cardHead { display: grid; justify-items: start; gap: 12px; padding: 16px var(--card-pad) 12px; }
-.cardHead > * { max-width: 100%; }
+.workspace { display: grid; gap: 20px; min-width: 0; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .sortHandle { cursor: grab; }
 .sortHandle:active { cursor: grabbing; }
 .sortHandle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .dragging { opacity: .7; }
 .order { display: flex; align-items: center; gap: 6px; }
 .identity { min-width: 140px; max-width: 320px; }
-.title { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
-.sub { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); overflow-wrap: anywhere; }
+.title { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.sub { color: var(--ink-3); font-size: 12px; overflow-wrap: anywhere; }
 .thumbnail { display: block; width: 64px; height: 40px; object-fit: cover; border-radius: var(--ui-radius); background: var(--surf-3); }
 /* The image's placeholder (StoredImage) keeps the tile's box; two classes so it outranks the placeholder's own rule. */
 .thumbnail[data-image-placeholder] { display: flex; padding: 2px 4px; }
@@ -20,12 +17,16 @@
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 
+@media (max-width: 1100px) {
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 767px) {
-  .workspace { gap: 16px; }
-  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats, .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions { width: 100%; }
+  .actions > button { flex: 1 1 auto; }
 }
 @media (max-width: 480px) {
-  .fields { grid-template-columns: 1fr; }
+  .stats, .fields { grid-template-columns: 1fr; }
   .footer > button { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {

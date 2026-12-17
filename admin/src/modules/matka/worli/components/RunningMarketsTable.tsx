@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { IconCalendarX, IconEye } from '@tabler/icons-react'
+import { IconBolt, IconCalendarX, IconClock, IconEye, IconTrophy } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
@@ -18,7 +18,6 @@ import {
   marketRowFigures,
   pageRows,
   sessionTone,
-  statusLabel,
   volumeLabel,
   type MarketRow,
   type MarketRowFigures,
@@ -41,7 +40,7 @@ export interface RunningMarketsTableProps {
 }
 
 /* The table view: one row per market and day with its OPEN and CLOSE sessions merged, paged on the client
-   (25 a page, 10/25/50/100), as before. The exposure bands are the legacy ones. */
+   (25 a page, 10/25/50/100), as before. Columns, cell copy and the exposure bands are the legacy ones. */
 export function RunningMarketsTable({ items, loading, error, onRetry, onView }: RunningMarketsTableProps) {
   const { formatDate, formatTime } = useFormatDate()
   const [page, setPage] = useState(1)
@@ -63,31 +62,29 @@ export function RunningMarketsTable({ items, loading, error, onRetry, onView }: 
     if (figures.viewId) onView(figures.viewId)
   }
 
-  /* On the page grammar: one primary and at most one secondary line a cell, sentence-case words, the name in
-     ink. Every figure the legacy row showed is still here; the row (and the name) opens the session. */
   const columns: DataTableColumn<MarketTableRow>[] = [
     {
       key: 'market',
-      header: 'Market',
+      header: 'Market Details',
       cell: ({ row, figures }) => {
         const name = row.marketName || row.marketId
         return (
-          <div className={styles.cellStack}>
-            <span className={styles.marketLine}>
-              {figures.isLive ? <span className={styles.liveDot} role="img" aria-label="Live" /> : null}
-              <button
-                type="button"
-                className={styles.marketName}
-                title={name}
-                onClick={() => view(figures)}
-              >
-                {name}
-              </button>
+          <div className={styles.marketCell}>
+            <span className={styles.marketTile} aria-hidden="true">
+              <IconTrophy size={18} stroke={strokeFor(18)} />
             </span>
-            <span className={styles.tagRow}>
-              <StatusPill tone="info">Worli</StatusPill>
-              {figures.isPaused ? <StatusPill tone="neg">Paused</StatusPill> : null}
-            </span>
+            <div className={styles.marketBody}>
+              <div className={styles.marketLine}>
+                {figures.isLive ? <span className={styles.liveDot} role="img" aria-label="Live" /> : null}
+                <button type="button" className={styles.marketName} title={name} onClick={() => view(figures)}>
+                  {name}
+                </button>
+              </div>
+              <div className={styles.tagRow}>
+                <StatusPill tone="info">WORLI</StatusPill>
+                {figures.isPaused ? <StatusPill tone="neg">PAUSED</StatusPill> : null}
+              </div>
+            </div>
           </div>
         )
       },
@@ -96,48 +93,67 @@ export function RunningMarketsTable({ items, loading, error, onRetry, onView }: 
       key: 'date',
       header: 'Date',
       cell: ({ row }) => (
-        <span className={styles.nowrap}>{row.runDate ? formatDate(row.runDate, 'dd MMM yyyy') : '—'}</span>
+        <span className={styles.dateCell}>{row.runDate ? formatDate(row.runDate, 'dd MMM yyyy') : '—'}</span>
       ),
     },
     {
       key: 'times',
-      header: 'Session times',
+      header: 'Session Times',
+      align: 'center',
       cell: ({ row }) => (
-        <div className={styles.cellStack}>
-          <span className={styles.nowrap}>
-            Open <span className={styles.num}>{row.open?.scheduledOpenAt ? formatTime(row.open.scheduledOpenAt, 'HH:mm') : '--'}</span>
+        <div className={styles.sessionTimes}>
+          <span className={styles.sessionOpen}>
+            <IconClock size={12} stroke={strokeFor(12)} aria-hidden="true" />
+            <span className={styles.sessionSide}>Open</span>
+            <span className={styles.sessionTime}>
+              {row.open?.scheduledOpenAt ? formatTime(row.open.scheduledOpenAt, 'HH:mm') : '--'}
+            </span>
           </span>
-          <span className={styles.secondary}>
-            Close <span className={styles.num}>{row.close?.scheduledOpenAt ? formatTime(row.close.scheduledOpenAt, 'HH:mm') : '--'}</span>
+          <span className={styles.sessionClose}>
+            <IconClock size={12} stroke={strokeFor(12)} aria-hidden="true" />
+            <span className={styles.sessionSide}>Close</span>
+            <span className={styles.sessionTime}>
+              {row.close?.scheduledOpenAt ? formatTime(row.close.scheduledOpenAt, 'HH:mm') : '--'}
+            </span>
           </span>
         </div>
       ),
     },
     {
       key: 'bets',
-      header: 'Bets (open / close)',
-      align: 'right',
+      header: 'Bets (Open / Close)',
+      align: 'center',
       cell: ({ figures }) => (
-        <div className={styles.cellStackEnd}>
-          <span className={styles.num}>{figures.openBets} / {figures.closeBets}</span>
-          <span className={styles.secondary}>{money(figures.openStake)} / {money(figures.closeStake)}</span>
+        <div className={styles.betSplit}>
+          <div className={styles.betSide}>
+            <span className={styles.betCaption}>Open</span>
+            <span className={styles.betCount}>{figures.openBets}</span>
+            <span className={styles.betStake}>{money(figures.openStake)}</span>
+          </div>
+          <span className={styles.betDivider} aria-hidden="true" />
+          <div className={styles.betSide}>
+            <span className={styles.betCaption}>Close</span>
+            <span className={styles.betCount}>{figures.closeBets}</span>
+            <span className={styles.betStake}>{money(figures.closeStake)}</span>
+          </div>
         </div>
       ),
     },
     {
       key: 'stakes',
-      header: 'Total stakes',
+      header: 'Total Stakes',
       align: 'right',
       cell: ({ figures }) => (
-        <div className={styles.cellStackEnd}>
-          <span className={styles.num}>{money(figures.totalStake)}</span>
-          <span className={styles.secondary}>{figures.totalBets} bets total · {volumeLabel(figures.totalStake)}</span>
+        <div className={styles.figureStack}>
+          <span className={styles.figureMain}>{money(figures.totalStake)}</span>
+          <span className={styles.figureSub}>{figures.totalBets} bets total</span>
+          <span className={styles.figureNote}>{volumeLabel(figures.totalStake)}</span>
         </div>
       ),
     },
     {
       key: 'exposure',
-      header: 'Exposure risk',
+      header: 'Exposure Risk',
       align: 'right',
       cell: ({ figures }) => {
         const health = exposureHealth(figures.totalExposure)
@@ -145,7 +161,7 @@ export function RunningMarketsTable({ items, loading, error, onRetry, onView }: 
           <Tooltip
             content={(
               <span className={styles.tooltipLines}>
-                <strong>Exposure health: {health.text}</strong>
+                <strong>Exposure Health: {health.text}</strong>
                 <span>Total: {money(figures.totalExposure)}</span>
                 <span>Open: {money(figures.openExposure)}</span>
                 <span>Close: {money(figures.closeExposure)}</span>
@@ -154,7 +170,7 @@ export function RunningMarketsTable({ items, loading, error, onRetry, onView }: 
           >
             {/* Focusable so the breakdown is reachable from the keyboard, as the kit Stat's tooltip is. */}
             <span className={styles.exposureCell} tabIndex={0}>
-              <span className={styles.num}>{money(figures.totalExposure)}</span>
+              <span className={styles.figureMain}>{money(figures.totalExposure)}</span>
               <Meter className={styles.exposureMeter} value={health.percent} tone={health.tone} />
             </span>
           </Tooltip>
@@ -164,11 +180,39 @@ export function RunningMarketsTable({ items, loading, error, onRetry, onView }: 
     {
       key: 'status',
       header: 'Status',
+      align: 'center',
       cell: ({ figures }) => (
-        <div className={styles.cellStack}>
-          <StatusPill tone={sessionTone(figures.openStatus)}>{`O: ${statusLabel(figures.openStatus)}`}</StatusPill>
-          <StatusPill tone={sessionTone(figures.closeStatus)}>{`C: ${statusLabel(figures.closeStatus)}`}</StatusPill>
+        <div className={styles.statusStack}>
+          <StatusPill
+            tone={sessionTone(figures.openStatus)}
+            icon={figures.openStatus === 'OPEN' ? <IconBolt size={12} stroke={strokeFor(12)} /> : undefined}
+          >
+            {`O: ${figures.openStatus}`}
+          </StatusPill>
+          <StatusPill
+            tone={sessionTone(figures.closeStatus)}
+            icon={figures.closeStatus === 'OPEN' ? <IconBolt size={12} stroke={strokeFor(12)} /> : undefined}
+          >
+            {`C: ${figures.closeStatus}`}
+          </StatusPill>
         </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      sticky: 'end',
+      cell: ({ figures }) => (
+        <Tooltip content="View Details">
+          <IconButton
+            variant="bordered"
+            label="View Details"
+            icon={<IconEye size={16} stroke={strokeFor(16)} />}
+            disabled={!figures.viewId}
+            onClick={() => view(figures)}
+          />
+        </Tooltip>
       ),
     },
   ]
@@ -177,17 +221,6 @@ export function RunningMarketsTable({ items, loading, error, onRetry, onView }: 
     <DataTable
       label="Worli markets"
       columns={columns}
-      onRowActivate={({ figures }) => view(figures)}
-      rowActions={({ figures }) => ({
-        primary: (
-          <IconButton
-            label="View details"
-            icon={<IconEye size={16} stroke={strokeFor(16)} />}
-            disabled={!figures.viewId}
-            onClick={() => view(figures)}
-          />
-        ),
-      })}
       rows={rows}
       rowKey={({ row }) => row.key}
       state={error ? 'error' : loading ? 'loading' : 'ready'}

@@ -121,6 +121,7 @@ export function SnapshotHealthStaleTable({
       sub="Days where the sports aggregate snapshot was written before at least one bet on that reporting day was settled (e.g. bet created yesterday, result declared today). Today is excluded; data uses each tenant timezone."
       tools={rows.length > 0 && canTrigger ? (
         <Button
+          variant="primary"
           size="sm"
           icon={<IconBolt size={15} stroke={strokeFor(15)} />}
           loading={mutating}

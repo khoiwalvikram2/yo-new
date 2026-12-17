@@ -7,7 +7,7 @@ import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { strokeFor } from '@/ui/components/icons'
-import { sessionCardFigures, sessionTone, statusLabel, type WorliInstance } from '../runningMarketsModel'
+import { sessionCardFigures, sessionTone, type WorliInstance } from '../runningMarketsModel'
 import styles from '../RunningMarketsPage.module.css'
 
 export interface RunningMarketCardsProps {
@@ -60,10 +60,10 @@ export function RunningMarketCards({ items, loading, error, onRetry, onView }: R
               <div className={styles.sessionCardTitleBlock}>
                 <h3 className={styles.sessionCardTitle} title={figures.name}>{figures.name}</h3>
                 <p className={styles.sessionCardMeta}>
-                  Date: {r.runDate ? formatDate(r.runDate) : '—'} • {statusLabel(r.side)}
+                  Date: {r.runDate ? formatDate(r.runDate) : '—'} • {r.side}
                 </p>
               </div>
-              <StatusPill tone={sessionTone(r.status)}>{statusLabel(r.status)}</StatusPill>
+              <StatusPill tone={sessionTone(r.status)}>{r.status}</StatusPill>
             </div>
             <p className={styles.sessionCardTimes}>
               <span className={styles.sessionCardTime}>
@@ -87,12 +87,13 @@ export function RunningMarketCards({ items, loading, error, onRetry, onView }: R
               </div>
             </dl>
             <Button
+              variant="primary"
               size="sm"
               block
               icon={<IconEye size={15} stroke={strokeFor(15)} />}
               onClick={() => onView(r.id)}
             >
-              View details
+              View Details
             </Button>
           </li>
         )

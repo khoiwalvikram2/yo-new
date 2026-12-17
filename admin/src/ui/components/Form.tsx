@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useContext,
   useId,
   type FieldsetHTMLAttributes,
   type FormHTMLAttributes,
@@ -9,7 +8,6 @@ import {
 } from 'react'
 import clsx from 'clsx'
 import { Grid, type GridColumns, type GridGap } from './LayoutPrimitives'
-import { FormMarksContext, type FormMarks } from './FormMarks'
 import styles from './Form.module.css'
 
 export interface FormProps extends FormHTMLAttributes<HTMLFormElement> {
@@ -18,8 +16,6 @@ export interface FormProps extends FormHTMLAttributes<HTMLFormElement> {
   errorAnnouncement?: ReactNode
   /** Remounts only the live-region content so an equal-count failed submit is announced again. */
   errorAnnouncementRevision?: string | number
-  /** Which fields carry a mark: required ones with an asterisk (today), or optional ones with the word "Optional". @default 'required' */
-  marks?: FormMarks
 }
 
 /**
@@ -28,7 +24,7 @@ export interface FormProps extends FormHTMLAttributes<HTMLFormElement> {
  * once and reaches the supplied onSubmit handler as one submit event.
  */
 export const Form = forwardRef<HTMLFormElement, FormProps>(function Form(
-  { children, className, errorAnnouncement, errorAnnouncementRevision, marks = 'required', ...rest },
+  { children, className, errorAnnouncement, errorAnnouncementRevision, ...rest },
   ref,
 ) {
   return (
@@ -36,7 +32,7 @@ export const Form = forwardRef<HTMLFormElement, FormProps>(function Form(
       <span className={styles.visuallyHidden} role="status" aria-live="polite" aria-atomic="true">
         <span key={errorAnnouncementRevision}>{errorAnnouncement}</span>
       </span>
-      <FormMarksContext.Provider value={marks}>{children}</FormMarksContext.Provider>
+      {children}
     </form>
   )
 })
@@ -49,8 +45,6 @@ export interface FormFieldProps
   label: ReactNode
   children: ReactNode
   required?: boolean
-  /** Says "Optional" after the label. A form with marks="optional" does this for every field that is not required. */
-  optional?: boolean
   help?: ReactNode
   error?: ReactNode
 }
@@ -64,7 +58,6 @@ export function FormField({
   label,
   children,
   required = false,
-  optional = false,
   help,
   error,
   id,
@@ -72,14 +65,11 @@ export function FormField({
   'aria-describedby': describedBy,
   ...rest
 }: FormFieldProps) {
-  const marks = useContext(FormMarksContext)
-  const showOptional = optional || (marks === 'optional' && !required)
   const generatedId = useId()
   const fieldId = id ?? `form-field-${generatedId}`
-  const optionalId = showOptional ? `${fieldId}-optional` : undefined
   const helpId = help !== undefined && help !== null ? `${fieldId}-help` : undefined
   const errorId = error !== undefined && error !== null ? `${fieldId}-error` : undefined
-  const descriptionIds = [describedBy, optionalId, helpId, errorId].filter(Boolean).join(' ') || undefined
+  const descriptionIds = [describedBy, helpId, errorId].filter(Boolean).join(' ') || undefined
   const hasError = error !== undefined && error !== null
 
   return (
@@ -92,13 +82,14 @@ export function FormField({
     >
       <legend className={styles.fieldLegend}>
         {label}
-        {required && marks === 'required' ? (
-          <span className={styles.required} aria-hidden="true">
-            *
-          </span>
+        {required ? (
+          <>
+            <span className={styles.required} aria-hidden="true">
+              *
+            </span>
+            <span className={styles.visuallyHidden}>, required</span>
+          </>
         ) : null}
-        {required ? <span className={styles.visuallyHidden}>, required</span> : null}
-        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </legend>
       <div className={styles.fieldBody}>{children}</div>
       {help !== undefined && help !== null ? (

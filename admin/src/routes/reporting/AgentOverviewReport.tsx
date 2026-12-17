@@ -1,5 +1,18 @@
-import { useMemo, useState } from 'react'
-import { IconDownload, IconRefresh } from '@tabler/icons-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import {
+  IconBallFootball,
+  IconCash,
+  IconChartBar,
+  IconChartLine,
+  IconChartPie,
+  IconDice,
+  IconDownload,
+  IconPercentage,
+  IconRefresh,
+  IconShare,
+  IconStack2,
+  IconUsers,
+} from '@tabler/icons-react'
 import { useExport } from '@/shared/hooks/useExport'
 import { useAgentKPIs, useAgentTrends, useAgentPerformance, useAgentPlayerBreakdown } from '@/modules/reporting/hooks'
 import { useCurrency } from '@/shared/core/CurrencyContext'
@@ -7,21 +20,20 @@ import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
+import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { DateRangeField } from '@/ui/components/DateRangeField'
 import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { MenuItem, MenuSeparator } from '@/ui/components/Menu'
+import { Menu, MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import type { PaginationProps } from '@/ui/components/Pagination'
 import { RadioGroup, type RadioOption } from '@/ui/components/RadioGroup'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
-import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import {
@@ -65,8 +77,26 @@ import styles from './AgentOverviewReport.module.css'
  * what changed is named in the page-migration record (task 127). */
 
 const TAB_ID_PREFIX = 'agent-overview'
-/* The views read as one segmented control without glyphs (the page grammar), as on the other reports. */
-const TAB_ITEMS: readonly TabItem<AgentOverviewTab>[] = AGENT_OVERVIEW_TABS
+const GLYPH = 14
+
+const TAB_ICONS: Record<AgentOverviewTab, ReactNode> = {
+  ggr: <IconChartPie size={GLYPH} stroke={strokeFor(GLYPH)} />,
+  activity: <IconChartLine size={GLYPH} stroke={strokeFor(GLYPH)} />,
+  'top-players': <IconUsers size={GLYPH} stroke={strokeFor(GLYPH)} />,
+}
+
+const DOMAIN_ICONS: Record<AgentOverviewDomain, ReactNode> = {
+  all: <IconStack2 size={GLYPH} stroke={strokeFor(GLYPH)} />,
+  sports: <IconBallFootball size={GLYPH} stroke={strokeFor(GLYPH)} />,
+  casino: <IconDice size={GLYPH} stroke={strokeFor(GLYPH)} />,
+  matka: <IconChartBar size={GLYPH} stroke={strokeFor(GLYPH)} />,
+}
+
+const TAB_ITEMS: readonly TabItem<AgentOverviewTab>[] = AGENT_OVERVIEW_TABS.map((tab) => ({
+  value: tab.value,
+  label: tab.label,
+  icon: TAB_ICONS[tab.value],
+}))
 
 export default function AgentOverviewReport() {
   return (
@@ -131,7 +161,12 @@ function AgentOverviewReportContent() {
   const domainOptions = useMemo<RadioOption<AgentOverviewDomain>[]>(
     () => visibleAgentOverviewDomains(isAgent, agent?.allowedDomains, modulesOff).map((domain) => ({
       value: domain,
-      label: AGENT_OVERVIEW_DOMAIN_LABELS[domain],
+      label: (
+        <span className={styles.optionLabel}>
+          <span className={styles.optionIcon} aria-hidden="true">{DOMAIN_ICONS[domain]}</span>
+          {AGENT_OVERVIEW_DOMAIN_LABELS[domain]}
+        </span>
+      ),
     })),
     [agent?.allowedDomains, isAgent, modulesOff],
   )
@@ -213,7 +248,7 @@ function AgentOverviewReportContent() {
     },
     {
       key: 'totalStakes',
-      header: 'Total stakes',
+      header: 'Total Stakes',
       align: 'right',
       cell: (record) => formatAmount(convertFromWhitelabelCurrency(record.totalStakes)),
     },
@@ -231,7 +266,7 @@ function AgentOverviewReportContent() {
     },
     {
       key: 'avgStake',
-      header: 'Avg stake',
+      header: 'Avg Stake',
       align: 'right',
       cell: (record) => formatAmount(convertFromWhitelabelCurrency(record.avgStake)),
     },
@@ -307,51 +342,58 @@ function AgentOverviewReportContent() {
     variant: 'embedded',
   })
 
-  // The period stays in view in the toolbar; Refresh and the export are the page's menu (no ink button).
-  const periodField = (
-    <DateRangeField
-      label="Date range"
-      size="md"
-      presets={AGENT_OVERVIEW_PRESETS}
-      appliedPreset={period.preset}
-      appliedFrom={period.dateFrom}
-      appliedTo={period.dateTo}
-      customValue="custom"
-      onApply={handleApply}
-      onReset={handleClearFilters}
-    />
-  )
-
-  const pageMenu = (
+  const headerActions = (
     <>
-      <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} disabled={isLoading} onSelect={() => void refetchKPIs()}>
+      <DateRangeField
+        label="Date Range"
+        size="md"
+        presets={AGENT_OVERVIEW_PRESETS}
+        appliedPreset={period.preset}
+        appliedFrom={period.dateFrom}
+        appliedTo={period.dateTo}
+        customValue="custom"
+        onApply={handleApply}
+        onReset={handleClearFilters}
+      />
+      <Button
+        icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+        onClick={() => void refetchKPIs()}
+        loading={isLoading}
+      >
         Refresh
-      </MenuItem>
-      <MenuSeparator />
-      <MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={loading} onSelect={() => void handleExport('csv')}>
-        Export as CSV
-      </MenuItem>
-      <MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={loading} onSelect={() => void handleExport('xlsx')}>
-        Export as Excel
-      </MenuItem>
+      </Button>
+      <Menu
+        trigger={(
+          <Button
+            variant="primary"
+            icon={<IconDownload size={16} stroke={strokeFor(16)} />}
+            loading={loading}
+          >
+            Export Report
+          </Button>
+        )}
+      >
+        <MenuItem onSelect={() => void handleExport('csv')}>Export as CSV</MenuItem>
+        <MenuItem onSelect={() => void handleExport('xlsx')}>Export as Excel</MenuItem>
+      </Menu>
     </>
   )
 
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Agent overview report"
-        sub={pageEyebrow}
-        actions={periodField}
-        menu={pageMenu}
+        eyebrow={pageEyebrow}
+        title="Agent Overview Report"
+        sub="View comprehensive reports and analytics for your agent performance"
+        actions={headerActions}
       />
 
       <div className={styles.content}>
+        {/* Segmented Tabs */}
         <div className={styles.scroller}>
           <Tabs
             className={styles.rail}
-            variant="segmented"
-            label="Agent overview report tabs selector"
+            label="Agent Overview Report tabs selector"
             idPrefix={TAB_ID_PREFIX}
             items={TAB_ITEMS}
             value={activeTab}
@@ -359,6 +401,7 @@ function AgentOverviewReportContent() {
           />
         </div>
 
+        {/* Domain Filter */}
         <div className={styles.scroller}>
           <RadioGroup
             className={styles.rail}
@@ -371,14 +414,16 @@ function AgentOverviewReportContent() {
           />
         </div>
 
+        {/* Error Display */}
         {errorLines.length > 0 ? (
-          <Notice tone="error" title="Error loading data" live="assertive">
+          <Notice tone="error" title="Error Loading Data" live="assertive">
             {errorLines.map((line) => (
               <span key={line} className={styles.errorLine}>{line}</span>
             ))}
           </Notice>
         ) : null}
 
+        {/* Tab Content */}
         <div
           role="tabpanel"
           id={tabPanelId(TAB_ID_PREFIX, activeTab)}
@@ -388,47 +433,47 @@ function AgentOverviewReportContent() {
           {activeTab === 'ggr' ? (
             kpis || kpisPending ? (
               <>
-                <div aria-busy={kpisPending || undefined}>
-                  <StatStrip label="Agent overview totals">
+                {/* KPI Cards */}
+                <div className={styles.statsZone}>
+                  <div className={styles.stats} role="group" aria-label="Agent overview totals" aria-busy={kpisPending || undefined}>
                     <Stat
-                      variant="bare"
-                      label="Total turnover"
+                      label="Total Turnover"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.totalTurnover || 0))}
                       note={agentOverviewPeriodNote(period)}
+                      icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
+                      hue="blu"
                       loading={kpisPending}
                     />
                     <Stat
-                      variant="bare"
                       label="Total GGR"
                       value={formatAmount(convertFromWhitelabelCurrency(kpis?.totalGGR || 0))}
                       note="Gross gaming revenue"
+                      icon={<IconCash size={18} stroke={strokeFor(18)} />}
+                      hue="grn"
                       loading={kpisPending}
                     />
                     <Stat
-                      variant="bare"
-                      label="Commission earned"
-                      value={
-                        <Tooltip content="All commissions">
-                          <span className={styles.figureHint} tabIndex={0}>{formatAmount(convertFromWhitelabelCurrency(kpis?.commissionEarned || 0))}</span>
-                        </Tooltip>
-                      }
+                      label="Commission Earned"
+                      value={formatAmount(convertFromWhitelabelCurrency(kpis?.commissionEarned || 0))}
+                      note="All commissions"
+                      icon={<IconPercentage size={18} stroke={strokeFor(18)} />}
+                      hue="ind"
                       loading={kpisPending}
                     />
                     <Stat
-                      variant="bare"
-                      label="Share earned"
-                      value={
-                        <Tooltip content="All shares">
-                          <span className={styles.figureHint} tabIndex={0}>{formatAmount(convertFromWhitelabelCurrency(kpis?.shareEarned || 0))}</span>
-                        </Tooltip>
-                      }
+                      label="Share Earned"
+                      value={formatAmount(convertFromWhitelabelCurrency(kpis?.shareEarned || 0))}
+                      note="All shares"
+                      icon={<IconShare size={18} stroke={strokeFor(18)} />}
+                      hue="red"
                       loading={kpisPending}
                     />
-                  </StatStrip>
+                  </div>
                 </div>
 
+                {/* Performance Table */}
                 {kpis && performance.length > 0 ? (
-                  <Card aria-label="Agent performance" body="table">
+                  <Card title="Agent Performance" body="table">
                     <DataTable
                       label="Agent performance"
                       columns={performanceColumns}
@@ -456,7 +501,7 @@ function AgentOverviewReportContent() {
           ) : null}
 
           {activeTab === 'activity' ? (
-            <Card aria-label="Activity trends" body="table">
+            <Card title="Activity Trends" body="table">
               <DataTable
                 label="Activity trends"
                 columns={trendColumns}
@@ -479,7 +524,7 @@ function AgentOverviewReportContent() {
           ) : null}
 
           {activeTab === 'top-players' ? (
-            <Card aria-label="Top players" body="table">
+            <Card title="Top Players" body="table">
               <DataTable
                 label="Top players"
                 columns={playerColumns}

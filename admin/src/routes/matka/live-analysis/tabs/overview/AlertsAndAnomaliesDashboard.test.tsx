@@ -13,7 +13,7 @@ const kpis = { rtp: 0, wagered: 30000, betsPerMin: 0, activePlayers: 2 }
 const market = (matkaId: string) => ({ matkaId, matkaName: matkaId, wagered: 15000, payouts: 0, ggr: 15000, bets: 3 })
 const breakdown = { byMatka: [market('A'), market('B')] }
 const termsOf = (root: Element) => Object.fromEntries([...root.querySelectorAll('dl > div')].map((row) => [row.querySelector('dt')?.textContent, row.querySelector('dd')?.textContent]))
-const alertItem = () => screen.getByRole('heading', { name: 'High average wagered per player' }).closest('li')!
+const alertItem = () => screen.getByRole('heading', { name: 'High Average Wagered Per Player' }).closest('li')!
 
 beforeEach(() => useAuthStore.setState({ agent: undefined, permissions: [{ domain: 'settlements.center', actions: ['view'] }] }))
 

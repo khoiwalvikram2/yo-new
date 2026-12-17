@@ -3,14 +3,15 @@
 .stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 14px;
   min-width: 0;
 }
 
-@media (max-width: 767px) {
-  .stack {
-    gap: 16px;
-  }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  min-width: 0;
 }
 
 /* the header sub: "Player · <drilled path> · Agent <name>" */
@@ -28,7 +29,7 @@
 }
 
 .kind {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .filters {
@@ -46,15 +47,14 @@
 .cellMain {
   overflow: hidden;
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
   text-overflow: ellipsis;
 }
 
 .cellSub {
   overflow: hidden;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   text-overflow: ellipsis;
 }
 
@@ -70,9 +70,8 @@
   align-items: center;
   padding: 1px 6px;
   border-radius: var(--ui-radius);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
@@ -96,20 +95,14 @@
   color: var(--odds-ink);
 }
 
-/* A signed GGR: 500 in a table cell, the figure's own weight on the strip. */
 .gain {
   color: var(--pos-ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .loss {
   color: var(--neg-ink);
-  font-weight: 500;
-}
-
-[role='group'] .gain,
-[role='group'] .loss {
-  font-weight: inherit;
+  font-weight: 600;
 }
 
 .dim {
@@ -117,8 +110,8 @@
 }
 
 .rowLink {
-  color: var(--ink);
-  font-weight: 500;
+  color: var(--link, var(--acc-ink));
+  font-weight: 700;
   text-decoration: none;
 }
 

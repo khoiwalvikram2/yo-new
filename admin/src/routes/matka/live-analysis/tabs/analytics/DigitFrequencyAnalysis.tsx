@@ -44,7 +44,7 @@ export const DigitFrequencyAnalysis: React.FC<DigitFrequencyAnalysisProps> = ({ 
 
   const totalBets = digitData.reduce((sum, d) => sum + d.bets, 0)
   const maxFrequency = Math.max(...digitData.map(d => d.frequency), 1)
-  return <Card title="Digit frequency analysis" sub={`${digitData.length} digits active · Most bet digits & frequency distribution`}>
+  return <Card title="Digit Frequency Analysis" sub={`${digitData.length} digits active · Most bet digits & frequency distribution`}>
     {!digitData.length ? <EmptyState title="No digit data available" /> : <div className={styles.stack}>
       <ol className={styles.list}>{digitData.map(digit => {
         const frequencyPercent = totalBets > 0 ? digit.frequency / totalBets * 100 : 0
@@ -55,7 +55,7 @@ export const DigitFrequencyAnalysis: React.FC<DigitFrequencyAnalysisProps> = ({ 
           <div className={styles.row}><span className={styles.muted}>Relative frequency</span><span className={styles.amount}>{intensityPercent.toFixed(0)}%</span></div><Meter value={intensityPercent} label={`Relative frequency of digit ${digit.digit}`} />
         </li>
       })}</ol>
-      <div className={styles.grid3}><Stat variant="bare" size="compact" label="Total bets" value={totalBets} /><Stat variant="bare" size="compact" label="Active digits" value={digitData.length} /><Stat variant="bare" size="compact" label="Avg bets/digit" value={totalBets > 0 ? (totalBets / digitData.length).toFixed(1) : '0'} /></div>
+      <div className={styles.grid3}><Stat variant="bare" size="compact" label="Total Bets" value={totalBets} /><Stat variant="bare" size="compact" label="Active Digits" value={digitData.length} /><Stat variant="bare" size="compact" label="Avg Bets/Digit" value={totalBets > 0 ? (totalBets / digitData.length).toFixed(1) : '0'} /></div>
     </div>}
   </Card>
 }

@@ -12,10 +12,9 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { IconMinus, IconPlus } from '@tabler/icons-react'
+import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { FieldShell, type FieldStatus } from './FieldShell'
-import { parseAmount } from './parseAmount'
 import styles from './NumberField.module.css'
 
 export type NumberGrouping = 'en-IN' | 'en-US' | false
@@ -49,15 +48,6 @@ export interface NumberFieldProps
   suffix?: ReactNode
   /** Adds compact increment/decrement buttons. Arrow keys work whether or not these are shown. */
   stepper?: boolean
-  /**
-   * Accepts how people write money: 5000, 5,000, 1,20,000, 10k, 1.5m, 1.5L, 2cr, with a currency sign. Typing
-   * is not filtered; text that reads is reported as it is typed, and on blur it is shown in `grouping` (or the
-   * error, if it does not read). Without it nothing changes.
-   * @default false
-   */
-  amount?: boolean
-  /** Says "Optional" after the label. */
-  optional?: boolean
   size?: NumberFieldSize
   help?: ReactNode
   error?: ReactNode
@@ -116,10 +106,6 @@ function displayNumber(value: number | null, grouping: NumberGrouping, precision
   }).format(value)
 }
 
-function amountMessage(grouping: NumberGrouping) {
-  return `Use digits, like 5000, 10k or 1.5${grouping === 'en-IN' ? 'L' : 'm'}.`
-}
-
 function valuesMatch(left: number | null | undefined, right: number | null) {
   return left !== undefined && Object.is(left, right)
 }
@@ -137,8 +123,6 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
     prefix,
     suffix,
     stepper = false,
-    amount = false,
-    optional,
     size = 'md',
     help,
     error,
@@ -167,8 +151,6 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
   const [focused, setFocused] = useState(false)
   const [raw, setRaw] = useState(() => displayNumber(value, grouping, normalisedPrecision))
   const [announcement, setAnnouncement] = useState('')
-  // An amount that could not be read: the text stays as typed until it is fixed.
-  const [unreadable, setUnreadable] = useState(false)
   // Keyboard focus (Tab) selects the whole value, so typing replaces it. Focus swaps grouped text for raw
   // digits, and rewriting the input collapses that selection to a caret at the end: typed digits were
   // appended (50,000 then 60000 became 5,000,060,000). The swap restores a selection the browser made.
@@ -182,25 +164,15 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
     if (input && input.ownerDocument.activeElement === input) input.select()
   }, [raw])
 
-  // What the text means: a plain number, or in amount mode any way of writing money (10k, 1.5L).
-  const readText = amount ? parseAmount : parseRaw
-
   useEffect(() => {
     setRaw((currentRaw) => {
-      if (unreadable && value === null) return currentRaw
-      const parsed = readText(currentRaw)
+      const parsed = parseRaw(currentRaw)
       if (focused && valuesMatch(parsed, value)) return currentRaw
       return focused ? rawNumber(value, normalisedPrecision) : displayNumber(value, grouping, normalisedPrecision)
     })
-  }, [focused, grouping, normalisedPrecision, readText, unreadable, value])
+  }, [focused, grouping, normalisedPrecision, value])
 
-  // A value set from outside (a reset, a loaded record) replaces the unreadable text and its error.
-  useEffect(() => {
-    if (value !== null) setUnreadable(false)
-  }, [value])
-
-  const shownError = unreadable ? amountMessage(grouping) : error
-  const hasError = shownError !== undefined && shownError !== null
+  const hasError = error !== undefined && error !== null
   const effectiveStatus = hasError ? 'error' : status
   const formattedMin = min === undefined ? undefined : displayNumber(min, grouping, normalisedPrecision)
   const formattedMax = max === undefined ? undefined : displayNumber(max, grouping, normalisedPrecision)
@@ -220,7 +192,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
     ) : (help ?? rangeHelp)
 
   const emitSteppedValue = (direction: 1 | -1, multiplier = 1) => {
-    const parsed = readText(raw)
+    const parsed = parseRaw(raw)
     const base = typeof parsed === 'number' ? parsed : value ?? 0
     const usableStep = Number.isFinite(step) && step > 0 ? step : 1
     const unbounded = base + direction * usableStep * multiplier
@@ -232,23 +204,6 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     setFocused(false)
-    if (amount) {
-      const read = parseAmount(raw)
-      if (read === undefined) {
-        setUnreadable(true)
-        onChange(null)
-      } else if (read === null) {
-        setRaw('')
-        if (value !== null) onChange(null)
-      } else {
-        const next = normalise(read, min, max, normalisedPrecision)
-        setRaw(displayNumber(next, grouping, normalisedPrecision))
-        setAnnouncement(next !== read ? `Value adjusted to ${displayNumber(next, grouping, normalisedPrecision)}.` : '')
-        if (!Object.is(next, value)) onChange(next)
-      }
-      onBlur?.(event)
-      return
-    }
     const parsed = parseRaw(raw)
     if (parsed === undefined) {
       setRaw(displayNumber(value, grouping, normalisedPrecision))
@@ -272,10 +227,9 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
       id={controlId}
       label={label}
       required={required}
-      optional={optional}
       hideLabel={hideLabel}
       help={effectiveHelp}
-      error={shownError}
+      error={error}
       status={effectiveStatus}
       describedBy={describedBy}
       className={className}
@@ -296,7 +250,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
               {...accessibility}
               ref={inputRef}
               type="text"
-              inputMode={amount ? 'text' : 'decimal'}
+              inputMode="decimal"
               value={raw}
               required={required}
               disabled={disabled}
@@ -306,11 +260,9 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
               className={clsx(styles.input, inputClassName)}
               onChange={(event: ChangeEvent<HTMLInputElement>) => {
                 const nextRaw = event.target.value
-                if (amount) setUnreadable(false)
-                else if (!EDITABLE_NUMBER.test(nextRaw)) return
+                if (!EDITABLE_NUMBER.test(nextRaw)) return
                 setRaw(nextRaw)
-                // Text that reads is reported at once, so Enter submits what was typed; the error waits for blur.
-                const parsed = readText(nextRaw)
+                const parsed = parseRaw(nextRaw)
                 if (parsed === null) {
                   if (value !== null) onChange(null)
                 } else if (parsed !== undefined && !Object.is(parsed, value)) {
@@ -319,7 +271,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
               }}
               onFocus={(event) => {
                 const input = event.currentTarget
-                const nextRaw = unreadable ? raw : rawNumber(value, normalisedPrecision)
+                const nextRaw = rawNumber(value, normalisedPrecision)
                 // Only a whole-value selection is restored: a click keeps its caret where it landed.
                 reselectAllRef.current =
                   nextRaw !== input.value &&
@@ -345,22 +297,22 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
                 <button
                   type="button"
                   className={styles.stepButton}
-                  aria-label={`Decrease ${label}`}
-                  disabled={disabled || readOnly || atMinimum}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => emitSteppedValue(-1)}
-                >
-                  <IconMinus size={16} stroke={2} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles.stepButton}
                   aria-label={`Increase ${label}`}
                   disabled={disabled || readOnly || atMaximum}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => emitSteppedValue(1)}
                 >
-                  <IconPlus size={16} stroke={2} aria-hidden="true" />
+                  <IconChevronUp size={11} stroke={2} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={styles.stepButton}
+                  aria-label={`Decrease ${label}`}
+                  disabled={disabled || readOnly || atMinimum}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => emitSteppedValue(-1)}
+                >
+                  <IconChevronDown size={11} stroke={2} aria-hidden="true" />
                 </button>
               </span>
             ) : null}

@@ -52,9 +52,8 @@
 
 .valueField > label {
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .valueControl {
@@ -76,8 +75,7 @@
   background: var(--surf-3);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   transition: border-color var(--t-1) ease, box-shadow var(--t-1) ease;
 }
 
@@ -87,9 +85,8 @@
 }
 
 .valueControl > .codeInput {
-  font-size: var(--t-head);
-  line-height: var(--l-head);
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-align: center;
 }
@@ -163,9 +160,8 @@
 
 :global(html:not([data-skin='classic'])) .valueField > label {
   color: var(--ink);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 :global(html:not([data-skin='classic'])) .valueControl > input {
@@ -174,8 +170,7 @@
   border: 1px dashed var(--line-2);
   border-radius: var(--ui-radius);
   background: var(--panel-2);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
+  font-size: 15px;
 }
 
 :global(html:not([data-skin='classic'])) .valueControl > input:focus-visible {
@@ -184,8 +179,7 @@
 }
 
 :global(html:not([data-skin='classic'])) .valueControl > .codeInput {
-  font-size: var(--t-head);
-  line-height: var(--l-head);
+  font-size: 16px;
 }
 
 :global(html:not([data-skin='classic'])) .valueControl > button {

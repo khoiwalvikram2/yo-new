@@ -32,8 +32,6 @@ import { notify } from '@/shared/services/notification'
 import { useCasinoStore } from '@/state/casinoStore'
 import { Card } from '@/ui/components/Card'
 import { Notice } from '@/ui/components/Notice'
-import { SearchField } from '@/ui/components/SearchField'
-import { PHONE_MAX } from '@/ui/components/usePhonePresentation'
 import {
   CORE_MODE_HINT,
   canReorderGames,
@@ -71,8 +69,7 @@ interface GamesData { casinoGames: GamesPage }
 interface VipTiersData { vipTiers: VipTier[] }
 interface GameVipTiersData { gameVipTiers: GameVipTier[] }
 
-/** `onTotalChange` hears the games count of the current scope (undefined until it is known), for the toolbar. */
-export function CasinoDashboard({ onTotalChange }: { onTotalChange?: (total: number | undefined) => void }) {
+export function CasinoDashboard() {
   const roles = useAuthStore((state) => state.roles)
   const isWhitelabelAdmin = isWhitelabelAdminRole(roles)
   const directorMode = useUIStore((state) => state.directorMode)
@@ -184,8 +181,7 @@ export function CasinoDashboard({ onTotalChange }: { onTotalChange?: (total: num
   })
 
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
-  // A phone opens on the game cards: the wide table only scrolls sideways there.
-  const [viewMode, setViewMode] = useState<ViewMode>(() => (window.innerWidth <= PHONE_MAX ? 'grid' : 'table'))
+  const [viewMode, setViewMode] = useState<ViewMode>('table')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [drawerMode, setDrawerMode] = useState<DrawerMode>('bulk')
   const [drawerGame, setDrawerGame] = useState<GameRow | null>(null)
@@ -348,41 +344,37 @@ export function CasinoDashboard({ onTotalChange }: { onTotalChange?: (total: num
     // A page past the end (the list shrank under a filter) moves to the last page with games.
     if (gamesLoaded && totalGames > 0 && page > lastPage) setPage(lastPage)
   }, [gamesLoaded, totalGames, page, lastPage, setPage])
-  useEffect(() => onTotalChange?.(gamesLoaded ? totalGames : undefined), [onTotalChange, gamesLoaded, totalGames])
-  // A drag is saved only in one vendor's order within one category; elsewhere the handle is not offered.
-  const canReorder = !coreMode && canReorderGames(selectedVendorId, selectedCategory)
 
   return (
     <div className={styles.dashboard}>
+      <ScopeControls
+        selectedProviderId={selectedProviderId}
+        selectedCategory={selectedCategory}
+        selectedVendorId={selectedVendorId}
+        selectedVipTierId={selectedVipTierId}
+        enabled={enabled}
+        providersOptions={providerOptions}
+        vendorOptions={vendorOptions}
+        vipTierOptions={vipTierOptions}
+        setProvider={setProvider}
+        setCategory={setCategory}
+        setVendor={setVendor}
+        setVipTier={setVipTier}
+        setEnabled={setEnabled}
+        isWhitelabelAdmin={isWhitelabelAdmin}
+      />
       {coreMode ? <Notice tone="info" title="Core mode">{CORE_MODE_HINT}</Notice> : null}
       <Card body="flush" className={styles.gamesCard}>
         <GamesHeader
-          category={selectedCategory || 'ALL'}
+          totalGames={totalGames}
           viewMode={viewMode}
+          search={search}
           hasGames={hasGames && !coreMode}
           selectedCount={selectedKeys.size}
-          onCategoryChange={setCategory}
           onViewModeChange={setViewMode}
+          onSearchChange={setSearch}
           onBulkUpdate={() => openDrawer('bulk', null)}
           onClearSelection={() => setSelectedKeys(new Set())}
-          filters={(
-            <ScopeControls
-              search={<SearchField label="Search games" value={search} onChange={setSearch} placeholder="Search games" size="sm" />}
-              selectedProviderId={selectedProviderId}
-              selectedCategory={selectedCategory}
-              selectedVendorId={selectedVendorId}
-              selectedVipTierId={selectedVipTierId}
-              enabled={enabled}
-              providersOptions={providerOptions}
-              vendorOptions={vendorOptions}
-              vipTierOptions={vipTierOptions}
-              setProvider={setProvider}
-              setVendor={setVendor}
-              setVipTier={setVipTier}
-              setEnabled={setEnabled}
-              isWhitelabelAdmin={isWhitelabelAdmin}
-            />
-          )}
         />
         <GamesContent
           loading={gamesQ.loading}
@@ -410,7 +402,6 @@ export function CasinoDashboard({ onTotalChange }: { onTotalChange?: (total: num
           }}
           isWhitelabelAdmin={isWhitelabelAdmin}
           coreMode={coreMode}
-          canReorder={canReorder}
         />
         {/* Kept whenever there are games at all: an empty page must still offer the way back. */}
         {totalGames > 0 ? (

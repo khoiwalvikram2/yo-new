@@ -109,7 +109,7 @@ describe('agentPerformanceReportModel', () => {
     ])
   })
 
-  test('agent branches: one allowed domain scopes All domains, and the agent sees their sub-agents', () => {
+  test('agent branches: one allowed domain scopes All Domains, and the agent sees their sub-agents', () => {
     const base = {
       filters: { dateFrom: '2026-10-01', dateTo: '2026-10-02' },
       drillDownPath: [],
@@ -200,9 +200,9 @@ describe('agentPerformanceReportModel', () => {
         'Commission:right:true',
         'Share:right:true',
         'Players:right:true',
-        'Sports cut:right:false',
-        'Casino cut:right:false',
-        'Matka cut:right:false',
+        'Sports Cut:right:false',
+        'Casino Cut:right:false',
+        'Matka Cut:right:false',
         'Bets:right:true',
       ],
     )
@@ -210,11 +210,11 @@ describe('agentPerformanceReportModel', () => {
       agentPerfColumns('player', true, 'CREDIT').map((c) => `${c.key}:${c.title}:${c.sortable}`),
       [
         'player:Player:false',
-        'totalStakes:Total stakes:true',
-        'totalPayouts:Total payouts:true',
+        'totalStakes:Total Stakes:true',
+        'totalPayouts:Total Payouts:true',
         'ggr:GGR:true',
-        'avgStake:Avg stake:true',
-        'winRate:Win rate:true',
+        'avgStake:Avg Stake:true',
+        'winRate:Win Rate:true',
         'betCount:Bets:true',
       ],
     )
@@ -261,16 +261,16 @@ describe('agentPerformanceReportModel', () => {
     assert.equal(filterAgentPerfRows(players, 'player', '7').length, 1)
     assert.equal(filterAgentPerfRows(players, 'sport', 'zzz').length, 2)
 
-    assert.equal(agentPerfSearchPlaceholder('player'), 'Username or ID')
-    assert.equal(agentPerfSearchPlaceholder('all'), 'Agent name or ID')
+    assert.equal(agentPerfSearchPlaceholder('player'), 'Search by username, ID...')
+    assert.equal(agentPerfSearchPlaceholder('all'), 'Search by agent name, ID...')
     assert.equal(agentPerfRowKey('all', row({ agentId: 'ag-1' }), 0), 'ag-1')
     assert.equal(agentPerfRowKey('agent', row({}), 2), 'agent-2')
     assert.equal(agentPerfRowKey('player', row({ playerId: 41 }), 0), '41')
     assert.equal(agentPerfRowKey('player', row({}), 3), 'player-3')
     assert.equal(agentPerfRowKey('sport', row({}), 4), 'row-4')
 
-    assert.equal(agentPerfTableTitle('all'), 'Agent performance')
-    assert.equal(agentPerfTableTitle('player'), 'Player performance')
+    assert.equal(agentPerfTableTitle('all'), 'Agent Performance')
+    assert.equal(agentPerfTableTitle('player'), 'Player Performance')
     assert.equal(agentPerfCountText(1, 'all'), '1 agent')
     assert.equal(agentPerfCountText(0, 'agent'), '0 agents')
     assert.equal(agentPerfCountText(1, 'player'), '1 player')
@@ -319,10 +319,10 @@ describe('agentPerformanceReportModel', () => {
         money,
       ).map(({ label, value, note, hue, icon }) => ({ label, value, note, hue, icon })),
       [
-        { label: 'Total turnover', value: '₹3421000.00', note: '4 agents', hue: 'blu', icon: 'chart' },
+        { label: 'Total Turnover', value: '₹3421000.00', note: '4 agents', hue: 'blu', icon: 'chart' },
         { label: 'Total GGR', value: '₹812400.00', note: `${(42000).toLocaleString()} bets`, hue: 'grn', icon: 'cash' },
         { label: 'Commission', value: '₹68420.00', note: 'Share: ₹1000.00', hue: 'ind', icon: 'percent' },
-        { label: 'Active agents', value: 4, note: '1004 players', hue: 'red', icon: 'users' },
+        { label: 'Active Agents', value: 4, note: '1004 players', hue: 'red', icon: 'users' },
       ],
     )
     assert.deepStrictEqual(agentPerfKpiTiles({}, money).map((tile) => [tile.value, tile.note]), [

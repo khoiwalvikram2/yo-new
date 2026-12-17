@@ -14,7 +14,6 @@ import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError, print } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import {
   ACTIVATE_CURRENCY,
   CREATE_CURRENCY,
@@ -222,22 +221,16 @@ function mocks(): MockedResponse[] {
   ]
 }
 
-function renderPage(slot: { set: (value: PageHeaderSlotValue | null) => void } | null = null) {
+function renderPage() {
   return render(
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/currency']}>
         <PageEyebrowProvider value="System">
-          <PageHeaderSlotContext.Provider value={slot}>
-            <CurrencyManagementPage />
-          </PageHeaderSlotContext.Provider>
+          <CurrencyManagementPage />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
   )
-}
-
-function busyFigures(): number {
-  return screen.getByRole('group', { name: 'Currency statistics' }).querySelectorAll('[aria-busy="true"]').length
 }
 
 async function renderLoaded() {
@@ -250,26 +243,8 @@ function table() {
   return screen.getByRole('table', { name: 'Currencies' })
 }
 
-/** Export Excel sits in the toolbar's More actions menu. */
-async function exportItem(): Promise<HTMLElement> {
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-  return screen.findByRole('menuitem', { name: 'Export Excel' })
-}
-
 function bodyRows(): HTMLElement[] {
   return within(table()).getAllByRole('row').slice(1)
-}
-
-/** Opens the row's "…" menu and returns its items (the menu renders in a portal, outside the row). */
-function rowMenu(name: string): HTMLElement[] {
-  fireEvent.click(within(rowOf(name)).getByRole('button', { name: /^More actions for / }))
-  return screen.getAllByRole('menuitem')
-}
-
-function rowMenuItem(name: string, item: string): HTMLElement {
-  const found = rowMenu(name).find((element) => element.textContent === item)
-  assert.ok(found, `${item} in the menu of ${name}`)
-  return found as HTMLElement
 }
 
 function rowOf(name: string): HTMLElement {
@@ -335,7 +310,7 @@ describe('CurrencyManagementPage', () => {
   test('shows the header, the guard, the statistics and the first page of currencies', async () => {
     renderPage()
 
-    assert.ok(busyFigures() > 0, 'the strip holds its place while the list loads')
+    assert.equal(screen.getByRole('group', { name: 'Currency statistics' }).getAttribute('aria-busy'), 'true')
     assert.ok(screen.getByText('Loading Currencies'))
     await screen.findByText('US Dollar')
 
@@ -345,38 +320,29 @@ describe('CurrencyManagementPage', () => {
     })
     assert.equal(server.queries, 1)
     assert.ok(screen.queryByText('System') === null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Currency management' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Currency Management' }))
     assert.ok(screen.queryByText('Manage currencies, exchange rates, and conversions') === null)
     assert.equal(screen.queryByRole('button', { name: 'Bulk Actions' }), null, 'a button with no action behind it is gone')
     assert.ok(screen.getByRole('button', { name: 'Add Currency' }))
     assert.match(print(ALL_CURRENCIES), /currencies\(includeInactive: true\)/, 'inactive currencies are listed too')
 
-    // one strip of four figures, without icons, in sentence case
     const stats = screen.getByRole('group', { name: 'Currency statistics' })
-    assert.equal(busyFigures(), 0)
+    assert.equal(stats.getAttribute('aria-busy'), null)
     for (const text of [
-      'Total currencies', '12', '9 active, 3 inactive',
-      'Exchange rates', '11', '1 missing',
-      'Active currencies', '9 with rates',
-      'Active rate', '75%', '9 of 12',
+      'Total Currencies', '12', '9 active, 3 inactive',
+      'Exchange Rates', '11', '1 missing',
+      'Active Currencies', '9 with rates',
+      'Active Rate', '75%', '9 of 12',
     ]) {
       assert.ok(within(stats).getAllByText(text).length > 0, text)
     }
-    assert.equal(stats.querySelectorAll('svg').length, 0, 'no icons in the strip')
 
-    // No view switch on the currencies view, as before; the status switch is three tabs with their counts.
-    assert.ok(screen.queryByRole('tablist', { name: 'Currency views' }) === null, 'expected no view switch')
-    const statusTabs = screen.getByRole('tablist', { name: 'Currency status' })
-    assert.deepEqual(
-      within(statusTabs).getAllByRole('tab').map((tab) => tab.getAttribute('aria-label') ?? tab.textContent),
-      ['All, 12', 'Active, 9', 'Inactive, 3'],
-    )
-    assert.ok(screen.getByRole('tabpanel'), 'the table is the status tabs\' panel')
+    // No view switch on the currencies view, as before.
+    assert.ok(screen.queryByRole('tablist') === null, 'expected no view switch')
+    assert.ok(screen.queryByRole('tabpanel') === null, 'expected no tab panel')
 
-    // The table card repeats neither the toolbar title nor its count, and Add Currency is the one ink button.
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Currencies List' }) === null, 'expected no card title')
-    assert.ok(screen.queryByText('10 currencies') === null, 'expected no card count')
-    assert.ok(screen.queryByRole('button', { name: 'Export Excel' }) === null, 'Export Excel is in the menu')
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Currencies List' }))
+    assert.ok(screen.getByText('10 currencies'))
     assert.equal(bodyRows().length, 10)
     const usd = rowOf('US Dollar')
     for (const text of ['USD', '$', '2', '1.000000', 'Active']) {
@@ -387,15 +353,7 @@ describe('CurrencyManagementPage', () => {
       assert.ok(within(jpy).getAllByText(text).length > 0, text)
     }
     const pager = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.match(pager.textContent ?? '', /^1–10 of 12(?!\d)/)
-  })
-
-  test('the toolbar second line carries the group and the count', async () => {
-    const heads: Array<PageHeaderSlotValue | null> = []
-    renderPage({ set: (value) => heads.push(value) })
-    await screen.findByText('US Dollar')
-    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'System · 12 currencies'))
-    assert.equal(heads.at(-1)?.title, 'Currency management')
+    assert.match(pager.textContent ?? '', /Showing 1–10 of 12 currencies/)
   })
 
   test('a denied caller sees the denial and starts no query', async () => {
@@ -417,21 +375,22 @@ describe('CurrencyManagementPage', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: 'eu' } })
     await waitFor(() => assert.equal(bodyRows().length, 1))
     assert.ok(within(table()).getByText('Euro'))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1 of 1(?!\d)/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1 of 1 currency/)
+    assert.ok(screen.getByText('1 currency'))
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: '¥' } })
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    fireEvent.click(screen.getByRole('tab', { name: /^Active/ }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'active' } })
     await screen.findByText('No currencies found')
     assert.ok(screen.queryByRole('navigation', { name: 'Pagination' }) === null, 'expected nothing')
 
-    fireEvent.click(screen.getByRole('tab', { name: /^Inactive/ }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'inactive' } })
     await waitFor(() => assert.equal(bodyRows().length, 2))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => assert.equal(bodyRows().length, 10))
     assert.equal((screen.getByRole('searchbox', { name: 'Search currencies' }) as HTMLInputElement).value, '')
-    assert.equal(screen.getByRole('tab', { name: /^All/ }).getAttribute('aria-selected'), 'true')
+    assert.equal((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).value, '')
     assert.equal(screen.getByRole('button', { name: 'Page 1' }).getAttribute('aria-current'), 'page')
     // Filtering never queries again.
     assert.equal(server.queries, 1)
@@ -441,16 +400,16 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
     fireEvent.change(screen.getByRole('combobox', { name: 'Rows per page:' }), { target: { value: '25' } })
     await waitFor(() => assert.equal(bodyRows().length, 12))
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^1–12 of 12(?!\d)/)
+    assert.ok(screen.getByText('12 currencies'))
   })
 
   test('shows the load error with Retry, which loads the page', async () => {
     server.failNextQuery = true
     renderPage()
 
-    await screen.findByText('Error loading currencies')
+    await screen.findByText('Error Loading Currencies')
     assert.ok(screen.getByText('Currency service unavailable'))
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Currency management' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Currency Management' }))
     assert.ok(screen.queryByRole('table') === null, 'expected nothing')
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -462,19 +421,19 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Add Currency' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Create new currency' })
-    await waitFor(() => assert.ok(document.activeElement === textbox('Currency code', dialog), 'the code has focus'))
+    const dialog = await screen.findByRole('dialog', { name: 'Create New Currency' })
+    await waitFor(() => assert.ok(document.activeElement === textbox('Currency Code', dialog), 'the code has focus'))
     assert.ok(within(dialog).queryByRole('switch') === null, 'expected nothing')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
     await within(dialog).findByText('Please enter currency code')
     assert.equal(sentOf('create').length, 0)
 
-    type(dialog, 'Currency code', 'nzd')
-    type(dialog, 'Currency name', 'New Zealand Dollar')
-    type(dialog, 'Currency symbol', 'NZ$')
-    type(dialog, 'Exchange rate (vs USD)', '1.65')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
+    type(dialog, 'Currency Code', 'nzd')
+    type(dialog, 'Currency Name', 'New Zealand Dollar')
+    type(dialog, 'Currency Symbol', 'NZ$')
+    type(dialog, 'Exchange Rate (vs USD)', '1.65')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'expected nothing'))
     assert.deepEqual(sentOf('create'), [{
@@ -487,7 +446,7 @@ describe('CurrencyManagementPage', () => {
     assert.ok(server.queries >= 2, 'the list refetched')
     await waitFor(() => assert.match(
       screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '',
-      / of 13(?!\d)/,
+      /of 13 currencies/,
     ))
   })
 
@@ -495,23 +454,23 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
     server.createReply = 'refuse'
     fireEvent.click(screen.getByRole('button', { name: 'Add Currency' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Create new currency' })
-    type(dialog, 'Currency code', 'gbp')
-    type(dialog, 'Currency name', 'Pound')
-    type(dialog, 'Currency symbol', '£')
+    const dialog = await screen.findByRole('dialog', { name: 'Create New Currency' })
+    type(dialog, 'Currency Code', 'gbp')
+    type(dialog, 'Currency Name', 'Pound')
+    type(dialog, 'Currency Symbol', '£')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
     await waitFor(() => assert.equal(feedback.closeLoading.mock.calls.length, 1))
     assert.equal(sentOf('create').length, 1)
-    assert.ok(screen.getByRole('dialog', { name: 'Create new currency' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Create New Currency' }))
     // "Currency GBP already exists" is toasted once, by the notification link; the page used to repeat it.
     assert.equal(feedback.notify.error.mock.calls.length, 0)
     assert.equal(feedback.notify.success.mock.calls.length, 0)
 
     server.createReply = 'throw'
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Currency' }))
     await waitFor(() => assert.deepEqual(feedback.notify.error.mock.calls.at(-1), ['Failed to create currency']))
-    assert.ok(screen.getByRole('dialog', { name: 'Create new currency' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Create New Currency' }))
     assert.equal(feedback.closeLoading.mock.calls.length, 2)
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -522,16 +481,16 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
     fireEvent.click(within(rowOf('Euro')).getByRole('button', { name: 'Edit EUR' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Edit currency' })
-    await waitFor(() => assert.ok(document.activeElement === textbox('Currency name', dialog), 'the name has focus'))
-    assert.equal(textbox('Currency code', dialog).value, 'EUR')
-    assert.equal(textbox('Currency code', dialog).disabled, true)
-    assert.equal(textbox('Exchange rate (vs USD)', dialog).value, '0.920000')
-    const active = within(dialog).getByRole('switch', { name: 'Active status' })
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Currency' })
+    await waitFor(() => assert.ok(document.activeElement === textbox('Currency Name', dialog), 'the name has focus'))
+    assert.equal(textbox('Currency Code', dialog).value, 'EUR')
+    assert.equal(textbox('Currency Code', dialog).disabled, true)
+    assert.equal(textbox('Exchange Rate (vs USD)', dialog).value, '0.920000')
+    const active = within(dialog).getByRole('switch', { name: 'Active Status' })
     assert.equal(active.getAttribute('aria-checked'), 'true')
 
-    type(dialog, 'Currency name', 'Euro (EU)')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Update currency' }))
+    type(dialog, 'Currency Name', 'Euro (EU)')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update Currency' }))
 
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'expected nothing'))
     assert.deepEqual(sentOf('update'), [{
@@ -546,31 +505,22 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
     server.updateReply = 'refuse'
     fireEvent.click(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Edit JPY' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit currency' })
-    assert.equal(textbox('Decimal places', dialog).value, '0')
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Currency' })
+    assert.equal(textbox('Decimal Places', dialog).value, '0')
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Update currency' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update Currency' }))
     await waitFor(() => assert.equal(feedback.closeLoading.mock.calls.length, 1))
     assert.equal(feedback.notify.error.mock.calls.length, 0, '"Update refused" is toasted once, by the notification link')
     assert.deepEqual(sentOf('update')[0], {
       input: { code: 'JPY', name: 'Japanese Yen', symbol: '¥', decimals: 0, exchangeRate: 149.5, isActive: false },
     })
-    assert.ok(screen.getByRole('dialog', { name: 'Edit currency' }))
-  })
-
-  test('a row shows one icon, Edit; Activate, Deactivate and Delete wait in its "…" menu', async () => {
-    await renderLoaded()
-    const euro = rowOf('Euro')
-    assert.ok(within(euro).getByRole('button', { name: 'Edit EUR' }))
-    assert.equal(within(euro).queryByRole('button', { name: 'Deactivate EUR' }) === null, true)
-    assert.equal(within(euro).queryByRole('button', { name: 'Delete EUR' }) === null, true)
-    assert.deepEqual(rowMenu('Euro').map((item) => item.textContent), ['Deactivate', 'Delete'])
+    assert.ok(screen.getByRole('dialog', { name: 'Edit Currency' }))
   })
 
   test('Deactivate and Delete confirm with the legacy copy; Activate runs at once; an active currency cannot be deleted', async () => {
     await renderLoaded()
 
-    fireEvent.click(rowMenuItem('Euro', 'Deactivate'))
+    fireEvent.click(within(rowOf('Euro')).getByRole('button', { name: 'Deactivate EUR' }))
     assert.equal(feedback.confirm.mock.calls.length, 1)
     const deactivate = confirmOptions(0)
     assert.equal(deactivate.title, 'Deactivate currency?')
@@ -582,16 +532,15 @@ describe('CurrencyManagementPage', () => {
     })
     assert.deepEqual(sentOf('deactivate'), [{ code: 'EUR' }])
 
-    const deleteActive = rowMenuItem('US Dollar', 'Delete')
-    assert.equal(deleteActive.hasAttribute('disabled') || deleteActive.getAttribute('aria-disabled') === 'true', true)
+    const deleteActive = within(rowOf('US Dollar')).getByRole('button', { name: 'Delete USD' })
+    assert.equal(deleteActive.getAttribute('aria-disabled'), 'true')
     fireEvent.click(deleteActive)
-    fireEvent.keyDown(deleteActive, { key: 'Escape' })
     assert.equal(feedback.confirm.mock.calls.length, 1)
 
     // The refetch shows Euro inactive, so it can be deleted now.
     await waitFor(() => assert.ok(within(rowOf('Euro')).getByText('Inactive')))
-    const deleteEuro = rowMenuItem('Euro', 'Delete')
-    assert.equal(deleteEuro.hasAttribute('disabled') || deleteEuro.getAttribute('aria-disabled') === 'true', false)
+    const deleteEuro = within(rowOf('Euro')).getByRole('button', { name: 'Delete EUR' })
+    assert.equal(deleteEuro.getAttribute('aria-disabled'), null)
     fireEvent.click(deleteEuro)
     assert.equal(feedback.confirm.mock.calls.length, 2)
     const remove = confirmOptions(1)
@@ -605,10 +554,10 @@ describe('CurrencyManagementPage', () => {
     assert.deepEqual(sentOf('delete'), [{ code: 'EUR' }])
     await waitFor(() => assert.ok(within(table()).queryByText('Euro') === null, 'expected nothing'))
 
-    fireEvent.click(rowMenuItem('Japanese Yen', 'Activate'))
+    fireEvent.click(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Activate JPY' }))
     await waitFor(() => assert.deepEqual(sentOf('activate'), [{ code: 'JPY' }]))
     assert.equal(feedback.confirm.mock.calls.length, 2)
-    await waitFor(() => assert.deepEqual(rowMenu('Japanese Yen').map((item) => item.textContent), ['Deactivate', 'Delete']))
+    await waitFor(() => assert.ok(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Deactivate JPY' })))
   })
 
   test('Export Excel exports the rows on the page with the legacy columns and title', async () => {
@@ -621,13 +570,13 @@ describe('CurrencyManagementPage', () => {
     assert.equal(options.title, 'Currencies — 10 currency(ies)')
     assert.equal(options.columns.length, 6)
 
-    fireEvent.click(await exportItem())
+    const exportButton = screen.getByRole('button', { name: 'Export Excel' })
+    fireEvent.click(exportButton)
     assert.equal(exporter.handleExport.mock.calls.length, 1)
-    await waitFor(() => assert.ok(screen.queryByRole('menu') === null, 'the menu closes'))
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search currencies' }), { target: { value: 'nothing' } })
     await screen.findByText('No currencies found')
-    assert.equal((await exportItem()).hasAttribute('disabled'), true)
+    assert.equal(screen.getByRole('button', { name: 'Export Excel' }).hasAttribute('disabled'), true)
   })
 
   test('the converter and settings views stay unreachable, as before; the stored default is left alone', async () => {
@@ -635,15 +584,15 @@ describe('CurrencyManagementPage', () => {
     await renderLoaded()
 
     const unreachable = () => {
-      assert.ok(screen.queryByRole('tablist', { name: 'Currency views' }) === null, 'expected no view switch')
-      for (const name of ['Currencies', 'Currency converter', 'Settings']) {
+      assert.ok(screen.queryByRole('tablist') === null, 'expected no view switch')
+      for (const name of ['Currencies', 'Currency Converter', 'Settings']) {
         assert.ok(screen.queryByRole('tab', { name }) === null, `expected no ${name} tab`)
       }
-      assert.ok(screen.queryByRole('heading', { name: 'Currency converter' }) === null, 'expected no converter')
-      assert.ok(screen.queryByRole('heading', { name: 'Currency settings' }) === null, 'expected no settings')
+      assert.ok(screen.queryByRole('heading', { name: 'Currency Converter' }) === null, 'expected no converter')
+      assert.ok(screen.queryByRole('heading', { name: 'Currency Settings' }) === null, 'expected no settings')
       assert.ok(screen.queryByRole('combobox', { name: 'From' }) === null, 'expected no converter field')
       assert.ok(
-        screen.queryByRole('combobox', { name: 'Default display currency' }) === null,
+        screen.queryByRole('combobox', { name: 'Default Display Currency' }) === null,
         'expected no default currency select',
       )
     }
@@ -655,7 +604,7 @@ describe('CurrencyManagementPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     await waitFor(() => assert.equal(bodyRows().length, 10))
     fireEvent.click(screen.getByRole('button', { name: 'Add Currency' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Create new currency' })
+    const dialog = await screen.findByRole('dialog', { name: 'Create New Currency' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null, 'expected nothing'))
     unreachable()
@@ -679,7 +628,7 @@ describe('CurrencyManagementPage', () => {
       }
     }
     assert.ok(within(rowOf('Japanese Yen')).getByText('Inactive'), 'inactive currencies are still listed')
-    assert.equal((await exportItem()).hasAttribute('disabled'), false, 'reading and exporting stay available')
+    assert.ok(screen.getByRole('button', { name: 'Export Excel' }), 'reading and exporting stay available')
   })
 
   test('each kind of change needs its own permission', async () => {
@@ -688,8 +637,8 @@ describe('CurrencyManagementPage', () => {
 
     assert.equal(screen.queryByRole('button', { name: 'Add Currency' }), null)
     assert.ok(within(rowOf('Euro')).getByRole('button', { name: 'Edit EUR' }))
-    assert.deepEqual(rowMenu('Euro').map((item) => item.textContent), ['Deactivate'])
-    fireEvent.keyDown(screen.getAllByRole('menuitem')[0], { key: 'Escape' })
-    assert.deepEqual(rowMenu('Japanese Yen').map((item) => item.textContent), ['Activate'], 'no Delete without delete permission')
+    assert.ok(within(rowOf('Euro')).getByRole('button', { name: 'Deactivate EUR' }))
+    assert.ok(within(rowOf('Japanese Yen')).getByRole('button', { name: 'Activate JPY' }))
+    assert.equal(within(rowOf('Japanese Yen')).queryByRole('button', { name: 'Delete JPY' }), null)
   })
 })

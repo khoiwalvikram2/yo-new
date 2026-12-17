@@ -1,5 +1,3 @@
-import { accountTail } from './queueModel'
-
 /** The approval states `PayoutAccountApprovalStatus` defines (admin-backend payments.graphql). */
 export type PayoutApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
@@ -114,9 +112,14 @@ export function payoutMethodLabel(method: string | null | undefined): 'UPI' | 'B
   return method === 'UPI' ? 'UPI' : 'Bank'
 }
 
+/** UPI takes the informational tone and Bank stays neutral; the label, not the tone, names the method. */
+export function payoutMethodTone(method: string | null | undefined): 'info' | 'neutral' {
+  return method === 'UPI' ? 'info' : 'neutral'
+}
+
 /** A UPI account carries its VPA in accountNumber; every other method carries a bank account number. */
 export function payoutAccountNumberLabel(method: string | null | undefined): string {
-  return method === 'UPI' ? 'UPI ID' : 'Account number'
+  return method === 'UPI' ? 'UPI ID' : 'Account Number'
 }
 
 type PayoutAccountLineCandidate = Omit<PayoutAccountLine, 'value'> & { value: string | null | undefined }
@@ -133,7 +136,7 @@ export function payoutAccountSummaryLines(account: PayoutAccountFields): PayoutA
   if (account.method === 'BANK') {
     return presentLines([
       { key: 'holder', label: 'Holder', value: account.accountHolderName, mono: false },
-      { key: 'number', label: 'Account no', value: account.accountNumber, mono: true },
+      { key: 'number', label: 'Account No', value: account.accountNumber, mono: true },
       { key: 'ifsc', label: 'IFSC', value: account.ifscCode, mono: true },
       { key: 'bank', label: 'Bank', value: account.bankName, mono: false },
     ])
@@ -144,22 +147,13 @@ export function payoutAccountSummaryLines(account: PayoutAccountFields): PayoutA
   ])
 }
 
-/** The table's one account line, as the withdrawal queue writes it; the full details are in the drawer. */
-export function payoutAccountLine(account: PayoutAccountFields): string {
-  const number = account.accountNumber?.trim() ?? ''
-  if (account.method === 'UPI') return number ? `UPI · ${number}` : 'UPI'
-  const tail = accountTail(number)
-  const name = account.bankName?.trim() || 'Bank'
-  return tail ? `${name} ·· ${tail}` : name
-}
-
 /** The drawer's account rows, in the legacy order, leaving out missing or empty values. */
 export function payoutAccountDetailLines(account: PayoutAccountFields): PayoutAccountLine[] {
   return presentLines([
-    { key: 'holder', label: 'Account holder name', value: account.accountHolderName, mono: false },
+    { key: 'holder', label: 'Account Holder Name', value: account.accountHolderName, mono: false },
     { key: 'number', label: payoutAccountNumberLabel(account.method), value: account.accountNumber, mono: true },
     { key: 'ifsc', label: 'IFSC', value: account.ifscCode, mono: true },
-    { key: 'bank', label: 'Bank name', value: account.bankName, mono: false },
+    { key: 'bank', label: 'Bank Name', value: account.bankName, mono: false },
   ])
 }
 

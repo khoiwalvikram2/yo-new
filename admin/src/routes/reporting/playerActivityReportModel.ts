@@ -6,7 +6,6 @@ import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 import { reportProducts } from './reportProducts'
 import type { StatusPillTone } from '@/ui/components/StatusPill'
 import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
-import { sentenceCase } from '../settlement/sentenceCase'
 
 /* The logic of /reporting/players/activity, out of the page and free of React (page migration C, W3
  * Task 123). Every rule here is the legacy page's own: the per-player merge of the three domain
@@ -131,7 +130,7 @@ export const PLAYER_ACTIVITY_DEFAULT_PAGE_SIZE = 20
 export const DEFAULT_ALLOWED_DOMAINS: readonly string[] = ['sports', 'casino', 'matka']
 
 export const PLAYER_ACTIVITY_DOMAIN_LABELS: Record<PlayerActivityDomain, string> = {
-  all: 'All domains',
+  all: 'All Domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',
@@ -142,7 +141,7 @@ export function resolveAllowedDomains(allowedDomains?: readonly string[] | null)
 }
 
 /**
- * Which breakdown queries the page skips. A domain tab asks for its own domain only; on All domains
+ * Which breakdown queries the page skips. A domain tab asks for its own domain only; on All Domains
  * an agent asks only for the domains it is allowed (presentation and request scoping as before; the
  * server still decides what an agent may read).
  */
@@ -160,7 +159,7 @@ export function playerActivitySkips(
   return { skipSports: skip('sports'), skipCasino: skip('casino'), skipMatka: skip('matka') }
 }
 
-/** The domain tabs: All domains always, each domain for an admin or an agent allowed it. */
+/** The domain tabs: All Domains always, each domain for an admin or an agent allowed it. */
 export function visiblePlayerActivityDomains(
   isAgent: boolean,
   allowedDomains: readonly string[],
@@ -424,9 +423,8 @@ export function playerStatusTone(status: string): StatusPillTone {
   return 'neutral'
 }
 
-/** The status word as people read it ("Active", "Pending review"); filters and the server keep the raw value. */
 export function playerStatusLabel(status: string): string {
-  return sentenceCase(String(status))
+  return String(status).toUpperCase()
 }
 
 export function formatBettingFrequency(value: number): string {
@@ -447,6 +445,6 @@ export function playerCountLabel(count: number): string {
  */
 export function playerActivityEmptyText(filteredCount: number, isLoading: boolean): string {
   return filteredCount === 0 && !isLoading
-    ? 'No players in this period'
+    ? 'No players found for the selected period. Try adjusting the date range or search.'
     : 'No data'
 }

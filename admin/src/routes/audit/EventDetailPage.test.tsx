@@ -57,7 +57,7 @@ describe('audit detail and annotations contracts', () => {
       options.variables.auditEventId === 'event-1' && options.fetchPolicy === 'cache-and-network'))
     assert.ok(screen.getByText('agent@example.test'))
     assert.ok(screen.getByText('tenant-1'))
-    assert.ok(screen.getByRole('heading', { name: 'Change data' }))
+    assert.ok(screen.getByRole('heading', { name: 'Change Data' }))
     assert.ok(screen.getByRole('heading', { name: 'Raw JSON' }))
   })
   test('denied users start no event or annotation queries', () => {
@@ -65,46 +65,46 @@ describe('audit detail and annotations contracts', () => {
   })
   test('copy actions preserve exact values and feedback copy', () => {
     page()
-    fireEvent.click(screen.getByRole('button', { name: 'Copy audit ID' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Copy before' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Copy after' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Copy all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Audit ID' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Before' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy After' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy All' }))
     assert.deepEqual(mocks.copy.mock.calls, [
       ['event-1', 'Event ID copied!'], [JSON.stringify(mocks.event.before, null, 2), 'Before data copied!'],
       [JSON.stringify(mocks.event.after, null, 2), 'After data copied!'], [JSON.stringify(mocks.event, null, 2), 'JSON copied!'],
     ])
   })
   test('resource and actor actions keep their navigation destinations', () => {
-    const first = page(); fireEvent.click(screen.getByRole('button', { name: 'View resource' }))
+    const first = page(); fireEvent.click(screen.getByRole('button', { name: 'View Resource' }))
     assert.equal(screen.getByLabelText('Current route').textContent, '/players/profile/501')
-    first.unmount(); page(); fireEvent.click(screen.getByRole('button', { name: 'View profile' }))
+    first.unmount(); page(); fireEvent.click(screen.getByRole('button', { name: 'View Profile' }))
     assert.equal(screen.getByLabelText('Current route').textContent, '/agents/actor-1')
   })
-  test('an admin sign-in names an admin account: View resource opens Support Admins (SYS-14)', () => {
+  test('an admin sign-in names an admin account: View Resource opens Support Admins (SYS-14)', () => {
     const original = mocks.event
     mocks.event = { ...original, domain: 'users.security', action: 'login', resourceType: 'user', resourceId: '2' }
     try {
-      page(); fireEvent.click(screen.getByRole('button', { name: 'View resource' }))
+      page(); fireEvent.click(screen.getByRole('button', { name: 'View Resource' }))
       assert.equal(screen.getByLabelText('Current route').textContent, '/security/support-admins')
     } finally { mocks.event = original }
   })
-  test('a revoked bonus names its award, not a campaign: View resource opens the player (B008)', () => {
+  test('a revoked bonus names its award, not a campaign: View Resource opens the player (B008)', () => {
     const original = mocks.event
     mocks.event = { ...original, domain: 'players', action: 'revoke_bonus', resourceType: 'bonus', resourceId: '31',
       before: null as never, after: { awardId: 31, userId: 746, amount: '50.00' } as never }
     try {
-      const first = page(); fireEvent.click(screen.getByRole('button', { name: 'View resource' }))
+      const first = page(); fireEvent.click(screen.getByRole('button', { name: 'View Resource' }))
       assert.equal(screen.getByLabelText('Current route').textContent, '/players/profile/746')
       first.unmount()
       mocks.event = { ...mocks.event, after: { awardId: 31 } as never }
       page()
-      assert.equal(screen.queryByRole('button', { name: 'View resource' }), null, 'no player recorded, no link')
+      assert.equal(screen.queryByRole('button', { name: 'View Resource' }), null, 'no player recorded, no link')
     } finally { mocks.event = original }
   })
   test('note create/update/delete trim inputs and refetch with original mutation shapes', async () => {
     page()
     fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), { target: { value: ' Follow up ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Note' }))
     await waitFor(() => assert.equal(mocks.mutation.mock.calls.length, 1))
     assert.deepEqual(mocks.mutation.mock.calls[0][1], { variables: { input: { auditEventId: 'event-1', note: 'Follow up' } } })
     await waitFor(() => assert.equal((screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement).value, ''))
@@ -119,12 +119,12 @@ describe('audit detail and annotations contracts', () => {
     assert.equal(mocks.refetch.mock.calls.length, 3)
   })
   test('empty-note validation suppresses mutation; failed note save retains the typed value', async () => {
-    page(); fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'Add Note' }))
     await waitFor(() => assert.ok(screen.getByText('Note is required')))
     assert.equal(mocks.mutation.mock.calls.length, 0)
     mocks.failNote = true
     fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), { target: { value: 'Retain me' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Note' }))
     await waitFor(() => assert.ok(screen.getByText('Note save refused')))
     assert.equal((screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement).value, 'Retain me')
     assert.equal(mocks.refetch.mock.calls.length, 0)

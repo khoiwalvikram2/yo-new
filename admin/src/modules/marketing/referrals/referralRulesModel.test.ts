@@ -2,7 +2,6 @@ import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import {
   PAYOUT_TYPES,
-  payoutTypeText,
   RULE_TYPES,
   VISIBLE_RULE_TYPES,
   activeRuleCount,
@@ -61,13 +60,13 @@ async function errorsFor(input: RuleFormValues, tiers = programTiers(1)) {
 describe('rule types and table copy', () => {
   test('labels, the offered list and the hue each legacy colour maps to', () => {
     assert.deepEqual(RULE_TYPES.map((type) => type.label), [
-      'Signup CPA', 'First deposit %', 'Reload deposits %', 'Loss share', 'Turnover milestone',
-      'Casino losing', 'Sports losing', 'Total losing',
+      'Signup CPA', 'First Deposit %', 'Reload Deposits %', 'Loss Share', 'Turnover Milestone',
+      'Casino Losing', 'Sports Losing', 'Total Losing',
     ])
     assert.deepEqual(VISIBLE_RULE_TYPES.map((type) => type.value), [
       'SIGNUP_CPA', 'FIRST_DEPOSIT_PCT', 'RELOAD_DEPOSITS_PCT', 'CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING',
     ])
-    assert.equal(ruleTypeLabel('LOSS_SHARE'), 'Loss share')
+    assert.equal(ruleTypeLabel('LOSS_SHARE'), 'Loss Share')
     assert.equal(ruleTypeLabel('DEPOSITS_WINDOW_PCT'), 'DEPOSITS WINDOW PCT')
     assert.deepEqual(
       ['SIGNUP_CPA', 'FIRST_DEPOSIT_PCT', 'RELOAD_DEPOSITS_PCT', 'LOSS_SHARE', 'TURNOVER_MILESTONE', 'COUPON']
@@ -76,7 +75,7 @@ describe('rule types and table copy', () => {
     )
     assert.deepEqual(['CASINO_LOSING', 'SPORTS_LOSING', 'TOTAL_LOSING'].map(ruleTypeHue), ['vio', 'ind', 'red'])
     assert.deepEqual(['CASH', 'BONUS', 'SPLIT', null].map(payoutTypeHue), ['grn', 'blu', 'vio', 'vio'])
-    assert.deepEqual(PAYOUT_TYPES.map((type) => type.label), ['Cash wallet', 'Bonus wallet', 'Split (cash + bonus)'])
+    assert.deepEqual(PAYOUT_TYPES.map((type) => type.label), ['Cash Wallet', 'Bonus Wallet', 'Split (Cash + Bonus)'])
   })
 
   test('REVSHARE is never listed, and the head counts active rules', () => {
@@ -127,13 +126,13 @@ describe('rule types and table copy', () => {
 })
 
 describe('program tiers', () => {
-  test('tiers are on above depth 1; Loss share then shows maxDepth fields, otherwise the direct one', () => {
+  test('tiers are on above depth 1; Loss Share then shows maxDepth fields, otherwise the direct one', () => {
     assert.deepEqual(programTiers(undefined), { enabled: false, count: 1 })
     assert.deepEqual(programTiers(null), { enabled: false, count: 1 })
     assert.deepEqual(programTiers(1), { enabled: false, count: 1 })
     assert.deepEqual(programTiers(3), { enabled: true, count: 3 })
-    assert.equal(tierRatesLabel(programTiers(3)), 'Tier rates (%) - 3 tiers')
-    assert.equal(tierRatesLabel(programTiers(1)), 'Percentage (%) - direct only')
+    assert.equal(tierRatesLabel(programTiers(3)), 'Tier Rates (%) - 3 Tiers')
+    assert.equal(tierRatesLabel(programTiers(1)), 'Percentage (%) - Direct Only')
     assert.equal(
       tierRatesHelp(programTiers(4)),
       'Configure percentage for each tier (1-4). Tier 1 is direct referral.',
@@ -220,11 +219,11 @@ describe('form values', () => {
     const list = [rule({ ruleType: 'SIGNUP_CPA' })]
     assert.deepEqual(ruleTypeOptions(list, false, ''), [
       { value: 'SIGNUP_CPA', label: 'Signup CPA (already configured)', disabled: true },
-      { value: 'FIRST_DEPOSIT_PCT', label: 'First deposit %', disabled: false },
-      { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload deposits %', disabled: false },
-      { value: 'CASINO_LOSING', label: 'Casino losing', disabled: false },
-      { value: 'SPORTS_LOSING', label: 'Sports losing', disabled: false },
-      { value: 'TOTAL_LOSING', label: 'Total losing', disabled: false },
+      { value: 'FIRST_DEPOSIT_PCT', label: 'First Deposit %', disabled: false },
+      { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %', disabled: false },
+      { value: 'CASINO_LOSING', label: 'Casino Losing', disabled: false },
+      { value: 'SPORTS_LOSING', label: 'Sports Losing', disabled: false },
+      { value: 'TOTAL_LOSING', label: 'Total Losing', disabled: false },
     ])
     assert.deepEqual(ruleTypeOptions(list, true, 'SIGNUP_CPA')[0], {
       value: 'SIGNUP_CPA', label: 'Signup CPA', disabled: false,
@@ -238,23 +237,23 @@ describe('form values', () => {
 
   test('drawer copy for adding, adding a chosen type and editing', () => {
     assert.deepEqual(ruleDrawerCopy(false, ''), {
-      title: 'Create rule',
-      heading: 'New referral rule',
+      title: 'Create Rule',
+      heading: 'New Referral Rule',
       sub: 'Configure a new referral rule',
       mode: 'New',
       hint: 'Configure reward rule for your referral program',
-      submitLabel: 'Create rule',
+      submitLabel: 'Create Rule',
     })
     const chosen = ruleDrawerCopy(false, 'FIRST_DEPOSIT_PCT')
-    assert.equal(chosen.heading, 'New: First deposit %')
-    assert.equal(chosen.sub, 'Configure First deposit % rule')
+    assert.equal(chosen.heading, 'New: First Deposit %')
+    assert.equal(chosen.sub, 'Configure First Deposit % rule')
     assert.deepEqual(ruleDrawerCopy(true, 'RELOAD_DEPOSITS_PCT'), {
-      title: 'Edit rule',
-      heading: 'Editing: Reload deposits %',
+      title: 'Edit Rule',
+      heading: 'Editing: Reload Deposits %',
       sub: 'Update rule configuration',
       mode: 'Edit',
       hint: 'Update rule configuration and settings',
-      submitLabel: 'Save changes',
+      submitLabel: 'Save Changes',
     })
     assert.equal(ruleFormSummary(1), 'Fix 1 highlighted field and submit again.')
     assert.equal(ruleFormSummary(3), 'Fix 3 highlighted fields and submit again.')
@@ -307,7 +306,7 @@ describe('validation', () => {
     )
   })
 
-  test('Loss share: each tier is required by name when tiers are on, and stays within 0-100', async () => {
+  test('Loss Share: each tier is required by name when tiers are on, and stays within 0-100', async () => {
     const tiers = programTiers(3)
     assert.deepEqual(
       await errorsFor(values({ ruleType: 'LOSS_SHARE', tierRates: [5, null, 120] }), tiers),
@@ -318,7 +317,7 @@ describe('validation', () => {
     })
   })
 
-  test('Turnover milestone messages', async () => {
+  test('Turnover Milestone messages', async () => {
     assert.deepEqual(await errorsFor(values({ ruleType: 'TURNOVER_MILESTONE' })), {
       turnoverPercent: 'Percentage is required',
       turnoverTarget: 'Turnover target is required',
@@ -394,7 +393,7 @@ describe('the UpsertReferralRule input', () => {
     assert.equal(fallback.reloadMinDeposit, 0)
   })
 
-  test('Loss share sends every tier (or the direct one) and empty fixed amounts', () => {
+  test('Loss Share sends every tier (or the direct one) and empty fixed amounts', () => {
     const tiered = buildRuleInput(values({ ruleType: 'LOSS_SHARE', tierRates: [10, null, 2] }), '3', programTiers(3))
     assert.deepEqual(tiered.tierRates, { 1: 10, 2: 0, 3: 2 })
     assert.deepEqual(tiered.fixedAmounts, {})
@@ -405,7 +404,7 @@ describe('the UpsertReferralRule input', () => {
     )
   })
 
-  test('Turnover milestone sends the percentage and the threshold', () => {
+  test('Turnover Milestone sends the percentage and the threshold', () => {
     const input = buildRuleInput(
       values({ ruleType: 'TURNOVER_MILESTONE', turnoverPercent: 1, turnoverTarget: 100000, payoutType: 'SPLIT' }),
       '5',
@@ -415,14 +414,9 @@ describe('the UpsertReferralRule input', () => {
     assert.deepEqual(input.thresholds, { turnoverTarget: 100000 })
     assert.equal(input.payoutType, 'SPLIT')
   })
-  test('the payout type reads in sentence case', () => {
-    assert.equal(payoutTypeText('CASH'), 'Cash')
-    assert.equal(payoutTypeText('SPLIT'), 'Split')
-    assert.equal(payoutTypeText(null), '—')
-  })
 })
 
-describe('Casino, Sports and Total losing (owner 2026-12-14)', () => {
+describe('Casino, Sports and Total Losing (owner 2026-12-14)', () => {
   test('the table reads the weekly percentage', () => {
     assert.equal(formatRuleValue(rule({ ruleType: 'TOTAL_LOSING', fixedAmounts: { 1: 10 } }), money), '10% of weekly loss')
     assert.equal(formatRuleValue(rule({ ruleType: 'CASINO_LOSING', fixedAmounts: null }), money), '0% of weekly loss')

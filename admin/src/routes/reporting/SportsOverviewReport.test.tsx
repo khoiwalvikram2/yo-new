@@ -24,7 +24,6 @@ import {
 import { computeReportingDateRange, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import chartStyles from '@/modules/reporting/ui/reportCharts.module.css'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useReportingStore, type DrillDownLevel } from '@/state/reportingStore'
 import SportsOverviewReport from './SportsOverviewReport'
 import styles from './SportsOverviewReport.module.css'
@@ -108,7 +107,7 @@ vi.mock('@/modules/reporting/ui/ReportingPeriodFilter', () => ({
       <div role="group" aria-label="Period (stub)">
         <output data-testid="period-state">{`${props.preset}|${props.dateFrom}|${props.dateTo}`}</output>
         <button type="button" onClick={() => props.onChange('2026-01-02', '2026-01-04', 'custom')}>
-          Apply Custom range
+          Apply Custom Range
         </button>
       </div>
     )
@@ -290,9 +289,7 @@ function renderPage() {
     <MockedProvider mocks={mocks()}>
       <MemoryRouter initialEntries={['/reporting/sports']}>
         <PageEyebrowProvider value="Reporting">
-          <ToolbarProbe>
-            <SportsOverviewReport />
-          </ToolbarProbe>
+          <SportsOverviewReport />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -395,9 +392,9 @@ describe('SportsOverviewReport contract', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Sports overview report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Sports Overview Report')
     assert.ok(screen.queryByText('Analyze sports betting performance and revenue across all sports') === null)
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
+    assert.ok(screen.queryByText('Reporting') === null)
 
     // the hooks' documents and options, in the legacy order
     const documents: Record<string, DocumentNode> = {
@@ -430,23 +427,19 @@ describe('SportsOverviewReport contract', () => {
     assert.deepStrictEqual(lastCall('SportsLeagueBreakdown'), { filter: root })
     assert.equal(count('SportsMarketBreakdown'), 0)
 
-    // the four totals, converted and formatted as before, on one strip without icons
+    // the four totals, converted and formatted as before
     const stats = screen.getByRole('group', { name: 'Sports totals' })
-    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
-    // the Breakdown tab names the table card; it repeats no title
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Breakdown' }) === null)
-    assert.equal(screen.getByRole('tablist', { name: 'View mode' }).querySelectorAll('svg').length, 0, 'segmented tabs carry no icons')
     for (const text of [
       'Total GGR', '₹1,800.00', 'Hold: 10.00%',
-      'Total stakes', '₹18,000.00', 'Payouts: ₹16,200.00',
-      'Total bets', '2,300', 'Avg: 30.7/player',
-      'Active players', '60', '75 total',
+      'Total Stakes', '₹18,000.00', 'Payouts: ₹16,200.00',
+      'Total Bets', '2,300', 'Avg: 30.7/player',
+      'Active Players', '60', '75 total',
     ]) {
       within(stats).getByText(text)
     }
 
     // the root table: sports, legacy headers, signed GGR inks, Total N items
-    assert.deepStrictEqual(headers(), ['Sport', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players'])
+    assert.deepStrictEqual(headers(), ['Sport', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players'])
     assert.deepStrictEqual(firstCells(), ['Cricket', 'Football', 'Tennis'])
     const football = bodyRows()[1]
     // the stub formatter prints the sign after the symbol; the real one keeps whatever sign it is given
@@ -454,7 +447,7 @@ describe('SportsOverviewReport contract', () => {
     assert.ok(within(bodyRows()[0]).getByText('₹2,000.00').classList.contains(styles.gain))
     screen.getByText('Total 3 items')
     screen.getByRole('navigation', { name: 'Drill-down path' })
-    assert.equal(screen.getByText('All sports').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
+    assert.equal(screen.getByText('All Sports').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
 
     // the contributors panel gets the same filter, with no drill-down context yet
     const contributors = drawer.calls.at(-1) as DrawerStubProps
@@ -467,14 +460,14 @@ describe('SportsOverviewReport contract', () => {
     renderPage()
     screen.getByRole('alert')
     assert.equal(apollo.queries.length, 0)
-    assert.ok(screen.queryByRole('heading', { level: 1 }) === null)
+    assert.equal(screen.queryByRole('heading', { level: 1 }), null)
   })
 
   test('no totals are shown until the KPI query answers with figures', async () => {
     server.kpis = null
     renderPage()
     await screen.findByText('Cricket')
-    assert.ok(screen.queryByRole('group', { name: 'Sports totals' }) === null)
+    assert.equal(screen.queryByRole('group', { name: 'Sports totals' }), null)
   })
 })
 
@@ -492,10 +485,10 @@ describe('SportsOverviewReport drill-down', () => {
     assert.deepStrictEqual(lastCall('SportsBreakdown'), { filter: drilled, dimension: 'sport' })
     assert.deepStrictEqual(lastCall('SportsEventBreakdown'), { filter: drilled })
 
-    assert.deepStrictEqual(headers(), ['League', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players'])
+    assert.deepStrictEqual(headers(), ['League', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players'])
     within(bodyRows()[0]).getByText('Cricket') // the league's sport on the dim line
     const crumbs = screen.getByRole('navigation', { name: 'Drill-down path' })
-    within(crumbs).getByRole('button', { name: 'All sports' })
+    within(crumbs).getByRole('button', { name: 'All Sports' })
     assert.equal(within(crumbs).getByText('Cricket').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
     assert.deepStrictEqual(plain((drawer.calls.at(-1) as DrawerStubProps).filter), drilled)
     screen.getByRole('searchbox', { name: 'Search by league name' })
@@ -523,7 +516,7 @@ describe('SportsOverviewReport drill-down', () => {
         },
       }),
     )
-    assert.deepStrictEqual(headers(), ['Market', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players'])
+    assert.deepStrictEqual(headers(), ['Market', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players'])
     const marketRow = screen.getByText('Match Odds').closest('tr')
     assert.ok(marketRow)
     assert.equal(marketRow.getAttribute('tabindex'), null)
@@ -532,7 +525,7 @@ describe('SportsOverviewReport drill-down', () => {
     assert.equal(path().length, 3)
   })
 
-  test('a crumb pops back to its level and All sports returns to the root', async () => {
+  test('a crumb pops back to its level and All Sports returns to the root', async () => {
     setPath([CRICKET, IPL, MATCH])
     renderPage()
     await screen.findByText('Match Odds')
@@ -542,7 +535,7 @@ describe('SportsOverviewReport drill-down', () => {
     assert.deepStrictEqual(path(), [CRICKET, IPL])
     await screen.findByText('MI vs CSK')
 
-    fireEvent.click(within(crumbs).getByRole('button', { name: 'All sports' }))
+    fireEvent.click(within(crumbs).getByRole('button', { name: 'All Sports' }))
     assert.deepStrictEqual(path(), [])
     await screen.findByText('Football')
   })
@@ -568,7 +561,7 @@ describe('SportsOverviewReport filters', () => {
     screen.getByText('Total 1 items')
     screen.getByText('1 filter applied')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
     screen.getByText('2 filters applied')
     assert.equal(screen.getByTestId('period-state').textContent, 'custom|2026-01-02|2026-01-04')
     assert.deepStrictEqual(
@@ -586,7 +579,7 @@ describe('SportsOverviewReport filters', () => {
       `allTime|${ALL_TIME.dateFrom}|${ALL_TIME.dateTo}`,
     )
     screen.getByText('0 filters applied')
-    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
+    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
   })
 
   test('drilling down is not a filter: Clear all stays hidden and the path stays put', async () => {
@@ -594,7 +587,7 @@ describe('SportsOverviewReport filters', () => {
     renderPage()
     await screen.findByText('IPL')
     screen.getByText('0 filters applied')
-    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
+    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
   })
 
   test('well-formed active filters become chips; allowed keys reach the filter; chips clear', async () => {
@@ -621,7 +614,7 @@ describe('SportsOverviewReport filters', () => {
     fireEvent.click(within(chips).getByRole('button', { name: 'Remove Agent: ag-9' }))
     assert.deepStrictEqual(Object.keys(useReportingStore.getState().activeFilters), ['domain', 'broken'])
     fireEvent.click(screen.getByRole('button', { name: 'Remove Domain: casino' }))
-    assert.ok(screen.queryByLabelText('Active filters') === null)
+    assert.equal(screen.queryByLabelText('Active filters'), null)
   })
 })
 
@@ -629,7 +622,7 @@ describe('SportsOverviewReport table', () => {
   test('sorting cycles ascending, descending and none on the page, with aria-sort', async () => {
     renderPage()
     await screen.findByText('Cricket')
-    const sortButton = within(table()).getByRole('button', { name: 'Total stakes' })
+    const sortButton = within(table()).getByRole('button', { name: 'Total Stakes' })
     const header = sortButton.closest('th')
     assert.ok(header)
 
@@ -642,7 +635,7 @@ describe('SportsOverviewReport table', () => {
     fireEvent.click(sortButton)
     assert.deepStrictEqual(firstCells(), ['Cricket', 'Football', 'Tennis'])
     assert.equal(header.getAttribute('aria-sort'), 'none')
-    assert.ok(within(table()).queryByRole('button', { name: 'Sport' }) === null)
+    assert.equal(within(table()).queryByRole('button', { name: 'Sport' }), null)
   })
 
   test('pages 20 rows at a time; a page-size change returns to page 1', async () => {
@@ -701,11 +694,8 @@ describe('SportsOverviewReport table', () => {
     assert.equal(count('SportsLeagueBreakdown'), before.league)
     assert.equal(count('SportsEventBreakdown'), before.event)
 
-    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    const refresh = await screen.findByRole('menuitem', { name: 'Refresh' })
     await act(async () => {
-      fireEvent.click(refresh)
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     })
     await waitFor(() => assert.equal(count('SportsBreakdown'), before.table + 2))
     assert.equal(count('SportsKPIs'), before.kpis + 2)
@@ -757,24 +747,24 @@ describe('SportsOverviewReport views', () => {
     fireEvent.keyDown(breakdown, { key: 'End' })
     const trends = within(tabs).getByRole('tab', { name: 'Trends' })
     assert.equal(trends.getAttribute('aria-selected'), 'true')
-    const trendCard = await screen.findByRole('region', { name: 'Performance trends' })
+    const trendCard = await screen.findByRole('region', { name: 'Performance Trends' })
     within(trendCard).getByText('2 data points')
     await waitFor(() => assert.equal(trendCard.querySelectorAll('.recharts-line').length, 3))
     const trendChart = legendAndLines(trendCard)
     assert.deepStrictEqual(trendChart.legend, [['Stakes', 's1'], ['Payouts', 's2'], ['GGR', 's3']])
     assert.deepStrictEqual(trendChart.lines, ['s1', 's2', 's3'])
     // the legend is ours, in series order: recharts' own name-sorted legend is not drawn
-    assert.ok(trendCard.querySelector('.recharts-default-legend') === null)
+    assert.equal(trendCard.querySelector('.recharts-default-legend'), null)
 
     fireEvent.keyDown(trends, { key: 'ArrowLeft' })
     assert.equal(within(tabs).getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected'), 'true')
-    const contextTrend = await screen.findByRole('region', { name: 'Performance trends' })
+    const contextTrend = await screen.findByRole('region', { name: 'Performance Trends' })
     await waitFor(() => assert.equal(contextTrend.querySelectorAll('.recharts-line').length, 3))
     const contextChart = legendAndLines(contextTrend)
     assert.deepStrictEqual(contextChart.legend, [['Stakes', 's1'], ['Payouts', 's2'], ['GGR', 's3']])
     assert.deepStrictEqual(contextChart.lines, ['s1', 's2', 's3'])
-    screen.getByRole('region', { name: 'Top performers (stakes)' })
+    screen.getByRole('region', { name: 'Top Performers (Stakes)' })
     screen.getByRole('region', { name: 'Distribution (GGR)' })
-    assert.ok(screen.queryByRole('table', { name: 'Sports breakdown' }) === null)
+    assert.equal(screen.queryByRole('table', { name: 'Sports breakdown' }), null)
   })
 })

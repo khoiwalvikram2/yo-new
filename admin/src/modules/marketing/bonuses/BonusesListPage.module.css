@@ -5,7 +5,7 @@
 
 .content {
   display: grid;
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -19,38 +19,17 @@
   }
 }
 
-/* ---------- card head ---------- */
+/* ---------- filters ---------- */
 
-/* The table card's head: the status tabs, then the one search with Domain and Type behind Filters. */
-.head {
-  display: grid;
-  gap: 12px;
-  padding: 20px 22px 12px;
-}
-
-.tabs {
-  justify-self: start;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* The kit's search-and-filter row without its own inset (the card head has it); the search takes the free width. */
-.filterBar {
-  padding: 0;
-}
-
-.filterBar > :first-child {
-  flex-grow: 1;
-  max-width: none;
-}
-
-.filterBar > :first-child > * {
-  width: 100%;
-}
-
-/* The legacy control widths while they sit in the FilterBar's own row (1024px and wider); in the compact
-   Filters popover the kit stretches each control to full width. */
+/* BEYOND-MOCKUP: the legacy control widths (status 144, domain 144, type 176), a little wider for the
+   kit's "All …" labels. They apply only while the controls sit in the kit FilterBar's own row, a
+   container named filter-bar (1024px and wider); in the compact Filters popover, portalled outside that
+   container, the kit stretches each control to full width. */
 @container filter-bar (width >= 1024px) {
+  .statusFilter {
+    width: 156px;
+  }
+
   .domainFilter {
     width: 156px;
   }
@@ -60,34 +39,80 @@
   }
 }
 
-/* ---------- table cells: one primary line, at most one secondary line ---------- */
+/* ---------- table cells ---------- */
 
+/* Two-line cells (campaign, amount): the second line takes the dim cell colour (td.dim M:998). */
 .stack {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-/* A campaign's name is ink at 500; a long one wraps inside a bounded column. */
+/* BEYOND-MOCKUP: the first column is the key column (td.k M:997); a long campaign name wraps inside a
+   bounded column instead of stretching the whole table. */
 .campaignName {
   min-width: 140px;
   max-width: 280px;
-  color: var(--ink);
-  font-weight: 500;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.secondary {
+/* The legacy domain chip had no stylesheet behind it and drew as small text; it stays a caption. */
+.domain {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 400;
-  line-height: var(--l-cap);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
 }
 
+.secondary {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* The status pill (.pill M:1018-1028) and, for a distributed direct bonus, the Distributed pill with its
+   date printed below (BEYOND-MOCKUP: the legacy date was a hover-only tooltip). */
+.statusCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.distributedOn {
+  flex-basis: 100%;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* The figure of a right-aligned value column reads as the row's key value (td.k M:997, td.r M:996). */
 .figure {
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.players {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.playerCount {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* The row's icon actions sit in the sticky actions cell (.acts M:1034). */
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 /* ---------- distribute dialog ---------- */
@@ -102,8 +127,8 @@
 .previewLine {
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .previewLine strong {
@@ -114,6 +139,6 @@
 .previewEmpty {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 13px;
+  line-height: 1.45;
 }

@@ -66,9 +66,9 @@ export const GrowthMetricsChart: React.FC<GrowthMetricsChartProps> = ({ kpis }) 
   const collapse = useCallback(() => setExpanded(false), []);
 
   const growthData = [
-    { name: 'Revenue growth', value: kpis.revenueGrowth },
-    { name: 'Player growth', value: kpis.playerGrowth },
-    { name: 'Deposit growth', value: kpis.depositGrowth },
+    { name: 'Revenue Growth', value: kpis.revenueGrowth },
+    { name: 'Player Growth', value: kpis.playerGrowth },
+    { name: 'Deposit Growth', value: kpis.depositGrowth },
   ];
 
   /* Two helpers, each with two call sites: the card and the dialog's copy. The dialog repeats the
@@ -135,11 +135,11 @@ export const GrowthMetricsChart: React.FC<GrowthMetricsChartProps> = ({ kpis }) 
     <section className={dash.card} aria-labelledby="ov-growth-metrics">
       <div className={dash.cardHead} data-ui-radius="panel-head">
         <div className={dash.cardHeadLeft}>
-          <h2 className={dash.cardTitle} id="ov-growth-metrics">Growth metrics</h2>
+          <h2 className={dash.cardTitle} id="ov-growth-metrics">Growth Metrics</h2>
         </div>
         {/* the head's tool slot (M:857-859) — the 30px control the Time Analysis charts use */}
         <div className={dash.cardTools}>
-          <ExpandButton aria-label="Expand growth metrics" onClick={expand} />
+          <ExpandButton aria-label="Expand Growth Metrics" onClick={expand} />
         </div>
       </div>
       <div className={s.body}>
@@ -148,7 +148,7 @@ export const GrowthMetricsChart: React.FC<GrowthMetricsChartProps> = ({ kpis }) 
         {renderPlot(250)}
       </div>
       {expanded ? (
-        <ChartDialog title="Growth metrics" onClose={collapse}>
+        <ChartDialog title="Growth Metrics" onClose={collapse}>
           {/* 490, not the 600 the plot-only dialog used: with the rows above it this fits the kit
               Dialog's bounded, scrollable body on the W0 viewport baseline. */}
           {renderMetrics()}

@@ -40,7 +40,7 @@ const OVERVIEW = section('overview', [row('overview', '/overview', 'Overview')])
 const TRADING = section('trading', [row('trading', '/matka/results', 'Matka results')])
 const USERS = section('userManagement', [
   row('userManagement', '/players', 'Players'),
-  row('userManagement', '/players/create', 'Create player'),
+  row('userManagement', '/players/create', 'Create Player'),
 ])
 const SYSTEM = section('system', [row('system', '/config/settings', 'Settings')])
 const SECTIONS: readonly ShellSection[] = [OVERVIEW, TRADING, USERS, SYSTEM]

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, gql } from '@apollo/client'
-import { IconDeviceMobile, IconDeviceTablet, IconDeviceDesktop, IconRefresh, IconInfoCircle } from '@tabler/icons-react'
+import { IconShieldCheck, IconLogin, IconKey, IconDevices, IconWorld, IconDeviceMobile, IconDeviceTablet, IconDeviceDesktop, IconRefresh, IconInfoCircle } from '@tabler/icons-react'
 import { UAParser } from 'ua-parser-js'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -9,9 +9,6 @@ import { IconButton } from '@/ui/components/IconButton'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
-import { Disclosure } from '@/ui/components/Disclosure'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Select } from '@/ui/components/Select'
 import { FilterBar } from '@/ui/components/FilterBar'
@@ -102,12 +99,12 @@ function SecurityAuditTabContent({ playerId }: { playerId: string }) {
   const uniqueIPs = new Set(events.map((event) => event.ipAddress).filter(Boolean)).size
   const uniqueDevices = new Set(events.map((event) => `${event.browser}-${event.os}-${event.deviceType}`)).size
   const columns: DataTableColumn<ParsedEvent>[] = [
-    { key: 'type', header: 'Type', minWidth: 130, cell: (row) => <Badge label={row.type.replace(/_/g, ' ')} /> },
+    { key: 'type', header: 'Type', minWidth: 130, cell: (row) => <StatusPill tone="neutral">{row.type.replace(/_/g, ' ')}</StatusPill> },
     { key: 'success', header: 'Status', minWidth: 100, cell: (row) => <StatusPill tone={row.success ? 'ok' : 'neg'}>{row.success ? 'Success' : 'Failed'}</StatusPill> },
     { key: 'device', header: 'Device', minWidth: 150, cell: (row) => <span className={styles.row}><DeviceIcon type={row.deviceType} /><span>{row.device}<span className={styles.subtle}> · {row.deviceType}</span></span></span> },
     { key: 'browser', header: 'Browser', minWidth: 130, cell: (row) => row.browser },
     { key: 'os', header: 'OS', minWidth: 130, cell: (row) => row.os },
-    { key: 'ipAddress', header: 'IP address', minWidth: 130, emphasis: 'id', cell: (row) => row.ipAddress || '—' },
+    { key: 'ipAddress', header: 'IP Address', minWidth: 130, emphasis: 'id', cell: (row) => row.ipAddress || '—' },
     { key: 'location', header: 'Location', minWidth: 160, cell: (row) => row.location || '—' },
     { key: 'timestamp', header: 'Timestamp', minWidth: 150, sort: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(), cell: (row) => <span>{formatDate(row.timestamp, 'dd MMM yyyy')}<span className={styles.subtle}> · {formatTime(row.timestamp, 'HH:mm:ss')}</span></span> },
     { key: 'extra', header: 'Extra', align: 'center', minWidth: 80, cell: (row) => {
@@ -121,23 +118,18 @@ function SecurityAuditTabContent({ playerId }: { playerId: string }) {
     } },
   ]
   return <div className={styles.stack}>
-    {/* The total, then this page's counts: four in the strip, the IP and device counts under Insights. */}
-    <StatStrip label="Security event figures">
-      <Stat variant="bare" label="Matching events" value={data?.playerSecurityAuditPage?.total ?? 0} />
-      <Stat variant="bare" label="Successful logins" value={successfulLogins} note="This page" />
-      <Stat variant="bare" label="Failed logins" value={failedLogins} note="This page" />
-      <Stat variant="bare" label="Password changes" value={passwordChanges} note="This page" />
-    </StatStrip>
-    <Disclosure title="Insights" summary="Unique IPs and devices on this page">
-      <StatStrip label="Unique IPs and devices">
-        <Stat variant="bare" label="Unique IPs" value={uniqueIPs} note="This page" />
-        <Stat variant="bare" label="Unique devices" value={uniqueDevices} note="This page" />
-      </StatStrip>
-    </Disclosure>
+    <div className={styles.auditStats}>
+      <Stat label="Matching Events" value={data?.playerSecurityAuditPage?.total ?? 0} icon={<IconShieldCheck size={18} />} />
+      <Stat label="Page: Successful Logins" value={successfulLogins} icon={<IconLogin size={18} />} hue="grn" />
+      <Stat label="Page: Failed Logins" value={failedLogins} icon={<IconLogin size={18} />} hue="red" />
+      <Stat label="Page: Password Changes" value={passwordChanges} icon={<IconKey size={18} />} hue="vio" />
+      <Stat label="Page: Unique IPs" value={uniqueIPs} icon={<IconWorld size={18} />} hue="blu" />
+      <Stat label="Page: Unique Devices" value={uniqueDevices} icon={<IconDevices size={18} />} hue="amb" />
+    </div>
     {error && data ? <Notice tone="warn">{error.message}</Notice> : null}
-    <Card aria-label="Security events" body="table">
-      <FilterBar label="Security event filters" summary={<Button size="sm" icon={<IconRefresh size={16} />} loading={loading} onClick={() => void refetch()}>Refresh</Button>} activeCount={Number(Boolean(type)) + Number(Boolean(status))} onClearAll={() => { setType(''); setStatus(''); setPage(1) }}>
-        <Select label="Type" value={type} options={[{ value: '', label: 'All types' }, { value: 'login', label: 'Login' }, { value: 'change_password', label: 'Password change' }]} onChange={(value) => { setType(value); setPage(1) }} />
+    <Card title="Security Events" sub={`${events.length} ${events.length === 1 ? 'event' : 'events'}`} body="table" tools={<Button size="sm" icon={<IconRefresh size={16} />} loading={loading} onClick={() => void refetch()}>Refresh</Button>}>
+      <FilterBar label="Security event filters" activeCount={Number(Boolean(type)) + Number(Boolean(status))} onClearAll={() => { setType(''); setStatus(''); setPage(1) }}>
+        <Select label="Type" value={type} options={[{ value: '', label: 'All types' }, { value: 'login', label: 'Login' }, { value: 'change_password', label: 'Password Change' }]} onChange={(value) => { setType(value); setPage(1) }} />
         <Select label="Status" value={status} options={[{ value: '', label: 'All statuses' }, { value: 'true', label: 'Success' }, { value: 'false', label: 'Failed' }]} onChange={(value) => { setStatus(value); setPage(1) }} />
       </FilterBar>
       <DataTable columns={columns} rows={events} rowKey={(row) => row.id} label="Player security events" width="wide" state={loading ? 'loading' : error && !data ? 'error' : 'ready'} error={error?.message} onRetry={() => void refetch()} sort={sort} onSortChange={(next) => { setSort(next); setPage(1) }} pagination={{ current: page, pageSize, total: data?.playerSecurityAuditPage?.total ?? 0, onChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1) }, pageSizeOptions: [10, 20, 50, 100], itemName: 'events' }} />

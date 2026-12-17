@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import ExposurePage from './ExposurePage'
 import {
   exposureRangeDays,
@@ -139,7 +138,7 @@ vi.mock('@/ui/components/DateRangeField', () => ({
           to: '2026-01-04',
         })}
       >
-        Apply Custom range
+        Apply Custom Range
       </button>
       <button type="button" onClick={onReset}>Reset Period</button>
     </fieldset>
@@ -215,9 +214,7 @@ function renderPage() {
   return render(
     <MemoryRouter>
       <PageEyebrowProvider value="Reporting">
-        <ToolbarProbe>
-          <ExposurePage />
-        </ToolbarProbe>
+        <ExposurePage />
       </PageEyebrowProvider>
     </MemoryRouter>,
   )
@@ -305,11 +302,8 @@ describe('ExposurePage query, access and persona contracts', () => {
       required: [{ domain: 'reporting.exposure', actions: ['view'] }],
       bypassForAgents: true,
     })
-    // The section and the record count are the toolbar's second line; the table card repeats no title.
-    assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ records?$/)
-    assert.ok(screen.getByRole('heading', { name: 'Exposure report', level: 1 }))
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    assert.equal(screen.getByRole('group', { name: 'Exposure statistics' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
+    assert.ok(screen.queryByText('Reporting') === null)
+    assert.ok(screen.getByRole('heading', { name: 'Exposure Report', level: 1 }))
   })
 
   test('does not mount queries when the guard denies an admin', () => {
@@ -318,7 +312,7 @@ describe('ExposurePage query, access and persona contracts', () => {
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
     assert.equal(apollo.useQuery.mock.calls.length, 0)
-    assert.ok(screen.queryByRole('heading', { name: 'Exposure report' }) === null)
+    assert.equal(screen.queryByRole('heading', { name: 'Exposure Report' }), null)
     assert.deepStrictEqual(guard.calls.at(-1), {
       required: [{ domain: 'reporting.exposure', actions: ['view'] }],
       bypassForAgents: true,
@@ -336,28 +330,28 @@ describe('ExposurePage query, access and persona contracts', () => {
       {
         name: 'admin',
         isAgent: false,
-        visible: ['All domains', 'Sports', 'Matka'],
+        visible: ['All Domains', 'Sports', 'Matka'],
         hidden: [],
       },
       {
         name: 'CREDIT sports agent',
         isAgent: true,
         agent: { schemeType: 'CREDIT', allowedDomains: ['sports'] },
-        visible: ['All domains', 'Sports'],
+        visible: ['All Domains', 'Sports'],
         hidden: ['Matka'],
       },
       {
         name: 'SHARING matka agent',
         isAgent: true,
         agent: { schemeType: 'SHARING', allowedDomains: ['matka'] },
-        visible: ['All domains', 'Matka'],
+        visible: ['All Domains', 'Matka'],
         hidden: ['Sports'],
       },
       {
         name: 'COMMISSION casino-only agent',
         isAgent: true,
         agent: { schemeType: 'COMMISSION', allowedDomains: ['casino'] },
-        visible: ['All domains'],
+        visible: ['All Domains'],
         hidden: ['Sports', 'Matka'],
       },
     ]
@@ -402,7 +396,7 @@ describe('ExposurePage query, access and persona contracts', () => {
       assert.equal(queryOptions('MatkaKPIs').skip, scenario.matkaSkip, label)
       assert.equal(screen.queryByText('Some totals could not be loaded'), null, label)
       const stats = screen.getByLabelText('Exposure statistics')
-      assert.equal(within(stats).getByText('Total exposure').parentElement?.querySelector('div + div')?.textContent, scenario.total, label)
+      assert.equal(within(stats).getByText('Total Exposure').parentElement?.querySelector('div + div')?.textContent, scenario.total, label)
       assert.ok(screen.getAllByRole('row').length > 1, `${label}: the exposure rows still load`)
       cleanup()
     }
@@ -451,7 +445,7 @@ describe('ExposurePage filters, sorting and pagination', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
     await waitFor(() => {
       assert.equal(currentPage(), '1')
       assert.deepStrictEqual(queryOptions('Exposure').variables, {
@@ -496,7 +490,7 @@ describe('ExposurePage filters, sorting and pagination', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search exposure' }), {
       target: { value: '₹2,468.00' },
     })
-    await waitFor(() => assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 1 record'))
+    await waitFor(() => assert.match(screen.getByText('1 record').textContent ?? '', /1 record/))
     assert.ok(screen.getAllByText('₹2,468.00').length >= 1)
     assert.ok(screen.queryByText('₹1,400.00') === null)
   })
@@ -545,9 +539,7 @@ describe('ExposurePage metrics and data states', () => {
     assert.ok(screen.getAllByText('₹300.00').length >= 1)
     assert.ok(screen.getByText('Min: ₹200.00'))
 
-    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => assert.equal(apollo.refetchExposure.mock.calls.length, 1))
   })
 
@@ -564,8 +556,8 @@ describe('ExposurePage metrics and data states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sports' }))
     await waitFor(() => assert.equal(within(stats).getByText('Records').parentElement?.querySelector('div + div')?.textContent, '2'))
     // the 83,000 matka row is no longer the Peak under Sports; the average is over the two sports rows
-    assert.equal(within(stats).getByText('Peak exposure').parentElement?.querySelector('div + div')?.textContent, '₹600.00')
-    assert.equal(within(stats).getByText('Avg exposure').parentElement?.querySelector('div + div')?.textContent, '₹400.00')
+    assert.equal(within(stats).getByText('Peak Exposure').parentElement?.querySelector('div + div')?.textContent, '₹600.00')
+    assert.equal(within(stats).getByText('Avg Exposure').parentElement?.querySelector('div + div')?.textContent, '₹400.00')
     assert.ok(within(stats).getByText('2 records'))
   })
 
@@ -583,7 +575,6 @@ describe('ExposurePage metrics and data states', () => {
     setReadyData([])
     renderPage()
     assert.ok(screen.getByText('No exposure data'))
-    assert.ok(screen.queryByText('No records match the current domain, period and search filters.') === null, 'a one-line empty state')
     assert.ok(screen.getByText('Total 0 records'))
   })
 

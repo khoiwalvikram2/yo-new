@@ -1,19 +1,7 @@
 .panel {
   display: grid;
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
-}
-
-/* The table card's head holds the period and the sub-agent (the page grammar). */
-.cardHead {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  padding: 16px var(--card-pad) 12px;
-}
-
-.cardHead > * {
-  max-width: 100%;
 }
 
 .tabs {
@@ -38,7 +26,7 @@
 
 .amount {
   color: var(--pos-ink);
-  font-weight: 500;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

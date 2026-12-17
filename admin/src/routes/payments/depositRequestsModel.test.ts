@@ -16,12 +16,7 @@ import {
   getDepositPresetFromRange,
   isGatewayDeposit,
   getDepositRangeForPreset,
-  depositDefaultRange,
-  depositRangeOnTabChange,
   depositProofImageSource,
-  DEPOSIT_STATUS_TABS,
-  depositRowsMixStatuses,
-  depositUtrLine,
   hasDepositProof,
   shortTxHash,
   type DepositRequest,
@@ -50,7 +45,7 @@ describe('deposit date presets', () => {
     assert.equal(getDepositRangeForPreset('custom', NOW), null)
   })
 
-  test('recognises every preset; an incomplete range is no date filter (All dates)', () => {
+  test('recognises every preset and treats incomplete ranges as the Today default', () => {
     for (const preset of ['today', 'yesterday', 'last7days', 'last30days'] as const) {
       assert.equal(
         getDepositPresetFromRange(getDepositRangeForPreset(preset, NOW), NOW),
@@ -61,24 +56,8 @@ describe('deposit date presets', () => {
       getDepositPresetFromRange({ from: '2025-12-01', to: '2025-12-31' }, NOW),
       'custom',
     )
-    assert.equal(getDepositPresetFromRange({}, NOW), 'all')
-    assert.equal(getDepositPresetFromRange(null, NOW), 'all')
-    assert.deepStrictEqual(getDepositRangeForPreset('all', NOW), {})
-  })
-
-  test('the Pending tab opens on every date (its count is of all pending); the other tabs on today', () => {
-    assert.deepStrictEqual(depositDefaultRange('PENDING', NOW), {})
-    for (const status of ['APPROVED', 'REJECTED', '']) {
-      assert.deepStrictEqual(depositDefaultRange(status, NOW), { from: '2026-01-03', to: '2026-01-03' })
-    }
-  })
-
-  test('a tab change moves a default range to the new tab\'s default and keeps a range the operator chose', () => {
-    const today = { from: '2026-01-03', to: '2026-01-03' }
-    assert.deepStrictEqual(depositRangeOnTabChange('PENDING', 'APPROVED', {}, NOW), today)
-    assert.deepStrictEqual(depositRangeOnTabChange('APPROVED', 'PENDING', today, NOW), {})
-    const chosen = { from: '2025-12-01', to: '2025-12-31' }
-    assert.deepStrictEqual(depositRangeOnTabChange('PENDING', 'APPROVED', chosen, NOW), chosen)
+    assert.equal(getDepositPresetFromRange({}, NOW), 'today')
+    assert.equal(getDepositPresetFromRange(null, NOW), 'today')
   })
 })
 
@@ -94,7 +73,7 @@ describe('buildDepositRequestFilter', () => {
     })
   })
 
-  test('the Payment gateway choice filters by source, not by method', () => {
+  test('the Payment Gateway choice filters by source, not by method', () => {
     assert.deepStrictEqual(buildDepositRequestFilter('PENDING', 'GATEWAY', '', {}), {
       status: 'PENDING',
       method: undefined,
@@ -262,11 +241,10 @@ describe('crypto deposits', () => {
     }
   }
 
-  test('labels the method in sentence case (Crypto (USDT), Bank transfer, UPI); an unknown one as stored, spaced out', () => {
+  test('labels the method as Crypto (USDT) and leaves the others as stored, spaced out', () => {
     assert.equal(depositMethodLabel('CRYPTO'), 'Crypto (USDT)')
-    assert.equal(depositMethodLabel('BANK_TRANSFER'), 'Bank transfer')
+    assert.equal(depositMethodLabel('BANK_TRANSFER'), 'BANK TRANSFER')
     assert.equal(depositMethodLabel('UPI'), 'UPI')
-    assert.equal(depositMethodLabel('NEW_METHOD'), 'NEW METHOD')
   })
 
   test('cuts a long TxID to its ends for a table cell', () => {
@@ -310,36 +288,5 @@ describe('crypto deposits', () => {
     assert.equal(approveConfirmDescription(cryptoRequest({ cryptoBonusAmount: 0 }), format), APPROVE_CONFIRM_DESCRIPTION)
     assert.equal(approveConfirmDescription({ method: 'UPI', currency: 'INR', cryptoBonusAmount: 500 }, format), APPROVE_CONFIRM_DESCRIPTION)
     assert.equal(APPROVE_CONFIRM_DESCRIPTION, "This will credit the player's wallet. Are you sure?")
-  })
-})
-
-describe('deposit queue', () => {
-  test('offers a tab for every status the list query takes, Pending first and every request last', () => {
-    assert.deepStrictEqual(DEPOSIT_STATUS_TABS.map((tab) => [tab.value, tab.label]), [
-      ['PENDING', 'Pending'],
-      ['APPROVED', 'Approved'],
-      ['REJECTED', 'Rejected'],
-      ['CANCELLED', 'Cancelled'],
-      ['ALL', 'All'],
-    ])
-  })
-
-  test('puts the UTR under the method, and a crypto TxID cut to its ends', () => {
-    const hash = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
-    assert.deepStrictEqual(depositUtrLine({ method: 'UPI', utr: ' 412345678901 ' }), { text: 'UTR 412345678901', title: undefined })
-    assert.deepStrictEqual(depositUtrLine({ method: 'CRYPTO', utr: hash }), { text: 'TxID a1b2c3d4e5…7e8f90', title: hash })
-    assert.equal(depositUtrLine({ method: 'BANK_TRANSFER', utr: null }), null)
-    assert.equal(depositUtrLine({ method: 'BANK_TRANSFER', utr: '  ' }), null)
-  })
-
-  test('mixes statuses on the All tab, or where a gateway pay-in reads other than its tab', () => {
-    const pending = { status: 'PENDING' as const, gateway: null }
-    const awaiting = { status: 'PENDING' as const, gateway: { provider: 'welivepay', gateway: 'QPC', gatewayName: 'QPC', orderId: 'o', status: 'pending', txnRef: null, expiresAt: null } }
-    const paid = { status: 'APPROVED' as const, gateway: { ...awaiting.gateway, status: 'success' } }
-    assert.equal(depositRowsMixStatuses('', [pending]), true)
-    assert.equal(depositRowsMixStatuses('PENDING', [pending, pending]), false)
-    assert.equal(depositRowsMixStatuses('PENDING', [pending, awaiting]), true, 'an unpaid checkout reads Awaiting payment')
-    assert.equal(depositRowsMixStatuses('APPROVED', [paid]), false, 'a paid pay-in reads Approved')
-    assert.equal(depositRowsMixStatuses('PENDING', []), false)
   })
 })

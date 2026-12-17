@@ -16,13 +16,36 @@
 
 .content {
   display: grid;
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
 }
 
 /* The four totals (.kpis M:808-810). The row answers to its own width, not the viewport, because the
    context panel takes 205px of it (definition of done item 17): two across from 520px, four from
    1040px (each tile needs about 240px for "Pending / processing" beside its 40px glyph tile). */
+.statsZone {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px; /* .kpis gap M:808 */
+}
+
+@container (min-width: 520px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1040px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .tabPanel {
   min-width: 0;
 }
@@ -65,7 +88,7 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: var(--t-cap);
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -106,31 +129,8 @@
 }
 
 .typeCellName {
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--ink);
-  font: inherit;
-  font-weight: 500;
-  text-align: left;
-}
-
-button.typeCellName {
-  cursor: pointer;
-}
-
-button.typeCellName:hover,
-button.typeCellName:focus-visible {
-  text-decoration: underline;
-}
-
-.cardHead {
-  padding: 16px var(--card-pad) 12px;
-}
-
-/* the page's two tabs sit at their own width, not stretched over the page */
-.pageTabs {
-  justify-self: start;
+  font-weight: 600;
 }
 
 /* BEYOND-MOCKUP: the list view prints the whole description, as the legacy table did, so it wraps in
@@ -138,15 +138,14 @@ button.typeCellName:focus-visible {
 .typeCellDescription {
   min-width: 240px;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.45;
   white-space: normal;
 }
 
 .dim {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 .twoLine {
@@ -209,17 +208,17 @@ button.typeCellName:focus-visible {
   max-width: 200px;
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .templateType {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .templateActions {
@@ -233,8 +232,7 @@ button.typeCellName:focus-visible {
 .noticeNote {
   display: block;
   margin-top: 4px;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* BEYOND-MOCKUP: the catalogue in tiles, at most three across as the legacy grid was (lg 8 of 24),
@@ -278,16 +276,16 @@ button.typeCellName:focus-visible {
 .typeName {
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: var(--l-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .typeDescription {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* The formats and the estimate, ruled off from the filters as before (the hairline of .srow M:1077).
@@ -310,8 +308,7 @@ button.typeCellName:focus-visible {
 .estimate {
   min-width: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -361,8 +358,7 @@ button.typeCellName:focus-visible {
   gap: 8px;
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
 }
 
 /* BEYOND-MOCKUP: the job's two moments, the legacy antd Timeline as a plain ordered list with the
@@ -401,9 +397,8 @@ button.typeCellName:focus-visible {
 
 .timelineTitle {
   color: var(--ink);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* ---------- Job drawer ---------- */
@@ -418,7 +413,8 @@ button.typeCellName:focus-visible {
 /* the phone step of the page's vertical rhythm (M:1603-1606) */
 @media (max-width: 767px) {
   .content,
-  .panel {
+  .panel,
+  .stats {
     gap: 14px;
   }
 }

@@ -29,9 +29,9 @@ beforeEach(() => {
 test('a player\'s exposure is what the open bets pay if they all win, less the stake (MAT-13)', () => {
   render(<PlayerProfitability />)
   // Asha 1425 - 150 = 1275, Ravi 1900 - 200 = 1700, User #3 95 - 10 = 85, Meena 0: total 3060, converted ×2
-  statValue('Total exposure').getByText('INR 6120.00')
-  statValue('Avg exposure').getByText('INR 1530.00')
-  statValue('Total potential payouts').getByText('INR 6840.00')
+  statValue('Total Exposure').getByText('INR 6120.00')
+  statValue('Avg Exposure').getByText('INR 1530.00')
+  statValue('Total Potential Payouts').getByText('INR 6840.00')
 
   // the highest exposure first; each shows its own exposure and share of the total
   const players = screen.getAllByRole('listitem')
@@ -42,9 +42,9 @@ test('a player\'s exposure is what the open bets pay if they all win, less the s
   within(players[3]).getByText('INR 0.00')
 
   // the segments read the same exposure: two above 1000, none between 100 and 1000, two at 100 or less
-  statValue('High risk').getByText('2')
-  statValue('Medium risk').getByText('0')
-  statValue('Low risk').getByText('2')
+  statValue('High Risk').getByText('2')
+  statValue('Medium Risk').getByText('0')
+  statValue('Low Risk').getByText('2')
 })
 
 test('asks for the open bets only and keeps the amounts masked without the finance view', () => {

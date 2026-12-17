@@ -57,9 +57,9 @@
   border-radius: var(--ui-radius);
   background: none;
   font-family: var(--font-ui);
-  font-size: var(--t-sec);
+  font-size: 13px;
   font-weight: 500;
-  line-height: var(--l-sec);
+  line-height: 1.4;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -95,7 +95,7 @@
 
 .current {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* The current crumb takes focus (tabindex -1) when the crumb that was clicked leaves the DOM. */

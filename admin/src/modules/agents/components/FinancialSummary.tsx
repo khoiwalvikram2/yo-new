@@ -5,9 +5,9 @@ import { CURRENT_COMMISSION_CYCLE_QUERY } from '@/lib/graphql/settlements'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useProductsOn } from '@/shared/core/moduleAccessStore'
+import { IconCoin, IconCalendar, IconPercentage } from '@tabler/icons-react'
 import { Stat } from '@/ui/components/Stat'
 import { Card } from '@/ui/components/Card'
-import { StatStrip } from '@/ui/components/StatStrip'
 import { agentDirectionLabel, settlementDirectionOf } from '@/routes/settlement/settlementModel'
 import styles from '../AgentHome.module.css'
 
@@ -22,7 +22,7 @@ interface FinancialSummaryProps {
 // Commission cycles historically use the browser's calendar day, not the dashboard's IST day.
 function localCalendarDay(value: string | Date): string {
   const date = typeof value === 'string' ? new Date(value) : value
-  return Number.isFinite(date.getTime()) ? format(date, 'yyyy-MM-dd') : 'Invalid date'
+  return Number.isFinite(date.getTime()) ? format(date, 'yyyy-MM-dd') : 'Invalid Date'
 }
 
 export default function FinancialSummary({ agentId, periodFrom, periodTo, schemeType }: FinancialSummaryProps) {
@@ -77,9 +77,9 @@ export default function FinancialSummary({ agentId, periodFrom, periodTo, scheme
       {productsOn.map(product => <div key={product} className={styles.row}><span className={styles.muted}>{PRODUCT_LABEL[product]}</span><span>{fmt(values[product])}</span></div>)}
     </div>
     return <div className={styles.three}>
-      <Card><div className={styles.stack}><Stat variant="bare" label="Total earned" value={fmt(allTimeEffective.total)} note="All commissions" />{breakdown(allTimeEffective)}</div></Card>
-      <Card><div className={styles.stack}><Stat variant="bare" label="Current week" value={<span className={currentWeekEffective.total >= 0 ? styles.positive : styles.negative}>{currentWeekEffective.total >= 0 ? '+' : ''}{fmt(currentWeekEffective.total)}</span>} note="Provisional" />{breakdown(currentWeekEffective)}</div></Card>
-      <Card><Stat variant="bare" label="Paid" value={fmt(commission?.paid ?? 0)} note="Completed payments" /></Card>
+      <Card><div className={styles.stack}><Stat variant="bare" label="Total Earned" value={fmt(allTimeEffective.total)} note="All commissions" icon={<IconCoin size={20} />} hue="grn" />{breakdown(allTimeEffective)}</div></Card>
+      <Card><div className={styles.stack}><Stat variant="bare" label="Current Week" value={<span className={currentWeekEffective.total >= 0 ? styles.positive : styles.negative}>{currentWeekEffective.total >= 0 ? '+' : ''}{fmt(currentWeekEffective.total)}</span>} note="Provisional" icon={<IconCoin size={20} />} hue="amb" />{breakdown(currentWeekEffective)}</div></Card>
+      <Stat label="Paid" value={fmt(commission?.paid ?? 0)} note="Completed payments" icon={<IconCoin size={20} />} hue="blu" />
     </div>
   }
   const settlement = settlementData?.agents?.settlementSummary
@@ -87,11 +87,11 @@ export default function FinancialSummary({ agentId, periodFrom, periodTo, scheme
   const isPositive = netPL >= 0
   // The settlement with the upline, in words: positive is TO_AGENT (this agent receives), as everywhere.
   const dueDirection = settlementDirectionOf(settlement?.settlementDirection, settlement?.settlementDue)
-  return <StatStrip label="Settlement figures">
-    <Stat variant="bare" label="Net P/L" value={<span className={isPositive ? styles.positive : styles.negative}>{netPL ? `${isPositive ? '+' : '-'}${fmt(Math.abs(netPL))}` : formatAmount(0)}</span>} />
-    <Stat variant="bare" label="Share %" value={settlement?.sharePercentage ? `${settlement.sharePercentage.toFixed(2)}%` : '0.00%'} note="Revenue share" />
-    <Stat variant="bare" label="Settlement due" value={fmt(Math.abs(settlement?.settlementDue ?? 0))} note={dueDirection === 'NONE' ? 'Nothing pending' : agentDirectionLabel(dueDirection)} />
-    <Stat variant="bare" label="Last settlement" value={fmt(settlement?.lastSettlementAmount ?? 0)} note={settlement?.lastSettlementDate ? formatDate(settlement.lastSettlementDate, 'MMM dd, yyyy') : 'N/A'} />
-  </StatStrip>
+  return <div className={styles.kpis}>
+    <Stat label="Net P&L" value={<span className={isPositive ? styles.positive : styles.negative}>{netPL ? `${isPositive ? '+' : '-'}${fmt(Math.abs(netPL))}` : formatAmount(0)}</span>} note="Profit & Loss" icon={<IconCoin size={20} />} hue="grn" />
+    <Stat label="Share %" value={settlement?.sharePercentage ? `${settlement.sharePercentage.toFixed(2)}%` : '0.00%'} note="Revenue share" icon={<IconPercentage size={20} />} hue="blu" />
+    <Stat label="Settlement Due" value={fmt(Math.abs(settlement?.settlementDue ?? 0))} note={dueDirection === 'NONE' ? 'Nothing pending' : agentDirectionLabel(dueDirection)} icon={<IconCoin size={20} />} hue="amb" />
+    <Stat label="Last Settlement" value={fmt(settlement?.lastSettlementAmount ?? 0)} note={settlement?.lastSettlementDate ? formatDate(settlement.lastSettlementDate, 'MMM dd, yyyy') : 'N/A'} icon={<IconCalendar size={20} />} hue="vio" />
+  </div>
 }
 

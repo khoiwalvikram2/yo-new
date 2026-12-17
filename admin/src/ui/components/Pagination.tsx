@@ -1,8 +1,7 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect, useId, type ChangeEvent, type ReactNode } from 'react'
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import clsx from 'clsx'
 import styles from './Pagination.module.css'
-import { Select } from './Select'
 
 export interface PaginationProps {
   /** One-based controlled page number. Out-of-range values are rendered at the nearest valid page. */
@@ -13,16 +12,16 @@ export interface PaginationProps {
   loading?: boolean
   onChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
-  /** Plural display name handed to formatSummary (singular when one result remains). @default 'items' */
+  /** Plural display name, as in the legacy TablePagination. @default 'items' */
   itemName?: string
   /** @default [10, 25, 50, 100] */
   pageSizeOptions?: readonly number[]
-  /** Replaces the default "x–y of z" contents without changing range calculation. */
+  /** Replaces the default "Showing x–y of z items" contents without changing range calculation. */
   formatSummary?: (summary: PaginationSummary) => ReactNode
-  /** Keeps the page-size select labelled while visually hiding its label. @default false */
+  /** Keeps the native select labelled while visually hiding its label. @default false */
   hidePageSizeLabel?: boolean
-  /** Formats the visible text of each page-size option. */
-  formatPageSizeOption?: (pageSize: number) => string | number
+  /** Formats the visible text of each native page-size option. */
+  formatPageSizeOption?: (pageSize: number) => ReactNode
   /** Removes the top divider and closing inset when a table Card already owns them. @default 'default' */
   variant?: 'default' | 'embedded'
   className?: string
@@ -134,27 +133,34 @@ export function Pagination({
         {formatSummary ? (
           formatSummary(summary)
         ) : (
-          `${range} of ${safeTotal.toLocaleString()}`
+          <>Showing <strong>{range}</strong> of <strong>{safeTotal.toLocaleString()}</strong> {name}</>
         )}
       </p>
 
       <div className={styles.controls}>
-        {/* The kit Select: our own list (a popover, a sheet on a phone), never the browser's. */}
-        <Select
+        <label
+          className={clsx(styles.sizeLabel, hidePageSizeLabel && styles.visuallyHidden)}
+          htmlFor={`page-size-${generatedId}`}
+        >
+          Rows per page:
+        </label>
+        <select
           id={`page-size-${generatedId}`}
           className={styles.sizeSelect}
-          label="Rows per page:"
-          hideLabel={hidePageSizeLabel}
-          size="sm"
-          options={options.map((option) => ({ value: String(option), label: String(formatPageSizeOption(option)) }))}
           value={String(safePageSize)}
-          onChange={(next) => {
-            const nextSize = Number(next)
+          onChange={(event: ChangeEvent<HTMLSelectElement>) => {
+            const nextSize = Number(event.target.value)
             if (nextSize === safePageSize) return
             onPageSizeChange(nextSize)
             onChange(1)
           }}
-        />
+        >
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {formatPageSizeOption(option)}
+            </option>
+          ))}
+        </select>
 
         <span className={styles.divider} aria-hidden="true" />
 

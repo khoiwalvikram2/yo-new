@@ -99,19 +99,19 @@ describe('level KPIs', () => {
 
   test('each level and domain keeps its legacy figures in order', () => {
     assert.deepEqual(titles('all', 'bonuses', {}), [
-      'Total issued', 'Total redeemed', 'Outstanding liability', 'Total revenue', 'ROI', 'Awards', 'Players',
+      'Total Issued', 'Total Redeemed', 'Outstanding Liability', 'Total Revenue', 'ROI', 'Awards', 'Players',
     ])
     assert.deepEqual(titles('campaign', 'sports', {}), titles('all', 'bonuses', {}))
     for (const level of ['all', 'sport', 'league', 'event']) {
       assert.deepEqual(titles(level, 'sports', {}), [
-        'Total stakes', 'Total payouts', 'Gross gaming revenue', 'Hold percentage', 'Total bets', 'Active players',
+        'Total Stakes', 'Total Payouts', 'Gross Gaming Revenue', 'Hold Percentage', 'Total Bets', 'Active Players',
       ])
     }
-    assert.deepEqual(titles('agent', 'sports', {}), ['Total turnover', 'Total GGR', 'Commission earned', 'Player count'])
+    assert.deepEqual(titles('agent', 'sports', {}), ['Total Turnover', 'Total GGR', 'Commission Earned', 'Player Count'])
     assert.deepEqual(titles('player', 'bonuses', {}), [
-      'Total issued', 'Total redeemed', 'Total expired', 'Avg amount', 'Redemption rate', 'Awards',
+      'Total Issued', 'Total Redeemed', 'Total Expired', 'Avg Amount', 'Redemption Rate', 'Awards',
     ])
-    assert.deepEqual(titles('player', 'casino', {}), ['Total stakes', 'Total payouts', 'Average stake', 'Win rate', 'Total bets'])
+    assert.deepEqual(titles('player', 'casino', {}), ['Total Stakes', 'Total Payouts', 'Average Stake', 'Win Rate', 'Total Bets'])
     assert.deepEqual(titles('market', 'matka', {}), [])
   })
 
@@ -276,9 +276,9 @@ describe('charts', () => {
   })
 
   test('chart copy follows the domain', () => {
-    assert.equal(contextChartCopy('bonuses').trendTitle, 'Bonus trends')
+    assert.equal(contextChartCopy('bonuses').trendTitle, 'Bonus Trends')
     assert.deepEqual(contextChartCopy('bonuses').lines.map((l) => l.name), ['Issued', 'Redeemed', 'Expired', 'Revenue'])
-    assert.equal(contextChartCopy('matka').barTitle, 'Top performers (stakes)')
+    assert.equal(contextChartCopy('matka').barTitle, 'Top Performers (Stakes)')
     assert.equal(contextChartCopy('casino').pieTitle, 'Distribution (GGR)')
     assert.equal(pieLabelText('Cricket', 0.426), 'Cricket: 43%')
   })
@@ -315,8 +315,8 @@ describe('table and breadcrumbs', () => {
   })
 
   test('the root crumb names the domain', () => {
-    assert.equal(domainRootLabel('sports'), 'All sports')
-    assert.equal(domainRootLabel('bonuses'), 'All bonuses')
+    assert.equal(domainRootLabel('sports'), 'All Sports')
+    assert.equal(domainRootLabel('bonuses'), 'All Bonuses')
   })
 })
 

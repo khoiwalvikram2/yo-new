@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { ApolloLink, Observable } from '@apollo/client'
@@ -21,7 +21,6 @@ import {
 } from '@/modules/reporting/graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import AgentOverviewReport from './AgentOverviewReport'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 
 interface HookCall {
   name: string
@@ -330,9 +329,7 @@ function renderPage(mocks: MockedResponse[]) {
     >
       <MemoryRouter initialEntries={['/reporting/agent-overview']}>
         <PageEyebrowProvider value="Reporting">
-          <ToolbarProbe>
-            <AgentOverviewReport />
-          </ToolbarProbe>
+          <AgentOverviewReport />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -457,47 +454,28 @@ describe('AgentOverviewReport', () => {
 
     const headings = screen.getAllByRole('heading', { level: 1 })
     assert.equal(headings.length, 1)
-    assert.equal(headings[0].textContent, 'Agent overview report')
+    assert.equal(headings[0].textContent, 'Agent Overview Report')
     assert.ok(screen.queryByText('View comprehensive reports and analytics for your agent performance') === null)
-    // the section is the toolbar's second line, and nowhere in the page
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting')
-    assert.equal(screen.getAllByText('Reporting').length, 1)
-    // the views are segmented tabs without glyphs, the domains a segmented switch without glyphs
-    assert.equal(screen.getByRole('tablist', { name: 'Agent overview report tabs selector' }).querySelectorAll('svg').length, 0)
-    assert.equal(screen.getByRole('group', { name: 'Domain' }).querySelectorAll('svg').length, 0)
+    assert.ok(screen.queryByText('Reporting') === null)
 
     assert.equal(screen.getByTestId('period-state').textContent, 'last30days|2026-09-07|2026-10-07|custom')
     assert.equal(
       screen.getByTestId('period-presets').textContent,
-      'today:Today,yesterday:Yesterday,last7days:Last 7 Days,last30days:Last 30 Days,thisMonth:This month,lastMonth:Last month,custom:Custom range',
+      'today:Today,yesterday:Yesterday,last7days:Last 7 Days,last30days:Last 30 Days,thisMonth:This Month,lastMonth:Last Month,custom:Custom Range',
     )
-    assert.ok(screen.getByRole('group', { name: 'Date range' }))
+    assert.ok(screen.getByRole('group', { name: 'Date Range' }))
 
-    // one figure strip, no icons; "All commissions" and "All shares" said nothing the label does not
     const totals = screen.getByRole('group', { name: 'Agent overview totals' })
-    assert.equal(totals.querySelectorAll('svg').length, 0)
     for (const [label, value, note] of [
       // F-REP-09: the note is the applied period, not "All time"
-      ['Total turnover', '₹25,00,000.00', 'Last 30 Days'],
+      ['Total Turnover', '₹25,00,000.00', 'Last 30 Days'],
       ['Total GGR', '₹1,64,001.00', 'Gross gaming revenue'],
-      ['Commission earned', '₹8,200.00', null],
-      ['Share earned', '₹1,800.00', null],
-    ] as const) {
+      ['Commission Earned', '₹8,200.00', 'All commissions'],
+      ['Share Earned', '₹1,800.00', 'All shares'],
+    ]) {
       assert.ok(within(totals).getByText(label), label)
       assert.ok(within(totals).getByText(value), value)
-      if (note) assert.ok(within(totals).getByText(note), note)
-    }
-    // "All commissions" and "All shares" are hover (and focus) tooltips on their figures, not lines
-    assert.ok(screen.queryByText('All commissions') === null)
-    assert.ok(screen.queryByText('All shares') === null)
-    fireEvent.keyDown(document.body, { key: 'Tab' })
-    for (const [value, tip] of [['₹8,200.00', 'All commissions'], ['₹1,800.00', 'All shares']] as const) {
-      const figure = within(totals).getByText(value)
-      assert.equal(figure.tabIndex, 0)
-      act(() => figure.focus())
-      assert.equal((await screen.findByRole('tooltip')).textContent, tip)
-      act(() => figure.blur())
-      await waitFor(() => assert.ok(screen.queryByRole('tooltip') === null))
+      assert.ok(within(totals).getByText(note), note)
     }
   })
 
@@ -505,9 +483,7 @@ describe('AgentOverviewReport', () => {
     renderPage(allMocks(INITIAL))
     await loaded()
 
-    // the table card repeats no title; its name stays for assistive tech
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    screen.getByRole('region', { name: 'Agent performance' })
+    assert.equal(screen.getByRole('heading', { level: 2, name: 'Agent Performance' }).tagName, 'H2')
     const table = screen.getByRole('table', { name: 'Agent performance' })
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent)
     assert.deepEqual(headers, ['Agent', 'Turnover', 'GGR', 'Commission', 'Players'])
@@ -524,7 +500,7 @@ describe('AgentOverviewReport', () => {
     ])
     assert.equal(within(rows[1]).getAllByRole('cell')[0].textContent, 'Agent 1a1b2c3d4...')
     const pager = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.match(pager.textContent ?? '', /^1–10 of 12(?!\d)/)
+    assert.ok(pager.textContent?.includes('of 12 agents'), pager.textContent ?? '')
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     rows = bodyRows(screen.getByRole('table', { name: 'Agent performance' }))
@@ -536,25 +512,24 @@ describe('AgentOverviewReport', () => {
     renderPage(allMocks(INITIAL))
     await loaded()
 
-    const tablist = screen.getByRole('tablist', { name: 'Agent overview report tabs selector' })
+    const tablist = screen.getByRole('tablist', { name: 'Agent Overview Report tabs selector' })
     const tabs = within(tablist).getAllByRole('tab')
     // F-REP-08: the Top Events/Games placeholder (no query behind it) is gone
     assert.deepEqual(tabs.map((tab) => tab.textContent), [
-      'GGR by domain',
-      'Player activity',
-      'Top players',
+      'GGR by Domain',
+      'Player Activity',
+      'Top Players',
     ])
     assert.equal(tabs[0].getAttribute('aria-selected'), 'true')
     assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'), tabs[0].id)
 
     tabs[0].focus()
     fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
-    const activityTab = screen.getByRole('tab', { name: 'Player activity' })
+    const activityTab = screen.getByRole('tab', { name: 'Player Activity' })
     assert.equal(activityTab.getAttribute('aria-selected'), 'true')
     assert.equal(document.activeElement, activityTab)
     assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'), activityTab.id)
-    screen.getByRole('region', { name: 'Activity trends' })
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Activity Trends' }))
     const trends = screen.getByRole('table', { name: 'Activity trends' })
     assert.deepEqual(within(trends).getAllByRole('columnheader').map((cell) => cell.textContent), [
       'Date',
@@ -567,16 +542,16 @@ describe('AgentOverviewReport', () => {
       within(bodyRows(trends)[1]).getAllByRole('cell').map((cell) => cell.textContent),
       ['2026-10-07', '₹1,200.00', '₹120.00', '₹12.00', '1234'],
     )
-    assert.ok(screen.queryByRole('group', { name: 'Agent overview totals' }) === null)
+    assert.equal(screen.queryByRole('group', { name: 'Agent overview totals' }), null)
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
     const players = screen.getByRole('table', { name: 'Top players' })
     assert.deepEqual(within(players).getAllByRole('columnheader').map((cell) => cell.textContent), [
       'Player',
-      'Total stakes',
+      'Total Stakes',
       'GGR',
       'Bets',
-      'Avg stake',
+      'Avg Stake',
     ])
     const playerRows = bodyRows(players)
     assert.equal(playerRows.length, 20)
@@ -592,11 +567,11 @@ describe('AgentOverviewReport', () => {
     const lastPage = bodyRows(screen.getByRole('table', { name: 'Top players' }))
     assert.equal(lastPage.length, 10)
     assert.equal(within(lastPage[9]).getAllByRole('cell')[0].textContent, 'player49ID: p-49')
-    assert.ok(screen.queryByRole('button', { name: 'Page 4' }) === null)
+    assert.equal(screen.queryByRole('button', { name: 'Page 4' }), null)
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'GGR by domain' }), { key: 'End' })
-    assert.equal(screen.getByRole('tab', { name: 'Top players' }).getAttribute('aria-selected'), 'true')
-    assert.ok(screen.queryByText('Top events and games will be displayed here') === null)
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'GGR by Domain' }), { key: 'End' })
+    assert.equal(screen.getByRole('tab', { name: 'Top Players' }).getAttribute('aria-selected'), 'true')
+    assert.equal(screen.queryByText('Top events and games will be displayed here'), null)
   })
 
   test('filters by domain through a native radio group and re-queries with the domain', async () => {
@@ -607,7 +582,7 @@ describe('AgentOverviewReport', () => {
     const group = screen.getByRole('group', { name: 'Domain' })
     const radios = within(group).getAllByRole('radio')
     assert.deepEqual(radios.map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent), [
-      'All domains',
+      'All Domains',
       'Sports',
       'Casino',
       'Matka',
@@ -633,7 +608,7 @@ describe('AgentOverviewReport', () => {
     const firstCell = (name: string) =>
       within(bodyRows(screen.getByRole('table', { name }))[0]).getAllByRole('cell')[0].textContent
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
     fireEvent.click(screen.getByRole('button', { name: 'Page 3' }))
     assert.equal(firstCell('Top players'), 'player40ID: p-40')
 
@@ -655,14 +630,14 @@ describe('AgentOverviewReport', () => {
     assert.equal(firstCell('Top players'), 'player40ID: p-40')
 
     // leaving the view and coming back; the active tab clicked again keeps it
-    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
     assert.equal(firstCell('Top players'), 'player40ID: p-40')
-    fireEvent.click(screen.getByRole('tab', { name: 'Player activity' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Player Activity' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
     assert.equal(firstCell('Top players'), 'N/AID: p-0')
 
     // the performance table, through Reset
-    fireEvent.click(screen.getByRole('tab', { name: 'GGR by domain' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'GGR by Domain' }))
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     assert.equal(firstCell('Agent performance'), 'Agent 10a1b2c3d4...')
     fireEvent.click(screen.getByRole('button', { name: 'Reset Period' }))
@@ -671,7 +646,7 @@ describe('AgentOverviewReport', () => {
     assert.equal(bodyRows(screen.getByRole('table', { name: 'Agent performance' })).length, 10)
 
     assert.deepEqual(counts, { kpis: 4, trends: 4, performance: 4, players: 4 })
-    assert.ok(screen.queryByText('Error loading data') === null)
+    assert.ok(screen.queryByText('Error Loading Data') === null)
   })
 
   test('an agent sees only the domains it is allowed', async () => {
@@ -683,7 +658,7 @@ describe('AgentOverviewReport', () => {
     const group = screen.getByRole('group', { name: 'Domain' })
     assert.deepEqual(
       within(group).getAllByRole('radio').map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent),
-      ['All domains', 'Casino'],
+      ['All Domains', 'Casino'],
     )
     assert.deepEqual(guard.calls[0], {
       required: [{ domain: 'reporting.agent-overview', actions: ['view'] }],
@@ -707,7 +682,7 @@ describe('AgentOverviewReport', () => {
     assert.deepEqual(lastVariables('AgentKPIs'), { filter: { ...store.filters, ...TODAY } })
     assert.deepEqual(lastVariables('AgentPlayerBreakdown'), { filter: TODAY })
 
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Export Report' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Export as CSV' }))
     await waitFor(() => assert.deepEqual(feedback.success.mock.calls, [['Export ready! Downloading...']]))
     assert.deepEqual(exportRequests, [
@@ -723,7 +698,7 @@ describe('AgentOverviewReport', () => {
     await waitFor(() => assert.equal(counts.players, 4))
     assert.equal(screen.getByTestId('period-state').textContent, 'last30days|2026-09-07|2026-10-07|custom')
 
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Export Report' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Export as Excel' }))
     await waitFor(() => assert.equal(feedback.success.mock.calls.length, 2))
     assert.deepEqual(exportRequests[1], exportInput('xlsx', {
@@ -737,12 +712,11 @@ describe('AgentOverviewReport', () => {
     renderPage(allMocks(INITIAL))
     await loaded()
 
-    // the export sits in the page's menu, after Refresh (one ink button per screen: none here)
-    assert.ok(screen.queryByRole('button', { name: 'Export Report' }) === null)
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const trigger = screen.getByRole('button', { name: 'Export Report' })
+    assert.equal(trigger.getAttribute('aria-haspopup'), 'menu')
+    fireEvent.click(trigger)
     const menu = await screen.findByRole('menu')
     assert.deepEqual(within(menu).getAllByRole('menuitem').map((item) => item.textContent), [
-      'Refresh',
       'Export as CSV',
       'Export as Excel',
     ])
@@ -763,22 +737,16 @@ describe('AgentOverviewReport', () => {
   })
 
   test('Refresh refetches the totals only', async () => {
-    // the first answers arrive a moment late, so the open menu can be read while the queries load
     renderPage([
-      ...allMocks(INITIAL).map((mock) => ({ ...mock, delay: 300 })),
+      ...allMocks(INITIAL),
       kpisMock(INITIAL, { ...KPIS, totalTurnover: 2000000 }),
     ])
-    // Refresh is in the page's menu, unavailable while the queries load
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    assert.ok((await screen.findByRole('menuitem', { name: 'Refresh' })).hasAttribute('disabled'))
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    const refresh = screen.getByRole('button', { name: 'Refresh' })
+    assert.equal(refresh.getAttribute('aria-busy'), 'true')
     await loaded()
-    await waitFor(() => assert.equal(counts.players, 1))
+    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-busy'), null))
 
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    const refresh = await screen.findByRole('menuitem', { name: 'Refresh' })
-    await waitFor(() => assert.ok(!refresh.hasAttribute('disabled')))
-    fireEvent.click(refresh)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await screen.findByText('₹40,00,000.00')
     assert.deepEqual(counts, { kpis: 2, trends: 1, performance: 1, players: 1 })
   })
@@ -791,24 +759,24 @@ describe('AgentOverviewReport', () => {
       playersMock(INITIAL, []),
     ])
     const pendingTotals = screen.getByRole('group', { name: 'Agent overview totals' })
-    assert.equal(pendingTotals.parentElement?.getAttribute('aria-busy'), 'true')
+    assert.equal(pendingTotals.getAttribute('aria-busy'), 'true')
     assert.equal(within(pendingTotals).getAllByText('Loading').length, 4)
 
     await screen.findByText('No data available for the selected date range')
-    assert.ok(screen.queryByRole('group', { name: 'Agent overview totals' }) === null)
+    assert.equal(screen.queryByRole('group', { name: 'Agent overview totals' }), null)
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Player activity' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Player Activity' }))
     await screen.findByText('No activity data available for the selected date range')
-    fireEvent.click(screen.getByRole('tab', { name: 'Top players' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Top Players' }))
     await screen.findByText('No player data available for the selected date range')
-    assert.ok(screen.queryByText('Error loading data') === null)
+    assert.ok(screen.queryByText('Error Loading Data') === null)
   })
 
   test('totals without performance rows leave the performance card out', async () => {
     renderPage([kpisMock(INITIAL), trendsMock(INITIAL), performanceMock(INITIAL, []), playersMock(INITIAL)])
     await loaded()
     await waitFor(() => assert.equal(counts.performance, 1))
-    assert.ok(screen.queryByRole('region', { name: 'Agent performance' }) === null)
+    assert.equal(screen.queryByRole('heading', { name: 'Agent Performance' }), null)
   })
 
   test('lists every failed query in one error notice', async () => {
@@ -821,9 +789,9 @@ describe('AgentOverviewReport', () => {
 
     const alert = await screen.findByRole('alert')
     await waitFor(() => assert.ok(within(alert).getByText('Players: Players boom')))
-    assert.ok(within(alert).getByText('Error loading data'))
+    assert.ok(within(alert).getByText('Error Loading Data'))
     assert.ok(within(alert).getByText('KPIs: KPI boom'))
-    assert.ok(within(alert).queryByText(/^Trends:/) === null)
+    assert.equal(within(alert).queryByText(/^Trends:/), null)
     assert.ok(screen.getByText('No data available for the selected date range'))
     await waitFor(() => assert.deepEqual(feedback.notifyError.mock.calls, [['Players boom', 'Failed to load player breakdown']]))
   })

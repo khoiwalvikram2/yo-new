@@ -60,7 +60,7 @@ export default function AgentAlerts({ agentId, autoRefresh = true }: AgentAlerts
         newAlerts.push({
           id: `activity-${activity.id}`,
           type: 'info',
-          title: 'New player registered',
+          title: 'New Player Registered',
           message: `${activity.playerName} has registered`,
           timestamp: activity.timestamp,
           dismissible: true,
@@ -69,7 +69,7 @@ export default function AgentAlerts({ agentId, autoRefresh = true }: AgentAlerts
         newAlerts.push({
           id: `activity-${activity.id}`,
           type: 'warning',
-          title: 'Large bet detected',
+          title: 'Large Bet Detected',
           message: activity.details || 'A large bet has been placed',
           timestamp: activity.timestamp,
           dismissible: true,
@@ -86,7 +86,7 @@ export default function AgentAlerts({ agentId, autoRefresh = true }: AgentAlerts
   }
 
 
-  return <Card title="Alerts and notifications" tools={<IconBell size={18} aria-hidden="true" />}>
+  return <Card title="Alerts & Notifications" tools={<IconBell size={18} aria-hidden="true" />}>
     {activityLoading ? <LoadingState label="Loading alerts" /> : activityError ? <Notice tone="error" title="Alerts unavailable">{activityError.message}</Notice> : alerts.length === 0 ? <EmptyState title="No alerts at this time" /> : <ul className={styles.list}>
       {alerts.map(alert => <li key={alert.id}><Notice tone={alert.type === 'critical' ? 'error' : alert.type === 'warning' ? 'warn' : 'info'} title={alert.title} action={alert.dismissible && <Button variant="ghost" size="sm" onClick={() => handleDismiss(alert.id)}>Dismiss</Button>}>
         {alert.message}{alert.timestamp && Number.isFinite(Date.parse(alert.timestamp)) && <><br /><time dateTime={alert.timestamp}>{formatDistanceToNow(new Date(alert.timestamp), { addSuffix: true })}</time></>}

@@ -8,7 +8,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { useMatkaLiveStore } from '@/state/matkaLiveStore'
-import badge from '@/ui/components/Badge.module.css'
 import LiveAnalysisPage from './LiveAnalysisPage'
 import { TestBetsPanel } from './tabs/testing/TestBetsPanel'
 import { BetList } from './tabs/bet-list/BetList'
@@ -60,39 +59,27 @@ function workspace(children = <LiveAnalysisPage />, state: MatkaFixtureState & {
   return { ...view, updateScope: () => view.rerender(tree()), release: (tenant: string) => dashboards.filter(value => value.tenant === tenant).forEach(value => value.send()) }
 }
 
-async function menuItem(name: string, role: 'menuitem' | 'menuitemcheckbox' = 'menuitem') {
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-  return screen.findByRole(role, { name })
-}
-test('Players and Bet list load while the dashboard is delayed, with valid open-bet statuses', async () => {
+test('Players and Bet List load while the dashboard is delayed, with valid open-bet statuses', async () => {
   workspace(<LiveAnalysisPage />, { holdDashboard: true })
   await screen.findByText('Loading live Matka intelligence...')
   fireEvent.click(screen.getByRole('tab', { name: 'Players' }))
-  await screen.findByRole('heading', { name: 'Player overview' })
+  await screen.findByRole('heading', { name: 'Player Overview' })
   const table = await screen.findByRole('table', { name: 'Top Matka players' })
   await within(table).findByText('Dev Patel')
   assert.ok(calls.filter(call => call.name === 'MatkaBets').every(call => {
     const query = call.variables.query as { statuses: string[] }
     assert.deepEqual(query.statuses, ['pending', 'active']); return true
   }))
-  fireEvent.click(screen.getByRole('tab', { name: 'Bet list' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Bet List' }))
   await screen.findByRole('table', { name: 'Live Matka bets' })
   assert.equal(Boolean(screen.queryByText('Loading live Matka intelligence...')), false)
   assert.equal(calls.some(call => call.name === 'CreateTestMatkaBet'), false)
 })
 
-test('the bet list names each payout multiplier with a grey label badge', async () => {
-  workspace()
-  fireEvent.click(await screen.findByRole('tab', { name: 'Bet list' }))
-  const table = await screen.findByRole('table', { name: 'Live Matka bets' })
-  const multipliers = await within(table).findAllByText('9x')
-  assert.ok(multipliers.every(el => el.classList.contains(badge.label)))
-})
-
 test('dashboard failure does not block lists and Retry reconnects statistics', async () => {
   const state = { fail: 'MatkaLiveDashboard' }
   workspace(<LiveAnalysisPage />, state); await screen.findByText('Live Matka data unavailable')
-  fireEvent.click(screen.getByRole('tab', { name: 'Bet list' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Bet List' }))
   await screen.findByRole('table', { name: 'Live Matka bets' })
   screen.getByText('Live Matka data unavailable')
   state.fail = ''; fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -119,7 +106,7 @@ test('main page retains all eight views and original subscription/query scopes w
   workspace(); await screen.findByRole('heading', { name: 'Top Matkas' })
   assert.equal(screen.getAllByRole('tab').length, 8)
   assert.deepEqual(calls.find(call => call.name === 'MatkaLiveDashboard')?.variables, { scope: { tenant: 'tenant-a', whitelabelId: 'tenant-a' } })
-  for (const [label, heading] of [['Analytics', 'Player journey mapping'], ['Performance', 'Risk analytics'], ['Heatmap', 'Player activity heatmap'], ['Bet list', 'Live bet list'], ['Compare', 'Comparison view'], ['Players', 'Player overview']]) {
+  for (const [label, heading] of [['Analytics', 'Player Journey Mapping'], ['Performance', 'Risk Analytics'], ['Heatmap', 'Player Activity Heatmap'], ['Bet List', 'Live Bet List'], ['Compare', 'Comparison View'], ['Players', 'Player Overview']]) {
     fireEvent.click(screen.getByRole('tab', { name: label })); await screen.findByRole('heading', { name: heading })
   }
   fireEvent.click(screen.getByRole('tab', { name: 'Testing' })); await screen.findByRole('form', { name: 'Test Matka bets' })
@@ -127,14 +114,14 @@ test('main page retains all eight views and original subscription/query scopes w
 })
 test('pause keeps the snapshot, ends only dashboard/activity streams and Refresh resumes or restarts exact scopes', async () => {
   workspace(); await screen.findByRole('heading', { name: 'Top Matkas' })
-  fireEvent.click(await menuItem('Auto-refresh', 'menuitemcheckbox'))
+  fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }))
   await screen.findByText('Dashboard and activity streams paused'); screen.getByRole('heading', { name: 'Top Matkas' })
   await waitFor(() => { assert.ok(stops.includes('MatkaLiveDashboard')); assert.ok(stops.includes('MatkaPlayerEvents')) })
   assert.equal(stops.includes('MatkaExposureBook'), false)
   const before = calls.filter(call => call.name === 'MatkaLiveDashboard').length
-  const refresh = await menuItem('Refresh now'); await act(async () => { fireEvent.click(refresh) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh now' })) })
   await waitFor(() => assert.equal(calls.filter(call => call.name === 'MatkaLiveDashboard').length, before + 1))
-  const refreshAgain = await menuItem('Refresh now'); await act(async () => { fireEvent.click(refreshAgain) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh now' })) })
   await waitFor(() => assert.equal(calls.filter(call => call.name === 'MatkaLiveDashboard').length, before + 2))
   assert.deepEqual(calls.filter(call => call.name === 'MatkaLiveDashboard').at(-1)?.variables, { scope: { tenant: 'tenant-a', whitelabelId: 'tenant-a' } })
 })
@@ -149,7 +136,7 @@ test('an agent subscribes with the LiveScope fields only: the server scopes the 
 })
 test('changing scope while paused clears old snapshot/history and resumes the newly selected tenant', async () => {
   const view = workspace(); await screen.findByRole('heading', { name: 'Top Matkas' })
-  fireEvent.click(await menuItem('Auto-refresh', 'menuitemcheckbox')); await screen.findByText('Dashboard and activity streams paused')
+  fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' })); await screen.findByText('Dashboard and activity streams paused')
   scope.tenant = 'tenant-b'; await act(async () => { view.updateScope() })
   await screen.findByText('Resume streams to load this scope.')
   assert.equal(Boolean(screen.queryByRole('heading', { name: 'Top Matkas' })), false)
@@ -162,7 +149,7 @@ test('view permission still gates data reads and subscription failure offers rea
   workspace(<LiveAnalysisPage />, state); await screen.findByText('Live Matka data unavailable')
   state.fail = ''; fireEvent.click(screen.getByRole('button', { name: 'Retry' })); await screen.findByRole('heading', { name: 'Top Matkas' })
 })
-test('Bet list opens on the open bets, paginates exactly once, keeps limit/status contract, saves views and exports all filtered loaded rows', async () => {
+test('Bet List opens on the open bets, paginates exactly once, keeps limit/status contract, saves views and exports all filtered loaded rows', async () => {
   workspace(<BetList />); const table = await screen.findByRole('table', { name: 'Live Matka bets' }); await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 21))
   // Placement stores open bets as active, so the default asks for pending and active (pending alone listed none).
   assert.deepEqual(JSON.parse(JSON.stringify(calls.find(call => call.name === 'MatkaLiveBetsPage')?.variables)), { filters: { status: ['pending', 'active'] }, offset: 0, limit: 20 })
@@ -170,18 +157,18 @@ test('Bet list opens on the open bets, paginates exactly once, keeps limit/statu
   assert.equal((screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement).selectedOptions[0].textContent, 'Open (pending + active)')
   fireEvent.click(screen.getByRole('button', { name: 'Next page' })); await waitFor(() => assert.ok(within(table).queryByText('INR 600.00'), 'the second page starts at the 21st open bet'))
   fireEvent.change(screen.getByRole('textbox', { name: 'Search Matka bets' }), { target: { value: 'Asha' } }); await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 11))
-  const before = calls.length; fireEvent.click(screen.getByRole('button', { name: 'Save view' })); assert.equal(useMatkaLiveStore.getState().savedViews[0].filters.searchQuery, 'Asha')
+  const before = calls.length; fireEvent.click(screen.getByRole('button', { name: 'Save View' })); assert.equal(useMatkaLiveStore.getState().savedViews[0].filters.searchQuery, 'Asha')
   fireEvent.click(screen.getByRole('button', { name: 'Export CSV' })); await waitFor(() => assert.ok(exported)); assert.ok(calls.length > before); assert.equal(calls.at(-1)?.variables.limit,500)
   fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'active' } })
   await waitFor(() => assert.ok(calls.some(call => JSON.stringify((call.variables.filters as { status?: string[] })?.status) === '["active"]')))
 })
-test('Bet list asks a Super Admin with no whitelabel selected to pick one, and queries, polls and exports nothing', async () => {
+test('Bet List asks a Super Admin with no whitelabel selected to pick one, and queries, polls and exports nothing', async () => {
   // Core mode read the platform's own tenant, which holds no bets: the list showed "0 of 0" every 5 seconds.
   const ui = useUIStore.getState()
   useAuthStore.setState({ roles: ['Super Admin'] }); useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
   try {
     const core = workspace(<BetList />)
-    const region = await screen.findByRole('region', { name: 'Live bet list' })
+    const region = await screen.findByRole('region', { name: 'Live Bet List' })
     assert.ok(within(region).getByText('Select a whitelabel'))
     assert.equal(screen.queryByRole('table', { name: 'Live Matka bets' }), null)
     assert.equal(screen.queryByRole('button', { name: 'Export CSV' }), null)
@@ -203,7 +190,7 @@ test('the live workspace asks a Super Admin in core mode to select a whitelabel 
   try {
     const core = workspace()
     assert.ok(await screen.findByText('Select a whitelabel'))
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Live Matka intelligence')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Live Matka Intelligence')
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
     assert.equal(calls.length, 0, 'no dashboard, activity or tab request')
     assert.equal(screen.queryAllByRole('tab').length, 0)
@@ -240,22 +227,22 @@ test('Risk Analytics without wagers says so instead of spinning forever', () => 
 async function fillTestBet(count = '2') {
   const matka = await screen.findByRole('combobox', { name: /^Matka\s*\*?$/ })
   fireEvent.click(matka); fireEvent.keyDown(matka, { key: 'ArrowDown' }); fireEvent.click(await screen.findByRole('option', { name: 'Kalyan (KAL)' }))
-  fireEvent.change(screen.getByLabelText(/^Bet numbers/), { target: { value: '123' } })
+  fireEvent.change(screen.getByLabelText(/^Bet Numbers/), { target: { value: '123' } })
   fireEvent.change(screen.getByLabelText(/^Count/), { target: { value: count } })
-  fireEvent.change(screen.getByLabelText('Potential win'), { target: { value: '0' } })
+  fireEvent.change(screen.getByLabelText('Potential Win'), { target: { value: '0' } })
 }
 test('test creation validates, preserves exact payload including zero and submits a batch only once', async () => {
-  workspace(<TestBetsPanel />); fireEvent.click(screen.getByRole('button', { name: 'Place test bet(s)' })); await screen.findByText('Please enter Bet numbers'); assert.equal(calls.filter(call => call.name === 'CreateTestMatkaBet').length, 0)
+  workspace(<TestBetsPanel />); fireEvent.click(screen.getByRole('button', { name: 'Place test bet(s)' })); await screen.findByText('Please enter Bet Numbers'); assert.equal(calls.filter(call => call.name === 'CreateTestMatkaBet').length, 0)
   await fillTestBet(); await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Place test bet(s)' })); fireEvent.click(screen.getByRole('button', { name: 'Place test bet(s)' })) })
-  await waitFor(() => assert.equal((screen.getByLabelText(/^Bet numbers/) as HTMLInputElement).value, ''))
+  await waitFor(() => assert.equal((screen.getByLabelText(/^Bet Numbers/) as HTMLInputElement).value, ''))
   const writes = calls.filter(call => call.name === 'CreateTestMatkaBet'); assert.equal(writes.length, 2)
   assert.deepEqual(writes[0].variables, { input: { userId: 1, matkaId: 'matka-0', matkaType: 'worli', marketName: 'OPEN', marketSession: undefined, bidType: 'single', betNumbers: '123', betAmount: 100, payoutMultiplier: 9, potentialWin: 0, status: undefined } })
 })
 test('test creation rejects server errors without clearing drafts or claiming a completed batch', async () => {
   workspace(<TestBetsPanel />, { refused: true }); await fillTestBet('1'); fireEvent.click(screen.getByRole('button', { name: 'Place test bet(s)' })); await screen.findByText('Test bet refused')
-  assert.equal((screen.getByLabelText(/^Bet numbers/) as HTMLInputElement).value, '123')
+  assert.equal((screen.getByLabelText(/^Bet Numbers/) as HTMLInputElement).value, '123')
 })
 test('partial test creation explains the committed count before allowing an operator to retry', async () => {
   workspace(<TestBetsPanel />, { failAfter: 1 }); await fillTestBet(); fireEvent.click(screen.getByRole('button', { name: 'Place test bet(s)' })); await screen.findByText(/1 test bet\(s\) were created before the remaining request failed/)
-  assert.equal((screen.getByLabelText(/^Bet numbers/) as HTMLInputElement).value, '123'); assert.equal(calls.filter(call => call.name === 'CreateTestMatkaBet').length, 2)
+  assert.equal((screen.getByLabelText(/^Bet Numbers/) as HTMLInputElement).value, '123'); assert.equal(calls.filter(call => call.name === 'CreateTestMatkaBet').length, 2)
 })

@@ -1,23 +1,30 @@
 import { FilterBar } from '@/ui/components/FilterBar'
 import { SearchField } from '@/ui/components/SearchField'
-import { countActiveFilters } from '../currencyManagementModel'
-import styles from '../CurrencyManagementPage.module.css'
+import { Select } from '@/ui/components/Select'
+import { CURRENCY_STATUS_OPTIONS, countActiveFilters } from '../currencyManagementModel'
 
 type FiltersBarProps = {
   query: string
+  status: string
   onChangeQuery: (v: string) => void
+  onChangeStatus: (v: string) => void
   onClearAll: () => void
 }
 
-/* The list's one search on the kit FilterBar: client-side, every keystroke, no debounce, as before. The
-   status switch is the tabs beside it, so only the search counts as a filter here. The landmark and its
-   compact phone trigger are named "Filters" (a longer name overflows the compact row at 375px, Task 101). */
-export function FiltersBar({ query, onChangeQuery, onClearAll }: FiltersBarProps) {
+/* The legacy filter row on the kit FilterBar: the client-side search (every keystroke, no debounce, as
+   before) and the status select, whose cleared value is "All Status". The landmark and its compact phone
+   trigger are named "Filters" (a longer name overflows the compact row at 375px, Task 101). */
+export function FiltersBar({
+  query,
+  status,
+  onChangeQuery,
+  onChangeStatus,
+  onClearAll,
+}: FiltersBarProps) {
   return (
     <FilterBar
       label="Filters"
-      className={styles.filterBar}
-      activeCount={countActiveFilters(query, '')}
+      activeCount={countActiveFilters(query, status)}
       onClearAll={onClearAll}
       search={(
         <SearchField
@@ -28,6 +35,15 @@ export function FiltersBar({ query, onChangeQuery, onClearAll }: FiltersBarProps
           onChange={onChangeQuery}
         />
       )}
-    />
+    >
+      <Select
+        label="Status"
+        hideLabel
+        size="sm"
+        value={status}
+        options={CURRENCY_STATUS_OPTIONS}
+        onChange={onChangeStatus}
+      />
+    </FilterBar>
   )
 }

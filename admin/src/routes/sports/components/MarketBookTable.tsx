@@ -4,7 +4,7 @@ import { Avatar } from '@/ui/components/Avatar';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { SearchField } from '@/ui/components/SearchField';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
-import { Badge } from '@/ui/components/Badge';
+import { StatusPill } from '@/ui/components/StatusPill';
 import { Tooltip } from '@/ui/components/Tooltip';
 import { IconChevronDown, IconChevronRight, IconInfoCircle } from '@tabler/icons-react';
 import type { EventMarket, EventMarketBet, SportsSharingData } from './eventMarketTypes';
@@ -213,7 +213,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
         if (!userAgentMap.has(userId)) {
           userAgentMap.set(userId, {
             agentId: String(bet.agentInfo.agentId),
-            agentName: bet.agentInfo.agentName || 'Unknown agent',
+            agentName: bet.agentInfo.agentName || 'Unknown Agent',
             schemeType: bet.agentInfo.schemeType || 'COMMISSION',
             rate: bet.agentInfo.rate || 0,
           });
@@ -362,7 +362,7 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
             const rolledAgentEntry = book.agentEntries?.get(effectiveAgentId);
             agentMap.set(effectiveAgentId, {
               agentId: effectiveAgentId,
-              agentName: viewAgentInfo?.username || rolledAgentEntry?.agentName || entry.agentName || 'Unknown agent',
+              agentName: viewAgentInfo?.username || rolledAgentEntry?.agentName || entry.agentName || 'Unknown Agent',
               schemeType: (viewAgentInfo?.schemeType as 'COMMISSION' | 'SHARING' | 'CREDIT') || rolledAgentEntry?.schemeType || entry.agentScheme || 'COMMISSION',
               rate: viewAgentInfo?.rate ?? rolledAgentEntry?.rate ?? entry.agentRate ?? 0,
               selections: new Array(selections.length).fill(null).map(() => ({ withoutCut: 0, withCut: 0 })),
@@ -648,15 +648,15 @@ export const MarketBookTable: React.FC<MarketBookTableProps> = ({
   const shownTotalFigures = shownTotals ? shownTotals.selections.map((value) => value[figureKey]) : [];
   const tableState = focusState?.status === 'loading' ? 'loading' : focusState?.status === 'error' ? 'error' : 'ready';
   const columns: DataTableColumn<TableRowData>[] = [
-    { key: 'identity', header: 'Player / agent', minWidth: 180, cell: row => <div className={styles.who}>
+    { key: 'identity', header: 'Player / Agent', minWidth: 180, cell: row => <div className={styles.who}>
       <Avatar name={row.isAgent ? null : row.name} size={22} className={styles.avatar} />
       <span className={styles.whoText}><span className={styles.row}>{row.isAgent && row.agentId && loadDownline
         ? <button type="button" className={styles.drill} aria-label={`${row.name}, open downline`} onClick={() => drill(row)}><strong className={styles.whoName}>{row.name}</strong><IconChevronRight size={14} aria-hidden="true" /></button>
         : <strong className={styles.whoName}>{row.name}</strong>}{!row.isAgent && !!row.userFlags?.length && <PlayerFlagIndicator flags={row.userFlags} userId={row.key.replace('player-', '')} />}</span>
         <span className={styles.row}>{row.isAgent ? <>
-          <Tooltip content={`${row.agentScheme === 'COMMISSION' ? 'Commission' : 'Sharing'} at ${row.agentRate}%`}><span tabIndex={0}><Badge label={row.agentTag} /></span></Tooltip>
+          <Tooltip content={`${row.agentScheme === 'COMMISSION' ? 'Commission' : 'Sharing'} at ${row.agentRate}%`}><span tabIndex={0}><StatusPill tone="info">{row.agentTag}</StatusPill></span></Tooltip>
           {!!row.playerCount && <span className={styles.muted}>{row.playerCount}P</span>}
-        </> : <Badge label="Direct" />}</span>
+        </> : <StatusPill>Direct</StatusPill>}</span>
       </span>
     </div>, footer: 'Total' },
     ...selections.map((_selection, index): DataTableColumn<TableRowData> => ({

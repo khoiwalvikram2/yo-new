@@ -24,6 +24,6 @@ export function VipDepositPolicyFields({ value, onChange, errors = {} }: {
           error={errors[`depositPolicy.${key}`]} onChange={amount => onChange({ ...value, [key]: amount })}
           help={key === 'daily' || key === 'monthly' ? 'Leave empty for no extra tier limit. Pending deposits count towards this limit.' : 'Leave empty to use site and receiving-account limits.'} />)}
     </div>
-    <p>Amounts use the site base currency. Receiving accounts can be chosen below or in payment methods. Saved changes apply to new deposit requests.</p>
+    <p>Amounts use the site base currency. Receiving accounts can be chosen below or in Payment Methods. Saved changes apply to new deposit requests.</p>
   </section>
 }

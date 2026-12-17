@@ -13,7 +13,6 @@ import { Notice } from '@/ui/components/Notice'
 import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { codeText } from '../../marketingFormat'
 import type { BundleDomain } from '../bundleCreateEditModel'
 import {
   SELECTOR_PAGE_SIZE,
@@ -83,7 +82,7 @@ const gameColumns: readonly DataTableColumn<CasinoGameRow>[] = [
     key: 'category',
     header: 'Category',
     minWidth: 130,
-    cell: (game) => <StatusPill>{game.mainCategory ? codeText(game.mainCategory) : 'Uncategorised'}</StatusPill>,
+    cell: (game) => <StatusPill>{game.mainCategory || 'Uncategorised'}</StatusPill>,
   },
 ]
 
@@ -105,7 +104,7 @@ const matkaColumns: readonly DataTableColumn<MatkaRow>[] = [
     header: 'Status',
     minWidth: 110,
     cell: (market) => (
-      <StatusPill status={market.status || ''}>{market.status ? codeText(market.status) : 'Unknown'}</StatusPill>
+      <StatusPill status={market.status || ''}>{market.status || 'Unknown'}</StatusPill>
     ),
   },
   {

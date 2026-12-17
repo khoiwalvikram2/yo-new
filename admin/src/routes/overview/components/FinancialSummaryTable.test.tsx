@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { DASHBOARD_FINANCIAL_SERIES_QUERY } from '../graphql';
-import { ChartGapsContext, type Gaps } from '../home/chartGaps';
+import { DASHBOARD_TRENDS_QUERY } from '../graphql';
 import { FinancialSummaryTable } from './FinancialSummaryTable';
 import styles from './tables.module.css';
 
@@ -46,11 +45,6 @@ vi.mock('@/shared/hooks/useTableExport', () => ({
   },
 }));
 
-/** dashboardTrendSeries' answer: these days, and nothing left out. */
-const series = (days: object[], gaps: { leftOut?: string[]; unread?: string[] } = {}) => ({
-  dashboardTrendSeries: { days, leftOut: [], unread: [], ...gaps },
-});
-
 const TRENDS = Array.from({ length: 12 }, (_, index) => {
   const value = index + 1;
   return {
@@ -83,7 +77,7 @@ const SORT_CASES: ReadonlyArray<{
   { header: 'Date', clicks: 2, value: (point) => new Date(point.date).getTime() },
   { header: 'Deposits', clicks: 1, value: (point) => point.deposits },
   { header: 'Withdrawals', clicks: 1, value: (point) => point.withdrawals },
-  { header: 'Net deposits', clicks: 1, value: (point) => point.netDeposits },
+  { header: 'Net Deposits', clicks: 1, value: (point) => point.netDeposits },
   { header: 'GGR', clicks: 1, value: (point) => point.ggr },
   { header: 'NGR', clicks: 1, value: (point) => point.ngr },
 ];
@@ -101,7 +95,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.exportConfig = undefined;
   mocks.useQuery.mockReturnValue({
-    data: series(TRENDS),
+    data: { dashboardTrends: TRENDS },
     loading: false,
     error: undefined,
   });
@@ -110,11 +104,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('FinancialSummaryTable', () => {
-  test('reads the Financial tab\'s own series document (one cache shape) and converts only GGR/NGR before full-data totals', () => {
+  test('keeps the production query/options and converts only GGR/NGR before full-data totals', () => {
     renderTable();
 
     const [document, options] = mocks.useQuery.mock.calls[0];
-    assert.equal(document, DASHBOARD_FINANCIAL_SERIES_QUERY);
+    assert.equal(document, DASHBOARD_TRENDS_QUERY);
     assert.deepEqual(options, {
       variables: { dateRange: mocks.dateRange },
       pollInterval: 60000,
@@ -181,7 +175,7 @@ describe('FinancialSummaryTable', () => {
     '$header reaches ascending order across the full data set before page slicing',
     ({ header, clicks, value }) => {
       mocks.useQuery.mockReturnValue({
-        data: series(SORT_TRENDS),
+        data: { dashboardTrends: SORT_TRENDS },
         loading: false,
         error: undefined,
       });
@@ -264,7 +258,7 @@ describe('FinancialSummaryTable', () => {
     assert.equal(screen.queryByRole('table'), null);
 
     cleanup();
-    mocks.useQuery.mockReturnValue({ data: series([]), loading: false, error: undefined });
+    mocks.useQuery.mockReturnValue({ data: { dashboardTrends: [] }, loading: false, error: undefined });
     renderTable();
     const table = screen.getByRole('table', { name: 'Financial summary' });
     assert.ok(within(table).getByRole('columnheader', { name: 'Date' }));
@@ -272,17 +266,5 @@ describe('FinancialSummaryTable', () => {
     assert.equal(table.querySelector('tfoot'), null);
     assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /0-0 of 0 rows/);
     assert.equal((screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement).disabled, true);
-  });
-
-  test('a period that leaves a whitelabel out or misses a part still shows its days; the tab\'s line names what is missing', () => {
-    mocks.useQuery.mockReturnValue({ data: series(TRENDS, { leftOut: ['Royal Bet'], unread: ['Bonus'] }), loading: false, error: undefined });
-    const reported: Array<Gaps | null> = [];
-    render(
-      <ChartGapsContext.Provider value={(_chart, gaps) => { reported.push(gaps); }}>
-        <FinancialSummaryTable />
-      </ChartGapsContext.Provider>,
-    );
-    assert.equal(bodyDates().length, 10);
-    assert.deepEqual(reported, [{ leftOut: ['Royal Bet'], unread: ['Bonus'] }]);
   });
 });

@@ -42,14 +42,14 @@ export default function BasicInfoStep({ form, isEdit = false }: BasicInfoStepPro
   const setSelected = (next: number[]) => form.setValue('schedule.daysOfWeek', next)
 
   return (
-    <Card title="Basic Matka information" className={styles.stepCard}>
+    <Card title="Basic Matka Information" className={styles.stepCard}>
       <div className={styles.basicGrid}>
         <div className={styles.basicDetails}>
           <FormSection
             title="Details"
             description="Give the Matka a clear name and a unique code (kebab-case)."
           >
-            <Select {...form.field('settings.matkaType')} value={form.values.settings.matkaType || 'worli'} onChange={value => form.setValue('settings.matkaType', value as NonNullable<MatkaFormValues['settings']['matkaType']>)} label="Market type" layout="stacked" options={[{value:'worli',label:'Worli'},{value:'starline',label:'Starline'},{value:'jackpot',label:'Jackpot'},{value:'sattaMatka',label:'Satta Matka'}]} required />
+            <Select {...form.field('settings.matkaType')} value={form.values.settings.matkaType || 'worli'} onChange={value => form.setValue('settings.matkaType', value as NonNullable<MatkaFormValues['settings']['matkaType']>)} label="Market Type" layout="stacked" options={[{value:'worli',label:'Worli'},{value:'starline',label:'Starline'},{value:'jackpot',label:'Jackpot'},{value:'sattaMatka',label:'Satta Matka'}]} required />
             <TextField {...form.field('timezone')} label="Timezone" placeholder="Asia/Kolkata" required />
             <TextField
               {...name}
@@ -84,18 +84,18 @@ export default function BasicInfoStep({ form, isEdit = false }: BasicInfoStepPro
           </FormSection>
 
           <FormSection
-            title="Schedule times"
+            title="Schedule Times"
             description="Set open/close in local tenant time."
           >
-            <TimeField {...openTime} label="Open time" step={300} required />
-            <TimeField {...closeTime} label="Close time" step={300} required />
+            <TimeField {...openTime} label="Open Time" step={300} help="Local time" required />
+            <TimeField {...closeTime} label="Close Time" step={300} help="Local time" required />
             <Switch checked={!!form.values.schedule.closesNextDay} onChange={value => form.setValue('schedule.closesNextDay', value)} label="Worli closes next day" />
           </FormSection>
         </div>
 
         <FormField
           className={styles.daysField}
-          label="Operating days"
+          label="Operating Days"
           required
           error={form.errors['schedule.daysOfWeek']}
         >

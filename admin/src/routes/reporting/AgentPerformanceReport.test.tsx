@@ -21,7 +21,6 @@ import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilte
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { useReportingStore, type DrillDownLevel, type ReportingFilters } from '@/state/reportingStore'
 import AgentPerformanceReport from './AgentPerformanceReport'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 
 interface HookCall {
   name: string
@@ -213,9 +212,7 @@ function renderPage() {
     <MockedProvider link={serverLink} addTypename={false}>
       <MemoryRouter initialEntries={['/reporting/agents/performance']}>
         <PageEyebrowProvider value="Reporting">
-          <ToolbarProbe>
-            <AgentPerformanceReport />
-          </ToolbarProbe>
+          <AgentPerformanceReport />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -229,7 +226,7 @@ function seedStore(filters: ReportingFilters, drillDownPath: DrillDownLevel[] = 
 const sent = (name: string) => network.filter((request) => request.name === name)
 const lastSent = (name: string) => sent(name).at(-1)?.variables
 
-function table(name = 'Agent performance'): HTMLElement {
+function table(name = 'Agent Performance'): HTMLElement {
   return screen.getByRole('table', { name })
 }
 
@@ -254,7 +251,7 @@ function footer(name?: string): string[] {
 }
 
 async function loaded(text = 'Kiran', name?: string) {
-  await within(await screen.findByRole('table', { name: name ?? 'Agent performance' })).findByText(text)
+  await within(await screen.findByRole('table', { name: name ?? 'Agent Performance' })).findByText(text)
 }
 
 /** The admin filter for the default state: the store's fields, the period, tenant currency, no domain, the scheme. */
@@ -290,19 +287,10 @@ describe('AgentPerformanceReport contract', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Agent performance report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Agent Performance Report')
     assert.ok(screen.queryByText('Analyze agent performance, turnover, and earnings across all domains') === null)
     assert.ok(screen.queryByText('Reporting') === null)
-    // The page grammar: the one table card repeats no title; the count is the toolbar's second line.
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 2 agents')
-    // one figure strip, no icons
-    assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }).querySelectorAll('svg').length, 0)
-    // the search, the period and the switches sit in the table card's head
-    const card = screen.getByRole('region', { name: 'Agent performance' })
-    within(card).getByRole('searchbox', { name: 'Search the agent performance report' })
-    within(card).getByRole('group', { name: 'Agent type' })
-    within(card).getByRole('group', { name: 'Domain' })
+    assert.deepStrictEqual(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent), ['Agent Performance'])
 
     const call = (name: string) => [...apollo.queries].reverse().find((candidate) => candidate.name === name)
     const kpis = call('AgentKPIs')
@@ -357,22 +345,22 @@ describe('AgentPerformanceReport contract', () => {
 
     const stats = await screen.findByRole('group', { name: 'Agent performance statistics' })
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
-    assert.equal(figure('Total turnover'), 'Total turnover₹8,000.002 agents')
+    assert.equal(figure('Total Turnover'), 'Total Turnover₹8,000.002 agents')
     assert.equal(figure('Total GGR'), `Total GGR₹1,600.00${(9000).toLocaleString()} bets`)
     assert.equal(figure('Commission'), 'Commission₹120.00Share: ₹50.00')
-    assert.equal(figure('Active agents'), 'Active agents2500 players')
+    assert.equal(figure('Active Agents'), 'Active Agents2500 players')
 
     assert.deepStrictEqual(headers(), [
-      'Agent', 'Total GGR', 'Cut', 'Commission', 'Players', 'Sports cut', 'Casino cut', 'Matka cut', 'Bets',
+      'Agent', 'Total GGR', 'Cut', 'Commission', 'Players', 'Sports Cut', 'Casino Cut', 'Matka Cut', 'Bets',
     ])
     assert.deepStrictEqual(bodyRows().map(cells), [
-      ['KiranCommission', '₹202.00', '₹24.00', '₹22.00', '51', '₹80.0090.0% − 85.0% = 5.0%', '₹24.00', '₹0.00', '901'],
+      ['KiranCOMMISSION', '₹202.00', '₹24.00', '₹22.00', '51', '₹80.0090.0% − 85.0% = 5.0%', '₹24.00', '₹0.00', '901'],
       ['N/A', '₹204.00', '₹26.00', '₹24.00', '52', '₹0.00', '₹0.00', '₹0.00', '902'],
     ])
     assert.deepStrictEqual(footer(), [
       'Total', '₹1,600.00', '₹170.00', '₹120.00', '500', '—', '—', '—', (9000).toLocaleString(),
     ])
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 2 agents')
+    within(screen.getByRole('region', { name: 'Agent Performance' })).getByText('2 agents')
     screen.getByText('Total 2 agents')
     // no row opens anything on this page
     assert.equal(bodyRows()[0].getAttribute('tabindex'), null)
@@ -396,9 +384,9 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }), stats,
       'the KPI row must keep its place so the tabs do not jump during the request')
     assert.equal(screen.getByRole('group', { name: 'Agent type' }), types)
-    assert.equal(stats.parentElement?.getAttribute('aria-busy'), 'true')
+    assert.equal(stats.getAttribute('aria-busy'), 'true')
     assert.equal(stats.querySelectorAll('[aria-busy="true"]').length, 4)
-    assert.ok(within(stats).queryByText('₹8,000.00') === null,
+    assert.equal(within(stats).queryByText('₹8,000.00'), null,
       'Commission amounts must not appear as figures for the pending scheme')
 
     await act(async () => { release(data('agentPerformance', {
@@ -407,7 +395,7 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     })) })
     await waitFor(() => assert.equal(table().getAttribute('aria-busy'), 'false'))
     assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }), stats)
-    assert.equal(stats.parentElement?.getAttribute('aria-busy'), null)
+    assert.equal(stats.getAttribute('aria-busy'), null)
     within(stats).getByText('₹246.00')
     assert.equal(sent('AgentKPIs').length, 0)
     assert.equal(sent('AgentPlayerBreakdown').length, 0)
@@ -427,14 +415,14 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     await waitFor(() => assert.deepStrictEqual(lastSent('AgentPerformance'), { filter: adminFilter({ schemeType: 'CREDIT' }), limit: 50 }))
     assert.equal(useReportingStore.getState().filters.schemeType, 'CREDIT')
     await waitFor(() => assert.deepStrictEqual(headers(), [
-      'Agent', 'Total GGR', 'Cut', 'Commission', 'Share', 'Players', 'Sports cut', 'Casino cut', 'Matka cut', 'Bets',
+      'Agent', 'Total GGR', 'Cut', 'Commission', 'Share', 'Players', 'Sports Cut', 'Casino Cut', 'Matka Cut', 'Bets',
     ]))
     await loaded()
     assert.deepStrictEqual(footer().slice(0, 6), ['Total', '₹1,600.00', '₹170.00', '₹120.00', '₹50.00', '500'])
 
     fireEvent.click(within(types).getByRole('radio', { name: 'Sharing' }))
     await waitFor(() => assert.deepStrictEqual(headers(), [
-      'Agent', 'Total GGR', 'Cut', 'Players', 'Sports cut', 'Casino cut', 'Matka cut', 'Bets',
+      'Agent', 'Total GGR', 'Cut', 'Players', 'Sports Cut', 'Casino Cut', 'Matka Cut', 'Bets',
     ]))
   })
 
@@ -456,8 +444,8 @@ describe('AgentPerformanceReport rails and agent branches', () => {
       agents: [agent(3, { schemeType: 'CREDIT' })], totals: { ...TOTALS, totalTurnover: 9999 },
     })) })
     assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }), stats)
-    assert.equal(stats.parentElement?.getAttribute('aria-busy'), 'true')
-    assert.ok(within(stats).queryByText('₹19,998.00') === null)
+    assert.equal(stats.getAttribute('aria-busy'), 'true')
+    assert.equal(within(stats).queryByText('₹19,998.00'), null)
     assert.equal((within(types).getByRole('radio', { name: 'Sharing' }) as HTMLInputElement).checked, true)
 
     await act(async () => { releases.get('SHARING')?.(data('agentPerformance', {
@@ -465,8 +453,8 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     })) })
     await within(table()).findByText('No data')
     assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }), stats)
-    assert.equal(stats.parentElement?.getAttribute('aria-busy'), null)
-    assert.equal(within(stats).getByText('Total turnover').nextElementSibling?.textContent, '₹0.00')
+    assert.equal(stats.getAttribute('aria-busy'), null)
+    assert.equal(within(stats).getByText('Total Turnover').nextElementSibling?.textContent, '₹0.00')
     assert.equal(sent('AgentKPIs').length, 0)
   })
 
@@ -483,11 +471,11 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     await act(async () => { releasePerformance(data('agentPerformance', { agents: [], totals: null })) })
     await waitFor(() => assert.equal(sent('AgentKPIs').length, 1))
     assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }), stats)
-    assert.equal(stats.parentElement?.getAttribute('aria-busy'), 'true')
-    assert.ok(within(stats).queryByText('₹8,000.00') === null)
+    assert.equal(stats.getAttribute('aria-busy'), 'true')
+    assert.equal(within(stats).queryByText('₹8,000.00'), null)
 
     await act(async () => { releaseKpis(data('agentKPIs', { ...KPIS, totalTurnover: 234 })) })
-    await waitFor(() => assert.equal(stats.parentElement?.getAttribute('aria-busy'), null))
+    await waitFor(() => assert.equal(stats.getAttribute('aria-busy'), null))
     assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }), stats)
     within(stats).getByText('₹468.00')
   })
@@ -498,13 +486,13 @@ describe('AgentPerformanceReport rails and agent branches', () => {
 
     const domains = screen.getByRole('group', { name: 'Domain' })
     assert.deepStrictEqual(within(domains).getAllByRole('radio').map((radio) => radio.parentElement?.textContent), [
-      'All domains', 'Sports', 'Casino', 'Matka',
+      'All Domains', 'Sports', 'Casino', 'Matka',
     ])
     fireEvent.click(within(domains).getByRole('radio', { name: 'Casino' }))
     await waitFor(() => assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), { filter: adminFilter({ domain: 'casino' }) }))
     assert.equal(useReportingStore.getState().filters.domain, 'casino')
 
-    fireEvent.click(within(domains).getByRole('radio', { name: 'All domains' }))
+    fireEvent.click(within(domains).getByRole('radio', { name: 'All Domains' }))
     await waitFor(() => assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), { filter: adminFilter() }))
     assert.equal(useReportingStore.getState().filters.domain, undefined)
   })
@@ -528,19 +516,19 @@ describe('AgentPerformanceReport rails and agent branches', () => {
     renderPage()
     await loaded()
 
-    assert.ok(screen.queryByRole('group', { name: 'Agent type' }) === null)
+    assert.equal(screen.queryByRole('group', { name: 'Agent type' }), null)
     const domains = screen.getByRole('group', { name: 'Domain' })
-    assert.deepStrictEqual(within(domains).getAllByRole('radio').map((radio) => radio.parentElement?.textContent), ['All domains', 'Casino'])
+    assert.deepStrictEqual(within(domains).getAllByRole('radio').map((radio) => radio.parentElement?.textContent), ['All Domains', 'Casino'])
     const expected = adminFilter({ domain: 'casino', schemeType: 'SHARING', parentAgentId: 'ag-9' })
     await waitFor(() => assert.deepStrictEqual(lastSent('AgentPerformance'), { filter: expected, limit: 50 }))
     assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), { filter: expected })
     assert.deepStrictEqual(lastQueryVariables('AgentPlayerBreakdown'), { filter: expected })
     await waitFor(() => assert.deepStrictEqual(headers(), [
-      'Agent', 'Total GGR', 'Cut', 'Players', 'Sports cut', 'Casino cut', 'Matka cut', 'Bets',
+      'Agent', 'Total GGR', 'Cut', 'Players', 'Sports Cut', 'Casino Cut', 'Matka Cut', 'Bets',
     ]))
   })
 
-  test('an agent with several domains keeps All domains unscoped', async () => {
+  test('an agent with several domains keeps All Domains unscoped', async () => {
     auth.isAgent = true
     auth.agent = { id: 'ag-9', schemeType: 'CREDIT', allowedDomains: ['sports', 'matka'] }
     renderPage()
@@ -548,7 +536,7 @@ describe('AgentPerformanceReport rails and agent branches', () => {
 
     assert.deepStrictEqual(
       within(screen.getByRole('group', { name: 'Domain' })).getAllByRole('radio').map((radio) => radio.parentElement?.textContent),
-      ['All domains', 'Sports', 'Matka'],
+      ['All Domains', 'Sports', 'Matka'],
     )
     await waitFor(() => assert.deepStrictEqual(lastQueryVariables('AgentKPIs'), {
       filter: adminFilter({ schemeType: 'CREDIT', parentAgentId: 'ag-9' }),
@@ -563,22 +551,21 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
       { type: 'player', id: 41, name: 'riya' },
     ])
     renderPage()
-    await loaded('riya', 'Player performance')
+    await loaded('riya', 'Player Performance')
 
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    screen.getByRole('region', { name: 'Player performance' })
-    assert.ok(screen.queryByRole('group', { name: 'Agent type' }) === null)
-    assert.ok(screen.queryByRole('group', { name: 'Domain' }) === null)
+    assert.deepStrictEqual(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent), ['Player Performance'])
+    assert.equal(screen.queryByRole('group', { name: 'Agent type' }), null)
+    assert.equal(screen.queryByRole('group', { name: 'Domain' }), null)
     assert.deepStrictEqual(lastQueryVariables('AgentPlayerBreakdown'), { filter: adminFilter({ agentId: 'ag-1', playerId: 41 }) })
-    assert.deepStrictEqual(headers('Player performance'), [
-      'Player', 'Total stakes', 'Total payouts', 'GGR', 'Avg stake', 'Win rate', 'Bets',
+    assert.deepStrictEqual(headers('Player Performance'), [
+      'Player', 'Total Stakes', 'Total Payouts', 'GGR', 'Avg Stake', 'Win Rate', 'Bets',
     ])
-    assert.deepStrictEqual(bodyRows('Player performance').map(cells), [
+    assert.deepStrictEqual(bodyRows('Player Performance').map(cells), [
       ['riyaID: 41', '₹200.00', '₹160.00', '₹40.00', '₹22.00', '60.00%', '9'],
       ['N/AID: 42', '₹180.00', '₹190.00', '₹-10.00', '₹180.00', '10.00%', '1'],
     ])
-    assert.ok(table('Player performance').querySelector('tfoot') === null, 'no totals row at the player level')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 2 players')
+    assert.equal(table('Player Performance').querySelector('tfoot'), null, 'no totals row at the player level')
+    screen.getByText('2 players')
     screen.getByText('Total 2 players')
 
     const path = screen.getByRole('navigation', { name: 'Drill-down path' })
@@ -596,7 +583,7 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
     const root = within(screen.getByRole('navigation', { name: 'Drill-down path' })).getByRole('button', { name: 'All Agents' })
     root.focus()
     fireEvent.click(root)
-    await waitFor(() => assert.ok(screen.queryByRole('navigation', { name: 'Drill-down path' }) === null))
+    await waitFor(() => assert.equal(screen.queryByRole('navigation', { name: 'Drill-down path' }), null))
     assert.deepStrictEqual(useReportingStore.getState().drillDownPath, [])
     assert.equal(document.activeElement, table().closest('[tabindex="-1"]'), 'focus moves to the table when the path is gone')
     screen.getByRole('group', { name: 'Agent type' })
@@ -607,10 +594,10 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
     await loaded()
 
     const search = screen.getByRole('searchbox', { name: 'Search the agent performance report' })
-    assert.equal(search.getAttribute('placeholder'), 'Agent name or ID')
+    assert.equal(search.getAttribute('placeholder'), 'Search by agent name, ID...')
     fireEvent.change(search, { target: { value: 'KIR' } })
-    assert.deepStrictEqual(bodyRows().map((tr) => cells(tr)[0]), ['KiranCommission'])
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 1 agent')
+    assert.deepStrictEqual(bodyRows().map((tr) => cells(tr)[0]), ['KiranCOMMISSION'])
+    screen.getByText('1 agent')
     fireEvent.change(search, { target: { value: 'ag-2' } })
     assert.deepStrictEqual(bodyRows().map((tr) => cells(tr)[0]), ['N/A'])
 
@@ -647,9 +634,9 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
     assert.equal(bodyRows().length, 20)
     screen.getByText('Total 23 agents')
     fireEvent.click(within(table()).getByRole('button', { name: 'Cut' }))
-    assert.equal(cells(bodyRows()[0])[0], 'Agent 20Commission')
+    assert.equal(cells(bodyRows()[0])[0], 'Agent 20COMMISSION')
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
-    assert.deepStrictEqual(bodyRows().map((tr) => cells(tr)[0]), ['Agent 23Commission', 'Agent 22Commission', 'Agent 21Commission'])
+    assert.deepStrictEqual(bodyRows().map((tr) => cells(tr)[0]), ['Agent 23COMMISSION', 'Agent 22COMMISSION', 'Agent 21COMMISSION'])
     const sizes = within(screen.getByRole('combobox', { name: /Rows per page/ })).getAllByRole('option').map((option) => option.textContent)
     assert.deepStrictEqual(sizes, ['10', '20', '50', '100'])
   })
@@ -659,8 +646,7 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
     await loaded()
     const before = sent('AgentPlayerBreakdown').length
 
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     assert.equal(sent('AgentKPIs').length, 0)
     await waitFor(() => assert.equal(sent('AgentPerformance').length, 2))
     assert.equal(sent('AgentPlayerBreakdown').length, before)
@@ -674,18 +660,18 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
     handlers.AgentKPIs = () => new Promise<FetchResult>(() => undefined)
     renderPage()
 
-    await screen.findByText('Loading Agent performance')
+    await screen.findByText('Loading Agent Performance')
     assert.equal(table().getAttribute('aria-busy'), 'true')
     const stats = screen.getByRole('group', { name: 'Agent performance statistics' })
-    assert.equal(stats.parentElement?.getAttribute('aria-busy'), 'true')
+    assert.equal(stats.getAttribute('aria-busy'), 'true')
 
     await act(async () => {
       release(data('agentPerformance', { agents: [], totals: null }))
     })
     await within(table()).findByText('No data')
-    assert.ok(table().querySelector('tfoot') === null)
+    assert.equal(table().querySelector('tfoot'), null)
     assert.deepStrictEqual(headers(), ['Agent', 'Total GGR', 'Cut', 'Commission', 'Players', 'Bets'])
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 agents')
+    screen.getByText('0 agents')
   })
 
   test('a failed agent query shows its error with Retry', async () => {
@@ -693,7 +679,7 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
     handlers.AgentPerformance = () => (fail ? new Error('Agent service unavailable') : data('agentPerformance', { agents: AGENTS, totals: TOTALS }))
     renderPage()
 
-    await within(await screen.findByRole('table', { name: 'Agent performance' })).findByText('Agent service unavailable')
+    await within(await screen.findByRole('table', { name: 'Agent Performance' })).findByText('Agent service unavailable')
     fail = false
     fireEvent.click(within(table()).getByRole('button', { name: 'Retry' }))
     await loaded()
@@ -704,7 +690,7 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
     handlers.AgentPlayerBreakdown = () => new Error('Players unavailable')
     renderPage()
 
-    await within(await screen.findByRole('table', { name: 'Player performance' })).findByText('Players unavailable')
+    await within(await screen.findByRole('table', { name: 'Player Performance' })).findByText('Players unavailable')
     await waitFor(() => assert.ok(toasts.error.mock.calls.some(([message, title]) =>
       message === 'Players unavailable' && title === 'Failed to load player breakdown')))
   })
@@ -713,19 +699,18 @@ describe('AgentPerformanceReport drill path, filters and states', () => {
 test('empty report totals fetch the fallback KPIs only after the main report completes', async () => {
   let release: (reply: FetchResult) => void = () => undefined;
   handlers.AgentPerformance = () => new Promise<FetchResult>(resolve => { release = resolve; });
-  renderPage(); await screen.findByText('Loading Agent performance');
+  renderPage(); await screen.findByText('Loading Agent Performance');
   assert.equal(sent('AgentKPIs').length, 0); assert.equal(sent('AgentPlayerBreakdown').length, 0);
   await act(async () => { release(data('agentPerformance', { agents: [], totals: null })); });
-  await waitFor(() => assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }).parentElement?.getAttribute('aria-busy'), null));
+  await waitFor(() => assert.equal(screen.getByRole('group', { name: 'Agent performance statistics' }).getAttribute('aria-busy'), null));
   assert.equal(sent('AgentKPIs').length, 1); assert.equal(sent('AgentPlayerBreakdown').length, 0);
 });
 
 test('player drill-down and Refresh request players/KPIs and defer the agent table', async () => {
   seedStore({ tenant: 'core', ...ALL_TIME }, [{ type: 'player', id: 41, name: 'riya' }]);
-  renderPage(); await loaded('riya', 'Player performance');
+  renderPage(); await loaded('riya', 'Player Performance');
   assert.equal(sent('AgentPerformance').length, 0); assert.equal(sent('AgentPlayerBreakdown').length, 1); assert.equal(sent('AgentKPIs').length, 1);
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
   await waitFor(() => assert.equal(sent('AgentPlayerBreakdown').length, 2));
   assert.equal(sent('AgentKPIs').length, 2); assert.equal(sent('AgentPerformance').length, 0);
 });

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'vitest'
 import {
   autoSlugEnabled,
+  categoryCountLabel,
   categoryFormInitialValues,
   categoryFormSchema,
   categoryOrderAfterMove,
@@ -93,7 +94,8 @@ describe('casino categories model', () => {
     assert.equal(gameStatusLabel(undefined), 'Enabled')
     assert.equal(gameStatusLabel(false), 'Disabled')
     assert.equal(gamesCountLabel(undefined), '0 games')
-    assert.equal(gamesCountLabel(1), '1 game')
+    assert.equal(categoryCountLabel(1), '1 category · Click a category to see its games')
+    assert.equal(categoryCountLabel(2), '2 categories · Click a category to see its games')
   })
 
   test('filters by type and sorts a missing order as 999 without mutating input', () => {
@@ -191,10 +193,10 @@ describe('casino categories model', () => {
   test('derives drawer labels and defaults from the opening category', () => {
     assert.equal(mainCategoryLabel('LIVE_CASINO'), 'Live Casino')
     assert.equal(drawerTitle('create', { mainCategory: 'SLOTS' }), 'New Slots Category')
-    assert.equal(drawerTitle('create'), 'New Casino category')
+    assert.equal(drawerTitle('create'), 'New Casino Category')
     assert.equal(drawerTitle('edit', { name: 'Top picks' }), 'Edit Category - Top picks')
     assert.equal(drawerHint('edit'), 'Update category configuration and settings')
-    assert.equal(submitLabel('create'), 'Create category')
+    assert.equal(submitLabel('create'), 'Create Category')
     assert.deepEqual(categoryFormInitialValues({ mainCategory: 'CASINO', name: 'A', isActive: false }), {
       mainCategory: 'CASINO',
       type: 'GENERAL',
@@ -265,7 +267,7 @@ describe('casino categories model', () => {
       iconData: 'data:image/png;base64,new',
       isActive: true,
     })
-    // A missing key leaves the stored subtitle; the emptied field used to save nothing and say "Category updated".
+    // A missing key leaves the stored subtitle; the emptied field used to save nothing and say "Category Updated".
     assert.deepEqual(categoryUpdatePatch(values), {
       mainCategory: 'CASINO',
       name: 'Featured',
@@ -297,12 +299,12 @@ describe('casino categories model', () => {
 
   test('keeps success/error toast copy and timings', () => {
     assert.deepEqual(saveSuccessToast('create', 'VIP'), {
-      title: 'Category created',
+      title: 'Category Created',
       message: 'Category "VIP" has been created successfully.',
       tone: 'ok',
       duration: 4500,
     })
-    assert.equal(saveErrorToast('edit', new Error('Nope')).title, 'Failed to update category')
+    assert.equal(saveErrorToast('edit', new Error('Nope')).title, 'Failed to Update Category')
     assert.equal(saveErrorToast('edit', new Error('Nope')).message, 'Nope')
     assert.equal(iconErrorMessage(null), 'Failed to process icon')
   })

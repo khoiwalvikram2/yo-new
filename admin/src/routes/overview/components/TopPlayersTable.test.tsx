@@ -128,9 +128,9 @@ describe('TopPlayersTable', () => {
       .map((th) => th.textContent ?? '');
     assert.ok(headers.includes('Balance'), headers.join(','));
     assert.ok(!headers.includes('Bonus'), headers.join(','));
-    assert.ok(!headers.includes('Referral bonus'), headers.join(','));
+    assert.ok(!headers.includes('Referral Bonus'), headers.join(','));
     const exported = (mocks.exportConfig?.columns as Array<{ header: string }>).map((column) => column.header);
-    assert.ok(!exported.includes('Bonus') && !exported.includes('Referral bonus'), exported.join(','));
+    assert.ok(!exported.includes('Bonus') && !exported.includes('Referral Bonus'), exported.join(','));
   });
 
   test('keeps the Users document options, conversions, fallbacks, statuses and export contract', () => {
@@ -152,7 +152,7 @@ describe('TopPlayersTable', () => {
     assert.equal(screen.getAllByText('—').length, 2);
     assert.ok(screen.getByText('DATE:2026-09-01T00:00:00.000Z'));
     assert.ok(screen.getByText('AMT:90'));
-    const avatars = [...screen.getByRole('table', { name: 'Top players by balance' }).querySelectorAll(`tbody .${avatarStyles.avatar}`)];
+    const avatars = [...screen.getByRole('table', { name: 'Top players by balance' }).querySelectorAll('tbody span[aria-hidden="true"]')];
     assert.equal(avatars.length, 3);
     assert.ok(avatars.every((avatar) => avatar.classList.contains(avatarStyles.size22)));
     assert.deepEqual(

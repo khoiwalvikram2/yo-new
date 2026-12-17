@@ -33,8 +33,7 @@
 /* Ids in the code face the kit CodeBlock uses (CodeBlock.module.css). */
 .mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
@@ -48,8 +47,7 @@
 
 .countdown {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -59,6 +57,68 @@
 }
 
 /* ---------- stats ---------- */
+
+/* The four stat tiles (.kpis/.kpi M:808-850). The mockup steps them by viewport; here the row answers to its
+   own width, because the context panel takes its share of the page (definition of done item 17). A
+   ₹999,999,999.00 figure at 24px/700 needs about 290px of tile, so two across from 600px and four from
+   1200px (as the agent overview totals). BEYOND-MOCKUP: the 12px gap the legacy stat row kept. */
+.statsZone {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@container (min-width: 600px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1200px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* The stat tile is the kit Stat card's surface (Stat.module.css .card, after .kpi M:811-816), drawn by the
+   page around a bare Stat so the exposure bar can sit inside the tile, under the figure. */
+.statTile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  background: var(--card-bg, var(--surf));
+  box-shadow: var(--sh);
+}
+
+.statNote {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.activeBetting {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pos-ink);
+  font-weight: 600;
+}
+
+/* The exposure level reads in capitals, as the legacy tag did; its text stays the lower-case word. */
+.level {
+  text-transform: uppercase;
+}
 
 /* The bar runs the tile's width under the figure (.bar M:1085, full width under a label). */
 .statMeter {
@@ -118,15 +178,13 @@
 
 .scheduleLabel {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 .scheduleValue {
   color: var(--ink);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -186,8 +244,8 @@
 .dialogError {
   margin: 0;
   color: var(--neg-ink);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 /* ---------- live bets ---------- */
@@ -213,7 +271,7 @@
 /* A selection (the bet's numbers) in the code face, bold, as the legacy did. */
 .selection {
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -253,9 +311,8 @@
 }
 
 .rank {
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -283,23 +340,21 @@
 
 .distributionType {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .distributionCount {
   color: var(--ink);
-  font-size: var(--t-head);
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .distributionUnit {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* ---------- book groups ---------- */
@@ -355,15 +410,14 @@
   border-radius: var(--ui-radius);
   background: var(--h-vio-bg);
   color: var(--h-vio);
-  font-size: var(--t-cap);
+  font-size: 11px;
   font-weight: 600;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 
 .plFigure {
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
@@ -427,8 +481,7 @@
 
 .activityTime {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -441,8 +494,8 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -459,8 +512,7 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* BEYOND-MOCKUP: the sequence number in a soft accent pill, as the legacy blue circle was. */
@@ -474,9 +526,8 @@
   border-radius: var(--ui-radius-circle);
   background: var(--acc-soft);
   color: var(--acc-ink);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -485,8 +536,7 @@
 .userId {
   border-radius: var(--ui-radius);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 .userId:focus-visible {

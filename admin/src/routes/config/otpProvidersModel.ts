@@ -47,7 +47,7 @@ export type CredentialField = {
 }
 
 export const PROVIDER_META_FIELDS: Record<OtpProviderCode, MetaField[]> = {
-  TWILIO: [{ name: 'senderId', label: 'Sender ID / from number', placeholder: '+1XXXXXXXXXX' }],
+  TWILIO: [{ name: 'senderId', label: 'Sender ID / From Number', placeholder: '+1XXXXXXXXXX' }],
   AWS_SNS: [
     { name: 'senderId', label: 'Sender ID', placeholder: 'OTPMSG' },
     { name: 'region', label: 'Region', placeholder: 'ap-south-1', description: 'AWS_SNS_REGION' },
@@ -65,15 +65,15 @@ export const PROVIDER_META_FIELDS: Record<OtpProviderCode, MetaField[]> = {
 export const PROVIDER_SECRET_FIELDS: Record<OtpProviderCode, CredentialField[]> = {
   TWILIO: [
     { name: 'accountSid', label: 'Account SID', type: 'password', description: 'TWILIO_ACCOUNT_SID' },
-    { name: 'authToken', label: 'Auth token', type: 'password', description: 'TWILIO_AUTH_TOKEN' },
+    { name: 'authToken', label: 'Auth Token', type: 'password', description: 'TWILIO_AUTH_TOKEN' },
   ],
   AWS_SNS: [
-    { name: 'accessKey', label: 'Access key ID', type: 'password', description: 'AWS_SNS_ACCESS_KEY' },
-    { name: 'secretKey', label: 'Secret access key', type: 'password', description: 'AWS_SNS_SECRET_KEY' },
+    { name: 'accessKey', label: 'Access Key ID', type: 'password', description: 'AWS_SNS_ACCESS_KEY' },
+    { name: 'secretKey', label: 'Secret Access Key', type: 'password', description: 'AWS_SNS_SECRET_KEY' },
   ],
-  MSG91: [{ name: 'apiKey', label: 'API key', type: 'password', description: 'MSG91_API_KEY' }],
+  MSG91: [{ name: 'apiKey', label: 'API Key', type: 'password', description: 'MSG91_API_KEY' }],
   TWO_FACTOR: [
-    { name: 'apiKey', label: '2Factor API key', type: 'password', description: 'FACTOR_API_KEY' },
+    { name: 'apiKey', label: '2Factor API Key', type: 'password', description: 'FACTOR_API_KEY' },
     { name: 'apiSecret', label: '2Factor Number', type: 'text', description: 'FACTOR_NUMBER' },
   ],
 }
@@ -277,8 +277,8 @@ export function providerCountLabel(count: number): string {
 }
 
 export function drawerTitle(mode: DrawerMode, provider: string): string {
-  if (mode === 'edit') return `Edit OTP provider: ${providerLabel(provider)}`
-  return provider ? `Add OTP provider: ${providerLabel(provider)}` : 'Add OTP provider'
+  if (mode === 'edit') return `Edit OTP Provider: ${providerLabel(provider)}`
+  return provider ? `Add OTP Provider: ${providerLabel(provider)}` : 'Add OTP Provider'
 }
 
 export function drawerSub(mode: DrawerMode, provider: string): string {
@@ -293,7 +293,7 @@ export function drawerHint(mode: DrawerMode): string {
 }
 
 export function submitLabel(mode: DrawerMode): string {
-  return mode === 'create' ? 'Add provider' : 'Save changes'
+  return mode === 'create' ? 'Add Provider' : 'Save Changes'
 }
 
 export function metaPlaceholder(field: MetaField): string {

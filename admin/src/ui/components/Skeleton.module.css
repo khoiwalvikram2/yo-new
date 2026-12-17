@@ -1,5 +1,5 @@
-/* A decorative loading primitive: a quiet shimmer on --fill. Dimensions arrive through numeric-only CSS
-   variables; callers cannot inject arbitrary styles. */
+/* The shell notification placeholder promoted to a general, decorative loading primitive.
+   Dimensions arrive through numeric-only CSS variables; callers cannot inject arbitrary styles. */
 .skeleton {
   --skeleton-width: 100%;
   --skeleton-height: 12px;
@@ -17,36 +17,46 @@
   width: 100%;
   height: var(--skeleton-height);
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--fill) 25%, var(--press) 50%, var(--fill) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+  background: var(--surf-3);
+  animation: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;
 }
 
 .row {
-  border-radius: var(--r-tile-s);
+  border-radius: var(--ui-radius);
 }
 
 .ctl {
-  border-radius: var(--r-ctl);
+  border-radius: var(--ui-radius);
 }
 
 .card {
-  border-radius: var(--r-card);
+  border-radius: var(--ui-radius);
 }
 
 .pill {
-  border-radius: var(--r-pill);
+  border-radius: var(--ui-radius);
 }
 
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
+@keyframes pulse {
+  50% {
+    opacity: .5;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .line {
     animation: none;
-    background: var(--fill);
   }
+}
+
+/* Player skin (admin UI kit; off under <html data-skin="classic">). */
+/* Kit .skel: the --surf-3 fill already matches; the default row shape takes the 3px control radius
+   (--r-row is 2px in the skin) and the pulse runs at the kit's 1.6s. Reduced motion still sets
+   animation: none, so the duration below has nothing to run. */
+:global(html:not([data-skin='classic'])) .row {
+  border-radius: var(--ui-radius);
+}
+
+:global(html:not([data-skin='classic'])) .line {
+  animation-duration: 1.6s;
 }

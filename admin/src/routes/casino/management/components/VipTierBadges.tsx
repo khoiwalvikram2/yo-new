@@ -1,9 +1,10 @@
-import { IconCrown } from '@tabler/icons-react'
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client'
+import { IconCheck, IconCrown } from '@tabler/icons-react'
 import { GAME_VIP_TIERS } from '@/lib/graphql/casino'
 import { Spinner } from '@/ui/components/Spinner'
-import { Badge } from '@/ui/components/Badge'
+import { StatusPill } from '@/ui/components/StatusPill'
+import { strokeFor } from '@/ui/components/icons'
 import type { GameVipTier, VipTier } from '../casinoManagementModel'
 import styles from '../ManagementPage.module.css'
 
@@ -32,16 +33,18 @@ export function VipTierBadges({ gameId, vipTiers, onManage }: VipTierBadgesProps
   return (
     <button type="button" onClick={onManage} className={styles.tierBadges} title="Click to manage VIP tiers">
       {enabledTiers.length === 0 ? (
-        <Badge label="Default" />
+        <StatusPill status="enabled" icon={<IconCheck size={12} stroke={strokeFor(12)} />}>Default</StatusPill>
       ) : (
         <>
           {enabledTiers.slice(0, 2).map((setting) => {
             const tier = vipTiers.find((candidate) => candidate.id === setting.tierId)
             return tier ? (
-              <Badge key={setting.tierId} icon={<IconCrown size={12} stroke={1.75} />} label={tier.name} />
+              <StatusPill key={setting.tierId} tone="info" icon={<IconCrown size={12} stroke={strokeFor(12)} />}>
+                {tier.name}
+              </StatusPill>
             ) : null
           })}
-          {enabledTiers.length > 2 ? <Badge label={`+${enabledTiers.length - 2}`} /> : null}
+          {enabledTiers.length > 2 ? <StatusPill tone="neutral">+{enabledTiers.length - 2}</StatusPill> : null}
         </>
       )}
     </button>

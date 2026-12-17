@@ -6,14 +6,8 @@
    (M:1605). */
 .content {
   display: grid;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
-}
-
-.cardHead {
-  display: grid;
-  gap: 12px;
-  padding: 16px var(--card-pad) 12px;
 }
 
 /* BEYOND-MOCKUP: the legacy domain tabs keep their own row under the filters. When the four labels

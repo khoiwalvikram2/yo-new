@@ -10,7 +10,6 @@ import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
-import { MenuItem } from '@/ui/components/Menu'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
 import {
@@ -64,7 +63,7 @@ export default function AgentReferralLinkPage() {
         const outcome = result?.generateReferralLink
         if (outcome?.success) {
           toast({
-            title: 'Referral link generated',
+            title: 'Referral Link Generated',
             message: 'Your referral link has been created successfully!',
             tone: 'ok',
             duration: 3000,
@@ -73,7 +72,7 @@ export default function AgentReferralLinkPage() {
           return
         }
         toast({
-          title: 'Failed to generate link',
+          title: 'Failed to Generate Link',
           message: outcome?.message || 'Failed to generate referral link. Please try again.',
           tone: 'error',
           duration: 5000,
@@ -98,17 +97,23 @@ export default function AgentReferralLinkPage() {
   const pageHeader = (
     <PageHeader
       eyebrow={pageEyebrow}
-      title="Invite players"
+      title="Invite Players"
+      sub="Share your referral link to grow your player base and increase your earnings"
       actions={access === 'allowed' && data?.agentReferralLink ? (
-        <Button
-          icon={<IconArrowLeft size={16} stroke={strokeFor(16)} />}
-          onClick={() => navigate('/agent')}
-        >
-          Back to dashboard
-        </Button>
-      ) : undefined}
-      menu={access === 'allowed' && data?.agentReferralLink ? (
-        <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={() => void refetch()}>Refresh</MenuItem>
+        <div className={styles.headerActions}>
+          <Button
+            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+            onClick={() => void refetch()}
+          >
+            Refresh
+          </Button>
+          <Button
+            icon={<IconArrowLeft size={16} stroke={strokeFor(16)} />}
+            onClick={() => navigate('/agent')}
+          >
+            Back to Dashboard
+          </Button>
+        </div>
       ) : undefined}
     />
   )
@@ -121,7 +126,7 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Not authenticated"
+          title="Not Authenticated"
         >
           Please log in as an agent to view this page.
         </Notice>
@@ -137,10 +142,10 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Access denied"
+          title="Access Denied"
           action={
             <Button variant="primary" onClick={() => navigate('/agent')}>
-              Go to dashboard
+              Go to Dashboard
             </Button>
           }
         >
@@ -167,7 +172,7 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Error loading referral link"
+          title="Error Loading Referral Link"
           action={<Button onClick={() => void refetch()}>Retry</Button>}
         >
           {error.message || 'Failed to load referral link. Please try again.'}
@@ -185,7 +190,7 @@ export default function AgentReferralLinkPage() {
           className={styles.notice}
           tone="warn"
           icon={<IconLink size={18} stroke={strokeFor(18)} />}
-          title="Referral link not found"
+          title="Referral Link Not Found"
           action={
             <Button
               variant="primary"
@@ -193,7 +198,7 @@ export default function AgentReferralLinkPage() {
               loading={generating}
               onClick={generate}
             >
-              Generate referral link
+              Generate Referral Link
             </Button>
           }
         >

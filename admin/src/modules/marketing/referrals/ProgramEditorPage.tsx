@@ -121,8 +121,9 @@ function ProgramEditorPageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Referral program settings"
-        back={{ to: REFERRALS_PATH, label: 'Back to referrals' }}
+        title="Referral Program Settings"
+        sub="Configure your referral program settings and enabled reward types"
+        back={{ to: REFERRALS_PATH, label: 'Back to Referrals' }}
       />
 
       <div className={styles.content}>
@@ -144,11 +145,11 @@ function ProgramEditorPageContent() {
           </Notice>
         ) : null}
 
-        <Card title="Attribution method">
+        <Card title="Attribution Method">
           <Notice
             tone="info"
             icon={<IconInfoCircle size={18} stroke={strokeFor(18)} />}
-            title="Code-only attribution"
+            title="Code-Only Attribution"
           >
             Referral attribution is code-only and permanent. When a player signs up with a referral code, that referrer is permanently assigned. No cookies or time windows are used.
           </Notice>
@@ -223,15 +224,16 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
         errorAnnouncement={form.errorAnnouncement}
         errorAnnouncementRevision={errorAnnouncementRevision}
       >
-        <FormSection title="Basic settings">
+        <FormSection title="Basic Settings">
           <TextField
             {...name}
             onChange={(value) => {
               name.onChange(value)
               onChangesChange(true)
             }}
-            label="Program name"
-            placeholder="Default referral program"
+            label="Program Name"
+            placeholder="Default Referral Program"
+            help="A descriptive name for your referral program"
             required
           />
           <NumberField
@@ -240,9 +242,9 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
               maxDepth.onChange(value)
               onChangesChange(true)
             }}
-            label="Max tier depth"
+            label="Max Tier Depth"
             placeholder="4"
-            help="Only loss share supports more than one tier."
+            help="Maximum number of referral tiers (1-4). Only Loss Share supports multi-tier."
             min={1}
             max={4}
             step={1}
@@ -254,7 +256,7 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
               minimum.onChange(value)
               onChangesChange(true)
             }}
-            label="Min balance to transfer to cash"
+            label="Min Balance to Transfer to Cash"
             placeholder="0"
             help="Minimum referral balance required before a user can transfer to their cash wallet"
             min={0}
@@ -264,7 +266,7 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
 
         <Divider />
 
-        <FormSection title="Enabled reward types" cols={{ base: 1 }}>
+        <FormSection title="Enabled Reward Types" cols={{ base: 1 }}>
           <CheckboxGroup
             id={modes.id}
             name={modes.name}
@@ -302,7 +304,7 @@ function ProgramForm({ program, saving, onSave, onChangesChange, onCancel }: Pro
             icon={<IconDeviceFloppy size={16} stroke={strokeFor(16)} />}
             loading={saving || form.submitting}
           >
-            Save changes
+            Save Changes
           </Button>
         </FormActions>
       </Form>

@@ -201,7 +201,7 @@
 :global(html:not([data-skin='classic'])) .title {
   color: var(--ink);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: normal;
 }
 
@@ -223,10 +223,10 @@
   border-radius: var(--ui-radius);
   color: var(--ink-2);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 :global(html:not([data-skin='classic'])) .emptyText {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
 }

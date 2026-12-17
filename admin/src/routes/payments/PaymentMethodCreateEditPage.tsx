@@ -257,7 +257,7 @@ function PaymentMethodFormContent() {
   const missingRecord = isEdit && !loading && !error && !editType
   const showWizard = !loading && !error && !missingRecord && ((!isEdit && Boolean(selectedType)) || isEdit)
   const qrAttached = Boolean(qrPreview || currentQrMethod?.qrUrl)
-  const qrAlt = isCrypto ? 'Wallet QR code' : 'UPI QR code'
+  const qrAlt = isCrypto ? 'Wallet QR Code' : 'UPI QR Code'
   const defaultWalletName = cryptoWalletTitle({ network: values.network })
   const detailRows = detailReviewRows(values, kind, qrAttached)
 
@@ -281,11 +281,11 @@ function PaymentMethodFormContent() {
   const qrField = (
     <FileField
       className={styles.fullRow}
-      label="QR code image"
+      label="QR Code Image"
       help="Ready to save"
       accept="image/*"
       fit="contain"
-      prompt={qrPreview || currentQrMethod?.qrUrl || currentQrMethod?.qrKey ? 'Change QR code' : 'Select QR code'}
+      prompt={qrPreview || currentQrMethod?.qrUrl || currentQrMethod?.qrKey ? 'Change QR Code' : 'Select QR Code'}
       busy={qrProcessing}
       busyLabel="Processing QR code…"
       files={qrSrc || (isEdit && currentQrMethod?.qrKey) ? [{
@@ -310,7 +310,7 @@ function PaymentMethodFormContent() {
         eyebrow={pageEyebrow}
         back={{ to: METHODS_LIST_PATH, label: 'Back to list' }}
         // Until the edited record is known its type is not, so the header uses the route's own label.
-        title={waitingForRecord || error || missingRecord ? (isEdit ? 'Edit payment method' : 'Add payment method') : pageTitle(isEdit, kind)}
+        title={waitingForRecord || error || missingRecord ? (isEdit ? 'Edit Payment Method' : 'Add Payment Method') : pageTitle(isEdit, kind)}
         sub={waitingForRecord || error || missingRecord ? undefined : pageSub(isEdit, kind)}
 
       />
@@ -321,7 +321,7 @@ function PaymentMethodFormContent() {
         {missingRecord ? <Notice tone="warn" title="Payment method not found">Return to the list and choose an existing account.</Notice> : null}
 
         {!loading && !error && !isEdit && !selectedType ? (
-          <Card title="Select payment method type" sub="Choose the type of payment method you want to add">
+          <Card title="Select Payment Method Type" sub="Choose the type of payment method you want to add">
             <div className={styles.typeFrame}>
               <div className={styles.typeGrid}>
                 <button type="button" className={styles.typeOption} onClick={() => chooseType('bank')}>
@@ -329,7 +329,7 @@ function PaymentMethodFormContent() {
                     <IconBuildingBank size={20} stroke={strokeFor(20)} />
                   </span>
                   <span className={styles.typeText}>
-                    <span className={styles.typeTitle}>Bank account</span>
+                    <span className={styles.typeTitle}>Bank Account</span>
                     <span className={styles.typeSub}>Add bank account for deposits</span>
                   </span>
                 </button>
@@ -338,7 +338,7 @@ function PaymentMethodFormContent() {
                     <IconQrcode size={20} stroke={strokeFor(20)} />
                   </span>
                   <span className={styles.typeText}>
-                    <span className={styles.typeTitle}>UPI account</span>
+                    <span className={styles.typeTitle}>UPI Account</span>
                     <span className={styles.typeSub}>Add UPI account for deposits</span>
                   </span>
                 </button>
@@ -347,7 +347,7 @@ function PaymentMethodFormContent() {
                     <IconCurrencyTether size={20} stroke={strokeFor(20)} />
                   </span>
                   <span className={styles.typeText}>
-                    <span className={styles.typeTitle}>Crypto wallet</span>
+                    <span className={styles.typeTitle}>Crypto Wallet</span>
                     <span className={styles.typeSub}>Add {CRYPTO_COIN} wallet for deposits</span>
                   </span>
                 </button>
@@ -370,10 +370,10 @@ function PaymentMethodFormContent() {
               >
                 {currentStep === 0 && isBank ? (
                   <FormSection title={steps[0].title}>
-                    <TextField {...accountName} label="Account name" placeholder="Account holder name" required />
-                    <TextField {...accountNumber} label="Account number" placeholder="Account number" required />
-                    <TextField {...ifsc} label="IFSC code" placeholder="e.g. SBIN0001234" required />
-                    <TextField {...bankName} label="Bank name" placeholder="Bank name" required />
+                    <TextField {...accountName} label="Account Name" placeholder="Account holder name" required />
+                    <TextField {...accountNumber} label="Account Number" placeholder="Account number" required />
+                    <TextField {...ifsc} label="IFSC Code" placeholder="e.g. SBIN0001234" required />
+                    <TextField {...bankName} label="Bank Name" placeholder="Bank name" required />
                     <TextField {...branch} label="Branch" placeholder="Branch name" required />
                     <Textarea
                       {...notes}
@@ -388,7 +388,7 @@ function PaymentMethodFormContent() {
                 {currentStep === 0 && kind === 'upi' ? (
                   <FormSection title={steps[0].title}>
                     <TextField {...upiId} label="UPI ID" placeholder="e.g. merchant@paytm" required />
-                    <TextField {...displayName} label="Display name (optional)" placeholder="Display name for UPI" />
+                    <TextField {...displayName} label="Display Name (Optional)" placeholder="Display name for UPI" />
                     {qrField}
                   </FormSection>
                 ) : null}
@@ -406,7 +406,7 @@ function PaymentMethodFormContent() {
                     />
                     <TextField
                       {...displayName}
-                      label="Display name (optional)"
+                      label="Display Name (Optional)"
                       placeholder={defaultWalletName}
                       help={`Leave empty to show ${defaultWalletName}`}
                       maxLength={64}
@@ -415,7 +415,7 @@ function PaymentMethodFormContent() {
                       {...walletAddress}
                       className={styles.fullRow}
                       inputClassName={styles.address}
-                      label="Wallet address"
+                      label="Wallet Address"
                       placeholder="Paste the wallet address"
                       help="Checked against the network: funds sent on another network are lost"
                       autoComplete="off"
@@ -434,7 +434,7 @@ function PaymentMethodFormContent() {
                   >
                     <NumberField
                       {...minAmount}
-                      label={`Min amount (${symbol})`}
+                      label={`Min Amount (${symbol})`}
                       prefix={symbol}
                       placeholder="No minimum"
                       help="Leave empty for no minimum"
@@ -444,7 +444,7 @@ function PaymentMethodFormContent() {
                     />
                     <NumberField
                       {...maxAmount}
-                      label={`Max amount (${symbol})`}
+                      label={`Max Amount (${symbol})`}
                       prefix={symbol}
                       placeholder="Unlimited"
                       help="Leave empty for no extra account limit."
@@ -454,7 +454,7 @@ function PaymentMethodFormContent() {
                     />
                     <NumberField
                       {...weight}
-                      label="Priority weight"
+                      label="Priority Weight"
                       placeholder="0"
                       help="Higher = shown first in same tier"
                       min={0}
@@ -495,7 +495,7 @@ function PaymentMethodFormContent() {
                             : detailRows)}
                         />
                       </DescriptionList.Section>
-                      <DescriptionList.Section className={styles.reviewPanel} title="Limits & priority">
+                      <DescriptionList.Section className={styles.reviewPanel} title="Limits & Priority">
                         <DescriptionList items={reviewItems(limitReviewRows(values, (amount) => formatAmount(amount)))} />
                         <p>VIP access: {values.vipTierIds == null ? 'All eligible tiers' : `${values.vipTierIds.length} selected tier(s)`}</p>
                       </DescriptionList.Section>

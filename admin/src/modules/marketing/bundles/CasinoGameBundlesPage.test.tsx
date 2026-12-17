@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import { GAMES_BY_IDS } from '@/lib/graphql/casino'
 import { MATKAS_BY_IDS } from '@/lib/graphql/matka'
 import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
@@ -42,13 +41,11 @@ vi.mock('@/ui/components/toast', () => ({ toast: mocks.toast }))
 beforeEach(() => { vi.clearAllMocks(); mocks.allowed = true; mocks.failure = false; mocks.bundleDomain = null })
 afterEach(() => { cleanup(); useModuleAccessStore.getState().setModulesOff([]) })
 const off = (...modules: AdminModule[]) => useModuleAccessStore.getState().setModulesOff(modules)
-function page() { return render(<MemoryRouter><PageEyebrowProvider value="Bonuses"><ToolbarProbe><CasinoGameBundlesPage /></ToolbarProbe></PageEyebrowProvider></MemoryRouter>) }
+function page() { return render(<MemoryRouter><PageEyebrowProvider value="Bonuses"><CasinoGameBundlesPage /></PageEyebrowProvider></MemoryRouter>) }
 describe('bundle list and saved weights', () => {
   test('retains domain/search policies, create/edit links, lazy expansion and casino vendor bypass', () => {
     page()
-    assert.equal(screen.getByRole('link', { name: 'Create bundle' }).getAttribute('href'), '/bonuses/bundles/new')
-    // The count is the toolbar's second line; the filler sub line is gone.
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Bonuses · 1 bundle')
+    assert.equal(screen.getByRole('link', { name: 'Create Bundle' }).getAttribute('href'), '/bonuses/bundles/new')
     assert.ok(mocks.query.mock.calls.some(([, options]) => options.variables?.domain === 'casino' && options.fetchPolicy === 'cache-and-network'))
     assert.ok(mocks.query.mock.calls.some(([document, options]) => document === GAMES_BY_IDS && options.skip === true))
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search bundles' }), { target: { value: ' starter ' } })
@@ -59,9 +56,9 @@ describe('bundle list and saved weights', () => {
   })
   test('casino zero weight is not dirty, editing saves the complete numeric map and refetches', async () => {
     render(<BundleGamesList gameIds={['1', '2']} domain="casino" bundleId="b1" gameWeights={{ '1': 0 }} onWeightsUpdate={mocks.refetch} />)
-    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Save weights' }).getAttribute('aria-disabled'), 'true'))
+    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Save Weights' }).getAttribute('aria-disabled'), 'true'))
     fireEvent.change(screen.getByLabelText('Weight for Game 1'), { target: { value: '0.25' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save weights' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Weights' }))
     await waitFor(() => assert.equal(mocks.mutation.mock.calls.length, 1))
     const options = mocks.mutation.mock.calls[0][1]
     assert.equal(options.variables.id, 'b1'); assert.equal(options.variables.input.gameWeights['1'], 0.25)
@@ -84,7 +81,7 @@ describe('bundle list and saved weights', () => {
     assert.ok(mocks.query.mock.calls.every(([, options]) => options.skip === true))
   })
   test('confirmed deletion retains id-only payload; refused weight saves do not refetch', async () => {
-    page(); fireEvent.click(screen.getByRole('button', { name: 'More actions for Starter bundle' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'Delete Starter bundle' }))
     const options = mocks.confirm.mock.calls[0][0] as ConfirmOptions
     assert.equal(options.title, 'Delete bundle?'); assert.equal(options.confirmLabel, 'Yes')
     await act(async () => { await options.onConfirm?.() })
@@ -95,7 +92,7 @@ describe('bundle list and saved weights', () => {
     cleanup(); mocks.mutation.mockClear(); mocks.refetch.mockClear(); mocks.failure = true
     render(<BundleGamesList gameIds={['market-1']} domain="matka" bundleId="m1" />)
     fireEvent.change(screen.getByLabelText('Weight for Morning Market'), { target: { value: '0.2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save weights' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Weights' }))
     await waitFor(() => assert.equal(mocks.toast.mock.calls.at(-1)?.[0].message, 'Operation refused'))
     assert.equal(mocks.refetch.mock.calls.length, 0)
   })

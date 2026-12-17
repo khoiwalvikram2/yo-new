@@ -7,11 +7,6 @@ import {
   canUpdateWithdrawalStatus,
   getWithdrawalPresetFromRange,
   getWithdrawalRangeForPreset,
-  withdrawalDefaultRange,
-  withdrawalRangeOnTabChange,
-  WITHDRAWAL_STATUS_TABS,
-  withdrawalAccountTitle,
-  withdrawalMethodLine,
   WITHDRAWAL_UPDATE_STATUSES,
   withdrawalAccountNumberLabel,
   withdrawalStatusLabel,
@@ -53,7 +48,7 @@ describe('withdrawal date presets', () => {
     })
   })
 
-  test('recognises every preset; an incomplete range is no date filter (All dates)', () => {
+  test('recognises every preset and treats incomplete ranges as the Today default', () => {
     for (const preset of ['today', 'yesterday', 'last7days', 'last30days'] as const) {
       assert.equal(
         getWithdrawalPresetFromRange(getWithdrawalRangeForPreset(preset, NOW), NOW),
@@ -64,27 +59,9 @@ describe('withdrawal date presets', () => {
       getWithdrawalPresetFromRange({ from: '2025-12-01', to: '2025-12-31' }, NOW),
       'custom',
     )
-    assert.equal(getWithdrawalPresetFromRange({ from: '2026-01-03' }, NOW), 'all')
-    assert.equal(getWithdrawalPresetFromRange({}, NOW), 'all')
-    assert.equal(getWithdrawalPresetFromRange(null, NOW), 'all')
-    assert.deepStrictEqual(getWithdrawalRangeForPreset('all', NOW), {})
-  })
-
-  test('the Pending tab opens on every date (its count is of all pending); the other tabs on today', () => {
-    assert.deepStrictEqual(withdrawalDefaultRange('PENDING', NOW), {})
-    for (const status of ['PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED', '']) {
-      assert.deepStrictEqual(withdrawalDefaultRange(status, NOW), { from: '2026-01-03', to: '2026-01-03' })
-    }
-  })
-
-  test('a tab change moves a default range to the new tab\'s default and keeps a range the operator chose', () => {
-    const today = { from: '2026-01-03', to: '2026-01-03' }
-    assert.deepStrictEqual(withdrawalRangeOnTabChange('PENDING', 'COMPLETED', {}, NOW), today)
-    assert.deepStrictEqual(withdrawalRangeOnTabChange('COMPLETED', 'PENDING', today, NOW), {})
-    assert.deepStrictEqual(withdrawalRangeOnTabChange('COMPLETED', 'FAILED', today, NOW), today)
-    const chosen = { from: '2025-12-01', to: '2025-12-31' }
-    assert.deepStrictEqual(withdrawalRangeOnTabChange('PENDING', 'COMPLETED', chosen, NOW), chosen)
-    assert.deepStrictEqual(withdrawalRangeOnTabChange('COMPLETED', 'PENDING', chosen, NOW), chosen)
+    assert.equal(getWithdrawalPresetFromRange({ from: '2026-01-03' }, NOW), 'today')
+    assert.equal(getWithdrawalPresetFromRange({}, NOW), 'today')
+    assert.equal(getWithdrawalPresetFromRange(null, NOW), 'today')
   })
 })
 
@@ -139,8 +116,8 @@ describe('status update rules', () => {
 
   test('names the account number by method', () => {
     assert.equal(withdrawalAccountNumberLabel('UPI'), 'UPI ID')
-    assert.equal(withdrawalAccountNumberLabel('BANK'), 'Account number')
-    assert.equal(withdrawalAccountNumberLabel(undefined), 'Account number')
+    assert.equal(withdrawalAccountNumberLabel('BANK'), 'Account Number')
+    assert.equal(withdrawalAccountNumberLabel(undefined), 'Account Number')
   })
 })
 
@@ -190,37 +167,4 @@ test('withdrawalStatusLabel uses readable known labels and preserves unknown ser
   assert.equal(withdrawalStatusLabel('FAILED'), 'Failed')
   assert.equal(withdrawalStatusLabel('CANCELLED'), 'Cancelled')
   assert.equal(withdrawalStatusLabel('ON_HOLD'), 'ON_HOLD')
-})
-
-describe('withdrawal queue', () => {
-  test('offers a tab for every status the list query takes, Pending first and every request last', () => {
-    assert.deepStrictEqual(WITHDRAWAL_STATUS_TABS.map((tab) => [tab.value, tab.label]), [
-      ['PENDING', 'Pending'],
-      ['PROCESSING', 'Processing'],
-      ['COMPLETED', 'Completed'],
-      ['FAILED', 'Failed'],
-      ['CANCELLED', 'Cancelled'],
-      ['ALL', 'All'],
-    ])
-  })
-
-  test('names the payout account in one short line: the bank and the last four digits, or the UPI ID', () => {
-    assert.equal(withdrawalMethodLine({ id: 'a', method: 'BANK', accountNumber: '90000770000077', bankName: 'Demo Bank' }), 'Demo Bank ·· 0077')
-    assert.equal(withdrawalMethodLine({ id: 'a', method: 'BANK', accountNumber: '90000770000077', bankName: '' }), 'Bank ·· 0077')
-    assert.equal(withdrawalMethodLine({ id: 'a', method: 'BANK', accountNumber: '' }), 'Bank')
-    assert.equal(withdrawalMethodLine({ id: 'a', method: 'UPI', accountNumber: 'asha@okbank' }), 'UPI · asha@okbank')
-    assert.equal(withdrawalMethodLine({ id: 'a', method: 'UPI', accountNumber: '' }), 'UPI')
-    assert.equal(withdrawalMethodLine({ id: 'a', method: 'PAYTM', accountNumber: '9876543210' }), 'PAYTM ·· 3210')
-    assert.equal(withdrawalMethodLine(null), '—')
-  })
-
-  test('titles the short line with the holder, number and IFSC, and nothing when there are none', () => {
-    assert.equal(
-      withdrawalAccountTitle({ id: 'a', method: 'BANK', accountNumber: '90000770000077', ifscCode: 'DEMO0001', accountHolderName: 'Asha Rao' }),
-      'Asha Rao · 90000770000077 · DEMO0001',
-    )
-    assert.equal(withdrawalAccountTitle({ id: 'a', method: 'UPI', accountNumber: 'asha@okbank' }), 'asha@okbank')
-    assert.equal(withdrawalAccountTitle({ id: 'a', method: 'BANK', accountNumber: ' ' }), undefined)
-    assert.equal(withdrawalAccountTitle(null), undefined)
-  })
 })

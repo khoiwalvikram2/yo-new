@@ -127,8 +127,7 @@
 .plot :global(.recharts-pie-label-text) {
   fill: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -165,8 +164,7 @@
 }
 
 .lgText {
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -193,9 +191,9 @@
 
 .tipLabel {
   margin: 0 0 8px;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -217,15 +215,13 @@
 .tipName {
   flex: 1;
   min-width: 0;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   color: var(--ink-3);
 }
 
 .tipValue {
   flex: none;
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;

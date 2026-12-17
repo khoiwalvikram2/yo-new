@@ -41,7 +41,7 @@ vi.mock('@/ui/components/toast', () => ({ toast: mocks.toast }))
    it is a stand-in that shows what it was given and can finish either way. */
 vi.mock('@/shared/ui/ChangePasswordModal', () => ({
   ChangePasswordModal: (props: { open: boolean; sessionToken?: string; onChanged?: () => void; onClose: () => void }) => (
-    <div role="dialog" aria-label="Change password" data-open={String(props.open)} data-token={props.sessionToken}>
+    <div role="dialog" aria-label="Change Password" data-open={String(props.open)} data-token={props.sessionToken}>
       <button type="button" onClick={() => { props.onChanged?.(); props.onClose() }}>Stub: password changed</button>
       <button type="button" onClick={() => props.onClose()}>Stub: cancel</button>
     </div>
@@ -66,9 +66,9 @@ afterEach(cleanup)
 
 function page() { return render(<MemoryRouter><LoginPage /></MemoryRouter>) }
 function submit(identifier: string, password = 'test-secret') {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Email or username' }), { target: { value: identifier } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Email or Username' }), { target: { value: identifier } })
   fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: password } })
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sign In' }))
 }
 
 describe('portal sign-in contracts', () => {
@@ -132,7 +132,7 @@ describe('portal sign-in contracts', () => {
     assert.ok(screen.getByRole('alert'))
     assert.equal(mocks.navigate.mock.calls.length, 0)
     assert.equal(mocks.toast.mock.calls[0][0].duration, 5000)
-    assert.equal(mocks.toast.mock.calls[0][0].title, status === 'SUSPENDED' ? 'Account suspended' : 'Account blocked')
+    assert.equal(mocks.toast.mock.calls[0][0].title, status === 'SUSPENDED' ? 'Account Suspended' : 'Account Blocked')
   })
 
   test('invalid credentials announce the server error and busy submissions are suppressed', () => {
@@ -168,7 +168,7 @@ describe('sign-in with Reset Password pending', () => {
     fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'old-secret' } })
     act(() => mocks.callbacks.get('admin')!.onCompleted(resetLogin()))
 
-    const prompt = screen.getByRole('dialog', { name: 'Change password' })
+    const prompt = screen.getByRole('dialog', { name: 'Change Password' })
     assert.equal(prompt.getAttribute('data-token'), 'reset-token')
     assert.equal(prompt.getAttribute('data-open'), 'true')
     assert.equal(mocks.login.mock.calls.length, 0, 'the session was kept')
@@ -193,7 +193,7 @@ describe('sign-in with Reset Password pending', () => {
     act(() => mocks.callbacks.get('admin')!.onCompleted(resetLogin()))
     fireEvent.click(screen.getByRole('button', { name: 'Stub: password changed' }))
 
-    assert.equal(screen.queryByRole('dialog', { name: 'Change password' }), null)
+    assert.equal(screen.queryByRole('dialog', { name: 'Change Password' }), null)
     assert.ok(screen.getByRole('status').textContent?.includes('Password changed. Sign in with your new password.'))
     assert.equal(screen.queryByRole('alert'), null)
     assert.equal(mocks.login.mock.calls.length, 0)
@@ -205,7 +205,7 @@ describe('sign-in with Reset Password pending', () => {
     act(() => mocks.callbacks.get('admin')!.onCompleted(resetLogin()))
     fireEvent.click(screen.getByRole('button', { name: 'Stub: cancel' }))
 
-    assert.equal(screen.queryByRole('dialog', { name: 'Change password' }), null)
+    assert.equal(screen.queryByRole('dialog', { name: 'Change Password' }), null)
     assert.ok(screen.getByRole('alert').textContent?.includes('You must choose a new password before you can continue.'))
     assert.equal(mocks.login.mock.calls.length, 0)
     assert.equal(mocks.navigate.mock.calls.length, 0)
@@ -215,7 +215,7 @@ describe('sign-in with Reset Password pending', () => {
     page()
     act(() => mocks.callbacks.get('admin')!.onCompleted(resetLogin({ requirePasswordReset: false })))
     assert.equal(mocks.login.mock.calls.length, 1)
-    assert.equal(screen.queryByRole('dialog', { name: 'Change password' }), null)
+    assert.equal(screen.queryByRole('dialog', { name: 'Change Password' }), null)
     assert.equal(mocks.navigate.mock.calls.length, 1)
   })
 })

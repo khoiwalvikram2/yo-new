@@ -158,32 +158,32 @@ beforeEach(() => {
 describe('SettingsDrawer', () => {
   test('hydrates single settings, preserves labels and uses initialTab when the drawer opens', async () => {
     renderDrawer({ initialTab: 'bid' })
-    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka settings' })
+    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka Settings' })
     assert.ok(within(drawer).getByText('Editing: Kalyan'))
-    assert.ok(within(drawer).getByText('Single edit'))
-    assert.equal(within(drawer).getByRole('tab', { name: 'Bid settings' }).getAttribute('aria-selected'), 'true')
+    assert.ok(within(drawer).getByText('Single Edit'))
+    assert.equal(within(drawer).getByRole('tab', { name: 'Bid Settings' }).getAttribute('aria-selected'), 'true')
     assert.equal(callbacks.status.mock.calls[0]?.[0], true)
     await waitFor(() => assert.ok(calls.some((call) => call.operationName === 'MatkaBidRules')))
     assert.deepEqual(calls.find((call) => call.operationName === 'MatkaBidRules')?.variables, {
       filters: { matkaId: 'm1', page: 1, limit: 20 },
     })
 
-    fireEvent.click(within(drawer).getByRole('tab', { name: 'Stake limits' }))
-    assert.equal((within(drawer).getByRole('textbox', { name: 'Min stake' }) as HTMLInputElement).value, '10')
-    assert.equal((within(drawer).getByRole('textbox', { name: 'Max stake' }) as HTMLInputElement).value, '1000')
-    assert.equal((within(drawer).getByRole('combobox', { name: 'VIP tier' }) as HTMLSelectElement).value, 'default')
+    fireEvent.click(within(drawer).getByRole('tab', { name: 'Stake Limits' }))
+    assert.equal((within(drawer).getByRole('textbox', { name: 'Min Stake' }) as HTMLInputElement).value, '10')
+    assert.equal((within(drawer).getByRole('textbox', { name: 'Max Stake' }) as HTMLInputElement).value, '1000')
+    assert.equal((within(drawer).getByRole('combobox', { name: 'VIP Tier' }) as HTMLSelectElement).value, 'default')
     assert.ok(within(drawer).getByRole('option', { name: 'Gold' }))
   })
 
   test('submits the exact settings values and reset restores the record', async () => {
     renderDrawer()
-    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka settings' })
-    const minStake = within(drawer).getByRole('textbox', { name: 'Min stake' })
+    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka Settings' })
+    const minStake = within(drawer).getByRole('textbox', { name: 'Min Stake' })
     fireEvent.change(minStake, { target: { value: '25' } })
     fireEvent.blur(minStake)
-    fireEvent.change(within(drawer).getByRole('combobox', { name: 'Apply mode' }), { target: { value: 'fill-empty' } })
-    fireEvent.change(within(drawer).getByRole('combobox', { name: 'VIP tier' }), { target: { value: 'vip-1' } })
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Apply changes' }))
+    fireEvent.change(within(drawer).getByRole('combobox', { name: 'Apply Mode' }), { target: { value: 'fill-empty' } })
+    fireEvent.change(within(drawer).getByRole('combobox', { name: 'VIP Tier' }), { target: { value: 'vip-1' } })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Apply Changes' }))
 
     await waitFor(() => assert.equal(callbacks.save.mock.calls.length, 1))
     assert.deepEqual(callbacks.save.mock.calls[0][0], {
@@ -201,19 +201,19 @@ describe('SettingsDrawer', () => {
 
   test('validates and creates a specific-player bid rule with the legacy GraphQL input', async () => {
     renderDrawer({ initialTab: 'bid' })
-    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka settings' })
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Create configuration' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka Settings' })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Create Configuration' }))
     assert.ok(await within(drawer).findByText('Please select bid type'))
 
-    fireEvent.change(within(drawer).getByRole('combobox', { name: /Bid type/ }), { target: { value: 'JODI' } })
-    const capacity = within(drawer).getByRole('textbox', { name: /Maximum bid capacity/ })
+    fireEvent.change(within(drawer).getByRole('combobox', { name: /Bid Type/ }), { target: { value: 'JODI' } })
+    const capacity = within(drawer).getByRole('textbox', { name: /Maximum Bid Capacity/ })
     fireEvent.change(capacity, { target: { value: '35.5' } })
     fireEvent.blur(capacity)
     fireEvent.click(within(drawer).getByRole('switch', { name: 'Player Targeting: All' }))
-    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Select players' }), {
+    fireEvent.change(within(drawer).getByRole('textbox', { name: 'Select Players' }), {
       target: { value: 'u1, u2 u3' },
     })
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Create configuration' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Create Configuration' }))
 
     await waitFor(() => assert.ok(calls.some((call) => call.operationName === 'CreateMatkaBidRule')))
     assert.deepEqual(calls.find((call) => call.operationName === 'CreateMatkaBidRule')?.variables, {
@@ -229,20 +229,20 @@ describe('SettingsDrawer', () => {
   test('a refused bid configuration shows the server reason and keeps the draft; a created one says so', async () => {
     refuseCreate = 'This bid type is unavailable for the market'
     renderDrawer({ initialTab: 'bid' })
-    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka settings' })
-    fireEvent.change(within(drawer).getByRole('combobox', { name: /Bid type/ }), { target: { value: 'JODI' } })
-    const capacity = within(drawer).getByRole('textbox', { name: /Maximum bid capacity/ })
+    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka Settings' })
+    fireEvent.change(within(drawer).getByRole('combobox', { name: /Bid Type/ }), { target: { value: 'JODI' } })
+    const capacity = within(drawer).getByRole('textbox', { name: /Maximum Bid Capacity/ })
     fireEvent.change(capacity, { target: { value: '50' } })
     fireEvent.blur(capacity)
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Create configuration' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Create Configuration' }))
     // The refusal used to escape as an unhandled rejection with nothing on screen.
     const alert = await within(drawer).findByRole('alert')
     assert.equal(alert.textContent, 'This bid type is unavailable for the market')
-    assert.equal((within(drawer).getByRole('combobox', { name: /Bid type/ }) as HTMLSelectElement).value, 'JODI')
+    assert.equal((within(drawer).getByRole('combobox', { name: /Bid Type/ }) as HTMLSelectElement).value, 'JODI')
     assert.ok(!feedback.toasts.some((entry) => entry.tone === 'ok'), 'no success for a refusal')
 
     refuseCreate = null
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Create configuration' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Create Configuration' }))
     await waitFor(() => assert.ok(feedback.toasts.some((entry) => entry.message === 'Bid configuration created' && entry.tone === 'ok')))
     assert.ok(within(drawer).queryByRole('alert') === null, 'the refusal clears')
     assert.equal(calls.filter((call) => call.operationName === 'CreateMatkaBidRule').length, 2)
@@ -250,21 +250,21 @@ describe('SettingsDrawer', () => {
 
   test('the Bid Type list offers only the bid types the market kind takes', async () => {
     // A Worli market offered Satta AB, A and B, which the server refuses ("This bid type is unavailable for the market").
-    const offered = (drawer: HTMLElement) => Array.from((within(drawer).getByRole('combobox', { name: /Bid type/ }) as HTMLSelectElement).options)
+    const offered = (drawer: HTMLElement) => Array.from((within(drawer).getByRole('combobox', { name: /Bid Type/ }) as HTMLSelectElement).options)
       .map((option) => option.value).filter(Boolean)
     const worli = renderDrawer({ initialTab: 'bid' })
-    let drawer = await screen.findByRole('dialog', { name: 'Edit Matka settings' })
+    let drawer = await screen.findByRole('dialog', { name: 'Edit Matka Settings' })
     assert.deepEqual(offered(drawer), ['SINGLE', 'JODI', 'SINGLE_PANNA', 'DOUBLE_PANNA', 'TRIPLE_PANNA', 'HALF_SANGAM', 'FULL_SANGAM'])
     worli.unmount()
 
     renderDrawer({ initialTab: 'bid', matka: { ...MATKA, settings: { ...MATKA.settings, matkaType: 'sattaMatka' } } })
-    drawer = await screen.findByRole('dialog', { name: 'Edit Matka settings' })
+    drawer = await screen.findByRole('dialog', { name: 'Edit Matka Settings' })
     assert.deepEqual(offered(drawer), ['AB', 'A', 'B'])
   })
 
   test('keeps bid-rule status/remove variables and page controls exact, and Remove asks first', async () => {
     renderDrawer({ initialTab: 'bid' })
-    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka settings' })
+    const drawer = await screen.findByRole('dialog', { name: 'Edit Matka Settings' })
     await within(drawer).findByText('JODI')
     const status = within(drawer).getByRole('switch', { name: 'Toggle JODI status' })
     fireEvent.click(status)
@@ -297,10 +297,10 @@ describe('SettingsDrawer', () => {
 
   test('bulk mode excludes Bid Settings and disables apply when selection is empty', async () => {
     renderDrawer({ mode: 'bulk', matka: null, selectedMatkas: [], drawerActive: 'suspend' })
-    const drawer = await screen.findByRole('dialog', { name: 'Bulk update settings' })
+    const drawer = await screen.findByRole('dialog', { name: 'Bulk Update Settings' })
     assert.ok(within(drawer).getByText('Bulk Update (0 matkas)'))
-    assert.ok(within(drawer).queryByRole('tab', { name: 'Bid settings' }) === null)
-    assert.ok(within(drawer).getByRole('button', { name: 'Apply changes' }).hasAttribute('disabled'))
+    assert.ok(within(drawer).queryByRole('tab', { name: 'Bid Settings' }) === null)
+    assert.ok(within(drawer).getByRole('button', { name: 'Apply Changes' }).hasAttribute('disabled'))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Suspend all' }))
     assert.equal(callbacks.status.mock.calls.at(-1)?.[0], 'suspend')
     assert.equal(calls.filter((call) => call.operationName === 'MatkaBidRules').length, 0)

@@ -59,7 +59,7 @@ export const DigitHeatmap: React.FC<DigitHeatmapProps> = ({ breakdown }) => {
   }
 
   const getColor = (intensity: number) => intensity === 0 ? styles.heatNeutral : intensity < 20 ? styles.heatLow : intensity < 40 ? styles.heatModerate : intensity < 60 ? styles.heatElevated : intensity < 80 ? styles.heatHigh : styles.heatCritical
-  return <Card title="Digit heatmap" sub="Real-time digit activity & exposure">
+  return <Card title="Digit Heatmap" sub="Real-time digit activity & exposure">
     <div className={styles.heatGrid}>{Array.from({ length: 10 }, (_, i) => String(i)).map(digit => {
       const data = digitMap.get(digit) || { wagered: 0, exposure: 0, bets: 0 }
       const exposureIntensity = getIntensity(data.exposure, maxExposure)

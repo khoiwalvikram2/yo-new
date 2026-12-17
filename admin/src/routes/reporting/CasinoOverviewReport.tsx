@@ -1,5 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { IconRefresh } from '@tabler/icons-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  IconCash,
+  IconChartBar,
+  IconChartLine,
+  IconChartPie,
+  IconRefresh,
+  IconTable,
+  IconUsers,
+} from '@tabler/icons-react';
 import {
   REPORTING_ALL_TIME_FROM,
   computeReportingDateRange,
@@ -22,14 +30,13 @@ import { useReportingStore } from '@/state/reportingStore';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { Card } from '@/ui/components/Card';
-import { MenuItem } from '@/ui/components/Menu';
+import { Button } from '@/ui/components/Button';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { FilterBar } from '@/ui/components/FilterBar';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
-import { Stat } from '@/ui/components/Stat';
-import { StatStrip } from '@/ui/components/StatStrip';
+import { Stat, type StatHue } from '@/ui/components/Stat';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { Tabs } from '@/ui/components/Tabs';
 import { strokeFor } from '@/ui/components/icons';
@@ -69,6 +76,7 @@ import {
   selectedCasinoRowKey,
   type CasinoBreakdownRecord,
   type CasinoKpis,
+  type CasinoKpiTile,
   type CasinoLevel,
   type CasinoSortKey,
   type CasinoView,
@@ -81,6 +89,25 @@ import styles from './CasinoOverviewReport.module.css';
    the kit versions in modules/reporting/ui (Tasks 120 and 121). */
 
 const VIEW_TABS_ID = 'casino-report-view';
+const TAB_ICON = 14;
+const STAT_ICON = 18;
+
+/* Decorative glyphs; the labels carry the meaning. */
+const VIEW_ICONS: Readonly<Record<CasinoView, ReactNode>> = {
+  breakdown: <IconTable size={TAB_ICON} stroke={strokeFor(TAB_ICON)} />,
+  overview: <IconChartPie size={TAB_ICON} stroke={strokeFor(TAB_ICON)} />,
+  trends: <IconChartLine size={TAB_ICON} stroke={strokeFor(TAB_ICON)} />,
+};
+
+/* The legacy cards' glyphs and colours on the kit's decorative ramp (blue, green, grey, blue; the kit
+   has no grey, so the bets tile takes indigo). No hue carries meaning. */
+const KPI_LOOK: Readonly<Record<CasinoKpiTile['key'], { icon: ReactNode; hue: StatHue }>> = {
+  ggr: { icon: <IconChartLine size={STAT_ICON} stroke={strokeFor(STAT_ICON)} />, hue: 'blu' },
+  stakes: { icon: <IconCash size={STAT_ICON} stroke={strokeFor(STAT_ICON)} />, hue: 'grn' },
+  bets: { icon: <IconChartBar size={STAT_ICON} stroke={strokeFor(STAT_ICON)} />, hue: 'ind' },
+  players: { icon: <IconUsers size={STAT_ICON} stroke={strokeFor(STAT_ICON)} />, hue: 'blu' },
+};
+
 /** What a click inside a row may land on that is a control of its own, not the row. */
 const ROW_CONTROLS = 'a[href], button, input, select, textarea, [contenteditable="true"]';
 
@@ -111,13 +138,13 @@ function breakdownColumns(
   const figures: DataTableColumn<BreakdownRow>[] = [
     {
       key: 'totalStakes',
-      header: 'Total stakes',
+      header: 'Total Stakes',
       align: 'right',
       cell: (row) => money(row.record.totalStakes as number),
     },
     {
       key: 'totalPayouts',
-      header: 'Total payouts',
+      header: 'Total Payouts',
       align: 'right',
       cell: (row) => money(row.record.totalPayouts ?? 0),
     },
@@ -507,11 +534,12 @@ function CasinoOverviewReportContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Casino overview report"
-        menu={
-          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
+        title="Casino Overview Report"
+        sub="Analyze casino gaming performance and revenue across all vendors"
+        actions={
+          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
             Refresh
-          </MenuItem>
+          </Button>
         }
       />
 
@@ -520,11 +548,20 @@ function CasinoOverviewReportContent() {
           <div ref={mainRef} className={styles.main}>
             {/* Stats Cards */}
             {kpis ? (
-              <StatStrip label="Casino totals">
-                {casinoKpiTiles(kpis, formatAmount, convertFromWhitelabelCurrency).map((tile) => (
-                  <Stat key={tile.key} variant="bare" label={tile.label} value={tile.value} note={tile.note} />
-                ))}
-              </StatStrip>
+              <div className={styles.statsZone}>
+                <div className={styles.stats} role="group" aria-label="Casino totals">
+                  {casinoKpiTiles(kpis, formatAmount, convertFromWhitelabelCurrency).map((tile) => (
+                    <Stat
+                      key={tile.key}
+                      label={tile.label}
+                      value={tile.value}
+                      note={tile.note}
+                      icon={KPI_LOOK[tile.key].icon}
+                      hue={KPI_LOOK[tile.key].hue}
+                    />
+                  ))}
+                </div>
+              </div>
             ) : null}
 
             {/* Breadcrumbs */}
@@ -566,12 +603,12 @@ function CasinoOverviewReportContent() {
             {/* View Tabs */}
             <div className={styles.scroller}>
               <Tabs<CasinoView>
-                variant="segmented"
+                className={styles.rail}
                 label="View mode"
                 idPrefix={VIEW_TABS_ID}
                 value={activeViewTab}
                 onChange={setActiveViewTab}
-                items={CASINO_VIEWS}
+                items={CASINO_VIEWS.map((view) => ({ ...view, icon: VIEW_ICONS[view.value] }))}
               />
             </div>
 
@@ -583,7 +620,7 @@ function CasinoOverviewReportContent() {
             >
               {/* Breakdown Tab */}
               {activeViewTab === 'breakdown' ? (
-                <Card body="table" aria-label="Breakdown">
+                <Card title="Casino Overview Report" body="table">
                   <BreakdownTable
                     level={currentLevel}
                     rows={paginatedRows}
@@ -620,7 +657,7 @@ function CasinoOverviewReportContent() {
               {/* Trends Tab */}
               {activeViewTab === 'trends' ? (
                 <TrendCard
-                  title="Performance trends"
+                  title="Performance Trends"
                   data={trendsDataFormatted}
                   loading={trendsLoading}
                   lines={[...CASINO_TREND_LINES]}

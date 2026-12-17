@@ -1,7 +1,7 @@
 /**
  * Owner 2026-12-10: a module a whitelabel switches off (sports, casino, matka, agents, referrals, bonuses) is gone from
  * that whitelabel's admin and agent menus, the links granted by role or forced in (Chips, Settlements, Security's
- * Agents re-add) included. The mixed groups (Bet list, Domain reports) stay while any product is on, without the
+ * Agents re-add) included. The mixed groups (Bet List, Domain Reports) stay while any product is on, without the
  * children of the products that are off. A Super Admin's store is always empty, so nothing here limits one.
  */
 import assert from 'node:assert/strict'
@@ -47,7 +47,7 @@ describe('the admin menu without the modules a whitelabel switched off', () => {
     }
   })
 
-  test('casino off: no casino page or report; Bet list and the other domain reports stay', () => {
+  test('casino off: no casino page or report; Bet List and the other domain reports stay', () => {
     off('casino')
     const all = wlAdmin()
     assert.deepEqual(startsWithAny(all, ['/casino', '/reporting/casino']), [])
@@ -56,22 +56,22 @@ describe('the admin menu without the modules a whitelabel switched off', () => {
     assert.ok(all.includes('/reporting/matka'))
   })
 
-  test('sports off: Bet list and Domain reports stay for casino and matka (their gate was sports-only)', () => {
+  test('sports off: Bet List and Domain Reports stay for casino and matka (their gate was sports-only)', () => {
     off('sports')
     const all = wlAdmin()
     assert.deepEqual(startsWithAny(all, ['/sports', '/sports-exchange', '/reporting/sports']), [])
-    assert.ok(all.includes('/bets'), 'Bet list vanished with sports')
-    assert.ok(all.includes('/reporting/casino'), 'Domain reports vanished with sports')
+    assert.ok(all.includes('/bets'), 'Bet List vanished with sports')
+    assert.ok(all.includes('/reporting/casino'), 'Domain Reports vanished with sports')
     assert.ok(all.includes('/reporting/matka'))
   })
 
-  test('a staff role with casino bets only keeps the Bet list when sports is off', () => {
+  test('a staff role with casino bets only keeps the Bet List when sports is off', () => {
     off('sports')
     const all = adminDestinations([{ domain: 'casino.bets', actions: ['view'] }], ['Operator'])
     assert.ok(all.includes('/bets'), all.join(' '))
   })
 
-  test('every product off: no Bet list and no Domain reports', () => {
+  test('every product off: no Bet List and no Domain Reports', () => {
     off('sports', 'casino', 'matka')
     const all = wlAdmin()
     assert.equal(all.includes('/bets'), false)
@@ -139,7 +139,7 @@ describe('the agent menu without the modules a whitelabel switched off', () => {
   const agentDestinations = (a: AgentAccount, modules?: AdminModule[]) =>
     destinations(getAgentNavigation(a, a.allowedDomains, modules))
 
-  test('with every module on, a SHARING agent has its products, Bet list and Referrals', () => {
+  test('with every module on, a SHARING agent has its products, Bet List and Referrals', () => {
     const all = agentDestinations(agent('SHARING'))
     for (const to of ['/sports/events', '/casino/live', '/matka/live', '/bets', '/reporting/casino', '/agent/referral']) {
       assert.ok(all.includes(to), `${to} missing: ${all.join(' ')}`)
@@ -155,7 +155,7 @@ describe('the agent menu without the modules a whitelabel switched off', () => {
   })
 
   // An agent's link follows the agents switch, as signup through it does (owner 2026-12-12).
-  test('referrals off: the agent keeps its Referrals item (My referral link)', () => {
+  test('referrals off: the agent keeps its Referrals item (My Referral Link)', () => {
     off('referrals')
     assert.equal(agentDestinations(agent('COMMISSION')).includes('/agent/referral'), true)
   })
@@ -164,7 +164,7 @@ describe('the agent menu without the modules a whitelabel switched off', () => {
     assert.equal(agentDestinations(agent('COMMISSION'), ['agents']).includes('/agent/referral'), false)
   })
 
-  test('every product off: no Bet list and no Domain reports', () => {
+  test('every product off: no Bet List and no Domain Reports', () => {
     const all = agentDestinations(agent('SHARING'), ['sports', 'casino', 'matka'])
     assert.equal(all.includes('/bets'), false)
     assert.deepEqual(startsWithAny(all, ['/reporting/sports', '/reporting/casino', '/reporting/matka']), [])

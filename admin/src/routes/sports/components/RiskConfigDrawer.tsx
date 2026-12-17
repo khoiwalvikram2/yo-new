@@ -64,10 +64,10 @@ function RiskConfigEditor({ open, onClose, eventId }: RiskConfigDrawerProps) {
     }
   }
   const total = draft ? weightTotal(draft) : 0
-  return <Drawer open={open} onOpenChange={next => { if (!next && !flight.current) onClose() }} dismissible={!pending} title="Risk configuration" sub="Event-specific risk factors and alert settings." size="lg" footer={<div className={styles.footer}>
+  return <Drawer open={open} onOpenChange={next => { if (!next && !flight.current) onClose() }} dismissible={!pending} title="Risk Configuration" sub="Event-specific risk factors and alert settings." size="lg" footer={<div className={styles.footer}>
     <Button variant="ghost" disabled={!draft || pending} onClick={() => { setDraft(initial.current); setFailure('') }}>Reset edits</Button>
     <Button variant="ghost" disabled={pending} onClick={onClose}>Cancel</Button>
-    <Button variant="primary" loading={pending} disabled={!draft || loading || Boolean(error) || !eventId} onClick={() => void submit()}>Apply changes</Button>
+    <Button variant="primary" loading={pending} disabled={!draft || loading || Boolean(error) || !eventId} onClick={() => void submit()}>Apply Changes</Button>
   </div>}>
     <div className={styles.stack}>
       {failure && <p role="alert" className={styles.error}>{failure}</p>}

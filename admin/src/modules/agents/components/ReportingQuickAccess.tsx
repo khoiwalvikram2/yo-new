@@ -19,45 +19,45 @@ export default function ReportingQuickAccess({ agentId }: ReportingQuickAccessPr
   const reportCards = [
     {
       icon: <IconFileText size={20} />,
-      title: 'Detailed overview report',
+      title: 'Detailed Overview Report',
       subtitle: 'Complete performance analysis',
       color: 'blue',
       onClick: () => navigate(`/reporting/agents/performance?agentId=${agentId}`),
     },
     {
       icon: <IconUsers size={20} />,
-      title: 'Player activity report',
+      title: 'Player Activity Report',
       subtitle: 'Player registrations and bets',
       color: 'green',
       onClick: () => navigate('/players'),
     },
     {
       icon: <IconChartBar size={20} />,
-      title: 'Sub-agent performance',
+      title: 'Sub-Agent Performance',
       subtitle: 'Hierarchy performance metrics',
       color: 'yellow',
       onClick: () => navigate('/reporting/agents/performance'),
     },
     {
       icon: <IconFileText size={20} />,
-      title: 'Daily GGR report',
+      title: 'Daily GGR Report',
       subtitle: "Open today's GGR report",
       color: 'purple',
       onClick: () => handleDownloadReport('Daily GGR'),
     },
     {
       icon: <IconCoin size={20} />,
-      title: 'Commission statement',
+      title: 'Commission Statement',
       subtitle: 'Open commission history',
       color: 'cyan',
-      onClick: () => handleDownloadReport('Commission statement'),
+      onClick: () => handleDownloadReport('Commission Statement'),
     },
     {
       icon: <IconFileText size={20} />,
-      title: 'Settlement report',
+      title: 'Settlement Report',
       subtitle: 'Open P&L settlement',
       color: 'pink',
-      onClick: () => handleDownloadReport('Settlement report'),
+      onClick: () => handleDownloadReport('Settlement Report'),
     },
   ]
 

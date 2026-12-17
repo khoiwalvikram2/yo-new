@@ -42,14 +42,14 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
       window.clearTimeout(copyTimer.current)
       copyTimer.current = window.setTimeout(() => setCopied(null), 2000)
       toast({
-        title: target === 'link' ? 'Link copied' : 'Code copied',
+        title: target === 'link' ? 'Link Copied' : 'Code Copied',
         message: target === 'link' ? 'Referral link copied to clipboard' : 'Referral code copied to clipboard',
         tone: 'ok',
         duration: 2000,
       })
     } catch {
       toast({
-        title: 'Copy failed',
+        title: 'Copy Failed',
         message: 'Unable to copy. Select the value and copy it manually.',
         tone: 'error',
         duration: 3000,
@@ -99,7 +99,7 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
       })
     } catch {
       toast({
-        title: 'Download failed',
+        title: 'Download Failed',
         message: 'Failed to download QR code. Please try again.',
         tone: 'error',
         duration: 3000,
@@ -115,7 +115,7 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
       const file = new File([blob], referralQrFilename(code), { type: 'image/png' })
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
-          title: 'My referral QR code',
+          title: 'My Referral QR Code',
           text: 'Scan this QR code to join!',
           files: [file],
         })
@@ -130,7 +130,7 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
   return (
     <>
       <Card
-        title="Your referral link"
+        title="Your Referral Link"
         sub="Share one secure link or code with prospective players"
         tools={
           <StatusPill status={isActive ? 'active' : 'disabled'}>
@@ -148,7 +148,7 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
 
         <div className={styles.fields}>
           <div className={styles.valueField}>
-            <label htmlFor={`${fieldId}-link`}>Referral link</label>
+            <label htmlFor={`${fieldId}-link`}>Referral Link</label>
             <div className={styles.valueControl}>
               <input id={`${fieldId}-link`} value={link} readOnly spellCheck={false} />
               <Button
@@ -158,13 +158,13 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
                   : <IconCopy size={16} stroke={strokeFor(16)} />}
                 onClick={() => void copyValue(link, 'link')}
               >
-                {copied === 'link' ? 'Copied' : 'Copy link'}
+                {copied === 'link' ? 'Copied' : 'Copy Link'}
               </Button>
             </div>
           </div>
 
           <div className={styles.valueField}>
-            <label htmlFor={`${fieldId}-code`}>Referral code</label>
+            <label htmlFor={`${fieldId}-code`}>Referral Code</label>
             <div className={styles.valueControl}>
               <input
                 id={`${fieldId}-code`}
@@ -179,7 +179,7 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
                   : <IconCopy size={16} stroke={strokeFor(16)} />}
                 onClick={() => void copyValue(code, 'code')}
               >
-                {copied === 'code' ? 'Copied!' : 'Copy code'}
+                {copied === 'code' ? 'Copied!' : 'Copy Code'}
               </Button>
             </div>
           </div>
@@ -191,13 +191,13 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
             icon={<IconShare size={16} stroke={strokeFor(16)} />}
             onClick={() => void shareLink()}
           >
-            Share link
+            Share Link
           </Button>
           <Button
             icon={<IconQrcode size={16} stroke={strokeFor(16)} />}
             onClick={() => setQrOpen(true)}
           >
-            View QR code
+            View QR Code
           </Button>
         </div>
       </Card>
@@ -205,7 +205,7 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
       <Dialog
         open={qrOpen}
         onOpenChange={setQrOpen}
-        title="QR code"
+        title="QR Code"
         description="Scan this QR code to share your referral link"
         size="sm"
         footer={
@@ -216,13 +216,13 @@ export default function ReferralLinkCard({ link, code, isActive }: ReferralLinkC
               loading={downloading}
               onClick={() => void downloadQr()}
             >
-              Download QR code
+              Download QR Code
             </Button>
             <Button
               icon={<IconShare size={16} stroke={strokeFor(16)} />}
               onClick={() => void shareQr()}
             >
-              Share QR code
+              Share QR Code
             </Button>
           </div>
         }

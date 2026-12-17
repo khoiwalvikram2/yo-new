@@ -4,9 +4,9 @@
 .header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .identity { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
 .copy { display: grid; gap: 10px; min-width: 0; }
-.title { margin: 0; color: var(--ink); font-size: var(--t-title); line-height: var(--l-title); font-weight: 500; overflow-wrap: anywhere; }
-.muted { margin: 0; color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); overflow-wrap: anywhere; }
-.sectionTitle { margin: 0; color: var(--ink); font-size: var(--t-body); line-height: var(--l-body); font-weight: 500; }
+.title { margin: 0; color: var(--ink); font-size: 24px; font-weight: 650; overflow-wrap: anywhere; }
+.muted { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.sectionTitle { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
 .statGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .statGrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .kpiGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
@@ -18,11 +18,6 @@
 .link { color: var(--acc); font: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .link:hover { text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-/* A name in a table opens its record: ink at 500, not the accent (the page grammar). */
-.nameLink { color: var(--ink); font: inherit; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
-.nameLink:hover { text-decoration: underline; }
-.nameLink:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.nameLink strong { font-weight: 500; }
 .positive { color: var(--pos-ink); }
 .negative { color: var(--neg-ink); }
 .warning { color: var(--warn); }
@@ -30,9 +25,9 @@
    module colours them (the owner's colour pass: colour on text only). */
 .gain, .stripValue.gain { color: var(--viz-green, var(--pos-ink)); }
 .loss, .stripValue.loss { color: var(--viz-rose, var(--neg-ink)); }
-.mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: var(--t-cap); line-height: var(--l-cap); }
-.balance { font-size: var(--t-title); line-height: var(--l-title); font-weight: 600; overflow-wrap: anywhere; }
-.list { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: var(--t-sec); line-height: var(--l-sec); }
+.mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 12px; }
+.balance { font-size: 24px; font-weight: 650; overflow-wrap: anywhere; }
+.list { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 13px; line-height: 1.7; }
 .rowDetails { display: grid; justify-items: start; gap: 6px; min-width: 0; }
 .tableTools { min-width: 0; padding: 0 var(--card-pad) 12px; }
 .url { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -54,11 +49,11 @@
 .pageHeader.pageHeader { margin-bottom: 0; }
 .summaryTop > .identity { flex: 1 1 480px; }
 .summaryTop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 20px; min-width: 0; padding: 20px var(--card-pad); }
-.summaryAvatar.summaryAvatar.summaryAvatar { width: 56px; height: 56px; flex: none; font-size: var(--t-head); line-height: var(--l-head); }
+.summaryAvatar.summaryAvatar.summaryAvatar { width: 56px; height: 56px; flex: none; font-size: 20px; }
 .identityText { display: grid; gap: 10px; min-width: 0; }
 .nameRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
-.agentName { margin: 0; color: var(--ink); font-size: var(--t-title); font-weight: 500; line-height: 1.15; overflow-wrap: anywhere; }
-.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-width: 0; color: var(--ink); font-size: var(--t-sec); line-height: var(--l-sec); }
+.agentName { margin: 0; color: var(--ink); font-size: 24px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-width: 0; color: var(--ink); font-size: 13px; }
 .metaItem { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .metaLabel { color: var(--ink-3); }
 .metaValue { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
@@ -66,9 +61,9 @@
 .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--hair); background: var(--panel-2, var(--surf-3)); }
 .stripCell { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px var(--card-pad); border-inline-end: 1px solid var(--hair); }
 .stripCell:last-child { border-inline-end: 0; }
-.stripLabel { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); font-weight: 500; }
-.stripValue { margin: 0; color: var(--ink); font-size: var(--t-head); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.stripNote { margin: 0; color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
+.stripLabel { color: var(--ink-3); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.stripValue { margin: 0; color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stripNote { margin: 0; color: var(--ink-3); font-size: 12px; }
 .stripValue.warning { color: var(--warn); }
 
 /* The Overview's wallet + period row above its KPIs; and a tab's own period row (Commission, Sharing), which
@@ -81,18 +76,21 @@
 .overview { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; min-width: 0; }
 .overviewMain { flex: 999 1 640px; display: grid; gap: 20px; min-width: 0; container: agent-main / inline-size; }
 .overviewSide { flex: 1 1 320px; display: grid; gap: 20px; min-width: 0; }
+.overviewKpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-width: 0; }
 .figureGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--hair); }
 .figureCell { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 16px var(--card-pad); background: var(--surf); }
-.figureValue { margin: 0; color: var(--ink); font-size: var(--t-head); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.figureValue { margin: 0; color: var(--ink); font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rateTiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 1px; background: var(--hair); }
 .share { display: flex; align-items: center; gap: 8px; min-width: 120px; font-variant-numeric: tabular-nums; }
 .shareMeter { flex: 1; }
-.share > span { min-width: 36px; text-align: right; color: var(--ink-2); font-size: var(--t-sec); line-height: var(--l-sec); }
+.share > span { min-width: 36px; text-align: right; color: var(--ink-2); font-size: 13px; }
 .inlineValue { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Four KPI cards need about 220px each; a narrower column takes them two by two, never three and one. */
+@container agent-main (max-width: 900px) { .overviewKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container agent-main (max-width: 560px) { .figureGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 767px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stripCell:nth-child(2n) { border-inline-end: 0; } .stripCell:nth-child(n + 3) { border-top: 1px solid var(--hair); } .stripValue { font-size: var(--t-head); line-height: var(--l-head); } }
+@container agent-main (max-width: 380px) { .overviewKpis { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stripCell:nth-child(2n) { border-inline-end: 0; } .stripCell:nth-child(n + 3) { border-top: 1px solid var(--hair); } .stripValue { font-size: 18px; } }
 
 /* The tabs (2026-10-29): each opens with its figures (a row of KPI cards, three or four), then its lists.
    The row follows the tab's own width: two by two under 960px, one per line on a phone. */

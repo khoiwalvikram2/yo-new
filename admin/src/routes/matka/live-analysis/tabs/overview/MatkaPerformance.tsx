@@ -112,9 +112,9 @@ export const MatkaPerformance: React.FC<MatkaPerformanceProps> = ({ breakdown })
     { key: 'volume', header: 'Volume', minWidth: 140, align: 'right', cell: row => money(row.wagered) },
     { key: 'ggr', header: 'GGR', minWidth: 140, align: 'right', cell: row => <span className={row.ggr >= 0 ? styles.positive : styles.negative}>{money(row.ggr)}</span> },
     { key: 'bets', header: 'Bets', minWidth: 90, align: 'right', cell: row => row.bets.toLocaleString() },
-    { key: 'average', header: 'Avg bet', minWidth: 130, align: 'right', cell: row => money(row.avgBet) },
+    { key: 'average', header: 'Avg Bet', minWidth: 130, align: 'right', cell: row => money(row.avgBet) },
     { key: 'rtp', header: 'RTP', minWidth: 120, cell: () => <span title="RTP is unavailable for open bets"><StatusPill tone="neutral">Pending settlement</StatusPill></span> },
-    { key: 'share', header: 'Market share', minWidth: 160, cell: row => <div className={styles.stack}><span>{share(row.wagered).toFixed(1)}%</span><Meter value={share(row.wagered)} /></div> },
+    { key: 'share', header: 'Market Share', minWidth: 160, cell: row => <div className={styles.stack}><span>{share(row.wagered).toFixed(1)}%</span><Meter value={share(row.wagered)} /></div> },
     { key: 'margin', header: 'Margin', minWidth: 120, cell: row => <StatusPill tone={marginTone(row.margin)}>{row.margin >= 0 ? '+' : ''}{row.margin.toFixed(1)}%</StatusPill> },
   ]
   return <Card title="Top Matkas" sub={`${matkaStats.length} active`} tools={matkaStats.length > 0 && <SegmentedControl label="Top Matkas view" value={viewMode} onChange={value => setViewMode(value as typeof viewMode)} options={[{ value: 'grid', label: 'Cards' }, { value: 'table', label: 'Table' }]} />}>

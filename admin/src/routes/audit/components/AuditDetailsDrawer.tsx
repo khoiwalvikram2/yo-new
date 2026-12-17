@@ -12,7 +12,7 @@ import { Drawer } from '@/ui/components/Drawer'
 import { Tabs } from '@/ui/components/Tabs'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { DescriptionList } from '@/ui/components/DescriptionList'
-import { Badge } from '@/ui/components/Badge'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { Button } from '@/ui/components/Button'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -38,17 +38,17 @@ export function AuditDetailsDrawer({ open, onClose, event }: { open: boolean; on
   const related = tab === 'relatedResource' ? relatedResource : relatedActor
   const relatedQuery = tab === 'relatedResource' ? resource : actor
   const raw = tab === 'before' ? event.before : tab === 'after' ? event.after : event
-  return <Drawer title="Audit event details" open={open} onOpenChange={(next) => { if (!next) onClose() }} size="lg">
+  return <Drawer title="Audit Event Details" open={open} onOpenChange={(next) => { if (!next) onClose() }} size="lg">
     <div className={styles.stack}>
       <DescriptionList className={styles.description} items={[
-        { term: 'Domain', value: <Badge label={event.domain} /> }, { term: 'Action', value: <Badge label={event.action} /> },
-        { term: 'Actor', value: <div className={styles.actions}>{event.actor?.name || event.actorId}{actorNav?.available && <Button variant="link" size="xs" onClick={() => navigate(actorNav.path)}>View profile</Button>}</div> },
+        { term: 'Domain', value: <StatusPill>{event.domain}</StatusPill> }, { term: 'Action', value: <StatusPill>{event.action}</StatusPill> },
+        { term: 'Actor', value: <div className={styles.actions}>{event.actor?.name || event.actorId}{actorNav?.available && <Button variant="link" size="xs" onClick={() => navigate(actorNav.path)}>View Profile</Button>}</div> },
         { term: 'Timestamp', value: <div>{event.timestamp ? formatDate(event.timestamp, 'MMM d, yyyy') : '—'}<div className={styles.secondary}>{event.timestamp ? formatTime(event.timestamp, 'hh:mm:ss a') : '—'}</div><div className={styles.secondary}>{formatEvent(event).relativeTime}</div></div> },
-        { term: 'Resource type', value: event.resourceType }, { term: 'Resource ID', value: <div className={styles.actions}><code className={styles.code}>{event.resourceId}</code>{resourceNav.available && <Button size="xs" variant="link" onClick={() => navigate(resourceNav.path)}>View resource</Button>}</div> },
+        { term: 'Resource Type', value: event.resourceType }, { term: 'Resource ID', value: <div className={styles.actions}><code className={styles.code}>{event.resourceId}</code>{resourceNav.available && <Button size="xs" variant="link" onClick={() => navigate(resourceNav.path)}>View Resource</Button>}</div> },
       ]} />
       <div className={styles.tabs}><Tabs value={tab} onChange={setTab} label="Audit detail sections" idPrefix={prefix} items={[
-        { value: 'diff', label: `Unified diff (${changes.added + changes.removed + changes.modified})` }, { value: 'before', label: 'Before' }, { value: 'after', label: 'After' },
-        { value: 'relatedResource', label: `Related by resource (${relatedResource.length})` }, { value: 'relatedActor', label: `Related by actor (${relatedActor.length})` }, { value: 'notes', label: 'Notes' }, { value: 'raw', label: 'Raw JSON' },
+        { value: 'diff', label: `Unified Diff (${changes.added + changes.removed + changes.modified})` }, { value: 'before', label: 'Before' }, { value: 'after', label: 'After' },
+        { value: 'relatedResource', label: `Related by Resource (${relatedResource.length})` }, { value: 'relatedActor', label: `Related by Actor (${relatedActor.length})` }, { value: 'notes', label: 'Notes' }, { value: 'raw', label: 'Raw JSON' },
       ]} /></div>
       <div role="tabpanel" id={tabPanelId(prefix, tab)} aria-labelledby={tabId(prefix, tab)} className={styles.stack}>
         {tab === 'diff' ? changes.added + changes.removed + changes.modified > 0 ? <><p className={styles.secondary}>{changes.added} added, {changes.removed} removed, {changes.modified} modified</p><pre className={styles.json} tabIndex={0} aria-label="Unified diff">{diff}</pre></> : <EmptyState title="No changes" /> :
@@ -56,10 +56,10 @@ export function AuditDetailsDrawer({ open, onClose, event }: { open: boolean; on
           tab === 'relatedResource' || tab === 'relatedActor' ? <>
             {relatedQuery.error && <Notice tone="error">{relatedQuery.error.message}</Notice>}
             {relatedQuery.loading ? <LoadingState label="Loading related events" /> : related.length ? related.map((row) => <div key={row.id} className={styles.row}>
-              <div className={styles.actions}><Badge label={row.domain} /><Badge label={row.action} />{tab === 'relatedActor' && <span className={styles.secondary}>{row.resourceType}</span>}<span className={styles.secondary}>{formatEvent(row).relativeTime}</span></div>
+              <div className={styles.actions}><StatusPill>{row.domain}</StatusPill><StatusPill>{row.action}</StatusPill>{tab === 'relatedActor' && <span className={styles.secondary}>{row.resourceType}</span>}<span className={styles.secondary}>{formatEvent(row).relativeTime}</span></div>
               <Button variant="link" size="sm" onClick={() => navigate(`/audit/events/${row.id}`)}>View</Button>
             </div>) : <EmptyState title={tab === 'relatedResource' ? 'No other events for this resource' : 'No other events by this actor'} />}
-          </> : raw ? <><div className={styles.actions}><Button size="sm" onClick={() => copy(raw, tab === 'before' ? 'Before data copied!' : tab === 'after' ? 'After data copied!' : 'JSON copied!')}>{tab === 'raw' ? 'Copy all' : 'Copy'}</Button></div><pre className={styles.json} tabIndex={0} aria-label={tab === 'raw' ? 'Raw JSON' : `${tab} state`}>{JSON.stringify(raw, null, 2)}</pre></> : <EmptyState title={tab === 'before' ? 'No before state' : 'No after state'} />}
+          </> : raw ? <><div className={styles.actions}><Button size="sm" onClick={() => copy(raw, tab === 'before' ? 'Before data copied!' : tab === 'after' ? 'After data copied!' : 'JSON copied!')}>{tab === 'raw' ? 'Copy All' : 'Copy'}</Button></div><pre className={styles.json} tabIndex={0} aria-label={tab === 'raw' ? 'Raw JSON' : `${tab} state`}>{JSON.stringify(raw, null, 2)}</pre></> : <EmptyState title={tab === 'before' ? 'No before state' : 'No after state'} />}
       </div>
     </div>
   </Drawer>

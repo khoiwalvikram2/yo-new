@@ -13,7 +13,7 @@ import { PageHeader } from '@/ui/components/PageHeader'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DescriptionList } from '@/ui/components/DescriptionList'
-import { Badge } from '@/ui/components/Badge'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { AnnotationsSection } from './components/AnnotationsSection'
@@ -30,12 +30,12 @@ function EventDetailPageContent() {
     variables: { filters: { id, limit: 1 } }, errorPolicy: 'all', skip: !id,
   })
   const event = data?.auditEvents?.items?.[0]
-  const header = <PageHeader title="Audit event" eyebrow={eyebrow}
+  const header = <PageHeader title="Audit Detail Page" eyebrow={eyebrow}
     meta={event ? `Audit ID: ${event.id}` : undefined}
-    back={{ to: ROUTES.AUDIT_EVENTS, label: 'Back to audit trail' }} />
+    back={{ to: ROUTES.AUDIT_EVENTS, label: 'Back to Audit Trail' }} />
   if (loading && !data) return <Page>{header}<LoadingState label="Loading audit event" /></Page>
   if (error && !data) return <Page>{header}<Notice tone="error" title="Error">Failed to load audit event: {error.message}</Notice></Page>
-  if (!event) return <Page>{header}<Notice tone="warn" title="Not found">Audit event not found</Notice></Page>
+  if (!event) return <Page>{header}<Notice tone="warn" title="Not Found">Audit event not found</Notice></Page>
   const formatted = formatEvent(event)
   const resourceNav = getResourceNavigationPath(event.resourceType, event.resourceId, event)
   const actorNav = event.actor ? getActorNavigationPath(event.actor.type, event.actor.id) : null
@@ -44,39 +44,39 @@ function EventDetailPageContent() {
     <Page maxWidth="wide">{header}
       <div className={styles.layout}>
         <div className={styles.stack}>
-          <Card title="Event information">
+          <Card title="Event Information">
             <DescriptionList items={[
               { term: 'Audit ID', value: <div className={styles.inline}><code>{event.id}</code>
-                <Button size="sm" onClick={() => copy(event.id, 'Event ID copied!')}>Copy audit ID</Button></div> },
-              { term: 'Domain', value: <Badge label={event.domain} /> },
-              { term: 'Action', value: <Badge label={event.action} /> },
-              { term: 'Resource type', value: event.resourceType },
+                <Button size="sm" onClick={() => copy(event.id, 'Event ID copied!')}>Copy Audit ID</Button></div> },
+              { term: 'Domain', value: <StatusPill>{event.domain}</StatusPill> },
+              { term: 'Action', value: <StatusPill>{event.action}</StatusPill> },
+              { term: 'Resource Type', value: event.resourceType },
               { term: 'Resource ID', value: <div className={styles.inline}><code>{event.resourceId}</code>
-                {resourceNav.available ? <Button size="sm" onClick={() => navigate(resourceNav.path)}>View resource</Button> : null}</div> },
+                {resourceNav.available ? <Button size="sm" onClick={() => navigate(resourceNav.path)}>View Resource</Button> : null}</div> },
               { term: 'Actor', value: <div className={styles.stackSmall}><span>{event.actor?.name || event.actorId}</span>
                 {event.actor?.email ? <span className={styles.secondary}>{event.actor.email}</span> : null}
-                {actorNav?.available ? <Button size="sm" onClick={() => navigate(actorNav.path)}>View profile</Button> : null}</div> },
+                {actorNav?.available ? <Button size="sm" onClick={() => navigate(actorNav.path)}>View Profile</Button> : null}</div> },
               ...(event.actor?.role ? [{ term: 'Role', value: event.actor.role }] : []),
               { term: 'Timestamp', value: <div className={styles.stackSmall}><span>{formatted.formattedTimestamp}</span>
                 <span>{formatted.formattedTime}</span><span className={styles.secondary}>{formatted.relativeTime}</span></div> },
               { term: 'Tenant', value: event.tenant },
             ]} />
           </Card>
-          {event.before || event.after ? <Card title="Change data">
+          {event.before || event.after ? <Card title="Change Data">
             <div className={styles.changes}>
               {event.before ? <section aria-label="Before data">
                 <div className={styles.inline}><h3 className={styles.before}>Before</h3>
-                  <Button size="sm" onClick={() => copy(JSON.stringify(event.before, null, 2), 'Before data copied!')}>Copy before</Button></div>
+                  <Button size="sm" onClick={() => copy(JSON.stringify(event.before, null, 2), 'Before data copied!')}>Copy Before</Button></div>
                 <pre className={styles.json}>{JSON.stringify(event.before, null, 2)}</pre>
               </section> : null}
               {event.after ? <section aria-label="After data">
                 <div className={styles.inline}><h3 className={styles.after}>After</h3>
-                  <Button size="sm" onClick={() => copy(JSON.stringify(event.after, null, 2), 'After data copied!')}>Copy after</Button></div>
+                  <Button size="sm" onClick={() => copy(JSON.stringify(event.after, null, 2), 'After data copied!')}>Copy After</Button></div>
                 <pre className={styles.json}>{JSON.stringify(event.after, null, 2)}</pre>
               </section> : null}
             </div>
           </Card> : null}
-          <Card title="Raw JSON" tools={<Button size="sm" onClick={() => copy(JSON.stringify(event, null, 2), 'JSON copied!')}>Copy all</Button>}>
+          <Card title="Raw JSON" tools={<Button size="sm" onClick={() => copy(JSON.stringify(event, null, 2), 'JSON copied!')}>Copy All</Button>}>
             <pre className={styles.json}>{JSON.stringify(event, null, 2)}</pre>
           </Card>
         </div>

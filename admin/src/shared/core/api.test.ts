@@ -7,7 +7,7 @@
  * time. One click on a refused save ran the mutation twice, one wrong password counted twice against the
  * login lockout, and a mutation whose response was lost after the server committed it ran again.
  *
- * The auth link half: an operation may name the whitelabel it is about. App configuration opened from the
+ * The auth link half: an operation may name the whitelabel it is about. App Configuration opened from the
  * Whitelabels list sent a bare x-whitelabel-id header, which the server ignores in core mode, so the page
  * said "Managing: <brand>" while it read and would have saved the default tenant's settings.
  */
@@ -41,8 +41,6 @@ vi.mock('./uiStore', async () => {
 
 import { apolloClient, isSubscriptionTransportFailure } from './api'
 import { useAuthStore } from './authStore'
-import { resetDirectorPrefsGate, settleDirectorPrefs } from './directorPrefsGate'
-import { MY_ADMIN_PREFERENCES } from '@/lib/graphql/adminPreferences'
 import { clearSignOutReason, readSignOutNotice } from './signOutReason'
 import { useUIStore } from './uiStore'
 
@@ -74,8 +72,6 @@ beforeEach(() => {
   socket.subscribed = 0
   useAuthStore.setState({ token: liveToken(), user: { id: '2', name: 'Admin' } as never, agent: undefined, roles: ['Super Admin'], permissions: [] })
   useUIStore.setState({ directorMode: 'core', selectedWhitelabelId: null })
-  // The saved mode is known, as it is a moment after a page load; the wait itself is tested below.
-  settleDirectorPrefs()
 })
 
 afterEach(() => { vi.restoreAllMocks() })
@@ -309,40 +305,6 @@ describe('an operation may name the whitelabel it is about', () => {
     await read({ targetWhitelabelId: 'grandwinn-com' })
     assert.equal(sent[0].headers['x-whitelabel-id'], 'kondareddi-com')
     assert.equal(sent[0].headers['x-admin-mode'], undefined)
-  })
-})
-
-describe("a Super Admin's requests wait for the mode saved for them", () => {
-  const read = () => apolloClient.query({ query: READ, fetchPolicy: 'no-cache' })
-  const pause = (ms: number) => new Promise<'waited'>((resolve) => setTimeout(() => resolve('waited'), ms))
-
-  test('a request sent before the saved mode is known goes out with it, not with the default core mode', async () => {
-    resetDirectorPrefsGate()
-    answer('ReadThing', { data: { readThing: { id: '1' } } })
-    const pending = read()
-    await pause(80)
-    assert.equal(sent.length, 0)
-    useUIStore.setState({ directorMode: 'whitelabel', selectedWhitelabelId: 'demo-club' })
-    settleDirectorPrefs()
-    await pending
-    assert.equal(sent.length, 1)
-    assert.equal(sent[0].headers['x-admin-mode'], 'whitelabel')
-    assert.equal(sent[0].headers['x-whitelabel-id'], 'demo-club')
-  })
-
-  test('the query that loads the saved mode does not wait for itself', async () => {
-    resetDirectorPrefsGate()
-    answer('MyAdminPreferences', { data: { myAdminPreferences: { directorMode: 'core', selectedWhitelabelId: null } } })
-    const outcome = await Promise.race([apolloClient.query({ query: MY_ADMIN_PREFERENCES, fetchPolicy: 'no-cache' }).then(() => 'sent' as const), pause(500)])
-    assert.equal(outcome, 'sent')
-  })
-
-  test('a Whitelabel Admin never waits: their whitelabel does not come from a saved mode', async () => {
-    resetDirectorPrefsGate()
-    useAuthStore.setState({ roles: ['Whitelabel Admin'] })
-    answer('ReadThing', { data: { readThing: { id: '1' } } })
-    const outcome = await Promise.race([read().then(() => 'sent' as const), pause(500)])
-    assert.equal(outcome, 'sent')
   })
 })
 

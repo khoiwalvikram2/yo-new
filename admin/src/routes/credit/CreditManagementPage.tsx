@@ -1,25 +1,31 @@
-import { useState } from 'react';
-import { IconRefresh } from '@tabler/icons-react';
-import { ChipDownlineTable, chipErrorMessage, useChipPool, useRefreshChips } from '@/modules/chips';
+import { useState, type ReactNode } from 'react';
+import { IconHierarchy2, IconHistory, IconRefresh } from '@tabler/icons-react';
+import { ChipDownlineTable, ChipPoolFigures, chipErrorMessage, useChipPool, useRefreshChips } from '@/modules/chips';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { useAuthStore } from '@/shared/core/authStore';
 import { CHIPS_PAGE_PERMISSION, canOpenChipsPage } from '@/shared/core/chipsPageAccess';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
-import { MenuItem } from '@/ui/components/Menu';
 import { Notice } from '@/ui/components/Notice';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { Tabs } from '@/ui/components/Tabs';
+import { Tabs, type TabItem } from '@/ui/components/Tabs';
 import { tabId, tabPanelId } from '@/ui/components/tabIds';
 import { strokeFor } from '@/ui/components/icons';
 import { PoolStatementPanel } from './components/PoolStatementPanel';
-import { PoolStrip } from './components/PoolStrip';
 import { CHIPS_PAGE_TABS, type ChipsPageTab } from './creditManagementModel';
 import styles from './CreditManagementPage.module.css';
 
 const TABS_ID_PREFIX = 'chips-page';
+
+/* Decorative glyphs beside the tab labels. */
+const TAB_ICONS: Record<ChipsPageTab, ReactNode> = {
+  downline: <IconHierarchy2 size={15} stroke={strokeFor(15)} />,
+  statement: <IconHistory size={15} stroke={strokeFor(15)} />,
+};
+
+const TAB_ITEMS: readonly TabItem<ChipsPageTab>[] = CHIPS_PAGE_TABS.map((tab) => ({ ...tab, icon: TAB_ICONS[tab.value] }));
 
 /**
  * /credit, the admin's Chips page (spec 2026-11-02 §8). The whitelabel's credit pool feeds the root accounts:
@@ -62,7 +68,12 @@ function ChipsPageContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title="Chips"
-        menu={<MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>Refresh</MenuItem>}
+        sub="The whitelabel pool and the root accounts it feeds"
+        actions={(
+          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
+            Refresh
+          </Button>
+        )}
       />
 
       <div className={styles.content}>
@@ -71,13 +82,13 @@ function ChipsPageContent() {
             {chipErrorMessage(poolError)}
           </Notice>
         ) : (
-          <PoolStrip pool={pool} loading={poolLoading} label="Whitelabel pool" />
+          <ChipPoolFigures pool={pool} loading={poolLoading} label="Whitelabel pool" />
         )}
 
         <div className={styles.tabs}>
           <Tabs
             value={activeTab}
-            items={CHIPS_PAGE_TABS}
+            items={TAB_ITEMS}
             onChange={setActiveTab}
             label="Chips page sections"
             idPrefix={TABS_ID_PREFIX}
@@ -91,9 +102,10 @@ function ChipsPageContent() {
           aria-labelledby={tabId(TABS_ID_PREFIX, activeTab)}
         >
           {activeTab === 'downline' && (
-            /* The tab names the table, so the card carries no title of its own; one line says what D, W and CR do. */
-            <Card aria-label="Root accounts">
-              <p className={styles.caption}>Root credit agents and whitelabel credit players. D and W move chips between the pool and the account.</p>
+            <Card
+              title="Root accounts"
+              sub="Root credit agents and whitelabel credit players. D and W move chips between the pool and the account."
+            >
               <ChipDownlineTable label="Root accounts" onChanged={() => setStatementRevision((value) => value + 1)} />
             </Card>
           )}

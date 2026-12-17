@@ -90,10 +90,10 @@ export function ThemeColorsCard({ form, mode, onModeChange, appName, legacy, sto
   const modeColors = values[mode]
   return (
     <Card
-      title="Theme colors"
+      title="Theme Colors"
       sub="The user panel's colors. Pick a preset, then adjust the key colors; the rest of the palette follows them."
       headingLevel={3}
-      tools={<Button size="sm" onClick={() => { choosePreset(MATCHBOOK_PRESET_ID); notify.success('Theme colors reset to default values') }}>Reset to default</Button>}
+      tools={<Button size="sm" onClick={() => { choosePreset(MATCHBOOK_PRESET_ID); notify.success('Theme colors reset to default values') }}>Reset to Default</Button>}
     >
       {storedUnreadable ? <Notice tone="warn" title="Saved theme could not be fully read">Players see the parts that could be read; anything else shows the default Matchbook look. Saving replaces the stored theme.</Notice> : null}
       {legacy && values.presetId === MATCHBOOK_PRESET_ID ? (
@@ -115,7 +115,7 @@ export function ThemeColorsCard({ form, mode, onModeChange, appName, legacy, sto
           <section className={styles.colorGroup} aria-labelledby="config-surface-colors">
             <div className={styles.colorGroupHead}>
               <h4 className={styles.colorGroupTitle} id="config-surface-colors">Surface & text</h4>
-              <Tabs size="sm" label="User panel theme colors" idPrefix="config-theme" value={mode} items={[{ value: 'dark', label: 'Dark theme' }, { value: 'light', label: 'Light theme' }]} onChange={onModeChange} />
+              <Tabs size="sm" label="User panel theme colors" idPrefix="config-theme" value={mode} items={[{ value: 'dark', label: 'Dark Theme' }, { value: 'light', label: 'Light Theme' }]} onChange={onModeChange} />
             </div>
             <div role="tabpanel" id={tabPanelId('config-theme', mode)} aria-labelledby={tabId('config-theme', mode)} className={styles.colorGrid}>
               {MODE_FIELDS.map(([name, label]) => (
@@ -138,7 +138,7 @@ const DEFAULT_MODE_OPTIONS = [
 /** Which mode players get until they switch with the theme button; a player's own pick is kept over it. */
 export function DefaultThemeCard({ value, onChange }: { value: ThemeMode; onChange: (mode: ThemeMode) => void }) {
   return (
-    <Card title="Default theme" sub="The theme players see when they open the site. A player can still switch with the theme button, and their own pick is kept." headingLevel={3}>
+    <Card title="Default Theme" sub="The theme players see when they open the site. A player can still switch with the theme button, and their own pick is kept." headingLevel={3}>
       <RadioGroup label="Default theme" hideLabel options={DEFAULT_MODE_OPTIONS} value={value} onChange={onChange} />
     </Card>
   )
@@ -158,7 +158,7 @@ export function SportsIconsCard({ value, onChange }: { value: SportsIconStyle; o
     ),
   }))
   return (
-    <Card title="Sports icons" sub="The sport icons players see on desktop and mobile." headingLevel={3}>
+    <Card title="Sports Icons" sub="The sport icons players see on desktop and mobile." headingLevel={3}>
       <RadioGroup label="Sports icon style" hideLabel options={options} value={value} onChange={onChange} />
     </Card>
   )

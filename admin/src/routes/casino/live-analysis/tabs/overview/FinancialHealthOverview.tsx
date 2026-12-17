@@ -49,8 +49,8 @@ export function FinancialHealthOverview({
   }, [financialMetrics, kpis])
 
 
-  if (!financialMetrics || !kpis) return <Card title="Exposure & payouts"><EmptyState title="Loading financial data..." /></Card>
-  return <Card title="Exposure & payouts"><div className={styles.grid2}><div className={styles.details}><Stat variant="bare" label="Total exposure" value={formatAmount(convertFromWhitelabelCurrency(financialMetrics.totalExposure))} hue="amb" />
+  if (!financialMetrics || !kpis) return <Card title="Exposure & Payouts"><EmptyState title="Loading financial data..." /></Card>
+  return <Card title="Exposure & Payouts"><div className={styles.grid2}><div className={styles.details}><Stat variant="bare" label="Total Exposure" value={formatAmount(convertFromWhitelabelCurrency(financialMetrics.totalExposure))} hue="amb" />
     <span title="Potential liability from active/pending bets"><StatusPill tone={exposureStatus === 'high' ? 'neg' : exposureStatus === 'moderate' ? 'warn' : 'ok'}>{exposureStatus === 'high' ? 'High' : exposureStatus === 'moderate' ? 'Moderate' : 'Low'}</StatusPill></span></div>
     <Stat variant="bare" label="Payouts" value={formatAmount(convertFromWhitelabelCurrency(financialMetrics.payouts))} note={`${windowMins}m window`} />
   </div></Card>

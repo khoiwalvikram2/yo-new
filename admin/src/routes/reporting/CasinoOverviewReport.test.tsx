@@ -24,7 +24,6 @@ import {
 } from '@/modules/reporting/graphql'
 import charts from '@/modules/reporting/ui/reportCharts.module.css'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useReportingStore } from '@/state/reportingStore'
 import pager from '@/ui/components/Pagination.module.css'
 import pill from '@/ui/components/StatusPill.module.css'
@@ -261,9 +260,7 @@ function renderPage() {
     <MockedProvider link={link()} addTypename={false}>
       <MemoryRouter initialEntries={['/reporting/casino']}>
         <PageEyebrowProvider value="Reporting">
-          <ToolbarProbe>
-            <CasinoOverviewReport />
-          </ToolbarProbe>
+          <CasinoOverviewReport />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -404,33 +401,27 @@ describe('CasinoOverviewReport — page and figures', () => {
     await vendorsShown()
     const headings = screen.getAllByRole('heading', { level: 1 })
     assert.equal(headings.length, 1)
-    assert.equal(headings[0].textContent, 'Casino overview report')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
+    assert.equal(headings[0].textContent, 'Casino Overview Report')
+    assert.ok(screen.queryByText('Reporting') === null)
     assert.ok(screen.queryByText('Analyze casino gaming performance and revenue across all vendors') === null)
-    // the page grammar: Refresh in the toolbar menu, segmented view tabs without icons, the Breakdown tab names the table card
-    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    assert.ok(await screen.findByRole('menuitem', { name: 'Refresh' }))
-    assert.equal(screen.getByRole('tablist', { name: 'View mode' }).querySelectorAll('svg').length, 0)
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Casino overview report' }) === null)
+    assert.ok(screen.getByRole('button', { name: 'Refresh' }))
   })
 
   test('the four totals keep the legacy figures and lines', async () => {
     renderPage()
     const group = await screen.findByRole('group', { name: 'Casino totals' })
-    assert.equal(group.querySelectorAll('svg').length, 0, 'the strip has no icons')
     const text = group.textContent ?? ''
     for (const piece of [
       'Total GGR',
       '₹29,22,600.00',
       'Hold: 24.42%',
-      'Total stakes',
+      'Total Stakes',
       '₹1,19,68,600.00',
       'Payouts: ₹90,46,000.00',
-      'Total bets',
+      'Total Bets',
       (630820).toLocaleString(),
       'Avg: 300.4/player',
-      'Active players',
+      'Active Players',
       '1834',
       '2100 total',
     ]) {
@@ -443,7 +434,7 @@ describe('CasinoOverviewReport — page and figures', () => {
     await vendorsShown()
     const table = breakdownTable('Vendor breakdown')
     const headers = within(table).getAllByRole('columnheader').map((th) => th.textContent)
-    assert.deepEqual(headers, ['Vendor', 'Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players', 'Games'])
+    assert.deepEqual(headers, ['Vendor', 'Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players', 'Games'])
     assert.deepEqual(cellTexts(rowWith(table, 'Evolution')), [
       'Evolution',
       '₹68,42,000.00',
@@ -458,7 +449,7 @@ describe('CasinoOverviewReport — page and figures', () => {
     assert.ok(within(rowWith(table, 'Evolution')).getByText('₹16,24,800.00').classList.contains(styles.gain))
     assert.deepEqual(cellTexts(rowWith(table, 'N/A')), ['N/A', '₹200.00', '₹0.00', '₹0.00', '0', '0', '0'])
     assert.ok(screen.getByText('Total 3 items'))
-    assert.ok(within(screen.getByRole('region', { name: 'Breakdown' })).getByRole('table'))
+    assert.ok(within(screen.getByRole('region', { name: 'Casino Overview Report' })).getByRole('table'))
   })
 })
 
@@ -474,15 +465,15 @@ describe('CasinoOverviewReport — drill-down', () => {
     const table = await screen.findByRole('table', { name: 'Game breakdown' })
     assert.deepEqual(within(table).getAllByRole('columnheader').map((th) => th.textContent), [
       'Game',
-      'Total stakes',
-      'Total payouts',
+      'Total Stakes',
+      'Total Payouts',
       'GGR',
       'Bets',
       'Players',
       'RTP',
     ])
     const crumbs = screen.getByRole('navigation', { name: 'Drill-down path' })
-    assert.ok(within(crumbs).getByRole('button', { name: 'All casino' }))
+    assert.ok(within(crumbs).getByRole('button', { name: 'All Casino' }))
     assert.equal(within(crumbs).getByText('Evolution').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
 
     const drill = { dateFrom: '2000-01-01', dateTo: TODAY, tenant: 'core', vendorId: 'v1' }
@@ -583,7 +574,7 @@ describe('CasinoOverviewReport — drill-down', () => {
     renderPage()
     await screen.findByText('Crazy Time')
     fireEvent.click(within(rowWith(breakdownTable('Game breakdown'), 'Crazy Time')).getByText('70'))
-    fireEvent.click(screen.getByRole('button', { name: 'All casino' }))
+    fireEvent.click(screen.getByRole('button', { name: 'All Casino' }))
     assert.deepEqual((useReportingStore.getState() as unknown as { drillDownPath: unknown[] }).drillDownPath, [])
     assert.ok(await screen.findByRole('table', { name: 'Vendor breakdown' }))
     await waitFor(() =>
@@ -598,7 +589,7 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     await vendorsShown()
     const search = screen.getByRole('searchbox', { name: 'Search vendors' })
     assert.equal(search.getAttribute('placeholder'), 'Search by vendor name...')
-    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
+    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
     fireEvent.change(search, { target: { value: 'EZU' } })
     assert.deepEqual(bodyRows(breakdownTable('Vendor breakdown')).map((row) => cellTexts(row)[0]), ['Ezugi'])
     assert.ok(screen.getByText('1 filter applied'))
@@ -619,7 +610,7 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     assert.equal(state.filters.dateFrom, '2000-01-01')
     assert.equal(state.filters.dateTo, TODAY)
     assert.equal((screen.getByRole('searchbox', { name: 'Search vendors' }) as HTMLInputElement).value, '')
-    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
+    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
     await waitFor(() => assert.equal(bodyRows(breakdownTable('Vendor breakdown')).length, 3))
   })
 
@@ -686,8 +677,8 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     renderPage()
     await vendorsShown()
     assert.deepEqual(sortableHeaders(breakdownTable('Vendor breakdown')), [
-      'Total stakes',
-      'Total payouts',
+      'Total Stakes',
+      'Total Payouts',
       'GGR',
       'Bets',
       'Players',
@@ -696,8 +687,8 @@ describe('CasinoOverviewReport — filters, paging and sorting', () => {
     fireEvent.click(within(rowWith(breakdownTable('Vendor breakdown'), 'Evolution')).getByText('48'))
     await screen.findByText('Crazy Time')
     assert.deepEqual(sortableHeaders(breakdownTable('Game breakdown')), [
-      'Total stakes',
-      'Total payouts',
+      'Total Stakes',
+      'Total Payouts',
       'GGR',
       'Bets',
       'Players',
@@ -765,11 +756,11 @@ describe('CasinoOverviewReport — views and charts', () => {
     assert.equal(overview.getAttribute('aria-selected'), 'true')
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), overview.id)
-    assert.ok(screen.queryByRole('table', { name: 'Vendor breakdown' }) === null)
+    assert.equal(screen.queryByRole('table', { name: 'Vendor breakdown' }), null)
     await waitFor(() =>
       assert.deepEqual(
         within(panel).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-        ['Performance trends', 'Top performers (stakes)', 'Distribution (GGR)'],
+        ['Performance Trends', 'Top Performers (Stakes)', 'Distribution (GGR)'],
       ),
     )
     assert.ok(within(panel).getByText('Top 3 entries'))
@@ -779,7 +770,7 @@ describe('CasinoOverviewReport — views and charts', () => {
     renderPage()
     await vendorsShown()
     fireEvent.click(screen.getByRole('tab', { name: 'Trends' }))
-    const card = await screen.findByRole('region', { name: 'Performance trends' })
+    const card = await screen.findByRole('region', { name: 'Performance Trends' })
     assert.ok(within(card).getByText('3 data points'))
     await waitFor(() => assert.equal(card.querySelectorAll(`.${charts.legend} li`).length, 3))
     await waitFor(() => assert.equal(card.querySelectorAll('.recharts-line path.recharts-line-curve').length, 3))
@@ -795,7 +786,7 @@ describe('CasinoOverviewReport — views and charts', () => {
     renderPage()
     await vendorsShown()
     fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
-    const card = await screen.findByRole('region', { name: 'Performance trends' })
+    const card = await screen.findByRole('region', { name: 'Performance Trends' })
     await waitFor(() => assert.equal(card.querySelectorAll('.recharts-line path.recharts-line-curve').length, 3))
     const { legend, lineY } = legendAndLines(card)
     assert.deepEqual(legend.map((item) => item.name), ['Stakes', 'Payouts', 'GGR'])
@@ -844,8 +835,7 @@ describe('CasinoOverviewReport — loading, empty, error and refresh', () => {
     const page = ['CasinoKPIs', 'CasinoTrends', 'CasinoVendorBreakdown', 'CasinoGameBreakdown']
     const contributors = ['CasinoPlayerBreakdown', 'CasinoAgentBreakdown']
     const before = Object.fromEntries([...page, ...contributors].map((name) => [name, callCount(name)]))
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => {
       for (const name of page) assert.ok(callCount(name) > before[name], name)
     })

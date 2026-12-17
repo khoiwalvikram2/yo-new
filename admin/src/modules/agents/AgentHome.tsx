@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@apollo/client'
-import { IconCoin, IconChartBar, IconRefresh } from '@tabler/icons-react'
+import { IconCoin, IconUsers, IconTrendingUp, IconPlus, IconBuildingBank, IconChartBar, IconRefresh } from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { AGENT_DASHBOARD_STATS_QUERY } from '@/lib/graphql/agents'
@@ -11,10 +11,7 @@ import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { getDateRangeISOForAgentDashboardPreset, type AgentDashboardDatePreset, type AgentDashboardDateRangeApplyPayload } from '@/shared/utils/agentDashboardDateRange'
 import { istDayEnd, istDayOf, istDayStart, istToday } from '@/ui/components/istDate'
 import { Card } from '@/ui/components/Card'
-import { Disclosure } from '@/ui/components/Disclosure'
-import { MenuItem } from '@/ui/components/Menu'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
 import { Tabs } from '@/ui/components/Tabs'
 import { Button } from '@/ui/components/Button'
 import { Notice } from '@/ui/components/Notice'
@@ -103,7 +100,7 @@ export default function AgentHome() {
   })
   const periodGGR = kpisData?.agentKPIs?.totalGGR ?? 0
 
-  if (!agent) return <Page maxWidth="wide" className={styles.page}><Notice tone="error" title="Not authenticated">Please log in as an agent to access this dashboard.</Notice></Page>
+  if (!agent) return <Page maxWidth="wide" className={styles.page}><Notice tone="error" title="Not Authenticated">Please log in as an agent to access this dashboard.</Notice></Page>
   const stats = statsData?.agents?.agentDashboardStats
   const isCreditAgent = agent.schemeType === 'CREDIT'
   const isCommissionAgent = agent.schemeType === 'COMMISSION'
@@ -111,26 +108,22 @@ export default function AgentHome() {
   // pendingDeposits / pendingWithdrawals count the requests; the money waiting is in their *Amount fields.
   const awaiting = (count: number | undefined) => `${Number(count ?? 0).toLocaleString()} awaiting approval`
   const metricRows = [
-    // The notes that only restated the label (Gross Gaming Revenue, All registered, Incoming / Outgoing funds) are gone.
-    { label: 'Total GGR', value: fmt(periodGGR), raw: periodGGR, note: undefined, to: '/reporting/agents/performance' },
-    { label: 'Total players', value: stats?.totalPlayers?.toLocaleString() || '0', raw: stats?.totalPlayers || 0, note: undefined, to: '/players' },
-    { label: 'Active players', value: stats?.activePlayers24h?.toLocaleString() || '0', raw: stats?.activePlayers24h || 0, note: 'Active in 24h', to: '/reporting/players/activity' },
-    { label: 'New players', value: stats?.newPlayersToday?.toLocaleString() || '0', raw: stats?.newPlayersToday || 0, note: 'Today', to: '/reporting/players/activity' },
-    { label: 'Total deposits', value: fmt(stats?.totalDeposits ?? 0), raw: stats?.totalDeposits || 0, note: undefined, to: '/reporting/agents/performance' },
-    { label: 'Total withdrawals', value: fmt(stats?.totalWithdrawals ?? 0), raw: stats?.totalWithdrawals || 0, note: undefined, to: '/reporting/agents/performance' },
-    { label: 'Pending deposits', value: fmt(stats?.pendingDepositsAmount ?? 0), raw: stats?.pendingDepositsAmount || 0, note: awaiting(stats?.pendingDeposits), to: '/players' },
-    { label: 'Pending withdrawals', value: fmt(stats?.pendingWithdrawalsAmount ?? 0), raw: stats?.pendingWithdrawalsAmount || 0, note: awaiting(stats?.pendingWithdrawals), to: '/players' },
+    { label: 'Total GGR', value: fmt(periodGGR), raw: periodGGR, note: 'Gross Gaming Revenue', icon: <IconCoin size={20} />, hue: 'grn' as const, to: '/reporting/agents/performance' },
+    { label: 'Total Players', value: stats?.totalPlayers?.toLocaleString() || '0', raw: stats?.totalPlayers || 0, note: 'All registered', icon: <IconUsers size={20} />, hue: 'blu' as const, to: '/players' },
+    { label: 'Active Players', value: stats?.activePlayers24h?.toLocaleString() || '0', raw: stats?.activePlayers24h || 0, note: 'Active in 24h', icon: <IconTrendingUp size={20} />, hue: 'grn' as const, to: '/reporting/players/activity' },
+    { label: 'New Players', value: stats?.newPlayersToday?.toLocaleString() || '0', raw: stats?.newPlayersToday || 0, note: 'Today', icon: <IconPlus size={20} />, hue: 'vio' as const, to: '/reporting/players/activity' },
+    { label: 'Total Deposits', value: fmt(stats?.totalDeposits ?? 0), raw: stats?.totalDeposits || 0, note: 'Incoming funds', icon: <IconCoin size={20} />, hue: 'blu' as const, to: '/reporting/agents/performance' },
+    { label: 'Total Withdrawals', value: fmt(stats?.totalWithdrawals ?? 0), raw: stats?.totalWithdrawals || 0, note: 'Outgoing funds', icon: <IconCoin size={20} />, hue: 'red' as const, to: '/reporting/agents/performance' },
+    { label: 'Pending Deposits', value: fmt(stats?.pendingDepositsAmount ?? 0), raw: stats?.pendingDepositsAmount || 0, note: awaiting(stats?.pendingDeposits), icon: <IconBuildingBank size={20} />, hue: 'amb' as const, to: '/players' },
+    { label: 'Pending Withdrawals', value: fmt(stats?.pendingWithdrawalsAmount ?? 0), raw: stats?.pendingWithdrawalsAmount || 0, note: awaiting(stats?.pendingWithdrawals), icon: <IconBuildingBank size={20} />, hue: 'amb' as const, to: '/players' },
   ]
-  const strip = (label: string, rows: typeof metricRows) => <StatStrip label={label}>{rows.map(m => <Stat key={m.label} variant="bare" label={m.label} value={m.value} note={m.note} />)}</StatStrip>
   const overview = <div className={styles.stack}>
-    {/* Four on the strip (the page grammar); the money figures wait under Insights, closed until asked for. */}
-    {strip('Players and GGR', metricRows.slice(0, 4))}
-    <Disclosure title="Insights" summary="Deposits, withdrawals and pending requests">{strip('Deposits and withdrawals', metricRows.slice(4))}</Disclosure>
+    <div className={styles.kpis}>{metricRows.map(m => <Stat key={m.label} className={styles.stat} label={m.label} value={m.value} note={m.note} icon={m.icon} hue={m.hue} />)}</div>
     {/* A CREDIT agent's chips (D/W): its figures replace the credit-limit meter, and its alerts carry no credit warnings. */}
     {isCreditAgent && <ChipSummary />}
     {isCreditAgent && <AgentAlerts agentId={agent.id} />}
-    <section className={styles.stack} aria-label="Performance analytics">
-      <h2>Performance analytics</h2>
+    <section className={styles.stack} aria-label="Performance Analytics">
+      <h2>Performance Analytics</h2>
       <PerformanceCharts agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} />
     </section>
   </div>
@@ -138,7 +131,7 @@ export default function AgentHome() {
   // owed is its unsettled P/L. So its financial view is its chips account and the way to its Chips page, not the
   // settlement summary (no settlement due, no last settlement, no share).
   const financial = isCreditAgent ? <div className={styles.stack}><ChipSummary /></div> : <div className={styles.stack}>
-    <section className={styles.stack} aria-label="Financial summary"><h2>Financial summary</h2><FinancialSummary agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} schemeType={agent.schemeType as 'COMMISSION' | 'SHARING'} /></section>
+    <section className={styles.stack} aria-label="Financial Summary"><h2>Financial Summary</h2><FinancialSummary agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} schemeType={agent.schemeType as 'COMMISSION' | 'SHARING'} /></section>
     <Button variant="primary" icon={<IconCoin size={16} />} onClick={() => navigate(isCommissionAgent ? '/commission/overview' : '/settlement/overview')}>View Detailed {isCommissionAgent ? 'Commission' : 'Settlement'} Report</Button>
   </div>
   // Preserved dormant tab definitions: the production page still exposes only Overview and Financial.
@@ -146,23 +139,23 @@ export default function AgentHome() {
   const _tabItems = [
     { key: 'overview', label: 'Overview', children: <div className={styles.stack}>
       {isCreditAgent && <ChipSummary />}
-      <div className={styles.kpis}>{metricRows.map((m, i) => <Card key={m.label}><div className={styles.stack}><Stat variant="bare" label={i === 3 ? 'New players today' : m.label} value={i === 0 || i >= 4 ? `${rawAmount(m.raw, '')} ${getWhitelabelBaseCurrencyCode()}` : m.raw} note={m.note} /><Button size="sm" onClick={() => navigate(m.to)}>View report</Button></div></Card>)}</div>
+      <div className={styles.kpis}>{metricRows.map((m, i) => <Card key={m.label}><div className={styles.stack}><Stat variant="bare" label={i === 3 ? 'New Players Today' : m.label} value={i === 0 || i >= 4 ? `${rawAmount(m.raw, '')} ${getWhitelabelBaseCurrencyCode()}` : m.raw} note={m.note} /><Button size="sm" onClick={() => navigate(m.to)}>View report</Button></div></Card>)}</div>
       {isCreditAgent && <AgentAlerts agentId={agent.id} />}
       <PerformanceCharts agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} />
     </div> },
     { key: 'financial', label: 'Financial', children: financial },
-    { key: 'players', label: 'Players', children: <div className={styles.stack}><PlayerQuickView agentId={agent.id} /><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/players')}>Manage all players</Button><Button onClick={() => navigate('/players/create')}>Create new player</Button></div></div> },
-    { key: 'subagents', label: 'Sub-agents', children: isCommissionAgent ? <Card title="Manage sub-agents and commission" sub="View hierarchy, create sub-agents, and pay commission from the Commission dashboard."><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/agents')}>View agents</Button><Button onClick={() => navigate('/commission/overview')}>Sub-agent commission</Button>{canCreateSubAgent && <Button onClick={() => navigate('/agent/create')}>Create sub-agent</Button>}</div></Card> : <div className={styles.stack}><SubAgentPerformance agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} /><Button variant="primary" onClick={() => navigate('/agents/hierarchy')}>Manage hierarchy</Button></div> },
+    { key: 'players', label: 'Players', children: <div className={styles.stack}><PlayerQuickView agentId={agent.id} /><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/players')}>Manage All Players</Button><Button onClick={() => navigate('/players/create')}>Create New Player</Button></div></div> },
+    { key: 'subagents', label: 'Sub-Agents', children: isCommissionAgent ? <Card title="Manage sub-agents and commission" sub="View hierarchy, create sub-agents, and pay commission from the Commission dashboard."><div className={styles.actions}><Button variant="primary" onClick={() => navigate('/agents')}>View Agents</Button><Button onClick={() => navigate('/commission/overview')}>Sub-Agent Commission</Button>{canCreateSubAgent && <Button onClick={() => navigate('/agent/create')}>Create Sub-Agent</Button>}</div></Card> : <div className={styles.stack}><SubAgentPerformance agentId={agent.id} periodFrom={periodFrom} periodTo={periodTo} /><Button variant="primary" onClick={() => navigate('/agents/hierarchy')}>Manage Hierarchy</Button></div> },
     { key: 'reports', label: 'Reports', children: <ReportingQuickAccess agentId={agent.id} /> },
   ]
   void _tabItems
   // Preserve the original real refresh: a page reload, not an unconnected simulated action.
   const handleRefresh = () => window.location.reload()
   return <Page maxWidth="wide" className={styles.page}>
-    <PageHeader title="Agent dashboard" sub={`Agent workspace · ${agent.username || 'Agent'}`} menu={<MenuItem icon={<IconRefresh size={15} />} onSelect={handleRefresh}>Refresh</MenuItem>} />
-    <div className={styles.actions}><DateRangeField label="Period" presets={PERIOD_PRESETS} appliedPreset={appliedPreset} appliedFrom={periodFrom} appliedTo={periodTo} max={istToday()} onApply={handleFieldApply} onReset={handlePeriodReset} /></div>
-    {statsError && <Notice tone="error" title="Error loading data">{statsError.message}</Notice>}
-    <div className={styles.tabRail}><Tabs value={activeTab} onChange={setActiveTab} label="Agent dashboard" idPrefix="agent-dashboard" items={[{ value: 'overview', label: 'Overview', icon: <IconChartBar size={16} /> }, { value: 'financial', label: 'Financial', icon: <IconCoin size={16} /> }]} /></div>
+    <PageHeader title="Agent Dashboard" eyebrow="Agent workspace" sub={`Welcome back, ${agent.username || 'Agent'}! Here's your performance overview.`} />
+    <div className={styles.actions}><DateRangeField label="Period" presets={PERIOD_PRESETS} appliedPreset={appliedPreset} appliedFrom={periodFrom} appliedTo={periodTo} max={istToday()} onApply={handleFieldApply} onReset={handlePeriodReset} /><Button size="sm" icon={<IconRefresh size={16} />} onClick={handleRefresh}>Refresh</Button></div>
+    {statsError && <Notice tone="error" title="Error Loading Data">{statsError.message}</Notice>}
+    <div className={styles.tabRail}><Tabs value={activeTab} onChange={setActiveTab} label="Agent Dashboard" idPrefix="agent-dashboard" items={[{ value: 'overview', label: 'Overview', icon: <IconChartBar size={16} /> }, { value: 'financial', label: 'Financial', icon: <IconCoin size={16} /> }]} /></div>
     <div role="tabpanel" id={`agent-dashboard-panel-${activeTab}`} aria-labelledby={`agent-dashboard-tab-${activeTab}`} aria-busy={statsLoading || kpisLoading}>{activeTab === 'overview' ? overview : financial}</div>
   </Page>
 }

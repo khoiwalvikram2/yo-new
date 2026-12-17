@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation } from '@apollo/client'
-import { IconAlertCircle, IconCheck, IconInbox, IconX } from '@tabler/icons-react'
+import {
+  IconAlertCircle,
+  IconBuildingStore,
+  IconCheck,
+  IconCircleCheck,
+  IconCircleX,
+  IconInbox,
+  IconX,
+} from '@tabler/icons-react'
 import clsx from 'clsx'
 import { CASINO_VENDORS_WITH_SETTINGS, CASINO_API_PROVIDERS, TOGGLE_CASINO_VENDOR_ENABLED, BULK_UPDATE_VENDOR_SETTINGS } from '@/lib/graphql/casino'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -16,6 +24,7 @@ import { EmptyState } from '@/ui/components/EmptyState'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
+import { Grid } from '@/ui/components/LayoutPrimitives'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
@@ -24,23 +33,23 @@ import { SearchField } from '@/ui/components/SearchField'
 import { Select } from '@/ui/components/Select'
 import { Spinner } from '@/ui/components/Spinner'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { Switch } from '@/ui/components/Switch'
 import { toast } from '@/ui/components/toast'
 import { Tooltip } from '@/ui/components/Tooltip'
-import { countLine, rangeSummary } from '../casinoFormat'
 import { isCoreModeView } from './casinoManagementModel'
 import {
-  ALL_CATEGORIES,
-  ALL_PROVIDERS,
   BULK_ERROR_FALLBACK,
   CATEGORY_OPTIONS,
+  CATEGORY_PLACEHOLDER,
   CORE_MODE_VENDOR_HINT,
   DEFAULT_PAGE_SIZE,
   MESSAGE_DURATION_MS,
   NOTIFICATION_DURATION_MS,
   PAGE_SIZE_OPTIONS,
+  PAGE_SUB,
   PAGE_TITLE,
+  PROVIDER_PLACEHOLDER,
   TOGGLE_ERROR_FALLBACK,
   buildBulkVariables,
   buildToggleVariables,
@@ -62,6 +71,7 @@ import {
   toggleAllVendors,
   toggleVendorSelection,
   totalVendorGames,
+  vendorCountLabel,
   vendorStats,
   vendorStatusLabel,
   rowToggleTarget,
@@ -83,17 +93,37 @@ const WHITELABEL_COLUMNS = new Set(['enabledGamesCount', 'status', 'actions'])
 
 function VendorStatsGrid({ stats, coreMode, totalGames }: { stats: VendorStats; coreMode: boolean; totalGames: number }) {
   return (
-    <StatStrip label="Vendor statistics">
-      <Stat variant="bare" label="Total vendors" value={stats.total} />
+    <Grid cols={{ base: 1, md: 3 }} gap={12} role="group" aria-label="Vendor statistics">
+      <Stat
+        label="Total Vendors"
+        value={stats.total}
+        icon={<IconBuildingStore size={18} stroke={strokeFor(18)} />}
+        hue="blu"
+      />
       {coreMode ? (
-        <Stat variant="bare" label="Total games" value={totalGames} />
+        <Stat
+          label="Total Games"
+          value={totalGames}
+          icon={<IconCircleCheck size={18} stroke={strokeFor(18)} />}
+          hue="grn"
+        />
       ) : (
         <>
-          <Stat variant="bare" label="Enabled" value={stats.enabled} />
-          <Stat variant="bare" label="Disabled" value={stats.disabled} />
+          <Stat
+            label="Enabled"
+            value={stats.enabled}
+            icon={<IconCircleCheck size={18} stroke={strokeFor(18)} />}
+            hue="grn"
+          />
+          <Stat
+            label="Disabled"
+            value={stats.disabled}
+            icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
+            hue="vio"
+          />
         </>
       )}
-    </StatStrip>
+    </Grid>
   )
 }
 
@@ -108,12 +138,13 @@ function VendorDetailsCell({
   onSelect: (checked: boolean) => void
   coreMode: boolean
 }) {
+  const status = vendorStatusLabel(vendor.enabled)
   return (
     <div className={styles.vendorCell}>
       {!coreMode ? <Checkbox checked={selected} onChange={onSelect} label={`Select ${vendor.name}`} hideLabel /> : null}
       <div className={styles.vendorBody}>
         <span className={styles.vendorName} title={vendor.name}>{vendor.name}</span>
-        <span className={styles.vendorSlug}>{vendor.slug}</span>
+        {!coreMode ? <StatusPill status={status}>{status}</StatusPill> : null}
       </div>
     </div>
   )
@@ -142,7 +173,6 @@ function VendorStatusSwitch({
         aria-busy={busy ? true : undefined}
       />
       <span className={styles.statusBusy}>{busy ? <Spinner size="sm" decorative /> : null}</span>
-      <span className={styles.statusWord}>{vendorStatusLabel(vendor.enabled)}</span>
     </span>
   )
 }
@@ -164,7 +194,7 @@ function VendorRowToggle({
     <IconCheck size={15} stroke={strokeFor(15)} />
   )
   return (
-    <Tooltip content="Toggle status">
+    <Tooltip content="Toggle Status">
       <IconButton
         size="sm"
         label={rowToggleLabel(vendor.name, vendor.enabled)}
@@ -311,7 +341,7 @@ function VendorManagementPageContent() {
   if (error) {
     return (
       <Page maxWidth="wide">
-        <PageHeader title={PAGE_TITLE} sub={pageEyebrow ?? undefined} />
+        <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} sub={PAGE_SUB} />
         <Notice
           tone="error"
           live="assertive"
@@ -335,7 +365,7 @@ function VendorManagementPageContent() {
   const allColumns: DataTableColumn<VendorWithSettings>[] = [
     {
       key: 'vendor',
-      header: coreMode ? 'Vendor' : (
+      header: coreMode ? 'Vendor Details' : (
         <span className={styles.selectHead}>
           <Checkbox
             checked={allState.checked}
@@ -344,7 +374,7 @@ function VendorManagementPageContent() {
             label="Select all vendors"
             hideLabel
           />
-          <span>Vendor</span>
+          <span>Vendor Details</span>
         </span>
       ),
       cell: (vendor) => (
@@ -358,15 +388,16 @@ function VendorManagementPageContent() {
         />
       ),
     },
+    { key: 'slug', header: 'Slug', emphasis: 'dim', cell: (vendor) => vendor.slug },
     {
       key: 'gamesCount',
-      header: 'Games',
+      header: 'Total Games',
       align: 'right',
       cell: (vendor) => <span className={styles.count}>{vendor.gamesCount}</span>,
     },
     {
       key: 'enabledGamesCount',
-      header: 'Enabled games',
+      header: 'Enabled Games',
       align: 'right',
       cell: (vendor) => (
         <span className={clsx(styles.count, vendor.enabledGamesCount > 0 ? styles.countOn : styles.countOff)}>
@@ -377,6 +408,7 @@ function VendorManagementPageContent() {
     {
       key: 'status',
       header: 'Status',
+      align: 'center',
       cell: (vendor) => (
         <VendorStatusSwitch
           vendor={vendor}
@@ -403,56 +435,53 @@ function VendorManagementPageContent() {
 
   return (
     <Page maxWidth="wide">
-      {/* The vendor count is the toolbar's second line; the table card repeats neither it nor the title. */}
-      <PageHeader title={PAGE_TITLE} sub={countLine(pageEyebrow, loading && !data ? undefined : filteredVendors.length, 'vendor', 'vendors')} />
+      <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} sub={PAGE_SUB} />
 
       <div className={styles.content}>
         {coreMode ? <Notice tone="info" title="Core mode">{CORE_MODE_VENDOR_HINT}</Notice> : null}
         <VendorStatsGrid stats={stats} coreMode={coreMode} totalGames={totalGames} />
 
-        <Card body="table">
-          <div className={styles.head}>
-            <FilterBar
-              label="Filters"
-              className={styles.filterBar}
-              activeCount={countVendorFilters(searchText, selectedProviderId, selectedCategory)}
-              onClearAll={() => {
-                setSearchText('')
-                setSelectedProviderId(undefined)
-                setSelectedCategory(undefined)
-              }}
-              search={(
-                <SearchField
-                  label="Search vendors"
-                  placeholder="Search vendors"
-                  size="sm"
-                  value={searchText}
-                  onChange={setSearchText}
-                />
-              )}
-            >
-              {!isWhitelabelAdmin && (
-                <Select
-                  label="Provider"
-                  hideLabel
-                  size="sm"
-                  value={selectedProviderId ?? ''}
-                  options={[{ value: '', label: ALL_PROVIDERS }, ...providerOptions(providers)]}
-                  onChange={(value) => setSelectedProviderId(value || undefined)}
-                  className={styles.filterSelect}
-                />
-              )}
-              <Select
-                label="Category"
-                hideLabel
-                size="sm"
-                value={selectedCategory ?? ''}
-                options={[{ value: '', label: ALL_CATEGORIES }, ...CATEGORY_OPTIONS]}
-                onChange={(value) => setSelectedCategory(isVendorCategory(value) ? value : undefined)}
-                className={styles.filterSelect}
-              />
-            </FilterBar>
-          </div>
+        <FilterBar
+          label="Filters"
+          activeCount={countVendorFilters(searchText, selectedProviderId, selectedCategory)}
+          onClearAll={() => {
+            setSearchText('')
+            setSelectedProviderId(undefined)
+            setSelectedCategory(undefined)
+          }}
+          search={(
+            <SearchField
+              label="Search vendors"
+              placeholder="Search vendors..."
+              size="sm"
+              value={searchText}
+              onChange={setSearchText}
+            />
+          )}
+        >
+          {!isWhitelabelAdmin && (
+            <Select
+              label={PROVIDER_PLACEHOLDER}
+              hideLabel
+              size="sm"
+              value={selectedProviderId ?? ''}
+              options={[{ value: '', label: PROVIDER_PLACEHOLDER }, ...providerOptions(providers)]}
+              onChange={(value) => setSelectedProviderId(value || undefined)}
+              className={styles.filterSelect}
+            />
+          )}
+          <Select
+            label={CATEGORY_PLACEHOLDER}
+            hideLabel
+            size="sm"
+            value={selectedCategory ?? ''}
+            options={[{ value: '', label: CATEGORY_PLACEHOLDER }, ...CATEGORY_OPTIONS]}
+            onChange={(value) => setSelectedCategory(isVendorCategory(value) ? value : undefined)}
+            className={styles.filterSelect}
+          />
+        </FilterBar>
+
+        <Card title={PAGE_TITLE} sub={vendorCountLabel(filteredVendors.length)} body="table">
           {selectedCount > 0 ? (
             <div className={styles.bulk} role="group" aria-label="Bulk actions">
               <span className={styles.bulkCount}>{selectedCount.toLocaleString()} selected</span>
@@ -495,7 +524,6 @@ function VendorManagementPageContent() {
               onChange={setCurrentPage}
               onPageSizeChange={setPageSize}
               itemName="vendors"
-              formatSummary={rangeSummary}
               pageSizeOptions={PAGE_SIZE_OPTIONS}
               variant="embedded"
             />

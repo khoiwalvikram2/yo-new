@@ -12,8 +12,7 @@ import styles from './DateRangePanel.module.css'
  * the period in force, and any range can be picked on the calendar.
  *
  * It stages: nothing reaches the page until Apply, and closing the panel throws the staging away, because
- * the host unmounts it. The one other way in is the phone sheet's Done, which applies a complete staged
- * range as Apply would (useDateRangePanel's `done`). On the calendar the first pick starts a range and the second closes it, whichever
+ * the host unmounts it. On the calendar the first pick starts a range and the second closes it, whichever
  * of the two days is earlier; one picked day applies as a one-day range.
  *
  * What Apply sends is the page's choice of words, not the panel's. A staged range the page lists as a
@@ -67,7 +66,8 @@ export function DateRangePanel(props: DateRangePanelProps) {
   return (
     <div className={clsx(styles.panel, props.className)}>
       {picker}
-      <div className={styles.panelFoot}>
+      {/* square: the shared radius policy would otherwise round the ends of the divider above the footer */}
+      <div className={styles.panelFoot} data-ui-radius="square">
         {footer}
       </div>
     </div>

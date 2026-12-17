@@ -1,17 +1,11 @@
 /**
  * Each of the four KPI cards opens the list that adds up to its own figure (DAS-KPI-DRILL-GGR): Gross
- * Revenue opens its parts (GGR by player, each top-level agent's commission), GGR "GGR by player", NGR each
+ * Revenue its parts (GGR by player, each top-level agent's commission), GGR "GGR by player", NGR each
  * player's cash GGR. GGR is cash + bonus-wallet bets and NGR the cash part (owner 2026-12-14).
- * The comparisons hide as the Overview's pills do: when the two periods leave out different whitelabels, or
- * either could not read a part. The sparklines read dashboardTrendSeries' last 14 days and report what those
- * days leave out to the tab's line.
  */
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { nowIST } from '@/shared/utils/date'
-import { DASHBOARD_REVENUE_SERIES_QUERY, DASHBOARD_TRENDS_QUERY } from '../graphql'
-import { ChartGapsContext, type Gaps } from '../home/chartGaps'
 import { DrilldownContext, type DrillRequest } from './drilldownContext'
 import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import { KPICards } from './KPICards'
@@ -42,7 +36,7 @@ afterEach(() => {
   useModuleAccessStore.getState().setModulesOff([])
 })
 
-/* GGR 2,000 = cash 1,500 + bonus bets 500; NGR 1,500 (the cash part); Gross revenue 5,000 (GGR + commission 3,000). */
+/* GGR 2,000 = cash 1,500 + bonus bets 500; NGR 1,500 (the cash part); Gross Revenue 5,000 (GGR + commission 3,000). */
 const KPIS = {
   ggr: 2000, ngr: 1500, bonusGGR: 500, agentCommission: 3000, bonusPayouts: 700, turnover: 90000,
   sportsGGR: 1500, casinoGGR: 0, matkaGGR: 0, sportsTurnover: 90000, casinoTurnover: 0, matkaTurnover: 0,
@@ -53,7 +47,7 @@ const tipRow = (label: string) => screen.getAllByText(label).map((node) => node.
 
 describe('KPI cards', () => {
   test('each figure opens the list that adds up to it (DAS-KPI-DRILL-GGR)', () => {
-    mocks.useQuery.mockReturnValue({ data: { overviewKPIs: KPIS, dashboardTrendSeries: { days: [], leftOut: [], unread: [] } }, loading: false })
+    mocks.useQuery.mockReturnValue({ data: { overviewKPIs: KPIS, dashboardTrends: [] }, loading: false })
     const opened: DrillRequest[] = []
     render(
       <DrilldownContext.Provider value={(request) => { opened.push(request) }}>
@@ -114,7 +108,7 @@ describe('KPI cards', () => {
     assert.deepEqual(tipRow('+ Bonus bets'), ['+ Bonus betsINR 500'])
   })
 
-  test('with agents off the Gross revenue note does not claim the figure is stakes minus winnings', () => {
+  test('with agents off the Gross Revenue note does not claim the figure is stakes minus winnings', () => {
     useModuleAccessStore.getState().setModulesOff(['agents'])
     // No previous period, so no card has a trend and each shows its note in the delta's place.
     const previousPeriod = (options?: { variables?: { dateRange?: { dateTo?: string } } }) =>
@@ -132,70 +126,5 @@ describe('KPI cards', () => {
     assert.ok(screen.getByText('Cash bets only'), 'the NGR card says what it counts')
     assert.ok(screen.getByText('Revenue for the period'))
     assert.ok(screen.queryByText(/commission/i) === null, 'absent: any mention of commission')
-  })
-})
-
-const FROM = '2026-01-01T00:00:00.000Z'
-const NO_GAPS = { days: [], leftOut: [], unread: [] }
-
-/** The page's period answers `current`, the period before it `previous`, the sparklines' days `series`. */
-function answer(current: object, previous: object, series: object = NO_GAPS) {
-  mocks.useQuery.mockImplementation((document: unknown, options?: { variables?: { dateRange?: { dateFrom?: string } } }) => {
-    if (document === DASHBOARD_REVENUE_SERIES_QUERY) return { data: { dashboardTrendSeries: series }, loading: false }
-    const isCurrent = options?.variables?.dateRange?.dateFrom === FROM
-    return { data: { overviewKPIs: isCurrent ? current : previous }, loading: false }
-  })
-}
-
-/** The comparison lines shown: each of the four cards says "vs previous period" beside its delta. */
-const comparisons = () => screen.queryAllByText('vs previous period').length
-
-describe('the comparisons hide as the Overview pills do', () => {
-  test('shown when both periods leave out the same whitelabels, in any order, and read every part', () => {
-    answer({ ...KPIS, leftOut: ['Royal Bet', 'Demo Club'], unread: [] }, { ...KPIS, ggr: 1000, leftOut: ['Demo Club', 'Royal Bet'], unread: [] })
-    render(<KPICards />)
-    assert.equal(comparisons(), 4)
-  })
-
-  test('hidden when the two periods leave out different whitelabels', () => {
-    answer({ ...KPIS, leftOut: ['Royal Bet'], unread: [] }, { ...KPIS, ggr: 1000, leftOut: [], unread: [] })
-    render(<KPICards />)
-    assert.equal(comparisons(), 0)
-    assert.ok(screen.getByText('Cash + bonus bets'), 'the card says what it counts instead')
-  })
-
-  test('hidden when either period could not read a part', () => {
-    for (const [now, before] of [[['Sports'], []], [[], ['Commission']]]) {
-      answer({ ...KPIS, leftOut: [], unread: now }, { ...KPIS, ggr: 1000, leftOut: [], unread: before })
-      const view = render(<KPICards />)
-      assert.equal(comparisons(), 0, `unread now ${now}, before ${before}`)
-      view.unmount()
-    }
-  })
-})
-
-describe('the sparklines', () => {
-  test('read dashboardTrendSeries for the last 14 days, never dashboardTrends, and report what those days leave out', () => {
-    const today = nowIST().format('YYYY-MM-DD')
-    answer(KPIS, KPIS, { days: [{ date: today, ggr: 500, ngr: 300, turnover: 900 }], leftOut: ['Royal Bet'], unread: ['Bonus'] })
-    const reported: Array<Gaps | null> = []
-    const { container } = render(
-      <ChartGapsContext.Provider value={(_chart, gaps) => { reported.push(gaps) }}>
-        <KPICards />
-      </ChartGapsContext.Provider>,
-    )
-    const documents = mocks.useQuery.mock.calls.map(([document]) => document)
-    assert.equal(documents.includes(DASHBOARD_TRENDS_QUERY), false)
-    const [, options] = mocks.useQuery.mock.calls.find(([document]) => document === DASHBOARD_REVENUE_SERIES_QUERY) ?? []
-    const { dateFrom, dateTo } = (options as { variables: { dateRange: { dateFrom: string; dateTo: string } } }).variables.dateRange
-    assert.equal(Math.round((new Date(dateTo).getTime() - new Date(dateFrom).getTime()) / 86_400_000), 14)
-    // Today's figure is drawn: each line rises at its last point instead of lying flat at zero.
-    const lines = [...container.querySelectorAll('polyline')]
-    assert.equal(lines.length, 3)
-    for (const line of lines) {
-      const heights = (line.getAttribute('points') ?? '').split(' ').map((point) => point.split(',')[1])
-      assert.equal(new Set(heights).size > 1, true)
-    }
-    assert.deepEqual(reported, [{ leftOut: ['Royal Bet'], unread: ['Bonus'] }])
   })
 })

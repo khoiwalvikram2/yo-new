@@ -1,7 +1,15 @@
 import { useState, useMemo, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery, gql } from '@apollo/client'
-import { IconAlertCircle, IconInbox, IconRefresh } from '@tabler/icons-react'
+import {
+  IconAlertCircle,
+  IconCash,
+  IconFileText,
+  IconInbox,
+  IconRefresh,
+  IconTrendingUp,
+  IconUsers,
+} from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
@@ -17,9 +25,8 @@ import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
-import { MenuItem } from '@/ui/components/Menu'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
+import { StatusPill } from '@/ui/components/StatusPill'
 import {
   REFERRER_STATS_DATE_PRESETS,
   activeReferralsNote,
@@ -125,12 +132,12 @@ function ReferrerStatsPageContent() {
   const ruleColumns: DataTableColumn<RuleTypeEarning>[] = [
     {
       key: 'ruleType',
-      header: 'Rule type',
-      cell: (row) => ruleTypeLabel(row.ruleType),
+      header: 'Rule Type',
+      cell: (row) => <StatusPill tone="info">{ruleTypeLabel(row.ruleType)}</StatusPill>,
     },
     {
       key: 'totalEarnings',
-      header: 'Total earnings',
+      header: 'Total Earnings',
       align: 'right',
       cell: (row) => <span className={styles.amount}>{formatAmount(row.totalEarnings, 'INR')}</span>,
     },
@@ -190,24 +197,41 @@ function ReferrerStatsPageContent() {
           </dl>
         </Card>
 
-        <StatStrip label="Referrer statistics">
-          <Stat
-            variant="bare"
-            label="Total earnings"
-            value={formatAmount(stats.totalEarnings, 'INR')}
-            note={`Gross: ${formatAmount(stats.grossEarnings, 'INR')}`}
-          />
-          <Stat variant="bare" label="Total referrals" value={stats.totalReferrals} note={activeReferralsNote(stats.activeReferrals)} />
-          <Stat
-            variant="bare"
-            label="Conversion rate"
-            value={conversionRateText(stats.conversionRate)}
-            note={signupsOverClicksNote(stats.totalAttributions, stats.totalClicks)}
-          />
-          <Stat variant="bare" label="Total transactions" value={stats.totalTransactions} note={clicksNote(stats.totalClicks)} />
-        </StatStrip>
+        {/* Legacy tile colours on the decorative ramp: green, blue, grey (indigo: the kit Stat has no grey), blue. */}
+        <div className={styles.statsRegion}>
+          <div className={styles.stats} role="group" aria-label="Referrer statistics">
+            <Stat
+              label="Total Earnings"
+              value={formatAmount(stats.totalEarnings, 'INR')}
+              note={`Gross: ${formatAmount(stats.grossEarnings, 'INR')}`}
+              icon={<IconCash size={18} stroke={strokeFor(18)} />}
+              hue="grn"
+            />
+            <Stat
+              label="Total Referrals"
+              value={stats.totalReferrals}
+              note={activeReferralsNote(stats.activeReferrals)}
+              icon={<IconUsers size={18} stroke={strokeFor(18)} />}
+              hue="blu"
+            />
+            <Stat
+              label="Conversion Rate"
+              value={conversionRateText(stats.conversionRate)}
+              note={signupsOverClicksNote(stats.totalAttributions, stats.totalClicks)}
+              icon={<IconTrendingUp size={18} stroke={strokeFor(18)} />}
+              hue="ind"
+            />
+            <Stat
+              label="Total Transactions"
+              value={stats.totalTransactions}
+              note={clicksNote(stats.totalClicks)}
+              icon={<IconFileText size={18} stroke={strokeFor(18)} />}
+              hue="blu"
+            />
+          </div>
+        </div>
 
-        <Card title="Earnings by rule type" sub={ruleCountText(earningsByRuleType.length)} body="table">
+        <Card title="Earnings by Rule Type" sub={ruleCountText(earningsByRuleType.length)} body="table">
           <DataTable
             label="Earnings by rule type"
             columns={ruleColumns}
@@ -230,26 +254,27 @@ function ReferrerStatsPageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Referrer statistics"
+        title="Referrer Statistics"
         meta={referrerId ? `Referrer #${referrerId}` : undefined}
         back={{ to: TOP_REFERRERS_PATH, label: 'Back' }}
-        menu={(
-          <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetchStats()}>
-            Refresh
-          </MenuItem>
-        )}
-        /* The page's own period stays in sight; Reset is the legacy Clear. It stays mounted while the figures reload. */
         actions={(
-          <DateRangeField
-            label="Date range"
-            size="md"
-            presets={REFERRER_STATS_DATE_PRESETS}
-            appliedPreset={referrerStatsDatePreset(appliedRange)}
-            appliedFrom={appliedRange.from}
-            appliedTo={appliedRange.to}
-            onApply={handleDateRangeChange}
-            onReset={() => setDateRange(null)}
-          />
+          <>
+            {/* The page's own period takes the page head's range slot (M:1736-1740, O5); Reset is the
+                legacy Clear. It stays mounted while the figures reload. */}
+            <DateRangeField
+              label="Date range"
+              size="md"
+              presets={REFERRER_STATS_DATE_PRESETS}
+              appliedPreset={referrerStatsDatePreset(appliedRange)}
+              appliedFrom={appliedRange.from}
+              appliedTo={appliedRange.to}
+              onApply={handleDateRangeChange}
+              onReset={() => setDateRange(null)}
+            />
+            <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={() => refetchStats()}>
+              Refresh
+            </Button>
+          </>
         )}
       />
 

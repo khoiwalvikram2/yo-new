@@ -37,7 +37,7 @@ const normalizeFlags = (flags: unknown): string[] => {
   return [];
 };
 
-const RANGE_OPTIONS = [{ value: 'summary', label: 'Summary' }, { value: 'full', label: 'Full range' }] as const;
+const RANGE_OPTIONS = [{ value: 'summary', label: 'Summary' }, { value: 'full', label: 'Full Range' }] as const;
 /** Full Range can run to 200 positions; the bar strip shows this many around the break-even. */
 const STRIP_LIMIT = 25;
 /** The plot's height in px, from its top value to its bottom value: profit and loss bars share this one scale. */
@@ -304,7 +304,7 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
   const formatPL = (value: number) => Number.isFinite(value)
     ? <span className={value >= 0 ? styles.positive : styles.negative}>{formatPLString(value)}</span>
     : <span className={styles.muted}>N/A</span>;
-  const toggleLabel = isExpanded ? 'Collapse fancy book' : 'Expand fancy book';
+  const toggleLabel = isExpanded ? 'Collapse Fancy Book' : 'Expand Fancy Book';
   const toggle = <Tooltip content={toggleLabel}><IconButton size="sm" label={toggleLabel} icon={isExpanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />} aria-expanded={isExpanded} onClick={onToggle} /></Tooltip>;
   const title = <h3 id={titleId} className={styles.fancyTitle}>Player position by final score{selectionName ? <> · <b>{selectionName}</b></> : null}</h3>;
   // The trail back up, then the agents one level down
@@ -365,7 +365,7 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
     if (value.pnl !== 0) playersAt.set(value.position, (playersAt.get(value.position) ?? 0) + 1);
   }));
   const columns: DataTableColumn<FancyBookEntry>[] = [
-    { key: 'position', header: 'Position', width: 100, cell: entry => <span className={styles.positionCell}>{entry.position}{breakEvens.has(entry.position) && <StatusPill tone="neutral">Break even</StatusPill>}</span> },
+    { key: 'position', header: 'Position', width: 100, cell: entry => <span className={styles.positionCell}>{entry.position}{breakEvens.has(entry.position) && <StatusPill tone="neutral">Break Even</StatusPill>}</span> },
     { key: 'pnl', header: 'Total P/L', align: 'right', width: 150, cell: entry => formatPL(entry.pnl) },
     { key: 'players', header: 'Players', minWidth: 200, cell: entry => {
       const playersAtPosition = Array.from(playerBreakdown.values()).flatMap(player => {
@@ -422,7 +422,7 @@ export const FancyBookTable: React.FC<FancyBookTableProps> = ({
           {worstPos && worstPos.pnl < 0 && <StatusPill tone="neg">Worst: {worstPos.position} → {formatPLString(worstPos.pnl)}</StatusPill>}
         </span>}
       </div>
-      <DescriptionList className={styles.stats} labelWidth={96} items={[{ term: 'Total back', value: formatAmount(convertFromWhitelabelCurrency(stats.totalBackStake)) }, { term: 'Total lay', value: formatAmount(convertFromWhitelabelCurrency(stats.totalLayStake)) }, { term: 'Back bets', value: stats.backBets }, { term: 'Lay bets', value: stats.layBets }]} />
+      <DescriptionList className={styles.stats} labelWidth={96} items={[{ term: 'Total Back', value: formatAmount(convertFromWhitelabelCurrency(stats.totalBackStake)) }, { term: 'Total Lay', value: formatAmount(convertFromWhitelabelCurrency(stats.totalLayStake)) }, { term: 'Back Bets', value: stats.backBets }, { term: 'Lay Bets', value: stats.layBets }]} />
       <div className={styles.tools}>
         <SearchField className={styles.find} label="Search position or player" placeholder="Position or player" value={searchText} onChange={setSearchText} />
         <SegmentedControl label="Positions shown" size="sm" value={showFullRange ? 'full' : 'summary'} options={RANGE_OPTIONS} onChange={value => setShowFullRange(value === 'full')} />

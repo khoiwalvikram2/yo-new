@@ -1,16 +1,18 @@
 import { useState } from 'react'
-import { IconDownload } from '@tabler/icons-react'
+import { IconClock, IconCircleX, IconDownload, IconEye, IconRefresh } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { Badge } from '@/ui/components/Badge'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { FilterBar } from '@/ui/components/FilterBar'
 import { Notice } from '@/ui/components/Notice'
 import type { PaginationProps } from '@/ui/components/Pagination'
+import { Select } from '@/ui/components/Select'
 import { Spinner } from '@/ui/components/Spinner'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { Tabs } from '@/ui/components/Tabs'
-import { tabId, tabPanelId } from '@/ui/components/tabIds'
+import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import {
   HISTORY_PAGE_SIZE_OPTIONS,
@@ -31,8 +33,6 @@ import styles from '../ExportsPage.module.css'
  * Export Center page (M:2531-2538: the generic table template, M:3361-3409); its Range and Rows
  * columns have no data in the history query and are not built (D13, record). The status filter,
  * the in-progress notice, the expandable rows and the actions keep the legacy behaviour. */
-
-const STATUS_TABS = 'export-history-status'
 
 type FormatDateTime = (date: string | Date, formatStr?: string) => string
 
@@ -68,7 +68,7 @@ function DateCell({ date, formatDateTime, empty }: { date?: string | null; forma
 function JobExpansion({ job, formatDateTime }: { job: ExportJob; formatDateTime: FormatDateTime }) {
   if (job.errorMessage) {
     return (
-      <Notice tone="error" title="Export error details">
+      <Notice tone="error" title="Export Error Details">
         {job.errorMessage}
       </Notice>
     )
@@ -86,7 +86,7 @@ function JobExpansion({ job, formatDateTime }: { job: ExportJob; formatDateTime:
       <li className={styles.timelineItem}>
         <span className={styles.timelineDot} aria-hidden="true" />
         <span className={styles.timelineText}>
-          <span className={styles.timelineTitle}>Export created</span>
+          <span className={styles.timelineTitle}>Export Created</span>
           <span className={styles.dim}>
             {job.createdAt ? formatDateTime(job.createdAt, 'yyyy-MM-dd HH:mm:ss') : '—'}
           </span>
@@ -96,7 +96,7 @@ function JobExpansion({ job, formatDateTime }: { job: ExportJob; formatDateTime:
         <li className={styles.timelineItem}>
           <span className={clsx(styles.timelineDot, styles.timelineDone)} aria-hidden="true" />
           <span className={styles.timelineText}>
-            <span className={styles.timelineTitle}>Export completed</span>
+            <span className={styles.timelineTitle}>Export Completed</span>
             <span className={styles.dim}>{formatDateTime(job.completedAt, 'yyyy-MM-dd HH:mm:ss')}</span>
           </span>
         </li>
@@ -132,17 +132,14 @@ export function ExportsHistoryPanel({
   const columns: DataTableColumn<ExportJob>[] = [
     {
       key: 'reportType',
-      header: 'Export type',
+      header: 'Export Type',
       cell: (job) => (
         <span className={styles.typeCell}>
           <span className={styles.typeIcon} aria-hidden="true">
             <ExportsTypeGlyph glyph={exportTypeById(job.reportType)?.glyph} size={16} />
           </span>
           <span className={styles.typeCellText}>
-            {/* The name opens the job's details drawer (it was the row's Details button). */}
-            <button type="button" className={styles.typeCellName} onClick={() => onDetails(job)}>
-              {exportTypeName(job.reportType)}
-            </button>
+            <span className={styles.typeCellName}>{exportTypeName(job.reportType)}</span>
             <span className={styles.dim}>{exportTypeExcerpt(job.reportType)}</span>
           </span>
         </span>
@@ -180,13 +177,31 @@ export function ExportsHistoryPanel({
       sticky: 'end',
       cell: (job) => (
         <span className={styles.rowActions}>
-          {/* Download is the row's one action. A running or failed job's state is its status pill (the waiting
-              and failed pseudo-buttons said it again); a failure's message is in the expanded row and the drawer. */}
           {job.status === 'completed' && job.fileUrl ? (
-            <Button size="xs" icon={<IconDownload size={14} stroke={strokeFor(14)} />} onClick={() => onDownload(job)}>
+            <Button
+              size="xs"
+              variant="primary"
+              icon={<IconDownload size={14} stroke={strokeFor(14)} />}
+              onClick={() => onDownload(job)}
+            >
               Download
             </Button>
+          ) : isPendingJob(job) ? (
+            <Tooltip content="Export is being processed. Download will be available once completed.">
+              <Button size="xs" icon={<IconClock size={14} stroke={strokeFor(14)} />} aria-disabled>
+                Processing
+              </Button>
+            </Tooltip>
+          ) : job.status === 'failed' ? (
+            <Tooltip content={job.errorMessage || 'Export failed'}>
+              <Button size="xs" variant="danger" icon={<IconCircleX size={14} stroke={strokeFor(14)} />}>
+                Failed
+              </Button>
+            </Tooltip>
           ) : null}
+          <Button size="xs" icon={<IconEye size={14} stroke={strokeFor(14)} />} onClick={() => onDetails(job)}>
+            Details
+          </Button>
         </span>
       ),
     },
@@ -214,27 +229,51 @@ export function ExportsHistoryPanel({
 
   return (
     <div className={styles.panel}>
-      {/* The tab names the card and carries the count; the status filter is the card head's segmented tabs; the
-          toolbar's Refresh covers the card's own. */}
-      <Card body="table" aria-label="Export history">
-        <div className={styles.cardHead}>
-          <Tabs
-            variant="segmented"
-            size="sm"
-            label="Status"
-            idPrefix={STATUS_TABS}
-            items={HISTORY_STATUS_OPTIONS.map((option) => ({ value: option.value, label: option.value ? option.label : 'All' }))}
-            value={statusFilter ?? ''}
-            onChange={(value) => onStatusChange(value || undefined)}
-          />
-        </div>
+      {/* Filter Section */}
+      <FilterBar
+        label="Filters"
+        activeCount={statusFilter ? 1 : 0}
+        onClearAll={() => onStatusChange(undefined)}
+      >
+        <Select
+          label="Status"
+          hideLabel
+          size="sm"
+          value={statusFilter ?? ''}
+          options={HISTORY_STATUS_OPTIONS}
+          onChange={(value) => onStatusChange(value || undefined)}
+        />
+      </FilterBar>
+
+      <Card
+        title="Export History"
+        sub={(
+          <>
+            Total: <strong className={styles.total}>{jobs.length}</strong> exports
+          </>
+        )}
+        tools={(
+          <>
+            {pendingJobs.length > 0 ? (
+              <span className={styles.categoryCount} title={`${pendingJobs.length} job(s) in progress`}>
+                <Badge count={pendingJobs.length} tone="solid" aria-hidden="true" />
+                <span className={styles.srOnly}>{`${pendingJobs.length} job(s) in progress`}</span>
+              </span>
+            ) : null}
+            <Button size="sm" icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onClick={onRefresh}>
+              Refresh
+            </Button>
+          </>
+        )}
+        body="table"
+      >
         {pendingJobs.length > 0 ? (
           <div className={styles.tableNotice}>
             <Notice
               tone="info"
               action={(
                 <Button size="sm" onClick={onRefresh}>
-                  Refresh now
+                  Refresh Now
                 </Button>
               )}
             >
@@ -243,7 +282,6 @@ export function ExportsHistoryPanel({
           </div>
         ) : null}
 
-        <div role="tabpanel" id={tabPanelId(STATUS_TABS, statusFilter ?? '')} aria-labelledby={tabId(STATUS_TABS, statusFilter ?? '')}>
         <DataTable
           label="Export history"
           columns={columns}
@@ -253,7 +291,7 @@ export function ExportsHistoryPanel({
           state={loading ? 'loading' : failed ? 'error' : 'ready'}
           error="Export history could not be loaded."
           onRetry={onRefresh}
-          empty={<EmptyState inset="none" title="No exports yet. Create your first export from the Create export tab." />}
+          empty={<EmptyState inset="none" title="No exports yet. Create your first export from the Create Export tab." />}
           expandable={{
             expanded,
             onToggle: toggle,
@@ -261,7 +299,6 @@ export function ExportsHistoryPanel({
           }}
           pagination={pagination}
         />
-        </div>
       </Card>
     </div>
   )

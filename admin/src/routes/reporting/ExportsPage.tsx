@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client'
-import { IconLock, IconRefresh } from '@tabler/icons-react'
+import {
+  IconBolt,
+  IconCircleCheck,
+  IconClock,
+  IconFileText,
+  IconHistory,
+  IconLock,
+  IconPlus,
+  IconRefresh,
+} from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -9,12 +18,11 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter'
-import { MenuItem } from '@/ui/components/Menu'
+import { Button } from '@/ui/components/Button'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { confirm } from '@/ui/components/confirm'
@@ -69,6 +77,8 @@ import styles from './ExportsPage.module.css'
  * ones; every change is named in the page-migration record (task 128). */
 
 const TAB_ID_PREFIX = 'export-center'
+const GLYPH = 14
+const STAT_GLYPH = 18
 
 /** antd's notification default, 4.5 s; the export job's own toasts kept their 4 s and 5 s. */
 const NOTIFICATION_MS = 4500
@@ -76,10 +86,9 @@ const NOTIFICATION_MS = 4500
 /* A stable empty list, so the roles selector does not hand zustand a new array on every read. */
 const NO_ROLES: readonly string[] = []
 
-/** The two tabs, segmented and without icons; History carries the jobs' count (the page grammar puts it there). */
-const tabItems = (historyTotal: number | undefined): readonly TabItem<ExportsTab>[] => [
-  { value: 'create', label: 'Create export' },
-  { value: 'history', label: 'History', count: historyTotal },
+const TAB_ITEMS: readonly TabItem<ExportsTab>[] = [
+  { value: 'create', label: 'Create Export', icon: <IconPlus size={GLYPH} stroke={strokeFor(GLYPH)} /> },
+  { value: 'history', label: 'History', icon: <IconHistory size={GLYPH} stroke={strokeFor(GLYPH)} /> },
 ]
 
 /** Export Center is only available in whitelabel context (Whitelabel Admin or Director in Whitelabel View).
@@ -92,10 +101,10 @@ function ExportCenterWhitelabelGuard({ children }: { children: ReactNode }) {
       <Notice
         tone="warn"
         icon={<IconLock size={18} stroke={strokeFor(18)} />}
-        title="Export center is only available in Whitelabel view"
+        title="Export Center is only available in Whitelabel view"
         action={(
           <Link to="/" className={buttonClassName({ variant: 'primary', size: 'sm' })}>
-            Go to dashboard
+            Go to Dashboard
           </Link>
         )}
       >
@@ -169,7 +178,7 @@ function ExportsPageContent() {
     onCompleted: (data) => {
       if (data?.createExportJob) {
         toast({
-          title: 'Export job created successfully',
+          title: 'Export Job Created Successfully',
           message: 'Your export has been queued and will be processed shortly. Check the History tab for real-time updates.',
           tone: 'ok',
           duration: 4000,
@@ -182,7 +191,7 @@ function ExportsPageContent() {
     },
     onError: (error) => {
       toast({
-        title: 'Export creation failed',
+        title: 'Export Creation Failed',
         message: error.message || 'Failed to create export job. Please try again.',
         tone: 'error',
         duration: 5000,
@@ -209,7 +218,7 @@ function ExportsPageContent() {
     onCompleted: (data) => {
       if (data?.deleteSavedReport?.success) {
         toast({
-          title: 'Template deleted',
+          title: 'Template Deleted',
           message: data.deleteSavedReport.message || 'The export template has been deleted.',
           tone: 'ok',
           duration: NOTIFICATION_MS,
@@ -264,7 +273,7 @@ function ExportsPageContent() {
 
     if (exportType.requiresDateRange && (!dateFrom || !dateTo)) {
       toast({
-        title: 'Date range required',
+        title: 'Date Range Required',
         message: `${exportType.name} requires a date range to be selected.`,
         tone: 'warn',
         duration: NOTIFICATION_MS,
@@ -291,7 +300,7 @@ function ExportsPageContent() {
       // Success notification and tab switch are handled by mutation onCompleted
     } catch (error: unknown) {
       toast({
-        title: 'Export failed',
+        title: 'Export Failed',
         message: errorMessageOf(error) || 'Failed to create export job. Please try again.',
         tone: 'error',
         duration: NOTIFICATION_MS,
@@ -344,35 +353,61 @@ function ExportsPageContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Export center"
-        menu={(
-          <MenuItem
+        title="Export Center"
+        sub="Professional data export management with advanced filtering, scheduling, and analytics"
+        actions={(
+          <Button
             icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            onSelect={() => {
+            onClick={() => {
               void refetchJobs()
               void refetchTemplates()
             }}
           >
             Refresh
-          </MenuItem>
+          </Button>
         )}
       />
 
       <div className={styles.content}>
-        <StatStrip label="Export totals">
-          <Stat variant="bare" label="Total exports" value={analytics.total} note={`${analytics.completed} completed`} />
-          <Stat variant="bare" label="Success rate" value={`${analytics.successRate}%`} note={`${analytics.failed} failed`} />
-          <Stat variant="bare" label="In progress" value={analytics.pending} note="Pending / processing" />
-          <Stat variant="bare" label="Avg. time" value={`${analytics.avgProcessingTime}min`} note="All time" />
-        </StatStrip>
+        {/* Quick Stats */}
+        <div className={styles.statsZone}>
+          <div className={styles.stats} role="group" aria-label="Export totals">
+            <Stat
+              label="Total Exports"
+              value={analytics.total}
+              note={`${analytics.completed} completed`}
+              icon={<IconFileText size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
+              hue="blu"
+            />
+            <Stat
+              label="Success Rate"
+              value={`${analytics.successRate}%`}
+              note={`${analytics.failed} failed`}
+              icon={<IconCircleCheck size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
+              hue="grn"
+            />
+            <Stat
+              label="In Progress"
+              value={analytics.pending}
+              note="Pending / processing"
+              icon={<IconClock size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
+              hue="ind"
+            />
+            <Stat
+              label="Avg. Time"
+              value={`${analytics.avgProcessingTime}min`}
+              note="All time"
+              icon={<IconBolt size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />}
+              hue="red"
+            />
+          </div>
+        </div>
 
         {/* Segmented Tabs */}
         <Tabs
-          variant="segmented"
-          className={styles.pageTabs}
-          label="Export center tabs selector"
+          label="Export Center tabs selector"
           idPrefix={TAB_ID_PREFIX}
-          items={tabItems(exportJobsData?.exportJobsPage?.total)}
+          items={TAB_ITEMS}
           value={activeTab}
           onChange={setActiveTab}
         />

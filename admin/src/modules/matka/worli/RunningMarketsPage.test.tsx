@@ -203,7 +203,7 @@ const statValue = (label: string) => {
 const table = () => screen.getByRole('table')
 const appliedStatus = () => screen.getByText(/^\d+ filters? applied$/)
 const summary = () =>
-  screen.getByText((_, element) => element?.tagName === 'P' && /^\d+(–\d+)? of \d+$/.test(element.textContent ?? ''))
+  screen.getByText((_, element) => element?.tagName === 'P' && /^Showing /.test(element.textContent ?? ''))
 
 /* Elements are compared by identity: a node:assert diff of a jsdom element can exhaust the worker. */
 function assertAbsent(element: Element | null, what = 'element') {
@@ -231,11 +231,10 @@ describe('RunningMarketsPage', () => {
     await screen.findByRole('button', { name: 'Kalyan Worli' })
 
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Worli running markets' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Worli Running Markets' }))
     assert.ok(screen.queryByText('Monitor and manage today’s Worli sessions (Open/Close)') === null)
     assert.ok(screen.queryByText('Trading') === null)
-    // The only table card repeats no title (its count is the shell toolbar's second line, sessionsLine).
-    assertAbsent(screen.queryByRole('heading', { level: 2, name: 'Worli running markets' }))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Worli Running Markets' }))
     assert.deepEqual(rbac.calls[0], [{ domain: 'matka.worli', actions: ['view'] }])
 
     assert.deepEqual(lastListOptions(), {
@@ -255,20 +254,21 @@ describe('RunningMarketsPage', () => {
     assert.equal(body.length, 2)
     const kalyan = within(body[0])
     assert.ok(kalyan.getByText('dd MMM yyyy|2026-10-07'))
-    assert.ok(kalyan.getByText('O: Open'))
-    assert.ok(kalyan.getByText('C: Scheduled'))
-    assert.ok(kalyan.getByText('4 bets total · Normal volume'))
+    assert.ok(kalyan.getByText('O: OPEN'))
+    assert.ok(kalyan.getByText('C: SCHEDULED'))
+    assert.ok(kalyan.getByText('4 bets total'))
     assert.ok(kalyan.getByText('₹1550.00'))
+    assert.ok(kalyan.getByText('Normal volume'))
     assert.ok(kalyan.getByText('₹12200.00'))
     assert.ok(kalyan.getByRole('img', { name: 'Live' }))
     assert.ok(kalyan.getByText('04:00'))
     assert.ok(kalyan.getByText('08:00'))
     const milan = within(body[1])
-    assert.ok(milan.getByText('O: Paused'))
+    assert.ok(milan.getByText('O: PAUSED'))
     assert.ok(milan.getByText('C: N/A'))
-    assert.ok(milan.getByText('Paused'))
+    assert.ok(milan.getByText('PAUSED'))
     assertAbsent(milan.queryByRole('img', { name: 'Live' }))
-    assert.equal(summary().textContent, '1–2 of 2')
+    assert.equal(summary().textContent, 'Showing 1–2 of 2 markets')
 
     // One WorliInstanceUpdated subscription per session, keyed by its id.
     assert.deepEqual(
@@ -300,19 +300,19 @@ describe('RunningMarketsPage', () => {
       o1.observer?.next({ data: { worliInstanceUpdated: { id: 'o1', status: 'LOCKED' } } })
     })
 
-    await waitFor(() => assert.ok(within(table()).getByText('O: Locked')))
+    await waitFor(() => assert.ok(within(table()).getByText('O: LOCKED')))
     assert.equal(statValue('Open'), '0')
     // An operator action's payload names no market (marketName null): the row keeps its name.
     act(() => {
       o1.observer?.next({ data: { worliInstanceUpdated: { id: 'o1', status: 'CLOSED', marketName: null } } })
     })
-    await waitFor(() => assert.ok(within(table()).getByText('O: Closed')))
+    await waitFor(() => assert.ok(within(table()).getByText('O: CLOSED')))
     assert.ok(screen.getByRole('button', { name: 'Kalyan Worli' }))
     // An empty payload changes nothing.
     act(() => {
       o1.observer?.next({ data: { worliInstanceUpdated: null } })
     })
-    assert.ok(within(table()).getByText('O: Closed'))
+    assert.ok(within(table()).getByText('O: CLOSED'))
   })
 
   test('a Super Admin in core mode is asked to select a whitelabel; nothing is queried or polled', async () => {
@@ -398,29 +398,22 @@ describe('RunningMarketsPage', () => {
   test('Auto-refresh turns the 5-second poll off and back on; Refresh data asks again', async () => {
     renderPage([listMock()])
     await screen.findByRole('button', { name: 'Kalyan Worli' })
-    // Auto-refresh and Refresh data live in the toolbar's "…" menu.
-    const toggle = async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-      return screen.findByRole('menuitemcheckbox', { name: 'Auto-refresh (every 5s)' })
-    }
-    const item = await toggle()
-    assert.equal(item.getAttribute('aria-checked'), 'true')
+    const toggle = screen.getByRole('switch', { name: 'Auto-refresh' })
+    assert.equal(toggle.getAttribute('aria-checked'), 'true')
 
-    fireEvent.click(item)
+    fireEvent.click(toggle)
     assert.equal(lastListOptions()?.pollInterval, 0)
-    fireEvent.click(await toggle())
+    fireEvent.click(toggle)
     assert.equal(lastListOptions()?.pollInterval, 5000)
 
     const before = server.requests.length
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    const refresh = await screen.findByRole('menuitem', { name: 'Refresh data' })
     await act(async () => {
-      fireEvent.click(refresh)
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }))
     })
     await waitFor(() => assert.ok(server.requests.length > before))
   })
 
-  test('the market name and View details open the OPEN session, else the CLOSE one', async () => {
+  test('the market name and View Details open the OPEN session, else the CLOSE one', async () => {
     renderPage([
       listMock({}, [...SESSIONS, session({ id: 'c3', marketId: 'm3', marketName: 'Night Worli', side: 'CLOSE' })]),
     ])
@@ -428,10 +421,10 @@ describe('RunningMarketsPage', () => {
     await screen.findByText('Detail route c3')
   })
 
-  test('View details on a row navigates to the session detail', async () => {
+  test('View Details on a row navigates to the session detail', async () => {
     renderPage([listMock()])
     await screen.findByRole('button', { name: 'Kalyan Worli' })
-    fireEvent.click(screen.getAllByRole('button', { name: 'View details' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'View Details' })[0])
     await screen.findByText('Detail route o1')
   })
 
@@ -441,27 +434,27 @@ describe('RunningMarketsPage', () => {
     )
     renderPage([listMock({}, many)])
     await screen.findByRole('button', { name: 'Market 0' })
-    assert.equal(summary().textContent, '1–25 of 30')
+    assert.equal(summary().textContent, 'Showing 1–25 of 30 markets')
     assert.equal(within(table()).getAllByRole('row').length, 26)
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
-    assert.equal(summary().textContent, '26–30 of 30')
+    assert.equal(summary().textContent, 'Showing 26–30 of 30 markets')
     assert.ok(screen.getByRole('button', { name: 'Market 29' }))
 
     fireEvent.change(screen.getByLabelText('Rows per page:'), { target: { value: '10' } })
-    assert.equal(summary().textContent, '1–10 of 30')
+    assert.equal(summary().textContent, 'Showing 1–10 of 30 markets')
   })
 
   test('the view switch is one tab stop whose arrow keys switch the card body, labelled as its tab panel', async () => {
     renderPage([listMock()])
     await screen.findByRole('button', { name: 'Kalyan Worli' })
     const views = within(screen.getByRole('tablist', { name: 'View' }))
-    const tableTab = views.getByRole('tab', { name: 'Table view' })
-    const cardTab = views.getByRole('tab', { name: 'Card view' })
+    const tableTab = views.getByRole('tab', { name: 'Table View' })
+    const cardTab = views.getByRole('tab', { name: 'Card View' })
     assert.equal(tableTab.getAttribute('aria-selected'), 'true')
     assert.equal(tableTab.getAttribute('tabindex'), '0')
     assert.equal(cardTab.getAttribute('tabindex'), '-1')
-    const panel = screen.getByRole('tabpanel', { name: 'Table view' })
+    const panel = screen.getByRole('tabpanel', { name: 'Table View' })
     assert.equal(tableTab.getAttribute('aria-controls'), panel.id)
     assert.ok(panel.contains(table()))
 
@@ -469,7 +462,7 @@ describe('RunningMarketsPage', () => {
     fireEvent.keyDown(tableTab, { key: 'ArrowRight' })
     assert.equal(cardTab.getAttribute('aria-selected'), 'true')
     assert.ok(document.activeElement === cardTab, 'focus follows the selection')
-    assert.ok(within(screen.getByRole('tabpanel', { name: 'Card view' })).getByRole('list', { name: 'Worli sessions' }))
+    assert.ok(within(screen.getByRole('tabpanel', { name: 'Card View' })).getByRole('list', { name: 'Worli sessions' }))
     assertAbsent(screen.queryByRole('table'))
 
     fireEvent.keyDown(cardTab, { key: 'Home' })
@@ -480,19 +473,19 @@ describe('RunningMarketsPage', () => {
   test('the card view shows one tile per session and opens its detail', async () => {
     renderPage([listMock()])
     await screen.findByRole('button', { name: 'Kalyan Worli' })
-    fireEvent.click(screen.getByRole('tab', { name: 'Card view' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Card View' }))
 
     const tiles = within(screen.getByRole('list', { name: 'Worli sessions' })).getAllByRole('listitem')
     assert.equal(tiles.length, 3)
     const first = within(tiles[0])
     assert.ok(first.getByRole('heading', { level: 3, name: 'Kalyan Worli' }))
-    assert.ok(first.getByText('Date: default|2026-10-07 • Open'))
+    assert.ok(first.getByText('Date: default|2026-10-07 • OPEN'))
     assert.ok(first.getByText('Lock time 05:30'))
     assert.ok(first.getByText('Close time 06:00'))
     assert.ok(first.getByText('₹12000.00'))
     assertAbsent(screen.queryByRole('table'))
 
-    fireEvent.click(within(tiles[1]).getByRole('button', { name: 'View details' }))
+    fireEvent.click(within(tiles[1]).getByRole('button', { name: 'View Details' }))
     await screen.findByText('Detail route c1')
   })
 
@@ -501,7 +494,7 @@ describe('RunningMarketsPage', () => {
     assert.ok(screen.getByText('Loading Worli markets'))
     await screen.findByText('No markets found')
     assert.equal(statValue('Markets'), '0')
-    fireEvent.click(screen.getByRole('tab', { name: 'Card view' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Card View' }))
     assert.ok(screen.getByText('Try changing filters or date'))
   })
 
@@ -513,9 +506,9 @@ describe('RunningMarketsPage', () => {
       },
       listMock(),
     ])
-    fireEvent.click(screen.getByRole('tab', { name: 'Card view' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Card View' }))
     await screen.findByText('Failed to load Worli markets: Response not successful: Received status code 502')
-    const panel = within(screen.getByRole('tabpanel', { name: 'Card view' }))
+    const panel = within(screen.getByRole('tabpanel', { name: 'Card View' }))
     assertAbsent(screen.queryByRole('table'))
     assertAbsent(panel.queryByText('No markets found'))
     await act(async () => {

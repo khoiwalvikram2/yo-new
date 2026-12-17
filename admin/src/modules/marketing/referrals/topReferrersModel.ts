@@ -28,9 +28,9 @@ export const DEFAULT_LIMIT = 50
 
 /** The legacy Sort By choices, in their order. */
 export const SORT_BY_OPTIONS: ReadonlyArray<{ value: TopReferrersSortBy; label: string }> = [
-  { value: 'earnings', label: 'Total earnings' },
-  { value: 'referrals', label: 'Total referrals' },
-  { value: 'conversion', label: 'Conversion rate' },
+  { value: 'earnings', label: 'Total Earnings' },
+  { value: 'referrals', label: 'Total Referrals' },
+  { value: 'conversion', label: 'Conversion Rate' },
 ]
 
 /** The legacy Limit choices; the select works in strings, the query in numbers. */

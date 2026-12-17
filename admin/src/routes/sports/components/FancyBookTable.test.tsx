@@ -26,22 +26,22 @@ describe('fancy book player table', () => {
     assert.ok(within(table).getAllByText('₹350.00').length > 0)
     assert.ok(within(table).getAllByText('AL', { exact: true }).length > 0)
     assert.ok(within(table).getAllByText('EV', { exact: true }).length > 0)
-    assert.ok(within(table).getAllByLabelText('Active flags: REVIEW, AUTOMATIC').length > 0)
+    assert.ok(within(table).getAllByLabelText('Active Flags: REVIEW, AUTOMATIC').length > 0)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: '10' } })
     assert.equal(within(table).getAllByRole('row').length, 2)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: 'Bob' } })
     assert.equal(within(table).getAllByRole('row').length, 11)
     assert.ok(within(table).getAllByText('AL', { exact: true }).length > 0) // name search filters positions, not other players at that position
-    fireEvent.click(screen.getByRole('button', { name: 'Full range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full Range' }))
     assert.equal(within(table).getAllByRole('row').length, 14)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: 'missing' } })
     assert.ok(screen.getByText('No positions found'))
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse fancy book' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Fancy Book' }))
     assert.equal(toggle.mock.calls.length, 1)
     rerender(<FancyBookTable market={{ id: 'fancy-2' }} bets={bets.map(bet => ({ ...bet, marketId: 'fancy-2' }))} isExpanded onToggle={toggle} selectionId="runs" />)
     assert.equal((screen.getByLabelText('Search position or player') as HTMLInputElement).value, '')
     assert.equal(screen.getByRole('button', { name: 'Summary' }).getAttribute('aria-pressed'), 'true')
-    assert.equal(screen.getByRole('button', { name: 'Full range' }).getAttribute('aria-pressed'), 'false')
+    assert.equal(screen.getByRole('button', { name: 'Full Range' }).getAttribute('aria-pressed'), 'false')
   })
   test('retains agent-only/direct-player avatars without changing aggregate book P/L', () => {
     agentLogin()
@@ -54,7 +54,7 @@ describe('fancy book player table', () => {
   })
   test('preserves direct-child descendant scoping and explicit zero sharing metadata', () => {
     const descendants = vi.fn((id: string) => id === 'root-agent' ? ['root-agent', 'agent-1'] : [])
-    const info = vi.fn((id: string) => ({ username: id === 'root-agent' ? 'Root Agent' : 'Unknown agent', schemeType: 'SHARING', rate: 0 }))
+    const info = vi.fn((id: string) => ({ username: id === 'root-agent' ? 'Root Agent' : 'Unknown Agent', schemeType: 'SHARING', rate: 0 }))
     render(<FancyBookTable market={{ id: 'fancy-1' }} bets={bets} isExpanded onToggle={() => {}} selectionId="runs" viewContext={{ directChildAgentIds: ['root-agent'], getDescendantsOf: descendants, getAgentInfo: info }} />)
     const table = screen.getByRole('table', { name: 'Fancy book player positions' })
     assert.ok(within(table).getAllByText('AL', { exact: true }).length > 0)
@@ -67,7 +67,7 @@ describe('fancy book player table', () => {
     const { rerender } = render(<FancyBookTable market={{ id: 'other' }} bets={bets} isExpanded onToggle={() => {}} />)
     assert.equal(Boolean(screen.queryByRole('heading', { name: TITLE })), false)
     rerender(<FancyBookTable market={{ id: 'fancy-1' }} bets={bets} isExpanded={false} onToggle={() => {}} />)
-    assert.ok(screen.getByRole('button', { name: 'Expand fancy book' }))
+    assert.ok(screen.getByRole('button', { name: 'Expand Fancy Book' }))
     assert.equal(Boolean(screen.queryByRole('table')), false)
     assert.equal(Boolean(screen.queryByRole('list', { name: TITLE })), false)
     assert.equal(Boolean(screen.queryByLabelText('Search position or player')), false)
@@ -83,7 +83,7 @@ describe('fancy position strip', () => {
     const items = strip()
     assert.equal(items.length, rows.length)
     items.forEach((item, index) => {
-      const position = rows[index].querySelector('td')!.textContent!.replace('Break even', '')
+      const position = rows[index].querySelector('td')!.textContent!.replace('Break Even', '')
       const pnl = rows[index].querySelectorAll('td')[1].textContent!
       assert.equal(item.textContent!.endsWith(`At ${position}: ${pnl}`), true)
       const sign = pnl.startsWith('₹-') ? 'loss' : pnl === '₹0.00' ? 'flat' : 'profit'
@@ -91,12 +91,12 @@ describe('fancy position strip', () => {
       assert.equal(item.classList.contains(styles.loss), sign === 'loss')
       assert.equal(Boolean(item.querySelector(`.${styles.above} .${styles.fill}`)), sign === 'profit')
       assert.equal(Boolean(item.querySelector(`.${styles.below} .${styles.fill}`)), sign === 'loss')
-      assert.equal(item.classList.contains(styles.breakEven), rows[index].textContent!.includes('Break even'))
+      assert.equal(item.classList.contains(styles.breakEven), rows[index].textContent!.includes('Break Even'))
     })
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: '10' } })
     assert.equal(strip().length, 1)
     fireEvent.change(screen.getByLabelText('Search position or player'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Full range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full Range' }))
     assert.equal(strip().length, within(table).getAllByRole('row').length - 1)
   })
   test('draws every bar on one scale from one zero line, the axis naming its top, zero and bottom (owner 2026-12-13)', () => {
@@ -120,7 +120,7 @@ describe('fancy position strip', () => {
       // no amount printed on every bar: a column shows only its score (and the break-even name); the axis, tooltip
       // and table carry the amounts
       const shown = [...item.children].filter(child => !child.classList.contains(styles.srOnly)).map(child => child.textContent).join('')
-      const position = within(table).getAllByRole('row')[index + 1].querySelector('td')!.textContent!.replace('Break even', '')
+      const position = within(table).getAllByRole('row')[index + 1].querySelector('td')!.textContent!.replace('Break Even', '')
       assert.equal(shown, `${item.classList.contains(styles.breakEven) ? 'Break-even' : ''}${position}`)
     })
   })
@@ -147,7 +147,7 @@ describe('fancy position strip', () => {
     const tip = await screen.findByRole('tooltip')
     const players = first[2].querySelectorAll(`.${styles.player}`).length
     assert.equal(tip.querySelector('b')!.textContent, first[1].textContent)
-    assert.ok(tip.textContent!.includes(`Final score ${first[0].textContent!.replace('Break even', '')} · ${players} ${players === 1 ? 'player' : 'players'}`))
+    assert.ok(tip.textContent!.includes(`Final score ${first[0].textContent!.replace('Break Even', '')} · ${players} ${players === 1 ? 'player' : 'players'}`))
   })
 
   test('marks the break-even with one labelled reference line, and a legend names both directions', () => {
@@ -160,7 +160,7 @@ describe('fancy position strip', () => {
     assert.ok(screen.getByText('Player loses'))
   })
 
-  test('keeps a long Full range strip to 25 positions around the break-even', () => {
+  test('keeps a long Full Range strip to 25 positions around the break-even', () => {
     // positions 5..75: the players lose below 40 and win from 40 on
     const wide = [
       { id: 'w1', userId: 'alice', userName: 'Alice', marketId: 'fancy-1', selectionId: 'runs', side: 'back', price: 40, oddsSize: 100, stake: 100, liability: 100, status: 'matched' },
@@ -169,7 +169,7 @@ describe('fancy position strip', () => {
     ]
     render(<FancyBookTable market={{ id: 'fancy-1' }} bets={wide} isExpanded onToggle={() => {}} selectionId="runs" />)
     assert.equal(strip().length, 10)
-    fireEvent.click(screen.getByRole('button', { name: 'Full range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full Range' }))
     const table = screen.getByRole('table', { name: 'Fancy book player positions' })
     assert.equal(within(table).getAllByRole('row').length - 1, 71)
     const items = strip()

@@ -189,7 +189,7 @@
 .tab[aria-selected='true']:active {
   background: none;
   color: var(--acc-ink);
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .tab[aria-selected='true']::after { background: var(--acc); }
@@ -218,7 +218,7 @@
   margin: 4px 0 0;
   font-size: 24px;
   line-height: 1.2;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;

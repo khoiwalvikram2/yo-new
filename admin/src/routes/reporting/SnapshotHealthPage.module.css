@@ -6,7 +6,7 @@
 /* The page's groups stack with the mockup's column gap (.gcol M:898). */
 .content {
   display: grid;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
 }
 
@@ -21,9 +21,11 @@
 .groupLabel {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 /* An inline identifier inside a note (snapshot_date, pgboss.job): the flat --surf-3 chip the kit's
@@ -34,9 +36,38 @@
   background: var(--surf-3);
   color: var(--ink);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+/* ---------- pipeline status ---------- */
+
+/* BEYOND-MOCKUP: the four status figures sit in one card (bare Stats, no card inside a card). The
+   frame is the container the grid measures, so the panel opening or closing re-flows it. */
+.statsFrame {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+/* A 24px `2026-10-08 05:30` needs about 255px with its 40px tile; two or four columns open only when
+   every column keeps that room with a margin (272px and 263px at the two thresholds). */
+@container (min-width: 560px) {
+  .statGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1100px) {
+  .statGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* ---------- gaps and backfill ---------- */
@@ -93,8 +124,7 @@
 .mono {
   color: var(--ink-3);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* BEYOND-MOCKUP: an event's reporting day offers its timezone note as a tooltip; the dotted rule says
@@ -163,8 +193,8 @@
   margin: 0;
   padding: 0 var(--card-pad) 10px;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 /* The schedules note opens the second table, a group gap below the first (.gcol M:898). */

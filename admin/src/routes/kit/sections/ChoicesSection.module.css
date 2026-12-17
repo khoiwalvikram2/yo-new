@@ -1,5 +1,0 @@
-.wide { flex: 1 1 280px; min-width: 0; max-width: 520px; }
-.list { display: flex; flex-direction: column; flex: 1 1 280px; max-width: 420px; }
-/* a switch row: the label on the left, the track on the right, 44px tall, hairlines between rows */
-.list .row { flex-direction: row-reverse; justify-content: space-between; width: 100%; min-height: 44px; padding: 6px 12px; }
-.list .row + .row { border-top: 1px solid var(--line); }

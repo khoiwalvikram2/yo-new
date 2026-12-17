@@ -7,7 +7,7 @@
 /* Recent bets in the player dialog: search, status, the date range field (as wide as the period it states), export. */
 .filters { display: grid; grid-template-columns: minmax(140px, 1fr) 140px auto auto; gap: 12px; align-items: end; min-width: 0; }
 .tabs { min-width: 0; max-width: 100%; overflow-x: auto; padding-block: 2px; }
-.muted { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); overflow-wrap: anywhere; }
+.muted { color: var(--ink-3); font-size: 12px; overflow-wrap: anywhere; }
 .positive { color: var(--pos-ink); font-variant-numeric: tabular-nums; }
 .negative { color: var(--neg-ink); font-variant-numeric: tabular-nums; }
 .popover { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: min(300px, calc(100vw - 48px)); }

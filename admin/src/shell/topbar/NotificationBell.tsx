@@ -26,7 +26,7 @@ export function NotificationBell({ category }: NotificationBellProps) {
     return <span className={styles.skeleton} aria-hidden="true" />
   }
 
-  const baseLabel = category === 'general' ? 'Notifications' : 'Pending tasks'
+  const baseLabel = category === 'general' ? 'Notifications' : 'Pending Tasks'
   const label = state.unreadCount > 0 ? `${baseLabel}, ${state.unreadCount} unread` : baseLabel
 
   return (

@@ -12,19 +12,16 @@ import { FiltersBar } from './components/FiltersBar'
 import { FilterChips } from './components/FilterChips'
 import { AuditStatsCards } from './components/AuditStatsCards'
 import { AuditTable } from './components/AuditTable'
-import { AuditTableMenuItems } from './components/AuditTableToolbar'
 import { ExportJobsModal } from './components/ExportJobsModal'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Card } from '@/ui/components/Card'
 import { Button } from '@/ui/components/Button'
-import { MenuItem, MenuSeparator } from '@/ui/components/Menu'
-import { useFormatDate } from '@/shared/core/useFormatDate'
 import { Notice } from '@/ui/components/Notice'
 import { notify } from '@/shared/services/notification'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
-import { auditActiveFilters, auditGraphqlFilters, printAuditEvents } from './auditPageModel'
+import { auditActiveFilters, auditGraphqlFilters } from './auditPageModel'
 import dayjs from 'dayjs'
 import styles from './AuditEvents.module.css'
 
@@ -53,8 +50,6 @@ function AuditEventsContent() {
   const { filters, setFilters, resetFilters, autoRefresh, refreshInterval } = useAuditStore()
   const [ready, setReady] = useState(false)
   const [jobsOpen, setJobsOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const { formatDateTime, formatDate } = useFormatDate()
   const [exporting, setExporting] = useState(false)
   const exportBusy = useRef(false)
   const permissions = useAuthStore((state) => state.permissions) ?? []
@@ -105,32 +100,18 @@ function AuditEventsContent() {
     return () => window.removeEventListener('keydown', key)
   }, [exportCSV, canExport])
   const denied = events.error?.message.includes('Insufficient permissions') || stats.error?.message.includes('Insufficient permissions')
-  if (denied) return <Page><Notice tone="warn" title="Access denied">You don't have permission to view audit trail. The audit.events (view) permission is required. Please contact your administrator.</Notice></Page>
+  if (denied) return <Page><Notice tone="warn" title="Access Denied">You don't have permission to view audit trail. The audit.events (view) permission is required. Please contact your administrator.</Notice></Page>
   const count = auditActiveFilters(filters)
-  const total = events.data?.auditEvents?.total
-  const eventsOnScreen = events.data?.auditEvents?.items ?? []
-  const countLine = total == null ? eyebrow : `${eyebrow ? `${eyebrow} · ` : ''}${total.toLocaleString()} ${total === 1 ? 'event' : 'events'}`
-  // No ink button: the exports and the table's own actions are secondary, so all of them are in the "…" menu.
-  const menu = <>
-    {canExport && <>
-      <MenuItem disabled={events.loading || exporting} onSelect={() => void exportCSV()}>Export CSV</MenuItem>
-      <MenuItem disabled={events.loading || !eventsOnScreen.length} onSelect={() => download(JSON.stringify(eventsOnScreen, null, 2), 'application/json', 'json')}>Export current page (JSON)</MenuItem>
-      <MenuItem onSelect={() => setJobsOpen(true)}>Export jobs</MenuItem>
-      <MenuSeparator />
-    </>}
-    <AuditTableMenuItems onOpenColumnSettings={() => setSettingsOpen(true)} onRefresh={refresh}
-      onPrint={() => printAuditEvents(eventsOnScreen, total ?? 0, filters, formatDateTime, formatDate)} />
-  </>
-  return <Page maxWidth="wide"><PageHeader title="Audit trail" sub={countLine ?? undefined} menu={menu} />
+  return <Page maxWidth="wide"><PageHeader title="Audit Trail" eyebrow={eyebrow} sub="View and analyze all system audit events with advanced filtering and search capabilities." actions={canExport ? <div className={styles.actions}>
+    <Button onClick={() => void exportCSV()} disabled={events.loading} loading={exporting} title="Uses current date range, domain, action, and actor filters only.">Export CSV</Button>
+    <Button title="Exports only the current page of events" disabled={events.loading || !events.data?.auditEvents?.items.length} onClick={() => download(JSON.stringify(events.data?.auditEvents?.items ?? [], null, 2), 'application/json', 'json')}>Export current page (JSON)</Button>
+    <Button onClick={() => setJobsOpen(true)}>Export Jobs</Button>
+  </div> : undefined} />
     <div className={styles.stack}>
+      <div data-audit-filters-bar tabIndex={-1}><FiltersBar filters={filters} onFiltersChange={setFilters} onReset={resetFilters} options={filterOptions} /></div>
+      {count > 0 && <FilterChips filters={filters} onFiltersChange={setFilters} onClearAll={resetFilters} />}
       <AuditSectionBoundary><AuditStatsCards data={stats.data?.auditStats} loading={stats.loading || !ready} error={stats.error} activeFilterCount={count} /></AuditSectionBoundary>
-      <AuditSectionBoundary><Card aria-label="Audit events">
-        <div className={styles.cardHead}>
-          <div data-audit-filters-bar tabIndex={-1}><FiltersBar filters={filters} onFiltersChange={setFilters} onReset={resetFilters} options={filterOptions} /></div>
-          {count > 0 && <FilterChips filters={filters} onFiltersChange={setFilters} onClearAll={resetFilters} />}
-        </div>
-        <AuditTable data={events.data?.auditEvents} loading={events.loading || !ready} error={events.error} filters={filters} onFiltersChange={setFilters} settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} />
-      </Card></AuditSectionBoundary>
+      <AuditSectionBoundary><Card><AuditTable data={events.data?.auditEvents} loading={events.loading || !ready} error={events.error} filters={filters} onFiltersChange={setFilters} onRefresh={refresh} /></Card></AuditSectionBoundary>
     </div>
     {canExport && <ExportJobsModal open={jobsOpen} onClose={() => setJobsOpen(false)} currentFiltersJson={graphqlFilters as unknown as Record<string, unknown>} />}
   </Page>

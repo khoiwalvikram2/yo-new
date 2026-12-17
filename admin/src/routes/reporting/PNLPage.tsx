@@ -3,8 +3,12 @@ import { useQuery } from '@apollo/client';
 import {
   IconArrowDown,
   IconArrowUp,
+  IconChartBar,
+  IconChartLine,
+  IconCurrencyRupee,
   IconDownload,
   IconRefresh,
+  IconTrophy,
 } from '@tabler/icons-react';
 import clsx from 'clsx';
 import { useReportingDateFilter } from '@/modules/reporting/reportingDateFilter';
@@ -18,19 +22,18 @@ import { productsOn } from '@/shared/core/adminModules';
 import { NoProductReport } from './components/NoProductReport';
 import { useTableExport } from '@/shared/hooks/useTableExport';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
+import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { FilterBar } from '@/ui/components/FilterBar';
-import { MenuItem } from '@/ui/components/Menu';
+import { Grid } from '@/ui/components/LayoutPrimitives';
 import { Notice } from '@/ui/components/Notice';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
 import { SegmentedControl, type SegmentedOption } from '@/ui/components/SegmentedControl';
 import { Stat } from '@/ui/components/Stat';
-import { StatStrip } from '@/ui/components/StatStrip';
-import { Badge } from '@/ui/components/Badge';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { strokeFor } from '@/ui/components/icons';
 import {
@@ -50,6 +53,7 @@ import {
   pnlCopy,
   pnlDailyTotals,
   pnlDomainRows,
+  pnlDomainTone,
   pnlExportColumns,
   pnlExportTitle,
   pnlKpiSkips,
@@ -78,7 +82,7 @@ export default function PNLPage() {
   const noProduct = productsOn(useModulesOff()).length === 0;
   return (
     <RBACGuard required={[{ domain: 'reporting.pnl', actions: ['view'] }]} bypassForAgents>
-      {noProduct ? <NoProductReport title="Profit & loss report" /> : <PNLPageContent />}
+      {noProduct ? <NoProductReport title="Profit & Loss Report" /> : <PNLPageContent />}
     </RBACGuard>
   );
 }
@@ -262,7 +266,7 @@ function PNLPageContent() {
       key: 'dimension',
       header: 'Domain',
       // The server's dimensions are the three domain names and All (pnlReportingRepo), so the pill shows in full.
-      cell: (row) => <Badge label={row.dimension} />,
+      cell: (row) => <StatusPill tone={pnlDomainTone(row.dimension)}>{row.dimension}</StatusPill>,
     },
     {
       key: 'value',
@@ -319,56 +323,51 @@ function PNLPageContent() {
   };
 
   const recordCount = filteredPNLRows.length;
-  const recordsLabel = `${recordCount} ${recordCount === 1 ? 'record' : 'records'}`;
 
   return (
     <Page maxWidth="wide">
       <PageHeader
+        eyebrow={pageEyebrow}
         title={copy.title}
-        sub={pageEyebrow ? `${pageEyebrow} · ${recordsLabel}` : recordsLabel}
-        menu={(
-          <>
-            <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
-              Refresh
-            </MenuItem>
-            <MenuItem
-              icon={<IconDownload size={16} stroke={strokeFor(16)} />}
-              disabled={!recordCount || isLoading || exportingPNL}
-              onSelect={() => void handleExportPNL()}
-            >
-              Export Excel
-            </MenuItem>
-          </>
+        sub={copy.sub}
+        actions={(
+          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
+            Refresh
+          </Button>
         )}
       />
 
       <div className={styles.content}>
-        <StatStrip label={copy.statsLabel}>
+        <Grid cols={{ base: 1, md: 2 }} gap={16} role="group" aria-label={copy.statsLabel}>
           <Stat
-            variant="bare"
             label={copy.totalLabel}
             value={formatAmount(totalPNL)}
             note={`Change: ${formatPnlChange(metrics.pnlChange)}`}
+            icon={<IconChartLine size={18} stroke={strokeFor(18)} />}
+            hue={totalPNL >= 0 ? 'grn' : 'red'}
           />
           <Stat
-            variant="bare"
             label={copy.avgLabel}
             value={formatAmount(convertFromWhitelabelCurrency(metrics.avgPnl))}
             note={`${tabDays.length} days`}
+            icon={<IconCurrencyRupee size={18} stroke={strokeFor(18)} />}
+            hue={metrics.avgPnl >= 0 ? 'grn' : 'red'}
           />
           <Stat
-            variant="bare"
             label={copy.rateLabel}
             value={`${metrics.winRate.toFixed(1)}%`}
             note={`${metrics.positiveDays} profitable, ${metrics.negativeDays} loss`}
+            icon={<IconChartBar size={18} stroke={strokeFor(18)} />}
+            hue={metrics.winRate >= 50 ? 'grn' : 'red'}
           />
           <Stat
-            variant="bare"
             label={copy.bestLabel}
             value={metrics.positiveDays}
             note={`Best: ${formatAmount(convertFromWhitelabelCurrency(metrics.maxPnl))}`}
+            icon={<IconTrophy size={18} stroke={strokeFor(18)} />}
+            hue="blu"
           />
-        </StatStrip>
+        </Grid>
 
         {totalsIssues.failed.length > 0 ? (
           <Notice tone="warn" live="polite" title="Some totals could not be loaded">
@@ -383,51 +382,63 @@ function PNLPageContent() {
           </Notice>
         ) : null}
 
-        {/* The page grammar: no repeated title (the count is the toolbar's second line, Export Excel is in its
-            menu); the search, the period and the domain switch sit in the card head. */}
-        <Card body="table" aria-label={copy.tableTitle}>
-          <div className={styles.cardHead}>
-            <FilterBar
-              activeCount={activeFiltersCount}
-              onClearAll={handleClearFilters}
-              search={(
-                <SearchField
-                  label={copy.searchLabel}
-                  placeholder="Domain, date or amount"
-                  size="sm"
-                  value={searchQuery}
-                  onChange={(value) => {
-                    setSearchQuery(value);
-                    setCurrentPage(1);
-                  }}
-                />
-              )}
-            >
-              <ReportingPeriodFilter
-                dateFrom={dateFrom}
-                dateTo={dateTo}
-                preset={datePreset}
-                onChange={(f, t, p) => {
-                  handleDateChange(f, t, p);
-                  setCurrentPage(1);
-                }}
-              />
-            </FilterBar>
+        <FilterBar
+          activeCount={activeFiltersCount}
+          onClearAll={handleClearFilters}
+          search={(
+            <SearchField
+              label={copy.searchLabel}
+              placeholder="Search by domain, date, amount..."
+              size="sm"
+              value={searchQuery}
+              onChange={(value) => {
+                setSearchQuery(value);
+                setCurrentPage(1);
+              }}
+            />
+          )}
+        >
+          <ReportingPeriodFilter
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            preset={datePreset}
+            onChange={(f, t, p) => {
+              handleDateChange(f, t, p);
+              setCurrentPage(1);
+            }}
+          />
+        </FilterBar>
 
-            <div className={styles.domainScroller}>
-              <SegmentedControl
-                className={styles.domainControl}
-                label="Domain filter"
-                value={selectedDomain}
-                options={domainOptions}
-                size="sm"
-                onChange={(domain) => {
-                  setSelectedDomain(domain);
-                  setCurrentPage(1);
-                }}
-              />
-            </div>
-          </div>
+        <div className={styles.domainScroller}>
+          <SegmentedControl
+            className={styles.domainControl}
+            label="Domain filter"
+            value={selectedDomain}
+            options={domainOptions}
+            size="sm"
+            onChange={(domain) => {
+              setSelectedDomain(domain);
+              setCurrentPage(1);
+            }}
+          />
+        </div>
+
+        <Card
+          title={copy.tableTitle}
+          sub={`${recordCount} ${recordCount === 1 ? 'record' : 'records'}`}
+          body="table"
+          tools={(
+            <Button
+              size="sm"
+              icon={<IconDownload size={15} stroke={strokeFor(15)} />}
+              loading={exportingPNL}
+              onClick={handleExportPNL}
+              disabled={!recordCount || isLoading}
+            >
+              Export Excel
+            </Button>
+          )}
+        >
           <DataTable
             label={copy.tableTitle}
             rows={tableRows}
@@ -438,7 +449,11 @@ function PNLPageContent() {
             error={tableError?.message ?? 'Unable to load the report.'}
             onRetry={handleRefresh}
             empty={(
-              <EmptyState inset="none" title={copy.emptyTitle} />
+              <EmptyState
+                inset="none"
+                title={copy.emptyTitle}
+                description="No records match the current domain, period and search filters."
+              />
             )}
             sort={sort}
             onSortChange={setSort}

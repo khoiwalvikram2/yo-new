@@ -64,7 +64,7 @@ describe('CategoryFormDrawer', () => {
 
   test('announces field errors and does not submit invalid values', async () => {
     const { onSubmit } = renderDrawer()
-    fireEvent.click(screen.getByRole('button', { name: 'Create category' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
     assert.ok(await screen.findByText('Enter category name'))
     assert.ok(screen.getByText('Enter category slug'))
     assert.equal(onSubmit.mock.calls.length, 0)
@@ -76,7 +76,7 @@ describe('CategoryFormDrawer', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'FEATURED' } })
     fireEvent.change(screen.getByPlaceholderText('Optional subtitle (max 200 chars)'), { target: { value: 'Lobby picks' } })
     fireEvent.click(screen.getByRole('switch', { name: 'Active' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Create category' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
 
     await waitFor(() => assert.equal(onSubmit.mock.calls.length, 1))
     assert.deepEqual(onSubmit.mock.calls[0]?.[0], {
@@ -109,7 +109,7 @@ describe('CategoryFormDrawer', () => {
     completeRequiredFields('Casino lounge')
     assert.ok(screen.getByRole('option', { name: 'Casino lounge' }))
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'LOUNGE' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create category' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
     await waitFor(() => assert.equal(first.onSubmit.mock.calls.length, 1))
     assert.equal(first.onSubmit.mock.calls[0]?.[0].type, 'LOUNGE')
     first.unmount()
@@ -118,7 +118,7 @@ describe('CategoryFormDrawer', () => {
       mainCategory: 'CASINO', type: 'LOUNGE', name: 'Casino lounge', slug: 'casino-lounge',
     } })
     assert.equal((screen.getByRole('combobox') as HTMLSelectElement).value, 'LOUNGE')
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.equal(edit.onSubmit.mock.calls.length, 1))
     assert.equal(edit.onSubmit.mock.calls[0]?.[0].type, 'LOUNGE')
   })
@@ -134,7 +134,7 @@ describe('CategoryFormDrawer', () => {
     assert.ok(await screen.findByAltText('Category icon preview'))
     assert.ok(screen.getByText('Ready to save'))
     completeRequiredFields()
-    fireEvent.click(screen.getByRole('button', { name: 'Create category' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Category' }))
     await waitFor(() => assert.equal(onSubmit.mock.calls.length, 1))
     assert.equal(onSubmit.mock.calls[0]?.[0].iconData, 'data:image/png;base64,new')
     assert.equal(image.compress.mock.calls[0]?.[1], 'casinoIcon')
@@ -147,7 +147,7 @@ describe('CategoryFormDrawer', () => {
       mode: 'edit',
       initial: { mainCategory: 'LIVE_CASINO', name: 'Live', slug: 'live', subtitle: 'Old sub', iconData: stored },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.equal(kept.onSubmit.mock.calls.length, 1))
     // The stored data URI is only the preview: an unchanged icon is left as stored, not sent back.
     assert.equal(kept.onSubmit.mock.calls[0]?.[0].iconData, undefined)
@@ -161,7 +161,7 @@ describe('CategoryFormDrawer', () => {
     fireEvent.change(screen.getByPlaceholderText('Optional subtitle (max 200 chars)'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Remove category icon' }))
     assert.equal(screen.queryByAltText('Category icon preview'), null)
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.equal(removed.onSubmit.mock.calls.length, 1))
     assert.equal(removed.onSubmit.mock.calls[0]?.[0].iconData, null)
     assert.equal(removed.onSubmit.mock.calls[0]?.[0].subtitle, undefined, 'the update patch turns it into null')

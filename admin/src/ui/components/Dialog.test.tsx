@@ -48,10 +48,12 @@ describe('Dialog', () => {
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
   })
 
-  test('carries no radius marker: corners are set in its CSS', async () => {
+  test('keeps the rounded card: only a drawer is square', async () => {
     render(<DialogHarness />)
-    await screen.findByRole('dialog', { name: 'Approve request' })
-    assert.equal(document.querySelector('[data-ui-radius]'), null)
+    const dialog = await screen.findByRole('dialog', { name: 'Approve request' })
+    assert.equal(dialog.getAttribute('data-ui-radius'), null)
+    assert.equal(dialog.parentElement?.getAttribute('data-ui-radius'), null)
+    assert.deepEqual([...dialog.children].map((part) => part.getAttribute('data-ui-radius')), ['panel-head', null, null])
   })
 
   test.each<DialogSize>(['sm', 'md', 'lg', 'xl'])('applies the %s size contract', async (size) => {

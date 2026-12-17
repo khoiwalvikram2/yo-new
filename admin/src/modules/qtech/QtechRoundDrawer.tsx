@@ -235,7 +235,7 @@ export function QtechRoundDrawer({ open, onOpenChange, playerId, roundId }: Qtec
 
   return (
     <Drawer
-      title="QTech round"
+      title="QTech Round"
       sub={roundId ? <span className={styles.id}>{roundId}</span> : undefined}
       open={open}
       onOpenChange={onOpenChange}

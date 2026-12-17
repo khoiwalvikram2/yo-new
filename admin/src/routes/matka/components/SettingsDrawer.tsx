@@ -27,7 +27,7 @@ import { Drawer } from '@/ui/components/Drawer'
 import { Notice } from '@/ui/components/Notice'
 import { NumberField } from '@/ui/components/NumberField'
 import { Select } from '@/ui/components/Select'
-import { Badge } from '@/ui/components/Badge'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { Switch } from '@/ui/components/Switch'
 import { Table, TBody, TD, TH, THead, TR } from '@/ui/components/Table'
 import { Tabs } from '@/ui/components/Tabs'
@@ -81,9 +81,9 @@ interface BidRuleRecord {
 }
 
 const TABS = [
-  { value: 'stake', label: 'Stake limits' },
-  { value: 'bid', label: 'Bid settings' },
-  { value: 'exposure', label: 'Exposure limits' },
+  { value: 'stake', label: 'Stake Limits' },
+  { value: 'bid', label: 'Bid Settings' },
+  { value: 'exposure', label: 'Exposure Limits' },
   { value: 'risk', label: 'Risk' },
 ] satisfies Array<{ value: SettingsTab; label: string }>
 
@@ -249,17 +249,17 @@ export function SettingsEditor({
     || drawerActive !== (mode === 'single' ? drawerStatusFor(record?.status) : true)
   const applySettings = <section className={clsx(styles.settingsPanel, isPage && pageStyles.saveOptions)} aria-labelledby="apply-settings-heading">
     <div className={isPage ? pageStyles.optionsHeading : undefined}>
-      <h3 className={styles.sectionTitle} id="apply-settings-heading">{isPage ? 'Save options' : 'Apply settings'}</h3>
+      <h3 className={styles.sectionTitle} id="apply-settings-heading">{isPage ? 'Save options' : 'Apply Settings'}</h3>
       {isPage && <p className={styles.settingsHelp}>Choose how these market settings are applied and who they apply to.</p>}
     </div>
     <div className={styles.settingsGrid}>
-      <Select label="Apply mode" layout={isPage ? 'stacked' : 'inline'} value={values.mode ?? 'overwrite'} options={APPLY_MODE_OPTIONS}
+      <Select label="Apply Mode" layout={isPage ? 'stacked' : 'inline'} value={values.mode ?? 'overwrite'} options={APPLY_MODE_OPTIONS}
         onChange={value => setValue('mode', value as ApplyMode)} help="Overwrite changed values, fill empty fields only, or force every supplied value." />
-      <Select label="VIP tier" layout={isPage ? 'stacked' : 'inline'} value={values.tier ?? 'default'} options={vipTierOptions} loading={vipLoading}
+      <Select label="VIP Tier" layout={isPage ? 'stacked' : 'inline'} value={values.tier ?? 'default'} options={vipTierOptions} loading={vipLoading}
         onChange={value => setValue('tier', value)} help="Default updates base settings; a tier scopes overrides to that tier." />
     </div>
   </section>
-  const drawerTitle = mode === 'single' ? 'Edit Matka settings' : 'Bulk update settings'
+  const drawerTitle = mode === 'single' ? 'Edit Matka Settings' : 'Bulk Update Settings'
   const drawerSub = mode === 'single'
     ? 'Individual matka configuration'
     : 'Apply changes to multiple matkas'
@@ -277,8 +277,8 @@ export function SettingsEditor({
       size="lg"
       footer={(
         <div className={clsx(styles.drawerFooter, isPage && pageStyles.actions)}>
-          {isPage ? <div className={pageStyles.saveState}><strong>{saving ? 'Saving settings…' : dirty ? 'Unsaved changes' : 'No unsaved changes'}</strong><span>Apply changes saves market status, limits and risk settings.</span></div>
-            : <span className={styles.footerHint}>{mode === 'bulk' ? 'Changes will apply to all selected matkas' : 'Select Apply changes to save your settings'}</span>}
+          {isPage ? <div className={pageStyles.saveState}><strong>{saving ? 'Saving settings…' : dirty ? 'Unsaved changes' : 'No unsaved changes'}</strong><span>Apply Changes saves market status, limits and risk settings.</span></div>
+            : <span className={styles.footerHint}>{mode === 'bulk' ? 'Changes will apply to all selected matkas' : 'Select Apply Changes to save your settings'}</span>}
           <div className={styles.footerButtons}>
             <Button
               size="sm"
@@ -296,7 +296,7 @@ export function SettingsEditor({
               disabled={mode === 'bulk' && selectedMatkas.length === 0}
               onClick={() => void handleSubmit()}
             >
-              Apply changes
+              Apply Changes
             </Button>
           </div>
         </div>
@@ -313,7 +313,7 @@ export function SettingsEditor({
           <div className={pageStyles.availability}>
             <h3 className={styles.sectionTitle}>Market status</h3>
             <Switch checked={drawerActive === true} onChange={setDrawerActive} label={drawerActive === true ? 'Active' : 'Inactive'} />
-            <span className={styles.settingsHelp}>Saved with Apply changes</span>
+            <span className={styles.settingsHelp}>Saved with Apply Changes</span>
           </div>
         </section> : <div className={styles.drawerHero}>
           <div className={styles.drawerIdentity}>
@@ -335,7 +335,9 @@ export function SettingsEditor({
               </span>
             </div>
           </div>
-          <Badge label={mode === 'single' ? 'Single edit' : 'Bulk edit'} />
+          <StatusPill status={mode === 'single' ? 'Single Edit' : 'Bulk Edit'} tone={mode === 'single' ? 'ok' : 'info'}>
+            {mode === 'single' ? 'Single Edit' : 'Bulk Edit'}
+          </StatusPill>
         </div>}
 
         {!isPage && <section className={styles.statusPanel} aria-labelledby="matka-status-heading">
@@ -408,7 +410,7 @@ export function SettingsEditor({
             >
               <div className={styles.fieldGrid2}>
                 <NumberField
-                  label="Min stake"
+                  label="Min Stake"
                   value={values.minBet == null ? null : Number(values.minBet)}
                   onChange={(value) => setValue('minBet', value)}
                   min={0}
@@ -417,7 +419,7 @@ export function SettingsEditor({
                   placeholder="1.00"
                 />
                 <NumberField
-                  label="Max stake"
+                  label="Max Stake"
                   value={values.maxBet == null ? null : Number(values.maxBet)}
                   onChange={(value) => setValue('maxBet', value)}
                   min={0}
@@ -438,12 +440,12 @@ export function SettingsEditor({
             >
               <form className={styles.bidCard} onSubmit={(event) => void handleCreateRule(event)} noValidate>
                 <div className={styles.bidHeader}>
-                  <h3 className={styles.sectionTitle}>Create bid configuration</h3>
+                  <h3 className={styles.sectionTitle}>Create Bid Configuration</h3>
                   <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
                 </div>
                 <div className={styles.fieldGrid3}>
                   <Select
-                    label="Bid type"
+                    label="Bid Type"
                     layout={isPage ? 'stacked' : 'inline'}
                     value={bidDraft.bidType}
                     placeholder="Select bid type"
@@ -456,7 +458,7 @@ export function SettingsEditor({
                     required
                   />
                   <NumberField
-                    label="Maximum bid capacity"
+                    label="Maximum Bid Capacity"
                     value={bidDraft.percentage}
                     onChange={(value) => {
                       setBidDraft((current) => ({ ...current, percentage: value }))
@@ -487,7 +489,7 @@ export function SettingsEditor({
                     label={`Player Targeting: ${bidDraft.includeAll ? 'All' : 'Specific'}`}
                   />
                   <TextField
-                    label="Select players"
+                    label="Select Players"
                     value={playerInput}
                     onChange={setPlayerInput}
                     placeholder={bidDraft.includeAll
@@ -509,21 +511,21 @@ export function SettingsEditor({
                     Reset
                   </Button>
                   <Button size="sm" variant="primary" type="submit" loading={creatingRule}>
-                    Create configuration
+                    Create Configuration
                   </Button>
                 </div>
                 {bidFailure ? <Notice tone="error" live="assertive">{bidFailure}</Notice> : null}
               </form>
 
               <div className={styles.bidHeader}>
-                <h3 className={styles.sectionTitle}>Active bid configurations</h3>
+                <h3 className={styles.sectionTitle}>Active Bid Configurations</h3>
                 {bidItems.length ? <span className={styles.selectedCount}>({bidItems.length})</span> : null}
               </div>
               <div className={styles.bidTableWrap}>
                 <Table caption="Active bid configurations" width="fill" inset>
                   <THead>
                     <TR>
-                      <TH>Bid type</TH>
+                      <TH>Bid Type</TH>
                       <TH>Capacity</TH>
                       <TH>Players</TH>
                       <TH align="center">Status</TH>
@@ -542,7 +544,7 @@ export function SettingsEditor({
                         <TD>
                           <span className={rule.includeAll ? styles.targetChip : clsx(styles.targetChip, styles.targetSpecific)}>
                             {rule.includeAll
-                              ? 'All players'
+                              ? 'All Players'
                               : `${Array.isArray(rule.includedPlayers?.playerIds) ? rule.includedPlayers.playerIds.length : 0} Specific`}
                           </span>
                         </TD>
@@ -591,7 +593,7 @@ export function SettingsEditor({
             >
               <div className={styles.fieldGrid3}>
                 <NumberField
-                  label="Daily limit"
+                  label="Daily Limit"
                   value={values.exposureDaily == null ? null : Number(values.exposureDaily)}
                   onChange={(value) => setValue('exposureDaily', value)}
                   min={0}
@@ -599,7 +601,7 @@ export function SettingsEditor({
                   placeholder="50000"
                 />
                 <NumberField
-                  label="Weekly limit"
+                  label="Weekly Limit"
                   value={values.exposureWeekly == null ? null : Number(values.exposureWeekly)}
                   onChange={(value) => setValue('exposureWeekly', value)}
                   min={0}
@@ -607,7 +609,7 @@ export function SettingsEditor({
                   placeholder="200000"
                 />
                 <NumberField
-                  label="Exposure cap"
+                  label="Exposure Cap"
                   value={values.exposureCap == null ? null : Number(values.exposureCap)}
                   onChange={(value) => setValue('exposureCap', value)}
                   min={0}
@@ -627,14 +629,14 @@ export function SettingsEditor({
             >
               <div className={styles.fieldGrid2}>
                 <Select
-                  label="Risk level"
+                  label="Risk Level"
                   layout={isPage ? 'stacked' : 'inline'}
                   value={values.riskLevel ?? ''}
                   options={RISK_LEVEL_OPTIONS}
                   onChange={(value) => setValue('riskLevel', value || null)}
                 />
                 <NumberField
-                  label="Risk threshold"
+                  label="Risk Threshold"
                   value={values.riskThreshold == null ? null : Number(values.riskThreshold)}
                   onChange={(value) => setValue('riskThreshold', value)}
                   min={0}

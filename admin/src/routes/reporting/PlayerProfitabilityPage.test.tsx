@@ -2,7 +2,7 @@
  * /reporting/players/profitability mounted against MockedProvider (real documents, exact variables: an
  * unmatched request fails the query) and a MemoryRouter. It pins the seven documents and their legacy
  * variables, skips and policies; the RBAC requirement with its agent bypass; the agent domain rules; the
- * merged All domains rows and the KPI figures; the client-side search, paging and page-local sort; the
+ * merged All Domains rows and the KPI figures; the client-side search, paging and page-local sort; the
  * period control's variables; Refresh; and the loading, empty and error states. Currency, the auth store
  * and the RBAC guard are stubbed; the clock is fixed at 12:00 IST on 7 Oct 2026.
  */
@@ -14,7 +14,6 @@ import type { ReactNode } from 'react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import type { DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import PlayerProfitabilityPage from './PlayerProfitabilityPage'
 import styles from './PlayerProfitabilityPage.module.css'
 import { applyQuickRange } from '@/ui/testing/calendarRange'
@@ -115,7 +114,7 @@ function breakdownRow(playerId: number, patch: Partial<Row> = {}): Row {
 }
 
 /* Sports holds players 1-25 (player 1 with an Unknown agent), casino player 1 again and player 26, matka
-   player 27: All domains merges them into 27 players over two pages of 20. */
+   player 27: All Domains merges them into 27 players over two pages of 20. */
 const SPORTS_ROWS = Array.from({ length: 25 }, (_, index) => breakdownRow(index + 1, index === 0
   ? { directAgentName: 'Unknown' }
   : {}))
@@ -189,9 +188,7 @@ function renderPage(set: DataSet = STANDARD, counters: Counters = {}) {
     <MemoryRouter>
       <MockedProvider mocks={mocks}>
         <PageEyebrowProvider value="Reporting">
-          <ToolbarProbe>
-            <PlayerProfitabilityPage />
-          </ToolbarProbe>
+          <PlayerProfitabilityPage />
         </PageEyebrowProvider>
       </MockedProvider>
     </MemoryRouter>,
@@ -282,11 +279,10 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
       required: [{ domain: 'reporting.players-profitability', actions: ['view'] }],
       bypassForAgents: true,
     })
-    assert.match(screen.getByTestId('toolbar-sub').textContent ?? '', /^Reporting · \d+ players?$/, 'the section and the count are the toolbar second line')
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player profitability report')
+    assert.ok(screen.queryByText('Reporting') === null)
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Player Profitability Report')
     assert.ok(screen.queryByText('Analyze player profitability and revenue across all domains') === null)
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0, 'the one table card repeats no title')
-    assert.ok(screen.getByRole('region', { name: 'Player profitability' }))
+    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Player Profitability')
     assert.ok(screen.getByRole('button', { name: 'Period: All time' }))
   })
 
@@ -299,24 +295,22 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
     assert.equal(screen.queryByRole('heading', { level: 1 }), null)
   })
 
-  test('an agent sees only its domains, and All domains skips the breakdowns it may not see', async () => {
+  test('an agent sees only its domains, and All Domains skips the breakdowns it may not see', async () => {
     auth.isAgent = true
     auth.agent = { allowedDomains: ['sports'] }
     renderPage()
     await loaded('Total 25 players')
 
     const domains = screen.getByRole('tablist', { name: 'Domain' })
-    assert.equal(domains.querySelectorAll('svg').length, 0, 'segmented domain tabs carry no icons')
     assert.deepEqual(
       within(domains).getAllByRole('tab').map((tab) => tab.textContent),
-      ['All domains', 'Sports'],
+      ['All Domains', 'Sports'],
     )
     assert.equal(lastOptions('SportsPlayerBreakdownProfitability').skip, false)
     assert.equal(lastOptions('CasinoPlayerBreakdownProfitability').skip, true)
     assert.equal(lastOptions('MatkaPlayerBreakdownProfitability').skip, true)
     // casino's player 26 never arrives, so only the 25 sports players are listed
-    assert.equal(screen.getAllByText('25 players').length, 1, 'the GGR note')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 25 players')
+    assert.equal(screen.getAllByText('25 players').length, 2, 'the GGR note and the card subtitle')
     assert.equal(screen.queryByRole('link', { name: /player_26/ }), null)
 
     cleanup()
@@ -327,14 +321,14 @@ describe('PlayerProfitabilityPage — documents, access and personas', () => {
     await loaded()
     assert.deepEqual(
       within(screen.getByRole('tablist', { name: 'Domain' })).getAllByRole('tab').map((tab) => tab.textContent),
-      ['All domains', 'Sports', 'Casino', 'Matka'],
+      ['All Domains', 'Sports', 'Casino', 'Matka'],
       'an agent with no allowedDomains falls back to all three',
     )
   })
 })
 
 describe('PlayerProfitabilityPage — rows and figures', () => {
-  test('merges All domains by player and prints the legacy cells and KPI figures', async () => {
+  test('merges All Domains by player and prints the legacy cells and KPI figures', async () => {
     renderPage()
     await loaded()
 
@@ -365,15 +359,13 @@ describe('PlayerProfitabilityPage — rows and figures', () => {
 
     // the 27 listed players' rows: GGR 19,500 + 400 + 0, stakes 32,500 + 1,500 + 3,000, payouts
     // 13,000 + 1,100 + 3,000, bets 325 + 9 + 30, all converted x2
-    assert.equal(screen.getByRole('group', { name: 'Player profitability figures' }).querySelectorAll('svg').length, 0, 'the strip has no icons')
     assert.ok(screen.getByText('INR 39800.00'))
-    assert.equal(screen.getAllByText('27 players').length, 1, 'the GGR note')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 27 players')
+    assert.equal(screen.getAllByText('27 players').length, 2, 'the GGR note and the card subtitle')
     assert.ok(screen.getByText('INR 74000.00'))
     assert.ok(screen.getByText('364 bets'))
     assert.ok(screen.getByText('INR 34200.00'))
     assert.ok(screen.getByText('Payout: 46.2%'))
-    assert.equal(screen.getByText('Active players').parentElement?.textContent, 'Active players2720 showing')
+    assert.equal(screen.getByText('Active Players').parentElement?.textContent, 'Active Players2720 showing')
     assert.ok(screen.getByText('Total 27 players'))
     assert.equal(bodyRows().length, 20)
   })
@@ -386,15 +378,15 @@ describe('PlayerProfitabilityPage — rows and figures', () => {
     assert.equal(currentPage(), '2')
     assert.equal(bodyRows().length, 7)
     // a press on the tab already selected changes nothing, as the legacy radio did
-    fireEvent.click(screen.getByRole('tab', { name: 'All domains' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'All Domains' }))
     assert.equal(currentPage(), '2')
     assert.equal(bodyRows().length, 7)
 
-    // one tab stop for the strip, arrows move the selection: All domains → Sports → Casino
-    const allTab = screen.getByRole('tab', { name: 'All domains' })
+    // one tab stop for the strip, arrows move the selection: All Domains → Sports → Casino
+    const allTab = screen.getByRole('tab', { name: 'All Domains' })
     assert.equal(allTab.getAttribute('tabindex'), '0')
     assert.equal(screen.getByRole('tab', { name: 'Casino' }).getAttribute('tabindex'), '-1')
-    assert.equal(screen.getByRole('tabpanel', { name: 'All domains' }).id, allTab.getAttribute('aria-controls'))
+    assert.equal(screen.getByRole('tabpanel', { name: 'All Domains' }).id, allTab.getAttribute('aria-controls'))
     fireEvent.keyDown(allTab, { key: 'ArrowRight' })
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Sports' }), { key: 'ArrowRight' })
     await screen.findByText('Total 2 players')
@@ -410,8 +402,7 @@ describe('PlayerProfitabilityPage — rows and figures', () => {
     assert.ok(within(first).getByText('INR 1000.00'))
     // F-REP-16: the cards follow the tab: the casino rows' GGR, -400 + 800, converted x2
     assert.ok(screen.getByText('INR 800.00'))
-    assert.equal(screen.getAllByText('2 players').length, 1, 'the GGR note')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 2 players')
+    assert.equal(screen.getAllByText('2 players').length, 2, 'the GGR note and the card subtitle')
   })
 })
 
@@ -423,15 +414,14 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
 
     const bar = screen.getByRole('search', { name: 'Filters' })
     const search = within(bar).getByRole('searchbox', { name: 'Search players' })
-    assert.equal(search.getAttribute('placeholder'), 'Username, phone or ID')
+    assert.equal(search.getAttribute('placeholder'), 'Search by username, phone, ID...')
     assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
     assert.ok(within(bar).getByText('0 filters applied'))
     fireEvent.change(search, { target: { value: 'PLAYER_2' } })
     // player_2, player_20 to player_27: the typed text is lower-cased and matched anywhere in the name
     await screen.findByText('Total 9 players')
     assert.equal(currentPage(), '1')
-    assert.equal(screen.getAllByText('9 players').length, 1)
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 9 players')
+    assert.equal(screen.getAllByText('9 players').length, 2)
     assert.ok(within(bar).getByText('1 filter applied'))
 
     const clear = screen.getByRole('button', { name: 'Clear all' })
@@ -470,8 +460,8 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
     await loaded()
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
-    const header = screen.getByRole('columnheader', { name: /Total stakes/ })
-    const sortButton = within(header).getByRole('button', { name: 'Total stakes' })
+    const header = screen.getByRole('columnheader', { name: /Total Stakes/ })
+    const sortButton = within(header).getByRole('button', { name: 'Total Stakes' })
     fireEvent.click(sortButton)
     fireEvent.click(sortButton)
     assert.equal(header.getAttribute('aria-sort'), 'descending')
@@ -497,9 +487,7 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
     await loaded()
     await waitFor(() => assert.equal(counters.matka, 1))
 
-    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => {
       for (const name of ['sports', 'casino', 'matka']) {
         assert.equal(counters[name], 2, name)
@@ -509,8 +497,7 @@ describe('PlayerProfitabilityPage — filters, paging and sorting', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Matka' }))
     await screen.findByText('Total 1 players')
     const before = { ...counters }
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => assert.equal(counters.matka, (before.matka ?? 0) + 1))
     assert.equal(counters.sports, before.sports)
     assert.equal(counters.casino, before.casino)
@@ -522,11 +509,10 @@ describe('PlayerProfitabilityPage — loading, empty and error states', () => {
     renderPage({ sports: [], casino: [], matka: [] })
 
     assert.ok(screen.getByText('Loading Player profitability'))
-    assert.ok(screen.getByRole('columnheader', { name: /Win rate/ }))
+    assert.ok(screen.getByRole('columnheader', { name: /Win Rate/ }))
     assert.ok(await screen.findByText('No data'))
     assert.ok(screen.getByText('Total 0 players'))
-    assert.equal(screen.getAllByText('0 players').length, 1)
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 players')
+    assert.equal(screen.getAllByText('0 players').length, 2)
   })
 
   test('a failed breakdown keeps the rows that arrived under an error with Retry', async () => {

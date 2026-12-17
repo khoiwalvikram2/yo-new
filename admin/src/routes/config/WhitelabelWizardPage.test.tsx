@@ -102,39 +102,39 @@ function setText(label: string, value: string) {
 }
 
 function fillBasic(name = 'Partner Gaming', domain = 'partner.example.com') {
-  setText('Whitelabel name', name)
-  setText('Primary domain', domain)
+  setText('Whitelabel Name', name)
+  setText('Primary Domain', domain)
 }
 
 async function goToAccount() {
   fillBasic()
-  fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
-  await screen.findByRole('heading', { name: 'Account status' })
+  fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+  await screen.findByRole('heading', { name: 'Account Status' })
 }
 
 function fillAccount() {
-  setText('Admin email', 'admin@example.com')
-  setText('Admin name', 'Partner Admin')
-  setText('Login password', 'safe-pass-123')
-  setText('Confirm password', 'safe-pass-123')
-  setText('Contact phone', '+919999999999')
-  fireEvent.change(field('Sports share (%)'), { target: { value: '12.5' } })
-  fireEvent.change(field('Casino share (%)'), { target: { value: '30' } })
-  fireEvent.change(field('Matka share (%)'), { target: { value: '2' } })
-  fireEvent.change(field('Credit limit (₹)'), { target: { value: '100000' } })
+  setText('Admin Email', 'admin@example.com')
+  setText('Admin Name', 'Partner Admin')
+  setText('Login Password', 'safe-pass-123')
+  setText('Confirm Password', 'safe-pass-123')
+  setText('Contact Phone', '+919999999999')
+  fireEvent.change(field('Sports Share (%)'), { target: { value: '12.5' } })
+  fireEvent.change(field('Casino Share (%)'), { target: { value: '30' } })
+  fireEvent.change(field('Matka Share (%)'), { target: { value: '2' } })
+  fireEvent.change(field('Credit Limit (₹)'), { target: { value: '100000' } })
 }
 
 async function goToBranding() {
   await goToAccount()
   fillAccount()
-  fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
-  await screen.findByRole('heading', { name: 'Branding assets' })
+  fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+  await screen.findByRole('heading', { name: 'Branding Assets' })
 }
 
 async function goToReview() {
   await goToBranding()
-  fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
-  await screen.findByText('Review whitelabel changes')
+  fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+  await screen.findByText('Review Whitelabel Changes')
 }
 
 beforeEach(() => {
@@ -180,12 +180,12 @@ describe('WhitelabelWizardPage', () => {
       { domain: 'config.whitelabels', actions: ['view', 'create'] },
     ])
     assert.ok(screen.queryByText('Configuration') === null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Create whitelabel' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Create Whitelabel' }))
     assert.ok(screen.queryByText('Set up a new whitelabel partnership with comprehensive configuration') === null)
-    assert.equal(screen.getByRole('link', { name: 'Back to whitelabels' }).getAttribute('href'), '/config/whitelabels')
-    assert.equal(screen.getByRole('listitem', { current: 'step' }).textContent?.includes('Basic info'), true)
-    assert.ok(field('Whitelabel name'))
-    assert.ok(field('Primary domain'))
+    assert.equal(screen.getByRole('link', { name: 'Back to Whitelabels' }).getAttribute('href'), '/config/whitelabels')
+    assert.equal(screen.getByRole('listitem', { current: 'step' }).textContent?.includes('Basic Info'), true)
+    assert.ok(field('Whitelabel Name'))
+    assert.ok(field('Primary Domain'))
     assert.deepStrictEqual(calls, [])
   })
 
@@ -199,26 +199,26 @@ describe('WhitelabelWizardPage', () => {
 
   test('Next shows exact basic errors, focuses the first field and preserves values across Previous', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
     assert.ok(await screen.findByText('Please enter whitelabel name'))
-    assert.equal(document.activeElement, field('Whitelabel name'))
+    assert.equal(document.activeElement, field('Whitelabel Name'))
 
     fillBasic('Partner Gaming', 'wrong')
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
     assert.ok(await screen.findByText('Enter a valid domain'))
 
-    setText('Primary domain', 'partner.example.com')
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
-    await screen.findByRole('heading', { name: 'Account status' })
+    setText('Primary Domain', 'partner.example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    await screen.findByRole('heading', { name: 'Account Status' })
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
-    assert.equal((field('Whitelabel name') as HTMLInputElement).value, 'Partner Gaming')
-    assert.equal((field('Primary domain') as HTMLInputElement).value, 'partner.example.com')
+    assert.equal((field('Whitelabel Name') as HTMLInputElement).value, 'Partner Gaming')
+    assert.equal((field('Primary Domain') as HTMLInputElement).value, 'partner.example.com')
   })
 
   test('account controls preserve labels, defaults, password security and scoped validation', async () => {
     renderPage()
     await goToAccount()
-    const status = screen.getByRole('combobox', { name: 'Whitelabel status' }) as HTMLSelectElement
+    const status = screen.getByRole('combobox', { name: 'Whitelabel Status' }) as HTMLSelectElement
     assert.equal(status.value, 'active')
     assert.deepStrictEqual(
       Array.from(status.options).map((option) => [option.value, option.textContent]),
@@ -228,23 +228,23 @@ describe('WhitelabelWizardPage', () => {
         ['suspend', 'Suspended — Access blocked'],
       ],
     )
-    const password = field('Login password') as HTMLInputElement
+    const password = field('Login Password') as HTMLInputElement
     assert.equal(password.type, 'password')
     assert.equal(password.autocomplete, 'new-password')
     assert.equal(password.hasAttribute('value'), false, 'controlled secret never reaches an HTML attribute')
 
-    setText('Admin email', 'wrong')
-    setText('Admin name', 'A')
-    setText('Login password', 'short')
-    setText('Confirm password', 'different')
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
+    setText('Admin Email', 'wrong')
+    setText('Admin Name', 'A')
+    setText('Login Password', 'short')
+    setText('Confirm Password', 'different')
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
     assert.ok(await screen.findByText('Please enter a valid email'))
     assert.ok(screen.getByText('Name must be at least 2 characters'))
     assert.ok(screen.getByText('Password must be at least 8 characters'))
 
     fillAccount()
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
-    assert.ok(await screen.findByRole('heading', { name: 'Branding assets' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    assert.ok(await screen.findByRole('heading', { name: 'Branding Assets' }))
   })
 
   test('branding rejects non-images, compresses both presets, previews and removes assets', async () => {
@@ -278,11 +278,11 @@ describe('WhitelabelWizardPage', () => {
     assert.ok(screen.getByText('partner.example.com'))
     assert.ok(screen.getByText('12.50%'))
     assert.ok(screen.getByText('30.00%'))
-    assert.ok(screen.getByText('High share'))
+    assert.ok(screen.getByText('High Share'))
     assert.ok(screen.getByText('Partner Admin'))
     assert.equal(screen.queryByText('safe-pass-123'), null, 'the review never renders the secret')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
     await screen.findByText('Whitelabel created successfully')
     const [mutation] = named('CreateWhitelabel')
     assert.deepStrictEqual(mutation.variables, {
@@ -312,16 +312,16 @@ describe('WhitelabelWizardPage', () => {
     renderPage()
     await goToAccount()
     fillAccount()
-    fireEvent.change(field('Sports share (%)'), { target: { value: '200' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
-    await screen.findByRole('heading', { name: 'Branding assets' })
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
-    await screen.findByText('Review whitelabel changes')
-    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
+    fireEvent.change(field('Sports Share (%)'), { target: { value: '200' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    await screen.findByRole('heading', { name: 'Branding Assets' })
+    fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+    await screen.findByText('Review Whitelabel Changes')
+    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
 
-    await screen.findByRole('heading', { name: 'Account status' })
+    await screen.findByRole('heading', { name: 'Account Status' })
     assert.equal(feedback.notify.error.mock.calls.at(-1)?.[0], 'Share must be 0-100%')
-    assert.equal(document.activeElement, field('Sports share (%)'))
+    assert.equal(document.activeElement, field('Sports Share (%)'))
     assert.deepStrictEqual(named('CreateWhitelabel'), [])
   })
 
@@ -329,12 +329,12 @@ describe('WhitelabelWizardPage', () => {
     respond.CreateWhitelabel = () => ({ errors: [{ message: 'Domain already exists' }] })
     renderPage()
     await goToReview()
-    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
     await waitFor(() => assert.equal(feedback.notify.error.mock.calls.at(-1)?.[0], 'Domain already exists'))
-    assert.ok(screen.getByText('Review whitelabel changes'))
+    assert.ok(screen.getByText('Review Whitelabel Changes'))
 
     respond.CreateWhitelabel = () => new Error('Network unavailable')
-    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
     await waitFor(() => assert.equal(feedback.notify.error.mock.calls.at(-1)?.[0], 'Network unavailable'))
     assert.equal(named('CreateWhitelabel').length, 2)
   })
@@ -342,7 +342,7 @@ describe('WhitelabelWizardPage', () => {
   test('success can generate categories with notification suppression and navigate to the list', async () => {
     renderPage()
     await goToReview()
-    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
     await screen.findByText('Whitelabel created successfully')
     fireEvent.click(screen.getByRole('button', { name: 'Generate categories' }))
     await waitFor(() => assert.equal(feedback.notify.success.mock.calls.at(-1)?.[0], 'Casino categories generated.'))
@@ -350,7 +350,7 @@ describe('WhitelabelWizardPage', () => {
     assert.deepStrictEqual(generate.variables, { tenantId: 'partner-example-com' })
     assert.equal(generate.context.skipNotification, true)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go to whitelabels' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Whitelabels' }))
     assert.equal(screen.getByLabelText('location').textContent, '/config/whitelabels')
   })
 
@@ -368,7 +368,7 @@ describe('WhitelabelWizardPage', () => {
     })
     renderPage()
     await goToReview()
-    fireEvent.click(screen.getByRole('button', { name: 'Create whitelabel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Whitelabel' }))
     await screen.findByText('Whitelabel created successfully')
     fireEvent.click(screen.getByRole('button', { name: 'Generate categories' }))
     await waitFor(() => assert.equal(

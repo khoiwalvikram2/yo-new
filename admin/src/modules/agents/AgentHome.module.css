@@ -4,14 +4,15 @@
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.muted { color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); overflow-wrap: anywhere; }
+.muted { color: var(--ink-3); font-size: 13px; overflow-wrap: anywhere; }
 .amount { font-variant-numeric: tabular-nums; }
 .positive { color: var(--ok); }
 .negative { color: var(--neg-ink); }
 .warning { color: var(--warn); }
+.stat { min-width: 0; }
 .chart { min-width: 0; color: var(--ink-2); }
 .chart :global(.recharts-cartesian-grid line) { stroke: var(--line); }
-.chart :global(.recharts-text) { fill: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
+.chart :global(.recharts-text) { fill: var(--ink-3); font-size: 12px; }
 .chart :global(.recharts-default-tooltip) { background: var(--surf) !important; border-color: var(--line) !important; color: var(--ink); border-radius: var(--ui-radius); }
 .chart :global(.recharts-tooltip-label) { color: var(--ink); }
 .series0 { stroke: var(--h-blu); fill: var(--h-blu); }
@@ -30,7 +31,7 @@
 .split { display: grid; gap: 8px; }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .two, .three { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 480px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .kpis { grid-template-columns: minmax(0, 1fr); } .stat { flex-direction: column; align-items: start; } }
 
 /* Player skin (admin UI kit; off under <html data-skin="classic">), Step 7: the report icon is the theme's red ink (dark --acc is under 3:1 on the panel) */
 :global(html:not([data-skin='classic'])) .reportIcon {

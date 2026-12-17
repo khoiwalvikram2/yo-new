@@ -342,9 +342,9 @@ const TAB_COPY: Record<PaymentMethodsTab, {
   type: PaymentMethodType
   add: string
 }> = {
-  banks: { title: 'Bank accounts', empty: 'No bank accounts found', itemName: 'bank accounts', type: 'bank', add: 'Bank' },
-  upis: { title: 'UPI accounts', empty: 'No UPI accounts found', itemName: 'UPI accounts', type: 'upi', add: 'UPI' },
-  cryptos: { title: 'Crypto wallets', empty: 'No crypto wallets found', itemName: 'crypto wallets', type: 'crypto', add: 'Crypto' },
+  banks: { title: 'Bank Accounts', empty: 'No bank accounts found', itemName: 'bank accounts', type: 'bank', add: 'Bank' },
+  upis: { title: 'UPI Accounts', empty: 'No UPI accounts found', itemName: 'UPI accounts', type: 'upi', add: 'UPI' },
+  cryptos: { title: 'Crypto Wallets', empty: 'No crypto wallets found', itemName: 'crypto wallets', type: 'crypto', add: 'Crypto' },
 }
 
 export function tabTitle(tab: PaymentMethodsTab): string {
@@ -377,9 +377,9 @@ export function editMethodPath(type: PaymentMethodType, id: string): string {
 }
 
 const DELETE_TITLES: Record<PaymentMethodType, string> = {
-  bank: 'Delete bank account',
-  upi: 'Delete UPI account',
-  crypto: 'Delete crypto wallet',
+  bank: 'Delete Bank Account',
+  upi: 'Delete UPI Account',
+  crypto: 'Delete Crypto Wallet',
 }
 
 export function deleteConfirmTitle(type: PaymentMethodType): string {
@@ -413,16 +413,6 @@ export function bankDetailLines(bank: Pick<BankDetail, 'accountNumber' | 'ifsc' 
     { key: 'bankName', label: 'Bank', value: bank.bankName || '', mono: false },
     { key: 'branch', label: 'Branch', value: bank.branch || '', mono: false },
   ]
-}
-
-/** A bank row's one secondary line: its bank and account number; the rest waits in the details drawer. */
-export function bankSummary(bank: Pick<BankDetail, 'bankName' | 'accountNumber'>): string {
-  return [bank.bankName, bank.accountNumber].filter(Boolean).join(' · ') || '—'
-}
-
-/** A UPI row's one secondary line: its VPA when the title is the display name, and whether a QR is on record. */
-export function upiSummary(upi: Pick<UpiDetail, 'displayName' | 'upiId' | 'qrUrl' | 'qrKey'>): string {
-  return [upi.displayName ? upi.upiId : '', hasQrCode(upi) ? 'QR code' : 'No QR code'].filter(Boolean).join(' · ')
 }
 
 /** A UPI row is titled by its display name, else its VPA. */

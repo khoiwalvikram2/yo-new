@@ -58,12 +58,6 @@ export interface DateRangePanelParts {
   picker: ReactNode
   /** The staged range, Reset and Apply. A sheet pins it under the scrolling picker. */
   footer: ReactNode
-  /**
-   * The phone sheet's Done: what Apply does when the staging is complete (a whole range, or the page's
-   * all-dates choice) and differs from the period in force; otherwise it only closes (onDone). Nothing
-   * staged and an unfinished range are not applied.
-   */
-  done: () => void
 }
 
 /**
@@ -146,16 +140,6 @@ export function useDateRangePanel(
     onDone?.()
   }
 
-  function done() {
-    const applied = appliedDraft({ presets, appliedPreset, appliedFrom, appliedTo, customValue, showAppliedRange }, today)
-    const complete = allStaged || (draft.from !== '' && draft.to !== '')
-    const changed = allStaged
-      ? applied.chip !== draft.chip
-      : draft.from !== applied.from || draft.to !== applied.to
-    if (complete && changed) apply()
-    else onDone?.()
-  }
-
   const count = draft.from ? dayCount(draft.from, endDay) : 0
   const summaryRange = draft.from ? formatDayRange(draft.from, endDay) : allStaged && all ? all.label : 'No dates picked'
   const summaryNote = draft.from
@@ -218,14 +202,14 @@ export function useDateRangePanel(
       </div>
       <div className={styles.actions}>
         {onReset ? (
-          <Button size={touch ? 'lg' : 'md'} className={styles.action} onClick={reset}>
+          <Button size={touch ? 'lg' : 'md'} onClick={reset}>
             Reset
           </Button>
         ) : null}
         <Button
           variant="primary"
           size={touch ? 'lg' : 'md'}
-          className={clsx(styles.action, styles.apply)}
+          className={styles.apply}
           aria-disabled={blocked || undefined}
           aria-describedby={blocked ? blockedId : undefined}
           onClick={apply}
@@ -236,5 +220,5 @@ export function useDateRangePanel(
     </div>
   )
 
-  return { picker, footer, done }
+  return { picker, footer }
 }

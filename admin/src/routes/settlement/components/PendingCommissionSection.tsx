@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useQuery } from '@apollo/client';
-import { IconCalendar, IconDownload } from '@tabler/icons-react';
+import { IconCash, IconCalendar, IconDownload } from '@tabler/icons-react';
 import { useTableExport } from '@/shared/hooks/useTableExport';
 import type { TableExportColumn } from '@/shared/utils/tableExport';
 import { useCurrency } from '@/shared/core/CurrencyContext';
@@ -18,7 +18,6 @@ import { Button } from '@/ui/components/Button';
 import { LoadingState } from '@/ui/components/LoadingState';
 import { Skeleton } from '@/ui/components/Skeleton';
 import { EmptyState } from '@/ui/components/EmptyState';
-import { Badge } from '@/ui/components/Badge';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { DescriptionList } from '@/ui/components/DescriptionList';
 import { SegmentedControl } from '@/ui/components/SegmentedControl';
@@ -68,23 +67,23 @@ export function PendingCommissionSection() {
   ], []);
   const { exporting, handleExport } = useTableExport({ data: summaries, columns: commissionExportColumns, filename: 'Pending-Commission-Agents', sheetName: 'Commission Agents', title: `Commission Agents — ${summaries.length} agent(s)` });
   const columns: DataTableColumn<CommissionSummary>[] = [
-    { key: 'agent', header: 'Agent', cell: row => <div className={styles.cellStack}><Link to={`/agents/${row.agentId}`} className={clsx(styles.emphasis, styles.profileLink)}>{row.username || row.agentId || '—'}</Link><Badge label="COMMISSION" /></div> },
+    { key: 'agent', header: 'Agent', cell: row => <div className={styles.cellStack}><Link to={`/agents/${row.agentId}`} className={clsx(styles.emphasis, styles.profileLink)}>{row.username || row.agentId || '—'}</Link><StatusPill tone="ok">COMMISSION</StatusPill></div> },
     { key: 'cycle', header: 'Cycle', cell: () => <span className={styles.inline}><IconCalendar size={14} aria-hidden="true" />{cycleLabel}</span> },
     { key: 'pendingCommission', header: 'Pending', cell: row => <strong className={Number(row.pendingCommission ?? 0) > 0 ? styles.positive : styles.muted}>{formatCurrency(Number(row.pendingCommission ?? 0))}</strong> },
-    { key: 'totalPaid', header: 'Total paid', cell: row => formatCurrency(Number(row.totalPaid ?? 0)) },
-    { key: 'lastPaidAt', header: 'Last paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
-    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => handlePayClick(row)} disabled={!(row.pendingCommission > 0.01)}>Pay commission</Button> },
+    { key: 'totalPaid', header: 'Total Paid', cell: row => formatCurrency(Number(row.totalPaid ?? 0)) },
+    { key: 'lastPaidAt', header: 'Last Paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
+    { key: 'actions', header: 'Actions', cell: row => <Button variant="primary" size="sm" icon={<IconCash size={15} />} onClick={() => handlePayClick(row)} disabled={!(row.pendingCommission > 0.01)}>Pay Commission</Button> },
   ];
   const table = useSettlementTable(summaries, columns, 10);
   const toggle = (key: string) => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   return <div className={styles.stack}>
     <div className={styles.periodScroll}><SegmentedControl label="Period tabs" value={periodTab} onChange={value => setPeriodTab(value || 'currentWeek')} options={[
-      { value: 'currentWeek', label: `Current week${currentWeekLabel ? ` (${currentWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
-      { value: 'lastWeek', label: `Last week${lastWeekLabel ? ` (${lastWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
+      { value: 'currentWeek', label: `Current Week${currentWeekLabel ? ` (${currentWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
+      { value: 'lastWeek', label: `Last Week${lastWeekLabel ? ` (${lastWeekLabel})` : ''}`, icon: <IconCalendar size={15} /> },
       { value: 'allTime', label: 'All time', icon: <IconCalendar size={15} /> },
     ]} /></div>
-    <Card title="Commission agents" sub={cycleLabel} body={initialSummariesLoading || summariesError || summaries.length === 0 ? 'padded' : 'table'} tools={<div className={styles.tools}>{summaries.length > 0 && <StatusPill>{summaries.length} agent{summaries.length !== 1 ? 's' : ''}</StatusPill>}<Button size="sm" icon={<IconDownload size={16} />} loading={exporting} onClick={() => void handleExport()} disabled={!summaries.length || summariesLoading}>Export</Button></div>}>
-      {initialSummariesLoading ? <LoadingState label="Loading commission summaries…" /> : summariesError ? <EmptyState title={summariesError.message || 'Failed to load commission summaries'} /> : summaries.length === 0 ? <EmptyState title="No commission agents with pending amount for this period" /> : <DataTable label="Commission agents" columns={columns} {...table} rowKey={row => row.agentId} expandable={{ expanded, onToggle: toggle, render: row => periodDates.from && periodDates.to ? <ExpandedDetail agentId={row.agentId} periodFrom={periodDates.from} periodTo={periodDates.to} formatCurrency={formatCurrency} /> : null }} />}
+    <Card title="Commission Agents" sub={cycleLabel} body={initialSummariesLoading || summariesError || summaries.length === 0 ? 'padded' : 'table'} tools={<div className={styles.tools}>{summaries.length > 0 && <StatusPill>{summaries.length} agent{summaries.length !== 1 ? 's' : ''}</StatusPill>}<Button size="sm" icon={<IconDownload size={16} />} loading={exporting} onClick={() => void handleExport()} disabled={!summaries.length || summariesLoading}>Export</Button></div>}>
+      {initialSummariesLoading ? <LoadingState label="Loading commission summaries…" /> : summariesError ? <EmptyState title={summariesError.message || 'Failed to load commission summaries'} /> : summaries.length === 0 ? <EmptyState title="No commission agents with pending amount for this period" /> : <DataTable label="Commission Agents" columns={columns} {...table} rowKey={row => row.agentId} expandable={{ expanded, onToggle: toggle, render: row => periodDates.from && periodDates.to ? <ExpandedDetail agentId={row.agentId} periodFrom={periodDates.from} periodTo={periodDates.to} formatCurrency={formatCurrency} /> : null }} />}
     </Card>
     <CommissionCyclePayDialog open={payTarget != null} agentId={payTarget?.agentId} username={payTarget?.username ?? null} onClose={() => setPayTarget(null)}
       refetchQueries={[{ query: WHITELABEL_COMMISSION_SUMMARIES_QUERY, variables: { periodFrom: periodDates.from, periodTo: periodDates.to } }]}
@@ -106,5 +105,5 @@ function ExpandedDetail({ agentId, periodFrom, periodTo, formatCurrency }: { age
   // Until the first answer the breakdown keeps its rows, with placeholders for the figures.
   if (loading && !summary) return <div className={styles.stack} aria-busy="true"><div className={styles.row}><span>Effective total: <Skeleton width={72} height={10} /></span></div><DomainSummary formatCurrency={formatCurrency} pending /></div>;
   if (!summary) return <span className={styles.muted}>No summary for this period.</span>;
-  return <div className={styles.stack}><div className={styles.row}><span>Effective total: <strong className={styles.positive}>{formatCurrency(summary.effectiveCalculatedTotal ?? 0)}</strong></span>{summary.tallyApplied?.enabled && <Badge label={`Tally: ${summary.tallyApplied.domains?.join(', ') ?? 'on'}`} />}</div><DomainSummary summary={summary} formatCurrency={formatCurrency} /></div>;
+  return <div className={styles.stack}><div className={styles.row}><span>Effective total: <strong className={styles.positive}>{formatCurrency(summary.effectiveCalculatedTotal ?? 0)}</strong></span>{summary.tallyApplied?.enabled && <StatusPill tone="info">Tally: {summary.tallyApplied.domains?.join(', ') ?? 'on'}</StatusPill>}</div><DomainSummary summary={summary} formatCurrency={formatCurrency} /></div>;
 }

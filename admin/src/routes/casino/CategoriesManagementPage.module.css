@@ -4,17 +4,32 @@
   min-width: 0;
 }
 
-.listCard {
+/* The container sits on the wrapper: an element cannot answer its own @container query. */
+.statsWrap {
+  container-type: inline-size;
   min-width: 0;
 }
 
-/* The card head: the main category and type switches (card padding 20px 22px). */
-.cardHead {
-  padding: 20px var(--card-pad) 12px;
+.statsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
-.cardHead .filters {
-  padding: 0;
+@container (min-width: 560px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1120px) {
+  .statsGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.listCard {
+  min-width: 0;
 }
 
 .dragCell {
@@ -65,16 +80,16 @@
 
 .primaryText {
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
 }
 
 .secondaryText {
   margin-top: 2px;
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .categoryToggle {
@@ -88,16 +103,15 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
 }
 
-.categoryToggle:hover span {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.categoryToggle:hover {
+  color: var(--acc-ink);
 }
 
 .categoryToggle:focus-visible {
@@ -113,57 +127,33 @@
 }
 
 .slug {
-  display: block;
-  max-width: 260px;
-  margin-top: 2px;
+  display: inline-flex;
+  max-width: 240px;
+  margin-top: 5px;
   margin-left: 21px;
+  padding: 2px 7px;
   overflow: hidden;
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  background: var(--surf-3);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The status word beside its switch. */
-.statusWord {
-  color: var(--ink-2);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-}
-
-/* The games count opens the game assignment: a plain link, ink at 500 (a table's links are not indigo). */
-.gamesLink {
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-radius);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.gamesLink:hover,
-.gamesLink:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.gamesLink:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.statusControl {
+.statusControl,
+.actions {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: max-content;
+}
+
+.actions {
+  justify-content: flex-end;
 }
 
 .expandedCell {
@@ -178,12 +168,23 @@
 }
 
 .gamesHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px var(--card-pad);
   border-bottom: 1px solid var(--hair);
+  color: var(--acc-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.gamesHeading strong {
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-weight: 650;
+}
+
+.gamesHeading span {
+  color: var(--ink-3);
 }
 
 .drawerForm {
@@ -199,8 +200,8 @@
   flex: 1 1 220px;
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .drawerButtons {
@@ -213,8 +214,8 @@
 .fieldHelp {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 @media (max-width: 767px) {

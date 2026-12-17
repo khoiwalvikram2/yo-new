@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Drawer } from '@/ui/components/Drawer'
 import { Button } from '@/ui/components/Button'
 import { Notice } from '@/ui/components/Notice'
@@ -7,8 +7,6 @@ import { DescriptionList } from '@/ui/components/DescriptionList'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Avatar } from '@/ui/components/Avatar'
 import { MovePlayerToAgentModal } from './MovePlayerToAgentModal'
-import { PlayerDetails } from './PlayerDetails'
-import type { SearchPlayer } from '../playersSearchModel'
 import styles from '../PlayersSearch.module.css'
 import { useQuery, gql } from '@apollo/client'
 import { IconSettings, IconAdjustmentsHorizontal, IconWallet, IconCurrencyDollar, IconShare } from '@tabler/icons-react'
@@ -52,11 +50,9 @@ type ActionsDrawerProps = {
   open: boolean
   onClose: () => void
   onRefetch: () => void
-  /** The player's actions (the row menu's), for a phone, whose card rows have no menu. */
-  actions?: ReactNode
 }
 
-export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: ActionsDrawerProps) {
+export function ActionsDrawer({ user, open, onClose, onRefetch }: ActionsDrawerProps) {
   const [moveOpen, setMoveOpen] = useState(false)
   const [saving, setSaving] = useState<Record<string, boolean>>({})
   const setSavingFlag = (key: string, val: boolean) => setSaving((s) => ({ ...s, [key]: val }))
@@ -273,18 +269,16 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
   const chipFigure = (value: number | undefined) => !canViewCredit ? mask : chips && value != null ? formatChips(value) : '—'
   const chipItems = [
     { term: 'Balance', value: chipFigure(chips?.balance) },
-    { term: 'Available', value: chipFigure(chips?.available) },
     { term: 'Exposure', value: chipFigure(chips?.exposure) },
+    { term: 'Available', value: chipFigure(chips?.available) },
   ]
   // Chips go with agents: while agents are off a credit player's drawer shows its plain wallet, as its profile head does.
   const showChips = !!effectiveUser && isCreditPlayer(effectiveUser.playerType) && modules.chips
   return <>
-    <Drawer title="Player actions" open={open && !moveOpen} onOpenChange={next => { if (!next) close() }} size="lg" footer={<div className={styles.footActions}><Button size="sm" onClick={close}>Close</Button></div>}>
+    <Drawer title="Player Actions" open={open && !moveOpen} onOpenChange={next => { if (!next) close() }} size="lg" footer={<div className={styles.row}><p className={styles.secondary}>Manage player account settings, limits, and wallet controls</p><Button size="sm" onClick={close}>Close</Button></div>}>
       {drawerLoading && !effectiveUser ? <LoadingState label="Loading player data" /> : effectiveUser ? <div className={styles.stack}>
         <div className={styles.row}><div className={styles.person}><Avatar name={effectiveUser.name} hue="auto" /><div><div className={styles.name}>{effectiveUser.name || effectiveUser.username || 'Player'}</div><p className={styles.secondary}>{effectiveUser.email || effectiveUser.phone || (effectiveUser.username ? '@' + effectiveUser.username : 'No contact info')}</p></div></div><StatusPill tone={effectiveUser.status === 'ACTIVE' ? 'ok' : effectiveUser.status === 'SUSPENDED' ? 'neg' : 'neutral'}>{effectiveUser.status === 'ACTIVE' ? 'Active' : effectiveUser.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill></div>
-        {actions ? <div className={styles.quickActions}>{actions}</div> : null}
-        {!isSharingAgent && <div><h3 className={styles.name}>{showChips ? 'Chips' : 'Wallet balance'}</h3><DescriptionList items={showChips ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, ...(modules.exposure ? [{ term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }] : []), ...(modules.bonus ? [{ term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }] : [])]} /></div>}
-        {user ? <PlayerDetails row={user as SearchPlayer} fresh={effectiveUser} /> : null}
+        {!isSharingAgent && <div><h3 className={styles.name}>{showChips ? 'Chips' : 'Wallet Balance'}</h3><DescriptionList items={showChips ? chipItems : [{ term: 'Balance', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.balance, effectiveUser.wallet.currency) : '—' : mask }, ...(modules.exposure ? [{ term: 'Exposure', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.exposure, effectiveUser.wallet.currency) : '—' : mask }] : []), ...(modules.bonus ? [{ term: 'Bonus', value: canViewWallet ? effectiveUser.wallet ? formatAmount(effectiveUser.wallet.bonus || 0, effectiveUser.wallet.currency) : '—' : mask }] : [])]} /></div>}
         {drawerLoading && <Notice tone="info">Refreshing player data…</Notice>}
           {/* Content Area */}
           <div className={styles.stack}>
@@ -292,7 +286,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
             <div className={styles.stack}>
               <Section
                 id="account"
-                title="Account & admin"
+                title="Account & Admin"
                 subtitle="User status and administrative controls"
                 icon={<IconSettings className={styles.stack} />}
                 openSection={drawerUi.openSection}
@@ -312,7 +306,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
               <div className={styles.stack}>
                 <Section
                   id="vip-audit"
-                  title="VIP tier"
+                  title="VIP Tier"
                   subtitle="Tier assignment and deposit access"
                   icon={<IconSettings className={styles.stack} />}
                   openSection={drawerUi.openSection}
@@ -332,7 +326,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
             {anyProductOn && <div className={styles.stack}>
               <Section
                 id="betting-controls"
-                title="Betting controls"
+                title="Betting Controls"
                 subtitle="Domain permissions and betting access"
                 icon={<IconAdjustmentsHorizontal className={styles.stack} />}
                 openSection={drawerUi.openSection}
@@ -383,7 +377,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
               <div className={styles.stack}>
                 <Section
                   id="wallet"
-                  title={modules.bonus ? 'Wallet & bonus' : 'Wallet'}
+                  title={modules.bonus ? 'Wallet & Bonus' : 'Wallet'}
                   subtitle={modules.bonus ? 'Financial controls and bonus management' : 'Financial controls'}
                   icon={<IconWallet className={styles.stack} />}
                   openSection={drawerUi.openSection}
@@ -408,7 +402,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
               <div className={styles.stack}>
                 <Section
                   id="commission"
-                  title="Commission information"
+                  title="Commission Information"
                   subtitle="Commission rates, earnings, and turnover"
                   icon={<IconCurrencyDollar className={styles.stack} />}
                   openSection={drawerUi.openSection}
@@ -424,7 +418,7 @@ export function ActionsDrawer({ user, open, onClose, onRefetch, actions }: Actio
               <div className={styles.stack}>
                 <Section
                   id="sharing"
-                  title="Sharing information"
+                  title="Sharing Information"
                   subtitle="Sharing rates, GGR share, and settlement info"
                   icon={<IconShare className={styles.stack} />}
                   openSection={drawerUi.openSection}

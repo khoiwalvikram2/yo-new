@@ -9,8 +9,8 @@ import { EmptyState } from '@/ui/components/EmptyState'
  * Logout ends every session a player holds.
  */
 export function DevicesSessionsTab() {
-  return <Card title="Devices & sessions">
-    <EmptyState title="Not tracked yet" description="A player's devices and sessions are not recorded yet, so none can be listed or ended here. Each login, with its IP address and device, is in the Activity log. To end every session this player has, use Force logout in the player's actions on the Players list." />
+  return <Card title="Devices & Sessions">
+    <EmptyState title="Not tracked yet" description="A player's devices and sessions are not recorded yet, so none can be listed or ended here. Each login, with its IP address and device, is in the Activity Log. To end every session this player has, use Force Logout in the player's actions on the Players list." />
   </Card>
 }
 

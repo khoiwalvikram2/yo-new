@@ -273,13 +273,13 @@ function SettingsForm({ initialValues, saving, onSave, onReset }: SettingsFormPr
         </Notice>
       ) : null}
 
-      <FormSection title="Commission rates (%)" cols={{ base: 1, md: 3 }} gap={16}>
+      <FormSection title="Commission Rates (%)" cols={{ base: 1, md: 3 }} gap={16}>
         {COMMISSION_FIELDS.map(numberField)}
       </FormSection>
 
       <Divider />
 
-      <FormSection title="Stake limits" cols={{ base: 1 }} gap={16}>
+      <FormSection title="Stake Limits" cols={{ base: 1 }} gap={16}>
         {STAKE_GROUPS.map((group) => (
           <FormSection
             key={group.title}
@@ -295,7 +295,7 @@ function SettingsForm({ initialValues, saving, onSave, onReset }: SettingsFormPr
 
       <Divider />
 
-      <FormSection title="Exposure limits" cols={{ base: 1 }} gap={16}>
+      <FormSection title="Exposure Limits" cols={{ base: 1 }} gap={16}>
         {EXPOSURE_GROUPS.map((group) => (
           <FormSection
             key={group.title}
@@ -311,29 +311,29 @@ function SettingsForm({ initialValues, saving, onSave, onReset }: SettingsFormPr
 
       <Divider />
 
-      <FormSection title="Bet delays & cooldowns (seconds)" cols={{ base: 1, md: 3 }} gap={16}>
+      <FormSection title="Bet Delays & Cooldowns (seconds)" cols={{ base: 1, md: 3 }} gap={16}>
         {DELAY_FIELDS.map(numberField)}
       </FormSection>
 
       <Divider />
 
-      <FormSection title="Odds limits" cols={{ base: 1, md: 2 }} gap={16}>
+      <FormSection title="Odds Limits" cols={{ base: 1, md: 2 }} gap={16}>
         {ODDS_FIELDS.map(numberField)}
       </FormSection>
 
       <Divider />
 
-      <FormSection title="Risk settings" cols={{ base: 1, md: 3 }} gap={16}>
-        {choiceField('riskLevel', 'Risk level', 'Select risk level', RISK_LEVEL_OPTIONS)}
+      <FormSection title="Risk Settings" cols={{ base: 1, md: 3 }} gap={16}>
+        {choiceField('riskLevel', 'Risk Level', 'Select risk level', RISK_LEVEL_OPTIONS)}
         {RISK_NUMBER_FIELDS.map(numberField)}
       </FormSection>
 
       <Divider />
 
-      <FormSection title="Other settings" cols={{ base: 1, md: 2 }} gap={16}>
-        {switchField('cashoutActive', 'Cashout active')}
-        {switchField('alertOnBreach', 'Alert on risk breach')}
-        {choiceField('alertChannel', 'Alert channel', 'Select channel', ALERT_CHANNEL_OPTIONS)}
+      <FormSection title="Other Settings" cols={{ base: 1, md: 2 }} gap={16}>
+        {switchField('cashoutActive', 'Cashout Active')}
+        {switchField('alertOnBreach', 'Alert on Risk Breach')}
+        {choiceField('alertChannel', 'Alert Channel', 'Select channel', ALERT_CHANNEL_OPTIONS)}
         {numberField(ALERT_RATE_LIMIT_FIELD)}
       </FormSection>
 
@@ -358,7 +358,7 @@ function SettingsForm({ initialValues, saving, onSave, onReset }: SettingsFormPr
           icon={<IconDeviceFloppy size={16} stroke={strokeFor(16)} />}
           loading={saving || form.submitting}
         >
-          Save settings
+          Save Settings
         </Button>
       </FormActions>
     </Form>
@@ -521,8 +521,9 @@ function SportsAdvancedConfigPageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Advanced sports configuration"
-        back={{ to: BACK_TO_BASIC_CONFIG, label: 'Back to basic config' }}
+        title="Advanced Sports Configuration"
+        sub="Configure detailed settings per sport and league. These settings override global defaults."
+        back={{ to: BACK_TO_BASIC_CONFIG, label: 'Back to Basic Config' }}
       />
 
       <Card body="flush" className={styles.card}>
@@ -541,7 +542,7 @@ function SportsAdvancedConfigPageContent() {
           <div className={styles.panelHead}>
             <div className={styles.pickers}>
               <Combobox
-                label="Select sport"
+                label="Select Sport"
                 required
                 placeholder="Select a sport to configure"
                 loading={sportsLoading}
@@ -578,7 +579,7 @@ function SportsAdvancedConfigPageContent() {
           <div className={styles.panelHead}>
             <div className={clsx(styles.pickers, styles.pickersPair)}>
               <Combobox
-                label="Select sport (to load leagues)"
+                label="Select Sport (to load leagues)"
                 required
                 placeholder="Select sport first"
                 loading={sportsLoading}
@@ -590,7 +591,7 @@ function SportsAdvancedConfigPageContent() {
                 }}
               />
               <Combobox
-                label="Select league"
+                label="Select League"
                 required
                 placeholder="Select a league to configure"
                 loading={leaguesLoading}

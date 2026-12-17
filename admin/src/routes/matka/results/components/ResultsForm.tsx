@@ -260,13 +260,13 @@ export const ResultsForm = forwardRef<ResultsFormRef, ResultsFormProps>(
   return (
     <Form
       className={styles.declareForm}
-      aria-label="Declare Matka result"
+      aria-label="Declare Matka Result"
       onSubmit={(event) => event.preventDefault()}
     >
       <FormBlock
         icon={<IconLayoutGrid size={14} stroke={strokeFor(14)} />}
         tone="neutral"
-        title="Market & date"
+        title="Market & Date"
         sub="Select the Matka market and result date"
       >
         <Combobox
@@ -295,7 +295,7 @@ export const ResultsForm = forwardRef<ResultsFormRef, ResultsFormProps>(
       <FormBlock
         icon={<IconCalendar size={14} stroke={strokeFor(14)} />}
         tone="violet"
-        title="Result type"
+        title="Result Type"
         sub="Choose open or close result"
       >
         <Select
@@ -321,7 +321,7 @@ export const ResultsForm = forwardRef<ResultsFormRef, ResultsFormProps>(
       <FormBlock
         icon={<IconTrophy size={14} stroke={strokeFor(14)} />}
         tone="amber"
-        title="Result value"
+        title="Result Value"
         sub="Enter the winning result number"
       >
         <TextField
@@ -342,7 +342,7 @@ export const ResultsForm = forwardRef<ResultsFormRef, ResultsFormProps>(
           <div className={styles.preview}>
             <p className={styles.previewTitle}>
               <IconCircleCheck size={14} stroke={strokeFor(14)} aria-hidden="true" />
-              Live preview
+              Live Preview
             </p>
             <p className={styles.previewLine}>
               Result: <strong>{resultValue}</strong>

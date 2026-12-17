@@ -6,7 +6,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { agentsSearchResponse, agentsSearchRow, agentListStatsFixture } from '../../../../test/agentsSearchPreviewData'
 import { chipAccountFixture } from '@/modules/chips/chipTestKit'
 import type { AgentListRow, AgentListStats } from './agentsSearchModel'
-import badge from '@/ui/components/Badge.module.css'
 import { AgentTreeView } from './AgentTreeView'
 
 type Page = { rows: AgentListRow[]; total?: number }
@@ -152,7 +151,6 @@ test('View opens the agent profile (there is no details drawer); status and figu
   assert.ok(screen.getByText('Active'))
   assert.ok(screen.getByText('INR 1200'))
   assert.ok(screen.getByText('INR 450000'))
-  assert.ok(screen.getByText('Tally').classList.contains(badge.label), 'tally on is a grey label beside the name')
 })
 
 test('a CREDIT branch reads its chips beside its page, shows balance and unsettled P/L, and a failed read can be retried', async () => {

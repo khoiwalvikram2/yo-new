@@ -1,5 +1,4 @@
 import { istDayEnd, istDayStart } from '@/ui/components/istDate'
-import { ruleTypeLabel } from './referralsOverviewModel'
 
 /* The pure model behind /referrals/earnings (W6 Task 178). The legacy antd page (pre-image in
  * .backups/page-migration-2026-09-22/task-178) is the contract: the search thresholds, the query
@@ -95,10 +94,10 @@ export function hasEarningsFilters(filters: EarningsFilters): boolean {
 /** The legacy Rule Type filter options (the bar's select and the column's filter shared them). */
 export const RULE_TYPE_FILTER_OPTIONS = [
   { value: 'SIGNUP_CPA', label: 'Signup CPA' },
-  { value: 'FIRST_DEPOSIT_PCT', label: 'First deposit %' },
-  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload deposits %' },
-  { value: 'DEPOSITS_WINDOW_PCT', label: 'Deposits window %' },
-  { value: 'ACTIVITY_MILESTONE', label: 'Activity milestone' },
+  { value: 'FIRST_DEPOSIT_PCT', label: 'First Deposit %' },
+  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %' },
+  { value: 'DEPOSITS_WINDOW_PCT', label: 'Deposits Window %' },
+  { value: 'ACTIVITY_MILESTONE', label: 'Activity Milestone' },
 ] as const
 
 /** The legacy Tier column filter: Tier 1 to Tier 5. */
@@ -199,9 +198,8 @@ export function tierText(tier: number | null | undefined): string {
   return tier != null ? `L${tier}` : '—'
 }
 
-/** A rule type by its name ("First Deposit %"), not the code in capitals. */
 export function ruleTypeText(ruleType: string | null | undefined): string {
-  return ruleType ? ruleTypeLabel(ruleType) : '—'
+  return ruleType ? ruleType.replace(/_/g, ' ') : '—'
 }
 
 export function earningsEmptyTitle(filtered: boolean): string {

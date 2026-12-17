@@ -74,9 +74,9 @@
   min-height: 24px;
   padding: 2px 10px;
   border-radius: var(--ui-radius);
-  font-size: var(--t-cap);
+  font-size: 12px;
   font-weight: 600;
-  line-height: var(--l-cap);
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 

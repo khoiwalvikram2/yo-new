@@ -14,7 +14,7 @@ import { toast } from '@/ui/components/toast'
 import styles from '../../CasinoLive.module.css'
 const positive = (message: string) => z.number().nullable().refine(value => value !== null && value >= 1, message)
 const schema = z.object({
-  userId: positive('Please enter a user ID of at least 1'), providerId: z.string().min(1, 'Please select a provider'),
+  userId: positive('Please enter a User ID of at least 1'), providerId: z.string().min(1, 'Please select a provider'),
   category: z.string().min(1, 'Please select a category'), gameId: z.string().min(1, 'Please select a game'),
   stake: positive('Please enter a stake of at least 1'), count: positive('Please enter a count of at least 1').refine(value => value !== null && value <= 50, 'Count must be at most 50'),
   settleStatus: z.string(), payoutOnSettle: z.number().nullable().refine(value => value === null || value >= 0, 'Payout cannot be negative'),
@@ -65,9 +65,9 @@ export function TestBetsPanel() {
     }, 300)
     return () => clearTimeout(timer)
   }, [providerId, category, search, fetchGames])
-  return <Card title="Test bets panel">
+  return <Card title="Test Bets Panel">
     <form noValidate onSubmit={form.handleSubmit} className={styles.stack} aria-label="Test casino bets">
-      <h3 className={styles.heading}>Bet configuration</h3>
+      <h3 className={styles.heading}>Bet Configuration</h3>
       <div className={styles.grid3}>
         <NumberField label="User ID" min={1} {...form.field('userId')} required disabled={placing} />
         <Combobox label="Provider" name="providerId" value={providerId || null} onChange={value => { form.setValue('providerId', value || ''); setSearch('') }} onBlur={form.field('providerId').onBlur} error={form.errors.providerId} loading={providersLoading} placeholder={providersLoading ? 'Loading providers...' : 'Select provider'} clearable options={providerOptions} required disabled={placing} />
@@ -76,11 +76,11 @@ export function TestBetsPanel() {
         <NumberField label="Stake" min={1} {...form.field('stake')} required disabled={placing} />
         <NumberField label="Count" min={1} max={50} {...form.field('count')} required disabled={placing} />
       </div>
-      <h3 className={styles.heading}>Settlement options</h3>
+      <h3 className={styles.heading}>Settlement Options</h3>
       <div className={styles.grid2}><Select label="Settle as" layout="stacked" {...form.field('settleStatus')} options={[{ label: 'Leave empty to keep pending', value: '' }, { label: 'WON', value: 'won' }, { label: 'LOST', value: 'lost' }, { label: 'CANCELLED', value: 'cancelled' }, { label: 'VOID', value: 'void' }]} disabled={placing} /><NumberField label="Payout (optional)" min={0} {...form.field('payoutOnSettle')} disabled={placing} /></div>
       {providersError && <Notice tone="error">{providersError.message}</Notice>}{gamesError && <Notice tone="error">{gamesError.message}</Notice>}
       {form.errorCount > 0 && <Notice tone="error" live="assertive">{form.errorAnnouncement}</Notice>}
-      <div className={styles.actions}><Button variant="primary" type="submit" loading={placing || form.submitting}>Place test bet(s)</Button></div>
+      <div className={styles.actions}><Button variant="primary" type="submit" loading={placing || form.submitting}>Place Test Bet(s)</Button></div>
     </form>
   </Card>
 }

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import type { Currency } from '@/shared/types/currency'
 import {
   CURRENCY_EXPORT_COLUMNS,
+  CURRENCY_STATUS_OPTIONS,
   CURRENCY_VIEWS,
   activeCurrenciesOf,
   buildCurrencyInput,
@@ -16,8 +17,7 @@ import {
   conversionWarning,
   converterOptions,
   countActiveFilters,
-  currencyLine,
-  currencyStatusTabs,
+  currencyCountLabel,
   currencyFormSchema,
   currencyFormValues,
   currencyStats,
@@ -78,19 +78,12 @@ describe('currency list', () => {
     assert.equal(countActiveFilters('', ''), 0)
     assert.equal(countActiveFilters('eu', ''), 1)
     assert.equal(countActiveFilters('eu', 'active'), 2)
-    assert.deepEqual(CURRENCY_VIEWS.map((v) => v.label), ['Currencies', 'Currency converter', 'Settings'])
-  })
-
-  test('the status switch is three tabs with their counts; the toolbar line carries the group and the total', () => {
-    assert.deepEqual(currencyStatusTabs(12, 9, 3), [
-      { value: '', label: 'All', count: 12 },
-      { value: 'active', label: 'Active', count: 9 },
-      { value: 'inactive', label: 'Inactive', count: 3 },
+    assert.deepEqual(CURRENCY_STATUS_OPTIONS.map((o) => [o.value, o.label]), [
+      ['', 'All Status'],
+      ['active', 'Active'],
+      ['inactive', 'Inactive'],
     ])
-    assert.deepEqual(currencyStatusTabs(undefined, undefined, undefined).map((tab) => tab.count), [undefined, undefined, undefined])
-    assert.equal(currencyLine('System', 12), 'System · 12 currencies')
-    assert.equal(currencyLine('System', 1), 'System · 1 currency')
-    assert.equal(currencyLine(null, undefined), undefined)
+    assert.deepEqual(CURRENCY_VIEWS.map((v) => v.label), ['Currencies', 'Currency Converter', 'Settings'])
   })
 
   test('pages a list and shows the last page when a filter leaves the page past the end', () => {
@@ -105,7 +98,10 @@ describe('currency list', () => {
     assert.deepEqual(pageSlice([], 2, 10), [])
   })
 
-  test('labels the rate as the legacy table did', () => {
+  test('labels the count and the rate as the legacy table did', () => {
+    assert.equal(currencyCountLabel(0), '0 currencies')
+    assert.equal(currencyCountLabel(1), '1 currency')
+    assert.equal(currencyCountLabel(12), '12 currencies')
     assert.equal(formatExchangeRate(83.12), '83.120000')
     assert.equal(formatExchangeRate(0.0123456789), '0.012346')
     assert.equal(formatExchangeRate(0), 'N/A')

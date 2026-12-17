@@ -13,7 +13,6 @@ import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError } from 'graphql'
 import { computeReportingDateRange, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 import PNLPage from './PNLPage'
 import { pnlRangeDays, type PnlDataPoint } from './pnlPageModel'
@@ -134,7 +133,7 @@ vi.mock('@/modules/reporting/ui/ReportingPeriodFilter', () => ({
         Apply Today
       </button>
       <button type="button" onClick={() => onChange('2026-01-02', '2026-01-04', 'custom')}>
-        Apply Custom range
+        Apply Custom Range
       </button>
     </div>
   ),
@@ -255,9 +254,7 @@ function renderPage(mocks: MockedResponse[]) {
     <MockedProvider mocks={mocks}>
       <MemoryRouter initialEntries={['/reporting/pnl']}>
         <PageEyebrowProvider value="Reporting">
-          <ToolbarProbe>
-            <PNLPage />
-          </ToolbarProbe>
+          <PNLPage />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -276,7 +273,7 @@ function normalised(document: unknown): string {
   return body.replace(/\s+/g, ' ').trim()
 }
 
-function table(name = 'Profit & loss data'): HTMLElement {
+function table(name = 'Profit & Loss Data'): HTMLElement {
   return screen.getByRole('table', { name })
 }
 
@@ -328,11 +325,13 @@ describe('PNLPage contract', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Profit & loss report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Profit & Loss Report')
     assert.ok(screen.queryByText('Analyze profit and loss performance across all domains') === null)
-    // The page grammar: the table card repeats no title; the count rides the toolbar's second line.
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    screen.getByRole('table', { name: 'Profit & loss data' })
+    assert.ok(screen.queryByText('Reporting') === null)
+    assert.deepStrictEqual(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+      ['Profit & Loss Data'],
+    )
 
     const pnl = latest('PNL')
     assert.equal(pnl.document, PNL_QUERY)
@@ -395,7 +394,7 @@ describe('PNLPage contract', () => {
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
     assert.equal(apollo.queries.length, 0)
-    assert.ok(screen.queryByRole('heading', { level: 1 }) === null)
+    assert.equal(screen.queryByRole('heading', { level: 1 }), null)
   })
 
   test('shows the legacy figures, signed amounts, statuses and counts', async () => {
@@ -403,13 +402,12 @@ describe('PNLPage contract', () => {
     await loaded()
 
     const stats = screen.getByRole('group', { name: 'P&L statistics' })
-    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
     // all domains: (100 + 50 + 25) converted ×2; the change runs from the oldest day (300) to the newest (100)
     assert.equal(figure('Total P&L'), 'Total P&L₹350.00Change: -66.67%')
     assert.equal(figure('Average P&L'), 'Average P&L₹180.004 days')
-    assert.equal(figure('Win rate'), 'Win rate50.0%2 profitable, 1 loss')
-    assert.equal(figure('Profitable days'), 'Profitable days2Best: ₹600.00')
+    assert.equal(figure('Win Rate'), 'Win Rate50.0%2 profitable, 1 loss')
+    assert.equal(figure('Profitable Days'), 'Profitable Days2Best: ₹600.00')
 
     const rows = bodyRows()
     assert.deepStrictEqual(
@@ -421,7 +419,7 @@ describe('PNLPage contract', () => {
         ['yyyy-MM-dd HH:mm 2026-01-01', 'Matka', '+₹600.00', 'Profit'],
       ],
     )
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 4 records')
+    screen.getByText('4 records')
     screen.getByText('Total 4 records')
     assert.equal(within(table()).getByRole('columnheader', { name: /P&L/ }).getAttribute('aria-sort'), 'none')
   })
@@ -440,23 +438,23 @@ describe('PNLPage contract', () => {
     ])
     await screen.findByText('+₹200.00')
 
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Commission earned report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Commission Earned Report')
     assert.ok(screen.queryByText('Track your commission earnings from player turnover') === null)
-    screen.getByRole('table', { name: 'Commission earned data' })
+    screen.getByRole('heading', { level: 2, name: 'Commission Earned Data' })
     const stats = screen.getByRole('group', { name: 'Commission statistics' })
-    for (const label of ['Total commission', 'Avg commission', 'Earning rate', 'Best earning']) {
+    for (const label of ['Total Commission', 'Avg Commission', 'Earning Rate', 'Best Earning']) {
       within(stats).getByText(label)
     }
     // (100 + 40) converted ×2, from the ledger days; the GGR documents are not sent for this agent.
-    assert.equal(within(stats).getByText('Total commission').parentElement?.querySelector('div + div')?.textContent, '₹280.00')
+    assert.equal(within(stats).getByText('Total Commission').parentElement?.querySelector('div + div')?.textContent, '₹280.00')
     for (const name of ['PNL', 'SportsKPIs', 'MatkaKPIs', 'CasinoKPIs']) assert.equal(latest(name).options.skip, true, name)
     assert.deepStrictEqual(latest('AgentCommissionDays').options.variables, { filter: { ...ALL_TIME } })
     assert.equal(counts.pnl + counts.sports + counts.matka + counts.casino, 0)
 
-    const commissionTable = table('Commission earned data')
+    const commissionTable = table('Commission Earned Data')
     within(commissionTable).getByRole('columnheader', { name: /Commission/ })
     assert.deepStrictEqual(
-      bodyRows('Commission earned data').map((tr) => Array.from(tr.querySelectorAll('td')).slice(1).map((cell) => cell.textContent)),
+      bodyRows('Commission Earned Data').map((tr) => Array.from(tr.querySelectorAll('td')).slice(1).map((cell) => cell.textContent)),
       [['All', '+₹200.00', 'Earned'], ['All', '+₹80.00', 'Earned']],
     )
     screen.getByRole('searchbox', { name: 'Search commission' })
@@ -464,22 +462,22 @@ describe('PNLPage contract', () => {
     const options = lastExport()
     assert.equal(options.filename, 'Commission-Earned-Report')
     assert.equal(options.sheetName, 'Commission')
-    assert.equal(options.title, 'Commission earned — 2 record(s)')
+    assert.equal(options.title, 'Commission Earned — 2 record(s)')
     assert.deepStrictEqual(options.columns.map((column) => column.header), ['Date', 'Domain', 'Commission', 'Status'])
 
     // A domain tab asks for that domain's posted commission.
     fireEvent.click(within(screen.getByRole('group', { name: 'Domain filter' })).getByRole('button', { name: 'Casino' }))
     await screen.findByText('+₹150.00')
     assert.deepStrictEqual(latest('AgentCommissionDays').options.variables, { filter: { ...ALL_TIME, domain: 'casino' } })
-    assert.equal(within(stats).getByText('Total commission').parentElement?.querySelector('div + div')?.textContent, '₹150.00')
+    assert.equal(within(stats).getByText('Total Commission').parentElement?.querySelector('div + div')?.textContent, '₹150.00')
   })
 
   test('shows every domain tab to an admin and only the allowed ones to an agent', async () => {
     const scenarios: Array<{ agent?: MockAgent; visible: string[]; hidden: string[] }> = [
-      { visible: ['All domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
-      { agent: { schemeType: 'CREDIT', allowedDomains: ['sports'] }, visible: ['All domains', 'Sports'], hidden: ['Casino', 'Matka'] },
-      { agent: { schemeType: 'SHARING', allowedDomains: ['casino', 'matka'] }, visible: ['All domains', 'Casino', 'Matka'], hidden: ['Sports'] },
-      { agent: { schemeType: 'CREDIT' }, visible: ['All domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
+      { visible: ['All Domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
+      { agent: { schemeType: 'CREDIT', allowedDomains: ['sports'] }, visible: ['All Domains', 'Sports'], hidden: ['Casino', 'Matka'] },
+      { agent: { schemeType: 'SHARING', allowedDomains: ['casino', 'matka'] }, visible: ['All Domains', 'Casino', 'Matka'], hidden: ['Sports'] },
+      { agent: { schemeType: 'CREDIT' }, visible: ['All Domains', 'Sports', 'Casino', 'Matka'], hidden: [] },
     ]
     for (const scenario of scenarios) {
       auth.isAgent = Boolean(scenario.agent)
@@ -488,7 +486,7 @@ describe('PNLPage contract', () => {
       const group = screen.getByRole('group', { name: 'Domain filter' })
       for (const label of scenario.visible) within(group).getByRole('button', { name: label })
       for (const label of scenario.hidden) assert.equal(within(group).queryByRole('button', { name: label }), null)
-      assert.equal(within(group).getByRole('button', { name: 'All domains' }).getAttribute('aria-pressed'), 'true')
+      assert.equal(within(group).getByRole('button', { name: 'All Domains' }).getAttribute('aria-pressed'), 'true')
       cleanup()
     }
   })
@@ -511,7 +509,7 @@ describe('PNLPage filters', () => {
     assert.equal(within(stats).getByText('Total P&L').parentElement?.querySelector('div + div')?.textContent, '₹200.00')
     // F-REP-17: the averages count the tab's 7 days, not the 25 rows of every domain
     within(stats).getByText('7 days')
-    assert.equal(within(stats).getByText('Win rate').parentElement?.textContent, 'Win rate100.0%7 profitable, 0 loss')
+    assert.equal(within(stats).getByText('Win Rate').parentElement?.textContent, 'Win Rate100.0%7 profitable, 0 loss')
     screen.getByText('1 filter applied')
   })
 
@@ -530,7 +528,7 @@ describe('PNLPage filters', () => {
     act(() => useModuleAccessStore.getState().setModulesOff(['casino']))
     const domains = screen.getByRole('group', { name: 'Domain filter' })
     assert.equal(within(domains).queryByRole('button', { name: 'Casino' }), null)
-    assert.equal(within(domains).getByRole('button', { name: 'All domains' }).getAttribute('aria-pressed'), 'true')
+    assert.equal(within(domains).getByRole('button', { name: 'All Domains' }).getAttribute('aria-pressed'), 'true')
     assert.deepStrictEqual(latest('AgentCommissionDays').options.variables, { filter: { ...ALL_TIME } })
     await screen.findByText('+₹200.00')
   })
@@ -545,7 +543,7 @@ describe('PNLPage filters', () => {
     await waitFor(() => assert.equal(currentPage(), '1'))
     // 10 × 137 = 1370, converted ×2 = 2740
     screen.getByText('Total 1 records')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 1 record')
+    screen.getByText('1 record')
     assert.equal(bodyRows().length, 1)
     assert.equal(lastExport().data.length, 1)
   })
@@ -556,7 +554,7 @@ describe('PNLPage filters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search P&L' }), { target: { value: '2026' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
 
     await screen.findByText('+₹200.00')
     assert.equal(currentPage(), '1')
@@ -576,7 +574,7 @@ describe('PNLPage filters', () => {
       ...ALL_TIME,
     })
     screen.getByText('0 filters applied')
-    assert.ok(screen.queryByRole('button', { name: 'Clear all' }) === null)
+    assert.equal(screen.queryByRole('button', { name: 'Clear all' }), null)
   })
 
   test('Today sends a zero-day range', async () => {
@@ -635,13 +633,8 @@ describe('PNLPage table', () => {
 
   test('exports the filtered rows under the legacy names, and Export waits for rows', async () => {
     renderPage(mocksFor())
-    // Export Excel sits in the toolbar's menu.
-    const exportButton = () => {
-      if (!screen.queryByRole('menu')) fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-      return screen.getByRole('menuitem', { name: 'Export Excel' })
-    }
+    const exportButton = () => screen.getByRole('button', { name: 'Export Excel' })
     assert.equal(exportButton().hasAttribute('disabled'), true)
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     await loaded()
     assert.equal(exportButton().hasAttribute('disabled'), false)
 
@@ -675,9 +668,7 @@ describe('PNLPage table', () => {
     await loaded()
     assert.deepStrictEqual(counts, { pnl: 1, sports: 1, matka: 1, casino: 1 })
 
-    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => assert.equal(counts.pnl, 2))
     assert.deepStrictEqual(counts, { pnl: 2, sports: 1, matka: 1, casino: 1 })
   })
@@ -686,23 +677,22 @@ describe('PNLPage table', () => {
 describe('PNLPage states', () => {
   test('loading, then rows', async () => {
     renderPage(mocksFor({ delay: 30 }))
-    screen.getByText('Loading Profit & loss data')
+    screen.getByText('Loading Profit & Loss Data')
     assert.equal(table().getAttribute('aria-busy'), 'true')
     await loaded()
-    assert.ok(screen.queryByText('Loading Profit & loss data') === null)
+    assert.ok(screen.queryByText('Loading Profit & Loss Data') === null)
   })
 
   test('empty: the empty state, zero figures and a disabled export', async () => {
     renderPage(mocksFor({ rows: [] }))
     await screen.findByText('No P&L data')
-    assert.ok(screen.queryByText('No records match the current domain, period and search filters.') === null, 'a one-line empty state')
+    screen.getByText('No records match the current domain, period and search filters.')
     screen.getByText('Total 0 records')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting · 0 records')
+    screen.getByText('0 records')
     const stats = screen.getByRole('group', { name: 'P&L statistics' })
     within(stats).getByText('0 days')
     within(stats).getByText('0 profitable, 0 loss')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    assert.equal(screen.getByRole('menuitem', { name: 'Export Excel' }).hasAttribute('disabled'), true)
+    assert.equal(screen.getByRole('button', { name: 'Export Excel' }).hasAttribute('disabled'), true)
   })
 
   test('a failed PNL query shows its message and Retry fetches again', async () => {

@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict'
 import type { ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import type { VIPTier } from '@/modules/vip/types'
 import type { TableExportColumn } from '@/shared/utils/tableExport'
 import type { ConfirmOptions } from '@/ui/components/confirm'
 import { useAuthStore } from '@/shared/core/authStore'
-import badge from '@/ui/components/Badge.module.css'
-import pill from '@/ui/components/StatusPill.module.css'
 import VIPTiersPage from './TiersPage'
 
 const mocks = vi.hoisted(() => ({
@@ -48,19 +45,7 @@ beforeEach(() => {
 const lastConfirm = () => mocks.confirm.mock.calls.at(-1)?.[0] as ConfirmOptions
 const TIER_ADMIN = [{ domain: 'vip.tiers', actions: ['view', 'update', 'delete'] }]
 afterEach(cleanup)
-function page(slot: { set: (value: PageHeaderSlotValue | null) => void } | null = null) {
-  return render(<MemoryRouter><PageEyebrowProvider value="VIP"><PageHeaderSlotContext.Provider value={slot}>
-    <VIPTiersPage />
-  </PageHeaderSlotContext.Provider></PageEyebrowProvider></MemoryRouter>)
-}
-async function rowMenuItem(tierId: string, name: string) {
-  fireEvent.click(screen.getByRole('button', { name: `More actions for ${tierId}` }))
-  return screen.findByRole('menuitem', { name })
-}
-async function exportItem() {
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-  return screen.findByRole('menuitem', { name: 'Export Excel' })
-}
+function page() { return render(<MemoryRouter><PageEyebrowProvider value="VIP"><VIPTiersPage /></PageEyebrowProvider></MemoryRouter>) }
 describe('VIP tiers overview', () => {
   test.each([false, true])('renders and exports real dates for ISO and GraphQL epoch timestamps (epoch=%s)', (epoch) => {
     mocks.epochDates = epoch
@@ -76,29 +61,9 @@ describe('VIP tiers overview', () => {
     assert.deepEqual(mocks.near.mock.calls[0], [0.2, 8])
     const links = screen.getAllByRole('link').filter((link) => link.textContent === 'Edit')
     assert.deepEqual(links.map((link) => link.getAttribute('href')), ['/vip/tiers/silver/edit', '/vip/tiers/gold/edit'])
-    assert.equal(screen.getByRole('link', { name: 'Add tier' }).getAttribute('href'), '/vip/tiers/create')
+    assert.equal(screen.getByRole('link', { name: 'Add Tier' }).getAttribute('href'), '/vip/tiers/create')
     assert.ok(screen.getByText('INR 200')); assert.ok(screen.getByText('41.7%'))
     assert.ok(screen.getByText('All good. No validation issues.'))
-  })
-  test('one strip of four figures, the count on the toolbar line, and a table card without a repeated title', () => {
-    const heads: Array<PageHeaderSlotValue | null> = []
-    page({ set: (value) => heads.push(value) })
-    const strip = screen.getByRole('group', { name: 'VIP summary' })
-    for (const text of ['Active tiers', 'Total members', '12', 'Active members', '10', 'Points awarded', '1,000']) {
-      assert.ok(within(strip).getByText(text), text)
-    }
-    assert.equal(strip.querySelectorAll('svg').length, 0, 'no icons in the strip')
-    assert.equal(heads.at(-1)?.sub, 'VIP · 1 of 2 tiers active')
-    assert.ok(heads.at(-1)?.menu, 'Export Excel waits in the toolbar menu')
-    assert.ok(screen.queryByRole('heading', { name: 'VIP tiers List' }) === null)
-    // the tier cell: its name over its benefit and perk counts on one line
-    assert.equal(screen.getAllByText('1 benefit · 0 perks').length, 2)
-  })
-  test('the level is a label badge and the tier state a status pill', () => {
-    page()
-    assert.ok(screen.getByText('Level 2').classList.contains(badge.label))
-    assert.ok(screen.getByText('Level 3').classList.contains(badge.label))
-    assert.ok(screen.getByText('Active').closest(`.${pill.pill}`))
   })
   test('export preserves sorted records, workbook metadata and raw deposit values', () => {
     page()
@@ -106,15 +71,13 @@ describe('VIP tiers overview', () => {
     assert.deepEqual(options.data.map((tier) => tier.id), ['silver', 'gold'])
     assert.equal(options.filename, 'VIP-Tiers'); assert.equal(options.sheetName, 'VIP Tiers')
     assert.equal(options.columns.find((column) => column.key === 'minMonthlyDeposit')?.getter?.(options.data[0]), 100)
+    fireEvent.click(screen.getByRole('button', { name: 'Export Excel' })); assert.equal(mocks.export.mock.calls.length, 1)
   })
-  test('Export Excel in the toolbar menu runs the export', async () => {
-    page(); fireEvent.click(await exportItem()); assert.equal(mocks.export.mock.calls.length, 1)
-  })
-  test('denied access skips all query hooks and empty/loading states disable export', async () => {
+  test('denied access skips all query hooks and empty/loading states disable export', () => {
     mocks.allowed = false; const first = page(); assert.ok(screen.getByText('Access denied')); assert.equal(mocks.query.mock.calls.length, 0); first.unmount()
-    mocks.allowed = true; mocks.empty = true; const second = page(); assert.ok(screen.getByText('No VIP tiers configured'))
-    assert.equal((await exportItem()).hasAttribute('disabled'), true); second.unmount()
-    mocks.loading = true; page(); assert.equal((await exportItem()).hasAttribute('disabled'), true)
+    mocks.allowed = true; mocks.empty = true; const second = page(); assert.ok(screen.getByText('No VIP Tiers Configured'))
+    assert.equal(screen.getByRole('button', { name: 'Export Excel' }).getAttribute('aria-disabled'), 'true'); second.unmount()
+    mocks.loading = true; page(); assert.equal(screen.getByRole('button', { name: 'Export Excel' }).getAttribute('aria-disabled'), 'true')
   })
   test('shows validation issues and stale-data query errors without hiding the records', () => {
     mocks.issue = true; mocks.error = new Error('Tier refresh unavailable'); page()
@@ -132,15 +95,14 @@ describe('VIP tiers overview', () => {
   })
   test('offers no status change or delete to a role that cannot make them', () => {
     useAuthStore.setState({ permissions: [{ domain: 'vip.tiers', actions: ['view'] }] }); page()
-    assert.equal(screen.queryByRole('button', { name: /^More actions for / }), null, 'no row menu without a change to offer')
+    assert.equal(screen.queryByRole('button', { name: /^(Deactivate|Activate|Delete) / }), null)
   })
   test('deactivates an active tier and activates another behind a confirmation, said once (MAR-11)', async () => {
     useAuthStore.setState({ permissions: TIER_ADMIN })
     mocks.setStatus.mockResolvedValue({ data: { setVIPTierStatus: { success: true, message: 'VIP tier status set to inactive' } } })
     page()
-    assert.ok(await rowMenuItem('gold', 'Activate'), 'a draft tier offers Activate')
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
-    fireEvent.click(await rowMenuItem('silver', 'Deactivate'))
+    assert.ok(screen.getByRole('button', { name: 'Activate Gold' }), 'a draft tier offers Activate')
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate Silver' }))
     const options = lastConfirm()
     assert.equal(options.title, 'Deactivate Silver?')
     assert.match(String(options.description), /Its members move to the tier their monthly deposits earn/)
@@ -151,7 +113,7 @@ describe('VIP tiers overview', () => {
     assert.deepEqual(mocks.toast.mock.calls.map((call) => call[0]), [{ message: 'Silver deactivated', tone: 'ok' }])
     assert.equal(mocks.refetchValidate.mock.calls.length, 1)
 
-    fireEvent.click(await rowMenuItem('gold', 'Activate'))
+    fireEvent.click(screen.getByRole('button', { name: 'Activate Gold' }))
     await lastConfirm().onConfirm?.()
     assert.deepEqual(mocks.setStatus.mock.calls[1][0].variables, { id: 'gold', status: 'active' })
   })
@@ -159,14 +121,14 @@ describe('VIP tiers overview', () => {
     useAuthStore.setState({ permissions: TIER_ADMIN })
     const reason = 'At least one VIP tier must stay active, because deposits use it. Activate another tier first.'
     mocks.setStatus.mockResolvedValue({ data: { setVIPTierStatus: { success: false, message: reason, tier: null } } })
-    page(); fireEvent.click(await rowMenuItem('silver', 'Deactivate'))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'Deactivate Silver' }))
     await assert.rejects(Promise.resolve(lastConfirm().onConfirm?.()), (error: Error) => error.message === reason)
     assert.equal(mocks.toast.mock.calls.length, 0)
   })
   test('deletes behind a danger confirmation that warns a used tier must be deactivated instead', async () => {
     useAuthStore.setState({ permissions: TIER_ADMIN })
     mocks.remove.mockResolvedValue({ data: { deleteVIPTier: { success: true, message: 'VIP tier deleted successfully' } } })
-    page(); fireEvent.click(await rowMenuItem('gold', 'Delete'))
+    page(); fireEvent.click(screen.getByRole('button', { name: 'Delete Gold' }))
     const options = lastConfirm()
     assert.deepEqual([options.title, options.tone, options.confirmLabel], ['Delete Gold?', 'danger', 'Delete'])
     assert.match(String(options.description), /cannot be deleted: deactivate it instead/)

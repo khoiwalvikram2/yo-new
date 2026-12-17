@@ -1,9 +1,6 @@
-/* Deposits. The page is the brand mockup's queue (page=queue, 2026-12-05): the stat strip, then the table card
-   (components/RequestQueue.module.css). The drawer follows the approved Deposit Requests drawer (M:1136-1167).
-   Type follows the page grammar: the five size tokens, weights 400/500/600. */
 .content {
   display: grid;
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -57,9 +54,9 @@
   min-width: 0;
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: var(--l-body);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -67,15 +64,13 @@
 .summaryCopy > span,
 .method > span {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .summaryCopy .amount {
   color: var(--pos-ink);
-  font-size: var(--t-head);
-  font-weight: 600;
-  line-height: var(--l-head);
+  font-size: 19px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -83,9 +78,8 @@
   flex: none;
   border-radius: var(--ui-radius);
   color: var(--link, var(--acc-ink));
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 3px;
@@ -132,15 +126,14 @@
 .sectionTitle {
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
 }
 
 .code {
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -148,9 +141,8 @@
 /* Crypto Payment: the USDT to look for on the chain is the figure the admin checks first. */
 .usdt {
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 600;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
@@ -171,9 +163,8 @@
   gap: 4px;
   border-radius: var(--ui-radius);
   color: var(--link, var(--acc-ink));
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 3px;
@@ -207,16 +198,15 @@
 
 .note strong {
   display: block;
-  margin-bottom: 4px;
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  margin-bottom: 3px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .note p {
   color: var(--ink-2);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -240,8 +230,8 @@
   gap: 6px;
   min-width: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 .footerHint svg {
@@ -293,4 +283,24 @@
   .explorerLink {
     transition: none;
   }
+}
+
+/* The User column's name: the player's profile, in the kit's link blue as every profile link in admin. */
+.playerLink {
+  border-radius: var(--ui-radius);
+  color: var(--link, var(--acc-ink));
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--t-1) ease;
+}
+
+.playerLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.playerLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

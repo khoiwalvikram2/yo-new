@@ -227,7 +227,7 @@ describe('WalletPanel', () => {
       <WalletPanel
         titleId="wallet-title"
         title="Credit Wallet"
-        subtitle="Credit & sharing"
+        subtitle="Credit & Sharing"
         tone="warning"
         statusLabel="Warning"
         footer={{ label: 'View Credit Details', onClick }}
@@ -237,7 +237,7 @@ describe('WalletPanel', () => {
     )
     const title = screen.getByText('Credit Wallet')
     assert.equal(title.id, 'wallet-title')
-    assert.ok(screen.getByText('Credit & sharing'))
+    assert.ok(screen.getByText('Credit & Sharing'))
     assert.ok(screen.getByText('Warning'))
     assert.ok(screen.getByText('Body content'))
     assert.equal(screen.queryByRole('tabpanel'), null)
@@ -248,11 +248,11 @@ describe('WalletPanel', () => {
 
   test('renders no status pill and no footer when both are null', () => {
     render(
-      <WalletPanel titleId="t" title="Sharing wallet" subtitle="Agent sharing" tone={null} statusLabel={null} footer={null}>
+      <WalletPanel titleId="t" title="Sharing Wallet" subtitle="Agent Sharing" tone={null} statusLabel={null} footer={null}>
         <p>Body content</p>
       </WalletPanel>,
     )
-    assert.ok(screen.getByText('Sharing wallet'))
+    assert.ok(screen.getByText('Sharing Wallet'))
     assert.equal(screen.queryByText('Healthy'), null)
     assert.equal(screen.queryByText('Warning'), null)
     assert.equal(screen.queryByText('Critical'), null)
@@ -264,7 +264,7 @@ describe('WalletPanel', () => {
       <WalletPanel
         titleId="t"
         title="Credit Wallet"
-        subtitle="Credit & sharing"
+        subtitle="Credit & Sharing"
         tone="healthy"
         statusLabel="Healthy"
         tabs={<WalletTabs tabs={['credit', 'chips', 'sharing']} value="credit" idPrefix="w" onChange={() => {}} />}
@@ -287,8 +287,8 @@ describe('WalletPanel', () => {
     render(
       <WalletPanel
         titleId="t"
-        title="Commission wallet"
-        subtitle="Agent commission"
+        title="Commission Wallet"
+        subtitle="Agent Commission"
         tone={null}
         statusLabel={null}
         tabPanelId="w-panel"
@@ -308,7 +308,7 @@ describe('WalletPanel', () => {
 describe('CreditBody', () => {
   test('healthy: available credit, usage meter and limit/used with no currency argument and no alert', () => {
     render(<CreditBody credit={healthy} formatAmount={formatAmount} />)
-    assert.ok(screen.getByText('Available credit'))
+    assert.ok(screen.getByText('Available Credit'))
     assert.ok(screen.getByText('X7500.00'))
     assert.ok(screen.getByText('Usage'))
     assert.ok(screen.getByText('25.0%'))
@@ -362,7 +362,7 @@ describe('SharingBody', () => {
 
   test('shows the total and one row per domain in the payload currency, rate only when above zero', () => {
     render(<SharingBody sharing={sharing} loading={false} formatAmount={formatAmount} periodLabel="Period" capped />)
-    assert.ok(screen.getByText('Current period total'))
+    assert.ok(screen.getByText('Current Period Total'))
     assert.ok(screen.getByText('INR1234.50'))
     assert.ok(screen.getByText('Sports'))
     assert.ok(screen.getByText('Casino'))
@@ -378,8 +378,8 @@ describe('SharingBody', () => {
   })
 
   test('uses the given period label', () => {
-    render(<SharingBody sharing={sharing} loading={false} formatAmount={formatAmount} periodLabel="Current period" capped={false} />)
-    assert.equal(screen.getAllByText('Current period').length, 2)
+    render(<SharingBody sharing={sharing} loading={false} formatAmount={formatAmount} periodLabel="Current Period" capped={false} />)
+    assert.equal(screen.getAllByText('Current Period').length, 2)
     assert.equal(screen.queryByText('Period'), null)
   })
 

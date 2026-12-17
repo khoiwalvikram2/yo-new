@@ -176,7 +176,7 @@ export const BET_DATE_PRESETS: ReadonlyArray<{ value: BetDatePreset; label: stri
   { value: 'yesterday', label: 'Yesterday' },
   { value: 'last7days', label: 'Last 7 Days' },
   { value: 'last30days', label: 'Last 30 Days' },
-  { value: 'custom', label: 'Custom range' },
+  { value: 'custom', label: 'Custom Range' },
 ]
 
 export function isBetDatePreset(value: string): value is BetDatePreset {
@@ -261,15 +261,14 @@ const STATUS_OPTIONS_SPORTS = ['matched', 'cancelled', 'settled', 'won', 'lost',
 const STATUS_OPTIONS_CASINO = ['matched', 'won', 'lost', 'cancelled', 'void']
 const STATUS_OPTIONS_MATKA = ['matched', 'won', 'lost', 'cancelled', 'void']
 
-/** The statuses a domain offers, in the legacy order; `matched` reads `Open`, the rest in sentence case (the value
- *  sent stays the raw status). */
+/** The statuses a domain offers, in the legacy order; `matched` reads `Open`, the rest keep the raw value. */
 export function betStatusOptions(domain: BetDomain): ListboxOption[] {
   const statuses =
     domain === 'SPORTS' ? STATUS_OPTIONS_SPORTS
     : domain === 'CASINO' ? STATUS_OPTIONS_CASINO
     : domain === 'MATKA' ? STATUS_OPTIONS_MATKA
     : STATUS_OPTIONS_ALL
-  return statuses.map((status) => ({ value: status, label: betStatusLabel(status) }))
+  return statuses.map((status) => ({ value: status, label: status === 'matched' ? 'Open' : status }))
 }
 
 const OPEN_STATUS_ALIASES = new Set(['open', 'active', 'pending', 'matched'])
@@ -323,7 +322,7 @@ export function betListStateFromSearch(
 export const BET_WALLET_OPTIONS: readonly ListboxOption[] = [
   { value: 'cash', label: 'Cash' },
   { value: 'bonus', label: 'Bonus' },
-  { value: 'referralBonus', label: 'Referral bonus' },
+  { value: 'referralBonus', label: 'Referral Bonus' },
 ]
 
 /** The wallets on offer: cash, then the bonus and referral bonus wallets while their modules are on. */
@@ -490,7 +489,7 @@ export function betHeadline(totals: BetsPageTotals | null | undefined, domain: B
 
 export function betHeadlineLabels(domain: BetDomain) {
   return domain === 'ALL'
-    ? { count: 'Total bets', stake: 'Total stake' }
+    ? { count: 'Total Bets', stake: 'Total Stake' }
     : { count: 'Bets in list', stake: 'Stake in list' }
 }
 
@@ -557,8 +556,8 @@ export function formatDistributionType(value?: string | null): string {
   if (!value) return ''
   const labels: Record<string, string> = {
     instant_otp: 'Instant OTP',
-    instant_cash: 'Instant cash',
-    roll_over: 'Roll over',
+    instant_cash: 'Instant Cash',
+    roll_over: 'Roll Over',
   }
   return labels[value] ?? value.replace(/_/g, ' ')
 }

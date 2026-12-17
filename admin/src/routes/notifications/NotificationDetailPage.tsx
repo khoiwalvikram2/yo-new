@@ -32,7 +32,6 @@ import {
 	notificationDetailErrorText,
 	notificationMetadataLines,
 	notificationTypeHue,
-	notificationTypeLabel,
 	type NotificationDetailItem,
 	type TagHue,
 } from './notificationDetailModel';
@@ -98,7 +97,7 @@ function NotificationDetailPageContent() {
 	if (!notification) {
 		return (
 			<Page>
-				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Notification details" />
+				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Notification Details" />
 				<Card as="div" body="flush">
 					{error ? (
 						<div className={styles.state}>
@@ -172,7 +171,7 @@ function NotificationDetailPageContent() {
 				meta={(
 					<span className={styles.tags}>
 						<span className={clsx(styles.tag, HUE_CLASS[notificationTypeHue(notification.type)])}>
-							{notificationTypeLabel(notification.type)}
+							{notification.type}
 						</span>
 						<span className={clsx(styles.tag, HUE_CLASS[categoryTag.hue])}>{categoryTag.label}</span>
 						{!notification.isRead && <StatusPill tone="info">Unread</StatusPill>}
@@ -186,7 +185,7 @@ function NotificationDetailPageContent() {
 					{actionUrl && (
 						<div className={styles.actions}>
 							<Button variant="primary" size="lg" onClick={() => navigate(resolveNotificationActionUrl(actionUrl))}>
-								Go to action
+								Go to Action
 							</Button>
 						</div>
 					)}

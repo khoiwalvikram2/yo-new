@@ -165,7 +165,7 @@ test('wallet KPI arrays preserve conversion, counts and credit raw limits across
   assert.ok(within(screen.getByRole('region', { name: 'Downline money' })).getByText('INR 50000'))
   const wallet = within(screen.getByRole('group', { name: 'Wallet type' }))
   fireEvent.click(wallet.getByRole('button', { name: 'Bonus' })); assert.ok(kpis.getByText('-INR 400')); assert.ok(kpis.getByText('INR 1400'))
-  fireEvent.click(wallet.getByRole('button', { name: 'Referral bonus' })); assert.ok(kpis.getByText('+INR 80')); assert.ok(kpis.getByText('INR 160'))
+  fireEvent.click(wallet.getByRole('button', { name: 'Referral Bonus' })); assert.ok(kpis.getByText('+INR 80')); assert.ok(kpis.getByText('INR 160'))
   // A credit agent's chips are raw (unconverted) figures in the whitelabel currency, in the head's strip.
   const strip = within(screen.getByRole('group', { name: 'Chips and players' }))
   for (const text of ['INR 95000', 'Downline holds INR 8000', 'INR 1200', 'Unsettled P/L', '+INR 3000', 'Upline owes', '10 direct · 7 under sub-agents']) assert.ok(await strip.findByText(text), text)
@@ -225,15 +225,15 @@ test('the Overview groups the period by product and downline money, beside the a
   // Nothing on the Overview reads another tab's data.
   assert.equal(calls.some(call => ['AgentPlayers', 'ChipDownline', 'ChipStatement', 'AgentSecurityAudit', 'CommissionSummary', 'CommissionCyclesForAgent'].includes(call.name)), false)
 })
-test('Pay commission follows the agents list: the direct parent pays a sub-agent, an admin only a top-level one', async () => {
+test('Pay Commission follows the agents list: the direct parent pays a sub-agent, an admin only a top-level one', async () => {
   state.scheme = 'COMMISSION'; mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
   // root1 sits under parent1, so an admin does not pay it from here.
-  assert.equal(screen.queryByRole('button', { name: 'Pay commission' }), null)
+  assert.equal(screen.queryByRole('button', { name: 'Pay Commission' }), null)
   assert.ok(within(screen.getByRole('group', { name: 'Network' })).getByText('INR 160000'))
   cleanup(); useAuthStore.setState({ agent: agentLogin('parent1') }); mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
-  assert.ok(screen.getByRole('button', { name: 'Pay commission' }))
+  assert.ok(screen.getByRole('button', { name: 'Pay Commission' }))
   cleanup(); useAuthStore.setState({ agent: agentLogin('root1') }); mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
-  assert.equal(screen.queryByRole('button', { name: 'Pay commission' }), null)
+  assert.equal(screen.queryByRole('button', { name: 'Pay Commission' }), null)
 })
 test('on a phone the products table keeps GGR and P/L; the rates stay in their own card', () => onPhone(async () => {
   mount(); await (await figures()).findByText('+INR 2400')
@@ -250,21 +250,21 @@ test('header status actions preserve mutation and refresh only after confirmed s
 })
 test('reset-password requires six characters, matching confirmation and administrator authorization; sends only unchanged fields', async () => {
   mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
-  fireEvent.click(screen.getByRole('button', { name: 'Agent actions' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Reset password' }))
-  const dialog = screen.getByRole('dialog', { name: 'Reset agent password' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Reset password' })); assert.ok(screen.getByText('Please enter the new password')); assert.equal(mutation('AdminResetAgentPassword'), undefined)
-  fireEvent.change(screen.getByLabelText('New password', { exact: true }), { target: { value: 'preview-pass' } }); fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'different-pass' } }); fireEvent.change(screen.getByLabelText('Your login password'), { target: { value: 'preview-admin' } })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Reset password' })); assert.ok(screen.getByText('Passwords do not match')); assert.equal(mutation('AdminResetAgentPassword'), undefined)
-  fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'preview-pass' } }); fireEvent.click(within(dialog).getByRole('button', { name: 'Reset password' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Agent actions' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Reset Password' }))
+  const dialog = screen.getByRole('dialog', { name: 'Reset Agent Password' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Reset Password' })); assert.ok(screen.getByText('Please enter the new password')); assert.equal(mutation('AdminResetAgentPassword'), undefined)
+  fireEvent.change(screen.getByLabelText('New Password', { exact: true }), { target: { value: 'preview-pass' } }); fireEvent.change(screen.getByLabelText('Confirm New Password'), { target: { value: 'different-pass' } }); fireEvent.change(screen.getByLabelText('Your Login Password'), { target: { value: 'preview-admin' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Reset Password' })); assert.ok(screen.getByText('Passwords do not match')); assert.equal(mutation('AdminResetAgentPassword'), undefined)
+  fireEvent.change(screen.getByLabelText('Confirm New Password'), { target: { value: 'preview-pass' } }); fireEvent.click(within(dialog).getByRole('button', { name: 'Reset Password' }))
   await waitFor(() => assert.deepEqual(mutation('AdminResetAgentPassword'), { agentId: 'root1', newPassword: 'preview-pass', adminPassword: 'preview-admin' }))
   await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
 })
 test('read-only header hides password/status/credit changes and server refusals retain password draft', async () => {
   guard.update = false; mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 }); assert.equal(screen.queryByRole('button', { name: 'Agent actions' }), null)
   cleanup(); guard.update = true; state.refused = true; mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
-  fireEvent.click(screen.getByRole('button', { name: 'Agent actions' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Reset password' }))
-  fireEvent.change(screen.getByLabelText('New password', { exact: true }), { target: { value: 'preview-pass' } }); fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'preview-pass' } }); fireEvent.change(screen.getByLabelText('Your login password'), { target: { value: 'preview-admin' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Reset password' })); await screen.findByText('Password reset refused'); assert.ok(screen.getByRole('dialog'))
+  fireEvent.click(screen.getByRole('button', { name: 'Agent actions' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Reset Password' }))
+  fireEvent.change(screen.getByLabelText('New Password', { exact: true }), { target: { value: 'preview-pass' } }); fireEvent.change(screen.getByLabelText('Confirm New Password'), { target: { value: 'preview-pass' } }); fireEvent.change(screen.getByLabelText('Your Login Password'), { target: { value: 'preview-admin' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Reset Password' })); await screen.findByText('Password reset refused'); assert.ok(screen.getByRole('dialog'))
 })
 test('the Chips tab shows the figures, the downline and the statement, and reads no old credit API', async () => {
   mount(); await openTab('Chips')
@@ -318,7 +318,7 @@ test('Sharing dates/rates/ledger amounts and Initiate Settlement keep existing q
   fireEvent.click(within(period).getByRole('button', { name: 'Apply' }))
   for (const name of ['SettlementSummary', 'AgentLedgers', 'AgentSettlements']) await waitFor(() => assert.ok(calls.some(call => call.name === name && call.variables.periodFrom === '2026-09-01' && call.variables.periodTo === '2026-09-30'), name))
   assert.ok(screen.getByRole('button', { name: /^Sharing period: 01 Sep 2026 – 30 Sep 2026/ }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Initiate settlement' })); assert.ok(screen.getByText('Settlement management'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Initiate Settlement' })); assert.ok(screen.getByText('Settlement management'))
 })
 test('the Sharing period opens on the last 30 days, a quick range arrives as its days, and Reset restores the default', async () => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-22T08:00:00Z'))
@@ -339,10 +339,10 @@ test('the Sharing period opens on the last 30 days, a quick range arrives as its
 })
 test('Settlement tab preserves pending/type and trims notes before committing reviewed input', async () => {
   // Pending +4000 = TO_AGENT (pay the agent its share); the settle posts exactly the pending row's window (periodTo).
-  state.scheme = 'SHARING'; mount(); await openTab('Settlement'); fireEvent.click(await screen.findByRole('button', { name: 'Settle now' }))
-  assert.ok(screen.getByText('INR 8000 pending P/L settlement · Pay to agent')); assert.ok(screen.getByText('Pay to agent (you pay agent)'))
-  fireEvent.change(screen.getByRole('textbox', { name: /Notes/ }), { target: { value: '  Weekly profile settlement  ' } }); fireEvent.click(screen.getByRole('button', { name: 'Review details' })); assert.equal(mutation('SettleAgent'), undefined)
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm settlement' }))
+  state.scheme = 'SHARING'; mount(); await openTab('Settlement'); fireEvent.click(await screen.findByRole('button', { name: 'Settle Now' }))
+  assert.ok(screen.getByText('INR 8000 pending P/L settlement · Pay to agent')); assert.ok(screen.getByText('Pay TO Agent (You pay agent)'))
+  fireEvent.change(screen.getByRole('textbox', { name: /Notes/ }), { target: { value: '  Weekly profile settlement  ' } }); fireEvent.click(screen.getByRole('button', { name: 'Review Details' })); assert.equal(mutation('SettleAgent'), undefined)
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm Settlement' }))
   await waitFor(() => assert.deepEqual(mutation('SettleAgent'), { input: { agentId: 'root1', settlementType: 'P_L', amount: 4000, direction: 'TO_AGENT', notes: 'Weekly profile settlement', periodTo: '2026-10-09T10:00:00.000Z' } }))
 })
 test('Commission summary retains gross-net-payable arithmetic, domain-rate normalization and independent weekly cycles', async () => {
@@ -352,13 +352,13 @@ test('Commission summary retains gross-net-payable arithmetic, domain-rate norma
   // Every domain is one row of the Commission by domain table: its rate (a fraction from the API) as a percent.
   const sports = within(within(screen.getByRole('table', { name: 'Commission by domain' })).getByRole('row', { name: /^Sports/ }))
   for (const text of ['2.00%', 'INR 400', 'INR 320']) assert.ok(sports.getByText(text), text)
-  const cycleGroup = screen.getByRole('group', { name: 'Sub-agent cycle' }); fireEvent.click(within(cycleGroup).getByRole('button', { name: /^Last week/ }))
+  const cycleGroup = screen.getByRole('group', { name: 'Sub-Agent cycle' }); fireEvent.click(within(cycleGroup).getByRole('button', { name: /^Last Week/ }))
   await waitFor(() => assert.ok(calls.filter(call => call.name === 'SubAgentCommissionSummaries').length >= 2))
   assert.equal(calls.filter(call => call.name === 'DirectPlayerCommissionSummaries').length, 1)
 })
 test('Commission View Bets passes child/player IDs and cycle range into already-migrated shared dialog', async () => {
   state.scheme = 'COMMISSION'; mount(); await openTab('Commission'); const table = await screen.findByRole('table', { name: 'Player commission' }); await within(table).findByText('Preview Player')
-  fireEvent.click(within(table).getByRole('button', { name: 'View bets' })); await screen.findByRole('dialog')
+  fireEvent.click(within(table).getByRole('button', { name: 'View Bets' })); await screen.findByRole('dialog')
   await waitFor(() => assert.ok(calls.some(call => call.name === 'CommissionHistory' && call.variables.agentId === 'child1' && call.variables.playerId === 'player1' && call.variables.limit === 50 && call.variables.offset === 0)))
 })
 // The backend reads periodTo as an exclusive end, so every period goes out ending on the day after its last day.
@@ -423,7 +423,7 @@ test('Players downline scope, balance sorting, masks and paging preserve server 
   await waitFor(() => assert.ok(calls.some(call => call.name === 'AgentPlayers' && call.variables.offset === 10)))
 })
 test('Sub-Agent hierarchy retains lazy-root query and no duplicate child fetch after collapse', async () => {
-  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
+  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
   fireEvent.click(screen.getByRole('button', { name: 'Expand Child Partner' })); await screen.findByText('Nested Partner')
   assert.ok(calls.some(call => call.name === 'AgentTree' && call.variables.rootId === 'child1'))
   fireEvent.click(screen.getByRole('button', { name: 'Collapse Child Partner' })); fireEvent.click(screen.getByRole('button', { name: 'Expand Child Partner' }))
@@ -431,17 +431,17 @@ test('Sub-Agent hierarchy retains lazy-root query and no duplicate child fetch a
 })
 test('a SHARING profile lists its sub-agents too, with their share rates and no tally (AGE-11)', async () => {
   // Its head counted them ("SUB-AGENTS 2") but no tab or link led to them; only COMMISSION profiles had the tab.
-  state.scheme = 'SHARING'; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
+  state.scheme = 'SHARING'; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
   assert.deepEqual(calls.find(call => call.name === 'SubAgentsCount')?.variables, { rootId: 'root1' })
   const figures = within(screen.getByRole('group', { name: 'Sub-agent figures' }))
-  assert.ok(figures.getByText('Direct sub-agents')); assert.equal(figures.queryByText('Tally on'), null, 'the tally is a COMMISSION setting')
-  assert.ok(screen.getByRole('columnheader', { name: 'Share rates' })); assert.equal(screen.queryByRole('columnheader', { name: 'Commission rates' }), null)
+  assert.ok(figures.getByText('Direct Sub-Agents')); assert.equal(figures.queryByText('Tally On'), null, 'the tally is a COMMISSION setting')
+  assert.ok(screen.getByRole('columnheader', { name: 'Share Rates' })); assert.equal(screen.queryByRole('columnheader', { name: 'Commission Rates' }), null)
   assert.ok(screen.getByText('Sports 40.00%')); assert.equal(screen.queryByText(/^Tally (on|off)/), null)
-  cleanup(); state = { scheme: 'COMMISSION' }; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
-  assert.ok(within(screen.getByRole('group', { name: 'Sub-agent figures' })).getByText('Tally on'))
+  cleanup(); state = { scheme: 'COMMISSION' }; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
+  assert.ok(within(screen.getByRole('group', { name: 'Sub-agent figures' })).getByText('Tally On'))
   // A CREDIT agent's downline stays in its Chips tab.
   cleanup(); calls = []; state = { scheme: 'CREDIT' }; mount(); await screen.findByRole('tab', { name: tabName('Chips') })
-  assert.equal(screen.queryByRole('tab', { name: tabName('Sub-agents') }), null); assert.equal(calls.some(call => call.name === 'SubAgentsCount'), false)
+  assert.equal(screen.queryByRole('tab', { name: tabName('Sub-Agents') }), null); assert.equal(calls.some(call => call.name === 'SubAgentsCount'), false)
 })
 test('an agent restricted through its upline says so under its own status (AGE-16)', async () => {
   // It read ACTIVE with no hint while its sign-in was refused because its parent was suspended.
@@ -458,10 +458,10 @@ test('an agent restricted through its upline says so under its own status (AGE-1
   mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
   assert.ok(screen.getByRole('tab', { name: tabName('Overview') })); assert.equal(screen.queryByText(/^(Blocked by|Read-only through) its/), null)
 })
-test('Activity log queries only selected agent and keeps event counts/details; referral link generation preserves code URL shape', async () => {
-  state.scheme = 'COMMISSION'; state.referralMissing = true; mount(); await openTab('Activity log'); await screen.findByText('Successful sign in')
+test('Activity Log queries only selected agent and keeps event counts/details; referral link generation preserves code URL shape', async () => {
+  state.scheme = 'COMMISSION'; state.referralMissing = true; mount(); await openTab('Activity Log'); await screen.findByText('Successful sign in')
   assert.deepEqual(calls.find(call => call.name === 'AgentSecurityAudit')?.variables, { agentId: 'root1', limit: 100 })
-  await openTab('Referral link'); fireEvent.click(await screen.findByRole('button', { name: 'Generate referral link' })); await screen.findByText('PREVIEW42')
+  await openTab('Referral Link'); fireEvent.click(await screen.findByRole('button', { name: 'Generate Referral Link' })); await screen.findByText('PREVIEW42')
   assert.deepEqual(mutation('GenerateAgentReferralLink'), { agentId: 'root1' }); assert.ok((screen.getByRole('textbox', { name: 'Full URL' }) as HTMLInputElement).value.endsWith('/r?ref=PREVIEW42'))
 })
 test('profile errors and missing records keep retry/back actions without rendering unsupported tabs', async () => {
@@ -472,20 +472,20 @@ test('profile errors and missing records keep retry/back actions without renderi
 const agentLogin = (id: string, schemeType = 'SHARING') => ({ id, username: 'Logged agent', tenantId: 'preview', phone: null, schemeType, allowedDomains: ['sports'], status: 'ACTIVE', parentAgentId: null, levelIndex: 1, tallyEnabled: false, tallyDomains: [], createdAt: '2026-09-22' })
 test('admins and the parent agent get Edit Agent; an agent on its own profile gets no management actions', async () => {
   mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
-  assert.equal(screen.getByRole('link', { name: 'Edit agent' }).getAttribute('href'), '/agents/root1/edit')
+  assert.equal(screen.getByRole('link', { name: 'Edit Agent' }).getAttribute('href'), '/agents/root1/edit')
   cleanup(); useAuthStore.setState({ agent: agentLogin('root1') }); mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
-  assert.equal(screen.queryByRole('link', { name: 'Edit agent' }), null); assert.equal(screen.queryByRole('button', { name: 'Agent actions' }), null)
+  assert.equal(screen.queryByRole('link', { name: 'Edit Agent' }), null); assert.equal(screen.queryByRole('button', { name: 'Agent actions' }), null)
   // Its own chips are moved by its parent, never by itself.
   await within(screen.getByRole('group', { name: 'Chips and players' })).findByText('INR 95000')
   assert.equal(screen.queryByRole('button', { name: 'Deposit chips to Root Partner' }), null)
   cleanup(); useAuthStore.setState({ agent: agentLogin('parent1') }); mount(); await screen.findByRole('heading', { name: 'Root Partner', level: 2 })
-  assert.ok(screen.getByRole('link', { name: 'Edit agent' }))
+  assert.ok(screen.getByRole('link', { name: 'Edit Agent' }))
 })
-test('Settle now is offered to admins and to the direct parent agent only', async () => {
+test('Settle Now is offered to admins and to the direct parent agent only', async () => {
   state.scheme = 'SHARING'; useAuthStore.setState({ agent: agentLogin('grandparent') }); mount(); await openTab('Settlement')
-  await screen.findByText('Pending settlement available'); assert.equal(screen.queryByRole('button', { name: 'Settle now' }), null)
+  await screen.findByText('Pending Settlement Available'); assert.equal(screen.queryByRole('button', { name: 'Settle Now' }), null)
   cleanup(); useAuthStore.setState({ agent: agentLogin('parent1') }); mount(); await openTab('Settlement')
-  assert.ok(await screen.findByRole('button', { name: 'Settle now' }))
+  assert.ok(await screen.findByRole('button', { name: 'Settle Now' }))
 })
 test('Players figures count the whole downline: Active comes from a status count, not from the page of rows', async () => {
   mount(); await openTab('Players'); await screen.findByText('Referred by: Referrer Partner (9000000002)')
@@ -495,14 +495,14 @@ test('Players figures count the whole downline: Active comes from a status count
   for (const text of ['21', '15', '71.4% of players', '6']) assert.ok(await figures.findByText(text), text)
 })
 test('the tabs open with their figures: sub-agents, activity, settlement and chips', async () => {
-  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-agents'); await screen.findByText('Child Partner')
+  state.scheme = 'COMMISSION'; mount(); await openTab('Sub-Agents'); await screen.findByText('Child Partner')
   const tree = within(screen.getByRole('group', { name: 'Sub-agent figures' }))
-  assert.ok(tree.getByText('Direct sub-agents')); assert.equal(screen.getByRole('link', { name: 'Child Partner' }).getAttribute('href'), '/agents/child1')
-  await openTab('Activity log'); await screen.findByText('Successful sign in')
+  assert.ok(tree.getByText('Direct Sub-Agents')); assert.equal(screen.getByRole('link', { name: 'Child Partner' }).getAttribute('href'), '/agents/child1')
+  await openTab('Activity Log'); await screen.findByText('Successful sign in')
   const activity = within(screen.getByRole('group', { name: 'Activity figures' }))
-  for (const [label, value] of [['Total events', '3'], ['Successful logins', '1'], ['Failed logins', '1'], ['Password changes', '1']]) assert.ok(activity.getByText(label) && activity.getAllByText(value).length, label)
-  cleanup(); state = { scheme: 'SHARING' }; mount(); await openTab('Settlement'); await screen.findByText('Pending settlement available')
-  assert.ok(within(screen.getByRole('group', { name: 'Settlement figures' })).getByText('Collected from agent'))
+  for (const [label, value] of [['Total Events', '3'], ['Successful Logins', '1'], ['Failed Logins', '1'], ['Password Changes', '1']]) assert.ok(activity.getByText(label) && activity.getAllByText(value).length, label)
+  cleanup(); state = { scheme: 'SHARING' }; mount(); await openTab('Settlement'); await screen.findByText('Pending Settlement Available')
+  assert.ok(within(screen.getByRole('group', { name: 'Settlement figures' })).getByText('Collected from Agent'))
   // A CREDIT agent settles with chips: a Chips tab and no Settlement tab.
   cleanup(); state = { scheme: 'CREDIT' }; mount(); await openTab('Chips')
   const chips = within(await screen.findByRole('group', { name: 'Agent chip figures' }))
@@ -530,7 +530,7 @@ test('with casino, bonuses and referrals off the profile shows no casino row or 
   const details = within(screen.getByRole('complementary', { name: 'Agent details' }))
   assert.ok(details.queryByText('Casino') === null, 'no casino domain pill or rate')
   // An agent's link follows the agents switch, as signup through it does (owner 2026-12-12): referrals off keeps it.
-  assert.ok(screen.queryByRole('tab', { name: tabName('Referral link') }) !== null, 'the Referral Link tab stays with referrals off')
+  assert.ok(screen.queryByRole('tab', { name: tabName('Referral Link') }) !== null, 'the Referral Link tab stays with referrals off')
   await openTab('Commission')
   const domains = within(await screen.findByRole('table', { name: 'Commission by domain' }))
   assert.ok(domains.getByRole('row', { name: /^Sports/ }))
@@ -544,6 +544,6 @@ test('with bonuses off and referrals on the wallet switch keeps Cash and Referra
   useModuleAccessStore.getState().setModulesOff(['bonuses'])
   mount()
   const wallet = within(await screen.findByRole('group', { name: 'Wallet type' }))
-  assert.ok(wallet.getByRole('button', { name: 'Cash' })); assert.ok(wallet.getByRole('button', { name: 'Referral bonus' }))
+  assert.ok(wallet.getByRole('button', { name: 'Cash' })); assert.ok(wallet.getByRole('button', { name: 'Referral Bonus' }))
   assert.ok(wallet.queryByRole('button', { name: 'Bonus' }) === null, 'no Bonus wallet')
 })

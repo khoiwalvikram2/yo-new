@@ -14,7 +14,7 @@ export const confirmationService = {
 
   delete: (itemName: string = 'item'): Promise<boolean> => {
     return confirm({
-      title: 'Delete confirmation',
+      title: 'Delete Confirmation',
       description: `Are you sure you want to delete this ${itemName}? This action cannot be undone.`,
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',
@@ -24,7 +24,7 @@ export const confirmationService = {
 
   save: (): Promise<boolean> => {
     return confirmationService.confirm(
-      'Save changes',
+      'Save Changes',
       'You have unsaved changes. Do you want to save them before leaving?'
     )
   },

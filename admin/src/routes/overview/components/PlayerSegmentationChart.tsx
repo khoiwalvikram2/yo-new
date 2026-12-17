@@ -77,10 +77,10 @@ export const PlayerSegmentationChart: React.FC<PlayerSegmentationChartProps> = (
   const collapse = useCallback(() => setExpanded(false), []);
 
   const segmentationData = [
-    { name: 'New players', value: kpis.newPlayers },
-    { name: 'Active players', value: kpis.activePlayers },
-    { name: 'First time depositors', value: kpis.ftdCount },
-    { name: 'Inactive players', value: Math.max(0, kpis.totalPlayers - kpis.activePlayers) },
+    { name: 'New Players', value: kpis.newPlayers },
+    { name: 'Active Players', value: kpis.activePlayers },
+    { name: 'First Time Depositors', value: kpis.ftdCount },
+    { name: 'Inactive Players', value: Math.max(0, kpis.totalPlayers - kpis.activePlayers) },
   ];
 
   /* The legend: the four rows in data order, each swatch on its own slice's slot and labelled
@@ -165,16 +165,16 @@ export const PlayerSegmentationChart: React.FC<PlayerSegmentationChartProps> = (
     <section className={dash.card} aria-labelledby="ov-player-segmentation">
       <div className={dash.cardHead} data-ui-radius="panel-head">
         <div className={dash.cardHeadLeft}>
-          <h2 className={dash.cardTitle} id="ov-player-segmentation">Player segmentation</h2>
+          <h2 className={dash.cardTitle} id="ov-player-segmentation">Player Segmentation</h2>
         </div>
         {/* the head's tool slot (M:857-859) — the 30px control the Time Analysis charts use */}
         <div className={dash.cardTools}>
-          <ExpandButton aria-label="Expand player segmentation" onClick={expand} />
+          <ExpandButton aria-label="Expand Player Segmentation" onClick={expand} />
         </div>
       </div>
       <div className={s.body}>{renderPlot(300, 100)}</div>
       {expanded ? (
-        <ChartDialog title="Player segmentation" onClose={collapse}>
+        <ChartDialog title="Player Segmentation" onClose={collapse}>
           {renderPlot(600, 220)}
         </ChartDialog>
       ) : null}

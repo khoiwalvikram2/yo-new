@@ -153,7 +153,7 @@ export function sortNthDwPage(rows: readonly NthDwRow[], sort: NthDwSort | null)
 
 /** The table card's subtitle. */
 export function nthDwSummary(total: number): string {
-  return `${total.toLocaleString()} ${total === 1 ? 'player' : 'players'}`
+  return `${total.toLocaleString()} ${total === 1 ? 'player' : 'players'} • All amounts in whitelabel currency`
 }
 
 /** The FilterBar's count, and so its Clear all: a search (spaces ignored) and a period other than All time. */

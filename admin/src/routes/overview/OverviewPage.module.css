@@ -161,10 +161,12 @@
    no sub-heading inside a card, so this takes the .eyebrow metrics (M:755-758) — the one
    treatment it does ship for a label above a list. */
 .colLabel {
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
   color: var(--ink-3);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
   margin-bottom: 2px;
 }
 

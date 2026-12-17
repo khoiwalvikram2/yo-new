@@ -5,7 +5,6 @@ import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { Stat } from '@/ui/components/Stat'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Meter } from '@/ui/components/Meter'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -81,7 +80,7 @@ export function VendorOverview({ breakdown }: VendorOverviewProps) {
     
     return breakdown.byVendor
       .map(vendor => ({
-        name: vendor.vendorName || 'Unknown vendor',
+        name: vendor.vendorName || 'Unknown Vendor',
         wagered: vendor.wagered,
         ggr: vendor.ggr,
         bets: vendor.bets,
@@ -104,14 +103,14 @@ export function VendorOverview({ breakdown }: VendorOverviewProps) {
     { key: 'ggr', header: 'GGR', align: 'right', cell: row => <strong className={row.ggr >= 0 ? styles.positive : styles.negative}>{fmt(row.ggr)}</strong> },
     { key: 'bets', header: 'Bets', align: 'right', cell: row => row.bets.toLocaleString() },
     { key: 'rtp', header: 'RTP', align: 'right', cell: row => <StatusPill tone={row.rtp < 85 ? 'ok' : row.rtp < 95 ? 'info' : row.rtp < 105 ? 'warn' : 'neg'}>{row.rtp.toFixed(1)}%</StatusPill> },
-    { key: 'share', header: 'Market share', align: 'right', cell: row => <div className={styles.tableDetails}><span>{(totalWagered > 0 ? row.wagered / totalWagered * 100 : 0).toFixed(1)}%</span><Meter value={totalWagered > 0 ? row.wagered / totalWagered * 100 : 0} /></div> },
+    { key: 'share', header: 'Market Share', align: 'right', cell: row => <div className={styles.tableDetails}><span>{(totalWagered > 0 ? row.wagered / totalWagered * 100 : 0).toFixed(1)}%</span><Meter value={totalWagered > 0 ? row.wagered / totalWagered * 100 : 0} /></div> },
     { key: 'margin', header: 'Margin', align: 'right', cell: row => <StatusPill tone={row.margin >= 20 ? 'ok' : row.margin >= 10 ? 'info' : row.margin >= 5 ? 'warn' : row.margin >= 0 ? 'neutral' : 'neg'}>{row.margin >= 0 ? '+' : ''}{row.margin.toFixed(1)}%</StatusPill> }]
-  return <Card title="Top vendors" body={viewMode === 'table' ? 'table' : 'padded'} tools={vendorStats.length > 0 && <SegmentedControl label="Vendor view" value={viewMode} onChange={value => setViewMode(value)} options={[{ label: 'Grid', value: 'grid' }, { label: 'Table', value: 'table' }]} size="sm" />}>
+  return <Card title="Top Vendors" body={viewMode === 'table' ? 'table' : 'padded'} tools={vendorStats.length > 0 && <SegmentedControl label="Vendor view" value={viewMode} onChange={value => setViewMode(value)} options={[{ label: 'Grid', value: 'grid' }, { label: 'Table', value: 'table' }]} size="sm" />}>
     {!vendorStats.length ? <EmptyState title="No vendor data available" /> : viewMode === 'table' ? <DataTable label="Top casino vendors" columns={columns} rows={vendorStats} rowKey={row => row.name} pagination={false} /> :
-      <div ref={scrollContainerRef} className={clsx(styles.carousel, isDragging && styles.dragging)} role="region" aria-label="Top vendors cards" tabIndex={0} onMouseDown={handleMouseDown} onMouseLeave={handleMouseLeave} onMouseUp={handleMouseUp} onMouseMove={handleMouseMove} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
+      <div ref={scrollContainerRef} className={clsx(styles.carousel, isDragging && styles.dragging)} role="region" aria-label="Top Vendors cards" tabIndex={0} onMouseDown={handleMouseDown} onMouseLeave={handleMouseLeave} onMouseUp={handleMouseUp} onMouseMove={handleMouseMove} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
         <div className={styles.carouselItems}>{vendorStats.map((vendor, index) => { const share = totalWagered > 0 ? vendor.wagered / totalWagered * 100 : 0; return <article key={vendor.name} className={styles.carouselItem}>
           
-          <div className={styles.details}><div className={styles.actions}><Badge label={`#${index + 1}`} /><h3 className={styles.heading} title={vendor.name}>{vendor.name}</h3></div>
+          <div className={styles.details}><div className={styles.actions}><StatusPill tone="info">#{index + 1}</StatusPill><h3 className={styles.heading} title={vendor.name}>{vendor.name}</h3></div>
             <div className={styles.grid2}><Stat variant="bare" size="compact" label="Volume" value={fmt(vendor.wagered)} hue="blu" /><Stat variant="bare" size="compact" label="GGR" value={fmt(vendor.ggr)} hue={vendor.ggr > 0 ? 'grn' : 'red'} /><Stat variant="bare" size="compact" label="Bets" value={vendor.bets.toLocaleString()} /><div className={styles.details}><span className={styles.muted}>RTP</span><StatusPill tone={vendor.rtp < 85 ? 'ok' : vendor.rtp < 95 ? 'info' : vendor.rtp < 105 ? 'warn' : 'neg'}>{vendor.rtp.toFixed(1)}%</StatusPill></div></div>
             <div className={styles.details}><span className={styles.muted}>Share: {share.toFixed(1)}%</span><Meter value={share} /></div>
             <div className={styles.feedBottom}><span className={styles.muted}>Margin</span><StatusPill tone={vendor.margin >= 20 ? 'ok' : vendor.margin >= 10 ? 'info' : vendor.margin >= 5 ? 'warn' : vendor.margin >= 0 ? 'neutral' : 'neg'}>{vendor.margin >= 0 ? '+' : ''}{vendor.margin.toFixed(1)}%</StatusPill></div>

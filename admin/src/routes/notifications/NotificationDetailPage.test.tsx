@@ -171,7 +171,7 @@ describe('NotificationDetailPage', () => {
 
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/notifications')
     assert.ok(screen.queryByText('Home') === null)
-    assert.ok(screen.getByText('Deposit'))
+    assert.ok(screen.getByText('DEPOSIT'))
     assert.ok(screen.getByText('General'))
     assert.ok(screen.queryByText('Unread') === null)
 
@@ -191,10 +191,10 @@ describe('NotificationDetailPage', () => {
     assert.ok(screen.getByRole('button', { hidden: true, name: 'Copy Metadata' }))
   })
 
-  test('Go to action opens the resolved app route', async () => {
+  test('Go to Action opens the resolved app route', async () => {
     renderPage([listMock([DEPOSIT])])
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Go to action' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to Action' }))
     await waitFor(() => assert.equal(screen.getByTestId('location').textContent, '/players/profile/3'))
     assert.ok(screen.getByText('Player profile route'))
   })
@@ -264,9 +264,9 @@ describe('NotificationDetailPage', () => {
     assert.deepEqual(detailRows(), ['Message', 'Created'])
     assert.ok(screen.getByText('Invalid date'))
     assert.ok(screen.queryByText(/ago\)/) === null)
-    assert.ok(screen.getByText('Mystery'))
+    assert.ok(screen.getByText('MYSTERY'))
     assert.ok(screen.getByText('Task'))
-    assert.equal(screen.queryByRole('button', { name: 'Go to action' }), null)
+    assert.equal(screen.queryByRole('button', { name: 'Go to Action' }), null)
   })
 
   test('keeps a Details row with only the lines that apply and no metadata toggle', async () => {
@@ -283,7 +283,7 @@ describe('NotificationDetailPage', () => {
 
     assert.ok(screen.getByText('Loading notification'))
     assert.ok(await screen.findByText('Notification not found'))
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Notification details')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Notification Details')
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/notifications')
   })
 

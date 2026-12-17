@@ -24,7 +24,7 @@ test('player flags stay absent when empty and expose every active flag on keyboa
   const view = render(<PlayerFlagIndicator flags={[]} userId="player1" />);
   assert.equal(view.container.childElementCount, 0);
   view.rerender(<PlayerFlagIndicator flags={['Multiple accounts', 'Unusual stake']} userId="player1" />);
-  const marker = screen.getByLabelText('Active flags: Multiple accounts, Unusual stake');
+  const marker = screen.getByLabelText('Active Flags: Multiple accounts, Unusual stake');
   assert.equal(marker.tabIndex, 0);
   fireEvent.focus(marker);
   assert.ok(await screen.findByRole('tooltip'));

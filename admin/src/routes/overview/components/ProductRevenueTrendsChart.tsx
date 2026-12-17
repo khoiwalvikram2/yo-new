@@ -150,7 +150,7 @@ export function ProductRevenueTrendsChart({
     <>
       {renderPlot(220)}
       {expanded && onCollapse ? (
-        <ChartDialog title="Product revenue" onClose={onCollapse}>
+        <ChartDialog title="Product Revenue" onClose={onCollapse}>
           {renderPlot(600)}
         </ChartDialog>
       ) : null}

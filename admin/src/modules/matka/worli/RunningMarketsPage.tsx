@@ -1,7 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useApolloClient } from '@apollo/client'
-import { IconLayoutGrid, IconRefresh, IconTable } from '@tabler/icons-react'
+import {
+  IconAlertTriangle,
+  IconBolt,
+  IconClock,
+  IconFlame,
+  IconLayoutGrid,
+  IconLayoutList,
+  IconPlayerPlay,
+  IconRefresh,
+  IconStar,
+  IconTable,
+  IconTicket,
+} from '@tabler/icons-react'
 import { useWorliFilters } from '@/state/matkaWorli'
 import { SELECT_WHITELABEL_HINT, SELECT_WHITELABEL_TITLE, useNeedsWhitelabelSelection } from '../whitelabelScope'
 import { useCurrency } from '@/shared/core/CurrencyContext'
@@ -10,21 +22,23 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Card } from '@/ui/components/Card'
 import { FilterBar } from '@/ui/components/FilterBar'
-import { MenuItem, MenuSeparator } from '@/ui/components/Menu'
+import { IconButton } from '@/ui/components/IconButton'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { SearchField } from '@/ui/components/SearchField'
-import { SegmentedControl } from '@/ui/components/SegmentedControl'
+import { SegmentedControl, type SegmentedOption } from '@/ui/components/SegmentedControl'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
+import { Switch } from '@/ui/components/Switch'
 import { Tabs, type TabItem } from '@/ui/components/Tabs'
+import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
-import { FiltersBar, WorliDateFilter } from './components/FiltersBar'
+import { FiltersBar } from './components/FiltersBar'
 import { RunningMarketsTable } from './components/RunningMarketsTable'
 import { RunningMarketCards } from './components/RunningMarketCards'
 import { WORLI_INSTANCES, WORLI_INSTANCE_UPDATED } from './gql'
 import {
+  PAGE_SUB,
   PAGE_TITLE,
   QUICK_FILTERS,
   activeFilterCount,
@@ -32,7 +46,6 @@ import {
   isQuickFilter,
   loadErrorText,
   marketStats,
-  sessionsLine,
   toggleQuickFilter,
   type QuickFilter,
   type WorliInstance,
@@ -43,13 +56,26 @@ import styles from './RunningMarketsPage.module.css'
 
 type ViewMode = 'table' | 'cards'
 
+// The legacy tags' glyphs: fire, bolt, clock and star.
+const QUICK_ICONS: Record<QuickFilter, ReactNode> = {
+  live: <IconFlame size={15} stroke={strokeFor(15)} />,
+  'high-exposure': <IconBolt size={15} stroke={strokeFor(15)} />,
+  'locking-soon': <IconClock size={15} stroke={strokeFor(15)} />,
+  paused: <IconStar size={15} stroke={strokeFor(15)} />,
+}
+
+const QUICK_OPTIONS: readonly SegmentedOption<QuickFilter | ''>[] = QUICK_FILTERS.map((filter) => ({
+  ...filter,
+  icon: QUICK_ICONS[filter.value],
+}))
+
 /* The legacy icon-only segments, named by their tooltips. The legacy control was antd Segmented (native
    radios: one tab stop, arrows move the choice), and it switches the card body between the table and the
    tiles, so it is the kit Tabs (one tab stop, Arrow/Home/End) with the card body as its tab panel. */
 const VIEW_TABS_ID = 'worli-view'
 const VIEW_TABS: readonly TabItem<ViewMode>[] = [
-  { value: 'table', label: 'Table view', icon: <IconTable size={15} stroke={strokeFor(15)} /> },
-  { value: 'cards', label: 'Card view', icon: <IconLayoutGrid size={15} stroke={strokeFor(15)} /> },
+  { value: 'table', label: 'Table View', icon: <IconTable size={15} stroke={strokeFor(15)} /> },
+  { value: 'cards', label: 'Card View', icon: <IconLayoutGrid size={15} stroke={strokeFor(15)} /> },
 ]
 
 export default function RunningMarketsPage() {
@@ -127,81 +153,106 @@ function RunningMarketsPageContent() {
   if (needsWhitelabel) {
     return (
       <Page maxWidth="wide">
-        <PageHeader title={PAGE_TITLE} sub={pageEyebrow ?? undefined} />
+        <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} sub={PAGE_SUB} />
         <Notice tone="info" title={SELECT_WHITELABEL_TITLE}>{SELECT_WHITELABEL_HINT}</Notice>
       </Page>
     )
   }
   return (
     <Page maxWidth="wide">
-      <PageHeader
-        title={PAGE_TITLE}
-        sub={sessionsLine(pageEyebrow, filteredRows.length)}
-        menu={(
-          <>
-            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>Refresh data</MenuItem>
-            <MenuSeparator />
-            <MenuItem type="checkbox" checked={autoRefresh} onSelect={() => setAutoRefresh((on) => !on)}>Auto-refresh (every 5s)</MenuItem>
-          </>
-        )}
-      />
+      <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} sub={PAGE_SUB} />
 
       <div className={styles.content}>
-        {/* Over the quick-filtered sessions, as before. */}
-        <StatStrip label="Market statistics">
-          <Stat variant="bare" label="Open" value={stats.openInstances} />
-          <Stat variant="bare" label="Markets" value={stats.totalInstances.toLocaleString()} />
-          <Stat variant="bare" label="Exposure" value={formatAmount(convertFromWhitelabelCurrency(stats.totalExposure / 100))} />
-          <Stat variant="bare" label="Bets" value={stats.totalBets.toLocaleString()} />
-        </StatStrip>
-
-        <Card className={styles.marketsCard} body="table">
-          <div className={styles.cardHead}>
-            {/* The quick filters: picking the active one turns it off again, as the legacy tags did. */}
-            <div className={styles.quickScroller}>
-              <SegmentedControl<QuickFilter | ''>
-                label="Quick filters"
-                size="sm"
-                className={styles.quickControl}
-                value={quickFilter ?? ''}
-                options={QUICK_FILTERS}
-                onChange={(value) => {
-                  if (isQuickFilter(value)) setQuickFilter(toggleQuickFilter(quickFilter, value))
-                }}
-              />
-            </div>
-            <Tabs
-              className={styles.viewTabs}
-              label="View"
-              idPrefix={VIEW_TABS_ID}
-              variant="segmented"
-              size="sm"
-              value={viewMode}
-              items={VIEW_TABS}
-              onChange={setViewMode}
+        {/* The legacy compact stats bar, over the quick-filtered sessions; its columns follow its own width. */}
+        <div className={styles.statsZone}>
+          <div className={styles.stats} role="group" aria-label="Market statistics">
+            <Stat
+              label="Open"
+              value={stats.openInstances}
+              icon={<IconPlayerPlay size={18} stroke={strokeFor(18)} />}
+              hue="red"
             />
-            <FilterBar
-              className={styles.filterBar}
-              label="Filters"
-              activeCount={filterCount}
-              onClearAll={clearAll}
-              search={(
-                <SearchField
-                  label="Search markets"
-                  hideLabel
-                  placeholder="Search markets"
-                  size="sm"
-                  value={search || ''}
-                  onChange={setSearch}
-                />
-              )}
-            >
-              <WorliDateFilter />
-              <FiltersBar />
-            </FilterBar>
+            <Stat
+              label="Markets"
+              value={stats.totalInstances.toLocaleString()}
+              icon={<IconLayoutList size={18} stroke={strokeFor(18)} />}
+              hue="vio"
+            />
+            <Stat
+              label="Exposure"
+              value={formatAmount(convertFromWhitelabelCurrency(stats.totalExposure / 100))}
+              icon={<IconAlertTriangle size={18} stroke={strokeFor(18)} />}
+              hue="grn"
+            />
+            <Stat
+              label="Bets"
+              value={stats.totalBets.toLocaleString()}
+              icon={<IconTicket size={18} stroke={strokeFor(18)} />}
+              hue="blu"
+            />
           </div>
+        </div>
+
+        <FilterBar
+          label="Filters"
+          activeCount={filterCount}
+          onClearAll={clearAll}
+          search={(
+            <SearchField
+              label="Search markets"
+              placeholder="Search markets..."
+              size="sm"
+              value={search || ''}
+              onChange={setSearch}
+            />
+          )}
+        >
+          <FiltersBar />
+        </FilterBar>
+
+        {/* The quick filters: picking the active one turns it off again, as the legacy tags did. */}
+        <div className={styles.quickScroller}>
+          <SegmentedControl<QuickFilter | ''>
+            label="Quick filters"
+            size="sm"
+            className={styles.quickControl}
+            value={quickFilter ?? ''}
+            options={QUICK_OPTIONS}
+            onChange={(value) => {
+              if (isQuickFilter(value)) setQuickFilter(toggleQuickFilter(quickFilter, value))
+            }}
+          />
+        </div>
+
+        <Card
+          className={styles.marketsCard}
+          title={PAGE_TITLE}
+          body={viewMode === 'table' ? 'table' : 'padded'}
+          tools={(
+            <>
+              <Tooltip content={autoRefresh ? 'Auto-refresh ON (every 5s)' : 'Auto-refresh OFF'}>
+                <Switch label="Auto-refresh" checked={autoRefresh} onChange={setAutoRefresh} />
+              </Tooltip>
+              <Tooltip content="Refresh data">
+                <IconButton
+                  variant="bordered"
+                  label="Refresh data"
+                  icon={<IconRefresh size={15} stroke={strokeFor(15)} />}
+                  onClick={() => void refetch()}
+                />
+              </Tooltip>
+              <Tabs
+                label="View"
+                idPrefix={VIEW_TABS_ID}
+                size="sm"
+                value={viewMode}
+                items={VIEW_TABS}
+                onChange={setViewMode}
+              />
+            </>
+          )}
+        >
           <div
-            className={viewMode === 'cards' ? styles.cardsPanel : undefined}
             role="tabpanel"
             id={tabPanelId(VIEW_TABS_ID, viewMode)}
             aria-labelledby={tabId(VIEW_TABS_ID, viewMode)}

@@ -5,7 +5,6 @@ import {
   startOfDay,
 } from '@/shared/utils/date'
 import { CRYPTO_COIN, cryptoExplorerTxUrl, cryptoNetworkLabel, formatUsdt } from './cryptoWalletModel'
-import { ALL_STATUSES_TAB, type QueueStatusTab } from './queueModel'
 
 export interface DepositRequest {
   id: string
@@ -113,7 +112,6 @@ export interface DepositDateRange {
 }
 
 export type DepositDatePreset =
-  | 'all'
   | 'today'
   | 'yesterday'
   | 'last7days'
@@ -123,7 +121,7 @@ export type DepositDatePreset =
 export interface DepositRequestsFilter {
   status?: string
   method?: string
-  /** GATEWAY: payment-gateway deposits only (the "Payment gateway" method choice). */
+  /** GATEWAY: payment-gateway deposits only (the "Payment Gateway" method choice). */
   source?: 'GATEWAY'
   query?: string
   fromDate?: string
@@ -162,7 +160,6 @@ export function getDepositRangeForPreset(
 ): DepositDateRange | null {
   const today = calendarDate(now)
 
-  if (preset === 'all') return {}
   if (preset === 'today') return { from: today, to: today }
   if (preset === 'yesterday') {
     const yesterday = relativeCalendarDate(now, -1)
@@ -174,14 +171,14 @@ export function getDepositRangeForPreset(
   return null
 }
 
-/** Infer a known preset from a controlled date range; an incomplete range is no date filter. */
+/** Infer a known preset from a controlled date range; incomplete ranges retain the Today default. */
 export function getDepositPresetFromRange(
   range: DepositDateRange | null | undefined,
   now: Date = new Date(),
 ): DepositDatePreset {
-  if (!range?.from || !range.to) return 'all'
+  if (!range?.from || !range.to) return 'today'
 
-  const presets: readonly Exclude<DepositDatePreset, 'all' | 'custom'>[] = [
+  const presets: readonly Exclude<DepositDatePreset, 'custom'>[] = [
     'today',
     'yesterday',
     'last7days',
@@ -194,17 +191,6 @@ export function getDepositPresetFromRange(
   }
 
   return 'custom'
-}
-
-/** The range a status tab opens on: Pending on every date (its count is of every pending request), the others on today. */
-export function depositDefaultRange(status: string, now: Date = new Date()): DepositDateRange {
-  return status === 'PENDING' ? {} : getDepositRangeForPreset('today', now) ?? {}
-}
-
-/** A tab change moves a range still at the old tab's default to the new tab's; a range the operator chose stays. */
-export function depositRangeOnTabChange(from: string, to: string, range: DepositDateRange, now: Date = new Date()): DepositDateRange {
-  const fallback = depositDefaultRange(from, now)
-  return range.from === fallback.from && range.to === fallback.to ? depositDefaultRange(to, now) : range
 }
 
 /** Build the server filter while omitting empty values and too-short search terms. */
@@ -286,41 +272,9 @@ export function depositStatusLabel(status: string): string {
   return DEPOSIT_STATUS_LABELS[status] ?? status
 }
 
-/** The status tabs' id prefix, which the table's panel shares. */
-export const DEPOSIT_STATUS_TABS_ID = 'deposit-status'
-
-/** The queue's status tabs: the statuses the list query takes, Pending (the queue) first, every request last. */
-export const DEPOSIT_STATUS_TABS: readonly QueueStatusTab[] = [
-  ...(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const).map((value) => ({ value, label: depositStatusLabel(value) })),
-  { value: ALL_STATUSES_TAB, label: 'All' },
-]
-
-/** The status column is needed where the rows do not all read as their tab: the All tab, or a tab where a gateway
- *  pay-in shows its own state ("Awaiting payment", "Expired"). */
-export function depositRowsMixStatuses(status: string, rows: readonly Pick<DepositRequest, 'status' | 'gateway'>[]): boolean {
-  if (!status) return true
-  const tabLabel = depositStatusLabel(status)
-  return rows.some((row) => depositRowStatusLabel(row) !== tabLabel)
-}
-
-/** The UTR as the method cell's second line; for a crypto deposit the TxID, cut to its ends with the whole hash
- *  for its title. None when the player gave none. */
-export function depositUtrLine(request: Pick<DepositRequest, 'method' | 'utr'>): { text: string; title?: string } | null {
-  const value = request.utr?.trim()
-  if (!value) return null
-  if (request.method === 'CRYPTO') return { text: `TxID ${shortTxHash(value)}`, title: value }
-  return { text: `UTR ${value}`, title: undefined }
-}
-
-const DEPOSIT_METHOD_LABELS: Readonly<Record<string, string>> = {
-  BANK_TRANSFER: 'Bank transfer',
-  UPI: 'UPI',
-  CRYPTO: `Crypto (${CRYPTO_COIN})`,
-}
-
-/** The method as the table and drawer show it, in sentence case; an unknown one as stored, spaced out. */
+/** The method as the table, drawer and export show it: "Crypto (USDT)", else the stored value spaced out. */
 export function depositMethodLabel(method: string): string {
-  return DEPOSIT_METHOD_LABELS[method] ?? method.replace(/_/g, ' ')
+  return method === 'CRYPTO' ? `Crypto (${CRYPTO_COIN})` : method.replace(/_/g, ' ')
 }
 
 /** A long transaction hash cut for a table cell: its start and end, which is what an admin compares. */

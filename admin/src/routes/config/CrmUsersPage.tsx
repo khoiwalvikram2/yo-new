@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@apollo/client'
-import { IconAlertTriangle, IconDots, IconPlus } from '@tabler/icons-react'
+import { IconAlertCircle, IconAlertTriangle, IconPlus } from '@tabler/icons-react'
 import {
   WHITELABEL_CRM_USERS,
   WHITELABEL_CRM_ROLES,
@@ -18,18 +18,23 @@ import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { confirm } from '@/ui/components/confirm'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { Dialog } from '@/ui/components/Dialog'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { IconButton } from '@/ui/components/IconButton'
-import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
+import { Form } from '@/ui/components/Form'
 import { Meter } from '@/ui/components/Meter'
+import { MultiSelect } from '@/ui/components/MultiSelect'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
+import { PasswordField } from '@/ui/components/PasswordField'
 import { Select } from '@/ui/components/Select'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
+import { TextField } from '@/ui/components/TextField'
 import { strokeFor } from '@/ui/components/icons'
+import { useForm, type FormApi } from '@/ui/form/useForm'
 import {
+  EMPTY_CREATE_USER,
+  EMPTY_RESET_PASSWORD,
   FAILED_TITLE,
   LOAD_FAILED_TITLE,
   PASSWORD_RESET,
@@ -42,10 +47,21 @@ import {
   USER_CREATED,
   USER_REMOVED,
   USER_SAVED,
+  assignRoleOptions,
+  createRoleOptions,
+  createUserSchema,
   createUserVariables,
+  editTitle,
+  editUserInitialValues,
+  editUserSchema,
   editUserVariables,
   removeVariables,
+  resetPasswordSchema,
   resetPasswordVariables,
+  resetTitle,
+  rolesInitialValues,
+  rolesSchema,
+  rolesTitle,
   rolesVariables,
   seatSummary,
   settleResult,
@@ -63,9 +79,7 @@ import {
   type ResetPasswordValues,
   type RolesValues,
 } from './crmUsersModel'
-import { sentenceCase } from '../settlement/sentenceCase'
 import styles from './CrmUsersPage.module.css'
-import { CreateUserDialog, EditUserDialog, ResetPasswordDialog, RolesDialog } from './CrmUserDialogs'
 
 const ICON_SIZE = 18
 
@@ -146,9 +160,6 @@ export default function CrmUsersPage() {
   const users: CrmUserRow[] = page?.users ?? []
   const seats = seatSummary(page)
   const { enabled, full } = seats
-  // The count is the toolbar's second line, once the answer is in.
-  const count = page ? `${users.length} CRM user${users.length === 1 ? '' : 's'}` : undefined
-  const toolbarSub = pageEyebrow && count ? `${pageEyebrow} · ${count}` : (count ?? pageEyebrow)
 
   /* The dialogs' submits. Each runs only after its form validated; a dialog closes on a settled success and
      stays open with its values otherwise, as before. */
@@ -197,7 +208,9 @@ export default function CrmUsersPage() {
         user.roleNames.length ? (
           <span className={styles.roles}>
             {user.roleNames.map((name) => (
-              <Badge key={name} label={name} />
+              <StatusPill key={name} tone="neutral">
+                {name}
+              </StatusPill>
             ))}
           </span>
         ) : (
@@ -210,8 +223,8 @@ export default function CrmUsersPage() {
       width: 150,
       cell: (user) => (
         <span className={styles.status}>
-          <StatusPill tone={statusTone(user.status)}>{sentenceCase(user.status)}</StatusPill>
-          {user.requirePasswordReset ? <span className={styles.statusNote}>Must change password</span> : null}
+          <StatusPill tone={statusTone(user.status)}>{user.status}</StatusPill>
+          {user.requirePasswordReset ? <span className={styles.statusNote}>must change password</span> : null}
         </span>
       ),
     },
@@ -221,8 +234,9 @@ export default function CrmUsersPage() {
   return (
     <Page>
       <PageHeader
-        title="CRM users"
-        sub={toolbarSub}
+        eyebrow={pageEyebrow}
+        title="CRM Users"
+        sub="Logins for the CRM at crm.<your domain>. These are separate accounts from the admin panel — a CRM user cannot sign in here, and an admin cannot sign in there."
         actions={
           <>
             {canChooseTenant ? (
@@ -257,11 +271,11 @@ export default function CrmUsersPage() {
             title="The CRM is switched off for this whitelabel"
           >
             Existing users are listed below but nothing can be changed. Only a Super Admin can switch the CRM on,
-            from Config → CRM access.
+            from Config → CRM Access.
           </Notice>
         ) : null}
 
-        <Card aria-label="CRM users" body="table">
+        <Card title="CRM Users" body="table">
           {enabled ? (
             <div className={styles.seats}>
               <p className={styles.seatsText}>{seats.text}</p>
@@ -282,18 +296,44 @@ export default function CrmUsersPage() {
             empty={<EmptyState title="No CRM users yet. The first one you create can sign in immediately." />}
             rowActions={(user) => ({
               primary: (
-                <Menu
-                  trigger={<IconButton size="sm" label={`More actions for ${user.name}`} icon={<IconDots size={16} stroke={strokeFor(16)} />} />}
-                >
-                  <MenuItem disabled={!enabled} onSelect={() => setEditing(user)}>Edit</MenuItem>
-                  <MenuItem disabled={!enabled} onSelect={() => setRolesFor(user)}>Roles</MenuItem>
-                  <MenuItem disabled={!enabled} onSelect={() => setResetting(user)}>Reset password</MenuItem>
-                  <MenuItem disabled={!enabled} onSelect={() => void setStatus({ variables: statusVariables(tenant, user) })}>
+                <span className={styles.rowActions}>
+                  <Button size="xs" aria-label={`Edit ${user.name}`} disabled={!enabled} onClick={() => setEditing(user)}>
+                    Edit
+                  </Button>
+                  <Button
+                    size="xs"
+                    aria-label={`Roles for ${user.name}`}
+                    disabled={!enabled}
+                    onClick={() => setRolesFor(user)}
+                  >
+                    Roles
+                  </Button>
+                  <Button
+                    size="xs"
+                    aria-label={`Reset password for ${user.name}`}
+                    disabled={!enabled}
+                    onClick={() => setResetting(user)}
+                  >
+                    Reset password
+                  </Button>
+                  <Button
+                    size="xs"
+                    aria-label={`${statusActionLabel(user.status)} ${user.name}`}
+                    disabled={!enabled}
+                    onClick={() => void setStatus({ variables: statusVariables(tenant, user) })}
+                  >
                     {statusActionLabel(user.status)}
-                  </MenuItem>
-                  <MenuSeparator />
-                  <MenuItem tone="danger" disabled={!enabled} onSelect={() => requestRemove(user)}>Remove</MenuItem>
-                </Menu>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="danger"
+                    aria-label={`Remove ${user.name}`}
+                    disabled={!enabled}
+                    onClick={() => requestRemove(user)}
+                  >
+                    Remove
+                  </Button>
+                </span>
               ),
             })}
           />
@@ -331,5 +371,249 @@ export default function CrmUsersPage() {
         />
       ) : null}
     </Page>
+  )
+}
+
+// ---------- dialogs ----------
+
+interface DialogFrameProps {
+  title: string
+  description?: string
+  formId: string
+  submitLabel: string
+  busy: boolean
+  initialFocus: { current: HTMLInputElement | null }
+  onClose: () => void
+  children: ReactNode
+}
+
+/** The legacy Modal frame: title, optional paragraph, Cancel and the OK action in the footer. */
+function DialogFrame({ title, description, formId, submitLabel, busy, initialFocus, onClose, children }: DialogFrameProps) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={title}
+      description={description}
+      size="md"
+      initialFocus={initialFocus as { current: HTMLElement | null }}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          {/* In the dialog's footer, outside the form element, so it names its form. */}
+          <Button type="submit" form={formId} variant="primary" loading={busy}>
+            {submitLabel}
+          </Button>
+        </>
+      }
+    >
+      {children}
+    </Dialog>
+  )
+}
+
+function useFormId(prefix: string): string {
+  return `${prefix}-${useId().replace(/:/g, '')}`
+}
+
+/** What a thrown mutation said (legacy: nothing was shown and the dialog stayed open). */
+function FormErrorNotice({ message }: { message: string | undefined }) {
+  if (!message) return null
+  return (
+    <Notice tone="error" icon={<IconAlertCircle size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />}>
+      {message}
+    </Notice>
+  )
+}
+
+function CreateUserDialog({
+  roles,
+  creating,
+  onSubmit,
+  onClose,
+}: {
+  roles: readonly CrmRoleRow[]
+  creating: boolean
+  onSubmit: (values: CreateUserValues) => Promise<void>
+  onClose: () => void
+}) {
+  const formId = useFormId('crm-new-user')
+  const nameRef = useRef<HTMLInputElement>(null)
+  const form: FormApi<CreateUserValues> = useForm<CreateUserValues>({
+    schema: createUserSchema,
+    initialValues: EMPTY_CREATE_USER,
+    onSubmit,
+  })
+
+  return (
+    <DialogFrame
+      title="New CRM user"
+      description="They sign in at the CRM, not here. Give them the password directly — they will be asked to choose their own the first time they sign in."
+      formId={formId}
+      submitLabel="Create"
+      busy={creating || form.submitting}
+      initialFocus={nameRef}
+      onClose={onClose}
+    >
+      <Form
+        id={formId}
+        className={styles.form}
+        onSubmit={form.handleSubmit}
+        errorAnnouncement={form.errorAnnouncement}
+        errorAnnouncementRevision={form.errorAnnouncementRevision}
+      >
+        <FormErrorNotice message={form.formError} />
+        {/* Required is announced (aria-required) but not marked: the legacy forms hid required marks. */}
+        <TextField {...form.field('name')} ref={nameRef} label="Name" placeholder="Asha Menon" aria-required />
+        <TextField {...form.field('username')} label="Username" placeholder="asha" autoComplete="off" aria-required />
+        <PasswordField {...form.field('password')} label="Password" autoComplete="new-password" aria-required />
+        <TextField {...form.field('email')} label="Email" />
+        <MultiSelect
+          {...form.field('roleIds')}
+          label="Roles"
+          placeholder="Choose one or more"
+          clearable
+          options={createRoleOptions(roles)}
+          help="Without a role they can sign in and do nothing."
+        />
+      </Form>
+    </DialogFrame>
+  )
+}
+
+function EditUserDialog({
+  user,
+  onSubmit,
+  onClose,
+}: {
+  user: CrmUserRow
+  onSubmit: (values: EditUserValues) => Promise<void>
+  onClose: () => void
+}) {
+  const formId = useFormId('crm-edit-user')
+  const nameRef = useRef<HTMLInputElement>(null)
+  const form: FormApi<EditUserValues> = useForm<EditUserValues>({
+    schema: editUserSchema,
+    // useForm reads its initial values on the first render only; the dialog mounts with the record.
+    initialValues: editUserInitialValues(user),
+    onSubmit,
+  })
+
+  return (
+    <DialogFrame
+      title={editTitle(user.name)}
+      formId={formId}
+      submitLabel="Save"
+      busy={form.submitting}
+      initialFocus={nameRef}
+      onClose={onClose}
+    >
+      <Form
+        id={formId}
+        className={styles.form}
+        onSubmit={form.handleSubmit}
+        errorAnnouncement={form.errorAnnouncement}
+        errorAnnouncementRevision={form.errorAnnouncementRevision}
+      >
+        <FormErrorNotice message={form.formError} />
+        <TextField {...form.field('name')} ref={nameRef} label="Name" aria-required />
+        <TextField {...form.field('email')} label="Email" />
+        <TextField {...form.field('phone')} label="Phone" />
+      </Form>
+    </DialogFrame>
+  )
+}
+
+function ResetPasswordDialog({
+  user,
+  resetting,
+  onSubmit,
+  onClose,
+}: {
+  user: CrmUserRow
+  resetting: boolean
+  onSubmit: (values: ResetPasswordValues) => Promise<void>
+  onClose: () => void
+}) {
+  const formId = useFormId('crm-reset-password')
+  const passwordRef = useRef<HTMLInputElement>(null)
+  const form: FormApi<ResetPasswordValues> = useForm<ResetPasswordValues>({
+    schema: resetPasswordSchema,
+    initialValues: EMPTY_RESET_PASSWORD,
+    onSubmit,
+  })
+
+  return (
+    <DialogFrame
+      title={resetTitle(user.name)}
+      description="They will have to choose a new one the first time they sign in with it, so a password you send over chat cannot stay in use."
+      formId={formId}
+      submitLabel="Reset"
+      busy={resetting || form.submitting}
+      initialFocus={passwordRef}
+      onClose={onClose}
+    >
+      <Form
+        id={formId}
+        className={styles.form}
+        onSubmit={form.handleSubmit}
+        errorAnnouncement={form.errorAnnouncement}
+        errorAnnouncementRevision={form.errorAnnouncementRevision}
+      >
+        <FormErrorNotice message={form.formError} />
+        <PasswordField
+          {...form.field('newPassword')}
+          ref={passwordRef}
+          label="New password"
+          autoComplete="new-password"
+          aria-required
+        />
+      </Form>
+    </DialogFrame>
+  )
+}
+
+function RolesDialog({
+  user,
+  roles,
+  onSubmit,
+  onClose,
+}: {
+  user: CrmUserRow
+  roles: readonly CrmRoleRow[]
+  onSubmit: (values: RolesValues) => Promise<void>
+  onClose: () => void
+}) {
+  const formId = useFormId('crm-user-roles')
+  const rolesRef = useRef<HTMLInputElement>(null)
+  const form: FormApi<RolesValues> = useForm<RolesValues>({
+    schema: rolesSchema,
+    // useForm reads its initial values on the first render only; the dialog mounts with the record.
+    initialValues: rolesInitialValues(user),
+    onSubmit,
+  })
+
+  return (
+    <DialogFrame
+      title={rolesTitle(user.name)}
+      formId={formId}
+      submitLabel="Save"
+      busy={form.submitting}
+      initialFocus={rolesRef}
+      onClose={onClose}
+    >
+      <Form
+        id={formId}
+        className={styles.form}
+        onSubmit={form.handleSubmit}
+        errorAnnouncement={form.errorAnnouncement}
+        errorAnnouncementRevision={form.errorAnnouncementRevision}
+      >
+        <FormErrorNotice message={form.formError} />
+        <MultiSelect {...form.field('roleIds')} ref={rolesRef} label="Roles" clearable options={assignRoleOptions(roles)} />
+      </Form>
+    </DialogFrame>
   )
 }

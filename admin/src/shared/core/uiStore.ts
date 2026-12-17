@@ -3,7 +3,6 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { useAuthStore } from './authStore'
 import { apolloClient } from '@/shared/core/api'
 import { MY_ADMIN_PREFERENCES, UPDATE_ADMIN_PREFERENCES } from '@/lib/graphql/adminPreferences'
-import { directorPrefsSettled, resetDirectorPrefsGate, settleDirectorPrefs } from './directorPrefsGate'
 
 type Toast = { id: string; title: string; description?: string; status?: 'info'|'success'|'warning'|'error' }
 
@@ -24,13 +23,10 @@ type UIState = {
   setPanelCollapsed: (collapsed: boolean) => void
 }
 
-/** A Super Admin's mode and whitelabel; `fromDatabase` is false for the localStorage fallback used when the query failed. */
-type SavedDirectorPrefs = { directorMode: 'core' | 'whitelabel'; selectedWhitelabelId: string | null; fromDatabase?: boolean }
-
 // CRITICAL: Load from database on initialization
-const loadDirectorPreferences = async (): Promise<SavedDirectorPrefs> => {
+const loadDirectorPreferences = async (): Promise<{ directorMode: 'core' | 'whitelabel'; selectedWhitelabelId: string | null }> => {
   if (typeof window === 'undefined') {
-    return { directorMode: 'core', selectedWhitelabelId: null, fromDatabase: false }
+    return { directorMode: 'core', selectedWhitelabelId: null }
   }
   
   // CRITICAL: Check if user is authenticated and is Super Admin before calling query
@@ -58,7 +54,6 @@ const loadDirectorPreferences = async (): Promise<SavedDirectorPrefs> => {
           return {
             directorMode: (prefs.directorMode === 'core' || prefs.directorMode === 'whitelabel') ? prefs.directorMode : 'core',
             selectedWhitelabelId: prefs.selectedWhitelabelId || null,
-            fromDatabase: true,
           }
         }
       } catch {
@@ -76,10 +71,9 @@ const loadDirectorPreferences = async (): Promise<SavedDirectorPrefs> => {
     return {
       directorMode: (storedMode === 'core' || storedMode === 'whitelabel') ? storedMode : 'core',
       selectedWhitelabelId: storedWhitelabelId || null,
-      fromDatabase: false,
     }
   } catch {
-    return { directorMode: 'core', selectedWhitelabelId: null, fromDatabase: false }
+    return { directorMode: 'core', selectedWhitelabelId: null }
   }
 }
 
@@ -303,12 +297,32 @@ export const useUIStore = create<UIState>()(
           
           // Only load from database if authenticated and is Super Admin
           if (isAuthenticated && isSuperAdmin) {
-            // A tick later: the store is built while api.ts is still loading, and apolloClient does not exist yet
-            setTimeout(() => loadDirectorPreferences().then(applySavedDirectorPrefs).catch(() => {
+            loadDirectorPreferences().then(prefs => {
+              const currentState = useUIStore.getState()
+              let needsUpdate = false
+              const updates: Partial<UIState> = {}
+              
+              if (currentState.directorMode !== prefs.directorMode) {
+                updates.directorMode = prefs.directorMode
+                needsUpdate = true
+              }
+              
+              if (currentState.selectedWhitelabelId !== prefs.selectedWhitelabelId) {
+                updates.selectedWhitelabelId = prefs.selectedWhitelabelId
+                needsUpdate = true
+              }
+              
+              if (needsUpdate) {
+                useUIStore.setState(updates)
+              }
+            }).catch(e => {
+              // Silently fail if unauthorized (expected for non-super-admin users)
+              if (!e?.message?.includes('Unauthorized') && !e?.message?.includes('Only Super Admin')) {
+                // Unexpected error shape; nothing actionable beyond skipping the fallback
+              }
               // CRITICAL: Don't fallback to localStorage for Super Admin - database is source of truth
               // If database fails, keep current state (don't override with potentially stale localStorage)
-              settleDirectorPrefs()
-            }), 0)
+            })
           } else {
             // Not authenticated or not Super Admin - don't load preferences
             // Super Admin preferences should only come from database
@@ -335,7 +349,26 @@ if (typeof window !== 'undefined') {
     
     // Only load if authenticated and is Super Admin
     if (isAuthenticated && isSuperAdmin) {
-      loadDirectorPreferences().then(applySavedDirectorPrefs).catch(() => { settleDirectorPrefs() })
+      loadDirectorPreferences().then(prefs => {
+        const currentState = useUIStore.getState()
+        const updates: Partial<UIState> = {}
+        
+        if (currentState.directorMode !== prefs.directorMode) {
+          updates.directorMode = prefs.directorMode
+        }
+        if (currentState.selectedWhitelabelId !== prefs.selectedWhitelabelId) {
+          updates.selectedWhitelabelId = prefs.selectedWhitelabelId
+        }
+        
+        if (Object.keys(updates).length > 0) {
+          useUIStore.setState(updates)
+        }
+      }).catch(e => {
+        // Silently fail - will use localStorage fallback
+        if (!e?.message?.includes('Unauthorized') && !e?.message?.includes('Only Super Admin')) {
+          // Unexpected error shape; nothing actionable beyond skipping the fallback
+        }
+      })
     }
   }
   
@@ -350,31 +383,9 @@ if (typeof window !== 'undefined') {
       if (token && !prevToken) {
         // User just logged in, try loading preferences
         setTimeout(loadPrefsIfAuthenticated, 100)
-      } else if (!token && prevToken) {
-        // Signed out: the next sign-in waits for its own saved mode
-        resetDirectorPrefsGate()
       }
     }
   )
-}
-
-/**
- * Applies the mode and whitelabel the database holds for a Super Admin. Their requests wait for this
- * (directorPrefsGate.ts); when some already went with other values (the wait ran out, or the saved choice
- * changed since), the active queries are asked again, as a switch in the sidebar does.
- */
-export function applySavedDirectorPrefs(prefs: SavedDirectorPrefs): void {
-  const current = useUIStore.getState()
-  const changed = current.directorMode !== prefs.directorMode || current.selectedWhitelabelId !== prefs.selectedWhitelabelId
-  if (prefs.fromDatabase === false) {
-    // The localStorage fallback (the query failed): a guess until the database answers, never over its answer,
-    // and it lets no request go (they wait for the database, or for the wait's limit).
-    if (changed && !directorPrefsSettled()) useUIStore.setState({ directorMode: prefs.directorMode, selectedWhitelabelId: prefs.selectedWhitelabelId })
-    return
-  }
-  if (changed) useUIStore.setState({ directorMode: prefs.directorMode, selectedWhitelabelId: prefs.selectedWhitelabelId })
-  const wentAhead = settleDirectorPrefs()
-  if (changed && wentAhead) apolloClient.resetStore().catch(() => {})
 }
 
 // CRITICAL: Super Admin preferences are stored in database, NOT localStorage

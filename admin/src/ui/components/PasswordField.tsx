@@ -51,8 +51,6 @@ export interface PasswordFieldProps
   size?: PasswordFieldSize
   help?: ReactNode
   error?: ReactNode
-  /** Says "Optional" after the label. */
-  optional?: boolean
   hideLabel?: boolean
   prefix?: ReactNode
   status?: FieldStatus
@@ -78,7 +76,6 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
     inputClassName,
     id,
     required,
-    optional,
     disabled,
     'aria-describedby': describedBy,
     'aria-invalid': ariaInvalid,
@@ -159,7 +156,6 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
       id={controlId}
       label={label}
       required={required}
-      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}

@@ -53,9 +53,8 @@ interface FilterProps {
 interface TableProps {
   items: PayoutAccountItem[]
   fetching: boolean
-  status: string
+  total?: number
   onView: (item: PayoutAccountItem) => void
-  head?: ReactNode
   footer?: ReactNode
 }
 
@@ -174,14 +173,13 @@ vi.mock('./components/PayoutAccountsTable', () => ({
   PayoutAccountsTable: (props: TableProps) => (
     <section aria-label="Mock payout table">
       <output data-testid="table-state">
-        {JSON.stringify({ fetching: props.fetching, status: props.status, rows: props.items.length })}
+        {JSON.stringify({ fetching: props.fetching, total: props.total, rows: props.items.length })}
       </output>
       {props.items.map((item) => (
         <button key={item.id} type="button" onClick={() => props.onView(item)}>
           View account {item.id}
         </button>
       ))}
-      {props.head}
       {props.footer}
     </section>
   ),
@@ -248,7 +246,7 @@ function hasDialogButton(dialog: HTMLElement, label: string): boolean {
 
 async function openAccount(id = 'pa-1') {
   fireEvent.click(screen.getByRole('button', { name: `View account ${id}` }))
-  return screen.findByRole('dialog', { name: `Payout account - #${id}` })
+  return screen.findByRole('dialog', { name: `Payout Account - #${id}` })
 }
 
 function confirmCopy(index = 0) {
@@ -307,7 +305,7 @@ afterEach(() => {
 })
 
 describe('PayoutAccountApprovalsPage query and access contracts', () => {
-  test('keeps the exact unfiltered list query, both mutations, the guard and the header', async () => {
+  test('keeps the exact unfiltered list query, both mutations, the guard and the header', () => {
     renderPage()
 
     assert.ok(hooks.useQuery.mock.calls.every(([document]) => document === ADMIN_PAYOUT_ACCOUNTS))
@@ -334,18 +332,14 @@ describe('PayoutAccountApprovalsPage query and access contracts', () => {
       requireAny: undefined,
     })
     assert.ok(screen.queryByText('Payment operations') === null)
-    assert.ok(screen.getByRole('heading', { name: 'Payout account approvals', level: 1 }))
+    assert.ok(screen.getByRole('heading', { name: 'Payout Account Approvals', level: 1 }))
     assert.ok(screen.queryByText(
       'Approve or reject user withdrawal accounts. Only approved accounts can be used for withdrawals.',
     ) === null)
     assert.ok(screen.getByLabelText('Payout account statistics'))
 
-    // Refresh and Export Excel wait in the toolbar's "…" menu.
-    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null)
     hooks.refetch.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    assert.ok(await screen.findByRole('menuitem', { name: 'Export Excel' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     assert.equal(hooks.refetch.mock.calls.length, 1)
   })
 
@@ -354,7 +348,7 @@ describe('PayoutAccountApprovalsPage query and access contracts', () => {
     renderPage()
 
     assert.match(screen.getByRole('alert').textContent ?? '', /Access denied/)
-    assert.equal(screen.queryByRole('heading', { name: 'Payout account approvals' }), null)
+    assert.equal(screen.queryByRole('heading', { name: 'Payout Account Approvals' }), null)
     assert.equal(hooks.useQuery.mock.calls.length, 0)
     assert.equal(hooks.useMutation.mock.calls.length, 0)
     assert.deepStrictEqual(rbacCalls.at(-1), {
@@ -443,21 +437,21 @@ describe('PayoutAccountApprovalsPage drawer', () => {
     const trigger = screen.getByRole('button', { name: 'View account pa-1' })
     trigger.focus()
     fireEvent.click(trigger)
-    const dialog = await screen.findByRole('dialog', { name: 'Payout account - #pa-1' })
+    const dialog = await screen.findByRole('dialog', { name: 'Payout Account - #pa-1' })
 
     assert.ok(within(dialog).getAllByText('Vijay Kumar').length >= 1)
     assert.ok(within(dialog).getByText('vijay@example.test'), 'the drawer prefers the email')
-    assert.equal(within(dialog).getByRole('link', { name: 'View profile' }).getAttribute('href'), '/players/profile/user-1')
-    assert.ok(within(dialog).getByRole('heading', { name: 'Account details', level: 3 }))
-    assert.ok(within(dialog).getByRole('heading', { name: 'Approval status', level: 3 }))
+    assert.equal(within(dialog).getByRole('link', { name: 'View Profile' }).getAttribute('href'), '/players/profile/user-1')
+    assert.ok(within(dialog).getByRole('heading', { name: 'Account Details', level: 3 }))
+    assert.ok(within(dialog).getByRole('heading', { name: 'Approval Status', level: 3 }))
     assert.ok(within(dialog).getByText('Bank'))
     assert.ok(within(dialog).getByText('50100234567812'))
-    for (const label of ['Account holder name', 'Account number', 'IFSC', 'Bank name']) {
+    for (const label of ['Account Holder Name', 'Account Number', 'IFSC', 'Bank Name']) {
       assert.ok(within(dialog).getByRole('button', { name: `Copy ${label}` }), label)
     }
     assert.ok(within(dialog).getByText('Pending'))
     assert.ok(within(dialog).getByText('formatted:2026-09-22T08:30:00.000Z:dd MMM yyyy, HH:mm:ss'))
-    assert.equal(within(dialog).queryByText('Reviewed at'), null)
+    assert.equal(within(dialog).queryByText('Reviewed At'), null)
     assert.equal(within(dialog).queryByText('Reviewer ID'), null)
     assert.equal(within(dialog).queryByRole('complementary', { name: 'Rejection reason' }), null)
     assert.ok(within(dialog).getByText('Optional note if rejecting this account'))
@@ -513,12 +507,12 @@ describe('PayoutAccountApprovalsPage drawer', () => {
       assert.equal(hasDialogButton(dialog, label), false, label)
     }
     assert.equal(within(dialog).queryByRole('textbox'), null)
-    assert.equal(within(dialog).queryByRole('link', { name: 'View profile' }), null)
+    assert.equal(within(dialog).queryByRole('link', { name: 'View Profile' }), null)
     assert.equal(document.querySelector('a[href*="undefined"]'), null)
     assert.ok(within(dialog).getByText('N/A'))
     assert.ok(within(dialog).getByText('No contact info'))
     assert.ok(within(dialog).getByText('Approved'))
-    assert.ok(within(dialog).getByText('Reviewed at'))
+    assert.ok(within(dialog).getByText('Reviewed At'))
     assert.ok(within(dialog).getByText('formatted:2026-09-22T09:00:00.000Z:dd MMM yyyy, HH:mm:ss'))
     assert.ok(within(dialog).getByText('admin-7'))
   })
@@ -544,7 +538,7 @@ describe('PayoutAccountApprovalsPage drawer', () => {
     assert.ok(within(dialog).getByText('UPI ID'))
     assert.ok(within(dialog).getByRole('button', { name: 'Copy UPI ID' }))
     assert.equal(within(dialog).queryByText('IFSC'), null)
-    assert.equal(within(dialog).queryByText('Bank name'), null)
+    assert.equal(within(dialog).queryByText('Bank Name'), null)
     const rejection = within(dialog).getByRole('complementary', { name: 'Rejection reason' })
     assert.ok(within(rejection).getByText('Name does not match KYC'))
     assert.ok(within(dialog).getByText('This account has been rejected'))
@@ -571,7 +565,7 @@ describe('PayoutAccountApprovalsPage review actions', () => {
 
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
     assert.deepStrictEqual(confirmCopy(), {
-      title: 'Approve account',
+      title: 'Approve Account',
       description: 'Allow this user to use this account for withdrawals?',
       confirmLabel: 'Yes, Approve',
       cancelLabel: 'Cancel',
@@ -603,7 +597,7 @@ describe('PayoutAccountApprovalsPage review actions', () => {
 
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
     assert.deepStrictEqual(confirmCopy(), {
-      title: 'Reject account',
+      title: 'Reject Account',
       description: 'Are you sure you want to reject this account?',
       confirmLabel: 'Yes, Reject',
       cancelLabel: 'Cancel',
@@ -648,7 +642,7 @@ describe('PayoutAccountApprovalsPage review actions', () => {
 
     assert.equal(hooks.approve.mock.calls.length, 0)
     assert.equal(hooks.reject.mock.calls.length, 0)
-    assert.ok(screen.getByRole('dialog', { name: 'Payout account - #pa-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Payout Account - #pa-1' }))
   })
 
   test('keeps the drawer and reason after a failed approval and reuses onConfirm for retry', async () => {
@@ -676,7 +670,7 @@ describe('PayoutAccountApprovalsPage review actions', () => {
 
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepStrictEqual(feedback.toast.mock.calls[0]?.[0], { message: 'Failed to approve', tone: 'error' })
-    assert.ok(screen.getByRole('dialog', { name: 'Payout account - #pa-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Payout Account - #pa-1' }))
     assert.equal(reason.value, 'keep me')
     assert.ok(capturedConfirmation?.onConfirm)
 
@@ -713,7 +707,7 @@ describe('PayoutAccountApprovalsPage review actions', () => {
     fireEvent.click(dialogButton(dialog, 'Reject'))
 
     await waitFor(() => assert.equal(confirmationFailure?.message, 'Account is already reviewed'))
-    assert.ok(screen.getByRole('dialog', { name: 'Payout account - #pa-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Payout Account - #pa-1' }))
     assert.equal(feedback.toast.mock.calls.length, 0)
   })
 
@@ -733,6 +727,6 @@ describe('PayoutAccountApprovalsPage review actions', () => {
     fireEvent.click(dialogButton(dialog, 'Approve'))
 
     await waitFor(() => assert.equal(confirmationFailure?.message, 'Failed to approve'))
-    assert.ok(screen.getByRole('dialog', { name: 'Payout account - #pa-1' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Payout Account - #pa-1' }))
   })
 })

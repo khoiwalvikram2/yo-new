@@ -195,7 +195,7 @@ describe('toggles', () => {
     assert.equal(toggleAction(base, 'players.notes', 'view', false), null)
   })
 
-  test('Grant all on a resource replaces its entry at the end; Revoke removes it', () => {
+  test('Grant All on a resource replaces its entry at the end; Revoke removes it', () => {
     assert.deepEqual(toggleResource(base, 'players.list', ['view', 'export']), [
       { domain: 'roles', actions: ['read'] },
       { domain: 'players.list', actions: ['view', 'export'] },
@@ -219,7 +219,7 @@ describe('toggles', () => {
     assert.deepEqual(toggleCategory(base, [{ domain: 'x.y', resource: 'y', label: 'Y', actions: [] }]), base)
   })
 
-  test('Grant all takes every dotted domain in full and drops everything else; Revoke all empties the list', () => {
+  test('Grant All takes every dotted domain in full and drops everything else; Revoke All empties the list', () => {
     assert.deepEqual(grantAll(BY_DOMAIN), [
       { domain: 'players.list', actions: ['view', 'export'] },
       { domain: 'zeta.widgets', actions: ['view'] },

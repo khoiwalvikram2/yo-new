@@ -10,7 +10,6 @@ import {
   bonusAwardDomainOptions,
   BONUS_AWARD_STATUS_OPTIONS,
   BONUS_AWARDS_DATE_PRESETS,
-  bonusAwardStatusLabel,
   bonusAwardsToday,
   countActiveBonusAwardFilters,
   getBonusAwardsPresetFromRange,
@@ -53,8 +52,8 @@ const PLAYERS_FOR_BONUS_FILTER_QUERY = gql`
   }
 `
 
-// The options send the raw API values, as before; they read in sentence case.
-const STATUS_OPTIONS = BONUS_AWARD_STATUS_OPTIONS.map((s) => ({ value: s, label: bonusAwardStatusLabel(s) }))
+// The legacy status options are the raw API values, lower case, as before.
+const STATUS_OPTIONS = BONUS_AWARD_STATUS_OPTIONS.map((s) => ({ value: s, label: s }))
 
 // A native select cannot be cleared, so "no domain" is the first option (antd: placeholder + allowClear).
 const ALL_DOMAINS_OPTION = { value: '', label: 'All domains' }
@@ -155,7 +154,6 @@ export function BonusAwardsFiltersBar({
 
   return (
     <FilterBar
-      className={styles.filterBar}
       label={FILTERS_LABEL}
       activeCount={activeFiltersCount}
       onClearAll={onClear}

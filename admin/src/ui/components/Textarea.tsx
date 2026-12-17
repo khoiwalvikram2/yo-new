@@ -18,8 +18,6 @@ export interface TextareaProps
   onChange: (value: string) => void
   help?: string
   error?: string
-  /** Says "Optional" after the label. */
-  optional?: boolean
   hideLabel?: boolean
   /** Grows to the native scroll height as the controlled value changes. @default false */
   autoGrow?: boolean
@@ -48,7 +46,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     rows = 4,
     maxLength,
     required,
-    optional,
     disabled,
     'aria-describedby': describedBy,
     'aria-invalid': ariaInvalid,
@@ -111,7 +108,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       id={controlId}
       label={label}
       required={required}
-      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}

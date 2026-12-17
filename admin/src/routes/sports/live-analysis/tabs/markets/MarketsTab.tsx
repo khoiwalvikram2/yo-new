@@ -1,7 +1,6 @@
 import type { SportsLiveDashboard, SportsAggregateBet, SportsMarketSummary } from '../../sportsLiveModel';
 import { Card } from '@/ui/components/Card';
 import { Stat } from '@/ui/components/Stat';
-import { StatStrip } from '@/ui/components/StatStrip';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable';
 import { useLiveTable } from '../../sportsLiveModel';
@@ -133,21 +132,21 @@ export const MarketsTab: React.FC<MarketsTabProps> = ({
     { key: 'eventId', header: 'Event', cell: row => eventMap.get(row.eventId) || row.eventId },
     { key: 'backBets', header: 'Back', align: 'right', cell: row => <StatusPill tone="info">{row.backBets}</StatusPill> },
     { key: 'layBets', header: 'Lay', align: 'right', cell: row => <StatusPill tone="neg">{row.layBets}</StatusPill> },
-    { key: 'totalStake', header: 'Total stake', align: 'right', sort: (a, b) => a.totalStake - b.totalStake, cell: row => money(row.totalStake) },
-    { key: 'totalLiability', header: 'Total liability', align: 'right', sort: (a, b) => a.totalLiability - b.totalLiability, cell: row => money(row.totalLiability) },
-    { key: 'avgOdds', header: 'Avg odds', align: 'right', sort: (a, b) => a.avgOdds - b.avgOdds, cell: row => row.avgOdds.toFixed(2) },
-    { key: 'lastBetAt', header: 'Last bet', cell: row => row.lastBetAt ? formatDateTime(row.lastBetAt) : '-' },
+    { key: 'totalStake', header: 'Total Stake', align: 'right', sort: (a, b) => a.totalStake - b.totalStake, cell: row => money(row.totalStake) },
+    { key: 'totalLiability', header: 'Total Liability', align: 'right', sort: (a, b) => a.totalLiability - b.totalLiability, cell: row => money(row.totalLiability) },
+    { key: 'avgOdds', header: 'Avg Odds', align: 'right', sort: (a, b) => a.avgOdds - b.avgOdds, cell: row => row.avgOdds.toFixed(2) },
+    { key: 'lastBetAt', header: 'Last Bet', cell: row => row.lastBetAt ? formatDateTime(row.lastBetAt) : '-' },
   ];
   const topTable = useLiveTable(topMarkets, tableColumns, 20);
   const allTable = useLiveTable(marketStats, tableColumns, 20);
   return <div className={styles.stack}>
-    <StatStrip label="Market figures">
-      <Stat variant="bare" label="Active markets" value={totalMarkets} />
-      <Stat variant="bare" label="Total market stake" value={formatAmount(convertFromWhitelabelCurrency(totalMarketStake))} />
-      <Stat variant="bare" label="Total market liability" value={formatAmount(convertFromWhitelabelCurrency(totalMarketLiability))} />
-    </StatStrip>
-    <Card title="Top markets by stake" body="table"><DataTable columns={tableColumns} {...topTable} rowKey={(row) => String(row.marketId)} label="Top markets by stake" state={loading ? 'loading' : 'ready'} /></Card>
-    <Card title="All running markets" sub="Calculated from up to 10,000 loaded bets. Only matched and unmatched bets are included." body="table"><DataTable columns={tableColumns} {...allTable} rowKey={(row) => String(row.marketId)} label="All running markets" state={loading ? 'loading' : 'ready'} /></Card>
+    <div className={styles.metrics}>
+      <Stat label="Active Markets" value={totalMarkets} hue="grn" />
+      <Stat label="Total Market Stake" value={formatAmount(convertFromWhitelabelCurrency(totalMarketStake))} hue="blu" />
+      <Stat label="Total Market Liability" value={formatAmount(convertFromWhitelabelCurrency(totalMarketLiability))} hue="red" />
+    </div>
+    <Card title="Top Markets by Stake" body="table"><DataTable columns={tableColumns} {...topTable} rowKey={(row) => String(row.marketId)} label="Top Markets by Stake" state={loading ? 'loading' : 'ready'} /></Card>
+    <Card title="All Running Markets" sub="Calculated from up to 10,000 loaded bets. Only matched and unmatched bets are included." body="table"><DataTable columns={tableColumns} {...allTable} rowKey={(row) => String(row.marketId)} label="All Running Markets" state={loading ? 'loading' : 'ready'} /></Card>
   </div>;
 };
 

@@ -69,7 +69,7 @@ describe('Contributors card', () => {
   test('without a drilled level it asks for one and loads nothing', () => {
     mount('sports', { dateFrom: '2026-09-01', dateTo: '2026-09-30' })
     const card = screen.getByRole('region', { name: 'Contributors' })
-    assert.ok(within(card).getByText('No selection'))
+    assert.ok(within(card).getByText('No Selection'))
     assert.ok(within(card).getByText('Drill into a sport, league, or event to see contributing players and agents.'))
     assert.ok(hooks.breakdownCalls.every((call) => call.filter === undefined), 'every breakdown hook is skipped')
   })

@@ -11,7 +11,6 @@ import { test, describe, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { Popover } from './Popover'
-import styles from './Popover.module.css'
 
 describe('Popover', () => {
   test('an open root-themed popover inherits root palette changes live and keeps focus and dialog protocol', async () => {
@@ -199,27 +198,5 @@ describe('Popover', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Filters' })
     assert.equal(dialog.getAttribute('data-theme'), 'light')
     assert.equal(dialog.parentElement?.closest('[data-theme="light"]') ?? null, null, 'the surface is portaled out of the region')
-  })
-
-  test('Popover draws an arrow when asked', async () => {
-    const { rerender } = render(
-      <Popover label="On hold" trigger={<button type="button">Why on hold</button>}>
-        <p>The account name differs from KYC.</p>
-      </Popover>,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Why on hold' }))
-    let dialog = await screen.findByRole('dialog', { name: 'On hold' })
-    assert.equal(dialog.querySelector(`.${styles.arrow}`), null, 'no arrow by default')
-
-    rerender(
-      <Popover label="On hold" arrow trigger={<button type="button">Why on hold</button>}>
-        <p>The account name differs from KYC.</p>
-      </Popover>,
-    )
-    dialog = await screen.findByRole('dialog', { name: 'On hold' })
-    const arrow = dialog.querySelector(`.${styles.arrow}`)
-    assert.ok(arrow, 'an arrow points at the trigger')
-    assert.equal(arrow.getAttribute('aria-hidden'), 'true')
-    assert.equal(arrow.getAttribute('data-side'), 'bottom', 'below the trigger, the arrow sits on the top edge')
   })
 })

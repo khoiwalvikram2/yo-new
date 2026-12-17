@@ -13,7 +13,7 @@ const figures = () => [...row().querySelectorAll('span')].map((span) => span.tex
 
 beforeEach(() => useAuthStore.setState({ agent: undefined, permissions: [{ domain: 'settlements.center', actions: ['view'] }] }))
 
-// H403 (owner, 2026-11-04): the live feed printed each player's bet and potential win to every role, while the Bet list tab
+// H403 (owner, 2026-11-04): the live feed printed each player's bet and potential win to every role, while the Bet List tab
 // masks the same amounts. A role without settlements.center view sees who bet, on what, when and its status.
 test('without settlements.center view each live bet shows its player, market, bid, time and status, but no amounts', () => {
   useAuthStore.setState({ permissions: [{ domain: 'matka.live-analysis', actions: ['view'] }] })

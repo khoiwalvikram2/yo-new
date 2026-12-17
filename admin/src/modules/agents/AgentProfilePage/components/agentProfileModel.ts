@@ -76,12 +76,6 @@ export function agentRestrictionNotice(restriction: AgentRestriction, parentAgen
   }
 }
 
-/** A status as people read it ("ACTIVE" -> "Active"); display only, what the page sends stays the server's value. */
-export function sentenceCase(value: string | null | undefined): string {
-  const words = (value ?? '').replace(/[_-]+/g, ' ').trim().toLowerCase()
-  return words ? words[0].toUpperCase() + words.slice(1) : ''
-}
-
 interface AgentDomains {
   allowedDomains?: string[] | null
   tallyDomains?: string[] | null

@@ -417,14 +417,14 @@ export const ResultEntryForm = forwardRef<ResultEntryFormRef, ResultEntryFormPro
     const hierarchyOptions: readonly ListboxOption[] = searchOptions
 
     return (
-      <Form className={styles.formStack} aria-label="Declare sports result" onSubmit={(event) => event.preventDefault()}>
+      <Form className={styles.formStack} aria-label="Declare Sports Result" onSubmit={(event) => event.preventDefault()}>
         <section className={styles.quickSearch}>
           <div>
-            <h3 className={styles.quickSearchTitle}>Quick search</h3>
+            <h3 className={styles.quickSearchTitle}>Quick Search</h3>
             <p className={styles.quickSearchHint}>{searchStepHint(selection.sportId, selection.leagueId)}</p>
           </div>
           <Combobox
-            label="Quick search"
+            label="Quick Search"
             hideLabel
             options={hierarchyOptions}
             inputValue={searchValue}
@@ -447,7 +447,7 @@ export const ResultEntryForm = forwardRef<ResultEntryFormRef, ResultEntryFormPro
         <FormBlock
           icon={<IconSearch size={15} stroke={strokeFor(15)} />}
           iconClass={styles.blockIconBlue}
-          title="Market scope"
+          title="Market Scope"
           sub="Choose the sport, league and event with open bets"
         >
           <Combobox
@@ -487,7 +487,7 @@ export const ResultEntryForm = forwardRef<ResultEntryFormRef, ResultEntryFormPro
           />
           <Select
             ref={marketTypeRef}
-            label="Market type"
+            label="Market Type"
             layout="stacked"
             required
             placeholder="Select market type"
@@ -513,7 +513,7 @@ export const ResultEntryForm = forwardRef<ResultEntryFormRef, ResultEntryFormPro
           {selection.marketType === 'exchange' || selection.marketType === 'bookmaker' ? (
             <Combobox
               ref={runnerRef}
-              label="Winner selection"
+              label="Winner Selection"
               required
               placeholder="Select winner"
               loading={runnersLoading}
@@ -539,7 +539,7 @@ export const ResultEntryForm = forwardRef<ResultEntryFormRef, ResultEntryFormPro
           <FormBlock
             icon={<IconTrophy size={15} stroke={strokeFor(15)} />}
             iconClass={styles.blockIconViolet}
-            title="Fancy result"
+            title="Fancy Result"
             sub="Fill either a status or a result value (not both)."
           >
             <Select
@@ -556,7 +556,7 @@ export const ResultEntryForm = forwardRef<ResultEntryFormRef, ResultEntryFormPro
             />
             <NumberField
               ref={resultRef}
-              label="Result value"
+              label="Result Value"
               placeholder="e.g., 6"
               min={0}
               step={1}

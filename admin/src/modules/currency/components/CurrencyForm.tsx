@@ -70,7 +70,7 @@ export function CurrencyForm({
         {...code}
         ref={isEditing ? undefined : firstFieldRef}
         onChange={(value) => code.onChange(normaliseCurrencyCode(value))}
-        label="Currency code"
+        label="Currency Code"
         help="Three-letter ISO code, e.g., USD, EUR, INR"
         placeholder="e.g., USD, EUR, INR"
         disabled={isEditing}
@@ -83,15 +83,15 @@ export function CurrencyForm({
       <TextField
         {...name}
         ref={isEditing ? firstFieldRef : undefined}
-        label="Currency name"
-        help="Human-friendly name, e.g., US dollar, euro"
+        label="Currency Name"
+        help="Human-friendly name, e.g., US Dollar, Euro"
         placeholder="e.g., US Dollar, Euro, Indian Rupee"
         required
       />
 
       <TextField
         {...symbol}
-        label="Currency symbol"
+        label="Currency Symbol"
         help="Symbol used for display, e.g., $, €, ₹"
         placeholder="e.g., $, €, ₹"
         required
@@ -99,7 +99,7 @@ export function CurrencyForm({
 
       <NumberField
         {...decimals}
-        label="Decimal places"
+        label="Decimal Places"
         help="Number of fraction digits to display (0–8)"
         placeholder="2"
         min={MIN_DECIMALS}
@@ -109,7 +109,7 @@ export function CurrencyForm({
 
       <NumberField
         {...exchangeRate}
-        label="Exchange rate (vs USD)"
+        label="Exchange Rate (vs USD)"
         help="Relative to USD. Used for conversions."
         placeholder="e.g., 83.0 for INR"
         min={MIN_EXCHANGE_RATE}
@@ -119,7 +119,7 @@ export function CurrencyForm({
 
       {isEditing ? (
         <Switch
-          label="Active status"
+          label="Active Status"
           checked={form.values.isActive}
           onChange={(checked) => form.setValue('isActive', checked)}
         />
@@ -127,7 +127,7 @@ export function CurrencyForm({
 
       <div className={styles.actions}>
         <Button type="submit" variant="primary" loading={loading || form.submitting}>
-          {isEditing ? 'Update currency' : 'Create currency'}
+          {isEditing ? 'Update Currency' : 'Create Currency'}
         </Button>
         <Button onClick={onCancel}>
           Cancel
@@ -141,7 +141,7 @@ export function CurrencyForm({
   }
 
   return (
-    <Card title={isEditing ? 'Edit currency' : 'Create new currency'}>
+    <Card title={isEditing ? 'Edit Currency' : 'Create New Currency'}>
       {formContent}
     </Card>
   )

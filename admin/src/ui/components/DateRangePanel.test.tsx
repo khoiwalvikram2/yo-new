@@ -10,12 +10,9 @@
  */
 import { test, describe, afterEach } from 'vitest'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { DateRangePanel, type DateRangeApply } from './DateRangePanel'
 import { pickCalendarDay, pickCalendarRange, shownCalendarMonth } from '@/ui/testing/calendarRange'
-import styles from './DateRangePanel.module.css'
 
 afterEach(cleanup)
 
@@ -249,14 +246,5 @@ describe('DateRangePanel', () => {
   test('the Today chip is the only control named Today', () => {
     setup()
     assert.equal(screen.getAllByRole('button', { name: 'Today' }).length, 1)
-  })
-})
-
-describe('DateRangePanel tap targets', () => {
-  test('on touch, Reset and Apply are as tall as a control; on a desktop they stay small', () => {
-    const css = readFileSync(join(__dirname, 'DateRangePanel.module.css'), 'utf8')
-    assert.match(css, /@media \(max-width: 1023px\), \(pointer: coarse\)\s*\{[^}]*\.action\s*\{[^}]*min-height:\s*var\(--ctl\)/s)
-    setup()
-    for (const name of ['Reset', 'Apply']) assert.ok(screen.getByRole('button', { name }).classList.contains(styles.action), name)
   })
 })

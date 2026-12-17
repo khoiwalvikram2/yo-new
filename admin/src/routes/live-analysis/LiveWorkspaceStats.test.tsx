@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { LiveWorkspaceStats } from './LiveWorkspaceStats'
 
 // A Stat delta reads "Up 12.5%" across the arrow's hidden direction word and the visible figure, so the
@@ -34,39 +34,39 @@ describe('live statistics access and expansion', () => {
     assert.equal(currency.convertFromWhitelabelCurrency.mock.calls.length, 0)
   })
 
-  test('authorized statistics convert currency; the first four figures make the strip, the rest wait in Insights', () => {
-    render(<Stats canViewFinance />)
+  test('authorized statistics convert currency and every tile carries its kit supporting line', () => {
+    const { container } = render(<Stats canViewFinance />)
     assert.ok(screen.getByText('INR 1999999998'))
-    // the trend shows on the segment itself; segments without one say what they cover
+    // the trend shows on the tile itself (no Expand stats step); tiles without one say what they cover
     assert.ok(screen.getByText(deltaText('Up 12.5%')))
+    assert.equal(screen.queryByRole('button', { name: 'Expand stats' }), null)
     assert.equal(screen.getAllByText('Open bets').length, 5)
-    const strip = screen.getByRole('group', { name: 'matka live figures' })
-    assert.deepEqual([...strip.children].map((segment) => segment.firstElementChild?.firstElementChild?.textContent),
-      ['Wagered', 'Exposure', 'Bets/min', 'Players'])
-    assert.equal(strip.querySelectorAll('svg').length, 1, 'no glyphs: the one svg is the trend arrow')
-    const insights = screen.getByRole('button', { name: /Insights/ })
-    assert.equal(insights.getAttribute('aria-expanded'), 'false', 'closed by default')
-    const more = document.getElementById(insights.getAttribute('aria-controls') ?? '') as HTMLElement
-    assert.equal(more.hidden, true)
-    fireEvent.click(insights)
-    assert.equal(more.hidden, false)
-    assert.deepEqual([...within(more).getByRole('group', { name: 'More matka live figures' }).children]
-      .map((segment) => segment.firstElementChild?.firstElementChild?.textContent), ['Potential payouts', 'Total bets'])
+    const grid = container.querySelector('[data-count]')!
+    assert.equal(grid.getAttribute('data-count'), '6')
+    assert.equal((grid as HTMLElement).style.getPropertyValue('--mid-tracks'), '3')
+    assert.equal(grid.querySelectorAll('svg').length >= 6, true, 'each tile has its glyph')
   })
 
-  test('the Insights button names the figures it holds', () => {
-    render(<LiveWorkspaceStats feature="sports" dashboard={{ kpis: { totalStake: 5 } }} trends={null} />)
-    assert.equal(screen.getByRole('group', { name: 'sports live figures' }).children.length, 4)
-    assert.ok(screen.getByText(/Bets\/min · Avg odds/))
+  test('two-row tracks let a short second row widen instead of leaving a hole', () => {
+    const { container } = render(<LiveWorkspaceStats feature="casino" dashboard={{ kpis: { wagered: 10, ggr: 1, rtp: 90 } }}
+      trends={null} windowMins={15} />)
+    const grid = container.querySelector('[data-count]') as HTMLElement
+    assert.equal(grid.getAttribute('data-count'), '7')
+    assert.equal(grid.style.getPropertyValue('--mid-tracks'), '12') // 4 + 3 tiles on twelve tracks
+    const spans = [...grid.children].map(tile => (tile as HTMLElement).style.getPropertyValue('--mid-span'))
+    assert.deepEqual(spans, ['3', '3', '3', '3', '4', '4', '4'])
+    assert.ok(screen.getAllByText('Last 15m').length > 0)
   })
 
-  test('before the first snapshot every figure of the feature is a placeholder', () => {
-    render(<LiveWorkspaceStats feature="casino" dashboard={undefined} loading trends={null} />)
-    const section = screen.getByRole('region', { name: 'casino live statistics' })
-    assert.equal(section.querySelectorAll('[aria-busy="true"]').length, 7)
+  test('before the first snapshot the row holds every tile of the feature as a placeholder', () => {
+    const { container } = render(<LiveWorkspaceStats feature="casino" dashboard={undefined} loading
+      trends={null} />)
+    const grid = container.querySelector('[aria-busy="true"]')
+    assert.ok(grid)
+    assert.equal(grid.querySelectorAll(':scope > [aria-busy="true"]').length, 7)
     assert.ok(screen.getByText('Wagered'))
-    assert.ok(screen.getByText('House edge'))
+    assert.ok(screen.getByText('House Edge'))
     // no zero figure stands in for the missing snapshot
-    assert.equal(screen.queryByText('INR 0') === null, true)
+    assert.equal(screen.queryByText('INR 0'), null)
   })
 })

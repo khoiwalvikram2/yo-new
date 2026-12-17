@@ -23,18 +23,16 @@
   border-radius: var(--ui-radius);
   background: var(--h-blu-bg);
   color: var(--h-blu);
-  font-size: var(--t-sec);
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
 
-/* The name keeps its width (up to the name's 240px cap): on a phone the table scrolls sideways rather than
-   cutting the name to "In…". */
 .currencyText {
   display: grid;
-  flex: none;
   gap: 2px;
+  min-width: 0;
 }
 
 /* The key cell's ink and weight (td.k M:996); the legacy cell truncated a long name, the full name stays
@@ -43,9 +41,9 @@
   max-width: 240px;
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -53,8 +51,8 @@
 /* The second line takes the dim cell colour (td.dim M:997). */
 .currencyCode {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 /* BEYOND-MOCKUP: the legacy blue monospace code chip, on the .pill shape (M:1018-1023) and the decorative
@@ -68,7 +66,7 @@
   background: var(--h-blu-bg);
   color: var(--h-blu);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: var(--t-cap);
+  font-size: 12px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -84,10 +82,16 @@
 .rate {
   color: var(--ink);
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* The row's icon actions, end-aligned as .acts (M:1034). */
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}

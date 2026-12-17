@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { agentRestrictionNotice, agentWithModulesOn, sentenceCase } from './agentProfileModel'
+import { agentRestrictionNotice, agentWithModulesOn } from './agentProfileModel'
 
 test('an ancestor that blocks the agent is named as its parent or as its upline (AGE-16)', () => {
   // The finding: a child of a suspended agent read ACTIVE on its profile, with no hint, while its sign-in was refused.
@@ -19,12 +19,6 @@ test('an INACTIVE ancestor makes the agent read-only, as a warning', () => {
   assert.equal(notice.tone, 'warn')
   assert.equal(notice.title, 'Read-only through its parent')
   assert.ok(notice.text.includes('this agent can only view and its players cannot place new bets'))
-})
-
-test('a status the server sends in capitals reads in sentence case; a missing one stays empty', () => {
-  assert.equal(sentenceCase('ACTIVE'), 'Active')
-  assert.equal(sentenceCase('self_excluded'), 'Self excluded')
-  assert.equal(sentenceCase(undefined), '')
 })
 
 test('with a product off an agent shows no domain, tally domain or rate of it; a missing list stays missing (owner 2026-12-10)', () => {

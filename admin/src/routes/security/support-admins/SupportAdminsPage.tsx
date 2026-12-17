@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useMutation, useQuery } from '@apollo/client'
-import { IconAlertCircle, IconDownload, IconPlus, IconShieldLock } from '@tabler/icons-react'
+import { IconAlertCircle, IconPlus, IconShieldLock } from '@tabler/icons-react'
 import {
   ADD_IP_TO_ALLOWLIST,
   ADMIN_ROLES,
@@ -28,7 +28,6 @@ import { strokeFor } from '@/ui/components/icons'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
-import { MenuItem } from '@/ui/components/Menu'
 import { ActivityLogDrawer } from './components/ActivityLogDrawer'
 import { CreateSupportAdminDrawer } from './components/CreateSupportAdminDrawer'
 import { IpAllowlistDrawer } from './components/IpAllowlistDrawer'
@@ -53,7 +52,6 @@ import {
   clampPage,
   createAdminVariables,
   deactivateVariables,
-  adminCountLabel,
   deleteVariables,
   exportTitle,
   filterAdmins,
@@ -80,7 +78,8 @@ interface AuditData { audit: AuditEvent[]; auditEvents?: { items: AuditEvent[]; 
 interface IpAllowlistData { ipAllowlist: IpAllowlistEntry[] }
 interface CreateResult { createSupportAdmin: { success: boolean; message?: string | null } }
 
-const PAGE_TITLE = 'Support admins'
+const PAGE_TITLE = 'Support Admins'
+const PAGE_SUB = 'Manage support admin users and their role assignments'
 
 export default function SupportAdminsPage() {
   return (
@@ -284,8 +283,8 @@ function SupportAdminsPageContent() {
   if (!hasReadPermission) {
     return (
       <Page maxWidth="wide">
-        <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} />
-        <Notice tone="error" icon={<IconShieldLock size={18} stroke={strokeFor(18)} />} title="Access denied">
+        <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} sub={PAGE_SUB} />
+        <Notice tone="error" icon={<IconShieldLock size={18} stroke={strokeFor(18)} />} title="Access Denied">
           <span className={styles.line}>You don&apos;t have permission to view support admins. Please contact your administrator.</span>
           <span className={styles.line}>Required permission: <code className={styles.code}>roles:read</code></span>
         </Notice>
@@ -296,9 +295,9 @@ function SupportAdminsPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
+        eyebrow={pageEyebrow}
         title={PAGE_TITLE}
-        sub={pageEyebrow ? `${pageEyebrow} · ${adminCountLabel(filtered.length)}` : adminCountLabel(filtered.length)}
-        menu={<MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={!filtered.length || exporting} onSelect={() => void handleExport()}>Export Excel</MenuItem>}
+        sub={PAGE_SUB}
         actions={hasWritePermission && hasAssignPermission ? (
           <Button
             variant="primary"
@@ -308,7 +307,7 @@ function SupportAdminsPageContent() {
               setCreateOpen(true)
             }}
           >
-            Create support admin
+            Create Support Admin
           </Button>
         ) : null}
       />
@@ -334,6 +333,8 @@ function SupportAdminsPageContent() {
           formatTime={(value, pattern) => formatTime(value, pattern)}
           search={search}
           onSearchChange={(value) => { setSearch(value); setPage(1) }}
+          exporting={exporting}
+          onExport={() => void handleExport()}
           page={shownPage}
           pageSize={pageSize}
           onPageChange={setPage}

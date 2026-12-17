@@ -20,6 +20,7 @@ import {
   pnlCopy,
   pnlDailyTotals,
   pnlDomainRows,
+  pnlDomainTone,
   pnlExportColumns,
   pnlExportTitle,
   pnlKpiSkips,
@@ -71,13 +72,13 @@ describe('personas', () => {
 
   test('keeps every legacy string for both personas', () => {
     assert.deepStrictEqual(pnlCopy(false), {
-      title: 'Profit & loss report',
+      title: 'Profit & Loss Report',
       sub: 'Analyze profit and loss performance across all domains',
       totalLabel: 'Total P&L',
       avgLabel: 'Average P&L',
-      rateLabel: 'Win rate',
-      bestLabel: 'Profitable days',
-      tableTitle: 'Profit & loss data',
+      rateLabel: 'Win Rate',
+      bestLabel: 'Profitable Days',
+      tableTitle: 'Profit & Loss Data',
       valueHeader: 'P&L',
       exportFilename: 'PNL-Report',
       sheetName: 'P&L',
@@ -87,23 +88,23 @@ describe('personas', () => {
       statsLabel: 'P&L statistics',
     })
     assert.deepStrictEqual(pnlCopy(true), {
-      title: 'Commission earned report',
+      title: 'Commission Earned Report',
       sub: 'Track your commission earnings from player turnover',
-      totalLabel: 'Total commission',
-      avgLabel: 'Avg commission',
-      rateLabel: 'Earning rate',
-      bestLabel: 'Best earning',
-      tableTitle: 'Commission earned data',
+      totalLabel: 'Total Commission',
+      avgLabel: 'Avg Commission',
+      rateLabel: 'Earning Rate',
+      bestLabel: 'Best Earning',
+      tableTitle: 'Commission Earned Data',
       valueHeader: 'Commission',
       exportFilename: 'Commission-Earned-Report',
       sheetName: 'Commission',
-      exportTitleLead: 'Commission earned',
+      exportTitleLead: 'Commission Earned',
       searchLabel: 'Search commission',
       emptyTitle: 'No commission data',
       statsLabel: 'Commission statistics',
     })
     assert.equal(pnlExportTitle(pnlCopy(false), 12), 'P&L — 12 record(s)')
-    assert.equal(pnlExportTitle(pnlCopy(true), 1), 'Commission earned — 1 record(s)')
+    assert.equal(pnlExportTitle(pnlCopy(true), 1), 'Commission Earned — 1 record(s)')
   })
 
   test('shows every domain to an admin and only the allowed ones to an agent', () => {
@@ -115,7 +116,7 @@ describe('personas', () => {
     // an empty list is a list (the legacy `||` kept it), so only All remains
     assert.deepStrictEqual(visiblePnlDomains(true, []), ['all'])
     assert.deepStrictEqual(PNL_DOMAIN_LABELS, {
-      all: 'All domains',
+      all: 'All Domains',
       sports: 'Sports',
       casino: 'Casino',
       matka: 'Matka',
@@ -381,13 +382,13 @@ describe('totals that did not load', () => {
     )
     assert.equal(
       pnlRefusedTotalsText(pnlCopy(true), ['sports']),
-      'You do not have access to the Sports report, so Total commission does not include it.',
+      'You do not have access to the Sports report, so Total Commission does not include it.',
     )
   })
 })
 
 describe('labels', () => {
-  test('signs and statuses', () => {
+  test('signs, statuses and tones', () => {
     assert.equal(formatPnlChange(12.5), '+12.50%')
     assert.equal(formatPnlChange(0), '+0.00%')
     assert.equal(formatPnlChange(-3), '-3.00%')
@@ -397,6 +398,9 @@ describe('labels', () => {
     assert.equal(pnlStatusLabel(-1, false), 'Loss')
     assert.equal(pnlStatusLabel(10, true), 'Earned')
     assert.equal(pnlStatusLabel(-1, true), 'Zero')
+    assert.equal(pnlDomainTone('All'), 'info')
+    assert.equal(pnlDomainTone('all'), 'ok')
+    assert.equal(pnlDomainTone('Sports'), 'ok')
   })
 
   test('counts search, domain and period once each, spaces included', () => {

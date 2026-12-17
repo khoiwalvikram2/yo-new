@@ -8,7 +8,6 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Meter } from '@/ui/components/Meter'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
@@ -120,8 +119,8 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
     if (!dt) return '-'
     const labels: Record<string, string> = {
       instant_otp: 'Instant (OTP)',
-      instant_cash: 'Instant cash',
-      roll_over: 'Roll over',
+      instant_cash: 'Instant Cash',
+      roll_over: 'Roll Over',
     }
     return labels[dt] || dt
   }
@@ -130,16 +129,16 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
     const labels: Record<string, string> = {
       deposit: 'Deposit',
       signup: 'Signup',
-      direct_freebet: 'Free bet',
-      direct_free_spin: 'Free spins',
-      direct_amount: 'Direct amount',
-      referral_deposit: 'Referral deposit',
-      deposit_match: 'Deposit match',
+      direct_freebet: 'Free Bet',
+      direct_free_spin: 'Free Spins',
+      direct_amount: 'Direct Amount',
+      referral_deposit: 'Referral Deposit',
+      deposit_match: 'Deposit Match',
       cashback_loss: 'Cashback (Loss)',
-      direct_event: 'Event bonus',
-      free_bet: 'Free bet',
-      free_spins: 'Free spins',
-      casino_credit: 'Casino credit',
+      direct_event: 'Event Bonus',
+      free_bet: 'Free Bet',
+      free_spins: 'Free Spins',
+      casino_credit: 'Casino Credit',
       loyalty: 'Loyalty',
       reload: 'Reload',
     }
@@ -185,38 +184,37 @@ export function BonusesTab({ playerId, currency: playerCurrency }: { playerId: s
   }
   const columns: DataTableColumn<PlayerBonus>[] = [
     { key: 'name', header: 'Bonus', minWidth: 210, cell: (row) => <span>{row.name}<span className={styles.subtle}> · {getTypeLabel(row.type)} · #{row.campaignId}</span></span> },
-    { key: 'domain', header: 'Domain', align: 'center', minWidth: 100, cell: (row) => <Badge label={row.domain} /> },
+    { key: 'domain', header: 'Domain', align: 'center', minWidth: 100, cell: (row) => <StatusPill tone="neutral">{row.domain}</StatusPill> },
     { key: 'amount', header: 'Amount', align: 'right', minWidth: 140, cell: (row) => formatAmount(row.amount || 0, row.currency) },
     { key: 'distributionType', header: 'Distribution', align: 'center', minWidth: 150, cell: (row) => getDistributionLabel(row.distributionType) },
     { key: 'status', header: 'Status', align: 'center', minWidth: 110, cell: (row) => <StatusPill status={row.status}>{row.status}</StatusPill> },
-    { key: 'wagering', header: 'Wagering progress', minWidth: 190, cell: (row) => {
+    { key: 'wagering', header: 'Wagering Progress', minWidth: 190, cell: (row) => {
       const required = row.wageringRequirement || 0; const completed = row.wageringCompleted || 0
       const percent = required > 0 ? Math.min(100, completed / required * 100) : 0
       return required > 0 ? <span className={styles.progress}><Meter value={Math.round(percent)} label={`Wagering progress for ${row.name}`} tone={percent >= 100 ? 'acc' : 'warn'} /><span className={styles.subtle}>{formatAmount(completed, row.currency)} / {formatAmount(required, row.currency)}</span></span> : 'No wagering'
     } },
     { key: 'triggerAmount', header: 'Trigger', align: 'right', minWidth: 120, cell: (row) => row.triggerAmount ? formatAmount(row.triggerAmount, row.currency) : '-' },
-    { key: 'lock', header: 'Deposit lock', align: 'center', minWidth: 160, cell: (row) => row.firstDepositRequired ? <StatusPill tone={row.firstDepositUnlocked ? 'ok' : 'warn'}>{row.firstDepositUnlocked ? 'Deposit made — unlocked' : 'Awaiting first deposit'}</StatusPill> : '-' },
+    { key: 'lock', header: 'Deposit Lock', align: 'center', minWidth: 160, cell: (row) => row.firstDepositRequired ? <StatusPill tone={row.firstDepositUnlocked ? 'ok' : 'warn'}>{row.firstDepositUnlocked ? 'Deposit made — unlocked' : 'Awaiting first deposit'}</StatusPill> : '-' },
     { key: 'grantedAt', header: 'Granted', minWidth: 155, cell: (row) => date(row.grantedAt) },
     { key: 'completedAt', header: 'Completed', minWidth: 155, cell: (row) => date(row.completedAt, 'Pending') },
-    { key: 'expiresAt', header: 'Expires', minWidth: 155, cell: (row) => <span>{date(row.expiresAt, 'Never')}{row.expiresAt && dayjs(row.expiresAt).isBefore(dayjs()) ? <StatusPill tone="neg">Expired</StatusPill> : null}</span> },
+    { key: 'expiresAt', header: 'Expires', minWidth: 155, cell: (row) => <span>{date(row.expiresAt, 'Never')}{row.expiresAt && dayjs(row.expiresAt).isBefore(dayjs()) ? <StatusPill tone="neg">EXPIRED</StatusPill> : null}</span> },
     { key: 'campaign', header: 'Campaign', align: 'center', minWidth: 110, cell: (row) => row.campaign ? <Button size="xs" variant="ghost" onClick={() => setExpandedBonusId(expandedBonusId === row.id ? null : row.id)} aria-expanded={expandedBonusId === row.id}>{expandedBonusId === row.id ? 'Hide' : 'Details'}</Button> : '-' },
   ]
   return <div className={styles.stack}>
-    <Card aria-label="Bonuses" body="table">
-      <DataTable toolbar={<>
-        <span className={styles.subtle}>{`${bonuses.length} ${bonuses.length === 1 ? 'bonus' : 'bonuses'}`}</span>
-        {/* Grant bonus remains intentionally hidden, as in the original production UI. */}
-        {GRANT_BONUS_ENABLED && <RBACGuard required={[{ domain: 'players.bonuses', actions: ['create'] }]}><Button variant="primary" onClick={() => setGrantModalOpen(true)}>Grant bonus</Button></RBACGuard>}
-      </>} columns={columns} rows={error || networkErrorSkip ? [] : bonuses} rowKey={(row) => row.id} label="Player bonuses" width="wide" state={loading ? 'loading' : error || networkErrorSkip ? 'error' : 'ready'} error="Error loading bonuses" onRetry={retry} expandable={{ expanded: new Set(expandedBonusId ? [expandedBonusId] : []), onToggle: (id) => setExpandedBonusId(expandedBonusId === id ? null : id), render: (row) => row.campaign ? campaignDetails(row.campaign, row) : 'No campaign details available' }} />
+    <Card title="Bonuses" sub={`${bonuses.length} ${bonuses.length === 1 ? 'bonus' : 'bonuses'}`} body="table" tools={<>
+      {/* Grant Bonus remains intentionally hidden, as in the original production UI. */}
+      {GRANT_BONUS_ENABLED && <RBACGuard required={[{ domain: 'players.bonuses', actions: ['create'] }]}><Button variant="primary" onClick={() => setGrantModalOpen(true)}>Grant Bonus</Button></RBACGuard>}
+    </>}>
+      <DataTable columns={columns} rows={error || networkErrorSkip ? [] : bonuses} rowKey={(row) => row.id} label="Player bonuses" width="wide" state={loading ? 'loading' : error || networkErrorSkip ? 'error' : 'ready'} error="Error loading bonuses" onRetry={retry} expandable={{ expanded: new Set(expandedBonusId ? [expandedBonusId] : []), onToggle: (id) => setExpandedBonusId(expandedBonusId === id ? null : id), render: (row) => row.campaign ? campaignDetails(row.campaign, row) : 'No campaign details available' }} />
     </Card>
-    <Dialog title="Grant bonus" open={grantModalOpen} onOpenChange={(next) => { if (!next && !busy) closeGrant() }} size="sm" dismissible={!busy}>
+    <Dialog title="Grant Bonus" open={grantModalOpen} onOpenChange={(next) => { if (!next && !busy) closeGrant() }} size="sm" dismissible={!busy}>
       <Form onSubmit={form.handleSubmit} errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision} className={styles.stack}>
         {form.formError ? <Notice tone="error" title="Bonus not granted" live="assertive">{form.formError}</Notice> : null}
-        <Select label="Bonus type" layout="stacked" {...form.field('bonusType')} required disabled={busy} options={[{ value: 'manual', label: 'Manual bonus' }, { value: 'welcome', label: 'Welcome bonus' }, { value: 'deposit', label: 'Deposit bonus' }, { value: 'reload', label: 'Reload bonus' }, { value: 'referral', label: 'Referral bonus' }, { value: 'promotional', label: 'Promotional bonus' }, { value: 'compensation', label: 'Compensation' }, { value: 'other', label: 'Other' }]} />
+        <Select label="Bonus Type" layout="stacked" {...form.field('bonusType')} required disabled={busy} options={[{ value: 'manual', label: 'Manual Bonus' }, { value: 'welcome', label: 'Welcome Bonus' }, { value: 'deposit', label: 'Deposit Bonus' }, { value: 'reload', label: 'Reload Bonus' }, { value: 'referral', label: 'Referral Bonus' }, { value: 'promotional', label: 'Promotional Bonus' }, { value: 'compensation', label: 'Compensation' }, { value: 'other', label: 'Other' }]} />
         <NumberField label={`Amount ${playerCurrency ? `(${getCurrencySymbol(playerCurrency)})` : ''}`} {...form.field('amount')} min={0.01} step={0.01} placeholder="0.00" required disabled={busy} />
         <Select label="Currency" layout="stacked" {...form.field('currency')} disabled={busy} options={[{ value: 'INR', label: 'INR' }, { value: 'USD', label: 'USD' }]} />
         <Textarea label="Reason" {...form.field('reason')} rows={3} placeholder="Reason for this bonus (e.g. Promotional offer)" maxLength={500} showCount disabled={busy} />
-        <div className={styles.actions}><Button onClick={closeGrant} disabled={busy}>Cancel</Button><Button variant="primary" type="submit" loading={busy}>Grant bonus</Button></div>
+        <div className={styles.actions}><Button onClick={closeGrant} disabled={busy}>Cancel</Button><Button variant="primary" type="submit" loading={busy}>Grant Bonus</Button></div>
       </Form>
     </Dialog>
   </div>

@@ -12,13 +12,14 @@ import type { GraphQLRole } from './types'
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 export const DEFAULT_PAGE_SIZE = 10
 
-export const PAGE_TITLE = 'Roles & permissions'
-export const TABLE_TITLE = 'Roles list'
-export const SEARCH_PLACEHOLDER = 'Role or permission'
+export const PAGE_TITLE = 'Roles & Permissions'
+export const PAGE_SUB = 'Manage roles and permissions for admin users'
+export const TABLE_TITLE = 'Roles List'
+export const SEARCH_PLACEHOLDER = 'Search by role name, permissions, or domains...'
 
 /** The legacy access-denied copy, shown when the caller lacks security.roles:view. */
 export const ACCESS_DENIED = {
-  title: 'Access denied',
+  title: 'Access Denied',
   text: "You don't have permission to view roles. Please contact your administrator.",
   requirementLead: 'Required permission:',
   requirement: 'roles:read',
@@ -29,7 +30,7 @@ export const LOAD_ERROR_TITLE = 'Error loading data'
 export const LOAD_ERROR_FALLBACK = 'Failed to load roles'
 
 /** The two confirmations a delete passes through (legacy: a Popconfirm on the row, then a Modal). */
-export const DELETE_ROLE_TITLE = 'Delete role'
+export const DELETE_ROLE_TITLE = 'Delete Role'
 export const ROW_CONFIRM = {
   confirmLabel: 'Delete',
   cancelLabel: 'Cancel',
@@ -160,7 +161,7 @@ export function roleExportColumns(formatDate: (date: string) => string): TableEx
   return [
     { header: 'Role', key: 'name', width: 24, getter: (r) => r.name ?? '' },
     {
-      header: 'Permissions count',
+      header: 'Permissions Count',
       key: 'permissionsCount',
       width: 16,
       getter: (r) => r.permissions.reduce((sum, p) => sum + p.actions.length, 0),
@@ -192,22 +193,6 @@ export function visiblePermissions(role: Pick<GraphQLRole, 'permissions'>) {
 /** The four domain tags the Domains cell shows, and how many it leaves for "+N". */
 export function visibleDomains(domains: readonly string[]) {
   return { shown: domains.slice(0, 4), more: Math.max(0, domains.length - 4) }
-}
-
-/**
- * Keeps a cell's tags on one line (the page grammar: one primary and at most one secondary line): drops tags from
- * the end while their text runs past `budget` characters and counts them into "+N". The first tag always stays.
- * Every permission and domain is still in the role's permission dialog.
- */
-export function fitOneLine<T>(visible: { shown: T[]; more: number }, text: (item: T) => string, budget: number) {
-  const shown: T[] = []
-  let used = 0
-  for (const item of visible.shown) {
-    used += text(item).length
-    if (shown.length > 0 && used > budget) break
-    shown.push(item)
-  }
-  return { shown, more: visible.more + visible.shown.length - shown.length }
 }
 
 /**

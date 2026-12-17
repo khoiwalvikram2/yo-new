@@ -91,7 +91,7 @@ export function EventsFilters({ onFilter, loading = false, initialValues, compet
       <div className={styles.filterFrame}>
         <div className={styles.filterGrid}>
           <Combobox
-            label="Sport type"
+            label="Sport Type"
             size="sm"
             searchable={false}
             clearable
@@ -101,7 +101,7 @@ export function EventsFilters({ onFilter, loading = false, initialValues, compet
             onChange={(value) => update({ sport: value })}
           />
           <Combobox
-            label="Event status"
+            label="Event Status"
             size="sm"
             searchable={false}
             clearable
@@ -110,7 +110,7 @@ export function EventsFilters({ onFilter, loading = false, initialValues, compet
             value={staged.status}
             onChange={(value) => update({ status: value })}
           />
-          <FormField label="Date range" className={styles.rangeField}>
+          <FormField label="Date Range" className={styles.rangeField}>
             <div className={styles.rangeFields}>
               <DateTimeField
                 ref={startRef}

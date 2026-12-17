@@ -11,7 +11,6 @@ import {
   clampPage,
   exportTitle,
   filterRoles,
-  fitOneLine,
   isShownUpdatedAt,
   pageSlice,
   permissionCount,
@@ -43,7 +42,7 @@ describe('rolesManagementModel', () => {
     assert.equal(DEFAULT_PAGE_SIZE, 10)
     assert.deepEqual(PAGE_SIZE_OPTIONS, [10, 20, 50, 100])
     assert.deepEqual(ACCESS_DENIED, {
-      title: 'Access denied',
+      title: 'Access Denied',
       text: "You don't have permission to view roles. Please contact your administrator.",
       requirementLead: 'Required permission:',
       requirement: 'roles:read',
@@ -82,14 +81,6 @@ describe('rolesManagementModel', () => {
     assert.equal(visiblePermissions(longRole).more, 1)
   })
 
-  test('fits table detail on one line, counting what it leaves in "+N", and always keeps the first', () => {
-    const domains = { shown: ['payments.deposits', 'payments.withdrawals', 'payments.methods'], more: 2 }
-    assert.deepEqual(fitOneLine(domains, (d) => d, 40), { shown: ['payments.deposits', 'payments.withdrawals'], more: 3 })
-    assert.deepEqual(fitOneLine(domains, (d) => d, 80), domains)
-    assert.deepEqual(fitOneLine({ shown: ['a-very-long-domain-name'], more: 0 }, (d) => d, 5), { shown: ['a-very-long-domain-name'], more: 0 })
-    assert.deepEqual(fitOneLine({ shown: [], more: 0 }, (d: string) => d, 5), { shown: [], more: 0 })
-  })
-
   test('derives all four statistics and a rounded average', () => {
     assert.deepEqual(roleStats([ADMIN, AUDITOR]), {
       totalRoles: 2,
@@ -119,7 +110,7 @@ describe('rolesManagementModel', () => {
     const columns = roleExportColumns((value) => `date:${value}`)
     assert.deepEqual(columns.map((column) => column.header), [
       'Role',
-      'Permissions count',
+      'Permissions Count',
       'Domains',
       'Updated',
     ])

@@ -5,7 +5,6 @@ import { DataTable, type DataTableProps, type DataTableColumn } from '@/ui/compo
 import { Drawer } from '@/ui/components/Drawer'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { strokeFor } from '@/ui/components/icons'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import {
   activityTone,
@@ -62,7 +61,7 @@ export function ActivityLogDrawer({
       key: 'domain',
       header: 'Domain',
       minWidth: 140,
-      cell: (event) => event.domain ? <Badge label={event.domain} /> : <span className={styles.dim}>—</span>,
+      cell: (event) => event.domain ? <StatusPill tone="neutral">{event.domain}</StatusPill> : <span className={styles.dim}>—</span>,
     },
     {
       key: 'resource',
@@ -94,7 +93,7 @@ export function ActivityLogDrawer({
 
   return (
     <Drawer
-      title="Activity log - administrator"
+      title="Activity Log - Administrator"
       size="lg"
       open={open}
       onOpenChange={onOpenChange}
@@ -111,7 +110,8 @@ export function ActivityLogDrawer({
           icon={<IconUser size={17} stroke={strokeFor(17)} />}
           title={admin.name}
           sub="Administrator activity log"
-          tag="Activity log"
+          tag="Activity Log"
+          tagTone="info"
         />
         <div className={styles.tableBox}>
           <DataTable

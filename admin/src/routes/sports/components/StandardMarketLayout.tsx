@@ -175,12 +175,12 @@ export const StandardMarketLayout = ({
             <Button variant="link" size="sm" onClick={() => setFancyBookModalMap(previous => { const next = new Map(previous); next.set(runnerKey, true); return next; })}>detailed analytics</Button>
           </div>}
         </div></div>
-        {!isFancyMarket && bets.length > 0 && (totalPL !== 0 || totalWithCut !== 0) && <Tooltip content="P&L without cut / with cut"><span className={styles.pl} tabIndex={0} aria-label={`P&L without cut ${totalPL}, with cut ${totalWithCut}`}>
-          <span className={styles.plLine}><span className={styles.plLabel}>Without cut</span><strong className={clsx(styles.plFigure, totalPL >= 0 ? styles.positive : styles.negative)}>{totalPL >= 0 ? <IconTrendingUp size={14} aria-hidden="true" /> : <IconTrendingDown size={14} aria-hidden="true" />}{formatAmount(convertFromWhitelabelCurrency(Math.abs(totalPL)))}</strong></span>
-          <span className={styles.plLine}><span className={styles.plLabel}>With cut</span><span className={clsx(styles.plCut, totalWithCut >= 0 ? styles.positive : styles.negative)}>{formatAmount(convertFromWhitelabelCurrency(Math.abs(totalWithCut)))}</span></span>
+        {!isFancyMarket && bets.length > 0 && (totalPL !== 0 || totalWithCut !== 0) && <Tooltip content="P&L Without Cut / With Cut"><span className={styles.pl} tabIndex={0} aria-label={`P&L Without Cut ${totalPL}, With Cut ${totalWithCut}`}>
+          <span className={styles.plLine}><span className={styles.plLabel}>Without Cut</span><strong className={clsx(styles.plFigure, totalPL >= 0 ? styles.positive : styles.negative)}>{totalPL >= 0 ? <IconTrendingUp size={14} aria-hidden="true" /> : <IconTrendingDown size={14} aria-hidden="true" />}{formatAmount(convertFromWhitelabelCurrency(Math.abs(totalPL)))}</strong></span>
+          <span className={styles.plLine}><span className={styles.plLabel}>With Cut</span><span className={clsx(styles.plCut, totalWithCut >= 0 ? styles.positive : styles.negative)}>{formatAmount(convertFromWhitelabelCurrency(Math.abs(totalWithCut)))}</span></span>
         </span></Tooltip>}
         {isFancyMarket && hasBets && exposure > 0 && <span className={styles.pl}><StatusPill tone="neg">{formatAmount(convertFromWhitelabelCurrency(exposure))}</StatusPill></span>}
-        {isFancyMarket && isSuspended ? <div className={clsx(styles.hold, ballRunning && styles.holdWarn)}>{ballRunning ? <IconClock size={15} aria-hidden="true" /> : <IconLock size={15} aria-hidden="true" />}{ballRunning ? 'Ball running' : 'Suspended'}</div>
+        {isFancyMarket && isSuspended ? <div className={clsx(styles.hold, ballRunning && styles.holdWarn)}>{ballRunning ? <IconClock size={15} aria-hidden="true" /> : <IconLock size={15} aria-hidden="true" />}{ballRunning ? 'Ball Running' : 'Suspended'}</div>
           : !hasOdds ? <div className={styles.hold}><IconPlayerPause size={15} aria-hidden="true" />No odds available</div>
           : <div className={styles.prices} role="group" aria-label={`${displayName} read-only odds`}>{isFancyMarket ? <>
             <MarketOddsTile side="lay" price={data.lay} integer volume={fancyData?.ls1 || (data.laySize > 0 ? formatOddsVolume(data.laySize) : '100')} />

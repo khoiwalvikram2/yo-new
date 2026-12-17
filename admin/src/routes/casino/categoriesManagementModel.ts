@@ -66,8 +66,9 @@ export interface CategorySubmitValues {
   isActive: boolean
 }
 
-export const PAGE_TITLE = 'Casino categories'
-export const CREATE_CATEGORY_LABEL = 'Create category'
+export const PAGE_TITLE = 'Casino Categories'
+export const PAGE_SUB = 'Create and manage custom categories for casino games'
+export const CREATE_CATEGORY_LABEL = 'Create Category'
 
 /* The legacy page raised antd notifications (4.5 s by default) and antd messages (3 s by default); the kit
    toasts keep those timings, as shared/services/notification.ts does. */
@@ -138,8 +139,7 @@ export function categoryStatusLabel(isActive: boolean): 'Active' | 'Inactive' {
 }
 
 export function gamesCountLabel(gameCount: number | null | undefined): string {
-  const count = gameCount ?? 0
-  return `${count} ${count === 1 ? 'game' : 'games'}`
+  return `${gameCount ?? 0} games`
 }
 
 /** The type filter, then the legacy order: by `order`, a missing order counting as 999. */
@@ -151,6 +151,10 @@ export function filterCategories(categories: readonly CasinoCategory[], typeFilt
 /** The rows in the order the drag list holds, dropping ids the latest data no longer has. */
 export function rowsInOrder<T extends { id: string }>(ids: readonly string[], rows: readonly T[]): T[] {
   return ids.map((id) => rows.find((row) => row.id === id)).filter(Boolean) as T[]
+}
+
+export function categoryCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'category' : 'categories'} · Click a category to see its games`
 }
 
 /** The legacy drag end: the next order of ids, or null when the drop changes nothing. */
@@ -250,9 +254,9 @@ export function mainCategoryLabel(category?: MainCategory): string {
 
 export function drawerTitle(mode: DrawerMode, initial?: CategoryDrawerInitial): string {
   if (mode === 'create') {
-    return initial?.mainCategory ? `New ${mainCategoryLabel(initial.mainCategory)} Category` : 'New Casino category'
+    return initial?.mainCategory ? `New ${mainCategoryLabel(initial.mainCategory)} Category` : 'New Casino Category'
   }
-  return initial?.name ? `Edit Category - ${initial.name}` : 'Edit category'
+  return initial?.name ? `Edit Category - ${initial.name}` : 'Edit Category'
 }
 
 export function drawerHint(mode: DrawerMode): string {
@@ -262,7 +266,7 @@ export function drawerHint(mode: DrawerMode): string {
 }
 
 export function submitLabel(mode: DrawerMode): string {
-  return mode === 'create' ? 'Create category' : 'Save changes'
+  return mode === 'create' ? 'Create Category' : 'Save Changes'
 }
 
 /** The legacy Name field's slug, written into Slug only while the drawer opened without one. */
@@ -374,7 +378,7 @@ export function categorySubmitValues(
 
 /**
  * UpdateCasinoCategory input, in the legacy key order. An emptied subtitle is sent as null, which clears it: a
- * missing key leaves the stored one, so clearing the field used to save nothing and still say "Category updated".
+ * missing key leaves the stored one, so clearing the field used to save nothing and still say "Category Updated".
  * The icon is null when removed and absent when unchanged.
  */
 export function categoryUpdatePatch(values: CategorySubmitValues): Record<string, unknown> {
@@ -399,13 +403,13 @@ export interface ToastCopy {
 export function saveSuccessToast(mode: DrawerMode, name: string): ToastCopy {
   return mode === 'create'
     ? {
-        title: 'Category created',
+        title: 'Category Created',
         message: `Category "${name}" has been created successfully.`,
         tone: 'ok',
         duration: NOTIFICATION_DURATION_MS,
       }
     : {
-        title: 'Category updated',
+        title: 'Category Updated',
         message: `Category "${name}" has been updated successfully.`,
         tone: 'ok',
         duration: NOTIFICATION_DURATION_MS,
@@ -415,7 +419,7 @@ export function saveSuccessToast(mode: DrawerMode, name: string): ToastCopy {
 export function saveErrorToast(mode: DrawerMode, error: unknown): ToastCopy {
   const message = (error as { message?: unknown } | null | undefined)?.message
   return {
-    title: mode === 'create' ? 'Failed to create category' : 'Failed to update category',
+    title: mode === 'create' ? 'Failed to Create Category' : 'Failed to Update Category',
     message: (typeof message === 'string' && message) || SAVE_ERROR_FALLBACK,
     tone: 'error',
     duration: NOTIFICATION_DURATION_MS,

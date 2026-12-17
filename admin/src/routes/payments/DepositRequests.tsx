@@ -7,13 +7,12 @@ import {
   type ReactNode,
 } from 'react'
 import { useMutation, useQuery, useSubscription } from '@apollo/client'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   IconCheck,
   IconCreditCard,
   IconCurrencyRupee,
   IconCurrencyTether,
-  IconDownload,
   IconExternalLink,
   IconInfoCircle,
   IconMessage,
@@ -27,7 +26,6 @@ import {
   IconX,
 } from '@tabler/icons-react'
 import {
-  ADMIN_DEPOSIT_REQUEST_STATS,
   ADMIN_DEPOSIT_REQUESTS,
   APPROVE_DEPOSIT_REQUEST,
   DEPOSIT_REQUEST_UPDATED_SUBSCRIPTION,
@@ -37,16 +35,16 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useSearch } from '@/shared/hooks/useSearch'
+import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
+import { buttonClassName } from '@/ui/components/buttonClassName'
 import { confirm } from '@/ui/components/confirm'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DescriptionList } from '@/ui/components/DescriptionList'
 import { Drawer } from '@/ui/components/Drawer'
-import { MenuItem } from '@/ui/components/Menu'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { toast } from '@/ui/components/toast'
@@ -55,8 +53,6 @@ import { DepositRequestsFiltersBar } from './components/DepositRequestsFiltersBa
 import { DepositRequestsProofPreview } from './components/DepositRequestsProof'
 import { DepositRequestsStatsCards } from './components/DepositRequestsStatsCards'
 import { DepositRequestsTable } from './components/DepositRequestsTable'
-import { useDepositRequestsExport } from './components/useRequestsExport'
-import { pendingLine, rangeSummary } from './queueModel'
 import {
   approveConfirmDescription,
   buildDepositRequestFilter,
@@ -66,8 +62,7 @@ import {
   depositRowStatusLabel,
   gatewayDepositNotice,
   gatewayStatusLabel,
-  depositDefaultRange,
-  depositRangeOnTabChange,
+  getDepositRangeForPreset,
   hasDepositProof,
   type DepositDateRange,
   type DepositRequest as DepositRequestRecord,
@@ -118,7 +113,7 @@ function DepositRequestsContent() {
   const [method, setMethod] = useState('')
   const { query, setQuery, debouncedQuery } = useSearch({ minLength: 2 })
   const [dateRange, setDateRange] = useState<DepositDateRange>(
-    () => depositDefaultRange('PENDING'),
+    () => getDepositRangeForPreset('today') ?? {},
   )
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -126,14 +121,9 @@ function DepositRequestsContent() {
   const [approveNote, setApproveNote] = useState('')
   const approveNoteRef = useRef<HTMLTextAreaElement>(null)
   const drawerTriggerRef = useRef<HTMLElement | null>(null)
-  const navigate = useNavigate()
+  const pageEyebrow = usePageEyebrow()
   const { formatAmount } = useCurrency()
   const { formatDateTime } = useFormatDate()
-
-  const changeStatus = (next: string) => {
-    setDateRange((range) => depositRangeOnTabChange(status, next, range))
-    setStatus(next)
-  }
 
   const handleDateRangeChange = (range: DepositDateRange | null) => {
     if (range?.from && range.to) setDateRange({ from: range.from, to: range.to })
@@ -162,12 +152,6 @@ function DepositRequestsContent() {
     setStatsRevision(value => value + 1)
     return refetchList()
   }, [refetchList])
-  // The stat strip loads the statistics; the toolbar and the Pending tab read its answer for the pending count.
-  const { data: statsData } = useQuery<{ adminDepositRequestStats?: { pending?: number } }>(
-    ADMIN_DEPOSIT_REQUEST_STATS,
-    { fetchPolicy: 'cache-only' },
-  )
-  const pendingCount = statsData?.adminDepositRequestStats?.pending
 
 
   useSubscription(DEPOSIT_REQUEST_UPDATED_SUBSCRIPTION, {
@@ -292,9 +276,9 @@ function DepositRequestsContent() {
     }
 
     await confirm({
-      title: 'Approve deposit request',
+      title: 'Approve Deposit Request',
       description: approveConfirmDescription(selectedRequest, formatAmount),
-      confirmLabel: 'Yes, approve',
+      confirmLabel: 'Yes, Approve',
       cancelLabel: 'Cancel',
       onConfirm: async () => {
         const result = await approveRequest({ variables: { input: { id: selectedRequest.id, note } } })
@@ -310,9 +294,9 @@ function DepositRequestsContent() {
   const handleReject = async () => {
     if (!selectedRequest) return
     await confirm({
-      title: 'Reject deposit request',
+      title: 'Reject Deposit Request',
       description: 'Are you sure you want to reject this deposit?',
-      confirmLabel: 'Yes, reject',
+      confirmLabel: 'Yes, Reject',
       cancelLabel: 'Cancel',
       tone: 'danger',
       onConfirm: async () => {
@@ -335,7 +319,6 @@ function DepositRequestsContent() {
 
   const requests: DepositRequestRecord[] = data?.adminDepositRequests?.items ?? []
   const total = data?.adminDepositRequests?.total ?? 0
-  const exportRequests = useDepositRequestsExport(total, queryVariables, loading)
   // A gateway deposit is credited only when WeLivePay confirms it: it is never approved or rejected by hand.
   const isPending = canReviewDeposit(selectedRequest)
   const gatewayInfo = selectedRequest?.gateway ?? null
@@ -351,7 +334,7 @@ function DepositRequestsContent() {
         },
         {
           key: 'gateway-order',
-          term: 'Gateway order ID',
+          term: 'Gateway Order ID',
           value: (
             <span className={styles.hashValue}>
               <code className={styles.code}>{gatewayInfo.orderId}</code>
@@ -361,18 +344,18 @@ function DepositRequestsContent() {
         },
         {
           key: 'gateway-status',
-          term: 'Payment status',
+          term: 'Payment Status',
           value: (
             <StatusPill tone={gatewayInfo.status === 'success' ? 'ok' : gatewayInfo.status === 'pending' ? 'warn' : 'muted'}>
               {gatewayStatusLabel(gatewayInfo.status)}
             </StatusPill>
           ),
         },
-        { key: 'gateway-utr', term: 'Gateway UTR / txn ref', value: gatewayInfo.txnRef ? <code className={styles.code}>{gatewayInfo.txnRef}</code> : '—' },
+        { key: 'gateway-utr', term: 'Gateway UTR / Txn Ref', value: gatewayInfo.txnRef ? <code className={styles.code}>{gatewayInfo.txnRef}</code> : '—' },
         ...(gatewayInfo.expiresAt
           ? [{
               key: 'gateway-expires',
-              term: 'Checkout expires',
+              term: 'Checkout Expires',
               value: <time dateTime={gatewayInfo.expiresAt}>{formatDateTime(gatewayInfo.expiresAt, 'dd MMM yyyy, HH:mm:ss')}</time>,
             }]
           : []),
@@ -384,7 +367,7 @@ function DepositRequestsContent() {
 
   const cryptoItems = cryptoSummary
     ? [
-        { key: 'usdt', term: 'USDT to receive', value: <strong className={styles.usdt}>{cryptoSummary.usdt}</strong> },
+        { key: 'usdt', term: 'USDT to Receive', value: <strong className={styles.usdt}>{cryptoSummary.usdt}</strong> },
         { key: 'network', term: 'Network', value: cryptoSummary.network },
         { key: 'rate', term: 'Rate', value: cryptoSummary.rate },
         ...(cryptoSummary.bonus ? [{ key: 'bonus', term: 'Bonus', value: cryptoSummary.bonus }] : []),
@@ -423,7 +406,7 @@ function DepositRequestsContent() {
     ? [
         { key: 'request-id', term: 'Request ID', value: <code className={styles.code}>{selectedRequest.id}</code> },
         ...(selectedRequest.utr && !isCrypto
-          ? [{ key: 'utr', term: 'UTR number', value: <code className={styles.code}>{selectedRequest.utr}</code> }]
+          ? [{ key: 'utr', term: 'UTR Number', value: <code className={styles.code}>{selectedRequest.utr}</code> }]
           : []),
         // For CRYPTO the reference repeats the TxID shown in the crypto section.
         ...(selectedRequest.referenceId && !isCrypto
@@ -440,7 +423,7 @@ function DepositRequestsContent() {
         },
         {
           key: 'created-at',
-          term: 'Created at',
+          term: 'Created At',
           value: (
             <time dateTime={selectedRequest.createdAt}>
               {formatDateTime(selectedRequest.createdAt, 'dd MMM yyyy, HH:mm:ss')}
@@ -450,7 +433,7 @@ function DepositRequestsContent() {
         ...(selectedRequest.reviewedAt
           ? [{
               key: 'reviewed-at',
-              term: 'Reviewed at',
+              term: 'Reviewed At',
               value: (
                 <time dateTime={selectedRequest.reviewedAt}>
                   {formatDateTime(selectedRequest.reviewedAt, 'dd MMM yyyy, HH:mm:ss')}
@@ -459,10 +442,10 @@ function DepositRequestsContent() {
             }]
           : []),
         ...(selectedRequest.walletTxnId
-          ? [{ key: 'wallet-txn-id', term: 'Wallet txn ID', value: <code className={styles.code}>{selectedRequest.walletTxnId}</code> }]
+          ? [{ key: 'wallet-txn-id', term: 'Wallet Txn ID', value: <code className={styles.code}>{selectedRequest.walletTxnId}</code> }]
           : []),
         ...(selectedRequest.bonusWalletTxnId
-          ? [{ key: 'bonus-txn-id', term: 'Bonus txn ID', value: <code className={styles.code}>{selectedRequest.bonusWalletTxnId}</code> }]
+          ? [{ key: 'bonus-txn-id', term: 'Bonus Txn ID', value: <code className={styles.code}>{selectedRequest.bonusWalletTxnId}</code> }]
           : []),
       ]
     : []
@@ -470,23 +453,24 @@ function DepositRequestsContent() {
   return (
     <Page maxWidth="wide">
         <PageHeader
-          title="Deposits"
-          sub={pendingLine(pendingCount)}
-          menu={(
+          eyebrow={pageEyebrow}
+          title="Deposit Requests"
+          sub="Review and approve/reject deposit requests from players"
+          actions={(
             <>
-              <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
-                Refresh
-              </MenuItem>
-              <MenuItem
-                icon={<IconDownload size={15} stroke={strokeFor(15)} />}
-                disabled={exportRequests.disabled}
-                onSelect={() => void exportRequests.run()}
+              <Button
+                icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+                onClick={() => void refetch()}
               >
-                {exportRequests.exporting ? 'Exporting…' : 'Export Excel'}
-              </MenuItem>
-              <MenuItem icon={<IconSettings size={15} stroke={strokeFor(15)} />} onSelect={() => navigate('/payments/methods')}>
-                Payment methods
-              </MenuItem>
+                Refresh
+              </Button>
+              <Link
+                to="/payments/methods"
+                className={buttonClassName({ variant: 'secondary' })}
+              >
+                <IconSettings size={16} stroke={strokeFor(16)} aria-hidden="true" />
+                <span>Payment Methods</span>
+              </Link>
             </>
           )}
         />
@@ -494,33 +478,31 @@ function DepositRequestsContent() {
         <div className={styles.content}>
           <DepositRequestsStatsCards revision={statsRevision} />
 
+          <DepositRequestsFiltersBar
+            status={status}
+            method={method}
+            query={query}
+            dateRange={dateRange}
+            onChangeStatus={setStatus}
+            onChangeMethod={setMethod}
+            onChangeQuery={setQuery}
+            onChangeDateRange={handleDateRangeChange}
+            onClearAll={() => {
+              setStatus('PENDING')
+              setMethod('')
+              setQuery('')
+              setDateRange(getDepositRangeForPreset('today') ?? {})
+              setCurrentPage(1)
+              void refetch()
+            }}
+          />
+
           <DepositRequestsTable
             requests={requests}
             fetching={loading}
-            status={status}
+            total={total}
+            exportFilter={queryVariables}
             onView={handleView}
-            openId={drawerOpen ? selectedRequest?.id : undefined}
-            head={(
-              <DepositRequestsFiltersBar
-                status={status}
-                method={method}
-                query={query}
-                dateRange={dateRange}
-                pendingCount={pendingCount}
-                onChangeStatus={changeStatus}
-                onChangeMethod={setMethod}
-                onChangeQuery={setQuery}
-                onChangeDateRange={handleDateRangeChange}
-                onClearAll={() => {
-                  setStatus('PENDING')
-                  setMethod('')
-                  setQuery('')
-                  setDateRange(depositDefaultRange('PENDING'))
-                  setCurrentPage(1)
-                  void refetch()
-                }}
-              />
-            )}
             footer={(
               <Pagination loading={loading}
                 current={currentPage}
@@ -530,7 +512,6 @@ function DepositRequestsContent() {
                 onPageSizeChange={setPageSize}
                 itemName="requests"
                 pageSizeOptions={PAGE_SIZE_OPTIONS}
-                formatSummary={rangeSummary}
                 variant="embedded"
               />
             )}
@@ -538,7 +519,7 @@ function DepositRequestsContent() {
         </div>
 
         <Drawer
-          title={`Deposit request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
+          title={`Deposit Request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
           sub="Review the payment evidence and request details before taking action."
           size="md"
           open={drawerOpen}
@@ -580,7 +561,7 @@ function DepositRequestsContent() {
                       loading={approving}
                       onClick={() => void handleApprove()}
                     >
-                      Approve deposit
+                      Approve Deposit
                     </Button>
                   </>
                 ) : (
@@ -602,7 +583,7 @@ function DepositRequestsContent() {
                 </div>
                 {selectedRequest.user?.id ? (
                   <Link className={styles.profileLink} to={`/players/profile/${selectedRequest.user.id}`}>
-                    View profile
+                    View Profile
                   </Link>
                 ) : null}
               </section>
@@ -612,21 +593,23 @@ function DepositRequestsContent() {
                   <IconCurrencyRupee size={20} stroke={strokeFor(20)} />
                 </span>
                 <div className={styles.summaryCopy}>
-                  <span>Deposit amount</span>
+                  <span>Deposit Amount</span>
                   <strong className={styles.amount}>
                     {formatAmount(selectedRequest.amount, selectedRequest.currency)}
                   </strong>
                 </div>
                 <div className={styles.method}>
                   <span>Method</span>
-                  <Badge label={depositRowMethodLabel(selectedRequest)} />
+                  <StatusPill tone={selectedRequest.method === 'UPI' && !gatewayInfo ? 'info' : 'neutral'}>
+                    {depositRowMethodLabel(selectedRequest)}
+                  </StatusPill>
                 </div>
               </section>
 
               {gatewayInfo ? (
                 <DrawerSection
                   icon={<IconCreditCard size={17} stroke={strokeFor(17)} />}
-                  title="Payment gateway"
+                  title="Payment Gateway"
                 >
                   <DescriptionList items={gatewayItems} />
                 </DrawerSection>
@@ -635,7 +618,7 @@ function DepositRequestsContent() {
               {cryptoSummary ? (
                 <DrawerSection
                   icon={<IconCurrencyTether size={17} stroke={strokeFor(17)} />}
-                  title="Crypto payment"
+                  title="Crypto Payment"
                 >
                   <DescriptionList items={cryptoItems} />
                 </DrawerSection>
@@ -643,7 +626,7 @@ function DepositRequestsContent() {
 
               <DrawerSection
                 icon={<IconReceipt size={17} stroke={strokeFor(17)} />}
-                title="Transaction details"
+                title="Transaction Details"
               >
                 <DescriptionList items={transactionItems} />
               </DrawerSection>
@@ -663,7 +646,7 @@ function DepositRequestsContent() {
               {hasDepositProof(selectedRequest) ? (
                 <DrawerSection
                   icon={<IconPhoto size={17} stroke={strokeFor(17)} />}
-                  title="Payment proof"
+                  title="Payment Proof"
                 >
                   <DepositRequestsProofPreview key={selectedRequest.id} requestId={selectedRequest.id} />
                 </DrawerSection>
@@ -673,7 +656,7 @@ function DepositRequestsContent() {
                 <div className={styles.remarkGrid}>
                   <DrawerSection
                     icon={<IconPencil size={17} stroke={strokeFor(17)} />}
-                    title="Approval remark"
+                    title="Approval Remark"
                   >
                     <Textarea
                       ref={approveNoteRef}
@@ -689,11 +672,11 @@ function DepositRequestsContent() {
 
                   <DrawerSection
                     icon={<IconMessage size={17} stroke={strokeFor(17)} />}
-                    title="Rejection note"
+                    title="Rejection Note"
                   >
                     <Textarea
                       label="Rejection note"
-                      help="Optional - add a note if rejecting"
+                      help="Optional - Add a note if rejecting"
                       rows={2}
                       placeholder="Enter reason for rejection (optional)..."
                       value={rejectNote}

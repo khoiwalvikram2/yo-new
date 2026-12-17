@@ -133,7 +133,7 @@ const VendorBreakdownItem: React.FC<{
           <dd className={styles.pairValue}>{formatAmount(convertFromWhitelabelCurrency(ggr))}</dd>
         </div>
         <div className={styles.pair}>
-          <dt className={styles.pairTerm}>Share amount</dt>
+          <dt className={styles.pairTerm}>Share Amount</dt>
           <dd className={clsx(styles.pairValue, styles.pairAccent)}>
             {formatAmount(convertFromWhitelabelCurrency(shareAmount))}
           </dd>
@@ -201,12 +201,12 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
           <MetricStat
             label="Total GGR"
             value={amount(totalGGR)}
-            subtitle="Gross gaming revenue"
+            subtitle="Gross Gaming Revenue"
             icon={<IconCoins size={16} stroke={strokeFor(16)} />}
             hue="grn"
           />
           <MetricStat
-            label="Total share amount"
+            label="Total Share Amount"
             value={amount(summary.totalShare)}
             subtitle="Your commission"
             icon={<IconCashBanknote size={16} stroke={strokeFor(16)} />}
@@ -218,7 +218,7 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
           <ListRow
             variant="stat"
             icon={<IconBuildingStore size={16} stroke={strokeFor(16)} />}
-            label="Active vendors"
+            label="Active Vendors"
             sub="with bets in range"
             value={summary.activeVendors}
           />
@@ -239,7 +239,7 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
         </ul>
 
         <section className={styles.section} aria-labelledby={breakdownId}>
-          <h3 id={breakdownId} className={styles.sectionTitle}>Vendor performance breakdown</h3>
+          <h3 id={breakdownId} className={styles.sectionTitle}>Vendor Performance Breakdown</h3>
           {breakdown.length > 0 ? (
             <ul className={styles.list}>
               {breakdown.map((v) => (
@@ -277,12 +277,12 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
           <MetricStat
             label="GGR"
             value={amount(ggr)}
-            subtitle="Gross gaming revenue"
+            subtitle="Gross Gaming Revenue"
             icon={<IconCoins size={16} stroke={strokeFor(16)} />}
             hue="grn"
           />
           <MetricStat
-            label="Your share"
+            label="Your Share"
             value={amount(shareAmount)}
             subtitle="Commission amount"
             icon={<IconCashBanknote size={16} stroke={strokeFor(16)} />}
@@ -301,7 +301,7 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
           <ListRow
             variant="stat"
             icon={<IconChartLine size={16} stroke={strokeFor(16)} />}
-            label="Avg bet"
+            label="Avg Bet"
             sub="stake per bet"
             value={average == null ? '—' : amount(average)}
           />
@@ -315,7 +315,7 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
         </ul>
 
         <section className={styles.section} aria-labelledby={detailsId}>
-          <h3 id={detailsId} className={styles.sectionTitle}>Performance details</h3>
+          <h3 id={detailsId} className={styles.sectionTitle}>Performance Details</h3>
           <p className={styles.sectionSub}>
             Win rate, retention and uptime require additional tracking; show when available.
           </p>
@@ -348,9 +348,9 @@ export const AnalyticsDrawer: React.FC<Props> = ({ open, onClose, mode }) => {
     >
       <div className={styles.drawerBody}>
         <div className={styles.rangeRow}>
-          <span className={styles.rangeCaption} aria-hidden="true">Date range</span>
+          <span className={styles.rangeCaption} aria-hidden="true">Date Range</span>
           <DateRangeField
-            label="Date range"
+            label="Date Range"
             presets={ANALYTICS_PRESETS}
             appliedPreset={range.preset}
             appliedFrom={range.from}

@@ -191,7 +191,7 @@ function BundleCreateEditPageContent() {
           action={queryError ? (
             <Button onClick={() => void refetch()}>Retry</Button>
           ) : (
-            <Button onClick={() => navigate('/bonuses/bundles')}>Back to bundles</Button>
+            <Button onClick={() => navigate('/bonuses/bundles')}>Back to Bundles</Button>
           )}
         />
       </Card>
@@ -204,7 +204,7 @@ function BundleCreateEditPageContent() {
           title="This bundle is not available"
           description="Its product is switched off for this site."
           icon={<IconAlertCircle size={20} stroke={strokeFor(20)} />}
-          action={<Button onClick={() => navigate('/bonuses/bundles')}>Back to bundles</Button>}
+          action={<Button onClick={() => navigate('/bonuses/bundles')}>Back to Bundles</Button>}
         />
       </Card>
     )
@@ -225,8 +225,9 @@ function BundleCreateEditPageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        title={isEditMode ? 'Edit bundle' : 'Create bundle'}
-        back={{ to: '/bonuses/bundles', label: 'Back to bundles' }}
+        title={isEditMode ? 'Edit Bundle' : 'Create Bundle'}
+        sub={isEditMode ? 'Update bundle settings and game selection' : 'Create a reusable game bundle'}
+        back={{ to: '/bonuses/bundles', label: 'Back to Bundles' }}
       />
       {body}
     </Page>
@@ -328,10 +329,10 @@ function BundleEditorForm({
           </Notice>
         ) : null}
 
-        <FormSection title="Basic information" cols={{ base: 1 }}>
+        <FormSection title="Basic Information" cols={{ base: 1 }}>
           <TextField
             {...name}
-            label="Bundle name"
+            label="Bundle Name"
             placeholder="Enter bundle name"
             maxLength={256}
             required
@@ -353,7 +354,7 @@ function BundleEditorForm({
         <div className={styles.rule} aria-hidden="true" />
 
         <FormSection
-          title="Domain & game selection"
+          title="Domain & Game Selection"
           description="Choose one domain, then select every game or market that belongs in this bundle."
           cols={{ base: 1 }}
         >
@@ -371,7 +372,7 @@ function BundleEditorForm({
             />
           </FormField>
           <FormField
-            label="Select games"
+            label="Select Games"
             required
             help={`${selectedGameIds.length.toLocaleString()} selected`}
             error={selectionError}

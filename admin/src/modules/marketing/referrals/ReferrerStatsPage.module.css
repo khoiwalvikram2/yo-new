@@ -48,17 +48,17 @@
   flex: none;
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .factValue {
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -68,10 +68,41 @@
   font-weight: 500;
 }
 
+/* ---------- figures ---------- */
+
+/* The four figures follow the width of their own column (the context panel changes it by 269px). A
+   ₹12,48,76,540.00 figure at the Stat's 24px/700 (.kpi-val M:833-836) needs about a 268px card, so each
+   step starts where every card gets that much: one per row, two from 556px (2 x 268 + one 20px gap), four
+   from 1180px (above 4 x 268 + three gaps = 1132px). Gap: .kpis M:808, 14px on phones (M:1603). */
+.statsRegion {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@container (min-width: 556px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@container (min-width: 1180px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* ---------- rule table ---------- */
 
-/* Earnings are money paid out to the referrer: positive ink, tabular figures. */
+/* Earnings are money paid out to the referrer: the legacy table printed them green and semibold, kept on
+   the mockup's positive ink at the key-cell weight (td.k M:997, --pos-ink M:839). */
 .amount {
   color: var(--pos-ink);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }

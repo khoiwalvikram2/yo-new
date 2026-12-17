@@ -1,6 +1,5 @@
-import { useContext, useId, type FocusEventHandler, type ReactNode } from 'react'
+import { useId, type FocusEventHandler, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { FormMarksContext } from './FormMarks'
 import { Checkbox } from './Checkbox'
 import styles from './RadioGroup.module.css'
 
@@ -56,11 +55,7 @@ export function CheckboxGroup({
   const groupName = name ?? groupId
   const helpId = help !== undefined && help !== null ? `${groupId}-help` : undefined
   const errorId = error !== undefined && error !== null ? `${groupId}-error` : undefined
-  // A form marks either its required fields (asterisk) or its optional ones (the word), as FieldShell does.
-  const marks = useContext(FormMarksContext)
-  const showOptional = marks === 'optional' && !required
-  const optionalId = showOptional ? `${groupId}-optional` : undefined
-  const describedBy = [optionalId, helpId, errorId].filter(Boolean).join(' ') || undefined
+  const describedBy = [helpId, errorId].filter(Boolean).join(' ') || undefined
   const selected = new Set(value)
   const hasError = error !== undefined && error !== null
 
@@ -80,13 +75,14 @@ export function CheckboxGroup({
     >
       <legend className={hideLabel ? styles.visuallyHidden : styles.legend}>
         {label}
-        {required && marks === 'required' ? (
-          <span className={styles.required} aria-hidden="true">
-            *
-          </span>
+        {required ? (
+          <>
+            <span className={styles.required} aria-hidden="true">
+              *
+            </span>
+            <span className={styles.visuallyHidden}>, required</span>
+          </>
         ) : null}
-        {required ? <span className={styles.visuallyHidden}>, required</span> : null}
-        {showOptional ? <span className={styles.optional} id={optionalId} aria-hidden="true">Optional</span> : null}
       </legend>
 
       <span className={clsx(styles.options, orientation === 'vertical' && styles.vertical, variant === 'cards' && styles.cards)}>

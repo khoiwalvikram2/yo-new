@@ -1,51 +1,53 @@
-import type { ReactNode } from 'react'
-import type { CasinoMainCategory } from '@/state/casinoStore'
+import { IconDeviceGamepad2, IconLayoutGrid, IconList } from '@tabler/icons-react'
+import { SearchField } from '@/ui/components/SearchField'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
-import { CATEGORY_OPTIONS, type ViewMode } from '../casinoManagementModel'
+import { strokeFor } from '@/ui/components/icons'
+import type { ViewMode } from '../casinoManagementModel'
 import { MultiActions } from './MultiActions'
 import styles from '../ManagementPage.module.css'
 
 interface GamesHeaderProps {
-  category: CasinoMainCategory
+  totalGames: number
   viewMode: ViewMode
-  /** The card's one filter bar: the search and the scope filters. */
-  filters: ReactNode
+  search: string
   hasGames: boolean
   selectedCount: number
-  onCategoryChange: (category: CasinoMainCategory) => void
   onViewModeChange: (mode: ViewMode) => void
+  onSearchChange: (value: string) => void
   onBulkUpdate: () => void
   onClearSelection: () => void
 }
 
 const VIEW_OPTIONS = [
-  { value: 'table', label: 'Table' },
-  { value: 'grid', label: 'Grid' },
+  { value: 'table', label: 'Table', icon: <IconList size={14} stroke={strokeFor(14)} /> },
+  { value: 'grid', label: 'Grid', icon: <IconLayoutGrid size={14} stroke={strokeFor(14)} /> },
 ] as const
 
-/** The games card's head: the category and view switches, the filter bar, and the selection's actions. The toolbar
- *  already names the page and counts the games, so the head carries no title of its own. */
 export function GamesHeader({
-  category,
+  totalGames,
   viewMode,
-  filters,
+  search,
   hasGames,
   selectedCount,
-  onCategoryChange,
   onViewModeChange,
+  onSearchChange,
   onBulkUpdate,
   onClearSelection,
 }: GamesHeaderProps) {
   return (
     <div className={styles.gamesHeader}>
       <div className={styles.gamesHeaderTop}>
-        <SegmentedControl
-          value={category}
-          options={CATEGORY_OPTIONS}
-          onChange={onCategoryChange}
-          label="Category selector"
-          size="sm"
-        />
+        <div className={styles.gamesTitleGroup}>
+          <span className={styles.sectionIcon} aria-hidden="true">
+            <IconDeviceGamepad2 size={18} stroke={strokeFor(18)} />
+          </span>
+          <div>
+            <h2 className={styles.gamesTitle}>Casino Games</h2>
+            <p className={styles.gamesCount}>
+              {totalGames.toLocaleString()} {totalGames === 1 ? 'game' : 'games'}
+            </p>
+          </div>
+        </div>
         <SegmentedControl
           value={viewMode}
           options={VIEW_OPTIONS}
@@ -54,14 +56,22 @@ export function GamesHeader({
           size="sm"
         />
       </div>
-      {filters}
-      {hasGames ? (
-        <MultiActions
-          selectedCount={selectedCount}
-          onUpdate={onBulkUpdate}
-          onClear={onClearSelection}
+      <div className={styles.gamesToolbar}>
+        <SearchField
+          label="Search games"
+          value={search}
+          onChange={onSearchChange}
+          placeholder="Search games by name (min 3 chars)..."
+          className={styles.gameSearch}
         />
-      ) : null}
+        {hasGames ? (
+          <MultiActions
+            selectedCount={selectedCount}
+            onUpdate={onBulkUpdate}
+            onClear={onClearSelection}
+          />
+        ) : null}
+      </div>
     </div>
   )
 }

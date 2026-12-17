@@ -22,7 +22,6 @@ import {
 } from '@/modules/reporting/graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import SnapshotHealthPage from './SnapshotHealthPage'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import type { MissingRow, SnapshotHealthSummary, StaleSnapshotRow } from './snapshotHealthModel'
 
 interface HookCall {
@@ -205,7 +204,7 @@ function renderPage(mocks: MockedResponse[]) {
         <PageEyebrowProvider value="Reporting">
           <ClientProbe />
           <Routes>
-            <Route path="/reporting/snapshot-health" element={<ToolbarProbe><SnapshotHealthPage /></ToolbarProbe>} />
+            <Route path="/reporting/snapshot-health" element={<SnapshotHealthPage />} />
             <Route path="/overview" element={<p>Overview landing</p>} />
           </Routes>
         </PageEyebrowProvider>
@@ -276,13 +275,11 @@ describe('SnapshotHealthPage', () => {
     assert.deepEqual(guard.calls.at(-1), [{ domain: 'reporting.snapshot-health', actions: ['view'] }])
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Snapshot health')
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    // the section is the toolbar's second line only; the pipeline's status is the toolbar's meta
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting')
-    assert.equal(screen.getAllByText('Reporting').length, 1)
+    assert.ok(screen.queryByText('Reporting') === null)
     assert.ok(screen.queryByText('Daily reporting snapshot pipeline (pg-boss) observability') === null)
     assert.deepEqual(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-      ['Missing snapshot days', 'Stale sports snapshots'],
+      ['Pipeline status', 'Missing snapshot days', 'Stale sports snapshots'],
     )
     for (const label of ['Overview', 'Gaps & backfill', 'Stale snapshots', 'Pipeline & logs']) screen.getByText(label)
     screen.getByRole('region', { name: 'Pipeline runs and events (stub)' })
@@ -317,10 +314,8 @@ describe('SnapshotHealthPage', () => {
     renderPage([summaryMock(), missingMock(GAPS), staleMock(STALE)])
     await loaded()
 
-    // one figure strip without icons; the status word sits in the toolbar beside the title
-    const card = screen.getByRole('group', { name: 'Pipeline status' })
-    assert.equal(card.querySelectorAll('svg').length, 0)
-    within(screen.getByTestId('toolbar-meta')).getByText('Attention needed')
+    const card = screen.getByRole('region', { name: 'Pipeline status' })
+    within(card).getByText('Attention needed')
     const figure = (label: string) => within(card).getByText(label).parentElement?.textContent
     assert.equal(figure('Next daily run (local)'), 'Next daily run (local)2026-10-08 02:00TZ Asia/Kolkata · cron local 02:00')
     assert.equal(figure('Errors (24h)'), 'Errors (24h)0Scoped to your tenant / whitelabel where applicable')
@@ -551,27 +546,25 @@ describe('SnapshotHealthPage', () => {
     assert.equal(feedback.confirm.mock.calls.length, 2)
   })
 
-  test('first load: the summary and both tables say they are loading', async () => {
+  test('first load: the summary and both tables say they are loading', () => {
     renderPage([
       { ...summaryMock(), delay: Infinity },
       { ...missingMock(GAPS), delay: Infinity },
       { ...staleMock(STALE), delay: Infinity },
     ])
-    const pipeline = screen.getByRole('group', { name: 'Pipeline status' })
-    assert.equal(pipeline.parentElement?.getAttribute('aria-busy'), 'true')
+    const pipeline = screen.getByRole('region', { name: 'Pipeline status' })
+    assert.equal(pipeline.getAttribute('aria-busy'), 'true')
     assert.equal(within(pipeline).getAllByText('Loading').length, 4)
     screen.getByText('Loading Missing snapshot days')
     screen.getByText('Loading Stale sports snapshots')
-    // Refresh is in the page's menu, unavailable while the summary loads
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    assert.ok((await screen.findByRole('menuitem', { name: 'Refresh' })).hasAttribute('disabled'))
+    assert.equal(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-busy'), 'true')
   })
 
   test('empty: both tables show the legacy all-clear copy, with no pager and no Fix all', async () => {
     renderPage([summaryMock({ ...SUMMARY, missingDaysCount: 0 }), missingMock([]), staleMock([])])
     await screen.findByText('No gaps in the selected lookback window')
     await screen.findByText('No stale sports snapshots in the selected lookback window')
-    within(screen.getByTestId('toolbar-meta')).getByText('Healthy')
+    within(screen.getByRole('region', { name: 'Pipeline status' })).getByText('Healthy')
     absent(screen.queryByRole('navigation', { name: 'Pagination' }))
     absent(screen.queryByRole('button', { name: 'Fix all' }))
     absent(screen.queryByRole('form', { name: 'Backfill range' }))
@@ -599,8 +592,7 @@ describe('SnapshotHealthPage', () => {
     await loaded()
     assert.ok(client)
     const refetch = vi.spyOn(client, 'refetchQueries')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     assert.deepEqual(refetch.mock.calls[0]?.[0], {
       include: [
         'SnapshotHealthSummary',
@@ -611,8 +603,7 @@ describe('SnapshotHealthPage', () => {
         'SnapshotStaleDays',
       ],
     })
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    await waitFor(async () => assert.ok(!(await screen.findByRole('menuitem', { name: 'Refresh' })).hasAttribute('disabled')))
+    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-busy'), null))
   })
 
   test('gaps page twenty at a time with the legacy total', async () => {

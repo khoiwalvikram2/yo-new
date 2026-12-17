@@ -43,9 +43,11 @@
   border-bottom: 1px solid var(--line);
   background: var(--panel-2, var(--surf-3));
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  line-height: 1.25;
+  text-transform: uppercase;
 }
 
 .headPl,
@@ -98,9 +100,9 @@
 
 .name {
   color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: var(--l-body);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
@@ -137,24 +139,21 @@
 
 .plLabel {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .plFigure {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: var(--t-body);
-  line-height: var(--l-body);
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .plCut {
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .positive {
@@ -227,14 +226,12 @@
 }
 
 .priceValue {
-  font-size: var(--t-body);
-  line-height: var(--l-body);
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .priceVolume {
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
 }
 
 .filled .priceVolume {
@@ -257,8 +254,8 @@
   background: repeating-linear-gradient(-45deg, var(--surf-3) 0 8px, var(--panel-2, var(--surf)) 8px 16px);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink-3);
-  font-size: var(--t-sec);
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: .03em;
   line-height: 1.2;
   text-align: center;
@@ -281,8 +278,8 @@
   grid-row: 1;
   min-width: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.35;
   text-align: right;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -298,8 +295,7 @@
   display: block;
   padding: 10px 14px;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* ---------------------------------------------------------------- narrow (kit @container evws max 899px) */

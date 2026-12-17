@@ -32,7 +32,6 @@ import { toast } from '@/ui/components/toast';
 import { sidebarCut, sidebarPotentialPayout, sidebarBetPnL, resolveSidebarMarket, resolveSidebarRunner, type SidebarBet, type ProcessedSidebarBet, type SidebarPattern, type SidebarMarket, type SidebarRunner, type SidebarAgent, type SidebarUserSummary } from '../live-analysis/sportsLiveModel';
 import { formatBookmakerRate, isBookmakerMarketType } from '@/lib/formatOdds';
 import styles from './EventBetsSidebar.module.css';
-import { sentenceCase } from '../pageText';
 const EVENT_BETS_QUERY = gql`
   query EventBets($query: SportsBetsQuery) {
     sportsBets(query: $query) {
@@ -909,13 +908,13 @@ export function EventBetsSidebar({
   // Kit head: "Bets", the count and Live, then Expand; folding the rail is the icon beside it.
   const headTools = !isCollapsed && <>
     {onToggleWide && !mobileMode && <Button size="xs" aria-pressed={isWide} onClick={onToggleWide}>{isWide ? 'Collapse' : 'Expand'}</Button>}
-    <IconButton className={styles.headIcon} size="sm" label="Collapse bets" icon={<IconLayoutSidebarRightCollapse size={16} stroke={strokeFor(16)} />} onClick={() => setIsCollapsed(true)} />
+    <IconButton className={styles.headIcon} size="sm" label="Collapse Bets" icon={<IconLayoutSidebarRightCollapse size={16} stroke={strokeFor(16)} />} onClick={() => setIsCollapsed(true)} />
   </>;
   const activeFilters = (voidInvalidFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (groupingMode !== 'none' ? 1 : 0);
-  return <aside className={mobileMode ? styles.mobile : [styles.sidebar, isCollapsed && styles.collapsed, isWide && !isCollapsed && styles.wide].filter(Boolean).join(' ')} aria-label="All bets">
+  return <aside className={mobileMode ? styles.mobile : [styles.sidebar, isCollapsed && styles.collapsed, isWide && !isCollapsed && styles.wide].filter(Boolean).join(' ')} aria-label="All Bets">
     {/* Live only where the page feeds placed bets in (EventDetailPage); LiveAnalysisPage passes no batch. */}
     <Card title={isCollapsed ? undefined : 'Bets'} sub={filteredProcessedBets.length.toLocaleString()} live={placedBetBatch !== undefined} body={isCollapsed ? 'padded' : 'flush'} tools={headTools}>
-      {isCollapsed ? <Button size="sm" block onClick={() => setIsCollapsed(false)} aria-label="Expand bets">Bets</Button> : <>
+      {isCollapsed ? <Button size="sm" block onClick={() => setIsCollapsed(false)} aria-label="Expand Bets">Bets</Button> : <>
         <div className={styles.tools}>
           <SearchField label="Search event bets" placeholder="Player, market or odds" value={playerSearch} onChange={setPlayerSearch} size="sm" />
           <div className={styles.toolsRow}>
@@ -927,7 +926,7 @@ export function EventBetsSidebar({
           {showFilters && <div id={filtersId} className={styles.filtersPanel} role="group" aria-label="Bet filters">
             <Select className={styles.field} label="Void/Invalid" size="sm" value={voidInvalidFilter} onChange={value => setVoidInvalidFilter(value as typeof voidInvalidFilter)} options={[{ value: 'all', label: 'All' }, { value: 'void', label: 'Void' }, { value: 'invalid', label: 'Invalid' }]} />
             <Select className={styles.field} label="Status" size="sm" value={statusFilter} onChange={value => setStatusFilter(value as typeof statusFilter)} options={[{ value: 'all', label: 'All' }, { value: 'matched', label: 'Matched' }, { value: 'unmatched', label: 'Unmatched' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }]} />
-            <div className={styles.groupBy}><span className={styles.groupByLabel} aria-hidden="true">Group by</span><SegmentedControl label="Group by" value={groupingMode} onChange={setGroupingMode} size="sm" options={[{ value: 'none', label: 'All' }, { value: 'user', label: 'User' }, { value: 'agent', label: 'Agent' }]} /></div>
+            <div className={styles.groupBy}><span className={styles.groupByLabel} aria-hidden="true">Group by</span><SegmentedControl label="Group By" value={groupingMode} onChange={setGroupingMode} size="sm" options={[{ value: 'none', label: 'All' }, { value: 'user', label: 'User' }, { value: 'agent', label: 'Agent' }]} /></div>
           </div>}
           <Switch size="sm" label="Show new bets as they arrive" checked={autoScroll} onChange={setAutoScroll} />
         </div>
@@ -954,12 +953,12 @@ export function EventBetsSidebar({
         </div>
       </>}
     </Card>
-    <Dialog open={modalAction !== null} onOpenChange={open => { if (!open && !voidInvalidSubmitting) closeVoidInvalidModal(); }} dismissible={!voidInvalidSubmitting} restoreFocusTo={dialogOpenerRef} themeFrom={dialogOpenerRef} title={modalAction === 'void' ? 'Confirm void bet' : 'Confirm invalid (cancel) bet'} footer={<div className={styles.actions}><Button disabled={voidInvalidSubmitting} onClick={closeVoidInvalidModal}>Cancel</Button><Button variant="primary" loading={voidInvalidSubmitting} onClick={() => void handleVoidInvalidSubmit()}>Confirm</Button></div>}>
+    <Dialog open={modalAction !== null} onOpenChange={open => { if (!open && !voidInvalidSubmitting) closeVoidInvalidModal(); }} dismissible={!voidInvalidSubmitting} restoreFocusTo={dialogOpenerRef} themeFrom={dialogOpenerRef} title={modalAction === 'void' ? 'Confirm Void Bet' : 'Confirm Invalid (Cancel) Bet'} footer={<div className={styles.actions}><Button disabled={voidInvalidSubmitting} onClick={closeVoidInvalidModal}>Cancel</Button><Button variant="primary" loading={voidInvalidSubmitting} onClick={() => void handleVoidInvalidSubmit()}>Confirm</Button></div>}>
       <Textarea label="Reason" required rows={3} placeholder="Enter reason" value={reason} onChange={setReason} error={reasonError} />
     </Dialog>
-    <Dialog open={connectionBet !== null} onOpenChange={open => { if (!open) setConnectionBet(null); }} size="sm" restoreFocusTo={dialogOpenerRef} themeFrom={dialogOpenerRef} title="Connection details" description="IP & device info">
+    <Dialog open={connectionBet !== null} onOpenChange={open => { if (!open) setConnectionBet(null); }} size="sm" restoreFocusTo={dialogOpenerRef} themeFrom={dialogOpenerRef} title="Connection Details" description="IP & Device Info">
       {connectionBet && <div className={styles.stack}>
-        <DescriptionList items={[{ term: 'IP address', value: connectionBet.ipAddress || connectionBet.ip || 'Not captured' }, { term: 'User agent', value: connectionBet.userAgent || connectionBet.user_agent || 'Not captured' }, { term: 'Device', value: connectionBet.deviceInfo || connectionBet.device_info || 'N/A' }, { term: 'Location', value: connectionBet.location || connectionBet.country || 'N/A' }]} />
+        <DescriptionList items={[{ term: 'IP Address', value: connectionBet.ipAddress || connectionBet.ip || 'Not captured' }, { term: 'User Agent', value: connectionBet.userAgent || connectionBet.user_agent || 'Not captured' }, { term: 'Device', value: connectionBet.deviceInfo || connectionBet.device_info || 'N/A' }, { term: 'Location', value: connectionBet.location || connectionBet.country || 'N/A' }]} />
         {!connectionBet.ipAddress && !connectionBet.ip && !connectionBet.userAgent && !connectionBet.user_agent && <span className={styles.muted}>IP tracking not enabled</span>}
       </div>}
     </Dialog>
@@ -978,7 +977,7 @@ function BetRow({ bet, marketsMap, runnersByMarketId, onViewPlayer, showSportsHi
   const isBookmaker = !isFancy && isBookmakerMarketType(market?.kind || market?.type);
   const odds = isFancy ? bet.price ? Math.round(Number(bet.price)) : '-' : !bet.price ? '-' : isBookmaker ? formatBookmakerRate(bet.price) : Number(bet.price).toFixed(2);
   const status = String(bet.status || '').toLowerCase();
-  const statusText = status === 'matched' ? 'Open' : sentenceCase(status) || 'Unknown';
+  const statusText = status === 'matched' ? 'OPEN' : status === 'unmatched' ? 'UNMATCHED' : status.toUpperCase() || 'UNKNOWN';
   const pnl = sidebarBetPnL(bet);
   const mid = bet.marketId != null ? String(bet.marketId) : '';
   const runnerName = !isFancy && bet.selectionId ? resolveSidebarRunner(runnersByMarketId[mid] || runnersByMarketId[Number(mid)], String(bet.selectionId)) : null;
@@ -991,7 +990,7 @@ function BetRow({ bet, marketsMap, runnersByMarketId, onViewPlayer, showSportsHi
   const morePatterns = bet.patterns.length - 1;
   const eventPath = [bet.sportName, bet.leagueName, bet.eventName].filter(Boolean).join(' • ') || '—';
   return <tr className={isLay ? styles.lay : undefined} data-bet-id={bet.id}>
-    <td><div className={styles.bet}><span className={isLay ? `${styles.tag} ${styles.tagLay}` : styles.tag}>{isLay ? 'Lay' : 'Back'}</span><span className={styles.sel}><b title={selection}>{selection}</b>{runnerName ? <small>{marketName}</small> : marketKind ? <small className={styles.kind}>{marketKind}</small> : null}</span></div></td>
+    <td><div className={styles.bet}><span className={isLay ? `${styles.tag} ${styles.tagLay}` : styles.tag}>{isLay ? 'LAY' : 'BACK'}</span><span className={styles.sel}><b title={selection}>{selection}</b>{runnerName ? <small>{marketName}</small> : marketKind ? <small className={styles.kind}>{marketKind}</small> : null}</span></div></td>
     <td className={styles.num}><b className={styles.figure}>@{odds}{isFancy && oddsSize !== null && !isNaN(Number(oddsSize)) ? `/${Number(oddsSize).toFixed(0)}` : ''}</b></td>
     <td className={styles.num}>{fmt(bet.stake || 0)}</td>
     <td className={styles.num}>{fmt(bet.liability ?? 0)}</td>

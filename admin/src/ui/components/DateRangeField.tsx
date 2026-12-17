@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { IconCalendar } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
 import { Button, type ButtonSize } from './Button'
 import { DateRangePanel, type DateRangePanelProps } from './DateRangePanel'
+import { Dialog } from './Dialog'
 import { Popover } from './Popover'
-import { Sheet } from './Sheet'
 import { validDay } from './calendarDays'
 import { strokeFor } from './icons'
 import { istToday } from './istDate'
 import { STANDARD_RANGES, formatDayRange } from './rangePresets'
 import { appliedDraft, useDateRangePanel } from './useDateRangePanel'
-import { usePhonePresentation } from './usePhonePresentation'
 import styles from './DateRangeField.module.css'
 
 export interface DateRangeFieldProps
@@ -46,24 +46,25 @@ interface SheetProps {
   onClose: () => void
 }
 
-/* The phone sheet: the kit's Sheet, with the staged range, Reset and Apply pinned in its foot under the
-   scrolling picker. Its own component, mounted only while open, so the staging starts from the applied
-   period on every opening, as the popover's does. Done in its head keeps a complete staged range (as
-   Apply would) and then closes; Escape and the scrim close it and throw the staging away. */
+/* The phone sheet. Its own component, mounted only while open, so the staging starts from the applied
+   period on every opening, as the popover's does. */
 function RangeSheet({ panel, onClose }: SheetProps) {
-  const { picker, footer, done } = useDateRangePanel(panel, { touch: true })
+  const { picker, footer } = useDateRangePanel(panel, { touch: true })
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      onDone={done}
       title="Select dates"
+      size="xl"
+      square
+      className={styles.sheet}
+      overlayClassName={styles.sheetOverlay}
       footer={footer}
     >
       {picker}
-    </Sheet>
+    </Dialog>
   )
 }
 
@@ -71,12 +72,12 @@ function RangeSheet({ panel, onClose }: SheetProps) {
  * Controlled period field: one button stating the period in force, which opens the period panel (quick
  * ranges, a calendar, Apply) as a popover, or as a bottom sheet below 640px. The panel owns only a
  * temporary draft; the applied preset/range always comes back through props, so closing without Apply
- * discards the draft (the sheet's Done excepted: it applies a complete one).
+ * discards the draft.
  */
 export function DateRangeField(props: DateRangeFieldProps) {
   const { label = 'Period', size = 'sm', variant = 'pill', disabled = false, className, panelClassName } = props
   const [open, setOpen] = useState(false)
-  const phone = usePhonePresentation()
+  const { isMobile } = useBreakpoint()
   const today = validDay(props.today) ?? istToday()
   const { text, tag } = triggerText(props, today)
 
@@ -110,19 +111,10 @@ export function DateRangeField(props: DateRangeFieldProps) {
     </span>
   )
 
-  if (phone) {
+  if (isMobile) {
     return (
       <span className={clsx(styles.field, className)} data-caption={label}>
-        <Button
-          {...face}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={(event) => {
-            // Safari does not focus a pressed button, and the sheet gives focus back to what held it as it opened.
-            event.currentTarget.focus()
-            setOpen(true)
-          }}
-        >
+        <Button {...face} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
           {faceLabel}
         </Button>
         {open ? <RangeSheet panel={panel} onClose={() => setOpen(false)} /> : null}

@@ -2,15 +2,13 @@ import { DateRangeField } from '@/ui/components/DateRangeField'
 import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { SearchField } from '@/ui/components/SearchField'
-import { Tabs } from '@/ui/components/Tabs'
-import { statusFromTab, statusTab } from '../queueModel'
+import { Select } from '@/ui/components/Select'
 import {
   countPayoutFilters,
   getPayoutDatePreset,
   type PayoutDatePreset,
   type PayoutDateRange,
 } from '../payoutAccountApprovalsModel'
-import styles from './RequestQueue.module.css'
 
 // The legacy picker had no presets: an empty picker meant every date, otherwise a custom range.
 const DATE_PRESETS: ReadonlyArray<{ value: PayoutDatePreset; label: string }> = [
@@ -22,9 +20,8 @@ const DATE_PRESETS: ReadonlyArray<{ value: PayoutDatePreset; label: string }> = 
 // name overflows the compact row at 375px (Task 101).
 const FILTERS_LABEL = 'Filters'
 
-export const PAYOUT_STATUS_TABS_ID = 'payout-account-status'
-const STATUS_TABS = [
-  { value: statusTab(''), label: 'All' },
+const STATUS_OPTIONS = [
+  { value: '', label: 'All Status' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'REJECTED', label: 'Rejected' },
@@ -51,8 +48,7 @@ export function PayoutAccountsFiltersBar({
 }: PayoutAccountsFiltersBarProps) {
   const appliedPreset = getPayoutDatePreset(dateRange)
   // A date range counts as one filter (the legacy badge counted its two ends separately).
-  // The status is the tab, not a filter.
-  const activeCount = countPayoutFilters(query, '', dateRange)
+  const activeCount = countPayoutFilters(query, status, dateRange)
 
   function applyDateRange(payload: DateRangeApply) {
     if (payload.kind === 'custom') {
@@ -64,42 +60,37 @@ export function PayoutAccountsFiltersBar({
   }
 
   return (
-    <div className={styles.head}>
-      <Tabs
-        className={styles.tabs}
-        variant="segmented"
-        size="sm"
-        label="Payout account status"
-        idPrefix={PAYOUT_STATUS_TABS_ID}
-        value={statusTab(status)}
-        items={STATUS_TABS}
-        onChange={(tab) => onChangeStatus(statusFromTab(tab))}
-      />
-      <FilterBar
-        className={styles.filterBar}
-        label={FILTERS_LABEL}
-        activeCount={activeCount}
-        onClearAll={onClearAll}
-        search={(
-          <SearchField
-            label="Search payout accounts"
-            placeholder="User name, phone, email..."
-            size="sm"
-            value={query}
-            onChange={onChangeQuery}
-          />
-        )}
-      >
-        <DateRangeField
-          label="Date range"
-          presets={DATE_PRESETS}
-          appliedPreset={appliedPreset}
-          appliedFrom={dateRange?.from}
-          appliedTo={dateRange?.to}
-          onApply={applyDateRange}
-          onReset={() => onChangeDateRange(null)}
+    <FilterBar
+      label={FILTERS_LABEL}
+      activeCount={activeCount}
+      onClearAll={onClearAll}
+      search={(
+        <SearchField
+          label="Search payout accounts"
+          placeholder="User name, phone, email..."
+          size="sm"
+          value={query}
+          onChange={onChangeQuery}
         />
-      </FilterBar>
-    </div>
+      )}
+    >
+      <Select
+        label="Status"
+        hideLabel
+        size="sm"
+        value={status}
+        options={STATUS_OPTIONS}
+        onChange={onChangeStatus}
+      />
+      <DateRangeField
+        label="Date range"
+        presets={DATE_PRESETS}
+        appliedPreset={appliedPreset}
+        appliedFrom={dateRange?.from}
+        appliedTo={dateRange?.to}
+        onApply={applyDateRange}
+        onReset={() => onChangeDateRange(null)}
+      />
+    </FilterBar>
   )
 }

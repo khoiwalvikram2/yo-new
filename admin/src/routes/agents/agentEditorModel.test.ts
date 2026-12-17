@@ -47,7 +47,7 @@ describe('agent editor contracts', () => {
     assert.equal('carryForwardLoss' in createAgentInput(fresh, { id: 'creator', schemeType: 'COMMISSION', levelIndex: 1 }), false, 'only an administrator switches it')
     assert.equal(createAgentInput({ ...fresh, schemeType: 'SHARING', levelIndex: 1 }).carryForwardLoss, false, 'only COMMISSION carries')
   })
-  test('Carry forward loss on edit: shows the stored switch; an admin sends it for COMMISSION; an agent caller never does', () => {
+  test('Carry Forward Loss on edit: shows the stored switch; an admin sends it for COMMISSION; an agent caller never does', () => {
     const record = { id: 'edit', username: 'agentone', schemeType: 'COMMISSION', status: 'ACTIVE', levelIndex: 1 }
     assert.equal(agentEditorValues({ ...record, carryForwardLoss: true }).carryForwardLoss, true)
     assert.equal(agentEditorValues({ ...record, carryForwardLoss: false }).carryForwardLoss, false)

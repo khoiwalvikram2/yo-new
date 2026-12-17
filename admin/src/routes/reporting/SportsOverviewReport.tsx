@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { IconRefresh } from '@tabler/icons-react';
+import {
+  IconCash,
+  IconChartBar,
+  IconChartLine,
+  IconChartPie,
+  IconEye,
+  IconRefresh,
+  IconTable,
+  IconUsers,
+} from '@tabler/icons-react';
 import clsx from 'clsx';
 import {
   useSportsKPIs,
@@ -32,9 +41,7 @@ import { FilterBar } from '@/ui/components/FilterBar';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
-import { MenuItem } from '@/ui/components/Menu';
-import { Stat } from '@/ui/components/Stat';
-import { StatStrip } from '@/ui/components/StatStrip';
+import { Stat, type StatHue } from '@/ui/components/Stat';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { Tabs } from '@/ui/components/Tabs';
 import { strokeFor } from '@/ui/components/icons';
@@ -72,6 +79,7 @@ import {
   winRateTone,
   type SportsBreakdownRow,
   type SportsColumn,
+  type SportsKpiFigure,
   type SportsViewTab,
 } from './sportsOverviewReportModel';
 import styles from './SportsOverviewReport.module.css';
@@ -88,8 +96,25 @@ interface KeyedRow {
 }
 
 const VIEW_TABS_ID = 'sports-report-view';
-/* The view tabs are segmented and carry no icons; the totals are one strip of segments, no icons (the page grammar). */
-const TAB_ITEMS = SPORTS_VIEW_TABS;
+const STAT_GLYPH = 18;
+const TAB_GLYPH = 14;
+
+const TAB_ICONS: Record<SportsViewTab, ReactNode> = {
+  breakdown: <IconTable size={TAB_GLYPH} stroke={strokeFor(TAB_GLYPH)} />,
+  overview: <IconChartPie size={TAB_GLYPH} stroke={strokeFor(TAB_GLYPH)} />,
+  trends: <IconChartLine size={TAB_GLYPH} stroke={strokeFor(TAB_GLYPH)} />,
+};
+
+const TAB_ITEMS = SPORTS_VIEW_TABS.map((tab) => ({ ...tab, icon: TAB_ICONS[tab.value] }));
+
+/* The legacy stat cards' glyphs (line chart, money, bar chart, team) and tile colours (blue, green,
+   grey, blue) on the kit's decorative ramp; no tile hue carries meaning. */
+const STAT_LOOK: Record<SportsKpiFigure['key'], { icon: ReactNode; hue: StatHue }> = {
+  ggr: { icon: <IconChartLine size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />, hue: 'blu' },
+  stakes: { icon: <IconCash size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />, hue: 'grn' },
+  bets: { icon: <IconChartBar size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />, hue: 'ind' },
+  players: { icon: <IconUsers size={STAT_GLYPH} stroke={strokeFor(STAT_GLYPH)} />, hue: 'blu' },
+};
 
 /** What a click inside a row may land on that is a control of its own, not the row. */
 const ROW_CONTROLS = 'a[href], button, input, select, textarea, [contenteditable="true"]';
@@ -305,6 +330,7 @@ function SportsOverviewReportContent() {
         <Button
           variant="link"
           size="sm"
+          icon={<IconEye size={15} stroke={strokeFor(15)} />}
           onClick={(event) => {
             event.stopPropagation();
             openDetails(item.row);
@@ -344,10 +370,11 @@ function SportsOverviewReportContent() {
       <PageHeader
         eyebrow={pageEyebrow}
         title={SPORTS_REPORT_COPY.title}
-        menu={(
-          <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onSelect={handleRefresh}>
+        sub={SPORTS_REPORT_COPY.sub}
+        actions={(
+          <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
             Refresh
-          </MenuItem>
+          </Button>
         )}
       />
 
@@ -356,11 +383,20 @@ function SportsOverviewReportContent() {
           <div className={styles.main}>
             {/* Stats Cards */}
             {kpis ? (
-              <StatStrip label="Sports totals">
-                {sportsKpiFigures(kpis, money).map((figure) => (
-                  <Stat key={figure.key} variant="bare" label={figure.label} value={figure.value} note={figure.note} />
-                ))}
-              </StatStrip>
+              <div className={styles.statsFrame}>
+                <div className={styles.stats} role="group" aria-label="Sports totals">
+                  {sportsKpiFigures(kpis, money).map((figure) => (
+                    <Stat
+                      key={figure.key}
+                      label={figure.label}
+                      value={figure.value}
+                      note={figure.note}
+                      icon={STAT_LOOK[figure.key].icon}
+                      hue={STAT_LOOK[figure.key].hue}
+                    />
+                  ))}
+                </div>
+              </div>
             ) : null}
 
             {/* Breadcrumbs — always visible; shows "All Sports" when at root */}
@@ -402,7 +438,7 @@ function SportsOverviewReportContent() {
             {/* View Tabs */}
             <div className={styles.scroller}>
               <Tabs
-                variant="segmented"
+                className={styles.rail}
                 label="View mode"
                 idPrefix={VIEW_TABS_ID}
                 items={TAB_ITEMS}
@@ -418,7 +454,7 @@ function SportsOverviewReportContent() {
               className={styles.panel}
             >
               {activeViewTab === 'breakdown' ? (
-                <Card body="table" aria-label="Breakdown">
+                <Card title="Breakdown" body="table">
                   {/* The wrapper only delegates row clicks (see activateFromClick); the rows carry the keyboard model. */}
                   <div
                     ref={tableRef}

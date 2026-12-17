@@ -11,7 +11,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { CRM_CREATE_FIRST_ADMIN, CRM_WHITELABELS, SET_CRM_WHITELABEL_SETTINGS } from '@/lib/graphql/crm'
 import CrmAccessPage from './CrmAccessPage'
 
@@ -112,9 +111,7 @@ function renderPage(mocks: MockedResponse[] = [queryMock(), saveMock(), createMo
     <MockedProvider mocks={mocks}>
       <MemoryRouter>
         <PageEyebrowProvider value="System">
-          <ToolbarProbe>
-            <CrmAccessPage />
-          </ToolbarProbe>
+          <CrmAccessPage />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -168,15 +165,12 @@ describe('CrmAccessPage', () => {
 
     assert.equal(server.queries, 1)
     assert.equal(feedback.rbac.mock.calls.length, 0, 'the page adds no RBACGuard; the route guard is adminRoute')
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'CRM access' }))
-    // the section and the whitelabel count are the toolbar's second line
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'System · 3 whitelabels')
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'CRM Access' }))
+    assert.ok(screen.queryByText('System') === null)
     assert.doesNotMatch(document.body.textContent ?? '', /Which whitelabels have a CRM at crm\.<their-domain>, and how\s+many people each may put on it\./)
     assert.ok(screen.getByText('Both gates start closed'))
     assert.ok(screen.getByText(/A whitelabel with no allowance here has no CRM: its crm\. address refuses every sign-in\./))
-    // the one table card does not repeat the page's title
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    assert.ok(screen.getByRole('region', { name: 'CRM access' }))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'CRM Access' }))
     assert.deepStrictEqual(
       screen.getAllByRole('columnheader').map((cell) => cell.textContent),
       ['Whitelabel', 'CRM', 'Seats', 'In use', 'Actions'],
@@ -192,7 +186,7 @@ describe('CrmAccessPage', () => {
     assert.ok(screen.getByText('Seats can be set from 0 to 500.'))
     assert.ok(within(floxi).getByText('2 of 5'))
     assert.equal((within(floxi).getByRole('button', { name: 'Save Floxi Gaming' }) as HTMLButtonElement).disabled, true)
-    assert.ok(within(floxi).queryByRole('button', { name: /Create first administrator/ }) === null)
+    assert.equal(within(floxi).queryByRole('button', { name: /Create first administrator/ }), null)
 
     const acme = rowOf('Acme Bets')
     assert.ok(within(acme).getByText('acme'), 'no domain shows the tenant')
@@ -343,9 +337,9 @@ describe('CrmAccessPage', () => {
     assert.ok(within(dialog).getByText('They will be asked to choose their own on first sign-in.'))
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
-    await within(dialog).findByText('Please enter full name')
-    assert.ok(within(dialog).getByText('Please enter username'))
-    assert.ok(within(dialog).getByText('Please enter temporary password'))
+    await within(dialog).findByText('Please enter Full name')
+    assert.ok(within(dialog).getByText('Please enter Username'))
+    assert.ok(within(dialog).getByText('Please enter Temporary password'))
     assert.equal(server.creates.length, 0)
 
     fireEvent.change(name, { target: { value: 'Asha Menon' } })

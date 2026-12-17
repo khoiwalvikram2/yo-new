@@ -13,8 +13,6 @@ import {
   exposureHealth,
   groupMarketRows,
   isQuickFilter,
-  statusLabel,
-  sessionsLine,
   isWorliStatus,
   loadErrorText,
   marketRowFigures,
@@ -79,7 +77,7 @@ describe('quick filters', () => {
     const rows = [session({ id: 'a', status: 'OPEN' }), session({ id: 'b', status: 'SETTLED' })]
     assert.deepEqual(applyQuickFilter(rows, null, NOW).map((r) => r.id), ['a', 'b'])
     assert.deepEqual(applyQuickFilter(rows, 'live', NOW).map((r) => r.id), ['a'])
-    assert.deepEqual(QUICK_FILTERS.map((f) => f.label), ['Live', 'High exposure', 'Locking soon', 'Paused'])
+    assert.deepEqual(QUICK_FILTERS.map((f) => f.label), ['Live', 'High Exposure', 'Locking Soon', 'Paused'])
   })
 
   test('picking the active quick filter turns it off; another one replaces it', () => {
@@ -114,9 +112,7 @@ describe('stats and the filter count', () => {
     assert.deepEqual(WORLI_STATUS_OPTIONS.map((o) => o.value), [
       'SCHEDULED', 'OPENING_SOON', 'OPEN', 'LOCKED', 'CLOSED', 'SETTLING', 'SETTLED', 'PAUSED', 'VOIDED',
     ])
-    assert.deepEqual(WORLI_STATUS_OPTIONS.map((o) => o.label), [
-      'Scheduled', 'Opening soon', 'Open', 'Locked', 'Closed', 'Settling', 'Settled', 'Paused', 'Voided',
-    ])
+    assert.deepEqual(WORLI_STATUS_OPTIONS.map((o) => o.label), WORLI_STATUS_OPTIONS.map((o) => o.value))
     assert.deepEqual(WORLI_SORT_OPTIONS.map((o) => [o.value, o.label]), [
       ['closeAt:asc', 'Close ↑'],
       ['closeAt:desc', 'Close ↓'],
@@ -181,7 +177,7 @@ describe('grouping and row figures', () => {
   })
 
   test('exposure health bands, volume label and session tones are the legacy thresholds', () => {
-    assert.deepEqual(exposureHealth(100000.01), { text: 'High risk', percent: 100, tone: 'neg' })
+    assert.deepEqual(exposureHealth(100000.01), { text: 'High Risk', percent: 100, tone: 'neg' })
     assert.deepEqual(exposureHealth(100000), { text: 'Medium', percent: 60, tone: 'warn' })
     assert.deepEqual(exposureHealth(50000.01), { text: 'Medium', percent: 60, tone: 'warn' })
     assert.deepEqual(exposureHealth(50000), { text: 'Low', percent: 30, tone: 'acc' })
@@ -219,18 +215,5 @@ describe('paging, cards and copy', () => {
   test('the load error says what failed', () => {
     assert.equal(loadErrorText('Network down'), 'Failed to load Worli markets: Network down')
     assert.equal(loadErrorText(undefined), 'Failed to load Worli markets: Unknown error')
-  })
-
-  test('a status reads in sentence case, a missing one as N/A stays', () => {
-    assert.equal(statusLabel('OPENING_SOON'), 'Opening soon')
-    assert.equal(statusLabel('N/A'), 'N/A')
-    assert.equal(statusLabel('critical'), 'Critical')
-    assert.equal(statusLabel(null), '')
-  })
-
-  test('the toolbar line carries the section and the session count', () => {
-    assert.equal(sessionsLine('Gaming', 3), 'Gaming · 3 sessions')
-    assert.equal(sessionsLine('Gaming', 1), 'Gaming · 1 session')
-    assert.equal(sessionsLine(undefined, 0), '0 sessions')
   })
 })

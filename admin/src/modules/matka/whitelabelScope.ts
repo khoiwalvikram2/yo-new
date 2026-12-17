@@ -23,4 +23,4 @@ export function useNeedsWhitelabelSelection(): boolean {
 }
 
 export const SELECT_WHITELABEL_TITLE = 'Select a whitelabel'
-export const SELECT_WHITELABEL_HINT = 'Switch to whitelabel mode in the top bar and choose the site whose Matka markets you want to manage.'
+export const SELECT_WHITELABEL_HINT = 'Switch to Whitelabel mode in the top bar and choose the site whose Matka markets you want to manage.'

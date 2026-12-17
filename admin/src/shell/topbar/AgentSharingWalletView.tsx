@@ -26,7 +26,7 @@ export function AgentSharingWalletView({ state, compact, formatAmount }: AgentSh
       labelledBy={titleId}
       trigger={
         <WalletTrigger
-          label={`Sharing wallet, ${amountText}`}
+          label={`Sharing Wallet, ${amountText}`}
           amountText={amountText}
           compact={compact}
           tone={null}
@@ -36,7 +36,7 @@ export function AgentSharingWalletView({ state, compact, formatAmount }: AgentSh
     >
       <WalletPanel
         titleId={titleId}
-        title="Sharing wallet"
+        title="Sharing Wallet"
         subtitle={state.subtitle}
         tone={null}
         statusLabel={null}
@@ -46,7 +46,7 @@ export function AgentSharingWalletView({ state, compact, formatAmount }: AgentSh
           sharing={state.sharing}
           loading={state.loading}
           formatAmount={formatAmount}
-          periodLabel="Current period"
+          periodLabel="Current Period"
           capped={false}
         />
       </WalletPanel>

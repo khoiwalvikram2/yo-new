@@ -47,7 +47,7 @@ export const CASINO_KPIS_QUERY = gql`
   }
 `;
 
-/** A COMMISSION agent's Commission earned report: the commission posted to its own ledger, per day. */
+/** A COMMISSION agent's Commission Earned Report: the commission posted to its own ledger, per day. */
 export const AGENT_COMMISSION_DAYS_QUERY = gql`
   query AgentCommissionDays($filter: AgentReportingFilter) {
     agentTrends(filter: $filter) {

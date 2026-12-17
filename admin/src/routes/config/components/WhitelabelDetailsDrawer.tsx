@@ -73,7 +73,7 @@ export function WhitelabelDetailsDrawer({
 }: WhitelabelDetailsDrawerProps) {
   return (
     <Drawer
-      title="Whitelabel details"
+      title="Whitelabel Details"
       sub="Partner identity, revenue sharing and theme configuration"
       open={open}
       onOpenChange={(next) => { if (!next) onClose() }}
@@ -98,17 +98,17 @@ export function WhitelabelDetailsDrawer({
           </StatusPill>
         </div>
 
-        <DescriptionList.Section title="Basic information">
+        <DescriptionList.Section title="Basic Information">
           <DescriptionList
             items={[
               { term: 'Whitelabel ID', value: <code className={styles.code}>{whitelabel.id}</code> },
               { term: 'Name', value: whitelabel.name },
-              { term: 'Primary domain', value: <code className={styles.code}>{whitelabel.domain}</code> },
+              { term: 'Primary Domain', value: <code className={styles.code}>{whitelabel.domain}</code> },
             ]}
           />
         </DescriptionList.Section>
 
-        <DescriptionList.Section title="Branding assets">
+        <DescriptionList.Section title="Branding Assets">
           <div className={styles.assets}>
             <div className={styles.asset}>
               <span className={styles.assetLabel}>
@@ -126,7 +126,7 @@ export function WhitelabelDetailsDrawer({
         </DescriptionList.Section>
 
         {whitelabel.sharingRates?.length ? (
-          <DescriptionList.Section title="Revenue share configuration">
+          <DescriptionList.Section title="Revenue Share Configuration">
             <div className={styles.rateList}>
               {whitelabel.sharingRates.map((rate) => {
                 const band = rateBand(rate.rate)
@@ -153,7 +153,7 @@ export function WhitelabelDetailsDrawer({
         ) : null}
 
         {whitelabel.theme ? (
-          <DescriptionList.Section title="Theme configuration">
+          <DescriptionList.Section title="Theme Configuration">
             <div className={styles.swatches}>
               {themeSwatches(whitelabel.theme).map((item) => {
                 const color = colorInputValue(item.value)

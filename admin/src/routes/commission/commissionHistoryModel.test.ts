@@ -15,8 +15,8 @@ import {
 describe('commission history model', () => {
   test('keeps tab order and paging options', () => {
     expect(COMMISSION_HISTORY_TABS).toEqual([
-      { value: 'my', label: 'My settlements' },
-      { value: 'subAgent', label: 'Sub-agent settlements' },
+      { value: 'my', label: 'My Settlements' },
+      { value: 'subAgent', label: 'Sub-agent Settlements' },
     ])
     expect(COMMISSION_HISTORY_DEFAULT_PAGE_SIZE).toBe(50)
     expect(COMMISSION_HISTORY_PAGE_SIZES).toEqual([10, 20, 50, 100])

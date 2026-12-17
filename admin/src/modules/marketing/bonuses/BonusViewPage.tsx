@@ -21,8 +21,6 @@ import { CasinoGamesTab } from './components/CasinoGamesTab'
 import { MatkaGamesTab } from './components/MatkaGamesTab'
 import { BundleSelector } from './components/BundleSelector'
 import { ExclusionListTab } from './components/ExclusionListTab'
-import { codeText } from '../marketingFormat'
-import { bonusDisplayStatusKey, bonusDisplayStatusLabel, bonusDomainLabel } from './bonusesListModel'
 import { wageringWalletLabel } from './bonusCreateModel'
 import styles from './BonusViewPage.module.css'
 
@@ -94,11 +92,11 @@ function BonusViewPageContent() {
   // A product switched off for the whitelabel has no games tab, and bundles need casino (owner 2026-12-10).
   const modulesOff = useModulesOff()
   const tabOptions = useMemo(() => [
-    { label: 'Campaign details', value: 'details' },
-    ...(['casino', 'global'].includes(domain) && !modulesOff.includes('casino') ? [{ label: 'Casino games', value: 'casino' }] : []),
-    ...(['matka', 'global'].includes(domain) && !modulesOff.includes('matka') ? [{ label: 'Matka games', value: 'matka' }] : []),
+    { label: 'Campaign Details', value: 'details' },
+    ...(['casino', 'global'].includes(domain) && !modulesOff.includes('casino') ? [{ label: 'Casino Games', value: 'casino' }] : []),
+    ...(['matka', 'global'].includes(domain) && !modulesOff.includes('matka') ? [{ label: 'Matka Games', value: 'matka' }] : []),
     ...(['casino', 'matka', 'global'].includes(domain) && casinoBundlesOn(modulesOff) ? [{ label: 'Bundles', value: 'bundles' }] : []),
-    { label: 'Exclusion list', value: 'exclusions' },
+    { label: 'Exclusion List', value: 'exclusions' },
   ], [domain, modulesOff])
 
   const validTabValues = useMemo(() => tabOptions.map((o) => o.value), [tabOptions])
@@ -116,13 +114,13 @@ function BonusViewPageContent() {
   }, [refetch])
 
   if (loading && !campaign) return <Page><LoadingState label="Loading campaign" /></Page>
-  if (!campaign) return <Page><PageHeader title="Bonus campaign details" back={{ to: '/bonuses', label: 'Back to list' }} />{error ? <Notice tone="error" title="Unable to load campaign">{error.message}<Button onClick={() => void refetch()}>Retry</Button></Notice> : <EmptyState title="Campaign not found" />}</Page>
+  if (!campaign) return <Page><PageHeader title="Bonus Campaign Details" back={{ to: '/bonuses', label: 'Back to List' }} />{error ? <Notice tone="error" title="Unable to load campaign">{error.message}<Button onClick={() => void refetch()}>Retry</Button></Notice> : <EmptyState title="Campaign not found" />}</Page>
 
   const formatBonusType = (type: string) => {
-    if (type === 'direct_amount') return 'Direct bonus'
-    if (type === 'losing_bonus') return 'Losing bonus'
-    if (type === 'special') return 'Special bonus'
-    if (type === 'daily_first_deposit') return 'First day first time deposit'
+    if (type === 'direct_amount') return 'Direct Bonus'
+    if (type === 'losing_bonus') return 'Losing Bonus'
+    if (type === 'special') return 'Special Bonus'
+    if (type === 'daily_first_deposit') return 'First Day First Time Deposit'
     return type
       .split('_')
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -135,65 +133,67 @@ function BonusViewPageContent() {
     if (effectiveActiveTab === 'details') {
       return (
         <dl className={styles.details}>
-          <Detail label="Campaign name">{campaign.name}</Detail>
+          <Detail label="Campaign Name">{campaign.name}</Detail>
           <Detail label="Status">
-            <StatusPill status={bonusDisplayStatusKey(campaign)}>{bonusDisplayStatusLabel(campaign)}</StatusPill>
+            <StatusPill status={campaign.status}>{campaign.status.toUpperCase()}</StatusPill>
           </Detail>
           <Detail label="Domain">
-            {bonusDomainLabel(domain)}
+            <StatusPill tone="info">{domain === 'global' ? 'All' : domain.toUpperCase()}</StatusPill>
           </Detail>
-          <Detail label="Bonus type">{formatBonusType(campaign.type)}</Detail>
+          <Detail label="Bonus Type">{formatBonusType(campaign.type)}</Detail>
           <Detail label="Currency">{campaign.currency}</Detail>
           <Detail label="Budget">
             {formatAmount(campaign.budgetNumeric, campaign.currency)}
           </Detail>
           {campaign.codeMode && (
-            <Detail label="Code mode">
-              {codeText(campaign.codeMode)}
+            <Detail label="Code Mode">
+              {campaign.codeMode.replace('_', ' ').toUpperCase()}
             </Detail>
           )}
           {campaign.validFrom && (
-            <Detail label="Valid from">
+            <Detail label="Valid From">
               {formatDateDisplay(campaign.validFrom)}
             </Detail>
           )}
           {campaign.validTo && (
-            <Detail label="Valid to">
+            <Detail label="Valid To">
               {formatDateDisplay(campaign.validTo)}
             </Detail>
           )}
           {campaign.depositConditionType && (
             <>
-              <Detail label="Deposit condition type">
-                {codeText(campaign.depositConditionType)}
+              <Detail label="Deposit Condition Type">
+                {campaign.depositConditionType.replace('_', ' ').toUpperCase()}
               </Detail>
-              <Detail label="Deposit condition amount">
+              <Detail label="Deposit Condition Amount">
                 {formatAmount(campaign.depositConditionAmount || 0, campaign.currency)}
               </Detail>
             </>
           )}
-          <Detail label="Distribution type">
-            {codeText(campaign.distributionType)}
+          <Detail label="Distribution Type">
+            {campaign.distributionType
+              ? campaign.distributionType.replace('_', ' ').toUpperCase()
+              : '—'}
           </Detail>
           {/* A campaign saved before the wallet existed has none and reads as the bonus wallet. */}
           {campaign.distributionType === 'roll_over' && (
-            <Detail label="Wagering wallet">{wageringWalletLabel(campaign.wageringWallet)}</Detail>
+            <Detail label="Wagering Wallet">{wageringWalletLabel(campaign.wageringWallet)}</Detail>
           )}
           {campaign.type === 'signup' && campaign.depositRequired != null && (
-            <Detail label="Deposit required">
+            <Detail label="Deposit Required">
               {campaign.depositRequired ? 'Yes' : 'No'}
             </Detail>
           )}
           {/* The main wallet pays the bonus there when wagering is done: it has no release type. */}
           {campaign.distributionType === 'roll_over' && campaign.wageringWallet !== 'main' && campaign.releaseType && (
-            <Detail label="Release type">
+            <Detail label="Release Type">
               {campaign.releaseType === 'bonus_amount_only'
-                ? 'Bonus amount only'
-                : 'Total amount in bonus wallet'}
+                ? 'Bonus Amount Only'
+                : 'Total Amount in Bonus Wallet'}
             </Detail>
           )}
-          <Detail label="Amount type">
-            {codeText(campaign.amountType)}
+          <Detail label="Amount Type">
+            {campaign.amountType ? campaign.amountType.toUpperCase() : '—'}
           </Detail>
           {campaign.amountType === 'fixed' && (
             <Detail label="Amount">
@@ -203,11 +203,11 @@ function BonusViewPageContent() {
           {campaign.amountType === 'percentage' && (
             <Detail label="Percentage">{campaign.percentage || 0}%</Detail>
           )}
-          <Detail label="Number of players">
+          <Detail label="Number of Players">
             {campaign.numberOfPlayers ? campaign.numberOfPlayers : 'Unlimited'}
           </Detail>
           {!['signup', 'direct_amount'].includes(campaign.type) && (
-            <Detail label="Usage per player">
+            <Detail label="Usage Per Player">
               {campaign.usagePerPlayer ? campaign.usagePerPlayer : 'Unlimited'}
             </Detail>
           )}
@@ -216,19 +216,19 @@ function BonusViewPageContent() {
               {campaign.expiryBonusDays} days after award
             </Detail>
           )}
-          <Detail label="Start date">
+          <Detail label="Start Date">
             {campaign.startDate ? formatDateDisplay(campaign.startDate) : '—'}
           </Detail>
-          <Detail label="End date">
+          <Detail label="End Date">
             {campaign.endDate ? formatDateDisplay(campaign.endDate) : '—'}
           </Detail>
           {campaign.wagering && (
-            <Detail label="Wagering requirement">
+            <Detail label="Wagering Requirement">
               {Number(campaign.wagering).toFixed(2)}x
             </Detail>
           )}
-          <Detail label="Created at">{formatDateDisplay(campaign.createdAt)}</Detail>
-          <Detail label="Updated at">{formatDateDisplay(campaign.updatedAt)}</Detail>
+          <Detail label="Created At">{formatDateDisplay(campaign.createdAt)}</Detail>
+          <Detail label="Updated At">{formatDateDisplay(campaign.updatedAt)}</Detail>
         </dl>
       )
     }
@@ -291,12 +291,11 @@ function BonusViewPageContent() {
 
   return (
     <Page maxWidth="wide">
-      <PageHeader title={campaign.name} sub={`${bonusDisplayStatusLabel(campaign)} · ${formatBonusType(campaign.type)}`} back={{ to: '/bonuses', label: 'Back' }}
+      <PageHeader title={campaign.name} sub="Bonus Campaign Details" back={{ to: '/bonuses', label: 'Back' }}
         actions={<Button variant="primary" icon={<IconEdit size={16} />} onClick={() => navigate(`/bonuses/${id}/edit`)}>Edit</Button>} />
       {error && <Notice tone="warn" title="Campaign data may be incomplete">{error.message}<Button onClick={() => void refetch()}>Retry</Button></Notice>}
       <div className={styles.tabs}><Tabs value={effectiveActiveTab} items={tabOptions} onChange={setActiveTab} label="Tab selector" idPrefix="bonus-detail" /></div>
-      {/* No title: the selected tab names the card. */}
-      <Card body={effectiveActiveTab === 'details' ? 'padded' : 'flush'}>
+      <Card title={effectiveActiveTab === 'details' ? 'Campaign Details' : tabOptions.find(t => t.value === effectiveActiveTab)?.label} body={effectiveActiveTab === 'details' ? 'padded' : 'flush'}>
         <div role="tabpanel" id={tabPanelId('bonus-detail', effectiveActiveTab)} aria-labelledby={tabId('bonus-detail', effectiveActiveTab)}>{renderTabContent()}</div>
       </Card>
     </Page>

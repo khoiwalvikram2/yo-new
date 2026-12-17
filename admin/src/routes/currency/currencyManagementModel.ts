@@ -15,7 +15,7 @@ export type CurrencyView = 'currencies' | 'converter' | 'settings'
 /** The legacy Segmented options, in order, with their labels. */
 export const CURRENCY_VIEWS: ReadonlyArray<{ value: CurrencyView; label: string }> = [
   { value: 'currencies', label: 'Currencies' },
-  { value: 'converter', label: 'Currency converter' },
+  { value: 'converter', label: 'Currency Converter' },
   { value: 'settings', label: 'Settings' },
 ]
 
@@ -23,24 +23,12 @@ export const CURRENCY_VIEWS: ReadonlyArray<{ value: CurrencyView; label: string 
 
 export type CurrencyStatusFilter = '' | 'active' | 'inactive'
 
-/** The status switch as tabs, with each status's count once the list has answered; '' is "All". */
-export function currencyStatusTabs(
-  total: number | undefined,
-  active: number | undefined,
-  inactive: number | undefined,
-): Array<{ value: CurrencyStatusFilter; label: string; count: number | undefined }> {
-  return [
-    { value: '', label: 'All', count: total },
-    { value: 'active', label: 'Active', count: active },
-    { value: 'inactive', label: 'Inactive', count: inactive },
-  ]
-}
-
-/** The toolbar's second line: the nav group and the number of currencies, once known. */
-export function currencyLine(group: string | null | undefined, total: number | undefined): string | undefined {
-  const count = total == null ? undefined : `${total.toLocaleString()} ${total === 1 ? 'currency' : 'currencies'}`
-  return [group, count].filter(Boolean).join(' · ') || undefined
-}
+/** The legacy status options; '' is the cleared select ("All Status"). */
+export const CURRENCY_STATUS_OPTIONS: ReadonlyArray<{ value: CurrencyStatusFilter; label: string }> = [
+  { value: '', label: 'All Status' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+]
 
 /** The legacy page started at 10 rows; the kit pager offers the other sizes the migrated pages offer. */
 export const DEFAULT_PAGE_SIZE = 10
@@ -76,6 +64,11 @@ export function clampPage(page: number, total: number, pageSize: number): number
 export function pageSlice<T>(rows: readonly T[], page: number, pageSize: number): T[] {
   const start = (clampPage(page, rows.length, pageSize) - 1) * pageSize
   return rows.slice(start, start + pageSize)
+}
+
+/** The table head's count: `1 currency`, `N currencies`. */
+export function currencyCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'currency' : 'currencies'}`
 }
 
 /** Six decimals, or `N/A` for a missing or zero rate, as the legacy cell. */

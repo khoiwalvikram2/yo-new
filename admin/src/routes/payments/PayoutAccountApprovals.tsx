@@ -15,7 +15,6 @@ import {
   IconCheck,
   IconInfoCircle,
   IconNote,
-  IconDownload,
   IconRefresh,
   IconShieldCheck,
   IconUser,
@@ -27,7 +26,6 @@ import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useSearch } from '@/shared/hooks/useSearch'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
-import { MenuItem } from '@/ui/components/Menu'
 import { confirm } from '@/ui/components/confirm'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
@@ -35,7 +33,6 @@ import { Drawer } from '@/ui/components/Drawer'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { toast } from '@/ui/components/toast'
@@ -43,7 +40,6 @@ import { strokeFor } from '@/ui/components/icons'
 import { PayoutAccountsStatsCards } from './components/PayoutAccountsStatsCards'
 import { PayoutAccountsFiltersBar } from './components/PayoutAccountsFiltersBar'
 import { PayoutAccountsTable, type PayoutAccountItem } from './components/PayoutAccountsTable'
-import { usePayoutAccountsExport } from './components/usePayoutAccountsExport'
 import {
   buildApprovePayoutAccountInput,
   buildPayoutAccountFilter,
@@ -53,6 +49,7 @@ import {
   payoutAccountDetailLines,
   payoutDrawerContact,
   payoutMethodLabel,
+  payoutMethodTone,
   payoutStatusLabel,
   type PayoutDateRange,
 } from './payoutAccountApprovalsModel'
@@ -198,7 +195,6 @@ function PayoutAccountApprovalsContent() {
 
   const items: PayoutAccountItem[] = data?.adminPayoutAccounts?.items ?? []
   const total = data?.adminPayoutAccounts?.total ?? 0
-  const { exporting, exportExcel } = usePayoutAccountsExport(items, total)
 
   const handleView = (item: PayoutAccountItem) => {
     if (typeof HTMLElement !== 'undefined' && document.activeElement instanceof HTMLElement) {
@@ -215,7 +211,7 @@ function PayoutAccountApprovalsContent() {
     if (!selectedAccount) return
     const input = buildApprovePayoutAccountInput(selectedAccount.id)
     await confirm({
-      title: 'Approve account',
+      title: 'Approve Account',
       description: 'Allow this user to use this account for withdrawals?',
       confirmLabel: 'Yes, Approve',
       cancelLabel: 'Cancel',
@@ -232,7 +228,7 @@ function PayoutAccountApprovalsContent() {
     if (!selectedAccount) return
     const input = buildRejectPayoutAccountInput(selectedAccount.id, rejectReason)
     await confirm({
-      title: 'Reject account',
+      title: 'Reject Account',
       description: 'Are you sure you want to reject this account?',
       confirmLabel: 'Yes, Reject',
       cancelLabel: 'Cancel',
@@ -254,7 +250,9 @@ function PayoutAccountApprovalsContent() {
           key: 'method',
           term: 'Method',
           value: (
-            <Badge label={payoutMethodLabel(selectedAccount.method)} />
+            <StatusPill tone={payoutMethodTone(selectedAccount.method)}>
+              {payoutMethodLabel(selectedAccount.method)}
+            </StatusPill>
           ),
         },
         ...payoutAccountDetailLines(selectedAccount).map((line) => ({
@@ -278,7 +276,7 @@ function PayoutAccountApprovalsContent() {
         },
         {
           key: 'created-at',
-          term: 'Created at',
+          term: 'Created At',
           value: selectedAccount.createdAt ? (
             <time dateTime={selectedAccount.createdAt}>
               {formatDateTime(selectedAccount.createdAt, DATE_TIME_FORMAT)}
@@ -288,7 +286,7 @@ function PayoutAccountApprovalsContent() {
         ...(selectedAccount.approvedAt
           ? [{
               key: 'reviewed-at',
-              term: 'Reviewed at',
+              term: 'Reviewed At',
               value: (
                 <time dateTime={selectedAccount.approvedAt}>
                   {formatDateTime(selectedAccount.approvedAt, DATE_TIME_FORMAT)}
@@ -310,44 +308,42 @@ function PayoutAccountApprovalsContent() {
     <Page maxWidth="wide">
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Payout account approvals"
-        sub={`Payments · ${total.toLocaleString('en-US')} ${total === 1 ? 'account' : 'accounts'}`}
-        menu={(
-          <>
-            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>Refresh</MenuItem>
-            <MenuItem icon={<IconDownload size={15} stroke={strokeFor(15)} />} disabled={!items.length || loading || exporting} onSelect={() => void exportExcel()}>
-              {exporting ? 'Exporting…' : 'Export Excel'}
-            </MenuItem>
-          </>
+        title="Payout Account Approvals"
+        sub="Approve or reject user withdrawal accounts. Only approved accounts can be used for withdrawals."
+        actions={(
+          <Button
+            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+            onClick={() => void refetch()}
+          >
+            Refresh
+          </Button>
         )}
       />
 
       <div className={styles.content}>
         <PayoutAccountsStatsCards revision={statsRevision} />
 
+        <PayoutAccountsFiltersBar
+          status={status}
+          query={query}
+          dateRange={dateRange}
+          onChangeStatus={setStatus}
+          onChangeQuery={setQuery}
+          onChangeDateRange={handleDateRangeChange}
+          onClearAll={() => {
+            setStatus('')
+            setQuery('')
+            setDateRange({})
+            setCurrentPage(1)
+            void refetch()
+          }}
+        />
+
         <PayoutAccountsTable
           items={items}
           fetching={loading}
-          status={status}
+          total={total}
           onView={handleView}
-          openId={drawerOpen ? selectedAccount?.id : undefined}
-          head={(
-            <PayoutAccountsFiltersBar
-              status={status}
-              query={query}
-              dateRange={dateRange}
-              onChangeStatus={setStatus}
-              onChangeQuery={setQuery}
-              onChangeDateRange={handleDateRangeChange}
-              onClearAll={() => {
-                setStatus('')
-                setQuery('')
-                setDateRange({})
-                setCurrentPage(1)
-                void refetch()
-              }}
-            />
-          )}
           footer={(
             <Pagination loading={loading}
               current={currentPage}
@@ -364,7 +360,7 @@ function PayoutAccountApprovalsContent() {
       </div>
 
       <Drawer
-        title={`Payout account${selectedAccount?.id ? ` - #${selectedAccount.id}` : ''}`}
+        title={`Payout Account${selectedAccount?.id ? ` - #${selectedAccount.id}` : ''}`}
         size="md"
         open={drawerOpen}
         onOpenChange={(open) => {
@@ -422,21 +418,21 @@ function PayoutAccountApprovalsContent() {
               </div>
               {selectedAccount.user?.id ? (
                 <Link className={styles.profileLink} to={`/players/profile/${selectedAccount.user.id}`}>
-                  View profile
+                  View Profile
                 </Link>
               ) : null}
             </section>
 
             <DrawerSection
               icon={<IconBuildingBank size={17} stroke={strokeFor(17)} />}
-              title="Account details"
+              title="Account Details"
             >
               <DescriptionList items={accountItems} />
             </DrawerSection>
 
             <DrawerSection
               icon={<IconShieldCheck size={17} stroke={strokeFor(17)} />}
-              title="Approval status"
+              title="Approval Status"
             >
               <DescriptionList items={statusItems} />
             </DrawerSection>
@@ -445,7 +441,7 @@ function PayoutAccountApprovalsContent() {
               <aside className={styles.rejection} aria-label="Rejection reason">
                 <IconBan size={17} stroke={strokeFor(17)} aria-hidden="true" />
                 <div>
-                  <strong>Rejection reason</strong>
+                  <strong>Rejection Reason</strong>
                   <p>{selectedAccount.rejectionReason}</p>
                 </div>
               </aside>
@@ -454,7 +450,7 @@ function PayoutAccountApprovalsContent() {
             {isPending ? (
               <DrawerSection
                 icon={<IconNote size={17} stroke={strokeFor(17)} />}
-                title="Rejection reason"
+                title="Rejection Reason"
                 sub="Optional note if rejecting this account"
               >
                 <Textarea

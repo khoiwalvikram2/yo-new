@@ -83,7 +83,7 @@ function SecretKeyField({
 }) {
   const [visible, setVisible] = useState(false)
   return (
-    <FieldShell id={binding.id} label="Merchant API key" help={secretKeyHelp(settings)} error={binding.error}>
+    <FieldShell id={binding.id} label="Merchant API Key" help={secretKeyHelp(settings)} error={binding.error}>
       {(accessibility) => (
         <span className={clsx(styles.secretFace, binding.error && styles.secretInvalid)}>
           <input
@@ -265,7 +265,7 @@ function PgSettingsContent({ scope }: { scope: PaymentWhitelabelScope }) {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        title="Payment gateway (PG) settings"
+        title="Payment Gateway (PG) Settings"
         sub="Configure WeLivePay payment collection and IMPS bank payouts for this whitelabel."
         meta={s ? `Whitelabel: ${s.tenant}` : undefined}
       />
@@ -428,10 +428,10 @@ function PgSettingsForm({
                 checked={values.enabled}
                 onChange={(checked) => setValue('enabled', checked)}
               />
-              <TextField {...displayName} label="Display name" placeholder="UPI (Instant)" required />
+              <TextField {...displayName} label="Display Name" placeholder="UPI (Instant)" required />
               <Select
                 {...payinGateway}
-                label="Pay-in gateway"
+                label="Pay-in Gateway"
                 layout="stacked"
                 options={payinGatewayOptions(available, s.payinGateway)}
                 help={payinWarning ? <WarningText>{payinWarning}</WarningText> : PAYIN_GATEWAY_HELP}
@@ -470,8 +470,8 @@ function PgSettingsForm({
 
           <Card title="Deposit limits" sub="For one deposit through this gateway">
             <div className={styles.pair}>
-              <NumberField {...minDeposit} label="Min deposit" min={MIN_DEPOSIT_FLOOR} step={10} grouping="en-IN" />
-              <NumberField {...maxDeposit} label="Max deposit" min={MIN_DEPOSIT_FLOOR} step={100} grouping="en-IN" />
+              <NumberField {...minDeposit} label="Min Deposit" min={MIN_DEPOSIT_FLOOR} step={10} grouping="en-IN" />
+              <NumberField {...maxDeposit} label="Max Deposit" min={MIN_DEPOSIT_FLOOR} step={100} grouping="en-IN" />
             </div>
           </Card>
 
@@ -480,38 +480,38 @@ function PgSettingsForm({
               <TextField
                 {...redirectSuccessUrl}
                 type="url"
-                label="Checkout return URL"
+                label="Checkout Return URL"
                 placeholder="https://your-site.com/deposit"
                 help="WeLivePay returns the player here after checkout, e.g. to your deposit page. Returning from checkout does not confirm a payment: the backend verifies its status."
               />
               <TextField
                 {...redirectFailureUrl}
                 type="url"
-                label="Failure redirect URL"
+                label="Failure Redirect URL"
                 placeholder="https://your-site.com/payment-failed"
                 help="Not sent to WeLivePay: its checkout returns every payment to the return URL above."
               />
             </div>
           </Card>
 
-          <Card title="IMPS payouts" sub="WeLivePay · bank withdrawals">
+          <Card title="IMPS Payouts" sub="WeLivePay · bank withdrawals">
             <div className={styles.cardBody}>
               <ToggleRow
                 label="Enable WeLivePay payouts"
-                help="Adds Pay via WeLivePay to approved bank withdrawals on the Withdrawals page."
+                help="Adds Pay via WeLivePay to approved bank withdrawals in Withdrawal Requests."
                 checked={values.payoutEnabled}
                 onChange={(checked) => setValue('payoutEnabled', checked)}
               />
               <Select
                 {...payoutGateway}
-                label="Payout gateway"
+                label="Payout Gateway"
                 layout="stacked"
                 options={payoutGatewayOptions(available, s.payoutGateway)}
                 help={payoutWarning ? <WarningText>{payoutWarning}</WarningText> : PAYOUT_GATEWAY_HELP}
               />
               <div className={styles.pair}>
-                <NumberField {...minPayout} label="Min payout (INR)" min={MIN_PAYOUT_FLOOR} precision={2} step={100} grouping="en-IN" />
-                <NumberField {...maxPayout} label="Max payout (INR)" min={MIN_PAYOUT_FLOOR} precision={2} step={100} grouping="en-IN" />
+                <NumberField {...minPayout} label="Min Payout (INR)" min={MIN_PAYOUT_FLOOR} precision={2} step={100} grouping="en-IN" />
+                <NumberField {...maxPayout} label="Max Payout (INR)" min={MIN_PAYOUT_FLOOR} precision={2} step={100} grouping="en-IN" />
               </div>
               <p className={styles.cardNote}>
                 The player receives the full withdrawal amount. WeLivePay charges the payout fee to the merchant
@@ -559,7 +559,7 @@ function PgSettingsForm({
           icon={<IconDeviceFloppy size={16} stroke={strokeFor(16)} />}
           loading={busy}
         >
-          Save PG settings
+          Save PG Settings
         </Button>
       </FormActions>
     </Form>

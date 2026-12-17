@@ -1,49 +1,29 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { playerQueryScope, playerTabOptions, listColumns, isCreditView, cellApplies, playerActions, playerParentTypeFor, shouldShowColumnForModules, playerListModuleView, playerExportKeyOn } from './playersSearchModel'
+import { playerQueryScope, playerTabOptions, getAllHeaders, shouldShowColumnForParentType, shouldShowColumnForPlayer, playerParentTypeFor, shouldShowColumnForModules, playerListModuleView, playerExportKeyOn } from './playersSearchModel'
 test('agent/admin query ownership and tabs retain the original scope contract', () => {
   assert.deepEqual(playerQueryScope('ALL', false), { parentType: undefined, onlyDirect: undefined })
   assert.deepEqual(playerQueryScope('CREDIT', false), { parentType: 'CREDIT', onlyDirect: undefined })
   assert.deepEqual(playerQueryScope('DIRECT', true), { parentType: undefined, onlyDirect: true })
   assert.deepEqual(playerQueryScope('SUB_AGENTS', true), { parentType: undefined, onlyDirect: false })
   assert.equal(playerTabOptions('COMMISSION').length, 0); assert.equal(playerTabOptions('SHARING').length, 3); assert.equal(playerTabOptions().length, 5)
-  // The views read as short segmented tabs (the brief's names), the values the query sends are unchanged.
-  assert.deepEqual(playerTabOptions().map(o => o.label), ['All', 'Direct', 'Sharing agent', 'Credit agent', 'Commission agent'])
-  assert.deepEqual(playerTabOptions().map(o => o.value), ['ALL', 'DIRECT', 'SHARING', 'CREDIT', 'COMMISSION'])
-  assert.deepEqual(playerTabOptions('CREDIT').map(o => o.label), ['All', 'Direct', 'Sub-agent'])
 })
-test('a list holds at most seven columns: cash views show deposits and withdrawals, credit views neither (no credit reference, owner 2026-12-13)', () => {
-  const cash = ['Player', 'Status', 'Balance', 'Deposits', 'Withdrawals', 'P/L']
-  const credit = ['Player', 'Status', 'Balance', 'P/L']
-  for (const tab of ['ALL', 'DIRECT', 'SHARING', 'COMMISSION', 'SUB_AGENTS']) assert.deepEqual(listColumns(tab), cash, tab)
-  assert.deepEqual(listColumns('CREDIT'), credit)
-  // The signed-in agent's scheme outranks the tab, as before.
-  assert.deepEqual(listColumns('ALL', 'CREDIT'), credit)
-  assert.deepEqual(listColumns('CREDIT', 'SHARING'), cash)
-  assert.deepEqual(listColumns('DIRECT', 'COMMISSION'), cash)
-  assert.equal(isCreditView('CREDIT'), true); assert.equal(isCreditView('DIRECT'), false); assert.equal(isCreditView('DIRECT', 'CREDIT'), true)
-  for (const columns of [cash, credit]) assert.ok(columns.length + 1 <= 7, 'with the row menu, seven at most')
-})
-test('a cell whose figure the player type lacks shows a dash', () => {
-  assert.equal(cellApplies('Deposits', 'REGULAR'), true)
-  assert.equal(cellApplies('Withdrawals', 'COMMISSION_AGENT_PLAYER'), true)
-  assert.equal(cellApplies('Deposits', 'WHITELABEL_CREDIT'), false)
-  assert.equal(cellApplies('Withdrawals', 'AGENT_CREDIT'), false)
-  assert.equal(cellApplies('Balance', 'WHITELABEL_CREDIT'), true)
-  assert.equal(cellApplies('P/L', 'SHARING_AGENT_PLAYER'), true)
-  assert.equal(cellApplies('Deposits', undefined), true)
-})
-test('row actions keep today\'s rules: wallet or chips, bonus and remark for admins only', () => {
-  const admin = { isAgent: false, canGrantSpecialBonus: true, chipsOn: true }
-  assert.deepEqual(playerActions({ playerType: 'REGULAR', bonusAllowed: true }, admin), { adjustBalance: true, chips: false, specialBonus: true, remark: true })
-  // A credit player moves chips, never a cash adjustment or a bonus (the server refuses both).
-  assert.deepEqual(playerActions({ playerType: 'WHITELABEL_CREDIT', bonusAllowed: true }, admin), { adjustBalance: false, chips: true, specialBonus: false, remark: true })
-  assert.equal(playerActions({ playerType: 'REGULAR', bonusAllowed: false }, admin).specialBonus, false)
-  assert.equal(playerActions({ playerType: 'REGULAR', bonusAllowed: true }, { ...admin, canGrantSpecialBonus: false }).specialBonus, false)
-  assert.deepEqual(playerActions({ playerType: 'REGULAR', bonusAllowed: true }, { isAgent: true, canGrantSpecialBonus: true, chipsOn: true }), { adjustBalance: false, chips: false, specialBonus: false, remark: false })
-  assert.equal(playerActions({ playerType: 'AGENT_CREDIT', bonusAllowed: true }, { isAgent: true, canGrantSpecialBonus: true, chipsOn: true }).chips, true)
-  // Agents switched off for the whitelabel: a credit player has no chips to move (owner 2026-12-10).
-  assert.equal(playerActions({ playerType: 'WHITELABEL_CREDIT', bonusAllowed: true }, { ...admin, chipsOn: false }).chips, false)
+test('scheme column priority, mixed admin rows and per-player cells preserve every type', () => {
+  assert.equal(getAllHeaders().length, 10)
+  // Credit players are on chips; owner 2026-12-13: no Credit Ref or Ref P/L column, and the old Credit and Settlement are gone.
+  for (const gone of ['Credit', 'Settlement', 'Credit Ref', 'Ref P/L']) assert.equal(getAllHeaders().includes(gone), false, gone)
+  assert.equal(shouldShowColumnForParentType('Deposits/Withdrawals', 'ALL', 'CREDIT'), false)
+  for (const column of ['Balance', 'Exposure']) assert.equal(shouldShowColumnForParentType(column, 'ALL', 'CREDIT'), true, column)
+  for (const column of ['Credit Ref', 'Ref P/L']) {
+    assert.equal(shouldShowColumnForParentType(column, 'ALL', 'CREDIT'), false, column)
+    assert.equal(shouldShowColumnForParentType(column, 'DIRECT'), false, column)
+    assert.equal(shouldShowColumnForParentType(column, 'CREDIT'), false, column)
+  }
+  assert.equal(shouldShowColumnForParentType('Commission', 'DIRECT', 'COMMISSION'), true)
+  assert.equal(shouldShowColumnForPlayer('Balance', 'WHITELABEL_CREDIT'), true)
+  assert.equal(shouldShowColumnForPlayer('Performance', 'COMMISSION_AGENT_PLAYER'), true)
+  assert.equal(shouldShowColumnForPlayer('Commission', 'SHARING_AGENT_PLAYER'), false)
+  assert.equal(shouldShowColumnForPlayer('Turnover', 'COMMISSION_AGENT_PLAYER'), true)
 })
 test('modules off (owner 2026-12-10): agent tabs, columns and row details go with their module', () => {
   assert.deepEqual(playerTabOptions(undefined, ['agents']).map((o) => o.value), ['ALL', 'DIRECT'])

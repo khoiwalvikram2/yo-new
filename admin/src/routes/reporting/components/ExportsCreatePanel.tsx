@@ -182,7 +182,7 @@ export function ExportsCreatePanel({
   const listColumns: DataTableColumn<ExportType>[] = [
     {
       key: 'type',
-      header: 'Export type',
+      header: 'Export Type',
       width: '40%',
       cell: (type) => (
         <span className={styles.typeCell}>

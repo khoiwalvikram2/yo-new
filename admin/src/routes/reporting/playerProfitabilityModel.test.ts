@@ -58,14 +58,14 @@ function row(playerId: number, patch: Partial<PlayerBreakdownData> = {}): Player
 }
 
 describe('domains and labels', () => {
-  test('an admin sees every tab; an agent sees All domains and its allowed domains in legacy order', () => {
+  test('an admin sees every tab; an agent sees All Domains and its allowed domains in legacy order', () => {
     assert.deepEqual(visibleProfitabilityDomains(false, []), ['all', 'sports', 'casino', 'matka'])
     assert.deepEqual(visibleProfitabilityDomains(true, ['sports']), ['all', 'sports'])
     assert.deepEqual(visibleProfitabilityDomains(true, ['matka', 'casino']), ['all', 'casino', 'matka'])
     assert.deepEqual(visibleProfitabilityDomains(true, []), ['all'])
     assert.deepEqual(visibleProfitabilityDomains(true, ['sports', 'casino', 'matka']), ['all', 'sports', 'casino', 'matka'])
     assert.deepEqual(PROFITABILITY_DOMAIN_LABELS, {
-      all: 'All domains',
+      all: 'All Domains',
       sports: 'Sports',
       casino: 'Casino',
       matka: 'Matka',
@@ -159,7 +159,7 @@ describe('profitabilityPlayers', () => {
     assert.equal(profitabilityPlayers('casino', sports, casino, matka)[0]?.totalStakes, 500)
   })
 
-  test('All domains merges by player id, sums the figures and recomputes the ratios', () => {
+  test('All Domains merges by player id, sums the figures and recomputes the ratios', () => {
     const merged = profitabilityPlayers('all', sports, casino, matka)
     assert.deepEqual(merged.map((p) => p.playerId), [1, 2, 3])
     const asha = merged[0]

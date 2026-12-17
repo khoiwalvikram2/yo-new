@@ -103,7 +103,7 @@ export function taskSteps(createdAt: Date, status: unknown, formatDateTime: Form
     { key: 'created', title: 'Created', description: taskCreatedAtLabel(createdAt, formatDateTime), state: 'finish' },
     {
       key: 'progress',
-      title: completed ? 'Completed' : 'In progress',
+      title: completed ? 'Completed' : 'In Progress',
       description: completed ? 'Task has been completed' : 'Task is currently in progress',
       state: completed ? 'finish' : 'process',
     },

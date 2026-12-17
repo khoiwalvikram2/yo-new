@@ -71,20 +71,20 @@ export function TimeTab() {
 
   return (
     <div className={styles.tab}>
-      <FigureSection title="Peak times" sub={`${span} · IST`} icon={IconFlame} accent="amber" pending={pending} figures={[
-        { label: 'Busiest hour', value: any ? hourLabel(busiestHour.hour) : '—', note: any ? `${plural(busiestHour.bets, 'bet')} · ${money(busiestHour.stake)} staked` : 'No bets in this window', accent: any ? 'amber' : undefined },
-        { label: 'Busiest day', value: any ? WEEKDAYS[busiestDay.weekday - 1] : '—', note: any ? `${plural(busiestDay.bets, 'bet')} · ${money(busiestDay.stake)} staked` : 'No bets in this window' },
-        { label: 'Quietest hour', value: any ? hourLabel(quietHour.hour) : '—', note: any ? plural(quietHour.bets, 'bet') : 'No bets in this window' },
-        { label: 'Best GGR hour', value: any && bestGgrHour.ggr > 0 ? hourLabel(bestGgrHour.hour) : '—', note: any && bestGgrHour.ggr > 0 ? `${money(bestGgrHour.ggr)} GGR` : 'No hour ended in profit', accent: any && bestGgrHour.ggr > 0 ? 'green' : undefined },
-        { label: 'Bets per day', value: (totalBets / Math.max(1, d.windowDays)).toFixed(1), note: `${count(totalBets)} over ${plural(d.windowDays, 'day')}` },
+      <FigureSection title="Peak Times" sub={`${span} · IST`} icon={IconFlame} accent="amber" pending={pending} figures={[
+        { label: 'Busiest Hour', value: any ? hourLabel(busiestHour.hour) : '—', note: any ? `${plural(busiestHour.bets, 'bet')} · ${money(busiestHour.stake)} staked` : 'No bets in this window', accent: any ? 'amber' : undefined },
+        { label: 'Busiest Day', value: any ? WEEKDAYS[busiestDay.weekday - 1] : '—', note: any ? `${plural(busiestDay.bets, 'bet')} · ${money(busiestDay.stake)} staked` : 'No bets in this window' },
+        { label: 'Quietest Hour', value: any ? hourLabel(quietHour.hour) : '—', note: any ? plural(quietHour.bets, 'bet') : 'No bets in this window' },
+        { label: 'Best GGR Hour', value: any && bestGgrHour.ggr > 0 ? hourLabel(bestGgrHour.hour) : '—', note: any && bestGgrHour.ggr > 0 ? `${money(bestGgrHour.ggr)} GGR` : 'No hour ended in profit', accent: any && bestGgrHour.ggr > 0 ? 'green' : undefined },
+        { label: 'Bets per Day', value: (totalBets / Math.max(1, d.windowDays)).toFixed(1), note: `${count(totalBets)} over ${plural(d.windowDays, 'day')}` },
       ]} />
 
-      <Card title="When players bet" sub={`${span} · bets by IST weekday and hour`} accent="blue">
+      <Card title="When Players Bet" sub={`${span} · bets by IST weekday and hour`} accent="blue">
         <HeatGrid unit="bets" format={count} cells={d.heatmap.map((cell) => ({ weekday: cell.weekday, hour: cell.hour, value: cell.bets }))} />
       </Card>
 
       <div className={styles.pair}>
-        <Card title="By hour" sub={`${span} · bets placed in each IST hour`}>
+        <Card title="By Hour" sub={`${span} · bets placed in each IST hour`}>
           <ColumnChart
             label="Bets by hour"
             categories={d.hourly.map((row) => String(row.hour).padStart(2, '0'))}
@@ -93,7 +93,7 @@ export function TimeTab() {
             axis={(value) => count(value)}
           />
         </Card>
-        <Card title="By weekday" sub={`${span} · staked and GGR`}>
+        <Card title="By Weekday" sub={`${span} · staked and GGR`}>
           <ColumnChart
             label="Staked and GGR by weekday"
             categories={d.weekdays.map((row) => WEEKDAYS[row.weekday - 1])}
@@ -106,13 +106,13 @@ export function TimeTab() {
         </Card>
       </div>
 
-      <FigureSection title="This month's run rate" sub={`${monthName} · day ${m.daysElapsed} of ${m.daysInMonth}, against last month to the same day`} icon={IconCalendarStats} accent="blue" pending={pending} figures={[
-        { label: 'GGR so far', value: money(m.ggr), ...versus(m.ggr, m.previousGgr, money) },
-        { label: 'GGR at this pace', value: money(project(m.ggr)), note: `${money(m.ggr / Math.max(1, m.daysElapsed))} a day × ${m.daysInMonth} days`, accent: m.ggr < 0 ? 'rose' : m.ggr > 0 ? 'green' : undefined },
-        { label: 'Turnover so far', value: money(m.turnover), ...versus(m.turnover, m.previousTurnover, money) },
-        { label: 'Turnover at this pace', value: money(project(m.turnover)), note: `${money(m.turnover / Math.max(1, m.daysElapsed))} a day` },
-        { label: 'Bets so far', value: count(m.bets), ...versus(m.bets, m.previousBets, count) },
-        { label: 'Bets at this pace', value: count(Math.round(project(m.bets))), note: `${(m.bets / Math.max(1, m.daysElapsed)).toFixed(1)} a day` },
+      <FigureSection title="This Month's Run Rate" sub={`${monthName} · day ${m.daysElapsed} of ${m.daysInMonth}, against last month to the same day`} icon={IconCalendarStats} accent="blue" pending={pending} figures={[
+        { label: 'GGR So Far', value: money(m.ggr), ...versus(m.ggr, m.previousGgr, money) },
+        { label: 'GGR at This Pace', value: money(project(m.ggr)), note: `${money(m.ggr / Math.max(1, m.daysElapsed))} a day × ${m.daysInMonth} days`, accent: m.ggr < 0 ? 'rose' : m.ggr > 0 ? 'green' : undefined },
+        { label: 'Turnover So Far', value: money(m.turnover), ...versus(m.turnover, m.previousTurnover, money) },
+        { label: 'Turnover at This Pace', value: money(project(m.turnover)), note: `${money(m.turnover / Math.max(1, m.daysElapsed))} a day` },
+        { label: 'Bets So Far', value: count(m.bets), ...versus(m.bets, m.previousBets, count) },
+        { label: 'Bets at This Pace', value: count(Math.round(project(m.bets))), note: `${(m.bets / Math.max(1, m.daysElapsed)).toFixed(1)} a day` },
       ]} />
     </div>
   )

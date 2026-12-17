@@ -56,9 +56,10 @@
   margin: 0;
   padding: 12px var(--card-pad) 2px;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
 }
 
 .list {
@@ -90,9 +91,8 @@
   border-radius: var(--ui-radius);
   background: var(--accent-bg, var(--surf-3));
   color: var(--accent, var(--ink-2));
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -107,9 +107,8 @@
 .name {
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -117,8 +116,7 @@
 .sub {
   overflow: hidden;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -133,9 +131,8 @@
 
 .amount {
   color: var(--ink);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -168,8 +165,7 @@
   margin: 0;
   padding: 14px var(--card-pad) 16px;
   color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 13px;
 }
 
 .padded {
@@ -190,8 +186,7 @@
   gap: 14px;
   padding: 9px 0;
   border-bottom: 1px solid var(--hair);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
+  font-size: 14px;
 }
 
 .line:last-child {
@@ -208,7 +203,7 @@
 
 .lineTotal dt {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lineTotal {
@@ -228,7 +223,7 @@
 
 .lineValue {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -237,8 +232,7 @@
 /* ---- Tables ---- */
 .scheme {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: .03em;
   text-transform: uppercase;
@@ -253,8 +247,7 @@
 
 .meterCell > span {
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

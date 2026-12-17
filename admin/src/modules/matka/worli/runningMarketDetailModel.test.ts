@@ -253,15 +253,15 @@ describe('live bets, the book and the bets', () => {
 
   test('sort options, bid types and the small badge are the legacy ones', () => {
     assert.deepEqual(BOOK_SORT_OPTIONS.map((o) => [o.value, o.label]), [
-      ['default', 'Series order'],
-      ['bets:desc', 'Most bets'],
-      ['pl:desc', 'PL high → low'],
-      ['pl:asc', 'PL low → high'],
+      ['default', 'Series Order'],
+      ['bets:desc', 'Most Bets'],
+      ['pl:desc', 'PL High → Low'],
+      ['pl:asc', 'PL Low → High'],
     ])
     assert.equal(isBookSort('pl:asc'), true)
     assert.equal(isBookSort('name'), false)
     assert.deepEqual(BET_TYPE_OPTIONS.map((o) => o.value), ['', 'SINGLE', 'JODI', 'SP', 'DP', 'TP', 'HS', 'FS'])
-    assert.equal(BET_TYPE_OPTIONS[3].label, 'Single patti')
+    assert.equal(BET_TYPE_OPTIONS[3].label, 'Single Patti')
     assert.equal(badgeCount(0), '0')
     assert.equal(badgeCount(99), '99')
     assert.equal(badgeCount(100), '99+')
@@ -321,7 +321,7 @@ describe('activity and operator controls', () => {
 })
 
 describe('what the session allows', () => {
-  test('the Total bets note follows the status, not the bet count', () => {
+  test('the Total Bets note follows the status, not the bet count', () => {
     assert.deepEqual(bettingNote('OPEN', 3), { label: 'Live', tone: 'ok', text: 'Active betting', open: true })
     assert.deepEqual(bettingNote('OPEN', 0), { label: 'Idle', tone: 'neutral', text: 'Active betting', open: true })
     assert.deepEqual(bettingNote('PAUSED', 3), { label: 'Paused', tone: 'warn', text: 'Betting paused', open: false })

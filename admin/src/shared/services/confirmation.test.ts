@@ -34,7 +34,7 @@ describe('confirmationService', () => {
     await confirmationService.delete('API key')
 
     assert.deepEqual(kitConfirm.mock.calls[0], [{
-      title: 'Delete confirmation',
+      title: 'Delete Confirmation',
       description: 'Are you sure you want to delete this API key? This action cannot be undone.',
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',
@@ -47,7 +47,7 @@ describe('confirmationService', () => {
 
     assert.equal(await confirmationService.save(), false)
     assert.deepEqual(kitConfirm.mock.calls[0], [{
-      title: 'Save changes',
+      title: 'Save Changes',
       description: 'You have unsaved changes. Do you want to save them before leaving?',
       confirmLabel: 'Confirm',
       cancelLabel: 'Cancel',

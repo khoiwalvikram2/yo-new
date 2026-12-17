@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IconPoint } from '@tabler/icons-react'
@@ -7,7 +7,6 @@ import type { ReactNode } from 'react'
 import type { ShellRow, ShellRowEntry, ShellSection } from './shellTypes'
 import { AppShell } from './AppShell'
 import { usePageEyebrow } from './PageEyebrowContext'
-import { SHELL_CHOICE_KEY } from './next/shellChoice'
 import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
 
 function row(sectionKey: string, sectionTitle: string, to: string, label: string): ShellRow {
@@ -40,7 +39,7 @@ function section(key: string, title: string, to: string, rowLabel: string): Shel
 // A row moved into another section's panel (as the Overview is in Trading) carries its own eyebrow.
 function sectionWithMovedRow(): ShellSection {
   const moved: ShellRow = { ...row('trading', 'Trading', '/analytics-home', 'Analytics home'), eyebrow: 'Analytics' }
-  const own = row('trading', 'Trading', '/bets', 'Bet list')
+  const own = row('trading', 'Trading', '/bets', 'Bet List')
   return {
     key: 'trading',
     title: 'Trading',
@@ -54,8 +53,8 @@ function sectionWithMovedRow(): ShellSection {
 
 const SECTIONS: readonly ShellSection[] = [
   section('overview', 'Overview', '/overview', 'Dashboard'),
-  section('payments', 'Payment Operations', '/payments/deposits', 'Deposit requests'),
-  section('reporting', 'Reports & Insights', '/reporting/exposure', 'Exposure report'),
+  section('payments', 'Payment Operations', '/payments/deposits', 'Deposit Requests'),
+  section('reporting', 'Reports & Insights', '/reporting/exposure', 'Exposure Report'),
   sectionWithMovedRow(),
 ]
 
@@ -187,9 +186,6 @@ async function expectEyebrow(label: string) {
     assert.equal(screen.getByTestId('shown-panel').textContent, label)
   })
 }
-
-// These tests cover the classic shell, which the new one replaced as the default (?shell=classic keeps it).
-beforeEach(() => localStorage.setItem(SHELL_CHOICE_KEY, 'classic'))
 
 describe('AppShell page eyebrow', () => {
   test('publishes the shown section title and changes it with matched navigation', async () => {

@@ -1,13 +1,7 @@
 .content {
   display: grid;
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
-}
-
-.cardHead {
-  display: grid;
-  gap: 12px;
-  padding: 16px var(--card-pad) 12px;
 }
 
 .domainScroller {
@@ -47,7 +41,7 @@
 
 .amountCell {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .dimensionCell {

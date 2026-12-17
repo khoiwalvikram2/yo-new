@@ -8,14 +8,13 @@ import {
 } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { IconDeviceGamepad2, IconShieldLock } from '@tabler/icons-react'
+import { IconDeviceGamepad2, IconShieldLock, IconStar } from '@tabler/icons-react'
 import { TOGGLE_CASINO_GAME_ENABLED } from '@/lib/graphql/casino'
 import { Checkbox } from '@/ui/components/Checkbox'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { StoredImage } from '@/ui/components/StoredImage'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Switch } from '@/ui/components/Switch'
 import { Table, TBody, TH, THead, TR } from '@/ui/components/Table'
@@ -49,8 +48,6 @@ interface GamesContentProps {
   isWhitelabelAdmin?: boolean
   /** Super Admin core mode: every whitelabel at once, so only the platform's Master Control applies. */
   coreMode?: boolean
-  /** One vendor in one category is in view, the only order a drag can save: the rows offer their handles. */
-  canReorder?: boolean
 }
 
 export function GamesContent({
@@ -76,7 +73,6 @@ export function GamesContent({
   toggleMasterActive,
   isWhitelabelAdmin = false,
   coreMode = false,
-  canReorder = false,
 }: GamesContentProps) {
   const [toggleEnabled] = useMutation(TOGGLE_CASINO_GAME_ENABLED)
 
@@ -94,6 +90,7 @@ export function GamesContent({
     return (
       <EmptyState
         title="No games found"
+        description="Try adjusting your filters or select a different provider"
         icon={<IconDeviceGamepad2 size={22} stroke={strokeFor(22)} />}
       />
     )
@@ -122,12 +119,12 @@ export function GamesContent({
                 </TH>
               ) : null}
               {!coreMode ? <TH>Priority</TH> : null}
-              <TH>Game</TH>
-              {!isWhitelabelAdmin ? <TH>Master control</TH> : null}
+              <TH>Game Details</TH>
+              {!isWhitelabelAdmin ? <TH>Master Control</TH> : null}
               <TH>Status</TH>
               <TH>Vendor</TH>
-              {!coreMode ? <TH>VIP tiers</TH> : null}
-              {!coreMode ? <TH>Bet settings</TH> : null}
+              {!coreMode ? <TH>VIP Tiers</TH> : null}
+              {!coreMode ? <TH>Bet Settings</TH> : null}
               {!coreMode ? <TH align="right" sticky="end">Actions</TH> : null}
             </TR>
           </THead>
@@ -147,7 +144,6 @@ export function GamesContent({
                     toggleMasterActive={toggleMasterActive}
                     isWhitelabelAdmin={isWhitelabelAdmin}
                     coreMode={coreMode}
-                    canReorder={canReorder}
                   />
                 )
               })}
@@ -175,7 +171,7 @@ export function GamesContent({
             )} />
             <span className={styles.posterVendor}>{game.vendorName}</span>
             <span className={styles.posterStatus}>
-              <StatusPill status={on ? 'enabled' : 'disabled'}>{on ? 'On' : 'Off'}</StatusPill>
+              <StatusPill status={on ? 'enabled' : 'disabled'}>{on ? 'ON' : 'OFF'}</StatusPill>
             </span>
           </>
         )
@@ -214,17 +210,17 @@ export function GamesContent({
               </div>
               <div className={styles.inlineBadges}>
                 {!game.isActive ? <StatusPill status="blocked" icon={<IconShieldLock size={11} stroke={strokeFor(11)} />}>Blocked</StatusPill> : null}
-                {game.premiumOnly ? <Badge label="Premium" /> : null}
+                {game.premiumOnly ? <StatusPill tone="warn" icon={<IconStar size={11} stroke={strokeFor(11)} />}>Premium</StatusPill> : null}
               </div>
               <div className={styles.cardToggle} onMouseDown={(event) => event.stopPropagation()}>
                 {coreMode && toggleMasterActive ? (
                   <>
-                    <span>Master control</span>
+                    <span>Master Control</span>
                     <MasterControlToggle gameId={game.id} isActive={game.isActive} onToggle={toggleMasterActive} />
                   </>
                 ) : (
                   <>
-                    <span>Enable game</span>
+                    <span>Enable Game</span>
                     <Switch
                       checked={Boolean(game.tenantEnabled)}
                       label={`Enable ${game.name}`}

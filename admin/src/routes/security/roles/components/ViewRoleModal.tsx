@@ -3,7 +3,6 @@ import { Button } from '@/ui/components/Button'
 import { Dialog } from '@/ui/components/Dialog'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { strokeFor } from '@/ui/components/icons'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { permissionCount } from '../rolesManagementModel'
 import type { GraphQLRole } from '../types'
@@ -62,7 +61,7 @@ export function ViewRoleModal({ open, role, onClose }: ViewRoleModalProps) {
                 <ul className={styles.viewActions}>
                   {permission.actions.map((action, actionIdx) => (
                     <li key={actionIdx}>
-                      <Badge label={action} />
+                      <StatusPill tone="neutral">{action}</StatusPill>
                     </li>
                   ))}
                 </ul>

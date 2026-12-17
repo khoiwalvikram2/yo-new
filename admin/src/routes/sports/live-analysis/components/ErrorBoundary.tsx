@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <Card>
           <Notice tone="error" live="assertive" title="Something went wrong"
             icon={<IconAlertTriangle size={18} />}
-            action={<Button variant="primary" icon={<IconRefresh size={16} />} onClick={this.handleReset}>Try again</Button>}>
+            action={<Button variant="primary" icon={<IconRefresh size={16} />} onClick={this.handleReset}>Try Again</Button>}>
             {this.state.error?.message || "An unexpected error occurred"}
           </Notice>
         </Card>

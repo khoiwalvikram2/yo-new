@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useApolloClient, useQuery } from '@apollo/client'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
-import { applySavedDirectorPrefs, useUIStore } from '@/shared/core/uiStore'
+import { useUIStore } from '@/shared/core/uiStore'
 import { useWhitelabels } from '@/shared/core/useWhitelabels'
 import type { WhitelabelWithCurrency } from '@/shared/core/useWhitelabels'
 import { MY_ADMIN_PREFERENCES } from '@/lib/graphql/adminPreferences'
@@ -89,8 +89,7 @@ export function useSuperAdminMode(): SuperAdminModeState {
           (dbWhitelabelId !== normalizedCurrentWhitelabelId)
         if (needsSync) {
           hasInitialized.current = true
-          // Requests that went with other values are asked again (uiStore.applySavedDirectorPrefs)
-          applySavedDirectorPrefs({ directorMode: dbMode, selectedWhitelabelId: dbWhitelabelId })
+          useUIStore.setState({ directorMode: dbMode, selectedWhitelabelId: dbWhitelabelId })
         }
       }
       // else: prefs not in expected shape, no-op

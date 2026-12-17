@@ -90,8 +90,8 @@ export function OperatorControls({ id, status, canUnlock, onDone }: { id: string
       <div className={styles.controls}>
         <Button disabled={off('PAUSE')} onClick={() => setModal({ action: 'PAUSE' })}>Pause</Button>
         <Button variant="primary" disabled={off('RESUME')} onClick={() => setModal({ action: 'RESUME' })}>Resume</Button>
-        <Button variant="danger" disabled={off('LOCK')} onClick={() => setModal({ action: 'LOCK' })}>Lock now</Button>
-        <Button variant="danger" disabled={off('CLOSE')} onClick={() => setModal({ action: 'CLOSE' })}>Close now</Button>
+        <Button variant="danger" disabled={off('LOCK')} onClick={() => setModal({ action: 'LOCK' })}>Lock Now</Button>
+        <Button variant="danger" disabled={off('CLOSE')} onClick={() => setModal({ action: 'CLOSE' })}>Close Now</Button>
         {canUnlock ? <Button variant="primary" onClick={() => setModal({ action: 'UNLOCK' })}>Unlock</Button> : null}
         <Button
           disabled={off('MESSAGE')}
@@ -100,9 +100,9 @@ export function OperatorControls({ id, status, canUnlock, onDone }: { id: string
             setMsgOpen(true)
           }}
         >
-          Set message
+          Set Message
         </Button>
-        <Button ref={suspendTriggerRef} disabled={off('SUSPEND_ADJUST')} onClick={() => setSuspendOpen(true)}>Adjust suspend minutes</Button>
+        <Button ref={suspendTriggerRef} disabled={off('SUSPEND_ADJUST')} onClick={() => setSuspendOpen(true)}>Adjust Suspend Minutes</Button>
       </div>
       <ReasonModal
         open={modal.action !== null}

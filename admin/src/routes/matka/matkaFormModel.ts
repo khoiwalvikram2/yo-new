@@ -87,9 +87,9 @@ export const SAVE_FAILURE = 'Failed to save matka. Please check the form and try
 export const DEFAULT_STATUS_REASON = 'Status change'
 
 export const MATKA_STEPS: readonly MatkaStep[] = [
-  { title: 'Basic info', description: 'Name & schedule', footer: 'Basic info' },
-  { title: 'Betting configuration', description: 'Limits & settings', footer: 'Betting configuration' },
-  { title: 'Review', description: 'Confirm & create', footer: 'Review & create' },
+  { title: 'Basic Info', description: 'Name & schedule', footer: 'Basic Info' },
+  { title: 'Betting Configuration', description: 'Limits & settings', footer: 'Betting Configuration' },
+  { title: 'Review', description: 'Confirm & create', footer: 'Review & Create' },
 ]
 
 export const DAY_OPTIONS = [
@@ -104,7 +104,7 @@ export const DAY_OPTIONS = [
 
 export const QUICK_DAYS = [
   { label: 'Weekdays', values: [1, 2, 3, 4, 5] },
-  { label: 'All week', values: [0, 1, 2, 3, 4, 5, 6] },
+  { label: 'All Week', values: [0, 1, 2, 3, 4, 5, 6] },
   { label: 'Weekend', values: [0, 6] },
 ] as const
 

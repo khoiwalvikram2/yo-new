@@ -72,7 +72,7 @@ function CreateEditRolePageContent() {
         <Notice
           tone="error"
           icon={<IconShieldLock size={18} stroke={strokeFor(18)} />}
-          title="Access denied"
+          title="Access Denied"
         >
           You don&apos;t have permission to {isEdit ? 'edit' : 'create'} roles. Please contact your administrator.
         </Notice>
@@ -168,14 +168,14 @@ function RoleEditor({ id, isEdit }: { id: string | undefined; isEdit: boolean })
   const backLink = (
     <Link to={ROUTES.SECURITY_ROLES} className={backLinkClass}>
       <IconArrowLeft size={16} stroke={strokeFor(16)} aria-hidden="true" />
-      <span>Back to roles</span>
+      <span>Back to Roles</span>
     </Link>
   )
 
   if (isEdit && roleLoading) {
     return (
       <Page>
-        <PageHeader eyebrow={pageEyebrow} title={pageTitle(isEdit)} sub={pageSub(isEdit)} back={{ to: ROUTES.SECURITY_ROLES, label: 'Back to roles' }} />
+        <PageHeader eyebrow={pageEyebrow} title={pageTitle(isEdit)} sub={pageSub(isEdit)} back={{ to: ROUTES.SECURITY_ROLES, label: 'Back to Roles' }} />
         <LoadingState label="Loading role" />
       </Page>
     )
@@ -190,7 +190,7 @@ function RoleEditor({ id, isEdit }: { id: string | undefined; isEdit: boolean })
         <Notice
           tone="error"
           icon={<IconAlertTriangle size={18} stroke={strokeFor(18)} />}
-          title={roleError ? 'Error loading role' : 'Role not found'}
+          title={roleError ? 'Error Loading Role' : 'Role not found'}
           action={backLink}
         >
           {roleError ? roleError.message || 'Failed to load role data' : 'There is no such role in this whitelabel. It may have been deleted.'}
@@ -204,7 +204,7 @@ function RoleEditor({ id, isEdit }: { id: string | undefined; isEdit: boolean })
 
   return (
     <Page>
-      <PageHeader eyebrow={pageEyebrow} title={pageTitle(isEdit)} sub={pageSub(isEdit)} back={{ to: ROUTES.SECURITY_ROLES, label: 'Back to roles' }} />
+      <PageHeader eyebrow={pageEyebrow} title={pageTitle(isEdit)} sub={pageSub(isEdit)} back={{ to: ROUTES.SECURITY_ROLES, label: 'Back to Roles' }} />
 
       <div className={styles.content}>
         {showError && (
@@ -273,11 +273,11 @@ function RoleForm({
       errorAnnouncement={form.errorAnnouncement}
       errorAnnouncementRevision={form.errorAnnouncementRevision}
     >
-      <Card title="Basic information">
+      <Card title="Basic Information">
         <TextField
           {...name}
           className={styles.nameField}
-          label="Role name"
+          label="Role Name"
           required
           placeholder="e.g., Support Admin, Content Manager, Marketing Viewer"
           prefix={<IconUser size={16} stroke={strokeFor(16)} />}
@@ -285,7 +285,8 @@ function RoleForm({
       </Card>
 
       <Card
-        title="Role permissions"
+        title="Role Permissions"
+        sub="Configure granular access for each module"
         body="flush"
         className={styles.permissionsCard}
       >

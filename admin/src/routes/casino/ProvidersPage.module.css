@@ -11,14 +11,41 @@
   min-width: 0;
 }
 
+/* ---------- statistics ---------- */
+
+/* The KPI row (M:796-850) holds four figures. Whether four fit depends on the page's own width (the context
+   panel takes 205px of it), so the row answers a container query, not a viewport query. */
+.statsWrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@container (min-width: 560px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1120px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* ---------- per-whitelabel visibility (Super Admin) ---------- */
 
 /* The card's trailing note sits where the mockup puts card tools (.card-tools M:867), in the .card-sub type
    (M:866). */
 .cardNote {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .visibility {
@@ -35,8 +62,8 @@
 .hint {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .tabPanel {
@@ -110,8 +137,8 @@
   padding: 8px var(--card-pad);
   border-top: 1px solid var(--hair);
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 
@@ -172,9 +199,9 @@
   max-width: 280px;
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -183,8 +210,8 @@
   max-width: 280px;
   overflow: hidden;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -200,19 +227,18 @@
   border: 0;
   border-radius: var(--ui-radius);
   background: none;
-  color: var(--ink);
+  color: var(--link, var(--acc-ink));
   font: inherit;
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
   transition: color var(--t-1) ease;
 }
 
-.nameButton:hover,
-.nameButton:focus-visible {
-  color: var(--ink);
+.nameButton:hover {
+  color: var(--link, var(--acc-ink));
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -232,7 +258,7 @@
 .nameArrow {
   display: inline-flex;
   flex: none;
-  color: var(--ink-3);
+  color: var(--acc-ink);
   opacity: 0;
   transition: opacity var(--t-1) ease;
 }
@@ -255,8 +281,8 @@
 .syncNote {
   display: grid;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 .syncTime {
@@ -272,8 +298,8 @@
   justify-items: start;
   gap: 2px;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 
@@ -285,13 +311,8 @@
 
 .figure {
   color: var(--ink);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-}
-
-/* A figure cell in a right-aligned (numeric) column. */
-.figureEnd {
-  justify-items: end;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* The legacy coloured dot before each figure (.live i M:869 shape). Its colour repeats the trend text beside
@@ -310,6 +331,10 @@
 
 .dotDown {
   background: var(--neg-ink);
+}
+
+.dotInfo {
+  background: var(--blue);
 }
 
 .trendLine {
@@ -358,7 +383,7 @@
 }
 
 .truncate {
-  max-width: 220px;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -388,8 +413,7 @@
 .switchState {
   min-width: 2em;
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-weight: 500;
   text-align: left;
 }
@@ -411,20 +435,78 @@
   padding: 0 var(--card-pad) 12px;
 }
 
-/* ---------- the table card ---------- */
+/* ---------- scope (providers or vendors) ---------- */
 
-/* The card head: the scope tabs and, on the vendors scope, the provider filter (card padding 20px 22px). */
-.scopeHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+.scope {
+  display: grid;
   gap: 12px;
-  padding: 20px var(--card-pad) 12px;
+  min-width: 0;
+}
+
+.scopePanel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* BEYOND-MOCKUP: the vendors scope's provider filter and trail sit in one bordered surface above the table,
+   as the legacy box did (the .card surface M:853-855; its padding is the card head's, M:862). */
+.scopeFilter {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px var(--card-pad);
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  background: var(--card-bg, var(--surf));
+  box-shadow: var(--sh);
 }
 
 .scopeProvider {
   width: min(100%, 280px);
+}
+
+/* BEYOND-MOCKUP: the trail back to the providers (the legacy breadcrumb), in the .card-sub type (M:866). */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.crumbSeparator {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+
+.crumbCurrent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.crumbIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--h-vio);
 }
 
 /* ---------- drawers ---------- */
@@ -448,16 +530,18 @@
 .sectionTitle {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .07em;
+  text-transform: uppercase;
 }
 
 .sectionSub {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 /* BEYOND-MOCKUP: three small figures in muted tiles (the .stile ground, M:1079). */
@@ -480,17 +564,19 @@
 .summaryTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
 
 .summaryValue {
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: 600;
-  line-height: var(--l-body);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -514,8 +600,8 @@
   gap: 8px;
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .list {
@@ -579,16 +665,18 @@
 .pairTerm {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: .04em;
+  text-transform: uppercase;
 }
 
 .pairValue {
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-sec);
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: var(--l-sec);
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -607,9 +695,11 @@
 
 .rangeCaption {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .07em;
+  text-transform: uppercase;
 }
 
 .metrics {
@@ -630,8 +720,8 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* BEYOND-MOCKUP: the trend chip of a breakdown row (the .pill shape M:1018-1021 on the semantic grounds). */
@@ -675,8 +765,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 .footerHint svg {

@@ -28,6 +28,7 @@ import {
   toggleAllVendors,
   toggleVendorSelection,
   totalVendorGames,
+  vendorCountLabel,
   vendorStats,
   vendorStatusLabel,
   type VendorWithSettings,
@@ -157,6 +158,9 @@ describe('vendorManagementModel', () => {
     assert.equal(countVendorFilters('', undefined, undefined), 0)
     assert.equal(countVendorFilters(' ', undefined, undefined), 1)
     assert.equal(countVendorFilters('evo', 'p1', 'CASINO'), 3)
+    assert.equal(vendorCountLabel(0), '0 vendors')
+    assert.equal(vendorCountLabel(1), '1 vendor')
+    assert.equal(vendorCountLabel(12), '12 vendors')
   })
 
   test('client paging: legacy sizes, 20 by default, and a page past the end shows the last page', () => {

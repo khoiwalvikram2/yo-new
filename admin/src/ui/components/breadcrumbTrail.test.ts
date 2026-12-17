@@ -38,12 +38,12 @@ describe('toBreadcrumbTrail', () => {
     const items: BreadcrumbItem[] = [
       { label: 'Dashboard', path: '/overview' },
       { label: 'Payments', path: '/payments/deposits' },
-      { label: 'Deposit requests', path: '/payments/deposits', isLast: true },
+      { label: 'Deposit Requests', path: '/payments/deposits', isLast: true },
     ]
     assert.deepEqual(toBreadcrumbTrail(items, '/payments/deposits'), [
       { label: 'Dashboard', href: '/overview', isHome: true, isCurrent: false, isFinal: false },
       { label: 'Payments', href: null, isHome: false, isCurrent: false, isFinal: false },
-      { label: 'Deposit requests', href: null, isHome: false, isCurrent: true, isFinal: true },
+      { label: 'Deposit Requests', href: null, isHome: false, isCurrent: true, isFinal: true },
     ])
   })
 

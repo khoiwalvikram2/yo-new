@@ -6,14 +6,34 @@
 /* The sections stack like the content column .gcol (M:898): 20px apart, 16px on a phone (M:1605). */
 .content {
   display: grid;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
 }
 
-.cardHead {
+/* The four figures (.kpis M:808-810). The mockup steps them by viewport; this row answers to its own
+   width, because the context panel takes 205px of it (definition of done item 17). A ₹99,99,99,999.00
+   figure needs about 290px of tile, so two across from 600px and four from 1200px (Task 127's measure). */
+.statsZone {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.stats {
   display: grid;
-  gap: 12px;
-  padding: 16px var(--card-pad) 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px; /* .kpis gap M:808 */
+}
+
+@container (min-width: 600px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1200px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* BEYOND-MOCKUP: the drill-down path (the mockup draws none) keeps its own line, and its box keeps
@@ -38,20 +58,19 @@
 
 .entityName {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .entityCaption {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* GGR keeps the legacy signed colours on the semantic inks, as the KPI delta draws them
    (.kpi-d.up / .kpi-d.down M:839-840); a loss also carries its minus sign, so colour is never the
    only signal. */
 .amount {
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -67,6 +86,10 @@
 @media (max-width: 767px) {
   .content {
     gap: 16px;
+  }
+
+  .stats {
+    gap: 14px;
   }
 }
 

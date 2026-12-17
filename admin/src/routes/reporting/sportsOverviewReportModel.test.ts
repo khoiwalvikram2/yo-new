@@ -194,13 +194,13 @@ describe('columns', () => {
   const titles = (level: string) => sportsColumns(level).map((column) => column.title)
 
   test('each level keeps the legacy headers, keys and sortable figures', () => {
-    const figures = ['Total stakes', 'Total payouts', 'GGR', 'Bets', 'Players']
+    const figures = ['Total Stakes', 'Total Payouts', 'GGR', 'Bets', 'Players']
     assert.deepStrictEqual(titles('all'), ['Sport', ...figures])
     assert.deepStrictEqual(titles('sport'), ['League', ...figures])
     assert.deepStrictEqual(titles('league'), ['Event', ...figures])
     assert.deepStrictEqual(titles('event'), ['Market', ...figures])
-    assert.deepStrictEqual(titles('agent'), ['Agent', 'Total stakes', 'GGR', 'Commission', 'Players'])
-    assert.deepStrictEqual(titles('player'), ['Player', 'Total stakes', 'Total payouts', 'Avg stake', 'Win rate', 'Bets'])
+    assert.deepStrictEqual(titles('agent'), ['Agent', 'Total Stakes', 'GGR', 'Commission', 'Players'])
+    assert.deepStrictEqual(titles('player'), ['Player', 'Total Stakes', 'Total Payouts', 'Avg Stake', 'Win Rate', 'Bets'])
     assert.deepStrictEqual(titles('market'), [])
 
     const root = sportsColumns('all')
@@ -263,9 +263,9 @@ describe('KPIs, filters and copy', () => {
       ).map(({ label, value, note }) => [label, value, note]),
       [
         ['Total GGR', '₹1800', 'Hold: 12.34%'],
-        ['Total stakes', '₹18000', 'Payouts: ₹16200'],
-        ['Total bets', (2300).toLocaleString(), 'Avg: 30.7/player'],
-        ['Active players', '60', '75 total'],
+        ['Total Stakes', '₹18000', 'Payouts: ₹16200'],
+        ['Total Bets', (2300).toLocaleString(), 'Avg: 30.7/player'],
+        ['Active Players', '60', '75 total'],
       ],
     )
     const empty = sportsKpiFigures({}, money)

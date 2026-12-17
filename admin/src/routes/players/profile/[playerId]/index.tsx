@@ -198,7 +198,7 @@ const PLAYER_OVERVIEW_QUERY = gql`
 
 export default function PlayerProfilePage() {
   const navigate = useNavigate()
-  return <RBACGuard required={[{ domain: 'players.profile', actions: ['view'] }]} bypassForAgents fallback={<Page><Notice title="Access denied" tone="warn" action={<Button onClick={() => navigate('/players/search')}>Back to players</Button>}>You don't have permission to view player profiles. Please contact your administrator.</Notice></Page>}>
+  return <RBACGuard required={[{ domain: 'players.profile', actions: ['view'] }]} bypassForAgents fallback={<Page><Notice title="Access Denied" tone="warn" action={<Button onClick={() => navigate('/players/search')}>Back to Players</Button>}>You don't have permission to view player profiles. Please contact your administrator.</Notice></Page>}>
     <PlayerProfileContent />
   </RBACGuard>
 }
@@ -237,23 +237,23 @@ function PlayerProfileContent() {
   const chips = useChipAccount('PLAYER', playerId, { skip: !canSeeChips })
   // QT's own record of the player's casino play (spec 2026-12-08): for whoever may view casino bets.
   const canSeeQtech = useCanViewQtech() && casinoOn
-  const back = <Button onClick={() => navigate('/players/search')}>Back to players</Button>
-  if (!playerId) return <Page><Notice title="Invalid player" tone="error" action={back}>No player ID provided</Notice></Page>
+  const back = <Button onClick={() => navigate('/players/search')}>Back to Players</Button>
+  if (!playerId) return <Page><Notice title="Invalid Player" tone="error" action={back}>No player ID provided</Notice></Page>
   const profile = profileData?.playerProfile
   const overview = overviewData?.playerOverview
   const chipAccount = canSeeChips && isCreditPlayerType(profile?.playerType) ? chips.account : null
   const isWhitelabelAdmin = roles.some((role) => role === 'Whitelabel Admin' || role.toLowerCase() === 'whitelabel_admin' || role.toLowerCase().includes('whitelabel'))
   // In the order of the 2026-10-28 redesign: play and money, then bonus, VIP and chips, then the account's safety and records.
   const items: TabItem<string>[] = [
-    { value: 'overview', label: 'Overview' }, { value: 'bets', label: 'Bets history' }, { value: 'transactions', label: 'Transactions' }, { value: 'ledger', label: 'Ledger' },
+    { value: 'overview', label: 'Overview' }, { value: 'bets', label: 'Bets History' }, { value: 'transactions', label: 'Transactions' }, { value: 'ledger', label: 'Ledger' },
     ...(canSeeQtech ? [{ value: 'qtech', label: 'QTech' }] : []),
     ...(bonusesOn ? [{ value: 'bonuses', label: 'Bonuses' }] : []),
-    ...(referralsOn ? [{ value: 'referral-bonus', label: 'Referral bonus' }] : []),
-    { value: 'vip', label: 'VIP status' },
+    ...(referralsOn ? [{ value: 'referral-bonus', label: 'Referral Bonus' }] : []),
+    { value: 'vip', label: 'VIP Status' },
     ...(canSeeChips ? [{ value: 'chips', label: 'Chips' }] : []),
-    { value: 'activity-log', label: 'Activity log' }, { value: 'devices-sessions', label: 'Devices & sessions' }, { value: 'responsible-gaming', label: 'Responsible gaming' },
-    { value: 'notes-comms', label: 'Notes & comms' },
-    ...(isWhitelabelAdmin ? [{ value: 'payout-account', label: 'Payout account' }] : []),
+    { value: 'activity-log', label: 'Activity Log' }, { value: 'devices-sessions', label: 'Devices & Sessions' }, { value: 'responsible-gaming', label: 'Responsible Gaming' },
+    { value: 'notes-comms', label: 'Notes & Comms' },
+    ...(isWhitelabelAdmin ? [{ value: 'payout-account', label: 'Payout Account' }] : []),
   ]
   // Hairlines between the mockup's groups: play and money, bonus/VIP/credit, safety, then notes and payout.
   // The bonus group opens on its first tab still shown.
@@ -266,9 +266,9 @@ function PlayerProfileContent() {
   const refetchProfileAndOverview = () => { void refetchProfile(); void refetchOverview() }
   return <Page maxWidth="wide" className={clsx(styles.stack, styles.profilePage)}>
       {/* Loaded, the summary renders the title row with the player's actions on its right. */}
-      {profileLoading || profileError || !profile ? <PageHeader title="Player profile" back={{ to: '/players/search', label: 'Back to players' }} className={styles.pageHeader} /> : null}
+      {profileLoading || profileError || !profile ? <PageHeader title="Player Profile" back={{ to: '/players/search', label: 'Back to Players' }} className={styles.pageHeader} /> : null}
       {profileLoading ? <LoadingState label="Loading player profile" /> : (profileError || !profile) && needsWhitelabel && /player not found/i.test(profileError?.message || 'Player not found')
-        ? <Notice title={SELECT_WHITELABEL_TITLE} tone="warn" action={back}>Core mode lists the platform's own players only. To open this player, switch to whitelabel mode in the top bar and choose the player's site.</Notice>
+        ? <Notice title={SELECT_WHITELABEL_TITLE} tone="warn" action={back}>Core mode lists the platform's own players only. To open this player, switch to Whitelabel mode in the top bar and choose the player's site.</Notice>
         : profileError || !profile ? <Notice title="Error loading player profile" tone="error" action={<div className={styles.row}>{back}<Button onClick={() => void refetchProfile()}>Retry</Button></div>}>{profileError?.message || 'Player not found'}</Notice> : <>
         <SummaryHeader profile={profile} chipAccount={chipAccount} chipLoading={chips.loading} onRefetch={refetchProfileAndOverview} onTabChange={changeTab} />
         <div className={styles.tabScroll}><Tabs label="Player profile tabs" idPrefix="player-profile" items={tabItems} value={value} onChange={changeTab} variant="line" /></div>

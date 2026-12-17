@@ -289,10 +289,10 @@ export function paginationCopy(page: number, pageSize: number, total: number): s
 
 /** The Status column. In core mode there is no whitelabel to be enabled for, so it is the platform flag. */
 export function gameAccessStatus(game: Pick<GameRow, 'isActive' | 'tenantEnabled'>, coreMode = false) {
-  if (!game.isActive) return { label: 'Blocked', tone: 'neg' as const }
-  if (coreMode) return { label: 'Active', tone: 'ok' as const }
-  if (game.tenantEnabled) return { label: 'Enabled', tone: 'ok' as const }
-  return { label: 'Disabled', tone: 'muted' as const }
+  if (!game.isActive) return { label: 'BLOCKED', tone: 'neg' as const }
+  if (coreMode) return { label: 'ACTIVE', tone: 'ok' as const }
+  if (game.tenantEnabled) return { label: 'ENABLED', tone: 'ok' as const }
+  return { label: 'DISABLED', tone: 'muted' as const }
 }
 
 export interface CasinoStats {
@@ -463,5 +463,5 @@ export function vipTierDiff(original: ReadonlySet<string>, next: ReadonlySet<str
 
 export function categoryLabel(category: CasinoMainCategory | null): string | null {
   if (!category) return null
-  return category === 'ALL' ? 'All categories' : category.replace('_', ' ')
+  return category === 'ALL' ? 'All Categories' : category.replace('_', ' ')
 }

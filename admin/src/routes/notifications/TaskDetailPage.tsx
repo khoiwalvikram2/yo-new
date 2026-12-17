@@ -37,7 +37,6 @@ import {
 	type TaskDetailItem,
 	type TaskTagHue,
 } from './taskDetailModel';
-import { notificationTypeLabel } from './notificationDetailModel';
 import styles from './TaskDetailPage.module.css';
 
 const HUE_CLASS: Record<TaskTagHue, string> = {
@@ -105,7 +104,7 @@ function TaskDetailPageContent() {
 	if (!task) {
 		return (
 			<Page>
-				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Task details" />
+				<PageHeader back={BACK_LINK} eyebrow={pageEyebrow} title="Task Details" />
 				<Card as="div" body="flush">
 					{error ? (
 						<div className={styles.state}>
@@ -154,7 +153,7 @@ function TaskDetailPageContent() {
 	if (metadata) {
 		items.push({
 			key: 'details',
-			term: 'Task details',
+			term: 'Task Details',
 			value: (
 				<div className={styles.metaList}>
 					{taskMetadataLines(metadata, formatAmount).map((line) => (
@@ -185,7 +184,7 @@ function TaskDetailPageContent() {
 				title={task.title}
 				meta={(
 					<span className={styles.tags}>
-						<span className={clsx(styles.tag, HUE_CLASS[taskTypeHue(task.type)])}>{notificationTypeLabel(task.type)}</span>
+						<span className={clsx(styles.tag, HUE_CLASS[taskTypeHue(task.type)])}>{task.type}</span>
 						<span className={clsx(styles.tag, styles.hueAmb)}>Task</span>
 						<StatusPill tone={statusTag.tone}>{statusTag.label}</StatusPill>
 					</span>
@@ -193,7 +192,7 @@ function TaskDetailPageContent() {
 			/>
 
 			<div className={styles.content}>
-				<Card title="Task status">
+				<Card title="Task Status">
 					<div className={styles.stepsFrame}>
 						<ol className={styles.steps}>
 							{steps.map((step) => {
@@ -224,7 +223,7 @@ function TaskDetailPageContent() {
 						{actionUrl && (
 							<div className={styles.actions}>
 								<Button variant="primary" size="lg" onClick={() => navigate(resolveNotificationActionUrl(actionUrl))}>
-									Go to task action
+									Go to Task Action
 								</Button>
 							</div>
 						)}

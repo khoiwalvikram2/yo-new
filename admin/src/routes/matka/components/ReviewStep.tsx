@@ -1,7 +1,6 @@
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { Card } from '@/ui/components/Card'
 import { DescriptionList, type DescriptionListItem } from '@/ui/components/DescriptionList'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { DAY_OPTIONS, type MatkaFormValues } from '../matkaFormModel'
 import styles from '../CreateEditPage.module.css'
@@ -18,20 +17,22 @@ export default function ReviewStep({ values }: ReviewStepProps) {
   )
 
   const basicItems: DescriptionListItem[] = [
-    { key: 'kind', term: 'Market type', value: values.settings.matkaType || 'worli' },
+    { key: 'kind', term: 'Market Type', value: values.settings.matkaType || 'worli' },
     { key: 'timezone', term: 'Timezone', value: values.timezone },
-    { key: 'overnight', term: 'Closes next day', value: values.schedule.closesNextDay ? 'Yes' : 'No' },
+    { key: 'overnight', term: 'Closes Next Day', value: values.schedule.closesNextDay ? 'Yes' : 'No' },
     { key: 'name', term: 'Name', value: values.name || '-' },
     { key: 'code', term: 'Code', value: values.code || '-' },
-    { key: 'open', term: 'Open time', value: values.schedule.openTime || '-' },
-    { key: 'close', term: 'Close time', value: values.schedule.closeTime || '-' },
+    { key: 'open', term: 'Open Time', value: values.schedule.openTime || '-' },
+    { key: 'close', term: 'Close Time', value: values.schedule.closeTime || '-' },
     {
       key: 'days',
-      term: 'Operating days',
+      term: 'Operating Days',
       value: days.length ? (
         <span className={styles.reviewTags}>
           {days.map((day) => (
-            <Badge key={day} label={DAY_OPTIONS.find((option) => option.value === day)?.full} />
+            <StatusPill key={day} tone="info">
+              {DAY_OPTIONS.find((option) => option.value === day)?.full}
+            </StatusPill>
           ))}
         </span>
       ) : 'None',
@@ -40,8 +41,8 @@ export default function ReviewStep({ values }: ReviewStepProps) {
   ]
 
   const bettingItems: DescriptionListItem[] = [
-    { key: 'min', term: 'Min bet amount', value: amount(values.limits.minBet) },
-    { key: 'max', term: 'Max bet amount', value: amount(values.limits.maxBet) },
+    { key: 'min', term: 'Min Bet Amount', value: amount(values.limits.minBet) },
+    { key: 'max', term: 'Max Bet Amount', value: amount(values.limits.maxBet) },
     {
       key: 'status',
       term: 'Status',
@@ -68,29 +69,29 @@ export default function ReviewStep({ values }: ReviewStepProps) {
     },
     {
       key: 'before-open',
-      term: 'Betting cutoff (before Open)',
+      term: 'Betting Cutoff (Before Open)',
       value: `${values.settings.betWindowMinsBeforeOpen || 0} min`,
     },
     {
       key: 'before-close',
-      term: 'Betting cutoff (before Close)',
+      term: 'Betting Cutoff (Before Close)',
       value: `${values.settings.betWindowMinsBeforeClose || 0} min`,
     },
     ...(values.settings.notes
-      ? [{ key: 'notes', term: 'Internal notes', value: values.settings.notes }]
+      ? [{ key: 'notes', term: 'Internal Notes', value: values.settings.notes }]
       : []),
   ]
 
   return (
-    <Card title="Review Matka information" className={styles.stepCard}>
+    <Card title="Review Matka Information" className={styles.stepCard}>
       <div className={styles.reviewGrid}>
-        <DescriptionList.Section className={styles.reviewSection} title="Basic information">
+        <DescriptionList.Section className={styles.reviewSection} title="Basic Information">
           <DescriptionList items={basicItems} />
         </DescriptionList.Section>
-        <DescriptionList.Section className={styles.reviewSection} title="Betting limits & status">
+        <DescriptionList.Section className={styles.reviewSection} title="Betting Limits & Status">
           <DescriptionList items={bettingItems} />
         </DescriptionList.Section>
-        <DescriptionList.Section className={styles.reviewSection} title="Operational settings">
+        <DescriptionList.Section className={styles.reviewSection} title="Operational Settings">
           <DescriptionList items={operationalItems} />
         </DescriptionList.Section>
       </div>

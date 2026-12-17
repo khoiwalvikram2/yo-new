@@ -94,7 +94,7 @@ export interface WorliActivityData {
 
 export const LIST_PATH = '/matka/worli'
 /** The route's breadcrumb label (shared/core/routeConfig.ts), the heading while there is no session to name. */
-export const DETAIL_TITLE = 'Market details'
+export const DETAIL_TITLE = 'Market Details'
 export const LIVE_BETS_LIMIT = 10
 
 /* ---------- the route id and what the page shows ---------- */
@@ -324,10 +324,10 @@ export function prependLiveBet(previous: readonly WorliLiveBet[], bet: WorliLive
 export type BookSort = 'pl:asc' | 'pl:desc' | 'bets:desc' | 'default'
 
 export const BOOK_SORT_OPTIONS: ReadonlyArray<{ value: BookSort; label: string }> = [
-  { value: 'default', label: 'Series order' },
-  { value: 'bets:desc', label: 'Most bets' },
-  { value: 'pl:desc', label: 'PL high → low' },
-  { value: 'pl:asc', label: 'PL low → high' },
+  { value: 'default', label: 'Series Order' },
+  { value: 'bets:desc', label: 'Most Bets' },
+  { value: 'pl:desc', label: 'PL High → Low' },
+  { value: 'pl:asc', label: 'PL Low → High' },
 ]
 
 export function isBookSort(value: string): value is BookSort {
@@ -381,12 +381,12 @@ export function badgeCount(count: number): string {
 /* ---------- bets ---------- */
 
 export const BET_TYPE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: '', label: 'All types' },
+  { value: '', label: 'All Types' },
   { value: 'SINGLE', label: 'Single' },
   { value: 'JODI', label: 'Jodi' },
-  { value: 'SP', label: 'Single patti' },
-  { value: 'DP', label: 'Double patti' },
-  { value: 'TP', label: 'Triple patti' },
+  { value: 'SP', label: 'Single Patti' },
+  { value: 'DP', label: 'Double Patti' },
+  { value: 'TP', label: 'Triple Patti' },
   { value: 'HS', label: 'Half Sangam' },
   { value: 'FS', label: 'Full Sangam' },
 ]

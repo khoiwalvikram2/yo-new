@@ -1,44 +1,182 @@
 import { useMemo, useState, useEffect, useRef } from "react";
-import { useQuery, useLazyQuery } from "@apollo/client";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { IconDownload, IconMaximize, IconMinimize, IconPlus } from "@tabler/icons-react";
+import { useQuery, useLazyQuery, useApolloClient, gql } from "@apollo/client";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/ui/components/Button";
-import { buttonClassName } from "@/ui/components/buttonClassName";
-import { Card } from "@/ui/components/Card";
-import { Disclosure } from "@/ui/components/Disclosure";
-import { MenuItem } from "@/ui/components/Menu";
-import { Notice } from "@/ui/components/Notice";
 import { Page } from "@/ui/components/Page";
-import { PageHeader } from "@/ui/components/PageHeader";
-import { Tabs } from "@/ui/components/Tabs";
-import { strokeFor } from "@/ui/components/icons";
-import { tabId, tabPanelId } from "@/ui/components/tabIds";
+import { AccountListHeader, AccountListGroups } from "@/modules/account-lists/AccountList";
+import listStyles from "@/modules/account-lists/AccountList.module.css";
+import { buttonClassName } from "@/ui/components/buttonClassName";
+import { Notice } from "@/ui/components/Notice";
+import { IconMaximize, IconMinimize, IconPlus } from "@tabler/icons-react";
+import { EMPTY_PLAYERS, playerParentTypeFor, playerQueryScope, playerTabOptions, type SearchPlayer, type SearchPlayerStats, type StatsRow } from "./playersSearchModel";
+import { useModulesOff } from "@/shared/core/moduleAccessStore";
+import styles from "./PlayersSearch.module.css";
+// import { notify } from '../../shared/services/notification';
 import { useCurrency } from "@/shared/core/CurrencyContext";
+import { Pagination } from "@/ui/components/Pagination";
 import { usePlayersUiStore } from "@/state/playersUiStore";
 import { useAuthStore } from "@/shared/core/authStore";
 import { useSearch } from "@/shared/hooks/useSearch";
 import { useSearchParamUpdates } from "@/shared/hooks/useSearchParamUpdates";
 import { useAgentSubtree } from "@/shared/hooks/useAgentSubtree";
+
+
 import dayjs from "dayjs";
 import { nowIST } from "@/shared/utils/date";
-import { RBACGuard } from "@/shared/core/RBACGuard";
-import type { Player } from "@/shared/types/player";
-import { EMPTY_PLAYERS, playerParentTypeFor, playerQueryScope, playerTabOptions, type SearchPlayer, type SearchPlayerStats, type StatsRow } from "./playersSearchModel";
-import { useModulesOff } from "@/shared/core/moduleAccessStore";
-import { AGENTS_FOR_SELECTOR_QUERY, PlayerStatsByIdsQuery, UsersPageQuery } from "./playersSearchQueries";
-import { useElementFullscreen } from "./useElementFullscreen";
-import { usePlayerListExport } from "./usePlayerListExport";
 import { FiltersBar } from "./components/FiltersBar";
 import { StatsCards } from "./components/StatsCards";
 import { PlayersTable } from "./components/PlayersTable";
 import { RecentActivity } from "./components/RecentActivity";
 import { ActionsDrawer } from "./components/ActionsDrawer";
-import { PlayerQuickActions } from "./components/PlayerQuickActions";
-import { usePlayerDialogs } from "./components/usePlayerDialogs";
-import type { PlayerActionHandlers } from "./components/usePlayerActions";
-import styles from "./PlayersSearch.module.css";
+import { BalanceAdjustmentModal } from "./components/BalanceAdjustmentModal";
+import { SpecialBonusModal } from "./components/SpecialBonusModal";
+import type { Player } from "@/shared/types/player";
+import { RBACGuard } from "@/shared/core/RBACGuard";
 
-const VIEW_TABS = "players-view";
+type FullscreenElement = HTMLDivElement & { webkitRequestFullscreen?: () => void; mozRequestFullScreen?: () => void; msRequestFullscreen?: () => void };
+type FullscreenDocument = Document & { webkitExitFullscreen?: () => void; mozCancelFullScreen?: () => void; msExitFullscreen?: () => void; webkitFullscreenElement?: Element; mozFullScreenElement?: Element; msFullscreenElement?: Element };
+
+
+
+const UsersPageQuery = gql`
+  query UsersPage(
+    $query: String
+    $status: PlayerStatus
+    $balanceMin: Float
+    $balanceMax: Float
+    $registeredFrom: String
+    $registeredTo: String
+    $offset: Int
+    $limit: Int
+    $parentType: String
+    $agentId: ID
+    $onlyDirect: Boolean
+    $playerType: String
+  ) {
+    usersPage(
+      query: $query
+      status: $status
+      balanceMin: $balanceMin
+      balanceMax: $balanceMax
+      registeredFrom: $registeredFrom
+      registeredTo: $registeredTo
+      offset: $offset
+      limit: $limit
+      parentType: $parentType
+      agentId: $agentId
+      onlyDirect: $onlyDirect
+      playerType: $playerType
+    ) {
+      items {
+        id
+        name
+        email
+        phone
+        withdrawalLock
+        vipTierId
+        vipTierName
+        username
+        status
+        wallet {
+          userId
+          currency
+          balance
+          bonus
+          exposure
+          updatedAt
+        }
+        sportsBetAllowed
+        casinoBetAllowed
+        matkaBetAllowed
+        bonusAllowed
+        sportsVisible
+        casinoVisible
+        matkaVisible
+        riskType
+        requirePasswordReset
+        agentId
+        playerType
+        parentAgent {
+          id
+          username
+          schemeType
+        }
+        chips {
+          accountType
+          id
+          username
+          name
+          status
+          parentAgentId
+          playerType
+          currency
+          balance
+          exposure
+          available
+          downlineBalance
+          unsettledPnl
+          downlineCount
+        }
+        referredBy {
+          id
+          username
+          name
+          phone
+        }
+        remark
+      }
+      total
+    }
+  }
+`;
+
+const PlayerStatsByIdsQuery = gql`
+  query PlayersStatsByIds($ids: [ID!]!) {
+    playersStatsByIds(ids: $ids) {
+      playerId
+      stats {
+        totalDeposits
+        totalWithdrawals
+        depositCount
+        withdrawalCount
+        manualDepositCount
+        manualWithdrawalCount
+        ggr
+        profitLoss
+        plTrend
+        betCount
+        totalExposure
+        lastLogin
+        lastActivityAt
+        lastBetAt
+        daysSinceLastBet
+        turnover
+        commissionEarned
+        commissionTrend
+      }
+    }
+  }
+`;
+
+// Query to fetch agents for the filter dropdown
+const AGENTS_FOR_SELECTOR_QUERY = gql`
+  query AgentsForPlayerFilter($schemeType: AgentScheme) {
+    agents {
+      agentsPage(schemeType: $schemeType, limit: 500, includeStats: false) {
+        items {
+          id
+          username
+          schemeType
+        }
+      }
+    }
+  }
+`;
+
+// Mutations moved into ActionsDrawer component
+
+/** Rows per request when Export Excel loads the whole list (usersPage serves at most 100). */
+const EXPORT_PAGE_SIZE = 100;
 
 export default function PlayersListPage() {
   return (
@@ -48,12 +186,9 @@ export default function PlayersListPage() {
   );
 }
 
-/** The players list on the list pattern (spec 5.8): the toolbar (Add Player its one main button, Fullscreen and
- *  Export in its "…"), one stat strip, Insights behind a disclosure, and the table card, whose head holds the
- *  player-type views and the one search; the other filters sit behind Filters. */
 function PlayersListPageContent() {
   const { convertFromWhitelabelCurrency } = useCurrency();
-  const { open: drawerOpen, activeUserId } = usePlayersUiStore((s) => s.drawer);
+  const { open: drawerOpen } = usePlayersUiStore((s) => s.drawer);
   const openDrawer = usePlayersUiStore((s) => s.openDrawer);
   const closeDrawer = usePlayersUiStore((s) => s.closeDrawer);
   const selectedUser = usePlayersUiStore((s) => s.selectedUser);
@@ -99,7 +234,12 @@ function PlayersListPageContent() {
   }>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [compactMode, setCompactMode] = useState(false);
   const pageContainerRef = useRef<HTMLDivElement>(null);
+  const [balanceModalOpen, setBalanceModalOpen] = useState(false);
+  const [selectedPlayerForBalance, setSelectedPlayerForBalance] = useState<Player | null>(null);
+  const [specialBonusModalOpen, setSpecialBonusModalOpen] = useState(false);
+  const [selectedPlayerForSpecialBonus, setSelectedPlayerForSpecialBonus] = useState<Player | null>(null);
   
   // Handle tab change with URL persistence
   const handleTabChange = (value: string | number) => {
@@ -329,112 +469,212 @@ function PlayersListPageContent() {
     }));
   }, [items, statsByPlayerId]);
 
+  const paginatedPlayers = players; // server-side paginated
   const totalPlayers = data?.usersPage?.total ?? 0;
 
-  // Export Excel writes the whole list under the current filters; Fullscreen shows the page alone.
-  const exporter = usePlayerListExport(queryVariables, players.length);
-  const { fullscreen, toggle: toggleFullscreen } = useElementFullscreen(pageContainerRef);
-  const [insightsSeen, setInsightsSeen] = useState(false);
-
-  const navigate = useNavigate();
-  const { open: openDialog, dialogs } = usePlayerDialogs(() => void refetch());
-  const handlers: PlayerActionHandlers = {
-    view: (p) => navigate(`/players/profile/${p.id}`),
-    ...openDialog,
+  // Export Excel writes the whole list under the current filters, not the page on screen (it used to write the
+  // 10 rows shown under a title claiming every player): every page of usersPage, then the rows' stats.
+  const apolloClient = useApolloClient();
+  const loadAllPlayersForExport = async (): Promise<SearchPlayer[]> => {
+    const rows: SearchPlayer[] = [];
+    let total = Number.POSITIVE_INFINITY;
+    while (rows.length < total) {
+      const { data: pageData } = await apolloClient.query({
+        query: UsersPageQuery,
+        variables: { ...queryVariables, offset: rows.length, limit: EXPORT_PAGE_SIZE },
+        fetchPolicy: "network-only",
+      });
+      const batch: SearchPlayer[] = pageData?.usersPage?.items ?? [];
+      total = Number(pageData?.usersPage?.total ?? 0);
+      if (batch.length === 0) break;
+      rows.push(...batch);
+    }
+    const exportStats = new Map<string, SearchPlayerStats | undefined>();
+    for (let i = 0; i < rows.length; i += EXPORT_PAGE_SIZE) {
+      const ids = rows.slice(i, i + EXPORT_PAGE_SIZE).map((row) => row.id);
+      const { data: statsPage } = await apolloClient.query({ query: PlayerStatsByIdsQuery, variables: { ids }, fetchPolicy: "network-only" });
+      for (const row of (statsPage?.playersStatsByIds ?? []) as StatsRow[]) {
+        if (row?.playerId) exportStats.set(String(row.playerId), row.stats ?? undefined);
+      }
+    }
+    return rows.map((row) => ({ ...row, stats: exportStats.get(String(row.id)) }));
   };
-  const closeDetails = () => { closeDrawer(); setSelectedUser(null); };
-  // From the drawer, an action closes it first: one layer at a time.
-  const fromDrawer: PlayerActionHandlers = {
-    view: (p) => { closeDetails(); handlers.view(p); },
-    adjustBalance: (p) => { closeDetails(); handlers.adjustBalance(p); },
-    specialBonus: (p) => { closeDetails(); handlers.specialBonus(p); },
-    remark: (p) => { closeDetails(); handlers.remark(p); },
-    chips: (account, dialog) => { closeDetails(); handlers.chips(account, dialog); },
+
+  // Fullscreen functionality
+  const handleFullscreen = () => {
+    if (!compactMode && pageContainerRef.current) {
+      const element = pageContainerRef.current;
+      if (element.requestFullscreen) {
+        element.requestFullscreen();
+      } else if ((element as FullscreenElement).webkitRequestFullscreen) {
+        (element as FullscreenElement).webkitRequestFullscreen?.();
+      } else if ((element as FullscreenElement).mozRequestFullScreen) {
+        (element as FullscreenElement).mozRequestFullScreen?.();
+      } else if ((element as FullscreenElement).msRequestFullscreen) {
+        (element as FullscreenElement).msRequestFullscreen?.();
+      }
+      setCompactMode(true);
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      } else if ((document as FullscreenDocument).webkitExitFullscreen) {
+        (document as FullscreenDocument).webkitExitFullscreen?.();
+      } else if ((document as FullscreenDocument).mozCancelFullScreen) {
+        (document as FullscreenDocument).mozCancelFullScreen?.();
+      } else if ((document as FullscreenDocument).msExitFullscreen) {
+        (document as FullscreenDocument).msExitFullscreen?.();
+      }
+      setCompactMode(false);
+    }
   };
 
-  const sub = data?.usersPage ? `People · ${totalPlayers.toLocaleString()} ${totalPlayers === 1 ? "player" : "players"}` : "People";
-  const menu = <>
-    <MenuItem icon={fullscreen ? <IconMinimize size={16} stroke={strokeFor(16)} /> : <IconMaximize size={16} stroke={strokeFor(16)} />} onSelect={toggleFullscreen}>{fullscreen ? "Exit fullscreen" : "Fullscreen"}</MenuItem>
-    <MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={!players.length || fetching || exporter.exporting} onSelect={() => void exporter.run()}>{exporter.exporting ? "Exporting…" : "Export Excel"}</MenuItem>
-  </>;
-
-  const table = (
-    <PlayersTable
-      players={players}
-      fetching={fetching}
-      parentType={parentType}
-      loggedInAgentSchemeType={isAgentLoggedIn ? agentSchemeType : undefined}
-      convertFromWhitelabelCurrency={(n: number) => Number(convertFromWhitelabelCurrency(Number(n)))}
-      onOpen={(u) => openDrawer(u as Player)}
-      openId={drawerOpen ? activeUserId : null}
-      actions={handlers}
-      pagination={{ current: currentPage, pageSize, total: totalPlayers, onChange: setCurrentPage, onPageSizeChange: setPageSize, loading: fetching, pageSizeOptions: [10, 20, 50, 100] }}
-    />
-  );
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const fullscreenElement =
+        document.fullscreenElement ||
+        (document as FullscreenDocument).webkitFullscreenElement ||
+        (document as FullscreenDocument).mozFullScreenElement ||
+        (document as FullscreenDocument).msFullscreenElement;
+      const isFullscreen = fullscreenElement === pageContainerRef.current;
+      setCompactMode(isFullscreen);
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
+      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
+    };
+  }, []);
 
   return (
     <div ref={pageContainerRef} className={styles.fullscreen}>
-      <Page maxWidth="none" className={styles.page}>
-        <PageHeader title="Players" sub={sub} menu={menu}
-          actions={<Link to="/players/create" className={buttonClassName({ variant: "primary" })}><IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />Add player</Link>} />
+      <Page maxWidth="none" className={listStyles.page}>
+        <AccountListHeader title="Players" eyebrow={null} actions={<div className={styles.actions}>
+          <Button size="sm" aria-label={compactMode ? "Exit fullscreen" : "Enter fullscreen"} icon={compactMode ? <IconMinimize size={16} /> : <IconMaximize size={16} />} onClick={handleFullscreen}>{compactMode ? "Exit fullscreen" : "Fullscreen"}</Button>
+          <Link to="/players/create" className={buttonClassName({ variant: "primary" })}><IconPlus size={16} aria-hidden="true" />Add Player</Link>
+        </div>} />
         {queryError && <Notice tone="error" action={<Button size="sm" onClick={() => void refetch()}>Retry</Button>}>{queryError.message}</Notice>}
-        <StatsCards parentType={parentType} defer={!mainLoaded} />
-        <div className={styles.insights}>
-          <Disclosure title="Insights" summary="Recent registrations and high-value players" onToggle={(open) => { if (open) setInsightsSeen(true); }}>
-            <RecentActivity defer={!secondaryReady || !insightsSeen} />
-          </Disclosure>
-        </div>
-        <Card body="table" className={styles.listCard} aria-label="Players list">
-          <div className={styles.head}>
-            {tabOptions.length > 0 && <Tabs variant="segmented" size="sm" label="Player group" idPrefix={VIEW_TABS} value={parentType} items={tabOptions} onChange={handleTabChange} className={styles.views} />}
-            <div className={styles.find}>
-              <FiltersBar
-                className={styles.filterBar}
-                query={query}
-                status={status}
-                balanceRange={balanceRange}
-                registered={registered}
-                registeredRange={registeredRange}
-                onChangeQuery={setQuery}
-                onChangeStatus={setStatus}
-                onChangeBalanceRange={setBalanceRange}
-                onChangeRegistered={setRegistered}
-                onChangeRegisteredRange={setRegisteredRange}
-                onClearAll={() => {
-                  setQuery('');
-                  setStatus("");
-                  setBalanceRange("");
-                  setRegistered("");
-                  setRegisteredRange({});
-                  setPlayerTypeFilter("");
-                  setAgentId(undefined);
-                  setCurrentPage(1);
-                  refetch();
-                }}
-                parentType={parentType}
-                agentId={agentId}
-                onChangeAgentId={setAgentId}
-                agentsForSelector={agentsForSelector}
-                showAgentFilter={!agentsOff && parentType !== 'DIRECT' && parentType !== 'ALL'}
-                showPlayerTypeFilter={(parentType === 'ALL' || parentType === 'DIRECT') && !agentsOff}
-                playerTypeFilter={playerTypeFilter}
-                onChangePlayerTypeFilter={setPlayerTypeFilter}
-              />
-            </div>
-          </div>
-          {tabOptions.length > 0
-            ? <div role="tabpanel" id={tabPanelId(VIEW_TABS, parentType)} aria-labelledby={tabId(VIEW_TABS, parentType)}>{table}</div>
-            : table}
-        </Card>
+      <StatsCards parentType={parentType} defer={!mainLoaded} />
 
-        <ActionsDrawer
-          user={selectedUser}
-          open={drawerOpen}
-          onClose={closeDetails}
-          onRefetch={() => refetch()}
-          actions={selectedUser ? <PlayerQuickActions player={selectedUser as SearchPlayer} on={fromDrawer} /> : null}
-        />
-        {dialogs}
+      <section className={listStyles.controls} aria-label="Player directory controls">
+        {tabOptions.length > 0 && <AccountListGroups label="Player group" value={parentType} onChange={handleTabChange} options={tabOptions} />}
+      <FiltersBar
+        query={query}
+        status={status}
+        balanceRange={balanceRange}
+        registered={registered}
+        registeredRange={registeredRange}
+        onChangeQuery={setQuery}
+        onChangeStatus={setStatus}
+        onChangeBalanceRange={setBalanceRange}
+        onChangeRegistered={setRegistered}
+        onChangeRegisteredRange={(range) => {
+          setRegisteredRange(range)
+        }}
+        onClearAll={() => {
+          setQuery('');
+          setStatus("");
+          setBalanceRange("");
+          setRegistered("");
+          setRegisteredRange({});
+          setPlayerTypeFilter("");
+          setAgentId(undefined);
+          setCurrentPage(1);
+          refetch();
+        }}
+        parentType={parentType}
+        agentId={agentId}
+        onChangeAgentId={setAgentId}
+        agentsForSelector={agentsForSelector}
+        showAgentFilter={!agentsOff && parentType !== 'DIRECT' && parentType !== 'ALL'}
+        showPlayerTypeFilter={(parentType === 'ALL' || parentType === 'DIRECT') && !agentsOff}
+        playerTypeFilter={playerTypeFilter}
+        onChangePlayerTypeFilter={setPlayerTypeFilter}
+      />
+
+      </section>
+
+      <PlayersTable
+        players={paginatedPlayers}
+        fetching={fetching}
+        total={totalPlayers}
+        parentType={parentType}
+        loggedInAgentSchemeType={isAgentLoggedIn ? agentSchemeType : undefined}
+        convertFromWhitelabelCurrency={(n: number) =>
+          Number(convertFromWhitelabelCurrency(Number(n)))
+        }
+        onOpenActions={(u) => {
+          openDrawer(u);
+        }}
+        onRefetch={() => refetch()}
+        loadAllForExport={loadAllPlayersForExport}
+        onAdjustBalance={(u) => {
+          setSelectedPlayerForBalance(u);
+          setBalanceModalOpen(true);
+        }}
+        onSpecialBonus={(u) => {
+          setSelectedPlayerForSpecialBonus(u);
+          setSpecialBonusModalOpen(true);
+        }}
+        onView={(id) => {
+          window.location.href = `/players/profile/${id}`;
+        }}
+        footer={
+          <Pagination loading={fetching}
+            current={currentPage}
+            pageSize={pageSize}
+            total={totalPlayers}
+            onChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+            itemName="players"
+            pageSizeOptions={[10, 20, 50, 100]}
+          />
+        }
+      />
+
+      <RecentActivity defer={!secondaryReady} />
+
+      {/* Actions Drawer */}
+      <ActionsDrawer
+        user={selectedUser}
+        open={drawerOpen}
+        onClose={() => {
+          closeDrawer();
+          setSelectedUser(null);
+        }}
+        onRefetch={() => refetch()}
+      />
+
+      {/* Balance Adjustment Modal */}
+      <BalanceAdjustmentModal
+        open={balanceModalOpen}
+        player={selectedPlayerForBalance}
+        onClose={() => {
+          setBalanceModalOpen(false);
+          setSelectedPlayerForBalance(null);
+        }}
+        onSuccess={() => {
+          refetch();
+        }}
+      />
+
+      {/* Special Bonus Modal */}
+      <SpecialBonusModal
+        open={specialBonusModalOpen}
+        player={selectedPlayerForSpecialBonus}
+        onClose={() => {
+          setSpecialBonusModalOpen(false);
+          setSelectedPlayerForSpecialBonus(null);
+        }}
+        onSuccess={() => {
+          refetch();
+        }}
+      />
+
       </Page>
     </div>
   );

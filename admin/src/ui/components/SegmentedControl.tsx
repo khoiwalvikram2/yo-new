@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import styles from './SegmentedControl.module.css'
 
@@ -39,30 +39,8 @@ export function SegmentedControl<T extends string>({
   stretch = 'never',
   className,
 }: SegmentedControlProps<T>) {
-  const groupRef = useRef<HTMLDivElement>(null)
-  const thumbRef = useRef<HTMLSpanElement>(null)
-
-  /* The thumb slides under the pressed button. It is measured, not computed, so a label of any width
-     fits; a value outside the options hides it. */
-  useLayoutEffect(() => {
-    const group = groupRef.current
-    const thumb = thumbRef.current
-    if (!group || !thumb) return
-    const place = () => {
-      const pressed = group.querySelector<HTMLElement>('[aria-pressed="true"]')
-      thumb.style.setProperty('--seg-w', pressed ? `${pressed.offsetWidth}px` : '0px')
-      thumb.style.setProperty('--seg-x', pressed ? `${pressed.offsetLeft}px` : '0px')
-      thumb.dataset.shown = pressed ? 'true' : 'false'
-    }
-    place()
-    const observer = new ResizeObserver(place)
-    observer.observe(group)
-    return () => observer.disconnect()
-  }, [value, options])
-
   return (
     <div
-      ref={groupRef}
       className={clsx(
         styles.seg,
         size === 'sm' && styles.sm,
@@ -72,7 +50,6 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={label}
     >
-      <span ref={thumbRef} className={styles.thumb} aria-hidden="true" data-shown="false" />
       {options.map((option) => {
         /* A value outside the options leaves every button unpressed — the period group sits like that
            while a custom range is applied. */

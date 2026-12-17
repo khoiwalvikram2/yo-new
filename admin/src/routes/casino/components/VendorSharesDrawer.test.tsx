@@ -139,7 +139,7 @@ function summaryValue(term: string): string {
 
 async function renderLoaded() {
   const view = renderDrawer()
-  await screen.findByRole('dialog', { name: 'Manage vendor shares' })
+  await screen.findByRole('dialog', { name: 'Manage Vendor Shares' })
   await waitFor(() => assert.equal(field('Evolution').value, '10'))
   await waitFor(() => assert.equal(screen.queryByText('Loading vendor shares…'), null))
   return view
@@ -161,17 +161,17 @@ describe('VendorSharesDrawer', () => {
     assert.equal(analytics.providerId, 'p1')
     assert.equal(analytics.start, istDayStart(istToday()))
 
-    assert.ok(screen.getByRole('heading', { level: 3, name: 'Vendor share summary' }))
+    assert.ok(screen.getByRole('heading', { level: 3, name: 'Vendor Share Summary' }))
     assert.ok(screen.getByText('Total vendors, share percentage, and configuration status'))
     assert.equal(summaryValue('Vendors'), '3')
-    assert.equal(summaryValue('Total share'), '10.0%')
+    assert.equal(summaryValue('Total Share'), '10.0%')
     assert.equal(summaryValue('Configured'), '1/3')
-    assert.ok(screen.getByRole('heading', { level: 3, name: 'Vendor share configuration' }))
+    assert.ok(screen.getByRole('heading', { level: 3, name: 'Vendor Share Configuration' }))
 
     assert.equal(field('Ezugi').value, '0')
     assert.equal(field('Gamma').value, '0')
     const evolution = field('Evolution').closest('li') as HTMLElement
-    assert.ok(within(evolution).getByText('Share percentage'))
+    assert.ok(within(evolution).getByText('Share Percentage'))
     assert.ok(within(evolution).getByText(/Commission rate for this vendor/))
     assert.deepEqual(
       [...evolution.querySelectorAll('dd')].map((dd) => dd.textContent),
@@ -182,7 +182,7 @@ describe('VendorSharesDrawer', () => {
     assert.equal((field('Ezugi').closest('li') as HTMLElement).querySelectorAll('[class*="_track_"]').length, 0)
 
     assert.ok(screen.getByText('Configure vendor revenue share percentages for this provider'))
-    assert.equal((screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled, true)
+    assert.equal((screen.getByRole('button', { name: 'Save Changes' }) as HTMLButtonElement).disabled, true)
     assert.equal(screen.queryByText('You have unsaved changes'), null)
   })
 
@@ -190,25 +190,25 @@ describe('VendorSharesDrawer', () => {
     await renderLoaded()
 
     fireEvent.change(field('Ezugi'), { target: { value: '25' } })
-    assert.equal(summaryValue('Total share'), '35.0%')
+    assert.equal(summaryValue('Total Share'), '35.0%')
     assert.equal(summaryValue('Configured'), '2/3')
     assert.ok(screen.getByText('You have unsaved changes'))
-    assert.ok(screen.getByText("Click 'Save changes' to apply your modifications."))
-    assert.equal((screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled, false)
+    assert.ok(screen.getByText("Click 'Save Changes' to apply your modifications."))
+    assert.equal((screen.getByRole('button', { name: 'Save Changes' }) as HTMLButtonElement).disabled, false)
 
     fireEvent.change(field('Gamma'), { target: { value: '80' } })
-    assert.equal(summaryValue('Total share'), '115.0%')
+    assert.equal(summaryValue('Total Share'), '115.0%')
     assert.ok(screen.getByText('Total share exceeds 100%'))
     assert.ok(screen.getByText("Your vendor shares total more than 100%. This is allowed but please verify it's intentional."))
 
     // a cleared field counts as 0, as the legacy `Number(val || 0)` did
     fireEvent.change(field('Gamma'), { target: { value: '' } })
-    assert.equal(summaryValue('Total share'), '35.0%')
+    assert.equal(summaryValue('Total Share'), '35.0%')
     assert.equal(screen.queryByText('Total share exceeds 100%'), null)
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
     assert.equal(field('Ezugi').value, '0')
-    assert.equal(summaryValue('Total share'), '10.0%')
+    assert.equal(summaryValue('Total Share'), '10.0%')
     assert.equal(screen.queryByText('You have unsaved changes'), null)
   })
 
@@ -217,7 +217,7 @@ describe('VendorSharesDrawer', () => {
     const sharesBefore = calls('ProviderVendorShares').length
 
     fireEvent.change(field('Ezugi'), { target: { value: '12.5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     assert.deepEqual(feedback.toast.mock.calls[0][0], { message: 'Saving vendor shares...', busy: true })
 
     await waitFor(() => assert.equal(onClose.mock.calls.length, 1))
@@ -240,12 +240,12 @@ describe('VendorSharesDrawer', () => {
     server.upsertError = 'Share out of range'
 
     fireEvent.change(field('Gamma'), { target: { value: '5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 2))
     assert.deepEqual(feedback.dismiss.mock.calls, [[7]])
     assert.deepEqual(feedback.toast.mock.calls[1][0], { message: 'Failed to save vendor shares', tone: 'error', duration: 2500 })
     assert.equal(onClose.mock.calls.length, 0)
-    assert.ok(screen.getByRole('dialog', { name: 'Manage vendor shares' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Manage Vendor Shares' }))
   })
 
   test('Cancel and the close button ask the page to close', async () => {
@@ -269,9 +269,9 @@ describe('VendorSharesDrawer', () => {
 
     server.calls = []
     renderDrawer({ open: true, provider: null })
-    assert.ok(screen.getAllByRole('dialog', { name: 'Manage vendor shares' }).length > 0)
+    assert.ok(screen.getAllByRole('dialog', { name: 'Manage Vendor Shares' }).length > 0)
     await new Promise((resolve) => setTimeout(resolve, 20))
     assert.equal(server.calls.length, 0)
-    assert.equal(screen.queryByText('Vendor share summary'), null)
+    assert.equal(screen.queryByText('Vendor Share Summary'), null)
   })
 })

@@ -38,10 +38,10 @@ test('asks for the open bets (pending and active), not pending alone', () => {
 test('an active bet reaches the player segments and the top contributors list', () => {
   render(<PlayerPerformanceWidget />)
   // One player at the average stake is Regular; the 'pending' ask read 0 / 0 / 0.
-  stat('High rollers').getByText('0')
+  stat('High Rollers').getByText('0')
   stat('Regular').getByText('1')
-  stat('Low stakes').getByText('0')
-  screen.getByText('Top GGR contributors')
+  stat('Low Stakes').getByText('0')
+  screen.getByText('Top GGR Contributors')
   screen.getByText('rakesh001')
 })
 

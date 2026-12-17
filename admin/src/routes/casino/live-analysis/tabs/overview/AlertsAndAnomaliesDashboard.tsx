@@ -75,7 +75,7 @@ export function AlertsAndAnomaliesDashboard({
         id: 'rtp-overall-low',
         type: 'rtp',
         severity: 'critical',
-        title: 'Overall RTP below threshold',
+        title: 'Overall RTP Below Threshold',
         description: `Overall RTP is ${kpis.rtp.toFixed(2)}%, which is below the acceptable threshold of ${CASINO_RTP_BAND.low}%`,
         entity: 'Overall',
         value: kpis.rtp,
@@ -87,7 +87,7 @@ export function AlertsAndAnomaliesDashboard({
         id: 'rtp-overall-high',
         type: 'rtp',
         severity: 'warning',
-        title: 'Overall RTP above expected',
+        title: 'Overall RTP Above Expected',
         description: `Overall RTP is ${kpis.rtp.toFixed(2)}%, which is significantly above expected range`,
         entity: 'Overall',
         value: kpis.rtp,
@@ -145,7 +145,7 @@ export function AlertsAndAnomaliesDashboard({
           id: 'volume-spike-bets',
           type: 'volume',
           severity: 'warning',
-          title: 'Bet volume spike detected',
+          title: 'Bet Volume Spike Detected',
           description: `Bet volume increased by ${volumeChange.toFixed(1)}% (${previous.betsPerMin.toFixed(1)} → ${current.betsPerMin.toFixed(1)} bets/min)`,
           entity: 'Overall',
           value: volumeChange,
@@ -163,7 +163,7 @@ export function AlertsAndAnomaliesDashboard({
           id: 'volume-spike-wagered',
           type: 'volume',
           severity: 'critical',
-          title: 'Wagered volume spike',
+          title: 'Wagered Volume Spike',
           description: `Wagered amount increased by ${wageredChange.toFixed(1)}%`,
           entity: 'Overall',
           value: wageredChange,
@@ -192,7 +192,7 @@ export function AlertsAndAnomaliesDashboard({
           id: 'behavior-game-concentration',
           type: 'behavior',
           severity: 'warning',
-          title: 'High game concentration',
+          title: 'High Game Concentration',
           description: `Top game "${topGame.gameName || topGame.gameId}" accounts for ${topGameShare.toFixed(1)}% of total wagered`,
           entity: topGame.gameName || topGame.gameId,
           value: topGameShare,
@@ -210,7 +210,7 @@ export function AlertsAndAnomaliesDashboard({
           id: 'behavior-high-avg-wagered',
           type: 'behavior',
           severity: 'info',
-          title: 'High average wagered per player',
+          title: 'High Average Wagered Per Player',
           description: `Average wagered per player is ${formatAmount(convertFromWhitelabelCurrency(avgWageredPerPlayer))}`,
           entity: 'Overall',
           value: avgWageredPerPlayer,
@@ -239,7 +239,7 @@ export function AlertsAndAnomaliesDashboard({
     }
   }, [allAlerts])
 
-  return <Card title="Alerts & anomalies" tools={alertCounts.total > 0 && <div className={styles.actions}>{alertCounts.critical > 0 && <StatusPill tone="neg">{alertCounts.critical} Critical</StatusPill>}{alertCounts.warning > 0 && <StatusPill tone="warn">{alertCounts.warning} Warning</StatusPill>}{alertCounts.info > 0 && <StatusPill tone="info">{alertCounts.info} Info</StatusPill>}</div>}>
+  return <Card title="Alerts & Anomalies" tools={alertCounts.total > 0 && <div className={styles.actions}>{alertCounts.critical > 0 && <StatusPill tone="neg">{alertCounts.critical} Critical</StatusPill>}{alertCounts.warning > 0 && <StatusPill tone="warn">{alertCounts.warning} Warning</StatusPill>}{alertCounts.info > 0 && <StatusPill tone="info">{alertCounts.info} Info</StatusPill>}</div>}>
     {!allAlerts.length ? (kpis && !(kpis.wagered > 0)
       ? <Notice tone="info" title="No activity">{`No casino bets in the last ${windowMins} minutes, so there is nothing to check.`}</Notice>
       : <Notice tone="ok" title="All systems normal">No alerts detected</Notice>) : <div className={styles.stack}><div className={styles.grid3}><Stat variant="bare" label="Critical" value={alertCounts.critical} hue="red" size="compact" /><Stat variant="bare" label="Warnings" value={alertCounts.warning} hue="amb" size="compact" /><Stat variant="bare" label="Info" value={alertCounts.info} hue="blu" size="compact" /></div>

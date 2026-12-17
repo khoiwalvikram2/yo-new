@@ -29,7 +29,7 @@ const ALL_SEARCH_CATEGORIES: Array<{ key: string; icon: string; label: string; h
   { key: 'players', icon: 'fa-user', label: 'Players', hint: 'name, email, phone', domain: 'players.list', action: 'view' },
   { key: 'agents', icon: 'fa-user-tie', label: 'Agents', hint: 'username, phone', domain: 'agents', action: 'view' },
   { key: 'whitelabels', icon: 'fa-globe', label: 'Whitelabels', hint: 'name, domain', domain: 'config.whitelabels', action: 'view' },
-  { key: 'casinoGames', icon: 'fa-gamepad', label: 'Casino games', hint: 'game name', domain: 'casino.management', action: 'view' },
+  { key: 'casinoGames', icon: 'fa-gamepad', label: 'Casino Games', hint: 'game name', domain: 'casino.management', action: 'view' },
   { key: 'sports', icon: 'fa-futbol', label: 'Sports', hint: 'events, leagues', domain: 'sports.events', action: 'view' },
   { key: 'vipMembers', icon: 'fa-gem', label: 'VIP', hint: 'tier members', domain: 'vip', action: 'view' },
   { key: 'matkas', icon: 'fa-dice-five', label: 'Matka', hint: 'name, code', domain: 'matka.management', action: 'view' },

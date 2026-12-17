@@ -5,7 +5,6 @@ import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import CategoryAddGamesPage from './CategoryAddGamesPage'
@@ -173,12 +172,8 @@ function operationCalls(name: string) {
   return calls.filter((call) => call.operationName === name)
 }
 
-/** What the page last handed the shell's toolbar (title, second line, actions). */
-let toolbar: PageHeaderSlotValue | null
-const slot = { set: (value: PageHeaderSlotValue | null) => { if (value) toolbar = value } }
-
-function renderPage({ withToolbar = false } = {}) {
-  const page = (
+function renderPage() {
+  return render(
     <MockedProvider link={serverLink()} cache={undefined}>
       <MemoryRouter initialEntries={['/casino/categories/c1/add-games']}>
         <PageEyebrowProvider value="Trading">
@@ -188,9 +183,8 @@ function renderPage({ withToolbar = false } = {}) {
           </Routes>
         </PageEyebrowProvider>
       </MemoryRouter>
-    </MockedProvider>
+    </MockedProvider>,
   )
-  return render(withToolbar ? <PageHeaderSlotContext.Provider value={slot}>{page}</PageHeaderSlotContext.Provider> : page)
 }
 
 /* The image buttons appear only after the category, its games and their Lounge images have all been read. Under
@@ -211,7 +205,6 @@ async function customImagePreview() {
 
 beforeEach(() => {
   calls = []
-  toolbar = null
   assigned = ['g1']
   categoryType = 'FEATURED'
   categoryMissing = false
@@ -238,27 +231,10 @@ describe('/casino/categories/:categoryId/add-games', () => {
   test('uses the exact RBAC contract and renders category, statistics and games', async () => {
     renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'VIP Live' })).toBeTruthy()
-    // The main category and type are the toolbar's second line now, in sentence case; the subtitle stays.
-    expect(screen.queryByText('LIVE CASINO')).toBeNull()
-    expect(screen.getByText('Premium tables')).toBeTruthy()
+    expect(screen.getByText('LIVE CASINO')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove Roulette Gold' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Select Blackjack VIP' })).toBeTruthy()
     expect(guard.calls[0]).toEqual([{ domain: 'casino.categories', actions: ['view', 'update'] }])
-  })
-
-  test('the toolbar names the category\'s kind; one strip of figures; one Save button on the screen', async () => {
-    renderPage({ withToolbar: true })
-    await screen.findByRole('button', { name: 'Select Blackjack VIP' })
-    await waitFor(() => expect(toolbar?.sub).toBe('Live casino · Featured'))
-    expect(toolbar?.title).toBe('VIP Live')
-    const stats = screen.getByRole('group', { name: 'Game catalog statistics' })
-    expect(stats.querySelectorAll('svg').length).toBe(0)
-    expect(screen.getByText('Total available')).toBeTruthy()
-    // The rail's own Save repeated the toolbar's; the toolbar keeps the one.
-    expect(screen.queryAllByRole('button', { name: 'Save changes' }).length).toBe(0)
-    // No filler: no "..." placeholder, no footer repeating the figures.
-    expect(screen.getByPlaceholderText('Search games')).toBeTruthy()
-    expect(screen.queryByText(/^Visible /)).toBeNull()
   })
 
   test('a category the whitelabel cannot read says so and leads back, instead of loading for ever', async () => {
@@ -270,7 +246,7 @@ describe('/casino/categories/:categoryId/add-games', () => {
     expect(screen.getByText('This category does not exist for the selected whitelabel')).toBeTruthy()
     expect(screen.getByText('It may have been deleted. Choose a category from the list.')).toBeTruthy()
     expect(screen.queryByText('Loading category')).toBeNull()
-    fireEvent.click(screen.getByRole('link', { name: 'Back to categories' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Categories' }))
     expect(await screen.findByText('Categories route')).toBeTruthy()
   })
 
@@ -315,7 +291,7 @@ describe('/casino/categories/:categoryId/add-games', () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Roulette Gold' }))
     fireEvent.click(screen.getByRole('button', { name: 'Select Blackjack VIP' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Changes' })[0])
     await waitFor(() => expect(operationCalls('AssignGamesToCategory')).toHaveLength(1))
     expect(operationCalls('RemoveGamesFromCategory')[0]).toEqual(expect.objectContaining({
       variables: { categoryId: 'c1', gameIds: ['g1'] },
@@ -388,7 +364,7 @@ describe('/casino/categories/:categoryId/add-games', () => {
     expect(await customImagePreview()).toHaveProperty('src', customImage)
     expect(imageCompression.compress).toHaveBeenCalledWith(file, 'casinoLounge')
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Changes' })[0])
     await waitFor(() => expect(operationCalls('SaveCasinoLoungeGames')).toHaveLength(1))
     expect(operationCalls('SaveCasinoLoungeGames')[0].variables).toEqual({
       categoryId: 'c1', gameIds: ['g1'], images: [{ gameId: 'g1', imageData: customImage }],
@@ -411,7 +387,7 @@ describe('/casino/categories/:categoryId/add-games', () => {
     await waitFor(async () => expect((await customImagePreview()).src).toBe(replacement))
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     fireEvent.click(screen.getByRole('button', { name: 'Use original image for Roulette Gold' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Changes' })[0])
     await waitFor(() => expect(operationCalls('SaveCasinoLoungeGames')).toHaveLength(1))
     expect(operationCalls('SaveCasinoLoungeGames')[0].variables.images).toEqual([{ gameId: 'g1', imageData: null }])
   })
@@ -425,11 +401,11 @@ describe('/casino/categories/:categoryId/add-games', () => {
     fireEvent.change(await screen.findByLabelText('Lounge image for Blackjack VIP'), { target: { files: [new File(['new'], 'new.webp', { type: 'image/webp' })] } })
     await customImagePreview()
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Changes' })[0])
     expect(await screen.findByText('Changes rejected')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Replace image for Blackjack VIP' })).toBeTruthy()
     saveFailure = null
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Changes' })[0])
     await waitFor(() => expect(operationCalls('SaveCasinoLoungeGames')).toHaveLength(2))
     expect(operationCalls('SaveCasinoLoungeGames')[1].variables).toEqual({
       categoryId: 'c1', gameIds: ['g1', 'g2'], images: [{ gameId: 'g2', imageData: customImage }],
@@ -456,12 +432,12 @@ describe('/casino/categories/:categoryId/add-games', () => {
     imagesUnavailable = true
     renderPage()
     expect(await screen.findByText('Lounge images unavailable')).toBeTruthy()
-    expect((screen.getAllByRole('button', { name: 'Save changes' })[0] as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getAllByRole('button', { name: 'Save Changes' })[0] as HTMLButtonElement).disabled).toBe(true)
     imagesUnavailable = false
     fireEvent.click(screen.getByRole('button', { name: 'Retry images' }))
-    await waitFor(() => expect((screen.getAllByRole('button', { name: 'Save changes' })[0] as HTMLButtonElement).disabled).toBe(false))
+    await waitFor(() => expect((screen.getAllByRole('button', { name: 'Save Changes' })[0] as HTMLButtonElement).disabled).toBe(false))
     fireEvent.click(screen.getByRole('button', { name: 'Clear all selected games' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Changes' })[0])
     await waitFor(() => expect(operationCalls('SaveCasinoLoungeGames')).toHaveLength(1))
     expect(operationCalls('SaveCasinoLoungeGames')[0].variables).toEqual({ categoryId: 'c1', gameIds: [], images: [] })
   })
@@ -473,13 +449,13 @@ describe('/casino/categories/:categoryId/add-games', () => {
     renderPage()
     await openLoungeImage('Upload image for Roulette Gold')
     fireEvent.change(await screen.findByLabelText('Lounge image for Roulette Gold'), { target: { files: [new File(['new'], 'new.png', { type: 'image/png' })] } })
-    const saveButtons = [...document.querySelectorAll('button')].filter(button => button.textContent?.includes('Save changes'))
+    const saveButtons = [...document.querySelectorAll('button')].filter(button => button.textContent?.includes('Save Changes'))
     expect(saveButtons.length).toBeGreaterThan(0)
     expect(saveButtons.every(button => button.disabled)).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     await act(async () => { finishUpload(customImage) })
     expect(screen.queryByRole('button', { name: 'Replace image for Roulette Gold' })).toBeNull()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save Changes' })[0])
     await waitFor(() => expect(operationCalls('SaveCasinoLoungeGames')).toHaveLength(1))
     expect(operationCalls('SaveCasinoLoungeGames')[0].variables.images).toEqual([])
   })

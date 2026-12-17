@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { IconInfoCircle, IconPercentage, IconPlus } from '@tabler/icons-react'
 import {
@@ -18,28 +18,24 @@ import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { Drawer } from '@/ui/components/Drawer'
-import { MenuItem } from '@/ui/components/Menu'
-import { Notice } from '@/ui/components/Notice'
 import { NumberField } from '@/ui/components/NumberField'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
-import { Badge } from '@/ui/components/Badge'
+import { StatusPill } from '@/ui/components/StatusPill'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
 import { ActionsDrawer } from './components/ActionsDrawer'
-import { FiltersBar, MATKA_STATUS_TABS_ID } from './components/FiltersBar'
+import { FiltersBar } from './components/FiltersBar'
 import { MatkasTable } from './components/MatkasTable'
 import { MultiActions } from './components/MultiActions'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { StatsCards } from './components/StatsCards'
 import { useSaveMatkaSettings } from './useSaveMatkaSettings'
 import {
-  ALL_STATUSES_TAB,
   BET_TYPES,
   MATKA_PAGE_SIZES,
   buildMatkaFilters,
-  catalogLine,
   defaultRatesInput,
   hydrateRateRows,
   matkaErrorText,
@@ -82,7 +78,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="Rates defaults"
+      title="Rates Defaults"
       sub="Set default payout multipliers and odds limits"
       size="lg"
       footer={(
@@ -105,11 +101,11 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
               <IconPercentage size={18} stroke={strokeFor(18)} />
             </span>
             <div className={styles.drawerHeading}>
-              <span className={styles.drawerTitle}>Default bet type rates</span>
+              <span className={styles.drawerTitle}>Default Bet Type Rates</span>
               <span className={styles.drawerSub}>Set default payout multipliers and odds limits</span>
             </div>
           </div>
-          <Badge label="Rates" />
+          <StatusPill status="Rates" tone="info">Rates</StatusPill>
         </div>
 
         <div className={styles.rateList}>
@@ -126,7 +122,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
                   onChange={(value) => updateRow(index, { payoutMultiplier: value ?? 0 })}
                 />
                 <NumberField
-                  label="Min odds"
+                  label="Min Odds"
                   size="sm"
                   min={0}
                   step={0.1}
@@ -134,7 +130,7 @@ function RatesDrawer({ open, entries, saving, onClose, onSave }: RatesDrawerProp
                   onChange={(value) => updateRow(index, { minOdds: value })}
                 />
                 <NumberField
-                  label="Max odds"
+                  label="Max Odds"
                   size="sm"
                   min={0}
                   step={0.1}
@@ -155,7 +151,7 @@ export default function MatkaManagementPage() {
   // platform's own tenant, and no "rates are not configured" warning is shown for it.
   return (
     <RBACGuard required={ACCESS_REQUIREMENT}>
-      <MatkaWhitelabelGate title="Matka management">
+      <MatkaWhitelabelGate title="Matka Management">
         <MatkaManagementPageContent />
       </MatkaWhitelabelGate>
     </RBACGuard>
@@ -165,6 +161,7 @@ export default function MatkaManagementPage() {
 function MatkaManagementPageContent() {
   const navigate = useNavigate()
   const pageEyebrow = usePageEyebrow()
+  const ratesTriggerRef = useRef<HTMLButtonElement | null>(null)
   // A link may carry the search (?search=, the global search's "See all Matka").
   const [searchParams] = useSearchParams()
   const { query, setQuery, debouncedQuery } = useSearch({ minLength: 2, initialQuery: searchParams.get('search') ?? '' })
@@ -194,8 +191,6 @@ function MatkaManagementPageContent() {
     inactive: inactiveTotalData?.matkas?.total ?? 0,
     suspended: suspendTotalData?.matkas?.total ?? 0,
   }
-  // The tabs show the counts once every one has answered; until then they show none rather than zeros.
-  const countsKnown = [allTotalData, activeTotalData, inactiveTotalData, suspendTotalData].every(Boolean)
 
   const [reorderMatkas] = useReorderMatkas()
   const [updateSettings] = useUpdateMatkaSettings()
@@ -238,35 +233,49 @@ function MatkaManagementPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Matka management"
-        sub={catalogLine(pageEyebrow, allTotalData ? statsTotals.total : undefined)}
+        eyebrow={pageEyebrow}
+        title="Matka Management"
+        sub="Manage matka catalog and schedules"
         actions={(
-          <Link
-            to="/matka/create"
-            className={buttonClassName({ variant: 'primary' })}
-          >
-            <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
-            <span>Create Matka</span>
-          </Link>
-        )}
-        menu={(
-          <MenuItem icon={<IconPercentage size={15} stroke={strokeFor(15)} />} onSelect={() => setRatesDrawerOpen(true)}>
-            Rates defaults
-          </MenuItem>
+          <div className={styles.headerActions}>
+            <Button
+              ref={ratesTriggerRef}
+              icon={<IconPercentage size={16} stroke={strokeFor(16)} />}
+              onClick={() => setRatesDrawerOpen(true)}
+            >
+              Rates Defaults
+            </Button>
+            <Link
+              to="/matka/create"
+              className={buttonClassName({ variant: 'primary' })}
+            >
+              <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
+              <span>Create Matka</span>
+            </Link>
+          </div>
         )}
       />
 
       <div className={styles.content}>
         <StatsCards totals={statsTotals} />
         {defaultRatesData && !defaultEntries.some(entry => Number(entry.payoutMultiplier) > 0) && (
-          <Notice
-            tone="warn"
-            title="Default payout rates are not configured"
-            action={<Button size="sm" onClick={() => setRatesDrawerOpen(true)}>Configure rates</Button>}
-          >
-            Markets without their own active rate version cannot accept entries. Configure Rates defaults, then check each market's session settings before opening betting.
-          </Notice>
+          <div className={styles.rateSetupNotice} role="status">
+            <div><strong>Default payout rates are not configured</strong><p>Markets without their own active rate version cannot accept entries. Configure Rates Defaults, then check each market's session settings before opening betting.</p></div>
+            <Button size="sm" onClick={() => setRatesDrawerOpen(true)}>Configure rates</Button>
+          </div>
         )}
+        <FiltersBar
+          query={query}
+          status={status}
+          onChangeQuery={setQuery}
+          onChangeStatus={setStatus}
+          onClearAll={() => {
+            setQuery('')
+            setStatus('')
+            setPage(1)
+            refetch()
+          }}
+        />
         <MatkasTable
           matkas={items}
           fetching={loading}
@@ -285,24 +294,14 @@ function MatkaManagementPageContent() {
             await updateSettings({ variables: { id: matka.id, settings: { ...(matka.settings ?? {}), message } } })
             await refetch()
           }}
-          panel={{ tabs: MATKA_STATUS_TABS_ID, value: status || ALL_STATUSES_TAB }}
-          head={(
-            <FiltersBar
-              query={query}
-              status={status}
-              totals={countsKnown ? statsTotals : undefined}
-              onChangeQuery={setQuery}
-              onChangeStatus={setStatus}
-              tools={(
-                <MultiActions
-                  selectedCount={selectedKeys.size}
-                  onUpdate={() => {
-                    setSelectedMatka(null)
-                    setSettingsDrawerOpen(true)
-                  }}
-                  onClear={() => setSelectedKeys(new Set())}
-                />
-              )}
+          headerActions={(
+            <MultiActions
+              selectedCount={selectedKeys.size}
+              onUpdate={() => {
+                setSelectedMatka(null)
+                setSettingsDrawerOpen(true)
+              }}
+              onClear={() => setSelectedKeys(new Set())}
             />
           )}
           footer={(
@@ -314,7 +313,6 @@ function MatkaManagementPageContent() {
               onPageSizeChange={setPageSize}
               itemName="matkas"
               pageSizeOptions={MATKA_PAGE_SIZES}
-              formatSummary={({ range, total: count }) => `${range} of ${count.toLocaleString()}`}
               variant="embedded"
             />
           )}

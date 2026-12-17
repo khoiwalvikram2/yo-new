@@ -6,13 +6,31 @@
 
 .content {
   display: grid;
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
 }
 
 /* ---------- table cells ---------- */
 
-/* The rule: its name, then its configuration as one caption line. */
+/* BEYOND-MOCKUP: the legacy rule cell (a type tile, the type and its Config line) on the who-cell row
+   (.who-cell M:1008) with the KPI tile's shape (.tile M:823-826) at table size. */
+.ruleCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.ruleTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ui-radius);
+}
+
 .ruleCopy {
   display: grid;
   gap: 2px;
@@ -22,15 +40,26 @@
 /* The key cell (td.k M:997). */
 .ruleName {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.4;
 }
 
 .ruleConfig {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.configTerm {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+}
+
+.configValue {
+  color: var(--ink-2);
+  font-weight: 600;
 }
 
 /* Two-line Created cell: the time takes the dim cell colour (td.dim M:998). */
@@ -47,11 +76,12 @@
 
 .secondary {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
-/* BEYOND-MOCKUP: the drawer's Edit/New marker is a category, not a status, so it takes the .flag shape (M:1029-1033) on the decorative hue ramp (.av.a1-a5 M:1013-1017), as the Bet List's
+/* BEYOND-MOCKUP: the payout type and the drawer's Edit/New marker are categories, not statuses, so they
+   take the .flag shape (M:1029-1033) on the decorative hue ramp (.av.a1-a5 M:1013-1017), as the Bet List's
    categorical badges do; the Status column alone uses the semantic .pill tones. */
 .tag {
   display: inline-flex;
@@ -61,8 +91,8 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
@@ -132,16 +162,16 @@
 .summaryHeading {
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: var(--l-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .summarySub {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* Each legacy settings card is a quiet tile on the card surface; the section legend and description are
@@ -185,9 +215,9 @@
 
 .statusText {
   color: var(--ink-2);
-  font-size: var(--t-sec);
+  font-size: 13px;
   font-weight: 500;
-  line-height: var(--l-sec);
+  line-height: 1.4;
 }
 
 /* The footer keeps the legacy hint on the left and the three actions on the right (.dr-foot M:1165). */
@@ -207,8 +237,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 .footerHint svg {

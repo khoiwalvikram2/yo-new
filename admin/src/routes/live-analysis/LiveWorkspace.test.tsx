@@ -8,10 +8,9 @@ import { LiveWorkspaceNavigation } from './LiveWorkspaceNavigation'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-function Workspace({ feature = 'casino', requestFullscreen, actionsInMenu }: {
+function Workspace({ feature = 'casino', requestFullscreen }: {
   feature?: LiveFeature
   requestFullscreen?: () => Promise<void>
-  actionsInMenu?: boolean
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [autoRefresh, setAutoRefresh] = useState(true)
@@ -29,7 +28,7 @@ function Workspace({ feature = 'casino', requestFullscreen, actionsInMenu }: {
           autoRefresh={autoRefresh} setAutoRefresh={setAutoRefresh}
           handleRefresh={() => setRefreshCount((value) => value + 1)}
           compactMode={compactMode} setCompactMode={setCompactMode}
-          windowMins={windowMins} setWindowMins={setWindowMins} actionsInMenu={actionsInMenu} />
+          windowMins={windowMins} setWindowMins={setWindowMins} />
         <LiveWorkspaceNavigation feature={feature} activeTab={activeTab} setActiveTab={setActiveTab}
           hasDashData={false} isUpdating={false} cubeRotation={0} />
         <output aria-label="Refresh count">{refreshCount}</output>
@@ -57,8 +56,8 @@ describe('live workspace controls', () => {
 
   test.each(['sports', 'matka'] as const)('%s keeps its title and live status without descriptive heading copy', (feature) => {
     render(<Workspace feature={feature} />)
-    assert.ok(screen.getByRole('heading', { level: 1, name: feature === 'sports' ? 'Live Sports intelligence' : 'Live Matka intelligence' }))
-    assert.ok(screen.queryByText(feature === 'sports' ? 'Running markets' : 'Open bets only') === null)
+    assert.ok(screen.getByRole('heading', { level: 1, name: feature === 'sports' ? 'Live Sports Intelligence' : 'Live Matka Intelligence' }))
+    assert.ok(screen.queryByText(feature === 'sports' ? 'Running Markets' : 'Open bets only') === null)
     assert.ok(screen.getByText('Live'))
     assert.equal(screen.queryByRole('combobox', { name: 'Time window' }), null)
   })
@@ -66,16 +65,16 @@ describe('live workspace controls', () => {
   test('sports navigation preserves the available views and links keyboard selection to the current panel', () => {
     render(<Workspace feature="sports" />)
     assert.deepEqual(screen.getAllByRole('tab').map((tab) => tab.textContent), [
-      'Running events', 'Overview', 'Analytics', 'Performance', 'Exposure', 'Bet list', 'Compare', 'Players', 'Markets',
+      'Running Events', 'Overview', 'Analytics', 'Performance', 'Exposure', 'Bet List', 'Compare', 'Players', 'Markets',
     ])
-    const first = screen.getByRole('tab', { name: 'Running events' })
+    const first = screen.getByRole('tab', { name: 'Running Events' })
     fireEvent.keyDown(first, { key: 'End' })
     const markets = screen.getByRole('tab', { name: 'Markets' })
     assert.equal(document.activeElement, markets)
     assert.equal(markets.getAttribute('aria-controls'), screen.getByRole('tabpanel').id)
     assert.equal(screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0).length, 1)
     fireEvent.keyDown(markets, { key: 'Home' })
-    for (const name of ['Running events', 'Overview', 'Analytics', 'Performance']) {
+    for (const name of ['Running Events', 'Overview', 'Analytics', 'Performance']) {
       fireEvent.keyDown(screen.getByRole('tab', { name }), { key: 'ArrowRight' })
     }
     const exposure = screen.getByRole('tab', { name: 'Exposure' })
@@ -109,27 +108,5 @@ describe('live workspace controls', () => {
     await waitFor(() => assert.ok(screen.getByText('Fullscreen was refused')))
     assert.ok(screen.getByRole('button', { name: 'Enter fullscreen' }))
     assert.equal(screen.queryByRole('button', { name: 'Exit fullscreen' }), null)
-  })
-
-  test('with its actions in the menu the head keeps only the live status: Refresh, Auto-refresh and Fullscreen sit in "…"', async () => {
-    const enter = vi.fn().mockResolvedValue(undefined)
-    render(<Workspace feature="sports" actionsInMenu requestFullscreen={enter} />)
-    assert.equal(screen.queryByRole('switch', { name: 'Auto-refresh' }) === null, true)
-    assert.equal(screen.queryByRole('button', { name: 'Refresh now' }) === null, true)
-    assert.equal(screen.queryByRole('button', { name: 'Enter fullscreen' }) === null, true)
-    const menuItem = async (name: string, role: 'menuitem' | 'menuitemcheckbox' = 'menuitem') => {
-      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-      return screen.findByRole(role, { name })
-    }
-    fireEvent.click(await menuItem('Refresh now'))
-    assert.equal(screen.getByLabelText('Refresh count').textContent, '1')
-    const auto = await menuItem('Auto-refresh', 'menuitemcheckbox')
-    assert.equal(auto.getAttribute('aria-checked'), 'true')
-    fireEvent.click(auto)
-    assert.equal((await menuItem('Auto-refresh', 'menuitemcheckbox')).getAttribute('aria-checked'), 'false')
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
-    fireEvent.click(await menuItem('Enter fullscreen'))
-    await waitFor(() => assert.equal(enter.mock.calls.length, 1))
-    assert.ok(await menuItem('Exit fullscreen'))
   })
 })

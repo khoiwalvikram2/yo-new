@@ -111,11 +111,11 @@ export const PlayerOverview: React.FC = () => {
     }
   }, [betsData, usersData, sevenDaysAgo])
 
-  return <Card title="Player overview" sub="Key player metrics (open bets)"><div className={styles.grid2}>
-    <Stat variant="bare" label="Avg wagered/player" value={hasFinanceView ? formatAmount(convertFromWhitelabelCurrency(kpis.avgWageredPerPlayer)) : '••••'} note="Average wagered per active player" hue="vio" />
-    <Stat variant="bare" label="Retention rate" value={`${kpis.retentionRate.toFixed(1)}%`} note="Share of players with open bets who registered over 7 days ago" hue="amb" />
-    <Stat variant="bare" label="Avg bets/player" value={kpis.avgBetsPerPlayer.toFixed(1)} note="Average activity level" />
-    <Stat variant="bare" label="Returning players" value={kpis.returningPlayers} note="Repeat customers" hue="grn" />
+  return <Card title="Player Overview" sub="Key player metrics (open bets)"><div className={styles.grid2}>
+    <Stat variant="bare" label="Avg Wagered/Player" value={hasFinanceView ? formatAmount(convertFromWhitelabelCurrency(kpis.avgWageredPerPlayer)) : '••••'} note="Average wagered per active player" hue="vio" />
+    <Stat variant="bare" label="Retention Rate" value={`${kpis.retentionRate.toFixed(1)}%`} note="Share of players with open bets who registered over 7 days ago" hue="amb" />
+    <Stat variant="bare" label="Avg Bets/Player" value={kpis.avgBetsPerPlayer.toFixed(1)} note="Average activity level" />
+    <Stat variant="bare" label="Returning Players" value={kpis.returningPlayers} note="Repeat customers" hue="grn" />
   </div></Card>
 }
 

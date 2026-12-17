@@ -69,7 +69,7 @@ export function RollbackModal({ open, onClose, onConfirm, result, marketName, bu
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="Rollback result"
+      title="Rollback Result"
       size="md"
       role="alertdialog"
       initialFocus={reasonRef}
@@ -87,7 +87,7 @@ export function RollbackModal({ open, onClose, onConfirm, result, marketName, bu
             aria-describedby={confirmable ? undefined : confirmHintId}
             onClick={handleSubmit}
           >
-            Confirm rollback
+            Confirm Rollback
           </Button>
           <span id={confirmHintId} className={styles.srOnly}>
             Type &apos;{ROLLBACK_CONFIRM_WORD}&apos; to confirm
@@ -109,7 +109,7 @@ export function RollbackModal({ open, onClose, onConfirm, result, marketName, bu
 
         <Textarea
           ref={reasonRef}
-          label="Rollback reason"
+          label="Rollback Reason"
           required
           rows={4}
           placeholder="Explain why this result needs to be rolled back..."

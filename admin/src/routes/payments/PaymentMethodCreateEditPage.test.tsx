@@ -15,7 +15,6 @@ import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
 import { UPSERT_WHITELABEL_PAYMENT_METHODS, WHITELABEL_PAYMENT_METHODS } from '@/lib/graphql/deposits'
 import PaymentMethodCreateEditPage from './PaymentMethodCreateEditPage'
-import pageStyles from './PaymentMethodCreateEditPage.module.css'
 import type { StoredBank, StoredCrypto, StoredUpi } from './paymentMethodFormModel'
 
 /** What an upsert sends. A bank or UPI save sends the four legacy keys; a wallet save only `cryptos`. */
@@ -295,10 +294,10 @@ function currentStep() {
 }
 
 function fillBankDetails() {
-  type(/^Account name/, '  Meena Patel ')
-  type(/^Account number/, '3221004567')
-  type(/^IFSC code/, 'SBIN0001234')
-  type(/^Bank name/, 'State Bank of India')
+  type(/^Account Name/, '  Meena Patel ')
+  type(/^Account Number/, '3221004567')
+  type(/^IFSC Code/, 'SBIN0001234')
+  type(/^Bank Name/, 'State Bank of India')
   type(/^Branch/, 'Navrangpura')
 }
 
@@ -318,7 +317,7 @@ test('a restricted receiving account saves selected VIP tiers and rejects an emp
   await screen.findByText('Choose at least one VIP tier')
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Silver (L2)' }))
   await nextStep('Review')
-  fireEvent.click(button('Create bank account'))
+  fireEvent.click(button('Create Bank Account'))
   await screen.findByTestId('location')
   await waitFor(() => assert.equal(server.upserts.length, 1))
   const account = server.upserts[0].input.banks.at(-1)!
@@ -354,43 +353,39 @@ beforeEach(() => {
   feedback.compress.mockResolvedValue(NEW_QR)
 })
 
-// The kit's Steps also prints "Step n of m"; this finds the page's own footer hint.
-const footerHint = (text: string) => screen.getAllByText(text).find((el) => el.classList.contains(pageStyles.footerHint))
-
 describe('PaymentMethodCreateEditPage create', () => {
   test('asks for the type first, then shows the bank step with the legacy fields and copy', async () => {
     renderAt('/payments/methods/create')
-    await screen.findByRole('heading', { name: 'Select payment method type' })
+    await screen.findByRole('heading', { name: 'Select Payment Method Type' })
 
     assert.deepStrictEqual(rbacCalls.at(-1), {
       required: [{ domain: 'payments.methods', actions: ['create', 'update'] }],
       requireAny: undefined,
     })
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Add payment method' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Add Payment Method' }))
     assert.ok(screen.queryByText('Add a new bank account or UPI account for deposits') === null)
     assert.ok(screen.queryByText('Payment operations') === null)
     assert.ok(screen.queryByRole('link', { name: 'Back' }) === null)
     assert.equal(screen.getByRole('link', { name: 'Back to list' }).getAttribute('href'), '/payments/methods')
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Select payment method type' }))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Select Payment Method Type' }))
     assert.ok(screen.getByText('Choose the type of payment method you want to add'))
     assert.equal(screen.queryByRole('navigation', { name: 'Form steps' }), null)
 
-    fireEvent.click(button(/Bank account/))
-    assert.match(currentStep(), /1Bank details/)
-    assert.ok(screen.getByRole('group', { name: 'Bank details' }))
-    assert.ok(footerHint('Step 1 of 3'))
-    assert.ok(within(screen.getByRole('navigation', { name: 'Form steps' })).getByText('Step 1 of 3'))
+    fireEvent.click(button(/Bank Account/))
+    assert.match(currentStep(), /1Bank Details/)
+    assert.ok(screen.getByRole('group', { name: 'Bank Details' }))
+    assert.ok(screen.getByText('Step 1 of 3'))
     for (const [label, placeholder] of [
-      [/^Account name/, 'Account holder name'],
-      [/^Account number/, 'Account number'],
-      [/^IFSC code/, 'e.g. SBIN0001234'],
-      [/^Bank name/, 'Bank name'],
+      [/^Account Name/, 'Account holder name'],
+      [/^Account Number/, 'Account number'],
+      [/^IFSC Code/, 'e.g. SBIN0001234'],
+      [/^Bank Name/, 'Bank name'],
       [/^Branch/, 'Branch name'],
       [/^Notes \(Optional\)/, 'Additional instructions for users'],
     ] as const) {
       assert.equal(textbox(label).getAttribute('placeholder'), placeholder, String(label))
     }
-    assert.equal(textbox(/^Account name/).getAttribute('aria-required'), 'true')
+    assert.equal(textbox(/^Account Name/).getAttribute('aria-required'), 'true')
     assert.equal(textbox(/^Notes/).getAttribute('aria-required'), null)
     assert.ok(button('Cancel'))
   })
@@ -398,20 +393,19 @@ describe('PaymentMethodCreateEditPage create', () => {
   test('Next names the empty required fields and focuses the first; Enter moves on like Next', async () => {
     renderAt('/payments/methods/create?type=bank')
     await screen.findByRole('button', { name: 'Next' })
-    assert.ok(screen.getByRole('group', { name: 'Bank details' }), 'the link type skips the choice')
+    assert.ok(screen.getByRole('group', { name: 'Bank Details' }), 'the link type skips the choice')
 
     fireEvent.click(button('Next'))
     await waitFor(() => assert.equal(screen.getAllByText('Required').length, 5))
-    await waitFor(() => assert.ok(document.activeElement === textbox(/^Account name/), 'first empty field focused'))
-    assert.match(currentStep(), /Bank details/)
+    await waitFor(() => assert.ok(document.activeElement === textbox(/^Account Name/), 'first empty field focused'))
+    assert.match(currentStep(), /Bank Details/)
 
     fillBankDetails()
     fireEvent.submit(button('Next').closest('form') as HTMLFormElement)
     await waitFor(() => assert.match(currentStep(), /Limits/))
-    assert.ok(screen.getByRole('group', { name: 'Limits & priority' }))
+    assert.ok(screen.getByRole('group', { name: 'Limits & Priority' }))
     assert.ok(screen.getByText('Set account amount limits, VIP access and display priority.'))
-    assert.ok(footerHint('Step 2 of 3'))
-    assert.ok(within(screen.getByRole('navigation', { name: 'Form steps' })).getByText('Step 2 of 3'))
+    assert.ok(screen.getByText('Step 2 of 3'))
     assert.equal(server.upserts.length, 0)
   })
 
@@ -421,51 +415,51 @@ describe('PaymentMethodCreateEditPage create', () => {
     fillBankDetails()
     await nextStep('Limits')
 
-    assert.equal(textbox(/^Min amount \(₹\)/).getAttribute('placeholder'), 'No minimum')
+    assert.equal(textbox(/^Min Amount \(₹\)/).getAttribute('placeholder'), 'No minimum')
     // NumberField states its range after the legacy help text ("Minimum: 0.").
     assert.ok(screen.getByText('Leave empty for no minimum Minimum: 0.'))
     assert.ok(screen.getByText('Leave empty for no extra account limit. Minimum: 0.'))
     assert.ok(screen.getByText('Higher = shown first in same tier Minimum: 0.'))
     assert.ok(screen.getByText('Toggle availability for deposits'))
-    type(/^Min amount/, '500')
-    type(/^Max amount/, '100')
+    type(/^Min Amount/, '500')
+    type(/^Max Amount/, '100')
     fireEvent.click(button('Next'))
     assert.ok(await screen.findByText('Must be > min'))
 
-    type(/^Max amount/, '200000')
-    type(/^Priority weight/, '2.5')
+    type(/^Max Amount/, '200000')
+    type(/^Priority Weight/, '2.5')
     fireEvent.click(button('Next'))
     assert.ok(await screen.findByText('Enter a whole number'))
     await waitFor(() => assert.ok(screen.queryByText('Must be > min') === null))
 
-    type(/^Priority weight/, '3')
+    type(/^Priority Weight/, '3')
     const active = screen.getByRole('switch', { name: 'Active' })
     assert.equal(active.getAttribute('aria-checked'), 'true')
     fireEvent.click(active)
     assert.ok(screen.getByText('Inactive'))
     await nextStep('Review')
 
-    assert.ok(screen.getByRole('heading', { level: 2, name: 'Review & save' }))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Review & Save' }))
     assert.ok(screen.getByText('Confirm details before saving. Go back to edit anything.'))
-    const details = screen.getByRole('heading', { level: 3, name: 'Bank details' }).closest('section') as HTMLElement
+    const details = screen.getByRole('heading', { level: 3, name: 'Bank Details' }).closest('section') as HTMLElement
     for (const [term, value] of [
-      ['Account name', '  Meena Patel '], ['Account no.', '3221004567'], ['IFSC', 'SBIN0001234'],
+      ['Account Name', '  Meena Patel '], ['Account No.', '3221004567'], ['IFSC', 'SBIN0001234'],
       ['Bank', 'State Bank of India'], ['Branch', 'Navrangpura'],
     ]) {
       assert.ok(within(details).getByText(term), term)
       assert.ok(within(details).getByText((_, element) => element?.tagName === 'DD' && element.textContent === value), value)
     }
     assert.equal(within(details).queryByText('Notes'), null)
-    const limits = screen.getByRole('heading', { level: 3, name: 'Limits & priority' }).closest('section') as HTMLElement
+    const limits = screen.getByRole('heading', { level: 3, name: 'Limits & Priority' }).closest('section') as HTMLElement
     for (const value of ['INR 500.00', 'INR 200000.00', '3', 'Inactive']) {
       assert.ok(within(limits).getByText(value), value)
     }
     assert.ok(screen.getByText('Ensure required fields are complete', { exact: false }))
-    assert.ok(button('Create bank account'))
+    assert.ok(button('Create Bank Account'))
 
     fireEvent.click(button('Previous'))
     await waitFor(() => assert.match(currentStep(), /Limits/))
-    assert.equal(textbox(/^Priority weight/).value, '3', 'values survive the step change')
+    assert.equal(textbox(/^Priority Weight/).value, '3', 'values survive the step change')
   })
 
   test('creating a bank appends it to the stored list, refetches it and returns to the list', async () => {
@@ -474,12 +468,12 @@ describe('PaymentMethodCreateEditPage create', () => {
     await listLoaded()
     fillBankDetails()
     await nextStep('Limits')
-    type(/^Max amount/, '50000')
+    type(/^Max Amount/, '50000')
     const previousNext = button('Next')
     await nextStep('Review')
     assert.equal(previousNext.isConnected, false, 'Next must not morph into submit during activation')
     assert.equal(server.upserts.length, 0)
-    fireEvent.click(button('Create bank account'))
+    fireEvent.click(button('Create Bank Account'))
 
     assert.equal((await screen.findByTestId('location')).textContent, '/payments/methods')
     assert.equal(server.upserts.length, 1)
@@ -511,11 +505,11 @@ describe('PaymentMethodCreateEditPage create', () => {
     type(/^UPI ID/, 'desk@ybl')
     await nextStep('Limits')
     await nextStep('Review')
-    fireEvent.click(button('Create UPI account'))
+    fireEvent.click(button('Create UPI Account'))
 
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepStrictEqual(feedback.toast.mock.calls[0]?.[0], { message: 'Upsert failed', tone: 'error' })
-    assert.ok(button('Create UPI account'))
+    assert.ok(button('Create UPI Account'))
     assert.equal(screen.queryByTestId('location'), null)
   })
 
@@ -527,24 +521,24 @@ describe('PaymentMethodCreateEditPage create', () => {
     type(/^UPI ID/, 'desk@ybl')
     await nextStep('Limits')
     await nextStep('Review')
-    fireEvent.click(button('Create UPI account'))
+    fireEvent.click(button('Create UPI Account'))
 
     await waitFor(() => assert.equal(server.upserts.length, 1))
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20))
     })
     assert.equal(screen.queryByTestId('location'), null)
-    assert.ok(button('Create UPI account'))
+    assert.ok(button('Create UPI Account'))
   })
 
   test('creating a UPI sends its picked QR image as the stored key', async () => {
     renderAt('/payments/methods/create?type=upi')
     await screen.findByRole('button', { name: 'Next' })
     await listLoaded()
-    assert.ok(screen.getByRole('group', { name: 'UPI details' }))
+    assert.ok(screen.getByRole('group', { name: 'UPI Details' }))
     assert.equal(textbox(/^UPI ID/).getAttribute('placeholder'), 'e.g. merchant@paytm')
-    assert.equal(textbox(/^Display name \(optional\)/).getAttribute('placeholder'), 'Display name for UPI')
-    assert.ok(screen.getByRole('group', { name: 'QR code image' }))
+    assert.equal(textbox(/^Display Name \(Optional\)/).getAttribute('placeholder'), 'Display name for UPI')
+    assert.ok(screen.getByRole('group', { name: 'QR Code Image' }))
     assert.ok(screen.getByText('Ready to save'))
 
     fireEvent.click(button('Next'))
@@ -554,13 +548,13 @@ describe('PaymentMethodCreateEditPage create', () => {
     pickFile(IMAGE)
     await waitFor(() => assert.ok(screen.getByText('Preview — ready to save')))
     assert.deepStrictEqual(feedback.compress.mock.calls[0], [IMAGE, 'qr'])
-    assert.equal((screen.getByAltText('UPI QR code') as HTMLImageElement).getAttribute('src'), NEW_QR)
-    assert.ok(button('Change QR code'))
+    assert.equal((screen.getByAltText('UPI QR Code') as HTMLImageElement).getAttribute('src'), NEW_QR)
+    assert.ok(button('Change QR Code'))
     await nextStep('Limits')
     await nextStep('Review')
-    const details = screen.getByRole('heading', { level: 3, name: 'UPI details' }).closest('section') as HTMLElement
+    const details = screen.getByRole('heading', { level: 3, name: 'UPI Details' }).closest('section') as HTMLElement
     assert.ok(within(details).getByText('Attached'))
-    fireEvent.click(button('Create UPI account'))
+    fireEvent.click(button('Create UPI Account'))
 
     assert.equal((await screen.findByTestId('location')).textContent, '/payments/methods')
     const created = (server.upserts[0] as UpsertVariables).input.upis[1] as Record<string, unknown>
@@ -583,8 +577,8 @@ describe('PaymentMethodCreateEditPage create', () => {
     pickFile(IMAGE)
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 2))
     assert.deepStrictEqual(feedback.toast.mock.calls[1]?.[0], { message: 'Image is too large', tone: 'error' })
-    assert.equal(screen.queryByAltText('UPI QR code'), null)
-    assert.ok(button('Select QR code'))
+    assert.equal(screen.queryByAltText('UPI QR Code'), null)
+    assert.ok(button('Select QR Code'))
   })
 
   test('a tier link pre-fills the max amount and names the tier', async () => {
@@ -592,7 +586,7 @@ describe('PaymentMethodCreateEditPage create', () => {
     await screen.findByRole('button', { name: 'Next' })
     fillBankDetails()
     await nextStep('Limits')
-    assert.equal(textbox(/^Max amount/).value, '50,000')
+    assert.equal(textbox(/^Max Amount/).value, '50,000')
     assert.ok(screen.getByText('Adding to tier:'))
     assert.ok(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'Adding to tier: Max amount INR 50000.00'))
   })
@@ -620,22 +614,22 @@ describe('PaymentMethodCreateEditPage edit', () => {
   test('waits for the stored record, then edits the bank in place', async () => {
     renderAt('/payments/methods/edit/bank/b1')
     assert.ok(screen.getByText('Loading payment method'))
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Edit payment method' }))
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit bank account' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Edit Payment Method' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit Bank Account' }))
     assert.ok(screen.queryByText('Update bank account details') === null)
-    assert.equal(textbox(/^Account name/).value, 'Vijay Kumar')
+    assert.equal(textbox(/^Account Name/).value, 'Vijay Kumar')
     assert.equal(textbox(/^Notes/).value, 'IMPS only')
 
     type(/^Branch/, 'Powai')
     await nextStep('Limits')
     assert.ok(screen.getByText('Update account amount limits, VIP access and display priority.'))
-    assert.equal(textbox(/^Min amount/).value, '100')
-    assert.equal(textbox(/^Priority weight/).value, '3')
+    assert.equal(textbox(/^Min Amount/).value, '100')
+    assert.equal(textbox(/^Priority Weight/).value, '3')
     assert.ok(screen.queryByText('Adding to tier:') === null)
     await nextStep('Review')
-    const details = screen.getByRole('heading', { level: 3, name: 'Bank details' }).closest('section') as HTMLElement
+    const details = screen.getByRole('heading', { level: 3, name: 'Bank Details' }).closest('section') as HTMLElement
     assert.ok(within(details).getByText('Notes'))
-    fireEvent.click(button('Update bank account'))
+    fireEvent.click(button('Update Bank Account'))
 
     assert.equal((await screen.findByTestId('location')).textContent, '/payments/methods')
     const { input } = server.upserts[0] as UpsertVariables
@@ -655,24 +649,24 @@ describe('PaymentMethodCreateEditPage edit', () => {
 
   test('a UPI shows its stored QR; Remove after picking a new one keeps the stored key', async () => {
     renderAt('/payments/methods/edit/upi/u1')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI account' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI Account' }))
     assert.ok(screen.queryByText('Update UPI account details') === null)
     assert.equal(textbox(/^UPI ID/).value, 'floxi@okaxis')
-    assert.equal((screen.getByAltText('UPI QR code') as HTMLImageElement).getAttribute('src'), STORED_QR)
+    assert.equal((screen.getByAltText('UPI QR Code') as HTMLImageElement).getAttribute('src'), STORED_QR)
     assert.ok(screen.getByText('Saved'))
     assert.ok(screen.getByText('Current QR code'))
-    assert.ok(button('Change QR code'))
+    assert.ok(button('Change QR Code'))
 
     pickFile(IMAGE)
     await waitFor(() => assert.ok(screen.getByText('Preview — ready to save')))
     assert.ok(screen.queryByText('Saved') === null)
     fireEvent.click(button('Remove'))
     await waitFor(() => assert.ok(screen.getByText('Current QR code')))
-    assert.equal((screen.getByAltText('UPI QR code') as HTMLImageElement).getAttribute('src'), STORED_QR)
+    assert.equal((screen.getByAltText('UPI QR Code') as HTMLImageElement).getAttribute('src'), STORED_QR)
 
     await nextStep('Limits')
     await nextStep('Review')
-    fireEvent.click(button('Update UPI account'))
+    fireEvent.click(button('Update UPI Account'))
     assert.equal((await screen.findByTestId('location')).textContent, '/payments/methods')
     assert.deepStrictEqual((server.upserts[0] as UpsertVariables).input.upis, [{
       id: 'u1', upiId: 'floxi@okaxis', displayName: 'Floxi Collections', qrKey: STORED_QR, minAmount: 500,
@@ -684,33 +678,33 @@ describe('PaymentMethodCreateEditPage edit', () => {
     // A legacy value the server can no longer serve: qrUrl comes back null while qrKey is still stored.
     server.upis = [{ ...initialUpis()[0], qrKey: 'qr/u1.png', qrUrl: null }]
     const view = renderAt('/payments/methods/edit/upi/u1')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI account' }))
-    assert.equal(screen.queryByAltText('UPI QR code'), null)
-    assert.ok(screen.getByRole('img', { name: 'UPI QR code' }).hasAttribute('data-image-placeholder'))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI Account' }))
+    assert.equal(screen.queryByAltText('UPI QR Code'), null)
+    assert.ok(screen.getByRole('img', { name: 'UPI QR Code' }).hasAttribute('data-image-placeholder'))
     assert.ok(screen.getByText('Cannot be shown. Choose the QR code again to replace it.'))
     assert.equal(screen.queryByText(/Generating URL/), null)
-    assert.ok(button('Change QR code'))
+    assert.ok(button('Change QR Code'))
     view.unmount()
 
     // A stored QR whose image will not load turns into the same placeholder and note.
     server.upis = initialUpis()
     renderAt('/payments/methods/edit/upi/u1')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI account' }))
-    fireEvent.error(screen.getByAltText('UPI QR code'))
-    assert.equal(screen.queryByAltText('UPI QR code'), null)
-    assert.ok(screen.getByRole('img', { name: 'UPI QR code' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI Account' }))
+    fireEvent.error(screen.getByAltText('UPI QR Code'))
+    assert.equal(screen.queryByAltText('UPI QR Code'), null)
+    assert.ok(screen.getByRole('img', { name: 'UPI QR Code' }))
     assert.ok(screen.getByText('Cannot be shown. Choose the QR code again to replace it.'))
     assert.equal(screen.queryByText('Failed to load'), null)
   })
 
   test('a UPI saved with a newly picked image sends the new key', async () => {
     renderAt('/payments/methods/edit/upi/u1')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI account' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit UPI Account' }))
     pickFile(IMAGE)
     await waitFor(() => assert.ok(screen.getByText('Preview — ready to save')))
     await nextStep('Limits')
     await nextStep('Review')
-    fireEvent.click(button('Update UPI account'))
+    fireEvent.click(button('Update UPI Account'))
     assert.equal((await screen.findByTestId('location')).textContent, '/payments/methods')
     assert.equal((server.upserts[0] as UpsertVariables).input.upis[0]?.qrKey, NEW_QR)
   })
@@ -723,12 +717,12 @@ function networkSelect() {
 describe('PaymentMethodCreateEditPage crypto wallets', () => {
   test('the type choice offers a crypto wallet, which opens the wallet step', async () => {
     renderAt('/payments/methods/create')
-    await screen.findByRole('heading', { name: 'Select payment method type' })
+    await screen.findByRole('heading', { name: 'Select Payment Method Type' })
     assert.ok(screen.getByText('Add USDT wallet for deposits'))
-    fireEvent.click(button(/Crypto wallet/))
+    fireEvent.click(button(/Crypto Wallet/))
 
-    assert.match(currentStep(), /1Wallet details/)
-    assert.ok(screen.getByRole('group', { name: 'Wallet details' }))
+    assert.match(currentStep(), /1Wallet Details/)
+    assert.ok(screen.getByRole('group', { name: 'Wallet Details' }))
     assert.equal(networkSelect().value, 'TRC20', 'a new wallet starts on Tron')
     assert.deepStrictEqual([...networkSelect().options].map((option) => [option.value, option.text]), [
       ['TRC20', 'TRC20 (Tron)'],
@@ -738,10 +732,10 @@ describe('PaymentMethodCreateEditPage crypto wallets', () => {
       ['SOLANA', 'Solana'],
       ['TON', 'TON'],
     ])
-    assert.equal(textbox(/^Display name \(optional\)/).getAttribute('placeholder'), 'USDT (TRC20)')
-    assert.equal(textbox(/^Wallet address/).getAttribute('placeholder'), 'Paste the wallet address')
-    assert.equal(textbox(/^Wallet address/).getAttribute('aria-required'), 'true')
-    assert.ok(screen.getByRole('group', { name: 'QR code image' }))
+    assert.equal(textbox(/^Display Name \(Optional\)/).getAttribute('placeholder'), 'USDT (TRC20)')
+    assert.equal(textbox(/^Wallet Address/).getAttribute('placeholder'), 'Paste the wallet address')
+    assert.equal(textbox(/^Wallet Address/).getAttribute('aria-required'), 'true')
+    assert.ok(screen.getByRole('group', { name: 'QR Code Image' }))
   })
 
   test('checks the address against the network as it is entered and when the network changes', async () => {
@@ -750,9 +744,9 @@ describe('PaymentMethodCreateEditPage crypto wallets', () => {
 
     fireEvent.click(button('Next'))
     assert.ok(await screen.findByText('Required'))
-    assert.match(currentStep(), /Wallet details/)
+    assert.match(currentStep(), /Wallet Details/)
 
-    const address = textbox(/^Wallet address/)
+    const address = textbox(/^Wallet Address/)
     const network = networkSelect()
     fireEvent.change(address, { target: { value: EVM } })
     fireEvent.blur(address)
@@ -763,13 +757,13 @@ describe('PaymentMethodCreateEditPage crypto wallets', () => {
     // Compared as a boolean: a failed assert.equal on an element inspects the whole jsdom tree for its
     // message, and waitFor retries it until the async check clears the error (once took 15s and crashed).
     await waitFor(() => assert.ok(screen.queryByText(/^A TRC20 address/) === null, 'the TRC20 error clears'))
-    assert.equal(textbox(/^Display name \(optional\)/).getAttribute('placeholder'), 'USDT (BEP20)')
+    assert.equal(textbox(/^Display Name \(Optional\)/).getAttribute('placeholder'), 'USDT (BEP20)')
 
     fireEvent.change(network, { target: { value: 'SOLANA' } })
     assert.ok(await screen.findByText('A SOLANA address must be 32 to 44 base58 characters'))
     fireEvent.click(button('Next'))
     await waitFor(() => assert.ok(document.activeElement === address, 'the flagged field is focused'))
-    assert.match(currentStep(), /Wallet details/)
+    assert.match(currentStep(), /Wallet Details/)
     assert.equal(server.upserts.length, 0)
   })
 
@@ -778,29 +772,29 @@ describe('PaymentMethodCreateEditPage crypto wallets', () => {
     await screen.findByRole('button', { name: 'Next' })
     await listLoaded()
     fireEvent.change(networkSelect(), { target: { value: 'ERC20' } })
-    type(/^Wallet address/, `  ${EVM} `)
-    type(/^Display name/, ' Ethereum desk ')
+    type(/^Wallet Address/, `  ${EVM} `)
+    type(/^Display Name/, ' Ethereum desk ')
     pickFile(IMAGE)
     await waitFor(() => assert.ok(screen.getByText('Preview — ready to save')))
-    assert.equal((screen.getByAltText('Wallet QR code') as HTMLImageElement).getAttribute('src'), NEW_QR)
+    assert.equal((screen.getByAltText('Wallet QR Code') as HTMLImageElement).getAttribute('src'), NEW_QR)
     await nextStep('Limits')
 
     assert.ok(screen.getByText(
       'Set account amount limits, VIP access and display priority. Limits are in the deposit currency (₹), not in USDT.',
     ))
-    type(/^Min amount/, '500')
+    type(/^Min Amount/, '500')
     await nextStep('Review')
 
-    const details = screen.getByRole('heading', { level: 3, name: 'Wallet details' }).closest('section') as HTMLElement
+    const details = screen.getByRole('heading', { level: 3, name: 'Wallet Details' }).closest('section') as HTMLElement
     for (const [term, value] of [
-      ['Coin', 'USDT'], ['Network', 'ERC20 (Ethereum)'], ['Wallet address', EVM], ['Display name', 'Ethereum desk'],
-      ['QR code', 'Attached'], ['USDT Rate', '1 USDT = INR 92.50'],
+      ['Coin', 'USDT'], ['Network', 'ERC20 (Ethereum)'], ['Wallet Address', EVM], ['Display Name', 'Ethereum desk'],
+      ['QR Code', 'Attached'], ['USDT Rate', '1 USDT = INR 92.50'],
     ]) {
       assert.ok(within(details).getByText(term), term)
       assert.ok(within(details).getByText((_, element) => element?.tagName === 'DD' && element.textContent === value), value)
     }
     assert.equal(screen.queryByText(/^No USDT rate is saved yet/), null)
-    fireEvent.click(button('Create crypto wallet'))
+    fireEvent.click(button('Create Crypto Wallet'))
 
     assert.equal((await screen.findByTestId('location')).textContent, '/payments/methods')
     const { input } = server.upserts[0] as UpsertVariables
@@ -823,13 +817,13 @@ describe('PaymentMethodCreateEditPage crypto wallets', () => {
     server.cryptoRate = null
     renderAt('/payments/methods/create?type=crypto')
     await screen.findByRole('button', { name: 'Next' })
-    type(/^Wallet address/, TRON)
+    type(/^Wallet Address/, TRON)
     await nextStep('Limits')
     await nextStep('Review')
-    const details = screen.getByRole('heading', { level: 3, name: 'Wallet details' }).closest('section') as HTMLElement
+    const details = screen.getByRole('heading', { level: 3, name: 'Wallet Details' }).closest('section') as HTMLElement
     assert.ok(within(details).getByText('Not set'))
     assert.ok(screen.getByText(
-      'No USDT rate is saved yet. Set it on the Crypto wallets tab of Payment methods — players will not see this wallet until then.',
+      'No USDT rate is saved yet. Set it on the Crypto Wallets tab of Payment Methods — players will not see this wallet until then.',
     ))
   })
 
@@ -842,31 +836,31 @@ describe('PaymentMethodCreateEditPage crypto wallets', () => {
     }])
     await screen.findByRole('button', { name: 'Next' })
     await listLoaded()
-    type(/^Wallet address/, TRON)
+    type(/^Wallet Address/, TRON)
     await nextStep('Limits')
     await nextStep('Review')
-    fireEvent.click(button('Create crypto wallet'))
+    fireEvent.click(button('Create Crypto Wallet'))
 
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepStrictEqual(feedback.toast.mock.calls[0]?.[0], { message: reason, tone: 'error' })
-    assert.ok(button('Create crypto wallet'))
+    assert.ok(button('Create Crypto Wallet'))
     assert.equal(screen.queryByTestId('location'), null)
   })
 
   test('edits a stored wallet in place, keeping its QR and VIP tiers', async () => {
     renderAt('/payments/methods/edit/crypto/c1')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit crypto wallet' }))
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit Crypto Wallet' }))
     assert.equal(networkSelect().value, 'TRC20')
-    assert.equal(textbox(/^Wallet address/).value, TRON)
-    assert.equal(textbox(/^Display name/).value, 'Main Tron')
-    assert.equal((screen.getByAltText('Wallet QR code') as HTMLImageElement).getAttribute('src'), WALLET_QR)
+    assert.equal(textbox(/^Wallet Address/).value, TRON)
+    assert.equal(textbox(/^Display Name/).value, 'Main Tron')
+    assert.equal((screen.getByAltText('Wallet QR Code') as HTMLImageElement).getAttribute('src'), WALLET_QR)
     assert.ok(screen.getByText('Current QR code'))
 
-    type(/^Display name/, 'Tron desk')
+    type(/^Display Name/, 'Tron desk')
     await nextStep('Limits')
-    assert.equal(textbox(/^Min amount/).value, '1,000')
+    assert.equal(textbox(/^Min Amount/).value, '1,000')
     await nextStep('Review')
-    fireEvent.click(button('Update crypto wallet'))
+    fireEvent.click(button('Update Crypto Wallet'))
 
     assert.equal((await screen.findByTestId('location')).textContent, '/payments/methods')
     assert.deepStrictEqual((server.upserts[0] as UpsertVariables).input, {

@@ -69,26 +69,4 @@ describe('ConfirmDialog', () => {
     await waitFor(() => assert.equal(screen.queryByRole('alertdialog'), null))
     assert.equal(onConfirm.mock.calls.length, 0)
   })
-  test('a dangerous confirm is red text, not a solid red button', async () => {
-    render(<Harness title="Delete API key?" tone="danger" confirmLabel="Delete" onConfirm={() => {}} />)
-    const confirm = await screen.findByRole('button', { name: 'Delete' })
-    const names = [...confirm.classList]
-    assert.ok(names.some((name) => name.includes('_danger_')))
-    assert.equal(names.some((name) => name.includes('_dangerSolid_')), false)
-  })
-
-  test('a dangerous confirm still puts focus on Cancel', async () => {
-    render(<Harness title="Delete API key?" tone="danger" confirmLabel="Delete" onConfirm={() => {}} />)
-    const cancel = await screen.findByRole('button', { name: 'Cancel' })
-    await waitFor(() => assert.ok(document.activeElement === cancel))
-    assert.equal(document.activeElement === screen.getByRole('button', { name: 'Delete' }), false)
-  })
-
-  test('both buttons are large', async () => {
-    render(<Harness title="Continue?" onConfirm={() => {}} />)
-    for (const name of ['Cancel', 'Confirm']) {
-      const button = await screen.findByRole('button', { name })
-      assert.ok([...button.classList].some((c) => c.includes('_lg_')), name)
-    }
-  })
 })

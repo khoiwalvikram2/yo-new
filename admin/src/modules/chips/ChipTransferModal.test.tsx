@@ -121,7 +121,7 @@ describe('ChipTransferModal', () => {
     assert.ok(screen.getByText('Not enough chips: Whitelabel pool has INR 900000.00 free'))
   })
 
-  // Owner 2026-12-13: no credit reference, so nothing to settle to; the P/L is settled in the Settlement center.
+  // Owner 2026-12-13: no credit reference, so nothing to settle to; the P/L is settled in the Settlement Center.
   test('no credit reference: no Ref P/L line and no "Settle to credit reference"', async () => {
     open(PLAYER, serve(PLAYER))
     const dialog = await screen.findByRole('dialog', { name: 'Deposit chips' })

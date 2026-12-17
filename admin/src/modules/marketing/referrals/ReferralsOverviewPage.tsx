@@ -5,11 +5,11 @@ import { IconAlertTriangle, IconInbox, IconRefresh, IconSettings } from '@tabler
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
+import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { DescriptionList } from '@/ui/components/DescriptionList'
-import { MenuItem } from '@/ui/components/Menu'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { strokeFor } from '@/ui/components/icons'
 import { Notice } from '@/ui/components/Notice'
@@ -152,12 +152,12 @@ function ReferralsOverviewPageContent() {
       key: 'tier',
       header: 'Tier',
       sort: true,
-      cell: (row) => tierLabel(row.tier),
+      cell: (row) => <StatusPill tone="neutral">{tierLabel(row.tier)}</StatusPill>,
     },
     {
       key: 'ruleType',
-      header: 'Rule type',
-      cell: (row) => ruleTypeLabel(row.ruleType),
+      header: 'Rule Type',
+      cell: (row) => <StatusPill tone="info">{ruleTypeLabel(row.ruleType)}</StatusPill>,
     },
     {
       key: 'netAmount',
@@ -179,13 +179,9 @@ function ReferralsOverviewPageContent() {
   return (
     <Page>
       <PageHeader
-        title="Referral program"
-        sub={pageEyebrow ?? undefined}
-        menu={(
-          <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={handleRefresh}>
-            Refresh
-          </MenuItem>
-        )}
+        eyebrow={pageEyebrow}
+        title="Referral Program"
+        sub="Manage referral programs, track performance, and configure rewards"
         actions={(
           <>
             <FiltersBar
@@ -195,8 +191,11 @@ function ReferralsOverviewPageContent() {
             />
             <Link to={PROGRAM_SETTINGS_PATH} className={SETTINGS_LINK_CLASS}>
               <IconSettings size={16} stroke={strokeFor(16)} aria-hidden="true" />
-              <span>Program settings</span>
+              <span>Program Settings</span>
             </Link>
+            <Button icon={<IconRefresh size={16} stroke={strokeFor(16)} />} onClick={handleRefresh}>
+              Refresh
+            </Button>
           </>
         )}
       />
@@ -207,10 +206,10 @@ function ReferralsOverviewPageContent() {
           <Notice
             tone="warn"
             icon={<IconAlertTriangle size={18} stroke={strokeFor(18)} />}
-            title="No program configured"
+            title="No Program Configured"
             action={(
               <Link to={PROGRAM_SETTINGS_PATH} className={CONFIGURE_LINK_CLASS}>
-                Configure now
+                Configure Now
               </Link>
             )}
           >
@@ -218,32 +217,35 @@ function ReferralsOverviewPageContent() {
           </Notice>
         ) : null}
 
-        <ReferralStatsCards dateRange={{
-          from: period.fromDate,
-          to: period.toDate,
-        }} />
+        <div className={styles.statsRegion}>
+          <ReferralStatsCards dateRange={{
+            from: period.fromDate,
+            to: period.toDate,
+          }} />
+        </div>
 
         {program ? (
           <Card
-            title="Program configuration"
+            title="Program Configuration"
+            sub="Current referral program settings"
             tools={(
               <Link to={PROGRAM_SETTINGS_PATH} className={CARD_LINK_CLASS}>
                 <IconSettings size={14} stroke={strokeFor(14)} aria-hidden="true" />
-                <span>Edit settings</span>
+                <span>Edit Settings</span>
               </Link>
             )}
           >
             <DescriptionList
               items={[
-                { key: 'name', term: 'Program name', value: program.name },
+                { key: 'name', term: 'Program Name', value: program.name },
                 {
                   key: 'depth',
-                  term: 'Max tier depth',
+                  term: 'Max Tier Depth',
                   value: <StatusPill tone="neutral">{maxDepthLabel(program.maxDepth)}</StatusPill>,
                 },
                 {
                   key: 'modes',
-                  term: 'Reward types',
+                  term: 'Reward Types',
                   note: rewardModes.length === 0,
                   value: rewardModes.length > 0 ? (
                     <span className={styles.modes}>
@@ -259,11 +261,12 @@ function ReferralsOverviewPageContent() {
         ) : null}
 
         <Card
-          title="Recent earnings"
+          title="Recent Earnings"
+          sub="Latest referral earnings activity"
           body="table"
           tools={(
             <Link to={EARNINGS_PATH} className={CARD_LINK_CLASS}>
-              View all
+              View All
             </Link>
           )}
         >
@@ -277,11 +280,6 @@ function ReferralsOverviewPageContent() {
             onRetry={() => void refetchEarnings()}
             sort={sort}
             onSortChange={setSort}
-            card={(row) => ({
-              title: `${row.referrerId ?? '—'} → ${row.refereeId ?? '—'}`,
-              value: formatAmount(Number(row.netAmount), row.currency ?? 'INR'),
-              meta: `${tierLabel(row.tier)} · ${ruleTypeLabel(row.ruleType)}${row.calculatedAt ? ` · ${formatDateTime(row.calculatedAt, 'MMM d, yyyy HH:mm')}` : ''}`,
-            })}
             empty={(
               <EmptyState
                 title="No earnings data available"

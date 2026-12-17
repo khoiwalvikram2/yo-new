@@ -22,6 +22,9 @@ export interface DialogProps {
   restoreFocusTo?: { readonly current: HTMLElement | null }
   className?: string
   overlayClassName?: string
+  /** A flush frame (Drawer): the surface and its head, body and foot are marked data-ui-radius="square",
+   *  so none of their corners round. Off, the dialog keeps the 5px card and its head rounds only on top. */
+  square?: boolean
 }
 
 /** Accessible controlled modal dialog with kit sizing and theme-safe portal mechanics. */
@@ -40,6 +43,7 @@ export function Dialog({
   restoreFocusTo,
   className,
   overlayClassName,
+  square = false,
 }: DialogProps) {
   const reactId = useId()
   const titleId = `${reactId}-title`
@@ -58,8 +62,9 @@ export function Dialog({
       restoreFocusTo={restoreFocusTo}
       overlayClassName={clsx(styles.scrim, overlayClassName)}
       className={clsx(styles.dialog, styles[size], className)}
+      square={square}
     >
-      <header className={styles.header}>
+      <header className={styles.header} data-ui-radius={square ? 'square' : 'panel-head'}>
         <div className={styles.heading}>
           <h2 id={titleId} className={styles.title}>
             {title}
@@ -80,8 +85,8 @@ export function Dialog({
           />
         )}
       </header>
-      <div className={styles.body}>{children}</div>
-      {footer !== undefined && <footer className={styles.footer}>{footer}</footer>}
+      <div className={styles.body} data-ui-radius={square ? 'square' : undefined}>{children}</div>
+      {footer !== undefined && <footer className={styles.footer} data-ui-radius={square ? 'square' : undefined}>{footer}</footer>}
     </Overlay>
   )
 }

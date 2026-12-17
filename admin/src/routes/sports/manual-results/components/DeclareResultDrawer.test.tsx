@@ -63,7 +63,7 @@ async function chooseCore(marketType: 'exchange' | 'fancy' = 'exchange') {
   await choose('Sport', 'Cricket')
   await choose('League', 'IPL')
   await choose('Event', 'Final')
-  fireEvent.change(screen.getByRole('combobox', { name: 'Market type' }), { target: { value: marketType } })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Market Type' }), { target: { value: marketType } })
   await choose('Market', marketType === 'fancy' ? 'Fancy Runs' : 'Match Odds')
 }
 
@@ -94,9 +94,9 @@ beforeEach(() => {
 describe('DeclareResultDrawer', () => {
   test('renders legacy copy, fresh defaults and exact query options', () => {
     renderDrawer()
-    assert.ok(screen.getByRole('dialog', { name: 'Declare sports result' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Declare Sports Result' }))
     assert.ok(screen.getByText('Declare results for sports markets and events'))
-    assert.equal(screen.getByRole('button', { name: 'Declare result' }).getAttribute('aria-disabled'), 'true')
+    assert.equal(screen.getByRole('button', { name: 'Declare Result' }).getAttribute('aria-disabled'), 'true')
     const listSports = apollo.queryCalls.find((call) => call.name === 'ListSports')
     assert.deepEqual(listSports?.options, { errorPolicy: 'all' })
     const search = apollo.queryCalls.find((call) => call.name === 'SearchSportsHierarchy')
@@ -117,8 +117,8 @@ describe('DeclareResultDrawer', () => {
   test('declares an exchange winner with the exact mutation input, context and refetch', async () => {
     const { onClose, onSuccess } = renderDrawer()
     await chooseCore('exchange')
-    await choose('Winner selection', 'India')
-    const declare = screen.getByRole('button', { name: 'Declare result' })
+    await choose('Winner Selection', 'India')
+    const declare = screen.getByRole('button', { name: 'Declare Result' })
     assert.equal(declare.getAttribute('aria-disabled'), null)
     fireEvent.click(declare)
     await waitFor(() => assert.equal(apollo.createResult.mock.calls.length, 1))
@@ -140,8 +140,8 @@ describe('DeclareResultDrawer', () => {
     renderDrawer()
     await chooseCore('fancy')
     fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'STATUS:VOID' } })
-    assert.equal((screen.getByRole('textbox', { name: 'Result value' }) as HTMLInputElement).disabled, true)
-    fireEvent.click(screen.getByRole('button', { name: 'Declare result' }))
+    assert.equal((screen.getByRole('textbox', { name: 'Result Value' }) as HTMLInputElement).disabled, true)
+    fireEvent.click(screen.getByRole('button', { name: 'Declare Result' }))
     await waitFor(() => assert.equal(apollo.createResult.mock.calls.length, 1))
     const input = apollo.createResult.mock.calls[0][0].variables.input
     assert.equal(input.selectionName, 'VOID')
@@ -152,9 +152,9 @@ describe('DeclareResultDrawer', () => {
   test('a whitelabel admin is not offered to disable the event, which every whitelabel shares', async () => {
     renderDrawer()
     await chooseCore('exchange')
-    await choose('Winner selection', 'India')
+    await choose('Winner Selection', 'India')
     assert.equal(Boolean(screen.queryByRole('switch', { name: 'Disable event after declaring result' })),false)
-    fireEvent.click(screen.getByRole('button', { name: 'Declare result' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Declare Result' }))
     await waitFor(() => assert.equal(apollo.createResult.mock.calls.length, 1))
     await waitFor(() => assert.equal(apollo.refetchQueries.mock.calls.length, 1))
     assert.equal(apollo.setEventStatus.mock.calls.length, 0)
@@ -164,9 +164,9 @@ describe('DeclareResultDrawer', () => {
     useAuthStore.setState({ permissions: [{ domain: 'all', actions: ['*'] }], roles: ['Super Admin'] })
     renderDrawer()
     await chooseCore('exchange')
-    await choose('Winner selection', 'India')
+    await choose('Winner Selection', 'India')
     fireEvent.click(screen.getByRole('switch', { name: 'Disable event after declaring result' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Declare result' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Declare Result' }))
     await waitFor(() => assert.equal(apollo.setEventStatus.mock.calls.length, 1))
     assert.deepEqual(apollo.setEventStatus.mock.calls[0][0], {
       variables: { id: 'e1', status: 'inactive' },
@@ -177,7 +177,7 @@ describe('DeclareResultDrawer', () => {
 
   test('quick search auto-fills the hierarchy and reports the legacy success message without decoration', async () => {
     renderDrawer()
-    const quick = screen.getByRole('combobox', { name: 'Quick search' })
+    const quick = screen.getByRole('combobox', { name: 'Quick Search' })
     fireEvent.change(quick, { target: { value: 'fi' } })
     fireEvent.click(await screen.findByRole('option', { name: /Final/ }))
     assert.equal((screen.getByRole('combobox', { name: 'Sport' }) as HTMLInputElement).value, 'Cricket')
@@ -190,8 +190,8 @@ describe('DeclareResultDrawer', () => {
     apollo.createResult.mockRejectedValueOnce(new Error('provider offline'))
     const { onClose } = renderDrawer()
     await chooseCore('exchange')
-    await choose('Winner selection', 'India')
-    fireEvent.click(screen.getByRole('button', { name: 'Declare result' }))
+    await choose('Winner Selection', 'India')
+    fireEvent.click(screen.getByRole('button', { name: 'Declare Result' }))
     await waitFor(() => assert.ok(apollo.toast.mock.calls.some(([value]) => value.message === 'provider offline')))
     assert.equal(onClose.mock.calls.length, 0)
   })

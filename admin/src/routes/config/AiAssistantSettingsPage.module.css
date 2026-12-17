@@ -18,15 +18,15 @@
 
 .tenant {
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .changedBy {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 /* The legacy controls filled their fixed-width columns (antd `w-full`). Positioned so the kit field's
@@ -49,8 +49,8 @@
 
 .usageText {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
 

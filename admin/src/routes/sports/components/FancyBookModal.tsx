@@ -61,24 +61,24 @@ export function FancyBookModal({ open, onClose, market, bets, fancySelection }: 
     { key: 'position', header: 'Position', cell: (entry, index) => {
       const previous = index > 0 ? filteredEntries[index - 1] : null
       const boundary = previous && ((previous.pnl < 0 && entry.pnl >= 0) || (previous.pnl >= 0 && entry.pnl < 0))
-      return <span className={styles.row}>{entry.position}{boundary && <StatusPill tone="neutral">Break even</StatusPill>}</span>
+      return <span className={styles.row}>{entry.position}{boundary && <StatusPill tone="neutral">Break Even</StatusPill>}</span>
     } },
     { key: 'pnl', header: 'P/L', align: 'right', cell: entry => <span className={entry.pnl >= 0 ? styles.positive : styles.negative}>{entry.pnl >= 0 ? '+' : ''}{formatPL(entry.pnl)}</span> },
   ]
-  return <Dialog open={open} onOpenChange={next => { if (!next) onClose() }} title="Fancy book analysis" description={fancySelection} size="xl" footer={<>
+  return <Dialog open={open} onOpenChange={next => { if (!next) onClose() }} title="Fancy Book Analysis" description={fancySelection} size="xl" footer={<>
     {!!bookData?.entries.length && <Button icon={<IconDownload size={16} />} onClick={exportCSV}>Export CSV</Button>}
     <Button onClick={onClose}>Close</Button>
   </>}>
     {!bookData?.entries.length ? <EmptyState title="No bets found for this fancy market" icon={<IconChartBar size={24} />} /> : <div className={styles.stack}>
       <div className={styles.metrics}>
-        <Card><div className={styles.stack}><Stat label="Total bets" value={bookData.statistics.totalBets} icon={<IconChartBar size={18} />} hue="grn" variant="bare" /><DescriptionList items={[
+        <Card><div className={styles.stack}><Stat label="Total Bets" value={bookData.statistics.totalBets} icon={<IconChartBar size={18} />} hue="grn" variant="bare" /><DescriptionList items={[
           { term: 'Back', value: bookData.statistics.backBets }, { term: 'Lay', value: bookData.statistics.layBets },
-          { term: 'Back stake', value: formatPL(bookData.statistics.totalBackStake) }, { term: 'Lay stake', value: formatPL(bookData.statistics.totalLayStake) },
+          { term: 'Back Stake', value: formatPL(bookData.statistics.totalBackStake) }, { term: 'Lay Stake', value: formatPL(bookData.statistics.totalLayStake) },
         ]} /></div></Card>
-        {bookData.bestPosition && bookData.bestPosition.pnl > 0 && <Stat label="Best position" value={bookData.bestPosition.position} icon={<IconTrendingUp size={18} />} hue="grn" note={formatPL(bookData.bestPosition.pnl)} />}
-        {bookData.worstPosition && bookData.worstPosition.pnl < 0 && <Stat label="Worst position" value={bookData.worstPosition.position} icon={<IconTrendingDown size={18} />} hue="red" note={formatPL(bookData.worstPosition.pnl)} />}
+        {bookData.bestPosition && bookData.bestPosition.pnl > 0 && <Stat label="Best Position" value={bookData.bestPosition.position} icon={<IconTrendingUp size={18} />} hue="grn" note={formatPL(bookData.bestPosition.pnl)} />}
+        {bookData.worstPosition && bookData.worstPosition.pnl < 0 && <Stat label="Worst Position" value={bookData.worstPosition.position} icon={<IconTrendingDown size={18} />} hue="red" note={formatPL(bookData.worstPosition.pnl)} />}
       </div>
-      <div className={styles.between}><Switch label="Full range" checked={showFullRange} onChange={setShowFullRange} /><span className={styles.muted}>Showing {filteredEntries.length} of {bookData.entries.length} positions</span></div>
+      <div className={styles.between}><Switch label="Full Range" checked={showFullRange} onChange={setShowFullRange} /><span className={styles.muted}>Showing {filteredEntries.length} of {bookData.entries.length} positions</span></div>
       <Card body="table"><DataTable label="Fancy book positions" columns={columns} rows={filteredEntries} rowKey={entry => String(entry.position)} pagination={false} width="narrow" /></Card>
       <p className={styles.muted}>{showFullRange ? 'Showing potential P/L for each result position' : 'Summary view: Top 5 profitable and worst 5 loss positions'}</p>
     </div>}

@@ -10,24 +10,13 @@
   min-width: 0;
 }
 
-/* ---------- stats: one strip, the rest in Insights ---------- */
+/* ---------- stats ---------- */
 
+/* BEYOND-MOCKUP: the two legacy stat groups. */
 .stats {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 16px;
   min-width: 0;
-  container-type: inline-size;
-}
-
-/* The two legacy stat groups inside the open Insights disclosure, as wide as the page column (the
-   disclosure itself sizes to its button; its region indents 8px). */
-.insights {
-  display: grid;
-  gap: 20px;
-  box-sizing: border-box;
-  width: calc(100cqw - 8px);
-  padding: 8px 0 4px 8px;
 }
 
 .statSection {
@@ -41,40 +30,20 @@
 .statSectionTitle {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
 }
 
-/* Bare figures, no tiles: as many 200px columns as the grid's own width holds. */
+/* BEYOND-MOCKUP: ten and eleven compact tiles (the Overview KPI anatomy, M:811-842), dense like the legacy
+   condensed grid. The columns follow the grid's own width (the context panel moves it by 205px), never the
+   viewport: as many 248px tiles as fit, the width a compact tile needs for a ₹99,99,99,999.99 figure. */
 .statGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 16px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr));
+  gap: 12px;
   min-width: 0;
-}
-
-/* ---------- the table card head: the filter bar, its search taking the free width ---------- */
-
-/* The bar's column stays under the kit's 1024px fold, so the player search and the date stay in sight and
-   the other filters wait behind the bar's Filters button at every width. */
-.cardHead {
-  display: grid;
-  grid-template-columns: minmax(0, 1000px);
-  padding: 20px 22px 12px;
-}
-
-.filterBar {
-  padding: 0;
-}
-
-.filterBar > :first-child {
-  flex-grow: 1;
-  max-width: none;
-}
-
-.filterBar > div:not(:first-child) {
-  flex: 0 1 auto;
 }
 
 /* ---------- filters ---------- */
@@ -117,16 +86,15 @@
 
 .secondary {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
-/* The campaign and player names link out in ink at 500, underlined on hover. */
+/* The campaign and player names link out: the mockup's text link (.linkbtn M:879-886). */
 .link {
   justify-self: start;
-  max-width: 100%;
   border-radius: var(--ui-radius);
-  color: var(--ink);
+  color: var(--acc-ink);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -139,7 +107,7 @@
 }
 
 .link:active {
-  color: var(--ink-2);
+  color: var(--acc-h);
   text-decoration-color: currentColor;
 }
 
@@ -148,16 +116,10 @@
   outline-offset: 2px;
 }
 
-/* BEYOND-MOCKUP: the campaign cell keeps its name to one line between 140px and 220px. */
+/* BEYOND-MOCKUP: the legacy campaign cell clamps the name to two lines at 140px or more. */
 .campaign {
   min-width: 140px;
   max-width: 220px;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .clamp {
@@ -169,20 +131,26 @@
   line-clamp: 2;
 }
 
-.name {
-  color: var(--ink);
+.campaignName {
   font-weight: 500;
 }
 
-.figure {
-  font-variant-numeric: tabular-nums;
+.capitalize {
+  text-transform: capitalize;
+}
+
+/* The legacy wagering figure is the small secondary size. */
+.small {
+  color: var(--ink-2);
+  font-size: 12px;
 }
 
 .dim {
   color: var(--ink-3);
 }
 
-/* BEYOND-MOCKUP: the wagering progress under the pair, the kit Meter with its figure printed beside it. */
+/* BEYOND-MOCKUP: the legacy progress bar (antd Progress, 128-168px) is the kit Meter with its figure
+   printed beside it, as the mockup draws a share bar beside an amount (.bar M:1085, M:1091). */
 .progress {
   display: flex;
   align-items: center;
@@ -199,28 +167,55 @@
 .percent {
   flex: none;
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-/* BEYOND-MOCKUP: the actor's name over their phone, and the remark wrapping to two lines, in fixed widths. */
+/* BEYOND-MOCKUP: the legacy actor and remark cells wrap to two lines inside fixed widths. */
 .actor {
   min-width: 120px;
   max-width: 160px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .remark {
   max-width: 140px;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
-/* BEYOND-MOCKUP: the Details cell: the card's terms over its first-deposit state and completion. */
+/* BEYOND-MOCKUP: the Details cell lists only the facts a card has, one per line. */
 .details {
-  min-width: 180px;
-  max-width: 240px;
+  display: grid;
+  gap: 2px;
+  max-width: 200px;
+  font-size: 12px;
   white-space: normal;
+}
+
+.detailTerm {
+  color: var(--ink-3);
+}
+
+/* A locked or unlocked first-deposit requirement keeps the legacy amber, on the semantic warning ink. */
+.firstDeposit {
+  color: var(--warn);
+}
+
+/* ---------- row actions (.acts M:1034-1049) ---------- */
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The Set status menu trigger keeps the legacy trailing chevron. */
+.menuLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* ---------- remark dialog (BEYOND-MOCKUP: no confirmation with a field is drawn; the body follows the
@@ -254,3 +249,9 @@
   }
 }
 
+/* A player's name links to their profile in the kit's link blue, as every profile link in admin does
+   (the campaign link keeps .link's colour). After .link, so it wins at the same weight. */
+.playerLink,
+.playerLink:active {
+  color: var(--link, var(--acc-ink));
+}

@@ -1,22 +1,27 @@
-import { useMemo, type ReactNode } from 'react'
-import { IconEye, IconInbox } from '@tabler/icons-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { IconDownload, IconEye, IconInbox } from '@tabler/icons-react'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
+import { CopyButton } from '@/ui/components/CopyButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { strokeFor } from '@/ui/components/icons'
 import { StatusPill } from '@/ui/components/StatusPill'
-import { tabId, tabPanelId } from '@/ui/components/tabIds'
-import { statusTab } from '../queueModel'
+import { toast } from '@/ui/components/toast'
 import {
-  payoutAccountLine,
+  exportFailureMessage,
+  payoutAccountSummaryLines,
+  payoutMethodLabel,
+  payoutMethodTone,
   payoutStatusLabel,
+  payoutTableContact,
   type PayoutAccountItem,
 } from '../payoutAccountApprovalsModel'
-import { PlayerCell } from './queueCells'
-import { PAYOUT_STATUS_TABS_ID } from './PayoutAccountsFiltersBar'
-import styles from './RequestQueue.module.css'
+import { exportPayoutAccountsToExcel } from '../utils/exportPayoutAccounts'
+import styles from '../PayoutAccountApprovals.module.css'
 
 // The export utility and the page read the row type from here, as they always have.
 export type { PayoutAccountItem } from '../payoutAccountApprovalsModel'
@@ -24,78 +29,161 @@ export type { PayoutAccountItem } from '../payoutAccountApprovalsModel'
 type PayoutAccountsTableProps = {
   items: PayoutAccountItem[]
   fetching: boolean
-  /** The status tab in force ('' is All); the Status column shows only on All. */
-  status: string
+  total?: number
   onView: (item: PayoutAccountItem) => void
-  /** The card's head: the status tabs, the search and the period field. */
-  head?: ReactNode
   footer?: ReactNode
-  /** The row whose details drawer is open. */
-  openId?: string
 }
 
-/** One line per account: who, which account, its state and when; holder, number, IFSC and bank with their copy
- *  actions are in the drawer the row opens. The card carries no title: the toolbar names the page. */
-export function PayoutAccountsTable({ items, fetching, status, onView, head, footer, openId }: PayoutAccountsTableProps) {
-  const { formatDateTime } = useFormatDate()
+/**
+ * The legacy Account Details cell: holder, number, IFSC and bank for a BANK account, holder and UPI ID
+ * otherwise, each line with its copy action. Copy feedback names the line, as the legacy notification did.
+ */
+function AccountSummary({ account }: { account: PayoutAccountItem }) {
+  const lines = payoutAccountSummaryLines(account)
+  if (!lines.length) return <>—</>
+
+  return (
+    <dl className={styles.accountList}>
+      {lines.map((line) => (
+        <div key={line.key} className={styles.accountRow}>
+          <dt className={styles.accountTerm}>{line.label}</dt>
+          <dd className={styles.accountValue}>
+            {line.mono ? (
+              <code className={styles.accountText} title={line.value}>{line.value}</code>
+            ) : (
+              <span className={styles.accountText} title={line.value}>{line.value}</span>
+            )}
+            <CopyButton
+              size="sm"
+              value={line.value}
+              label={`Copy ${line.label}`}
+              copiedLabel={`${line.label} copied`}
+              errorLabel="Failed to copy"
+            />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function PayoutAccountsTable({ items, fetching, total, onView, footer }: PayoutAccountsTableProps) {
+  const { formatDate, formatTime } = useFormatDate()
+  const [exporting, setExporting] = useState(false)
+
+  // Exports the rows on screen (the current page), titled with the server total, as before.
+  const handleExport = async () => {
+    if (!items.length) {
+      toast({ title: 'No Data', message: 'There are no payout accounts to export.', tone: 'warn' })
+      return
+    }
+    setExporting(true)
+    try {
+      await exportPayoutAccountsToExcel(items, total ?? items.length)
+      toast({ title: 'Export Complete', message: 'Payout accounts exported to Excel successfully.', tone: 'ok' })
+    } catch (error: unknown) {
+      toast({ title: 'Export Failed', message: exportFailureMessage(error), tone: 'error' })
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const columns = useMemo<DataTableColumn<PayoutAccountItem>[]>(
     () => [
-      { key: 'user', header: 'Player', minWidth: 160, cell: (item) => <PlayerCell user={item.user} /> },
+      {
+        key: 'user',
+        header: 'User',
+        cell: (item) => (
+          <div className={styles.stack}>
+            {item.user?.id ? (
+              <Link className={styles.playerLink} to={`/players/profile/${item.user.id}`}>
+                {item.user.name || '—'}
+              </Link>
+            ) : (
+              <span>{item.user?.name || '—'}</span>
+            )}
+            <span className={styles.secondary}>{payoutTableContact(item.user)}</span>
+          </div>
+        ),
+      },
+      {
+        key: 'method',
+        header: 'Type',
+        cell: (item) => (
+          <StatusPill tone={payoutMethodTone(item.method)}>{payoutMethodLabel(item.method)}</StatusPill>
+        ),
+      },
       {
         key: 'account',
-        header: 'Account',
-        cell: (item) => (
-          <span className={styles.stack}>
-            <span className={styles.methodText} title={item.accountNumber}>{payoutAccountLine(item)}</span>
-            {item.accountHolderName ? <span className={styles.secondary}>{item.accountHolderName}</span> : null}
-          </span>
-        ),
+        header: 'Account Details',
+        cell: (item) => <AccountSummary account={item} />,
       },
       {
         key: 'status',
         header: 'Status',
-        hidden: status !== '',
-        cell: (item) => <StatusPill status={item.approvalStatus}>{payoutStatusLabel(item.approvalStatus)}</StatusPill>,
+        cell: (item) => (
+          <StatusPill status={item.approvalStatus}>{payoutStatusLabel(item.approvalStatus)}</StatusPill>
+        ),
       },
       {
         key: 'createdAt',
         header: 'Created',
-        cell: (item) => <span className={styles.created}>{item.createdAt ? formatDateTime(item.createdAt, 'dd MMM yyyy, HH:mm') : '—'}</span>,
+        cell: (item) => (
+          <div className={styles.stack}>
+            <span>{item.createdAt ? formatDate(item.createdAt, 'dd MMM yyyy') : '—'}</span>
+            <span className={styles.secondary}>{item.createdAt ? formatTime(item.createdAt, 'HH:mm') : '—'}</span>
+          </div>
+        ),
       },
     ],
-    [formatDateTime, status],
+    [formatDate, formatTime],
   )
 
+  const accountCount = total ?? items.length
+
   return (
-    <Card body="table">
-      {head}
-      <div role="tabpanel" id={tabPanelId(PAYOUT_STATUS_TABS_ID, statusTab(status))} aria-labelledby={tabId(PAYOUT_STATUS_TABS_ID, statusTab(status))}>
-        <DataTable
-          columns={columns}
-          rows={items}
-          rowKey={(item) => item.id}
-          label="Payout accounts"
-          state={fetching ? 'loading' : 'ready'}
-          empty={<EmptyState title="No payout accounts found" icon={<IconInbox size={20} stroke={strokeFor(20)} />} />}
-          onRowActivate={onView}
-          openRowKey={openId}
-          card={(item) => ({
-            title: item.user?.name || 'N/A',
-            meta: `${payoutAccountLine(item)} · ${payoutStatusLabel(item.approvalStatus)}`,
-          })}
-          rowActions={(item) => ({
-            primary: (
-              <IconButton
-                size="sm"
-                label={`View details for payout account ${item.id}`}
-                icon={<IconEye size={15} stroke={strokeFor(15)} />}
-                onClick={() => onView(item)}
-              />
-            ),
-          })}
-        />
-        {footer}
-      </div>
+    <Card
+      title="Payout Account Approvals"
+      sub={`${accountCount.toLocaleString()} ${accountCount === 1 ? 'account' : 'accounts'}`}
+      body="table"
+      tools={(
+        <Button
+          variant="primary"
+          size="sm"
+          icon={<IconDownload size={15} stroke={strokeFor(15)} />}
+          loading={exporting}
+          onClick={() => void handleExport()}
+          disabled={!items.length || fetching}
+        >
+          Export Excel
+        </Button>
+      )}
+    >
+      <DataTable
+        columns={columns}
+        rows={items}
+        rowKey={(item) => item.id}
+        label="Payout accounts"
+        state={fetching ? 'loading' : 'ready'}
+        width="wide"
+        empty={(
+          <EmptyState
+            title="No payout accounts found"
+            icon={<IconInbox size={20} stroke={strokeFor(20)} />}
+          />
+        )}
+        rowActions={(item) => ({
+          primary: (
+            <IconButton
+              size="sm"
+              label={`View details for payout account ${item.id}`}
+              icon={<IconEye size={15} stroke={strokeFor(15)} />}
+              onClick={() => onView(item)}
+            />
+          ),
+        })}
+      />
+      {footer}
     </Card>
   )
 }

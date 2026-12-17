@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { IconAdjustmentsHorizontal, IconArrowsMaximize, IconArrowsMinimize, IconBallFootball, IconBallTennis, IconChevronRight, IconCricket, IconRefresh, IconShield } from '@tabler/icons-react'
+import clsx from 'clsx'
+import { IconAdjustmentsHorizontal, IconArrowsMaximize, IconArrowsMinimize, IconBallFootball, IconBallTennis, IconChevronRight, IconCricket, IconRefresh, IconShield, IconStack2 } from '@tabler/icons-react'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { Button } from '@/ui/components/Button'
-import { MenuItem } from '@/ui/components/Menu'
+import { IconButton } from '@/ui/components/IconButton'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { StatusPill } from '@/ui/components/StatusPill'
+import { Switch } from '@/ui/components/Switch'
 import { toast } from '@/ui/components/toast'
 import styles from './EventHead.module.css'
 
@@ -19,8 +21,6 @@ interface EventHeaderControlsProps {
   /** Kit "Markets only" (the layers button): the page hides its side rails. No button without the handler. */
   marketsOnly?: boolean; onToggleMarketsOnly?: () => void
   compactMode: boolean; setCompactMode: (value: boolean) => void; pageContainerRef: RefObject<HTMLDivElement>
-  /** Phones get no Fullscreen item (the page has no room to gain, and most phone browsers refuse it). @default true */
-  fullscreenAvailable?: boolean
   eventId?: string; onRiskConfigClick?: () => void; onAutomationConfigClick?: () => void
 }
 type VendorFullscreenElement = HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void; mozRequestFullScreen?: () => Promise<void> | void; msRequestFullscreen?: () => Promise<void> | void }
@@ -34,7 +34,7 @@ const statusLabel = (status?: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-export function EventHeaderControls({ eventName, eventSport, eventCompetition, eventStartTime, isLive, eventStatus, eventCode, autoRefresh, setAutoRefresh, handleRefresh, autoRefreshNoteId, marketsOnly = false, onToggleMarketsOnly, compactMode, setCompactMode, pageContainerRef, fullscreenAvailable = true, eventId, onRiskConfigClick, onAutomationConfigClick }: EventHeaderControlsProps) {
+export function EventHeaderControls({ eventName, eventSport, eventCompetition, eventStartTime, isLive, eventStatus, eventCode, autoRefresh, setAutoRefresh, handleRefresh, autoRefreshNoteId, marketsOnly = false, onToggleMarketsOnly, compactMode, setCompactMode, pageContainerRef, eventId, onRiskConfigClick, onAutomationConfigClick }: EventHeaderControlsProps) {
   const { formatDateTime } = useFormatDate()
   const isAgent = useAuthStore(state => state.isAgent())
   const [failedImage, setFailedImage] = useState<string | null>(null)
@@ -77,26 +77,25 @@ export function EventHeaderControls({ eventName, eventSport, eventCompetition, e
     eventCode && <span key="code">Event {eventCode}</span>,
   ].filter(Boolean)
   return <div className={styles.head}>
-    <PageHeader className={styles.pageHeader} back={{ label: 'Back to running events', onClick: backToEvents }}
+    <PageHeader className={styles.pageHeader} back={{ label: 'Back to Running Events', onClick: backToEvents }}
       eyebrow={<span className={styles.crumb}>
         Trading<IconChevronRight size={12} aria-hidden="true" />Running Events
         {eventSport && <><IconChevronRight size={12} aria-hidden="true" />{eventSport}</>}
       </span>}
-      title={<>{eventName || 'Event details'}{isLive
+      title={<>{eventName || 'Event Details'}{isLive
         ? <StatusPill className={styles.state} tone="ok" icon={<span className={styles.dot} />}>In play</StatusPill>
         : <StatusPill className={styles.state} tone="neutral">{statusLabel(eventStatus)}</StatusPill>}</>}
       meta={<><span className={styles.tile}>{sportIconUrl && failedImage !== sportIconUrl ? <img src={sportIconUrl} alt={eventSport || 'Sport'} onError={() => setFailedImage(sportIconUrl)} /> : <SportIcon size={22} aria-hidden="true" />}</span>{meta.length > 0 ? <span className={styles.meta}>{meta}</span> : null}</>}
       actions={<>
-        {!isAgent && eventId && onRiskConfigClick && <Button size="sm" aria-label="Risk configuration" icon={<IconShield size={16} />} onClick={onRiskConfigClick}><span className={styles.desktopLabel}>Risk config</span></Button>}
-        {!isAgent && eventId && onAutomationConfigClick && <Button size="sm" aria-label="Automation configuration" icon={<IconAdjustmentsHorizontal size={16} />} onClick={onAutomationConfigClick}><span className={styles.desktopLabel}>Automation</span></Button>}
-      </>}
-      menu={<>
-        <MenuItem icon={<IconRefresh size={15} />} onSelect={handleRefresh}>Refresh now</MenuItem>
-        <MenuItem type="checkbox" checked={autoRefresh} aria-describedby={autoRefreshNoteId} onSelect={() => setAutoRefresh(!autoRefresh)}>Auto-refresh (10s)</MenuItem>
-        {onToggleMarketsOnly && <MenuItem type="checkbox" checked={marketsOnly} onSelect={onToggleMarketsOnly}>Markets only</MenuItem>}
-        {fullscreenAvailable && <MenuItem icon={compactMode ? <IconArrowsMinimize size={15} /> : <IconArrowsMaximize size={15} />} disabled={fullscreenBusy} onSelect={() => void handleFullscreen()}>
-          {compactMode ? 'Exit fullscreen' : 'Fullscreen'}
-        </MenuItem>}
+        {!isAgent && eventId && onRiskConfigClick && <Button size="sm" aria-label="Risk Configuration" icon={<IconShield size={16} />} onClick={onRiskConfigClick}><span className={styles.desktopLabel}>Risk config</span></Button>}
+        {!isAgent && eventId && onAutomationConfigClick && <Button size="sm" aria-label="Automation Configuration" icon={<IconAdjustmentsHorizontal size={16} />} onClick={onAutomationConfigClick}><span className={styles.desktopLabel}>Automation</span></Button>}
+        <span className={styles.auto}>
+          <Switch checked={autoRefresh} onChange={setAutoRefresh} label="Auto-refresh" size="sm" aria-describedby={autoRefreshNoteId} />
+          <span className={styles.autoNote} aria-hidden="true">10s</span>
+        </span>
+        <IconButton className={styles.barIcon} label="Refresh now" icon={<IconRefresh size={18} />} onClick={handleRefresh} />
+        {onToggleMarketsOnly && <IconButton className={styles.barIcon} label="Markets only" aria-pressed={marketsOnly} icon={<IconStack2 size={18} />} onClick={onToggleMarketsOnly} />}
+        <IconButton className={clsx(styles.barIcon, styles.fullscreen)} label={compactMode ? 'Exit fullscreen' : 'Fullscreen'} icon={compactMode ? <IconArrowsMinimize size={18} /> : <IconArrowsMaximize size={18} />} disabled={fullscreenBusy} onClick={() => void handleFullscreen()} />
       </>} />
   </div>
 }

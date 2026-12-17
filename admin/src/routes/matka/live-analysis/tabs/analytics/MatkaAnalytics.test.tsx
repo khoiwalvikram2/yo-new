@@ -27,10 +27,10 @@ test('Matka exposure is potential payouts above stake (MAT-13), never negative, 
     { matkaId: 'm3', matkaName: 'Old snapshot', wagered: 20, payouts: 0, ggr: 20, potentialPayouts: null, bets: 1 },
   ]
   const page = render(<MatkaAnalytics breakdown={{ byMatka: rows }} />)
-  within(screen.getByText('Total wagered').parentElement!).getByText('INR 340.00')
-  within(screen.getByText('Total exposure').parentElement!).getByText('INR 800.00')
+  within(screen.getByText('Total Wagered').parentElement!).getByText('INR 340.00')
+  within(screen.getByText('Total Exposure').parentElement!).getByText('INR 800.00')
   assert.deepEqual(termValues('Exposure'), ['INR 0.00', 'INR 800.00', 'INR 0.00'])
-  assert.deepEqual(termValues('Potential payouts'), ['INR 180.00', 'INR 900.00', 'INR 0.00'])
+  assert.deepEqual(termValues('Potential Payouts'), ['INR 180.00', 'INR 900.00', 'INR 0.00'])
   assert.equal(screen.queryByText('INR 80.00'), null)
   page.unmount(); useAuthStore.setState({ permissions: [] }); render(<MatkaAnalytics breakdown={{ byMatka: rows }} />)
   assert.ok(screen.getAllByText('••••').length >= 14); assert.equal(screen.queryByText('INR 340.00'), null)
@@ -40,7 +40,7 @@ test('Market session exposure and potential payouts come from potentialPayouts, 
     { marketSession: 'open', wagered: 100, payouts: 0, ggr: 100, potentialPayouts: 900, bets: 3 },
     { marketSession: 'close', wagered: 40, payouts: 0, ggr: 40, potentialPayouts: null, bets: 1 },
   ] }} />)
-  assert.deepEqual(termValues('Potential payouts'), ['INR 1800.00', 'INR 0.00'])
+  assert.deepEqual(termValues('Potential Payouts'), ['INR 1800.00', 'INR 0.00'])
   assert.deepEqual(termValues('Exposure'), ['INR 1600.00', 'INR 0.00'])
 })
 test('digit frequency orders by bets and retains frequency and exposure math', () => {
@@ -60,9 +60,9 @@ test('Digit Analytics ranks the digits the server sends: hot and cold by bets, r
   const page = render(<DigitAnalytics breakdown={{ byDigit }} />)
   assert.equal(screen.queryByText('No digit data available'), null)
   const digits = (card: string) => within(screen.getByRole('region', { name: card })).getAllByRole('listitem').map(item => item.querySelector('strong, h3')?.textContent)
-  assert.deepEqual(digits('Hot digits'), ['#5', '#7', '#4', '#3'])
-  assert.deepEqual(digits('Cold digits'), ['#3', '#4', '#7', '#5'])
-  assert.deepEqual(digits('Risky digits (high exposure)'), ['Digit #5', 'Digit #7', 'Digit #4', 'Digit #3'])
+  assert.deepEqual(digits('Hot Digits'), ['#5', '#7', '#4', '#3'])
+  assert.deepEqual(digits('Cold Digits'), ['#3', '#4', '#7', '#5'])
+  assert.deepEqual(digits('Risky Digits (High Exposure)'), ['Digit #5', 'Digit #7', 'Digit #4', 'Digit #3'])
   assert.deepEqual(termValues('Exposure'), ['INR 2400.00', 'INR 490.00', 'INR 480.00', 'INR 0.00'])
   page.unmount(); useAuthStore.setState({ permissions: [] }); render(<DigitAnalytics breakdown={{ byDigit }} />)
   assert.deepEqual(termValues('Exposure'), ['••••', '••••', '••••', '••••'])

@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { DateRangeField } from './DateRangeField'
 import { FilterBar } from './FilterBar'
-import { PHONE_MAX } from './usePhonePresentation'
 
 function Search() {
   return <input type="search" aria-label="Search requests" />
@@ -245,34 +244,5 @@ describe('FilterBar', () => {
     fireEvent.click(clear)
 
     await waitFor(() => assert.equal(document.activeElement, screen.getByRole('searchbox', { name: 'Search requests' })))
-  })
-
-  test('on a phone the sheet names itself once and the head keeps the count and the close control', async () => {
-    const realMatchMedia = window.matchMedia
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: (query: string) => ({
-        matches: query === `(max-width: ${PHONE_MAX}px)`,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }),
-    })
-    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      width: 360, height: 40, top: 0, right: 360, bottom: 40, left: 0, x: 0, y: 0, toJSON: () => ({}),
-    })
-    render(
-      <FilterBar activeCount={2} onClearAll={() => {}} search={<Search />}>
-        <button type="button">Status control</button>
-      </FilterBar>,
-    )
-    fireEvent.click(await screen.findByRole('button', { name: /Filters/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'Filters' })
-    assert.equal(within(dialog).getAllByText('Filters').length, 1)
-    assert.ok(within(dialog).getByText('2 applied'))
-    assert.ok(within(dialog).getByRole('button', { name: 'Close filters' }))
-    rect.mockRestore()
-    Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: realMatchMedia })
   })
 })

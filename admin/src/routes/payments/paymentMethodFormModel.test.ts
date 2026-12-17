@@ -90,11 +90,11 @@ function stored(overrides: Partial<StoredPaymentMethods> = {}): StoredPaymentMet
 describe('steps and rules', () => {
   test('keeps the legacy step copy and the fields each Next validates', () => {
     assert.deepStrictEqual(stepsFor('bank').map((step) => [step.title, step.description, step.short]), [
-      ['Bank details', 'Account holder & routing', 'Bank details'],
-      ['Limits & priority', 'Tiers, weight & status', 'Limits'],
-      ['Review & save', 'Confirm before publishing', 'Review'],
+      ['Bank Details', 'Account holder & routing', 'Bank Details'],
+      ['Limits & Priority', 'Tiers, weight & status', 'Limits'],
+      ['Review & Save', 'Confirm before publishing', 'Review'],
     ])
-    assert.deepStrictEqual(stepsFor('upi')[0], { title: 'UPI details', description: 'UPI handle & QR', short: 'UPI details' })
+    assert.deepStrictEqual(stepsFor('upi')[0], { title: 'UPI Details', description: 'UPI handle & QR', short: 'UPI Details' })
     assert.deepStrictEqual(stepFields(0, 'bank'), ['accountName', 'accountNumber', 'ifsc', 'bankName', 'branch'])
     assert.deepStrictEqual(stepFields(0, 'upi'), ['upiId'])
     assert.deepStrictEqual(stepFields(1, 'bank'), ['minAmount', 'maxAmount', 'weight', 'enabled', 'vipTierIds'])
@@ -248,8 +248,8 @@ describe('review and copy', () => {
 
   test('lists the legacy review rows with dashes for empty values', () => {
     assert.deepStrictEqual(detailReviewRows(values({ accountName: 'Vijay', ifsc: 'HDFC0001204' }), 'bank', false), [
-      { label: 'Account name', value: 'Vijay' },
-      { label: 'Account no.', value: '—' },
+      { label: 'Account Name', value: 'Vijay' },
+      { label: 'Account No.', value: '—' },
       { label: 'IFSC', value: 'HDFC0001204' },
       { label: 'Bank', value: '—' },
       { label: 'Branch', value: '—' },
@@ -257,16 +257,16 @@ describe('review and copy', () => {
     assert.deepStrictEqual(detailReviewRows(values({ notes: 'IMPS only' }), 'bank', false).at(-1), { label: 'Notes', value: 'IMPS only' })
     assert.deepStrictEqual(detailReviewRows(values({ upiId: 'a@b' }), 'upi', true), [
       { label: 'UPI ID', value: 'a@b' },
-      { label: 'Display name', value: '—' },
-      { label: 'QR code', value: 'Attached' },
+      { label: 'Display Name', value: '—' },
+      { label: 'QR Code', value: 'Attached' },
     ])
     assert.equal(detailReviewRows(values(), 'upi', false)[2]?.value, 'Not added')
   })
 
   test('prints limits the legacy way, a zero minimum as no minimum', () => {
     assert.deepStrictEqual(limitReviewRows(values({ minAmount: 0, maxAmount: null, weight: null, enabled: true, vipTierIds: null }), format), [
-      { label: 'Min amount', value: 'No minimum' },
-      { label: 'Max amount', value: 'Unlimited' },
+      { label: 'Min Amount', value: 'No minimum' },
+      { label: 'Max Amount', value: 'Unlimited' },
       { label: 'Weight', value: '0' },
       { label: 'Status', value: 'Active' },
     ])
@@ -276,14 +276,14 @@ describe('review and copy', () => {
   })
 
   test('keeps the titles, labels and messages', () => {
-    assert.equal(pageTitle(false, 'bank'), 'Add payment method')
-    assert.equal(pageTitle(true, 'bank'), 'Edit bank account')
-    assert.equal(pageTitle(true, 'upi'), 'Edit UPI account')
+    assert.equal(pageTitle(false, 'bank'), 'Add Payment Method')
+    assert.equal(pageTitle(true, 'bank'), 'Edit Bank Account')
+    assert.equal(pageTitle(true, 'upi'), 'Edit UPI Account')
     assert.equal(pageSub(false, 'upi'), 'Add a new bank account, UPI account or crypto wallet for deposits')
     assert.equal(pageSub(true, 'bank'), 'Update bank account details')
     assert.equal(pageSub(true, 'upi'), 'Update UPI account details')
-    assert.equal(submitLabel(false, 'bank'), 'Create bank account')
-    assert.equal(submitLabel(true, 'upi'), 'Update UPI account')
+    assert.equal(submitLabel(false, 'bank'), 'Create Bank Account')
+    assert.equal(submitLabel(true, 'upi'), 'Update UPI Account')
     assert.equal(limitsIntro(false), 'Set account amount limits, VIP access and display priority.')
     assert.equal(limitsIntro(true), 'Update account amount limits, VIP access and display priority.')
     assert.equal(saveFailureMessage(new Error('Network down'), false), 'Network down')
@@ -319,16 +319,16 @@ describe('crypto wallets', () => {
 
   test('a wallet is its own type: steps, the fields its Next checks, its copy and how it is found', () => {
     assert.deepStrictEqual(stepsFor('crypto')[0], {
-      title: 'Wallet details', description: 'Network, address & QR', short: 'Wallet details',
+      title: 'Wallet Details', description: 'Network, address & QR', short: 'Wallet Details',
     })
     assert.deepStrictEqual(stepFields(0, 'crypto'), ['network', 'walletAddress'])
     assert.deepStrictEqual(stepFields(1, 'crypto'), ['minAmount', 'maxAmount', 'weight', 'enabled', 'vipTierIds'])
     assert.deepStrictEqual(['bank', 'upi', 'crypto', null, 'other'].map(methodKindOf), ['bank', 'upi', 'crypto', 'upi', 'upi'])
     assert.equal(resolveEditType(stored({ cryptos: [WALLET] }), 'c1'), 'crypto')
-    assert.equal(pageTitle(true, 'crypto'), 'Edit crypto wallet')
+    assert.equal(pageTitle(true, 'crypto'), 'Edit Crypto Wallet')
     assert.equal(pageSub(true, 'crypto'), 'Update crypto wallet details')
-    assert.equal(submitLabel(false, 'crypto'), 'Create crypto wallet')
-    assert.equal(submitLabel(true, 'crypto'), 'Update crypto wallet')
+    assert.equal(submitLabel(false, 'crypto'), 'Create Crypto Wallet')
+    assert.equal(submitLabel(true, 'crypto'), 'Update Crypto Wallet')
     assert.equal(cryptoLimitsNote('₹'), 'Limits are in the deposit currency (₹), not in USDT.')
   })
 
@@ -406,9 +406,9 @@ describe('crypto wallets', () => {
     assert.deepStrictEqual(detailReviewRows(values({ network: 'BEP20', walletAddress: ` ${EVM} ` }), 'crypto', true), [
       { label: 'Coin', value: 'USDT' },
       { label: 'Network', value: 'BEP20 (BNB Smart Chain)' },
-      { label: 'Wallet address', value: EVM },
-      { label: 'Display name', value: '—' },
-      { label: 'QR code', value: 'Attached' },
+      { label: 'Wallet Address', value: EVM },
+      { label: 'Display Name', value: '—' },
+      { label: 'QR Code', value: 'Attached' },
     ])
     assert.deepStrictEqual(cryptoRateReviewRow(92.5, format), { label: 'USDT Rate', value: '1 USDT = INR 92.50' })
     assert.deepStrictEqual(cryptoRateReviewRow(null, format), { label: 'USDT Rate', value: 'Not set' })

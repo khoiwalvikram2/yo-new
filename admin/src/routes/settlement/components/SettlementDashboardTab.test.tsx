@@ -26,7 +26,7 @@ test("the trend chart's legend draws as written, with none of the legend's props
       { month: 'September', totalSettled: 50, commissionPaid: 10 },
       { month: 'October', totalSettled: 80, commissionPaid: 20 },
     ] }} /></MemoryRouter>)
-    assert.ok(screen.getByText('Settled & commission over time'))
+    assert.ok(screen.getByText('Settled & Commission over time'))
     const legend = screen.getByText('Commission', { selector: 'li' }).closest('ul')
     assert.ok(legend, 'the legend is drawn')
     assert.equal(legend.getAttributeNames().some(name => /icon|payload|layout|align/i.test(name)), false)

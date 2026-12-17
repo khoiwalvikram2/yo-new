@@ -184,7 +184,7 @@ function CategoryAddGamesPageContent() {
         <PageHeader
           eyebrow={pageEyebrow}
           title={unreachable ? 'Category unavailable' : 'Category not found'}
-          back={{ to: ROUTES.CASINO_CATEGORIES, label: 'Back to categories' }}
+          back={{ to: ROUTES.CASINO_CATEGORIES, label: 'Back to Categories' }}
         />
         {unreachable ? (
           <EmptyState

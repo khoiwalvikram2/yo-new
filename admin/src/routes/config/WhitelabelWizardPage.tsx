@@ -211,8 +211,9 @@ function WhitelabelWizardPageContent() {
     <Page>
       <PageHeader
         eyebrow={pageEyebrow}
-        back={{ to: WHITELABELS_PATH, label: 'Back to whitelabels' }}
-        title="Create whitelabel"
+        back={{ to: WHITELABELS_PATH, label: 'Back to Whitelabels' }}
+        title="Create Whitelabel"
+        sub="Set up a new whitelabel partnership with comprehensive configuration"
       />
 
       <Form
@@ -255,7 +256,7 @@ function WhitelabelWizardPageContent() {
                   <Button onClick={() => navigate(WHITELABELS_PATH)}>Cancel</Button>
                 )}
                 {current < STEP_COUNT - 1 ? (
-                  <Button variant="primary" onClick={() => void next()}>Next step</Button>
+                  <Button variant="primary" onClick={() => void next()}>Next Step</Button>
                 ) : (
                   <Button
                     variant="primary"
@@ -263,7 +264,7 @@ function WhitelabelWizardPageContent() {
                     icon={<IconCircleCheck size={16} stroke={strokeFor(16)} />}
                     onClick={() => void handleSubmit()}
                   >
-                    Create whitelabel
+                    Create Whitelabel
                   </Button>
                 )}
               </FormActions>
@@ -290,7 +291,7 @@ function WhitelabelWizardPageContent() {
                   >
                     Generate categories
                   </Button>
-                  <Button onClick={() => navigate(WHITELABELS_PATH)}>Go to whitelabels</Button>
+                  <Button onClick={() => navigate(WHITELABELS_PATH)}>Go to Whitelabels</Button>
                 </div>
               )}
             />

@@ -1,25 +1,21 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@apollo/client';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { LIST_RUNNING_EVENTS } from '@/lib/graphql/sports';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { useFormatDate } from '@/shared/core/useFormatDate';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { Card } from '@/ui/components/Card';
+import { Button } from '@/ui/components/Button';
 import { FilterBar } from '@/ui/components/FilterBar';
-import { IconButton } from '@/ui/components/IconButton';
 import { SearchField } from '@/ui/components/SearchField';
 import { Select } from '@/ui/components/Select';
 import { Stat } from '@/ui/components/Stat';
-import { StatStrip } from '@/ui/components/StatStrip';
-import { Tooltip } from '@/ui/components/Tooltip';
-import { usePhonePresentation } from '@/ui/components/usePhonePresentation';
 import { StatusPill } from '@/ui/components/StatusPill';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { Pagination } from '@/ui/components/Pagination';
-import { IconEye, IconRefresh, IconTrophy } from '@tabler/icons-react';
+import { IconTrophy } from '@tabler/icons-react';
 import { strokeFor } from '@/ui/components/icons';
-import { rangeSummary, sentenceCase } from '../../../pageText';
 import styles from '../../SportsLive.module.css';
 interface RunningEventsTabProps {
   didAnimate: boolean;
@@ -66,8 +62,6 @@ function SportImage({ src, sport }: { src: string; sport: string }) {
 export function RunningEventsTab(props: RunningEventsTabProps) {
   void props;
   const navigate = useNavigate();
-  // On a phone the kit draws each event as one card row that opens it; wider, the name link does.
-  const phone = usePhonePresentation();
   const { formatAmount, convertFromWhitelabelCurrency, getCurrencySymbol } =
     useCurrency();
   const { formatDate, formatDateTime } = useFormatDate();
@@ -151,7 +145,7 @@ export function RunningEventsTab(props: RunningEventsTabProps) {
     }
 
     if (inPlay) {
-      return "Live now";
+      return "LIVE NOW";
     }
 
     if (diff < 0) {
@@ -196,12 +190,13 @@ export function RunningEventsTab(props: RunningEventsTabProps) {
 
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const columns: DataTableColumn<SportsEvent>[] = [
-    { key: 'eventDetails', header: 'Event', width: 280, cell: event => <div className={styles.event}><SportImage src={getSportImage(event.sport)} sport={event.sport} /><div className={styles.eventText}><Link to={`/sports/event/${event.id}`} className={styles.eventLink} title={event.name}>{event.name}</Link><span className={styles.muted}>{event.sport} • {event.competition}</span></div></div> },
-    { key: 'startTime', header: 'Start time', width: 130, cell: event => { const timeUntil = getTimeUntilStart(event.startTime, event.status, event.inPlay); const soon = !event.inPlay && event.status !== 'finished' && !['Started', 'Finished', 'Live now'].includes(timeUntil) && new Date(event.startTime).getTime() - Date.now() < 3600000 && new Date(event.startTime).getTime() > Date.now(); return <div className={styles.eventText}><span className={styles.primary}>{formatDateTime(event.startTime, 'MMM d, HH:mm')}</span><StatusPill className={styles.startTag} tone={event.status === 'finished' ? 'neutral' : event.inPlay ? 'neg' : soon ? 'warn' : 'neutral'}>{event.status === 'finished' ? 'Finished' : event.inPlay ? 'Live now' : timeUntil}</StatusPill></div> } },
-    { key: 'marketCount', header: 'Markets', align: 'center', cell: event => <div className={styles.eventText}><span className={styles.primary}>{event.marketCount}</span><span className={styles.muted}>{event.marketCount > 50 ? 'High' : event.marketCount > 20 ? 'Medium' : 'Low'}</span></div>, sort: (a, b) => a.marketCount - b.marketCount },
-    { key: 'exposures', header: 'Exposure', align: 'right', cell: event => <div className={styles.eventText}><span className={styles.primary}>{formatCurrency(event.totalLiquidity)}</span><span className={styles.muted}>{event.betsCount?.toLocaleString() || 0} bets</span></div>, sort: (a, b) => a.totalLiquidity - b.totalLiquidity },
-    { key: 'status', header: 'Status', align: 'center', cell: event => <StatusPill tone={event.status === 'in_play' || event.inPlay ? 'ok' : event.status === 'suspended' ? 'warn' : event.status === 'finished' ? 'neg' : event.status === 'upcoming' ? 'info' : 'neutral'}>{event.status === 'in_play' || event.inPlay ? 'In play' : sentenceCase(event.status) || 'Upcoming'}</StatusPill> },
-    { key: 'activity', header: 'Recent activity', cell: event => event.lastBetAt ? <div className={styles.eventText}><span className={styles.primary}>{getTimeSinceUpdate(event.lastBetAt)}</span><span className={styles.muted}>{formatDateTime(event.lastBetAt, 'MMM d, HH:mm')}</span></div> : <span className={styles.muted}>No bets yet</span> },
+    { key: 'eventDetails', header: 'Event Details', width: 280, cell: event => <div className={styles.event}><SportImage src={getSportImage(event.sport)} sport={event.sport} /><div className={styles.eventText}><Button variant="link" size="sm" onClick={() => handleViewEvent(event.id)} title={event.name}>{event.name}</Button><span className={styles.muted}>{event.sport} • {event.competition}</span>{event.inPlay && <StatusPill tone="ok">Live</StatusPill>}</div></div> },
+    { key: 'startTime', header: 'Start Time', width: 130, cell: event => { const timeUntil = getTimeUntilStart(event.startTime, event.status, event.inPlay); const soon = !event.inPlay && event.status !== 'finished' && !['Started', 'Finished', 'LIVE NOW'].includes(timeUntil) && new Date(event.startTime).getTime() - Date.now() < 3600000 && new Date(event.startTime).getTime() > Date.now(); return <div className={styles.eventText}><strong>{formatDateTime(event.startTime, 'MMM d, HH:mm')}</strong><StatusPill tone={event.status === 'finished' ? 'neutral' : event.inPlay ? 'neg' : soon ? 'warn' : 'neutral'}>{event.status === 'finished' ? 'Finished' : event.inPlay ? 'LIVE NOW' : timeUntil}</StatusPill></div> } },
+    { key: 'marketCount', header: 'Markets', align: 'center', cell: event => <div className={styles.eventText}><strong>{event.marketCount}</strong><span className={styles.muted}>{event.marketCount > 50 ? 'High' : event.marketCount > 20 ? 'Medium' : 'Low'}</span></div>, sort: (a, b) => a.marketCount - b.marketCount },
+    { key: 'exposures', header: 'Exposures', align: 'right', cell: event => <div className={styles.eventText}><strong className={styles.positive}>{formatCurrency(event.totalLiquidity)}</strong><span className={styles.muted}>{event.betsCount?.toLocaleString() || 0} bets</span></div>, sort: (a, b) => a.totalLiquidity - b.totalLiquidity },
+    { key: 'status', header: 'Status', align: 'center', cell: event => <StatusPill tone={event.status === 'in_play' || event.inPlay ? 'ok' : event.status === 'suspended' ? 'warn' : event.status === 'finished' ? 'neg' : event.status === 'upcoming' ? 'info' : 'neutral'}>{event.status === 'finished' ? 'FINISHED' : event.status === 'in_play' || event.inPlay ? 'IN_PLAY' : event.status === 'upcoming' ? 'UPCOMING' : event.status === 'suspended' ? 'SUSPENDED' : event.status?.toUpperCase() || 'UPCOMING'}</StatusPill> },
+    { key: 'activity', header: 'Recent Activity', cell: event => event.lastBetAt ? <div className={styles.eventText}><strong>{getTimeSinceUpdate(event.lastBetAt)}</strong><span className={styles.muted}>{formatDateTime(event.lastBetAt, 'MMM d, HH:mm')}</span></div> : <span className={styles.muted}>No bets yet</span> },
+    { key: 'actions', header: 'Actions', cell: event => <Button variant="primary" size="sm" onClick={() => handleViewEvent(event.id)} aria-label={`View Event ${event.name}`}>View</Button> },
   ];
   // Calculate summary stats
   const summaryStats = useMemo(() => {
@@ -214,15 +209,9 @@ export function RunningEventsTab(props: RunningEventsTabProps) {
     };
   }, [filteredEvents]);
 
-  // The strip counts what the filters leave; the table card has no title (the selected tab names the view) and
-  // its pager carries the count.
-  return <ErrorBoundary><div className={styles.stack}><StatStrip label="Running event figures"><Stat variant="bare" label="Events" value={summaryStats.totalEvents.toLocaleString()} /><Stat variant="bare" label="Markets" value={summaryStats.totalMarkets.toLocaleString()} /><Stat variant="bare" label="Liquidity" value={formatCurrency(summaryStats.totalLiquidity)} /><Stat variant="bare" label="In play" value={summaryStats.inPlayCount.toLocaleString()} /></StatStrip>
-    <Card body="table"><div className={styles.head}><FilterBar className={styles.filterBar} label="Running event filters" activeCount={[searchQuery, sportFilter].filter(Boolean).length} onClearAll={() => { setSearchQuery(''); setSportFilter(undefined); setPage(1); }} search={<SearchField label="Search running events" placeholder="Search events, competitions" value={searchQuery} onChange={value => { setSearchQuery(value); setPage(1); }} size="sm" />}><Select label="Filter by sport" hideLabel value={sportFilter || ''} onChange={value => { setSportFilter(value || undefined); setPage(1); }} options={[{ label: 'All sports', value: '' }, ...uniqueSports.map(sport => ({ label: sport, value: sport }))]} size="sm" /></FilterBar><Tooltip content="Refresh (also every 5 seconds)"><IconButton variant="bordered" label="Refresh events" icon={<IconRefresh size={16} stroke={strokeFor(16)} />} aria-busy={loading || undefined} onClick={() => void refetch()} /></Tooltip></div>
-      <DataTable label="Running events" columns={columns} rows={paginatedEvents} rowKey={event => event.id} pagination={false} sort={sort} onSortChange={setSort} state={loading ? 'loading' : 'ready'} empty={searchQuery || sportFilter ? 'No events found' : 'No running events'}
-        card={event => ({ title: event.name, value: formatCurrency(event.totalLiquidity), meta: [event.status === 'in_play' || event.inPlay ? 'In play' : sentenceCase(event.status) || 'Upcoming', event.sport, event.competition, formatDateTime(event.startTime, 'MMM d, HH:mm')].filter(Boolean).join(' · ') })}
-        onRowActivate={phone ? event => handleViewEvent(event.id) : undefined}
-        rowActions={event => ({ primary: <IconButton size="sm" label={`View event ${event.name}`} icon={<IconEye size={15} stroke={strokeFor(15)} />} onClick={() => handleViewEvent(event.id)} /> })} />
-      {totalEvents > 0 && <Pagination current={page} pageSize={pageSize} total={totalEvents} onChange={setPage} onPageSizeChange={value => { setPageSize(value); setPage(1); }} pageSizeOptions={[10, 25, 50, 100]} itemName="events" formatSummary={rangeSummary} variant="embedded" />}</Card>
+  return <ErrorBoundary><div className={styles.stack}><div className={styles.metrics}><Stat label="Total Events" value={summaryStats.totalEvents} hue="blu" size="compact" /><Stat label="Total Markets" value={summaryStats.totalMarkets} hue="vio" size="compact" /><Stat label="Total Liquidity" value={formatAmount(convertFromWhitelabelCurrency(summaryStats.totalLiquidity))} hue="grn" size="compact" /><Stat label="In Play" value={summaryStats.inPlayCount} hue="red" size="compact" /></div>
+    <FilterBar label="Running event filters" activeCount={[searchQuery, sportFilter].filter(Boolean).length} onClearAll={() => { setSearchQuery(''); setSportFilter(undefined); setPage(1); }} search={<SearchField label="Search running events" placeholder="Search events, competitions..." value={searchQuery} onChange={value => { setSearchQuery(value); setPage(1); }} size="sm" />}><Select label="Filter by Sport" value={sportFilter || ''} onChange={value => { setSportFilter(value || undefined); setPage(1); }} options={[{ label: 'All sports', value: '' }, ...uniqueSports.map(sport => ({ label: sport, value: sport }))]} size="sm" /></FilterBar>
+    <Card title="Running Events" sub={`${totalEvents} · Auto-refreshing every 5s`} body="table" tools={<Button size="sm" loading={loading} onClick={() => void refetch()}>Refresh</Button>}><DataTable label="Running Events" columns={columns} rows={paginatedEvents} rowKey={event => event.id} pagination={false} sort={sort} onSortChange={setSort} state={loading ? 'loading' : 'ready'} empty={searchQuery || sportFilter ? 'No events found. Try adjusting your filters or search query.' : 'No running events. Events will appear here when they are active.'} />{totalEvents > 0 && <Pagination current={page} pageSize={pageSize} total={totalEvents} onChange={setPage} onPageSizeChange={value => { setPageSize(value); setPage(1); }} pageSizeOptions={[10, 25, 50, 100]} itemName="events" formatSummary={() => `Showing ${startIndex + 1}–${Math.min(endIndex, totalEvents)} of ${totalEvents.toLocaleString()} ${totalEvents === 1 ? 'event' : 'events'}`} />}</Card>
   </div></ErrorBoundary>;
 }
 

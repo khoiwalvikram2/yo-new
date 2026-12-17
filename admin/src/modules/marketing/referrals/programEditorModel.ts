@@ -6,14 +6,14 @@ import { z } from 'zod'
 /** The legacy rule types, verbatim. */
 export const RULE_TYPES = [
   { value: 'SIGNUP_CPA', label: 'Signup CPA', description: 'Fixed bonus on verified signup (direct only)' },
-  { value: 'FIRST_DEPOSIT_PCT', label: 'First deposit %', description: 'Percentage of first deposit (direct only)' },
-  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload deposits %', description: 'Percentage of last N deposits (1-30, direct only)' },
-  { value: 'LOSS_SHARE', label: 'Loss share', description: 'Percentage of net losses (tiered, max 4 levels)' },
-  { value: 'TURNOVER_MILESTONE', label: 'Turnover milestone', description: 'Rewards at stake thresholds (direct only)' },
+  { value: 'FIRST_DEPOSIT_PCT', label: 'First Deposit %', description: 'Percentage of first deposit (direct only)' },
+  { value: 'RELOAD_DEPOSITS_PCT', label: 'Reload Deposits %', description: 'Percentage of last N deposits (1-30, direct only)' },
+  { value: 'LOSS_SHARE', label: 'Loss Share', description: 'Percentage of net losses (tiered, max 4 levels)' },
+  { value: 'TURNOVER_MILESTONE', label: 'Turnover Milestone', description: 'Rewards at stake thresholds (direct only)' },
   // Weekly Losing (owner 2026-12-14): paid each Monday-to-Monday IST week by the admin-backend job.
-  { value: 'CASINO_LOSING', label: 'Casino losing', description: "Percentage of the referee's weekly casino loss (direct only)" },
-  { value: 'SPORTS_LOSING', label: 'Sports losing', description: "Percentage of the referee's weekly sports loss (direct only)" },
-  { value: 'TOTAL_LOSING', label: 'Total losing', description: "Percentage of the referee's weekly casino + sports loss, netted together (direct only)" },
+  { value: 'CASINO_LOSING', label: 'Casino Losing', description: "Percentage of the referee's weekly casino loss (direct only)" },
+  { value: 'SPORTS_LOSING', label: 'Sports Losing', description: "Percentage of the referee's weekly sports loss (direct only)" },
+  { value: 'TOTAL_LOSING', label: 'Total Losing', description: "Percentage of the referee's weekly casino + sports loss, netted together (direct only)" },
 ] as const
 
 /** Reward types shown in Program Settings (Loss Share and Turnover Milestone hidden from UI). */
@@ -97,7 +97,7 @@ export const programSchema = z
       context.addIssue({
         code: 'custom',
         path: ['enabledModes'],
-        message: 'Total losing cannot be on together with casino losing or sports losing',
+        message: 'Total Losing cannot be on together with Casino Losing or Sports Losing',
       })
     }
     const minimum = values.minReferralBalanceForCashTransfer

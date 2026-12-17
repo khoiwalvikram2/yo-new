@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import clsx from 'clsx'
+import { IconArrowDownLeft, IconArrowUpRight, IconCash, IconCoins } from '@tabler/icons-react'
 import { useQuery, NetworkStatus } from '@apollo/client'
 import { COMMISSION_SUMMARY_QUERY, DIRECT_PLAYER_COMMISSION_SUMMARIES_QUERY } from '@/lib/graphql/agents'
 import { COMMISSION_PAYOUTS_PAGE_QUERY, SUB_AGENT_COMMISSION_SUMMARIES_QUERY } from '@/lib/graphql/settlements'
@@ -279,7 +280,7 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
     { key: 'date', header: 'Date', cell: row => row.createdAt ? formatDateTime(row.createdAt, 'MMM d, yyyy HH:mm') : '—' },
     { key: 'period', header: 'Period', cell: row => <div className={styles.rowDetails}><span>{row.periodFrom ? formatDate(row.periodFrom, 'MMM d, yyyy') : '—'}</span><span className={styles.muted}>to {row.periodTo ? formatDate(row.periodTo, 'MMM d, yyyy') : '—'}</span></div> },
     { key: 'turnover', header: 'Turnover', align: 'right', cell: row => fmt(row.turnover || 0) },
-    { key: 'amount', header: 'Amount paid', align: 'right', cell: row => <strong className={styles.positive}>{fmt(row.amount || 0)}</strong> },
+    { key: 'amount', header: 'Amount Paid', align: 'right', cell: row => <strong className={styles.positive}>{fmt(row.amount || 0)}</strong> },
     { key: 'notes', header: 'Notes', cell: row => row.notes || '—' },
   ]
   const domainCell = (row: SubAgentSummary | PlayerCommissionSummary, domain: typeof domainConfigs[number]) => {
@@ -287,26 +288,26 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
     return <div className={styles.rowDetails}><span className={styles.muted}>GGR {fmt(Number(row[domain.ggr] ?? 0))}</span><span className={value > 0 ? styles.positive : value < 0 ? styles.negative : styles.muted}>Comm {fmt(value)}</span>{'agentId' in row && <span className={styles.muted}>{(Number(row[domain.rate] ?? 0) * 100).toFixed(2)}%</span>}</div>
   }
   const subColumns: DataTableColumn<SubAgentSummary>[] = [
-    { key: 'agent', header: 'Sub-agent', cell: row => row.username || '—' },
+    { key: 'agent', header: 'Sub-Agent', cell: row => row.username || '—' },
     { key: 'tally', header: 'Tally', cell: row => { const tally = (row.tallyDomains ?? []).filter(domainOn); return <StatusPill tone={row.tallyEnabled && tally.length ? 'info' : 'muted'}>{row.tallyEnabled && tally.length ? `Tally ON: ${tally.map(domain => domain[0].toUpperCase() + domain.slice(1)).join(', ')}` : 'Tally OFF'}</StatusPill> } },
-    { key: 'pending', header: 'Total pending', align: 'right', cell: row => fmt(Number(row.pendingCommission || 0)) },
+    { key: 'pending', header: 'Total Pending', align: 'right', cell: row => fmt(Number(row.pendingCommission || 0)) },
     ...domainConfigs.map(domain => ({ key: domain.key, header: domain.label, align: 'right' as const, cell: (row: SubAgentSummary) => domainCell(row, domain) })),
-    { key: 'paid', header: 'Total paid', align: 'right', cell: row => fmt(Number(row.totalPaid || 0)) },
-    { key: 'lastPaid', header: 'Last paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
-    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.agentId, username: row.username, cycleFrom: subAgentCycle.from, cycleTo: subAgentCycle.to }); setViewBetsOpen(true) }}>View bets</Button> },
+    { key: 'paid', header: 'Total Paid', align: 'right', cell: row => fmt(Number(row.totalPaid || 0)) },
+    { key: 'lastPaid', header: 'Last Paid', cell: row => row.lastPaidAt ? dayjs(row.lastPaidAt).format('DD MMM YYYY') : '—' },
+    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.agentId, username: row.username, cycleFrom: subAgentCycle.from, cycleTo: subAgentCycle.to }); setViewBetsOpen(true) }}>View Bets</Button> },
   ]
   const playerColumns: DataTableColumn<PlayerCommissionSummary>[] = [
     { key: 'player', header: 'Player', cell: row => row.playerName || '—' },
-    { key: 'subAgent', header: 'Sub-agent', cell: row => {
+    { key: 'subAgent', header: 'Sub-Agent', cell: row => {
       if (!row.subAgentUsername) return '—'
       const rate = (value: number) => (value * 100) % 1 === 0 ? `${value * 100}` : (value * 100).toFixed(1)
       return <div className={styles.rowDetails}><span>{row.subAgentUsername}</span><span className={styles.muted}>{[['S', row.subAgentSportsRate, 'sports'], ['C', row.subAgentCasinoRate, 'casino'], ['M', row.subAgentMatkaRate, 'matka']].filter(([, value, domain]) => value != null && domainOn(String(domain))).map(([label, value]) => `${label}: ${rate(Number(value))}%`).join(' · ')}</span></div>
     } },
     ...domainConfigs.map(domain => ({ key: domain.key, header: domain.label, align: 'right' as const, cell: (row: PlayerCommissionSummary) => domainCell(row, domain) })),
-    { key: 'total', header: 'Total commission', align: 'right', cell: row => { const value = Number(row.totalCommission ?? 0); return <strong className={value > 0 ? styles.positive : value < 0 ? styles.negative : styles.muted}>{value > 0 ? '+' : ''}{fmt(value)}</strong> } },
-    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.subAgentId || agentId, username: row.playerName, cycleFrom: playerCycle.from, cycleTo: playerCycle.to, playerId: row.playerId }); setViewBetsOpen(true) }}>View bets</Button> },
+    { key: 'total', header: 'Total Commission', align: 'right', cell: row => { const value = Number(row.totalCommission ?? 0); return <strong className={value > 0 ? styles.positive : value < 0 ? styles.negative : styles.muted}>{value > 0 ? '+' : ''}{fmt(value)}</strong> } },
+    { key: 'actions', header: 'Actions', cell: row => <Button size="sm" onClick={() => { setViewBetsParams({ agentId: row.subAgentId || agentId, username: row.playerName, cycleFrom: playerCycle.from, cycleTo: playerCycle.to, playerId: row.playerId }); setViewBetsOpen(true) }}>View Bets</Button> },
   ]
-  const cycleOptions = (['lastWeek', 'currentWeek'] as const).map(value => ({ value, label: `${value === 'lastWeek' ? 'Last week' : 'Current week'} (${dayjs(getCycleRange(value).from).format('DD MMM')} - ${dayjs(getCycleRange(value).to).subtract(1, 'day').format('DD MMM')})` }))
+  const cycleOptions = (['lastWeek', 'currentWeek'] as const).map(value => ({ value, label: `${value === 'lastWeek' ? 'Last Week' : 'Current Week'} (${dayjs(getCycleRange(value).from).format('DD MMM')} - ${dayjs(getCycleRange(value).to).subtract(1, 'day').format('DD MMM')})` }))
   const summaryDates = (from: string, to: string) => {
     const range = rangePickerToIST(from && to ? [dayjs(from), dayjs(to)] : null)
     setDateRange(range || [nowIST().subtract(30, 'days').startOf('day'), nowIST().startOf('day').add(1, 'day')])
@@ -349,17 +350,17 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
   const cycleTotals = (totals: { sports: number; casino: number; matka: number }) => `This cycle: ${domainConfigs.map(domain => `${domain.label} ${fmt(totals[domain.key])}`).join(' · ')}`
 
   return <div className={clsx(styles.stack, styles.tabPanel)}>
-    <Card title="Commission summary" sub={`${rangeText} · ${commission?.currency || 'INR'}`} aria-busy={commissionPending || undefined} tools={<Button loading={isCommissionRefetching} onClick={() => { void refetchCommission(); void refetchPayouts() }}>Refresh</Button>}>
+    <Card title="Commission Summary" sub={`${rangeText} · ${commission?.currency || 'INR'}`} aria-busy={commissionPending || undefined} tools={<Button loading={isCommissionRefetching} onClick={() => { void refetchCommission(); void refetchPayouts() }}>Refresh</Button>}>
       <div className={styles.stack}>
         <div className={styles.period}>
           <DateRangeField label="Commission period" size="sm" presets={PERIODS} appliedPreset={activePreset} appliedFrom={periodFrom} appliedTo={periodLastDay} showAppliedRange onApply={applyPeriod} onReset={() => choosePeriod('currentWeek')} />
         </div>
         {summaryFailed ? <Notice tone="error" action={<Button onClick={() => { void refetchCommission(); void refetchPayouts() }}>Retry</Button>}>{commissionError?.message || 'Failed to load commission data'}</Notice>
           : hasSummary ? <div className={styles.tabKpis} role="group" aria-label="Commission figures">
-            <AccountListMetric label="Receivable" value={fmt(totalGross)} note="Earned before sub-agents are paid" loading={commissionPending} />
-            <AccountListMetric label="My share" value={`${totalNet >= 0 ? '+' : ''}${fmt(totalNet)}`} note="Kept after the sub-agents' share" loading={commissionPending} />
-            <AccountListMetric label="Payable" value={fmt(totalPayable)} note="Owed to direct sub-agents" loading={commissionPending || payablePending} />
-            <AccountListMetric label="Total earned" value={fmt(commission?.totalEarned || 0)} note={`Paid ${fmt(commission?.paid || 0)} · pending ${fmt(commission?.pending || 0)}`} loading={commissionPending} />
+            <AccountListMetric label="Receivable" value={fmt(totalGross)} note="Earned before sub-agents are paid" icon={<IconArrowDownLeft size={18} />} hue="grn" loading={commissionPending} />
+            <AccountListMetric label="My Share" value={`${totalNet >= 0 ? '+' : ''}${fmt(totalNet)}`} note="Kept after the sub-agents' share" icon={<IconCoins size={18} />} hue="amb" loading={commissionPending} />
+            <AccountListMetric label="Payable" value={fmt(totalPayable)} note="Owed to direct sub-agents" icon={<IconArrowUpRight size={18} />} hue="blu" loading={commissionPending || payablePending} />
+            <AccountListMetric label="Total Earned" value={fmt(commission?.totalEarned || 0)} note={`Paid ${fmt(commission?.paid || 0)} · pending ${fmt(commission?.pending || 0)}`} icon={<IconCash size={18} />} hue="vio" loading={commissionPending} />
           </div>
           : <EmptyState title="No commission data available" />}
       </div>
@@ -377,17 +378,17 @@ export function CommissionTab({ agentId, agent }: CommissionTabProps) {
         <div className={styles.carry}><CommissionCarryLines figures={commission} format={fmt} multiWeek={activePreset === 'custom'} /></div>
       </>}
     </Card>}
-    <Card title="Player commission" sub={playerSummaries.length > 0 ? cycleTotals(playerCommissionTotals) : 'Per-player GGR and commission for every player in the downline'} body="table" tools={<Button size="sm" loading={isPlayerRefetching} onClick={() => void refetchPlayer()}>Refresh</Button>}>
+    <Card title="Player Commission" sub={playerSummaries.length > 0 ? cycleTotals(playerCommissionTotals) : 'Per-player GGR and commission for every player in the downline'} body="table" tools={<Button size="sm" loading={isPlayerRefetching} onClick={() => void refetchPlayer()}>Refresh</Button>}>
       <div className={styles.tableTools}><div className={styles.tabs}><SegmentedControl label="Player cycle" value={playerCycleTab} options={cycleOptions} onChange={value => { setPlayerCycleTab(value); setPlayerPage(1) }} size="sm" /></div></div>
       <DataTable label="Player commission" columns={playerColumns} rows={playerSummaries.slice((currentPlayerPage - 1) * playerPageSize, currentPlayerPage * playerPageSize)} rowKey={row => row.playerId} state={isPlayerRefetching ? 'loading' : 'ready'} empty={<EmptyState title="No players with bets in this period" />} pagination={false} />
       <Pagination current={currentPlayerPage} pageSize={playerPageSize} total={playerSummaries.length} onChange={setPlayerPage} onPageSizeChange={size => { setPlayerPageSize(size); setPlayerPage(1) }} pageSizeOptions={[5, 10, 20, 50]} formatSummary={() => `Total ${playerSummaries.length} players`} />
     </Card>
-    <Card title="Sub-agent commission" sub={subAgentSummaries.length > 0 ? cycleTotals(subAgentCommissionTotals) : 'Commission breakdown by sub-agent'} body="table" tools={<Button size="sm" loading={isSubAgentRefetching} onClick={() => void refetchSubAgent()}>Refresh</Button>}>
-      <div className={styles.tableTools}><div className={styles.tabs}><SegmentedControl label="Sub-agent cycle" value={subAgentCycleTab} options={cycleOptions} onChange={value => { setSubAgentCycleTab(value); setSubPage(1) }} size="sm" /></div></div>
+    <Card title="Sub-Agent Commission" sub={subAgentSummaries.length > 0 ? cycleTotals(subAgentCommissionTotals) : 'Commission breakdown by sub-agent'} body="table" tools={<Button size="sm" loading={isSubAgentRefetching} onClick={() => void refetchSubAgent()}>Refresh</Button>}>
+      <div className={styles.tableTools}><div className={styles.tabs}><SegmentedControl label="Sub-Agent cycle" value={subAgentCycleTab} options={cycleOptions} onChange={value => { setSubAgentCycleTab(value); setSubPage(1) }} size="sm" /></div></div>
       <DataTable label="Sub-agent commission" columns={subColumns} rows={subAgentSummaries.slice((currentSubPage - 1) * subPageSize, currentSubPage * subPageSize)} rowKey={row => row.agentId} state={isSubAgentRefetching ? 'loading' : 'ready'} empty={<EmptyState title="No sub-agents found" />} pagination={false} />
       <Pagination current={currentSubPage} pageSize={subPageSize} total={subAgentSummaries.length} onChange={setSubPage} onPageSizeChange={size => { setSubPageSize(size); setSubPage(1) }} pageSizeOptions={[5, 10, 20, 50]} formatSummary={() => `Total ${subAgentSummaries.length} sub-agents`} />
     </Card>
-    <Card title="Commission payout history" sub="Paid commissions" body="table" tools={<Button size="sm" loading={isPayoutsRefetching} onClick={() => void refetchPayouts()}>Refresh</Button>}><DataTable label="Commission payout history" columns={payoutColumns} rows={payouts} rowKey={row => String(row.id)} state={isPayoutsRefetching ? 'loading' : payoutsError ? 'error' : 'ready'} error={payoutsError?.message || 'Failed to load payouts'} onRetry={() => void refetchPayouts()} empty={<EmptyState title="No payout history" />} pagination={{ current: payoutPage, pageSize: payoutPageSize, total: payoutsData?.commissionPayoutsPage?.total ?? 0, onChange: setPayoutPage, onPageSizeChange: size => { setPayoutPageSize(size); setPayoutPage(1) } }} /></Card>
+    <Card title="Commission Payout History" sub="Paid commissions" body="table" tools={<Button size="sm" loading={isPayoutsRefetching} onClick={() => void refetchPayouts()}>Refresh</Button>}><DataTable label="Commission payout history" columns={payoutColumns} rows={payouts} rowKey={row => String(row.id)} state={isPayoutsRefetching ? 'loading' : payoutsError ? 'error' : 'ready'} error={payoutsError?.message || 'Failed to load payouts'} onRetry={() => void refetchPayouts()} empty={<EmptyState title="No payout history" />} pagination={{ current: payoutPage, pageSize: payoutPageSize, total: payoutsData?.commissionPayoutsPage?.total ?? 0, onChange: setPayoutPage, onPageSizeChange: size => { setPayoutPageSize(size); setPayoutPage(1) } }} /></Card>
     <CommissionAdjustmentsSection agentId={agentId} username={agent.username} />
     <CommissionViewBetsModal open={viewBetsOpen} onClose={() => { setViewBetsOpen(false); setViewBetsParams(null) }} params={viewBetsParams} />
   </div>

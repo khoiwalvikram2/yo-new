@@ -83,19 +83,21 @@
 
 .sectionIdentity { display: flex; align-items: center; min-width: 0; gap: 10px; }
 .sectionIcon { display: flex; color: var(--acc-ink); }
-.sectionTitle { margin: 0; font-size: var(--t-body); line-height: var(--l-body); font-weight: 500; overflow-wrap: anywhere; }
-.sectionMeta { flex: none; color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
+.sectionTitle { margin: 0; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.sectionMeta { flex: none; color: var(--ink-3); font-size: 12px; }
 .panel { position: relative; min-width: 0; padding: 16px; background: var(--surf); }
 .feedback { display: grid; gap: 12px; }
 
-/* The live figures: one stat strip, then Insights (the fifth and later figures) under it. A long money figure
-   wraps rather than disappearing. */
-.statsSection { display: grid; gap: 8px; padding: 0 24px 14px; }
+/* BEYOND-MOCKUP: monetary figures must wrap rather than disappear in the former six-column strip. */
+.statsSection { padding: 0 24px 14px; }
+.statsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .stat { min-width: 0; }
 .stat > div { min-width: 0; }
 .stat > div > div { white-space: normal; overflow-wrap: anywhere; }
-.insights > div > [id] { align-self: stretch; padding-left: 0; }
-.insights > div > [id] > [role='group'] { margin-top: 4px; }
+
+@container (max-width: 900px) {
+  .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @container (max-width: 900px) {
   .contentRow { flex-direction: column; }
@@ -111,6 +113,10 @@
   .panel { padding: 12px; }
   .sectionHeader { padding: 12px; }
   .controls { gap: 8px; }
+}
+
+@container (max-width: 420px) {
+  .statsGrid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -157,14 +163,6 @@
   align-items: flex-start;
 }
 
-/* Stacked (a narrow workspace), the view and the bets rail each take the full width: flex-start left the view
-   its content's width, which is none, and it collapsed to a sliver on a phone. */
-@container (max-width: 900px) {
-  :global(html:not([data-skin='classic'])) .contentRow {
-    align-items: stretch;
-  }
-}
-
 /* the view frame (the pages' flush Card): the views compose their own kit panels, so under the skin the
    frame paints no second surface; (0,2,1) over Card's own (0,1,0) face */
 :global(html:not([data-skin='classic'])) .view {
@@ -191,6 +189,71 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Stat row (kit .stats): two rows on shared tracks (--mid-tracks, each tile spanning --mid-span, set by
+   LiveWorkspaceStats) until the workspace holds every tile on one row, about 200px a tile; two across on a
+   phone. Five tiles go one row from 1000px, six from 1200px, seven from 1400px. */
+:global(html:not([data-skin='classic'])) .statsGrid {
+  grid-template-columns: repeat(var(--mid-tracks, 3), minmax(0, 1fr));
+}
+
+:global(html:not([data-skin='classic'])) .statsGrid > * {
+  grid-column: span var(--mid-span, 1);
+}
+
+@container (min-width: 1000px) {
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='4'],
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='5'] {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='4'] > *,
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='5'] > * {
+    grid-column: auto;
+  }
+}
+
+@container (min-width: 1200px) {
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='6'] {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='6'] > * {
+    grid-column: auto;
+  }
+}
+
+@container (min-width: 1400px) {
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='7'],
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='8'] {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='7'] > *,
+  :global(html:not([data-skin='classic'])) .statsGrid[data-count='8'] > * {
+    grid-column: auto;
+  }
+}
+
+@container (max-width: 640px) {
+  :global(html:not([data-skin='classic'])) .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :global(html:not([data-skin='classic'])) .statsGrid > * {
+    grid-column: auto;
+  }
+
+  :global(html:not([data-skin='classic'])) .statsGrid > :nth-child(odd):last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 /* the workspace is the container its children query, so its own narrow gutters follow the viewport */

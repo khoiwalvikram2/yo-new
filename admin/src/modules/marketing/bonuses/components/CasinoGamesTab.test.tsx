@@ -38,7 +38,7 @@ describe('paged campaign casino games',()=>{
   })
   test('loads added games by their actual IDs even beyond the first catalog window',()=>{
     render(<CasinoGamesTab campaignId="7" currentGameIds={['10090']} currentGameWeights={null} onUpdate={()=>{}} />)
-    fireEvent.click(screen.getByRole('tab',{name:'Added games (1)'}))
+    fireEvent.click(screen.getByRole('tab',{name:'Added Games (1)'}))
     assert.ok(screen.getByText('Far added game'))
     assert.deepEqual(api.queries.filter(q=>q.name==='CasinoSelectionGames').at(-1)!.variables.input.includeGameIds,['10090'])
   })

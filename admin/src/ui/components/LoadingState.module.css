@@ -47,3 +47,8 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Player skin (admin UI kit; off under <html data-skin="classic">). */
+/* .loading (kit p2) is a centred muted ring, which this block already is: its colour is --ink-3 and its
+   reserved heights must not change (loading keeps content height). The ring itself is Spinner's, so
+   nothing is restated here. */

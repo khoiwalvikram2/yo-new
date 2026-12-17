@@ -6,10 +6,8 @@
  */
 import { test, describe, afterEach } from 'vitest'
 import assert from 'node:assert/strict'
-import { act, render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import { Notice } from './Notice'
-import { Toaster } from './Toaster'
-import { toast } from './toast'
 import styles from './Notice.module.css'
 
 afterEach(cleanup)
@@ -69,42 +67,5 @@ describe('Notice', () => {
       </Notice>
     )
     assert.ok(screen.getByRole('button', { name: 'Go to home' }))
-  })
-})
-
-describe('Notice icon', () => {
-  const glyphOf = (root: Element | null) => root?.querySelector('[aria-hidden="true"] svg')?.getAttribute('class') ?? null
-
-  test.each(['info', 'ok', 'warn', 'error'] as const)('a %s notice shows the same icon as a toast of its tone by default', (tone) => {
-    const { container, unmount } = render(<Notice tone={tone}>Message.</Notice>)
-    const notice = glyphOf(container)
-    unmount()
-    render(<Toaster />)
-    act(() => {
-      toast({ message: 'Message.', tone })
-    })
-    const shown = glyphOf(screen.getByText('Message.').closest('li'))
-    toast.clear()
-    assert.ok(notice, 'the notice has an icon')
-    assert.equal(notice, shown)
-  })
-
-  test('a neutral notice, like a neutral toast, has none', () => {
-    const { container } = render(<Notice>Nothing needs you yet.</Notice>)
-    assert.equal(container.querySelector('[aria-hidden="true"]'), null)
-  })
-
-  test('icon={false} and icon={null} show none', () => {
-    for (const icon of [false, null]) {
-      const { container, unmount } = render(<Notice tone="error" icon={icon}>Could not save.</Notice>)
-      assert.equal(container.querySelector('[aria-hidden="true"]'), null, String(icon))
-      unmount()
-    }
-  })
-
-  test('an explicit icon replaces the default', () => {
-    const { container } = render(<Notice tone="error" icon={<svg data-testid="glyph" />}>Could not save.</Notice>)
-    assert.equal(container.querySelectorAll('svg').length, 1)
-    assert.ok(container.querySelector('[aria-hidden="true"] [data-testid="glyph"]'))
   })
 })

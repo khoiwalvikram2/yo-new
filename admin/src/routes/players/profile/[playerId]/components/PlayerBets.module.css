@@ -2,12 +2,10 @@
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .stack > * { min-width: 0; }
 .lines { display: grid; gap: 3px; }
-.head { display: grid; gap: 12px; padding: 20px 22px 12px; min-width: 0; }
-.headRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.filterBar { padding: 0; }
-.secondary { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
-.text { color: var(--ink); }
-.strong { font-weight: 500; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+.secondary { color: var(--ink-3); font-size: 12px; }
+.text { color: var(--ink); font-size: 12px; }
+.strong { font-weight: 600; }
 .mono { font-variant-numeric: tabular-nums; }
 .pos { color: var(--pos-ink); }
 .neg { color: var(--neg-ink); }

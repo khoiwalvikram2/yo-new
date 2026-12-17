@@ -1,10 +1,9 @@
-import { forwardRef, useContext, type HTMLAttributes, type ReactNode } from 'react'
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { IconArrowDown, IconArrowUp, IconMinus } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { Skeleton } from './Skeleton'
 import { Tooltip } from './Tooltip'
 import type { Accent } from './accent'
-import { InStatStrip } from './statStripContext'
 import styles from './Stat.module.css'
 
 export type StatHue = 'ind' | 'red' | 'grn' | 'vio' | 'blu' | 'amb'
@@ -106,8 +105,6 @@ export const Stat = forwardRef<HTMLDivElement, StatProps>(function Stat(
   const supportingNote = delta ? delta.note : note
   const hasSupportingNote = delta ? Boolean(supportingNote) : isPresent(supportingNote)
   const compact = size === 'compact'
-  /* In a StatStrip the stat is one of its segments: no tile, the strip's label and sub line. */
-  const segment = useContext(InStatStrip)
   const hasFoot = spark !== undefined || isPresent(footer)
   const root = (
     <div
@@ -116,9 +113,9 @@ export const Stat = forwardRef<HTMLDivElement, StatProps>(function Stat(
       aria-busy={loading || undefined}
       data-accent={accent}
       tabIndex={hasTooltip ? (tabIndex ?? 0) : tabIndex}
-      className={clsx(styles.stat, styles[variant], compact && styles.compact, segment && styles.segment, hasFoot && styles.withFoot, accent && styles.accented, className)}
+      className={clsx(styles.stat, styles[variant], compact && styles.compact, hasFoot && styles.withFoot, accent && styles.accented, className)}
     >
-      {!segment && icon !== undefined && icon !== null && icon !== false ? (
+      {icon !== undefined && icon !== null && icon !== false ? (
         <span className={clsx(styles.tile, styles[hue])} aria-hidden="true">
           {icon}
         </span>

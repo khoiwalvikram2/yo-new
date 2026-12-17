@@ -20,7 +20,7 @@ export function DeclareResultDrawer({ open, onClose, onSuccess, restoreFocusTo }
 
   return (
     <Drawer
-      title="Declare sports result"
+      title="Declare Sports Result"
       size="md"
       open={open}
       onOpenChange={(next) => {
@@ -51,7 +51,7 @@ export function DeclareResultDrawer({ open, onClose, onSuccess, restoreFocusTo }
               aria-disabled={!canSubmit || undefined}
               onClick={() => formRef.current?.submit()}
             >
-              Declare result
+              Declare Result
             </Button>
           </div>
         </div>

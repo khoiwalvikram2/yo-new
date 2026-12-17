@@ -118,7 +118,7 @@ export function TopRiskEventsCard() {
   const total = insights?.openExposure ?? 0
   return (
     <Card
-      title="Top risk events"
+      title="Top Risk Events"
       sub="Open now · largest liability first"
       body="flush"
       tools={<Link className={styles.more} to={ROUTES.REPORTING_EXPOSURE} aria-label="View all exposure by event">View all<span aria-hidden="true"> ›</span></Link>}
@@ -169,7 +169,7 @@ export function BigBetsCard() {
   // With agents off, no player is named with an agent.
   const agentsOn = useModuleOn('agents')
   return (
-    <Card title="Big bets & winners" sub={`${period} · every product`} body="flush">
+    <Card title="Big Bets & Winners" sub={`${period} · every product`} body="flush">
       {error ? <Empty>Big bets could not be loaded: {error.message}</Empty> : (
         <div className={styles.colsWrap}>
         <div className={styles.cols} aria-busy={pending || undefined}>

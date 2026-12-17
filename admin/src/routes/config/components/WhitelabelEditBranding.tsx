@@ -56,12 +56,12 @@ export default function WhitelabelEditBranding({ form }: WhitelabelEditBrandingP
 
   return (
     <Card
-      title="Branding assets"
+      title="Branding Assets"
       sub="Add a logo and browser icon. Both assets are compressed before they are saved."
     >
       <div className={styles.brandingGrid}>
         <FileField
-          label="Logo upload"
+          label="Logo Upload"
           inputLabel="Choose logo image"
           accept="image/*"
           help="Upload the whitelabel logo image. Upload logo image (PNG, JPG, SVG)."
@@ -83,7 +83,7 @@ export default function WhitelabelEditBranding({ form }: WhitelabelEditBrandingP
         />
 
         <FileField
-          label="Favicon upload"
+          label="Favicon Upload"
           inputLabel="Choose favicon image"
           accept="image/*"
           help="Upload the whitelabel favicon image. Upload favicon image (ICO, PNG)."
@@ -109,7 +109,7 @@ export default function WhitelabelEditBranding({ form }: WhitelabelEditBrandingP
         className={styles.uploadGuidelines}
         tone="neutral"
         icon={<IconPhoto size={18} stroke={strokeFor(18)} />}
-        title="Upload guidelines"
+        title="Upload Guidelines"
       >
         <span className={styles.noticeLines}>
           <span>• Logo: PNG, JPG, or SVG format</span>

@@ -55,12 +55,12 @@ export function SpecialBonusModal({ open, player, onClose, onSuccess }: SpecialB
       notify.success(result.data.grantSpecialBonus.message || 'Special bonus created'); setCampaignId(null); setAmount(null); onSuccess(); onClose()
     } catch (cause) { const message = cause instanceof Error ? cause.message : 'Failed to grant special bonus'; setFormError(message); notify.error(message) }
   }
-  return <Dialog title="Grant special bonus" open={open} onOpenChange={next => { if (!next && !loading) onClose() }} dismissible={!loading} footer={<><Button disabled={loading} onClick={onClose}>Cancel</Button><Button variant="primary" loading={loading} onClick={() => void submit()}>Grant</Button></>}>
+  return <Dialog title="Grant Special Bonus" open={open} onOpenChange={next => { if (!next && !loading) onClose() }} dismissible={!loading} footer={<><Button disabled={loading} onClick={onClose}>Cancel</Button><Button variant="primary" loading={loading} onClick={() => void submit()}>Grant</Button></>}>
     <div className={styles.stack}><p className={styles.secondary}>Player: <strong>{player?.name || player?.username || player?.id}</strong>{player?.wallet?.currency && ' (Wallet: ' + player.wallet.currency + ')'}</p>
-      <Combobox label="Campaign" value={campaignId} onChange={setCampaignId} options={campaigns.map(c => ({ value: c.id, label: c.name + (c.currency ? ' (' + c.currency + ')' : '') }))} loading={campaignsLoading} disabled={loading} placeholder="Select active special bonus campaign" />
+      <Combobox label="Campaign" value={campaignId} onChange={setCampaignId} options={campaigns.map(c => ({ value: c.id, label: c.name + (c.currency ? ' (' + c.currency + ')' : '') }))} loading={campaignsLoading} disabled={loading} placeholder="Select active Special Bonus campaign" />
       <NumberField label="Amount" value={amount} onChange={setAmount} min={0.01} step={1} grouping="en-US" disabled={loading} placeholder="Amount to grant" />
       {error && <Notice tone="error">{error.message}</Notice>}
-      {!campaignsLoading && campaigns.length === 0 && open && <Notice tone="warn">No active special bonus campaigns. Create one from Bonuses first.</Notice>}
+      {!campaignsLoading && campaigns.length === 0 && open && <Notice tone="warn">No active Special Bonus campaigns. Create one from Bonuses first.</Notice>}
       {formError && <Notice tone="error" live="assertive">{formError}</Notice>}
     </div>
   </Dialog>

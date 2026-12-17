@@ -28,17 +28,17 @@ export default function BettingConfigurationStep({ form }: { form: FormApi<Matka
   const currency = getCurrencySymbol()
 
   return (
-    <Card title="Betting configuration" className={styles.stepCard}>
+    <Card title="Betting Configuration" className={styles.stepCard}>
       <div className={styles.configurationGrid}>
         <div className={styles.configurationColumn}>
-          <FormSection title="Betting limits" className={styles.configSection}>
+          <FormSection title="Betting Limits" className={styles.configSection}>
             {/* The server needs a positive minimum, so the hint says so: min={0} printed "Minimum: 0." beside the
                 field's own "Value must be more than 0", and Next checks the rule before Review. */}
-            <NumberField {...minBet} label="Min bet amount" prefix={currency} placeholder="10" help="Must be more than 0." required />
-            <NumberField {...maxBet} label="Max bet amount" min={0} prefix={currency} placeholder="10000" required />
+            <NumberField {...minBet} label="Min Bet Amount" prefix={currency} placeholder="10" help="Must be more than 0." required />
+            <NumberField {...maxBet} label="Max Bet Amount" min={0} prefix={currency} placeholder="10000" required />
           </FormSection>
 
-          <FormSection title="Status & visibility" className={styles.configSection}>
+          <FormSection title="Status & Visibility" className={styles.configSection}>
             <Select
               {...status}
               label="Status"
@@ -63,7 +63,7 @@ export default function BettingConfigurationStep({ form }: { form: FormApi<Matka
         </div>
 
         <FormSection
-          title="Operational settings"
+          title="Operational Settings"
           className={styles.configSection}
           gridClassName={styles.operationalGrid}
         >
@@ -78,7 +78,7 @@ export default function BettingConfigurationStep({ form }: { form: FormApi<Matka
           />
           <NumberField
             {...beforeOpen}
-            label="Betting cutoff (before Open)"
+            label="Betting Cutoff (Before Open)"
             min={0}
             suffix="min"
             placeholder="15"
@@ -87,7 +87,7 @@ export default function BettingConfigurationStep({ form }: { form: FormApi<Matka
           />
           <NumberField
             {...beforeClose}
-            label="Betting cutoff (before Close)"
+            label="Betting Cutoff (Before Close)"
             min={0}
             suffix="min"
             placeholder="10"
@@ -100,7 +100,7 @@ export default function BettingConfigurationStep({ form }: { form: FormApi<Matka
           <Textarea
             {...notes}
             className={styles.fullRow}
-            label="Internal notes"
+            label="Internal Notes"
             rows={3}
             placeholder="Add any internal notes or comments..."
           />

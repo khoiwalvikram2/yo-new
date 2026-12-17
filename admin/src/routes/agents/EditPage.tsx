@@ -102,7 +102,7 @@ function EditAgentContent({ agentCallerId }: { agentCallerId?: string }) {
   // longer says which rates the server holds. The retry then sends every rate (the server inserts nothing for a rate
   // already in force): compared with `record`, a saved rate changed back to its old value would be skipped as unchanged.
   const ratesBehindServer = useRef(false)
-  const header = <PageHeader title="Edit agent" eyebrow="Agents" back={{ to: '/agents', label: 'Back to agents' }} />
+  const header = <PageHeader title="Edit Agent" eyebrow="Agents" back={{ to: '/agents', label: 'Back to Agents' }} />
   if (isSelf) return <Page>{header}<Notice tone="warn" title="You cannot edit your own account">Your rates, domains and limits are set by your parent agent or an administrator.</Notice></Page>
   if (loading) return <Page><LoadingState label="Loading agent" /></Page>
   if (error || !record) return <Page>{header}<Notice tone="error" title="Error loading agent">{error?.message || 'Agent not found'}</Notice></Page>

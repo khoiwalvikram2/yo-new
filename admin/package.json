@@ -9,7 +9,6 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "measure:kit": "node scripts/measure-kit.mjs",
     "test": "vitest run",
     "test:all": "vitest run",
     "test:watch": "vitest"

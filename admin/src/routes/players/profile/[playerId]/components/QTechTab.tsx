@@ -43,7 +43,7 @@ interface QTechTabProps { playerId: string; dateRange: string; dateFrom: string 
 type QtechView = 'rounds' | 'transactions' | 'ngr'
 
 const VIEWS: readonly TabItem<QtechView>[] = [
-  { value: 'rounds', label: 'Game rounds' },
+  { value: 'rounds', label: 'Game Rounds' },
   { value: 'transactions', label: 'Transactions' },
   { value: 'ngr', label: 'NGR' },
 ]
@@ -250,9 +250,9 @@ function NgrView({ ngr, failure, onRetry }: {
   return (
     <div className={qtech.stack}>
       <div className={qtech.metrics}>
-        <Stat variant="bare" label="Total bet" value={money(ngr?.totalBet)} loading={pending} />
-        <Stat variant="bare" label="Total payout" value={money(ngr?.totalPayout)} loading={pending} />
-        <Stat variant="bare" label="Net gaming revenue" value={money(ngr?.totalNgr)} note="Bet less payout" loading={pending} />
+        <Stat variant="bare" label="Total Bet" value={money(ngr?.totalBet)} loading={pending} />
+        <Stat variant="bare" label="Total Payout" value={money(ngr?.totalPayout)} loading={pending} />
+        <Stat variant="bare" label="Net Gaming Revenue" value={money(ngr?.totalNgr)} note="Bet less payout" loading={pending} />
         <Stat variant="bare" label="Rounds" value={count(ngr?.totalRounds)} loading={pending} />
         <Stat variant="bare" label="Games" value={count(ngr?.totalGames)} loading={pending} />
       </div>

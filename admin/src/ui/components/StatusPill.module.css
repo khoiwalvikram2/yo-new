@@ -1,16 +1,16 @@
-/* A status is always an icon and a word; the tone is the meaning: grey waiting, green done, yellow caution,
-   red danger, sky blue in progress. The label stays the source of meaning in both themes. */
+/* Promoted from the mockup's status pill (M:1018-1028). Every colour is semantic; the
+   component's visible text remains the source of meaning in both themes. */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   box-sizing: border-box;
   height: 22px;
-  padding: 0 10px 0 8px;
-  border-radius: var(--r-pill);
+  padding: 0 10px;
+  border-radius: var(--ui-radius);
   font-family: var(--font-ui);
-  font-size: var(--t-cap);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
@@ -24,9 +24,13 @@
   min-width: 0;
 }
 
-.neutral,
+.neutral {
+  background: var(--surf-3);
+  color: var(--ink-2);
+}
+
 .muted {
-  background: var(--fill);
+  background: var(--surf-3);
   color: var(--ink-3);
 }
 
@@ -46,6 +50,28 @@
 }
 
 .info {
-  background: var(--prog-bg);
-  color: var(--prog);
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+
+/* Player skin (admin UI kit; off under <html data-skin="classic">). */
+/* Kit .pill: a 3px tinted tag, 12px 700 caps. The ok/neg/warn/info tints already come from tokens. The
+   admin's 22px height is kept (the kit's is about 20px) so table rows do not move. */
+:global(html:not([data-skin='classic'])) .pill {
+  gap: 5px;
+  padding: 0 8px;
+  border-radius: var(--ui-radius);
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+:global(html:not([data-skin='classic'])) .neutral {
+  color: var(--ink-3);
+}
+
+/* muted is the outlined tag: no fill, a --line-2 hairline. */
+:global(html:not([data-skin='classic'])) .muted {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
 }

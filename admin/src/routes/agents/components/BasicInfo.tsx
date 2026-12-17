@@ -176,19 +176,19 @@ export default function BasicInfo({ form, isEdit = false }: { form: FormApi<Agen
     lookup: async (username) => (await checkUsername({ variables: { username }, context: { skipNotification: true } })).data?.agents.checkAgentUsernameAvailable,
   })
   const showLevel = schemeType !== 'COMMISSION' && !isEdit
-  return <Card title="Agent details"><div className={styles.stack}>
+  return <Card title="Agent Details"><div className={styles.stack}>
     <div className={styles.fields}>
       {/* error: undefined when there is none. An empty string is "invalid" to the kit and drew the box red on load. */}
       <TextField label="Username" {...usernameField} {...(isEdit ? {} : usernameBox.inputProps)} disabled={isEdit} required={!isEdit} placeholder="e.g., agentjohn"
         error={form.errors.username || form.values._usernameError || undefined}
         help={isEdit ? 'Username cannot be changed' : usernameBox.checking ? 'Checking username…' : USERNAME_HELP} />
       {/* A new agent is created ACTIVE; the status is set here on the edit page (or from the agent's profile). */}
-      {isEdit ? <Select label="Account status" {...form.field('status')} layout="stacked" required options={[
-        { value: 'ACTIVE', label: 'Active - can login & operate' }, { value: 'INACTIVE', label: 'Inactive - limited access' }, { value: 'SUSPENDED', label: 'Suspended - no access' },
+      {isEdit ? <Select label="Account Status" {...form.field('status')} layout="stacked" required options={[
+        { value: 'ACTIVE', label: 'Active - Can login & operate' }, { value: 'INACTIVE', label: 'Inactive - Limited access' }, { value: 'SUSPENDED', label: 'Suspended - No access' },
       ]} /> : <PasswordField label="Password" {...form.field('password')} autoComplete="new-password" required placeholder="Enter password" help="At least 6 characters" />}
     </div>
     {/* The scheme is fixed once the agent exists: its rates, settlements and players all follow it. */}
-    {!isAgent && <RadioGroup label="Scheme type" variant="cards" {...form.field('schemeType')} onChange={chooseScheme} disabled={isEdit} required
+    {!isAgent && <RadioGroup label="Scheme Type" variant="cards" {...form.field('schemeType')} onChange={chooseScheme} disabled={isEdit} required
       help={isEdit ? 'The scheme cannot be changed after the agent is created.' : undefined} options={[
       { value: 'SHARING', label: 'Sharing', description: 'Players deposit and withdraw themselves in the app. The agent earns a share of the revenue (GGR).' },
       { value: 'CREDIT', label: 'Credit', description: 'The agent deposits and withdraws chips for its downline. Players cannot deposit or withdraw in the app.' },
@@ -199,13 +199,13 @@ export default function BasicInfo({ form, isEdit = false }: { form: FormApi<Agen
       {pickParent && <Combobox label="Parent agent" value={parentAgentId} onChange={(value) => chooseParent(value)} options={parentOptions} clearable
         loading={agentsLoading} placeholder="None (top-level agent)" emptyText="No eligible agents" error={agentsError ? `Agents could not be loaded: ${agentsError.message}` : undefined}
         help={`Optional. Leave empty for a top-level agent. Lists active ${schemeType.toLowerCase()} agents${schemeType === 'COMMISSION' ? '' : ' below level 4'}.`} />}
-      {showLevel && <Select label="Hierarchy level" layout="stacked" value={String(form.values.levelIndex || '')}
+      {showLevel && <Select label="Hierarchy Level" layout="stacked" value={String(form.values.levelIndex || '')}
         onChange={(value) => setValue('levelIndex', Number(value))} required error={form.errors.levelIndex}
         help={parentLevel > 0 ? `Parent is L${parentLevel}, select L${parentLevel + 1} or higher (auto-filled)` : 'Root — typically L1 (Super Master)'}
         options={['Super Master', 'Master', 'Agent', 'Sub Agent'].map((label, index) => ({ value: String(index + 1), label: `L${index + 1} ${label}`, disabled: parentLevel > 0 && index + 1 <= parentLevel }))} />}
     </div>}
     {shownDomains.length < productsOn(modulesOff).length && <Notice tone="info" title="Domain restriction">Only the selected parent's domains are available: {shownDomains.join(', ')}</Notice>}
-    <CheckboxGroup label="Allowed domains" variant="cards" {...domainsField} value={allowedDomainsOn(domainsField.value, modulesOff)}
+    <CheckboxGroup label="Allowed Domains" variant="cards" {...domainsField} value={allowedDomainsOn(domainsField.value, modulesOff)}
       onChange={(next) => setValue('allowedDomains', keepHiddenDomains(next, getValue('allowedDomains'), modulesOff))} orientation="horizontal" required={!isEdit}
       help="Controls product visibility and new bets for this agent's players and sub-agents." options={shownDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} />
   </div></Card>

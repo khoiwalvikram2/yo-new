@@ -6,7 +6,6 @@ import { Tooltip } from '@/ui/components/Tooltip'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import styles from './MarketPanel.module.css'
-import { sentenceCase } from '../pageText'
 
 interface MarketHeaderProps {
   market: { name?: string | null; state?: string | null; status?: string | null; kind?: string | null; type?: string | null }
@@ -38,7 +37,7 @@ export function MarketHeader({ market, isExpanded, onToggle, betCount = 0, expos
   const kind = market.kind || market.type ? kindLabel(String(market.kind || market.type)) : ''
   return <Card body="flush" title={name}
     sub={<>
-      <StatusPill className={styles.state} tone={isActive ? 'ok' : isSuspended ? 'warn' : 'muted'}>{sentenceCase(market.state || market.status) || 'Open'}</StatusPill>
+      <StatusPill className={styles.state} tone={isActive ? 'ok' : isSuspended ? 'warn' : 'muted'}>{market.state?.toUpperCase() || market.status?.toUpperCase() || 'OPEN'}</StatusPill>
       {/* the merged fancy market is titled "Fancy" already */}
       {kind && kind.toLowerCase() !== name.toLowerCase() && <span className={styles.fact}>{kind}</span>}
       {betCount > 0 && <span className={styles.fact}>{betCount} {betCount === 1 ? 'bet' : 'bets'}</span>}

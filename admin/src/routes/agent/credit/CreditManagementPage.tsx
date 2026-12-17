@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { IconArrowLeft, IconCircleX } from '@tabler/icons-react'
+import { useState, type ReactNode } from 'react'
+import { IconArrowLeft, IconCircleX, IconHistory, IconSitemap } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
-import { ChipDownlineTable, ChipStatementTable, chipErrorMessage, useMyChipAccount } from '@/modules/chips'
+import { ChipDownlineTable, ChipFigures, ChipStatementTable, chipErrorMessage, useMyChipAccount } from '@/modules/chips'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { Button } from '@/ui/components/Button'
@@ -9,15 +9,23 @@ import { Card } from '@/ui/components/Card'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
-import { Tabs } from '@/ui/components/Tabs'
+import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { strokeFor } from '@/ui/components/icons'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import { AGENT_CHIPS_TABS, agentChipsAccess, type AgentChipsTab } from './agentCreditManagementModel'
-import { MyChipsStrip } from './components/MyChipsStrip'
 import styles from './CreditManagementPage.module.css'
 
 const TAB_ID_PREFIX = 'agent-chips'
 
+const TAB_ICONS: Record<AgentChipsTab, ReactNode> = {
+  downline: <IconSitemap size={15} stroke={strokeFor(15)} />,
+  statement: <IconHistory size={15} stroke={strokeFor(15)} />,
+}
+
+const TAB_ITEMS: readonly TabItem<AgentChipsTab>[] = AGENT_CHIPS_TABS.map((tab) => ({
+  ...tab,
+  icon: TAB_ICONS[tab.value],
+}))
 
 /**
  * /agent/credit: a CREDIT agent's Chips page (spec 2026-11-02 §8). Its four figures from myChipAccount, its
@@ -36,6 +44,7 @@ export default function AgentCreditManagementPage() {
     <PageHeader
       eyebrow={pageEyebrow}
       title="Chips"
+      sub="Your balance, your downline and every chip movement"
       actions={access === 'allowed' ? (
         <Button icon={<IconArrowLeft size={16} stroke={strokeFor(16)} />} onClick={() => navigate(-1)}>
           Back
@@ -48,7 +57,7 @@ export default function AgentCreditManagementPage() {
     return (
       <Page>
         {header}
-        <Notice className={styles.notice} tone="error" icon={<IconCircleX size={18} stroke={strokeFor(18)} />} title="Not authenticated">
+        <Notice className={styles.notice} tone="error" icon={<IconCircleX size={18} stroke={strokeFor(18)} />} title="Not Authenticated">
           Please log in as an agent to view this page.
         </Notice>
       </Page>
@@ -63,8 +72,8 @@ export default function AgentCreditManagementPage() {
           className={styles.notice}
           tone="error"
           icon={<IconCircleX size={18} stroke={strokeFor(18)} />}
-          title="Access denied"
-          action={<Button variant="primary" onClick={() => navigate('/agent')}>Go to overview</Button>}
+          title="Access Denied"
+          action={<Button variant="primary" onClick={() => navigate('/agent')}>Go to Overview</Button>}
         >
           This page is only available for CREDIT scheme agents. Sharing and Commission agents have different management pages.
         </Notice>
@@ -86,7 +95,7 @@ export default function AgentCreditManagementPage() {
       Chips appear here once your upline deposits to this account.
     </Notice>
   ) : (
-    <MyChipsStrip account={account} loading={loading} label="My chips" />
+    <ChipFigures account={account} loading={loading} label="My chips" self />
   )
 
   return (
@@ -98,7 +107,7 @@ export default function AgentCreditManagementPage() {
         <div className={styles.tabs}>
           <Tabs
             value={activeTab}
-            items={AGENT_CHIPS_TABS}
+            items={TAB_ITEMS}
             onChange={setActiveTab}
             label="Chips page sections"
             idPrefix={TAB_ID_PREFIX}

@@ -2,7 +2,7 @@
  * The mode switcher decides which tenant every Super Admin query runs against. The rebuilt view must keep
  * today's contract exactly: nothing renders unless the hook says the user is an authenticated Super Admin;
  * the pill names the current mode; the switch carries a stable accessible name and asks for the NEXT mode;
- * the whitelabel select appears only in whitelabel mode, shows "Select whitelabel" when nothing is chosen,
+ * the whitelabel select appears only in whitelabel mode, shows "Select Whitelabel" when nothing is chosen,
  * never pushes an empty id, and is disabled while the whitelabel list loads. The view takes props only, so
  * this test needs no Apollo, auth or uiStore mocks.
  */
@@ -89,13 +89,13 @@ describe('SuperAdminSwitcherView', () => {
     assert.deepEqual(setMode.mock.calls, [['core']])
   })
 
-  test('whitelabel mode with no selection shows the disabled "Select whitelabel" placeholder first', () => {
+  test('whitelabel mode with no selection shows the disabled "Select Whitelabel" placeholder first', () => {
     render(<SuperAdminSwitcherView state={makeState({ mode: 'whitelabel', selectedWhitelabelId: null })} compact={false} />)
     const select = whitelabelSelect()
     assert.equal(select.value, '')
     const options = Array.from(select.options).map((o) => ({ value: o.value, text: o.textContent, disabled: o.disabled }))
     assert.deepEqual(options, [
-      { value: '', text: 'Select whitelabel', disabled: true },
+      { value: '', text: 'Select Whitelabel', disabled: true },
       { value: 'wl-1', text: 'Royal Casino', disabled: false },
       { value: 'wl-2', text: 'GoldBet77', disabled: false },
     ])

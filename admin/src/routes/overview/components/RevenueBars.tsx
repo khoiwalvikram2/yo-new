@@ -2,8 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@apollo/client'
 import clsx from 'clsx'
 import dayjs from 'dayjs'
-import { DASHBOARD_REVENUE_SERIES_QUERY } from '../graphql'
-import { useReportChartGaps } from '../home/chartGaps'
+import { DASHBOARD_TRENDS_QUERY } from '../graphql'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { nowIST } from '@/shared/utils/date'
 import { Card } from '@/ui/components/Card'
@@ -14,10 +13,8 @@ import styles from './RevenueBars.module.css'
 /* The kit dashboard's Revenue panel (kit p2, "Revenue · Last 14 days · ₹ lakh"): gross revenue (GGR) as bars,
    green where the house won and rose where it lost (the owner's colour pass, 2026-10-29), the latest one
    at full strength with its figure over it, on a light grid, grouped by day, week or month from
-   the head's segmented control. It reads Query.dashboardTrendSeries' days for its own window, whatever period
-   the page's presets show, and sums the days into weeks or months on the client. What those days leave out (a
-   whitelabel in "All whitelabels" mode, a part that could not be read) goes to the tab's line (chartGaps); the
-   bars draw what was read. */
+   the head's segmented control. It reads Query.dashboardTrends (daily points) for its own window, whatever
+   period the page's presets show, and sums the days into weeks or months on the client. */
 
 type Grouping = 'day' | 'week' | 'month'
 
@@ -121,16 +118,15 @@ export function RevenueBars() {
   // Before the first measurement (and in tests) the chart is drawn at a typical width and then redrawn.
   const width = measured || 640
 
-  const { data, loading, error } = useQuery(DASHBOARD_REVENUE_SERIES_QUERY, {
+  const { data, loading, error } = useQuery(DASHBOARD_TRENDS_QUERY, {
     variables: { dateRange: { dateFrom: range.dateFrom, dateTo: range.dateTo } },
     pollInterval: 60000,
     errorPolicy: 'all',
   })
-  useReportChartGaps(data?.dashboardTrendSeries)
 
   const totals = useMemo(() => {
     const sums = new Map<string, number>()
-    for (const point of (data?.dashboardTrendSeries?.days ?? []) as TrendPoint[]) {
+    for (const point of (data?.dashboardTrends ?? []) as TrendPoint[]) {
       const key = bucketKey(grouping, String(point.date).slice(0, 10))
       sums.set(key, (sums.get(key) ?? 0) + Number(point.ggr ?? 0))
     }

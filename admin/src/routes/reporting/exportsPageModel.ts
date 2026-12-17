@@ -80,7 +80,7 @@ export interface ExportEstimate {
 }
 
 const DOMAIN_FILTER_OPTIONS: ExportTypeFilterOption[] = [
-  { label: 'All domains', value: 'all' },
+  { label: 'All Domains', value: 'all' },
   { label: 'Sports', value: 'sports' },
   { label: 'Casino', value: 'casino' },
   { label: 'Matka', value: 'matka' },
@@ -92,10 +92,10 @@ const ALL_AGENT_SCHEMES: ExportAgentScheme[] = ['commission', 'sharing', 'credit
 /** The legacy EXPORT_TYPES, in their order and wording. `availableForAgentTypes` is the agent allow-list:
  *  it mirrors the backend's agentExportPolicy, and a type without it is never offered to an agent. */
 export const EXPORT_TYPES: readonly ExportType[] = [
-  // Core data Exports
+  // Core Data Exports
   {
     id: 'players',
-    name: 'Players data',
+    name: 'Players Data',
     availableForAgentTypes: ALL_AGENT_SCHEMES,
     description: 'Comprehensive player list with balances, stats, activity, and profile information',
     glyph: 'file',
@@ -105,7 +105,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Player status',
+        label: 'Player Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -127,7 +127,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'type',
-        label: 'Transaction type',
+        label: 'Transaction Type',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -141,7 +141,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'commission',
-    name: 'Commission reports',
+    name: 'Commission Reports',
     description: 'Detailed commission earnings, calculations, and agent performance metrics',
     glyph: 'sheet',
     category: 'financial',
@@ -152,7 +152,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'settlement',
-    name: 'Settlement reports',
+    name: 'Settlement Reports',
     description: 'Settlement history, ledger entries, and financial reconciliation data',
     glyph: 'sheet',
     category: 'financial',
@@ -163,7 +163,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'ggr',
-    name: 'GGR reports',
+    name: 'GGR Reports',
     description: 'Gross gaming revenue breakdown by domain, period, and performance metrics',
     glyph: 'sheet',
     category: 'financial',
@@ -173,7 +173,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'subagents',
-    name: 'Sub-agents data',
+    name: 'Sub-Agents Data',
     description: 'Sub-agent hierarchy, performance data, and commission distribution',
     glyph: 'file',
     category: 'core',
@@ -184,7 +184,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'agents',
-    name: 'Agents data',
+    name: 'Agents Data',
     description: 'Complete agent list with hierarchy, credit balances, performance metrics, and commission details',
     glyph: 'file',
     category: 'core',
@@ -193,7 +193,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Agent status',
+        label: 'Agent Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -204,10 +204,10 @@ export const EXPORT_TYPES: readonly ExportType[] = [
       },
       {
         key: 'level',
-        label: 'Agent level',
+        label: 'Agent Level',
         type: 'select',
         options: [
-          { label: 'All levels', value: 'all' },
+          { label: 'All Levels', value: 'all' },
           { label: 'Level 1', value: '1' },
           { label: 'Level 2', value: '2' },
           { label: 'Level 3', value: '3' },
@@ -218,7 +218,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'sports-bets',
-    name: 'Sports bets',
+    name: 'Sports Bets',
     availableForAgentTypes: ALL_AGENT_SCHEMES,
     description: 'Complete sports betting history with odds, stakes, results, and settlement data',
     glyph: 'file',
@@ -228,7 +228,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Bet status',
+        label: 'Bet Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -244,7 +244,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
         label: 'Sport',
         type: 'select',
         options: [
-          { label: 'All sports', value: 'all' },
+          { label: 'All Sports', value: 'all' },
           { label: 'Cricket', value: 'cricket' },
           { label: 'Football', value: 'football' },
           { label: 'Tennis', value: 'tennis' },
@@ -255,7 +255,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'casino-bets',
-    name: 'Casino bets',
+    name: 'Casino Bets',
     availableForAgentTypes: ALL_AGENT_SCHEMES,
     description: 'Casino game betting history with game details, stakes, wins, and RTP data',
     glyph: 'file',
@@ -265,7 +265,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Bet status',
+        label: 'Bet Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -278,13 +278,13 @@ export const EXPORT_TYPES: readonly ExportType[] = [
         key: 'provider',
         label: 'Provider',
         type: 'select',
-        options: [{ label: 'All providers', value: 'all' }],
+        options: [{ label: 'All Providers', value: 'all' }],
       },
     ],
   },
   {
     id: 'matka-bets',
-    name: 'Matka bets',
+    name: 'Matka Bets',
     availableForAgentTypes: ALL_AGENT_SCHEMES,
     description: 'Matka betting history with bid types, numbers, multipliers, and results',
     glyph: 'file',
@@ -294,7 +294,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Bet status',
+        label: 'Bet Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -306,10 +306,10 @@ export const EXPORT_TYPES: readonly ExportType[] = [
       },
       {
         key: 'matkaType',
-        label: 'Matka type',
+        label: 'Matka Type',
         type: 'select',
         options: [
-          { label: 'All types', value: 'all' },
+          { label: 'All Types', value: 'all' },
           { label: 'Worli', value: 'worli' },
           { label: 'Starline', value: 'starline' },
           { label: 'Jackpot', value: 'jackpot' },
@@ -320,7 +320,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'sports-kpis',
-    name: 'Sports KPIs report',
+    name: 'Sports KPIs Report',
     description: 'Sports betting KPIs including GGR, turnover, bet counts, and player metrics',
     glyph: 'chart',
     category: 'analytics',
@@ -332,7 +332,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
         label: 'Sport',
         type: 'select',
         options: [
-          { label: 'All sports', value: 'all' },
+          { label: 'All Sports', value: 'all' },
           { label: 'Cricket', value: 'cricket' },
           { label: 'Football', value: 'football' },
           { label: 'Tennis', value: 'tennis' },
@@ -342,7 +342,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'casino-kpis',
-    name: 'Casino KPIs report',
+    name: 'Casino KPIs Report',
     description: 'Casino gaming KPIs with GGR, RTP, game performance, and vendor analytics',
     glyph: 'chart',
     category: 'analytics',
@@ -353,13 +353,13 @@ export const EXPORT_TYPES: readonly ExportType[] = [
         key: 'provider',
         label: 'Provider',
         type: 'select',
-        options: [{ label: 'All providers', value: 'all' }],
+        options: [{ label: 'All Providers', value: 'all' }],
       },
     ],
   },
   {
     id: 'matka-kpis',
-    name: 'Matka KPIs report',
+    name: 'Matka KPIs Report',
     description: 'Matka betting KPIs including GGR, turnover, bid type performance, and session analytics',
     glyph: 'chart',
     category: 'analytics',
@@ -368,10 +368,10 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'matkaType',
-        label: 'Matka type',
+        label: 'Matka Type',
         type: 'select',
         options: [
-          { label: 'All types', value: 'all' },
+          { label: 'All Types', value: 'all' },
           { label: 'Worli', value: 'worli' },
           { label: 'Starline', value: 'starline' },
           { label: 'Jackpot', value: 'jackpot' },
@@ -382,7 +382,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'agent-performance',
-    name: 'Agent performance report',
+    name: 'Agent Performance Report',
     description: 'Detailed agent performance metrics with commission, player acquisition, and revenue breakdown',
     glyph: 'chart',
     category: 'analytics',
@@ -392,7 +392,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'bonus-campaigns',
-    name: 'Bonus campaigns report',
+    name: 'Bonus Campaigns Report',
     description: 'Bonus campaign performance with awards, redemptions, wagering, and effectiveness metrics',
     glyph: 'chart',
     category: 'analytics',
@@ -401,7 +401,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Campaign status',
+        label: 'Campaign Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -420,7 +420,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'exposure',
-    name: 'Exposure reports',
+    name: 'Exposure Reports',
     description: 'Risk exposure analysis by domain, sport, event, and market with liability calculations',
     glyph: 'search',
     category: 'financial',
@@ -430,7 +430,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'pnl',
-    name: 'Profit & loss report',
+    name: 'Profit & Loss Report',
     description: 'Comprehensive P&L analysis by domain, period, and currency with detailed breakdowns',
     glyph: 'chart',
     category: 'financial',
@@ -440,7 +440,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'audit-logs',
-    name: 'Audit logs',
+    name: 'Audit Logs',
     description: 'Complete audit trail of all system actions, user activities, and administrative changes',
     glyph: 'search',
     category: 'system',
@@ -452,7 +452,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
         label: 'Domain',
         type: 'select',
         options: [
-          { label: 'All domains', value: 'all' },
+          { label: 'All Domains', value: 'all' },
           { label: 'Players', value: 'players' },
           { label: 'Agents', value: 'agents' },
           { label: 'Sports', value: 'sports' },
@@ -462,10 +462,10 @@ export const EXPORT_TYPES: readonly ExportType[] = [
       },
       {
         key: 'action',
-        label: 'Action type',
+        label: 'Action Type',
         type: 'select',
         options: [
-          { label: 'All actions', value: 'all' },
+          { label: 'All Actions', value: 'all' },
           { label: 'Create', value: 'create' },
           { label: 'Update', value: 'update' },
           { label: 'Delete', value: 'delete' },
@@ -476,7 +476,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'deposits',
-    name: 'Deposit requests',
+    name: 'Deposit Requests',
     availableForAgentTypes: ALL_AGENT_SCHEMES,
     description: 'All deposit requests with status, amounts, payment methods, and approval history',
     glyph: 'file',
@@ -486,7 +486,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Request status',
+        label: 'Request Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -497,11 +497,11 @@ export const EXPORT_TYPES: readonly ExportType[] = [
       },
       {
         key: 'paymentMethod',
-        label: 'Payment method',
+        label: 'Payment Method',
         type: 'select',
         options: [
-          { label: 'All methods', value: 'all' },
-          { label: 'Bank transfer', value: 'bank' },
+          { label: 'All Methods', value: 'all' },
+          { label: 'Bank Transfer', value: 'bank' },
           { label: 'UPI', value: 'upi' },
           { label: 'Wallet', value: 'wallet' },
         ],
@@ -510,7 +510,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
   },
   {
     id: 'withdrawals',
-    name: 'Withdrawal requests',
+    name: 'Withdrawal Requests',
     availableForAgentTypes: ALL_AGENT_SCHEMES,
     description: 'Withdrawal requests with processing status, amounts, methods, and transaction details',
     glyph: 'file',
@@ -520,7 +520,7 @@ export const EXPORT_TYPES: readonly ExportType[] = [
     filters: [
       {
         key: 'status',
-        label: 'Request status',
+        label: 'Request Status',
         type: 'select',
         options: [
           { label: 'All', value: 'all' },
@@ -535,12 +535,12 @@ export const EXPORT_TYPES: readonly ExportType[] = [
 ]
 
 export const EXPORT_CATEGORY_LABELS: Record<ExportCategory, string> = {
-  core: 'Core data',
-  betting: 'Betting data',
-  financial: 'Financial reports',
+  core: 'Core Data',
+  betting: 'Betting Data',
+  financial: 'Financial Reports',
   analytics: 'Analytics & KPIs',
-  payments: 'Payment requests',
-  system: 'System data',
+  payments: 'Payment Requests',
+  system: 'System Data',
 }
 
 /** The Category filter's options, in the legacy order. */
@@ -641,8 +641,8 @@ export const EXPORT_TYPE_MODULES: Readonly<Record<string, AdminModule>> = {
  * Agents (agent features spec §4, 2026-10-22): exactly the types their scheme may export (the
  * backend's agentExportPolicy, mirrored by `availableForAgentTypes`), narrowed by their domains:
  *   - every scheme: players, sub-agents, deposits, withdrawals, and the bets of their domains;
- *   - COMMISSION agents: Commission reports;
- *   - SHARING and CREDIT agents: Settlement reports;
+ *   - COMMISSION agents: Commission Reports;
+ *   - SHARING and CREDIT agents: Settlement Reports;
  *   - never the whitelabel-level types.
  * The role rule does not apply to an agent. An agent session carries no roles, which is why the
  * agent-only types used to stay hidden from the agents they were for.
@@ -681,7 +681,7 @@ export function availableExportTypes({
         if (!hasRole) return false
       }
       // A type the server would refuse this admin is not offered (F-REP-10: a Whitelabel Admin was
-      // shown Audit logs, then refused with the raw "insufficient permissions" error).
+      // shown Audit Logs, then refused with the raw "insufficient permissions" error).
       const required = EXPORT_TYPE_PERMISSIONS[type.id]
       if (can && required && !required.some(([domain, action]) => can(domain, action))) return false
     }
@@ -917,7 +917,7 @@ function fileDay(createdAt: string): string {
   return Number.isNaN(created.getTime()) ? 'Invalid Date' : format(created, 'yyyy-MM-dd')
 }
 
-/** `Players data-2026-10-07-3f2a9c1e.csv`: the type, the creation day, the id's first 8 characters. */
+/** `Players Data-2026-10-07-3f2a9c1e.csv`: the type, the creation day, the id's first 8 characters. */
 export function exportJobFilename(job: Pick<ExportJob, 'id' | 'reportType' | 'createdAt' | 'exportFormat'>): string {
   return `${exportTypeName(job.reportType)}-${fileDay(job.createdAt)}-${job.id.slice(0, 8)}.${job.exportFormat.toLowerCase()}`
 }
@@ -941,9 +941,9 @@ export function exportJobStatusLabel(status: string): string {
   return EXPORT_JOB_STATUS_LABELS[status] ?? status
 }
 
-/** History's status filter: All status (no filter) and the four job states, in the legacy order. */
+/** History's status filter: All Status (no filter) and the four job states, in the legacy order. */
 export const HISTORY_STATUS_OPTIONS = [
-  { value: '', label: 'All status' },
+  { value: '', label: 'All Status' },
   { value: 'pending', label: 'Pending' },
   { value: 'processing', label: 'Processing' },
   { value: 'completed', label: 'Completed' },

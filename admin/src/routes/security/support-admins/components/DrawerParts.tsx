@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconInfoCircle } from '@tabler/icons-react'
-import { Badge } from '@/ui/components/Badge'
+import { StatusPill, type StatusPillTone } from '@/ui/components/StatusPill'
 import { strokeFor } from '@/ui/components/icons'
 import styles from '../SupportAdminsPage.module.css'
 
@@ -12,11 +12,13 @@ export function DrawerIntro({
   title,
   sub,
   tag,
+  tagTone,
 }: {
   icon: ReactNode
   title: ReactNode
   sub: string
   tag: string
+  tagTone: StatusPillTone
 }) {
   return (
     <div className={styles.intro}>
@@ -27,7 +29,9 @@ export function DrawerIntro({
         <span className={styles.introTitle}>{title}</span>
         <span className={styles.introSub}>{sub}</span>
       </span>
-      <Badge className={styles.introTag} label={tag} />
+      <StatusPill className={styles.introTag} tone={tagTone}>
+        {tag}
+      </StatusPill>
     </div>
   )
 }

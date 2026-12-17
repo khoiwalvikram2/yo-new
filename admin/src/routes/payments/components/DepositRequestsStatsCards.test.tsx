@@ -67,8 +67,7 @@ describe('DepositRequestsStatsCards', () => {
     })
     assert.deepEqual(Object.keys(options).sort(), ['errorPolicy', 'fetchPolicy', 'pollInterval'])
 
-    const strip = screen.getByRole('group', { name: 'Deposit request statistics' })
-    assert.equal(strip.querySelectorAll('svg').length, 0, 'one strip of figures, no icon tiles')
+    assert.ok(screen.getByLabelText('Deposit request statistics'))
     assert.ok(screen.getByText('Pending'))
     assert.ok(screen.getByText('1'))
     assert.ok(screen.getByText('6 total requests'))
@@ -77,7 +76,7 @@ describe('DepositRequestsStatsCards', () => {
     assert.ok(screen.getByText('AMT:305'))
     assert.ok(screen.getByText('Rejected'))
     assert.ok(screen.getByText('33% of total'))
-    assert.ok(screen.getByText('Approval rate'))
+    assert.ok(screen.getByText('Approval Rate'))
     assert.ok(screen.getByText('33%'))
     assert.ok(screen.getByText('2 of 6'))
 
@@ -89,14 +88,16 @@ describe('DepositRequestsStatsCards', () => {
     mocks.useQuery.mockReturnValue({ data: undefined, loading: true })
     const view = render(<DepositRequestsStatsCards />)
 
-    const grid = screen.getByRole('group', { name: 'Deposit request statistics' })
+    const grid = screen.getByLabelText('Deposit request statistics')
+    assert.equal(grid.getAttribute('aria-busy'), 'true')
     assert.equal(grid.querySelectorAll('[aria-busy="true"]').length, 4, 'every card is a placeholder')
-    assert.ok(screen.getByText('Approval rate'))
-    assert.ok(screen.queryByText('6 total requests') === null)
+    assert.ok(screen.getByText('Approval Rate'))
+    assert.equal(screen.queryByText('6 total requests'), null)
 
     mocks.useQuery.mockReturnValue({ data: DATA, loading: true })
     view.rerender(<DepositRequestsStatsCards />)
 
+    assert.equal(grid.getAttribute('aria-busy'), null)
     assert.equal(grid.querySelectorAll('[aria-busy="true"]').length, 0)
     assert.ok(screen.getByText('6 total requests'))
     assert.ok(screen.getByText('AMT:305'))

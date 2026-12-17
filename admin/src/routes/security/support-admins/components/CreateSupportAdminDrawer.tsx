@@ -47,7 +47,7 @@ export function CreateSupportAdminDrawer({
 
   return (
     <Drawer
-      title="Create support admin"
+      title="Create Support Admin"
       size="md"
       open={open}
       onOpenChange={(next) => {
@@ -76,9 +76,10 @@ export function CreateSupportAdminDrawer({
       <div className={styles.drawerBody}>
         <DrawerIntro
           icon={<IconUserPlus size={17} stroke={strokeFor(17)} />}
-          title="New support admin"
+          title="New Support Admin"
           sub="Create administrator account"
           tag="Create"
+          tagTone="ok"
         />
         <Form
           id={formId}

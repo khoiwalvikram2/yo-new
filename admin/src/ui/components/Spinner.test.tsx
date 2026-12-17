@@ -5,8 +5,6 @@
  */
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { Spinner } from './Spinner'
 
@@ -40,10 +38,5 @@ describe('Spinner', () => {
     assert.ok(spinner.classList.contains('extra'))
     assert.equal(spinner.id, 'wallet-spinner')
     assert.equal(spinner.getAttribute('title'), 'Fetching')
-  })
-
-  test('has no reduced-motion rule of its own: the global rule stops it, like every motion', () => {
-    const css = readFileSync(join(__dirname, 'Spinner.module.css'), 'utf8')
-    assert.doesNotMatch(css, /prefers-reduced-motion/)
   })
 })

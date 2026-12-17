@@ -34,7 +34,7 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     // If on overview/dashboard page, return only Dashboard or Agent Dashboard
     if (pathname === '/overview' || pathname === '/') {
       return [{
-        label: isAgentRoute ? 'Agent dashboard' : 'Dashboard',
+        label: isAgentRoute ? 'Agent Dashboard' : 'Dashboard',
         path: isAgentRoute ? '/agent' : '/overview',
         isLast: true,
       }]
@@ -43,7 +43,7 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     // If on agent dashboard
     if (pathname === '/agent') {
       return [{
-        label: 'Agent dashboard',
+        label: 'Agent Dashboard',
         path: '/agent',
         isLast: true,
       }]
@@ -52,7 +52,7 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
     if (!currentRoute) {
       // Fallback: use pathname segments
       const fallbackBreadcrumbs: BreadcrumbItem[] = [{
-        label: isAgentRoute ? 'Agent dashboard' : 'Dashboard',
+        label: isAgentRoute ? 'Agent Dashboard' : 'Dashboard',
         path: isAgentRoute ? '/agent' : '/overview',
       }]
       const segments = pathname.split('/').filter(Boolean)
@@ -67,7 +67,7 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
 
     // Build breadcrumb trail starting with Dashboard or Agent Dashboard
     const breadcrumbs: BreadcrumbItem[] = [{
-      label: isAgentRoute ? 'Agent dashboard' : 'Dashboard',
+      label: isAgentRoute ? 'Agent Dashboard' : 'Dashboard',
       path: isAgentRoute ? '/agent' : '/overview',
     }]
 
@@ -124,14 +124,14 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
 
       if (parentBreadcrumb) {
         // Only add if it's not a duplicate of Dashboard or Agent Dashboard
-        if (parentBreadcrumb.label !== 'Dashboard' && parentBreadcrumb.label !== 'Agent dashboard') {
+        if (parentBreadcrumb.label !== 'Dashboard' && parentBreadcrumb.label !== 'Agent Dashboard') {
           trail.push(parentBreadcrumb)
         }
       }
     }
 
     // Add current route (skip if it's Dashboard or Agent Dashboard)
-    if (currentRoute.label !== 'Dashboard' && currentRoute.label !== 'Agent dashboard') {
+    if (currentRoute.label !== 'Dashboard' && currentRoute.label !== 'Agent Dashboard') {
       trail.push({
         label: currentRoute.label,
         path: pathname,

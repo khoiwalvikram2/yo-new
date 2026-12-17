@@ -14,7 +14,7 @@ interface LeaguesSectionProps {
 }
 export function LeaguesSection(props: LeaguesSectionProps) {
   const { selectedSports, leaguesToShow, leaguesExpanded, leaguesLoadingBySport } = props
-  return <Card title="Select leagues" sub="Already added marks leagues and events already on your platform" tools={<div className={styles.actions}>
+  return <Card title="Select Leagues" sub="Choose competitions from your selected sports" tools={<div className={styles.actions}>
     <Button size="sm" onClick={props.onExpandAllLeagues}>Expand all</Button><Button size="sm" onClick={props.onCollapseAllLeagues}>Collapse all</Button>
   </div>}><div className={styles.stack}>
     {props.loading ? <LoadingState label="Loading leagues" /> : <>
@@ -27,7 +27,7 @@ export function LeaguesSection(props: LeaguesSectionProps) {
           <Button className={styles.disclosure} aria-expanded={expanded} onClick={() => props.onToggleSportLeagues(sport.key)}>{sport.name} · {leagues.length} leagues · {leagues.filter(league => league.selected).length} selected · {expanded ? 'Hide' : 'Show'}</Button>
           {expanded && <div className={styles.groupBody}>
             {leaguesLoadingBySport?.[sport.key] && <LoadingState label={`Loading ${sport.name} leagues`} />}
-            <div className={styles.row}><span>Available leagues</span><div className={styles.actions}><Button size="sm" onClick={() => props.onSelectAllLeaguesForSport(sport.key)}>Select all</Button><Button size="sm" onClick={() => props.onClearAllLeaguesForSport(sport.key)}>Clear</Button></div></div>
+            <div className={styles.row}><span>Available Leagues</span><div className={styles.actions}><Button size="sm" onClick={() => props.onSelectAllLeaguesForSport(sport.key)}>Select all</Button><Button size="sm" onClick={() => props.onClearAllLeaguesForSport(sport.key)}>Clear</Button></div></div>
             <div className={styles.sportGrid}>{leagues.map(league => <div key={league.key} className={styles.choice}>
               <Checkbox label={league.name} checked={league.selected} onChange={() => props.onToggleLeague(league.key)} />
               {league.alreadyAdded && <StatusPill tone="info">Already added</StatusPill>}

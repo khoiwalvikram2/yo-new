@@ -439,19 +439,8 @@ async function waitForLoaded() {
   await screen.findByRole('table', { name: 'Providers' })
   await waitFor(() => assert.equal(bodyRows('Providers').length, 3))
   const stats = await screen.findByRole('group', { name: 'Provider statistics' })
-  await waitFor(() => assert.equal(busySegments(stats), 0))
+  await waitFor(() => assert.equal(stats.getAttribute('aria-busy'), null))
   await waitFor(() => assert.equal(within(table('Providers')).queryAllByText('Loading…').length, 0))
-}
-
-/** The strip's segments still waiting for their figure. */
-function busySegments(stats: HTMLElement): number {
-  return stats.querySelectorAll('[aria-busy="true"]').length
-}
-
-/** A row's "…" menu item (the row's actions, one menu per row). */
-async function rowMenuItem(rowName: string, item: string): Promise<HTMLElement> {
-  fireEvent.click(screen.getByRole('button', { name: `Actions for ${rowName}` }))
-  return screen.findByRole('menuitem', { name: item })
 }
 
 async function renderLoaded() {
@@ -460,9 +449,8 @@ async function renderLoaded() {
   return view
 }
 
-/** A scope tab by its label; its name carries the count once known ("Providers, 3"). */
 function scopeTab(name: string): HTMLElement {
-  return within(screen.getByRole('tablist', { name: 'Scope selector' })).getByRole('tab', { name: new RegExp(`^${name}(, \\d+)?$`) })
+  return within(screen.getByRole('tablist', { name: 'Scope selector' })).getByRole('tab', { name })
 }
 
 function visibilityTab(name: string): HTMLElement {
@@ -518,62 +506,56 @@ afterEach(() => {
 describe('ProvidersPage', () => {
   test('loads under the guard: header, statistics and the providers table, with no Super Admin card', async () => {
     renderPage()
-    assert.ok(busySegments(screen.getByRole('group', { name: 'Provider statistics' })) > 0)
+    assert.equal(screen.getByRole('group', { name: 'Provider statistics' }).getAttribute('aria-busy'), 'true')
     await waitForLoaded()
 
     assert.deepEqual(guard.calls.at(-1), { required: [{ domain: 'casino.providers', actions: ['view'] }] })
     assert.ok(screen.queryByText('Trading') === null)
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino providers' }))
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Casino Providers' }))
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
     assert.ok(screen.queryByText('Manage providers and vendor sharing configuration') === null)
     assert.equal(screen.queryByRole('heading', { name: 'Per-whitelabel provider visibility' }), null)
     assert.equal(calls('WhitelabelCasinoProviderSettings').length, 0)
 
-    // One strip of segments, no icon tiles.
     const stats = screen.getByRole('group', { name: 'Provider statistics' })
     for (const text of [
-      'Total providers', '3', '1 active, 2 suspended',
+      'Total Providers', '3', '1 active, 2 suspended',
       'Vendors', '7', '2 with active games',
       "Today's GGR", 'INR 1500.00', '3 providers',
-      'Active rate', '33%', '1 of 3',
+      'Active Rate', '33%', '1 of 3',
     ]) {
       assert.ok(within(stats).getByText(text), text)
     }
-    assert.equal(stats.querySelectorAll('svg').length, 0)
     // today's GGR is the first provider's, from the IST start of today
     const statsCall = calls('ProviderAnalytics').find((call) => call.variables.providerId === 'p1')
     assert.equal(statsCall?.variables.start, todayStart())
 
-    // The table card repeats no title: the counts are the scope tabs'.
-    assert.ok(!screen.queryByRole('heading', { level: 2, name: 'Providers' }))
-    await waitFor(() => assert.equal(scopeTab('Providers').getAttribute('aria-label'), 'Providers, 3'))
-    assert.equal(scopeTab('Vendors').getAttribute('aria-label'), 'Vendors, 7')
+    const providersCard = screen.getByRole('heading', { level: 2, name: 'Providers' }).closest('section')
+    assert.ok(providersCard)
+    assert.ok(within(providersCard).getByText('3 providers', { selector: 'p' }))
     const headers = within(table('Providers')).getAllByRole('columnheader').map((th) => (th.textContent ?? '').trim())
-    assert.deepEqual(headers, ['Provider', 'Status', 'Vendors', "Today's revenue", 'Games', 'Actions'])
+    assert.deepEqual(headers, ['Provider Details', 'Status & Sync', 'Vendors & Games', "Today's Revenue", 'Performance', 'Actions'])
 
-    // A cell holds one figure and at most one line under it.
     const qtech = cellTexts(providerRow('QTech'))
     assert.equal(qtech[0], 'QTechqtech')
     assert.ok(qtech[1].endsWith('Never synced'))
-    assert.equal(qtech[2], '2 vendorsEvolution, Ezugi')
+    assert.equal(qtech[2], '2 vendorsEvolutionEzugi')
     // No "vs yesterday" line: it was today's GGR divided by a constant.
-    assert.equal(qtech[3], 'INR 1500.0012 txns, 2 vendors active')
-    assert.equal(qtech[4], '160100 active')
+    assert.equal(qtech[3], 'INR 1500.00Vendors: 2 activeTxns: 12')
+    assert.equal(qtech[4], '2Vendors: 2Games: 160Active: 100')
     assert.equal((screen.getByRole('combobox', { name: 'Status of QTech' }) as HTMLSelectElement).value, 'active')
 
     const spribe = cellTexts(providerRow('spribe'))
-    assert.ok(spribe[1].endsWith('Last sync at 2026-10-06T10:00:00Z'))
-    assert.equal(spribe[3], 'INR -200.003 txns, 1 vendor active')
+    assert.ok(spribe[1].endsWith('Last sync:at 2026-10-06T10:00:00Z'))
+    assert.equal(spribe[3], 'INR -200.00Vendors: 1 activeTxns: 3')
     assert.equal((screen.getByRole('combobox', { name: 'Status of spribe' }) as HTMLSelectElement).value, 'suspended')
 
     const betsoft = cellTexts(providerRow('Betsoft'))
-    assert.equal(betsoft[2], '4 vendorsAlpha, Beta, Gamma +1 more')
-    assert.equal(betsoft[3], 'INR 0.000 txns, 0 vendors active')
+    assert.equal(betsoft[2], '4 vendorsAlphaBetaGamma+1 more')
+    assert.equal(betsoft[3], 'INR 0.00Vendors: 0 activeTxns: 0')
 
-    // The two row actions are one "…" menu.
-    assert.ok(await rowMenuItem('QTech', 'Manage vendor shares'))
-    assert.ok(screen.getByRole('menuitem', { name: 'View analytics' }))
-    assert.ok(!screen.queryByRole('button', { name: 'View Analytics for QTech' }))
+    assert.ok(screen.getByRole('button', { name: 'Manage Vendor Shares for QTech' }))
+    assert.ok(screen.getByRole('button', { name: 'View Analytics for QTech' }))
     assert.equal(scopeTab('Providers').getAttribute('aria-selected'), 'true')
     assert.equal(calls('VendorAnalytics').length, 0)
   })
@@ -591,7 +573,7 @@ describe('ProvidersPage', () => {
   test('the sortable headers sort ascending, then flip, and never clear', async () => {
     await renderLoaded()
     const order = () => bodyRows('Providers').map((row) => within(row).getAllByRole('cell')[0].querySelector('button')?.textContent)
-    const header = () => within(table('Providers')).getByRole('columnheader', { name: 'Provider' })
+    const header = () => within(table('Providers')).getByRole('columnheader', { name: 'Provider Details' })
 
     assert.deepEqual(order(), ['QTech', 'spribe', 'Betsoft'])
     fireEvent.click(within(header()).getByRole('button'))
@@ -604,7 +586,7 @@ describe('ProvidersPage', () => {
     assert.deepEqual(order(), ['Betsoft', 'QTech', 'spribe'])
     assert.equal(header().getAttribute('aria-sort'), 'ascending')
 
-    const vendorsHeader = within(table('Providers')).getByRole('columnheader', { name: 'Vendors' })
+    const vendorsHeader = within(table('Providers')).getByRole('columnheader', { name: 'Vendors & Games' })
     fireEvent.click(within(vendorsHeader).getByRole('button'))
     assert.deepEqual(order(), ['spribe', 'QTech', 'Betsoft'])
     assert.equal(header().getAttribute('aria-sort'), 'none')
@@ -648,16 +630,17 @@ describe('ProvidersPage', () => {
     assert.equal(calls('UpdateCasinoProvider').length, 0)
   })
 
-  test('a provider name opens its vendors; the scope tab leads back', async () => {
+  test('a provider name opens its vendors; the trail and the scope tabs lead back', async () => {
     await renderLoaded()
 
     fireEvent.click(screen.getByRole('button', { name: 'QTech' }))
     assert.equal(scopeTab('Vendors').getAttribute('aria-selected'), 'true')
     await screen.findByRole('table', { name: 'Vendors' })
-    // The provider filter names the provider; the tab counts its vendors (no trail restating both).
     assert.equal((screen.getByRole('combobox', { name: 'Filter by provider' }) as HTMLInputElement).value, 'QTech')
-    assert.ok(!screen.queryByRole('navigation', { name: 'Breadcrumb' }))
-    assert.equal(scopeTab('Vendors').getAttribute('aria-label'), 'Vendors, 2')
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    assert.ok(within(trail).getByRole('button', { name: 'Providers' }))
+    assert.equal(within(trail).getByText('QTech').closest('[aria-current]')?.getAttribute('aria-current'), 'location')
+    assert.ok(screen.getByText('2 vendors for QTech'))
 
     await waitFor(() => assert.ok(calls('ProvidersAnalytics').length > 0))
     assert.deepEqual(
@@ -668,16 +651,16 @@ describe('ProvidersPage', () => {
     const evolution = cellTexts(rowOf('Vendors', 'Evolution'))
     assert.deepEqual(evolution.slice(0, 5), [
       'Evolutionevolution',
-      'QTech',
-      '120100 active',
-      'INR 1000.00Share INR 100.00',
+      'QTechIntegration active',
+      '120 gamesActive: 100',
+      'INR 1000.00Share: INR 100.00Txns: 8',
       // The stake per bet (4,000 over 8); the legacy |GGR| / bets read 125.00.
-      '8Avg INR 500.00',
+      '8Txns: 8Avg: INR 500.00',
     ])
-    assert.equal(cellTexts(rowOf('Vendors', 'Ezugi'))[3], 'INR 500.00Share INR 50.00')
+    assert.equal(cellTexts(rowOf('Vendors', 'Ezugi'))[3], 'INR 500.00Share: INR 50.00Txns: 4')
     assert.equal(calls('VendorAnalytics').length, 0)
 
-    fireEvent.click(scopeTab('Providers'))
+    fireEvent.click(within(trail).getByRole('button', { name: 'Providers' }))
     assert.equal(scopeTab('Providers').getAttribute('aria-selected'), 'true')
     await screen.findByRole('table', { name: 'Providers' })
   })
@@ -686,18 +669,19 @@ describe('ProvidersPage', () => {
     await renderLoaded()
     fireEvent.click(scopeTab('Vendors'))
     await screen.findByRole('table', { name: 'Vendors' })
-    assert.equal(scopeTab('Vendors').getAttribute('aria-label'), 'Vendors, 7')
+    assert.ok(screen.getByText('7 vendors across all providers'))
+    assert.equal(screen.queryByRole('navigation', { name: 'Breadcrumb' })?.textContent, 'Providers')
     await waitFor(() => assert.deepEqual(lastSent('ProvidersAnalytics').providerIds, ['p1', 'p2', 'p3']))
     // a vendor missing from the batched analytics reads as zeros (and shows no average)
     await waitFor(() => assert.ok(cellTexts(rowOf('Vendors', 'Evolution'))[3].startsWith('INR 1000.00')))
     assert.deepEqual(cellTexts(rowOf('Vendors', 'Alpha')).slice(3, 5), [
-      'INR 0.00Share INR 0.00',
-      '0',
+      'INR 0.00Share: INR 0.00Txns: 0',
+      '0Txns: 0',
     ])
 
     await chooseOption('Filter by provider', 'spribe')
     await waitFor(() => assert.equal(bodyRows('Vendors').length, 1))
-    assert.equal(scopeTab('Vendors').getAttribute('aria-label'), 'Vendors, 1')
+    assert.ok(screen.getByText('1 vendor for spribe'))
     assert.ok(within(table('Vendors')).getByText('Aviator'))
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear Filter by provider' }))
@@ -706,7 +690,7 @@ describe('ProvidersPage', () => {
     const providerHeader = within(table('Vendors')).getByRole('columnheader', { name: 'Provider' })
     fireEvent.click(within(providerHeader).getByRole('button'))
     assert.deepEqual(
-      bodyRows('Vendors').map((row) => within(row).getAllByRole('cell')[1].textContent),
+      bodyRows('Vendors').map((row) => within(row).getAllByRole('cell')[1].querySelector('span')?.textContent),
       ['Betsoft', 'Betsoft', 'Betsoft', 'Betsoft', 'QTech', 'QTech', 'spribe'],
     )
   })
@@ -714,14 +698,14 @@ describe('ProvidersPage', () => {
   test('the row actions open the shares and analytics drawers with the provider or vendor', async () => {
     await renderLoaded()
 
-    fireEvent.click(await rowMenuItem('QTech', 'Manage vendor shares'))
-    const shares = await screen.findByRole('dialog', { name: 'Manage vendor shares' })
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Vendor Shares for QTech' }))
+    const shares = await screen.findByRole('dialog', { name: 'Manage Vendor Shares' })
     await waitFor(() => assert.deepEqual(lastSent('ProviderVendorShares'), { providerId: 'p1' }))
     assert.ok(within(shares).getByRole('textbox', { name: 'Share Percentage for Evolution' }))
     fireEvent.click(within(shares).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => assert.equal(screen.queryByRole('dialog'), null))
 
-    fireEvent.click(await rowMenuItem('QTech', 'View analytics'))
+    fireEvent.click(screen.getByRole('button', { name: 'View Analytics for QTech' }))
     await screen.findByRole('dialog', { name: 'Analytics • QTech' })
     await waitFor(() =>
       assert.ok(calls('ProviderAnalytics').some((call) => call.variables.end === todayEnd() && call.variables.providerId === 'p1')),
@@ -744,9 +728,11 @@ describe('ProvidersPage', () => {
     assert.ok(await screen.findByText('Loading Providers'))
 
     await screen.findByText('No providers found')
-    await waitFor(() => assert.equal(scopeTab('Providers').getAttribute('aria-label'), 'Providers, 0'))
+    const providersCard = screen.getByRole('heading', { level: 2, name: 'Providers' }).closest('section')
+    assert.ok(providersCard)
+    assert.ok(within(providersCard).getByText('0 providers', { selector: 'p' }))
     const stats = await screen.findByRole('group', { name: 'Provider statistics' })
-    await waitFor(() => assert.equal(busySegments(stats), 0))
+    await waitFor(() => assert.equal(stats.getAttribute('aria-busy'), null))
     assert.ok(within(stats).getByText('0 active, 0 suspended'))
     assert.ok(within(stats).getByText('0%'))
     // no provider, so no analytics query for today's GGR
@@ -837,9 +823,9 @@ describe('ProvidersPage per-whitelabel visibility (Super Admin)', () => {
     assert.equal(bodyRows('Vendor visibility').length, 3)
     assert.equal(screen.getByRole('switch', { name: 'Ezugi disabled' }).getAttribute('aria-checked'), 'true')
 
-    // its hidden label names the list it filters; the first option clears it
+    // its hidden label names the list it filters; the visible placeholder option keeps the legacy copy
     const providerFilter = screen.getByRole('combobox', { name: 'Filter vendor visibility by provider' }) as HTMLSelectElement
-    assert.deepEqual([...providerFilter.options].map((o) => o.text), ['All providers', 'QTech', 'spribe', 'Betsoft'])
+    assert.deepEqual([...providerFilter.options].map((o) => o.text), ['Filter by provider', 'QTech', 'spribe', 'Betsoft'])
     fireEvent.change(providerFilter, { target: { value: 'p2' } })
     assert.deepEqual(bodyRows('Vendor visibility').map((row) => cellTexts(row)[0]), ['Aviatorspribe'])
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search vendors' }), { target: { value: 'evo' } })
@@ -903,7 +889,7 @@ describe('ProvidersPage per-whitelabel visibility (Super Admin)', () => {
       }),
     )
     assert.equal(vendorFilter.disabled, false)
-    assert.deepEqual([...vendorFilter.options].map((o) => o.text), ['All vendors', 'Evolution', 'Ezugi'])
+    assert.deepEqual([...vendorFilter.options].map((o) => o.text), ['Filter by vendor', 'Evolution', 'Ezugi'])
     fireEvent.change(vendorFilter, { target: { value: 'v1' } })
     await waitFor(() => assert.equal(lastSent('WhitelabelCasinoGameOverrideSettings').vendorId, 'v1'))
     await waitFor(() => assert.equal(bodyRows('Game visibility').length, 20))

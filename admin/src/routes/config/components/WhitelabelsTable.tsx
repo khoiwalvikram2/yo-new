@@ -1,8 +1,9 @@
-import { useState, type MouseEvent } from 'react'
+import { useMemo, useState, type MouseEvent } from 'react'
 import {
   IconBolt,
   IconCash,
   IconDots,
+  IconDownload,
   IconEye,
   IconKey,
   IconLoader2,
@@ -11,21 +12,26 @@ import {
 } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import { useCurrency } from '@/shared/core/CurrencyContext'
+import { useTableExport } from '@/shared/hooks/useTableExport'
+import type { TableExportColumn } from '@/shared/utils/tableExport'
 import { Avatar } from '@/ui/components/Avatar'
+import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { SearchField } from '@/ui/components/SearchField'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
+import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
 import {
   PAGE_SIZE_OPTIONS,
   appConfigurationPath,
+  countLabel,
   creditStanding,
   shareChipText,
+  shareRatesExportText,
   shareRatesFor,
   whitelabelStatusLabel,
   whitelabelStatusTone,
@@ -40,12 +46,13 @@ const MENU_ICON = 16
 export interface WhitelabelsTableProps {
   /** The rows on the current page. */
   rows: readonly Whitelabel[]
+  /** Every row matching the search; exports must not stop at the current page. */
+  exportRows: Whitelabel[]
   total: number
   fetching: boolean
   search: string
   onSearchChange: (value: string) => void
-  /** From the row's menu there is no event: the menu's trigger was remembered when it opened. */
-  onViewDetails: (whitelabel: Whitelabel, event?: MouseEvent<HTMLElement>) => void
+  onViewDetails: (whitelabel: Whitelabel, event: MouseEvent<HTMLElement>) => void
   onTrigger: (event: MouseEvent<HTMLElement>) => void
   onAdjustCredit: (whitelabel: Whitelabel) => void
   onGenerateCategories: (whitelabel: Whitelabel) => void
@@ -81,6 +88,7 @@ function amountToneClass(tone: WhitelabelStatusTone): string {
 
 export function WhitelabelsTable({
   rows,
+  exportRows,
   total,
   fetching,
   search,
@@ -99,6 +107,28 @@ export function WhitelabelsTable({
   const navigate = useNavigate()
   const { formatAmount } = useCurrency()
 
+  const exportColumns: TableExportColumn<Whitelabel>[] = useMemo(
+    () => [
+      { header: 'Name', key: 'name', width: 22, getter: (w) => w.name ?? '' },
+      { header: 'ID', key: 'id', width: 28, getter: (w) => w.id ?? '' },
+      { header: 'Primary Domain', key: 'domain', width: 14, getter: (w) => w.domain ?? '' },
+      { header: 'Share %', key: 'shareRates', width: 24, getter: shareRatesExportText },
+      { header: 'Credit Limit', key: 'creditLimit', width: 14, getter: (w) => (w.creditLimit != null ? Number(w.creditLimit) : null) },
+      { header: 'Credit Available', key: 'creditAvailable', width: 16, getter: (w) => (w.creditAvailable != null ? Number(w.creditAvailable) : null) },
+      { header: 'Credit Used', key: 'creditUsed', width: 14, getter: (w) => (w.creditUsed != null ? Number(w.creditUsed) : null) },
+      { header: 'Status', key: 'status', width: 12, getter: (w) => w.status ?? '' },
+    ],
+    [],
+  )
+
+  const { exporting, handleExport } = useTableExport({
+    data: exportRows,
+    columns: exportColumns,
+    filename: 'Whitelabels',
+    sheetName: 'Whitelabels',
+    title: `Whitelabels — ${exportRows.length} whitelabel(s)`,
+  })
+
   const columns: DataTableColumn<Whitelabel>[] = [
     {
       key: 'whitelabel',
@@ -108,15 +138,17 @@ export function WhitelabelsTable({
         <span className={styles.identity}>
           <Favicon key={whitelabel.faviconUrl || whitelabel.id} whitelabel={whitelabel} />
           <span className={styles.identityCopy}>
-            {/* The name opens the details drawer (it was the row's eye button). */}
-            <button type="button" className={styles.identityName} onClick={(event) => onViewDetails(whitelabel, event)}>
-              {whitelabel.name}
-            </button>
-            {/* The primary domain shares the name's quiet line (it was its own column), so the table fits 1280px. */}
-            <span className={styles.identityId}>{whitelabel.domain ? `${whitelabel.domain} · ` : ''}ID: {whitelabel.id}</span>
+            <span className={styles.identityName}>{whitelabel.name}</span>
+            <span className={styles.identityId}>ID: {whitelabel.id}</span>
           </span>
         </span>
       ),
+    },
+    {
+      key: 'domain',
+      header: 'Primary Domain',
+      minWidth: 156,
+      cell: (whitelabel) => <span className={styles.domain}>{whitelabel.domain}</span>,
     },
     {
       key: 'share',
@@ -125,27 +157,23 @@ export function WhitelabelsTable({
       cell: (whitelabel) => (
         <span className={styles.shareRates}>
           {shareRatesFor(whitelabel).map((rate) => (
-            <Badge key={rate.domain} label={shareChipText(rate)} />
+            <StatusPill key={rate.domain} tone={rate.rate > 0 ? 'info' : 'muted'}>
+              {shareChipText(rate)}
+            </StatusPill>
           ))}
         </span>
       ),
     },
     {
       key: 'creditLimit',
-      header: 'Credit limit',
+      header: 'Credit Limit',
       align: 'right',
       minWidth: 132,
-      // Credit Used is the limit's quiet line (it was its own column).
-      cell: (whitelabel) => (
-        <span className={styles.amountStack}>
-          <span className={styles.amount}>{formatAmount(Number(whitelabel.creditLimit || 0))}</span>
-          <span className={styles.secondary}>Used {formatAmount(Number(whitelabel.creditUsed || 0))}</span>
-        </span>
-      ),
+      cell: (whitelabel) => <span className={styles.amount}>{formatAmount(Number(whitelabel.creditLimit || 0))}</span>,
     },
     {
       key: 'creditAvailable',
-      header: 'Credit available',
+      header: 'Credit Available',
       align: 'right',
       minWidth: 148,
       cell: (whitelabel) => {
@@ -157,6 +185,13 @@ export function WhitelabelsTable({
           </span>
         )
       },
+    },
+    {
+      key: 'creditUsed',
+      header: 'Credit Used',
+      align: 'right',
+      minWidth: 124,
+      cell: (whitelabel) => <span className={styles.amount}>{formatAmount(Number(whitelabel.creditUsed || 0))}</span>,
     },
     {
       key: 'status',
@@ -179,18 +214,33 @@ export function WhitelabelsTable({
   )
 
   return (
-    <Card body="table" aria-label="Whitelabels">
-      <div className={styles.cardHead}>
-        <SearchField
-          className={styles.search}
-          size="sm"
-          label="Search whitelabels"
-          hideLabel
-          placeholder="Name, domain or ID"
-          value={search}
-          onChange={onSearchChange}
-        />
-      </div>
+    <Card
+      title="Whitelabels List"
+      sub={countLabel(total)}
+      body="table"
+      tools={(
+        <>
+          <SearchField
+            className={styles.search}
+            size="sm"
+            label="Search whitelabels"
+            placeholder="Search by name or domain"
+            value={search}
+            onChange={onSearchChange}
+          />
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<IconDownload size={ROW_ICON} stroke={strokeFor(ROW_ICON)} />}
+            loading={exporting}
+            disabled={!total || fetching}
+            onClick={() => void handleExport()}
+          >
+            Export Excel
+          </Button>
+        </>
+      )}
+    >
       <DataTable
         columns={columns}
         rows={rows}
@@ -220,6 +270,14 @@ export function WhitelabelsTable({
         rowActions={(whitelabel) => ({
           primary: (
             <span className={styles.rowActions}>
+              <Tooltip content="View Details">
+                <IconButton
+                  size="sm"
+                  label={`View details for ${whitelabel.name}`}
+                  icon={<IconEye size={ROW_ICON} stroke={strokeFor(ROW_ICON)} />}
+                  onClick={(event) => onViewDetails(whitelabel, event)}
+                />
+              </Tooltip>
               <Menu
                 trigger={(
                   <IconButton
@@ -230,14 +288,11 @@ export function WhitelabelsTable({
                   />
                 )}
               >
-                <MenuItem icon={menuIcon(IconEye)} onSelect={() => onViewDetails(whitelabel)}>
-                  View details
-                </MenuItem>
                 <MenuItem icon={menuIcon(IconCash)} onSelect={() => onAdjustCredit(whitelabel)}>
-                  Adjust credit
+                  Adjust Credit
                 </MenuItem>
                 <MenuItem icon={menuIcon(IconSettings)} onSelect={() => navigate(appConfigurationPath(whitelabel.id))}>
-                  App configuration
+                  App Configuration
                 </MenuItem>
                 <MenuSeparator />
                 <MenuItem
@@ -255,7 +310,7 @@ export function WhitelabelsTable({
                       tone="danger"
                       onSelect={() => onResetAdminPassword(whitelabel)}
                     >
-                      Reset admin password
+                      Reset Admin Password
                     </MenuItem>
                   </>
                 ) : null}

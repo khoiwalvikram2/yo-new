@@ -64,17 +64,19 @@
 
 .label {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  line-height: 1.35;
+  text-transform: uppercase;
 }
 
 .value {
   color: var(--ink);
-  font-size: var(--t-head);
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: var(--l-head);
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
   /* A skeleton holds the figure's line, so loading does not move the note. */
   min-height: 25px;
@@ -89,8 +91,8 @@
 
 .note {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
   min-height: 17px;
 }
 

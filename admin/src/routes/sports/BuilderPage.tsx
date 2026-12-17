@@ -563,8 +563,8 @@ function SportsBuilderPageContent() {
   }
   const selectedEvents = events.filter(event => event.selected && selectedSports.some(sport => sport.key === event.sportKey) && leagues.some(league => league.key === event.leagueKey && league.selected))
   const selectedLeagueCount = leagues.filter(league => league.selected && selectedSports.some(sport => sport.key === league.sportKey) && selectedEvents.some(event => event.leagueKey === league.key)).length
-  return <Page><PageHeader title="Sports builder" eyebrow={eyebrow} sub={mode === 'Manual' ? 'Add sports events to your platform' : mode === 'Auto' ? 'Configure automated sports ingestion' : 'Recent changes & audit trails'}
-    actions={<Tabs variant="segmented" size="sm" label="Builder mode" idPrefix="sports-builder" value={mode} onChange={setMode} items={[{ value: 'Manual', label: 'Manual' }, { value: 'Auto', label: 'Auto' }, { value: 'Audits', label: 'Audits' }]} />} />
+  return <Page><PageHeader title="Sports Builder" eyebrow={eyebrow} sub={mode === 'Manual' ? 'Add sports events to your platform' : mode === 'Auto' ? 'Configure automated sports ingestion' : 'Recent changes & audit trails'}
+    actions={<Tabs label="Builder mode" idPrefix="sports-builder" value={mode} onChange={setMode} items={[{ value: 'Manual', label: 'Manual' }, { value: 'Auto', label: 'Auto' }, { value: 'Audits', label: 'Audits' }]} />} />
     <div className={styles.stack}>
       {sportsError && <Notice tone="error" title="Unable to load sports" action={<Button size="sm" onClick={() => { void refetchSports().catch(() => undefined) }}>Retry</Button>}>{sportsError.message}</Notice>}
       {loadError && <Notice tone="error" title="Provider data could not be loaded" action={<Button size="sm" onClick={() => { setLoadError(null); setProviderRetry(value => value + 1) }}>Retry provider data</Button>}>{loadError}</Notice>}
@@ -589,7 +589,7 @@ function SportsBuilderPageContent() {
         {mode === 'Audits' && <Suspense fallback={<LoadingState label="Loading audits" />}><AuditPanel /></Suspense>}
       </div>
     </div>
-    <ConfirmDialog open={confirmationOpen} onOpenChange={setConfirmationOpen} title="Confirm addition" confirmLabel="Confirm & add"
+    <ConfirmDialog open={confirmationOpen} onOpenChange={setConfirmationOpen} title="Confirm Addition" confirmLabel="Confirm & Add"
       description={`Only leagues with selected events will be added: ${selectedCount} sports, ${selectedLeagueCount} leagues and ${selectedEvents.length} events. These items will be added to your sports platform.`}
       onConfirm={confirmSelection} />
   </Page>

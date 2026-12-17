@@ -1,4 +1,3 @@
-import { IconCrown } from '@tabler/icons-react'
 import { useQuery, gql } from '@apollo/client'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -8,10 +7,9 @@ import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { Link } from 'react-router-dom'
 import type { Player } from '@/shared/types/player'
-import { Card } from '@/ui/components/Card'
+import { AccountListPanel } from '@/modules/account-lists/AccountList'
 import { Button } from '@/ui/components/Button'
 import { Avatar } from '@/ui/components/Avatar'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { EmptyState } from '@/ui/components/EmptyState'
@@ -133,17 +131,17 @@ export function RecentActivity({ defer = false }: RecentActivityProps) {
 
 
   return <div className={styles.two}>
-    <Card title="Recent registrations" tools={todayCount > 0 && <StatusPill tone="ok">+{todayCount} today</StatusPill>}>
+    <AccountListPanel body="padded" title="Recent Registrations" tools={todayCount > 0 && <StatusPill tone="ok">+{todayCount} today</StatusPill>}>
       {recentLoading ? <LoadingState label="Loading recent registrations" /> : recentRegistrations.length === 0 ? <EmptyState title="No recent registrations" /> : <div className={styles.stack}>
         {recentRegistrations.slice(0, 3).map((player: Player) => <div key={player.id} className={styles.row}><div className={styles.person}><Avatar name={player.name} hue="auto" /><div><div className={styles.name}>{player.name || '—'}</div><p className={styles.secondary}>{player.username || player.id?.substring(0, 8) || '—'}</p></div></div><div><p className={styles.secondary}>{formatTimeAgo(player.createdAt)}</p><StatusPill tone={player.status === 'ACTIVE' ? 'ok' : 'neutral'}>{player.status === 'ACTIVE' ? 'Active' : player.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill></div></div>)}
-        <Link to="/players"><Button variant="link">View all registrations</Button></Link>
+        <Link to="/players"><Button variant="link">View All Registrations</Button></Link>
       </div>}
-    </Card>
-    <Card title="High-value players" tools={vipTiers.length > 0 && <Badge icon={<IconCrown size={12} stroke={1.75} />} label={String(vipTiers[0] || 'VIP tier')} />}>
+    </AccountListPanel>
+    <AccountListPanel body="padded" title="High Value Players" tools={vipTiers.length > 0 && <StatusPill tone="info">{String(vipTiers[0] || 'VIP Tier')}</StatusPill>}>
       {highValueLoading ? <LoadingState label="Loading high value players" /> : highValuePlayers.length === 0 ? <EmptyState title="No high value players found" /> : <div className={styles.stack}>
-        {highValuePlayers.sort((a: Player, b: Player) => (b.wallet?.balance || 0) - (a.wallet?.balance || 0)).slice(0, 3).map((player: Player) => <div key={player.id} className={styles.row}><div className={styles.person}><Avatar name={player.name} hue="auto" /><div><div className={styles.name}>{player.name || '—'}</div><p className={styles.secondary}>{canViewWallet ? formatAmount(convertFromWhitelabelCurrency(player.wallet?.balance || 0)) : mask} balance</p></div></div><div><div className={styles.name}>{player.vipTierName || '—'}</div><p className={styles.secondary}>{player.vipTierName ? 'VIP tier' : 'High balance'}</p></div></div>)}
-        <Link to="/players"><Button variant="link">View all VIP players</Button></Link>
+        {highValuePlayers.sort((a: Player, b: Player) => (b.wallet?.balance || 0) - (a.wallet?.balance || 0)).slice(0, 3).map((player: Player) => <div key={player.id} className={styles.row}><div className={styles.person}><Avatar name={player.name} hue="auto" /><div><div className={styles.name}>{player.name || '—'}</div><p className={styles.secondary}>{canViewWallet ? formatAmount(convertFromWhitelabelCurrency(player.wallet?.balance || 0)) : mask} balance</p></div></div><div><div className={styles.name}>{player.vipTierName || '—'}</div><p className={styles.secondary}>{player.vipTierName ? 'VIP Tier' : 'High Balance'}</p></div></div>)}
+        <Link to="/players"><Button variant="link">View All VIP Players</Button></Link>
       </div>}
-    </Card>
+    </AccountListPanel>
   </div>
 }

@@ -7,7 +7,7 @@ import { useCurrency } from '@/shared/core/CurrencyContext'
 import type { CasinoBet } from '../../casinoLiveModel'
 import styles from '../../CasinoLive.module.css'
 import { useFormatDate } from '@/shared/core/useFormatDate'
-import { SegmentedControl } from '@/ui/components/SegmentedControl'
+import { Button } from '@/ui/components/Button'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
@@ -49,20 +49,10 @@ interface PlayerStats {
   winRate: number
 }
 
-type SortField = 'wagered' | 'ggr' | 'bets' | 'net'
-
-/* The sort, one segmented switch (four buttons with an ink one among them read as four actions). */
-const SORT_OPTIONS: ReadonlyArray<{ value: SortField; label: string }> = [
-  { value: 'wagered', label: 'Wagered' },
-  { value: 'ggr', label: 'GGR' },
-  { value: 'bets', label: 'Bets' },
-  { value: 'net', label: 'Net' },
-]
-
 export function TopPlayersTable({ windowMins = 60, sortBy = 'wagered' }: TopPlayersTableProps) {
   const { formatAmount, convertFromWhitelabelCurrency } = useCurrency()
   const { formatDateTime } = useFormatDate()
-  const [sortField, setSortField] = useState<SortField>(sortBy)
+  const [sortField, setSortField] = useState(sortBy)
 
   const dateFrom = useMemo(() => {
     return nowIST().subtract(windowMins, 'minute').toISOString()
@@ -162,11 +152,11 @@ export function TopPlayersTable({ windowMins = 60, sortBy = 'wagered' }: TopPlay
     { key: 'bets', header: 'Bets', cell: player => player.bets.toLocaleString(), minWidth: 80 },
     { key: 'net', header: 'Net', cell: player => <span className={player.netAmount >= 0 ? styles.positive : styles.negative}>{player.netAmount >= 0 ? '+' : ''}{fmt(Math.abs(player.netAmount))}</span>, minWidth: 110 },
     { key: 'rtp', header: 'RTP', cell: player => <StatusPill tone={player.rtp < 90 ? 'ok' : player.rtp < 100 ? 'info' : player.rtp < 110 ? 'warn' : 'neg'}>{player.rtp.toFixed(1)}%</StatusPill>, minWidth: 90 },
-    { key: 'avg', header: 'Avg bet', cell: player => fmt(player.avgBet), minWidth: 110 },
+    { key: 'avg', header: 'Avg Bet', cell: player => fmt(player.avgBet), minWidth: 110 },
     { key: 'games', header: 'Games', cell: player => <Tooltip content={`${player.gamesPlayed} games, ${player.vendorsPlayed} vendors`}><span tabIndex={0}>{player.gamesPlayed}</span></Tooltip>, minWidth: 80 },
-    { key: 'activity', header: 'Last activity', cell: player => <Tooltip content={formatDateTime(player.lastActivity, 'yyyy-MM-dd HH:mm:ss')}><span tabIndex={0}>{formatDateTime(player.lastActivity, 'MM/dd HH:mm')}</span></Tooltip>, minWidth: 130 },
+    { key: 'activity', header: 'Last Activity', cell: player => <Tooltip content={formatDateTime(player.lastActivity, 'yyyy-MM-dd HH:mm:ss')}><span tabIndex={0}>{formatDateTime(player.lastActivity, 'MM/dd HH:mm')}</span></Tooltip>, minWidth: 130 },
   ]
-  return <Card title="Top players" body="table" tools={<SegmentedControl label="Sort top players by" size="sm" value={sortField} onChange={setSortField} options={SORT_OPTIONS} />}>
+  return <Card title="Top Players" body="table" tools={<div className={styles.actions}>{(['wagered', 'ggr', 'bets', 'net'] as const).map(field => <Button key={field} size="sm" variant={sortField === field ? 'primary' : 'secondary'} aria-pressed={sortField === field} onClick={() => setSortField(field)}>{field === 'ggr' ? 'GGR' : field[0].toUpperCase() + field.slice(1)}</Button>)}</div>}>
     <DataTable label="Top players" columns={columns} rows={playerStats} rowKey={player => player.userId} state={loading ? 'loading' : 'ready'} empty="No player data available" pagination={false} />
   </Card>
 }

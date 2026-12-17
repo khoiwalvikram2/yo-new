@@ -46,7 +46,7 @@ export default function DomainBreakdownChart({
   })
 
   // The card's head and the plot's own height are known before the answer; the per-domain lines are not.
-  if (loading && !data) return <Card title="GGR by domain"><LoadingState label="Loading domain breakdown" height={height} /></Card>
+  if (loading && !data) return <Card title="GGR by Domain"><LoadingState label="Loading domain breakdown" height={height} /></Card>
   if (error) return <Card><Notice tone="error" title="Domain breakdown unavailable">{error.message}</Notice></Card>
   if (!data?.reporting?.domainBreakdown?.length) return <Card><EmptyState title="No domain breakdown data available for this period" /></Card>
 
@@ -75,7 +75,7 @@ export default function DomainBreakdownChart({
   const plottedAbsoluteTotal = chartData.reduce((sum, entry) => sum + entry.valueForPie, 0)
 
   return (
-    <Card title="GGR by domain">
+    <Card title="GGR by Domain">
       <div className={styles.two}>
         <div className={styles.chart}>
           <ResponsiveContainer width="100%" height={height}>

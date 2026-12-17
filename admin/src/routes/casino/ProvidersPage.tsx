@@ -2,6 +2,7 @@ import React from 'react'
 import { useQuery, useMutation } from '@apollo/client'
 import {
   IconBuildingStore,
+  IconChevronRight,
   IconDeviceGamepad2,
   IconInbox,
   IconPlug,
@@ -19,16 +20,16 @@ import {
 import { ProvidersDashboard } from './components/ProvidersDashboard'
 import { VendorsDashboard } from './components/VendorsDashboard'
 import { ProviderStatsCards } from './components/ProviderStatsCards'
-import { ProvidersScopeCard } from './components/ProvidersScopeCard'
 import { VendorSharesDrawer } from './components/VendorSharesDrawer'
 import { AnalyticsDrawer } from './components/AnalyticsDrawer'
-import { useCasinoScopeStore } from '@/state/casinoScopeStore'
+import { useCasinoScopeStore, type CasinoScope } from '@/state/casinoScopeStore'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useWhitelabels } from '@/shared/core/useWhitelabels'
 import { notify } from '@/shared/services/notification'
 import type { ProviderWithVendors } from '@/modules/casino/types'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
+import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { Combobox } from '@/ui/components/Combobox'
 import { StoredImage } from '@/ui/components/StoredImage'
@@ -43,11 +44,12 @@ import { Select } from '@/ui/components/Select'
 import { Spinner } from '@/ui/components/Spinner'
 import { Switch } from '@/ui/components/Switch'
 import { Table, TBody, TD, TH, THead, TR } from '@/ui/components/Table'
-import { Tabs } from '@/ui/components/Tabs'
+import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import { tabId, tabPanelId } from '@/ui/components/tabIds'
 import {
   GAME_PAGE_SIZE,
   OVERRIDE_TABS,
+  PAGE_SUB,
   PAGE_TITLE,
   VISIBILITY_HINT,
   VISIBILITY_TITLE,
@@ -62,6 +64,7 @@ import {
   overrideSwitchLabel,
   providerOptions,
   providerSettingsEmptyText,
+  selectedProviderLabel,
   vendorOptionsFor,
   vendorOverridesEmptyText,
   whitelabelOptions,
@@ -74,7 +77,25 @@ import {
 } from './providersPageModel'
 import styles from './ProvidersPage.module.css'
 
+const SCOPE_TABS_ID = 'casino-scope'
 const VISIBILITY_TABS_ID = 'casino-visibility'
+
+/* The legacy scope selector's glyphs: a plug for providers, a store for vendors. */
+const SCOPE_TAB_ITEMS: readonly TabItem<CasinoScope>[] = [
+  { value: 'providers', label: 'Providers', icon: <IconPlug size={15} stroke={strokeFor(15)} /> },
+  { value: 'vendors', label: 'Vendors', icon: <IconBuildingStore size={15} stroke={strokeFor(15)} /> },
+]
+
+const OVERRIDE_TAB_ICONS: Record<OverrideTab, React.ReactNode> = {
+  providers: <IconPlug size={14} stroke={strokeFor(14)} />,
+  vendors: <IconBuildingStore size={14} stroke={strokeFor(14)} />,
+  games: <IconDeviceGamepad2 size={14} stroke={strokeFor(14)} />,
+}
+
+const OVERRIDE_TAB_ITEMS: readonly TabItem<OverrideTab>[] = OVERRIDE_TABS.map((tab) => ({
+  ...tab,
+  icon: OVERRIDE_TAB_ICONS[tab.value],
+}))
 
 type VisibilityKind = 'provider' | 'vendor' | 'game'
 
@@ -155,7 +176,7 @@ export default function ProvidersPage() {
 
 function ProvidersPageContent() {
   const pageEyebrow = usePageEyebrow()
-  const { scope, setScope, setProviderId } = useCasinoScopeStore()
+  const { scope, setScope, selectedProviderId, setProviderId } = useCasinoScopeStore()
   const [sharesOpen, setSharesOpen] = React.useState(false)
   const [sharesProvider, setSharesProvider] = React.useState<ProviderWithVendors | null>(null)
   const [analyticsOpen, setAnalyticsOpen] = React.useState(false)
@@ -183,6 +204,10 @@ function ProvidersPageContent() {
   const { data } = useQuery(PROVIDERS_WITH_VENDORS, { errorPolicy: 'all', fetchPolicy: 'cache-and-network' })
   const providers: ProviderWithVendors[] = React.useMemo(() => data?.providersWithVendors ?? [], [data])
   const providerOptionList = React.useMemo(() => providerOptions(providers), [providers])
+  const selectedProviderName = React.useMemo(
+    () => selectedProviderLabel(providerOptionList, selectedProviderId),
+    [providerOptionList, selectedProviderId],
+  )
 
   const selectedProviderVendors = React.useMemo(
     () => vendorOptionsFor(providers, gameOverrideProviderId),
@@ -330,52 +355,17 @@ function ProvidersPageContent() {
 
   return (
     <Page maxWidth="wide">
-      <PageHeader title={PAGE_TITLE} sub={pageEyebrow ?? undefined} />
+      <PageHeader eyebrow={pageEyebrow} title={PAGE_TITLE} sub={PAGE_SUB} />
 
       <div className={styles.content}>
         <ProviderStatsCards />
-
-        <ProvidersScopeCard providerOptions={providerOptionList}>
-          {scope === 'vendors' ? (
-            <VendorsDashboard
-              onViewAnalytics={(vendorId, providerId, vendorName) => {
-                setAnalyticsMode({
-                  type: 'vendor',
-                  vendorId,
-                  providerId,
-                  title: analyticsTitle(vendorName),
-                })
-                setAnalyticsOpen(true)
-              }}
-            />
-          ) : (
-            <ProvidersDashboard
-              onManageShares={(p) => {
-                setSharesProvider(p)
-                setSharesOpen(true)
-              }}
-              onViewAnalytics={(p) => {
-                setAnalyticsMode({
-                  type: 'provider',
-                  providerId: p.id,
-                  title: analyticsTitle(p.name),
-                })
-                setAnalyticsOpen(true)
-              }}
-              onNavigateToVendors={(p) => {
-                setProviderId(p.id)
-                setScope('vendors')
-              }}
-            />
-          )}
-        </ProvidersScopeCard>
 
         {isSuperAdmin && (
           <Card title={VISIBILITY_TITLE} tools={<span className={styles.cardNote}>Super Admin only</span>}>
             <div className={styles.visibility}>
               <Combobox
                 label="Whitelabel"
-                placeholder="Select whitelabel"
+                placeholder="Select whitelabel..."
                 clearable
                 size="sm"
                 options={whitelabelOptionList}
@@ -388,10 +378,9 @@ function ProvidersPageContent() {
                   <Tabs
                     label={VISIBILITY_TITLE}
                     idPrefix={VISIBILITY_TABS_ID}
-                    variant="segmented"
                     size="sm"
                     value={overrideTabKey}
-                    items={OVERRIDE_TABS}
+                    items={OVERRIDE_TAB_ITEMS}
                     onChange={setOverrideTabKey}
                   />
                   <div
@@ -409,7 +398,7 @@ function ProvidersPageContent() {
                           search={(
                             <SearchField
                               label="Search providers"
-                              placeholder="Search providers"
+                              placeholder="Search providers by name or key..."
                               size="sm"
                               value={providerSearch}
                               onChange={setProviderSearch}
@@ -465,7 +454,7 @@ function ProvidersPageContent() {
                           search={(
                             <SearchField
                               label="Search vendors"
-                              placeholder="Search vendors"
+                              placeholder="Search vendors..."
                               size="sm"
                               value={vendorSearch}
                               onChange={setVendorSearch}
@@ -477,7 +466,7 @@ function ProvidersPageContent() {
                             hideLabel
                             size="sm"
                             value={vendorFilterProviderId ?? ''}
-                            options={[{ value: '', label: 'All providers' }, ...providerOptionList]}
+                            options={[{ value: '', label: 'Filter by provider' }, ...providerOptionList]}
                             onChange={(value) => setVendorFilterProviderId(value || undefined)}
                           />
                         </FilterBar>
@@ -531,7 +520,7 @@ function ProvidersPageContent() {
                           search={(
                             <SearchField
                               label="Search games"
-                              placeholder="Search games"
+                              placeholder="Search games by name..."
                               size="sm"
                               value={gameSearch}
                               onChange={setGameSearch}
@@ -543,7 +532,7 @@ function ProvidersPageContent() {
                             hideLabel
                             size="sm"
                             value={gameOverrideProviderId ?? ''}
-                            options={[{ value: '', label: 'All providers' }, ...providerOptionList]}
+                            options={[{ value: '', label: 'Filter by provider' }, ...providerOptionList]}
                             onChange={(value) => setGameOverrideProviderId(value || undefined)}
                           />
                           <Select
@@ -551,7 +540,7 @@ function ProvidersPageContent() {
                             hideLabel
                             size="sm"
                             value={gameOverrideVendorId ?? ''}
-                            options={[{ value: '', label: 'All vendors' }, ...selectedProviderVendors]}
+                            options={[{ value: '', label: 'Filter by vendor' }, ...selectedProviderVendors]}
                             onChange={(value) => setGameOverrideVendorId(value || undefined)}
                             disabled={!gameOverrideProviderId}
                           />
@@ -618,6 +607,97 @@ function ProvidersPageContent() {
             </div>
           </Card>
         )}
+
+        <div className={styles.scope}>
+          <Tabs
+            label="Scope selector"
+            idPrefix={SCOPE_TABS_ID}
+            value={scope}
+            items={SCOPE_TAB_ITEMS}
+            onChange={setScope}
+          />
+          <div
+            role="tabpanel"
+            id={tabPanelId(SCOPE_TABS_ID, scope)}
+            aria-labelledby={tabId(SCOPE_TABS_ID, scope)}
+            className={styles.scopePanel}
+          >
+            {scope === 'vendors' ? (
+              <>
+                <div className={styles.scopeFilter}>
+                  <Combobox
+                    label="Filter by provider"
+                    hideLabel
+                    placeholder="Select provider..."
+                    clearable
+                    size="sm"
+                    options={providerOptionList}
+                    value={selectedProviderId ?? null}
+                    onChange={(v) => setProviderId(v ?? undefined)}
+                    className={styles.scopeProvider}
+                  />
+                  <nav aria-label="Breadcrumb">
+                    <ol className={styles.crumbs}>
+                      <li className={styles.crumb}>
+                        <Button
+                          variant="link"
+                          size="xs"
+                          icon={<IconPlug size={13} stroke={strokeFor(13)} />}
+                          onClick={() => setScope('providers')}
+                        >
+                          Providers
+                        </Button>
+                      </li>
+                      {selectedProviderId && (
+                        <li className={styles.crumb}>
+                          <span className={styles.crumbSeparator} aria-hidden="true">
+                            <IconChevronRight size={12} stroke={strokeFor(12)} />
+                          </span>
+                          <span className={styles.crumbCurrent} aria-current="location">
+                            <span className={styles.crumbIcon} aria-hidden="true">
+                              <IconBuildingStore size={13} stroke={strokeFor(13)} />
+                            </span>
+                            {selectedProviderName || 'Provider'}
+                          </span>
+                        </li>
+                      )}
+                    </ol>
+                  </nav>
+                </div>
+                <VendorsDashboard
+                  onViewAnalytics={(vendorId, providerId, vendorName) => {
+                    setAnalyticsMode({
+                      type: 'vendor',
+                      vendorId,
+                      providerId,
+                      title: analyticsTitle(vendorName),
+                    })
+                    setAnalyticsOpen(true)
+                  }}
+                />
+              </>
+            ) : (
+              <ProvidersDashboard
+                onManageShares={(p) => {
+                  setSharesProvider(p)
+                  setSharesOpen(true)
+                }}
+                onViewAnalytics={(p) => {
+                  setAnalyticsMode({
+                    type: 'provider',
+                    providerId: p.id,
+                    title: analyticsTitle(p.name),
+                  })
+                  setAnalyticsOpen(true)
+                }}
+                onNavigateToVendors={(p) => {
+                  setProviderId(p.id)
+                  setScope('vendors')
+                }}
+              />
+            )}
+          </div>
+        </div>
       </div>
 
       <VendorSharesDrawer

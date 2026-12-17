@@ -50,7 +50,7 @@ export default function PlayerActivityChart({
     skip: !agentId,
   })
 
-  if (loading && !data) return <Card title="Player activity over time"><LoadingState label="Loading chart" height={height} /></Card>
+  if (loading && !data) return <Card title="Player Activity Over Time"><LoadingState label="Loading chart" height={height} /></Card>
   if (error) return <Card><Notice tone="error" title="Chart unavailable">{error.message}</Notice></Card>
   if (!data?.reporting?.playerActivity?.length) return <Card><EmptyState title="No player activity data available for this period" /></Card>
 
@@ -58,13 +58,13 @@ export default function PlayerActivityChart({
 
   const chartData = activity.map((a: { date?: string; newPlayers?: number; activePlayers?: number; totalBets?: number }) => ({
     date: formatDate(a.date ?? '', 'MMM d'),
-    'New players': a.newPlayers ?? 0,
-    'Active players': a.activePlayers ?? 0,
-    'Total bets': a.totalBets ?? 0,
+    'New Players': a.newPlayers ?? 0,
+    'Active Players': a.activePlayers ?? 0,
+    'Total Bets': a.totalBets ?? 0,
   }))
 
   return (
-    <Card title="Player activity over time">
+    <Card title="Player Activity Over Time">
       <div className={styles.chart}><ResponsiveContainer width="100%" height={height}>
         <LineChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -80,21 +80,21 @@ export default function PlayerActivityChart({
           <Line
             yAxisId="left"
             type="monotone"
-            dataKey="New players"
+            dataKey="New Players"
             className={styles.series0} stroke="var(--h-blu)" fill="none"
             strokeWidth={2}
           />
           <Line
             yAxisId="left"
             type="monotone"
-            dataKey="Active players"
+            dataKey="Active Players"
             className={styles.series1} stroke="var(--h-red)" fill="none"
             strokeWidth={2}
           />
           <Line
             yAxisId="right"
             type="monotone"
-            dataKey="Total bets"
+            dataKey="Total Bets"
             className={styles.series2} stroke="var(--h-grn)" fill="none"
             strokeWidth={2}
           />

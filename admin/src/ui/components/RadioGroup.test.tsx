@@ -65,7 +65,7 @@ describe('RadioGroup', () => {
     assert.equal(wallet.checked, true)
   })
 
-  test('preserves boolean values needed by the Create bonus form', () => {
+  test('preserves boolean values needed by the Create Bonus form', () => {
     const changes: boolean[] = []
     render(
       <RadioGroup

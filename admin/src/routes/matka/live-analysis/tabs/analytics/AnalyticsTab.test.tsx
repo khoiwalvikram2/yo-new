@@ -33,12 +33,12 @@ const rowOf = (card: string) => screen.getByRole('region', { name: card }).paren
 // the top 364 px and the other 1,975 px were empty card.
 test('the Digit Heatmap sits beside Digit Frequency Analysis at its own height; the other rows keep theirs', () => {
   render(<AnalyticsTab dashboard={{ breakdown }} didAnimate={false} />)
-  const heatRow = rowOf('Digit heatmap')
-  assert.ok(heatRow === rowOf('Digit frequency analysis'), 'the two cards share one grid row')
+  const heatRow = rowOf('Digit Heatmap')
+  assert.ok(heatRow === rowOf('Digit Frequency Analysis'), 'the two cards share one grid row')
   assert.ok(heatRow.classList.contains(styles.grid2), 'the row is still the two-column grid')
   assert.ok(heatRow.classList.contains(styles.alignStart), 'the row aligns its cards to the start instead of stretching them')
   // Bid Type / Matka and Hot / Cold keep the plain grid, so their cards still share a height.
-  for (const card of ['Bid type analytics', 'Hot digits']) {
+  for (const card of ['Bid Type Analytics', 'Hot Digits']) {
     assert.ok(rowOf(card).classList.contains(styles.grid2), `${card} is in a two-column grid`)
     assert.equal(rowOf(card).classList.contains(styles.alignStart), false, `${card}'s row keeps its layout`)
   }

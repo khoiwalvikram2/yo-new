@@ -10,7 +10,7 @@ import { ExportsFormatGlyph } from './ExportsTypeGlyph'
 import styles from '../ExportsPage.module.css'
 
 /* The Export Center's job details (page migration C, W3 Task 128). The mockup draws no export drawer;
- * this is the approved drawer (M:1136-1167, as on Deposit requests) at the mockup's own width,
+ * this is the approved drawer (M:1136-1167, as on Deposit Requests) at the mockup's own width,
  * min(420px, 100%) (M:1137), holding the legacy details, notices and download. */
 
 type FormatDateTime = (date: string | Date, formatStr?: string) => string
@@ -26,7 +26,7 @@ export interface ExportsJobDrawerProps {
 export function ExportsJobDrawer({ open, job, onClose, onDownload, formatDateTime }: ExportsJobDrawerProps) {
   const items: DescriptionListItem[] = job
     ? [
-        { key: 'type', term: 'Export type', value: exportTypeName(job.reportType) },
+        { key: 'type', term: 'Export Type', value: exportTypeName(job.reportType) },
         {
           key: 'format',
           term: 'Format',
@@ -61,7 +61,7 @@ export function ExportsJobDrawer({ open, job, onClose, onDownload, formatDateTim
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="Export details"
+      title="Export Details"
       size="sm"
       footer={job && canDownload ? (
         <Button
@@ -71,7 +71,7 @@ export function ExportsJobDrawer({ open, job, onClose, onDownload, formatDateTim
           icon={<IconCloudDownload size={18} stroke={strokeFor(18)} />}
           onClick={() => onDownload(job)}
         >
-          {`Download file (${job.exportFormat})`}
+          {`Download File (${job.exportFormat})`}
         </Button>
       ) : undefined}
     >
@@ -84,11 +84,11 @@ export function ExportsJobDrawer({ open, job, onClose, onDownload, formatDateTim
             </Notice>
           ) : null}
           {isPendingJob(job) ? (
-            <Notice tone="info" title="Export in progress">
+            <Notice tone="info" title="Export in Progress">
               Your export is being processed. The download button will appear once it&apos;s completed.
             </Notice>
           ) : job.status === 'failed' ? (
-            <Notice tone="error" title="Export failed">
+            <Notice tone="error" title="Export Failed">
               {job.errorMessage || 'The export could not be completed. Please try again.'}
             </Notice>
           ) : null}

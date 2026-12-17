@@ -45,7 +45,7 @@ export default function LiveAnalysisPage() {
   // platform's own tenant ("default") and show zeros. Agents and whitelabel admins always get the workspace.
   return (
     <RBACGuard required={[{ domain: 'matka.live-analysis', actions: ['view'] }]} bypassForAgents>
-      <MatkaWhitelabelGate title="Live Matka intelligence">
+      <MatkaWhitelabelGate title="Live Matka Intelligence">
         <MatkaLiveAnalysisPageContent />
       </MatkaWhitelabelGate>
     </RBACGuard>

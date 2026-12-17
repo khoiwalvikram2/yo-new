@@ -48,9 +48,9 @@ describe('matka form copy and defaults', () => {
   test('keeps the legacy route, three steps, titles and subtitles', () => {
     assert.equal(MATKA_LIST_PATH, '/matka/list')
     assert.deepEqual(MATKA_STEPS, [
-      { title: 'Basic info', description: 'Name & schedule', footer: 'Basic info' },
-      { title: 'Betting configuration', description: 'Limits & settings', footer: 'Betting configuration' },
-      { title: 'Review', description: 'Confirm & create', footer: 'Review & create' },
+      { title: 'Basic Info', description: 'Name & schedule', footer: 'Basic Info' },
+      { title: 'Betting Configuration', description: 'Limits & settings', footer: 'Betting Configuration' },
+      { title: 'Review', description: 'Confirm & create', footer: 'Review & Create' },
     ])
     assert.equal(pageTitle(false), 'Create Matka')
     assert.equal(pageTitle(true), 'Edit Matka')

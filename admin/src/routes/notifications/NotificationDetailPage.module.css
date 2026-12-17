@@ -21,7 +21,7 @@
   height: 22px;
   padding: 0 10px;
   border-radius: var(--ui-radius);
-  font-size: var(--t-cap);
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -89,8 +89,7 @@
 /* The relative age in the dim cell colour (td.dim M:998). */
 .relative {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 .metaList {
@@ -106,7 +105,7 @@
 
 .metaTerm {
   margin-right: 6px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* "Show all metadata" is a native disclosure. It is the containing block of the code block's copy
@@ -121,8 +120,7 @@
   width: fit-content;
   border-radius: var(--ui-radius);
   color: var(--link, var(--acc-ink));
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   transition: color var(--t-1) ease;

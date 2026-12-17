@@ -105,8 +105,8 @@ interface SettingsData { sportsAutoResultsSettings?: AutoResultsSetting[] }
 type SettingsTab = 'make' | 'all'
 
 const TAB_ITEMS = [
-  { value: 'make', label: 'Make settings', icon: <IconPlus size={15} stroke={strokeFor(15)} /> },
-  { value: 'all', label: 'All settings', icon: <IconList size={15} stroke={strokeFor(15)} /> },
+  { value: 'make', label: 'Make Settings', icon: <IconPlus size={15} stroke={strokeFor(15)} /> },
+  { value: 'all', label: 'All Settings', icon: <IconList size={15} stroke={strokeFor(15)} /> },
 ] as const
 
 export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFocusTo }: AutoResultsSettingsDrawerProps) {
@@ -231,7 +231,7 @@ export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFoc
 
   const askDelete = (setting: AutoResultsSetting) => {
     void confirm({
-      title: 'Delete settings',
+      title: 'Delete Settings',
       description: 'Are you sure you want to delete these settings?',
       confirmLabel: 'Yes',
       cancelLabel: 'No',
@@ -320,7 +320,7 @@ export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFoc
 
   return (
     <Drawer
-      title="Auto results settings"
+      title="Auto Results Settings"
       size="md"
       open={open}
       onOpenChange={(next) => {
@@ -344,7 +344,7 @@ export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFoc
               loading={saving}
               onClick={() => void save()}
             >
-              Save settings
+              Save Settings
             </Button>
           </div>
         </div>
@@ -368,7 +368,7 @@ export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFoc
             className={styles.tabPanel}
           >
             <Notice tone="info" title="Configure automatic result declaration for sports markets">
-              Select a scope (sport, league, or event) and enable market types. At least one market type must be enabled.
+              Select a scope (Sport, League, or Event) and enable market types. At least one market type must be enabled.
             </Notice>
             <div className={styles.settingsPanel}>
               <Combobox
@@ -414,7 +414,7 @@ export function AutoResultsSettingsDrawer({ open, onClose, onSuccess, restoreFoc
               />
 
               <section className={styles.marketSwitches} aria-labelledby="auto-result-market-types">
-                <h3 id="auto-result-market-types" className={styles.sectionTitle}>Market types</h3>
+                <h3 id="auto-result-market-types" className={styles.sectionTitle}>Market Types</h3>
                 <div className={styles.marketSwitch}>
                   <span>Exchange</span>
                   <Switch

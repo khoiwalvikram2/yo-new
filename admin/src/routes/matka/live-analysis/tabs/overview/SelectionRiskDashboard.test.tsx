@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks())
 const row = (marketSession: string | null, bidType: string, exposure: number) => ({
   selection: '5', matkaId: 'm-kalyan', matkaName: 'Kalyan', marketName: 'KALYAN', marketSession, bidType, wagered: 10, payouts: 0, exposure, bets: 1,
 })
-const listed = () => within(screen.getByRole('region', { name: 'Top risky selections' })).getAllByRole('listitem')
+const listed = () => within(screen.getByRole('region', { name: 'Top Risky Selections' })).getAllByRole('listitem')
   .map((item) => `${within(item).queryByText('open') ? 'open' : within(item).queryByText('close') ? 'close' : '-'} ${item.querySelector('p')?.textContent}`)
 
 test("one matka's rows that share their numbers stay separate rows across live frames", () => {
@@ -38,10 +38,10 @@ const many = (count: number, exposure: (index: number) => number) =>
 test('past 200 selections the totals and shares are over every selection, and the card says the list is cut', () => {
   // 200 rows of 100 each (20,000), out of 250 selections whose exposure totals 22,500.
   render(<SelectionRiskDashboard breakdown={{ bySelection: many(200, () => 100), selectionTotals: { selections: 250, wagered: 2500, payouts: 0, exposure: 22500, bets: 260 } }} />)
-  statValue('Unique selections').getByText('250')
-  statValue('Total exposure').getByText('INR 22500.00')
-  statValue('Top 5 concentration').getByText(`${(500 / 22500 * 100).toFixed(1)}%`)
-  statValue('Top 10 concentration').getByText(`${(1000 / 22500 * 100).toFixed(1)}%`)
+  statValue('Unique Selections').getByText('250')
+  statValue('Total Exposure').getByText('INR 22500.00')
+  statValue('Top 5 Concentration').getByText(`${(500 / 22500 * 100).toFixed(1)}%`)
+  statValue('Top 10 Concentration').getByText(`${(1000 / 22500 * 100).toFixed(1)}%`)
   assert.ok(screen.getByText('Showing top 200 of 250 selections'))
   // Each row's share is of the full total too.
   within(listedItems()[0]).getByText(`${(100 / 22500 * 100).toFixed(1)}%`)
@@ -50,23 +50,23 @@ test('past 200 selections the totals and shares are over every selection, and th
 test('under the cap the totals match the rows and no cut is mentioned; an older frame without totals sums the rows', () => {
   const rows = [row('open', 'SINGLE', 600), row('close', 'SINGLE', 300), row('open', 'Single Digit', 100)]
   const page = render(<SelectionRiskDashboard breakdown={{ bySelection: rows, selectionTotals: { selections: 3, wagered: 30, payouts: 0, exposure: 1000, bets: 3 } }} />)
-  statValue('Unique selections').getByText('3'); statValue('Total exposure').getByText('INR 1000.00')
+  statValue('Unique Selections').getByText('3'); statValue('Total Exposure').getByText('INR 1000.00')
   assert.equal(screen.queryByText(/^Showing top/), null)
   page.rerender(<SelectionRiskDashboard breakdown={{ bySelection: rows, selectionTotals: null }} />)
-  statValue('Unique selections').getByText('3'); statValue('Total exposure').getByText('INR 1000.00')
+  statValue('Unique Selections').getByText('3'); statValue('Total Exposure').getByText('INR 1000.00')
   page.rerender(<SelectionRiskDashboard breakdown={{ bySelection: rows }} />)
-  statValue('Total exposure').getByText('INR 1000.00')
+  statValue('Total Exposure').getByText('INR 1000.00')
   assert.equal(screen.queryByText(/^Showing top/), null)
 })
 
 test('the full total stays masked without the finance view', () => {
   useAuthStore.setState({ permissions: [] })
   render(<SelectionRiskDashboard breakdown={{ bySelection: many(200, () => 100), selectionTotals: { selections: 250, wagered: 2500, payouts: 0, exposure: 22500, bets: 260 } }} />)
-  statValue('Total exposure').getByText('••••')
+  statValue('Total Exposure').getByText('••••')
   assert.equal(screen.queryByText('INR 22500.00'), null)
   assert.ok(screen.getByText('Showing top 200 of 250 selections'))
 })
 
 function listedItems() {
-  return within(screen.getByRole('region', { name: 'Top risky selections' })).getAllByRole('listitem')
+  return within(screen.getByRole('region', { name: 'Top Risky Selections' })).getAllByRole('listitem')
 }

@@ -11,11 +11,11 @@ import {
   isPendingPayoutAccount,
   normalizePayoutDateRange,
   payoutAccountDetailLines,
-  payoutAccountLine,
   payoutAccountNumberLabel,
   payoutAccountSummaryLines,
   payoutDrawerContact,
   payoutMethodLabel,
+  payoutMethodTone,
   payoutStatusLabel,
   payoutTableContact,
 } from './payoutAccountApprovalsModel'
@@ -95,13 +95,15 @@ describe('labels and tones', () => {
     }
   })
 
-  test('labels UPI as UPI and every other method as Bank, with the matching number label', () => {
+  test('labels UPI as UPI and every other method as Bank, with the matching tone and number label', () => {
     assert.equal(payoutMethodLabel('UPI'), 'UPI')
     assert.equal(payoutMethodLabel('BANK'), 'Bank')
     assert.equal(payoutMethodLabel('WALLET'), 'Bank')
+    assert.equal(payoutMethodTone('UPI'), 'info')
+    assert.equal(payoutMethodTone('BANK'), 'neutral')
     assert.equal(payoutAccountNumberLabel('UPI'), 'UPI ID')
-    assert.equal(payoutAccountNumberLabel('BANK'), 'Account number')
-    assert.equal(payoutAccountNumberLabel(undefined), 'Account number')
+    assert.equal(payoutAccountNumberLabel('BANK'), 'Account Number')
+    assert.equal(payoutAccountNumberLabel(undefined), 'Account Number')
   })
 
   test('reads the three approval states and keeps any other server value', () => {
@@ -123,17 +125,10 @@ describe('labels and tones', () => {
 })
 
 describe('account lines', () => {
-  test("the table's one account line: bank and the last four digits, or the UPI ID", () => {
-    assert.equal(payoutAccountLine(BANK), 'HDFC Bank ·· 7812')
-    assert.equal(payoutAccountLine({ ...BANK, bankName: null }), 'Bank ·· 7812')
-    assert.equal(payoutAccountLine(UPI), 'UPI · arif@okaxis')
-    assert.equal(payoutAccountLine({ ...UPI, accountNumber: ' ' }), 'UPI')
-  })
-
   test('a BANK account summarises holder, number, IFSC and bank; any other method holder and UPI ID', () => {
     assert.deepStrictEqual(payoutAccountSummaryLines(BANK), [
       { key: 'holder', label: 'Holder', value: 'Vijay Kumar', mono: false },
-      { key: 'number', label: 'Account no', value: '50100234567812', mono: true },
+      { key: 'number', label: 'Account No', value: '50100234567812', mono: true },
       { key: 'ifsc', label: 'IFSC', value: 'HDFC0001204', mono: true },
       { key: 'bank', label: 'Bank', value: 'HDFC Bank', mono: false },
     ])
@@ -158,13 +153,13 @@ describe('account lines', () => {
 
   test('the drawer names every row in full, labels the number by method and drops empty rows', () => {
     assert.deepStrictEqual(payoutAccountDetailLines(BANK).map((line) => [line.label, line.mono]), [
-      ['Account holder name', false],
-      ['Account number', true],
+      ['Account Holder Name', false],
+      ['Account Number', true],
       ['IFSC', true],
-      ['Bank name', false],
+      ['Bank Name', false],
     ])
     assert.deepStrictEqual(payoutAccountDetailLines(UPI).map((line) => [line.label, line.value]), [
-      ['Account holder name', 'Arif Khan'],
+      ['Account Holder Name', 'Arif Khan'],
       ['UPI ID', 'arif@okaxis'],
     ])
   })

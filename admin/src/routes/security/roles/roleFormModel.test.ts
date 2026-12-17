@@ -120,12 +120,12 @@ describe('form values and input', () => {
   })
 
   test('the legacy titles and labels', () => {
-    assert.deepEqual([pageTitle(false), pageTitle(true)], ['Create role', 'Edit role'])
+    assert.deepEqual([pageTitle(false), pageTitle(true)], ['Create Role', 'Edit Role'])
     assert.deepEqual(
       [pageSub(false), pageSub(true)],
       ['Set up a new role with comprehensive permissions', 'Update role permissions and settings'],
     )
-    assert.deepEqual([submitLabel(false), submitLabel(true)], ['Create role', 'Update role'])
+    assert.deepEqual([submitLabel(false), submitLabel(true)], ['Create Role', 'Update Role'])
   })
 })
 

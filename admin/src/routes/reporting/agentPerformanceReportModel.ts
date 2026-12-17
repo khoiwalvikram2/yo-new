@@ -87,7 +87,7 @@ export const AGENT_TYPE_OPTIONS: ReadonlyArray<{ value: AgentPerfScheme; label: 
 ]
 
 export const AGENT_PERF_DOMAIN_LABELS: Record<AgentPerfDomain, string> = {
-  all: 'All domains',
+  all: 'All Domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',
@@ -124,7 +124,7 @@ export interface AgentPerfFilterInput {
 }
 
 /**
- * The filter every query receives. An agent with a single allowed domain on All domains is scoped to
+ * The filter every query receives. An agent with a single allowed domain on All Domains is scoped to
  * that domain; an agent sees their direct sub-agents (parentAgentId); the path's agent and player
  * levels and every active filter chip are added last. Key order is the legacy one.
  */
@@ -226,7 +226,7 @@ export function filterAgentPerfRows(rows: readonly AgentPerfRow[], level: string
 }
 
 export function agentPerfSearchPlaceholder(level: string): string {
-  return level === 'player' ? 'Username or ID' : 'Agent name or ID'
+  return level === 'player' ? 'Search by username, ID...' : 'Search by agent name, ID...'
 }
 
 /** A row's key; `index` is its place on the page, as antd passed it. */
@@ -238,7 +238,7 @@ export function agentPerfRowKey(level: string, record: AgentPerfRow, index: numb
 
 /** The card title, which the legacy table head showed above the count. */
 export function agentPerfTableTitle(level: string): string {
-  return level === 'player' ? 'Player performance' : 'Agent performance'
+  return level === 'player' ? 'Player Performance' : 'Agent Performance'
 }
 
 /** The count under the title: `1 agent`, `12 players`. */
@@ -263,7 +263,7 @@ export function agentPerfClearableFilterCount(searchQuery: string, datePreset: R
   return [searchQuery, datePreset !== 'allTime'].filter(Boolean).length
 }
 
-/** All domains, then each domain an admin sees or the agent's allowed domains include. */
+/** All Domains, then each domain an admin sees or the agent's allowed domains include. */
 export function agentPerfDomainOptions(
   isAgent: boolean,
   allowedDomains: readonly string[],
@@ -312,9 +312,9 @@ export function agentPerfEarningColumns(agentType: string | undefined): AgentPer
 }
 
 export const AGENT_PERF_DOMAIN_CUTS: ReadonlyArray<{ key: AgentPerfColumnKey; title: string; domain: string }> = [
-  { key: 'sportsCut', title: 'Sports cut', domain: 'sports' },
-  { key: 'casinoCut', title: 'Casino cut', domain: 'casino' },
-  { key: 'matkaCut', title: 'Matka cut', domain: 'matka' },
+  { key: 'sportsCut', title: 'Sports Cut', domain: 'sports' },
+  { key: 'casinoCut', title: 'Casino Cut', domain: 'casino' },
+  { key: 'matkaCut', title: 'Matka Cut', domain: 'matka' },
 ]
 
 /**
@@ -351,11 +351,11 @@ export function agentPerfColumns(
   } else if (level === 'player') {
     return [
       { key: 'player', title: 'Player', sortable: false },
-      { key: 'totalStakes', title: 'Total stakes', align: 'right', sortable: true },
-      { key: 'totalPayouts', title: 'Total payouts', align: 'right', sortable: true },
+      { key: 'totalStakes', title: 'Total Stakes', align: 'right', sortable: true },
+      { key: 'totalPayouts', title: 'Total Payouts', align: 'right', sortable: true },
       { key: 'ggr', title: 'GGR', align: 'right', sortable: true },
-      { key: 'avgStake', title: 'Avg stake', align: 'right', sortable: true },
-      { key: 'winRate', title: 'Win rate', align: 'right', sortable: true },
+      { key: 'avgStake', title: 'Avg Stake', align: 'right', sortable: true },
+      { key: 'winRate', title: 'Win Rate', align: 'right', sortable: true },
       { key: 'betCount', title: 'Bets', align: 'right', sortable: true },
     ]
   }
@@ -478,7 +478,7 @@ export function agentPerfKpiTiles(kpis: AgentPerfKpis, money: (value: number) =>
   return [
     {
       key: 'turnover',
-      label: 'Total turnover',
+      label: 'Total Turnover',
       value: money(kpis.totalTurnover || 0),
       note: `${kpis.agentCount || 0} agents`,
       hue: 'blu',
@@ -502,7 +502,7 @@ export function agentPerfKpiTiles(kpis: AgentPerfKpis, money: (value: number) =>
     },
     {
       key: 'agents',
-      label: 'Active agents',
+      label: 'Active Agents',
       value: kpis.agentCount || 0,
       note: `${kpis.playerCount || 0} players`,
       hue: 'red',

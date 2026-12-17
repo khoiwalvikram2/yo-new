@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { useMutation, useQuery } from '@apollo/client'
 import {
   IconBell,
@@ -7,10 +7,13 @@ import {
   IconCheck,
   IconDownload,
   IconInbox,
+  IconInfoCircle,
+  IconLock,
   IconMessage,
   IconPencil,
   IconPlus,
   IconRefresh,
+  IconRotate,
   IconShieldHalf,
   IconStarFilled,
 } from '@tabler/icons-react'
@@ -18,24 +21,31 @@ import clsx from 'clsx'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { OTP_PROVIDERS, UPSERT_OTP_PROVIDER } from '@/lib/graphql/otp'
+import { OTP_PROVIDER_OPTIONS } from '@/shared/constants/otp'
 import { useTableExport } from '@/shared/hooks/useTableExport'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { CopyButton } from '@/ui/components/CopyButton'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
+import { Drawer } from '@/ui/components/Drawer'
 import { EmptyState } from '@/ui/components/EmptyState'
+import { Form, FormField, FormSection } from '@/ui/components/Form'
 import { IconButton } from '@/ui/components/IconButton'
-import { MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { strokeFor } from '@/ui/components/icons'
+import { NumberField } from '@/ui/components/NumberField'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
+import { PasswordField } from '@/ui/components/PasswordField'
+import { Select } from '@/ui/components/Select'
 import { Spinner } from '@/ui/components/Spinner'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Switch } from '@/ui/components/Switch'
+import { TextField } from '@/ui/components/TextField'
 import { toast } from '@/ui/components/toast'
 import { Tooltip } from '@/ui/components/Tooltip'
+import { useForm, type FormApi } from '@/ui/form/useForm'
 import {
   PAGE_SIZE_OPTIONS,
   SAVE_FAILED,
@@ -44,26 +54,38 @@ import {
   buildOtpProviderInput,
   configChips,
   createFormValues,
+  credentialPlaceholder,
   detailRows,
+  drawerHint,
+  drawerSub,
+  drawerTitle,
   editFormValues,
   exportTitle,
   filledStars,
+  getMaskedValue,
   messageOr,
+  metaFieldsFor,
+  metaPlaceholder,
   otpExportColumns,
+  otpProviderSchema,
   pageSlice,
   priorityLabel,
   providerCountLabel,
   providerLabel,
+  secretFieldsFor,
+  submitLabel,
   thrownMessage,
   toggleInput,
   toggleSucceededMessage,
+  withProvider,
   type ConfigChip,
   type DrawerMode,
+  type MetaFieldName,
   type OtpFormValues,
   type OtpProviderRow,
+  type SecretFieldName,
 } from './otpProvidersModel'
 import styles from './OtpProvidersPage.module.css'
-import { OtpProviderDrawer } from './OtpProviderDrawer'
 
 const OTP_ACCESS_REQUIREMENT = [{ domain: 'config.otp-providers', actions: ['view'] }]
 const STAR_NUMBERS = [1, 2, 3, 4, 5] as const
@@ -191,7 +213,7 @@ function RowActions({
   const name = providerLabel(row.provider)
   return (
     <span className={styles.rowActions}>
-      <Tooltip content="Edit provider">
+      <Tooltip content="Edit Provider">
         <IconButton
           size="sm"
           label={`Edit ${name}`}
@@ -213,6 +235,22 @@ function RowActions({
         </Tooltip>
         {busy ? <Spinner size="sm" decorative /> : null}
       </span>
+    </span>
+  )
+}
+
+/** A stored credential: the legacy "Stored" tag and its lock line, then the variable name. */
+function StoredCredentialHelp({ description }: { description?: string }) {
+  return (
+    <span className={styles.storedHelp}>
+      <StatusPill tone="info" icon={<IconCheck size={11} stroke={strokeFor(11)} />}>
+        Stored
+      </StatusPill>
+      <span className={styles.keepNote}>
+        <IconLock size={12} stroke={strokeFor(12)} aria-hidden="true" />
+        Leave blank to keep existing value
+      </span>
+      {description ? <span className={styles.envName}>{description}</span> : null}
     </span>
   )
 }
@@ -257,7 +295,7 @@ function OtpProvidersContent() {
     data: providers,
     columns: exportColumns,
     filename: 'OTP-Providers',
-    sheetName: 'OTP providers',
+    sheetName: 'OTP Providers',
     title: exportTitle(providers.length),
   })
 
@@ -318,7 +356,7 @@ function OtpProvidersContent() {
   const columns: DataTableColumn<OtpProviderRow>[] = [
     {
       key: 'details',
-      header: 'Provider details',
+      header: 'Provider Details',
       cell: (row) => <ProviderDetails row={row} formatDateTime={formatDateTime} />,
     },
     { key: 'configuration', header: 'Configuration', cell: (row) => <ConfigurationCell row={row} /> },
@@ -336,37 +374,48 @@ function OtpProvidersContent() {
 
   return (
     <Page maxWidth="wide">
-      {/* The count is the toolbar's second line; Add Provider is the one ink button, Refresh and Export the menu. */}
       <PageHeader
-        title="OTP providers"
-        sub={loading ? pageEyebrow : [pageEyebrow, providerCountLabel(providers.length)].filter(Boolean).join(' · ')}
+        eyebrow={pageEyebrow}
+        title="OTP Providers"
+        sub="Manage Twilio, AWS SNS, MSG91, and 2Factor credentials for sending OTPs."
         actions={
-          <Button
-            variant="primary"
-            icon={<IconPlus size={16} stroke={strokeFor(16)} />}
-            onClick={() => openDrawer('create')}
-          >
-            Add provider
-          </Button>
-        }
-        menu={
           <>
-            <MenuItem icon={<IconRefresh size={16} stroke={strokeFor(16)} />} disabled={loading} onSelect={() => void refetch()}>
-              Refresh
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              icon={<IconDownload size={16} stroke={strokeFor(16)} />}
-              disabled={exporting || !showList}
-              onSelect={() => void handleExport()}
+            <Button
+              icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+              onClick={() => void refetch()}
+              disabled={loading}
             >
-              Export Excel
-            </MenuItem>
+              Refresh
+            </Button>
+            <Button
+              variant="primary"
+              icon={<IconPlus size={16} stroke={strokeFor(16)} />}
+              onClick={() => openDrawer('create')}
+            >
+              Add Provider
+            </Button>
           </>
         }
       />
 
-      <Card aria-label="OTP providers" body="table">
+      <Card
+        title="OTP Providers List"
+        sub={loading ? 'Loading...' : providerCountLabel(providers.length)}
+        tools={
+          showList ? (
+            <Button
+              size="sm"
+              icon={<IconDownload size={15} stroke={strokeFor(15)} />}
+              loading={exporting}
+              disabled={!providers.length}
+              onClick={() => void handleExport()}
+            >
+              Export Excel
+            </Button>
+          ) : null
+        }
+        body="table"
+      >
         <DataTable
           columns={columns}
           rows={pageSlice(providers, currentPage, pageSize)}
@@ -415,3 +464,188 @@ function OtpProvidersContent() {
     </Page>
   )
 }
+// ---------- the add / edit drawer ----------
+
+interface OtpProviderDrawerProps {
+  mode: DrawerMode
+  record: OtpProviderRow | null
+  initialValues: OtpFormValues
+  saving: boolean
+  onSubmit: (values: OtpFormValues) => Promise<void>
+  onClose: () => void
+}
+
+/* The drawer has no mockup drawing; its frame is the kit Drawer (.drawer, .dr-* M:1136-1167) and its fields wear
+   the .searchfield face (M:693-701). The page-local rules are marked BEYOND-MOCKUP in the module. */
+function OtpProviderDrawer({ mode, record, initialValues, saving, onSubmit, onClose }: OtpProviderDrawerProps) {
+  const formId = `otp-provider-${useId().replace(/:/g, '')}`
+  const providerRef = useRef<HTMLSelectElement | null>(null)
+  const priorityRef = useRef<HTMLInputElement | null>(null)
+  const schema = useMemo(() => otpProviderSchema(mode), [mode])
+  // useForm reads its initial values on the first render only; the drawer mounts with them.
+  const form: FormApi<OtpFormValues> = useForm<OtpFormValues>({ schema, initialValues, onSubmit })
+  const { values } = form
+  const provider = mode === 'edit' && record ? record.provider : values.provider
+  const metaFields = metaFieldsFor(values.provider)
+  const credentialFields = secretFieldsFor(values.provider)
+  const providerBinding = form.field('provider')
+  // Create starts in the provider choice; edit (the provider is fixed) in Priority.
+  const initialFocus: MutableRefObject<HTMLElement | null> = mode === 'create' ? providerRef : priorityRef
+
+  // A text field the admin has not touched holds `undefined` (it is then left out of the payload, as before).
+  const text = (name: MetaFieldName | SecretFieldName) => {
+    const binding = form.field(name)
+    return {
+      id: binding.id,
+      name: binding.name,
+      value: binding.value ?? '',
+      onChange: (next: string) => binding.onChange(next),
+      onBlur: binding.onBlur,
+      error: binding.error,
+    }
+  }
+
+  return (
+    <Drawer
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={
+        <span className={styles.drawerTitle}>
+          <span>{drawerTitle(mode, provider)}</span>
+          {/* The legacy New / Edit tag; the title already says which, so it is not read twice. */}
+          <StatusPill tone={mode === 'create' ? 'info' : 'ok'} aria-hidden="true">
+            {mode === 'create' ? 'New' : 'Edit'}
+          </StatusPill>
+        </span>
+      }
+      sub={drawerSub(mode, provider)}
+      initialFocus={initialFocus}
+      footer={
+        <div className={styles.drawerFoot}>
+          <p className={styles.footHint}>
+            <IconInfoCircle size={13} stroke={strokeFor(13)} aria-hidden="true" />
+            <span>{drawerHint(mode)}</span>
+          </p>
+          <div className={styles.footActions}>
+            <Button size="sm" icon={<IconRotate size={14} stroke={strokeFor(14)} />} onClick={() => form.reset()}>
+              Reset
+            </Button>
+            <Button size="sm" onClick={onClose}>
+              Cancel
+            </Button>
+            {/* In the drawer's footer, outside the form element, so it names its form. */}
+            <Button
+              size="sm"
+              type="submit"
+              form={formId}
+              variant="primary"
+              icon={<IconCheck size={14} stroke={strokeFor(14)} />}
+              loading={saving || form.submitting}
+            >
+              {submitLabel(mode)}
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <Form
+        id={formId}
+        className={styles.drawerForm}
+        onSubmit={form.handleSubmit}
+        errorAnnouncement={form.errorAnnouncement}
+        errorAnnouncementRevision={form.errorAnnouncementRevision}
+      >
+        <Select
+          ref={providerRef}
+          id={providerBinding.id}
+          name="provider"
+          layout="stacked"
+          label="Provider Type"
+          options={OTP_PROVIDER_OPTIONS}
+          value={values.provider}
+          onChange={(next) => form.setValues(withProvider(form.values, next))}
+          disabled={mode === 'edit'}
+          required
+          help="Choose the OTP service provider"
+          error={providerBinding.error}
+        />
+
+        <FormSection title="Basic Settings" description="Priority and activation status">
+          <NumberField
+            {...form.field('priority')}
+            ref={priorityRef}
+            label="Priority"
+            min={0}
+            step={1}
+            help="Lower numbers have higher priority"
+          />
+          <FormField label="Status">
+            <span className={styles.statusRow}>
+              <Switch
+                label="Active"
+                hideLabel
+                checked={values.active}
+                onChange={(checked) => form.setValue('active', checked)}
+              />
+              <span className={styles.statusText}>{values.active ? 'Active' : 'Inactive'}</span>
+            </span>
+          </FormField>
+        </FormSection>
+
+        {metaFields.length > 0 ? (
+          <FormSection
+            title="Delivery Metadata"
+            description={
+              <>
+                Details the provider uses to render or route OTP messages
+                {/* The legacy info tooltip, now visible text. */}
+                <span className={styles.sectionNote}>
+                  <IconInfoCircle size={13} stroke={strokeFor(13)} aria-hidden="true" />
+                  Sender IDs, templates, and regions vary per provider
+                </span>
+              </>
+            }
+          >
+            {metaFields.map((field) => (
+              <TextField
+                key={field.name}
+                {...text(field.name)}
+                label={field.label}
+                placeholder={metaPlaceholder(field)}
+                help={field.description}
+                required={mode === 'create'}
+              />
+            ))}
+          </FormSection>
+        ) : null}
+
+        <FormSection
+          title="Credential Secrets"
+          description="Rotate keys periodically and store production values securely"
+          cols={{ base: 1 }}
+        >
+          {credentialFields.map((field) => {
+            const masked = getMaskedValue(record, field.name)
+            const shared = {
+              ...text(field.name),
+              label: field.label,
+              placeholder: credentialPlaceholder(field, masked),
+              help: masked ? <StoredCredentialHelp description={field.description} /> : field.description,
+              required: mode === 'create' && !masked,
+            }
+            // The legacy page masked every credential but the 2Factor Number, which stays a plain text field.
+            return field.type === 'text' ? (
+              <TextField key={field.name} {...shared} autoComplete="off" />
+            ) : (
+              <PasswordField key={field.name} {...shared} autoComplete="new-password" />
+            )
+          })}
+        </FormSection>
+      </Form>
+    </Drawer>
+  )
+}
+
+

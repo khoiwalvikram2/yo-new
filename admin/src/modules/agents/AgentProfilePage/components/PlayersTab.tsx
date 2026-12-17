@@ -2,14 +2,14 @@ import { useState } from 'react'
 import clsx from 'clsx'
 import { useQuery, gql } from '@apollo/client'
 import { Link } from 'react-router-dom'
+import { IconUserCheck, IconUserOff, IconUsers } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
-import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
+import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import { useChipFormat, type ChipAccount } from '@/modules/chips'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -18,7 +18,6 @@ import { Button } from '@/ui/components/Button'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
-import { sentenceCase } from './agentProfileModel'
 import styles from './AgentProfileComponents.module.css'
 dayjs.extend(relativeTime)
 
@@ -163,7 +162,7 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
       case 'AGENT_CREDIT':
         return 'Credit'
       case 'WHITELABEL_CREDIT':
-        return 'Whitelabel credit'
+        return 'Whitelabel Credit'
       case 'SHARING_AGENT_PLAYER':
         return 'Sharing'
       case 'COMMISSION_AGENT_PLAYER':
@@ -186,13 +185,13 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
       if (!player) return '—'
       const secondary = player.email || (player.name && player.username ? player.username : null)
       return <div className={styles.rowDetails}>
-        <span className={styles.inlineValue}><Link className={styles.nameLink} to={`/players/profile/${player.id}`}><strong>{player.name || player.username || `Player ${player.id}`}</strong></Link>{isMobile && <StatusPill status={player.status || ''}>{player.status?.toUpperCase() || '—'}</StatusPill>}</span>
+        <span className={styles.inlineValue}><Link className={styles.link} to={`/players/profile/${player.id}`}><strong>{player.name || player.username || `Player ${player.id}`}</strong></Link>{isMobile && <StatusPill status={player.status || ''}>{player.status?.toUpperCase() || '—'}</StatusPill>}</span>
         {secondary && <span className={styles.muted}>{secondary}</span>}
         {isMobile && <span className={styles.muted}>{[getPlayerTypeLabel(player.playerType), subAgentOf(row)].filter(Boolean).join(' · ')}</span>}
         {referralsOn && player.referredBy?.id && <span className={styles.positive}>Referred by: {player.referredBy.name || player.referredBy.username || player.referredBy.id}{player.referredBy.phone ? ` (${player.referredBy.phone})` : ''}</span>}
       </div>
     } },
-    { key: 'subAgent', header: 'Sub-agent', hidden: isMobile, cell: row => { const name = subAgentOf(row); return name === 'Direct' ? <span className={styles.muted}>Direct</span> : name || '—' } },
+    { key: 'subAgent', header: 'Sub-Agent', hidden: isMobile, cell: row => { const name = subAgentOf(row); return name === 'Direct' ? <span className={styles.muted}>Direct</span> : name || '—' } },
     { key: 'type', header: 'Type', hidden: isMobile, cell: row => <StatusPill tone="info">{getPlayerTypeLabel(row.player?.playerType)}</StatusPill> },
     { key: 'balance', header: 'Balance', sort: true, align: 'right', cell: row => {
       const player = row.player
@@ -202,7 +201,7 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
       return canViewWallet ? fmt(player.wallet?.balance || 0) : mask
     } },
     { key: 'exposure', header: 'Exposure', align: 'right', hidden: isMobile, cell: row => { const value = Number(row.stats?.totalExposure || row.player?.wallet?.exposure || 0); return <span className={value > 0 ? styles.warning : undefined}>{canViewWallet ? fmt(value) : mask}</span> } },
-    { key: 'activity', header: 'Last activity', hidden: isMobile, cell: row => {
+    { key: 'activity', header: 'Last Activity', hidden: isMobile, cell: row => {
       const activity = row.stats?.lastActivityAt ?? row.stats?.lastLogin, bet = row.stats?.lastBetAt, days = row.stats?.daysSinceLastBet
       if (!activity && !bet && days == null) return <span className={styles.muted}>Never</span>
       const betText = days != null ? `Last bet ${days === 0 ? 'today' : `${days}d ago`}` : bet ? `Last bet ${formatDateTime(bet, 'dd MMM yyyy')}` : null
@@ -211,15 +210,15 @@ export function PlayersTab({ agentId }: PlayersTabProps) {
         {betText && <span className={styles.muted} title={bet ? formatDateTime(bet, 'dd MMM yyyy, hh:mm a') : undefined}>{betText}</span>}
       </div>
     } },
-    { key: 'status', header: 'Status', hidden: isMobile, cell: row => <StatusPill status={row.player?.status || ''}>{sentenceCase(row.player?.status) || '—'}</StatusPill> },
+    { key: 'status', header: 'Status', hidden: isMobile, cell: row => <StatusPill status={row.player?.status || ''}>{row.player?.status?.toUpperCase() || '—'}</StatusPill> },
   ]
   const reload = () => { void refetch(); void refetchCounts() }
   return <div className={clsx(styles.stack, styles.tabPanel)}>
-    <StatStrip label="Player figures">
-      <Stat variant="bare" label="Players" value={total} note="Direct and under sub-agents" loading={pending} />
-      <Stat variant="bare" label="Active" value={active ?? '—'} note={active != null && total > 0 ? `${((active / total) * 100).toFixed(1)}% of players` : 'Status active'} loading={countsPending} />
-      <Stat variant="bare" label="Not active" value={active != null ? Math.max(0, total - active) : '—'} note="Inactive or suspended" loading={countsPending} />
-    </StatStrip>
+    <div className={clsx(styles.tabKpis, styles.tabKpis3)} role="group" aria-label="Player figures">
+      <AccountListMetric label="Players" value={total} note="Direct and under sub-agents" icon={<IconUsers size={18} />} hue="blu" loading={pending} />
+      <AccountListMetric label="Active" value={active ?? '—'} note={active != null && total > 0 ? `${((active / total) * 100).toFixed(1)}% of players` : 'Status active'} icon={<IconUserCheck size={18} />} hue="grn" loading={countsPending} />
+      <AccountListMetric label="Not Active" value={active != null ? Math.max(0, total - active) : '—'} note="Inactive or suspended" icon={<IconUserOff size={18} />} hue="amb" loading={countsPending} />
+    </div>
     <Card title="Players" sub="Direct players and the players under sub-agents" body="table" tools={<Button size="sm" onClick={reload}>Refresh</Button>}>
       <DataTable label="Agent downline players" columns={columns} rows={players} rowKey={row => row.player?.id || ''} state={loading ? 'loading' : error ? 'error' : 'ready'} error={error?.message || 'Failed to load players'} onRetry={() => void refetch()} empty={<EmptyState title="No players found for this agent" />}
         density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined}

@@ -1,12 +1,10 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useApolloClient, useQuery } from '@apollo/client';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconRefresh, IconChartPie, IconClock, IconHistory, IconChartBar, IconUsers } from '@tabler/icons-react';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { Card } from '@/ui/components/Card';
 import { Button } from '@/ui/components/Button';
-import { MenuItem } from '@/ui/components/Menu';
-import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { LoadingState } from '@/ui/components/LoadingState';
 import { Notice } from '@/ui/components/Notice';
 import { DateRangeField } from '@/ui/components/DateRangeField';
@@ -70,7 +68,6 @@ export default function UnifiedSettlementPage() {
 
 function UnifiedSettlementPageContent() {
   const client = useApolloClient();
-  const eyebrow = usePageEyebrow();
   const [refreshing, setRefreshing] = useState(false);
   const { timeZone } = useAppConfig();
   const [dashboardPeriod, setDashboardPeriod] = useState<SettlementPeriodSelection>({ preset: 'thisMonth' });
@@ -252,15 +249,15 @@ function UnifiedSettlementPageContent() {
 
   if (isAgent && isCommissionAgent) return <Page maxWidth="wide" className={styles.page}><LoadingState label="Redirecting to Commission…" /></Page>;
   const tabOptions: TabItem<TabKey>[] = isCreditAgent ? [
-    { value: 'pending', label: 'Pending' },
-    { value: 'history', label: 'History' },
+    { value: 'pending', label: 'Pending', icon: <IconClock size={16} /> },
+    { value: 'history', label: 'History', icon: <IconHistory size={16} /> },
   ] : [
-    { value: 'dashboard', label: 'Dashboard' },
-    { value: 'pending', label: 'Pending' },
-    { value: 'history', label: 'History' },
+    { value: 'dashboard', label: 'Dashboard', icon: <IconChartPie size={16} /> },
+    { value: 'pending', label: 'Pending', icon: <IconClock size={16} /> },
+    { value: 'history', label: 'History', icon: <IconHistory size={16} /> },
     ...(isWhitelabelAdmin ? [] : [
-      { value: 'breakdown' as const, label: 'Breakdown' },
-      { value: 'contributions' as const, label: 'Contributions' },
+      { value: 'breakdown' as const, label: 'Breakdown', icon: <IconChartBar size={16} /> },
+      { value: 'contributions' as const, label: 'Contributions', icon: <IconUsers size={16} /> },
     ]),
   ];
   // The CREDIT list: the admin's Credit sub-tab, or a CREDIT agent's own sub-agents. A settle refreshes it.
@@ -268,15 +265,17 @@ function UnifiedSettlementPageContent() {
   const refreshCreditPending = async () => { await (isAgent ? refetchSubAgentsPending() : refetchPendingSettlements()); };
   const selectedContribution = isAgent ? settlement : selectedAgentIdForContributions ? allPendingSettlements.find(row => row.agentId === selectedAgentIdForContributions) : undefined;
   return <Page maxWidth="wide" className={styles.page}>
-    {/* Refresh is a secondary action: the toolbar's "…" menu. */}
-    <PageHeader title={isAgent ? 'Settlement center' : 'Settlement management'} sub={eyebrow ?? undefined}
-      actions={isAgent && settlement && settlement.settlementDue !== 0 ? <Button onClick={() => { setActiveTab('pending'); navigate('/settlement?tab=pending', { replace: true }); }}>Request settlement</Button> : null}
-      menu={<MenuItem icon={<IconRefresh size={16} />} disabled={refreshing} onSelect={() => { void handleRefresh().catch(() => undefined); }}>Refresh</MenuItem>} />
+    <PageHeader title={isAgent ? 'Settlement Center' : 'Settlement Management'}
+      sub={isAgent ? 'View and manage your profit & loss settlements' : 'Manage agent settlements and commission payouts'}
+      actions={<div className={styles.tools}><Button icon={<IconRefresh size={17} />} loading={refreshing} onClick={() => { void handleRefresh().catch(() => undefined); }}>Refresh</Button>
+        {isAgent && settlement && settlement.settlementDue !== 0 && <Button onClick={() => { setActiveTab('pending'); navigate('/settlement?tab=pending', { replace: true }); }}>Request Settlement</Button>}
+      </div>} />
     {isAgent && settlement && <LastSettlementCard settlement={settlement} />}
     <div className={styles.periodScroll}><Tabs value={activeTab} items={tabOptions} label="Settlement tabs" idPrefix="settlement-center"
       onChange={next => { setActiveTab(next); navigate(`/settlement?tab=${next}`, { replace: true }); }} /></div>
     <div className={styles.tabPanel} role="tabpanel" tabIndex={0} id={tabPanelId('settlement-center', activeTab)} aria-labelledby={tabId('settlement-center', activeTab)}>
       {activeTab === 'dashboard' && !isAgent && <div className={styles.dashboardFilters}>
+        <div><p className={styles.sectionTitle}>Settlement activity · {dashboardRangeLabel}</p><p className={styles.note}>Pending balances are live. The date filter applies to completed settlements and commission payments. Dates use {timeZone}.</p></div>
         <DateRangeField label="Activity period" presets={SETTLEMENT_DATE_PRESETS} appliedPreset={dashboardPeriod.preset}
           appliedFrom={dashboardRange.fromDate} appliedTo={dashboardRange.toDate}
           /* The page resolves every preset to its days, in the tenant's zone, so they are the range in force;
@@ -288,7 +287,6 @@ function UnifiedSettlementPageContent() {
             if (payload.kind === 'custom') setDashboardPeriod({ preset: 'custom', from: payload.from, to: payload.to });
             else if (SETTLEMENT_DATE_PRESETS.some(preset => preset.value === payload.preset && preset.value !== 'custom')) setDashboardPeriod({ preset: payload.preset as Exclude<SettlementPeriodSelection['preset'], 'custom'> });
           }} />
-        <p className={styles.muted}>Pending is live; the period covers paid and collected · {timeZone}</p>
       </div>}
       {/* the dashboard tab draws its own placeholder figures, so only the list tabs swap for the skeleton */}
       {activeTab === 'pending' ? <div className={styles.stack}>
@@ -301,8 +299,9 @@ function UnifiedSettlementPageContent() {
           : activeTab === 'breakdown' ? <DomainBreakdownSection isAgent={isAgent} agentSchemeType={agentSchemeType} settlement={settlement} pendingSettlements={allPendingSettlements} />
           : activeTab === 'contributions' ? <div className={styles.stack}>
             {!isAgent && allPendingSettlements.length > 0 && <Card><div className={styles.filters}>
-              <Select label="Agent" layout="stacked" className={styles.agentSelect} value={selectedAgentIdForContributions || ''} onChange={id => setSelectedAgentIdForContributions(id || null)}
+              <Select label="View contributions for:" layout="stacked" className={styles.agentSelect} value={selectedAgentIdForContributions || ''} onChange={id => setSelectedAgentIdForContributions(id || null)}
                 options={[{ value: '', label: 'Select an agent' }, ...allPendingSettlements.map(row => ({ value: row.agentId, label: row.agent?.username || row.agentId || 'Unknown' }))]} />
+              <span className={styles.muted}>Choose an agent to view their direct players and sub-agent contributions below.</span>
             </div></Card>}
             <PlayerContributionsSection isAgent={isAgent} agentSchemeType={agentSchemeType} settlement={selectedContribution} pendingSettlements={allPendingSettlements} />
             <SubAgentContributionsSection isAgent={isAgent} agentSchemeType={agentSchemeType} settlement={selectedContribution} pendingSettlements={allPendingSettlements} />

@@ -9,7 +9,6 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { PageHeaderSlotContext, type PageHeaderSlotValue } from '@/ui/components/pageHeaderSlot'
 import MatkaManagementPage from './ManagementPage'
 
 interface ServerCall {
@@ -193,26 +192,17 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname}{location.search}</output>
 }
 
-function renderPage(path = '/matka/list', slot: { set: (value: PageHeaderSlotValue | null) => void } | null = null) {
+function renderPage(path = '/matka/list') {
   return render(
     <MockedProvider link={serverLink()}>
       <MemoryRouter initialEntries={[path]}>
         <PageEyebrowProvider value="Trading">
-          <PageHeaderSlotContext.Provider value={slot}>
-            <MatkaManagementPage />
-            <LocationProbe />
-          </PageHeaderSlotContext.Provider>
+          <MatkaManagementPage />
+          <LocationProbe />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
   )
-}
-
-function catalogRow(name: string) {
-  const row = within(screen.getByRole('table', { name: 'Matka catalog' })).getAllByRole('row')
-    .find((candidate) => within(candidate).queryByRole('button', { name }) !== null)
-  assert.ok(row, `a row for ${name}`)
-  return row
 }
 
 async function renderLoaded() {
@@ -236,37 +226,14 @@ describe('MatkaManagementPage', () => {
     await renderLoaded()
 
     assert.deepEqual(guard.calls[0], [{ domain: 'matka.management', actions: ['view'] }])
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka management' }))
-    assert.ok(screen.queryByText('Manage matka catalog and schedules') === null, 'no line restating the title')
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka Management' }))
+    assert.equal(screen.getAllByText('Manage matka catalog and schedules').length, 1)
     assert.ok(screen.queryByText('Trading') === null)
     assert.equal(screen.getByRole('link', { name: 'Create Matka' }).getAttribute('href'), '/matka/create')
-    // the page's only table card does not repeat the toolbar's title
-    assert.ok(screen.queryByRole('heading', { level: 2, name: 'Matkas List' }) === null)
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Matkas List' }))
     assert.deepEqual(within(screen.getByRole('table', { name: 'Matka catalog' }))
       .getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[2].textContent?.includes('Milan Day')),
     [true, false], 'priority order is local and stable')
-
-    // one strip of four segments, the same figures as the four cards it replaces
-    const strip = screen.getByRole('group', { name: 'Matka catalog summary' })
-    assert.deepEqual(['Total matkas', 'Active', 'Inactive', 'Suspended'].map((label) => within(strip).getByText(label).nextElementSibling?.textContent),
-      ['2', '1', '1', '0'])
-    assert.ok(within(strip).getByText('1 active'))
-    // status tabs with the catalog's counts in the card head
-    const tabs = screen.getByRole('tablist', { name: 'Matka status' })
-    assert.deepEqual(within(tabs).getAllByRole('tab').map((tab) => tab.getAttribute('aria-label')),
-      ['All, 2', 'Active, 1', 'Inactive, 1', 'Suspended, 0'])
-    // sentence-case status words, an ink name, one visible row icon beside the row menu
-    const kalyan = catalogRow('Kalyan')
-    assert.ok(within(kalyan).getByText('Active'))
-    assert.ok(screen.queryByText('ACTIVE') === null)
-    assert.ok(within(kalyan).getByText('KLN'))
-    assert.ok(within(kalyan).getByText('10:00 - 12:00'))
-    assert.ok(within(kalyan).getByText('Weekdays'))
-    assert.deepEqual(within(kalyan).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent),
-      ['Reorder Kalyan', 'Kalyan', 'Edit message for Kalyan', 'More actions for Kalyan'])
-    assert.ok(within(kalyan).queryByText('Performance') === null)
-    // the pagination summary without filler
-    assert.ok(screen.getByText('1–2 of 2'))
 
     const list = calls.find((call) => call.operationName === 'Matkas'
       && (call.variables.filters as { limit?: number })?.limit === 20)
@@ -284,12 +251,12 @@ describe('MatkaManagementPage', () => {
     renderPage()
     assert.ok(screen.getByRole('alert', { name: '' }))
     assert.equal(calls.length, 0)
-    assert.ok(screen.queryByRole('heading', { name: 'Matka management' }) === null)
+    assert.ok(screen.queryByRole('heading', { name: 'Matka Management' }) === null)
   })
 
   test('changes status/search variables and keeps the two-character debounce', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('tab', { name: 'Active, 1' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'ACTIVE' } })
     await waitFor(() => assert.ok(calls.some((call) => {
       const filters = call.variables.filters as { status?: string; limit?: number }
       return call.operationName === 'Matkas' && filters?.status === 'ACTIVE' && filters.limit === 20
@@ -332,35 +299,15 @@ describe('MatkaManagementPage', () => {
 
   test('opens individual bid settings as a dedicated page link instead of a drawer', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Kalyan' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bid settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open bid settings for Kalyan' }))
     await waitFor(() => assert.equal(screen.getByTestId('location').textContent, '/matka/settings/m1?tab=bid'))
-    assert.equal(screen.queryByRole('dialog', { name: 'Edit Matka settings' }), null)
-  })
-
-  test('the toolbar carries the group and the catalog count, and Rates Defaults in its menu', async () => {
-    const heads: Array<PageHeaderSlotValue | null> = []
-    renderPage('/matka/list', { set: (value) => heads.push(value) })
-    await screen.findByText('Kalyan')
-    await waitFor(() => assert.equal(heads.at(-1)?.sub, 'Trading · 2 matkas'))
-    assert.ok(heads.at(-1)?.menu, 'secondary actions go to the toolbar menu')
-  })
-
-  test('the matka name opens its details: the schedule, limits, risk and note that left the row', async () => {
-    await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Kalyan' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Kalyan' })
-    assert.ok(within(drawer).getByText('Mon, Tue, Wed, Thu, Fri'))
-    assert.ok(within(drawer).getByText('INR 5000.00'))
-    assert.ok(within(drawer).getByText('Medium · INR 500.00'))
-    assert.ok(within(drawer).getByText('Desk note'))
+    assert.equal(screen.queryByRole('dialog', { name: 'Edit Matka Settings' }), null)
   })
 
   test('offers ten payout types and submits only configured positive rates', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Rates defaults' }))
-    const drawer = await screen.findByRole('dialog', { name: 'Rates defaults' })
+    fireEvent.click(screen.getByRole('button', { name: 'Rates Defaults' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Rates Defaults' })
     const payouts = within(drawer).getAllByRole('textbox', { name: 'Payout x' })
     assert.equal(payouts.length, 10)
     assert.equal((payouts[0] as HTMLInputElement).value, '9')
@@ -376,19 +323,18 @@ describe('MatkaManagementPage', () => {
     assert.ok(entries.every(entry => Number(entry.payoutMultiplier) > 0))
     // The mutation answers the rates (no { success, message }), so the page says it saved.
     await waitFor(() => assert.ok(feedback.toasts.some((entry) => entry.message === 'Default rates saved' && entry.tone === 'ok')))
-    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Rates defaults' }) === null, 'the drawer closes'))
+    await waitFor(() => assert.ok(screen.queryByRole('dialog', { name: 'Rates Defaults' }) === null, 'the drawer closes'))
   })
 
   test('a refused Rates Defaults save keeps the drawer open with the server reason', async () => {
     feedback.refuseRates = 'Payout multiplier must be below 1000000'
     try {
       await renderLoaded()
-      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rates defaults' }))
-      const drawer = await screen.findByRole('dialog', { name: 'Rates defaults' })
+      fireEvent.click(screen.getByRole('button', { name: 'Rates Defaults' }))
+      const drawer = await screen.findByRole('dialog', { name: 'Rates Defaults' })
       fireEvent.click(within(drawer).getByRole('button', { name: 'Save' }))
       await waitFor(() => assert.ok(feedback.toasts.some((entry) => entry.message === 'Payout multiplier must be below 1000000' && entry.tone === 'error')))
-      assert.ok(screen.getByRole('dialog', { name: 'Rates defaults' }))
+      assert.ok(screen.getByRole('dialog', { name: 'Rates Defaults' }))
       assert.ok(!feedback.toasts.some((entry) => entry.tone === 'ok'))
     } finally {
       feedback.refuseRates = null
@@ -403,11 +349,11 @@ describe('MatkaManagementPage', () => {
     try {
       const core = renderPage()
       assert.ok(await screen.findByText('Select a whitelabel'))
-      assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka management' }))
+      assert.ok(screen.getByRole('heading', { level: 1, name: 'Matka Management' }))
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
       assert.equal(calls.length, 0, 'no Matkas or MatkaDefaultRates request')
       assert.ok(screen.queryByText('Default payout rates are not configured') === null, 'no rates warning')
-      assert.ok(screen.queryByRole('button', { name: 'More actions' }) === null, 'no Rates Defaults (no menu)')
+      assert.ok(screen.queryByRole('button', { name: 'Rates Defaults' }) === null, 'no Rates Defaults')
       assert.ok(screen.queryByRole('link', { name: 'Create Matka' }) === null, 'no Create Matka')
       assert.ok(screen.queryByRole('table', { name: 'Matka catalog' }) === null, 'no catalog')
       core.unmount()

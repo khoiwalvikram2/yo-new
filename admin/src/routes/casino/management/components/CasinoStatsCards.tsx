@@ -1,10 +1,11 @@
 import { useQuery } from '@apollo/client'
+import { IconApi, IconChartBar, IconDeviceGamepad2, IconBuildingStore } from '@tabler/icons-react'
 import { CASINO_API_PROVIDERS, CASINO_GAMES, CASINO_VENDORS } from '@/lib/graphql/casino'
 import { useAuthStore } from '@/shared/core/authStore'
 import { useUIStore } from '@/shared/core/uiStore'
 import { useCasinoStore } from '@/state/casinoStore'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
+import { strokeFor } from '@/ui/components/icons'
 import {
   casinoGameCounts,
   casinoScopeCountInput,
@@ -16,10 +17,13 @@ import {
   type CasinoVendor,
   type GamesPage,
 } from '../casinoManagementModel'
+import styles from '../ManagementPage.module.css'
 
 interface ProviderData { casinoApiProviders: CasinoProvider[] }
 interface VendorData { casinoVendors: CasinoVendor[] }
 interface GamesData { casinoGames: GamesPage }
+
+const ICON_SIZE = 18
 
 export function CasinoStatsCards() {
   const { selectedProviderId, selectedCategory, selectedVendorId } = useCasinoStore()
@@ -62,39 +66,49 @@ export function CasinoStatsCards() {
   const vendorsPending = vendorsQ.loading && !vendorsQ.data
   const gamesPending = (gamesQ.loading && !gamesQ.data) || (enabledQ.loading && !enabledQ.data)
 
-  // Each segment marks itself busy while it waits.
   return (
-    <StatStrip label="Casino statistics">
-      <Stat
-        variant="bare"
-        label="API providers"
-        value={stats.totalProviders}
-        note={`${stats.activeProviders} active, ${stats.inactiveProviders} inactive`}
-        loading={providersPending}
-      />
-      <Stat
-        variant="bare"
-        label="Vendors"
-        value={stats.totalVendors}
-        note={selectedVendorId ? '1 selected' : 'None selected'}
-        loading={vendorsPending}
-      />
-      <Stat
-        variant="bare"
-        label="Games"
-        value={stats.gamesTotal}
-        note={coreMode
-          ? `${stats.gamesEnabled} active, ${stats.gamesDisabled} blocked`
-          : `${stats.gamesEnabled} enabled, ${stats.gamesDisabled} disabled`}
-        loading={gamesPending}
-      />
-      <Stat
-        variant="bare"
-        label="Active rate"
-        value={`${stats.activeRate}%`}
-        note={`${stats.activeProviders} of ${stats.totalProviders}`}
-        loading={providersPending}
-      />
-    </StatStrip>
+    <div className={styles.statsWrap}>
+      <div
+        className={styles.stats}
+        role="group"
+        aria-label="Casino statistics"
+        aria-busy={providersPending || vendorsPending || gamesPending || undefined}
+      >
+        <Stat
+          label="API Providers"
+          value={stats.totalProviders}
+          note={`${stats.activeProviders} active, ${stats.inactiveProviders} inactive`}
+          icon={<IconApi size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />}
+          hue="blu"
+          loading={providersPending}
+        />
+        <Stat
+          label="Vendors"
+          value={stats.totalVendors}
+          note={selectedVendorId ? '1 selected' : 'None selected'}
+          icon={<IconBuildingStore size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />}
+          hue="vio"
+          loading={vendorsPending}
+        />
+        <Stat
+          label="Games"
+          value={stats.gamesTotal}
+          note={coreMode
+            ? `${stats.gamesEnabled} active, ${stats.gamesDisabled} blocked`
+            : `${stats.gamesEnabled} enabled, ${stats.gamesDisabled} disabled`}
+          icon={<IconDeviceGamepad2 size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />}
+          hue="grn"
+          loading={gamesPending}
+        />
+        <Stat
+          label="Active Rate"
+          value={`${stats.activeRate}%`}
+          note={`${stats.activeProviders} of ${stats.totalProviders}`}
+          icon={<IconChartBar size={ICON_SIZE} stroke={strokeFor(ICON_SIZE)} />}
+          hue="blu"
+          loading={providersPending}
+        />
+      </div>
+    </div>
   )
 }

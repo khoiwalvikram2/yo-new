@@ -4,7 +4,6 @@ import {
   formatInTimeZone,
   startOfDay,
 } from '@/shared/utils/date'
-import { accountTail, ALL_STATUSES_TAB, type QueueStatusTab } from './queueModel'
 
 export type WithdrawalStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
 
@@ -72,7 +71,6 @@ export interface WithdrawalDateRange {
 }
 
 export type WithdrawalDatePreset =
-  | 'all'
   | 'today'
   | 'yesterday'
   | 'last7days'
@@ -122,7 +120,6 @@ export function getWithdrawalRangeForPreset(
 ): WithdrawalDateRange | null {
   const today = calendarDate(now)
 
-  if (preset === 'all') return {}
   if (preset === 'today') return { from: today, to: today }
   if (preset === 'yesterday') {
     const yesterday = relativeCalendarDate(now, -1)
@@ -134,14 +131,14 @@ export function getWithdrawalRangeForPreset(
   return null
 }
 
-/** Infer a known preset from a controlled date range; an incomplete range is no date filter. */
+/** Infer a known preset from a controlled date range; incomplete ranges keep the Today default. */
 export function getWithdrawalPresetFromRange(
   range: WithdrawalDateRange | null | undefined,
   now: Date = new Date(),
 ): WithdrawalDatePreset {
-  if (!range?.from || !range.to) return 'all'
+  if (!range?.from || !range.to) return 'today'
 
-  const presets: readonly Exclude<WithdrawalDatePreset, 'all' | 'custom'>[] = [
+  const presets: readonly Exclude<WithdrawalDatePreset, 'custom'>[] = [
     'today',
     'yesterday',
     'last7days',
@@ -154,17 +151,6 @@ export function getWithdrawalPresetFromRange(
   }
 
   return 'custom'
-}
-
-/** The range a status tab opens on: Pending on every date (its count is of every pending request), the others on today. */
-export function withdrawalDefaultRange(status: string, now: Date = new Date()): WithdrawalDateRange {
-  return status === 'PENDING' ? {} : getWithdrawalRangeForPreset('today', now) ?? {}
-}
-
-/** A tab change moves a range still at the old tab's default to the new tab's; a range the operator chose stays. */
-export function withdrawalRangeOnTabChange(from: string, to: string, range: WithdrawalDateRange, now: Date = new Date()): WithdrawalDateRange {
-  const fallback = withdrawalDefaultRange(from, now)
-  return range.from === fallback.from && range.to === fallback.to ? withdrawalDefaultRange(to, now) : range
 }
 
 /** Build the server filter, omitting an empty status and a search shorter than two trimmed characters. */
@@ -199,7 +185,7 @@ export function buildSetWithdrawalStatusInput(id: string, status: string, note: 
 
 /** A UPI account carries its VPA in accountNumber; every other method carries a bank account number. */
 export function withdrawalAccountNumberLabel(method: string | null | undefined): string {
-  return method === 'UPI' ? 'UPI ID' : 'Account number'
+  return method === 'UPI' ? 'UPI ID' : 'Account Number'
 }
 
 /** The pill beside an account the player has since deleted (only the player deletes one, and never while a
@@ -248,33 +234,6 @@ const WITHDRAWAL_STATUS_LABELS: Readonly<Record<string, string>> = {
 
 export function withdrawalStatusLabel(status: string): string {
   return WITHDRAWAL_STATUS_LABELS[status] ?? status
-}
-
-/** The status tabs' id prefix, which the table's panel shares. */
-export const WITHDRAWAL_STATUS_TABS_ID = 'withdrawal-status'
-
-/** The queue's status tabs: the statuses the list query takes, Pending (the queue) first, every request last. */
-export const WITHDRAWAL_STATUS_TABS: readonly QueueStatusTab[] = [
-  ...(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED'] as const).map((value) => ({ value, label: withdrawalStatusLabel(value) })),
-  { value: ALL_STATUSES_TAB, label: 'All' },
-]
-
-/** The payout account in one short line: the bank and the last four digits, a UPI ID whole. The full holder,
- *  number, IFSC and bank, with copy actions, are in the request's drawer. */
-export function withdrawalMethodLine(account: WithdrawalRequest['account']): string {
-  if (!account) return '—'
-  const number = account.accountNumber?.trim() ?? ''
-  if (account.method === 'UPI') return number ? `UPI · ${number}` : 'UPI'
-  const name = account.method === 'BANK' ? (account.bankName?.trim() || 'Bank') : account.method
-  const tail = accountTail(number)
-  return tail ? `${name} ·· ${tail}` : name
-}
-
-/** The account's holder, number and IFSC, for the short line's hover title. */
-export function withdrawalAccountTitle(account: WithdrawalRequest['account']): string | undefined {
-  if (!account) return undefined
-  const parts = [account.accountHolderName, account.accountNumber, account.ifscCode].map((part) => part?.trim()).filter(Boolean)
-  return parts.length ? parts.join(' · ') : undefined
 }
 
 /* ---- WeLivePay IMPS payouts ------------------------------------------------------------------ */

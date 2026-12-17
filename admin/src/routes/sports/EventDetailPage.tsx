@@ -840,7 +840,7 @@ export function EventDetailPageContent() {
             autoRefresh={autoRefresh} setAutoRefresh={setAutoRefresh} handleRefresh={() => void handleRefresh()}
             autoRefreshNoteId={autoRefreshNoteId}
             marketsOnly={isMarketsOnly} onToggleMarketsOnly={isMobile ? undefined : () => setIsMarketsOnly(value => !value)}
-            compactMode={compactMode} setCompactMode={setCompactMode} pageContainerRef={pageContainerRef} fullscreenAvailable={!isMobile}
+            compactMode={compactMode} setCompactMode={setCompactMode} pageContainerRef={pageContainerRef}
             eventId={eventId} onRiskConfigClick={() => setShowRiskConfig(true)}
             onAutomationConfigClick={() => setShowAutomationConfig(true)} />
           <p id={autoRefreshNoteId} className={styles.scope}>Auto-refresh controls event details every 10 seconds only.

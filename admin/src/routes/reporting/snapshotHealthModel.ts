@@ -1,6 +1,7 @@
 import { TZDate } from '@date-fns/tz'
 import { format } from 'date-fns'
 import { isDayString } from '@/ui/components/istDate'
+import type { StatHue } from '@/ui/components/Stat'
 import type { StatusPillTone } from '@/ui/components/StatusPill'
 
 /* The React-free logic of /reporting/snapshot-health (W3 Task 126). Every rule here is the legacy
@@ -171,6 +172,26 @@ export function lastJobNote(summary: SnapshotHealthSummary): string {
   return hasScheduleProblem(summary)
     ? `Schedule issue: ${summary.lastScheduleFailureMessage ?? ''}`
     : `Health cron: ${summary.healthCheckCron}`
+}
+
+export interface SummaryHues {
+  nextRun: StatHue
+  errors: StatHue
+  missing: StatHue
+  lastJob: StatHue
+}
+
+/**
+ * The legacy tile colours on the kit ramp: blue, red when there are errors, yellow (amber) when days are
+ * missing, red or green for the last job. The kit has no grey tile, so the legacy grey becomes indigo.
+ */
+export function summaryHues(summary: SnapshotHealthSummary): SummaryHues {
+  return {
+    nextRun: 'blu',
+    errors: summary.errorsLast24h > 0 ? 'red' : 'ind',
+    missing: summary.missingDaysCount > 0 ? 'amb' : 'ind',
+    lastJob: hasScheduleProblem(summary) ? 'red' : 'grn',
+  }
 }
 
 /* ---------- gaps and stale days ---------- */

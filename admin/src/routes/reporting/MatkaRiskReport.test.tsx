@@ -23,7 +23,6 @@ import {
 } from '@/modules/reporting/graphql'
 import type { ReportingDatePreset } from '@/modules/reporting/reportingDateFilter'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '../settlement/ToolbarProbe'
 import { useReportingStore, type DrillDownLevel, type ReportingFilters } from '@/state/reportingStore'
 import MatkaRiskReport from './MatkaRiskReport'
 
@@ -87,7 +86,7 @@ vi.mock('@/modules/reporting/ui/ReportingPeriodFilter', () => ({
     <div role="group" aria-label="Period (stub)">
       <output data-testid="period-state">{`${preset}|${dateFrom}|${dateTo}`}</output>
       <button type="button" onClick={() => onChange('2026-10-07', '2026-10-07', 'today')}>Apply Today</button>
-      <button type="button" onClick={() => onChange('2026-10-01', '2026-10-03', 'custom')}>Apply Custom range</button>
+      <button type="button" onClick={() => onChange('2026-10-01', '2026-10-03', 'custom')}>Apply Custom Range</button>
     </div>
   ),
 }))
@@ -177,9 +176,7 @@ function renderPage() {
     <MockedProvider link={serverLink} addTypename={false}>
       <MemoryRouter initialEntries={['/reporting/matka']}>
         <PageEyebrowProvider value="Reporting">
-          <ToolbarProbe>
-            <MatkaRiskReport />
-          </ToolbarProbe>
+          <MatkaRiskReport />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -239,12 +236,13 @@ describe('MatkaRiskReport contract', () => {
       bypassForAgents: true,
     })
     assert.equal(screen.getAllByRole('heading', { level: 1 }).length, 1)
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka risk report')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Matka Risk Report')
     assert.ok(screen.queryByText('Analyze matka betting performance and risk exposure across all markets') === null)
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Reporting', 'the section is the toolbar second line, not page copy')
-    // The one table card repeats no title (the page grammar); it is named for assistive tech instead.
-    assert.equal(screen.queryAllByRole('heading', { level: 2 }).length, 0)
-    assert.ok(screen.getByRole('region', { name: 'Matka risk report' }))
+    assert.ok(screen.queryByText('Reporting') === null)
+    assert.deepStrictEqual(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+      ['Matka Risk Report'],
+    )
 
     const documents = [
       ['MatkaKPIs', MATKA_KPIS_QUERY, undefined],
@@ -289,14 +287,13 @@ describe('MatkaRiskReport contract', () => {
     await loaded()
 
     const stats = await screen.findByRole('group', { name: 'Matka statistics' })
-    assert.equal(stats.querySelectorAll('svg').length, 0, 'the strip has no icons')
     const figure = (label: string) => within(stats).getByText(label).parentElement?.textContent
     assert.equal(figure('Total GGR'), 'Total GGR₹5,43,200.00Hold: 14.57%')
-    assert.equal(figure('Total stakes'), 'Total stakes₹37,28,400.00Payouts: ₹31,85,200.00')
-    assert.equal(figure('Total bets'), `Total bets${(88420).toLocaleString()}Avg: 22.1/player`)
-    assert.equal(figure('Active players'), 'Active players12504000 total')
+    assert.equal(figure('Total Stakes'), 'Total Stakes₹37,28,400.00Payouts: ₹31,85,200.00')
+    assert.equal(figure('Total Bets'), `Total Bets${(88420).toLocaleString()}Avg: 22.1/player`)
+    assert.equal(figure('Active Players'), 'Active Players12504000 total')
 
-    assert.deepStrictEqual(headers(), ['Matka type', 'Total stakes', 'GGR', 'Bets', 'Markets'])
+    assert.deepStrictEqual(headers(), ['Matka Type', 'Total Stakes', 'GGR', 'Bets', 'Markets'])
     assert.deepStrictEqual(bodyRows().map(cells), [
       ['Kalyan', '₹37,28,400.00', '₹5,43,200.00', (88420).toLocaleString(), '3'],
       ['Milan', '₹17,89,400.00', '₹-1,35,200.00', (42180).toLocaleString(), '3'],
@@ -350,7 +347,7 @@ describe('MatkaRiskReport drill-down', () => {
     await waitFor(() => assert.deepStrictEqual(lastSent('MatkaKPIs'), { filter: { tenant: 'core', ...ALL_TIME, matkaType: 'Kalyan' } }))
     // The type's markets, not the clicked type row again.
     await loaded('Kalyan Day')
-    assert.deepStrictEqual(headers(), ['Market', 'Total stakes', 'GGR', 'Sessions'])
+    assert.deepStrictEqual(headers(), ['Market', 'Total Stakes', 'GGR', 'Sessions'])
     assert.deepStrictEqual(lastSent('MatkaMarketBreakdown'), { filter: { tenant: 'core', ...ALL_TIME, matkaType: 'Kalyan' } })
     assert.equal(screen.getByRole('searchbox', { name: 'Search the matka report' }).getAttribute('placeholder'), 'Search by market name...')
 
@@ -359,7 +356,7 @@ describe('MatkaRiskReport drill-down', () => {
     fireEvent.click(within(bodyRows()[0]).getByText('₹1,000.00'))
     await waitFor(() => assert.deepStrictEqual(useReportingStore.getState().drillDownPath.map((level) => level.type), ['matkaType', 'market']))
     await loaded('OPEN')
-    assert.deepStrictEqual(headers(), ['Session', 'Total stakes', 'GGR', 'Bets'])
+    assert.deepStrictEqual(headers(), ['Session', 'Total Stakes', 'GGR', 'Bets'])
 
     fireEvent.click(within(path).getByRole('button', { name: 'All Matka' }))
     await waitFor(() => assert.deepStrictEqual(useReportingStore.getState().drillDownPath, []))
@@ -410,7 +407,7 @@ describe('MatkaRiskReport drill-down', () => {
     renderPage()
     await loaded('riya')
 
-    assert.deepStrictEqual(headers(), ['Player', 'Total stakes', 'Avg stake', 'Win rate', 'Bets'])
+    assert.deepStrictEqual(headers(), ['Player', 'Total Stakes', 'Avg Stake', 'Win Rate', 'Bets'])
     assert.deepStrictEqual(bodyRows().map(cells), [
       ['riyaID: 41', '₹200.00', '₹22.00', '45.67%', '9'],
       ['N/AID: 42', '₹180.00', '₹180.00', '75.00%', '1'],
@@ -427,7 +424,7 @@ describe('MatkaRiskReport drill-down', () => {
     fireEvent.click(within(path).getByRole('button', { name: 'Kalyan Day' }))
     await waitFor(() => assert.equal(useReportingStore.getState().drillDownPath.length, 2))
     await loaded('OPEN')
-    assert.deepStrictEqual(headers(), ['Session', 'Total stakes', 'GGR', 'Bets'])
+    assert.deepStrictEqual(headers(), ['Session', 'Total Stakes', 'GGR', 'Bets'])
     assert.deepStrictEqual(lastSent('MatkaSessionBreakdown'), { filter: { ...ALL_TIME, matkaType: 'Kalyan', matkaId: 12 } })
   })
 })
@@ -464,7 +461,7 @@ describe('MatkaRiskReport filters, table and states', () => {
     renderPage()
     await loaded()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom range' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Custom Range' }))
     const expected = { filter: { tenant: 'core', dateFrom: '2026-10-01', dateTo: '2026-10-03' } }
     for (const name of ['MatkaKPIs', 'MatkaTypeBreakdown', 'MatkaMarketBreakdown', 'MatkaSessionBreakdown', 'MatkaAgentBreakdown', 'MatkaPlayerBreakdown']) {
       await waitFor(() => assert.deepStrictEqual(lastSent(name), expected, name))
@@ -500,9 +497,9 @@ describe('MatkaRiskReport filters, table and states', () => {
     const sizes = within(screen.getByRole('combobox', { name: /Rows per page/ })).getAllByRole('option').map((option) => option.textContent)
     assert.deepStrictEqual(sizes, ['10', '20', '50', '100'])
 
-    fireEvent.click(within(table()).getByRole('button', { name: 'Total stakes' }))
+    fireEvent.click(within(table()).getByRole('button', { name: 'Total Stakes' }))
     assert.equal(cells(bodyRows()[0])[0], 'Type 20', 'ascending orders the 20 rows of the page only')
-    fireEvent.click(within(table()).getByRole('button', { name: 'Total stakes' }))
+    fireEvent.click(within(table()).getByRole('button', { name: 'Total Stakes' }))
     assert.equal(cells(bodyRows()[0])[0], 'Type 01')
 
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
@@ -519,9 +516,7 @@ describe('MatkaRiskReport filters, table and states', () => {
     await screen.findByRole('group', { name: 'Matka statistics' })
     const before = { kpis: sent('MatkaKPIs').length, type: sent('MatkaTypeBreakdown').length, market: sent('MatkaMarketBreakdown').length }
 
-    assert.ok(screen.queryByRole('button', { name: 'Refresh' }) === null, 'Refresh sits in the toolbar menu')
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => assert.equal(sent('MatkaKPIs').length, before.kpis + 1))
     await waitFor(() => assert.equal(sent('MatkaTypeBreakdown').length, before.type + 1))
     assert.equal(sent('MatkaMarketBreakdown').length, before.market)
@@ -537,7 +532,7 @@ describe('MatkaRiskReport filters, table and states', () => {
 
     await screen.findByText('Loading Matka breakdown')
     assert.equal(table().getAttribute('aria-busy'), 'true')
-    assert.ok(screen.queryByRole('group', { name: 'Matka statistics' }) === null, 'no figures before the KPIs arrive')
+    assert.equal(screen.queryByRole('group', { name: 'Matka statistics' }), null, 'no figures before the KPIs arrive')
 
     await act(async () => {
       release(data('matkaTypeBreakdown', []))

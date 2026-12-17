@@ -38,7 +38,7 @@ export default function AgentCreatePlayerPage() {
   const ownerOptions = useMemo<PlayerOwnerOption[]>(() => agent ? [{ value: 'self', label: `Myself (${agent.username || 'Agent'})` },
     ...subtree.agents.filter((subAgent) => subAgent.effectivelyActive && subAgent.schemeType === agent.schemeType)
       .map((subAgent) => ({ value: subAgent.id, label: subAgent.username || subAgent.id, description: `L${subAgent.levelIndex ?? subAgent.depth + 1} sub-agent` }))] : [], [agent, subtree.agents])
-  if (!agent) return <Page><Notice tone="error" title="Not authenticated">Please log in as an agent to create players.</Notice></Page>
+  if (!agent) return <Page><Notice tone="error" title="Not Authenticated">Please log in as an agent to create players.</Notice></Page>
   async function save(values: PlayerCreateValues) {
     try {
       if (!agent?.id) throw new Error('Agent ID is missing. Please log in again.')

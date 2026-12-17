@@ -73,7 +73,7 @@ export const LiveHeatmap: React.FC<LiveHeatmapProps> = ({ breakdown }) => {
 
   const intensityClass = (value: number) => value >= 80 ? styles.heatCritical : value >= 60 ? styles.heatHigh : value >= 40 ? styles.heatElevated : value >= 20 ? styles.heatModerate : styles.heatLow
   const profitTone = (value: number): 'ok' | 'info' | 'warn' | 'neg' => value >= 5 ? 'ok' : value >= 0 ? 'info' : value >= -5 ? 'warn' : 'neg'
-  return <Card title="Matka activity heatmap" sub="Activity intensity visualization · Low to high">
+  return <Card title="Matka Activity Heatmap" sub="Activity intensity visualization · Low to high">
     {!breakdown || (!matkaHeatmapData.length && !typeHeatmapData.length) ? <EmptyState title="No activity data yet" /> : !matkaHeatmapData.length ? <EmptyState title="No matka activity yet" /> : <div className={styles.stack}>
       <div className={styles.inline}>{showLeftBtn && <Button size="sm" aria-label="Previous Matka heatmap items" onClick={() => scrollRef.current?.scrollBy({ left: -250, behavior: 'smooth' })}>Previous</Button>}{showRightBtn && <Button size="sm" aria-label="Next Matka heatmap items" onClick={() => scrollRef.current?.scrollBy({ left: 250, behavior: 'smooth' })}>Next</Button>}</div>
       <div ref={scrollRef} className={styles.rail} onScroll={checkScrollButtons} tabIndex={0} role="region" aria-label="Matka activity heatmap"><div className={clsx(styles.railItems, matkaHeatmapData.length > 5 && styles.railRows)}>

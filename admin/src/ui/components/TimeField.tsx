@@ -57,8 +57,6 @@ export interface TimeFieldProps
   > {
   /** Always rendered as a <label>; `hideLabel` keeps it for assistive tech only. */
   label: string
-  /** Says "Optional" after the label. */
-  optional?: boolean
   /** Controlled `HH:mm`, or '' for empty. Omit it (and use defaultValue) for an uncontrolled field. */
   value?: string
   defaultValue?: string
@@ -98,7 +96,6 @@ export const TimeField = forwardRef<HTMLInputElement, TimeFieldProps>(function T
     inputClassName,
     id,
     required,
-    optional,
     disabled,
     readOnly,
     'aria-describedby': describedBy,
@@ -275,7 +272,6 @@ export const TimeField = forwardRef<HTMLInputElement, TimeFieldProps>(function T
       id={controlId}
       label={label}
       required={required}
-      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}

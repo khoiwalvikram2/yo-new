@@ -12,7 +12,6 @@ interface MultiActionsProps {
   onClear?: () => void
 }
 
-/** The bulk actions for the selected rows; nothing while no row is selected. */
 export function MultiActions({
   onEnable,
   onDisable,
@@ -21,19 +20,29 @@ export function MultiActions({
   onUpdate,
   onClear,
 }: MultiActionsProps) {
-  if (selectedCount === 0) return null
   return (
     <div className={styles.bulkActions}>
       {selectedCount !== undefined ? (
-        <span className={styles.selectedCount} aria-live="polite">{selectedCount} selected</span>
+        <span className={styles.selectedCount} aria-live="polite">Selected: {selectedCount}</span>
       ) : null}
       {onUpdate ? (
-        <Button size="sm" icon={<IconSettings size={15} stroke={strokeFor(15)} />} onClick={onUpdate}>
+        <Button
+          size="sm"
+          icon={<IconSettings size={15} stroke={strokeFor(15)} />}
+          onClick={onUpdate}
+          disabled={selectedCount === 0}
+        >
           Update
         </Button>
       ) : null}
       {onClear ? (
-        <Button size="sm" variant="ghost" icon={<IconEraser size={15} stroke={strokeFor(15)} />} onClick={onClear}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<IconEraser size={15} stroke={strokeFor(15)} />}
+          onClick={onClear}
+          disabled={selectedCount === 0}
+        >
           Clear
         </Button>
       ) : null}

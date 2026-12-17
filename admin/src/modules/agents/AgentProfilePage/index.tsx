@@ -125,7 +125,7 @@ const AGENT_STATS_QUERY = gql`
 export default function AgentProfilePage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  return <RBACGuard required={[{ domain: 'agents.profile', actions: ['view'] }]} bypassForAgents fallback={<Page><Notice tone="warn" title="Access denied">You don't have permission to view agent profiles. Please contact your administrator.<Button onClick={() => navigate('/agents')}>Back to agents</Button></Notice></Page>}>
+  return <RBACGuard required={[{ domain: 'agents.profile', actions: ['view'] }]} bypassForAgents fallback={<Page><Notice tone="warn" title="Access Denied">You don't have permission to view agent profiles. Please contact your administrator.<Button onClick={() => navigate('/agents')}>Back to Agents</Button></Notice></Page>}>
     <AgentProfileContent key={id} />
   </RBACGuard>
 }
@@ -199,8 +199,8 @@ function AgentProfileContent() {
   const agentWithStats = agent ? { ...agentWithModulesOn(agent, modulesOff), stats: agentStats } : null
 
   const reload = () => { void refetchProfile(); void refetchStats(); void refetchRestriction() }
-  const back = <Button onClick={() => navigate('/agents')}>Back to agents</Button>
-  if (!id) return <Page><Notice tone="error" title="Invalid agent">No agent ID provided{back}</Notice></Page>
+  const back = <Button onClick={() => navigate('/agents')}>Back to Agents</Button>
+  if (!id) return <Page><Notice tone="error" title="Invalid Agent">No agent ID provided{back}</Notice></Page>
   // The restriction's first answer is waited for too, so its notice does not push the page down when it arrives.
   if (loading || (restrictionLoading && !restrictionData)) return (<Page><LoadingState label="Loading agent profile" /></Page>)
   if (error || !agentWithStats) return (<Page><Notice tone="error" title="Error loading agent profile" action={<div className={styles.actions}>{back}<Button onClick={reload}>Retry</Button></div>}>{error?.message || 'Agent not found'}</Notice></Page>)
@@ -214,9 +214,9 @@ function AgentProfileContent() {
     ...(scheme === 'SHARING' ? [{ value: 'settlement', label: 'Settlement' }] : []),
     ...(scheme === 'CREDIT' ? [{ value: 'chips', label: 'Chips' }] : scheme === 'SHARING' ? [{ value: 'sharing', label: 'Sharing' }] : []),
     { value: 'players', label: 'Players', count: typeof agentStats?.totalPlayers === 'number' ? agentStats.totalPlayers : undefined },
-    ...(listsSubAgents(scheme) && subAgentsCount > 0 ? [{ value: 'sub-agents', label: 'Sub-agents', count: subAgentsCount }] : []),
-    ...(scheme === 'COMMISSION' ? [{ value: 'referral-link', label: 'Referral link' }] : []),
-    { value: 'activity-log', label: 'Activity log' },
+    ...(listsSubAgents(scheme) && subAgentsCount > 0 ? [{ value: 'sub-agents', label: 'Sub-Agents', count: subAgentsCount }] : []),
+    ...(scheme === 'COMMISSION' ? [{ value: 'referral-link', label: 'Referral Link' }] : []),
+    { value: 'activity-log', label: 'Activity Log' },
   ]
   // Hairlines between the mockup's groups: the overview, the money and network tabs, then the records.
   const firstRecord = tabs.findIndex(tab => tab.value === 'referral-link' || tab.value === 'activity-log')

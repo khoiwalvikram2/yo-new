@@ -19,7 +19,6 @@ import { useAuthStore } from '../../shared/core/authStore'
 import { useProductsOn } from '../../shared/core/moduleAccessStore'
 import { LightRegion } from '../../shell/LightRegion'
 import { PublicRegion } from '../../shell/PublicRegion'
-import { kitRoutes } from '../../routes/kit/kitRoutes'
 
 // Lazy load pages for better performance
 const AdminHomeEntry = lazyWithRetry(() => import('../../routes/overview/AdminHomeEntry'))
@@ -243,7 +242,7 @@ const NotFoundPage: React.FC = () => {
         title="Page not found"
         description="There is no page at this address. The link may be mistyped, or the page may have moved."
         icon={<IconMapSearch size={22} stroke={strokeFor(22)} />}
-        action={<Link className={buttonClassName({ variant: 'primary', size: 'sm' })} to={isAgent ? '/agent' : '/overview'}>{isAgent ? 'Go to dashboard' : 'Go to overview'}</Link>}
+        action={<Link className={buttonClassName({ variant: 'primary', size: 'sm' })} to={isAgent ? '/agent' : '/overview'}>{isAgent ? 'Go to dashboard' : 'Go to Overview'}</Link>}
       />
     </Page>
   )
@@ -279,7 +278,7 @@ const DefaultRouteError: React.FC = () => {
             Refresh
           </Button>
           <a className={buttonClassName()} href="/overview">
-            Go to overview
+            Go to Overview
           </a>
         </div>
       </div>
@@ -291,7 +290,6 @@ const DefaultRouteError: React.FC = () => {
 // (react-refresh/only-export-components: see the router below)
 /* eslint-disable-next-line react-refresh/only-export-components */
 export const routes: RouteObject[] = [
-  ...(import.meta.env.DEV ? kitRoutes(true) : []),
   {
     path: ROUTES.LOGIN,
     element: <PublicRegion>{withSuspense(LoginPage)}</PublicRegion>,

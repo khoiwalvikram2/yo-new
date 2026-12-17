@@ -150,9 +150,9 @@ describe('crmAccessModel', () => {
 
   test('first-administrator rules: antd required messages, code-point minimum, whitespace counts, email free', () => {
     assert.deepStrictEqual(firstAdminIssues(EMPTY_FIRST_ADMIN), [
-      { path: 'name', message: 'Please enter full name' },
-      { path: 'username', message: 'Please enter username' },
-      { path: 'password', message: 'Please enter temporary password' },
+      { path: 'name', message: 'Please enter Full name' },
+      { path: 'username', message: 'Please enter Username' },
+      { path: 'password', message: 'Please enter Temporary password' },
     ])
     const filled = { name: 'Asha', username: 'asha', password: 'abcdefghij', email: 'not an email' }
     assert.deepStrictEqual(firstAdminIssues(filled), [])

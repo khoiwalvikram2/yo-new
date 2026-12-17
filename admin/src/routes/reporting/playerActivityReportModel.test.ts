@@ -411,15 +411,14 @@ describe('labels and counts', () => {
     assert.equal(playerStatusTone('Active'), 'ok')
     assert.equal(playerStatusTone('INACTIVE'), 'warn')
     assert.equal(playerStatusTone('suspended'), 'neutral')
-    assert.equal(playerStatusLabel('active'), 'Active')
-    assert.equal(playerStatusLabel('PENDING_REVIEW'), 'Pending review')
+    assert.equal(playerStatusLabel('active'), 'ACTIVE')
     assert.equal(formatBettingFrequency(1 / 3), '0.33 bets/day')
     assert.equal(formatWinRate(0.4567), '45.7%')
     assert.equal(playerCountLabel(1), '1 player')
     assert.equal(playerCountLabel(0), '0 players')
     assert.equal(
       playerActivityEmptyText(0, false),
-      'No players in this period',
+      'No players found for the selected period. Try adjusting the date range or search.',
     )
     assert.equal(playerActivityEmptyText(0, true), 'No data')
     assert.equal(playerActivityEmptyText(5, false), 'No data')

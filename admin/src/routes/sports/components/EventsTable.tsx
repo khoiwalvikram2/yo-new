@@ -1,19 +1,18 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { IconCalendarX, IconEye, IconFlame, IconStar, IconStarFilled } from '@tabler/icons-react'
 import { useSportsEventsStore } from '@/state/sportsEventsStore'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
+import { buttonClassName } from '@/ui/components/buttonClassName'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
 import { Pagination } from '@/ui/components/Pagination'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
-import { usePhonePresentation } from '@/ui/components/usePhonePresentation'
 import { strokeFor } from '@/ui/components/icons'
-import { rangeSummary } from '../pageText'
 import { EventSportIcon } from './EventSportIcon'
 import {
   DEFAULT_EVENT_PAGE_SIZE,
@@ -32,6 +31,9 @@ import {
 import styles from '../EventsPage.module.css'
 
 export type { SportsEvent }
+
+/* The row's View link wears the row-action button (.act M:1035-1042, kit Button xs). */
+const VIEW_LINK_CLASS = clsx(buttonClassName({ variant: 'secondary', size: 'xs' }), styles.viewLink)
 
 interface EventFavoriteButtonProps {
   event: SportsEvent
@@ -72,9 +74,15 @@ export function EventFavoriteButton({ event, tooltip = 'long', bordered = false 
   )
 }
 
-/** The empty state in one line, shared by the table and the cards. */
+/** The legacy empty state, shared by the table and the cards. */
 export function EventsEmpty() {
-  return <EmptyState title="No events found" icon={<IconCalendarX size={20} stroke={strokeFor(20)} />} />
+  return (
+    <EmptyState
+      title="No events found"
+      description="Try adjusting your filters or search query"
+      icon={<IconCalendarX size={20} stroke={strokeFor(20)} />}
+    />
+  )
 }
 
 /** The name opens the event; a live event carries the mockup's live dot (.live i M:869) beside it. */
@@ -117,9 +125,6 @@ interface EventsTableProps {
 export function EventsTable({ events, loading = false, error, onRetry }: EventsTableProps) {
   const { formatDate, formatDateTime } = useFormatDate()
   const { formatAmount, convertFromWhitelabelCurrency, getCurrencySymbol } = useCurrency()
-  const navigate = useNavigate()
-  // On a phone the kit draws each event as one card row that opens the event; wider, the name link does.
-  const phone = usePhonePresentation()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_EVENT_PAGE_SIZE)
 
@@ -134,10 +139,10 @@ export function EventsTable({ events, loading = false, error, onRetry }: EventsT
     formatCompactAmount(convertFromWhitelabelCurrency(value), getCurrencySymbol(), formatAmount)
 
   const columns: DataTableColumn<SportsEvent>[] = [
-    { key: 'event', header: 'Event', minWidth: 260, cell: (event) => <EventCell event={event} /> },
+    { key: 'event', header: 'Event Details', minWidth: 260, cell: (event) => <EventCell event={event} /> },
     {
       key: 'start',
-      header: 'Start time',
+      header: 'Start Time',
       cell: (event) => {
         const tag = eventStartTag(event, now)
         return (
@@ -154,7 +159,7 @@ export function EventsTable({ events, loading = false, error, onRetry }: EventsT
     {
       key: 'markets',
       header: 'Markets',
-      align: 'right',
+      align: 'center',
       cell: (event) => (
         <div className={styles.stack}>
           <span className={styles.marketCount}>{event.marketCount}</span>
@@ -184,7 +189,7 @@ export function EventsTable({ events, loading = false, error, onRetry }: EventsT
     },
     {
       key: 'activity',
-      header: 'Recent activity',
+      header: 'Recent Activity',
       cell: (event) =>
         event.lastBetAt ? (
           <div className={styles.stack}>
@@ -211,25 +216,16 @@ export function EventsTable({ events, loading = false, error, onRetry }: EventsT
         onRetry={onRetry}
         width="wide"
         empty={<EventsEmpty />}
-        card={(event) => ({
-          title: event.name,
-          value: formatCurrency(event.totalLiquidity),
-          meta: [
-            eventStatusBadge(event).label,
-            event.sport,
-            event.competition,
-            formatDateTime(event.startTime, 'MMM d, HH:mm'),
-          ].filter(Boolean).join(' · '),
-        })}
-        onRowActivate={phone ? (event) => navigate(eventDetailPath(event.id)) : undefined}
         rowActions={(event) => ({
-          primary: <EventFavoriteButton event={event} />,
-          menu: [{
-            key: 'view',
-            label: 'View event',
-            icon: <IconEye size={15} stroke={strokeFor(15)} />,
-            onSelect: () => navigate(eventDetailPath(event.id)),
-          }],
+          primary: (
+            <>
+              <EventFavoriteButton event={event} bordered />
+              <Link to={eventDetailPath(event.id)} className={VIEW_LINK_CLASS} aria-label={`View ${event.name}`}>
+                <IconEye size={13} stroke={strokeFor(13)} aria-hidden="true" />
+                View
+              </Link>
+            </>
+          ),
         })}
       />
       {totalEvents > 0 ? (
@@ -244,7 +240,6 @@ export function EventsTable({ events, loading = false, error, onRetry }: EventsT
           }}
           itemName="events"
           pageSizeOptions={EVENT_PAGE_SIZES}
-          formatSummary={rangeSummary}
           variant="embedded"
         />
       ) : null}

@@ -133,8 +133,8 @@ export function readChangePasswordResult(
   return { success: Boolean(payload?.success), message: payload?.message }
 }
 
-export const PASSWORD_CHANGED_TITLE = 'Password changed successfully'
-export const PASSWORD_CHANGE_FAILED_TITLE = 'Password change failed'
+export const PASSWORD_CHANGED_TITLE = 'Password Changed Successfully'
+export const PASSWORD_CHANGE_FAILED_TITLE = 'Password Change Failed'
 
 export function passwordChangedMessage(message: string | null | undefined): string {
   return message || 'Your password has been updated successfully'

@@ -13,7 +13,6 @@ import { ApolloLink, Observable, type FetchResult, type Operation } from '@apoll
 import { print } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import { pickCalendarRange } from '@/ui/testing/calendarRange'
 import EarningsPage from './EarningsPage'
 import type { ReferralEarning } from './referralEarningsModel'
@@ -159,7 +158,7 @@ function renderPage() {
     <MockedProvider link={serverLink}>
       <MemoryRouter initialEntries={['/referrals/earnings']}>
         <PageEyebrowProvider value="Marketing">
-          <ToolbarProbe><EarningsPage /></ToolbarProbe>
+          <EarningsPage />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -203,9 +202,9 @@ describe('EarningsPage', () => {
   test('sends the legacy earnings document with no filter, behind the referrals.earnings view guard', async () => {
     await renderLoaded()
     assert.deepEqual(guard.calls[0], { required: [{ domain: 'referrals.earnings', actions: ['view'] }], requireAny: undefined })
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral earnings')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral Earnings')
     assert.ok(screen.queryByText('View and track all referral earnings') === null)
-    assert.equal(screen.getByRole('link', { name: 'Back to referrals' }).getAttribute('href'), '/referrals')
+    assert.equal(screen.getByRole('link', { name: 'Back to Referrals' }).getAttribute('href'), '/referrals')
     assert.equal(calls('ReferralEarnings').length, 1)
     assert.deepEqual(lastSent('ReferralEarnings'), {})
     assert.match(
@@ -231,34 +230,33 @@ describe('EarningsPage', () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 3))
     const headers = within(table()).getAllByRole('columnheader').map((header) => header.textContent)
-    assert.deepEqual(headers, ['Referrer', 'Referee', 'Tier', 'Rule type', 'Gross amount', 'Net amount', 'Date'])
+    assert.deepEqual(headers, ['Referrer', 'Referee', 'Tier', 'Rule Type', 'Gross Amount', 'Net Amount', 'Date'])
     const summary = screen.getByRole('group', { name: 'Earnings summary' })
-    assert.match(summary.textContent ?? '', /Net earningsINR 740\.00/)
-    assert.match(summary.textContent ?? '', /GrossINR 850\.50/)
-    assert.match(summary.textContent ?? '', /Records3/)
-    // The count is the toolbar's second line; the card repeats neither it nor the net total.
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 3 earnings')
-    assert.ok(screen.queryByText('Total: INR 740.00') === null)
+    assert.match(summary.textContent ?? '', /Total EarningsINR 740\.00Net/)
+    assert.match(summary.textContent ?? '', /Total GrossINR 850\.50Gross/)
+    assert.match(summary.textContent ?? '', /Total Records3/)
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Earnings (3)' }))
+    assert.ok(screen.getByText('Total: INR 740.00'))
 
     const [first, second, third] = bodyRows()
     assert.deepEqual(
       within(first).getAllByRole('cell').map((cell) => cell.textContent),
       [
-        'Ram Kumar9876500007 · ID 7',
-        'Sunita Rathi9876500008 · ID 8',
+        'Ram Kumar9876500007ID: 7',
+        'Sunita Rathi9876500008ID: 8',
         'L1',
-        'Signup CPA',
+        'SIGNUP CPA',
         'INR 100.00',
         'INR 90.00',
         'at:2026-10-01T10:00:00.000Z:MMM d, yyyy HH:mm',
       ],
     )
-    assert.match(second.textContent ?? '', /Sunita Rathi— · ID 8L2First deposit %/)
+    assert.match(second.textContent ?? '', /Sunita Rathi—ID: 8L2FIRST DEPOSIT PCT/)
     assert.deepEqual(
       within(third).getAllByRole('cell').slice(2).map((cell) => cell.textContent),
       ['—', '—', 'INR 250.50', 'INR 200.00', '—'],
     )
-    assert.ok(screen.getByText((_, node) => node?.textContent === '1–3 of 3'))
+    assert.ok(screen.getByText('Total 3 earnings'))
   })
 
   test('loading, then the empty state without totals or pager', async () => {
@@ -268,7 +266,7 @@ describe('EarningsPage', () => {
     assert.ok(await within(table()).findByText('No earnings data available'))
     assert.ok(screen.queryByRole('group', { name: 'Earnings summary' }) === null)
     assert.ok(screen.queryByRole('navigation', { name: 'Pagination' }) === null)
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 0 earnings')
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Earnings (0)' }))
   })
 
   test('a failed query shows the error, which can be dismissed', async () => {
@@ -350,13 +348,13 @@ describe('EarningsPage', () => {
 
   test('rule type and date range go to the server; Clear all returns to no filter', async () => {
     await renderLoaded()
-    const ruleType = combobox('Rule type')
+    const ruleType = combobox('Rule Type')
     fireEvent.keyDown(ruleType, { key: 'ArrowDown' })
-    const list = screen.getByRole('listbox', { name: 'Rule type' })
+    const list = screen.getByRole('listbox', { name: 'Rule Type' })
     assert.deepEqual(within(list).getAllByRole('option').map((option) => option.textContent), [
-      'Signup CPA', 'First deposit %', 'Reload deposits %', 'Deposits window %', 'Activity milestone',
+      'Signup CPA', 'First Deposit %', 'Reload Deposits %', 'Deposits Window %', 'Activity Milestone',
     ])
-    fireEvent.click(within(list).getByRole('option', { name: 'Reload deposits %' }))
+    fireEvent.click(within(list).getByRole('option', { name: 'Reload Deposits %' }))
     await waitFor(() => assert.deepEqual(lastSent('ReferralEarnings'), { ruleType: 'RELOAD_DEPOSITS_PCT' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Date range: All dates' }))
@@ -391,8 +389,8 @@ describe('EarningsPage', () => {
     fireEvent.keyDown(combobox('Show tiers'), { key: 'Escape' })
     await waitFor(() => assert.equal(bodyRows().length, 1))
     assert.match(bodyRows()[0].textContent ?? '', /^Arif/)
-    assert.ok(screen.getByText((_, node) => node?.textContent === '1 of 1'))
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 3 earnings')
+    assert.ok(screen.getByText('Total 1 earnings'))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Earnings (3)' }))
     assert.equal(status(), '1 filter applied')
 
     fireEvent.keyDown(combobox('Show rule types'), { key: 'ArrowDown' })
@@ -409,7 +407,7 @@ describe('EarningsPage', () => {
   test('sorting cycles ascending, descending, off, on the client', async () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 3))
-    const net = () => within(table()).getByRole('button', { name: /^Net amount/ })
+    const net = () => within(table()).getByRole('button', { name: /^Net Amount/ })
     fireEvent.click(net())
     await waitFor(() => assert.deepEqual(bodyRows().map((row) => within(row).getAllByRole('cell')[5].textContent), [
       'INR 90.00', 'INR 200.00', 'INR 450.00',
@@ -426,7 +424,7 @@ describe('EarningsPage', () => {
     server.earnings = Array.from({ length: 25 }, (_, index) => earning(`p${index + 1}`, { referrerName: `Referrer ${index + 1}` }))
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 20))
-    assert.ok(screen.getByText((_, node) => node?.textContent === '1–20 of 25'))
+    assert.ok(screen.getByText('Total 25 earnings'))
     const sizes = within(screen.getByRole('navigation', { name: 'Pagination' })).getByRole('combobox') as HTMLSelectElement
     assert.deepEqual(Array.from(sizes.options).map((option) => option.value), ['10', '20', '50', '100'])
     assert.equal(sizes.value, '20')

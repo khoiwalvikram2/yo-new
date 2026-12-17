@@ -94,7 +94,7 @@ export function matkaJsonBlocks(matka: MatkaDetail): MatkaJsonBlock[] {
 }
 
 /** The breadcrumb label of `/matka/:id` (shared/core/routeConfig.ts), the h1 while there is no matka. */
-export const MATKA_DETAILS_TITLE = 'Matka details'
+export const MATKA_DETAILS_TITLE = 'Matka Details'
 
 export function matkaLoadErrorText(error: { message?: string } | null | undefined): string {
   const message = error?.message?.trim()

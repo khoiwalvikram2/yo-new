@@ -14,13 +14,12 @@
   min-width: 0;
 }
 
-/* The table card's head (the page grammar): one search across the card, as the mockup's queue. */
-.cardHead {
-  padding: 16px var(--card-pad) 12px;
-}
-
+/* The legacy 288px (w-72) search, now in the card tools beside Export (.card-tools M:867). It takes the row
+   when the tools wrap on a narrow card. BEYOND-MOCKUP: the mockup has no in-page search. */
 .search {
-  width: 100%;
+  flex: 1 1 220px;
+  width: 288px;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -52,7 +51,7 @@
 /* td.k M:996: the key cell's ink and weight. */
 .name {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* BEYOND-MOCKUP: the legacy Email / ID lines under the name, in the drawer list's term and value colours
@@ -61,8 +60,8 @@
   display: grid;
   gap: 2px;
   margin: 0;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .metaRow {
@@ -109,8 +108,8 @@
 
 .secondary {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* .acts M:1034: the gear and the .rowdots menu trigger (M:1043-1049, the kit IconButton sm). */
@@ -135,8 +134,7 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* The legacy red second paragraph of the delete confirmation, on the negative ink (.dr-flag b M:1162). */
@@ -189,17 +187,17 @@
 .introTitle {
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .introSub {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .introTag {
@@ -216,9 +214,11 @@
 .sectionTitle {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 /* The legacy bordered box around each drawer table. The table keeps its own outer gutter (M:979-983), so the
@@ -307,15 +307,15 @@
 
 .timelineAction {
   color: var(--ink);
-  font-size: var(--t-sec);
+  font-size: 12.5px;
   font-weight: 500;
-  line-height: var(--l-sec);
+  line-height: 1.4;
 }
 
 .timelineMeta {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -371,20 +371,20 @@
   gap: 2px;
   min-width: 280px;
   max-width: 420px;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.45;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .before {
   color: var(--neg-ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .after {
   color: var(--pos-ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* The drawer footer: the legacy info hint on the left, the actions on the right (.dr-foot M:1165-1167). */
@@ -404,8 +404,8 @@
   min-width: 0;
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .footerHint svg {

@@ -39,7 +39,7 @@ export default function AutoBuilderPanel(props: Props) {
   }
   return <div className={styles.stack}>
     {error && <Notice tone="error" title="Auto ingestion action failed">{error}</Notice>}
-    <Card title="Configure auto ingestion" sub="Every run adds the matches that start today or tomorrow (IST). All leagues also takes in new tournaments." tools={<StatusPill tone="info">{props.autoSportKeys.length} selected</StatusPill>}>
+    <Card title="Configure Auto Ingestion" sub="Every run adds the matches that start today or tomorrow (IST). All leagues also takes in new tournaments." tools={<StatusPill tone="info">{props.autoSportKeys.length} selected</StatusPill>}>
       <div className={styles.stack}><AutoSportSelector sports={props.sports} selectedKeys={props.autoSportKeys} onToggle={async key => {
         if (props.autoSportKeys.includes(key)) props.setAutoSportKeys(props.autoSportKeys.filter(item => item !== key))
         else { props.setAutoSportKeys([...props.autoSportKeys, key]); await ensureOptions(key) }
@@ -66,7 +66,7 @@ export default function AutoBuilderPanel(props: Props) {
             <Switch label={`Active auto ingestion for ${name}`} checked={active} onChange={value => props.setAutoActiveBySport(previous => ({ ...previous, [key]: value }))} />
             <div className={styles.actions}><StatusPill tone={active ? 'ok' : 'muted'}>{active ? 'Active' : 'Inactive'}</StatusPill>
               <Button loading={saving} disabled={running || !sportId || needsLeague} onClick={() => { void perform(async () => { builderRequireSuccess(await upsertAutoConfig({ variables: { sportId, leagueCodes: savedLeagueCodes, frequencyHours, active } }), 'upsertAutoSportsConfig') }) }}>Save</Button>
-              <Button loading={running} disabled={saving || !sportId || needsLeague} onClick={() => { void perform(async () => { builderRequireSuccess(await runAutoNow({ variables: { sportId, leagueCodes: savedLeagueCodes } }), 'runAutoSportsIngestion') }) }}>Run now</Button>
+              <Button variant="primary" loading={running} disabled={saving || !sportId || needsLeague} onClick={() => { void perform(async () => { builderRequireSuccess(await runAutoNow({ variables: { sportId, leagueCodes: savedLeagueCodes } }), 'runAutoSportsIngestion') }) }}>Run Now</Button>
             </div>
           </div>
         </Card>

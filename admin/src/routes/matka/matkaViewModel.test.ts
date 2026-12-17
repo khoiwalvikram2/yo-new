@@ -82,7 +82,7 @@ describe('matkaViewModel', () => {
   })
 
   test('the not-found title is the route label, and a failed load says why', () => {
-    assert.equal(MATKA_DETAILS_TITLE, 'Matka details')
+    assert.equal(MATKA_DETAILS_TITLE, 'Matka Details')
     assert.equal(matkaLoadErrorText({ message: 'Response not successful: Received status code 502' }), 'Failed to load matka: Response not successful: Received status code 502')
     assert.equal(matkaLoadErrorText({ message: '   ' }), 'Failed to load matka')
     assert.equal(matkaLoadErrorText(undefined), 'Failed to load matka')

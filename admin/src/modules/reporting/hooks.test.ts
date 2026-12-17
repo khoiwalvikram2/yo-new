@@ -51,7 +51,7 @@ const STORE_FILTERS: ReportingFilters = {
   schemeType: 'CREDIT',
 }
 
-/** What an agent query takes from the store: Agent performance's type and domain picks stay out. */
+/** What an agent query takes from the store: Agent Performance's type and domain picks stay out. */
 const STORE_WITHOUT_PICKS: ReportingFilters = {
   tenant: 't1',
   whitelabelId: 'wl-1',
@@ -85,8 +85,8 @@ describe('mutation hooks', () => {
       key: 'createSavedReport',
       document: documents.CREATE_SAVED_REPORT_MUTATION,
       refetch: SAVED_REFETCH,
-      done: ['Your report configuration has been saved successfully.', 'Report saved'],
-      failed: 'Failed to save report',
+      done: ['Your report configuration has been saved successfully.', 'Report Saved'],
+      failed: 'Failed to Save Report',
     },
     {
       name: 'useUpdateSavedReport',
@@ -94,8 +94,8 @@ describe('mutation hooks', () => {
       key: 'updateSavedReport',
       document: documents.UPDATE_SAVED_REPORT_MUTATION,
       refetch: SAVED_REFETCH,
-      done: ['Your report configuration has been updated successfully.', 'Report updated'],
-      failed: 'Failed to update report',
+      done: ['Your report configuration has been updated successfully.', 'Report Updated'],
+      failed: 'Failed to Update Report',
     },
     {
       name: 'useDeleteSavedReport',
@@ -103,8 +103,8 @@ describe('mutation hooks', () => {
       key: 'deleteSavedReport',
       document: documents.DELETE_SAVED_REPORT_MUTATION,
       refetch: SAVED_REFETCH,
-      done: ['Your report has been deleted successfully.', 'Report deleted'],
-      failed: 'Failed to delete report',
+      done: ['Your report has been deleted successfully.', 'Report Deleted'],
+      failed: 'Failed to Delete Report',
     },
     {
       name: 'useCreateExportJob',
@@ -112,8 +112,8 @@ describe('mutation hooks', () => {
       key: 'createExportJob',
       document: documents.CREATE_EXPORT_JOB_MUTATION,
       refetch: undefined,
-      done: ['Your export job has been created and will be processed shortly.', 'Export job created'],
-      failed: 'Failed to create export job',
+      done: ['Your export job has been created and will be processed shortly.', 'Export Job Created'],
+      failed: 'Failed to Create Export Job',
     },
     {
       name: 'useRefreshSnapshots',
@@ -121,8 +121,8 @@ describe('mutation hooks', () => {
       key: 'refreshSnapshots',
       document: documents.REFRESH_SNAPSHOTS_MUTATION,
       refetch: undefined,
-      done: ['Reporting snapshots have been refreshed successfully.', 'Snapshots refreshed'],
-      failed: 'Failed to refresh snapshots',
+      done: ['Reporting snapshots have been refreshed successfully.', 'Snapshots Refreshed'],
+      failed: 'Failed to Refresh Snapshots',
     },
   ] as const
 
@@ -312,8 +312,8 @@ describe('store-merged report hooks', () => {
     assert.deepEqual(lastCall(apollo.useQuery)[1].variables, { filter: { ...STORE_WITHOUT_PICKS, dateFrom: '2026-10-01' } })
   })
 
-  test('Agent performance’s type and domain left in the store never reach another agent query (F-REP-04)', () => {
-    // Agent overview on All Domains sends no domain and no type: the store's CREDIT + sports stay out.
+  test('Agent Performance’s type and domain left in the store never reach another agent query (F-REP-04)', () => {
+    // Agent Overview on All Domains sends no domain and no type: the store's CREDIT + sports stay out.
     for (const run of [
       () => hooks.useAgentKPIs({ dateFrom: '2026-02-01', dateTo: '2026-10-31' }),
       () => hooks.useAgentTrends({ dateFrom: '2026-02-01', dateTo: '2026-10-31' }),
@@ -325,7 +325,7 @@ describe('store-merged report hooks', () => {
       assert.equal('domain' in sent, false, 'no domain from the store')
       assert.equal(sent.dateFrom, '2026-02-01')
     }
-    // A page that picks them (Agent performance) still sends its own.
+    // A page that picks them (Agent Performance) still sends its own.
     renderHook(() => hooks.useAgentKPIs({ schemeType: 'SHARING', domain: 'casino' }))
     const sent = lastCall(apollo.useQuery)[1].variables?.filter as Record<string, unknown>
     assert.equal(sent.schemeType, 'SHARING')

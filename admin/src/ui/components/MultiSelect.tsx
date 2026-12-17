@@ -15,10 +15,9 @@ import { useMergeRefs } from '@floating-ui/react'
 import { IconChevronDown, IconX } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { FieldShell, type FieldStatus } from './FieldShell'
-import { ListboxPopup, ListboxSearch } from './ListboxPopup'
+import { ListboxPopup } from './ListboxPopup'
 import { Spinner } from './Spinner'
 import { strokeFor } from './icons'
-import { usePhonePresentation } from './usePhonePresentation'
 import {
   edgeIndex,
   filterOptions,
@@ -34,22 +33,17 @@ import styles from './Listbox.module.css'
 const EMPTY: readonly string[] = []
 
 /* A many-value picker: Combobox's input and list (aria-multiselectable) with the chosen values as
- * tokens in the field, each token one button that removes its value; past maxTagCount they fold into
- * "+N more". It replaces antd `Select mode="multiple"` (14 files). Choosing an option toggles it and keeps
- * the list open, and the typed search is cleared (antd's autoClearSearchValue).
+ * removable chips in the field. It replaces antd `Select mode="multiple"` (14 files). Choosing an option
+ * toggles it and keeps the list open, and the typed search is cleared (antd's autoClearSearchValue).
  *
  * Keyboard, in addition to Combobox's (see Combobox.tsx):
  *   Enter            toggle the active option; the list stays open
  *   Backspace        with an empty input, remove the last chosen value
  *   Tab              close without toggling (unlike Combobox, and unlike antd: leaving the field must
  *                    never silently remove a chosen value)
- *   Tab / Shift+Tab  each token ("Remove <label>") is a tab stop before the input
+ *   Tab / Shift+Tab  each chip's remove button ("Remove <label>") is a tab stop before the input
  * The chosen values are also read out as the input's description ("2 selected: A, B"), and each add or
- * removal is announced.
- *
- * On a phone the list is a bottom sheet (ListboxPopup) and the field takes no typing, so no keyboard rises
- * over the sheet: a searchable field's search box sits at the top of the sheet instead, with the same
- * filter, onInputChange and controlled inputValue, and Enter there toggles the active option. */
+ * removal is announced. */
 
 export interface MultiSelectProps
   extends Omit<
@@ -58,7 +52,6 @@ export interface MultiSelectProps
   > {
   /** Always rendered as a <label>; `hideLabel` keeps it for assistive tech only. It also names the list. */
   label: string
-  optional?: boolean
   hideLabel?: boolean
   options: readonly ListboxOption[]
   /** Controlled values, in the order they were chosen. Omit it (and use defaultValue) for uncontrolled. */
@@ -84,9 +77,9 @@ export interface MultiSelectProps
   emptyText?: string
   /** A button that removes every value (antd `allowClear`). @default false */
   clearable?: boolean
-  /** Tokens shown before a "+N more" summary (antd `maxTagCount` as a number); Infinity shows all. @default 3 */
+  /** Chips shown before a "+N" summary (antd `maxTagCount` as a number). Default: every chip. */
   maxTagCount?: number
-  /** Both var(--ctl) tall; sm (filter bars) sets smaller text. @default 'md' */
+  /** md 36px, sm 30px (filter bars). @default 'md' */
   size?: 'sm' | 'md'
   help?: ReactNode
   error?: ReactNode
@@ -113,7 +106,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     loadingText = 'Loading…',
     emptyText = 'No matches',
     clearable = false,
-    maxTagCount = 3,
+    maxTagCount,
     size = 'md',
     help,
     error,
@@ -124,7 +117,6 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     name,
     placeholder,
     required,
-    optional,
     disabled,
     readOnly,
     onKeyDown,
@@ -149,9 +141,6 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
   const [announcement, setAnnouncement] = useState('')
   const faceRef = useRef<HTMLSpanElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
-  const phone = usePhonePresentation()
-  // Whether the field's own input takes typing; on a phone a searchable field searches in its sheet.
-  const typing = searchable && !phone
 
   const interactive = !disabled && !readOnly
   const searchText = inputValue !== undefined ? inputValue : query
@@ -253,13 +242,13 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
         if (open) {
           event.preventDefault()
           toggleActive()
-        } else if (!typing) {
+        } else if (!searchable) {
           event.preventDefault()
           openList(edgeIndex(visible, 'first'))
         }
         break
       case ' ':
-        if (!typing && !claimed && !listbox.context.dataRef.current.typing) {
+        if (!searchable && !claimed && !listbox.context.dataRef.current.typing) {
           event.preventDefault()
           if (open) toggleActive()
           else openList(edgeIndex(visible, 'first'))
@@ -296,30 +285,27 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     }
   }
 
-  const search = (typed: string) => {
+  const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
+    if (!searchable || !interactive) return
+    const typed = event.target.value
     setQuery(typed)
     onInputChange?.(typed)
     setAnnouncement('')
     setOpen(true)
-    setActiveIndex(autoHighlight && typed.trim() !== '' ? firstEnabledIndex(filterOptions(options, typed, filter)) : null)
-  }
-
-  const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
-    if (typing && interactive) search(event.target.value)
+    setActiveIndex(
+      autoHighlight && typed.trim() !== '' ? firstEnabledIndex(filterOptions(options, typed, filter)) : null,
+    )
   }
 
   const handleClick = (event: MouseEvent<HTMLInputElement>) => {
     onClick?.(event)
     if (event.defaultPrevented || !interactive) return
     if (!open) openList()
-    else if (!typing) closeList()
+    else if (!searchable) closeList()
   }
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     onBlur?.(event)
-    // Focus moving into the list's phone sheet is not leaving the field (the popover never takes focus).
-    const next = event.relatedTarget
-    if (next instanceof Node && listbox.refs.floating.current?.contains(next)) return
     if (open || query !== null) closeList()
   }
 
@@ -336,7 +322,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
   const hasError = error !== undefined && error !== null
   const effectiveStatus: FieldStatus = hasError ? 'error' : status
   const canClear = clearable && interactive && (values.length > 0 || (inputValue !== undefined && inputValue !== ''))
-  const shownCount = Math.max(0, Math.floor(maxTagCount))
+  const shownCount = maxTagCount === undefined ? values.length : Math.max(0, Math.floor(maxTagCount))
   const shownChips = chosenOptions.slice(0, shownCount)
   const hiddenChips = chosenOptions.slice(shownCount)
   const resultsText = !open
@@ -363,7 +349,6 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
       id={controlId}
       label={label}
       required={required}
-      optional={optional}
       hideLabel={hideLabel}
       help={help}
       error={error}
@@ -385,36 +370,28 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
             onMouseDown={handleFaceMouseDown}
           >
             <span className={styles.values}>
-              {shownChips.map((option) => {
-                const text = (
-                  <span className={styles.chipLabel} title={option.label}>
-                    {option.label}
-                  </span>
-                )
-                return interactive ? (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={styles.chip}
-                    aria-label={`Remove ${option.label}`}
-                    onClick={() => {
-                      remove(option.value)
-                      inputRef.current?.focus({ preventScroll: true })
-                    }}
-                  >
-                    {text}
-                    <IconX size={12} stroke={strokeFor(12)} aria-hidden="true" />
-                  </button>
-                ) : (
-                  <span key={option.value} className={styles.chip}>
-                    {text}
-                  </span>
-                )
-              })}
+              {shownChips.map((option) => (
+                <span key={option.value} className={styles.chip}>
+                  <span className={styles.chipLabel}>{option.label}</span>
+                  {interactive ? (
+                    <button
+                      type="button"
+                      className={styles.chipRemove}
+                      aria-label={`Remove ${option.label}`}
+                      onClick={() => {
+                        remove(option.value)
+                        inputRef.current?.focus({ preventScroll: true })
+                      }}
+                    >
+                      <IconX size={12} stroke={strokeFor(12)} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </span>
+              ))}
               {hiddenChips.length > 0 ? (
                 <span className={clsx(styles.chip, styles.more)} title={hiddenChips.map((o) => o.label).join(', ')}>
-                  +{hiddenChips.length} more
-                  <span className={styles.visuallyHidden}> selected</span>
+                  +{hiddenChips.length}
+                  <span className={styles.visuallyHidden}> more selected</span>
                 </span>
               ) : null}
               <input
@@ -426,12 +403,12 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
                 value={text}
                 placeholder={values.length === 0 ? placeholder : undefined}
                 disabled={disabled}
-                readOnly={readOnly || !typing}
+                readOnly={readOnly || !searchable}
                 required={required && values.length === 0}
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
-                aria-autocomplete={typing ? 'list' : 'none'}
+                aria-autocomplete={searchable ? 'list' : 'none'}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-controls={open ? listbox.listboxId : undefined}
@@ -439,7 +416,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
                 aria-busy={loading || undefined}
                 aria-invalid={accessibility['aria-invalid'] ?? ariaInvalid}
                 aria-required={accessibility['aria-required'] ?? ariaRequired}
-                className={clsx(styles.input, styles.multiInput, !typing && styles.selectOnly, inputClassName)}
+                className={clsx(styles.input, styles.multiInput, !searchable && styles.selectOnly, inputClassName)}
               />
             </span>
             {canClear ? (
@@ -479,19 +456,6 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
             loadingText={loadingText}
             emptyText={emptyText}
             onPick={toggle}
-            header={
-              phone && searchable ? (
-                <ListboxSearch
-                  listbox={listbox}
-                  label={label}
-                  value={text}
-                  activeIndex={active}
-                  onSearch={search}
-                  onEnter={toggleActive}
-                />
-              ) : undefined
-            }
-            sheet
           />
         </>
       )}

@@ -44,7 +44,7 @@ export function AnnotationsSection({ auditEventId }: { auditEventId: string }) {
   const annotations = data?.auditAnnotations || []
   return (
     <div className={styles.stack}>
-      <Card title="Add note" headingLevel={3}>
+      <Card title="Add Note" headingLevel={3}>
         <AnnotationEditor key={createRevision} onSubmit={async (note) => {
           await createAnnotation({ variables: { input: { auditEventId, note: note.trim() } } })
         }} />
@@ -87,7 +87,7 @@ function AnnotationEditor({ initialNote = '', onSubmit, onCancel, editing = fals
         placeholder="Enter your note here..." rows={4} showCount maxLength={1000} required />
       {form.formError ? <Notice tone="error">{form.formError}</Notice> : null}
       <div className={styles.inline}>
-        <Button type="submit" variant="primary" loading={form.submitting}>{editing ? 'Save' : 'Add note'}</Button>
+        <Button type="submit" variant="primary" loading={form.submitting}>{editing ? 'Save' : 'Add Note'}</Button>
         {onCancel ? <Button onClick={onCancel}>Cancel</Button> : null}
       </div>
     </Form>

@@ -72,19 +72,19 @@ test('status/wallet filters retain exact values, reset pages and Clear All resto
 })
 test('all original product columns, currency forwarding and public all-product columns remain', async () => {
   page(); const sports = await screen.findByRole('table', { name: 'Sports player bets' }); assert.equal(within(sports).getAllByRole('columnheader').length, 14); within(sports).getByRole('columnheader', { name: 'Liability' }); assert.ok(within(sports).getAllByText('USD 150.00').length > 0)
-  fireEvent.click(screen.getByRole('tab', { name: /^Casino/ })); const casino = await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(within(casino).getAllByRole('columnheader').length, 13); within(casino).getByRole('columnheader', { name: 'Win amt' })
-  fireEvent.click(screen.getByRole('tab', { name: /^Matka/ })); const matka = await screen.findByRole('table', { name: 'Matka player bets' }); assert.equal(within(matka).getAllByRole('columnheader').length, 13); within(matka).getByRole('columnheader', { name: 'Potential win' }); assert.ok(within(matka).getAllByText('+USD 800.00').length > 0)
+  fireEvent.click(screen.getByRole('tab', { name: /^Casino/ })); const casino = await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(within(casino).getAllByRole('columnheader').length, 13); within(casino).getByRole('columnheader', { name: 'Win Amt' })
+  fireEvent.click(screen.getByRole('tab', { name: /^Matka/ })); const matka = await screen.findByRole('table', { name: 'Matka player bets' }); assert.equal(within(matka).getAllByRole('columnheader').length, 13); within(matka).getByRole('columnheader', { name: 'Potential Win' }); assert.ok(within(matka).getAllByText('+USD 800.00').length > 0)
   assert.equal(getAllCols(value => value, value => value).length, 13)
 })
 test('campaign and bet detail popovers preserve metadata including explicit zero campaign values', async () => {
   page(); const table = await screen.findByRole('table', { name: 'Sports player bets' }); fireEvent.click(within(table).getAllByRole('button', { name: 'Campaign details: Welcome, VIP' })[0]); const campaign = await screen.findByRole('dialog', { name: 'Campaign details' })
-  within(campaign).getByText('Roll over'); assert.equal(within(campaign).getAllByText('0').length, 1); within(campaign).getByText('0%'); within(campaign).getByText('10x')
+  within(campaign).getByText('Roll Over'); assert.equal(within(campaign).getAllByText('0').length, 1); within(campaign).getByText('0%'); within(campaign).getByText('10x')
   fireEvent.keyDown(campaign, { key: 'Escape' }); await waitFor(() => assert.equal(Boolean(screen.queryByRole('dialog', { name: 'Campaign details' })), false))
-  fireEvent.click(screen.getByRole('button', { name: 'View details for bet sports-0' })); const details = await screen.findByRole('dialog', { name: 'Bet details' }); within(details).getByText('192.0.2.1'); within(details).getByText('Preview browser')
+  fireEvent.click(screen.getByRole('button', { name: 'View details for bet sports-0' })); const details = await screen.findByRole('dialog', { name: 'Bet Details' }); within(details).getByText('192.0.2.1'); within(details).getByText('Preview browser')
 })
 test('search queries all bets before pagination and export requests the complete filtered result', async () => {
   page(); await screen.findByRole('table', { name: 'Sports player bets' }); const before = calls.length; fireEvent.change(screen.getByRole('textbox', { name: 'Search bets' }), { target: { value: 'India v' } }); await waitFor(() => assert.equal(calls.at(-1)?.filter.search, 'India v')); const table = await screen.findByRole('table', { name: 'Sports player bets' }); await waitFor(() => assert.equal(within(table).getAllByRole('row').length, 2)); assert.ok(calls.length > before)
-  fireEvent.click(screen.getByRole('button', { name: 'More bet actions' })); fireEvent.click(await screen.findByRole('menuitem', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob)); assert.equal(calls.at(-1)?.filter.limit, 500); assert.equal((HTMLAnchorElement.prototype.click as ReturnType<typeof vi.fn>).mock.calls.length, 1); assert.equal((URL.revokeObjectURL as ReturnType<typeof vi.fn>).mock.calls[0][0], 'blob:preview')
+  fireEvent.click(screen.getByRole('button', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob)); assert.equal(calls.at(-1)?.filter.limit, 500); assert.equal((HTMLAnchorElement.prototype.click as ReturnType<typeof vi.fn>).mock.calls.length, 1); assert.equal((URL.revokeObjectURL as ReturnType<typeof vi.fn>).mock.calls[0][0], 'blob:preview')
 })
 test('network failure pauses requests but Retry reconnects, and GraphQL-only Retry actually refetches', async () => {
   networkFail = true; const failed = page(); await screen.findByText('Error loading bets'); await screen.findByText('Network offline'); networkFail = false; await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry' })) }); await screen.findByRole('table', { name: 'Sports player bets' }); assert.equal(calls.length, 2); failed.unmount()
@@ -94,7 +94,7 @@ test('every product total shows up front, and the tab opens on the first product
   // A casino-only player: the headline and the product tabs used to read 0 until the Casino tab was opened.
   productRows = { sports: 0, casino: 7, matka: 0 }
   page(); const casino = await screen.findByRole('table', { name: 'Casino player bets' })
-  await waitFor(() => assert.equal((screen.getByText('Total bets').nextElementSibling as HTMLElement).textContent, '7'))
+  await waitFor(() => assert.equal((screen.getByText('Total Bets').nextElementSibling as HTMLElement).textContent, '7'))
   for (const name of ['Sports (0)', 'Casino (7)', 'Matka (0)']) assert.ok(screen.getByRole('tab', { name }), name)
   assert.equal(within(casino).getAllByRole('row').length, 8, 'the header and the 7 casino bets')
   // One request counts all three products under the page's own filters, one row each.
@@ -105,21 +105,21 @@ test('every product total shows up front, and the tab opens on the first product
   await screen.findByText('No bets found')
   assert.equal(screen.getByRole('tab', { name: 'Matka (0)' }).getAttribute('aria-selected'), 'true')
 })
-test('a QTech casino bet offers QTech detail, which opens the round drawer for this player', async () => {
+test('a QTech casino bet offers QTech Detail, which opens the round drawer for this player', async () => {
   useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
   providerKey = 'qtechcasino'; productRows = { sports: 0, casino: 2, matka: 0 }
   page(); const casino = await screen.findByRole('table', { name: 'Casino player bets' })
-  const links = within(casino).getAllByRole('button', { name: 'QTech detail' }); assert.equal(links.length, 2)
+  const links = within(casino).getAllByRole('button', { name: 'QTech Detail' }); assert.equal(links.length, 2)
   assert.equal(qtechCalls.length, 0, 'nothing is asked of QTech before a click')
-  fireEvent.click(links[0]); const drawer = await screen.findByRole('dialog', { name: 'QTech round' }); await within(drawer).findByText('Book of Riches')
+  fireEvent.click(links[0]); const drawer = await screen.findByRole('dialog', { name: 'QTech Round' }); await within(drawer).findByText('Book of Riches')
   assert.deepEqual(qtechCalls, [{ playerId: 'player-1', roundId: 'round-1' }])
 })
-test('a bet of another provider, and a caller without casino.bets:view, get no QTech detail', async () => {
+test('a bet of another provider, and a caller without casino.bets:view, get no QTech Detail', async () => {
   productRows = { sports: 0, casino: 2, matka: 0 }
   useAuthStore.setState({ permissions: [{ domain: 'casino.bets', actions: ['view'] }], agent: undefined })
-  const other = page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null); other.unmount()
+  const other = page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null); other.unmount()
   providerKey = 'qtechcasino'; useAuthStore.setState({ permissions: [{ domain: 'players', actions: ['view'] }], agent: undefined })
-  page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech detail' }), null)
+  page(); await screen.findByRole('table', { name: 'Casino player bets' }); assert.equal(screen.queryByRole('button', { name: 'QTech Detail' }), null)
 })
 afterEach(() => { useModuleAccessStore.getState().setModulesOff([]) })
 // A whitelabel's switched-off modules (owner 2026-12-10): no tab, card, count, wallet option or campaign column of them.
@@ -135,11 +135,11 @@ test('with casino and bonuses off: no Casino tab, card or count, no Bonus wallet
   assert.equal(countCalls[0].casino ?? null, null)
   assert.equal(countCalls[0].withSports, true)
   const wallet = screen.getByRole('combobox', { name: 'Wallet' }) as HTMLSelectElement
-  assert.deepEqual([...wallet.options].map(option => option.text), ['All wallets', 'Cash', 'Referral bonus'])
+  assert.deepEqual([...wallet.options].map(option => option.text), ['All Wallet', 'Cash', 'Referral Bonus'])
   const headers = within(sports).getAllByRole('columnheader').map(th => th.textContent ?? '')
   assert.ok(!headers.includes('Campaign'), headers.join(','))
   // The export carries the table's columns: Wallet (referrals are still on), no Campaign.
-  fireEvent.click(screen.getByRole('button', { name: 'More bet actions' })); fireEvent.click(await screen.findByRole('menuitem', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob !== undefined, 'the export was made'))
+  fireEvent.click(screen.getByRole('button', { name: 'Export' })); await waitFor(() => assert.ok(exportBlob !== undefined, 'the export was made'))
   const csv = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsText(exportBlob!) })
   assert.equal(csv.split('\n')[0], 'Bet ID,Product,Status,Wallet,Stake,Return,Net,Currency,Created')
   assert.ok(!csv.includes('Welcome, VIP'), 'no campaign name in the rows')

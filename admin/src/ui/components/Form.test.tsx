@@ -141,15 +141,4 @@ describe('Form', () => {
     assert.equal(screen.getByRole('button', { name: 'Cancel' }).getAttribute('type'), 'button')
     assert.equal(screen.getByRole('button', { name: 'Save campaign' }).getAttribute('type'), 'submit')
   })
-
-  test('under marks="optional" a group says Optional as a description, not in its name', () => {
-    render(
-      <Form marks="optional" aria-label="f">
-        <FormField label="Tags"><input aria-label="tag" /></FormField>
-      </Form>,
-    )
-    const group = screen.getByRole('group', { name: 'Tags' })
-    const ids = (group.getAttribute('aria-describedby') ?? '').split(' ')
-    assert.ok(ids.some((id) => document.getElementById(id)?.textContent === 'Optional'))
-  })
 })

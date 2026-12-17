@@ -106,11 +106,11 @@ describe('CommissionCyclePayDialog', () => {
     await within(dialog).findByText('Cannot pay this cycle yet')
     assert.equal(within(dialog).queryByRole('link', { name: 'Review adjustments' }), null)
   })
-  test('a closed dialog reads nothing; View bets hands over the chosen week', async () => {
+  test('a closed dialog reads nothing; View Bets hands over the chosen week', async () => {
     const closed = mount({ open: false }); assert.equal(screen.queryByRole('dialog'), null); assert.deepEqual(calls, [])
     closed.view.unmount()
     const { onViewBets } = mount()
-    fireEvent.click(await screen.findByRole('button', { name: 'View bets' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'View Bets' }))
     assert.deepEqual(onViewBets.mock.calls[0], [{ from: CLOSED_CYCLE.from, to: CLOSED_CYCLE.to, periodFrom: '2026-09-28', periodTo: '2026-10-05' }])
   })
 })

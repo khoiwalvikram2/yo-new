@@ -11,7 +11,7 @@ describe('marketing options follow the modules switched off (owner 2026-12-10)',
   test('a held value stays offered so an existing campaign still shows it', () => {
     assert.deepEqual(productOptionsOn(domains, ['casino'], 'casino').map((o) => o.value), ['', 'global', 'sports', 'casino', 'matka'])
   })
-  test('Signup needs registration and Referral deposit referrals, unless the campaign already is one', () => {
+  test('Signup needs registration and Referral Deposit referrals, unless the campaign already is one', () => {
     const types = [{ value: 'deposit' }, { value: 'signup' }, { value: 'referral_deposit' }]
     assert.deepEqual(bonusTypeOptionsOn(types, ['registration']).map((o) => o.value), ['deposit', 'referral_deposit'])
     assert.deepEqual(bonusTypeOptionsOn(types, ['referrals']).map((o) => o.value), ['deposit', 'signup'])
@@ -23,7 +23,7 @@ describe('marketing options follow the modules switched off (owner 2026-12-10)',
     assert.deepEqual(signupOptionsOn(rules, ['registration'], ['SIGNUP_CPA']).map((o) => o.value), ['SIGNUP_CPA', 'FIRST_DEPOSIT_PCT'])
     assert.deepEqual(signupOptionsOn(rules, []).map((o) => o.value), ['SIGNUP_CPA', 'FIRST_DEPOSIT_PCT'])
   })
-  test('Casino losing needs casino, Sports losing sports, Total losing both; a held type stays (owner 2026-12-14)', () => {
+  test('Casino Losing needs casino, Sports Losing sports, Total Losing both; a held type stays (owner 2026-12-14)', () => {
     const types = [{ value: 'SIGNUP_CPA' }, { value: 'CASINO_LOSING' }, { value: 'SPORTS_LOSING' }, { value: 'TOTAL_LOSING' }]
     assert.deepEqual(losingOptionsOn(types, ['casino']).map((o) => o.value), ['SIGNUP_CPA', 'SPORTS_LOSING'])
     assert.deepEqual(losingOptionsOn(types, ['sports']).map((o) => o.value), ['SIGNUP_CPA', 'CASINO_LOSING'])

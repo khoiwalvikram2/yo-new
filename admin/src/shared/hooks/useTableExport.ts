@@ -28,7 +28,7 @@ export function useTableExport<T>(options: UseTableExportOptions<T>) {
   const handleExport = useCallback(async () => {
     const { data, columns, filename, sheetName, title, totalCount } = optionsRef.current
     if (!data?.length) {
-      toast({ title: 'No data', message: 'There are no rows to export.', tone: 'warn', duration: 4500 })
+      toast({ title: 'No Data', message: 'There are no rows to export.', tone: 'warn', duration: 4500 })
       return
     }
     setExporting(true)
@@ -43,14 +43,14 @@ export function useTableExport<T>(options: UseTableExportOptions<T>) {
       }
       await exportTableToExcel(exportOptions)
       toast({
-        title: 'Export complete',
-        message: 'Table exported to excel successfully.',
+        title: 'Export Complete',
+        message: 'Table exported to Excel successfully.',
         tone: 'ok',
         duration: 4500,
       })
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong during export.'
-      toast({ title: 'Export failed', message, tone: 'error', duration: 4500 })
+      toast({ title: 'Export Failed', message, tone: 'error', duration: 4500 })
     } finally {
       setExporting(false)
     }

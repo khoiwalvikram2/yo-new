@@ -50,7 +50,7 @@ test('preserves open-bet query scope, runner batching, zero fancy odds size and 
   assert.equal(query.options.fetchPolicy, 'network-only'); assert.equal(query.options.pollInterval, undefined);
   assert.equal(screen.getByRole('button', { name: ROW_ACTIONS }).getAttribute('aria-haspopup'), 'menu');
   await chooseAction('IP details');
-  const dialog = await screen.findByRole('dialog', { name: 'Connection details' });
+  const dialog = await screen.findByRole('dialog', { name: 'Connection Details' });
   assert.ok(within(dialog).getByText('127.0.0.1')); assert.ok(within(dialog).getByText('Preview browser')); assert.ok(within(dialog).getByText('Desktop')); assert.ok(within(dialog).getByText('India', { selector: 'dd' }));
 });
 test('bets render as one captioned table with the kit columns, side tag and open status', async () => {
@@ -58,7 +58,7 @@ test('bets render as one captioned table with the kit columns, side tag and open
   const table = await screen.findByRole('table', { name: 'All bets' });
   assert.deepEqual(within(table).getAllByRole('columnheader').map(th => th.textContent), ['Bet', 'Odds', 'Stake', 'Liability', 'P&L', 'Player', 'Status', 'Placed', 'Event', 'Actions']);
   const row = within(table).getAllByRole('row')[1];
-  assert.ok(within(row).getByText('Back')); assert.ok(within(row).getByText('fancy')); assert.ok(within(row).getByText('Open'));
+  assert.ok(within(row).getByText('BACK')); assert.ok(within(row).getByText('fancy')); assert.ok(within(row).getByText('OPEN'));
   assert.ok(within(row).getByText('₹200.00')); assert.ok(within(row).getByText('₹150.00')); assert.ok(within(row).getByText('Oct 10 12:00:00'));
 });
 test('cancelled dialog never mutates and empty reason blocks the exact void mutation', async () => {
@@ -149,14 +149,14 @@ test('All / Back / Lay narrows the list to one side of the book and the head cou
   fireEvent.click(within(group).getByRole('button', { name: 'Back' }));
   assert.deepEqual(betIds(), ['b1']);
 });
-test('the head shows Expand / Collapse only when the page wires the wide view, beside Collapse bets', async () => {
+test('the head shows Expand / Collapse only when the page wires the wide view, beside Collapse Bets', async () => {
   const onToggleWide = vi.fn(); const view = mount({ mobileMode: false, onToggleWide });
   const expand = await screen.findByRole('button', { name: 'Expand' }); assert.equal(expand.getAttribute('aria-pressed'), 'false');
-  fireEvent.click(expand); assert.equal(onToggleWide.mock.calls.length, 1); assert.ok(screen.getByRole('button', { name: 'Collapse bets' }));
+  fireEvent.click(expand); assert.equal(onToggleWide.mock.calls.length, 1); assert.ok(screen.getByRole('button', { name: 'Collapse Bets' }));
   view.unmount(); const wide = mount({ mobileMode: false, onToggleWide, isWide: true });
   assert.equal(screen.getByRole('button', { name: 'Collapse' }).getAttribute('aria-pressed'), 'true');
   wide.unmount(); mount({ mobileMode: false });
-  assert.equal(screen.queryByRole('button', { name: 'Expand' }), null); assert.ok(screen.getByRole('button', { name: 'Collapse bets' }));
+  assert.equal(screen.queryByRole('button', { name: 'Expand' }), null); assert.ok(screen.getByRole('button', { name: 'Collapse Bets' }));
 });
 test('row menu copies the bet ID with a toast and opens the player profile', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);

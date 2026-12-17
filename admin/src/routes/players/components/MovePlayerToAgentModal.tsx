@@ -8,7 +8,6 @@ import { Textarea } from '@/ui/components/Textarea'
 import { Notice } from '@/ui/components/Notice'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { DescriptionList } from '@/ui/components/DescriptionList'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import styles from '../PlayersSearch.module.css'
 const COMMISSION_AGENTS_QUERY = gql`
@@ -118,19 +117,19 @@ export function MovePlayerToAgentModal({ open, playerId, currentAgentId, playerT
     if (!result.data?.movePlayerToAgent?.success) throw new Error(result.data?.movePlayerToAgent?.message || 'Failed to move player')
     setTargetAgentId(null); setReason(''); setConfirm(false); onSuccess(); onClose()
   }
-  const agentInfo = (a: MoveAgent) => [{ term: 'Username', value: a.username || a.id }, { term: 'Level', value: a.levelIndex ? 'Level ' + a.levelIndex : 'N/A' }, { term: 'Domains', value: (a.allowedDomains || []).join(', ') || '—' }, { term: 'Commission rates', value: a.commissionRates?.length ? a.commissionRates.map(r => r.domain + ': ' + (r.rate * 100).toFixed(1) + '%').join(', ') : 'No rates configured' }]
+  const agentInfo = (a: MoveAgent) => [{ term: 'Username', value: a.username || a.id }, { term: 'Level', value: a.levelIndex ? 'Level ' + a.levelIndex : 'N/A' }, { term: 'Domains', value: (a.allowedDomains || []).join(', ') || '—' }, { term: 'Commission Rates', value: a.commissionRates?.length ? a.commissionRates.map(r => r.domain + ': ' + (r.rate * 100).toFixed(1) + '%').join(', ') : 'No rates configured' }]
   const number = (value?: number | null) => value == null ? 'N/A' : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return <>
-    <Dialog title="Move player to another agent" open={open && !confirm} onOpenChange={next => { if (!next) close() }} size="lg" dismissible={!moveLoading} footer={<><span className={styles.secondary}>This action cannot be easily undone</span><Button disabled={moveLoading} onClick={close}>Cancel</Button><Button variant="dangerSolid" disabled={!canSubmit} onClick={() => setConfirm(true)}>Move player</Button></>}>
+    <Dialog title="Move Player to Another Agent" open={open && !confirm} onOpenChange={next => { if (!next) close() }} size="lg" dismissible={!moveLoading} footer={<><span className={styles.secondary}>This action cannot be easily undone</span><Button disabled={moveLoading} onClick={close}>Cancel</Button><Button variant="dangerSolid" disabled={!canSubmit} onClick={() => setConfirm(true)}>Move Player</Button></>}>
       <div className={styles.stack}>
-        {playerType && <p className={styles.secondary}>Player type: <Badge label={playerType} /></p>}
-        {check?.sourceAgent && <div><h3 className={styles.name}>Current agent</h3><DescriptionList items={agentInfo(check.sourceAgent)} /></div>}
-        <Combobox label="Select target agent" value={targetAgentId} options={options} loading={agentsLoading} clearable placeholder="Search and select a commission agent..." onChange={value => { setTargetAgentId(value); if (value) void runPreCheck({ variables: { playerId: String(playerId), targetAgentId: value } }) }} />
+        {playerType && <p className={styles.secondary}>Player type: <StatusPill>{playerType}</StatusPill></p>}
+        {check?.sourceAgent && <div><h3 className={styles.name}>Current Agent</h3><DescriptionList items={agentInfo(check.sourceAgent)} /></div>}
+        <Combobox label="Select Target Agent" value={targetAgentId} options={options} loading={agentsLoading} clearable placeholder="Search and select a commission agent..." onChange={value => { setTargetAgentId(value); if (value) void runPreCheck({ variables: { playerId: String(playerId), targetAgentId: value } }) }} />
         {agentsError && <Notice tone="error">{agentsError.message}</Notice>}{checkError && <Notice tone="error">{checkError.message}</Notice>}
         {preCheckLoading && <LoadingState label="Checking eligibility..." />}
         {check && !preCheckLoading && targetAgentId && <>
-          {check.targetAgent && <div><h3 className={styles.name}>Target agent</h3><DescriptionList items={agentInfo(check.targetAgent)} /></div>}
-          <div><h3 className={styles.name}>Eligibility checks</h3><DescriptionList items={[{ term: 'Commission cycle', value: <StatusPill tone={check.commissionCycleStatus === 'SETTLED' ? 'ok' : ['OPEN','CLOSED_UNSETTLED'].includes(check.commissionCycleStatus || '') ? 'neg' : check.commissionCycleStatus === 'BLOCKED' ? 'warn' : 'neutral'}>{check.commissionCycleStatus || 'No cycle'}</StatusPill> }, { term: 'Open bets', value: ['sports','casino','matka'].map(domain => domain + ': ' + (check.openBetsCounts?.[domain as 'sports' | 'casino' | 'matka'] ?? 0)).join(', ') }, { term: 'Active/pending bonuses', value: check.activeBonusCount }, { term: 'Wallet balance', value: number(check.walletBalance) }, { term: 'Exposure', value: number(check.exposure) }]} /></div>
+          {check.targetAgent && <div><h3 className={styles.name}>Target Agent</h3><DescriptionList items={agentInfo(check.targetAgent)} /></div>}
+          <div><h3 className={styles.name}>Eligibility Checks</h3><DescriptionList items={[{ term: 'Commission Cycle', value: <StatusPill tone={check.commissionCycleStatus === 'SETTLED' ? 'ok' : ['OPEN','CLOSED_UNSETTLED'].includes(check.commissionCycleStatus || '') ? 'neg' : check.commissionCycleStatus === 'BLOCKED' ? 'warn' : 'neutral'}>{check.commissionCycleStatus || 'No cycle'}</StatusPill> }, { term: 'Open Bets', value: ['sports','casino','matka'].map(domain => domain + ': ' + (check.openBetsCounts?.[domain as 'sports' | 'casino' | 'matka'] ?? 0)).join(', ') }, { term: 'Active/Pending Bonuses', value: check.activeBonusCount }, { term: 'Wallet Balance', value: number(check.walletBalance) }, { term: 'Exposure', value: number(check.exposure) }]} /></div>
           {!!check.blockers?.length && <Notice tone="error" title="Cannot move player">{check.blockers.join('; ')}</Notice>}
           {!!check.warnings?.length && <Notice tone="warn" title="Warnings">{check.warnings.join('; ')}</Notice>}
           {check.canMove && <Notice tone="ok">All checks passed. Player can be moved.</Notice>}
@@ -138,6 +137,6 @@ export function MovePlayerToAgentModal({ open, playerId, currentAgentId, playerT
         <Textarea label="Reason" required value={reason} onChange={setReason} rows={3} maxLength={500} showCount placeholder="Explain why this player is being moved (min 5 characters)..." error={reason.length > 0 && reason.trim().length < 5 ? 'Reason must be at least 5 characters' : undefined} />
       </div>
     </Dialog>
-    <ConfirmDialog title="Confirm player transfer" open={open && confirm} onOpenChange={setConfirm} description={'Move this player to ' + (check?.targetAgent?.username || 'selected agent') + '? This will change all future commission attribution.'} tone="danger" confirmLabel="Yes, move player" onConfirm={submit} busy={moveLoading} />
+    <ConfirmDialog title="Confirm Player Transfer" open={open && confirm} onOpenChange={setConfirm} description={'Move this player to ' + (check?.targetAgent?.username || 'selected agent') + '? This will change all future commission attribution.'} tone="danger" confirmLabel="Yes, Move Player" onConfirm={submit} busy={moveLoading} />
   </>
 }

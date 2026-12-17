@@ -209,31 +209,31 @@ export default function BasicInfo({ form, agentMode = false, phoneQuery }: {
     if (creditPlayer && getValue('vipTier')) setValue('vipTier', '')
   }, [creditPlayer, getValue, setValue])
 
-  return <Card title="Player details"><div className={styles.stack}>
-    {!agentMode && <Select label="Player type" {...form.field('playerType')} options={typeOptions} layout="stacked" required />}
-    {!agentMode && isAgentPlayer(playerType) && <Combobox label={playerType === 'AGENT_CREDIT' ? 'Credit agent' : playerType === 'SHARING_AGENT_PLAYER' ? 'Sharing agent' : 'Commission agent'}
+  return <Card title="Player Details"><div className={styles.stack}>
+    {!agentMode && <Select label="Player Type" {...form.field('playerType')} options={typeOptions} layout="stacked" required />}
+    {!agentMode && isAgentPlayer(playerType) && <Combobox label={playerType === 'AGENT_CREDIT' ? 'Credit Agent' : playerType === 'SHARING_AGENT_PLAYER' ? 'Sharing Agent' : 'Commission Agent'}
       {...form.field('agentId')} value={form.values.agentId || null} onChange={(value) => setValue('agentId', value || '')} required loading={selected.loading}
       options={agents.map((agent) => ({ value: agent.id, label: agent.username || agent.id, description: agentDescription(agent) }))}
       help={playerType === 'AGENT_CREDIT' ? "Active agents at every level of the hierarchy. The player's opening chips come from this agent's chips." : 'Active agents at every level of the hierarchy.'} />}
     {!agentMode && isAgentPlayer(playerType) && selected.error && <Notice tone="error" title="Unable to load agents" action={<Button size="sm" onClick={() => void selected.refetch()}>Retry</Button>}>{selected.error.message}</Notice>}
     {opensWithChips && <div className={styles.fields}>
-      <NumberField label="Opening chips" {...form.field('openingChips')} value={form.values.openingChips ?? null} min={0} precision={2}
+      <NumberField label="Opening Chips" {...form.field('openingChips')} value={form.values.openingChips ?? null} min={0} precision={2}
         help={`Optional. Deposited from ${chipsSource}${free}.`} />
     </div>}
     <div className={styles.fields}>
-      <TextField label="Full name" {...form.field('name')} required placeholder="e.g., John Smith" />
+      <TextField label="Full Name" {...form.field('name')} required placeholder="e.g., John Smith" />
       <TextField label="Username" {...usernameField} {...usernameBox.inputProps} required placeholder="e.g., rahul99"
         error={form.errors.username || form.values._usernameError || undefined}
         help={usernameBox.checking ? 'Checking username…' : `${USERNAME_HELP}${phoneNeeded ? '' : ' The player signs in with this username.'}`} />
       {phoneNeeded && <div className={agentMode ? undefined : styles.phone}>
-        {!agentMode && <Combobox label="Dial code" {...form.field('dialCode')} options={DIAL_CODES.map((option) => ({ value: option.code, label: option.label }))}
+        {!agentMode && <Combobox label="Dial Code" {...form.field('dialCode')} options={DIAL_CODES.map((option) => ({ value: option.code, label: option.label }))}
           value={form.values.dialCode || null} onChange={(value) => setValue('dialCode', value || '')} />}
-        <TextField label={agentMode ? 'Phone' : 'Phone number'} {...form.field('phone')} required inputMode="numeric" maxLength={agentMode ? 10 : undefined}
+        <TextField label={agentMode ? 'Phone' : 'Phone Number'} {...form.field('phone')} required inputMode="numeric" maxLength={agentMode ? 10 : undefined}
           onChange={(value) => setValue('phone', value.replace(/[^0-9]/g, ''))} error={form.errors.phone || form.values._phoneError || undefined}
           help={checking ? 'Checking phone availability…' : agentMode ? 'Enter a 10-digit phone number' : 'Enter digits only (without country code or spaces)'} />
       </div>}
       <PasswordField label="Password" {...form.field('password')} autoComplete="new-password" required help="At least 8 characters" />
-      {showVip && <Combobox label="VIP tier" {...form.field('vipTier')} value={form.values.vipTier || null} loading={vip.loading} clearable placeholder="Automatic"
+      {showVip && <Combobox label="VIP Tier" {...form.field('vipTier')} value={form.values.vipTier || null} loading={vip.loading} clearable placeholder="Automatic"
         onChange={(value) => setValue('vipTier', value || '')} options={vipOptions.map((tier) => ({ value: tier.id, label: tier.name }))}
         help="Optional. Left empty, the tier follows the player's monthly deposits." />}
     </div>

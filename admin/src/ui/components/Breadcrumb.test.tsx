@@ -48,7 +48,7 @@ describe('Breadcrumb', () => {
       { label: 'Dashboard', path: '/overview' },
       { label: 'Payments', path: '/payments/deposits' },
       { label: 'Payments', path: '/payments/deposits' },
-      { label: 'Deposit requests', path: '/payments/deposits', isLast: true },
+      { label: 'Deposit Requests', path: '/payments/deposits', isLast: true },
     ]
     renderAt('/payments/deposits')
     const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
@@ -58,7 +58,7 @@ describe('Breadcrumb', () => {
     const items = screen.getAllByRole('listitem')
     assert.deepEqual(
       items.map((item) => item.textContent),
-      ['Dashboard', 'Payments', 'Deposit requests'],
+      ['Dashboard', 'Payments', 'Deposit Requests'],
     )
   })
 
@@ -66,7 +66,7 @@ describe('Breadcrumb', () => {
     crumbs.items = [
       { label: 'Dashboard', path: '/overview' },
       { label: 'Payments', path: '/payments/deposits' },
-      { label: 'Deposit requests', path: '/payments/deposits', isLast: true },
+      { label: 'Deposit Requests', path: '/payments/deposits', isLast: true },
     ]
     renderAt('/payments/deposits')
     const links = screen.getAllByRole('link')
@@ -74,19 +74,19 @@ describe('Breadcrumb', () => {
     const home = screen.getByRole('link', { name: 'Dashboard' })
     assert.equal(home.getAttribute('href'), '/overview')
     assert.equal(screen.queryByRole('link', { name: 'Payments' }), null)
-    assert.equal(screen.queryByRole('link', { name: 'Deposit requests' }), null)
+    assert.equal(screen.queryByRole('link', { name: 'Deposit Requests' }), null)
   })
 
   test('only the final crumb carries aria-current="page"', () => {
     crumbs.items = [
       { label: 'Dashboard', path: '/overview' },
       { label: 'Payments', path: '/payments/deposits' },
-      { label: 'Deposit requests', path: '/payments/deposits', isLast: true },
+      { label: 'Deposit Requests', path: '/payments/deposits', isLast: true },
     ]
     renderAt('/payments/deposits')
     const current = screen.getByRole('navigation', { name: 'Breadcrumb' }).querySelectorAll('[aria-current="page"]')
     assert.equal(current.length, 1)
-    assert.equal(current[0].textContent, 'Deposit requests')
+    assert.equal(current[0].textContent, 'Deposit Requests')
   })
 
   test('isLast on the first crumb unlinks it but leaves aria-current on the final crumb only', () => {

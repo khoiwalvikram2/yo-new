@@ -1,7 +1,7 @@
 /**
  * The role editor's permission picker on its own: the loading state, the category tablist and its keyboard
- * model, each action checkbox, a resource's Grant all / Revoke, the category's tri-state select-all, Grant
- * All / Revoke all, the search, and that every emitted list is built exactly as the legacy handlers built it.
+ * model, each action checkbox, a resource's Grant All / Revoke, the category's tri-state select-all, Grant
+ * All / Revoke All, the search, and that every emitted list is built exactly as the legacy handlers built it.
  */
 import { afterEach, beforeEach, describe, test } from 'vitest'
 import assert from 'node:assert/strict'
@@ -100,7 +100,7 @@ describe('PermissionsSelector', () => {
     const panel = screen.getByRole('tabpanel')
     assert.equal(panel.getAttribute('aria-labelledby'), overview.id)
     assert.ok(within(panel).getByRole('heading', { level: 3, name: 'Overview' }))
-    assert.match(within(panel).getByText(/Dashboard & analytics/).textContent ?? '', /Dashboard & analytics•1 resources/)
+    assert.match(within(panel).getByText(/Dashboard & Analytics/).textContent ?? '', /Dashboard & Analytics•1 resources/)
     assert.ok(within(panel).getByText('Access the main analytics dashboard'))
 
     assert.ok(screen.getByText('0%'))
@@ -133,11 +133,11 @@ describe('PermissionsSelector', () => {
     assert.deepEqual(lastEmitted(), [{ domain: 'roles', actions: ['read'] }])
   })
 
-  test("a resource's Grant all grants every action at the end of the list; Revoke removes the entry", () => {
+  test("a resource's Grant All grants every action at the end of the list; Revoke removes the entry", () => {
     render(<Harness initial={[{ domain: 'players.notes', actions: ['view'] }, { domain: 'roles', actions: ['read'] }]} />)
     fireEvent.click(screen.getByRole('tab', { name: /^Players/ }))
 
-    fireEvent.click(within(group('Notes')).getByRole('button', { name: 'Grant all Notes' }))
+    fireEvent.click(within(group('Notes')).getByRole('button', { name: 'Grant All Notes' }))
     assert.deepEqual(lastEmitted(), [
       { domain: 'roles', actions: ['read'] },
       { domain: 'players.notes', actions: ['view', 'create', 'delete'] },
@@ -168,9 +168,9 @@ describe('PermissionsSelector', () => {
     assert.equal(selectAll.indeterminate, false)
   })
 
-  test('Grant all takes every nested domain and drops flat entries; Revoke all clears the list', () => {
+  test('Grant All takes every nested domain and drops flat entries; Revoke All clears the list', () => {
     render(<Harness initial={[{ domain: 'roles', actions: ['read'] }]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grant all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grant All' }))
     assert.deepEqual(lastEmitted(), [
       { domain: 'overview.dashboard', actions: ['view'] },
       { domain: 'players.list', actions: ['view', 'export'] },
@@ -181,7 +181,7 @@ describe('PermissionsSelector', () => {
     assert.ok(screen.getByText('100%'))
     assert.match(screen.getByText('Categories').parentElement?.textContent ?? '', /Categories3\/3/)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke All' }))
     assert.deepEqual(lastEmitted(), [])
   })
 
@@ -215,7 +215,7 @@ describe('PermissionsSelector', () => {
     assert.deepEqual(tabNames(), ['Security, 0 of 6 selected'])
     assert.ok(screen.getByRole('heading', { level: 3, name: 'Security' }))
     assert.equal(screen.queryByRole('group', { name: 'Roles' }), null)
-    assert.ok(within(group('Support admins')).getByRole('checkbox', { name: 'view secret' }))
+    assert.ok(within(group('Support Admins')).getByRole('checkbox', { name: 'view secret' }))
 
     fireEvent.change(search, { target: { value: '' } })
     assert.equal(screen.queryByText(/matched$/), null)
@@ -275,9 +275,9 @@ describe('PermissionsSelector and the whitelabel module switches', () => {
   test('Grant All and Revoke All leave the hidden grants of the role alone', () => {
     useModuleAccessStore.getState().setModulesOff(['sports'])
     render(<Harness byDomain={WITH_MODULES} initial={[{ domain: 'sports.events', actions: ['view'] }]} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke All' }))
     assert.deepEqual(lastEmitted(), [{ domain: 'sports.events', actions: ['view'] }])
-    fireEvent.click(screen.getByRole('button', { name: 'Grant all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grant All' }))
     assert.equal(lastEmitted().some((p) => p.domain === 'sports.events'), true, 'the hidden grant was dropped')
     assert.equal(lastEmitted().filter((p) => p.domain.startsWith('sports.')).length, 1, 'a hidden permission was granted')
   })
@@ -303,9 +303,9 @@ describe('PermissionsSelector offers only what the caller may grant', () => {
     assert.ok(screen.queryByRole('group', { name: 'Notes' }) === null)
   })
 
-  test('Grant all grants only what the caller holds', () => {
+  test('Grant All grants only what the caller holds', () => {
     render(<Harness />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grant all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grant All' }))
     assert.deepEqual(lastEmitted(), [
       { domain: 'players.list', actions: ['view'] },
       { domain: 'security.roles', actions: ['view', 'create', 'update'] },
@@ -326,14 +326,14 @@ describe('PermissionsSelector offers only what the caller may grant', () => {
     assert.ok(screen.getByRole('tab', { name: 'Players, 0 of 1 selected' }))
     assert.ok(screen.getByRole('tab', { name: 'Security, 1 of 4 selected' }), 'the withheld delete is not counted')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke All' }))
     assert.deepEqual(lastEmitted(), [
       { domain: 'security.roles', actions: ['delete'] },
       { domain: 'players.notes', actions: ['view'] },
     ])
 
     fireEvent.click(screen.getByRole('tab', { name: /^Security/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Grant all Roles' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grant All Roles' }))
     assert.deepEqual(lastEmitted(), [
       { domain: 'security.roles', actions: ['view', 'create', 'update', 'delete'] },
       { domain: 'players.notes', actions: ['view'] },

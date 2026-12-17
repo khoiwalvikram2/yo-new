@@ -48,17 +48,17 @@ export function AgentCommissionWalletView({ state, compact, formatAmount, onView
     >
       <WalletPanel
         titleId={titleId}
-        title="Commission wallet"
-        subtitle="Agent commission"
+        title="Commission Wallet"
+        subtitle="Agent Commission"
         tone={null}
         statusLabel={null}
-        footer={{ label: 'View commission details', onClick: handleViewDetails }}
+        footer={{ label: 'View Commission Details', onClick: handleViewDetails }}
       >
         <SharingBody
           sharing={commission}
           loading={false}
           formatAmount={formatAmount}
-          periodLabel="Current period"
+          periodLabel="Current Period"
           capped={false}
         />
       </WalletPanel>

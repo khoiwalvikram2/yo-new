@@ -2,7 +2,6 @@ import { useState, useMemo, useEffect, useCallback, useRef, type ReactNode } fro
 import { useApolloClient, useQuery, gql } from '@apollo/client'
 import { format } from 'date-fns'
 import clsx from 'clsx'
-import { IconDots, IconBallFootball, IconCards, IconDice5 } from '@tabler/icons-react'
 import { toast } from '@/ui/components/toast'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
@@ -14,11 +13,6 @@ import { Notice } from '@/ui/components/Notice'
 import { Popover } from '@/ui/components/Popover'
 import { Select } from '@/ui/components/Select'
 import { Stat } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
-import { IconButton } from '@/ui/components/IconButton'
-import { Menu, MenuItem } from '@/ui/components/Menu'
-import { strokeFor } from '@/ui/components/icons'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tabs } from '@/ui/components/Tabs'
 import { TextField } from '@/ui/components/TextField'
@@ -125,17 +119,16 @@ function SideBadge({ side }: { side?: string | null }) {
   return side ? <StatusPill tone={side.toLowerCase() === 'back' ? 'info' : 'warn'}>{side}</StatusPill> : <span className={styles.secondary}>—</span>
 }
 function DomainBadge({ product }: { product: string }) {
-  return <Badge icon={product === 'sports' ? <IconBallFootball size={12} stroke={1.75} /> : product === 'casino' ? <IconCards size={12} stroke={1.75} /> : <IconDice5 size={12} stroke={1.75} />}
-    label={product === 'sports' ? 'Sports' : product === 'casino' ? 'Casino' : 'Matka'} />
+  return <StatusPill tone={product === 'sports' ? 'ok' : product === 'casino' ? 'warn' : 'info'}>{product === 'sports' ? 'Sports' : product === 'casino' ? 'Casino' : 'Matka'}</StatusPill>
 }
 function WalletBadge({ walletType }: { walletType?: string | null }) {
   const value = String(walletType || 'cash').toLowerCase().replace(/_/g, '')
-  return <Badge label={value === 'bonus' ? 'Bonus' : value === 'referralbonus' ? 'Referral' : 'Cash'} />
+  return <StatusPill tone={value === 'bonus' || value === 'referralbonus' ? 'warn' : 'muted'}>{value === 'bonus' ? 'Bonus' : value === 'referralbonus' ? 'Referral' : 'Cash'}</StatusPill>
 }
 function CampaignCell({ campaign }: { campaign?: BetCampaign | null }) {
   const { formatDate } = useFormatDate()
   if (!campaign) return <span className={styles.secondary}>—</span>
-  const distribution: Record<string, string> = { instant_otp: 'Instant OTP', instant_cash: 'Instant cash', roll_over: 'Roll over' }
+  const distribution: Record<string, string> = { instant_otp: 'Instant OTP', instant_cash: 'Instant Cash', roll_over: 'Roll Over' }
   const details: Array<{ term: string; value: string }> = []
   const add = (term: string, value: unknown) => { if (value !== null && value !== undefined && value !== '') details.push({ term, value: String(value) }) }
   add('Name', campaign.name); add('Type', campaign.type); add('Payout type', campaign.distributionType ? distribution[campaign.distributionType] ?? campaign.distributionType.replace(/_/g, ' ') : null)
@@ -158,7 +151,7 @@ function AmountCell({ value, currency, formatAmount, bold }: { value: number | n
 function BetDetails({ row, casino }: { row: BetRow; casino?: boolean }) {
   const values = casino ? [['Session', row.sessionId], ['Round', row.gameRoundId], ['Txn', row.transactionId]] : [['IP', row.ipAddress], ['Location', row.location], ['Country', row.country], ['Device', row.deviceInfo]]
   const items = values.filter(([, value]) => Boolean(value)).map(([term, value]) => ({ term, value }))
-  return items.length ? <Popover label="Bet details" placement="left-start" trigger={<Button variant="link" size="sm" aria-label={`View details for bet ${row.id}`}>View</Button>}><div className={styles.details}><strong>Bet details</strong><DescriptionList items={items} /></div></Popover> : <span className={styles.secondary}>—</span>
+  return items.length ? <Popover label="Bet Details" placement="left-start" trigger={<Button variant="link" size="sm" aria-label={`View details for bet ${row.id}`}>View</Button>}><div className={styles.details}><strong>Bet Details</strong><DescriptionList items={items} /></div></Popover> : <span className={styles.secondary}>—</span>
 }
 function SportsDetailsPopover({ row }: { row: BetRow }) { return <BetDetails row={row} /> }
 function CasinoDetailsPopover({ row }: { row: BetRow }) { return <BetDetails row={row} casino /> }
@@ -358,7 +351,7 @@ const getCasinoCols = (formatDate: (d: string, f?: string) => string, formatTime
   },
   {
     key: 'winAmount',
-    header: 'Win amt',
+    header: 'Win Amt',
     align: 'right',
     minW: '90px',
     render: (row, fmt) => <AmountCell value={row.winAmount} currency={row.currency} formatAmount={fmt} />,
@@ -407,7 +400,9 @@ const getMatkaCols = (formatDate: (d: string, f?: string) => string, formatTime:
       <div className={styles.text}>
         <span className={clsx(styles.text, styles.strong)}>{row.matkaName || row.marketName || '—'}</span>
         {row.matkaType && (
-          <Badge label={row.matkaType} />
+          <StatusPill tone="info">
+            {row.matkaType}
+          </StatusPill>
         )}
       </div>
     ),
@@ -424,10 +419,12 @@ const getMatkaCols = (formatDate: (d: string, f?: string) => string, formatTime:
   },
   {
     key: 'bidType',
-    header: 'Bid type',
+    header: 'Bid Type',
     minW: '80px',
     render: (row) => (
-      <Badge label={row.bidType || '—'} />
+      <StatusPill tone="info">
+        {row.bidType || '—'}
+      </StatusPill>
     ),
   },
   {
@@ -458,7 +455,7 @@ const getMatkaCols = (formatDate: (d: string, f?: string) => string, formatTime:
   },
   {
     key: 'potentialWin',
-    header: 'Potential win',
+    header: 'Potential Win',
     align: 'right',
     minW: '100px',
     render: (row, fmt) => <AmountCell value={row.potentialWin} currency={row.currency} formatAmount={fmt} />,
@@ -533,7 +530,7 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
   },
   {
     key: 'event_game',
-    header: 'Event / game',
+    header: 'Event / Game',
     minW: '180px',
     render: (row) => {
       if (row.product === 'sports') {
@@ -555,7 +552,7 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
         <div className={styles.text}>
           <span className={clsx(styles.text, styles.strong)}>{row.matkaName || row.marketName || '—'}</span>
           {row.matkaType && (
-            <Badge label={row.matkaType} />
+            <StatusPill tone="info">{row.matkaType}</StatusPill>
           )}
         </div>
       )
@@ -563,7 +560,7 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
   },
   {
     key: 'market_vendor',
-    header: 'Market / vendor',
+    header: 'Market / Vendor',
     minW: '120px',
     render: (row) => {
       if (row.product === 'sports') {
@@ -677,8 +674,12 @@ export const getAllCols = (formatDate: (d: string, f?: string) => string, format
     render: (row) => <StatusBadge status={row.status} />,
   },
 ]
-/** A product's name, as its tab and the total's note read it. */
-const PRODUCT_LABEL: Record<ProductTab, string> = { sports: 'Sports', casino: 'Casino', matka: 'Matka' }
+/** Each product's headline card. */
+const PRODUCT_CARD: Record<ProductTab, { label: string; note: string; hue: 'grn' | 'amb' | 'vio' }> = {
+  sports: { label: 'Sports', note: 'Exchange bets', hue: 'grn' },
+  casino: { label: 'Casino', note: 'Live & Slots', hue: 'amb' },
+  matka: { label: 'Matka', note: 'Worli / Starline', hue: 'vio' },
+}
 /** The Bets tab, inside the host of its one QTech round drawer (a casino row's "QTech Detail" opens it). */
 export function BetsTab(props: BetsTabProps) {
   return <QtechRoundHost><BetsTabContent {...props} /></QtechRoundHost>
@@ -875,27 +876,18 @@ function BetsTabContent({ playerId, dateRange, dateFrom, dateTo }: BetsTabProps)
   const errorState = Boolean(error || networkErrorSkip)
   if (noProducts) return <EmptyState title="No products are on" description="Sports, casino and matka are switched off for this site." />
   return <div className={styles.stack}>
-    {/* The product counts are the tabs' own; the strip carries the total and the page's money. */}
-    {!errorState && <StatStrip label="Bet figures">
-      <Stat variant="bare" label="Total bets" value={productsOn.reduce((sum, product) => sum + tabTotals[product], 0).toLocaleString()} note={productsOn.map((product) => `${PRODUCT_LABEL[product]} ${tabTotals[product].toLocaleString()}`).join(' · ')} tooltip="Bet counts cover every product under the current filters; monetary totals are the currently filtered page." />
-      <Stat variant="bare" label="Stake" value={formatBetAmount(totalStake, defaultCurrency)} note="Current page" />
-      <Stat variant="bare" label="Profit / loss" value={(totalPL >= 0 ? '+' : '-') + formatBetAmount(Math.abs(totalPL), defaultCurrency)} note={`Current page · ${totalPL >= 0 ? 'Player winning' : 'House winning'}`} />
-    </StatStrip>}
-    <Card body="table">
-      <div className={styles.head}>
-        <div className={styles.headRow}>
-          <Tabs label="Bet product tabs" idPrefix="player-profile-bets" variant="segmented" size="sm" value={activeProductTab} onChange={pickProduct}
-            items={productsOn.map(value=>({value,label:`${value.charAt(0).toUpperCase()+value.slice(1)} (${tabTotals[value] > 99999 ? '99999+' : tabTotals[value]})`}))} />
-          <Menu trigger={<IconButton size="sm" label="More bet actions" icon={<IconDots size={16} stroke={strokeFor(16)} />} />}>
-            <MenuItem disabled={loading} onSelect={handleRefresh}>Refresh bets</MenuItem>
-            <MenuItem disabled={exporting} onSelect={() => void handleExport()}>{exporting ? 'Exporting…' : 'Export'}</MenuItem>
-          </Menu>
-        </div>
-        <FilterBar className={styles.filterBar} label="Bet filters" activeCount={activeFilterCount} onClearAll={handleClearAll} search={<TextField label="Search bets" hideLabel size="sm" placeholder="Search event, game, market or selection" value={searchText} onChange={setSearchText} clearable />}>
-          <Select label="Status" size="sm" value={statusFilter} onChange={setStatusFilter} options={[{value:'',label:'All statuses'},...['pending','active','matched','won','lost','settled','void','cancelled'].map(value=>({value,label:value.charAt(0).toUpperCase()+value.slice(1)}))]} />
-          <Select label="Wallet" size="sm" value={walletTypeFilter} onChange={setWalletTypeFilter} options={[{value:'',label:'All wallets'},{value:'cash',label:'Cash'},...(bonusesOn ? [{value:'bonus',label:'Bonus'}] : []),...(referralsOn ? [{value:'referralBonus',label:'Referral bonus'}] : [])]} />
-        </FilterBar>
-      </div>
+    {!errorState && <div className={styles.metrics}>
+      <Stat label="Total Bets" value={productsOn.reduce((sum, product) => sum + tabTotals[product], 0).toLocaleString()} note={`Current-page stake: ${formatBetAmount(totalStake, defaultCurrency)}`} tooltip="Bet counts cover every product under the current filters; monetary totals are the currently filtered page." hue="blu" />
+      {productsOn.map((product) => <Stat key={product} label={PRODUCT_CARD[product].label} value={tabTotals[product].toLocaleString()} note={PRODUCT_CARD[product].note} hue={PRODUCT_CARD[product].hue} />)}
+      <Stat label="Profit / Loss" value={(totalPL >= 0 ? '+' : '-') + formatBetAmount(Math.abs(totalPL), defaultCurrency)} note={`Current page · ${totalPL >= 0 ? 'Player winning' : 'House winning'}`} hue={totalPL >= 0 ? 'red' : 'grn'} />
+    </div>}
+    <FilterBar label="Bet filters" activeCount={activeFilterCount} onClearAll={handleClearAll} search={<TextField label="Search bets" hideLabel size="sm" placeholder="Search event, game, market or selection…" value={searchText} onChange={setSearchText} clearable />}>
+      <Select label="Status" size="sm" value={statusFilter} onChange={setStatusFilter} options={[{value:'',label:'All Status'},...['pending','active','matched','won','lost','settled','void','cancelled'].map(value=>({value,label:value.charAt(0).toUpperCase()+value.slice(1)}))]} />
+      <Select label="Wallet" size="sm" value={walletTypeFilter} onChange={setWalletTypeFilter} options={[{value:'',label:'All Wallet'},{value:'cash',label:'Cash'},...(bonusesOn ? [{value:'bonus',label:'Bonus'}] : []),...(referralsOn ? [{value:'referralBonus',label:'Referral Bonus'}] : [])]} />
+    </FilterBar>
+    <Card title="Player bets" body="table" tools={<><Tabs label="Bet product tabs" idPrefix="player-profile-bets" value={activeProductTab} onChange={pickProduct}
+      items={productsOn.map(value=>({value,label:`${value.charAt(0).toUpperCase()+value.slice(1)} (${tabTotals[value] > 99999 ? '99999+' : tabTotals[value]})`}))} />
+      <Button size="sm" loading={loading} onClick={handleRefresh}>Refresh bets</Button><Button size="sm" loading={exporting} onClick={() => void handleExport()}>Export</Button></>}>
       {errorState ? <Notice tone="error" title="Error loading bets" action={<Button onClick={handleRetry}>Retry</Button>}>{error?.message ?? lastNetworkError ?? 'A network error stopped automatic requests. Retry to reconnect.'}</Notice>
         : <div role="tabpanel" id={`player-profile-bets-panel-${activeProductTab}`} aria-labelledby={`player-profile-bets-tab-${activeProductTab}`}>
           <DataTable label={`${activeProductTab.charAt(0).toUpperCase()+activeProductTab.slice(1)} player bets`} columns={tableColumns} rows={filteredBets} rowKey={row=>row.id} width="wide" state={loading ? 'loading' : 'ready'}

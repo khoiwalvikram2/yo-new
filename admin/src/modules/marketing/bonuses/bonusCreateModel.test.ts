@@ -278,7 +278,7 @@ describe('bonus create model', () => {
       showAmount: true,
       showPercentage: false,
     })
-    // No type chosen yet: the legacy page already showed Amount type and the Fixed amount.
+    // No type chosen yet: the legacy page already showed Amount Type and the Fixed amount.
     assert.equal(getBonusCreateVisibility({ ...base, bonusType: '' }).showAmount, true)
     assert.equal(getBonusCreateVisibility({ ...base, bonusType: '' }).showAmountType, true)
 
@@ -297,11 +297,11 @@ describe('bonus create model', () => {
     assert.equal(special.showReleaseType, false)
     assert.equal(special.showAmount, true)
 
-    // Roll over alone brings wagering and the release type to any family.
+    // Roll Over alone brings wagering and the release type to any family.
     const rollOverDeposit = getBonusCreateVisibility({ ...base, bonusType: 'deposit', distributionType: 'roll_over' })
     assert.equal(rollOverDeposit.showWagering, true)
     assert.equal(rollOverDeposit.showReleaseType, true)
-    // A Roll over retained from another type still shows them for Signup, whose option is disabled.
+    // A Roll Over retained from another type still shows them for Signup, whose option is disabled.
     const rollOverSignup = getBonusCreateVisibility({ ...base, bonusType: 'signup', distributionType: 'roll_over' })
     assert.equal(rollOverSignup.showWagering, true)
     assert.equal(rollOverSignup.showReleaseType, true)
@@ -326,7 +326,7 @@ describe('bonus create model', () => {
     assert.equal(percentageThenSpecial.showAmount, true)
   })
 
-  test('asks for the wagering wallet under Roll over, a choice only the deposit families make', () => {
+  test('asks for the wagering wallet under Roll Over, a choice only the deposit families make', () => {
     const rollOver = { amountType: 'fixed', distributionType: 'roll_over' } as const
     for (const bonusType of ['deposit', 'daily_first_deposit'] as const) {
       const bonusWallet = getBonusCreateVisibility({ ...rollOver, bonusType, wageringWallet: 'bonus' })
@@ -335,17 +335,17 @@ describe('bonus create model', () => {
       assert.equal(bonusWallet.showWagering, true, bonusType)
       assert.equal(bonusWallet.showReleaseType, true, `${bonusType}: the bonus wallet keeps its release type`)
 
-      // Main wallet: the release type goes, the wagering multiplier stays (deposit × wagering).
+      // Main Wallet: the release type goes, the wagering multiplier stays (deposit × wagering).
       const mainWallet = getBonusCreateVisibility({ ...rollOver, bonusType, wageringWallet: 'main' })
       assert.equal(mainWallet.showWageringWallet, true, bonusType)
       assert.equal(mainWallet.showWagering, true, `${bonusType}: wagering stays for the main wallet`)
       assert.equal(mainWallet.showReleaseType, false, `${bonusType}: no release type for the main wallet`)
 
       const instant = getBonusCreateVisibility({ ...rollOver, bonusType, distributionType: 'instant_otp', wageringWallet: 'main' })
-      assert.equal(instant.showWageringWallet, false, `${bonusType}: only Roll over asks for a wallet`)
+      assert.equal(instant.showWageringWallet, false, `${bonusType}: only Roll Over asks for a wallet`)
     }
 
-    // Every other type that can roll over shows the bonus wallet, locked; a retained Main wallet counts for nothing.
+    // Every other type that can roll over shows the bonus wallet, locked; a retained Main Wallet counts for nothing.
     for (const bonusType of ['direct_amount', 'special', 'losing_bonus', 'signup', 'referral_deposit', ''] as const) {
       const locked = getBonusCreateVisibility({ ...rollOver, bonusType, wageringWallet: 'main' })
       assert.equal(locked.showWageringWallet, true, `${bonusType || 'no type'}: shown`)
@@ -429,13 +429,13 @@ describe('bonus create model', () => {
       wagering: null,
       releaseType: '',
     }), 'losing_bonus'))
-    // The patch supplies Bonus amount only, so a cleared release type is the only way to lose it.
+    // The patch supplies Bonus Amount Only, so a cleared release type is the only way to lose it.
     const clearedRelease = issues({ ...changeType(directValues(), 'losing_bonus'), releaseType: '' })
-    assert.equal(losingErrors.domain, 'Domain is required for losing bonus')
-    assert.equal(losingErrors.distributionType, undefined, 'the legacy page had no Losing bonus distribution rule')
-    assert.equal(losingErrors.percentage, 'Percentage is required for losing bonus')
-    assert.equal(losingErrors.wagering, 'Wagering requirement is required for losing bonus')
-    assert.equal(losingErrors.amount, undefined, 'Amount is hidden for Losing bonus')
+    assert.equal(losingErrors.domain, 'Domain is required for Losing Bonus')
+    assert.equal(losingErrors.distributionType, undefined, 'the legacy page had no Losing Bonus distribution rule')
+    assert.equal(losingErrors.percentage, 'Percentage is required for Losing Bonus')
+    assert.equal(losingErrors.wagering, 'Wagering requirement is required for Losing Bonus')
+    assert.equal(losingErrors.amount, undefined, 'Amount is hidden for Losing Bonus')
     assert.equal(clearedRelease.releaseType, 'Release type is required')
     assert.equal(
       issues(directValues({ bonusType: 'deposit', depositConditionType: 'equal_to', depositConditionAmount: 1, amountType: 'percentage', percentage: null })).percentage,
@@ -448,7 +448,7 @@ describe('bonus create model', () => {
       amount: null,
       wagering: null,
     }))
-    assert.equal(specialErrors.distributionType, 'Distribution type is required for special bonus')
+    assert.equal(specialErrors.distributionType, 'Distribution type is required for Special Bonus')
     assert.equal(specialErrors.wagering, 'Wagering requirement is required')
     assert.equal(specialErrors.amount, undefined, 'special campaign amount stays optional')
 
@@ -705,7 +705,7 @@ describe('bonus create model', () => {
     assert.equal(serializeBonusCreate({ ...special, amount: 250 }).amount, 250)
   })
 
-  test('a Main wallet roll-over keeps wagering required, drops the release type and sends the main wallet', () => {
+  test('a Main Wallet roll-over keeps wagering required, drops the release type and sends the main wallet', () => {
     const mainWallet = directValues({
       bonusType: 'deposit',
       depositConditionType: 'greater_than',
@@ -727,7 +727,7 @@ describe('bonus create model', () => {
     assert.equal(daily.wageringWallet, 'main')
     assert.equal(Object.hasOwn(daily, 'releaseType'), false)
 
-    // Not Roll over: the wallet is hidden and left out, as every hidden control is.
+    // Not Roll Over: the wallet is hidden and left out, as every hidden control is.
     const instant = serializeBonusCreate({ ...mainWallet, distributionType: 'instant_otp' })
     assert.equal(Object.hasOwn(instant, 'wageringWallet'), false)
     assert.equal(Object.hasOwn(instant, 'releaseType'), false)
@@ -740,7 +740,7 @@ describe('bonus create model', () => {
     }
   })
 
-  test('forces the Losing bonus distribution and release even from inconsistent state', () => {
+  test('forces the Losing Bonus distribution and release even from inconsistent state', () => {
     const losing = serializeBonusCreate(directValues({
       bonusType: 'losing_bonus',
       domain: 'matka',
@@ -752,11 +752,11 @@ describe('bonus create model', () => {
     }))
     assert.equal(losing.distributionType, 'roll_over')
     assert.equal(losing.amountType, 'percentage')
-    // The release control is mounted only under Roll over, so the legacy default applies here.
+    // The release control is mounted only under Roll Over, so the legacy default applies here.
     assert.equal(losing.releaseType, 'bonus_amount_only')
   })
 
-  test('Usage per player starts Unlimited: left empty it is not sent (no cap); a number is sent (owner 2026-12-14)', () => {
+  test('Usage Per Player starts Unlimited: left empty it is not sent (no cap); a number is sent (owner 2026-12-14)', () => {
     assert.equal(createBonusInitialValues('INR').usagePerPlayer, null)
     const deposit = directValues({ bonusType: 'deposit', depositConditionType: 'greater_than', depositConditionAmount: 100 })
     assert.equal(bonusCreateSchema.safeParse(deposit).success, true, 'empty is valid')

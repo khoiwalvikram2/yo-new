@@ -6,9 +6,8 @@ import type { DateRangeApply } from '@/ui/components/DateRangePanel'
 import { FilterBar } from '@/ui/components/FilterBar'
 import { MultiSelect } from '@/ui/components/MultiSelect'
 import { SearchField } from '@/ui/components/SearchField'
-import { Tabs } from '@/ui/components/Tabs'
+import { Select } from '@/ui/components/Select'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
-import { BET_DOMAIN_TABS, BET_DOMAIN_TABS_ID } from '../betDomainTabs'
 import {
   ANY_DATE_LABEL,
   BET_DATE_PRESETS,
@@ -25,6 +24,7 @@ import {
   countActiveBetFilters,
   getBetRangeForPreset,
   isBetDatePreset,
+  isBetDomain,
   showsBetWalletFilter,
   type BetAgentRow,
   type BetDateSelection,
@@ -125,10 +125,7 @@ export function BetListFiltersBar({
   // commission parents with no way to filter their sub-agents' bets.
   // Modules switched off for the whitelabel take their domain, wallet and agent choices with them.
   const modulesOff = useModulesOff()
-  const domainTabs = useMemo(() => {
-    const on = new Set(betDomainOptions(modulesOff).map((option) => option.value))
-    return BET_DOMAIN_TABS.filter((tab) => on.has(tab.value))
-  }, [modulesOff])
+  const domainOptions = useMemo(() => betDomainOptions(modulesOff), [modulesOff])
   const walletOptions = useMemo(() => betWalletOptions(modulesOff), [modulesOff])
   const agentMode = betAgentFilterMode(isAgent, agentId, modulesOff)
   const showAgentFilterAsSubAgents = agentMode === 'subAgents'
@@ -258,123 +255,118 @@ export function BetListFiltersBar({
     onClear()
   }
 
-  /* The table card's head: the domain tabs, then the one search, the period (in sight: the owner's 2026-11-18
-     ruling; the field pins itself) and the other filters, which fold behind Filters once the bar is narrow, as it
-     is beside the tabs. */
   return (
-    <div className={styles.head}>
-      <Tabs
-        className={styles.tabs}
-        variant="segmented"
-        size="sm"
+    <FilterBar
+      label={FILTERS_LABEL}
+      activeCount={activeFiltersCount}
+      onClearAll={handleClearAll}
+      search={(
+        <SearchField
+          label="Search bets"
+          placeholder="Search"
+          size="sm"
+          value={filters.search ?? ''}
+          onChange={(value) => onFiltersChange({ ...filters, search: value || undefined })}
+        />
+      )}
+    >
+      <Select
         label="Domain"
-        idPrefix={BET_DOMAIN_TABS_ID}
+        hideLabel
+        size="sm"
+        className={styles.domainField}
         value={domain}
-        items={domainTabs}
-        onChange={onDomainChange}
+        options={domainOptions}
+        onChange={(value) => {
+          if (isBetDomain(value)) onDomainChange(value)
+        }}
       />
-      <FilterBar
-        className={styles.filterBar}
-        label={FILTERS_LABEL}
-        activeCount={activeFiltersCount}
-        onClearAll={handleClearAll}
-        search={(
-          <SearchField
-            label="Search bets"
-            placeholder="Search"
-            size="sm"
-            value={filters.search ?? ''}
-            onChange={(value) => onFiltersChange({ ...filters, search: value || undefined })}
-          />
-        )}
-      >
-        <DateRangeField
-          label="Date range"
-          presets={BET_DATE_PRESETS}
-          valueLabel={datePreset === 'any' ? ANY_DATE_LABEL : undefined}
-          appliedPreset={datePreset}
-          appliedFrom={filters.dateFrom}
-          appliedTo={filters.dateTo}
-          onApply={handleDateApply}
-          onReset={handleDateReset}
-        />
-        <MultiSelect
-          label="Status"
-          hideLabel
-          size="sm"
-          className={styles.statusField}
-          placeholder="Status"
-          clearable
-          maxTagCount={1}
-          options={statusOptions}
-          value={filters.status ?? []}
-          onChange={(values) => onFiltersChange({ ...filters, status: values })}
-        />
-        {showWalletFilter ? (
-          <Combobox
-            label="Wallet"
-            hideLabel
-            size="sm"
-            className={styles.walletField}
-            placeholder="Wallet"
-            searchable={false}
-            clearable
-            options={walletOptions}
-            value={filters.walletType ?? null}
-            onChange={(value) => onFiltersChange({ ...filters, walletType: value ?? undefined })}
-          />
-        ) : null}
-        {agentMode !== 'none' ? (
-          <Combobox
-            label="Agent"
-            hideLabel
-            size="sm"
-            className={styles.agentField}
-            placeholder={showAgentFilterAsSubAgents ? 'Agent' : 'Agent (search)'}
-            // "All my players" is the sub-agent list's empty choice, so only a real agent offers a clear.
-            clearable={Boolean(filters.agentUsername)}
-            options={agentOptions}
-            // Sub-agents filter on their label as typed; the admin list is searched on the server.
-            filter={showAgentFilterAsSubAgents ? undefined : false}
-            onInputChange={showAgentFilterAsSearch ? setAgentSearchQuery : undefined}
-            onKeyDown={handleAgentKeyDown}
-            loading={showAgentFilterAsSubAgents ? subAgentsLoading : agentsLoading}
-            loadingText="Loading..."
-            emptyText={betAgentEmptyText(
-              agentMode,
-              showAgentFilterAsSubAgents ? subAgentsLoading : agentsLoading,
-              agentSearchQuery,
-            )}
-            value={filters.agentUsername ?? (showAgentFilterAsSubAgents ? '' : null)}
-            onChange={(value) => onFiltersChange({
-              ...filters,
-              agentUsername: value === '' || value == null ? undefined : value,
-            })}
-          />
-        ) : null}
+      <MultiSelect
+        label="Status"
+        hideLabel
+        size="sm"
+        className={styles.statusField}
+        placeholder="Status"
+        clearable
+        maxTagCount={1}
+        options={statusOptions}
+        value={filters.status ?? []}
+        onChange={(values) => onFiltersChange({ ...filters, status: values })}
+      />
+      {showWalletFilter ? (
         <Combobox
-          label="Player"
+          label="Wallet"
           hideLabel
           size="sm"
-          className={styles.playerField}
-          placeholder={isAgent ? 'Player' : 'Player (search)'}
+          className={styles.walletField}
+          placeholder="Wallet"
+          searchable={false}
           clearable
-          options={playerOptions}
-          filter={false}
-          // antd Select made the first suggestion active as you typed, so Enter picks it (players that
-          // arrive after the typing are picked by handlePlayerKeyDown).
-          autoHighlight
-          value={null}
-          inputValue={playerText}
-          onInputChange={handlePlayerInput}
-          onSelect={handlePlayerSelect}
-          onKeyDown={handlePlayerKeyDown}
-          onBlur={dropTypedPlayerText}
-          loading={playersLoading}
-          loadingText="Loading..."
-          emptyText={betPlayerEmptyText(playersLoading, playerSearchQuery)}
+          options={walletOptions}
+          value={filters.walletType ?? null}
+          onChange={(value) => onFiltersChange({ ...filters, walletType: value ?? undefined })}
         />
-      </FilterBar>
-    </div>
+      ) : null}
+      <DateRangeField
+        label="Date range"
+        presets={BET_DATE_PRESETS}
+        valueLabel={datePreset === 'any' ? ANY_DATE_LABEL : undefined}
+        appliedPreset={datePreset}
+        appliedFrom={filters.dateFrom}
+        appliedTo={filters.dateTo}
+        onApply={handleDateApply}
+        onReset={handleDateReset}
+      />
+      {agentMode !== 'none' ? (
+        <Combobox
+          label="Agent"
+          hideLabel
+          size="sm"
+          className={styles.agentField}
+          placeholder={showAgentFilterAsSubAgents ? 'Agent' : 'Agent (search)'}
+          // "All my players" is the sub-agent list's empty choice, so only a real agent offers a clear.
+          clearable={Boolean(filters.agentUsername)}
+          options={agentOptions}
+          // Sub-agents filter on their label as typed; the admin list is searched on the server.
+          filter={showAgentFilterAsSubAgents ? undefined : false}
+          onInputChange={showAgentFilterAsSearch ? setAgentSearchQuery : undefined}
+          onKeyDown={handleAgentKeyDown}
+          loading={showAgentFilterAsSubAgents ? subAgentsLoading : agentsLoading}
+          loadingText="Loading..."
+          emptyText={betAgentEmptyText(
+            agentMode,
+            showAgentFilterAsSubAgents ? subAgentsLoading : agentsLoading,
+            agentSearchQuery,
+          )}
+          value={filters.agentUsername ?? (showAgentFilterAsSubAgents ? '' : null)}
+          onChange={(value) => onFiltersChange({
+            ...filters,
+            agentUsername: value === '' || value == null ? undefined : value,
+          })}
+        />
+      ) : null}
+      <Combobox
+        label="Player"
+        hideLabel
+        size="sm"
+        className={styles.playerField}
+        placeholder={isAgent ? 'Player' : 'Player (search)'}
+        clearable
+        options={playerOptions}
+        filter={false}
+        // antd Select made the first suggestion active as you typed, so Enter picks it (players that
+        // arrive after the typing are picked by handlePlayerKeyDown).
+        autoHighlight
+        value={null}
+        inputValue={playerText}
+        onInputChange={handlePlayerInput}
+        onSelect={handlePlayerSelect}
+        onKeyDown={handlePlayerKeyDown}
+        onBlur={dropTypedPlayerText}
+        loading={playersLoading}
+        loadingText="Loading..."
+        emptyText={betPlayerEmptyText(playersLoading, playerSearchQuery)}
+      />
+    </FilterBar>
   )
 }

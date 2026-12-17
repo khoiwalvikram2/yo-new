@@ -86,12 +86,12 @@ export type BonusEditValues = z.infer<typeof bonusEditBaseSchema>
 /* The legacy option lists, in their legacy order. Edit offered Referral Deposit, which Create does not. */
 export const EDIT_BONUS_TYPE_OPTIONS: readonly ChoiceOption[] = [
   { label: 'Deposit', value: 'deposit' },
-  { label: 'First day first time deposit', value: 'daily_first_deposit' },
+  { label: 'First Day First Time Deposit', value: 'daily_first_deposit' },
   { label: 'Signup', value: 'signup' },
-  { label: 'Direct bonus', value: 'direct_amount' },
-  { label: 'Referral deposit', value: 'referral_deposit' },
-  { label: 'Losing bonus', value: 'losing_bonus' },
-  { label: 'Special bonus', value: 'special' },
+  { label: 'Direct Bonus', value: 'direct_amount' },
+  { label: 'Referral Deposit', value: 'referral_deposit' },
+  { label: 'Losing Bonus', value: 'losing_bonus' },
+  { label: 'Special Bonus', value: 'special' },
 ]
 
 export const EDIT_STATUS_OPTIONS: readonly ChoiceOption[] = [
@@ -109,16 +109,16 @@ export const EDIT_DOMAIN_OPTIONS: readonly ChoiceOption[] = [
 ]
 
 export const EDIT_DEPOSIT_CONDITION_OPTIONS: readonly ChoiceOption[] = [
-  { label: 'Greater than', value: 'greater_than' },
-  { label: 'Equal to', value: 'equal_to' },
+  { label: 'Greater Than', value: 'greater_than' },
+  { label: 'Equal To', value: 'equal_to' },
 ]
 
 export const EDIT_RELEASE_TYPE_OPTIONS: readonly ChoiceOption[] = [
-  { label: 'Bonus amount only', value: 'bonus_amount_only' },
-  { label: 'Total amount in bonus wallet', value: 'total_bonus_wallet' },
+  { label: 'Bonus Amount Only', value: 'bonus_amount_only' },
+  { label: 'Total Amount in Bonus Wallet', value: 'total_bonus_wallet' },
 ]
 
-export const LOSING_DISTRIBUTION_OPTIONS: readonly ChoiceOption[] = [{ label: 'Roll over', value: 'roll_over' }]
+export const LOSING_DISTRIBUTION_OPTIONS: readonly ChoiceOption[] = [{ label: 'Roll Over', value: 'roll_over' }]
 
 /**
  * The legacy Distribution Type list: Roll Over disabled for Signup and Referral Deposit, Instant Cash
@@ -128,9 +128,9 @@ export const LOSING_DISTRIBUTION_OPTIONS: readonly ChoiceOption[] = [{ label: 'R
 export function editDistributionOptions(bonusType: string): readonly ChoiceOption[] {
   return [
     { label: 'Instant OTP', value: 'instant_otp' },
-    { label: 'Instant cash', value: 'instant_cash' },
+    { label: 'Instant Cash', value: 'instant_cash' },
     {
-      label: 'Roll over',
+      label: 'Roll Over',
       value: 'roll_over',
       disabled: bonusType === 'signup' || bonusType === 'referral_deposit',
     },
@@ -242,7 +242,7 @@ export const bonusEditSchema = bonusEditBaseSchema.superRefine((values, context)
   const visibility = getBonusEditVisibility(values)
 
   if (visibility.isLosingBonus && values.domain === '') {
-    context.addIssue({ code: 'custom', path: ['domain'], message: 'Domain is required for losing bonus' })
+    context.addIssue({ code: 'custom', path: ['domain'], message: 'Domain is required for Losing Bonus' })
   }
 
   if (visibility.showDepositConditions) {
@@ -265,14 +265,14 @@ export const bonusEditSchema = bonusEditBaseSchema.superRefine((values, context)
     context.addIssue({
       code: 'custom',
       path: ['distributionType'],
-      message: 'Distribution type is required for special bonus',
+      message: 'Distribution type is required for Special Bonus',
     })
   }
   if (visibility.showWagering) {
     validateNumber(values.wagering, 'wagering', context, {
       required: true,
       requiredMessage: visibility.isLosingBonus
-        ? 'Wagering requirement is required for losing bonus'
+        ? 'Wagering requirement is required for Losing Bonus'
         : 'Wagering requirement is required',
       min: 0,
       rangeMessage: 'Wagering requirement must be zero or greater',
@@ -297,7 +297,7 @@ export const bonusEditSchema = bonusEditBaseSchema.superRefine((values, context)
     validateNumber(values.percentage, 'percentage', context, {
       required: true,
       requiredMessage: visibility.isLosingBonus
-        ? 'Percentage is required for losing bonus'
+        ? 'Percentage is required for Losing Bonus'
         : 'Percentage is required',
       min: 0,
       max: 100,

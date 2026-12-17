@@ -15,7 +15,7 @@ import styles from './SettingsPage.module.css'
 
 const ACCESS_REQUIREMENT = [{ domain: 'matka.management', actions: ['view', 'update'] }]
 const LIST_PATH = '/matka/management'
-const PAGE_TITLE = 'Edit Matka settings'
+const PAGE_TITLE = 'Edit Matka Settings'
 
 // A Super Admin in core mode is asked for a whitelabel: the page read the platform's own tenant ('default'), which
 // called a real market not found, and a save there would land where no whitelabel sees it.
@@ -55,11 +55,11 @@ function MatkaSettingsPageContent() {
   return <Page maxWidth="wide" className={styles.page}>
     <PageHeader eyebrow={eyebrow} title={PAGE_TITLE}
       meta={matka ? `${matka.name} (${matka.code})` : undefined}
-      back={{ label: 'Back to Matka management', onClick: () => navigate(LIST_PATH), disabled: saving }} />
+      back={{ label: 'Back to Matka Management', onClick: () => navigate(LIST_PATH), disabled: saving }} />
     <div className={styles.content}>
       {loading && !matka ? <Notice live="polite">Loading matka settings...</Notice>
         : error ? <Notice tone="error" title="Could not load matka settings" action={<Button onClick={() => void refetch()}>Try again</Button>}>{error.message}</Notice>
-          : !matka ? <Notice title="Matka not found">Return to Matka management and choose an available market.</Notice>
+          : !matka ? <Notice title="Matka not found">Return to Matka Management and choose an available market.</Notice>
             : <>
               {saveError && <Notice tone="error" live="assertive" title="Settings could not be saved">{saveError}</Notice>}
               {saved && <Notice tone="ok" live="polite">Settings saved successfully.</Notice>}

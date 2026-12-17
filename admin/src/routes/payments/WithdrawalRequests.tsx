@@ -18,7 +18,6 @@ import {
   IconCircleCheck,
   IconCircleX,
   IconCurrencyRupee,
-  IconDownload,
   IconHourglassHigh,
   IconHistory,
   IconInbox,
@@ -30,7 +29,6 @@ import {
   IconUser,
 } from '@tabler/icons-react'
 import {
-  ADMIN_WITHDRAWAL_REQUEST_STATS,
   ADMIN_WITHDRAWAL_REQUESTS,
   REFRESH_WELIVEPAY_PAYOUT,
   REJECT_WELIVEPAY_PAYOUT,
@@ -43,6 +41,7 @@ import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useSearch } from '@/shared/hooks/useSearch'
+import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { confirm } from '@/ui/components/confirm'
 import { CopyButton } from '@/ui/components/CopyButton'
@@ -51,12 +50,10 @@ import { DescriptionList, type DescriptionListItem } from '@/ui/components/Descr
 import { Dialog } from '@/ui/components/Dialog'
 import { Drawer } from '@/ui/components/Drawer'
 import { EmptyState } from '@/ui/components/EmptyState'
-import { MenuItem } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { Pagination } from '@/ui/components/Pagination'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { toast } from '@/ui/components/toast'
@@ -64,8 +61,6 @@ import { strokeFor } from '@/ui/components/icons'
 import { WithdrawalRequestsFiltersBar } from './components/WithdrawalRequestsFiltersBar'
 import { WithdrawalRequestsStatsCards } from './components/WithdrawalRequestsStatsCards'
 import { WithdrawalRequestsTable } from './components/WithdrawalRequestsTable'
-import { useWithdrawalRequestsExport } from './components/useRequestsExport'
-import { pendingLine, rangeSummary } from './queueModel'
 import {
   buildRejectPayoutVariables,
   buildSetWithdrawalStatusInput,
@@ -75,8 +70,7 @@ import {
   DELETED_ACCOUNT_LABEL,
   errorMessageOr,
   gatewayPayoutActions,
-  withdrawalDefaultRange,
-  withdrawalRangeOnTabChange,
+  getWithdrawalRangeForPreset,
   payoutResultToast,
   payoutStatusLabel,
   payoutStatusTone,
@@ -216,7 +210,7 @@ function WithdrawalRequestsContent() {
   const [status, setStatus] = useState('PENDING')
   const { query, setQuery, debouncedQuery } = useSearch({ minLength: 2 })
   const [dateRange, setDateRange] = useState<WithdrawalDateRange>(
-    () => withdrawalDefaultRange('PENDING'),
+    () => getWithdrawalRangeForPreset('today') ?? {},
   )
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -224,13 +218,9 @@ function WithdrawalRequestsContent() {
   const [selectedStatus, setSelectedStatus] = useState<string>('')
   const [historyModal, setHistoryModal] = useState<{ id: string } | null>(null)
   const drawerTriggerRef = useRef<HTMLElement | null>(null)
+  const pageEyebrow = usePageEyebrow()
   const { formatAmount } = useCurrency()
   const { formatDateTime } = useFormatDate()
-
-  const changeStatus = (next: string) => {
-    setDateRange((range) => withdrawalRangeOnTabChange(status, next, range))
-    setStatus(next)
-  }
 
   const handleDateRangeChange = (range: WithdrawalDateRange | null) => {
     if (range?.from && range.to) setDateRange({ from: range.from, to: range.to })
@@ -259,12 +249,6 @@ function WithdrawalRequestsContent() {
     setStatsRevision(value => value + 1)
     return refetchList()
   }, [refetchList])
-  // The stat strip loads the statistics; the toolbar and the Pending tab read its answer for the pending count.
-  const { data: statsData } = useQuery<{ adminWithdrawalRequestStats?: { pending?: number } }>(
-    ADMIN_WITHDRAWAL_REQUEST_STATS,
-    { fetchPolicy: 'cache-only' },
-  )
-  const pendingCount = statsData?.adminWithdrawalRequestStats?.pending
 
 
   const { data: historyData, loading: historyLoading } = useQuery(ADMIN_WITHDRAWAL_HISTORY, {
@@ -445,9 +429,9 @@ function WithdrawalRequestsContent() {
     const input = buildSetWithdrawalStatusInput(selectedRequest.id, selectedStatus, note)
 
     await confirm({
-      title: 'Update withdrawal status',
+      title: 'Update Withdrawal Status',
       description: `Are you sure you want to update this request to ${withdrawalStatusLabel(selectedStatus)}?`,
-      confirmLabel: 'Yes, update',
+      confirmLabel: 'Yes, Update',
       cancelLabel: 'Cancel',
       onConfirm: async () => {
         // A refusal the server throws (a payout account that is not approved, a request WeLivePay manages) is
@@ -474,7 +458,6 @@ function WithdrawalRequestsContent() {
 
   const requests: WithdrawalRequest[] = data?.adminWithdrawalRequests?.items ?? []
   const total = data?.adminWithdrawalRequests?.total ?? 0
-  const exportRequests = useWithdrawalRequestsExport(total, queryVariables, loading)
   // A request sent to WeLivePay settles only through the gateway; the server refuses manual changes.
   const canUpdateStatus = canSetWithdrawalStatusByHand(selectedRequest)
   const payoutActions = selectedRequest
@@ -483,15 +466,15 @@ function WithdrawalRequestsContent() {
   const gatewayPayout = selectedRequest?.gatewayPayout ?? null
   const payoutItems: DescriptionListItem[] = gatewayPayout
     ? [
-        ...copyableItem('payout-ref', 'Payout reference', gatewayPayout.orderId, true),
+        ...copyableItem('payout-ref', 'Payout Reference', gatewayPayout.orderId, true),
         {
           key: 'payout-status',
-          term: 'Gateway status',
+          term: 'Gateway Status',
           value: <StatusPill tone={payoutStatusTone(gatewayPayout.status)}>{payoutStatusLabel(gatewayPayout.status)}</StatusPill>,
         },
         ...copyableItem('payout-utr', 'UTR', gatewayPayout.utr, true),
         ...(gatewayPayout.failureReason
-          ? [{ key: 'payout-reason', term: 'Gateway note', value: <span className={styles.wrapCell}>{gatewayPayout.failureReason}</span> }]
+          ? [{ key: 'payout-reason', term: 'Gateway Note', value: <span className={styles.wrapCell}>{gatewayPayout.failureReason}</span> }]
           : []),
       ]
     : []
@@ -520,7 +503,7 @@ function WithdrawalRequestsContent() {
       },
       {
         key: 'reviewedAt',
-        header: 'Reviewed at',
+        header: 'Reviewed At',
         cell: (entry) => (entry.reviewedAt ? formatDateTime(entry.reviewedAt, DATE_TIME_FORMAT) : '—'),
       },
       {
@@ -540,7 +523,9 @@ function WithdrawalRequestsContent() {
           term: 'Method',
           value: (
             <>
-              <Badge label={account.method || '—'} />
+              <StatusPill tone={account.method === 'BANK' ? 'neutral' : 'info'}>
+                {account.method || '—'}
+              </StatusPill>
               {account.deletedAt ? (
                 <StatusPill tone="neg" title={DELETED_ACCOUNT_HINT} className={styles.deletedPill}>
                   {DELETED_ACCOUNT_LABEL}
@@ -549,14 +534,14 @@ function WithdrawalRequestsContent() {
             </>
           ),
         },
-        ...copyableItem('holder', 'Account holder name', account.accountHolderName),
+        ...copyableItem('holder', 'Account Holder Name', account.accountHolderName),
         ...copyableItem('number', withdrawalAccountNumberLabel(account.method), account.accountNumber, true),
         ...copyableItem('ifsc', 'IFSC', account.ifscCode, true),
-        ...copyableItem('bank', 'Bank name', account.bankName),
+        ...copyableItem('bank', 'Bank Name', account.bankName),
         ...(account.deletedAt
           ? [{
               key: 'deleted-at',
-              term: 'Deleted at',
+              term: 'Deleted At',
               value: (
                 <time dateTime={account.deletedAt}>
                   {formatDateTime(account.deletedAt, DATE_TIME_FORMAT)}
@@ -572,7 +557,7 @@ function WithdrawalRequestsContent() {
         { key: 'request-id', term: 'Request ID', value: <code className={styles.code}>{selectedRequest.id}</code> },
         {
           key: 'created-at',
-          term: 'Created at',
+          term: 'Created At',
           value: (
             <time dateTime={selectedRequest.createdAt}>
               {formatDateTime(selectedRequest.createdAt, DATE_TIME_FORMAT)}
@@ -582,7 +567,7 @@ function WithdrawalRequestsContent() {
         ...(selectedRequest.reviewedAt
           ? [{
               key: 'reviewed-at',
-              term: 'Reviewed at',
+              term: 'Reviewed At',
               value: (
                 <time dateTime={selectedRequest.reviewedAt}>
                   {formatDateTime(selectedRequest.reviewedAt, DATE_TIME_FORMAT)}
@@ -603,51 +588,44 @@ function WithdrawalRequestsContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
-        title="Withdrawals"
-        sub={pendingLine(pendingCount)}
-        menu={(
-          <>
-            <MenuItem icon={<IconRefresh size={15} stroke={strokeFor(15)} />} onSelect={() => void refetch()}>
-              Refresh
-            </MenuItem>
-            <MenuItem
-              icon={<IconDownload size={15} stroke={strokeFor(15)} />}
-              disabled={exportRequests.disabled}
-              onSelect={() => void exportRequests.run()}
-            >
-              {exportRequests.exporting ? 'Exporting…' : 'Export Excel'}
-            </MenuItem>
-          </>
+        eyebrow={pageEyebrow}
+        title="Withdrawal Requests"
+        sub="Review and approve/reject withdrawal requests from players"
+        actions={(
+          <Button
+            icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+            onClick={() => void refetch()}
+          >
+            Refresh
+          </Button>
         )}
       />
 
       <div className={styles.content}>
         <WithdrawalRequestsStatsCards revision={statsRevision} />
 
+        <WithdrawalRequestsFiltersBar
+          status={status}
+          query={query}
+          dateRange={dateRange}
+          onChangeStatus={setStatus}
+          onChangeQuery={setQuery}
+          onChangeDateRange={handleDateRangeChange}
+          onClearAll={() => {
+            setStatus('PENDING')
+            setQuery('')
+            setDateRange(getWithdrawalRangeForPreset('today') ?? {})
+            setCurrentPage(1)
+            void refetch()
+          }}
+        />
+
         <WithdrawalRequestsTable
           requests={requests}
           fetching={loading}
-          status={status}
+          total={total}
+          exportFilter={queryVariables}
           onView={handleView}
-          openId={drawerOpen ? selectedRequest?.id : undefined}
-          head={(
-            <WithdrawalRequestsFiltersBar
-              status={status}
-              query={query}
-              dateRange={dateRange}
-              pendingCount={pendingCount}
-              onChangeStatus={changeStatus}
-              onChangeQuery={setQuery}
-              onChangeDateRange={handleDateRangeChange}
-              onClearAll={() => {
-                setStatus('PENDING')
-                setQuery('')
-                setDateRange(withdrawalDefaultRange('PENDING'))
-                setCurrentPage(1)
-                void refetch()
-              }}
-            />
-          )}
           footer={(
             <Pagination loading={loading}
               current={currentPage}
@@ -657,7 +635,6 @@ function WithdrawalRequestsContent() {
               onPageSizeChange={setPageSize}
               itemName="requests"
               pageSizeOptions={PAGE_SIZE_OPTIONS}
-              formatSummary={rangeSummary}
               variant="embedded"
             />
           )}
@@ -665,7 +642,7 @@ function WithdrawalRequestsContent() {
       </div>
 
       <Drawer
-        title={`Withdrawal request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
+        title={`Withdrawal Request${selectedRequest?.id ? ` - #${selectedRequest.id}` : ''}`}
         size="md"
         open={drawerOpen}
         onOpenChange={(open) => {
@@ -691,7 +668,7 @@ function WithdrawalRequestsContent() {
                     loading={settingStatus}
                     onClick={() => void handleStatusUpdate()}
                   >
-                    Update status
+                    Update Status
                   </Button>
                 </>
               ) : (
@@ -713,7 +690,7 @@ function WithdrawalRequestsContent() {
               </div>
               {selectedRequest.user?.id ? (
                 <Link className={styles.profileLink} to={`/players/profile/${selectedRequest.user.id}`}>
-                  View profile
+                  View Profile
                 </Link>
               ) : null}
             </section>
@@ -723,7 +700,7 @@ function WithdrawalRequestsContent() {
                 <IconCurrencyRupee size={20} stroke={strokeFor(20)} />
               </span>
               <div className={styles.summaryCopy}>
-                <span>Withdrawal amount</span>
+                <span>Withdrawal Amount</span>
                 <strong className={styles.amount}>
                   {formatAmount(selectedRequest.amount, selectedRequest.currency)}
                 </strong>
@@ -739,7 +716,7 @@ function WithdrawalRequestsContent() {
             {account ? (
               <DrawerSection
                 icon={<IconBuildingBank size={17} stroke={strokeFor(17)} />}
-                title="Account details"
+                title="Account Details"
               >
                 <DescriptionList items={accountItems} />
               </DrawerSection>
@@ -747,7 +724,7 @@ function WithdrawalRequestsContent() {
 
             <DrawerSection
               icon={<IconReceipt size={17} stroke={strokeFor(17)} />}
-              title="Transaction details"
+              title="Transaction Details"
             >
               <DescriptionList items={transactionItems} />
             </DrawerSection>
@@ -755,7 +732,7 @@ function WithdrawalRequestsContent() {
             {payoutActions?.show ? (
               <DrawerSection
                 icon={<IconSend size={17} stroke={strokeFor(17)} />}
-                title="WeLivePay payout"
+                title="WeLivePay Payout"
                 sub={gatewayPayout ? 'IMPS payout to the approved bank account' : 'Send this withdrawal to the bank account by IMPS'}
               >
                 <div className={styles.payoutPanel}>
@@ -819,7 +796,7 @@ function WithdrawalRequestsContent() {
             {canUpdateStatus ? (
               <DrawerSection
                 icon={<IconArrowsExchange size={17} stroke={strokeFor(17)} />}
-                title="Update status"
+                title="Update Status"
                 sub="Select new status for this request"
               >
                 <div className={styles.statusPanel}>
@@ -840,7 +817,7 @@ function WithdrawalRequestsContent() {
               icon={<IconHistory size={16} stroke={strokeFor(16)} />}
               onClick={() => setHistoryModal({ id: selectedRequest.id })}
             >
-              View history
+              View History
             </Button>
           </div>
         ) : null}
@@ -851,7 +828,7 @@ function WithdrawalRequestsContent() {
         onOpenChange={(open) => {
           if (!open) setHistoryModal(null)
         }}
-        title="Withdrawal history"
+        title="Withdrawal History"
         size="lg"
       >
         <div className={styles.historyTable}>

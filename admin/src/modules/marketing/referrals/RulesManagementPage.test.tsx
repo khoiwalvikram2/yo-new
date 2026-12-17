@@ -12,7 +12,6 @@ import { ApolloLink, Observable, type FetchResult, type Operation } from '@apoll
 import { print } from 'graphql'
 import type { ReactNode } from 'react'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import RulesManagementPage from './RulesManagementPage'
 
 interface GuardCall {
@@ -199,7 +198,7 @@ function renderPage() {
     <MockedProvider link={serverLink}>
       <MemoryRouter initialEntries={['/referrals/rules']}>
         <PageEyebrowProvider value="Marketing">
-          <ToolbarProbe><RulesManagementPage /></ToolbarProbe>
+          <RulesManagementPage />
         </PageEyebrowProvider>
       </MemoryRouter>
     </MockedProvider>,
@@ -223,7 +222,7 @@ async function renderLoaded() {
 const drawer = (name: string) => screen.getByRole('dialog', { name })
 const field = (name: RegExp) => within(screen.getByRole('dialog')).getByRole('textbox', { name }) as HTMLInputElement
 const ruleTypeSelect = () =>
-  within(screen.getByRole('dialog')).getByRole('combobox', { name: /^Rule type/ }) as HTMLSelectElement
+  within(screen.getByRole('dialog')).getByRole('combobox', { name: /^Rule Type/ }) as HTMLSelectElement
 
 function type(name: RegExp, value: string) {
   fireEvent.change(field(name), { target: { value } })
@@ -252,7 +251,7 @@ describe('RulesManagementPage', () => {
   test('sends the two legacy queries behind the referrals.rules view guard', async () => {
     await renderLoaded()
     assert.deepEqual(guard.calls[0], { required: [{ domain: 'referrals.rules', actions: ['view'] }], requireAny: undefined })
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral rules')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral Rules')
     assert.ok(screen.queryByText('Configure reward rules for your referral program') === null)
     assert.equal(calls('ReferralRules').length, 1)
     assert.deepEqual(calls('ReferralRules')[0].variables, {})
@@ -277,32 +276,31 @@ describe('RulesManagementPage', () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
     const headers = within(table()).getAllByRole('columnheader').map((header) => header.textContent)
-    assert.deepEqual(headers, ['Rule type', 'Payout type', 'Status', 'Created', 'Actions'])
+    assert.deepEqual(headers, ['Rule Type', 'Payout Type', 'Status', 'Created', 'Actions'])
     const [signup, reload] = bodyRows()
-    assert.match(signup.textContent ?? '', /Signup CPA₹250\.00CashActive/)
+    assert.match(signup.textContent ?? '', /Signup CPAConfig:₹250\.00CASHActive/)
     assert.ok(within(signup).getByText('date:2026-09-01T10:00:00.000Z:MMM d, yyyy'))
     assert.ok(within(signup).getByText('time:2026-09-01T10:00:00.000Z:HH:mm'))
-    assert.match(reload.textContent ?? '', /Reload deposits %2\.5% \(5 deposits, min ₹500\.00\)BonusInactive—/)
-    // The active count is the toolbar's second line; the table card repeats no title.
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 1 of 2 rules active')
-    assert.equal(screen.queryByRole('heading', { level: 2, name: 'Referral rules' }), null)
-    assert.ok(screen.queryByText('No rules configured') === null)
+    assert.match(reload.textContent ?? '', /Reload Deposits %Config:2\.5% \(5 deposits, min ₹500\.00\)BONUSInactive—/)
+    assert.ok(screen.getByText('1 of 2 rules active'))
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Referral Rules' }))
+    assert.ok(screen.queryByText('No Rules Configured') === null)
   })
 
-  test('with no rules: the notice and the empty table, and Create rule opens a blank drawer', async () => {
+  test('with no rules: the notice and the empty table, and Create Rule opens a blank drawer', async () => {
     server.rules = [REVSHARE]
     await renderLoaded()
-    assert.equal((await screen.findAllByText('No rules configured')).length, 2)
+    assert.ok(await screen.findByText('No Rules Configured'))
     assert.ok(screen.getByText(/Create your first referral rule to start earning rewards/))
     assert.ok(within(table()).getByText('No rules configured'))
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing · 0 of 0 rules active')
-    fireEvent.click(screen.getByRole('button', { name: 'Create rule' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Create rule' })
-    assert.ok(within(dialog).getByText('New referral rule'))
+    assert.ok(screen.getByText('0 of 0 rules active'))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Rule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Create Rule' })
+    assert.ok(within(dialog).getByText('New Referral Rule'))
     assert.ok(within(dialog).getByText('Configure a new referral rule'))
     assert.equal(ruleTypeSelect().value, '')
-    assert.ok(within(dialog).queryByText('Rule configuration') === null)
-    assert.equal((within(dialog).getByRole('combobox', { name: /^Payout type/ }) as HTMLSelectElement).value, 'CASH')
+    assert.ok(within(dialog).queryByText('Rule Configuration') === null)
+    assert.equal((within(dialog).getByRole('combobox', { name: /^Payout Type/ }) as HTMLSelectElement).value, 'CASH')
     assert.equal(within(dialog).getByRole('switch', { name: 'Active' }).getAttribute('aria-checked'), 'true')
   })
 
@@ -310,7 +308,7 @@ describe('RulesManagementPage', () => {
     server.rulesError = new Error('Network down')
     renderPage()
     assert.ok(await screen.findByText('Could not load rules. Network down'))
-    assert.ok(screen.queryByText('No rules configured') === null)
+    assert.ok(screen.queryByText('No Rules Configured') === null)
     server.rulesError = null
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => assert.equal(bodyRows().length, 2))
@@ -320,8 +318,8 @@ describe('RulesManagementPage', () => {
   test('adding a rule: configured types are disabled, the field is required, and the exact input is sent', async () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
-    await screen.findByRole('dialog', { name: 'Create rule' })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }))
+    await screen.findByRole('dialog', { name: 'Create Rule' })
 
     const options = within(ruleTypeSelect()).getAllByRole('option') as HTMLOptionElement[]
     assert.deepEqual(
@@ -329,32 +327,32 @@ describe('RulesManagementPage', () => {
       [
         ['Select rule type', true],
         ['Signup CPA (already configured)', true],
-        ['First deposit %', false],
-        ['Reload deposits % (already configured)', true],
-        ['Casino losing', false],
-        ['Sports losing', false],
-        ['Total losing', false],
+        ['First Deposit %', false],
+        ['Reload Deposits % (already configured)', true],
+        ['Casino Losing', false],
+        ['Sports Losing', false],
+        ['Total Losing', false],
       ],
     )
 
-    await submit('Create rule')
-    assert.ok(await within(drawer('Create rule')).findByText('Rule type is required'))
+    await submit('Create Rule')
+    assert.ok(await within(drawer('Create Rule')).findByText('Rule type is required'))
     assert.equal(calls('UpsertReferralRule').length, 0)
 
     fireEvent.change(ruleTypeSelect(), { target: { value: 'FIRST_DEPOSIT_PCT' } })
-    assert.ok(within(drawer('Create rule')).getByText('New: First deposit %'))
-    assert.ok(within(drawer('Create rule')).getByText('Configure reward parameters for First deposit %'))
-    await submit('Create rule')
-    assert.ok(await within(drawer('Create rule')).findByText('Percentage is required'))
-    assert.ok(within(drawer('Create rule')).getByText('Rule not saved'))
-    assert.ok(within(drawer('Create rule')).getByText('Fix 1 highlighted field and submit again.'))
-    assert.ok(document.activeElement === field(/^First deposit percentage/))
+    assert.ok(within(drawer('Create Rule')).getByText('New: First Deposit %'))
+    assert.ok(within(drawer('Create Rule')).getByText('Configure reward parameters for First Deposit %'))
+    await submit('Create Rule')
+    assert.ok(await within(drawer('Create Rule')).findByText('Percentage is required'))
+    assert.ok(within(drawer('Create Rule')).getByText('Rule not saved'))
+    assert.ok(within(drawer('Create Rule')).getByText('Fix 1 highlighted field and submit again.'))
+    assert.ok(document.activeElement === field(/^First Deposit Percentage/))
 
-    type(/^First deposit percentage/, '12.5')
-    fireEvent.change(within(drawer('Create rule')).getByRole('combobox', { name: /^Payout type/ }), {
+    type(/^First Deposit Percentage/, '12.5')
+    fireEvent.change(within(drawer('Create Rule')).getByRole('combobox', { name: /^Payout Type/ }), {
       target: { value: 'SPLIT' },
     })
-    await submit('Create rule')
+    await submit('Create Rule')
     await waitFor(() => assert.equal(calls('UpsertReferralRule').length, 1))
     const { input } = lastSent('UpsertReferralRule')
     assert.deepEqual(input, {
@@ -379,33 +377,33 @@ describe('RulesManagementPage', () => {
     server.upsert = { success: true, message: null }
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Reload deposits % rule' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit rule' })
-    assert.ok(within(dialog).getByText('Editing: Reload deposits %'))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Reload Deposits % rule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Rule' })
+    assert.ok(within(dialog).getByText('Editing: Reload Deposits %'))
     assert.ok(within(dialog).getByText('Update rule configuration'))
     assert.ok(within(dialog).getByText('Update rule configuration and settings'))
     assert.equal(ruleTypeSelect().value, 'RELOAD_DEPOSITS_PCT')
     assert.equal(ruleTypeSelect().disabled, true)
-    assert.equal(field(/^Reload deposits percentage/).value, '2.5')
-    assert.equal(field(/^Number of last deposits/).value, '5')
-    assert.equal(field(/^Minimum deposit amount/).value, '500')
+    assert.equal(field(/^Reload Deposits Percentage/).value, '2.5')
+    assert.equal(field(/^Number of Last Deposits/).value, '5')
+    assert.equal(field(/^Minimum Deposit Amount/).value, '500')
     const status = within(dialog).getByRole('switch', { name: 'Active' })
     assert.equal(status.getAttribute('aria-checked'), 'false')
 
-    type(/^Number of last deposits/, '2.5')
+    type(/^Number of Last Deposits/, '2.5')
     fireEvent.click(status)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset' }))
-    assert.equal(field(/^Number of last deposits/).value, '5')
+    assert.equal(field(/^Number of Last Deposits/).value, '5')
     assert.equal(within(dialog).getByRole('switch', { name: 'Active' }).getAttribute('aria-checked'), 'false')
 
-    type(/^Number of last deposits/, '2.5')
-    await submit('Save changes')
+    type(/^Number of Last Deposits/, '2.5')
+    await submit('Save Changes')
     assert.ok(await within(dialog).findByText('Enter a whole number'))
     assert.equal(calls('UpsertReferralRule').length, 0)
 
-    type(/^Number of last deposits/, '3')
+    type(/^Number of Last Deposits/, '3')
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Active' }))
-    await submit('Save changes')
+    await submit('Save Changes')
     await waitFor(() => assert.equal(calls('UpsertReferralRule').length, 1))
     assert.deepEqual(lastSent('UpsertReferralRule').input, {
       ruleType: 'RELOAD_DEPOSITS_PCT',
@@ -427,9 +425,9 @@ describe('RulesManagementPage', () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
     fireEvent.click(screen.getByRole('button', { name: 'Edit Signup CPA rule' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit rule' })
-    assert.equal(field(/^Fixed amount \(CPA\)/).value, '250')
-    await submit('Save changes')
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Rule' })
+    assert.equal(field(/^Fixed Amount \(CPA\)/).value, '250')
+    await submit('Save Changes')
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 1))
     assert.deepEqual(feedback.toast.mock.calls[0][0], {
       message: 'Rule type already configured',
@@ -440,35 +438,35 @@ describe('RulesManagementPage', () => {
     assert.equal(calls('ReferralRules').length, 1)
 
     server.upsert = new Error('Gateway timeout')
-    await submit('Save changes')
+    await submit('Save Changes')
     await waitFor(() => assert.equal(feedback.toast.mock.calls.length, 2))
     assert.deepEqual(feedback.toast.mock.calls[1][0], { message: 'Gateway timeout', tone: 'error', duration: 5000 })
     assert.ok(screen.getByRole('dialog') === dialog)
   })
 
-  test('Loss share with tiers on: one field per tier, required by name, and every tier sent', async () => {
+  test('Loss Share with tiers on: one field per tier, required by name, and every tier sent', async () => {
     server.maxDepth = 3
     server.rules = [LOSS, TURNOVER]
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    assert.match(bodyRows()[0].textContent ?? '', /Loss shareL1: 10%, L3: 2%Split/)
-    assert.match(bodyRows()[1].textContent ?? '', /Turnover milestone1% @ ₹100000\.00/)
+    assert.match(bodyRows()[0].textContent ?? '', /Loss ShareConfig:L1: 10%, L3: 2%SPLIT/)
+    assert.match(bodyRows()[1].textContent ?? '', /Turnover MilestoneConfig:1% @ ₹100000\.00/)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Loss share rule' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit rule' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Loss Share rule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Rule' })
     // A type the drawer does not offer keeps its raw value on show, as antd did.
     assert.equal(ruleTypeSelect().selectedOptions[0]?.textContent, 'LOSS_SHARE')
-    assert.ok(within(dialog).getByText('Tier rates (%) - 3 tiers'))
+    assert.ok(within(dialog).getByText('Tier Rates (%) - 3 Tiers'))
     assert.deepEqual(
       [1, 2, 3].map((tier) => field(new RegExp(`^Tier ${tier}`)).value),
       ['10', '0', '2'],
     )
     type(/^Tier 2/, '')
-    await submit('Save changes')
+    await submit('Save Changes')
     assert.ok(await within(dialog).findByText('Tier 2 percentage is required'))
 
     type(/^Tier 2/, '4')
-    await submit('Save changes')
+    await submit('Save Changes')
     await waitFor(() => assert.equal(calls('UpsertReferralRule').length, 1))
     const { input } = lastSent('UpsertReferralRule')
     assert.deepEqual(input.tierRates, { 1: 10, 2: 4, 3: 2 })
@@ -476,29 +474,29 @@ describe('RulesManagementPage', () => {
     assert.equal(input.ruleId, '14')
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Turnover milestone rule' }))
-    await screen.findByRole('dialog', { name: 'Edit rule' })
-    assert.equal(field(/^Turnover percentage/).value, '1')
-    assert.equal(field(/^Turnover target/).value, '1,00,000')
-    await submit('Save changes')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Turnover Milestone rule' }))
+    await screen.findByRole('dialog', { name: 'Edit Rule' })
+    assert.equal(field(/^Turnover Percentage/).value, '1')
+    assert.equal(field(/^Turnover Target/).value, '1,00,000')
+    await submit('Save Changes')
     await waitFor(() => assert.equal(calls('UpsertReferralRule').length, 2))
     assert.deepEqual(lastSent('UpsertReferralRule').input.thresholds, { turnoverTarget: 100000 })
     assert.deepEqual(lastSent('UpsertReferralRule').input.fixedAmounts, { 1: 1 })
   })
 
-  test('Total losing (owner 2026-12-14): one weekly percentage, required, sent as fixedAmounts[1]', async () => {
+  test('Total Losing (owner 2026-12-14): one weekly percentage, required, sent as fixedAmounts[1]', async () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
-    await screen.findByRole('dialog', { name: 'Create rule' })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }))
+    await screen.findByRole('dialog', { name: 'Create Rule' })
     fireEvent.change(ruleTypeSelect(), { target: { value: 'TOTAL_LOSING' } })
-    assert.ok(within(drawer('Create rule')).getByText(/casino and sports netted together/))
-    await submit('Create rule')
-    assert.ok(await within(drawer('Create rule')).findByText('Percentage is required'))
+    assert.ok(within(drawer('Create Rule')).getByText(/casino and sports netted together/))
+    await submit('Create Rule')
+    assert.ok(await within(drawer('Create Rule')).findByText('Percentage is required'))
     assert.equal(calls('UpsertReferralRule').length, 0)
 
-    type(/^Weekly loss percentage/, '10')
-    await submit('Create rule')
+    type(/^Weekly Loss Percentage/, '10')
+    await submit('Create Rule')
     await waitFor(() => assert.equal(calls('UpsertReferralRule').length, 1))
     assert.deepEqual(lastSent('UpsertReferralRule').input, {
       ruleType: 'TOTAL_LOSING',
@@ -513,13 +511,13 @@ describe('RulesManagementPage', () => {
   test('Cancel and the close button close the drawer without saving', async () => {
     await renderLoaded()
     await waitFor(() => assert.equal(bodyRows().length, 2))
-    fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Create rule' })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Create Rule' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Signup CPA rule' }))
-    const edit = await screen.findByRole('dialog', { name: 'Edit rule' })
+    const edit = await screen.findByRole('dialog', { name: 'Edit Rule' })
     fireEvent.click(within(edit).getByRole('button', { name: 'Close dialog' }))
     await waitFor(() => assert.ok(screen.queryByRole('dialog') === null))
     assert.equal(calls('UpsertReferralRule').length, 0)

@@ -146,14 +146,14 @@ export function PlayerProfitability({ windowMins = 1440 }: PlayerProfitabilityPr
   const fmt = (value: number) => formatAmount(convertFromWhitelabelCurrency(value))
   const pending = loading && !data
   return <div className={styles.stack}><div className={styles.grid4} aria-busy={pending || undefined}>
-    <Stat label="Total players" value={profitability.totalPlayers} hue="blu" loading={pending} />
+    <Stat label="Total Players" value={profitability.totalPlayers} hue="blu" loading={pending} />
     <Stat label="Total GGR" value={fmt(profitability.totalGGR)} hue="grn" loading={pending} />
     <Stat label="Avg LTV" value={fmt(profitability.averages.ltv)} hue="blu" loading={pending} />
-    <Stat label="Avg sessions" value={profitability.averages.sessions.toFixed(1)} hue="amb" loading={pending} />
-  </div><Card title="Profitability segments"><div className={styles.grid3} aria-busy={pending || undefined}>
+    <Stat label="Avg Sessions" value={profitability.averages.sessions.toFixed(1)} hue="amb" loading={pending} />
+  </div><Card title="Profitability Segments"><div className={styles.grid3} aria-busy={pending || undefined}>
     <Stat variant="bare" label="Profitable" value={profitability.segments.profitable} note={`${profitability.segments.profitablePercentage.toFixed(1)}%`} loading={pending} />
-    <Stat variant="bare" label="Break even" value={profitability.segments.breakEven} note={`${profitability.totalPlayers > 0 ? ((profitability.segments.breakEven / profitability.totalPlayers) * 100).toFixed(1) : 0}%`} loading={pending} />
+    <Stat variant="bare" label="Break Even" value={profitability.segments.breakEven} note={`${profitability.totalPlayers > 0 ? ((profitability.segments.breakEven / profitability.totalPlayers) * 100).toFixed(1) : 0}%`} loading={pending} />
     <Stat variant="bare" label="Unprofitable" value={profitability.segments.unprofitable} note={`${profitability.totalPlayers > 0 ? ((profitability.segments.unprofitable / profitability.totalPlayers) * 100).toFixed(1) : 0}%`} hue="red" loading={pending} />
-  </div></Card><Card title="Top GGR contributors">{pending ? <LoadingState label="Loading profitability data..." /> : !profitability.topContributors.length ? <EmptyState title="No contributor data" /> : <div className={styles.stack}>{profitability.topContributors.map(player => <article key={player.userId} className={styles.details}><div className={styles.feedTop}><strong>#{player.rank} {player.userName}</strong><div className={styles.details}><span>GGR: <strong className={player.ggr >= 0 ? styles.positive : styles.negative}>{fmt(player.ggr)}</strong></span><span>Contribution: {player.contribution.toFixed(1)}%</span></div></div><Meter value={player.contribution} /></article>)}</div>}</Card></div>
+  </div></Card><Card title="Top GGR Contributors">{pending ? <LoadingState label="Loading profitability data..." /> : !profitability.topContributors.length ? <EmptyState title="No contributor data" /> : <div className={styles.stack}>{profitability.topContributors.map(player => <article key={player.userId} className={styles.details}><div className={styles.feedTop}><strong>#{player.rank} {player.userName}</strong><div className={styles.details}><span>GGR: <strong className={player.ggr >= 0 ? styles.positive : styles.negative}>{fmt(player.ggr)}</strong></span><span>Contribution: {player.contribution.toFixed(1)}%</span></div></div><Meter value={player.contribution} /></article>)}</div>}</Card></div>
 }
 

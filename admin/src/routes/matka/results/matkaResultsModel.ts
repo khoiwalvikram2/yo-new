@@ -39,14 +39,15 @@ export function buildMatkaResultsVariables(filters: MatkaResultFilters): MatkaRe
   }
 }
 
-/** Search, market, type and date each count once; the search counts as soon as it has a character,
- *  though the query ignores it below two (legacy). The status is the card's tabs, not a filter. */
+/** Search, market, type, date and status each count once; the search counts as soon as it has a
+ *  character, though the query ignores it below two (legacy). */
 export function countActiveMatkaResultFilters(filters: MatkaResultFilters): number {
   return [
     filters.search,
     filters.matkaId,
     filters.type,
     filters.dateFrom,
+    filters.rolledBack !== undefined,
   ].filter(Boolean).length
 }
 
@@ -59,7 +60,7 @@ export function withMatkaResultFilter(
 }
 
 export const MATKA_RESULT_TYPE_FILTER_OPTIONS = [
-  { value: '', label: 'All types' },
+  { value: '', label: 'All Types' },
   { value: 'open', label: 'Open' },
   { value: 'close', label: 'Close' },
 ] as const
@@ -68,21 +69,19 @@ export function typeFilterFromValue(value: string): MatkaResultType | undefined 
   return value === 'open' || value === 'close' ? value : undefined
 }
 
-/** The card head's status tabs. */
-export const MATKA_RESULT_STATUS_TABS = [
-  { value: 'all', label: 'All' },
+export const MATKA_RESULT_STATUS_FILTER_OPTIONS = [
+  { value: '', label: 'All Status' },
   { value: 'active', label: 'Active' },
-  { value: 'rolledBack', label: 'Rolled back' },
+  { value: 'rolledBack', label: 'Rolled Back' },
 ] as const
 
-export type MatkaResultStatusTab = typeof MATKA_RESULT_STATUS_TABS[number]['value']
-
-export function statusFilterValue(rolledBack: boolean | undefined): MatkaResultStatusTab {
-  if (rolledBack === undefined) return 'all'
+export function statusFilterValue(rolledBack: boolean | undefined): '' | 'active' | 'rolledBack' {
+  if (rolledBack === undefined) return ''
   return rolledBack ? 'rolledBack' : 'active'
 }
 
-/** Rolled back sends `rolledBack: true`, Active `false`; All removes the key, as the legacy clear did. */
+/** Rolled Back sends `rolledBack: true`, Active `false`; All Status removes the key, as the legacy
+ *  clear did. */
 export function applyStatusFilter(filters: MatkaResultFilters, value: string): MatkaResultFilters {
   if (value === 'rolledBack') return { ...filters, rolledBack: true, page: 1 }
   if (value === 'active') return { ...filters, rolledBack: false, page: 1 }
@@ -223,17 +222,17 @@ export interface MatkaResultStatCard {
 
 export function matkaResultStatCards(stats: MatkaResultStats): MatkaResultStatCard[] {
   return [
-    { key: 'total', label: 'Total results', value: stats.total.toLocaleString(), note: `${stats.today} today` },
-    { key: 'open', label: 'Open results', value: stats.open, note: `${stats.open - stats.close} pending close` },
+    { key: 'total', label: 'Total Results', value: stats.total.toLocaleString(), note: `${stats.today} today` },
+    { key: 'open', label: 'Open Results', value: stats.open, note: `${stats.open - stats.close} pending close` },
     {
       key: 'close',
-      label: 'Closed results',
+      label: 'Closed Results',
       value: stats.close,
       note: stats.open > 0 ? `${Math.round((stats.close / stats.open) * 100)}% completion` : '—',
     },
     {
       key: 'rolledBack',
-      label: 'Rolled back',
+      label: 'Rolled Back',
       value: stats.rolledBack,
       note: stats.total > 0 ? `${Math.round((stats.rolledBack / stats.total) * 100)}%` : '—',
     },
@@ -251,13 +250,13 @@ export function matkaResultStatus(result: Pick<MatkaResult, 'rolledBackAt' | 'ty
   label: string
   tone: MatkaResultTone
 } {
-  if (result.rolledBackAt) return { label: 'Rolled back', tone: 'neg' }
+  if (result.rolledBackAt) return { label: 'Rolled Back', tone: 'neg' }
   if (result.type === 'open') return { label: 'Open', tone: 'ok' }
   return { label: 'Closed', tone: 'info' }
 }
 
-export function matkaResultTypeLabel(type: string): 'Open' | 'Close' {
-  return type === 'open' ? 'Open' : 'Close'
+export function matkaResultTypeLabel(type: string): 'OPEN' | 'CLOSE' {
+  return type === 'open' ? 'OPEN' : 'CLOSE'
 }
 
 /** Declared within the last hour (the legacy green dot); an unreadable time is never recent. */
@@ -271,10 +270,9 @@ export function rollbackActionLabel(result: Pick<MatkaResult, 'date' | 'type'>, 
   return `Rollback ${matkaName} ${result.date} ${matkaResultTypeLabel(result.type)} result`
 }
 
-/** The toolbar's second line: the nav group, then the list's total once it has answered. */
-export function resultsLine(group: string | null | undefined, total: number | undefined): string | undefined {
-  const count = total === undefined ? undefined : `${total.toLocaleString('en-US')} ${total === 1 ? 'result' : 'results'}`
-  return [group, count].filter(Boolean).join(' · ') || undefined
+export function resultCountLabel(fetching: boolean, count: number): string {
+  if (fetching) return 'Loading...'
+  return `${count} ${count === 1 ? 'result' : 'results'}`
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -310,7 +308,7 @@ export function rollbackFacts(result: Pick<MatkaResult, 'matkaId' | 'date' | 'ty
   return [
     { key: 'market', term: 'Market', value: marketName },
     { key: 'date', term: 'Date', value: result.date },
-    { key: 'type', term: 'Type', value: matkaResultTypeLabel(result.type) },
+    { key: 'type', term: 'Type', value: result.type.toUpperCase() },
     { key: 'result', term: 'Result', value: result.result },
   ]
 }

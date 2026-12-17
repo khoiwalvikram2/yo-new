@@ -108,9 +108,9 @@ describe('agentOverviewReportModel', () => {
       'Yesterday',
       'Last 7 Days',
       'Last 30 Days',
-      'This month',
-      'Last month',
-      'Custom range',
+      'This Month',
+      'Last Month',
+      'Custom Range',
     ])
     assert.deepEqual(AGENT_OVERVIEW_PRESETS.map((preset) => preset.value), [
       'today',
@@ -123,12 +123,12 @@ describe('agentOverviewReportModel', () => {
     ])
     assert.equal(AGENT_OVERVIEW_DEFAULT_PRESET, 'last30days')
     assert.deepEqual(AGENT_OVERVIEW_TABS.map((tab) => [tab.value, tab.label]), [
-      ['ggr', 'GGR by domain'],
-      ['activity', 'Player activity'],
-      ['top-players', 'Top players'],
+      ['ggr', 'GGR by Domain'],
+      ['activity', 'Player Activity'],
+      ['top-players', 'Top Players'],
     ])
     assert.deepEqual(AGENT_OVERVIEW_DOMAIN_LABELS, {
-      all: 'All domains',
+      all: 'All Domains',
       sports: 'Sports',
       casino: 'Casino',
       matka: 'Matka',
@@ -143,7 +143,7 @@ describe('agentOverviewReportModel', () => {
     assert.equal(isAgentOverviewTab('events'), false)
   })
 
-  test('the Total turnover note names the applied period (F-REP-09)', () => {
+  test('the Total Turnover note names the applied period (F-REP-09)', () => {
     assert.equal(agentOverviewPeriodNote(agentOverviewPresetPeriod('last30days', '2026-10-07')), 'Last 30 Days')
     assert.equal(agentOverviewPeriodNote(agentOverviewPresetPeriod('today', '2026-10-07')), 'Today')
     assert.equal(agentOverviewPeriodNote(agentOverviewCustomPeriod('2026-02-01', '2026-10-31')), '2026-02-01 – 2026-10-31')

@@ -1,7 +1,8 @@
-/* Sports Events (/sports/events) on the page grammar (the mockup's page=queue): one stat strip, then one table
-   card whose head holds the quick filters, the one search, the Filters toggle and the view switch; the staged
-   Advanced filters open under that head. The cards view and each cell's second line are the legacy page's
-   (BEYOND-MOCKUP where noted). Type is the grammar's: tokens only, 400 text, 500 for a cell's primary line. */
+/* Sports Events (/sports/events). The mockup draws this page as "Running Events" (M:2167-2176) with the
+   generic table template (M:3361-3409): a page head, then one table card. The statistics, the search and
+   quick-filter row, the Advanced Filters card, the cards view and each cell's second line are the legacy
+   page's and are not drawn there, so they are BEYOND-MOCKUP where noted and borrow the nearest mockup
+   idiom. */
 
 .content {
   display: grid;
@@ -21,54 +22,56 @@
   border: 0;
 }
 
-/* ---------- search, quick filters and the Filters toggle ---------- */
+/* ---------- statistics ---------- */
 
-/* The card's head: the quick filters, the search row (the one search, then the Filters toggle) and the view
-   switch, in one row while the card is wide; the search row takes the free width and drops under the quick
-   filters when the card is narrow. */
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 20px 22px 12px;
-}
-
-/* The quick filters ride the kit's small rail (.seg.sm). The rail is one row tall; on a narrow card its buttons
-   wrap instead of running off the edge. [role] lifts this over the rail's own height. */
-.quick[role='group'] {
-  flex: none;
-  flex-wrap: wrap;
-  height: auto;
-  max-width: 100%;
-}
-
-.head > :nth-child(2) {
-  flex: 1 1 320px;
+/* BEYOND-MOCKUP: the legacy header strip's five figures in the compact KPI anatomy (M:811-850). Two
+   columns on a phone, with the liability, the one money figure, on a row of its own under the four
+   counts so a crore-sized amount is not cut; three columns from a 560px page column; all five from 1000px.
+   The test is on the page's own column, not the viewport, because the context panel changes it. */
+.statsFrame {
+  container-type: inline-size;
   min-width: 0;
 }
 
-/* The kit's search-and-filter row without its own inset (the card head has it): the search takes the free width. */
-.filterBar {
-  padding: 0;
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
 }
 
-.filterBar > :first-child {
-  flex-grow: 1;
-  max-width: none;
+.stats > :nth-child(4) {
+  grid-row: 3;
+  grid-column: 1 / -1;
 }
 
-.filterBar > :first-child > * {
-  width: 100%;
+@container (min-width: 560px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stats > :nth-child(4) {
+    grid-row: auto;
+    grid-column: auto;
+  }
 }
 
-.filterBar > div:not(:first-child) {
-  flex: 0 1 auto;
+@container (min-width: 1000px) {
+  .stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
-.viewTabs {
-  flex: none;
-  margin-left: auto;
+/* ---------- search, quick filters and the Filters toggle ---------- */
+
+/* BEYOND-MOCKUP: the legacy search row is the shared FilterBar; the quick filters ride the mockup's small
+   rail (.seg.sm M:793-794). The kit rail is one row tall; in a narrow cell or the folded Filters popover
+   its buttons wrap instead of running off the edge (the legacy chips scrolled sideways). [role] lifts
+   this over the rail's own height. */
+.quick[role='group'] {
+  flex-wrap: wrap;
+  height: auto;
+  max-width: 100%;
 }
 
 /* The applied-filter count beside "Filters" and in the Advanced Filters head (the legacy badge). */
@@ -78,17 +81,11 @@
   align-items: center;
 }
 
-/* ---------- Advanced filters ---------- */
+/* ---------- Advanced Filters ---------- */
 
-/* BEYOND-MOCKUP: the legacy staged Advanced filters, open under the card's head over a hairline (they were a
-   card of their own with a title and a line of filler). The fields stack on a phone and pair up from a 560px
-   form, the date range taking a row of its own so its two fields line up under the pair above. The width test
-   is the form's own. */
-.advanced {
-  padding: 4px 22px 20px;
-  border-bottom: 1px solid var(--hair);
-}
-
+/* BEYOND-MOCKUP: the legacy Advanced Filters panel as its own card (.card M:853-856, head M:860-867).
+   The fields stack on a phone and pair up from a 560px form, the date range taking a row of its own so
+   its two fields line up under the pair above. The width test is the form's own. */
 .filterFrame {
   container-type: inline-size;
   min-width: 0;
@@ -220,8 +217,8 @@
   overflow: hidden;
   max-width: 320px;
   border-radius: var(--ui-radius);
-  color: var(--ink);
-  font-weight: 500;
+  color: var(--link, var(--acc-ink));
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-overflow: ellipsis;
@@ -231,7 +228,7 @@
 }
 
 .eventLink:hover {
-  color: var(--ink);
+  color: var(--link, var(--acc-ink));
   text-decoration-color: currentColor;
 }
 
@@ -246,8 +243,8 @@
   gap: 6px;
   min-width: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .eventSport {
@@ -281,8 +278,8 @@
   border-radius: var(--ui-radius);
   background: var(--surf-3);
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
@@ -307,27 +304,27 @@
 
 .strong {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .secondary {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.4;
 }
 
 /* The legacy purple market count and green liability, on the decorative violet and the positive ink. */
 .marketCount {
-  color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: 500;
+  color: var(--h-vio);
+  font-size: 15px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .liability {
-  color: var(--ink);
-  font-weight: 500;
+  color: var(--pos-ink);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -347,6 +344,10 @@
 }
 
 /* A router link wearing the kit button: the glyph and label on the button's gap. */
+.viewLink {
+  gap: 5px;
+}
+
 /* ---------- the cards view ---------- */
 
 /* BEYOND-MOCKUP: the legacy event cards, drawn as tiles inside the events card (one card, no card in a
@@ -426,9 +427,9 @@
 .tileTitle {
   min-width: 0;
   margin: 0;
-  font-size: var(--t-sec);
-  font-weight: 500;
-  line-height: var(--l-sec);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 /* Two lines of the name at most, the full name in the title. */
@@ -436,7 +437,7 @@
   display: -webkit-box;
   overflow: hidden;
   border-radius: var(--ui-radius);
-  color: var(--ink);
+  color: var(--link, var(--acc-ink));
   overflow-wrap: anywhere;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -448,7 +449,7 @@
 }
 
 .tileLink:hover {
-  color: var(--ink);
+  color: var(--link, var(--acc-ink));
   text-decoration-color: currentColor;
 }
 
@@ -470,9 +471,10 @@
   align-items: center;
   gap: 5px;
   color: var(--h-red);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .liveNowDot {
@@ -489,8 +491,7 @@
   gap: 5px;
   min-width: 0;
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -529,14 +530,16 @@
   align-items: center;
   gap: 4px;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  font-weight: 500;
-  line-height: var(--l-cap);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .lastBet {
-  color: var(--ink-2);
-  font-weight: 500;
+  color: var(--h-amb);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 

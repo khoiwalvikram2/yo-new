@@ -68,7 +68,7 @@ export function CasinoProvidersCard() {
   const total = insights?.casinoTotal
   const hold = (row: ProviderRow) => formatShare(ratio(row.ggr, row.turnover))
   return (
-    <Card title="Casino providers" sub={`${period} · settled cash rounds, largest turnover first`} body="table">
+    <Card title="Casino Providers" sub={`${period} · settled cash rounds, largest turnover first`} body="table">
       {pending ? <LoadingState height={240} label="Loading casino providers" /> : error ? (
         <Notice tone="error" title="Casino providers unavailable">{error.message}</Notice>
       ) : providers.length === 0 ? (
@@ -127,12 +127,12 @@ export function BonusAnalysisSection({ ggr }: { ggr?: number }) {
   const finished = (b?.bonusCompleted ?? 0) + (b?.bonusExpired ?? 0)
   const types = b?.bonusByType ?? []
   return (
-    <FigureSection title="Bonus analysis" sub={period} icon={IconGift} accent="violet" pending={pending} figures={[
-      { label: 'Bonus given', value: money(b?.bonusGiven ?? 0), note: plural(b?.bonusAwards ?? 0, 'award'), accent: 'violet' },
+    <FigureSection title="Bonus Analysis" sub={period} icon={IconGift} accent="violet" pending={pending} figures={[
+      { label: 'Bonus Given', value: money(b?.bonusGiven ?? 0), note: plural(b?.bonusAwards ?? 0, 'award'), accent: 'violet' },
       { label: 'Bonus vs GGR', value: formatShare(ggr && ggr > 0 ? (b?.bonusGiven ?? 0) / ggr : null), note: 'Bonus given ÷ GGR' },
-      { label: 'Outstanding now', value: money(b?.bonusOutstanding ?? 0), note: plural(b?.bonusOutstandingAwards ?? 0, 'pending or active award'), accent: 'amber' },
-      { label: 'Wagering completed', value: formatShare(ratio(b?.bonusCompleted ?? 0, finished)), note: `${count(b?.bonusCompleted ?? 0)} completed · ${count(b?.bonusExpired ?? 0)} expired` },
-      { label: 'Bonus stakes', value: money(b?.bonusStakes ?? 0), note: 'Casino and Matka bets on bonus money' },
+      { label: 'Outstanding Now', value: money(b?.bonusOutstanding ?? 0), note: plural(b?.bonusOutstandingAwards ?? 0, 'pending or active award'), accent: 'amber' },
+      { label: 'Wagering Completed', value: formatShare(ratio(b?.bonusCompleted ?? 0, finished)), note: `${count(b?.bonusCompleted ?? 0)} completed · ${count(b?.bonusExpired ?? 0)} expired` },
+      { label: 'Bonus Stakes', value: money(b?.bonusStakes ?? 0), note: 'Casino and matka bets on bonus money' },
     ]}>
       {!pending && types.length > 0 ? (
         <div className={styles.types}>

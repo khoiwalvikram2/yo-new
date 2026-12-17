@@ -108,8 +108,8 @@ export const PlayerHeatmapWidget: React.FC = () => {
   }, [heatmapData])
 
   const intensityClass = (value: number) => value >= 80 ? styles.heatCritical : value >= 60 ? styles.heatHigh : value >= 40 ? styles.heatElevated : value >= 20 ? styles.heatModerate : value > 0 ? styles.heatLow : styles.heatNeutral
-  if (loading) return <Card title="Player activity heatmap" sub="Activity by individual players · Less to more"><LoadingState label="Loading player activity" /></Card>
-  return <Card title="Player activity heatmap" sub="Activity by individual players · Less to more">
+  if (loading) return <Card title="Player Activity Heatmap" sub="Activity by individual players · Less to more"><LoadingState label="Loading player activity" /></Card>
+  return <Card title="Player Activity Heatmap" sub="Activity by individual players · Less to more">
     {!heatmapData.length ? <EmptyState title="No activity data" /> : <div className={styles.stack}>
       <div className={styles.inline}>{showLeftBtn && <Button size="sm" aria-label="Previous player heatmap items" onClick={() => scrollRef.current?.scrollBy({ left: -250, behavior: 'smooth' })}>Previous</Button>}{showRightBtn && <Button size="sm" aria-label="Next player heatmap items" onClick={() => scrollRef.current?.scrollBy({ left: 250, behavior: 'smooth' })}>Next</Button>}</div>
       <div ref={scrollRef} className={styles.rail} onScroll={checkScrollButtons} tabIndex={0} role="region" aria-label="Player activity heatmap"><div className={clsx(styles.railItems, heatmapData.length > 5 && styles.railRows)}>

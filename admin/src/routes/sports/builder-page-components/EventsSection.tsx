@@ -15,7 +15,7 @@ interface EventsSectionProps {
 }
 export function EventsSection(props: EventsSectionProps) {
   const { formatDate, formatTime } = useFormatDate()
-  return <Card title="Select events" sub="Already added marks leagues and events already on your platform" tools={<div className={styles.actions}>
+  return <Card title="Select Events" sub="Review and manage events from selected leagues" tools={<div className={styles.actions}>
     <Button size="sm" onClick={props.onExpandAll}>Expand all</Button><Button size="sm" onClick={props.onCollapseAll}>Collapse all</Button>
   </div>}><div className={styles.stack}>
     {!props.leagues.some(league => league.selected && props.selectedSports.some(sport => sport.key === league.sportKey)) && <EmptyState title="No leagues selected" description="Select leagues in the previous step to see events" />}

@@ -54,7 +54,7 @@ export function SharingInfoSection({ user }: SharingInfoSectionProps) {
   }
 
   return <div className={styles.stack}><DescriptionList items={[{ term: 'Total GGR', value: !canViewWallet ? mask : statsLoading || ggr === null ? '—' : formatAmount(Number(ggr), currency) }]} />
-    {sharingRates.length ? <div className={styles.rates}><h3 className={styles.name}>Sharing rates</h3>{sharingRates.map(rate => { const share = calculateGGRShare(rate.domain, rate.rate); return <div key={rate.domain}><div className={styles.row}><span>{rate.domain}</span><strong>{rate.rate ? Number(rate.rate).toFixed(2) + '%' : '—'}</strong></div>{share !== null && <p className={styles.secondary}>Share: {canViewWallet ? formatAmount(share, currency) : mask}</p>}</div> })}</div> : <Notice tone="info" title="No sharing rates">Sharing rates are not configured for this player's agent.</Notice>}
-    <Notice title="Settlement information">Settlement is managed through the agent's settlement center. Contact the agent or admin for settlement details.</Notice>
+    {sharingRates.length ? <div className={styles.rates}><h3 className={styles.name}>Sharing Rates</h3>{sharingRates.map(rate => { const share = calculateGGRShare(rate.domain, rate.rate); return <div key={rate.domain}><div className={styles.row}><span>{rate.domain}</span><strong>{rate.rate ? Number(rate.rate).toFixed(2) + '%' : '—'}</strong></div>{share !== null && <p className={styles.secondary}>Share: {canViewWallet ? formatAmount(share, currency) : mask}</p>}</div> })}</div> : <Notice tone="info" title="No Sharing Rates">Sharing rates are not configured for this player's agent.</Notice>}
+    <Notice title="Settlement Information">Settlement is managed through the agent's settlement center. Contact the agent or admin for settlement details.</Notice>
   </div>
 }

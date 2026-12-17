@@ -7,7 +7,6 @@ import { APP_CONFIG, UPDATE_APP_CONFIG } from '@/lib/graphql/appConfig'
 import { useAuthStore } from '@/shared/core/authStore'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { notify } from '@/shared/services/notification'
-import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { Card } from '@/ui/components/Card'
 import { Notice } from '@/ui/components/Notice'
@@ -77,30 +76,29 @@ const GET_WHITELABEL_BY_ID = gql`
 
 
 const UPDATE_GUARDED_TABS: readonly ConfigTab[] = ['analytics', 'payments', 'webhooks', 'observability']
-/** Each section's icon in the section panel. */
-const SECTION_ICON: Record<ConfigTab, Icon> = {
-  branding: IconPalette,
-  general: IconSettings,
-  contact: IconAddressBook,
-  features: IconToggleRight,
-  seo: IconWorldWww,
-  news: IconSpeakerphone,
-  analytics: IconChartBar,
-  webhooks: IconWebhook,
-  observability: IconActivityHeartbeat,
-  payments: IconCreditCard,
-  risk: IconShieldHalfFilled,
-  notify: IconMail,
-  'admin-notify': IconBell,
-  maintenance: IconTool,
-  pwa: IconDeviceMobile,
+/** Each section's icon in the section panel and the line under its title. */
+const SECTION_META: Record<ConfigTab, { icon: Icon; description: string }> = {
+  branding: { icon: IconPalette, description: 'Logo, favicon, home-page banners and the colors of the user panel.' },
+  general: { icon: IconSettings, description: 'The language, time zone and currency the platform starts from.' },
+  contact: { icon: IconAddressBook, description: 'The support email and phone numbers players are shown.' },
+  features: { icon: IconToggleRight, description: 'Turn whole product modules on or off for players.' },
+  seo: { icon: IconWorldWww, description: 'The app name, search-engine text and social media links.' },
+  news: { icon: IconSpeakerphone, description: 'The News messages that scroll under the user panel header.' },
+  analytics: { icon: IconChartBar, description: 'Tag Manager, Analytics and pixel IDs used for tracking.' },
+  webhooks: { icon: IconWebhook, description: 'Where platform events are sent and how they are signed.' },
+  observability: { icon: IconActivityHeartbeat, description: 'Error reporting, the log level and metrics.' },
+  payments: { icon: IconCreditCard, description: 'Deposit and withdrawal limits, fees, KYC and payout methods.' },
+  risk: { icon: IconShieldHalfFilled, description: 'Default exposure and stake limits, and cash-out.' },
+  notify: { icon: IconMail, description: 'The SMTP server for outgoing email and who gets alerts.' },
+  'admin-notify': { icon: IconBell, description: 'Where admin notifications appear and which kinds show.' },
+  maintenance: { icon: IconTool, description: 'Put the user site into maintenance and set what players read.' },
+  pwa: { icon: IconDeviceMobile, description: 'The name and colors used when players install the app.' },
 }
 const EMPTY_RECORD: ConfigRecord = {}
 interface LegacyFullscreenElement extends HTMLDivElement { webkitRequestFullscreen?: () => void; mozRequestFullScreen?: () => void; msRequestFullscreen?: () => void }
 interface LegacyFullscreenDocument extends Document { webkitFullscreenElement?: Element; mozFullScreenElement?: Element; msFullscreenElement?: Element; webkitExitFullscreen?: () => void; mozCancelFullScreen?: () => void; msExitFullscreen?: () => void }
 
 export default function AppConfigurationPage() {
-  const pageEyebrow = usePageEyebrow()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const targetId = searchParams.get('whitelabelId')
@@ -141,7 +139,7 @@ export default function AppConfigurationPage() {
   }, [whitelabel, config, resetBranding])
   useEffect(() => {
     if (roleState.isWhitelabelAdmin && currentWhitelabelData?.whitelabelCurrent?.id && targetId && targetId !== currentWhitelabelData.whitelabelCurrent.id) {
-      notify.error('Access denied: You can only manage your own whitelabel configuration.')
+      notify.error('Access Denied: You can only manage your own whitelabel configuration.')
       navigate('/config/app-configuration', { replace: true })
     }
   }, [targetId, roleState.isWhitelabelAdmin, currentWhitelabelData, navigate])
@@ -205,12 +203,12 @@ export default function AppConfigurationPage() {
   const content = activeKey === 'branding' ? (
     <AppConfigurationBranding form={brandingForm} whitelabel={whitelabel} config={config} targetId={targetId} updateWhitelabelDocument={UPDATE_WHITELABEL} onSaveSuccess={async () => { await refetchWhitelabel() }} />
   ) : <AppConfigurationSection key={activeKey} tab={activeKey} config={config} whitelabel={whitelabel} onSave={saveConfig} onSaveAppName={saveAppName} />
-  if (loading || whitelabelLoading) return <Page><PageHeader title="App configuration" sub={pageEyebrow} /><Card><div className={styles.loading} role="status"><Spinner /> Loading configuration…</div></Card></Page>
+  if (loading || whitelabelLoading) return <Page><PageHeader title="App Configuration" sub="Manage branding, modules, integrations and platform settings" /><Card><div className={styles.loading} role="status"><Spinner /> Loading configuration…</div></Card></Page>
   return (
     <div ref={containerRef} className={fullscreen ? styles.fullscreen : styles.page}>
       <Page>
-        <PageHeader title="App configuration" sub={pageEyebrow} actions={<Button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} icon={fullscreen ? <IconArrowsMinimize size={16} stroke={strokeFor(16)} /> : <IconArrowsMaximize size={16} stroke={strokeFor(16)} />} onClick={() => void toggleFullscreen()} />} />
-        {targetId && whitelabel.name && whitelabel.domain ? <Notice tone="info" title={`Managing: ${text(whitelabel.name)}`} className={styles.target} action={roleState.isSuperAdmin ? <Button onClick={() => navigate('/config/whitelabels')}>Back to whitelabels</Button> : undefined}>{text(whitelabel.domain)}</Notice> : null}
+        <PageHeader title="App Configuration" sub="Manage branding, modules, integrations and platform settings" actions={<Button aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} icon={fullscreen ? <IconArrowsMinimize size={16} stroke={strokeFor(16)} /> : <IconArrowsMaximize size={16} stroke={strokeFor(16)} />} onClick={() => void toggleFullscreen()} />} />
+        {targetId && whitelabel.name && whitelabel.domain ? <Notice tone="info" title={`Managing: ${text(whitelabel.name)}`} className={styles.target} action={roleState.isSuperAdmin ? <Button onClick={() => navigate('/config/whitelabels')}>Back to Whitelabels</Button> : undefined}>{text(whitelabel.domain)}</Notice> : null}
         {configError || whitelabelError ? <Notice tone="error" title="Configuration could not be loaded" action={<Button onClick={() => { void refetch(); void refetchWhitelabel() }}>Retry</Button>}>{configError?.message || whitelabelError?.message}</Notice> : null}
         <div className={styles.workspace}>
           <aside className={styles.menuPanel} aria-labelledby="app-config-menu-title">
@@ -224,7 +222,7 @@ export default function AppConfigurationPage() {
                   <p className={styles.groupLabel}>{group.group}</p>
                   <ul className={styles.menuList}>
                     {group.items.map((item) => {
-                      const ItemIcon = SECTION_ICON[item.key]
+                      const ItemIcon = SECTION_META[item.key].icon
                       const current = activeKey === item.key
                       return (
                         <li key={item.key}>
@@ -244,6 +242,7 @@ export default function AppConfigurationPage() {
             <header className={styles.sectionHead} ref={sectionHeadRef}>
               {activeGroup ? <p className={styles.sectionEyebrow}>{activeGroup.group}</p> : null}
               <h2 className={styles.sectionTitle}>{activeItem?.label}</h2>
+              <p className={styles.sectionSub}>{SECTION_META[activeKey].description}</p>
             </header>
             {UPDATE_GUARDED_TABS.includes(activeKey) ? <RBACGuard required={[{ domain: 'config.app', actions: ['update'] }]} fallback={<Notice tone="warn" title="You can't change these settings">Changing {activeItem?.label} needs the Update permission on application settings. Ask a Super Admin to add it to your role.</Notice>}>{content}</RBACGuard> : content}
           </div>

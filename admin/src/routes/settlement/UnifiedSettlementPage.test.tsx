@@ -56,8 +56,8 @@ test('agent summary and upline/downline history retain original periods, IDs and
   assert.deepEqual(mock.calls.find(call => call.name === 'AgentSettlements')?.options.variables, { agentId: 'root1', periodFrom: '2025-10-10', periodTo: '2026-10-10' });
   assert.equal(mock.calls.find(call => call.name === 'DownlineSettlementHistory')?.options.skip, false); assert.equal(mock.calls.find(call => call.name === 'AllSettlementHistory')?.options.skip, true);
 });
-test('sharing agent Request settlement updates canonical URL and enables only the existing pending query', async () => {
-  setAgent('SHARING'); mount(); assert.ok(await screen.findByText('Agent dashboard content')); fireEvent.click(screen.getByRole('button', { name: 'Request settlement' })); assert.ok(await screen.findByText('Sub-agent pending content')); assert.ok(screen.getByText('/settlement?tab=pending')); assert.equal(mock.calls.filter(call => call.name === 'SubAgentsPendingSettlements').at(-1)?.options.skip, false);
+test('sharing agent Request Settlement updates canonical URL and enables only the existing pending query', async () => {
+  setAgent('SHARING'); mount(); assert.ok(await screen.findByText('Agent dashboard content')); fireEvent.click(screen.getByRole('button', { name: 'Request Settlement' })); assert.ok(await screen.findByText('Sub-agent pending content')); assert.ok(screen.getByText('/settlement?tab=pending')); assert.equal(mock.calls.filter(call => call.name === 'SubAgentsPendingSettlements').at(-1)?.options.skip, false);
 });
 test('a CREDIT agent opens the Settlement Center and sees only its direct CREDIT sub-agents', async () => {
   // Owner 2026-12-13: CREDIT is back. No redirect to the Chips page; Pending and History only, Pending first.
@@ -70,7 +70,7 @@ test('a CREDIT agent opens the Settlement Center and sees only its direct CREDIT
   for (const name of ['SettlementSummary', 'EnhancedPendingSettlements', 'SettlementDashboard', 'AllSettlementHistory']) {
     assert.ok(mock.calls.filter(call => call.name === name).every(call => call.options.skip === true), `${name} stays skipped`);
   }
-  assert.equal(screen.queryByRole('button', { name: 'Request settlement' }), null);
+  assert.equal(screen.queryByRole('button', { name: 'Request Settlement' }) === null, true, 'no Request Settlement for a CREDIT agent');
   assert.equal(typeof credit.onSettled, 'function');
   fireEvent.click(screen.getByRole('tab', { name: 'History' })); assert.ok(await screen.findByText('History content'));
   assert.equal(mock.calls.filter(call => call.name === 'AgentSettlements').at(-1)?.options.skip, false);
@@ -81,11 +81,11 @@ test('a CREDIT agent sent to a tab it has not (dashboard, breakdown) lands on Pe
   assert.equal(screen.queryByText('Breakdown content') === null, true, 'no Breakdown tab'); assert.equal(screen.getByRole('tab', { name: 'Pending' }).getAttribute('aria-selected'), 'true');
 });
 test('commission agents retain their original redirect without rendering settlement actions', async () => {
-  setAgent('COMMISSION'); mount('pending'); assert.ok(await screen.findByRole('heading', { name: 'Commission destination' })); assert.equal(screen.queryByRole('button', { name: 'Request settlement' }), null);
+  setAgent('COMMISSION'); mount('pending'); assert.ok(await screen.findByRole('heading', { name: 'Commission destination' })); assert.equal(screen.queryByRole('button', { name: 'Request Settlement' }), null);
 });
 test('admin contribution selection passes the real selected pending row and can be cleared', async () => {
   mount('contributions'); assert.ok(await screen.findByText('No selected contributions')); assert.equal(screen.queryByRole('option', { name: 'Credit Partner' }), null);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Agent' }), { target: { value: 'sharing1' } }); assert.ok(await screen.findByText('sharing1')); fireEvent.change(screen.getByRole('combobox', { name: 'Agent' }), { target: { value: '' } }); assert.ok(await screen.findByText('No selected contributions'));
+  fireEvent.change(screen.getByRole('combobox', { name: 'View contributions for:' }), { target: { value: 'sharing1' } }); assert.ok(await screen.findByText('sharing1')); fireEvent.change(screen.getByRole('combobox', { name: 'View contributions for:' }), { target: { value: '' } }); assert.ok(await screen.findByText('No selected contributions'));
 });
 test('admin history reads the whole 365-day window (no row cap, AGE-13) and keeps tab navigation replace behavior', async () => {
   // A cap of 100 hid every older payout in the window from the table, its search and its filters.
@@ -123,8 +123,7 @@ test('a failed pending request is explicit and the Commission selector remains u
 
 test('Refresh refetches active settlement queries without reloading the application', async () => {
   mount(); await screen.findByText('Admin dashboard content');
-  // Refresh is in the page's "…" menu (the toolbar's, in the shell).
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
   await waitFor(() => assert.equal(mock.refresh.mock.calls.length, 1));
 });
 
@@ -144,8 +143,7 @@ test('Dashboard period stages without a request, applies real query dates, persi
   assert.deepEqual(variables(), { fromDate: '2026-10-01', toDate: '2026-10-10' });
   fireEvent.click(within(panel).getByRole('button', { name: 'Apply' }));
   assert.deepEqual(variables(), { fromDate: '2026-10-09', toDate: '2026-10-09' });
-  // the field states the applied days (the page no longer repeats them in a heading)
-  assert.ok(screen.getByRole('button', { name: 'Activity period: 09 Oct 2026 – 09 Oct 2026, Yesterday' }));
+  assert.ok(screen.getByText('Settlement activity · 09 Oct 2026'));
   fireEvent.click(screen.getByRole('tab', { name: 'Pending' }));
   assert.ok(screen.queryByRole('button', { name: /Activity period:/ }) === null, 'the period field is the Dashboard tab\'s');
   assert.deepEqual(mock.calls.filter(call => call.name === 'EnhancedPendingSettlements').at(-1)?.options.variables, { schemeType: 'SHARING' });
@@ -179,9 +177,9 @@ test('Dashboard period opens staged on the range in force; a calendar range cann
   assert.equal(apply.getAttribute('aria-disabled'), null);
   fireEvent.click(apply);
   assert.deepEqual(variables(), { fromDate: '2026-09-30', toDate: '2026-10-01' });
+  assert.ok(screen.getByText('Settlement activity · 30 Sep 2026 – 01 Oct 2026'));
   assert.ok(screen.getByRole('button', { name: 'Activity period: 30 Sep 2026 – 01 Oct 2026, Custom' }));
-  // Refresh is in the page's "…" menu (the toolbar's, in the shell).
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Refresh' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
   await waitFor(() => assert.equal(mock.refresh.mock.calls.length, 1));
   assert.deepEqual(variables(), { fromDate: '2026-09-30', toDate: '2026-10-01' });
 });

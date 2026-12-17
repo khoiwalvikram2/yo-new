@@ -1,35 +1,28 @@
-/* Tabs, line variant (the default for admin tab strips): text tabs on a hairline, the current one in the
-   accent (chosen) with a 3px bar under it, and hairlines splitting the tabs into groups. On a narrow screen
-   the bar keeps its width and the tabs scroll sideways inside it. The segmented strip (a capsule) lives in
-   SegmentedControl.module.css; `.scroll` below keeps it inside its capsule on a narrow screen. */
+/* Tabs, line variant (the default for every admin tab strip, the owner 2026-10-29): the section bar of the
+   approved profile mockups (2026-10-28). A --surf bar in a --line border holds 50px text tabs; the current
+   one is in the accent ink with a 3px accent bar under it, and hairlines split the tabs into groups. On a
+   narrow screen the bar keeps its frame and the tabs scroll sideways inside it. Inside a dark card head the
+   head's token remap (Card.module.css) recolours it. The segmented strip lives in SegmentedControl.module.css. */
 .line {
   display: flex;
   align-items: stretch;
   gap: 2px;
   min-width: 0;
   max-width: 100%;
+  padding: 0 8px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--line);
+  /* --card-*: see Card.module.css. The strip is a card-like bar, so it is redrawn with the cards. */
+  border: 1px solid var(--card-line, var(--line));
+  border-radius: var(--ui-radius);
+  background: var(--card-bg, var(--surf));
+  -webkit-backdrop-filter: var(--card-blur, none);
+  backdrop-filter: var(--card-blur, none);
+  box-shadow: var(--card-shadow, none);
   scrollbar-width: none;
 }
 
 .line::-webkit-scrollbar {
   display: none;
-}
-
-/* A segmented strip with more tabs than fit scrolls inside its capsule instead of widening the page. */
-.scroll {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.scroll > [role='tab']:focus-visible {
-  outline-offset: -2px;
-  box-shadow: inset 0 0 0 5px var(--ring);
 }
 
 .tab {
@@ -38,27 +31,27 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  min-height: var(--ctl-lg);
+  height: 50px;
   padding: 0 12px;
   border: 0;
   background: none;
   color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: var(--l-body);
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--t-1) ease, color var(--t-1) ease;
 }
 
-/* The bar under a tab is a pseudo-element so its ends can be rounded. */
+/* The bar under a tab is a pseudo-element: the shared radius policy rounds every element, which would
+   curl a border-bottom at its ends. */
 .tab::after {
   content: '';
   position: absolute;
-  right: 12px;
+  right: 0;
   bottom: 0;
-  left: 12px;
+  left: 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: transparent;
@@ -66,11 +59,14 @@
 }
 
 .tab:hover {
+  background: var(--surf-3);
   color: var(--ink);
 }
 
 .tab[aria-selected='true'] {
+  background: none;
   color: var(--acc-ink);
+  font-weight: 700;
 }
 
 .tab[aria-selected='true']::after {
@@ -79,15 +75,14 @@
 
 /* the bar clips its overflow, so the ring sits inside the tab */
 .tab:focus-visible {
-  outline: 2px solid var(--acc-ink);
-  outline-offset: -2px;
-  box-shadow: inset 0 0 0 5px var(--ring);
-  border-radius: var(--r-pill);
+  outline: 2px solid var(--ring);
+  outline-offset: -4px;
 }
 
 .sm .tab {
-  min-height: var(--ctl);
-  font-size: var(--t-sec);
+  height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
 }
 
 .icon {
@@ -99,15 +94,15 @@
   color: inherit;
 }
 
-/* A grey capsule after the label; the current tab's takes the accent's soft fill. */
+/* A grey chip after the label; the current tab's takes the accent's soft fill. */
 .count {
-  padding: 0 7px;
-  border-radius: var(--r-pill);
-  background: var(--fill);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surf-3);
   color: var(--ink-2);
-  font-size: var(--t-cap);
-  font-weight: 600;
-  line-height: var(--l-cap);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
 
@@ -130,13 +125,12 @@
   flex-direction: column;
   padding: 8px;
   overflow-x: visible;
-  border-bottom: 0;
 }
 
 .line[aria-orientation='vertical'] .tab {
   width: 100%;
   height: auto;
-  min-height: var(--ctl-lg);
+  min-height: 40px;
   padding: 8px 12px;
   justify-content: flex-start;
   white-space: normal;

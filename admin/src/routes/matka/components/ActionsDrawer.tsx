@@ -11,7 +11,6 @@ import {
 } from '@tabler/icons-react'
 import type { Matka } from '@/modules/matka/types'
 import { useCloneMatka, useDeleteMatka, useSetMatkaStatus } from '@/modules/matka'
-import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { Button } from '@/ui/components/Button'
 import { Dialog } from '@/ui/components/Dialog'
@@ -20,16 +19,7 @@ import { StatusPill } from '@/ui/components/StatusPill'
 import { Textarea } from '@/ui/components/Textarea'
 import { strokeFor } from '@/ui/components/icons'
 import { toast } from '@/ui/components/toast'
-import {
-  cloneVariables,
-  matkaErrorText,
-  matkaStatus,
-  scheduleWeekdays,
-  statusLabel,
-  statusTone,
-  subtractMinutes,
-  type MatkaRecord,
-} from '../matkaManagementModel'
+import { cloneVariables, matkaErrorText, matkaStatus, statusLabel, statusTone, type MatkaRecord } from '../matkaManagementModel'
 import styles from '../ManagementPage.module.css'
 
 interface ActionsDrawerProps {
@@ -44,7 +34,6 @@ export function ActionsDrawer({ matka, open, onClose, onRefetch }: ActionsDrawer
   const [deleteModalVisible, setDeleteModalVisible] = useState(false)
   const navigate = useNavigate()
   const { formatDateTime } = useFormatDate()
-  const { formatAmount } = useCurrency()
   const [deleteMatka, { loading: deleting }] = useDeleteMatka()
   const [setMatkaStatus, { loading: changingStatus }] = useSetMatkaStatus()
   const [cloneMatka, { loading: cloning }] = useCloneMatka()
@@ -108,32 +97,6 @@ export function ActionsDrawer({ matka, open, onClose, onRefetch }: ActionsDrawer
     }
   }
 
-  /* What the catalog row leaves out: the days, the betting cut-offs, every exposure limit, the risk and the note. */
-  const schedule = (record?.schedule ?? {}) as Record<string, unknown>
-  const limits = (record?.limits ?? {}) as Record<string, unknown>
-  const settings = (record?.settings ?? {}) as Record<string, unknown>
-  const amount = (value: unknown) => value != null && value !== '' ? formatAmount(Number(value)) : '—'
-  const time = (value: unknown, cutoff: unknown) => {
-    if (!value) return '—'
-    const closes = subtractMinutes(String(value), Number(cutoff ?? 0))
-    return closes ? `${String(value)} · betting closes ${closes}` : String(value)
-  }
-  const risk = settings.riskLevel
-    ? [String(settings.riskLevel).charAt(0).toUpperCase() + String(settings.riskLevel).slice(1).toLowerCase(),
-      settings.riskThreshold != null ? amount(settings.riskThreshold) : null].filter(Boolean).join(' · ')
-    : '—'
-  const scheduleFacts: Array<[string, string]> = [
-    ['Days', scheduleWeekdays(schedule)],
-    ['Opens', time(schedule.openTime, settings.betWindowMinsBeforeOpen)],
-    ['Closes', time(schedule.closeTime, settings.betWindowMinsBeforeClose)],
-    ['Stake', `${amount(limits.minBet)} – ${amount(limits.maxBet)}`],
-    ['Daily exposure', amount(limits.exposureDaily)],
-    ['Weekly exposure', amount(limits.exposureWeekly)],
-    ['Exposure cap', amount(limits.exposureCap)],
-    ['Risk', risk],
-    ['Internal note', String(settings.notes ?? '').trim() || '—'],
-  ]
-
   const drawerTitle = record?.name || 'Matka actions'
   const drawerSub = record ? `${record.code} • Priority ${record.priority ?? 0}` : undefined
 
@@ -166,30 +129,19 @@ export function ActionsDrawer({ matka, open, onClose, onRefetch }: ActionsDrawer
             </div>
 
             <section className={styles.drawerSection}>
-              <h3 className={styles.sectionTitle}>Basic information</h3>
+              <h3 className={styles.sectionTitle}>Basic Information</h3>
               <div className={styles.factsPanel}>
                 <dl className={styles.factsList}>
                   <div className={styles.fact}><dt>Description</dt><dd>{record.description || '—'}</dd></div>
                   <div className={styles.fact}><dt>Timezone</dt><dd>{record.timezone}</dd></div>
                   <div className={styles.fact}><dt>Created</dt><dd>{formatDate(record.createdAt)}</dd></div>
-                  <div className={styles.fact}><dt>Last updated</dt><dd>{formatDate(record.updatedAt)}</dd></div>
+                  <div className={styles.fact}><dt>Last Updated</dt><dd>{formatDate(record.updatedAt)}</dd></div>
                 </dl>
               </div>
             </section>
 
             <section className={styles.drawerSection}>
-              <h3 className={styles.sectionTitle}>Schedule and limits</h3>
-              <div className={styles.factsPanel}>
-                <dl className={styles.factsList}>
-                  {scheduleFacts.map(([term, value]) => (
-                    <div key={term} className={styles.fact}><dt>{term}</dt><dd>{value}</dd></div>
-                  ))}
-                </dl>
-              </div>
-            </section>
-
-            <section className={styles.drawerSection}>
-              <h3 className={styles.sectionTitle}>Quick actions</h3>
+              <h3 className={styles.sectionTitle}>Quick Actions</h3>
               <div className={styles.drawerStack}>
                 <Button
                   block
@@ -221,7 +173,7 @@ export function ActionsDrawer({ matka, open, onClose, onRefetch }: ActionsDrawer
             </section>
 
             <section className={styles.drawerSection}>
-              <h3 className={styles.sectionTitle}>Status management</h3>
+              <h3 className={styles.sectionTitle}>Status Management</h3>
               <div className={styles.drawerStack}>
                 {currentStatus !== 'ACTIVE' ? (
                   <Button

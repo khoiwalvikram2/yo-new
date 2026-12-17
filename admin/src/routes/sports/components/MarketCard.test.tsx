@@ -114,7 +114,7 @@ describe('market card composition and shared book scope', () => {
     assert.equal(replacement.runners![0].back, original.runners![0].back)
     assert.equal(replacement.runners![0].lay, original.runners![0].lay)
     assert.ok(screen.getByRole('button', { name: /Updated Match Odds/ }))
-    assert.ok(screen.getByText('Suspended', { exact: true }))
+    assert.ok(screen.getByText('SUSPENDED', { exact: true }))
     assert.ok(screen.getByText('₹300', { exact: true }))
     assert.equal((harness.match?.market as EventMarket).runners![0].ex?.availableToBack?.[0].size, 150)
   })

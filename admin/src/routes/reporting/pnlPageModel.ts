@@ -63,7 +63,7 @@ export const PNL_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 export const PNL_DEFAULT_PAGE_SIZE = 20
 
 export const PNL_DOMAIN_LABELS: Record<PnlDomain, string> = {
-  all: 'All domains',
+  all: 'All Domains',
   sports: 'Sports',
   casino: 'Casino',
   matka: 'Matka',
@@ -72,30 +72,30 @@ export const PNL_DOMAIN_LABELS: Record<PnlDomain, string> = {
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
 
 const COMMISSION_COPY: PnlCopy = {
-  title: 'Commission earned report',
+  title: 'Commission Earned Report',
   sub: 'Track your commission earnings from player turnover',
-  totalLabel: 'Total commission',
-  avgLabel: 'Avg commission',
-  rateLabel: 'Earning rate',
-  bestLabel: 'Best earning',
-  tableTitle: 'Commission earned data',
+  totalLabel: 'Total Commission',
+  avgLabel: 'Avg Commission',
+  rateLabel: 'Earning Rate',
+  bestLabel: 'Best Earning',
+  tableTitle: 'Commission Earned Data',
   valueHeader: 'Commission',
   exportFilename: 'Commission-Earned-Report',
   sheetName: 'Commission',
-  exportTitleLead: 'Commission earned',
+  exportTitleLead: 'Commission Earned',
   searchLabel: 'Search commission',
   emptyTitle: 'No commission data',
   statsLabel: 'Commission statistics',
 }
 
 const PNL_COPY: PnlCopy = {
-  title: 'Profit & loss report',
+  title: 'Profit & Loss Report',
   sub: 'Analyze profit and loss performance across all domains',
   totalLabel: 'Total P&L',
   avgLabel: 'Average P&L',
-  rateLabel: 'Win rate',
-  bestLabel: 'Profitable days',
-  tableTitle: 'Profit & loss data',
+  rateLabel: 'Win Rate',
+  bestLabel: 'Profitable Days',
+  tableTitle: 'Profit & Loss Data',
   valueHeader: 'P&L',
   exportFilename: 'PNL-Report',
   sheetName: 'P&L',
@@ -110,7 +110,7 @@ export function isCommissionAgent(isAgent: boolean, schemeType: string | null | 
   return isAgent && schemeType === 'COMMISSION'
 }
 
-/** A day of the agentTrends answer the Commission earned report reads. */
+/** A day of the agentTrends answer the Commission Earned Report reads. */
 export interface PnlCommissionDay {
   date: string
   commission: number
@@ -128,7 +128,7 @@ export function commissionPnlRows(days: readonly PnlCommissionDay[] | null | und
     .map((day) => ({ date: `${day.date}T00:00:00.000Z`, dimension: domain === 'all' ? 'All' : domain, value: Number(day.commission) }))
 }
 
-/** The Commission earned report's total: the posted commission of the tab's rows, converted. */
+/** The Commission Earned Report's total: the posted commission of the tab's rows, converted. */
 export function commissionTotal(rows: readonly PnlDataPoint[], convertAmount: (amount: number) => number): number {
   return convertAmount(rows.reduce((sum, row) => sum + row.value, 0))
 }
@@ -212,7 +212,7 @@ export function formatPnlSearchDate(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? 'Invalid Date' : format(date, 'yyyy-MM-dd')
 }
 
-/** The rows of a domain tab: all of them under All domains, otherwise the domain's own rows only. */
+/** The rows of a domain tab: all of them under All Domains, otherwise the domain's own rows only. */
 export function pnlDomainRows(rows: readonly PnlDataPoint[], domain: PnlDomain): PnlDataPoint[] {
   if (domain === 'all') return [...rows]
   return rows.filter((row) => row.dimension?.toLowerCase() === domain)
@@ -274,7 +274,7 @@ export function sortPnlPage<T extends PnlDataPoint>(
 }
 
 /**
- * One row per day, oldest first: the domain tab's rows of a day added up (under All domains a day has
+ * One row per day, oldest first: the domain tab's rows of a day added up (under All Domains a day has
  * a row per domain). The cards count days, so they read these (F-REP-17: they read every row the
  * server returned, whatever the tab).
  */
@@ -371,7 +371,7 @@ export function isPnlPermissionRefusal(error: PnlQueryError | null | undefined):
 
 /**
  * Sorts the failed totals into refusals and other failures. Only the totals that feed the Total card
- * count: all three under All domains, the selected domain's otherwise.
+ * count: all three under All Domains, the selected domain's otherwise.
  */
 export function pnlTotalsIssues(
   domain: PnlDomain,
@@ -418,6 +418,11 @@ export function pnlStatusLabel(value: number, commissionAgent: boolean): string 
   return commissionAgent ? 'Zero' : 'Loss'
 }
 
+/** The legacy tag colours: blue for the server's `All` rows, green for a domain. */
+export function pnlDomainTone(dimension: string): 'info' | 'ok' {
+  return dimension === 'All' ? 'info' : 'ok'
+}
+
 /** Search, a domain other than All, and a period other than All time each count once. */
 export function pnlActiveFilterCount(
   search: string,
@@ -427,7 +432,7 @@ export function pnlActiveFilterCount(
   return [search, domain !== 'all', preset !== 'allTime'].filter(Boolean).length
 }
 
-/** `P&L — 12 record(s)` (`Commission earned — …` for a commission agent), the export's title line. */
+/** `P&L — 12 record(s)` (`Commission Earned — …` for a commission agent), the export's title line. */
 export function pnlExportTitle(copy: PnlCopy, count: number): string {
   return `${copy.exportTitleLead} — ${count} record(s)`
 }

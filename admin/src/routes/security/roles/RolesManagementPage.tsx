@@ -1,19 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@apollo/client'
-import { IconAlertTriangle, IconDownload, IconLock, IconPlus, IconRefresh } from '@tabler/icons-react'
+import { IconAlertTriangle, IconLock, IconPlus, IconRefresh } from '@tabler/icons-react'
 import { useNavigate } from 'react-router-dom'
 import { DELETE_RBAC_ROLE_MUTATION, ROLES_QUERY } from '@/lib/graphql/roles'
 import { ROUTES } from '@/shared/core/constants'
 import { useAuthStore } from '@/shared/core/authStore'
-import { useFormatDate } from '@/shared/core/useFormatDate'
-import { useTableExport } from '@/shared/hooks/useTableExport'
 import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
 import { notify } from '@/shared/services/notification'
 import { usePageEyebrow } from '@/shell/PageEyebrowContext'
 import { Button } from '@/ui/components/Button'
 import { confirm } from '@/ui/components/confirm'
-import { MenuItem } from '@/ui/components/Menu'
 import { strokeFor } from '@/ui/components/icons'
 import { Notice } from '@/ui/components/Notice'
 import { Page } from '@/ui/components/Page'
@@ -31,14 +28,12 @@ import {
   LOAD_ERROR_TITLE,
   MODAL_CONFIRM,
   PAGE_SIZE_OPTIONS,
+  PAGE_SUB,
   PAGE_TITLE,
   clampPage,
-  exportTitle,
   filterRoles,
   pageSlice,
-  roleCountLabel,
   roleEditPath,
-  roleExportColumns,
   withoutOffModuleGrants,
 } from './rolesManagementModel'
 import type { GraphQLRole } from './types'
@@ -58,7 +53,6 @@ export default function RolesManagementPage() {
   const [dismissedError, setDismissedError] = useState<Error | null>(null)
   const navigate = useNavigate()
   const pageEyebrow = usePageEyebrow()
-  const { formatDate } = useFormatDate()
   const permissions = useAuthStore((state) => state.permissions)
   const hasReadPermission = hasPermissionWithNested(permissions, 'security.roles', 'view')
   // Each option shows only to a caller who may use it (owner 2026-12-17): Create role used to show to anyone
@@ -105,17 +99,6 @@ export default function RolesManagementPage() {
     [filteredRoles, pageSize, visiblePage],
   )
 
-  // The export covers every role the search matched, on every page (N001), as the count does.
-  const exportColumns = useMemo(() => roleExportColumns(formatDate), [formatDate])
-  const { exporting, handleExport } = useTableExport({
-    data: filteredRoles,
-    columns: exportColumns,
-    filename: 'Roles',
-    sheetName: 'Roles',
-    title: exportTitle(filteredRoles.length),
-  })
-  const countLabel = roleCountLabel(filteredRoles.length)
-
   const handleDelete = async (roleId: string) => {
     const role = roles.find((candidate) => candidate.id === roleId)
     if (!role) return
@@ -140,7 +123,7 @@ export default function RolesManagementPage() {
   if (!hasReadPermission) {
     return (
       <Page maxWidth="wide" className={styles.content}>
-        <PageHeader title={PAGE_TITLE} sub={pageEyebrow} />
+        <PageHeader title={PAGE_TITLE} eyebrow={pageEyebrow} sub={PAGE_SUB} />
         <Notice
           tone="error"
           icon={<IconLock size={18} stroke={strokeFor(18)} />}
@@ -160,39 +143,32 @@ export default function RolesManagementPage() {
     <Page maxWidth="wide" className={styles.content}>
       <PageHeader
         title={PAGE_TITLE}
-        sub={pageEyebrow ? `${pageEyebrow} · ${countLabel}` : countLabel}
+        eyebrow={pageEyebrow}
+        sub={PAGE_SUB}
         actions={
-          canCreate ? (
+          <div className={styles.headerActions}>
             <Button
-              variant="primary"
               size="sm"
-              icon={<IconPlus size={15} stroke={strokeFor(15)} />}
-              onClick={() => navigate(ROUTES.SECURITY_ROLES_CREATE)}
-            >
-              Create role
-            </Button>
-          ) : null
-        }
-        menu={
-          <>
-            <MenuItem
-              icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
+              icon={<IconRefresh size={15} stroke={strokeFor(15)} />}
               disabled={rolesLoading}
-              onSelect={() => {
+              onClick={() => {
                 setDismissedError(null)
                 void refetch()
               }}
             >
               Refresh
-            </MenuItem>
-            <MenuItem
-              icon={<IconDownload size={16} stroke={strokeFor(16)} />}
-              disabled={!filteredRoles.length || rolesLoading || exporting}
-              onSelect={() => void handleExport()}
-            >
-              Export Excel
-            </MenuItem>
-          </>
+            </Button>
+            {canCreate ? (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<IconPlus size={15} stroke={strokeFor(15)} />}
+                onClick={() => navigate(ROUTES.SECURITY_ROLES_CREATE)}
+              >
+                Create Role
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
@@ -214,15 +190,15 @@ export default function RolesManagementPage() {
 
       <StatsCards />
 
+      <FiltersBar
+        query={searchText}
+        onChangeQuery={setSearchText}
+        onClearAll={() => setSearchText('')}
+      />
+
       <RolesTable
         roles={paginatedRoles}
-        head={
-          <FiltersBar
-            query={searchText}
-            onChangeQuery={setSearchText}
-            onClearAll={() => setSearchText('')}
-          />
-        }
+        allRoles={filteredRoles}
         fetching={rolesLoading}
         onEdit={canUpdate ? (role) => navigate(roleEditPath(role.id)) : undefined}
         onView={setRoleToView}

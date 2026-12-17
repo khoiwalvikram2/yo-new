@@ -1,8 +1,6 @@
 import { afterEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Pagination } from './Pagination'
 import styles from './Pagination.module.css'
 
@@ -29,7 +27,7 @@ describe('Pagination', () => {
   test('renders a labelled nav, clamped range and exactly one current page', () => {
     renderPagination()
     const nav = screen.getByRole('navigation', { name: 'Pagination' })
-    assert.equal(nav.querySelector('p')?.textContent, '11–20 of 42')
+    assert.match(nav.textContent ?? '', /Showing 11–20 of 42 payments/)
     assert.equal(nav.querySelector('[aria-live]'), null)
     const current = nav.querySelectorAll('[aria-current="page"]')
     assert.equal(current.length, 1)
@@ -38,14 +36,14 @@ describe('Pagination', () => {
 
   test('clamps a stale controlled page before deriving range or navigation', () => {
     renderPagination({ current: 99, total: 21 })
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^21 of 21/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 21 of 21/)
     assert.equal(screen.getByRole('button', { name: 'Page 3' }).getAttribute('aria-current'), 'page')
     assert.equal((screen.getByRole('button', { name: 'Next page' }) as HTMLButtonElement).disabled, true)
   })
 
   test('normalises negative totals and invalid paging inputs without negative ranges', () => {
     renderPagination({ current: -4, pageSize: 0, total: -100 })
-    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /^0 of 0/)
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 0 of 0 payments/)
     assert.equal(screen.getByRole('button', { name: 'Page 1' }).getAttribute('aria-current'), 'page')
     assert.equal((screen.getByRole('button', { name: 'Previous page' }) as HTMLButtonElement).disabled, true)
   })
@@ -75,16 +73,6 @@ describe('Pagination', () => {
     assert.deepEqual(onChange.mock.calls, [[1]])
   })
 
-  test("the page-size field opens the kit's own list, not the browser's", () => {
-    const { onPageSizeChange } = renderPagination({ pageSizeOptions: [10, 20, 50] })
-    const select = screen.getByRole('combobox', { name: 'Rows per page:' })
-    fireEvent.keyDown(select, { key: 'ArrowDown' })
-    const list = screen.getByRole('listbox')
-    assert.deepEqual(within(list).getAllByRole('option').map((option) => option.textContent), ['10', '20', '50'])
-    fireEvent.click(within(list).getByRole('option', { name: '50' }))
-    assert.deepEqual(onPageSizeChange.mock.calls, [[50]])
-  })
-
   test('keeps a current page size available even when the options omit it', () => {
     renderPagination({ pageSize: 30, pageSizeOptions: [10, 50] })
     const select = screen.getByRole('combobox', { name: 'Rows per page:' }) as HTMLSelectElement
@@ -92,20 +80,11 @@ describe('Pagination', () => {
     assert.equal(select.value, '30')
   })
 
-  test('says only the range and the total, with no filler words or item name', () => {
-    renderPagination({ current: 1, pageSize: 25, total: 312 })
+  test('uses a singular item name when exactly one result remains', () => {
+    renderPagination({ current: 1, total: 1, itemName: 'entries' })
     const summary = screen.getByRole('navigation', { name: 'Pagination' }).querySelector('p')
     assert.ok(summary)
-    assert.equal(summary.textContent, '1–25 of 312')
-    assert.equal(summary.querySelector('strong') === null, true)
-  })
-
-  test('hands the formatter a singular item name when exactly one result remains', () => {
-    const formatSummary = vi.fn(({ range, total, itemName }) => `${range} of ${total} ${itemName}`)
-    renderPagination({ current: 1, total: 1, itemName: 'entries', formatSummary })
-    const summary = screen.getByRole('navigation', { name: 'Pagination' }).querySelector('p')
-    assert.ok(summary)
-    assert.equal(summary.textContent, '1 of 1 entry')
+    assert.match(summary.textContent ?? '', /Showing 1 of 1 entry$/)
   })
 
   test('collapses a long page list with presentation-only ellipses', () => {
@@ -193,23 +172,5 @@ describe('Pagination', () => {
       />,
     )
     assert.equal(screen.getByRole('navigation', { name: 'Pagination' }).classList.contains(styles.embedded), true)
-  })
-})
-
-describe('Pagination on a narrow phone', () => {
-  const css = readFileSync(join(__dirname, 'Pagination.module.css'), 'utf8')
-  const narrow = /@media \(max-width: 399px\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
-
-  test('under 400px "Rows per page:" is hidden from the eye but stays the select\'s name', () => {
-    const label = /\.sizeSelect > label\s*\{([^}]*)\}/.exec(narrow)?.[1] ?? ''
-    assert.match(label, /position:\s*absolute/)
-    assert.match(label, /width:\s*1px/)
-    assert.match(label, /clip:\s*rect\(0 0 0 0\)/)
-    renderPagination()
-    assert.ok(screen.getByRole('combobox', { name: 'Rows per page:' }))
-  })
-
-  test('the controls may wrap rather than push past the edge', () => {
-    assert.match(/\.controls\s*\{([^}]*)\}/.exec(narrow)?.[1] ?? '', /flex-wrap:\s*wrap/)
   })
 })

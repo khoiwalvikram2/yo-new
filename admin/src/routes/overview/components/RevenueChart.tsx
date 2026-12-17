@@ -171,7 +171,7 @@ export function RevenueChart({ expanded = false, onCollapse }: RevenueChartProps
     <>
       {renderPlot(220)}
       {expanded && onCollapse ? (
-        <ChartDialog title="Revenue trends" onClose={onCollapse}>
+        <ChartDialog title="Revenue Trends" onClose={onCollapse}>
           {renderPlot(600)}
         </ChartDialog>
       ) : null}

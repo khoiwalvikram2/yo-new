@@ -127,28 +127,28 @@ function mount(children: ReactNode) {
 }
 
 describe('Dashboard with modules switched off', () => {
-  test('Operations: no off product in Awaiting settlement, no chip sections, no agent or bonus figures', async () => {
+  test('Operations: no off product in Awaiting Settlement, no chip sections, no agent or bonus figures', async () => {
     off('casino', 'agents', 'bonuses')
     mount(<OperationsSections kpis={{ totalPlayers: 100 }} />)
     await screen.findAllByText('INR 4000')
-    const settlement = within(screen.getByRole('region', { name: 'Awaiting settlement' }))
-    assert.ok(settlement.getByText('Sports bets open > 24h'))
-    assert.ok(settlement.getByText('Overdue Matka bets'))
-    assert.ok(settlement.queryByText('Stuck casino rounds') === null, 'absent: Stuck casino rounds')
-    for (const name of ['Chip movements', 'Chip pool', 'Players & agents', 'Balances & agents']) {
+    const settlement = within(screen.getByRole('region', { name: 'Awaiting Settlement' }))
+    assert.ok(settlement.getByText('Sports Bets Open > 24h'))
+    assert.ok(settlement.getByText('Overdue Matka Bets'))
+    assert.ok(settlement.queryByText('Stuck Casino Rounds') === null, 'absent: Stuck Casino Rounds')
+    for (const name of ['Chip Movements', 'Chip Pool', 'Players & Agents', 'Balances & Agents']) {
       assert.ok(screen.queryByRole('region', { name }) === null, name)
     }
     const balances = within(screen.getByRole('region', { name: 'Balances' }))
-    assert.ok(balances.getByText('Players wallet balance'))
-    for (const label of ['Bonus given', 'Sharing agents', 'Commission agents']) assert.ok(balances.queryByText(label) === null, label)
+    assert.ok(balances.getByText('Players Wallet Balance'))
+    for (const label of ['Bonus Given', 'Sharing Agents', 'Commission Agents']) assert.ok(balances.queryByText(label) === null, label)
   })
 
-  test('Operations: with every product off there is no Awaiting settlement section', async () => {
+  test('Operations: with every product off there is no Awaiting Settlement section', async () => {
     off('sports', 'casino', 'matka')
     mount(<OperationsSections kpis={{ totalPlayers: 100 }} />)
     await screen.findAllByText('INR 4000')
-    assert.ok(screen.queryByRole('region', { name: 'Awaiting settlement' }) === null, 'absent: region')
-    assert.ok(screen.getByRole('region', { name: 'Balances & agents' }))
+    assert.ok(screen.queryByRole('region', { name: 'Awaiting Settlement' }) === null, 'absent: region')
+    assert.ok(screen.getByRole('region', { name: 'Balances & Agents' }))
   })
 
   test('Big bets and risk events leave out the off products and, with agents off, the agent names', async () => {
@@ -157,15 +157,15 @@ describe('Dashboard with modules switched off', () => {
     await screen.findAllByText('rakesh001')
     assert.ok(screen.queryByText('casinofan') === null, 'absent: casinofan')
     assert.ok(screen.queryByText(/vijayji/) === null, 'absent: /vijayji/')
-    const risk = within(screen.getByRole('region', { name: 'Top risk events' }))
+    const risk = within(screen.getByRole('region', { name: 'Top Risk Events' }))
     assert.ok(risk.getByText('India v Australia'))
     assert.ok(risk.queryByText('KALYAN') === null, 'absent: KALYAN')
   })
 
-  test('Players tab: no off product in Where players play, no agent mix or agent names with agents off', async () => {
+  test('Players tab: no off product in Where Players Play, no agent mix or agent names with agents off', async () => {
     off('casino', 'agents')
     mount(<PlayersTab />)
-    const where = within(await screen.findByRole('region', { name: 'Where players play' }))
+    const where = within(await screen.findByRole('region', { name: 'Where Players Play' }))
     assert.ok(where.getAllByText('Sports').length > 0)
     assert.ok(where.queryByText('Casino') === null, 'absent: Casino')
     assert.ok(screen.queryByText('By type') === null, 'absent: By type')
@@ -177,7 +177,7 @@ describe('Dashboard with modules switched off', () => {
     off('casino', 'agents', 'bonuses')
     useDashboardStore.setState({ getDateRangeForQuery: () => ({ dateFrom: '2026-10-22T18:30:00.000Z', dateTo: '2026-10-29T18:29:59.999Z' }) } as never)
     mount(<FinancialTab kpis={KPIS} />)
-    const flow = within(screen.getByRole('region', { name: 'Money flow' }))
+    const flow = within(screen.getByRole('region', { name: 'Money Flow' }))
     assert.ok(flow.queryByText('Agent commission') === null, 'absent: Agent commission')
     assert.ok(flow.queryByText('Bonus paid') === null, 'absent: Bonus paid')
     assert.ok(flow.getByText('NGR'))
@@ -199,7 +199,7 @@ describe('Dashboard with modules switched off', () => {
   test('Agents tab: commission by domain leaves out the off products', async () => {
     off('casino')
     mount(<AgentsTab />)
-    await screen.findByRole('region', { name: 'Agent network' })
+    await screen.findByRole('region', { name: 'Agent Network' })
     assert.ok(screen.getByText('Sports INR 1500 · agent ledgers'))
   })
 })

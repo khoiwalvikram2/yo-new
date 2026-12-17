@@ -1,5 +1,5 @@
-import { IconCrown } from '@tabler/icons-react'
 import { useQuery, gql } from '@apollo/client'
+import { IconStarFilled } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -15,7 +15,6 @@ import { LoadingState } from '@/ui/components/LoadingState'
 import { Meter } from '@/ui/components/Meter'
 import { Notice } from '@/ui/components/Notice'
 import { Spinner } from '@/ui/components/Spinner'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill, type StatusPillTone } from '@/ui/components/StatusPill'
 import { profilePlayerType, type PlayerProfile, type ProfileOverview } from '../profileModel'
 import { PROFILE_PRODUCT_LABELS, profileActivityEntries, profileProductRows, type ProfileActivityEntry, type ProfileProductRow } from '../overviewModel'
@@ -184,7 +183,7 @@ export function OverviewTab({ playerId, profile, overview, loading, error, onRet
   const account = <Card title="Account">
     <DescriptionList items={[
       ...(agentsOn ? [{ term: 'Player type', value: profilePlayerType(profile.playerType) }] : []),
-      { term: 'VIP tier', value: <span className={styles.inlineValue}>{profile.vipTierName ? <Badge icon={<IconCrown size={12} stroke={1.75} />} label={profile.vipTierName} /> : 'No tier'}{link('VIP status', 'vip')}</span> },
+      { term: 'VIP tier', value: <span className={styles.inlineValue}>{profile.vipTierName ? <StatusPill tone="warn" icon={<IconStarFilled size={12} aria-hidden />}>{profile.vipTierName}</StatusPill> : 'No tier'}{link('VIP status', 'vip')}</span> },
       { term: 'KYC', value: kyc || '—' },
       { term: 'Risk', value: profile.riskType ? titleCase(profile.riskType) : '—' },
       { term: 'Currency', value: profile.wallet?.currency || '—' },
@@ -239,12 +238,12 @@ function AgentTransferHistory({ playerId }: { playerId: string }) {
   const { data, loading, error, refetch } = useQuery<{ playerAgentTransferHistory: AgentTransfer[] }>(TRANSFER_HISTORY_QUERY, { variables: { playerId: String(playerId), limit: 20 }, skip: !playerId || !canView, fetchPolicy: 'cache-and-network', errorPolicy: 'all' })
   if (!canView) return null
   const transfers = data?.playerAgentTransferHistory || []
-  return <Card title="Agent transfer history" sub="History of player moves between commission agents">
+  return <Card title="Agent Transfer History" sub="History of player moves between commission agents">
     {loading ? <div className={styles.loading} role="status"><Spinner /> Loading transfers…</div> : null}
     {error ? <Notice tone="error" title="Transfer history unavailable" action={<Button onClick={() => void refetch()}>Retry</Button>}>{error.message}</Notice> : null}
     {!loading && !error && !transfers.length ? <EmptyState title="No agent transfers recorded" /> : null}
     {!loading && transfers.length ? <ol className={styles.timeline}>{transfers.map((transfer) => <li key={transfer.id} className={styles.timelineItem}>
-      <div className={styles.row}><Badge label={transfer.fromAgentUsername || transfer.fromAgentId} /><span aria-label="to">→</span><Badge label={transfer.toAgentUsername || transfer.toAgentId} /></div>
+      <div className={styles.row}><StatusPill>{transfer.fromAgentUsername || transfer.fromAgentId}</StatusPill><span aria-label="to">→</span><StatusPill>{transfer.toAgentUsername || transfer.toAgentId}</StatusPill></div>
       {transfer.reason ? <p className={styles.text}>Reason: {transfer.reason}</p> : null}
       <p className={styles.subtle}>{transfer.timestamp ? new Date(transfer.timestamp).toLocaleString() : '—'}{transfer.performedBy ? ` by ${transfer.performedBy}` : ''}</p>
     </li>)}</ol> : null}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import clsx from 'clsx'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -8,8 +8,6 @@ import { useCurrentWhitelabel } from '@/shared/core/useWhitelabels'
 import { useBreakpoint } from '@/shared/hooks/useBreakpoint'
 import { badgeService } from '@/shared/services/badgeService'
 import { ContextPanel } from './ContextPanel'
-import { NextShell } from './next/NextShell'
-import { resolveShellChoice } from './next/shellChoice'
 import { ModuleOffGuard } from './ModuleOffGuard'
 import { NavDrawer } from './NavDrawer'
 import { PageEyebrowProvider } from './PageEyebrowContext'
@@ -35,20 +33,10 @@ export interface AppShellProps {
 }
 
 /**
- * The admin shell. The new one (next/NextShell) by default; `?shell=classic` brings back the classic shell
- * below and is remembered, `?shell=next` returns.
- */
-export function AppShell(props: AppShellProps) {
-  const { search } = useLocation()
-  const choice = useMemo(() => resolveShellChoice(search, window.localStorage), [search])
-  return choice === 'classic' ? <ClassicShell {...props} /> : <NextShell {...props} />
-}
-
-/**
- * The classic shell: rail and contextual panel (one drawer below 1024px), then the content column with the
+ * The admin shell: rail and contextual panel (one drawer below 1024px), then the content column with the
  * topbar over <main id="main-content">. Every active page now uses the shared saved theme.
  */
-function ClassicShell({ banner, overlay, children }: AppShellProps) {
+export function AppShell({ banner, overlay, children }: AppShellProps) {
   useSupportPermissionSync()
   const { isWide, isSmallScreen } = useBreakpoint()
   const location = useLocation()

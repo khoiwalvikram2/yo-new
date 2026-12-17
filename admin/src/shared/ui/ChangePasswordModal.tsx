@@ -188,7 +188,7 @@ export function ChangePasswordModal({ open, onClose, sessionToken, onChanged }: 
       onOpenChange={(next) => {
         if (!next) handleCancel()
       }}
-      title="Change password"
+      title="Change Password"
       description={sessionToken
         ? 'Your administrator asked you to choose a new password before you continue.'
         : 'Update your account password for better security'}
@@ -199,7 +199,7 @@ export function ChangePasswordModal({ open, onClose, sessionToken, onChanged }: 
           <Button onClick={handleCancel}>Cancel</Button>
           {/* In the dialog's footer, outside the form element, so it names its form. */}
           <Button type="submit" form={formId} variant="primary" loading={busy}>
-            Update password
+            Update Password
           </Button>
         </>
       )}
@@ -221,7 +221,7 @@ export function ChangePasswordModal({ open, onClose, sessionToken, onChanged }: 
         <PasswordField
           {...currentPassword}
           ref={currentPasswordRef}
-          label="Current password"
+          label="Current Password"
           autoComplete="current-password"
           placeholder="Enter your current password"
           prefix={LOCK_ICON}
@@ -233,7 +233,7 @@ export function ChangePasswordModal({ open, onClose, sessionToken, onChanged }: 
         <div className={styles.newPassword}>
           <PasswordField
             {...newPassword}
-            label="New password"
+            label="New Password"
             autoComplete="new-password"
             placeholder={newPasswordPlaceholder(minLength)}
             prefix={LOCK_ICON}
@@ -254,7 +254,7 @@ export function ChangePasswordModal({ open, onClose, sessionToken, onChanged }: 
 
           {showRequirements ? (
             <div className={styles.requirements} id={requirementsId}>
-              <p className={styles.requirementsTitle}>Password requirements:</p>
+              <p className={styles.requirementsTitle}>Password Requirements:</p>
               <ul className={styles.requirementList}>
                 {requirements.map((requirement) => (
                   <li
@@ -279,7 +279,7 @@ export function ChangePasswordModal({ open, onClose, sessionToken, onChanged }: 
 
         <PasswordField
           {...confirmPassword}
-          label="Confirm new password"
+          label="Confirm New Password"
           autoComplete="new-password"
           placeholder="Re-enter your new password"
           prefix={LOCK_ICON}

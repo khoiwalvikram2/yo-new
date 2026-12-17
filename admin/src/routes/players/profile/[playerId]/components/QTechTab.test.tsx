@@ -105,7 +105,7 @@ test('a round row shows the round, its game, the money and its status', async ()
   const table = await roundsTable()
   await waitFor(() => assert.equal(bodyRows(table).length, 1))
   assert.deepEqual(within(table).getAllByRole('columnheader').map((header) => header.textContent), [
-    'Started', 'Ended', 'Round', 'Game', 'Provider', 'Client', 'Bet', 'Payout', 'Player result', 'Status', 'Bonus bet', 'JP contribution', 'JP payout', 'Details',
+    'Started', 'Ended', 'Round', 'Game', 'Provider', 'Client', 'Bet', 'Payout', 'Player Result', 'Status', 'Bonus Bet', 'JP Contribution', 'JP Payout', 'Details',
   ])
   const row = within(bodyRows(table)[0])
   row.getByText('qt-round-1'); row.getByText('prov-1'); row.getByText('Book of Riches'); row.getByText('OGS-1429uncharted')
@@ -165,7 +165,7 @@ test('View on a round opens QT\'s record of it for this player', async () => {
   const table = await roundsTable()
   await waitFor(() => assert.equal(bodyRows(table).length, 2))
   fireEvent.click(within(bodyRows(table)[1]).getByRole('button', { name: 'View round qt-round-2' }))
-  const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
+  const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
   await within(drawer).findByText('Book of Riches')
   assert.deepEqual(of('QtechRoundDetail').map((call) => call.variables), [{ playerId: 'player-1', roundId: 'qt-round-2' }])
 })
@@ -178,7 +178,7 @@ test('Transactions lists every wallet movement, and a round id opens that round'
   await waitFor(() => assert.equal(bodyRows(table).length, 3))
   assert.deepEqual(of('QtechGameTransactions')[0].variables, { playerId: 'player-1', dateFrom: null, dateTo: null, pageSize: 20, cursor: null })
   assert.deepEqual(within(table).getAllByRole('columnheader').map((header) => header.textContent), [
-    'Time', 'Transaction', 'Type', 'Amount', 'Balance', 'Round', 'Game', 'Provider', 'Client', 'Bet ID', 'Table', 'JP contribution', 'JP payout',
+    'Time', 'Transaction', 'Type', 'Amount', 'Balance', 'Round', 'Game', 'Provider', 'Client', 'Bet ID', 'Table', 'JP Contribution', 'JP Payout',
   ])
   const bet = within(bodyRows(table)[0])
   bet.getByText('qt-txn-1'); bet.getByText('Bet'); bet.getByText('-INR 100.00'); bet.getByText('INR 900.00'); bet.getByText('bet-1')
@@ -187,7 +187,7 @@ test('Transactions lists every wallet movement, and a round id opens that round'
   assert.ok(screen.getByText('3 transactions'))
 
   fireEvent.click(payout.getByRole('button', { name: 'qt-round-2' }))
-  const drawer = await screen.findByRole('dialog', { name: 'QTech round' })
+  const drawer = await screen.findByRole('dialog', { name: 'QTech Round' })
   await within(drawer).findByText('Book of Riches')
   assert.deepEqual(of('QtechRoundDetail').at(-1)?.variables, { playerId: 'player-1', roundId: 'qt-round-2' })
 })
@@ -199,9 +199,9 @@ test('NGR shows the totals and the window QT read', async () => {
   const panel = within(await screen.findByRole('tabpanel', { name: 'NGR' }))
   const value = (label: string) => (panel.getByText(label).nextElementSibling as HTMLElement).textContent
   // While QT is read the cards hold their place with a placeholder, so wait for the figure itself.
-  await waitFor(() => assert.equal(value('Total bet'), 'INR 1200.00'))
-  assert.equal(value('Total payout'), 'INR 900.00')
-  assert.equal(value('Net gaming revenue'), 'INR 300.00')
+  await waitFor(() => assert.equal(value('Total Bet'), 'INR 1200.00'))
+  assert.equal(value('Total Payout'), 'INR 900.00')
+  assert.equal(value('Net Gaming Revenue'), 'INR 300.00')
   assert.equal(value('Rounds'), '12')
   assert.equal(value('Games'), '3')
   assert.deepEqual(of('QtechPlayerNgr')[0].variables, { playerId: 'player-1', dateFrom: '2026-11-09', dateTo: '2026-12-08' })

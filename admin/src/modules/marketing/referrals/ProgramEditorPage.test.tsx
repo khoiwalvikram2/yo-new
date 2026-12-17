@@ -148,9 +148,9 @@ function renderPage(extra: MockedResponse[] = []) {
   )
 }
 
-const nameInput = () => screen.getByRole('textbox', { name: /Program name/ }) as HTMLInputElement
-const depthInput = () => screen.getByRole('textbox', { name: /Max tier depth/ }) as HTMLInputElement
-const minimumInput = () => screen.getByRole('textbox', { name: /Min balance to transfer to cash/ }) as HTMLInputElement
+const nameInput = () => screen.getByRole('textbox', { name: /Program Name/ }) as HTMLInputElement
+const depthInput = () => screen.getByRole('textbox', { name: /Max Tier Depth/ }) as HTMLInputElement
+const minimumInput = () => screen.getByRole('textbox', { name: /Min Balance to Transfer to Cash/ }) as HTMLInputElement
 const checkbox = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement
 
 beforeEach(() => {
@@ -163,7 +163,7 @@ beforeEach(() => {
     program: {
       __typename: 'ReferralProgram',
       id: 'p1',
-      name: 'Default referral program',
+      name: 'Default Referral Program',
       enabledModes: ['REVSHARE', 'FIRST_DEPOSIT_PCT', 'LOSS_SHARE'],
       maxDepth: 3,
       flags: null,
@@ -189,7 +189,7 @@ describe('ProgramEditorPage', () => {
   test('both documents unchanged; the query with errorPolicy all; a loading state until the program is known', async () => {
     renderPage()
     assert.ok(screen.getByText('Loading referral program'))
-    await screen.findByDisplayValue('Default referral program')
+    await screen.findByDisplayValue('Default Referral Program')
     const query = apollo.queries[0]
     const mutation = apollo.mutations[0]
     assert.equal(sourceOf(query.query), PROGRAM_TEXT)
@@ -206,50 +206,49 @@ describe('ProgramEditorPage', () => {
 
   test('the header, the attribution notice, the fields with their legacy help, and the stored values', async () => {
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral program settings')
+    await screen.findByDisplayValue('Default Referral Program')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referral Program Settings')
     assert.ok(screen.queryByText('Configure your referral program settings and enabled reward types') === null)
     assert.ok(screen.queryByText('Marketing') === null)
-    assert.equal(screen.getByRole('link', { name: 'Back to referrals' }).getAttribute('href'), '/referrals')
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Attribution method')
-    assert.ok(screen.getByText('Code-only attribution'))
+    assert.equal(screen.getByRole('link', { name: 'Back to Referrals' }).getAttribute('href'), '/referrals')
+    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Attribution Method')
+    assert.ok(screen.getByText('Code-Only Attribution'))
     assert.ok(screen.getByText(/Referral attribution is code-only and permanent\./))
     assert.ok(screen.getByText(/you'll need to create and configure individual rules for each type in the Rules section\./))
-    // No help line restating the field; the tier help keeps what the field cannot say (its range is the field's own line).
-    assert.ok(screen.queryByText('A descriptive name for your referral program') === null)
-    assert.ok(screen.getByText(/Only loss share supports more than one tier\./))
+    assert.ok(screen.getByText('A descriptive name for your referral program'))
+    assert.ok(screen.getByText(/Maximum number of referral tiers \(1-4\)\. Only Loss Share supports multi-tier\./))
     assert.ok(screen.getByText(/Minimum referral balance required before a user can transfer to their cash wallet/))
     assert.equal(depthInput().value, '3')
     assert.equal(minimumInput().value, '500')
-    assert.equal(nameInput().placeholder, 'Default referral program')
+    assert.equal(nameInput().placeholder, 'Default Referral Program')
     assert.equal(checkbox('Signup CPA').checked, false)
-    assert.equal(checkbox('First deposit %').checked, true)
-    assert.equal(checkbox('Reload deposits %').checked, false)
-    assert.equal(screen.queryByRole('checkbox', { name: 'Loss share' }), null)
+    assert.equal(checkbox('First Deposit %').checked, true)
+    assert.equal(checkbox('Reload Deposits %').checked, false)
+    assert.equal(screen.queryByRole('checkbox', { name: 'Loss Share' }), null)
     assert.ok(screen.queryByText('You have unsaved changes') === null)
   })
 
   test('with no program the form starts from the legacy defaults', async () => {
     server.program = null
     renderPage()
-    await screen.findByRole('button', { name: 'Save changes' })
+    await screen.findByRole('button', { name: 'Save Changes' })
     assert.equal(nameInput().value, '')
     assert.equal(depthInput().value, '4')
     assert.equal(minimumInput().value, '0')
     assert.equal(checkbox('Signup CPA').checked, false)
-    assert.equal(checkbox('First deposit %').checked, false)
+    assert.equal(checkbox('First Deposit %').checked, false)
   })
 
   test('an edit raises the unsaved notice; Save sends the exact input, toasts, refetches and clears it', async () => {
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
+    await screen.findByDisplayValue('Default Referral Program')
     fireEvent.change(nameInput(), { target: { value: 'Festive Referrals' } })
     assert.ok(screen.getByText('You have unsaved changes'))
     const calls = server.programCalls
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.equal(server.saves.length, 1))
-    // Untouched checkboxes keep the hidden Loss share, as antd did; revenue share is never sent.
+    // Untouched checkboxes keep the hidden Loss Share, as antd did; revenue share is never sent.
     assert.deepEqual(server.saves[0], {
       name: 'Festive Referrals',
       enabledModes: ['FIRST_DEPOSIT_PCT', 'LOSS_SHARE'],
@@ -268,36 +267,36 @@ describe('ProgramEditorPage', () => {
 
   test('changing a reward checkbox keeps the stored order, appends, and drops the hidden types', async () => {
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
+    await screen.findByDisplayValue('Default Referral Program')
     fireEvent.click(checkbox('Signup CPA'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.equal(server.saves.length, 1))
     assert.deepEqual(server.saves[0].enabledModes, ['FIRST_DEPOSIT_PCT', 'SIGNUP_CPA'])
   })
 
-  test('Total losing with Casino or Sports losing is refused before saving (owner 2026-12-14)', async () => {
+  test('Total Losing with Casino or Sports Losing is refused before saving (owner 2026-12-14)', async () => {
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
-    fireEvent.click(checkbox('Total losing'))
-    fireEvent.click(checkbox('Casino losing'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    await screen.findByText('Total losing cannot be on together with casino losing or sports losing')
+    await screen.findByDisplayValue('Default Referral Program')
+    fireEvent.click(checkbox('Total Losing'))
+    fireEvent.click(checkbox('Casino Losing'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await screen.findByText('Total Losing cannot be on together with Casino Losing or Sports Losing')
     assert.equal(server.saves.length, 0)
 
-    fireEvent.click(checkbox('Casino losing'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(checkbox('Casino Losing'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.equal(server.saves.length, 1))
     assert.deepEqual(server.saves[0].enabledModes, ['FIRST_DEPOSIT_PCT', 'TOTAL_LOSING'])
   })
 
   test('the legacy messages block the save and the first invalid field takes focus', async () => {
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
+    await screen.findByDisplayValue('Default Referral Program')
     fireEvent.change(nameInput(), { target: { value: '' } })
-    fireEvent.click(checkbox('First deposit %'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(checkbox('First Deposit %'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await screen.findByText('Program name is required')
-    // The hidden Loss share left with the checkbox change, so no reward type remains.
+    // The hidden Loss Share left with the checkbox change, so no reward type remains.
     assert.ok(screen.getByText('At least one reward type must be enabled'))
     await waitFor(() => assert.equal(document.activeElement, nameInput()))
     assert.equal(server.saves.length, 0)
@@ -309,11 +308,11 @@ describe('ProgramEditorPage', () => {
 
   test('a fractional depth is refused inline; an out-of-range depth is clamped on blur', async () => {
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
+    await screen.findByDisplayValue('Default Referral Program')
     fireEvent.focus(depthInput())
     fireEvent.change(depthInput(), { target: { value: '2.5' } })
     fireEvent.blur(depthInput())
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await screen.findByText('Enter a whole number')
     assert.equal(server.saves.length, 0)
 
@@ -326,10 +325,10 @@ describe('ProgramEditorPage', () => {
   test('a refused save shows the server message for 5 seconds and keeps the edit and the notice', async () => {
     server.answer = { success: false, message: 'A program name must be unique' }
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
+    await screen.findByDisplayValue('Default Referral Program')
     fireEvent.change(nameInput(), { target: { value: 'Taken Name' } })
     const calls = server.programCalls
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls.at(-1)?.[0], {
       message: 'A program name must be unique',
       tone: 'error',
@@ -342,8 +341,8 @@ describe('ProgramEditorPage', () => {
 
   test('a failed request toasts its message', async () => {
     renderPage([failingSave('Network down')])
-    await screen.findByDisplayValue('Default referral program')
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await screen.findByDisplayValue('Default Referral Program')
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => assert.deepEqual(feedback.toast.mock.calls.at(-1)?.[0], {
       message: 'Network down',
       tone: 'error',
@@ -353,7 +352,7 @@ describe('ProgramEditorPage', () => {
 
   test('Close dismisses the notice and keeps the edit; Cancel returns to the overview', async () => {
     renderPage()
-    await screen.findByDisplayValue('Default referral program')
+    await screen.findByDisplayValue('Default Referral Program')
     fireEvent.change(nameInput(), { target: { value: 'Edited' } })
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     assert.ok(screen.queryByText('You have unsaved changes') === null)

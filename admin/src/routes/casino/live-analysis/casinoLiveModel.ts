@@ -32,9 +32,3 @@ export function filterCasinoBets(bets: CasinoBet[], searchQuery: string, vendorF
 export function signedNet(net: number, format: (value: number) => string): string {
   return `${net > 0 ? '+' : net < 0 ? '-' : ''}${format(Math.abs(net))}`
 }
-
-/** A status word as the page shows it: "Active", not "ACTIVE" (what the server sends stays as it is). */
-export function sentenceCase(word: string): string {
-  const lower = word.toLowerCase()
-  return lower.charAt(0).toUpperCase() + lower.slice(1)
-}

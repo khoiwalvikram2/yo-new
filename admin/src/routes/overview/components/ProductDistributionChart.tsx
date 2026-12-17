@@ -63,7 +63,7 @@ function ProductTip({
             className={clsx(s.tipDot, PRODUCT_DOTS[(index < 0 ? i : index) % PRODUCT_DOTS.length])}
             aria-hidden="true"
           />
-          <span className={s.tipName}>Bet count</span>
+          <span className={s.tipName}>Bet Count</span>
           <b className={s.tipValue}>{format(toChartNumber(entry.value))}</b>
         </div>
       ))}
@@ -186,7 +186,7 @@ export function ProductDistributionChart({
     <>
       {renderPlot(220)}
       {expanded && onCollapse ? (
-        <ChartDialog title="Product distribution" onClose={onCollapse}>
+        <ChartDialog title="Product Distribution" onClose={onCollapse}>
           {renderPlot(600)}
         </ChartDialog>
       ) : null}

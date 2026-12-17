@@ -17,19 +17,19 @@ const bets = [
 describe('fancy book analysis dialog', () => {
   test('retains selection matching, matched-only statistics and display-only conversion, switching summary/full range', () => {
     const { rerender } = render(<FancyBookModal open market={market} bets={bets} fancySelection="Total runs" onClose={() => {}} />)
-    assert.ok(screen.getByRole('dialog', { name: 'Fancy book analysis' }))
+    assert.ok(screen.getByRole('dialog', { name: 'Fancy Book Analysis' }))
     assert.ok(screen.getByText('Showing 10 of 13 positions'))
     const table = screen.getByRole('table', { name: 'Fancy book positions' })
     assert.equal(within(table).getAllByRole('row').length, 11)
     assert.ok(screen.getByText('₹200.00')) // total back stake100, converted at2
     assert.ok(screen.getByText('₹100.00')) // total lay stake50, converted at2
     assert.ok(within(table).getAllByText('+₹300.00').length > 0)
-    fireEvent.click(screen.getByRole('switch', { name: 'Full range' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Full Range' }))
     assert.ok(screen.getByText('Showing 13 of 13 positions'))
     assert.equal(within(table).getAllByRole('row').length, 14)
     rerender(<FancyBookModal open={false} market={market} bets={bets} fancySelection="Total runs" onClose={() => {}} />)
     rerender(<FancyBookModal open market={market} bets={bets} fancySelection="Total runs" onClose={() => {}} />)
-    assert.equal(screen.getByRole('switch', { name: 'Full range' }).getAttribute('aria-checked'), 'false')
+    assert.equal(screen.getByRole('switch', { name: 'Full Range' }).getAttribute('aria-checked'), 'false')
   })
   test('exports the complete raw book rather than filtered summary or converted P/L', async () => {
     let captured: Blob | undefined

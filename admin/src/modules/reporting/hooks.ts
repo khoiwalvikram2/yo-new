@@ -244,10 +244,10 @@ export function useCreateSavedReport() {
   const [mutate, { loading }] = useMutation(CREATE_SAVED_REPORT_MUTATION, {
     refetchQueries: [{ query: SAVED_REPORTS_QUERY }],
     onCompleted: () => {
-      notify.success('Your report configuration has been saved successfully.', 'Report saved');
+      notify.success('Your report configuration has been saved successfully.', 'Report Saved');
     },
     onError: (error) => {
-      notify.error(error.message, 'Failed to save report');
+      notify.error(error.message, 'Failed to Save Report');
     },
   });
 
@@ -261,10 +261,10 @@ export function useUpdateSavedReport() {
   const [mutate, { loading }] = useMutation(UPDATE_SAVED_REPORT_MUTATION, {
     refetchQueries: [{ query: SAVED_REPORTS_QUERY }],
     onCompleted: () => {
-      notify.success('Your report configuration has been updated successfully.', 'Report updated');
+      notify.success('Your report configuration has been updated successfully.', 'Report Updated');
     },
     onError: (error) => {
-      notify.error(error.message, 'Failed to update report');
+      notify.error(error.message, 'Failed to Update Report');
     },
   });
 
@@ -278,10 +278,10 @@ export function useDeleteSavedReport() {
   const [mutate, { loading }] = useMutation(DELETE_SAVED_REPORT_MUTATION, {
     refetchQueries: [{ query: SAVED_REPORTS_QUERY }],
     onCompleted: () => {
-      notify.success('Your report has been deleted successfully.', 'Report deleted');
+      notify.success('Your report has been deleted successfully.', 'Report Deleted');
     },
     onError: (error) => {
-      notify.error(error.message, 'Failed to delete report');
+      notify.error(error.message, 'Failed to Delete Report');
     },
   });
 
@@ -294,10 +294,10 @@ export function useDeleteSavedReport() {
 export function useCreateExportJob() {
   const [mutate, { loading }] = useMutation(CREATE_EXPORT_JOB_MUTATION, {
     onCompleted: () => {
-      notify.success('Your export job has been created and will be processed shortly.', 'Export job created');
+      notify.success('Your export job has been created and will be processed shortly.', 'Export Job Created');
     },
     onError: (error) => {
-      notify.error(error.message, 'Failed to create export job');
+      notify.error(error.message, 'Failed to Create Export Job');
     },
   });
 
@@ -310,10 +310,10 @@ export function useCreateExportJob() {
 export function useRefreshSnapshots() {
   const [mutate, { loading }] = useMutation(REFRESH_SNAPSHOTS_MUTATION, {
     onCompleted: () => {
-      notify.success('Reporting snapshots have been refreshed successfully.', 'Snapshots refreshed');
+      notify.success('Reporting snapshots have been refreshed successfully.', 'Snapshots Refreshed');
     },
     onError: (error) => {
-      notify.error(error.message, 'Failed to refresh snapshots');
+      notify.error(error.message, 'Failed to Refresh Snapshots');
     },
   });
 

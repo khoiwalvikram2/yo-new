@@ -103,12 +103,12 @@ describe('DepositRequestsProofPreview (the review drawer)', () => {
   })
 
   test('its loading and failed box is the size of the kit thumbnail it stands in for', () => {
-    // ImagePreview's thumbnail: a 168x104 image and 3px padding, so 174x110; its missing state says so.
+    // ImagePreview's thumbnail: a 168x104 image, 3px padding and a 1px border, so 176x112; its missing state says so.
     const kit = readFileSync(join(process.cwd(), 'src', 'ui', 'components', 'ImagePreview.module.css'), 'utf8')
     const ours = readFileSync(join(process.cwd(), 'src', 'routes', 'payments', 'components', 'DepositRequestsProof.module.css'), 'utf8')
     const rule = (css: string, selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)))
-    assert.match(rule(kit, '.preview .missing'), /width: 174px;[\s\S]*height: 110px;/)
-    assert.match(rule(ours, '.thumbBox'), /box-sizing: border-box;[\s\S]*width: 174px;[\s\S]*height: 110px;/)
+    assert.match(rule(kit, '.preview .missing'), /width: 176px;[\s\S]*height: 112px;/)
+    assert.match(rule(ours, '.thumbBox'), /box-sizing: border-box;[\s\S]*width: 176px;[\s\S]*height: 112px;/)
   })
 })
 

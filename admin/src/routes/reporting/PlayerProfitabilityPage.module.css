@@ -7,23 +7,69 @@
 /* The page's blocks stack with the mockup's column gap (.gcol M:898). */
 .content {
   display: grid;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
 }
 
-/* ---------- table card ---------- */
+/* ---------- KPI row ---------- */
 
-/* The card head holds the search, the period and the domain tabs (the page grammar). */
-.cardHead {
+/* The row follows its own width, not the viewport (the context panel takes 205px of it): one card per
+   row, two from 580px, four from 1180px. The mockup's .kpis (M:808-810) steps 1/2/4 at 1024/1760px of
+   viewport for a 343px card with a sparkline; the kit Stat has none, so a card needs 40px tile + 10px gap
+   + the widest figure (₹99,99,99,999.00, about 199px at 24px/700) + 28px inset, about 279px with its
+   border. BEYOND-MOCKUP: the container thresholds. */
+.statsFrame {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.statGrid {
   display: grid;
-  justify-items: start;
-  gap: 12px;
-  padding: 16px var(--card-pad) 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
 }
 
-.cardHead > * {
-  max-width: 100%;
+@container (min-width: 580px) {
+  .statGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
+
+@container (min-width: 1180px) {
+  .statGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- domain switch ---------- */
+
+/* BEYOND-MOCKUP: the legacy domain tabs sit above the table as the mockup's segmented rail
+   (.seg.sm M:793-794), drawn by the kit Tabs; on a phone the strip scrolls rather than squeezing its
+   labels, as on Exposure. */
+.domainScroller {
+  min-width: 0;
+  max-width: 100%;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sb) transparent;
+}
+
+.domainScroller::-webkit-scrollbar {
+  height: 6px;
+}
+
+.domainScroller::-webkit-scrollbar-thumb {
+  background: var(--sb);
+  border-radius: var(--ui-radius);
+}
+
+.domainTabs {
+  width: max-content;
+}
+
+/* ---------- table card ---------- */
 
 /* The tab panel only carries the tab semantics; the card inside draws the surface. */
 .panel,
@@ -37,7 +83,7 @@
   display: inline-grid;
   gap: 2px;
   border-radius: var(--ui-radius);
-  color: var(--ink);
+  color: var(--link, var(--acc-ink));
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -50,7 +96,7 @@
 }
 
 .playerLink:active {
-  color: var(--ink);
+  color: var(--link, var(--acc-ink));
   text-decoration-color: currentColor;
 }
 
@@ -61,9 +107,9 @@
 
 .playerPhone {
   color: var(--ink-3);
-  font-size: var(--t-cap);
+  font-size: 12px;
   font-weight: 400;
-  line-height: var(--l-cap);
+  line-height: 1.4;
 }
 
 /* BEYOND-MOCKUP: a long agent chain wraps inside its column (mockup cells never wrap, M:991) so the
@@ -79,7 +125,7 @@
 /* GGR keeps its legacy reading: green at zero or above, red below, on the delta inks (M:839-840). */
 .ggrPos,
 .ggrNeg {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .ggrPos {
@@ -92,7 +138,8 @@
 
 /* The 20px gap steps to 16px on a phone, as the kit Stack does. */
 @media (max-width: 767px) {
-  .content {
+  .content,
+  .statGrid {
     gap: 16px;
   }
 }

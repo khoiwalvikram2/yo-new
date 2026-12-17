@@ -7,9 +7,9 @@ import { modulesOffNow } from '@/shared/core/moduleAccessStore'
 // 2026-11-18): small letters and digits only, no spaces, 3 to 50 characters, unique in the whitelabel.
 export { USERNAME_MAX, USERNAME_MIN, cleanUsername, usernameProblem } from '@/shared/utils/usernameRules'
 export const PLAYER_TYPES = [
-  { value: 'REGULAR', label: 'Regular player' }, { value: 'AGENT_CREDIT', label: 'Agent credit player' },
-  { value: 'WHITELABEL_CREDIT', label: 'Whitelabel credit player' }, { value: 'SHARING_AGENT_PLAYER', label: 'Sharing agent player' },
-  { value: 'COMMISSION_AGENT_PLAYER', label: 'Commission agent player' },
+  { value: 'REGULAR', label: 'Regular Player' }, { value: 'AGENT_CREDIT', label: 'Agent Credit Player' },
+  { value: 'WHITELABEL_CREDIT', label: 'Whitelabel Credit Player' }, { value: 'SHARING_AGENT_PLAYER', label: 'Sharing Agent Player' },
+  { value: 'COMMISSION_AGENT_PLAYER', label: 'Commission Agent Player' },
 ]
 /** The player types an admin may pick: no agent player type while agents are switched off (owner 2026-12-10). */
 export function playerTypeOptions(off: readonly AdminModule[] = modulesOffNow()) {

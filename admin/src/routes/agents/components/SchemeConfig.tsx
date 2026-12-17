@@ -202,15 +202,15 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
     const cap = caps.limits[domain]
     return cap != null && capWords && !caps.missingWhitelabelDomains.includes(domain) ? `Up to ${cap.toFixed(2)}%: ${capWords}.` : 'From 0 to 100%.'
   }
-  return <Card title="Scheme configuration"><div className={styles.stack}>
-    {!allowedDomains.length && (isEdit ? !allDomains.length && <Notice tone="info" title="All products disabled">Sports, casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="info" title="Select allowed domains">Tick at least one allowed domain above: its rate is set here.</Notice>)}
+  return <Card title="Scheme Configuration"><div className={styles.stack}>
+    {!allowedDomains.length && (isEdit ? !allDomains.length && <Notice tone="info" title="All products disabled">Sports, Casino and Matka will be hidden for this agent branch. Existing settlements and refunds remain available.</Notice> : <Notice tone="info" title="Select Allowed Domains">Tick at least one Allowed Domain above: its rate is set here.</Notice>)}
     {parentAgentError && <Notice tone="error" title="Parent rate configuration unavailable">{parentAgentError.message}</Notice>}
     {whitelabelError && !parentForRates && schemeType !== 'COMMISSION' && <Notice tone="error" title="Whitelabel sharing rates unavailable">{whitelabelError.message}. Rates cannot be checked against the whitelabel's sharing, so they cannot be saved yet.</Notice>}
     {ratesWait && !parentAgentError && <Notice tone="warn">Please wait while we fetch the parent agent's rates to determine your maximum allowed rates.</Notice>}
     {allowedDomains.length > 0 && <div className={styles.rates}>{allowedDomains.map((domain) => {
       const rate = form.values[rateKey][domain] ?? null
       const maximum = caps.limits[domain] ?? 100
-      return <Card key={domain} title={`${domain[0].toUpperCase() + domain.slice(1)} ${schemeType === 'COMMISSION' ? 'Commission' : 'Share rate'}`} headingLevel={3}>
+      return <Card key={domain} title={`${domain[0].toUpperCase() + domain.slice(1)} ${schemeType === 'COMMISSION' ? 'Commission' : 'Share Rate'}`} headingLevel={3}>
         <div className={styles.stack}>
           {/* No min/max on the field itself: the kit field clamps to them when it is left, without a visible word,
               so 70 typed under a 60% parent was saved as 60 (owner, 2026-11-19). The limits are the form's rules
@@ -231,25 +231,25 @@ export default function SchemeConfig({ form, isEdit = false }: { form: FormApi<A
           : <Notice tone="info">{OPENING_CHIPS_UPLINE_HINT}</Notice>}
       </div>
     </Card>}
-    {schemeType === 'COMMISSION' && tallyReadOnly && <Card title="Cross-domain tally" headingLevel={3} sub="Combine commissions across selected domains">
+    {schemeType === 'COMMISSION' && tallyReadOnly && <Card title="Cross-Domain Tally" headingLevel={3} sub="Combine commissions across selected domains">
       <p className={styles.secondary}>{tallyIsOn(tallyEnabled, form.values.tallyDomains) ? `On: ${allowedDomainsOn(form.values.tallyDomains, modulesOff).join(', ')}` : 'Off'}. Only an administrator can change the tally.</p>
     </Card>}
-    {schemeType === 'COMMISSION' && !tallyReadOnly && <Card title="Cross-domain tally" headingLevel={3} sub="Combine commissions across selected domains">
+    {schemeType === 'COMMISSION' && !tallyReadOnly && <Card title="Cross-Domain Tally" headingLevel={3} sub="Combine commissions across selected domains">
       <div className={styles.stack}>
-        <Switch label="Cross-domain tally" checked={tallyEnabled} onChange={(value) => setValue('tallyEnabled', value)} />
+        <Switch label="Cross-Domain Tally" checked={tallyEnabled} onChange={(value) => setValue('tallyEnabled', value)} />
         {tallyEnabled && <>
-          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length - hiddenTally.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains, ...hiddenTally])}>Select all</Button>
-            <Button size="sm" aria-disabled={form.values.tallyDomains.length === hiddenTally.length} onClick={() => setValue('tallyDomains', hiddenTally)}>Clear all</Button></div>
-          <CheckboxGroup label="Select domains for tally" {...form.field('tallyDomains')} value={allowedDomainsOn(form.values.tallyDomains, modulesOff)}
+          <div className={styles.actions}><Button size="sm" aria-disabled={form.values.tallyDomains.length - hiddenTally.length === allowedDomains.length} onClick={() => setValue('tallyDomains', [...allowedDomains, ...hiddenTally])}>Select All</Button>
+            <Button size="sm" aria-disabled={form.values.tallyDomains.length === hiddenTally.length} onClick={() => setValue('tallyDomains', hiddenTally)}>Clear All</Button></div>
+          <CheckboxGroup label="Select Domains for Tally" {...form.field('tallyDomains')} value={allowedDomainsOn(form.values.tallyDomains, modulesOff)}
             onChange={(next) => setValue('tallyDomains', [...next, ...hiddenTally])} options={allowedDomains.map((domain) => ({ value: domain, label: domain[0].toUpperCase() + domain.slice(1) }))} orientation="horizontal" />
         </>}
       </div>
     </Card>}
-    {schemeType === 'COMMISSION' && <Card title="Carry forward loss" headingLevel={3} sub="Take last week's loss off this week's commission">
+    {schemeType === 'COMMISSION' && <Card title="Carry Forward Loss" headingLevel={3} sub="Take last week's loss off this week's commission">
       <div className={styles.stack}>
         {isAgent
-          ? <p className={styles.secondary}>{carryForwardLoss ? 'On' : 'Off'}. Only an administrator can change carry forward loss.</p>
-          : <Switch label="Carry forward loss" checked={carryForwardLoss} onChange={(value) => setValue('carryForwardLoss', value)} />}
+          ? <p className={styles.secondary}>{carryForwardLoss ? 'On' : 'Off'}. Only an administrator can change Carry Forward Loss.</p>
+          : <Switch label="Carry Forward Loss" checked={carryForwardLoss} onChange={(value) => setValue('carryForwardLoss', value)} />}
         <p className={styles.secondary}>{carryWords}</p>
       </div>
     </Card>}

@@ -63,17 +63,17 @@
 .title {
   display: block;
   margin: 0;
-  font-size: var(--t-head);
-  line-height: var(--l-head);
-  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 600;
   color: var(--ink);
   letter-spacing: -0.016em;
 }
 
 .text {
   margin: 4px 0 0;
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--ink-3);
 }
 
@@ -90,8 +90,7 @@
   background: var(--acc);
   color: var(--acc-on);
   font-family: var(--font-ui);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;

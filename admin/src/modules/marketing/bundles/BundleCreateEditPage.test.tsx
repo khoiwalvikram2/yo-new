@@ -79,7 +79,7 @@ describe('the bundle editor follows the modules switched off', () => {
   test('a stored bundle of a product that is off is not opened', () => {
     mocks.record = { id: 'b1', name: 'Old casino bundle', description: null, domain: 'casino', gameIds: ['1'], gameWeights: null, gameCount: 1 }
     off('casino'); open('/bonuses/bundles/b1/edit')
-    assert.equal(screen.queryByRole('textbox', { name: /Bundle name/ }) === null, true, 'the editor opened')
+    assert.equal(screen.queryByRole('textbox', { name: /Bundle Name/ }) === null, true, 'the editor opened')
     assert.equal(screen.queryByRole('status', { name: 'Games of' }) === null, true, 'the games picker opened')
     assert.ok(screen.getByText('This bundle is not available'))
   })
@@ -87,7 +87,7 @@ describe('the bundle editor follows the modules switched off', () => {
   test('the same bundle opens while its product is on', () => {
     mocks.record = { id: 'b1', name: 'Old casino bundle', description: null, domain: 'casino', gameIds: ['1'], gameWeights: null, gameCount: 1 }
     off('matka'); open('/bonuses/bundles/b1/edit')
-    assert.equal((screen.getByRole('textbox', { name: /Bundle name/ }) as HTMLInputElement).value, 'Old casino bundle')
+    assert.equal((screen.getByRole('textbox', { name: /Bundle Name/ }) as HTMLInputElement).value, 'Old casino bundle')
     assert.equal(picker(), 'casino')
   })
 

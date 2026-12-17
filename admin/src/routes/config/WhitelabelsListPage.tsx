@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { gql, useMutation, useQuery } from '@apollo/client'
-import { IconDownload, IconPlus } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { WhitelabelsStatsCards } from './components/WhitelabelsStatsCards'
 import { WhitelabelsTable } from './components/WhitelabelsTable'
 import { WhitelabelDetailsDrawer } from './components/WhitelabelDetailsDrawer'
-import { useWhitelabelsExport } from './components/useWhitelabelsExport'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { RBACGuard } from '@/shared/core/RBACGuard'
 import { useAuthStore } from '@/shared/core/authStore'
@@ -17,7 +16,6 @@ import { Button } from '@/ui/components/Button'
 import { buttonClassName } from '@/ui/components/buttonClassName'
 import { Dialog } from '@/ui/components/Dialog'
 import { Form } from '@/ui/components/Form'
-import { MenuItem } from '@/ui/components/Menu'
 import { strokeFor } from '@/ui/components/icons'
 import { NumberField } from '@/ui/components/NumberField'
 import { Page } from '@/ui/components/Page'
@@ -32,7 +30,6 @@ import {
   RESET_PASSWORD_FIELD_ORDER,
   adjustCreditVariables,
   clampPage,
-  countLabel,
   creditFormSchema,
   creditInitialValues,
   filterWhitelabels,
@@ -136,6 +133,7 @@ interface ResetResult {
 }
 
 const PAGE_TITLE = 'Whitelabels'
+const PAGE_SUB = 'Manage partners and domains'
 const CREDIT_FORM_ID = 'adjust-whitelabel-credit-form'
 const RESET_FORM_ID = 'reset-whitelabel-password-form'
 
@@ -196,17 +194,17 @@ function WhitelabelsListPageContent() {
     onCompleted: (result) => {
       const response = result?.adjustWhitelabelCredit
       if (response?.success) {
-        notify.success(response.message || '', 'Credit adjusted')
+        notify.success(response.message || '', 'Credit Adjusted')
         setCreditModalOpen(false)
         creditForm.reset()
         setSelectedWhitelabel(null)
         void refetch()
       } else {
-        notify.error(response?.message || 'Unknown error occurred', 'Failed to adjust credit')
+        notify.error(response?.message || 'Unknown error occurred', 'Failed to Adjust Credit')
       }
     },
     onError: (error) => {
-      notify.error(error.message || 'An error occurred while adjusting credit', 'Failed to adjust credit')
+      notify.error(error.message || 'An error occurred while adjusting credit', 'Failed to Adjust Credit')
     },
   })
 
@@ -216,18 +214,18 @@ function WhitelabelsListPageContent() {
       onCompleted: (result) => {
         const response = result?.resetWhitelabelAdminPassword
         if (response?.success) {
-          notify.success(response.message || '', 'Admin password reset')
+          notify.success(response.message || '', 'Admin Password Reset')
           setResetPasswordModalOpen(false)
           resetPasswordForm.reset()
           setSelectedWhitelabel(null)
         } else {
-          notify.error(response?.message || 'Unknown error occurred', 'Failed to reset admin password')
+          notify.error(response?.message || 'Unknown error occurred', 'Failed to Reset Admin Password')
         }
       },
       onError: (error) => {
         notify.error(
           error.message || 'An error occurred while resetting the admin password',
-          'Failed to reset admin password',
+          'Failed to Reset Admin Password',
         )
       },
     },
@@ -251,7 +249,6 @@ function WhitelabelsListPageContent() {
   )
   const shownPage = clampPage(currentPage, filteredRows.length, pageSize)
   const rows = pageSlice(filteredRows, shownPage, pageSize)
-  const { exporting, handleExport } = useWhitelabelsExport(filteredRows)
 
   const rememberTrigger = (event: MouseEvent<HTMLElement>) => {
     overlayTriggerRef.current = event.currentTarget
@@ -264,8 +261,8 @@ function WhitelabelsListPageContent() {
     setSelectedWhitelabel(null)
   }
 
-  const openDetails = (whitelabel: Whitelabel, event?: MouseEvent<HTMLElement>) => {
-    if (event) rememberTrigger(event)
+  const openDetails = (whitelabel: Whitelabel, event: MouseEvent<HTMLElement>) => {
+    rememberTrigger(event)
     setSelectedWhitelabel(whitelabel)
     setDrawerOpen(true)
   }
@@ -287,7 +284,7 @@ function WhitelabelsListPageContent() {
     const validationMessage = firstValidationError(creditFormSchema, creditForm.values, CREDIT_FIELD_ORDER)
     const valid = await creditForm.validate()
     if (!valid) {
-      notify.error(validationMessage || 'Please check the form fields', 'Validation error')
+      notify.error(validationMessage || 'Please check the form fields', 'Validation Error')
       return
     }
     if (!selectedWhitelabel) {
@@ -310,7 +307,7 @@ function WhitelabelsListPageContent() {
     )
     const valid = await resetPasswordForm.validate()
     if (!valid) {
-      notify.error(validationMessage || 'Please check the form fields', 'Validation error')
+      notify.error(validationMessage || 'Please check the form fields', 'Validation Error')
       return
     }
     if (!selectedWhitelabel) {
@@ -329,17 +326,13 @@ function WhitelabelsListPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
+        eyebrow={pageEyebrow}
         title={PAGE_TITLE}
-        sub={pageEyebrow ? `${pageEyebrow} · ${countLabel(filteredRows.length)}` : countLabel(filteredRows.length)}
-        menu={(
-          <MenuItem icon={<IconDownload size={16} stroke={strokeFor(16)} />} disabled={!filteredRows.length || loading || exporting} onSelect={() => void handleExport()}>
-            Export Excel
-          </MenuItem>
-        )}
+        sub={PAGE_SUB}
         actions={(
           <Link to={CREATE_WHITELABEL_PATH} className={buttonClassName({ variant: 'primary' })}>
             <IconPlus size={16} stroke={strokeFor(16)} aria-hidden="true" />
-            <span>Add whitelabel</span>
+            <span>Add Whitelabel</span>
           </Link>
         )}
       />
@@ -348,6 +341,7 @@ function WhitelabelsListPageContent() {
         <WhitelabelsStatsCards />
         <WhitelabelsTable
           rows={rows}
+          exportRows={filteredRows}
           total={filteredRows.length}
           fetching={loading}
           search={searchQuery}
@@ -385,7 +379,7 @@ function WhitelabelsListPageContent() {
 
       {selectedWhitelabel && creditModalOpen ? (
         <Dialog
-          title="Adjust whitelabel credit"
+          title="Adjust Whitelabel Credit"
           open
           onOpenChange={(open) => { if (!open) closeSelectedOverlay() }}
           size="md"
@@ -396,7 +390,7 @@ function WhitelabelsListPageContent() {
             <div className={styles.dialogActions}>
               <Button onClick={closeSelectedOverlay}>Cancel</Button>
               <Button type="submit" form={CREDIT_FORM_ID} variant="primary" loading={adjustingCredit}>
-                Adjust credit
+                Adjust Credit
               </Button>
             </div>
           )}
@@ -411,7 +405,7 @@ function WhitelabelsListPageContent() {
             <NumberField
               {...creditForm.field('creditLimit')}
               ref={creditFirstFieldRef}
-              label={`Credit limit (${getCurrencySymbol()})`}
+              label={`Credit Limit (${getCurrencySymbol()})`}
               min={0}
               step={1000}
               grouping="en-IN"
@@ -424,7 +418,7 @@ function WhitelabelsListPageContent() {
               placeholder="Enter reason for credit adjustment"
             />
             <dl className={styles.creditSummary}>
-              <div><dt>Current limit</dt><dd>{formatAmount(Number(selectedWhitelabel.creditLimit || 0))}</dd></div>
+              <div><dt>Current Limit</dt><dd>{formatAmount(Number(selectedWhitelabel.creditLimit || 0))}</dd></div>
               <div><dt>Available</dt><dd>{formatAmount(Number(selectedWhitelabel.creditAvailable || 0))}</dd></div>
               <div><dt>Used</dt><dd>{formatAmount(Number(selectedWhitelabel.creditUsed || 0))}</dd></div>
             </dl>
@@ -434,7 +428,7 @@ function WhitelabelsListPageContent() {
 
       {selectedWhitelabel && resetPasswordModalOpen ? (
         <Dialog
-          title="Reset whitelabel admin password"
+          title="Reset Whitelabel Admin Password"
           open
           onOpenChange={(open) => { if (!open) closeSelectedOverlay() }}
           size="md"
@@ -445,7 +439,7 @@ function WhitelabelsListPageContent() {
             <div className={styles.dialogActions}>
               <Button onClick={closeSelectedOverlay}>Cancel</Button>
               <Button type="submit" form={RESET_FORM_ID} variant="dangerSolid" loading={resettingPassword}>
-                Reset password
+                Reset Password
               </Button>
             </div>
           )}
@@ -463,7 +457,7 @@ function WhitelabelsListPageContent() {
             <TextField
               {...resetPasswordForm.field('adminEmail')}
               ref={resetFirstFieldRef}
-              label="Admin email (optional)"
+              label="Admin Email (optional)"
               type="email"
               placeholder="admin@partner.com"
               autoComplete="off"
@@ -471,21 +465,21 @@ function WhitelabelsListPageContent() {
             />
             <PasswordField
               {...resetPasswordForm.field('newPassword')}
-              label="New password"
+              label="New Password"
               placeholder="New admin password"
               autoComplete="new-password"
               required
             />
             <PasswordField
               {...resetPasswordForm.field('confirmPassword')}
-              label="Confirm password"
+              label="Confirm Password"
               placeholder="Re-enter new password"
               autoComplete="new-password"
               required
             />
             <PasswordField
               {...resetPasswordForm.field('adminPassword')}
-              label="Your password"
+              label="Your Password"
               placeholder="Your login password"
               autoComplete="current-password"
               help="Enter your own login password to confirm this action."

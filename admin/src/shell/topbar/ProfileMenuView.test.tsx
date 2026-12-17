@@ -2,7 +2,7 @@
  * The profile menu is how every admin and agent changes their password and signs out, so it must work
  * for keyboard and screen-reader users. Below 768px its visible name and role are hidden by CSS
  * (decision 1), so the trigger's aria-label must still name the user, the role and the menu. The avatar
- * must stay silent, or the initials are read after the name. The menu must offer exactly Change password
+ * must stay silent, or the initials are read after the name. The menu must offer exactly Change Password
  * and Sign out, and each item must call its own callback: calling the wrong one would sign a user out
  * who only wanted a new password.
  */
@@ -65,7 +65,7 @@ describe('ProfileMenuView', () => {
     assert.ok(trigger.contains(screen.getByText('Agent')))
   })
 
-  test('clicking the trigger opens a menu labelled by the trigger: Change password, a separator, Sign out', async () => {
+  test('clicking the trigger opens a menu labelled by the trigger: Change Password, a separator, Sign out', async () => {
     const { trigger } = renderView()
 
     fireEvent.click(trigger)
@@ -75,13 +75,13 @@ describe('ProfileMenuView', () => {
     assert.ok(trigger.id, 'the trigger has an id for aria-labelledby')
     assert.equal(menu.getAttribute('aria-labelledby'), trigger.id)
 
-    const changePassword = screen.getByRole('menuitem', { name: 'Change password' })
+    const changePassword = screen.getByRole('menuitem', { name: 'Change Password' })
     const signOut = screen.getByRole('menuitem', { name: 'Sign out' })
     assert.deepEqual(screen.getAllByRole('menuitem'), [changePassword, signOut])
     assert.ok(menu.contains(screen.getByRole('separator')))
 
     const keyIcon = changePassword.querySelector('svg.tabler-icon-key')
-    assert.ok(keyIcon, 'Change password shows the key icon')
+    assert.ok(keyIcon, 'Change Password shows the key icon')
     assert.equal(keyIcon.getAttribute('width'), '15')
     assert.equal(keyIcon.getAttribute('stroke-width'), '1.75')
 
@@ -91,11 +91,11 @@ describe('ProfileMenuView', () => {
     assert.equal(logoutIcon.getAttribute('stroke-width'), '1.75')
   })
 
-  test('Change password calls onChangePassword only, and the menu closes', async () => {
+  test('Change Password calls onChangePassword only, and the menu closes', async () => {
     const { trigger, onChangePassword, onSignOut } = renderView()
 
     fireEvent.click(trigger)
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change password' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change Password' }))
 
     assert.equal(onChangePassword.mock.calls.length, 1)
     assert.equal(onSignOut.mock.calls.length, 0)
@@ -115,7 +115,7 @@ describe('ProfileMenuView', () => {
     assert.equal(trigger.getAttribute('aria-expanded'), 'false')
   })
 
-  test('keyboard: ArrowDown opens on Change password, Escape closes and returns focus to the trigger', async () => {
+  test('keyboard: ArrowDown opens on Change Password, Escape closes and returns focus to the trigger', async () => {
     const { trigger, onChangePassword, onSignOut } = renderView()
 
     act(() => {
@@ -123,7 +123,7 @@ describe('ProfileMenuView', () => {
     })
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
 
-    const changePassword = await screen.findByRole('menuitem', { name: 'Change password' })
+    const changePassword = await screen.findByRole('menuitem', { name: 'Change Password' })
     // assert.ok, not assert.equal: node:assert's AssertionError eagerly builds a diff of both
     // operands on failure, and diffing a live jsdom Element is pathologically expensive — under
     // waitFor's retries (and any real machine contention) this turns a cheap boolean check into a

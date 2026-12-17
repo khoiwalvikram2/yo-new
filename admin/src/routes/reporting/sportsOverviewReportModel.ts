@@ -305,8 +305,8 @@ const metric = (
 ): SportsColumn => (plain ? { key, title, kind, field, sortable: false } : { key, title, kind, field, sortable: true, align: 'right' })
 
 const SPORT_METRICS: readonly SportsColumn[] = [
-  metric('totalStakes', 'Total stakes', 'amount', 'totalStakes'),
-  metric('totalPayouts', 'Total payouts', 'amount', 'totalPayouts'),
+  metric('totalStakes', 'Total Stakes', 'amount', 'totalStakes'),
+  metric('totalPayouts', 'Total Payouts', 'amount', 'totalPayouts'),
   metric('ggr', 'GGR', 'ggr', 'grossGamingRevenue'),
   metric('betCount', 'Bets', 'count', 'betCount'),
   metric('playerCount', 'Players', 'count', 'playerCount'),
@@ -338,7 +338,7 @@ export function sportsColumns(level: string): SportsColumn[] {
   if (level === 'agent') {
     return [
       { key: 'agentName', title: 'Agent', kind: 'text', nameField: 'agentName', sortable: false },
-      metric('totalStakes', 'Total stakes', 'amount', 'totalStakes', true),
+      metric('totalStakes', 'Total Stakes', 'amount', 'totalStakes', true),
       metric('ggr', 'GGR', 'amount', 'grossGamingRevenue', true),
       metric('commission', 'Commission', 'amount', 'commission', true),
       metric('playerCount', 'Players', 'count', 'playerCount', true),
@@ -355,10 +355,10 @@ export function sportsColumns(level: string): SportsColumn[] {
         subPrefix: 'ID: ',
         sortable: false,
       },
-      metric('totalStakes', 'Total stakes', 'amount', 'totalStakes'),
-      metric('totalPayouts', 'Total payouts', 'amount', 'totalPayouts'),
-      metric('avgStake', 'Avg stake', 'amount', 'avgStake'),
-      metric('winRate', 'Win rate', 'winRate', 'winRate'),
+      metric('totalStakes', 'Total Stakes', 'amount', 'totalStakes'),
+      metric('totalPayouts', 'Total Payouts', 'amount', 'totalPayouts'),
+      metric('avgStake', 'Avg Stake', 'amount', 'avgStake'),
+      metric('winRate', 'Win Rate', 'winRate', 'winRate'),
       metric('betCount', 'Bets', 'count', 'betCount'),
     ]
   }
@@ -438,19 +438,19 @@ export function sportsKpiFigures(kpis: SportsKpis, money: (value: number) => str
     },
     {
       key: 'stakes',
-      label: 'Total stakes',
+      label: 'Total Stakes',
       value: money(kpis.totalStakes || 0),
       note: `Payouts: ${money(kpis.totalPayouts || 0)}`,
     },
     {
       key: 'bets',
-      label: 'Total bets',
+      label: 'Total Bets',
       value: betCount.toLocaleString(),
       note: playerCount > 0 ? `Avg: ${(betCount / playerCount).toFixed(1)}/player` : '—',
     },
     {
       key: 'players',
-      label: 'Active players',
+      label: 'Active Players',
       value: String(kpis.activePlayerCount || 0),
       note: `${kpis.playerCount || 0} total`,
     },
@@ -540,8 +540,9 @@ export const SPORTS_TREND_LINES = [
 /* ============================== Page copy ============================== */
 
 export const SPORTS_REPORT_COPY = {
-  title: 'Sports overview report',
-  trendsTitle: 'Performance trends',
+  title: 'Sports Overview Report',
+  sub: 'Analyze sports betting performance and revenue across all sports',
+  trendsTitle: 'Performance Trends',
 } as const
 
 export type SportsViewTab = 'breakdown' | 'overview' | 'trends'

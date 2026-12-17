@@ -13,7 +13,6 @@ import type { ReactNode } from 'react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing'
 import { GraphQLError, parse, print, type DocumentNode } from 'graphql'
 import { PageEyebrowProvider } from '@/shell/PageEyebrowContext'
-import { ToolbarProbe } from '@/routes/settlement/ToolbarProbe'
 import cardStyles from '@/ui/components/Card.module.css'
 import ReferrerStatsPage from './ReferrerStatsPage'
 import styles from './ReferrerStatsPage.module.css'
@@ -124,7 +123,7 @@ function renderPage() {
       <MemoryRouter initialEntries={['/referrals/referrers/42']}>
         <PageEyebrowProvider value="Marketing">
           <Routes>
-            <Route path="/referrals/referrers/:referrerId" element={<ToolbarProbe><ReferrerStatsPage /></ToolbarProbe>} />
+            <Route path="/referrals/referrers/:referrerId" element={<ReferrerStatsPage />} />
           </Routes>
         </PageEyebrowProvider>
       </MemoryRouter>
@@ -180,11 +179,11 @@ describe('ReferrerStatsPage', () => {
   test('both documents unchanged, for the route id over every date; the header stays while they load', async () => {
     renderPage()
     assert.ok(screen.getByText('Loading referrer statistics'))
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer statistics')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer Statistics')
     assert.ok(screen.getByText('Referrer #42'))
     assert.ok(screen.queryByText('Detailed performance metrics for referrer #42') === null)
     assert.equal(screen.getByRole('link', { name: 'Back' }).getAttribute('href'), '/referrals/top-referrers')
-    assert.equal(screen.getByTestId('toolbar-sub').textContent, 'Marketing')
+    assert.ok(screen.queryByText('Marketing') === null)
 
     await screen.findByText('Vijay Kumar')
     const stats = apollo.queries.find((call) => sourceOf(call.query) === STATS_TEXT)
@@ -210,17 +209,17 @@ describe('ReferrerStatsPage', () => {
       ['42', 'Vijay Kumar', 'N/A', '9876543210', 'vjy_2401'],
     )
     const figures = screen.getByRole('group', { name: 'Referrer statistics' }).textContent ?? ''
-    assert.ok(figures.includes('Total earningsINR 9300.00Gross: INR 10250.50'))
-    assert.ok(figures.includes('Total referrals4231 active'))
-    assert.ok(figures.includes('Conversion rate9.05%38 / 420 signups/clicks'))
-    assert.ok(figures.includes('Total transactions180420 clicks'))
+    assert.ok(figures.includes('Total EarningsINR 9300.00Gross: INR 10250.50'))
+    assert.ok(figures.includes('Total Referrals4231 active'))
+    assert.ok(figures.includes('Conversion Rate9.05%38 / 420 signups/clicks'))
+    assert.ok(figures.includes('Total Transactions180420 clicks'))
 
-    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Earnings by rule type')
+    assert.equal(screen.getByRole('heading', { level: 2 }).textContent, 'Earnings by Rule Type')
     assert.ok(screen.getByText('2 rules'))
     const rows = within(screen.getByRole('table', { name: 'Earnings by rule type' })).getAllByRole('row').slice(1)
     assert.deepEqual(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)), [
-      ['Signup CPA', 'INR 6300.00', (21).toLocaleString()],
-      ['First deposit %', 'INR 3000.00', (1250).toLocaleString()],
+      ['SIGNUP CPA', 'INR 6300.00', (21).toLocaleString()],
+      ['FIRST DEPOSIT PCT', 'INR 3000.00', (1250).toLocaleString()],
     ])
   })
 
@@ -263,9 +262,7 @@ describe('ReferrerStatsPage', () => {
   test('Refresh re-asks the stats only', async () => {
     renderPage()
     await screen.findByText('Vijay Kumar')
-    // Refresh is in the toolbar's "…" menu.
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Refresh' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => assert.equal(server.statsCalls.length, 2))
     assert.equal(server.userCalls.length, 1)
   })
@@ -274,7 +271,7 @@ describe('ReferrerStatsPage', () => {
     server.user = null
     renderPage()
     await screen.findByText('Referrer not found')
-    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer statistics')
+    assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Referrer Statistics')
     // The untitled card's body is flush: the EmptyState's own card inset is the only padding.
     const body = screen.getByText('Referrer not found').closest('section')?.firstElementChild
     assert.ok(body)

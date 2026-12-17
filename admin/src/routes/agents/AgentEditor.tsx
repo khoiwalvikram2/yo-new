@@ -36,7 +36,8 @@ export function AgentEditor({ record, onSave }: { record?: AgentRecord; onSave: 
   // a stable getter so seeding/availability checks do not restart on each edit.
   const getValue = useCallback(<P extends Path<AgentEditorValues>,>(name: P) => formRef.current.getValue(name), [])
   const panelForm = { ...form, getValue }
-  return <Page maxWidth="wide"><PageHeader title={isEdit ? 'Edit agent' : 'Create agent'} eyebrow={eyebrow} back={{ to: '/agents', label: 'Back to agents' }} />
+  return <Page maxWidth="wide"><PageHeader title={isEdit ? 'Edit Agent' : 'Create Agent'} eyebrow={eyebrow}
+    sub={isEdit ? 'Update agent account settings and configuration' : 'Set up a new agent account'} back={{ to: '/agents', label: 'Back to Agents' }} />
     <div className={styles.workspace}>
       <Form onSubmit={form.handleSubmit} errorAnnouncement={form.errorAnnouncement} errorAnnouncementRevision={form.errorAnnouncementRevision}>
         <fieldset className={styles.fieldset} disabled={form.submitting}>
@@ -48,7 +49,7 @@ export function AgentEditor({ record, onSave }: { record?: AgentRecord; onSave: 
         {form.formError && <Notice tone="error">{form.formError}</Notice>}
         <div className={styles.footer}><div className={styles.actions}>
           <Button aria-disabled={form.submitting} onClick={() => navigate('/agents')}>Cancel</Button>
-          <Button type="submit" variant="primary" loading={form.submitting}>{isEdit ? 'Update agent' : 'Create agent'}</Button>
+          <Button type="submit" variant="primary" loading={form.submitting}>{isEdit ? 'Update Agent' : 'Create Agent'}</Button>
         </div></div>
       </Form>
     </div>

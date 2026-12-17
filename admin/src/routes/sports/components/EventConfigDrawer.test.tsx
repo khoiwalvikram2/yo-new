@@ -35,7 +35,7 @@ const loadedRisk = () => ({ id: 'risk-1', eventId: 'event-1',
   alerts: { enabled: true, triggerLevels: ['HIGH'], notificationEnabled: false, bannerEnabled: true, sidebarIndicatorEnabled: false, cooldownSeconds: 0 },
 })
 function change(label: RegExp | string, value: string) { fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } }) }
-function apply() { fireEvent.click(screen.getByRole('button', { name: 'Apply changes' })) }
+function apply() { fireEvent.click(screen.getByRole('button', { name: 'Apply Changes' })) }
 function tab(name: string) { fireEvent.click(screen.getByRole('tab', { name })) }
 
 describe('event configuration contracts', () => {
@@ -91,7 +91,7 @@ describe('event configuration contracts', () => {
   test('loading/query errors cannot seed defaults or save; closed and missing-ID drawers do not send requests', () => {
     harness.loading = true
     const { rerender } = render(<RiskConfigDrawer open onClose={() => {}} eventId="event-1" />)
-    assert.equal((screen.getByRole('button', { name: 'Apply changes' }) as HTMLButtonElement).disabled, true)
+    assert.equal((screen.getByRole('button', { name: 'Apply Changes' }) as HTMLButtonElement).disabled, true)
     harness.loading = false; harness.error = new Error('Preview unavailable')
     rerender(<RiskConfigDrawer open onClose={() => {}} eventId="event-1" />)
     assert.match(screen.getByRole('alert').textContent || '', /Preview unavailable/)
@@ -105,8 +105,8 @@ describe('event configuration contracts', () => {
     const config = { advanced: { preserve: true }, triggers: { stakeThreshold: 0, riskLevel: 'HIGH', retainedTrigger: 19 }, cooldown: 0, actions: ['ORIGINAL'], notifications: { enabled: true, channels: ['notification'] }, enabledPatterns: ['CUSTOM'], actionsOnDetection: ['CUSTOM_ACTION'] }
     harness.rules = [{ eventId: 'event-1', ruleType: 'MARKET_MAKER', config, enabled: false, priority: 7 }, { ruleType: 'AUTO_VOID', config: { never: 'edit second rule' }, enabled: true }]
     render(<AutomationConfigDrawer open onClose={() => {}} eventId="event-1" />)
-    change('Stake threshold', '250'); tab('Market maker'); change('Minimum book balance', '1000'); fireEvent.click(screen.getByRole('switch', { name: 'Enable market maker' }))
-    tab('Pattern detection'); fireEvent.click(screen.getByRole('checkbox', { name: 'Odd timing' })); fireEvent.click(screen.getByRole('checkbox', { name: 'Flag player' })); apply()
+    change('Stake threshold', '250'); tab('Market Maker'); change('Minimum book balance', '1000'); fireEvent.click(screen.getByRole('switch', { name: 'Enable Market Maker' }))
+    tab('Pattern Detection'); fireEvent.click(screen.getByRole('checkbox', { name: 'Odd Timing' })); fireEvent.click(screen.getByRole('checkbox', { name: 'Flag Player' })); apply()
     await waitFor(() => assert.equal(harness.refetch.mock.calls.length, 1))
     assert.deepEqual(harness.save.mock.calls[0][0], { variables: { input: { eventId: 'event-1', ruleType: 'MARKET_MAKER', enabled: false, priority: 7, config: { ...config, enabled: true, triggers: { ...config.triggers, stakeThreshold: 250, bookBalanceThreshold: 1000 }, enabledPatterns: ['CUSTOM', 'ODD_TIMING'], actionsOnDetection: ['CUSTOM_ACTION', 'FLAG'] } } } })
     assert.ok(screen.getByRole('dialog')); assert.equal(toast.peek().at(-1)?.tone, 'ok')

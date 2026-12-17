@@ -37,15 +37,9 @@ export interface WorliInstanceUpdatedData {
   worliInstanceUpdated?: Partial<WorliInstance> & { id: string }
 }
 
-export const PAGE_TITLE = 'Worli running markets'
+export const PAGE_TITLE = 'Worli Running Markets'
 // The legacy subtitle, curly apostrophe included.
 export const PAGE_SUB = 'Monitor and manage today’s Worli sessions (Open/Close)'
-
-/** The toolbar's second line: the section, then the sessions listed. */
-export function sessionsLine(eyebrow: string | null | undefined, count: number): string {
-  const sessions = `${count} ${count === 1 ? 'session' : 'sessions'}`
-  return eyebrow ? `${eyebrow} · ${sessions}` : sessions
-}
 
 /* ---------- quick filters (client side, over the rows the server returned) ---------- */
 
@@ -53,8 +47,8 @@ export type QuickFilter = 'live' | 'high-exposure' | 'locking-soon' | 'paused'
 
 export const QUICK_FILTERS: ReadonlyArray<{ value: QuickFilter; label: string }> = [
   { value: 'live', label: 'Live' },
-  { value: 'high-exposure', label: 'High exposure' },
-  { value: 'locking-soon', label: 'Locking soon' },
+  { value: 'high-exposure', label: 'High Exposure' },
+  { value: 'locking-soon', label: 'Locking Soon' },
   { value: 'paused', label: 'Paused' },
 ]
 
@@ -146,14 +140,7 @@ export const WORLI_STATUSES: readonly WorliStatus[] = [
   'VOIDED',
 ]
 
-/** A session status as people read it ("OPENING_SOON" -> "Opening soon"); display only, filters send the server's value. */
-export function statusLabel(status: string | null | undefined): string {
-  if (!status) return ''
-  if (!/^[A-Za-z_]+$/.test(status)) return status
-  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase().replace(/_/g, ' ')
-}
-
-export const WORLI_STATUS_OPTIONS = WORLI_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))
+export const WORLI_STATUS_OPTIONS = WORLI_STATUSES.map((s) => ({ value: s, label: s }))
 
 export function isWorliStatus(value: string): value is WorliStatus {
   return (WORLI_STATUSES as readonly string[]).includes(value)
@@ -249,7 +236,7 @@ export function marketRowFigures(row: MarketRow): MarketRowFigures {
 }
 
 export interface ExposureHealth {
-  text: 'High risk' | 'Medium' | 'Low'
+  text: 'High Risk' | 'Medium' | 'Low'
   /** The legacy bar's fixed fill for the band. */
   percent: 100 | 60 | 30
   /** Meter tone. The kit Meter has no ok tone, so Low (legacy green) takes the accent. */
@@ -257,7 +244,7 @@ export interface ExposureHealth {
 }
 
 export function exposureHealth(exposure: number): ExposureHealth {
-  if (exposure > 100000) return { text: 'High risk', percent: 100, tone: 'neg' }
+  if (exposure > 100000) return { text: 'High Risk', percent: 100, tone: 'neg' }
   if (exposure > 50000) return { text: 'Medium', percent: 60, tone: 'warn' }
   return { text: 'Low', percent: 30, tone: 'acc' }
 }

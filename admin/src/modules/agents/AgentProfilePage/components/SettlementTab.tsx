@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import clsx from 'clsx'
 import { useQuery, useMutation } from '@apollo/client'
+import { IconArrowDownLeft, IconArrowUpRight, IconChecks, IconHourglass } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useAuthStore } from '@/shared/core/authStore'
 import { AGENT_SETTLEMENTS_PAGE_QUERY, SETTLE_AGENT_MUTATION, PENDING_SETTLEMENTS_QUERY } from '@/lib/graphql/settlements'
@@ -16,7 +17,6 @@ import { StatusPill } from '@/ui/components/StatusPill'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { DataTable, type DataTableColumn } from '@/ui/components/DataTable'
 import { agentDirectionLabel, hasPendingAmount, settlementDirectionOf, settlerDirectionLabel, sharingSettlePeriod, type PendingSettlement } from '@/routes/settlement/settlementModel'
-import { sentenceCase } from './agentProfileModel'
 import styles from './AgentProfileComponents.module.css'
 
 interface SettlementTabProps {
@@ -65,17 +65,17 @@ export function SettlementTab({ agentId, agent }: SettlementTabProps) {
   const [settleAgent] = useMutation(SETTLE_AGENT_MUTATION, {
     onCompleted: (data) => {
       if (data.settleAgent.success) {
-        notify.success(data.settleAgent.message, 'Settlement successful');
+        notify.success(data.settleAgent.message, 'Settlement Successful');
         setSettlementModalVisible(false);
         setSelectedAgentForSettlement(null);
         refetchSettlements();
         refetchPending();
       } else {
-        notify.error(data.settleAgent.message, 'Settlement failed');
+        notify.error(data.settleAgent.message, 'Settlement Failed');
       }
     },
     onError: (err: { message?: string }) => {
-      notify.error(err.message ?? 'Error', 'Settlement error');
+      notify.error(err.message ?? 'Error', 'Settlement Error');
     },
   });
 
@@ -146,10 +146,10 @@ export function SettlementTab({ agentId, agent }: SettlementTabProps) {
     });
   };
 
-  const directionCell = (row: SettlementRow) => <span className={row.direction === 'TO_AGENT' ? styles.positive : styles.negative}>{row.direction === 'TO_AGENT' ? 'To agent' : 'From agent'}</span>
+  const directionCell = (row: SettlementRow) => <span className={row.direction === 'TO_AGENT' ? styles.positive : styles.negative}>{row.direction === 'TO_AGENT' ? 'To Agent' : 'From Agent'}</span>
   const columns: DataTableColumn<SettlementRow>[] = [
     { key: 'date', header: 'Date', cell: row => <div className={styles.rowDetails}><span>{row.createdAt ? formatDateTime(row.createdAt, 'MMM d, yyyy HH:mm') : '—'}</span>{isMobile && row.settlementType && <span className={styles.muted}>{row.settlementType}</span>}</div> },
-    { key: 'type', header: 'Type', hidden: isMobile, cell: row => <StatusPill tone="info">{sentenceCase(row.settlementType)}</StatusPill> },
+    { key: 'type', header: 'Type', hidden: isMobile, cell: row => <StatusPill tone="info">{row.settlementType}</StatusPill> },
     { key: 'direction', header: 'Direction', cell: directionCell },
     { key: 'amount', header: 'Amount', align: 'right', cell: row => <strong>{formatCurrency(row.amount)}</strong> },
     { key: 'balance', header: 'Balance', hidden: isMobile, cell: row => <span><span className={styles.muted}>{formatCurrency(row.previousBalance)} → </span>{formatCurrency(row.newBalance)}</span> },
@@ -157,18 +157,18 @@ export function SettlementTab({ agentId, agent }: SettlementTabProps) {
   ]
   const reload = () => { void refetchSettlements(); void refetchPending() }
   return <div className={clsx(styles.stack, styles.tabPanel)}>
-    <Card title="Settlement summary" sub="P/L settlements with this agent" tools={<Button size="sm" onClick={reload}>Refresh</Button>}>
+    <Card title="Settlement Summary" sub="P/L settlements with this agent" tools={<Button size="sm" onClick={reload}>Refresh</Button>}>
       <div className={styles.stack}>
         <div className={styles.tabKpis} role="group" aria-label="Settlement figures">
-          <AccountListMetric label="Pending settlement" value={formatCurrency(Math.abs(pendingAmount))} note={hasPending ? pendingDirectionLabel : 'Settled'} loading={pendingPending} />
-          <AccountListMetric label="Total settled" value={formatCurrency(totalSettled)} note={`${summary?.total ?? 0} transactions`} loading={historyPending} />
-          <AccountListMetric label="Paid to agent" value={formatCurrency(toAgent)} note={`${summary?.toCount ?? 0} txns`} loading={historyPending} />
-          <AccountListMetric label="Collected from agent" value={formatCurrency(fromAgent)} note={`${summary?.fromCount ?? 0} txns`} loading={historyPending} />
+          <AccountListMetric label="Pending Settlement" value={formatCurrency(Math.abs(pendingAmount))} note={hasPending ? pendingDirectionLabel : 'Settled'} icon={<IconHourglass size={18} />} hue="amb" loading={pendingPending} />
+          <AccountListMetric label="Total Settled" value={formatCurrency(totalSettled)} note={`${summary?.total ?? 0} transactions`} icon={<IconChecks size={18} />} hue="blu" loading={historyPending} />
+          <AccountListMetric label="Paid to Agent" value={formatCurrency(toAgent)} note={`${summary?.toCount ?? 0} txns`} icon={<IconArrowUpRight size={18} />} hue="grn" loading={historyPending} />
+          <AccountListMetric label="Collected from Agent" value={formatCurrency(fromAgent)} note={`${summary?.fromCount ?? 0} txns`} icon={<IconArrowDownLeft size={18} />} hue="vio" loading={historyPending} />
         </div>
-        {hasPending && agent.id && <Notice tone="info" title="Pending settlement available" action={canSettle ? <Button variant="primary" onClick={handleSettle}>Settle now</Button> : undefined}>{formatCurrency(Math.abs(pendingAmount))} pending P/L settlement · {pendingDirectionLabel}</Notice>}
+        {hasPending && agent.id && <Notice tone="info" title="Pending Settlement Available" action={canSettle ? <Button variant="primary" onClick={handleSettle}>Settle Now</Button> : undefined}>{formatCurrency(Math.abs(pendingAmount))} pending P/L settlement · {pendingDirectionLabel}</Notice>}
       </div>
     </Card>
-    <Card title="Settlement history" sub="Each settlement and the balance it left" body="table" tools={<Button size="sm" onClick={() => void refetchSettlements()}>Refresh</Button>}>
+    <Card title="Settlement History" sub="Each settlement and the balance it left" body="table" tools={<Button size="sm" onClick={() => void refetchSettlements()}>Refresh</Button>}>
       <DataTable label="Agent settlement history" columns={columns} rows={settlements} rowKey={row => String(row.id)} state={settlementsLoading ? 'loading' : settlementsError ? 'error' : 'ready'} error={settlementsError?.message || 'Failed to load settlement history'} onRetry={() => void refetchSettlements()} empty={<EmptyState title="No settlement history" />}
         density={isMobile ? 'compact' : undefined} width={isMobile ? 'fill' : undefined}
         pagination={{ current: page, pageSize, total: summary?.total ?? 0, onChange: setPage, onPageSizeChange: size => { setPageSize(size); setPage(1) } }} />

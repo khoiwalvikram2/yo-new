@@ -15,14 +15,6 @@ describe('complete manual result statistics',()=>{
     assert.ok(screen.getByText('534'))
     assert.equal(hooks.useQuery.mock.calls.at(-1)?.[0].definitions[0].name.value,'SportsResultStats')
   })
-  test('one strip of four bare figures in sentence case, with no icons',()=>{
-    hooks.useQuery.mockReturnValue({data:{sportsResultStats:{total:4559,today:10,exchange:4000,bookmaker:20,fancy:5,rolledBack:534}},loading:false})
-    render(<StatsCards />)
-    const strip=screen.getByRole('group',{name:'Result statistics'})
-    assert.equal(strip.querySelectorAll('svg').length,0)
-    assert.ok(screen.getByText('Total results'))
-    assert.ok(screen.getByText('Rolled back'))
-  })
   test('retains prior figures while refreshing, and refreshes after a result action',()=>{
     const refetch=vi.fn().mockResolvedValue({})
     hooks.useQuery.mockReturnValue({data:{sportsResultStats:{total:4559,today:10,exchange:4000,bookmaker:20,fancy:5,rolledBack:534}},loading:true,refetch})

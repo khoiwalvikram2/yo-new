@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, gql } from '@apollo/client'
-import { IconChevronDown, IconWallet, IconCrown } from '@tabler/icons-react'
+import { IconChevronDown, IconStarFilled, IconWallet } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useFormatDate } from '@/shared/core/useFormatDate'
@@ -19,7 +19,6 @@ import { CopyButton } from '@/ui/components/CopyButton'
 import { Menu, MenuItem, MenuSeparator } from '@/ui/components/Menu'
 import { Notice } from '@/ui/components/Notice'
 import { PageHeader } from '@/ui/components/PageHeader'
-import { Badge } from '@/ui/components/Badge'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { Tooltip } from '@/ui/components/Tooltip'
 import { strokeFor } from '@/ui/components/icons'
@@ -141,28 +140,28 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
         { label: 'Balance', value: money(profile.wallet?.balance, canViewWallet) },
         { label: 'Exposure', value: money(profile.wallet?.exposure, canViewWallet) },
         { label: 'Available', value: money(Number(profile.wallet?.balance || 0) - Number(profile.wallet?.exposure || 0), canViewWallet) },
-        ...(bonusesOn ? [{ label: 'Bonus wallet', value: money(profile.wallet?.bonus, canViewBonuses) }] : []),
-        ...(referralsOn ? [{ label: 'Referral bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }] : []),
+        ...(bonusesOn ? [{ label: 'Bonus Wallet', value: money(profile.wallet?.bonus, canViewBonuses) }] : []),
+        ...(referralsOn ? [{ label: 'Referral Bonus', value: money(profile.wallet?.referralBonusBalance, canViewWallet) }] : []),
       ]
   // The actions sit on the page title's row (its right side was empty); the card below is the player itself.
   // Deposit / Withdraw chips render for the player's direct parent only (its agent,
   // or an admin for a whitelabel credit player), behind the permission the chip moves demand.
   const actions = <><RBACGuard required={[{ domain: 'players.profile', actions: ['update'] }]}>
       <Menu trigger={<Button><span className={styles.menuLabel}>Player actions<IconChevronDown size={16} stroke={strokeFor(16)} aria-hidden /></span></Button>}>
-        <MenuItem type="checkbox" checked={status === 'ACTIVE'} disabled={statusSaving || status === 'SUSPENDED'} title="Inactive players cannot log in or place bets" onSelect={() => void updateStatus(status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}>Account active</MenuItem>
+        <MenuItem type="checkbox" checked={status === 'ACTIVE'} disabled={statusSaving || status === 'SUSPENDED'} title="Inactive players cannot log in or place bets" onSelect={() => void updateStatus(status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}>Account Active</MenuItem>
         <MenuItem type="checkbox" checked={status === 'SUSPENDED'} disabled={statusSaving} tone="danger" title="Suspended users are force logged out and cannot bet or log in" onSelect={() => void updateStatus(status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED')}>Suspended</MenuItem>
         <MenuSeparator />
-        {canChangePassword ? <MenuItem onSelect={() => setPasswordOpen(true)}>Change password</MenuItem> : null}
-        <MenuItem onSelect={() => void resetPassword()}>Reset password on next login</MenuItem>
-        <MenuItem onSelect={() => onTabChange?.('activity-log')}>View activity logs</MenuItem>
-        {agentsOn && profile.playerType === 'COMMISSION_AGENT_PLAYER' && !agent && hasPermissionWithNested(permissions, 'players.move-agent', 'execute') ? <MenuItem onSelect={() => setMoveOpen(true)}>Move to another agent</MenuItem> : null}
+        {canChangePassword ? <MenuItem onSelect={() => setPasswordOpen(true)}>Change Password</MenuItem> : null}
+        <MenuItem onSelect={() => void resetPassword()}>Reset Password on Next Login</MenuItem>
+        <MenuItem onSelect={() => onTabChange?.('activity-log')}>View Activity Logs</MenuItem>
+        {agentsOn && profile.playerType === 'COMMISSION_AGENT_PLAYER' && !agent && hasPermissionWithNested(permissions, 'players.move-agent', 'execute') ? <MenuItem onSelect={() => setMoveOpen(true)}>Move to Another Agent</MenuItem> : null}
       </Menu>
-      {!isCredit && canAdjustBalance ? <Button variant="primary" icon={<IconWallet size={16} stroke={strokeFor(16)} />} onClick={() => setBalanceOpen(true)}>Adjust balance</Button> : null}
+      {!isCredit && canAdjustBalance ? <Button variant="primary" icon={<IconWallet size={16} stroke={strokeFor(16)} />} onClick={() => setBalanceOpen(true)}>Adjust Balance</Button> : null}
   </RBACGuard>
   {isCredit && chipAccount ? <ChipActions account={chipAccount} variant="full" onDone={onRefetch} /> : null}
   </>
   return <>
-  <PageHeader title="Player profile" back={{ to: '/players/search', label: 'Back to players' }} className={styles.pageHeader} actions={actions} />
+  <PageHeader title="Player Profile" back={{ to: '/players/search', label: 'Back to Players' }} className={styles.pageHeader} actions={actions} />
   <section className={styles.summary} aria-label="Player summary">
     <div className={styles.summaryTop}>
       <div className={styles.identity}>
@@ -172,14 +171,14 @@ export function SummaryHeader({ profile, chipAccount = null, chipLoading = false
             <h2 className={styles.playerName}>{profile.name}</h2>
             {profile.username ? <span className={styles.subtle}>@{profile.username}</span> : null}
             <StatusPill status={profile.status}>{profile.status === 'ACTIVE' ? 'Active' : profile.status === 'SUSPENDED' ? 'Suspended' : 'Inactive'}</StatusPill>
-            {agentsOn && profile.playerType ? <Badge label={profilePlayerType(profile.playerType)} /> : null}
-            {profile.vipTierName ? <Badge icon={<IconCrown size={12} stroke={1.75} />} label={profile.vipTierName} /> : null}
+            {agentsOn && profile.playerType ? <StatusPill>{profilePlayerType(profile.playerType)}</StatusPill> : null}
+            {profile.vipTierName ? <StatusPill tone="warn" icon={<IconStarFilled size={12} aria-hidden />}>{profile.vipTierName}</StatusPill> : null}
             {profile.kycStatus?.toLowerCase() === 'verified' ? <StatusPill tone="ok">KYC verified</StatusPill> : null}
           </div>
           <div className={styles.meta}>
             {meta('ID', <span className={styles.metaValue}>{profile.id}<CopyButton value={String(profile.id)} label="Copy ID" copiedLabel="ID copied" size="sm" /></span>)}
-            {profile.phone ? meta('Phone', <span className={styles.metaValue}>{profile.phone}<CopyButton value={profile.phone} label="Copy phone" copiedLabel="Phone copied" size="sm" /></span>) : null}
-            {profile.email ? meta('Email', <span className={styles.metaValue}>{profile.email}<CopyButton value={profile.email} label="Copy email" copiedLabel="Email copied" size="sm" /></span>) : null}
+            {profile.phone ? meta('Phone', <span className={styles.metaValue}>{profile.phone}<CopyButton value={profile.phone} label="Copy Phone" copiedLabel="Phone copied" size="sm" /></span>) : null}
+            {profile.email ? meta('Email', <span className={styles.metaValue}>{profile.email}<CopyButton value={profile.email} label="Copy Email" copiedLabel="Email copied" size="sm" /></span>) : null}
             {showParent && parentAgent ? meta('Agent', <Link className={styles.link} to={`/agents/${parentAgent.id}`}>{parentAgent.username || parentAgent.phone || parentAgent.id.slice(0, 8)}</Link>) : null}
             {referralsOn && profile.referredBy?.id ? meta('Referred by', <span>{profile.referredBy.name || profile.referredBy.username}{profile.referredBy.phone ? ` (${profile.referredBy.phone})` : ''}</span>) : null}
             {profile.createdAt ? meta('Joined', <Tooltip content={`Registered: ${formatDate(profile.createdAt, 'MMMM d, yyyy')}`}><span tabIndex={0}>{formatDate(profile.createdAt, 'MMM d, yyyy')}</span></Tooltip>) : null}

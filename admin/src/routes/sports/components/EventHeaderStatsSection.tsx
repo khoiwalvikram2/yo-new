@@ -1,7 +1,6 @@
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
-import { Disclosure } from '@/ui/components/Disclosure';
 import { Stat } from '@/ui/components/Stat';
-import { StatStrip } from '@/ui/components/StatStrip';
+import { IconReceipt, IconCoins, IconWallet, IconShield, IconUsers } from '@tabler/icons-react';
 import styles from './EventHead.module.css';
 import { useQuery, useSubscription, gql } from "@apollo/client";
 import { useCurrency } from "@/shared/core/CurrencyContext";
@@ -291,26 +290,21 @@ export const EventHeaderStatsSection: React.FC<
   // Open back liability minus open lay liability; more backed than laid is the house's risk, so it reads red.
   const netExposure = stats.netExposure;
   const fmt = (value: number) => formatAmount(convertFromWhitelabelCurrency(value));
-  // One strip of four figures (Bets, Wagered with the matched volume under it, Potential payout, Exposure);
-  // the fifth, Players, waits under it in a closed Insights disclosure.
+  // The kit's five tiles: Bets, Wagered (with the matched volume under it), Potential payout, Exposure, Players.
   return <div className={styles.statsFrame}>
-    <StatStrip label="Event statistics">
-      <Stat variant="bare" label="Bets" value={betsCount.toLocaleString()} tooltip="Open (matched and unmatched) bets on this event"
+    <div className={styles.stats} role="group" aria-label="Event statistics">
+      <Stat label="Bets" value={betsCount.toLocaleString()} icon={<IconReceipt size={18} />} hue="amb" size="compact" tooltip="Open (matched and unmatched) bets on this event"
         delta={recentBets > 0 ? { value: recentBets.toLocaleString(), dir: 'up', note: 'in the last minute' } : undefined}
         note={recentBets > 0 ? undefined : 'None in the last minute'} />
-      <Stat variant="bare" label="Wagered" value={fmt(totalStake)} tooltip="Total wagered amount from open bets"
+      <Stat label="Wagered" value={fmt(totalStake)} icon={<IconCoins size={18} />} hue="grn" size="compact" tooltip="Total wagered amount from open bets"
         note={event.matchedVolume != null ? `Matched ${fmt(event.matchedVolume)}` : 'Open bets'} />
-      <Stat variant="bare" label="Potential payout" value={fmt(totalPotentialPayout)} tooltip="Potential payout across open bets if selections win"
+      <Stat label="Potential payout" value={fmt(totalPotentialPayout)} icon={<IconWallet size={18} />} hue="blu" size="compact" tooltip="Potential payout across open bets if selections win"
         note="If every open bet wins" />
-      <Stat variant="bare" label="Exposure" value={<span className={netExposure > 0 ? styles.loss : undefined}>{fmt(netExposure)}</span>} tooltip="Open back liability minus open lay liability"
+      <Stat label="Exposure" value={<span className={netExposure > 0 ? styles.loss : undefined}>{fmt(netExposure)}</span>} icon={<IconShield size={18} />} hue="red" size="compact" tooltip="Open back liability minus open lay liability"
         note="Back minus lay liability" />
-    </StatStrip>
-    <div className={styles.insights}>
-      <Disclosure title="Insights" summary="Players">
-        <StatStrip label="More event statistics">
-          <Stat variant="bare" label="Players" value={playersCount.toLocaleString()} tooltip="Players with an open bet on this event" note="With open bets" />
-        </StatStrip>
-      </Disclosure>
+      <Stat label="Players" value={playersCount.toLocaleString()} icon={<IconUsers size={18} />} hue="vio" size="compact" tooltip="Players with an open bet on this event"
+        note="With open bets" />
     </div>
   </div>;
 };
+

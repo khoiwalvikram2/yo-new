@@ -4,10 +4,10 @@
  * tenant state. While whitelabels load the select must be unusable and say it is busy, without a
  * second "Loading" announcement from the spinner.
  *
- * The themed list: a mouse or pen press opens the kit list in place of the native popup (a tap opens it in
- * a sheet: Select.touch.test.tsx), the native select stays the control that change events drive, and the
- * open list's keys never reach an enclosing Dialog or change the native select underneath it. DOM elements
- * are compared with assert.ok(a === b), never assert.equal (see Combobox.test.tsx).
+ * The themed list: a mouse or pen press opens the kit list in place of the native popup (touch keeps the
+ * native picker), the native select stays the control that change events drive, and the open list's keys
+ * never reach an enclosing Dialog or change the native select underneath it. DOM elements are compared
+ * with assert.ok(a === b), never assert.equal (see Combobox.test.tsx).
  */
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
@@ -121,12 +121,12 @@ describe('Select', () => {
 
   test('shows the placeholder first as a disabled empty option and selects it for an empty value', () => {
     render(
-      <Select label="Whitelabel" hideLabel placeholder="Select whitelabel" options={whitelabels} value="" onChange={() => {}} />,
+      <Select label="Whitelabel" hideLabel placeholder="Select Whitelabel" options={whitelabels} value="" onChange={() => {}} />,
     )
     const options = screen.getAllByRole('option') as HTMLOptionElement[]
     assert.equal(options.length, 3)
     assert.equal(options[0].value, '')
-    assert.equal(options[0].textContent, 'Select whitelabel')
+    assert.equal(options[0].textContent, 'Select Whitelabel')
     assert.equal(options[0].disabled, true)
     assert.equal(combobox('Whitelabel').value, '')
   })
@@ -137,7 +137,7 @@ describe('Select', () => {
       <Select
         label="Whitelabel"
         hideLabel
-        placeholder="Select whitelabel"
+        placeholder="Select Whitelabel"
         options={whitelabels}
         value="wl-1"
         onChange={(value) => calls.push(value)}
@@ -312,10 +312,10 @@ describe('Select themed list', () => {
     await waitFor(() => assert.equal(screen.queryByRole('listbox'), null))
   })
 
-  test('a finger going down is left to the browser, as it may start a scroll; only the tap opens the list', () => {
+  test('a touch press keeps the native picker', () => {
     render(<Select label="Currency" options={currencies} value="INR" onChange={() => {}} />)
     const select = combobox('Currency')
-    assert.equal(press(select, 'touch'), true, 'the press is not cancelled')
+    assert.equal(press(select, 'touch'), true, 'the press is left to the browser')
     assert.equal(select.getAttribute('aria-expanded'), null)
     assert.equal(screen.queryByRole('listbox'), null)
   })

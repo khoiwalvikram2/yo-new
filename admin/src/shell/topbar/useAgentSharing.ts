@@ -10,15 +10,15 @@ export interface AgentSharingState {
   visible: boolean
   loading: boolean
   sharing: SharingSummary | null
-  subtitle: 'Credit agent sharing' | 'Agent sharing'
+  subtitle: 'Credit Agent Sharing' | 'Agent Sharing'
 }
 
 export function useAgentSharing(): AgentSharingState {
   const agent = useAuthStore(s => s.agent)
   const isSharingOrCreditAgent = agent?.schemeType === 'SHARING' || agent?.schemeType === 'CREDIT'
   const agentId = agent?.id
-  const subtitle: 'Credit agent sharing' | 'Agent sharing' =
-    agent?.schemeType === 'CREDIT' ? 'Credit agent sharing' : 'Agent sharing'
+  const subtitle: 'Credit Agent Sharing' | 'Agent Sharing' =
+    agent?.schemeType === 'CREDIT' ? 'Credit Agent Sharing' : 'Agent Sharing'
 
   const { data, loading, error, refetch } = useQuery(MY_AGENT_SHARING_QUERY, {
     errorPolicy: 'all',

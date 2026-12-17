@@ -3,10 +3,10 @@
  * event page, the favourite star, client paging (25 a page, 10/25/50/100, a shrunken list showing its last
  * page), and the loading, empty and error states.
  */
-import { afterEach, beforeEach, describe, test, vi } from 'vitest'
+import { beforeEach, describe, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { useSportsEventsStore } from '@/state/sportsEventsStore'
 import type { SportsEvent } from '../eventsPageModel'
 import { EventsTable } from './EventsTable'
@@ -97,17 +97,10 @@ const FOUR: SportsEvent[] = [
   }),
 ]
 
-function EventPage() {
-  return <p>event page {useParams().eventId}</p>
-}
-
 function renderTable(props: Partial<Parameters<typeof EventsTable>[0]> = {}) {
   const element = (next: Partial<Parameters<typeof EventsTable>[0]>) => (
-    <MemoryRouter initialEntries={['/sports/events']}>
-      <Routes>
-        <Route path="/sports/events" element={<EventsTable events={FOUR} {...next} />} />
-        <Route path="/sports/event/:eventId" element={<EventPage />} />
-      </Routes>
+    <MemoryRouter>
+      <EventsTable events={FOUR} {...next} />
     </MemoryRouter>
   )
   const view = render(element(props))
@@ -131,30 +124,6 @@ function rowNames() {
   return bodyRows().map((row) => within(row).getAllByRole('link')[0].textContent)
 }
 
-const realMatchMedia = window.matchMedia
-
-/** Stubs the media query the kit reads for a phone (max-width 639px), so the next render is (or is not) a phone. */
-function mockPhone(on: boolean) {
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: on && query === '(max-width: 639px)',
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  })
-}
-
-afterEach(() => {
-  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: realMatchMedia })
-})
-
 beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
   useSportsEventsStore.setState({ favoriteEvents: new Set<string>(), viewMode: 'table' })
@@ -165,12 +134,12 @@ describe('EventsTable', () => {
     renderTable()
     assert.deepEqual(
       within(table()).getAllByRole('columnheader').map((header) => header.textContent),
-      ['Event', 'Start time', 'Markets', 'Liability', 'Status', 'Recent activity', 'Actions'],
+      ['Event Details', 'Start Time', 'Markets', 'Liability', 'Status', 'Recent Activity', 'Actions'],
     )
     const [live, soon, suspended, finished] = bodyRows()
     assert.deepEqual(cells(live).slice(0, 6), [
       'India vs AustraliaCricket•IPL',
-      'Oct 7, 15:30Live now',
+      'Oct 7, 15:30LIVE NOW',
       '64High',
       '₹1.2M1,234 bets',
       'Live',
@@ -194,22 +163,15 @@ describe('EventsTable', () => {
       '3h agoOct 7, 14:30',
     ])
     assert.deepEqual(cells(finished).slice(1, 6), ['Oct 7, 12:30Finished', '30Medium', '₹50.0K12 bets', 'Finished', 'Sep 28Sep 28, 17:30'])
-    assert.equal(screen.getByRole('navigation', { name: 'Pagination' }).querySelector('p')?.textContent, '1–4 of 4')
+    assert.match(screen.getByRole('navigation', { name: 'Pagination' }).textContent ?? '', /Showing 1–4 of 4 events/)
   })
 
-  test('the name opens the event page; the row\'s one icon is the star, and View sits in its "…" menu', async () => {
+  test('the name and View open the event page', () => {
     renderTable()
     const [live] = bodyRows()
     assert.equal(within(live).getByRole('link', { name: 'India vs Australia' }).getAttribute('href'), '/sports/event/e1')
+    assert.equal(within(live).getByRole('link', { name: 'View India vs Australia' }).getAttribute('href'), '/sports/event/e1')
     assert.equal(within(live).getByRole('link', { name: 'India vs Australia' }).getAttribute('title'), 'India vs Australia')
-    assert.equal(within(live).queryByRole('link', { name: 'View India vs Australia' }) === null, true)
-    const actions = within(live).getAllByRole('cell').at(-1) as HTMLElement
-    assert.deepEqual(within(actions).getAllByRole('button').map((button) => button.getAttribute('aria-label')), [
-      'Add India vs Australia to favorites', 'More actions for e1',
-    ])
-    fireEvent.click(within(actions).getByRole('button', { name: 'More actions for e1' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'View event' }))
-    await waitFor(() => assert.ok(screen.getByText('event page e1')))
   })
 
   test('the star adds the event to the saved favourites and takes it out again', () => {
@@ -245,7 +207,7 @@ describe('EventsTable', () => {
 
     view.update({ events: [] })
     assert.ok(screen.getByText('No events found'))
-    assert.equal(screen.queryByText('Try adjusting your filters or search query') === null, true, 'one line')
+    assert.ok(screen.getByText('Try adjusting your filters or search query'))
     assert.equal(screen.queryByRole('navigation', { name: 'Pagination' }), null)
 
     view.update({ events: [], error: 'Network down', onRetry })
@@ -256,29 +218,5 @@ describe('EventsTable', () => {
     view.update({ events: FOUR, loading: true })
     assert.equal(bodyRows().length, 4, 'rows stay while the list refreshes')
     assert.equal(table().getAttribute('aria-busy'), 'true')
-  })
-
-  test('on a phone each event is one card row: the name and liability, then status, sport and start; a tap opens it', async () => {
-    mockPhone(true)
-    renderTable()
-    assert.equal(screen.queryByRole('table', { name: 'Events' }) === null, true, 'no table on a phone')
-    const list = screen.getByRole('list', { name: 'Events' })
-    const cards = within(list).getAllByRole('button')
-    assert.deepEqual(cards.map((card) => card.textContent), [
-      'India vs Australia₹1.2MLive · Cricket · IPL · Oct 7, 15:30',
-      'Man City vs Arsenal₹150.0KUpcoming · Football · EPL · Oct 7, 18:00',
-      'Alcaraz vs Sinner₹800.00Suspended · Tennis · Wimbledon · Oct 8, 19:30',
-      'Lakers vs Celtics₹50.0KFinished · Basketball · NBA · Oct 7, 12:30',
-    ])
-    fireEvent.click(cards[1])
-    await waitFor(() => assert.ok(screen.getByText('event page e2')))
-  })
-
-  test('on a wider screen a row is not a button: the name link opens the event', () => {
-    mockPhone(false)
-    renderTable()
-    const [live] = bodyRows()
-    assert.equal(live.getAttribute('tabindex') === null, true)
-    assert.equal(live.getAttribute('role') === 'button', false)
   })
 })

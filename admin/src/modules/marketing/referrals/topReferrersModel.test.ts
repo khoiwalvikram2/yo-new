@@ -35,9 +35,9 @@ import {
 describe('topReferrersModel — filters', () => {
   test('the legacy choices, defaults and their guards', () => {
     assert.deepEqual(SORT_BY_OPTIONS.map((option) => [option.value, option.label]), [
-      ['earnings', 'Total earnings'],
-      ['referrals', 'Total referrals'],
-      ['conversion', 'Conversion rate'],
+      ['earnings', 'Total Earnings'],
+      ['referrals', 'Total Referrals'],
+      ['conversion', 'Conversion Rate'],
     ])
     assert.deepEqual(LIMIT_OPTIONS.map((option) => [option.value, option.label]), [
       ['25', 'Top 25'],

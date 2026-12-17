@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { DataTable, type DataTableColumn, type DataTableSort } from './DataTable'
 import styles from './DataTable.module.css'
-import { PHONE_MAX } from './usePhonePresentation'
 
 interface Row {
   id: string
@@ -34,32 +33,7 @@ const COLUMNS: DataTableColumn<Row>[] = [
   },
 ]
 
-const realMatchMedia = window.matchMedia
-
-/** Stubs the media query usePhonePresentation reads, so the next render is (or is not) a phone. */
-function mockPhone(on: boolean) {
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: on && query === `(max-width: ${PHONE_MAX}px)`,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  })
-}
-
-afterEach(() => {
-  cleanup()
-  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: realMatchMedia })
-})
-
-const card = (row: Row) => ({ title: row.name, value: `₹${row.amount}`, meta: `Request ${row.id}` })
+afterEach(cleanup)
 
 describe('DataTable', () => {
   test('keeps native table semantics, its caption and long numeric content', () => {
@@ -115,7 +89,7 @@ describe('DataTable', () => {
   })
 
   test('keeps each state inside the box pinned to the scroller\'s visible part (wide tables, phones)', () => {
-    // The state cell spans the whole table: in one wider than its scroller (/matka/live's Bet list, width
+    // The state cell spans the whole table: in one wider than its scroller (/matka/live's Bet List, width
     // "wide") the centred "No bets match your filters" ran past the scroller's edge, and off-screen on a phone.
     const pinned = (node: HTMLElement) => {
       const box = node.closest(`.${styles.stateContent}`)
@@ -393,76 +367,5 @@ describe('DataTable', () => {
     const item = await screen.findByRole('menuitem', { name: 'Archive' })
     fireEvent.click(item)
     await waitFor(() => assert.equal(archive.mock.calls.length, 1))
-  })
-
-  describe('card rows on a phone', () => {
-    test('with a card renderer each row is a button named by its title', () => {
-      mockPhone(true)
-      render(<DataTable columns={COLUMNS} rows={ROWS} rowKey={(row) => row.id} label="Deposits" card={card} onRowActivate={() => {}} />)
-      assert.equal(screen.queryByRole('table'), null)
-      assert.ok(screen.getByRole('button', { name: /^Alpha/ }))
-      assert.ok(screen.getByRole('button', { name: /^Beta/ }))
-    })
-
-    test('tapping a card activates the row', () => {
-      mockPhone(true)
-      const activate = vi.fn()
-      render(<DataTable columns={COLUMNS} rows={ROWS} rowKey={(row) => row.id} label="Deposits" card={card} onRowActivate={activate} />)
-      fireEvent.click(screen.getByRole('button', { name: /^Beta/ }))
-      assert.deepEqual(activate.mock.calls, [[ROWS[1]]])
-    })
-
-    test('without a card renderer a phone still gets the table', () => {
-      mockPhone(true)
-      render(<DataTable columns={COLUMNS} rows={ROWS} rowKey={(row) => row.id} label="Deposits" />)
-      assert.ok(screen.getByRole('table', { name: 'Deposits' }))
-    })
-
-    test('on a wider screen the card renderer is ignored', () => {
-      mockPhone(false)
-      render(<DataTable columns={COLUMNS} rows={ROWS} rowKey={(row) => row.id} label="Deposits" card={card} />)
-      assert.ok(screen.getByRole('table', { name: 'Deposits' }))
-      assert.equal(screen.queryByText('Request a'), null)
-    })
-
-    test('cards carry no selection controls or bulk bar, and a tap still opens the row', () => {
-      mockPhone(true)
-      const activate = vi.fn()
-      render(
-        <DataTable
-          columns={COLUMNS}
-          rows={ROWS}
-          rowKey={(row) => row.id}
-          label="Deposits"
-          card={card}
-          onRowActivate={activate}
-          selection={{ selected: new Set(['a']), onChange: () => {} }}
-          bulkActions={<button type="button">Approve</button>}
-        />,
-      )
-      assert.equal(screen.queryByRole('checkbox'), null)
-      assert.equal(screen.queryByText(/selected/), null)
-      assert.equal(screen.queryByRole('button', { name: 'Approve' }), null)
-      fireEvent.click(screen.getByRole('button', { name: /^Alpha/ }))
-      assert.deepEqual(activate.mock.calls, [[ROWS[0]]])
-    })
-
-    test('without onRowActivate a card is a plain item, not a button that does nothing', () => {
-      mockPhone(true)
-      render(<DataTable columns={COLUMNS} rows={ROWS} rowKey={(row) => row.id} label="Deposits" card={card} />)
-      // (a boolean, so a failure does not print the whole DOM node)
-      assert.equal(screen.queryByRole('button', { name: /^Alpha/ }) === null, true, 'no card is a button')
-      const items = within(screen.getByRole('list', { name: 'Deposits' })).getAllByRole('listitem')
-      assert.equal(items.length, ROWS.length)
-      assert.ok(within(items[0]).getByText('Alpha'))
-    })
-
-    test('cards keep the empty state and the pagination', () => {
-      mockPhone(true)
-      const view = render(<DataTable columns={COLUMNS} rows={[]} rowKey={(row) => row.id} label="Deposits" card={card} />)
-      assert.ok(screen.getByText('No data'))
-      view.rerender(<DataTable columns={COLUMNS} rows={ROWS} rowKey={(row) => row.id} label="Deposits" card={card} pagination="client" />)
-      assert.ok(screen.getByRole('navigation'))
-    })
   })
 })

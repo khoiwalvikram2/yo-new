@@ -2,25 +2,23 @@ import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconRefresh, IconUsers, IconWallet } from '@tabler/icons-react';
 import { useCurrency } from '@/shared/core/CurrencyContext';
 import { RBACGuard } from '@/shared/core/RBACGuard';
 import { useSearch } from '@/shared/hooks/useSearch';
 import { usePageEyebrow } from '@/shell/PageEyebrowContext';
 import { useReportingDateFilter, type ReportingDatePreset } from '@/modules/reporting/reportingDateFilter';
 import { ReportingPeriodFilter } from '@/modules/reporting/ui/ReportingPeriodFilter';
+import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { FilterBar } from '@/ui/components/FilterBar';
-import { MenuItem } from '@/ui/components/Menu';
 import { Notice } from '@/ui/components/Notice';
-import { LeftOutNotice } from '../overview/home/LeftOutNotice';
 import { Page } from '@/ui/components/Page';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { SearchField } from '@/ui/components/SearchField';
 import { Stat } from '@/ui/components/Stat';
-import { StatStrip } from '@/ui/components/StatStrip';
 import { strokeFor } from '@/ui/components/icons';
 import {
   OVERVIEW_KPIS_QUERY,
@@ -47,7 +45,7 @@ import styles from './NthDepositWithdrawalReportPage.module.css';
 /* /reporting/players/nth-dw on the kit (page migration C, W3 Task 125; mockup M:2522-2530). The three
    documents live in nthDepositWithdrawalQueries.ts and the row, total and sort rules in
    nthDepositWithdrawalModel.ts, both unchanged in substance; the queries below keep their legacy
-   variables, skips and policies. The layout follows the sibling Player activity report (Task 123):
+   variables, skips and policies. The layout follows the sibling Player Activity report (Task 123):
    search and the reporting period control (M:1736-1746) in the FilterBar, then the table card. */
 
 export default function NthDepositWithdrawalReportPage() {
@@ -185,7 +183,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'totalDepositAmount',
-      header: 'Total deposit',
+      header: 'Total Deposit',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -197,7 +195,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'rangeDepositAmount',
-      header: 'Range deposit',
+      header: 'Range Deposit',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -209,7 +207,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'totalWithdrawalAmount',
-      header: 'Total withdraw',
+      header: 'Total Withdraw',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -221,7 +219,7 @@ function NthDepositWithdrawalReportPageContent() {
     },
     {
       key: 'rangeWithdrawalAmount',
-      header: 'Range withdraw',
+      header: 'Range Withdraw',
       align: 'right',
       sort: true,
       minWidth: 130,
@@ -236,64 +234,90 @@ function NthDepositWithdrawalReportPageContent() {
   return (
     <Page maxWidth="wide">
       <PageHeader
+        eyebrow={pageEyebrow}
         title="Nth D/W"
-        sub={pageEyebrow ? `${pageEyebrow} · ${nthDwSummary(total)}` : nthDwSummary(total)}
-        menu={(
-          <MenuItem
+        sub="Player deposit and withdrawal totals — all-time and date range. Times in IST."
+        actions={(
+          <Button
             icon={<IconRefresh size={16} stroke={strokeFor(16)} />}
-            disabled={isRefreshing}
-            onSelect={() => void handleRefresh()}
+            onClick={() => void handleRefresh()}
+            loading={isRefreshing}
           >
             Refresh
-          </MenuItem>
+          </Button>
         )}
       />
 
       <div className={styles.content}>
-        <StatStrip label="Deposit and withdrawal figures">
-          <Stat variant="bare" label="Players" value={total.toLocaleString()} note={`${tableData.length} on this page`} />
-          <Stat variant="bare" label="Total deposits" value={formatAmount(convertFromWhitelabelCurrency(totals.totalDeposit))} />
-          <Stat variant="bare" label="Total withdrawals" value={formatAmount(convertFromWhitelabelCurrency(totals.totalWithdraw))} />
-          <Stat variant="bare" label="Net flow" value={formatAmount(convertFromWhitelabelCurrency(totals.netFlow))} />
-        </StatStrip>
+        {/* Stats Cards */}
+        <div className={styles.statsFrame}>
+          <div className={styles.statGrid}>
+            <Stat
+              label="Players"
+              value={total.toLocaleString()}
+              note={`${tableData.length} on this page`}
+              icon={<IconUsers size={18} stroke={strokeFor(18)} />}
+              hue="blu"
+            />
+            <Stat
+              label="Total Deposits"
+              value={formatAmount(convertFromWhitelabelCurrency(totals.totalDeposit))}
+              icon={<IconArrowDown size={18} stroke={strokeFor(18)} />}
+              hue="grn"
+            />
+            <Stat
+              label="Total Withdrawals"
+              value={formatAmount(convertFromWhitelabelCurrency(totals.totalWithdraw))}
+              icon={<IconArrowUp size={18} stroke={strokeFor(18)} />}
+              hue="red"
+            />
+            <Stat
+              label="Net Flow"
+              value={formatAmount(convertFromWhitelabelCurrency(totals.netFlow))}
+              icon={<IconWallet size={18} stroke={strokeFor(18)} />}
+              hue="ind"
+            />
+          </div>
+        </div>
 
         {totalsError ? (
           <Notice tone="warn" title="Some totals could not be loaded">
             The figures that did load are shown. Refresh to try again.
           </Notice>
         ) : null}
-        {/* "All whitelabels": the whitelabels the totals leave out, named rather than taken for the platform. */}
-        <LeftOutNotice names={overviewData?.overviewKPIs?.leftOut ?? []} />
 
-        {/* The page grammar: the one table card repeats no title (the count is the toolbar's second line); the search
-            and the period sit in its head, with the note on amounts and times. */}
-        <Card className={styles.tableCard} body="table" aria-label="Deposit & withdrawal summary">
-          <div className={styles.cardHead}>
-            <FilterBar
-              activeCount={activeFiltersCount}
-              onClearAll={handleClearFilters}
-              search={(
-                <SearchField
-                  label="Search players"
-                  placeholder="Username, name, phone or ID"
-                  size="sm"
-                  value={searchQuery ?? ''}
-                  onChange={(value) => {
-                    setSearchQuery(value);
-                    setCurrentPage(1);
-                  }}
-                />
-              )}
-            >
-              <ReportingPeriodFilter
-                dateFrom={dateFrom}
-                dateTo={dateTo}
-                preset={preset}
-                onChange={onReportingDateChange}
-              />
-            </FilterBar>
-            <p className={styles.caption}>All amounts in whitelabel currency · Times in IST</p>
-          </div>
+        {/* Filters Bar — same responsive pattern as Player Activity Report */}
+        <FilterBar
+          activeCount={activeFiltersCount}
+          onClearAll={handleClearFilters}
+          search={(
+            <SearchField
+              label="Search players"
+              placeholder="Search by username, name, phone, ID..."
+              size="sm"
+              value={searchQuery ?? ''}
+              onChange={(value) => {
+                setSearchQuery(value);
+                setCurrentPage(1);
+              }}
+            />
+          )}
+        >
+          <ReportingPeriodFilter
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            preset={preset}
+            onChange={onReportingDateChange}
+          />
+        </FilterBar>
+
+        {/* Data Table Card */}
+        <Card
+          className={styles.tableCard}
+          title="Deposit & Withdrawal Summary"
+          sub={nthDwSummary(total)}
+          body="table"
+        >
           <DataTable
             label="Deposit and withdrawal summary"
             rows={tableRows}
@@ -304,7 +328,11 @@ function NthDepositWithdrawalReportPageContent() {
             error={tableError?.message ?? 'Unable to load players.'}
             onRetry={() => void handleRefresh()}
             empty={(
-              <EmptyState inset="none" title="No players found" />
+              <EmptyState
+                inset="none"
+                title="No players found"
+                description="Try adjusting your search or date range."
+              />
             )}
             sort={sort}
             onSortChange={setSort}

@@ -1,10 +1,9 @@
 import { describe,test,vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { act,fireEvent,render,screen,waitFor } from '@testing-library/react'
-import { ChatThread,SupportInbox,SupportSettings } from '../../../../ui-shared/support/SupportChat'
+import { ChatThread,SupportInbox } from '../../../../ui-shared/support/SupportChat'
 import { createSupportClient } from '../../../../ui-shared/support/client'
 import type { ChatEvent,SupportClient } from '../../../../ui-shared/support/client'
-import type { SupportInboxHeader } from '../../../../ui-shared/support/SupportChat'
 import type { ChatBootstrap,ChatConversation,ChatMessage } from '../../../../shared/src/support/contracts'
 
 const conversation:ChatConversation={id:'chat-1',playerId:'7',playerName:'Player One',playerType:'REGULAR',topic:'Account',status:'waiting',assignedKind:null,assignedId:null,assignedName:null,lastSeq:'2',playerReadSeq:'0',staffReadSeq:'0',playerDeliveredSeq:'0',staffDeliveredSeq:'0',preview:'Need help',updatedAt:'2026-10-26T10:00:00Z',unread:1}
@@ -44,14 +43,6 @@ describe('Live support behavior',()=>{
   await waitFor(()=>assert.equal((input as HTMLTextAreaElement).value,''))
   const sends=request.mock.calls.filter(([url,method])=>url.endsWith('/messages')&&method==='POST')
   assert.equal(sends.length,2);assert.deepEqual(sends[0][2],sends[1][2])
- })
- test('the header line is the shared default unless the host renders it',async()=>{
-  const {client}=fakeClient(),staffBoot={...boot,actor:{...boot.actor,kind:'admin' as const}}
-  const view=render(<ChatThread client={client} id={conversation.id} bootstrap={staffBoot} event={null} onChanged={async()=>{}}/>)
-  await screen.findByText('Account · Waiting · REGULAR')
-  view.unmount()
-  render(<ChatThread client={client} id={conversation.id} bootstrap={staffBoot} event={null} onChanged={async()=>{}} renderMeta={chat=><i>{chat.topic} only</i>}/>)
-  await screen.findByText('Account only');assert.equal(screen.queryByText('Account · Waiting · REGULAR')===null,true)
  })
  test('read-only staff can read history but cannot send or take workflow actions',async()=>{
   const {client}=fakeClient()
@@ -100,41 +91,5 @@ describe('Live support behavior',()=>{
   fetchMock.mockResolvedValue(new Response('{}',{status:200,headers:{'content-type':'application/json'}}))
   await client.request('/bootstrap');assert.equal((fetchMock.mock.calls[1][1]?.headers as Record<string,string>).authorization,'Bearer private-token')
   assert.equal(fetchMock.mock.calls[1][1]?.cache,'no-store');assert.equal(fetchMock.mock.calls[1][1]?.credentials,'omit')
- })
-})
-
-describe('a host app may draw the inbox and settings heads itself (opt-in; the default head is unchanged)',()=>{
- const staff={...boot,actor:{...boot.actor,kind:'admin' as const,canReply:true,canSettings:true},unreadTotal:3}
- const inboxClient=()=>fakeClient(url=>url==='/bootstrap'?staff:url.endsWith('/settings')?{}:{items:[],cursor:null})
- test('without renderHeader the inbox keeps its own title and controls',async()=>{
-  render(<SupportInbox client={inboxClient().client} onSettings={()=>{}}/>)
-  assert.ok(await screen.findByRole('button',{name:'Chat settings'}))
-  assert.ok(screen.getByRole('heading',{level:1,name:'Live Chat Inbox'}))
-  assert.ok(screen.getByRole('button',{name:'Refresh'}))
- })
- test('renderHeader replaces that head and receives the unread count and the allowed controls',async()=>{
-  const seen:SupportInboxHeader[]=[],{client,request}=inboxClient(),onSettings=vi.fn()
-  render(<SupportInbox client={client} onSettings={onSettings} renderHeader={h=>{seen.push(h);return <p>{'custom head · '+h.unreadTotal}</p>}}/>)
-  await screen.findByText('custom head · 3')
-  assert.equal(screen.queryByRole('heading',{level:1}),null);assert.equal(screen.queryByRole('button',{name:'Refresh'}),null)
-  const last=seen.at(-1)!
-  assert.equal(last.available,false);assert.equal(last.openSettings,onSettings);assert.equal(typeof last.toggleAvailability,'function')
-  act(()=>last.toggleAvailability!())
-  await waitFor(()=>assert.ok(request.mock.calls.some(([url,method,body])=>url==='/presence'&&method==='POST'&&(body as {available:boolean}).available===true)))
- })
- test('a read-only staff member gets no availability or settings control',async()=>{
-  const seen:SupportInboxHeader[]=[]
-  const {client}=fakeClient(url=>url==='/bootstrap'?{...staff,actor:{...staff.actor,readOnly:true,canSettings:false}}:{items:[],cursor:null})
-  render(<SupportInbox client={client} onSettings={()=>{}} renderHeader={h=>{seen.push(h);return <p>{'unread '+h.unreadTotal}</p>}}/>)
-  await screen.findByText('unread 3')
-  assert.equal(seen.at(-1)!.toggleAvailability,undefined);assert.equal(seen.at(-1)!.openSettings,undefined)
- })
- test('hideHeader drops the settings title; without it the title stays',async()=>{
-  const {client}=inboxClient()
-  const view=render(<SupportSettings client={client} onBack={()=>{}}/>)
-  assert.ok(screen.getByRole('heading',{level:1,name:'Live Chat Settings'}))
-  view.unmount()
-  render(<SupportSettings client={client} onBack={()=>{}} hideHeader/>)
-  assert.equal(screen.queryByRole('heading',{level:1}),null)
  })
 })

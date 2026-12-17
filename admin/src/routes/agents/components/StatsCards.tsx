@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useQuery, gql } from '@apollo/client'
+import { IconUsers, IconHierarchy, IconChartLine, IconLock, IconCoins, IconScale } from '@tabler/icons-react'
 import { useCurrency } from '@/shared/core/CurrencyContext'
-import { Stat, type StatProps } from '@/ui/components/Stat'
-import { StatStrip } from '@/ui/components/StatStrip'
+import { AccountListMetric } from '@/modules/account-lists/AccountList'
 import { CHIP_READ_OPTIONS, chipTone, roundChips, signedChips, unsettledPnlNote } from '@/modules/chips'
+import { strokeFor } from '@/ui/components/icons'
+import styles from '@/modules/account-lists/AccountList.module.css'
 import own from './AgentsSearchComponents.module.css'
 import { AGENT_OVERVIEW_QUERY, type AgentOverviewItem } from './agentOverview'
 import { AGENT_CHIP_TOTALS_QUERY, chipNetworkTotals, type AgentChipTotalsData } from './agentChips'
@@ -46,11 +48,8 @@ type StatsCardsProps = {
   chipsVersion?: number;
 };
 
-const SCHEME_LABELS: Record<string, string> = { COMMISSION: 'Commission agents', CREDIT: 'Credit agents', SHARING: 'Sharing agents' };
+const SCHEME_LABELS: Record<string, string> = { COMMISSION: 'Commission Agents', CREDIT: 'Credit Agents', SHARING: 'Sharing Agents' };
 const LEVELS = [1, 2, 3, 4];
-
-/** One segment of the strip: a label, the figure and one sub line (no icon tile). */
-const AccountListMetric = (props: StatProps) => <Stat {...props} variant="bare" />;
 
 const sum = <T,>(rows: readonly T[], value: (row: T) => number | string | null | undefined) =>
   rows.reduce((total, row) => total + Number(value(row) ?? 0), 0);
@@ -128,29 +127,31 @@ export function StatsCards({ schemeType, defer = false, ownNetwork = false, chip
   const network = (scheme: string) => ownNetwork ? 'Your network' : `All ${scheme} agents`
   const toSettle = (count: number) => count === 0 ? 'Nothing to settle'
     : ownNetwork ? 'To settle' : `${count} ${count === 1 ? 'agent' : 'agents'} to settle`
+  const icon = (Glyph: typeof IconUsers) => <Glyph size={18} stroke={strokeFor(18)} />
 
-  const levelsCard = <AccountListMetric label="Network levels"
+  const levelsCard = <AccountListMetric label="Network Levels"
     value={<span className={own.levels}><span aria-hidden="true">{levels.map((level) => level.count).join(' · ')}</span><span className={own.srOnly}>{levels.map((level) => `${level.name} ${level.count}`).join(', ')}</span></span>}
     note={<span aria-hidden="true">{`${levels[0].name} to ${levels[levels.length - 1].name}`}</span>}
-    tooltip={levels.map((level) => `${level.name} ${level.count}`).join(' · ')} loading={pending} />
+    tooltip={levels.map((level) => `${level.name} ${level.count}`).join(' · ')}
+    icon={icon(IconHierarchy)} hue="vio" loading={pending} />
 
   const chipNote = (note: string) => chipsFailed ? 'Not available right now' : note
-  return <StatStrip label="Agent statistics">
-    <AccountListMetric label={SCHEME_LABELS[schemeType ?? ''] ?? 'Total agents'} value={agents.length} note={statusNote} loading={pending} />
+  return <div className={styles.metrics} role="group" aria-label="Agent statistics" aria-busy={pending || (moneyFromStats && moneyPending) || (creditScheme && chipsPending) || undefined}>
+    <AccountListMetric label={SCHEME_LABELS[schemeType ?? ''] ?? 'Total Agents'} value={agents.length} note={statusNote} icon={icon(IconUsers)} hue="blu" loading={pending} />
     {creditScheme ? <>
-      <AccountListMetric label="Chips" value={chipsFailed ? '—' : chipFormat(chipNetwork.chips)} note={chipNote(ownNetwork ? 'With you and your downline' : 'With agents and their players')} loading={chipsPending} />
-      <AccountListMetric label="Exposure" value={chipsFailed ? '—' : chipFormat(chipNetwork.exposure)} note={chipNote('Held for open bets')} loading={chipsPending} />
+      <AccountListMetric label="Chips" value={chipsFailed ? '—' : chipFormat(chipNetwork.chips)} note={chipNote(ownNetwork ? 'With you and your downline' : 'With agents and their players')} icon={icon(IconCoins)} hue="ind" loading={chipsPending} />
+      <AccountListMetric label="Exposure" value={chipsFailed ? '—' : chipFormat(chipNetwork.exposure)} note={chipNote('Held for open bets')} icon={icon(IconLock)} hue="amb" loading={chipsPending} />
       <AccountListMetric label="Unsettled P/L"
         value={chipsFailed ? '—' : <span className={pnlTone === 'gain' ? own.positive : pnlTone === 'loss' ? own.negative : undefined}>{signedChips(chipNetwork.unsettledPnl, chipFormat)}</span>}
-        note={chipNote(`${unsettledPnlNote(chipNetwork.unsettledPnl)} · since the last settlement`)} loading={chipsPending} />
+        note={chipNote(`${unsettledPnlNote(chipNetwork.unsettledPnl)} · since the last settlement`)} icon={icon(IconScale)} hue="vio" loading={chipsPending} />
     </> : schemeType === 'SHARING' ? <>
       {levelsCard}
-      <AccountListMetric label="P/L" value={moneyFailed ? '—' : <span className={profitLoss > 0 ? own.positive : profitLoss < 0 ? own.negative : undefined}>{formatAmount(profitLoss)}</span>} note={moneyNote(network('sharing'))} loading={moneyPending} />
-      <AccountListMetric label="Pending settlement" value={money(sharingPending)} note={moneyNote(toSettle(sharingToSettle.length))} loading={moneyPending} />
+      <AccountListMetric label="P/L" value={moneyFailed ? '—' : <span className={profitLoss > 0 ? own.positive : profitLoss < 0 ? own.negative : undefined}>{formatAmount(profitLoss)}</span>} note={moneyNote(network('sharing'))} icon={icon(IconChartLine)} hue="grn" loading={moneyPending} />
+      <AccountListMetric label="Pending Settlement" value={money(sharingPending)} note={moneyNote(toSettle(sharingToSettle.length))} icon={icon(IconScale)} hue="amb" loading={moneyPending} />
     </> : <>
       {levelsCard}
-      <AccountListMetric label="Turnover" value={money(turnover)} note={moneyNote(network('commission'))} loading={moneyPending} />
-      <AccountListMetric label="Commission earned" value={money(commissionEarned)} note={moneyNote(ownNetwork ? 'Your share' : network('commission'))} loading={moneyPending} />
+      <AccountListMetric label="Turnover" value={money(turnover)} note={moneyNote(network('commission'))} icon={icon(IconChartLine)} hue="grn" loading={moneyPending} />
+      <AccountListMetric label="Commission Earned" value={money(commissionEarned)} note={moneyNote(ownNetwork ? 'Your share' : network('commission'))} icon={icon(IconCoins)} hue="amb" loading={moneyPending} />
     </>}
-  </StatStrip>
+  </div>
 }

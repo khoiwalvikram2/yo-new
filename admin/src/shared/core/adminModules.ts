@@ -155,11 +155,11 @@ export function moduleOfPath(pathname: string): AdminModule | null {
 }
 
 export const MODULE_LABELS: Record<AdminModule, string> = {
-  sports: 'Sports exchange',
+  sports: 'Sports Exchange',
   casino: 'Casino',
   matka: 'Matka',
   agents: 'Agents',
   referrals: 'Referrals',
   bonuses: 'Bonuses',
-  registration: 'User registration',
+  registration: 'User Registration',
 }

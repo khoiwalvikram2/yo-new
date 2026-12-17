@@ -38,22 +38,22 @@ beforeEach(() => {
 test('Retention Rate is the share of the players with open bets who registered over 7 days ago', () => {
   render(<PlayerOverview />)
   // 2 of the 3 players with open bets are returning; the 7 players without one do not count (it read 2 of 10, 20.0%)
-  stat('Returning players').getByText('2')
-  stat('Retention rate').getByText('66.7%')
-  stat('Retention rate').getByText('Share of players with open bets who registered over 7 days ago')
+  stat('Returning Players').getByText('2')
+  stat('Retention Rate').getByText('66.7%')
+  stat('Retention Rate').getByText('Share of players with open bets who registered over 7 days ago')
   assert.equal(screen.queryByText('20.0%'), null)
 })
 
 test('Retention Rate is 0.0% with no open bets, and 100.0% when every player with an open bet is returning', () => {
   answer([], USERS)
   const page = render(<PlayerOverview />)
-  stat('Retention rate').getByText('0.0%')
+  stat('Retention Rate').getByText('0.0%')
   page.unmount()
 
   answer([bet(1, 100), bet(2, 50), bet(2, 10)], USERS)
   render(<PlayerOverview />)
-  stat('Retention rate').getByText('100.0%')
-  stat('Returning players').getByText('2')
+  stat('Retention Rate').getByText('100.0%')
+  stat('Returning Players').getByText('2')
 })
 
 // H403 (owner, 2026-11-04): Avg Wagered/Player was shown to every role, beside the amounts TopPlayersTable and
@@ -61,11 +61,11 @@ test('Retention Rate is 0.0% with no open bets, and 100.0% when every player wit
 test('Avg Wagered/Player is masked without settlements.center view; the counts and rates stay', () => {
   useAuthStore.setState({ permissions: [{ domain: 'matka', actions: ['read'] }] })
   render(<PlayerOverview />)
-  stat('Avg wagered/player').getByText('••••')
+  stat('Avg Wagered/Player').getByText('••••')
   assert.equal(screen.queryByText(/INR/), null, 'no amount shown')
-  stat('Retention rate').getByText('66.7%')
-  stat('Avg bets/player').getByText('1.3')
-  stat('Returning players').getByText('2')
+  stat('Retention Rate').getByText('66.7%')
+  stat('Avg Bets/Player').getByText('1.3')
+  stat('Returning Players').getByText('2')
 })
 
 test('Avg Wagered/Player shows with settlements.center view, directly or through finance read', () => {
@@ -73,7 +73,7 @@ test('Avg Wagered/Player shows with settlements.center view, directly or through
     useAuthStore.setState({ permissions })
     const page = render(<PlayerOverview />)
     // 270 staked on open bets by 3 players.
-    stat('Avg wagered/player').getByText('INR 90.00')
+    stat('Avg Wagered/Player').getByText('INR 90.00')
     assert.equal(screen.queryByText('••••'), null, JSON.stringify(permissions))
     page.unmount()
   }

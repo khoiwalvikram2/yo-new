@@ -18,18 +18,18 @@ describe('ReportKpiGrid', () => {
     render(
       <ReportKpiGrid
         kpis={[
-          { title: 'Total stakes', value: 1234.5, formatter: (v) => `₹${v.toFixed(2)}` },
-          { title: 'Hold percentage', value: 12.345, suffix: '%', precision: 2 },
-          { title: 'Total bets', value: 1500, precision: 0 },
+          { title: 'Total Stakes', value: 1234.5, formatter: (v) => `₹${v.toFixed(2)}` },
+          { title: 'Hold Percentage', value: 12.345, suffix: '%', precision: 2 },
+          { title: 'Total Bets', value: 1500, precision: 0 },
           { title: 'Status', value: 'Live' },
           { title: 'Plain', value: 7 },
         ]}
       />,
     )
     const group = screen.getByRole('group', { name: 'Key figures' })
-    assert.deepEqual(readStat(group, 'Total stakes'), ['Total stakes', '₹1234.50'])
-    assert.deepEqual(readStat(group, 'Hold percentage'), ['Hold percentage', '12.35%'])
-    assert.deepEqual(readStat(group, 'Total bets'), ['Total bets', '1,500'])
+    assert.deepEqual(readStat(group, 'Total Stakes'), ['Total Stakes', '₹1234.50'])
+    assert.deepEqual(readStat(group, 'Hold Percentage'), ['Hold Percentage', '12.35%'])
+    assert.deepEqual(readStat(group, 'Total Bets'), ['Total Bets', '1,500'])
     assert.deepEqual(readStat(group, 'Status'), ['Status', 'Live'])
     assert.deepEqual(readStat(group, 'Plain'), ['Plain', '7.00'])
   })

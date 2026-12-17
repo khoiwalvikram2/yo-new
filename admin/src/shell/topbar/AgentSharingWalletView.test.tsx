@@ -15,7 +15,7 @@ const formatAmount = (n: number, c?: string) => `${c ?? 'X'}${n.toFixed(2)}`
 const loadedState: AgentSharingState = {
   visible: true,
   loading: false,
-  subtitle: 'Agent sharing',
+  subtitle: 'Agent Sharing',
   sharing: {
     currency: 'INR',
     currentPeriodTotal: 2100,
@@ -29,13 +29,13 @@ const loadedState: AgentSharingState = {
 
 describe('AgentSharingWalletView', () => {
   test('renders nothing when the agent is not eligible', () => {
-    const state: AgentSharingState = { visible: false, loading: false, sharing: null, subtitle: 'Agent sharing' }
+    const state: AgentSharingState = { visible: false, loading: false, sharing: null, subtitle: 'Agent Sharing' }
     const { container } = render(<AgentSharingWalletView state={state} compact={false} formatAmount={formatAmount} />)
     assert.equal(container.innerHTML, '')
   })
 
   test('shows a loading placeholder and no trigger button before the first payload arrives', () => {
-    const state: AgentSharingState = { visible: true, loading: true, sharing: null, subtitle: 'Agent sharing' }
+    const state: AgentSharingState = { visible: true, loading: true, sharing: null, subtitle: 'Agent Sharing' }
     render(<AgentSharingWalletView state={state} compact={false} formatAmount={formatAmount} />)
     assert.equal(screen.queryByRole('button'), null)
     assert.equal(screen.queryByRole('dialog'), null)
@@ -53,9 +53,9 @@ describe('AgentSharingWalletView', () => {
     const dialog = screen.getByRole('dialog')
     assert.ok(dialog)
     assert.equal(screen.queryAllByRole('tab').length, 0)
-    assert.ok(screen.getByText('Sharing wallet'))
-    assert.ok(screen.getByText('Agent sharing'))
-    assert.ok(screen.getByText('Current period total'))
+    assert.ok(screen.getByText('Sharing Wallet'))
+    assert.ok(screen.getByText('Agent Sharing'))
+    assert.ok(screen.getByText('Current Period Total'))
     // scoped to the dialog: with compact=false the trigger also shows this same amount text
     assert.ok(within(dialog).getByText('INR2100.00'))
     assert.ok(screen.getByText('Sports'))
@@ -70,13 +70,13 @@ describe('AgentSharingWalletView', () => {
     assert.ok(screen.getByText('INR800.00'))
     assert.ok(screen.getByText('INR0.00'))
     assert.equal(screen.getAllByText('All-Time').length, 3)
-    assert.equal(screen.getAllByText('Current period').length, 3)
+    assert.equal(screen.getAllByText('Current Period').length, 3)
   })
 
   test('subtitle names a CREDIT-scheme agent as the sharing wallet owner', () => {
-    const state: AgentSharingState = { ...loadedState, subtitle: 'Credit agent sharing' }
+    const state: AgentSharingState = { ...loadedState, subtitle: 'Credit Agent Sharing' }
     render(<AgentSharingWalletView state={state} compact={false} formatAmount={formatAmount} />)
     fireEvent.click(screen.getByRole('button'))
-    assert.ok(screen.getByText('Credit agent sharing'))
+    assert.ok(screen.getByText('Credit Agent Sharing'))
   })
 })

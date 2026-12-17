@@ -21,6 +21,7 @@ import {
   gameCountLabel,
   gameOverridesEmptyText,
   gameSubLine,
+  gamesLabel,
   ggrTrend,
   hasShareChanges,
   isSuperAdminRole,
@@ -32,6 +33,7 @@ import {
   presetRange,
   projectedShare,
   providerAnalyticsSummary,
+  providerCountLabel,
   providerOptions,
   providerPerformance,
   providerSettingsEmptyText,
@@ -59,9 +61,9 @@ import {
   vendorOverridesEmptyText,
   vendorRowKey,
   vendorStatsFor,
+  vendorsCardSub,
   vendorsEmptyText,
   vendorsSummary,
-  providerTodayLine,
   whitelabelOptions,
   withProviderStatus,
   yesNo,
@@ -240,19 +242,18 @@ describe('providers table', () => {
     const written = withProviderStatus([QTECH, SPRIBE], 'p2', 'active')
     assert.equal(written[1].status, 'active')
     assert.equal(written[0], QTECH)
+    assert.equal(providerCountLabel(1), '1 provider')
+    assert.equal(providerCountLabel(0), '0 providers')
   })
 
   test('the vendors summary, the performance figures and the vendor stats lookup', () => {
-    // The count, then the first three names in one line and how many more.
-    assert.deepEqual(vendorsSummary([]), { countLabel: '0 vendors', names: '' })
+    assert.deepEqual(vendorsSummary([]), { countLabel: '0 vendors', top: [], remaining: -3 })
     const five = Array.from({ length: 5 }, (_, i) => ({ id: `v${i}`, name: `V${i}` }))
-    assert.deepEqual(vendorsSummary(five), { countLabel: '5 vendors', names: 'V0, V1, V2 +2 more' })
-    assert.deepEqual(vendorsSummary(five.slice(0, 1)), { countLabel: '1 vendor', names: 'V0' })
-    assert.deepEqual(vendorsSummary(five.slice(0, 3)), { countLabel: '3 vendors', names: 'V0, V1, V2' })
-    // Today's line under a provider's GGR: its bets and the vendors that took any.
-    assert.equal(providerTodayLine(12, 2), '12 txns, 2 vendors active')
-    assert.equal(providerTodayLine(1, 1), '1 txn, 1 vendor active')
-    assert.equal(providerTodayLine(0, 0), '0 txns, 0 vendors active')
+    const summary = vendorsSummary(five)
+    assert.equal(summary.countLabel, '5 vendors')
+    assert.deepEqual(summary.top.map((v) => v.id), ['v0', 'v1', 'v2'])
+    assert.equal(summary.remaining, 2)
+    assert.equal(vendorsSummary(five.slice(0, 1)).countLabel, '1 vendor')
     assert.deepEqual(providerPerformance(QTECH), { totalGames: 160, activeGames: 100, vendorCount: 2 })
     assert.deepEqual(providerPerformance(undefined), { totalGames: 0, activeGames: 0, vendorCount: 0 })
     assert.deepEqual(vendorStatsFor([QTECH, SPRIBE], 'p1', 'v2'), QTECH.vendorStats?.[1])
@@ -300,6 +301,11 @@ describe('vendors table', () => {
   })
 
   test('labels and the average bet (stake per bet, never |GGR| per bet)', () => {
+    assert.equal(gamesLabel(1), '1 game')
+    assert.equal(gamesLabel(0), '0 games')
+    assert.equal(vendorsCardSub(3, undefined, undefined), '3 vendors across all providers')
+    assert.equal(vendorsCardSub(1, 'p1', 'QTech'), '1 vendor for QTech')
+    assert.equal(vendorsCardSub(0, 'p9', undefined), '0 vendors for ')
     assert.equal(vendorsEmptyText(undefined), 'No vendors found')
     assert.equal(vendorsEmptyText('p1'), 'No vendors found for this provider')
     // September's figures: 7,465 bets staking 41,353,263.30 average 5,539.62; |GGR| / bets read 89.04.
@@ -378,8 +384,8 @@ describe('vendor shares', () => {
 describe('analytics drawer', () => {
   test('titles', () => {
     assert.equal(analyticsTitle('QTech'), 'Analytics • QTech')
-    assert.equal(analyticsDrawerTitle(null), 'Provider analytics')
-    assert.equal(analyticsDrawerTitle({ type: 'vendor', providerId: 'p', vendorId: 'v' }), 'Vendor analytics')
+    assert.equal(analyticsDrawerTitle(null), 'Provider Analytics')
+    assert.equal(analyticsDrawerTitle({ type: 'vendor', providerId: 'p', vendorId: 'v' }), 'Vendor Analytics')
     assert.equal(analyticsDrawerTitle({ type: 'provider', providerId: 'p', title: 'Analytics • X' }), 'Analytics • X')
   })
 

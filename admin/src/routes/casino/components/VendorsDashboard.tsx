@@ -1,12 +1,13 @@
 import React from 'react'
 import { useQuery } from '@apollo/client'
+import { IconAlertCircle, IconBuildingStore, IconChartLine, IconInbox, IconPlug } from '@tabler/icons-react'
 import clsx from 'clsx'
-import { IconAlertCircle, IconChartLine, IconInbox } from '@tabler/icons-react'
 import { PROVIDERS_WITH_VENDORS, PROVIDERS_ANALYTICS, VENDOR_ANALYTICS } from '@/lib/graphql/casino'
 import { useCurrency } from '@/shared/core/CurrencyContext'
 import { useCasinoScopeStore } from '@/state/casinoScopeStore'
 import { startOfDay, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
 import type { ProviderWithVendors } from '@/modules/casino/types'
+import { Card } from '@/ui/components/Card'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/ui/components/DataTable'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { IconButton } from '@/ui/components/IconButton'
@@ -18,6 +19,7 @@ import {
   VENDOR_COMPARATORS,
   analyticsProviderIds,
   avgBet,
+  gamesLabel,
   ggrTrend,
   legacySortCycle,
   toVendorRows,
@@ -25,6 +27,7 @@ import {
   vendorAnalyticsMap,
   vendorRowKey,
   vendorStatsFor,
+  vendorsCardSub,
   vendorsEmptyText,
   type ProviderAnalyticsEntry,
   type VendorAnalyticsData,
@@ -54,16 +57,18 @@ const VendorAnalyticsCell: React.FC<{
   const analytics: VendorAnalyticsData | null | undefined = analyticsFromProps ?? data?.vendorAnalytics
   const ggr = analytics?.ggr ?? 0
   const shareAmount = analytics?.shareAmount ?? 0
+  const transactionCount = analytics?.transactionCount ?? 0
   const formattedGgr = formatAmount(convertFromWhitelabelCurrency(Number(ggr)))
   const formattedShare = formatAmount(convertFromWhitelabelCurrency(Number(shareAmount)))
 
   if (analyticsFromProps === undefined && loading) {
-    return <span className={clsx(styles.figureCell, styles.figureEnd)}>Loading…</span>
+    return <span className={styles.figureCell}>Loading…</span>
   }
 
   return (
     <TodayFigure amount={formattedGgr} trend={ggrTrend(ggr)}>
-      <span>Share {formattedShare}</span>
+      <span>Share: {formattedShare}</span>
+      <span>Txns: {transactionCount.toLocaleString()}</span>
     </TodayFigure>
   )
 }
@@ -82,9 +87,9 @@ const VendorGamesCell: React.FC<{ vendorId: string; providerId: string }> = ({ v
   const activeGames = vendorStats?.activeGames ?? 0
 
   return (
-    <div className={clsx(styles.figureCell, styles.figureEnd)}>
-      <span className={styles.figure}>{gamesCount}</span>
-      <span>{activeGames} active</span>
+    <div className={styles.figureCell}>
+      <span className={styles.figure}>{gamesLabel(gamesCount)}</span>
+      <span>Active: {activeGames}</span>
     </div>
   )
 }
@@ -110,13 +115,17 @@ const VendorPerformanceCell: React.FC<{
   const average = avgBet(analytics?.totalStake, transactionCount)
 
   if (analyticsFromProps === undefined && loading) {
-    return <span className={clsx(styles.figureCell, styles.figureEnd)}>Loading…</span>
+    return <span className={styles.figureCell}>Loading…</span>
   }
 
   return (
-    <div className={clsx(styles.figureCell, styles.figureEnd)}>
-      <span className={styles.figure}>{transactionCount}</span>
-      {average != null && average > 0 && <span>Avg {formatAmount(convertFromWhitelabelCurrency(average))}</span>}
+    <div className={styles.figureCell}>
+      <span className={styles.figureLine}>
+        <span className={clsx(styles.dot, styles.dotInfo)} aria-hidden="true" />
+        <span className={styles.figure}>{transactionCount}</span>
+      </span>
+      <span>Txns: {transactionCount}</span>
+      {average != null && average > 0 && <span>Avg: {formatAmount(convertFromWhitelabelCurrency(average))}</span>}
     </div>
   )
 }
@@ -124,6 +133,9 @@ const VendorPerformanceCell: React.FC<{
 function VendorNameCell({ row }: { row: VendorRow }) {
   return (
     <div className={styles.entity}>
+      <span className={clsx(styles.tile, styles.tileVendor)} aria-hidden="true">
+        <IconBuildingStore size={16} stroke={strokeFor(16)} />
+      </span>
       <div className={styles.entityBody}>
         <span className={styles.entityName} title={row.name}>{row.name}</span>
         <span className={styles.entitySub}>{row.slug}</span>
@@ -132,9 +144,19 @@ function VendorNameCell({ row }: { row: VendorRow }) {
   )
 }
 
-/* The provider. The legacy "Integration active" line under it was static copy, not a health check. */
+/* The provider over the legacy "Integration active" note (static copy, not a health check). */
 function VendorProviderCell({ row }: { row: VendorRow }) {
-  return <span className={styles.figure}>{row.providerName}</span>
+  return (
+    <div className={styles.figureCell}>
+      <span className={styles.figure}>{row.providerName}</span>
+      <span className={styles.figureLine}>
+        <span className={styles.plugIcon} aria-hidden="true">
+          <IconPlug size={11} stroke={strokeFor(11)} />
+        </span>
+        <span>Integration active</span>
+      </span>
+    </div>
+  )
 }
 
 export const VendorsDashboard: React.FC<{
@@ -168,13 +190,14 @@ export const VendorsDashboard: React.FC<{
     [analyticsData],
   )
 
+  const selectedProvider = providers.find((p) => p.id === selectedProviderId)
   const analyticsFor = (row: VendorRow) =>
     analyticsMap.get(vendorAnalyticsKey(row.providerId, row.id)) ?? EMPTY_VENDOR_ANALYTICS
 
   const columns: DataTableColumn<VendorRow>[] = [
     {
       key: 'name',
-      header: 'Vendor',
+      header: 'Vendor Details',
       sort: VENDOR_COMPARATORS.name,
       cell: (row) => <VendorNameCell row={row} />,
     },
@@ -186,20 +209,17 @@ export const VendorsDashboard: React.FC<{
     },
     {
       key: 'games',
-      header: 'Games',
-      align: 'right',
+      header: 'Games & Content',
       cell: (row) => <VendorGamesCell vendorId={row.id} providerId={row.providerId} />,
     },
     {
       key: 'revenue',
-      header: "Today's revenue",
-      align: 'right',
+      header: "Today's Revenue",
       cell: (row) => <VendorAnalyticsCell vendorId={row.id} providerId={row.providerId} analytics={analyticsFor(row)} />,
     },
     {
       key: 'performance',
-      header: 'Transactions',
-      align: 'right',
+      header: 'Performance',
       cell: (row) => <VendorPerformanceCell vendorId={row.id} providerId={row.providerId} analytics={analyticsFor(row)} />,
     },
     {
@@ -209,7 +229,7 @@ export const VendorsDashboard: React.FC<{
       sticky: 'end',
       cell: (row) => (
         <div className={styles.rowActions}>
-          <Tooltip content="View analytics">
+          <Tooltip content="View Analytics">
             <IconButton
               size="sm"
               label={`View Analytics for ${row.name}`}
@@ -223,7 +243,11 @@ export const VendorsDashboard: React.FC<{
   ]
 
   return (
-    <>
+    <Card
+      title="Vendors"
+      sub={vendorsCardSub(baseVendors.length, selectedProviderId, selectedProvider?.name)}
+      body="table"
+    >
       {error && (
         <div className={styles.cardNotice}>
           <Notice
@@ -252,6 +276,6 @@ export const VendorsDashboard: React.FC<{
           />
         )}
       />
-    </>
+    </Card>
   )
 }

@@ -31,12 +31,12 @@ afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.stop());
 test('alerts carry activity only: no credit-limit alert or query, and dismissals stay local and preserve scopes', async () => {
   // The fixture answers no credit-limit read any more: one would fail the test, not just show up in calls.
   mount(<AgentAlerts agentId="target-agent" autoRefresh={false} />)
-  await screen.findByText('New player registered')
+  await screen.findByText('New Player Registered')
   for (const gone of ['Credit Limit Exceeded', 'Credit Usage High']) assert.equal(screen.queryByText(gone), null, gone)
-  const activity = screen.getByText('New player registered').closest('li')!
+  const activity = screen.getByText('New Player Registered').closest('li')!
   fireEvent.click(within(activity).getByRole('button', { name: 'Dismiss' }))
-  await waitFor(() => assert.equal(Boolean(screen.queryByText('New player registered')), false))
-  assert.ok(screen.getByText('Large bet detected'))
+  await waitFor(() => assert.equal(Boolean(screen.queryByText('New Player Registered')), false))
+  assert.ok(screen.getByText('Large Bet Detected'))
   assert.deepEqual(calls.find(call => call.name === 'AgentActivity')?.variables, { agentId: 'target-agent', limit: 5 })
   assert.deepEqual(calls.map(call => call.name), ['AgentActivity'])
 })
@@ -67,8 +67,8 @@ test('the Domains column leaves out a product that is off', async () => {
 test('empty level-four sub-agent widget cannot expose creation and reporting links do not pretend to download', async () => {
   state.empty = true; useAuthStore.setState({ agent: agentHomeAccount('CREDIT', 4) })
   const first = mount(<SubAgentPerformance agentId="preview-agent" periodFrom="2000-01-01" periodTo="2026-09-27" />)
-  await screen.findByText('No sub-agents found'); assert.equal(Boolean(screen.queryByRole('button', { name: 'Create sub-agent' })), false)
+  await screen.findByText('No sub-agents found'); assert.equal(Boolean(screen.queryByRole('button', { name: 'Create Sub-Agent' })), false)
   first.unmount(); mount(<ReportingQuickAccess agentId="preview-agent" />)
-  const card = screen.getByText('Daily GGR report').closest('section')!
+  const card = screen.getByText('Daily GGR Report').closest('section')!
   fireEvent.click(within(card).getByRole('button', { name: 'Open report' })); assert.equal(screen.getByLabelText('Destination').textContent, '/reporting/agents/performance?report=Daily GGR&agentId=preview-agent')
 })

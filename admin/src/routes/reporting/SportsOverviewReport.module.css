@@ -39,6 +39,34 @@
   min-width: 0;
 }
 
+/* BEYOND-MOCKUP: the KPI row decides its columns on its own width. A ₹99,99,99,999.00 figure at the
+   kit Stat's 24px/700 needs a ~274px card (14px insets, the 40px tile and its 10px gap), so two across
+   from 568px and four across from 1160px; one below that (the .kpis steps, M:808-810, applied to the
+   row's width rather than the viewport's). */
+.statsFrame {
+  min-width: 0;
+  container: sports-report-stats / inline-size;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@container sports-report-stats (min-width: 568px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@container sports-report-stats (min-width: 1160px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* BEYOND-MOCKUP: the view tabs keep their one-line .seg shape (M:777-794) and scroll sideways in their
    own row when the column is narrower than they are, with the mockup's thin scrollbar (M:488-495). */
 .scroller {
@@ -83,13 +111,12 @@
 
 .entityName {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .entitySub {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 /* A figure reads in the cell's tabular digits (tbody td, M:990-995) at the legacy medium weight. */

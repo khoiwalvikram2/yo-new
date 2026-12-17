@@ -51,7 +51,7 @@ export function QtechDetailLink({ playerId, bet }: QtechDetailLinkProps) {
   return (
     <Tooltip content="Open QTech's record of this round">
       <Button variant="link" size="xs" onClick={() => openRound(target)}>
-        QTech detail
+        QTech Detail
       </Button>
     </Tooltip>
   )

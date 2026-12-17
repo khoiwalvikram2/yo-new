@@ -2,7 +2,6 @@ import { useState, type RefObject } from 'react'
 import { IconArrowsMaximize, IconArrowsMinimize, IconRefresh } from '@tabler/icons-react'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { IconButton } from '@/ui/components/IconButton'
-import { MenuItem } from '@/ui/components/Menu'
 import { Switch } from '@/ui/components/Switch'
 import { Select } from '@/ui/components/Select'
 import { StatusPill } from '@/ui/components/StatusPill'
@@ -18,9 +17,6 @@ export interface LiveHeaderProps {
   compactMode: boolean
   setCompactMode: (value: boolean) => void
   pageContainerRef: RefObject<HTMLDivElement>
-  /** The page grammar: Refresh now, Auto-refresh and Fullscreen go to the toolbar's "…" menu and the head keeps
-   *  only the live status (and casino's time window, its period). Off, they stay in the head as before. */
-  actionsInMenu?: boolean
 }
 
 interface VendorElement extends HTMLElement {
@@ -36,9 +32,9 @@ interface VendorDocument extends Document {
 }
 
 const COPY = {
-  sports: { title: 'Live Sports intelligence', description: 'Running markets' },
-  casino: { title: 'Live Casino intelligence', description: 'Live casino activity' },
-  matka: { title: 'Live Matka intelligence', description: 'Open bets only' },
+  sports: { title: 'Live Sports Intelligence', description: 'Running Markets' },
+  casino: { title: 'Live Casino Intelligence', description: 'Live casino activity' },
+  matka: { title: 'Live Matka Intelligence', description: 'Open bets only' },
 } as const
 
 export const CASINO_WINDOWS = [
@@ -53,7 +49,7 @@ export const CASINO_WINDOWS = [
 
 export function LiveWorkspaceHeader({
   feature, autoRefresh, setAutoRefresh, handleRefresh, compactMode,
-  setCompactMode, pageContainerRef, windowMins, setWindowMins, actionsInMenu = false,
+  setCompactMode, pageContainerRef, windowMins, setWindowMins,
 }: LiveHeaderProps & {
   feature: LiveFeature
   windowMins?: number
@@ -89,13 +85,6 @@ export function LiveWorkspaceHeader({
     }
   }
 
-  const fullscreenLabel = compactMode ? 'Exit fullscreen' : 'Enter fullscreen'
-  const windowSelect = feature === 'casino' && setWindowMins ? (
-    <Select label="Time window" hideLabel size="sm" className={styles.windowSelect}
-      value={String(windowMins ?? 10)} options={CASINO_WINDOWS}
-      onChange={(value) => setWindowMins(Number(value))} />
-  ) : null
-
   return (
     <div className={styles.headerControls}>
       <PageHeader
@@ -107,29 +96,21 @@ export function LiveWorkspaceHeader({
             <StatusPill tone="ok">Live</StatusPill>
           </span>
         }
-        actions={actionsInMenu ? (windowSelect ? <div className={styles.controls}>{windowSelect}</div> : undefined) : (
+        actions={
           <div className={styles.controls}>
             <Switch label="Auto-refresh" size="sm" checked={autoRefresh} onChange={setAutoRefresh} />
-            {windowSelect}
+            {feature === 'casino' && setWindowMins ? (
+              <Select label="Time window" hideLabel size="sm" className={styles.windowSelect}
+                value={String(windowMins ?? 10)} options={CASINO_WINDOWS}
+                onChange={(value) => setWindowMins(Number(value))} />
+            ) : null}
             <IconButton label="Refresh now" variant="bordered" icon={<IconRefresh size={17} />}
               onClick={handleRefresh} />
-            <IconButton label={fullscreenLabel} variant="bordered"
+            <IconButton label={compactMode ? 'Exit fullscreen' : 'Enter fullscreen'} variant="bordered"
               icon={compactMode ? <IconArrowsMinimize size={17} /> : <IconArrowsMaximize size={17} />}
               aria-disabled={fullscreenPending} onClick={() => void toggleFullscreen()} />
           </div>
-        )}
-        menu={actionsInMenu ? (
-          <>
-            <MenuItem icon={<IconRefresh size={15} />} onSelect={handleRefresh}>Refresh now</MenuItem>
-            <MenuItem type="checkbox" checked={autoRefresh} onSelect={() => setAutoRefresh(!autoRefresh)}>
-              Auto-refresh
-            </MenuItem>
-            <MenuItem icon={compactMode ? <IconArrowsMinimize size={15} /> : <IconArrowsMaximize size={15} />}
-              disabled={fullscreenPending} onSelect={() => void toggleFullscreen()}>
-              {fullscreenLabel}
-            </MenuItem>
-          </>
-        ) : undefined}
+        }
       />
       {fullscreenError ? <Notice tone="error" live="polite">{fullscreenError}</Notice> : null}
     </div>

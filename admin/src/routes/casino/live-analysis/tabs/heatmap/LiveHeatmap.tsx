@@ -11,7 +11,7 @@ export function LiveHeatmap({ breakdown }: LiveHeatmapProps) {
     return breakdown.byGame.map(game => ({ ...game, intensity: (game.wagered / maxWagered) * 100, profitMargin: game.wagered > 0 ? (game.ggr / game.wagered) * 100 : 0 })).sort((a, b) => b.wagered - a.wagered)
   }, [breakdown])
   const fmt = (value: number) => formatAmount(convertFromWhitelabelCurrency(value))
-  return <HeatmapStrip title="Games activity heatmap" empty={!breakdown || (!items.length && !breakdown.byProvider.length) ? 'No activity data yet' : 'No game activity yet'} items={items.map(game => ({
+  return <HeatmapStrip title="Games Activity Heatmap" empty={!breakdown || (!items.length && !breakdown.byProvider.length) ? 'No activity data yet' : 'No game activity yet'} items={items.map(game => ({
     id: game.gameId, name: game.gameName || `Game #${game.gameId}`, bets: game.bets, intensity: game.intensity, margin: game.profitMargin,
     detail: <><span>Wagered: {fmt(game.wagered)}</span><span>Payouts: {fmt(game.payouts)}</span><span>GGR: {fmt(game.ggr)}</span><span>Bets: {game.bets}</span><span>Margin: {game.profitMargin.toFixed(2)}%</span></>,
   }))} />

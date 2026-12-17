@@ -202,10 +202,10 @@ export interface FirstAdminIssue {
  */
 export function firstAdminIssues(values: FirstAdminValues): FirstAdminIssue[] {
   const issues: FirstAdminIssue[] = []
-  if (!values.name) issues.push({ path: 'name', message: 'Please enter full name' })
-  if (!values.username) issues.push({ path: 'username', message: 'Please enter username' })
+  if (!values.name) issues.push({ path: 'name', message: 'Please enter Full name' })
+  if (!values.username) issues.push({ path: 'username', message: 'Please enter Username' })
   if (!values.password) {
-    issues.push({ path: 'password', message: 'Please enter temporary password' })
+    issues.push({ path: 'password', message: 'Please enter Temporary password' })
   } else if (codePointLength(values.password) < FIRST_ADMIN_PASSWORD_MIN) {
     issues.push({ path: 'password', message: 'At least 10 characters' })
   }

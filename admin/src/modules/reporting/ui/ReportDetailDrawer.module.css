@@ -71,8 +71,8 @@
   background: none;
   color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 13px;
+  line-height: 1.4;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -130,19 +130,17 @@
 /* each row opens the contributor's page: the name reads in the link blue so it says so (the owner, 2026-10-21) */
 .name {
   color: var(--link, var(--acc-ink));
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .via {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
 }
 
 .meta {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -165,8 +163,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -191,8 +188,8 @@
   padding: 10px var(--card-pad);
   border-top: 1px solid var(--hair);
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .visuallyHidden {

@@ -1,8 +1,8 @@
 /**
  * Two navigation-data defects found by the 2026-11-03 verification. Super Admin's core mode showed two
- * "Management" rows under CASINO: the second was Matka management, the Matka group's only row there, which loses
+ * "Management" rows under CASINO: the second was Matka Management, the Matka group's only row there, which loses
  * its heading. And a Whitelabel Admin had no link to the Chips page (/credit), where the whitelabel funds its root
- * agents, although the Agents entry promises "Management & chips".
+ * agents, although the Agents entry promises "Management & Chips".
  */
 import assert from 'node:assert/strict'
 import { beforeEach, describe, test, vi } from 'vitest'
@@ -27,17 +27,17 @@ function rows(permissions: { domain: string; actions: string[] }[], roles: strin
 beforeEach(() => { ui.directorMode = 'core' })
 
 describe('a lone group child names its group', () => {
-  test('Super Admin core mode: Casino keeps its Management row, Matka shows Matka management', () => {
+  test('Super Admin core mode: Casino keeps its Management row, Matka shows Matka Management', () => {
     const labels = rows([{ domain: 'all', actions: ['*'] }], ['Super Admin'])
       .filter((row) => row.to === '/casino/management' || row.to === '/matka/management')
       .map((row) => [row.to, row.label])
-    assert.deepEqual(labels, [['/casino/management', 'Management'], ['/matka/management', 'Matka management']])
+    assert.deepEqual(labels, [['/casino/management', 'Management'], ['/matka/management', 'Matka Management']])
   })
 
   test('in a group of several, the children keep their short labels under the heading', () => {
     ui.directorMode = 'whitelabel'
     const matka = rows([{ domain: 'all', actions: ['*'] }], ['Super Admin']).filter((row) => row.to.startsWith('/matka/'))
-    assert.deepEqual(matka.map((row) => row.label), ['Running markets', 'Results', 'Live analysis', 'Management', 'Worli markets'])
+    assert.deepEqual(matka.map((row) => row.label), ['Running Markets', 'Results', 'Live Analysis', 'Management', 'Worli Markets'])
   })
 })
 

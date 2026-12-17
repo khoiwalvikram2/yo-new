@@ -1,6 +1,6 @@
-/* `/matka/list` + `/matka/management` on the page grammar: one stat strip, then the catalog card whose head holds
-   the status tabs and the one search; a row is a name and one secondary line per cell. The drawers below share
-   this sheet. Every colour is semantic and theme-owned. */
+/* `/matka/list` + `/matka/management` — catalog operations on the approved admin kit.
+   The mockup has no dedicated Matka page, so this follows its table-page grammar and preserves all
+   legacy-specific controls as BEYOND-MOCKUP content. Every colour is semantic and theme-owned. */
 
 .content {
   display: grid;
@@ -8,6 +8,23 @@
   min-width: 0;
 }
 
+.rateSetupNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--acc);
+  background: var(--card-bg, var(--surf));
+  color: var(--ink);
+}
+
+.rateSetupNotice > div { flex: 1 1 280px; }
+.rateSetupNotice p { margin: 4px 0 0; color: var(--ink-3); font-size: 13px; }
+
+.headerActions,
 .inlineActions,
 .drawerActions,
 .bulkActions,
@@ -18,36 +35,44 @@
   flex-wrap: wrap;
 }
 
-/* The catalog card's head: the status tabs (and, while rows are chosen, the bulk actions), then the search. */
-.cardHead {
+.statsGrid {
   display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  padding: 20px 22px 12px;
 }
 
-.headRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
+@container filter-bar (width >= 1024px) {
+  .statusField {
+    width: 160px;
+  }
 }
-
-.tabs { min-width: 0; max-width: 100%; }
 
 .selectedCount {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.selectCell,
-.priorityCell { width: 1%; white-space: nowrap; }
+.tableCaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 
-.priorityCell { text-align: center; }
+.selectCell,
+.priorityCell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.priorityCell {
+  text-align: center;
+}
 
 .actionsCell {
   width: 1%;
@@ -55,7 +80,9 @@
   text-align: right;
 }
 
-.sortableRow { background: var(--surf); }
+.sortableRow {
+  background: var(--surf);
+}
 
 .dragging {
   position: relative;
@@ -83,12 +110,24 @@
   cursor: grab;
 }
 
-.dragHandle:hover { color: var(--ink); background: var(--hover); }
+.dragHandle:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
 
-.dragHandle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.dragHandle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 
-.dragHandle:active { cursor: grabbing; }
+.dragHandle:active {
+  cursor: grabbing;
+}
 
+.priorityBadge,
+.dataChip,
+.timeChip,
+.riskChip,
 .bidTypeChip,
 .targetChip {
   display: inline-flex;
@@ -98,20 +137,28 @@
   min-height: 22px;
   padding: 0 7px;
   border-radius: var(--ui-radius);
-  font-size: var(--t-cap);
+  font-size: 11px;
   font-weight: 600;
-  line-height: var(--l-cap);
+  line-height: 1.25;
   white-space: nowrap;
 }
 
-.priority {
-  min-width: 16px;
-  color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+.priorityBadge {
+  justify-content: center;
+  min-width: 24px;
+  color: var(--ink-2);
+  background: var(--surf-3);
   font-variant-numeric: tabular-nums;
 }
 
+.identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 190px;
+}
+
+.identityTile,
 .drawerIcon {
   display: grid;
   place-items: center;
@@ -123,60 +170,88 @@
   background: var(--blue-bg);
 }
 
+.identityText,
 .cellStack,
 .drawerHeading,
 .drawerStack,
 .rateList,
+.tabStack,
 .bidStack {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-/* a cell's lines keep their own width: the status pill does not stretch across the column */
-.cellStack { gap: 2px; justify-items: start; }
-
-/* the row's name: ink at 500; a button only in what it does (it opens the details) */
-.name,
-.nameButton {
-  justify-self: start;
-  color: var(--ink);
-  font-size: var(--t-body);
-  line-height: var(--l-body);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.nameButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.nameButton:hover { text-decoration: underline; text-underline-offset: 2px; }
-
-.nameButton:focus-visible {
-  border-radius: 4px;
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
+.identityName,
 .primaryText {
   color: var(--ink);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.identityCode,
+.secondaryText,
+.timeMeta,
+.drawerSub,
+.helper,
+.footerHint {
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.timeList,
+.chipList {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.timeChip {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.timeChipClose {
+  color: var(--blue);
+  background: var(--blue-bg);
+}
+
+.dataChip {
+  color: var(--blue);
+  background: var(--blue-bg);
+}
+
+.exposureChip {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.riskChip {
+  color: var(--neg-ink);
+  background: var(--neg-bg);
+}
+
+.updatedLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-3);
+  font-size: 11px;
   white-space: nowrap;
 }
 
-.secondaryText,
-.drawerSub,
-.footerHint {
+.performance {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.55;
+  text-align: right;
+}
+
+.performanceValue {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .actionStrip {
@@ -186,7 +261,9 @@
   gap: 2px;
 }
 
-.messageTrigger { position: relative; }
+.messageTrigger {
+  position: relative;
+}
 
 .messageDot {
   position: absolute;
@@ -205,17 +282,31 @@
   width: min(280px, calc(100vw - 32px));
 }
 
+.popoverText {
+  max-width: min(320px, calc(100vw - 32px));
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.popoverTitle,
 .sectionTitle {
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 650;
 }
 
-.stateCell { padding: 0 !important; }
+.stateCell {
+  padding: 0 !important;
+}
 
-.drawerBody { display: grid; gap: 16px; }
+.drawerBody {
+  display: grid;
+  gap: 16px;
+}
 
 .editorFields { border: 0; margin: 0; padding: 0; min-width: 0; }
 
@@ -236,7 +327,9 @@
 .settingsPanel,
 .tabPanel,
 .rateCard,
-.bidCard { padding: 12px; }
+.bidCard {
+  padding: 12px;
+}
 
 .drawerHero,
 .statusPanel {
@@ -256,16 +349,20 @@
 .drawerTitle {
   overflow: hidden;
   color: var(--ink);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.factsPanel { overflow: hidden; }
+.factsPanel {
+  overflow: hidden;
+}
 
-.factsList { display: grid; margin: 0; }
+.factsList {
+  display: grid;
+  margin: 0;
+}
 
 .fact {
   display: grid;
@@ -275,25 +372,31 @@
   border-bottom: 1px solid var(--line);
 }
 
-.fact:last-child { border-bottom: 0; }
+.fact:last-child {
+  border-bottom: 0;
+}
 
 .fact dt {
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
 }
 
 .fact dd {
   margin: 0;
   color: var(--ink);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 
-.drawerSection { display: grid; gap: 10px; }
+.drawerSection {
+  display: grid;
+  gap: 10px;
+}
 
-.drawerSection + .drawerSection { padding-top: 16px; border-top: 1px solid var(--line); }
+.drawerSection + .drawerSection {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
 
 .drawerFooter {
   display: flex;
@@ -313,20 +416,30 @@
 
 .settingsGrid,
 .fieldGrid2,
-.fieldGrid3 { display: grid; gap: 12px; }
+.fieldGrid3 {
+  display: grid;
+  gap: 12px;
+}
 
 .settingsGrid,
-.fieldGrid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fieldGrid2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
-.fieldGrid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fieldGrid3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 
-.settingsPanel { display: grid; gap: 10px; }
+.settingsPanel {
+  display: grid;
+  gap: 10px;
+}
 
 .settingsHelp {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
 .tabBarScroll {
@@ -335,18 +448,24 @@
   padding-bottom: 2px;
 }
 
-.tabPanel { margin-top: 12px; }
+.tabPanel {
+  margin-top: 12px;
+}
 
-.rateList { gap: 10px; }
+.rateList {
+  gap: 10px;
+}
 
 .rateCard,
-.bidCard { display: grid; gap: 10px; }
+.bidCard {
+  display: grid;
+  gap: 10px;
+}
 
 .rateTitle {
   color: var(--ink);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .rateFields {
@@ -362,11 +481,20 @@
   gap: 8px;
 }
 
-.bidTypeChip { color: var(--blue); background: var(--blue-bg); }
+.bidTypeChip {
+  color: var(--blue);
+  background: var(--blue-bg);
+}
 
-.targetChip { color: var(--ok); background: var(--ok-bg); }
+.targetChip {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
 
-.targetSpecific { color: var(--warn); background: var(--warn-bg); }
+.targetSpecific {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
 
 .bidTableWrap {
   overflow-x: auto;
@@ -383,8 +511,7 @@
   border-top: 1px solid var(--line);
   background: var(--surf-3);
   color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
+  font-size: 11.5px;
 }
 
 .srOnly {
@@ -399,7 +526,26 @@
   border: 0;
 }
 
+@media (max-width: 1023px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .performanceColumn {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions > * {
+    flex: 1 1 auto;
+  }
+
+  .statsGrid,
   .settingsGrid,
   .fieldGrid2,
   .fieldGrid3,
@@ -427,14 +573,15 @@
     gap: 3px;
   }
 
-  .scheduleColumn {
+  .scheduleColumn,
+  .performanceColumn {
     display: none;
   }
 }
 
 @media (max-width: 519px) {
-  .cardHead {
-    padding: 16px 16px 12px;
+  .statsGrid {
+    grid-template-columns: 1fr;
   }
 
   .stakeColumn {

@@ -25,7 +25,7 @@ describe('report domain tabs leave out products that are off', () => {
     assert.deepEqual(exposureKpiSkips('all', false, null, ['sports']), { sportsSkipped: true, matkaSkipped: false })
   })
 
-  test('Agent Overview and Agent performance', () => {
+  test('Agent Overview and Agent Performance', () => {
     assert.deepEqual(visibleAgentOverviewDomains(false, null, ['sports']), ['all', 'casino', 'matka'])
     assert.deepEqual(agentPerfDomainOptions(false, ['sports', 'casino', 'matka'], ['casino']), ['all', 'sports', 'matka'])
     const keys = agentPerfColumns('agent', true, 'CREDIT', ['casino']).map((c) => c.key)
@@ -34,7 +34,7 @@ describe('report domain tabs leave out products that are off', () => {
     assert.equal(keys.includes('matkaCut'), true)
   })
 
-  test('Player activity and Player profitability ask nothing of an off product', () => {
+  test('Player Activity and Player Profitability ask nothing of an off product', () => {
     assert.deepEqual(visiblePlayerActivityDomains(false, ['sports', 'casino', 'matka'], ['matka']), ['all', 'sports', 'casino'])
     assert.deepEqual(playerActivitySkips('all', false, ['sports', 'casino', 'matka'], ['matka']), {
       skipSports: false, skipCasino: false, skipMatka: true,
@@ -48,7 +48,7 @@ describe('report domain tabs leave out products that are off', () => {
   })
 })
 
-describe('Export center', () => {
+describe('Export Center', () => {
   const admin = { roles: ['Super Admin', 'Admin', 'Whitelabel Admin'], isAgent: false, allowedDomains: [], search: '' }
 
   test('types owned by an off module are not offered', () => {
