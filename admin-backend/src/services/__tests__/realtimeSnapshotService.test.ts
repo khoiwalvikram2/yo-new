@@ -19,7 +19,8 @@ let QueryCache: (typeof import('@src/services/QueryCache.js'))['QueryCache']
 let PlayerAuthService: (typeof import('@src/domains/players/services/PlayerAuthService.js'))['PlayerAuthService']
 let pool: (typeof import('@src/db/client.js'))['pool']
 
-const DASHBOARD = [{ domain: 'overview.dashboard', actions: ['view'] }]
+// reporting:read: the money gate (dashboardGates) that agents and whitelabel admins hold; the gate has its own tests.
+const DASHBOARD = [{ domain: 'overview.dashboard', actions: ['view'] }, { domain: 'reporting', actions: ['read'] }]
 const FORBIDDEN = /Forbidden: insufficient permissions to view dashboard/
 
 /** Keys read from and written to the cache stand-in during one test. */
@@ -258,7 +259,7 @@ describe('the resolver picks the scope, and the cache serves only that scope', (
       tenant: 'tenant-a',
       whitelabel: { id: 'tenant-a' },
     })
-    assert.deepEqual(got, canned(7))
+    assert.deepEqual(got, { ...canned(7), money: true })
     assert.deepEqual(cacheReads, [own])
   })
 
@@ -271,7 +272,7 @@ describe('the resolver picks the scope, and the cache serves only that scope', (
       tenant: 'default',
       whitelabel: { id: 'default' },
     })
-    assert.deepEqual(got, canned(42))
+    assert.deepEqual(got, { ...canned(42), money: true })
     assert.deepEqual(cacheReads, [svc.realtimeSnapshotCacheKey({})])
   })
 
@@ -286,7 +287,7 @@ describe('the resolver picks the scope, and the cache serves only that scope', (
       tenant: 'default',
       whitelabel: { id: 'default' },
     })
-    assert.deepEqual(got, canned(3))
+    assert.deepEqual(got, { ...canned(3), money: true })
     assert.deepEqual(cacheReads, [chosen])
   })
 
@@ -328,7 +329,8 @@ describe('the schema matches the contract', () => {
     const fields = Object.fromEntries(
       (type.fields ?? []).map((f) => {
         const t = f.type
-        const shown = t.kind === Kind.NON_NULL_TYPE && t.type.kind === Kind.NAMED_TYPE ? `${t.type.name.value}!` : 'other'
+        const shown = t.kind === Kind.NON_NULL_TYPE && t.type.kind === Kind.NAMED_TYPE ? `${t.type.name.value}!`
+          : t.kind === Kind.NAMED_TYPE ? t.name.value : 'other'
         return [f.name.value, shown]
       })
     )
@@ -337,8 +339,10 @@ describe('the schema matches the contract', () => {
       activePlayers: 'Int!',
       activityWindowMins: 'Int!',
       activeBets: 'Int!',
-      depositsLastHour: 'Float!',
-      withdrawalsLastHour: 'Float!',
+      // Null without the dashboard money gate, which `money` reports.
+      depositsLastHour: 'Float',
+      withdrawalsLastHour: 'Float',
+      money: 'Boolean!',
     })
   })
 

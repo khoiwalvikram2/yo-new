@@ -1,0 +1,162 @@
+/* Money in above the line (the accent), money out below it (a neutral grey), one slot per hour or day. A quiet
+   period draws the comparison as faint ghost bars with a note over them. */
+.wrap {
+  position: relative;
+  border-radius: 12px;
+  outline-offset: 4px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+/* the kit focus: the solid accent line 4px off the plot, the soft halo over the gap and 3px beyond */
+.wrap:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  box-shadow: 0 0 0 9px var(--ring);
+}
+
+.plot { position: relative; }
+
+.axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--line);
+}
+
+.tick {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  padding-left: 4px;
+  background: var(--surf);
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-variant-numeric: tabular-nums;
+}
+
+.top { top: -2px; }
+.bottom { bottom: -2px; }
+
+.slots {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2px;
+}
+
+.slot {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.half {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.half + .half { align-items: flex-start; }
+
+.half i {
+  display: block;
+  width: 100%;
+  min-height: 1px;
+  animation: grow var(--t-chart) var(--ease-chart) both;
+}
+
+.half:first-child i { border-radius: 4px 4px 0 0; transform-origin: bottom; }
+.half + .half i { border-radius: 0 0 4px 4px; transform-origin: top; }
+
+.in { background: var(--acc); }
+.out { background: var(--cat-4); }
+.ghost .in,
+.ghost .out { background: var(--press); }
+
+.sel i { filter: brightness(1.08); }
+
+.cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--ink-4);
+  opacity: .6;
+  pointer-events: none;
+}
+
+.flat {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surf);
+  box-shadow: var(--sh);
+  color: var(--ink-2);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.axisX {
+  position: relative;
+  height: var(--l-cap);
+  margin-top: 6px;
+  color: var(--ink-3);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  font-variant-numeric: tabular-nums;
+}
+
+.axisX span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.axisX span:first-child { transform: none; left: 0 !important; }
+.axisX span:last-child:not(:first-child) { transform: none; left: auto !important; right: 0; }
+
+.tipBody {
+  display: grid;
+  gap: 3px;
+  min-width: 170px;
+  padding: 5px 1px;
+  font-size: var(--t-sec);
+  line-height: var(--l-sec);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.row i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.name {
+  flex: 1;
+  color: var(--ink-3);
+}
+
+.row b { font-weight: 600; }
+
+@keyframes grow {
+  from { transform: scaleY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .half i { animation: none; }
+}

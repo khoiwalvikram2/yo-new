@@ -68,8 +68,8 @@
 .mark1 { fill: var(--mint); }
 .mark2 { fill: var(--acc); }
 
-.lines { animation: wipe var(--t-3) var(--ease) .1s both; }
-.marks { animation: show var(--t-2) var(--ease) .4s both; }
+.lines { animation: wipe var(--t-chart) var(--ease-chart) .1s both; }
+.marks { animation: show var(--t-2) var(--ease) .7s both; }
 
 .tipBody {
   display: grid;
@@ -105,8 +105,10 @@
 
 .row b { font-weight: 600; }
 
+/* both ends are inset(): from inset() to none does not interpolate, and the line would snap in halfway */
 @keyframes wipe {
   from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 @keyframes show {
@@ -117,3 +119,63 @@
   .lines,
   .marks { animation: none; }
 }
+
+/* The dashboard's comparison (compare, and hero on the dark card): the current period solid in the accent (mint on
+   the dark card) over its striped area, the comparison dashed in a neutral grey, a dot where the period has got to. */
+.compare .first,
+.hero .first {
+  stroke: var(--ink-4);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 5;
+}
+
+.compare .second { stroke: var(--acc); stroke-opacity: 1; }
+.compare .stripe { fill: var(--acc); fill-opacity: .22; }
+.compare .mark1 { fill: var(--ink-4); }
+.compare .mark2,
+.compare .now { fill: var(--acc); }
+.compare .rowFirst { --c: var(--ink-4); }
+.compare .rowSecond { --c: var(--acc); }
+
+.hero .first { stroke: var(--hero-sec); }
+.hero .second { stroke: var(--mint); stroke-opacity: 1; }
+.hero .stripe { fill: var(--mint); fill-opacity: .22; }
+.hero .guide { stroke: var(--hero-sec); }
+.hero .tick { fill: var(--hero-sec); }
+.hero .on { fill: var(--hero-text); }
+.hero .mark1 { fill: var(--hero-sec); }
+.hero .mark2,
+.hero .now { fill: var(--mint); }
+.hero .mark1,
+.hero .mark2,
+.hero .now { stroke: var(--hero); }
+.hero .rowFirst { --c: var(--ink-4); }
+.hero .rowSecond { --c: var(--ok-fill); }
+
+.now { stroke: var(--surf); stroke-width: 3; }
+
+/* a quiet period's note, over the plot where the current line would be */
+.flat {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surf);
+  box-shadow: var(--sh);
+  color: var(--ink-2);
+  font-size: var(--t-cap);
+  line-height: var(--l-cap);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hero .flat {
+  background: color-mix(in srgb, var(--hero-text) 10%, transparent);
+  color: var(--hero-text);
+  box-shadow: none;
+}
+
+/* the light pill on the dark card: its names in the pill's own ink */
+.hero .name { color: inherit; }

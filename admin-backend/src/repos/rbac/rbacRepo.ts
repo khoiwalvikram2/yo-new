@@ -678,6 +678,7 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
 
   // Support Admin template roles (nested permissions) – WL Admins can clone/edit/delete
   await setRolePermissions('Finance Manager', [
+    { domain: 'overview.dashboard', action: 'view' },
     { domain: 'payments.deposits', action: 'view' },
     { domain: 'payments.deposits', action: 'approve' },
     { domain: 'payments.deposits', action: 'reject' },
@@ -699,6 +700,7 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
   ], tenant)
 
   await setRolePermissions('Customer Support', [
+    { domain: 'overview.dashboard', action: 'view' },
     { domain: 'players.list', action: 'view' },
     { domain: 'players.profile', action: 'view' },
     { domain: 'players.profile', action: 'update' },
@@ -721,6 +723,7 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
   ], tenant)
 
   await setRolePermissions('Sports Operator', [
+    { domain: 'overview.dashboard', action: 'view' },
     { domain: 'sports.events', action: 'view' },
     { domain: 'sports.events', action: 'update' },
     { domain: 'sports.live-analysis', action: 'view' },
@@ -734,6 +737,7 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
   ], tenant)
 
   await setRolePermissions('Casino Operator', [
+    { domain: 'overview.dashboard', action: 'view' },
     { domain: 'casino.management', action: 'view' },
     { domain: 'casino.management', action: 'update' },
     { domain: 'casino.live-analysis', action: 'view' },
@@ -741,6 +745,7 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
   ], tenant)
 
   await setRolePermissions('Matka Operator', [
+    { domain: 'overview.dashboard', action: 'view' },
     { domain: 'matka.results', action: 'view' },
     { domain: 'matka.results', action: 'create' },
     { domain: 'matka.live-analysis', action: 'view' },
@@ -755,6 +760,7 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
   ], tenant)
 
   await setRolePermissions('Compliance Officer', [
+    { domain: 'overview.dashboard', action: 'view' },
     { domain: 'audit.events', action: 'view' },
     { domain: 'audit.events', action: 'export' },
     { domain: 'audit.annotations', action: 'view' },
@@ -770,6 +776,7 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
   ], tenant)
 
   await setRolePermissions('Marketing Manager', [
+    { domain: 'overview.dashboard', action: 'view' },
     { domain: 'bonuses.list', action: 'view' },
     { domain: 'bonuses.create', action: 'view' },
     { domain: 'bonuses.create', action: 'create' },

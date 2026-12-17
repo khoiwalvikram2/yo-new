@@ -37,6 +37,8 @@ export function VersionRefreshBanner() {
   }, [])
 
   useEffect(() => {
+    // dev serves public/version.json, which every local build rewrites: the banner is only for a deploy
+    if (import.meta.env.DEV) return
     checkVersion()
     const id = setInterval(checkVersion, CHECK_INTERVAL_MS)
     return () => clearInterval(id)
