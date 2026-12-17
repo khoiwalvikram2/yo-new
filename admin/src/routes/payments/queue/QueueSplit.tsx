@@ -16,15 +16,18 @@ export interface QueueDetail {
 
 /** Layout "A · Split": the list on the left, the open request always beside it (sticky). On a phone the list fills the
  *  width and a tapped request opens in the kit Drawer, a bottom sheet there. */
-export function QueueSplit({ list, detail, waiting, phoneOpen, onPhoneClose }: {
+export function QueueSplit({ list, detail, waiting, listEmpty = false, phoneOpen, onPhoneClose }: {
   list: ReactNode
   detail: QueueDetail | null
+  /** Nothing on this tab and filter: the list's own empty card stands alone, with no "Nothing selected" beside it. */
+  listEmpty?: boolean
   /** Pending requests in the whole queue: "Pick a request on the left." or "The queue is empty." */
   waiting: number
   phoneOpen: boolean
   onPhoneClose: () => void
 }) {
   const phone = usePhonePresentation()
+  if (listEmpty && !detail) return <>{list}</>
   return (
     <div className={styles.split}>
       {list}

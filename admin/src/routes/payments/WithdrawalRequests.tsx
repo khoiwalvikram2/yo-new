@@ -132,7 +132,7 @@ function WithdrawalQueue() {
   useLinkedRequest<WithdrawalRequest>({
     param: 'withdrawalId', query: ADMIN_WITHDRAWAL_REQUESTS, itemsOf, noun: 'Withdrawal request',
     // opened on its own tab, every date, so the list around it is its kind
-    onFound: (linked) => { setStatus(linked.status); setDateRange({}); queue.hold(linked) },
+    onFound: (linked) => { setStatus(linked.status); setDateRange({}); queue.hold(linked, true) },
   })
 
   const exportRequests = useWithdrawalRequestsExport(total, filter, loading)
@@ -200,6 +200,7 @@ function WithdrawalQueue() {
           )} />
         <QueueSplit
           waiting={pendingCount ?? 0}
+          listEmpty={!loading && !requests.length}
           phoneOpen={queue.phoneOpen}
           onPhoneClose={queue.closePhone}
           detail={detail}

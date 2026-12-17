@@ -67,8 +67,9 @@ export function useQueueSelection<T extends { id: string }>({ rows, loading, isO
     closePhone: () => setPhoneOpen(false),
     /** A row picked in the list; on a phone its sheet opens. */
     select: (id: string) => { setSelectedId(id); setHeld(null); setActed(null); setPhoneOpen(true) },
-    /** Show this version of the request (a deep link, the server's current row, a payout's new state). */
-    hold: (request: T) => { setHeld(request); setSelectedId(request.id) },
+    /** Show this version of the request (a deep link, the server's current row, a payout's new state). `open`: also
+     *  raise its sheet on a phone, for a deep link, which the person came to see. */
+    hold: (request: T, open = false) => { setHeld(request); setSelectedId(request.id); if (open) setPhoneOpen(true) },
     /** After Mark paid, Approve or Reject: the next open request on this page, else the first after the refetch. */
     advance: (actedId: string) => {
       const next = nextOpenAfter(rows, actedId, isOpen)

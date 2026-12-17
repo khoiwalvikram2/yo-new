@@ -136,7 +136,7 @@ function DepositQueue() {
   }
   useLinkedRequest<DepositRequest>({
     param: 'depositId', query: ADMIN_DEPOSIT_REQUESTS, itemsOf, noun: 'Deposit request',
-    onFound: (linked) => { setStatus(linked.status); setMethod(''); setDateRange({}); queue.hold(linked) },
+    onFound: (linked) => { setStatus(linked.status); setMethod(''); setDateRange({}); queue.hold(linked, true) },
   })
 
   const exportRequests = useDepositRequestsExport(total, filter, loading)
@@ -203,6 +203,7 @@ function DepositQueue() {
           )} />
         <QueueSplit
           waiting={pendingCount ?? 0}
+          listEmpty={!loading && !requests.length}
           phoneOpen={queue.phoneOpen}
           onPhoneClose={queue.closePhone}
           detail={detail}

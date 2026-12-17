@@ -196,7 +196,7 @@ describe('WithdrawalRequestsPage split', () => {
     await waitFor(() => assert.equal(hooks.refetch.mock.calls.length > 0, true))
     view.rerender(<MemoryRouter><WithdrawalRequestsPage /></MemoryRouter>)
     await waitFor(() => screen.getByText('All clear'))
-    within(card()).getByText('Nothing selected')
+    assert.equal(screen.queryByRole('region', { name: 'Request' }), null)
   })
 
   test('a request another reviewer settled shows as it stands, without the action bar', async () => {
