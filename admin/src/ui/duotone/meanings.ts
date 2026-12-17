@@ -43,6 +43,22 @@ export const DASH_ICON = {
   report: 'document-text',
   gear: 'settings',
   point: 'record-circle',
+  bank: 'buildings-3',
+  upi: 'smartphone-2',
+  crypto: 'dollar',
+  gateway: 'card-transfer',
+  proof: 'gallery',
+  note: 'chat-round-line',
+  history: 'history',
+  search: 'magnifer',
+  warn: 'danger-triangle',
+  verified: 'verified-check',
+  copy: 'copy',
+  hourglass: 'hourglass',
+  send: 'plain',
+  close: 'close-circle',
+  export: 'file-download',
+  paid: 'hand-money',
 } as const satisfies Record<string, SolarName>
 
 export type DashIconKey = keyof typeof DASH_ICON
