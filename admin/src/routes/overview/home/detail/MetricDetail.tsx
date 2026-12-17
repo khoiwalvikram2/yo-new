@@ -1,5 +1,5 @@
 import { useQuery } from '@apollo/client'
-import { IconChartBar } from '@tabler/icons-react'
+import { glyph } from '../blocks/parts'
 import { BarList } from '@/ui/charts/BarList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { plural } from '../../components/insightFormat'
@@ -76,7 +76,7 @@ export function MetricDetail({ ctx, id }: { ctx: DetailCtx; id: MetricId }) {
     return (
       <>
         <Hero value={isHold ? '—' : money(0)} muted>{`${ctx.words.prev}: ${prev === null ? '—' : fmt(prev)}`}</Hero>
-        <EmptyState inset="none" icon={<IconChartBar size={20} stroke={1.75} />} title="Nothing settled yet today" description="This fills in as bets settle." />
+        <EmptyState inset="none" icon={glyph('chart')} title="Nothing settled yet today" description="This fills in as bets settle." />
         <Note>{DEFINITIONS[id]}</Note>
       </>
     )
