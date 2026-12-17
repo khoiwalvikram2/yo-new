@@ -68,8 +68,8 @@
 .mark1 { fill: var(--mint); }
 .mark2 { fill: var(--acc); }
 
-.lines { animation: wipe var(--t-3) var(--ease) .1s both; }
-.marks { animation: show var(--t-2) var(--ease) .4s both; }
+.lines { animation: wipe var(--t-chart) var(--ease-chart) .1s both; }
+.marks { animation: show var(--t-2) var(--ease) .7s both; }
 
 .tipBody {
   display: grid;
@@ -105,8 +105,10 @@
 
 .row b { font-weight: 600; }
 
+/* both ends are inset(): from inset() to none does not interpolate, and the line would snap in halfway */
 @keyframes wipe {
   from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 @keyframes show {

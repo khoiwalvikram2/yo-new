@@ -77,3 +77,14 @@ export function heatMove(at: readonly [number, number] | null, key: string, from
   const to: [number, number] = [Math.min(6, Math.max(-1, at[0] + m[0])), Math.min(24, Math.max(0, at[1] + m[1]))]
   return to[0] === -1 && to[1] === 24 ? [at[0], at[1]] : to
 }
+
+/** The funnel's nested counts as one whole split by each player's most recent bet: today, earlier this week, earlier
+ *  this month, or not in 30 days. The windows nest (today ⊆ 7 days ⊆ 30 days ⊆ registered), so the parts add up to
+ *  the players; a count that comes back out of order is clamped rather than drawn below zero. */
+export function lastBetSplit(f: { registered: number; bettors30: number; bettors7: number; bettorsToday: number }) {
+  const today = Math.max(0, f.bettorsToday)
+  const week = Math.max(today, f.bettors7)
+  const month = Math.max(week, f.bettors30)
+  const all = Math.max(month, f.registered)
+  return { today, week: week - today, month: month - week, idle: all - month, all }
+}

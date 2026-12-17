@@ -2,8 +2,6 @@
    the sidebar floats over its left edge (Sidebar.module.css); <main> is the one scroll container and makes
    room for the sidebar while it shows. Nothing makes the document scroll (height 100vh, overflow hidden). */
 .app {
-  --nx-wash-indigo: 14%;
-  --nx-wash-mint: 8%;
   position: relative;
   height: 100vh;
   overflow: hidden;
@@ -14,21 +12,6 @@
   line-height: var(--l-body);
   letter-spacing: -.006em;
   -webkit-font-smoothing: antialiased;
-}
-
-:global([data-theme='dark']) .app {
-  --nx-wash-indigo: 18%;
-  --nx-wash-mint: 12%;
-}
-
-/* What the glass frosts: indigo at the top right, mint at the bottom left, nothing at the top left (spec 5.3). */
-.ambient {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(48% 44% at 100% 0%, color-mix(in srgb, var(--acc) var(--nx-wash-indigo), transparent), transparent 72%),
-    radial-gradient(42% 40% at 26% 100%, color-mix(in srgb, var(--mint) var(--nx-wash-mint), transparent), transparent 72%);
 }
 
 /* <main id="main-content">. Pages bring their own gutters (Page: 24px, 18px under 1024, 14px on a phone); the

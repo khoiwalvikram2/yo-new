@@ -15,7 +15,7 @@
 .bar > .on {
   background: linear-gradient(180deg, color-mix(in srgb, var(--acc), white 20%), var(--acc) 60%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
-  animation: fill var(--t-2) var(--ease) both;
+  animation: fill var(--t-chart) var(--ease-chart) both;
 }
 
 @keyframes fill {

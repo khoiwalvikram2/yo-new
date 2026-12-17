@@ -30,11 +30,13 @@ export interface LineChartProps {
   nowIndex?: number
   /** A quiet period: the second series is not drawn, only the first (the comparison) with this note over the plot. */
   flatNote?: string
+  /** The plot's height in px, for a card taller than the usual one. @default 188 */
+  height?: number
 }
 
-const HEIGHT = 188
 const TOP = 14
-const BASE = 162
+/** The x labels' strip under the base line. */
+const AXIS = 26
 /** shortcut: the tooltip's usual width, estimated rather than measured; measure it if titles or values grow long. */
 const TIP_W = 180
 /** shortcut: half the two-row tooltip's height, estimated the same way; keeps it between the top and the base line. */
@@ -61,7 +63,9 @@ function smooth(a: readonly number[], X: (i: number) => number, Y: (v: number) =
 }
 
 /** Two lines through the year: no grid and no line-end labels; the picked category reads out in a frosted tooltip. */
-export function LineChart({ label, categories, series, yTicks, initial, format, title, tone = 'default', nowIndex, flatNote }: LineChartProps) {
+export function LineChart({ label, categories, series, yTicks, initial, format, title, tone = 'default', nowIndex, flatNote, height: HEIGHT = 188 }: LineChartProps) {
+  const BASE = HEIGHT - AXIS
+  const drawKey = series.map((x) => x.values.join(',')).join('|')
   const ref = useRef<HTMLDivElement>(null)
   const width = useWidth(ref)
   const phone = usePhonePresentation()
@@ -132,7 +136,8 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
                 <text key={i} className={clsx(styles.tick, i === shown && styles.on)} x={cx(i)} y={HEIGHT - 4} textAnchor="middle">{c}</text>
               ),
             )}
-            <g className={styles.lines}>
+            {/* keyed on the data, so a new period draws itself in again instead of snapping */}
+            <g key={drawKey} className={styles.lines}>
               {path2 && !ghost ? (
                 <>
                   <path fill={`url(#${id}s)`} mask={`url(#${id}m)`} d={`${path2}L${f(end2)},${BASE}L${f(left)},${BASE}Z`} />
@@ -141,7 +146,7 @@ export function LineChart({ label, categories, series, yTicks, initial, format, 
               ) : null}
               <path className={styles.first} d={path1} />
             </g>
-            <g className={styles.marks}>
+            <g key={drawKey} className={styles.marks}>
               {pinned && has(first) ? <line className={styles.guide} x1={px} x2={px} y1={y1} y2={BASE} /> : null}
               {pinned && drawn2 ? <circle className={styles.mark2} cx={px} cy={Y(second.values[shown])} r={5} /> : null}
               {pinned && has(first) ? <circle className={styles.mark1} cx={px} cy={y1} r={5.5} /> : null}

@@ -1,4 +1,4 @@
-import { BarList } from '@/ui/charts/BarList'
+import { Donut } from '@/ui/charts/Donut'
 import { LineChart } from '@/ui/charts/LineChart'
 import { ROUTES } from '@/shared/core/constants'
 import { yTicks } from '../homeModel'
@@ -10,9 +10,11 @@ import { BlockCard, CardLink, Delta, EmptyBlock, Failed, Fig, Legend, glyph, pro
 import s from './blocks.module.css'
 
 const GGR_KEY: Record<string, PaceKey> = { sports: 'sportsGGR', casino: 'casinoGGR', matka: 'matkaGGR' }
+/** Each product keeps its own category colour, whatever its rank. */
+const PRODUCT_COLOR: Record<string, string> = { sports: 'var(--cat-1)', casino: 'var(--cat-2)', matka: 'var(--cat-3)' }
 const pct = (v: number | null, d = 1) => (v === null ? '—' : `${v.toFixed(d)}%`)
 
-/** Products: GGR by product as bars, one line of turnover, hold and players each; a single product shows its four
+/** Products: a ring of GGR by product (turnover when a product lost money), one line of turnover, hold and players each; a single product shows its four
  *  figures and its own GGR per hour or day. Without money rights the bars count players. */
 export function ProductsCard() {
   const { data, words, running, preset, money, short, count } = useOverview()
@@ -71,21 +73,29 @@ export function ProductsCard() {
     )
   }
 
-  const total = rows.reduce((a, r) => a + (val(r.ggr) ?? 0), 0)
-  // A share of GGR only reads right when no product lost money.
-  const shares = total > 0 && rows.every((r) => (val(r.ggr) ?? 0) >= 0)
+  const ggrTotal = rows.reduce((a, r) => a + (val(r.ggr) ?? 0), 0)
+  // A share of GGR only reads right when no product lost money; then the ring splits turnover and each row keeps its GGR.
+  const byGgr = pace.money && ggrTotal > 0 && rows.every((r) => (val(r.ggr) ?? 0) >= 0)
+  const measure = !pace.money ? 'bets' : byGgr ? 'GGR' : 'turnover'
+  const valueOf = (r: (typeof rows)[number]) => (!pace.money ? r.bets : byGgr ? val(r.ggr) ?? 0 : val(r.turnover) ?? 0)
+  const format = pace.money ? money : count
   const line = (r: (typeof rows)[number]) =>
     pace.money
-      ? [shares ? `${Math.round(((val(r.ggr) ?? 0) / total) * 100)}% of GGR` : null, `Turnover ${money(val(r.turnover) ?? 0)}`, `Hold ${pct(hold(r.ggr, r.turnover))}`, `${count(r.players)} players`].filter(Boolean).join(' · ')
-      : `${count(r.bets)} bets`
+      ? [byGgr ? `Turnover ${money(val(r.turnover) ?? 0)}` : `GGR ${money(val(r.ggr) ?? 0)}`, `Hold ${pct(hold(r.ggr, r.turnover))}`, `${count(r.players)} players`].join(' · ')
+      : `${count(r.players)} players`
+  const whole = rows.reduce((a, r) => a + Math.max(0, valueOf(r)), 0)
+  const title = `${measure === 'GGR' ? 'GGR' : measure === 'turnover' ? 'Turnover' : 'Bets'} by product`
   return (
     <BlockCard title="Products" icon="products" link={link}>
-      <div className={s.vcap}>{pace.money ? 'GGR by product' : 'Players by product'}</div>
-      <BarList
-        label={pace.money ? 'GGR by product' : 'Players by product'}
-        rows={rows.map((r) => ({ key: r.product, label: productName(r.product), value: pace.money ? val(r.ggr) ?? 0 : r.players, sub: line(r) }))}
-        format={pace.money ? money : count}
+      <div className={s.vcap}>{measure === 'turnover' ? 'Turnover by product · a product lost money, so GGR has no shares' : title}</div>
+      <Donut
+        label={title}
+        parts={rows.map((r) => ({ key: r.product, name: productName(r.product), value: valueOf(r), color: PRODUCT_COLOR[r.product] ?? 'var(--cat-4)', sub: line(r) }))}
+        format={format}
+        center={format(whole)}
+        centerSub={measure}
         onOpen={open}
+        size={224}
       />
     </BlockCard>
   )
