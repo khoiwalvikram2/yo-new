@@ -7,6 +7,9 @@ import { IconArrowDown, IconArrowUp, IconChevronRight } from '@tabler/icons-reac
 import { EmptyState } from '@/ui/components/EmptyState'
 import { Skeleton } from '@/ui/components/Skeleton'
 import { strokeFor } from '@/ui/components/icons'
+import { DuoIcon } from '@/ui/duotone/DuoIcon'
+import { DASH_ICON, type DashIconKey } from '@/ui/duotone/meanings'
+import { Watermark } from '@/ui/duotone/Watermark'
 import { DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
 import { slotLabels, type Change, type Pace } from '../paceModel'
 import { useOverview, type DashboardTab } from '../overviewContext'
@@ -63,19 +66,23 @@ export function PrevLine({ value }: { value: string }) {
   return <span className={s.ss}>{`${words.prev}: ${value}`}</span>
 }
 
-/** A figure: its label, the number and one line under it; a button that opens its drawer when `open` is given. */
-export function Fig({ label, value, sub, muted, open, size = 'big' }: {
+/** A figure: its label (with an icon when given), the number and one line under it; a button that opens its drawer
+ *  when `open` is given. A tile (`watermark`) also carries its icon big and faint in the corner. */
+export function Fig({ label, value, sub, muted, open, size = 'big', icon, watermark }: {
   label: string
   value: ReactNode
   sub?: ReactNode
   muted?: boolean
   open?: DetailKey
   size?: 'big' | 'mini'
+  icon?: DashIconKey
+  watermark?: boolean
 }) {
   const openDetail = useOpenDetail()
   const body = (
     <>
-      <span className={s.sl}>{label}</span>
+      {icon && watermark ? <Watermark name={DASH_ICON[icon]} /> : null}
+      <span className={s.sl}>{icon ? <DuoIcon name={DASH_ICON[icon]} size={16} /> : null}{label}</span>
       <span className={clsx(size === 'big' ? s.sv : s.mv, muted && s.muted)}>{value}</span>
       {sub}
     </>
@@ -102,10 +109,11 @@ export function CardLink({ to, tab, children }: { to?: string; tab?: DashboardTa
   return null
 }
 
-/** One block: a head (title, an optional Live tag, a quiet meta, a control and a link) over its body. A body of two
- *  parts (figures, then a picture) lays them side by side when the card is wide. */
-export function BlockCard({ title, live, meta, right, link, busy, split, children }: {
+/** One block: a head (its icon tile, title, an optional Live tag, a quiet meta, a control and a link) over its body. A
+ *  body of two parts (figures, then a picture) lays them side by side when the card is wide. */
+export function BlockCard({ title, icon, live, meta, right, link, busy, split, children }: {
   title: string
+  icon?: DashIconKey
   live?: boolean
   meta?: string
   right?: ReactNode
@@ -117,6 +125,7 @@ export function BlockCard({ title, live, meta, right, link, busy, split, childre
   return (
     <section className={s.card} aria-label={title} aria-busy={busy || undefined}>
       <div className={s.chead}>
+        {icon ? <span className={s.hico}><DuoIcon name={DASH_ICON[icon]} size={18} /></span> : null}
         <h3>{title}</h3>
         {live ? <span className={s.ltag}><span className={s.dot} aria-hidden="true" />Live</span> : null}
         {meta ? <span className={s.meta}>{meta}</span> : null}
@@ -148,7 +157,8 @@ export function EmptyBlock({ icon, title, sub }: { icon: ReactNode; title: strin
 /** A part that could not be read says so in its place. */
 export const Failed = () => <p className={s.note}>{FAILED}</p>
 
-export const glyph = (Glyph: typeof IconChevronRight) => <Glyph size={20} stroke={strokeFor(20)} />
+/** An empty state's icon, by its meaning. */
+export const glyph = (icon: DashIconKey) => <DuoIcon name={DASH_ICON[icon]} size={22} />
 
 /** "Sports" from "sports". */
 export const productName = (p: string) => p.charAt(0).toUpperCase() + p.slice(1)

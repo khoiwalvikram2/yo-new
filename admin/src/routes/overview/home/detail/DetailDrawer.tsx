@@ -7,6 +7,8 @@ import type { DateRangePreset } from '@/state/dashboardStore'
 import { Drawer } from '@/ui/components/Drawer'
 import { IconButton } from '@/ui/components/IconButton'
 import { buttonClassName } from '@/ui/components/buttonClassName'
+import { DuoIcon } from '@/ui/duotone/DuoIcon'
+import { DASH_ICON } from '@/ui/duotone/meanings'
 import { useSuperAdminMode } from '@/shell/topbar/useSuperAdminMode'
 import { DASHBOARD_PLAYER_QUERY } from '../../graphql'
 import type { OverviewData } from '../useOverviewData'
@@ -14,7 +16,7 @@ import type { OverviewGates } from '../overviewGates'
 import { periodWords, type Bucket } from '../paceModel'
 import { useIstNow } from '../useIstNow'
 import type { DetailKey } from './detailKeys'
-import { detailHead, splitKey, type DetailAction, type QueueId } from './detailHead'
+import { detailHead, detailIcon, splitKey, type DetailAction, type QueueId } from './detailHead'
 import { useMoneyWords, type DetailCtx } from './detailModel'
 import { QueueDetail } from './QueueDetail'
 import { MetricDetail } from './MetricDetail'
@@ -142,6 +144,7 @@ export function DetailDrawer({ openKey, onClose, data, gates, dateRange, bucket,
           onClick={() => setState((s) => ({ ...s, stack: s.stack.slice(0, -1) }))}
         />
       ) : null}
+      {current ? <span className={styles.dico}><DuoIcon name={DASH_ICON[detailIcon(current)]} size={22} /></span> : null}
       <div ref={bodyRef} tabIndex={-1} className={styles.body}>
         {current ? <Content key={current} ctx={ctx} k={current} /> : null}
       </div>

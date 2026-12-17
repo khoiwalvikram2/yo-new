@@ -1,4 +1,3 @@
-import { IconChartBar } from '@tabler/icons-react'
 import { BarList } from '@/ui/charts/BarList'
 import { LineChart } from '@/ui/charts/LineChart'
 import { ROUTES } from '@/shared/core/constants'
@@ -21,15 +20,15 @@ export function ProductsCard() {
   const { data: pace, loading } = data.pace
   const slots = useSlots(pace)
   const link = <CardLink to={ROUTES.REPORTING_PNL}>Reports</CardLink>
-  if (!pace || !slots) return <BlockCard title="Products" busy={loading} link={link}>{loading ? null : <Failed />}</BlockCard>
+  if (!pace || !slots) return <BlockCard title="Products" icon="products" busy={loading} link={link}>{loading ? null : <Failed />}</BlockCard>
   const rows = activeProducts(pace)
   const hushed = running && quiet(pace.current.totals, ['turnover', 'ggr', 'bets'])
   if (hushed || rows.length === 0) {
     const before = pace.previous.products.filter((p) => val(p.ggr) !== null)
     const sub = before.length ? `${words.prevName}'s GGR: ${before.map((p) => `${productName(p.product)} ${money(val(p.ggr) ?? 0)}`).join(' · ')}` : undefined
     return (
-      <BlockCard title="Products" link={link}>
-        <EmptyBlock icon={glyph(IconChartBar)} title={preset === 'today' ? 'No settled bets yet today' : 'No settled bets in this period'} sub={sub} />
+      <BlockCard title="Products" icon="products" link={link}>
+        <EmptyBlock icon={glyph('chart')} title={preset === 'today' ? 'No settled bets yet today' : 'No settled bets in this period'} sub={sub} />
       </BlockCard>
     )
   }
@@ -43,7 +42,7 @@ export function ProductsCard() {
     const names = then.length >= now.length ? slots.prev : slots.cur
     const unit = pace.bucket === 'HOUR' ? 'hour' : 'day'
     return (
-      <BlockCard title="Products" link={<CardLink to={`/reporting/${r.product}`}>{`${productName(r.product)} report`}</CardLink>} split>
+      <BlockCard title="Products" icon="products" link={<CardLink to={`/reporting/${r.product}`}>{`${productName(r.product)} report`}</CardLink>} split>
         <div className={s.grid2}>
           <Fig label="Turnover" value={r.turnover === null ? '—' : money(r.turnover)} open={`product:${r.product}` as DetailKey} />
           <Fig label="GGR" value={r.ggr === null ? '—' : money(r.ggr)} open={`product:${r.product}` as DetailKey}
@@ -80,7 +79,7 @@ export function ProductsCard() {
       ? [shares ? `${Math.round(((val(r.ggr) ?? 0) / total) * 100)}% of GGR` : null, `Turnover ${money(val(r.turnover) ?? 0)}`, `Hold ${pct(hold(r.ggr, r.turnover))}`, `${count(r.players)} players`].filter(Boolean).join(' · ')
       : `${count(r.bets)} bets`
   return (
-    <BlockCard title="Products" link={link}>
+    <BlockCard title="Products" icon="products" link={link}>
       <div className={s.vcap}>{pace.money ? 'GGR by product' : 'Players by product'}</div>
       <BarList
         label={pace.money ? 'GGR by product' : 'Players by product'}

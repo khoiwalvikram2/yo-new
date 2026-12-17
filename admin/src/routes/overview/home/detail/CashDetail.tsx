@@ -1,9 +1,9 @@
-import { IconChartBar } from '@tabler/icons-react'
 import { BarList } from '@/ui/charts/BarList'
 import { EmptyState } from '@/ui/components/EmptyState'
 import { count, plural } from '../../components/insightFormat'
 import { val, type PacePoint } from '../paceModel'
 import { ChangeLine, Figures, Hero, ListState, Note, Row, Rows, Section, SlotChart } from './detailShared'
+import { glyph } from '../blocks/parts'
 import { pct, perSlot, previousPoint, quietToday, runningTotal, sentence, timeOf, useDrill, useMoneyWords, type DetailCtx } from './detailModel'
 
 const net = (p: PacePoint | undefined) => {
@@ -53,7 +53,7 @@ function FlowDetail({ ctx, dep }: { ctx: DetailCtx; dep: boolean }) {
     return (
       <>
         <Hero value={money(0)} muted>{`${ctx.words.prev}: ${prev === null ? '—' : money(prev)}`}</Hero>
-        <EmptyState inset="none" icon={<IconChartBar size={20} stroke={1.75} />} title={`No ${key} yet today`} />
+        <EmptyState inset="none" icon={glyph('chart')} title={`No ${key} yet today`} />
       </>
     )
   }

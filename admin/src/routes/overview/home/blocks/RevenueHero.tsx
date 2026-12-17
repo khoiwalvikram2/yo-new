@@ -3,6 +3,8 @@ import { IconChevronRight } from '@tabler/icons-react'
 import { LineChart } from '@/ui/charts/LineChart'
 import { Skeleton } from '@/ui/components/Skeleton'
 import { strokeFor } from '@/ui/components/icons'
+import { DuoIcon } from '@/ui/duotone/DuoIcon'
+import { DASH_ICON } from '@/ui/duotone/meanings'
 import { yTicks } from '../homeModel'
 import { cumulative, quiet, sameTimeChange, val } from '../paceModel'
 import { useOverview } from '../overviewContext'
@@ -45,7 +47,7 @@ export function RevenueHero() {
     <section className={s.hero} aria-label="Net revenue">
       <div className={s.hhead}>
         <button type="button" className={s.heroOpen} onClick={() => openDetail('metric:ngr')}>
-          <span className={s.heroLabel}><span className={s.dot} aria-hidden="true" />Net revenue (NGR)</span>
+          <span className={s.heroLabel}><DuoIcon name={DASH_ICON.ngr} size={18} />Net revenue (NGR)</span>
           <span className={clsx(s.hv, hushed && s.muted)}>{money(hushed ? 0 : val(cur.ngr) ?? 0)}</span>
         </button>
         <Legend a={words.cur} b={words.prevName} />

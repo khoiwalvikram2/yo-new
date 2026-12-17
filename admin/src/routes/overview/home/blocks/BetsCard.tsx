@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { IconTicket } from '@tabler/icons-react'
 import { SegmentedControl } from '@/ui/components/SegmentedControl'
 import { StatusPill } from '@/ui/components/StatusPill'
 import { ROUTES } from '@/shared/core/constants'
@@ -25,19 +24,19 @@ export function BetsCard() {
   const off = useModulesOff()
   const insights = data.insights.data
   const link = <CardLink to={ROUTES.BETS}>Bet list</CardLink>
-  if (!insights) return <BlockCard title="Bets" busy={data.insights.loading} link={link}>{data.insights.loading ? null : <Failed />}</BlockCard>
+  if (!insights) return <BlockCard title="Bets" icon="bets" busy={data.insights.loading} link={link}>{data.insights.loading ? null : <Failed />}</BlockCard>
   // A product the whitelabel switched off leaves no bet behind (owner, 2026-12-10).
   const bigBets = insights.bigBets.filter((b) => !off.includes(b.product as AdminModule))
   if (bigBets.length === 0 && insights.topWinners.length === 0) {
     return (
-      <BlockCard title="Bets" link={link}>
-        <EmptyBlock icon={glyph(IconTicket)} title={preset === 'today' ? 'No bets yet today' : 'No bets in this period'} />
+      <BlockCard title="Bets" icon="bets" link={link}>
+        <EmptyBlock icon={glyph('bets')} title={preset === 'today' ? 'No bets yet today' : 'No bets in this period'} />
       </BlockCard>
     )
   }
   const control = <SegmentedControl<'big' | 'win'> label="List" size="sm" value={list} options={LISTS} onChange={setList} />
   return (
-    <BlockCard title="Bets" right={control} link={link}>
+    <BlockCard title="Bets" icon="bets" right={control} link={link}>
       <ul className={s.rows}>
         {list === 'big'
           ? bigBets.slice(0, 5).map((b) => (

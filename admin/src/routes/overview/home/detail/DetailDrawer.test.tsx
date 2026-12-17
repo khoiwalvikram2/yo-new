@@ -14,6 +14,7 @@ import type { OverviewGates } from '../overviewGates'
 import type { Pace, PacePoint } from '../paceModel'
 import type { DetailKey } from './detailKeys'
 import { DetailDrawer } from './DetailDrawer'
+import { detailIcon } from './detailHead'
 
 vi.mock('@/shared/core/CurrencyContext', () => ({
   useCurrency: () => ({
@@ -164,5 +165,14 @@ describe('DetailDrawer', () => {
     fireEvent.click(within(await screen.findByRole('list', { name: 'Withdrawals waiting' })).getByRole('button', { name: /demo_player_012/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
     assert.equal(onClose.mock.calls.length, 1)
+  })
+
+  test('the head carries a decorative icon of what was opened', () => {
+    mount('queue:wd')
+    assert.ok(screen.getByRole('dialog').querySelector('svg[aria-hidden="true"][fill="currentColor"]'))
+    assert.deepEqual(
+      (['queue:sp', 'metric:hold', 'cash:net', 'cash:wd', 'event:sports:1', 'player:7', 'wl:x'] as DetailKey[]).map(detailIcon),
+      ['sp', 'hold', 'cash', 'wd', 'risk', 'user', 'wls'],
+    )
   })
 })

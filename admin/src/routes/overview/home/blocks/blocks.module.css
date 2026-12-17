@@ -44,6 +44,9 @@
   font-weight: 500;
 }
 
+/* a head's icon tile (mockup .hico, neutral): grey ink on the fill, never the accent */
+.hico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin-right: -2px; border-radius: 10px; background: var(--fill); color: var(--ink-2); }
+
 .ltag {
   display: inline-flex;
   align-items: center;
@@ -111,19 +114,9 @@
 
 .viz { min-width: 0; }
 
-.vcap {
-  margin-bottom: 8px;
-  color: var(--ink-3);
-  font-size: var(--t-cap);
-  line-height: var(--l-cap);
-}
+.vcap { margin-bottom: 8px; color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
 
-.note {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--t-sec);
-  line-height: var(--l-sec);
-}
+.note { margin: 0; color: var(--ink-3); font-size: var(--t-sec); line-height: var(--l-sec); }
 
 /* ---- figures ---- */
 .figs {
@@ -160,6 +153,9 @@
   line-height: var(--l-sec);
   transition: color var(--t-1);
 }
+
+.sl:has(> svg) { display: flex; align-items: center; gap: 6px; }
+.sl > svg { flex: none; color: var(--ink-3); }
 
 .sv {
   margin-top: 2px;
@@ -289,6 +285,7 @@
 }
 
 .heroOpen:hover .heroLabel { color: var(--hero-text); }
+.heroLabel > svg { flex: none; color: var(--hero-sec); }
 
 .hv {
   margin-top: 8px;
@@ -370,6 +367,7 @@
 }
 
 .strip > .fig {
+  position: relative; isolation: isolate; overflow: hidden; /* for its watermark */
   justify-content: flex-start;
   padding: 20px var(--card-pad);
   border-radius: 0;
@@ -424,6 +422,9 @@
   border-radius: 18px;
   background: var(--fill);
 }
+
+/* the kit tile raised off the grey (mockup .eico) */
+.empty > span[aria-hidden] { width: 40px; height: 40px; background: var(--surf); color: var(--ink-2); box-shadow: var(--sh); }
 
 /* ---- lists ---- */
 .rows {

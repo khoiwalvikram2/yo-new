@@ -19,7 +19,7 @@ export function PlayersCard() {
   const { data: pace, loading } = data.pace
   const slots = useSlots(pace)
   const link = <CardLink tab="players">Players tab</CardLink>
-  if (!pace || !slots) return <BlockCard title="Players" busy={loading} link={link}>{loading ? null : <Failed />}</BlockCard>
+  if (!pace || !slots) return <BlockCard title="Players" icon="players" busy={loading} link={link}>{loading ? null : <Failed />}</BlockCard>
   const cur = pace.current.totals
   const same = pace.previousSameTime
   const hushed = running && quiet(cur, ['activePlayers', 'newPlayers', 'firstDeposits'])
@@ -30,7 +30,7 @@ export function PlayersCard() {
   const sub = (key: PaceKey) => (hushed ? <PrevLine value={count(Number(same[key]) || 0)} /> : <Delta change={sameTimeChange(Number(cur[key]), Number(same[key]))} kind="count" />)
 
   return (
-    <BlockCard title="Players" link={link} split>
+    <BlockCard title="Players" icon="players" link={link} split>
       <div className={s.figs}>
         <Fig label="Active players" value={count(cur.activePlayers)} muted={hushed} open="players:active" sub={sub('activePlayers')} />
         <div className={s.minis}>

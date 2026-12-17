@@ -1,4 +1,3 @@
-import { IconUserShare } from '@tabler/icons-react'
 import { BarList } from '@/ui/charts/BarList'
 import { useOverview } from '../overviewContext'
 import { useOpenDetail } from '../detail/DetailContext'
@@ -11,10 +10,10 @@ export function AgentsCard() {
   const openDetail = useOpenDetail()
   const a = data.agents.data
   const link = <CardLink tab="agents">Agents tab</CardLink>
-  if (!a) return <BlockCard title="Agents" busy={data.agents.loading} link={link}>{data.agents.loading ? null : <Failed />}</BlockCard>
+  if (!a) return <BlockCard title="Agents" icon="agents" busy={data.agents.loading} link={link}>{data.agents.loading ? null : <Failed />}</BlockCard>
   const top = a.leaderboard.filter((r) => r.ggr !== 0).sort((x, y) => y.ggr - x.ggr).slice(0, 5)
   return (
-    <BlockCard title="Agents" link={link} split>
+    <BlockCard title="Agents" icon="agents" link={link} split>
       <div className={s.figs}>
         <Fig label="Commission earned" value={money(a.commissionTotal)} muted={a.commissionTotal === 0} sub={<span className={s.ss}>{words.head}</span>} />
         <div className={s.figrow}>
@@ -34,7 +33,7 @@ export function AgentsCard() {
             />
           </>
         ) : (
-          <EmptyBlock icon={glyph(IconUserShare)} title={preset === 'today' ? 'No agent turnover yet today' : 'No agent turnover in this period'} />
+          <EmptyBlock icon={glyph('agents')} title={preset === 'today' ? 'No agent turnover yet today' : 'No agent turnover in this period'} />
         )}
       </div>
     </BlockCard>
