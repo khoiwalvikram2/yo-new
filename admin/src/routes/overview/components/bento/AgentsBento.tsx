@@ -66,7 +66,7 @@ export function AgentsBento() {
   }
 
   const domainsOn = new Set(filterProductsOn(d.commissionByDomain.map((row) => row.domain), modulesOff))
-  const split = d.commissionByDomain.filter((row) => domainsOn.has(row.domain)).map((row) => `${DOMAIN[row.domain] ?? row.domain} ${shareText(row.amount, d.commissionTotal)}`).join(' · ')
+  const split = d.commissionByDomain.filter((row) => domainsOn.has(row.domain)).map((row) => `${DOMAIN[row.domain.toLowerCase()] ?? row.domain} ${shareText(row.amount, d.commissionTotal)}`).join(' · ')
   const allPlayers = n.playersUnderAgents + n.directPlayers
   const board = [...d.leaderboard].sort((a, b) => b.ggr - a.ggr).slice(0, 5)
   const max = Math.max(0, ...board.map((row) => Math.abs(row.ggr)))
