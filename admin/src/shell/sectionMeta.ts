@@ -1,4 +1,4 @@
-import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { solarIcon } from '@/ui/duotone/solarIcon'
 import { DASH_ICON } from '@/ui/duotone/meanings'
 import type { NavIcon } from './shellTypes'
 

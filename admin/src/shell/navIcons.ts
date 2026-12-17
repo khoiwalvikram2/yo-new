@@ -1,5 +1,5 @@
 import { DASH_ICON, NAV_SOLAR } from '@/ui/duotone/meanings'
-import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { solarIcon } from '@/ui/duotone/solarIcon'
 import type { NavIcon } from './shellTypes'
 
 const POINT = solarIcon(DASH_ICON.point)

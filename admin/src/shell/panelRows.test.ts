@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { describe, test, vi } from 'vitest'
-import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { solarIcon } from '@/ui/duotone/solarIcon'
 import { DASH_ICON, NAV_SOLAR } from '@/ui/duotone/meanings'
 import type { NavItem, NavSection, NavigationSection } from '@/components/sidebar/navigationData'
 import { isShellBadgeKey, panelRows, SHELL_BADGE_KEYS } from './panelRows'

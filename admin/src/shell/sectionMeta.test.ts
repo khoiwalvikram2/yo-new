@@ -6,7 +6,7 @@
  */
 import { test, describe } from 'vitest'
 import assert from 'node:assert/strict'
-import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { solarIcon } from '@/ui/duotone/solarIcon'
 import { DASH_ICON } from '@/ui/duotone/meanings'
 import { SECTION_META, sectionMetaFor } from './sectionMeta'
 

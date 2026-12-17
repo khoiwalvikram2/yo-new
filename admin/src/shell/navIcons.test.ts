@@ -6,7 +6,7 @@
  */
 import { test, describe, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { solarIcon } from '@/ui/duotone/solarIcon'
 import { DASH_ICON, NAV_SOLAR } from '@/ui/duotone/meanings'
 
 // navigationUtils.ts imports ./uiStore, which imports @/shared/core/api and starts a

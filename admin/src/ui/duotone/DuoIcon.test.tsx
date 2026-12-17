@@ -1,7 +1,8 @@
 import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
 import { render } from '@testing-library/react'
-import { DuoIcon, solarIcon } from './DuoIcon'
+import { DuoIcon } from './DuoIcon'
+import { solarIcon } from './solarIcon'
 import { SOLAR } from './solarData'
 import { DASH_ICON, NAV_SOLAR } from './meanings'
 

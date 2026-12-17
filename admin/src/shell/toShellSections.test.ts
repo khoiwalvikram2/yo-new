@@ -9,7 +9,7 @@
  */
 import { test, describe, beforeEach, vi } from 'vitest'
 import assert from 'node:assert/strict'
-import { solarIcon } from '@/ui/duotone/DuoIcon'
+import { solarIcon } from '@/ui/duotone/solarIcon'
 import { DASH_ICON, NAV_SOLAR } from '@/ui/duotone/meanings'
 import { navigationData, type NavSection, type NavigationSection } from '@/components/sidebar/navigationData'
 import { getAgentNavigation, type AgentAccount } from '@/shared/core/navigationUtils'

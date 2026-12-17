@@ -11,7 +11,8 @@ export interface DuoIconProps extends Omit<SVGProps<SVGSVGElement>, 'name' | 'st
 
 /** A Solar bold-duotone icon (the owner's pick of 2026-12-16). Decorative: it inherits the text colour, the
  *  light half drawn at half opacity, and is hidden from assistive tech unless an aria-label is passed. */
-export function DuoIcon({ name, size = 20, stroke: _stroke, ...rest }: DuoIconProps) {
+export function DuoIcon({ name, size = 20, stroke, ...rest }: DuoIconProps) {
+  void stroke // taken off so it never reaches the <svg>
   const labelled = rest['aria-label'] !== undefined
   return (
     <svg
@@ -27,18 +28,4 @@ export function DuoIcon({ name, size = 20, stroke: _stroke, ...rest }: DuoIconPr
       {SOLAR[name].map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
     </svg>
   )
-}
-
-type IconComponent = (props: Omit<DuoIconProps, 'name'>) => JSX.Element
-const made = new Map<SolarName, IconComponent>()
-
-/** One stable component per icon, for code that takes an icon component (the sidebar's rows, Tabler's shape). */
-export function solarIcon(name: SolarName): IconComponent {
-  let Icon = made.get(name)
-  if (!Icon) {
-    Icon = (props) => <DuoIcon name={name} {...props} />
-    Object.assign(Icon, { displayName: `Solar(${name})` })
-    made.set(name, Icon)
-  }
-  return Icon
 }
