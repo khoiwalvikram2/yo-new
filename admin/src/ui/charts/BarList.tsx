@@ -31,7 +31,7 @@ export function BarList({ label, rows, format, onOpen }: BarListProps) {
               <span className={styles.value}>{format(r.value)}</span>
             </span>
             <span className={styles.track} aria-hidden="true">
-              <i className={clsx(r.value < 0 && styles.neg)} style={{ width: `${Math.max(2, (Math.abs(r.value) / max) * 100)}%` }} />
+              <i key={r.value} className={clsx(r.value < 0 && styles.neg)} style={{ width: `${Math.max(2, (Math.abs(r.value) / max) * 100)}%` }} />
             </span>
             {r.sub ? <span className={styles.sub}>{r.sub}</span> : null}
           </>

@@ -99,6 +99,19 @@
   background: var(--acc);
 }
 
+/* bars grow in from their start on load */
+.bar > i { transform-origin: left; animation: barGrow var(--t-chart) var(--ease-chart) both; }
+.cellbar > i { transform-origin: right; animation: barGrow var(--t-chart) var(--ease-chart) both; }
+
+@keyframes barGrow {
+  from { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > i,
+  .cellbar > i { animation: none; }
+}
+
 /* a small tile's bar or share bar sits at its foot */
 .tile > .bar,
 .tile > .stack { margin-top: auto; }
@@ -229,6 +242,12 @@
 }
 
 .funnel .bar { margin: 2px 0 4px; }
+
+/* the funnel's steps across the top, then, under a hairline, the same players split by their last bet */
+.funnelSplit { display: flex; flex: 1; flex-direction: column; gap: 16px; }
+.funnelSplit > .funnel { margin-top: 12px; }
+.lastBet { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--hair); }
+.vcapS { color: var(--ink-3); font-size: var(--t-cap); line-height: var(--l-cap); }
 
 /* ---- when players bet: four callouts in a row over the heatmap ---- */
 .peaks {

@@ -7,6 +7,7 @@ import { useModuleOn } from '@/shared/core/moduleAccessStore'
 import { LoadingState } from '@/ui/components/LoadingState'
 import { Notice } from '@/ui/components/Notice'
 import { LineChart } from '@/ui/charts/LineChart'
+import { Donut, type DonutPart } from '@/ui/charts/Donut'
 import { Legend, sparse, useSlots } from '../../home/blocks/parts'
 import { isRunning, yTicks } from '../../home/homeModel'
 import { bucketFor, periodWords, quiet, type Pace } from '../../home/paceModel'
@@ -15,7 +16,7 @@ import { DashboardPlayerName } from '../DashboardPlayerName'
 import { DrillButton } from '../DrilldownDialog'
 import type { DrillRequest } from '../drilldownContext'
 import { count, periodLabel, plural, useWholeMoney } from '../insightFormat'
-import { countChange, hourSpan, peaks, shareText } from './bentoModel'
+import { countChange, hourSpan, lastBetSplit, peaks, shareText } from './bentoModel'
 import { DuoIcon } from '@/ui/duotone/DuoIcon'
 import { DASH_ICON, type DashIconKey } from '@/ui/duotone/meanings'
 import { Heat } from './Heat'
@@ -101,6 +102,14 @@ export function PlayersBento() {
     ['Bet in 7 days', d.funnel.bettors7, { kind: 'bettors', arg: 'mins:10080' }],
     ['Bet today', d.funnel.bettorsToday, { kind: 'bettors', arg: 'today' }],
   ]
+  const split = lastBetSplit(d.funnel)
+  // most recent bet, newest first: one hue from strong to faint, the idle part in the neutral fill
+  const activity: DonutPart[] = [
+    { key: 'today', name: 'Bet today', value: split.today, color: 'var(--acc)', nameNode: <DrillButton drill={{ title: 'Bet today', kind: 'bettors', arg: 'today' }}>Bet today</DrillButton> },
+    { key: 'week', name: 'Earlier this week', value: split.week, color: 'color-mix(in srgb, var(--acc) 66%, var(--surf))', nameNode: <DrillButton drill={{ title: 'Bet in 7 days', kind: 'bettors', arg: 'mins:10080' }}>Earlier this week</DrillButton> },
+    { key: 'month', name: 'Earlier in 30 days', value: split.month, color: 'color-mix(in srgb, var(--acc) 36%, var(--surf))', nameNode: <DrillButton drill={{ title: 'Bet in 30 days', kind: 'bettors', arg: 'mins:43200' }}>Earlier in 30 days</DrillButton> },
+    { key: 'idle', name: 'No bet in 30 days', value: split.idle, color: 'var(--cat-4)' },
+  ]
   const status: Part[] = d.byStatus.map((row) => ({
     label: STATUS[row.key]?.label ?? row.key, value: row.players, tone: STATUS[row.key]?.tone ?? 'faint', drill: { kind: 'players', arg: `status:${row.key}` },
   }))
@@ -112,19 +121,25 @@ export function PlayersBento() {
     <div className={s.bento}>
       {p || pace.loading ? <ActivePlayers pace={p} busy={pace.loading && !p} /> : null}
 
-      <Tile size="w3h2" icon="funnel" label="Funnel" right={<span className={s.quiet}>Now</span>}>
-        <ol className={s.funnel}>
-          {funnel.map(([label, value, drill], i) => (
-            <li key={label}>
-              <span className={s.step}>
-                <span>{label}</span>
-                <b><DrillButton drill={{ title: label, ...drill }}>{count(value)}</DrillButton></b>
-                <em>{i ? shareText(value, top) : ''}</em>
-              </span>
-              <Fill part={value} whole={top} />
-            </li>
-          ))}
-        </ol>
+      <Tile size="w6h2" icon="funnel" label="Funnel" right={<span className={s.quiet}>Now</span>}>
+        <div className={s.funnelSplit}>
+          <ol className={s.funnel}>
+            {funnel.map(([label, value, drill], i) => (
+              <li key={label}>
+                <span className={s.step}>
+                  <span>{label}</span>
+                  <b><DrillButton drill={{ title: label, ...drill }}>{count(value)}</DrillButton></b>
+                  <em>{i ? shareText(value, top) : ''}</em>
+                </span>
+                <Fill part={value} whole={top} />
+              </li>
+            ))}
+          </ol>
+          <div className={s.lastBet}>
+            <div className={s.vcapS}>Same players, by their last bet</div>
+            <Donut size={124} label="Players by their last bet" parts={activity} format={count} center={count(split.all)} centerSub="players" />
+          </div>
+        </div>
       </Tile>
 
       {r || retBusy ? (
@@ -172,14 +187,14 @@ function ActivePlayers({ pace, busy }: { pace?: Pace; busy: boolean }) {
   const slots = useSlots(pace)
   const cur = pace?.current.totals.activePlayers ?? 0
   const change = pace ? countChange(cur, pace.previousSameTime.activePlayers) : null
-  if (!pace || !slots) return <Tile size="w3h2" icon="players" label="Active players" busy={busy} />
+  if (!pace || !slots) return <Tile size="w6h2" icon="players" label="Active players" busy={busy} />
   const hushed = running && quiet(pace.current.totals, ['activePlayers'])
   const nowRun = pace.current.points.map((pt) => pt.activePlayers)
   const then = pace.previous.points.map((pt) => pt.activePlayers)
   const names = then.length >= nowRun.length ? slots.prev : slots.cur
   const unit = pace.bucket === 'HOUR' ? 'hour' : 'day'
   return (
-    <Tile size="w3h2" icon="players" label="Active players" className={s.active}>
+    <Tile size="w6h2" icon="players" label="Active players" className={s.active}>
       <Big
         value={<DrillButton drill={{ kind: 'bettors', title: 'Active players' }}>{count(cur)}</DrillButton>}
         sub={change ? <><span className={change.up ? s.pos : s.neg}>{change.text}</span>{` ${words.vs}`}</> : `No change ${words.vs}`}
@@ -187,6 +202,7 @@ function ActivePlayers({ pace, busy }: { pace?: Pace; busy: boolean }) {
       <div className={s.chart}>
         <LineChart
           tone="compare"
+          height={268}
           label={`Players who bet per ${unit}, ${words.cur.toLowerCase()} against ${words.prevName.toLowerCase()}. Left and right arrow keys read each ${unit}.`}
           categories={sparse(names.axis, Math.max(1, Math.ceil(names.axis.length / 4)))}
           series={[{ name: words.prevName, values: then }, { name: words.cur, values: nowRun }]}

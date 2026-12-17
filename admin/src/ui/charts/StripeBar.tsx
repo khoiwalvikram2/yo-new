@@ -48,7 +48,7 @@ export function StripeBar({ label, parts }: StripeBarProps) {
       <div className={styles.bar} role="img" aria-label={parts.map((p) => `${p.name} ${pct(p.value)} percent`).join(', ')} onPointerLeave={leave}>
         {parts.map((p, i) => (
           <span
-            key={p.name}
+            key={`${p.name}:${p.value}`}
             className={clsx(styles.part, picked !== null && picked.i !== i && styles.dim)}
             style={{ ...tint(i), flexGrow: pct(p.value) }}
             onPointerEnter={point(i)}

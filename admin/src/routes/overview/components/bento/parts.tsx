@@ -65,7 +65,7 @@ export function Big({ value, sub }: { value: ReactNode; sub?: ReactNode }) {
 
 /** A thin bar filled to part ÷ whole. */
 export function Fill({ part, whole }: { part: number; whole: number }) {
-  return <span className={s.bar} aria-hidden="true"><i style={{ width: `${fillOf(part, whole)}%` }} /></span>
+  return <span className={s.bar} aria-hidden="true"><i key={`${part}/${whole}`} style={{ width: `${fillOf(part, whole)}%` }} /></span>
 }
 
 /** Colours a share bar may use, by meaning (tokens only). */

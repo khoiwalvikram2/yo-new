@@ -126,6 +126,10 @@
   min-width: 0;
 }
 
+/* figures one under another with a hairline between, spread over the card's height beside its list */
+.figStack { justify-content: space-between; }
+.figs.figStack > * + * { padding-top: 14px; border-top: 1px solid var(--hair); }
+
 .figrow,
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 
@@ -244,11 +248,9 @@
 .hero::before {
   content: '';
   position: absolute;
-  top: -80px;
-  right: -60px;
-  width: 300px;
-  height: 240px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--mint) 28%, transparent), transparent);
+  inset: 0;
+  /* green held in the top-right corner; the stops ease out to nothing, so no edge of the circle shows */
+  background: radial-gradient(40% 72% at 100% 0%, color-mix(in srgb, var(--mint) 32%, transparent) 0%, color-mix(in srgb, var(--mint) 28%, transparent) 12%, color-mix(in srgb, var(--mint) 22%, transparent) 25%, color-mix(in srgb, var(--mint) 16%, transparent) 38%, color-mix(in srgb, var(--mint) 11%, transparent) 50%, color-mix(in srgb, var(--mint) 6.6%, transparent) 62%, color-mix(in srgb, var(--mint) 3.5%, transparent) 74%, color-mix(in srgb, var(--mint) 1.5%, transparent) 86%, color-mix(in srgb, var(--mint) 0.4%, transparent) 94%, transparent 100%);
   pointer-events: none;
 }
 

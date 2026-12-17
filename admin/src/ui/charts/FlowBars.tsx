@@ -56,7 +56,7 @@ export function FlowBars({ label, categories, up, down, names = ['Deposits', 'Wi
         <span className={clsx(styles.tick, styles.bottom)} aria-hidden="true">{tick(max)}</span>
         <div className={styles.slots}>
           {categories.map((_, i) => (
-            <span key={i} className={clsx(styles.slot, i === sel && styles.sel)} role={has(i) ? 'img' : undefined} aria-label={has(i) ? told(i) : undefined}>
+            <span key={`${i}:${up[i]}:${down[i]}`} className={clsx(styles.slot, i === sel && styles.sel)} role={has(i) ? 'img' : undefined} aria-label={has(i) ? told(i) : undefined}>
               <span className={styles.half}>{Number.isFinite(up[i]) ? <i className={styles.in} style={{ height: share(up[i]) }} /> : null}</span>
               <span className={styles.half}>{Number.isFinite(down[i]) ? <i className={styles.out} style={{ height: share(down[i]) }} /> : null}</span>
             </span>

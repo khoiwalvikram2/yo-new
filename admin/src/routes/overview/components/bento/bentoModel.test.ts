@@ -1,8 +1,15 @@
 import { describe, test } from 'vitest'
 import assert from 'node:assert/strict'
-import { countChange, fillOf, heatGrid, heatMove, hourSpan, peaks, shareText } from './bentoModel'
+import { countChange, fillOf, heatGrid, heatMove, hourSpan, lastBetSplit, peaks, shareText } from './bentoModel'
 
 describe('bentoModel', () => {
+  test('lastBetSplit: nested funnel counts become parts of one whole that add back up to the players', () => {
+    assert.deepEqual(lastBetSplit({ registered: 1000, bettors30: 200, bettors7: 100, bettorsToday: 25 }), { today: 25, week: 75, month: 100, idle: 800, all: 1000 })
+    // out of order (a count read a moment later): nothing goes below zero and the parts still add up
+    const odd = lastBetSplit({ registered: 10, bettors30: 4, bettors7: 6, bettorsToday: 2 })
+    assert.deepEqual(odd, { today: 2, week: 4, month: 0, idle: 4, all: 10 })
+  })
+
   test('a share is a whole percent, and "—" when its base is 0 (never 0% of nothing)', () => {
     assert.equal(shareText(214, 1318), '16%')
     assert.equal(shareText(0, 40), '0%')

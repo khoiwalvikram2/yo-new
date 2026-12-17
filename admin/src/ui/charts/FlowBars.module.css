@@ -65,7 +65,7 @@
   display: block;
   width: 100%;
   min-height: 1px;
-  animation: grow var(--t-3) var(--ease) both;
+  animation: grow var(--t-chart) var(--ease-chart) both;
 }
 
 .half:first-child i { border-radius: 4px 4px 0 0; transform-origin: bottom; }

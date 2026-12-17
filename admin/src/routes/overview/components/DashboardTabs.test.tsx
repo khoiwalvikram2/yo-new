@@ -34,6 +34,8 @@ describe('Players Bento', () => {
     mount(<PlayersBento />)
     const active = await screen.findByRole('region', { name: 'Funnel' })
     assert.ok(within(active).getByText('40%'))
+    // 1,000 players: 25 today, 75 earlier this week, 100 earlier in 30 days, 800 not in 30 days
+    assert.ok(within(active).getByText('No bet in 30 days').closest('li')!.textContent!.includes('80%'))
     assert.ok(await screen.findByText('+8 · +25.0%'))
     assert.ok(within(tile('Lapsing')).getByText('6'))
     await screen.findByText('33%')

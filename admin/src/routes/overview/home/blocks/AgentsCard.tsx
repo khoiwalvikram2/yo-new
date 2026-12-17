@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { BarList } from '@/ui/charts/BarList'
 import { useOverview } from '../overviewContext'
 import { useOpenDetail } from '../detail/DetailContext'
@@ -14,12 +15,10 @@ export function AgentsCard() {
   const top = a.leaderboard.filter((r) => r.ggr !== 0).sort((x, y) => y.ggr - x.ggr).slice(0, 5)
   return (
     <BlockCard title="Agents" icon="agents" link={link} split>
-      <div className={s.figs}>
+      <div className={clsx(s.figs, s.figStack)}>
         <Fig label="Commission earned" value={money(a.commissionTotal)} muted={a.commissionTotal === 0} sub={<span className={s.ss}>{words.head}</span>} />
-        <div className={s.figrow}>
-          <Fig label="Active agents" value={count(a.network.active)} sub={<span className={s.ss}>Now</span>} />
-          <Fig label="Their players" value={count(a.network.playersUnderAgents)} sub={<span className={s.ss}>Now</span>} />
-        </div>
+        <Fig label="Active agents" value={count(a.network.active)} sub={<span className={s.ss}>Now</span>} />
+        <Fig label="Their players" value={count(a.network.playersUnderAgents)} sub={<span className={s.ss}>Now</span>} />
       </div>
       <div className={s.viz}>
         {top.length ? (
