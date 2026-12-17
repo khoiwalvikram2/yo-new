@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useCurrency } from '@/shared/core/CurrencyContext'
-import { AgeBar, ageLevel } from '@/ui/components/AgeBar'
 import { Money } from '@/ui/components/Money'
-import { amountDecimals, formatWaiting, moneyUnits, WAITING_TARGET_MINUTES, waitingMinutes } from '../queueModel'
+import { amountDecimals, moneyUnits } from '../queueModel'
 import styles from './RequestQueue.module.css'
 
 /* The cells the Withdrawals and Deposits queues share: one primary line each, at most one secondary line. */
@@ -42,17 +41,5 @@ export function RequestAmount({ amount, currency }: { amount: number; currency?:
       units={moneyUnits(currency)}
       decimals={amountDecimals(amount)}
     />
-  )
-}
-
-/** How long a pending request has waited, warming toward the hour with a bar under it; red once it is late. */
-export function WaitingAge({ createdAt, now }: { createdAt: string; now: number }) {
-  const minutes = waitingMinutes(createdAt, now)
-  const hot = ageLevel(minutes, WAITING_TARGET_MINUTES) === 'hot'
-  return (
-    <span className={styles.waiting}>
-      <span className={hot ? styles.late : undefined}>{formatWaiting(minutes)}</span>
-      <AgeBar minutes={minutes} target={WAITING_TARGET_MINUTES} />
-    </span>
   )
 }

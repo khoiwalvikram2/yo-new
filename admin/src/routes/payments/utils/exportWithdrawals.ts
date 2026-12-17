@@ -1,7 +1,7 @@
 import type ExcelJS from 'exceljs'
 import { loadExcelWriter } from '@/shared/utils/lazyExcel'
 import { formatInTimeZone, DEFAULT_ADMIN_TZ } from '@/shared/utils/date'
-import type { WithdrawalRequest } from '../components/WithdrawalRequestsTable'
+import type { WithdrawalRequest } from '../withdrawalRequestsModel'
 
 const COLORS = {
   titleBg: '4F46E5',
